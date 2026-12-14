@@ -128,9 +128,10 @@ class NearbyPlayTest : PhonesNearby() {
         shoot("stats")
         tap("Back")
 
-        // The night goes on at the next table
+        // Whoever comes to the next table is not shown how these did
         hostByTouch()
-        standings.forEach { (name, tally) -> awaitDescribed("$name: 2 played, ${tally.won} won, ${tally.lost} lost") }
+        awaitText("Your table")
+        compose.onNodeWithText("Tonight").assertDoesNotExist()
     }
 
     @Test

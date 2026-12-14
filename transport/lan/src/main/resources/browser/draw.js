@@ -1,8 +1,9 @@
 import { arrivals, chatButton, chatPanel } from './chat.js';
-import { h, overAll, update } from './dom.js';
+import { h, overAll, row, update } from './dom.js';
 import { fitTable } from './fit.js';
 import { flying } from './fly.js';
 import { toApp } from './launch.js';
+import { goalText, nightScores } from './night.js';
 import { drawPiece } from './pieces.js';
 import { invite, player } from './seal.js';
 import { laySets } from './sets.js';
@@ -98,8 +99,8 @@ function vote({ place, returning, chat }, medium, act) {
     );
 }
 
-function standings({ standings: tonight = [] }) {
-    const row = (cell, ...columns) => h('tr', {}, columns.map((words) => h(cell, {}, `${words}`)));
+function standings({ goal, standings: tonight = [] }) {
+    if (goal) return [h('h3', {}, 'Tonight'), goalText(goal), nightScores({ goal, standings: tonight })];
 
     return tonight.length > 0 && h('table', { class: 'standings' },
         row('th', 'Tonight', 'Played', 'Won', 'Lost'),

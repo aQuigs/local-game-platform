@@ -11,9 +11,9 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** The table called [id], where a game that is kept was game [number], with its [members] in seat order, and the last [invite] to it. */
+/** The table called [id], where a game that is kept was game [number], with its [members] in seat order, the last [invite] to it and the [night] until then. */
 @Serializable
-internal data class KeptTable(val id: String, val number: Int, val members: List<KeptMember>, val invite: String? = null)
+internal data class KeptTable(val id: String, val number: Int, val members: List<KeptMember>, val invite: String? = null, val night: Night = Night())
 
 /** Only the host has no [key]. */
 @Serializable

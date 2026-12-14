@@ -84,6 +84,7 @@ class LobbyScreenTest {
                 WaysIn(reachable, typed, pages, code, invitation, onInvite = { invited += it?.text }),
                 onChangeGame = {},
                 onVote = {},
+                onNight = {},
                 onDeal = { dealt++ },
                 onClear = { cleared++ },
                 onClose = { left++ },

@@ -91,6 +91,7 @@ private const val BOARD_MILLIS = 2_500L
 /**
  * A game in progress, for the seats with [links] here, whether the match runs on this phone or another. A hand can be
  * sorted if [orders] keep how, what the game has [told] read again, and a notebook written in with the [pencil] of its seat. Cards that [onlookers] may not see lie face down until their player peeks at them.
+ * The result says the [scores] of the night, if there are any.
  */
 @Composable
 fun TableScreen(
@@ -102,18 +103,19 @@ fun TableScreen(
     orders: HandOrders? = null,
     onlookers: List<SeatLink> = emptyList(),
     told: List<Notice> = emptyList(),
+    scores: @Composable () -> Unit = {},
     pencil: ((Seat) -> Pencil)? = null,
 ) {
     // A new game brings new links, and what follows one game's links must not outlive them
     key(links) {
         CompositionLocalProvider(LocalWording provides LocalWording.current.copy(names = players.map { it.name })) {
-            LinkedTable(players, links, role, game, guide, orders, onlookers, told, pencil)
+            LinkedTable(players, links, role, game, guide, orders, onlookers, told, scores, pencil)
         }
     }
 }
 
 @Composable
-private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role, game: String, guide: Guide, orders: HandOrders?, onlookers: List<SeatLink>, told: List<Notice>, pencil: ((Seat) -> Pencil)?) {
+private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role, game: String, guide: Guide, orders: HandOrders?, onlookers: List<SeatLink>, told: List<Notice>, scores: @Composable () -> Unit, pencil: ((Seat) -> Pencil)?) {
     val newest = links.associate { it.seat to it.snapshots.collectAsState(initial = null) }
     val snapshots = newest.mapValues { (_, now) -> remember(now) { derivedStateOf(AlikeButForMarbles) { now.value } }.value }
     val returning = role is Role.Guest && role.returning
@@ -229,7 +231,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
             BackHandler(enabled = isResultAside) { isResultAside = false }
             shown.outcome?.takeIf { resultDue && !isResultAside }?.let { outcome ->
                 // No one seat is the player of a phone that is shared, even while it shows one seat's view
-                GameOver(outcome, players, mine = if (role is Role.OnePhone) emptySet() else snapshots.keys, shown.view) { WhatNext(role, isAlone = players.size == 1, onLeave = { leaving = true }, onStats = { counting = true }.takeIf { shown.results != null }, onAside = { isResultAside = true }) }
+                GameOver(outcome, players, mine = if (role is Role.OnePhone) emptySet() else snapshots.keys, shown.view, scores) { WhatNext(role, isAlone = players.size == 1, onLeave = { leaving = true }, onStats = { counting = true }.takeIf { shown.results != null }, onAside = { isResultAside = true }) }
             }
         }
     }
@@ -344,7 +346,7 @@ private fun settled(snapshot: Snapshot?): Settled {
 
 /** How the game ended, over the table as the last [view] has it. What that says comes first, since only the game knows what its result means. */
 @Composable
-private fun GameOver(outcome: Outcome, players: List<Player>, mine: Set<Seat>, view: TableView, next: @Composable () -> Unit) {
+private fun GameOver(outcome: Outcome, players: List<Player>, mine: Set<Seat>, view: TableView, scores: @Composable () -> Unit, next: @Composable () -> Unit) {
     val ordinals = stringArrayResource(R.array.places)
     val said = view.notice
 
@@ -375,6 +377,8 @@ private fun GameOver(outcome: Outcome, players: List<Player>, mine: Set<Seat>, v
                             view.scoreOf(seats)?.let { SmallPrint(listOf(it)) }
                         }
                     }
+
+                    scores()
                 }
 
                 Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {

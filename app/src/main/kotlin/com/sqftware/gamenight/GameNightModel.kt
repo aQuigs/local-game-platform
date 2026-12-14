@@ -12,7 +12,6 @@ import com.sqftware.gamenight.platform.Internet
 import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.KeptGame
 import com.sqftware.gamenight.platform.Neighborhood
-import com.sqftware.gamenight.platform.Night
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Pace
 import com.sqftware.gamenight.platform.Parting
@@ -93,6 +92,9 @@ sealed interface Screen {
 
         /** Whether the host is picking another game. */
         var changing: Boolean by mutableStateOf(false)
+
+        /** Whether the host is picking what the night is played for. */
+        var isPickingGoal: Boolean by mutableStateOf(false)
 
         /** The game picked or voted for, while the host sets it up. */
         var next: Setup? by mutableStateOf(null)
@@ -231,9 +233,6 @@ class GameNightModel(
     // The same friends play one game after another
     private var seatNames = emptyMap<Seat, String>()
 
-    // How the last table this phone hosted left the night, which goes on at the next, whatever its game
-    private var night = Night()
-
     // Ends the game this phone plays by itself, or the table it hosts or is visiting, if it has one
     private var leaveTable: () -> Unit = {}
 
@@ -353,16 +352,13 @@ class GameNightModel(
     /** Opens a table for [setup]'s game to phones nearby, until this phone leaves it, or opens it again for a game [cutShort] there, to friends elsewhere too if they were invited. */
     fun host(setup: Screen.Setup, cutShort: KeptGame? = null) {
         // Whoever was at the table knows its host by the name they had
-        val table = HostedTable(setup.game, cutShort?.host ?: player.name, setup.rules, seeds, night, look.written, pace, stock, saved, cutShort)
+        val table = HostedTable(setup.game, cutShort?.host ?: player.name, setup.rules, seeds, look.written, pace, stock, saved, cutShort)
         val hosting = Screen.Hosting(setup, table)
 
         houseRules[setup.game] = setup.rules
         unfinished = null
         show(hosting)
-        leaveTable = {
-            night = table.night
-            table.leave()
-        }
+        leaveTable = table::leave
 
         viewModelScope.launch {
             try {

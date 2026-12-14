@@ -186,6 +186,23 @@
     </plurals>
     <string name="lobby_waiting">Waiting for %1$s to deal</string>
     <string name="lobby_tonight">Tonight</string>
+    <string name="night">Game night</string>
+    <string name="night_text">Play as many games as you like, and keep score from one to the next. Any you\'ve already played tonight count too.</string>
+    <string name="night_prize">Play for</string>
+    <string name="night_to_target">Play to a target</string>
+    <string name="night_endless">Play for as long as you like.</string>
+    <string name="night_start">Start the night</string>
+    <string name="night_change">Save</string>
+    <string name="night_won">%1$s wins the night!</string>
+    <string name="night_last">Last game</string>
+    <string name="night_target">First to %1$d</string>
+    <string name="prize_places">Places</string>
+    <string name="prize_places_text">1st place gets 5 points, 2nd gets 3 and 3rd gets 1, but last place gets none.</string>
+    <string name="prize_places_target">First to %1$d points wins the night.</string>
+    <string name="prize_points">Points</string>
+    <string name="prize_wins">Wins</string>
+    <string name="prize_wins_text">Winner takes all: only winning a game counts.</string>
+    <string name="prize_wins_target">First to %1$d wins takes the night.</string>
     <string name="lobby_clear">Clear</string>
     <string name="lobby_close_text">Closing it sends everyone home.</string>
 

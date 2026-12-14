@@ -99,7 +99,7 @@ class WireTest {
 
     @Test
     fun aGuestAsksAndPlaysLikeThis() {
-        assertEquals("""{"type":"join","protocol":4,"wire":87,"name":"Bea"}""", FromGuest.Join(PROTOCOL, TABLE_WIRE, "Bea").written())
+        assertEquals("""{"type":"join","protocol":4,"wire":88,"name":"Bea"}""", FromGuest.Join(PROTOCOL, TABLE_WIRE, "Bea").written())
         assertEquals("""{"type":"play","match":2,"seen":4,"move":{"type":"say","word":"1"}}""", FromGuest.Play(match = 2, seen = 4, Move.Say("1")).written())
     }
 
@@ -131,6 +131,9 @@ class WireTest {
     @Test
     fun aMessageFromALaterVersionIsReadForWhatThisOneKnows() {
         assertEquals(FromHost.Parted(Parting.ENDED), readFromHost("""{"type":"parted","why":"ENDED","until":"tomorrow"}"""))
+
+        val seated = readFromHost("""{"type":"seated","game":"War","players":["Ann"],"seat":0,"key":"k","match":null,"goal":{"prize":"GLORY","target":20}}""") as FromHost.Seated
+        assertEquals(Goal(target = 20), seated.goal)
     }
 
     @Test

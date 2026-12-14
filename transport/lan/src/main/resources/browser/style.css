@@ -124,6 +124,7 @@ a { color: var(--gold); }
 .places small { display: block; color: var(--soft); font-weight: 400; }
 .places li { justify-content: flex-start; padding: 3px 0; font-size: 1.1rem; }
 .status { color: var(--soft); }
+.night :is(h2, td:nth-child(2)) { color: var(--gold); }
 .standings { border-spacing: 0 6px; }
 .standings th { color: var(--soft); font-weight: 500; }
 .standings :is(th, td) { padding-left: 16px; text-align: right; white-space: nowrap; }

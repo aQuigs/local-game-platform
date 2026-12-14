@@ -243,3 +243,8 @@
 87 casinoChip worth:Int
 87 token.picture 3000 3001
 87 type casinoChip
+88 FromHost.seated goal:Goal?=
+88 Goal prize:Prize= target:Int?=
+88 Prize PLACES WINS
+88 Standing gained:Int= score:Int=
+88 type Goal

@@ -49,6 +49,7 @@ import com.sqftware.gamenight.ui.GameTitle
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
 import com.sqftware.gamenight.ui.LocalWording
+import com.sqftware.gamenight.ui.NightScores
 import com.sqftware.gamenight.ui.OverAll
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageTitle
@@ -57,7 +58,9 @@ import com.sqftware.gamenight.ui.Tallies
 import com.sqftware.gamenight.ui.chat.ChatButton
 import com.sqftware.gamenight.ui.copy
 import com.sqftware.gamenight.ui.qr.QrCode
+import com.sqftware.gamenight.ui.saying
 import com.sqftware.gamenight.ui.share
+import com.sqftware.gamenight.ui.text
 
 fun playerTag(seat: Seat) = "player:${seat.index}"
 
@@ -83,6 +86,7 @@ fun HostLobby(
     ways: WaysIn,
     onChangeGame: () -> Unit,
     onVote: () -> Unit,
+    onNight: () -> Unit,
     onDeal: () -> Unit,
     onClear: () -> Unit,
     onClose: () -> Unit,
@@ -111,6 +115,7 @@ fun HostLobby(
             Buttons {
                 OutlinedButton(onClick = onChangeGame) { Text(stringResource(R.string.change_game)) }
                 OutlinedButton(onClick = onVote, enabled = seated > 1) { Text(stringResource(R.string.vote)) }
+                OutlinedButton(onClick = onNight) { Text(stringResource(R.string.night)) }
             }
             Buttons(Modifier.fillMaxWidth(), Alignment.End) {
                 OutlinedButton(onClick = close) { Text(stringResource(R.string.close_table)) }
@@ -328,12 +333,19 @@ private fun Lobby(place: Place, whose: String, onBack: () -> Unit, onClear: (() 
 
         content()
 
-        if (place.standings.isNotEmpty()) {
+        val goal = place.goal
+
+        if (goal != null || place.standings.isNotEmpty()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.lobby_tonight), style = MaterialTheme.typography.titleMedium)
                 onClear?.let { TextButton(onClick = it) { Text(stringResource(R.string.lobby_clear)) } }
             }
-            Tallies(place.standings.map { it.player to it.tally })
+            if (goal == null) {
+                Tallies(place.standings.map { it.player to it.tally })
+            } else {
+                Caption("${stringResource(goal.prize.text)} ${goal.target?.let { goal.prize.saying(it) } ?: stringResource(R.string.night_endless)}")
+                NightScores(goal, place.standings)
+            }
         }
     }
 }

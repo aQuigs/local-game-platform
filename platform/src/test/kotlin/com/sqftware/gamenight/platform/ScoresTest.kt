@@ -30,14 +30,17 @@ class ScoresTest {
     @Test
     fun anOutcomeThatPlacesNobodyIsOnlyAGamePlayed() = assertEquals(Tally(played = 1), Tally().with(Outcome(emptyList()), a))
 
+    private val night = Night(
+        listOf(
+            Played(listOf("Ann", "Bea", "Cy"), Outcome(listOf(setOf(b), setOf(c), setOf(a)))),
+            // Ann has left, so the others have moved up
+            Played(listOf("Bea", "Cy"), Outcome(listOf(setOf(a), setOf(b)))),
+            Played(listOf("Bea", "Cy", "Dee"), Outcome(listOf(setOf(c), setOf(a), setOf(b)))),
+        ),
+    )
+
     @Test
     fun theNightIsCountedByNameWithTheMostWinsFirstAndThenTheFewestLosses() {
-        val night = emptyList<Standing>()
-            .after(listOf("Ann", "Bea", "Cy"), Outcome(listOf(setOf(b), setOf(c), setOf(a))))
-            // Ann has left, so the others have moved up
-            .after(listOf("Bea", "Cy"), Outcome(listOf(setOf(a), setOf(b))))
-            .after(listOf("Bea", "Cy", "Dee"), Outcome(listOf(setOf(c), setOf(a), setOf(b))))
-
         assertEquals(
             listOf(
                 Standing("Bea", Tally(played = 3, won = 2)),
@@ -45,7 +48,57 @@ class ScoresTest {
                 Standing("Ann", Tally(played = 1, lost = 1)),
                 Standing("Cy", Tally(played = 3, lost = 2)),
             ),
-            night,
+            night.standings,
         )
+    }
+
+    /** What each seat is given where so many share each place. */
+    private fun Prize.given(vararg places: Int): List<Int> {
+        val seats = List(places.sum(), ::Seat).iterator()
+        val outcome = Outcome(places.map { count -> List(count) { seats.next() }.toSet() })
+
+        return outcome.places.flatten().map { given(outcome, it) }
+    }
+
+    @Test
+    fun placesGivePointsToTheFirstThreeButNeverToTheLast() {
+        assertEquals(listOf(5, 3, 1, 0, 0), Prize.PLACES.given(1, 1, 1, 1, 1))
+        assertEquals(listOf(5, 3, 0), Prize.PLACES.given(1, 1, 1))
+        assertEquals("one side against the other", listOf(5, 5, 0, 0), Prize.PLACES.given(2, 2))
+        assertEquals("behind a tie for first", listOf(5, 5, 1, 0), Prize.PLACES.given(2, 1, 1))
+        assertEquals("where nobody won", listOf(0, 0, 0), Prize.PLACES.given(3))
+    }
+
+    @Test
+    fun winsGiveAPointToWhoeverWinsAndNothingElse() {
+        assertEquals(listOf(1, 0, 0, 0), Prize.WINS.given(1, 1, 1, 1))
+        assertEquals(listOf(1, 1, 0), Prize.WINS.given(2, 1))
+        assertEquals(listOf(0, 0), Prize.WINS.given(2))
+    }
+
+    @Test
+    fun whatANightIsPlayedForCountsTheGamesBeforeItToo() {
+        fun scores(prize: Prize) = night.copy(goal = Goal(prize)).standings.map { Triple(it.player, it.score, it.gained) }
+
+        assertEquals(listOf(Triple("Bea", 13, 3), Triple("Dee", 5, 5), Triple("Cy", 3, 0), Triple("Ann", 0, 0)), scores(Prize.PLACES))
+        assertEquals(listOf(Triple("Bea", 2, 0), Triple("Dee", 1, 1), Triple("Ann", 0, 0), Triple("Cy", 0, 0)), scores(Prize.WINS))
+    }
+
+    @Test
+    fun aNightIsWonByWhoeverIsAheadOnceTheTargetIsReached() {
+        fun winner(target: Int?, vararg scores: Int) = Goal(target = target).winner(scores.mapIndexed { index, score -> Standing("$index", Tally(), score) })
+
+        assertEquals("0", winner(20, 21, 20, 3))
+        assertEquals("short of it", null, winner(20, 19, 3))
+        assertEquals("who tie play on", null, winner(20, 20, 20, 3))
+        assertEquals("all night", null, winner(null, 100, 3))
+    }
+
+    @Test
+    fun aNightThatIsWonIsFollowedByAnotherForTheSame() {
+        val goal = Goal(Prize.WINS, target = 2)
+
+        assertEquals(Night(goal = goal), night.copy(goal = goal).unlessWon())
+        assertEquals(night.copy(goal = Goal(Prize.WINS, target = 3)), night.copy(goal = Goal(Prize.WINS, target = 3)).unlessWon())
     }
 }

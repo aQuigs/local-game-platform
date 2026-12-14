@@ -24,14 +24,13 @@ class HostedTable(
     private val host: String,
     rules: Rules,
     seeds: () -> Long,
-    night: Night = Night(),
     look: Map<String, String> = emptyMap(),
     pace: Pace = Pace.UNHURRIED,
     stock: Stock = Stock(),
     saved: SavedGame = SavedGame(),
     unfinished: KeptGame? = null,
 ) {
-    private val room = Room(game, host, rules, seeds, night, look, pace = pace, stock = stock, saved = saved, unfinished = unfinished)
+    private val room = Room(game, host, rules, seeds, look, pace = pace, stock = stock, saved = saved, unfinished = unfinished)
     private val left = Job()
     private val sign = MutableStateFlow(Sign(host, game.name))
     private val reachedBy = MutableStateFlow(emptyList<String>())
@@ -43,8 +42,6 @@ class HostedTable(
     val place: Flow<Place> get() = room.place
 
     val chat: Chat get() = room.chat
-
-    val night: Night get() = room.night
 
     /** As [Room.passes]. */
     val passes: List<Pair<String, String>> get() = room.passes
@@ -138,6 +135,8 @@ class HostedTable(
     fun callOffVote() = room.callOffVote()
 
     fun vote(game: String, isFor: Boolean) = room.vote(game, isFor)
+
+    fun playFor(goal: Goal) = room.playFor(goal)
 
     fun clearBoard() = room.clearBoard()
 

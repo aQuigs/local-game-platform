@@ -28,12 +28,14 @@ import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.ui.NightScores
 import com.sqftware.gamenight.ui.OverAll
 import com.sqftware.gamenight.ui.access.optional
 import com.sqftware.gamenight.ui.access.required
 import com.sqftware.gamenight.ui.chat.Chatting
 import com.sqftware.gamenight.ui.home.HomeScreen
 import com.sqftware.gamenight.ui.lobby.ChangeGameScreen
+import com.sqftware.gamenight.ui.lobby.GoalScreen
 import com.sqftware.gamenight.ui.lobby.GuestLobby
 import com.sqftware.gamenight.ui.lobby.HostLobby
 import com.sqftware.gamenight.ui.lobby.HostVote
@@ -262,7 +264,7 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             val role = Role.Host(onInvite = { isInviting = true }, onPlayAgain = table::deal, onLobby = table::gather, onVote = takeVote, onLeave = model::home)
 
             WithSettings(model) {
-                TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices) { model.notebooks[place.match, it] }
+                TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }) { model.notebooks[place.match, it] }
             }
             if (isInviting) {
                 val ways = waysIn(screen, model)
@@ -304,12 +306,22 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             onBack = { screen.changing = false },
         )
 
+        screen.isPickingGoal -> GoalScreen(
+            place.goal,
+            onPlay = {
+                table.playFor(it)
+                screen.isPickingGoal = false
+            },
+            onBack = { screen.isPickingGoal = false },
+        )
+
         else -> HostLobby(
             place,
             takes = screen.setup.game.players,
             waysIn(screen, model),
             onChangeGame = { screen.changing = true },
             onVote = takeVote,
+            onNight = { screen.isPickingGoal = true },
             onDeal = table::deal,
             onClear = table::clearBoard,
             onClose = model::home,
@@ -355,7 +367,7 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel) {
                     } else {
                         val role = Role.Guest(place.host, visit.returning, onLeave = model::home)
 
-                        TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices) { model.notebooks[place.match, it] }
+                        TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }) { model.notebooks[place.match, it] }
                     }
                 }
             }

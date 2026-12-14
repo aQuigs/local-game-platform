@@ -27,19 +27,20 @@ fun Tallies(rows: List<Pair<String, Tally>>) {
         // Each line is read out with the words that head its columns
         val heads = listOf(R.string.tally_played, R.string.tally_won, R.string.tally_lost).map { stringResource(it) }
         val head = MaterialTheme.typography.labelMedium
-        Line("", heads, head, Modifier.clearAndSetSemantics {}, TextAutoSize.StepBased(8.sp, head.fontSize))
+        TallyLine("", heads, head, Modifier.clearAndSetSemantics {}, TextAutoSize.StepBased(8.sp, head.fontSize))
 
         for ((name, tally) in rows) {
             val described = stringResource(R.string.tally_described, name, tally.played, tally.won, tally.lost)
             val counts = listOf(tally.played, tally.won, tally.lost).map { "$it" }
 
-            Line(name, counts, MaterialTheme.typography.bodyLarge, Modifier.clearAndSetSemantics { contentDescription = described })
+            TallyLine(name, counts, MaterialTheme.typography.bodyLarge, Modifier.clearAndSetSemantics { contentDescription = described })
         }
     }
 }
 
+/** A [name], and what is counted of it in [columns]. */
 @Composable
-private fun Line(name: String, columns: List<String>, style: TextStyle, modifier: Modifier, autoSize: TextAutoSize? = null) {
+internal fun TallyLine(name: String, columns: List<String>, style: TextStyle, modifier: Modifier = Modifier, autoSize: TextAutoSize? = null) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(name, Modifier.weight(2f), style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
 

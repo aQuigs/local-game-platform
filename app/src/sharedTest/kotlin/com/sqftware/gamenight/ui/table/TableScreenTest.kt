@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -28,8 +29,12 @@ import com.sqftware.gamenight.inDialog
 import com.sqftware.gamenight.makeByTouch
 import com.sqftware.gamenight.openAtTable
 import com.sqftware.gamenight.pixels
+import com.sqftware.gamenight.platform.Goal
+import com.sqftware.gamenight.platform.Standing
+import com.sqftware.gamenight.platform.Tally
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.settle
+import com.sqftware.gamenight.shoot
 import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.stillTable
 import com.sqftware.gamenight.table.Move
@@ -37,6 +42,7 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.ui.NightScores
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -58,12 +64,12 @@ class TableScreenTest {
     private val host = Role.Host(onInvite = { done += "invite" }, onPlayAgain = { done += "again" }, onLobby = { done += "lobby" }, onVote = { done += "vote" }, onLeave = { done += "leave" })
     private val guest = Role.Guest("Ann", onLeave = { done += "leave" })
 
-    private fun show(role: Role, over: Boolean, ending: Outcome = Outcome(listOf(setOf(bea), setOf(ann)))) {
+    private fun show(role: Role, over: Boolean, ending: Outcome = Outcome(listOf(setOf(bea), setOf(ann))), scores: @Composable () -> Unit = {}) {
         val link = stillTable(if (role is Role.Guest) bea else ann, players.map { it.seat }, ending.takeIf { over })
 
         compose.setContent {
             GameNightTheme {
-                TableScreen(players, listOf(link), role)
+                TableScreen(players, listOf(link), role, scores = scores)
             }
         }
 
@@ -94,6 +100,14 @@ class TableScreenTest {
 
         compose.onNodeWithText("1st Bea").assertExists()
         compose.onNodeWithText("2nd Ann").assertExists()
+    }
+
+    @Test
+    fun theResultSaysWhoHasWonTheNight() {
+        show(guest, over = true) { NightScores(Goal(target = 20), listOf(Standing("Bea", Tally(), score = 21, gained = 5), Standing("Ann", Tally(), score = 15))) }
+
+        compose.onNodeWithText("Bea wins the night!").assertExists()
+        compose.shoot("night-won")
     }
 
     @Test
