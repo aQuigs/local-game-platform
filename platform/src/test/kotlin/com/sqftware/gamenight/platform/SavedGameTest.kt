@@ -156,4 +156,19 @@ class SavedGameTest {
         assertEquals(10, reopened.hostLink().snapshots.first().left)
         assertTrue("as another game", reopened.place.first().match != place.match)
     }
+
+    @Test
+    fun aTableCutShortKeepsTheLastInviteToIt() = runTest {
+        suspend fun inviteAfter(happens: Room.() -> Unit): String? {
+            val room = Room(Countdown, host = "Ann", saved = saved())
+            backgroundScope.join(room, "Bea").place()
+            room.happens()
+
+            return checkNotNull(saved().unfinished()).invite
+        }
+
+        assertNull(inviteAfter { deal() })
+        assertEquals("from the lobby", "first", inviteAfter { invited("first"); deal() })
+        assertEquals("in the middle of the game", "second", inviteAfter { invited("first"); deal(); invited("second") })
+    }
 }

@@ -187,6 +187,11 @@ class Room(
         }
     }
 
+    /** The last invite to this table, from before it was cut short too. */
+    @Volatile
+    var invite: String? = unfinished?.invite
+        private set
+
     private val said = MutableStateFlow(emptyList<Remark>())
 
     /** The chat, as the host's own player has it. */
@@ -202,6 +207,12 @@ class Room(
 
     /** Each guest's name, and what opens their seat on any device while a game is on. */
     val passes: List<Pair<String, String>> get() = seating.value.members.filter { it.key != null }.map { it.name to it.pass }
+
+    /** Takes note that [latest] lets friends elsewhere in from now on. */
+    fun invited(latest: String) {
+        invite = latest
+        keepTable()
+    }
 
     /** How many a game would be dealt to now. */
     val seated: Int get() = seating.value.withoutTheGone().members.size
@@ -223,7 +234,9 @@ class Room(
     private fun hosted(number: Int, game: KeptGame) =
         HostedMatch(game.match, clock, hearOut = { rivals, upTo -> hearOut(number, rivals, upTo) }, pace, isPutAway = { isPutAway(number) }, onOver = { over(number, it) }, game.log)
 
-    private fun Seating.kept(number: Int) = KeptTable(id, number, members.map { KeptMember(it.name, it.key, it.pass) })
+    private fun Seating.kept(number: Int) = KeptTable(id, number, members.map { KeptMember(it.name, it.key, it.pass) }, invite)
+
+    private fun keepTable() = seating.value.run { if (dealt != null) saved.seat(kept(dealt.number)) }
 
     /** The host's own player needs no asking, with no line for a move to be on its way along. */
     private suspend fun hearOut(match: Int, rivals: Set<Seat>, upTo: Moment) =
@@ -319,7 +332,7 @@ class Room(
 
         if (refusal == null) {
             before.members.getOrNull(before.seatKeptFor(join))?.line?.hangUp()
-            seating.value.run { if (dealt != null) saved.seat(kept(dealt.number)) }
+            keepTable()
         }
 
         return refusal

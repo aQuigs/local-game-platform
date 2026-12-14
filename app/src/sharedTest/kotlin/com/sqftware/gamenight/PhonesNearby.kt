@@ -10,6 +10,7 @@ import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.HouseRules
+import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.PlayerStats
@@ -180,6 +181,19 @@ abstract class PhonesNearby {
 
         await("$name's table to say how it is reached") { table.typed.value.isNotEmpty() }
         return table.typed.value.single()
+    }
+
+    protected fun GameNightModel.invites(): String {
+        does { invite(screen as Screen.Hosting, address = null) }
+
+        return inviteShown()
+    }
+
+    protected fun GameNightModel.inviteShown(): String {
+        val invitation = (screen as Screen.Hosting).table.invitation
+
+        await("an invite to $name's table") { invitation.value is Invitation.Open }
+        return (invitation.value as Invitation.Open).code
     }
 
     protected fun GameNightModel.visit(): Visit = (screen as Screen.Visiting).visited.visit.value

@@ -160,6 +160,7 @@
     <string name="invite_own_message">Tap your own link to get back to the game:</string>
     <string name="invite_opening">Getting an invite ready…</string>
     <string name="invite_share">Share invite</string>
+    <string name="invite_moved">Friends elsewhere need a new link: tap Menu, then “Invite players back”.</string>
     <string name="invite_router_shut">Your router did not let Game Night open a port for friends elsewhere. You can open it yourself: in your router\'s settings, forward TCP port %1$d to %2$s. Then enter your public address.</string>
     <string name="invite_no_address">Your router has no public address, so friends elsewhere may not be able to reach this phone. The surest fix is for someone else to host. If you know you have a public address, forward TCP port %1$d to %2$s, then enter it.</string>
     <string name="invite_relay_down">The relay that friends could come through instead did not work either: %1$s</string>
