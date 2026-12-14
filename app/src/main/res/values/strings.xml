@@ -27,6 +27,18 @@
     <string name="home_rename">Change</string>
     <string name="home_rejoin">Rejoin %1$s</string>
     <string name="home_resume">Resume %1$s</string>
+    <string name="paused_title">Paused games</string>
+    <string name="paused_all">All %1$d</string>
+    <string name="paused_all_described">All %1$d paused games</string>
+    <string name="paused_with">With %1$s</string>
+    <string name="paused_here">%1$s on this phone</string>
+    <string name="paused_no_seat">No seat for %1$s</string>
+    <string name="paused_delete">Delete %1$s</string>
+    <string name="paused_delete_title">Delete this game?</string>
+    <string name="paused_delete_it">Delete</string>
+    <string name="paused_keep">Keep it</string>
+    <string name="paused_lost_title">This game can\'t be resumed</string>
+    <string name="paused_lost_text">An update changed the rules of %1$s since it was paused. The game has been deleted.</string>
     <string name="home_join">Join a table nearby</string>
     <string name="home_invite">Join with an invite</string>
     <string name="home_heading">Host a game</string>
@@ -377,13 +389,13 @@
     <string name="piece_put_back">put back</string>
     <string name="race_put_down">Put the phone down between you. First to tap their name wins.</string>
     <string name="race_go">Go!</string>
-    <string name="table_leave_title">Leave this game?</string>
-    <string name="table_leave_text">Leaving ends it for everyone.</string>
     <string name="share_log">Share game log</string>
     <string name="share_failed">Couldn\'t save the file to share. Is this phone\'s storage full?</string>
+    <string name="table_put_away">Pause or end game</string>
+    <string name="table_end_title">Pause or end this game?</string>
+    <string name="table_end_text">Pausing keeps this game for later. Ending it can\'t be undone.</string>
+    <string name="table_pause">Pause game</string>
     <string name="table_end">End game</string>
-    <string name="table_end_title">End this game?</string>
-    <string name="table_end_text">Going back to the lobby ends this game for everyone and keeps the table. Closing the table sends everyone home.</string>
     <string name="table_guest_leave_text">Your seat is kept until this game ends. To come back, join this table again.</string>
     <string name="table_stay">Keep playing</string>
 

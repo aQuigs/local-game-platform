@@ -110,7 +110,7 @@ class HiddenMovesTest {
         val links = Match.start(Chess, players = 2, Rules.DEFAULT, seed = 1).hosted()
         fun place() = compose.onNodeWithTag(pieceTag(rook, 0), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
 
-        compose.show { TableScreen(HandTable(2).players, links, Role.OnePhone(onPlayAgain = {}, onLeave = {})) }
+        compose.show { TableScreen(HandTable(2).players, links, Role.OnePhone(onPlayAgain = {}, onPause = {}, onEnd = {})) }
         compose.settle()
         val before = place()
         compose.drag(before.center, compose.onNodeWithTag(pileTag(square("a5").pile)).fetchSemanticsNode().boundsInRoot.center)

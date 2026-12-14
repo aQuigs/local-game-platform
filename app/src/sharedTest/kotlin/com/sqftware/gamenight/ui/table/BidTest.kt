@@ -195,7 +195,7 @@ class BidTest {
 
     @Test
     fun onAPhonePassedAroundDiceAreSeenAndBidOnOnlyWhileTheirPlayerLooksAndABidChosenLastsTheTurn() {
-        compose.show { TableScreen(players, listOf(WrittenLink(ann, annsView, overTwoFours)), Role.OnePhone(onPlayAgain = {}, onLeave = {}), onlookers = listOf(WrittenLink(bea, beasView))) }
+        compose.show { TableScreen(players, listOf(WrittenLink(ann, annsView, overTwoFours)), Role.OnePhone(onPlayAgain = {}, onPause = {}, onEnd = {}), onlookers = listOf(WrittenLink(bea, beasView))) }
         compose.settle()
         die(ann, 1).assert(unseen)
         step("More").assertDoesNotExist()

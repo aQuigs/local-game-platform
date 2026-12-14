@@ -61,6 +61,9 @@ class RoomTest {
     private fun place(players: List<String>, seat: Seat, link: SeatLink? = null, match: String? = null) =
         Place(Countdown.name, players, seat, link, away = emptySet(), Countdown.guide(Rules.DEFAULT), match = match)
 
+    /** The number guests are told the game on the table has. */
+    private suspend fun dealt() = room.place.first().match.hashCode()
+
     private suspend fun SeatLink.showing(left: Int) = snapshots.first { it.left == left }
 
     @Test
@@ -281,8 +284,8 @@ class RoomTest {
 
         bea.guestEnd.send("not a message at all")
         bea.guestEnd.send("""{"type":"play","match":7,"seen":${start.version},"move":{"type":"say","word":"1"}}""")
-        bea.guestEnd.send("""{"type":"play","match":1,"seen":${start.version},"move":"two"}""")
-        bea.guestEnd.send("""{"type":"play","match":1,"seen":${start.version},"move":{"type":"say","word":"3"}}""")
+        bea.guestEnd.send("""{"type":"play","match":${dealt()},"seen":${start.version},"move":"two"}""")
+        bea.guestEnd.send("""{"type":"play","match":${dealt()},"seen":${start.version},"move":{"type":"say","word":"3"}}""")
         beas.take(2, seen = start.version)
 
         // Messages are read in the order sent, and the count can only have gone from 10 to 8 in one move if the four before
@@ -341,7 +344,7 @@ class RoomTest {
 
         val back = join("Bea again", key)
 
-        assertEquals(place(listOf("Ann", "Bea"), Seat(1), back.link(), "$key 1"), back.place())
+        assertEquals(place(listOf("Ann", "Bea"), Seat(1), back.link(), "$key ${dealt()}"), back.place())
         assertEquals(listOf(1, 2), back.link().showing(8).takes)
     }
 
@@ -608,7 +611,7 @@ class RoomTest {
         val new = cy.link { it !== old }
 
         assertEquals(Seat(1), new.seat)
-        assertEquals(place(listOf("Ann", "Cy"), Seat(1), new, "${cy.guest.visit.value.key} 2"), cy.guest.visit.value.place)
+        assertEquals(place(listOf("Ann", "Cy"), Seat(1), new, "${cy.guest.visit.value.key} ${dealt()}"), cy.guest.visit.value.place)
     }
 
     @Test

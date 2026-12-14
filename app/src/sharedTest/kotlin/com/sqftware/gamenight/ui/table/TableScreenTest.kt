@@ -61,8 +61,8 @@ class TableScreenTest {
     private val players = listOf(Player(ann, "Ann"), Player(bea, "Bea"))
     private val done = mutableListOf<String>()
 
-    private val onePhone = Role.OnePhone(onPlayAgain = { done += "again" }, onLeave = { done += "leave" })
-    private val host = Role.Host(onInvite = { done += "invite" }, onPlayAgain = { done += "again" }, onLobby = { done += "lobby" }, onVote = { done += "vote" }, onLeave = { done += "leave" })
+    private val onePhone = Role.OnePhone(onPlayAgain = { done += "again" }, onPause = { done += "pause" }, onEnd = { done += "end" })
+    private val host = Role.Host(onInvite = { done += "invite" }, onPlayAgain = { done += "again" }, onPause = { done += "pause" }, onEnd = { done += "end" }, onVote = { done += "vote" })
     private val guest = Role.Guest("Ann", onLeave = { done += "leave" })
 
     private fun show(role: Role, over: Boolean, ending: Outcome = Outcome(listOf(setOf(bea), setOf(ann))), scores: @Composable () -> Unit = {}) {
@@ -367,7 +367,7 @@ class TableScreenTest {
         compose.onNodeWithText("Play again").performClick()
         compose.onNodeWithText("Done").performClick()
 
-        assertEquals(listOf("again", "leave"), done)
+        assertEquals(listOf("again", "end"), done)
     }
 
     @Test
@@ -377,7 +377,7 @@ class TableScreenTest {
         compose.onNodeWithText("Play again").performClick()
         compose.onNodeWithText("Back to the lobby").performClick()
 
-        assertEquals(listOf("again", "lobby"), done)
+        assertEquals(listOf("again", "end"), done)
     }
 
     @Test
@@ -386,44 +386,43 @@ class TableScreenTest {
 
         compose.back()
 
-        assertEquals(listOf("lobby"), done)
+        assertEquals(listOf("end"), done)
     }
 
     @Test
     fun theMenuHasAWayOutOfTheGame() {
         show(host, over = false)
 
-        compose.openAtTable("End game")
+        compose.openAtTable("Pause or end game")
 
-        compose.onNodeWithText("End this game?").assertExists()
+        compose.onNodeWithText("Pause or end this game?").assertExists()
     }
 
     @Test
-    fun aHostLeavingAGameUnderWayCanEndItAndKeepTheTableOrCloseTheTable() {
+    fun whoeverRunsAGameUnderWayPausesOrEndsIt() {
         show(host, over = false)
 
         compose.back()
-        compose.onNodeWithText("End this game?").assertExists()
-        compose.onNodeWithText("Going back to the lobby ends this game for everyone and keeps the table. Closing the table sends everyone home.").assertExists()
+        compose.onNodeWithText("Pausing keeps this game for later. Ending it can't be undone.").assertExists()
         compose.onNodeWithText("Keep playing").performClick()
         assertEquals(emptyList<String>(), done)
 
         compose.back()
-        compose.onNodeWithText("Back to the lobby").performClick()
-        compose.onNodeWithText("End this game?").assertDoesNotExist()
-        assertEquals(listOf("lobby"), done)
+        compose.onNodeWithText("Pause game").performClick()
+        compose.onNodeWithText("Pause or end this game?").assertDoesNotExist()
+        assertEquals(listOf("pause"), done)
 
         compose.back()
-        compose.onNodeWithText("Close table").performClick()
-        assertEquals(listOf("lobby", "leave"), done)
+        compose.onNodeWithText("End game").performClick()
+        assertEquals(listOf("pause", "end"), done)
     }
 
     @Test
-    fun theWaysOutOfAGameAreStackedFromTheOneThatKeepsItToTheOneThatEndsTheTable() {
+    fun theWaysOutOfAGameAreStackedFromTheOneThatGoesOnToTheOneThatEndsIt() {
         show(host, over = false)
         compose.back()
 
-        val buttons = listOf("Keep playing", "Back to the lobby", "Close table").map { compose.onNodeWithText(it).fetchSemanticsNode().boundsInRoot }
+        val buttons = listOf("Keep playing", "Pause game", "End game").map { compose.onNodeWithText(it).fetchSemanticsNode().boundsInRoot }
 
         assertEquals(buttons.sortedBy { it.top }, buttons)
         assertEquals(1, buttons.distinctBy { it.left to it.right }.size)

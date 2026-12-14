@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.platform.KeptGame
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.table.Game
@@ -40,6 +41,7 @@ import com.sqftware.gamenight.ui.NameDialog
 import com.sqftware.gamenight.ui.OfferDialog
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageTitle
+import com.sqftware.gamenight.ui.PausedGames
 import com.sqftware.gamenight.ui.ReadingDialog
 import com.sqftware.gamenight.ui.copiedText
 import com.sqftware.gamenight.wordsFor
@@ -51,8 +53,8 @@ private const val MANY = 6
 
 /**
  * Where a night starts: who this phone's player is, a table to join, and the [games] to host one of, those of one [category] at
- * a time, and only those for as many as are [playing] if that is said. A [rejoinable] table may be holding a seat for them, and a game of
- * their own may be [unfinished].
+ * a time, and only those for as many as are [playing] if that is said. A [rejoinable] table may be holding a seat for them, and games of
+ * their own may be [paused].
  */
 @Composable
 fun HomeScreen(
@@ -69,8 +71,9 @@ fun HomeScreen(
     onPick: (Game<*>) -> Unit,
     onFavorite: (Game<*>, Boolean) -> Unit,
     rejoinable: OpenTable?,
-    unfinished: Game<*>?,
-    onResume: () -> Unit,
+    paused: List<KeptGame>,
+    onResume: (KeptGame) -> Unit,
+    onDelete: (KeptGame) -> Unit,
     onJoin: () -> Unit,
     invitedTo: (String) -> OpenTable?,
     considered: OpenTable?,
@@ -99,11 +102,7 @@ fun HomeScreen(
             TextButton(onClick = { renaming = true }) { Text(stringResource(R.string.home_rename)) }
         }
 
-        if (unfinished != null) {
-            Button(onClick = onResume, Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.home_resume, LocalWording.current.of(unfinished.name)), textAlign = TextAlign.Center)
-            }
-        }
+        PausedGames(paused, onResume, onDelete = onDelete)
         if (rejoinable == null) {
             Button(onClick = onJoin, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_join)) }
         } else {

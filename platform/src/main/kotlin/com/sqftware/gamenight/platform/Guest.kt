@@ -259,7 +259,8 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
                 val same = before.key == message.key && before.place?.players?.size == players.size
                 link = link?.takeIf { same && it.match == message.match && it.seat == message.seat }
                 if (link == null) drawn.value = emptyMap()
-                val match = message.match?.let { matchName(message.key, it) }
+                // An older host numbers the games at its own table alone, and a key is to one seat at one table
+                val match = message.match?.let { "${message.key} $it" }
                 val place = Place(message.game.shown(), players, message.seat, link, message.away, message.guide.shown(), message.standings.shown(), match, message.look, message.ballot?.shown(), message.goal)
                 standing.value = Visit(place, message.key)
                 message.moved?.let { moved.value = it }

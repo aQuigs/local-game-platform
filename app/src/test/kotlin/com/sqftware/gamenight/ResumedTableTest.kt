@@ -1,7 +1,7 @@
 package com.sqftware.gamenight
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.sqftware.gamenight.platform.TestJournal
+import com.sqftware.gamenight.platform.TestJournals
 import com.sqftware.gamenight.table.Seat
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -13,8 +13,8 @@ import org.robolectric.shadows.ShadowToast
 class ResumedTableTest : PhonesNearby() {
     @Test
     fun aHostWhoGoesOnWithAGameLetsFriendsElsewhereBackInAndIsToldTheyNeedANewLink() {
-        val journal = TestJournal()
-        val left = phone("Ann", journal = journal)
+        val journals = TestJournals()
+        val left = phone("Ann", journals = journals)
         val bea = phone("Bea")
         left.hostsWar()
         val invite = left.invites()
@@ -23,10 +23,11 @@ class ResumedTableTest : PhonesNearby() {
         left.deals()
         left.does { home() }
 
-        val ann = phone("Ann", journal = journal)
+        val ann = phone("Ann", journals = journals)
         show(ann)
         awaitText("Resume War")
         tap("Resume War")
+        await("Ann's table") { ann.screen is Screen.Hosting }
         ann.inviteShown()
         await("Ann to be told") { ShadowToast.shownToastCount() > 0 }
         assertEquals("Friends elsewhere need a new link: tap Menu, then “Invite players back”.", ShadowToast.getTextOfLatestToast())

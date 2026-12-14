@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Invitation
+import com.sqftware.gamenight.platform.KeptGame
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.PublicAddress
 import com.sqftware.gamenight.table.GameCategory
@@ -53,6 +54,7 @@ import com.sqftware.gamenight.ui.NightScores
 import com.sqftware.gamenight.ui.OverAll
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageTitle
+import com.sqftware.gamenight.ui.PausedGames
 import com.sqftware.gamenight.ui.ReadingDialog
 import com.sqftware.gamenight.ui.Tallies
 import com.sqftware.gamenight.ui.chat.ChatButton
@@ -84,6 +86,8 @@ fun HostLobby(
     place: Place,
     takes: IntRange,
     ways: WaysIn,
+    paused: List<KeptGame>,
+    onResume: (KeptGame) -> Unit,
     onChangeGame: () -> Unit,
     onVote: () -> Unit,
     onNight: () -> Unit,
@@ -122,6 +126,7 @@ fun HostLobby(
                 Button(onClick = onDeal, enabled = dealable) { Text(stringResource(R.string.deal)) }
             }
         },
+        instead = { PausedGames(paused, onResume, seated = place.players) },
     ) {
         Text(waitingFor, style = MaterialTheme.typography.bodyLarge)
 
@@ -315,13 +320,23 @@ fun GuestLobby(place: Place, returning: Boolean, favorites: Set<String>, onVote:
     }
 }
 
+/** Where everyone waits for the next game, or for what can be played [instead]. */
 @Composable
-private fun Lobby(place: Place, whose: String, onBack: () -> Unit, onClear: (() -> Unit)? = null, footer: @Composable ColumnScope.() -> Unit, content: @Composable ColumnScope.() -> Unit = {}) {
+private fun Lobby(
+    place: Place,
+    whose: String,
+    onBack: () -> Unit,
+    onClear: (() -> Unit)? = null,
+    footer: @Composable ColumnScope.() -> Unit,
+    instead: @Composable () -> Unit = {},
+    content: @Composable ColumnScope.() -> Unit = {},
+) {
     BackHandler(onBack = onBack)
     KeepScreenOn()
 
     Page(footer) {
         GameTitle(place.game, place.guide)
+        instead()
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Text(whose, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             ChatButton()

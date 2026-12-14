@@ -30,18 +30,12 @@ class Pencil {
     }
 }
 
-/** The marks of each seat played here in the latest game, which no other device is told of. They outlast its line. */
+/** The marks of each seat played here, which no other device is told of. They outlast its line, and a game that is paused. */
 class Notebooks {
-    private var latest: Any? = null
-    private val pencils = mutableMapOf<Seat, Pencil>()
+    private val pencils = mutableMapOf<Pair<Any?, Seat>, Pencil>()
 
     /** [match] tells the game from any other. */
-    operator fun get(match: Any?, seat: Seat): Pencil {
-        if (match != latest) pencils.clear()
-        latest = match
-
-        return pencils.getOrPut(seat, ::Pencil)
-    }
+    operator fun get(match: Any?, seat: Seat): Pencil = pencils.getOrPut(match to seat, ::Pencil)
 }
 
 @Composable

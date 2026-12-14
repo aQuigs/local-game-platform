@@ -39,8 +39,6 @@ class HomeScreenTest {
     private val anns = OpenTable("gamenight:ann", Sign("Ann", "War"), far = true)
     private var considered by mutableStateOf<OpenTable?>(null)
     private var rejoinable by mutableStateOf<OpenTable?>(null)
-    private var unfinished by mutableStateOf<Game<*>?>(null)
-    private var resumed = 0
     private var offersUpdate by mutableStateOf(false)
     private var playing by mutableStateOf<Int?>(null)
     private val accepted = mutableListOf<OpenTable>()
@@ -60,8 +58,9 @@ class HomeScreenTest {
             onPick = { picked += it },
             onFavorite = { _, _ -> },
             rejoinable = rejoinable,
-            unfinished = unfinished,
-            onResume = { resumed++ },
+            paused = emptyList(),
+            onResume = {},
+            onDelete = {},
             onJoin = { joins++ },
             invitedTo = { text -> anns.takeIf { it.id in text } },
             considered = considered,
@@ -100,17 +99,6 @@ class HomeScreenTest {
         compose.onNodeWithText("Rejoin Ann's table").performClick()
 
         assertEquals(listOf(anns), accepted)
-    }
-
-    @Test
-    fun aPlayerIsOfferedTheGameTheyLeft() {
-        show()
-        compose.onNodeWithText("Resume", substring = true).assertDoesNotExist()
-
-        unfinished = War
-        compose.onNodeWithText("Resume War").performClick()
-
-        assertEquals(1, resumed)
     }
 
     @Test

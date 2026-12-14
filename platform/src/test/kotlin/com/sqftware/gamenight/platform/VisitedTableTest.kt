@@ -280,7 +280,7 @@ class VisitedTableTest {
 
     @Test
     fun aSeatAtATableItsHostClosedMidGameIsStillGoodIfThatGameGoesOn() = runTest {
-        val saved = SavedGame(TestJournal(), listOf(Countdown))
+        val saved = SavedGames(TestJournals(), listOf(Countdown))
         val closed = HostedTable(Countdown, "Ann", Rules.DEFAULT, seeds = { 0 }, saved = saved)
         open(closed)
         val bea = visit()
@@ -291,7 +291,8 @@ class VisitedTableTest {
         assertEquals(Parting.ENDED, bea.now.parted)
         reopens(bea)
 
-        val again = HostedTable(Countdown, "Ann", Rules.DEFAULT, seeds = { 0 }, saved = saved, unfinished = saved.unfinished())
+        val again = HostedTable(Countdown, "Ann", Rules.DEFAULT, seeds = { 0 }, saved = saved)
+        again.resume(checkNotNull(saved.resume(saved.unfinished().single())))
         open(again)
 
         val back = visit().now.place

@@ -65,17 +65,22 @@ import kotlinx.coroutines.launch
 
 data class Player(val seat: Seat, val name: String, val away: Boolean = false)
 
-/** Whose game this is to run: only the phone running it can deal again, and what leaving costs depends on who leaves. */
+/** Whose game this is to run, which says what leaving it costs. */
 sealed interface Role {
-    val onLeave: () -> Unit
+    /** The phone that runs the game, the only one that can deal again. Once put away by [onPause] it can be resumed, but not after [onEnd]. */
+    sealed interface Runner : Role {
+        val onPlayAgain: () -> Unit
+        val onPause: () -> Unit
+        val onEnd: () -> Unit
+    }
 
-    class OnePhone(val onPlayAgain: () -> Unit, override val onLeave: () -> Unit) : Role
+    class OnePhone(override val onPlayAgain: () -> Unit, override val onPause: () -> Unit, override val onEnd: () -> Unit) : Runner
 
-    /** [onLobby] puts the game away and keeps the table, as does [onVote], for a vote on the next; leaving closes it for everyone. [onInvite] shows how those who dropped out come back. */
-    class Host(val onInvite: () -> Unit, val onPlayAgain: () -> Unit, val onLobby: () -> Unit, val onVote: () -> Unit, override val onLeave: () -> Unit) : Role
+    /** The table outlasts the game, with [onVote] for a vote on the next. [onInvite] shows how those who dropped out come back. */
+    class Host(val onInvite: () -> Unit, override val onPlayAgain: () -> Unit, override val onPause: () -> Unit, override val onEnd: () -> Unit, val onVote: () -> Unit) : Runner
 
     /** While [returning], it has no line to its [host]. */
-    class Guest(val host: String, val returning: Boolean = false, override val onLeave: () -> Unit) : Role
+    class Guest(val host: String, val returning: Boolean = false, val onLeave: () -> Unit) : Role
 }
 
 internal const val SETTLE_MILLIS = 400L
@@ -155,15 +160,18 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
 
     val leave = {
         when (role) {
-            // A game that is over, or whose table has yet to arrive, has nothing to lose
-            is Role.OnePhone -> if (shown != null && !over) leaving = true else role.onLeave()
-
-            // The table outlives its games, and the lobby asks before it closes
-            is Role.Host -> if (over) role.onLobby() else leaving = true
+            // A game that is over has nothing to lose, nor to pause
+            is Role.Runner -> if (over) role.onEnd() else leaving = true
 
             // The others may be waiting on its seat
             is Role.Guest -> leaving = true
         }
+    }
+
+    val wayOut = when {
+        role is Role.Runner && !over -> R.string.table_put_away
+        role is Role.Host -> R.string.over_lobby
+        else -> R.string.leave
     }
 
     BackHandler(onBack = leave)
@@ -215,7 +223,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                 },
                 Modifier.insideRail(),
                 menu = listOfNotNull(MenuItem(R.string.how_to_play) { reading = true }.takeUnless { guide.isEmpty }, (role as? Role.Host)?.let { MenuItem(R.string.invite_back, it.onInvite) }) + LocalSettings.current +
-                    listOfNotNull(links.first().log?.let { MenuItem(R.string.share_log) { scope.launch { context.share("game-log.txt", it) } } }, MenuItem(if (role is Role.Host) R.string.table_end else R.string.leave, leave)),
+                    listOfNotNull(links.first().log?.let { MenuItem(R.string.share_log) { scope.launch { context.share("game-log.txt", it) } } }, MenuItem(wayOut, leave)),
                 order = order ?: if (shown.view.bySuit) HandOrder.SUIT else HandOrder.RANK,
                 onOrder = orders?.let { kept ->
                     {
@@ -260,7 +268,7 @@ private fun holdup(role: Role, players: List<Player>, toAct: Set<Seat>, here: Se
     role is Role.Guest && role.returning -> Holdup(stringResource(R.string.reconnecting), stringResource(R.string.leave), onWayOut)
 
     // Not while the host has a move of its own to make, which is what it should be looking at
-    role is Role.Host && here.none { it in toAct } && players.any { it.away && it.seat in toAct } -> Holdup(words = null, stringResource(R.string.over_lobby), onWayOut)
+    role is Role.Host && here.none { it in toAct } && players.any { it.away && it.seat in toAct } -> Holdup(words = null, stringResource(R.string.table_put_away), onWayOut)
 
     else -> null
 }
@@ -270,26 +278,20 @@ internal fun Leaving(role: Role, over: Boolean, onStay: () -> Unit) {
     val stay = stringResource(if (over) R.string.stay else R.string.table_stay)
 
     when (role) {
-        is Role.OnePhone -> LeaveDialog(
-            title = stringResource(R.string.table_leave_title),
-            text = stringResource(R.string.table_leave_text),
-            stay = stay,
-            leave = stringResource(R.string.leave),
-            onStay = onStay,
-            onLeave = role.onLeave,
-        )
-
-        is Role.Host -> LeaveDialog(
+        is Role.Runner -> LeaveDialog(
             title = stringResource(R.string.table_end_title),
             text = stringResource(R.string.table_end_text),
             stay = stay,
-            leave = stringResource(R.string.close_table),
+            leave = stringResource(R.string.table_end),
             onStay = onStay,
-            onLeave = role.onLeave,
-            instead = stringResource(R.string.over_lobby),
+            onLeave = {
+                onStay()
+                role.onEnd()
+            },
+            instead = stringResource(R.string.table_pause),
             onInstead = {
                 onStay()
-                role.onLobby()
+                role.onPause()
             },
         )
 
@@ -398,9 +400,9 @@ private fun WhatNext(role: Role, isAlone: Boolean, onLeave: () -> Unit, onStats:
     // On as few lines as they fit, as on a phone held sideways each takes one from the places above
     Buttons(alignment = Alignment.CenterHorizontally) {
         when (role) {
-            is Role.OnePhone -> Choices(R.string.over_again, role.onPlayAgain, R.string.over_done to role.onLeave)
-            is Role.Host if isAlone -> Choices(R.string.over_again, role.onPlayAgain, R.string.over_lobby to role.onLobby)
-            is Role.Host -> Choices(R.string.over_again, role.onPlayAgain, R.string.over_lobby to role.onLobby, R.string.vote to role.onVote)
+            is Role.OnePhone -> Choices(R.string.over_again, role.onPlayAgain, R.string.over_done to role.onEnd)
+            is Role.Host if isAlone -> Choices(R.string.over_again, role.onPlayAgain, R.string.over_lobby to role.onEnd)
+            is Role.Host -> Choices(R.string.over_again, role.onPlayAgain, R.string.over_lobby to role.onEnd, R.string.vote to role.onVote)
             is Role.Guest -> OutlinedButton(onClick = onLeave) { Text(stringResource(R.string.leave)) }
         }
 
