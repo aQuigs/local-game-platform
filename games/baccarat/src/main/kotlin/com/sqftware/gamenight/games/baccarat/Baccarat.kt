@@ -89,8 +89,8 @@ object Baccarat : CardGame<BaccaratState> {
     override val category = GameCategory.GAMBLING
     override val hasHands = false
     override val takesTurns = false
-    // The first on its felt
-    override val wire = 98
+    // The first to tell of what each seat has in all
+    override val wire = 99
 
     /** With fewer cards left than this, the shoe is shuffled. */
     private const val CUT = 16
@@ -202,7 +202,6 @@ object Baccarat : CardGame<BaccaratState> {
         whole.copy(
             piles = cards + resultsShown() + bets + stakes.rackAt(rackCell),
             board = PrintedBoard.BACCARAT,
-            gained = stakes.gained(seat),
             ask = if (!isPlaying && seat in stakes.awaited) "Place your bets" else "",
         )
     }

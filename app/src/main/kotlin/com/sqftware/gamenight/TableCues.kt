@@ -65,10 +65,10 @@ internal val Prop.beats: List<Pair<Cue, Int>> get() = when (this) {
     else -> hits.map { Cue.PROP_HIT to it }
 }
 
-/** What is heard, as `later` in `heard.js` has it, of the marbles of a tube as they hit something, and of chips that a layout has paid as they go on to whoever bet them. */
+/** What is heard, as `later` in `heard.js` has it, of the marbles of a tube as they hit something, and of chips that bets were paid as they go on to whoever bet them. */
 internal fun later(before: TableView, now: TableView): List<Pair<Cue, Int>> {
     val (were, are) = listOf(before, now).map { view -> view.piles.flatMap { it.pieces }.filterIsInstance<Tube>() }
-    val goOn = paid(before, now).any { it.isToBetOn }
+    val goOn = paid(before, now).isNotEmpty()
 
     return (are - were.toSet()).flatMap { it.hits }.map { Cue.MARBLE_STRUCK to it } + listOfNotNull((Cue.CHIPS_MOVED to GOES_ON).takeIf { goOn })
 }

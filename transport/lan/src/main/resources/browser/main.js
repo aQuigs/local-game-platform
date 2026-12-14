@@ -3,7 +3,7 @@ import './move.js';
 import { lookClosely } from './closeup.js';
 import { draw } from './draw.js';
 import { FRESH, marking, seeing } from './fresh.js';
-import { heard, later } from './heard.js';
+import { heard, later, wins } from './heard.js';
 import { launch } from './launch.js';
 import { Line } from './line.js';
 import { Offer, covers, isHand, keyOf, piecesOf } from './offer.js';
@@ -277,7 +277,9 @@ function changed() {
     // A notebook is of one game
     if (!showing || showing.places || showing.match !== last?.match) noting = false;
     if (!showing?.places) isAside = undefined;
+    let won = [];
     if (showing && last?.match === showing.match) {
+        won = wins(last.view, showing.view, line.state.place.seat);
         for (const cue of heard(last.view, showing.view)) CUES[cue]();
         for (const [cue, after] of later(last.view, showing.view)) setTimeout(CUES[cue], after);
         if (showing.places && !last.places) OVER();
@@ -298,7 +300,7 @@ function changed() {
         fresh = seeing(fresh, showing.view, line.state.place.seat);
         if (JSON.stringify(fresh.pieces) !== were) fade();
     }
-    show();
+    show(won);
     if (!made) played = [];
     roll(document.getElementById('page'), dice);
 }
@@ -380,7 +382,8 @@ function notes() {
     return kept?.of === of ? kept : { of, marks: {} };
 }
 
-function show() {
+/** Draws the page as it now is, and who has just `won`, if anyone. */
+function show(won = []) {
     const { place } = line.state;
     const showing = seen();
     const now = offer();
@@ -394,7 +397,7 @@ function show() {
     // Fetched before the first card of a deck is in play
     for (const deck of piles.flatMap((pile) => [deckOf(pile), ...pile.pieces.map(deckOfPrint)])) if (deck in PRINTS) sheets[deck] ??= Object.assign(new Image(), { src: `${deck.toLowerCase()}.webp` });
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
-    draw(document.getElementById('page'), { ...line.state, showing, chat: chat() }, now, { reading, chatting, order: order(), medium, isAside, notes: noting && notes().marks, told, played }, act);
+    draw(document.getElementById('page'), { ...line.state, showing, chat: chat() }, now, { reading, chatting, order: order(), medium, isAside, notes: noting && notes().marks, told, played, won }, act);
     dispatchEvent(new Event('drawn'));
 }
 
@@ -405,7 +408,7 @@ document.body.insertAdjacentHTML('beforeend', await (await fetch('pictures.svg')
 addEventListener('hashchange', () => location.reload());
 
 // Some of it is laid out by that
-isWide.addEventListener('change', show);
+isWide.addEventListener('change', () => show());
 
 // A page loaded again goes back to the table it was at
 if (sessionStorage.getItem('joined')) act.rejoin();

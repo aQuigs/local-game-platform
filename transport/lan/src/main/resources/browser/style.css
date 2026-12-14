@@ -313,7 +313,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 
 /* What is bet on a pile, on the corner where its cards show least. The first chip is the lowest */
 .pile:has(> .chips), .for-chips { position: relative; }
-.chips { position: absolute; left: calc(var(--card) * -.1); bottom: calc(var(--card) * -.1); display: flex; flex-direction: column-reverse; pointer-events: none; }
+.chips { position: absolute; isolation: isolate; left: calc(var(--card) * -.1); bottom: calc(var(--card) * -.1); display: flex; flex-direction: column-reverse; pointer-events: none; }
 .chip {
     /* Or those in a column that is reversed are painted from its top */
     position: relative;
@@ -352,8 +352,8 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 /* What lies on a place to bet, from its lower left corner */
 .bet { --card: calc(var(--space) * var(--chip-wide) / .55); position: absolute; z-index: 1; left: calc(var(--space) * var(--left)); bottom: calc(var(--space) * var(--under)); pointer-events: none; }
 /* One that won, and what it won as it comes, over everything */
-.bet.won::before { content: ""; position: absolute; z-index: -1; inset: calc(var(--card) * -.06); border-radius: calc(var(--card) * .34); background: var(--gold); box-shadow: 0 0 calc(var(--card) * .15) var(--gold); }
-@media (prefers-reduced-motion: no-preference) { .bet.won::before { animation: halo .3s 7 alternate; } }
+:is(.bet.won, [data-won-at] > .chips)::before { content: ""; position: absolute; z-index: -1; inset: calc(var(--card) * -.06); border-radius: calc(var(--card) * .34); background: var(--gold); box-shadow: 0 0 calc(var(--card) * .15) var(--gold); }
+@media (prefers-reduced-motion: no-preference) { :is(.bet.won, [data-won-at] > .chips)::before { animation: halo .3s 7 alternate; } }
 @keyframes halo { to { inset: calc(var(--card) * -.13); } }
 .payout { --card: 54px; position: fixed; z-index: 2; inset: 0 auto auto 0; pointer-events: none; }
 .payout.sum { color: var(--gold); font: 700 30px/1.1 Jost, sans-serif; white-space: nowrap; -webkit-text-stroke: .19em #14100a; paint-order: stroke; }

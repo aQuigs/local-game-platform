@@ -975,7 +975,7 @@ class TableShots {
 
     @Test
     fun aHandOfBaccarat() {
-        fun Snapshot.hasWon() = "wins" in view.notice?.text.orEmpty() && view.gained > 0
+        fun Snapshot.hasWon() = "wins" in view.notice?.text.orEmpty() && view.piles.any { it.paid > 0 }
 
         for (players in listOf(1, 4, 8)) Baccarat.shoot(HandTable(players), "baccarat-$players") { it.hasWon() }
         Baccarat.shoot(HandTable(2), "baccarat-no-pairs", Rules.DEFAULT.with(Baccarat.pairsOption, false)) { it.hasWon() }

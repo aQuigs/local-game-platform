@@ -76,8 +76,8 @@ object CasinoWar : CardGame<CasinoWarState> {
     override val category = GameCategory.GAMBLING
     override val hasHands = false
     override val takesTurns = false
-    // The first on its felt
-    override val wire = 93
+    // The first to tell of what each seat has in all
+    override val wire = 99
 
     private const val BURNED = 3
 
@@ -189,7 +189,7 @@ object CasinoWar : CardGame<CasinoWarState> {
             when (val owner = pile.id.seat) {
                 null -> pile
                 seat -> pile.copy(layout = PileLayout.SPREAD, place = ownCell)
-                else -> pile.copy(chips = chips(stakes.on(owner).values.sum()), paid = stakes.gained(owner).coerceAtLeast(0))
+                else -> pile.copy(chips = chips(stakes.on(owner).values.sum()), paid = stakes.paid(owner, circles.keys))
             }
         }
         val bets = circles.map { (bet, cell) -> stakes.spot(seat, pileOf(bet), bet.label, cell, listOf(bet)).copy(theirs = emptyList()) }
@@ -197,7 +197,6 @@ object CasinoWar : CardGame<CasinoWarState> {
         whole.copy(
             piles = cards + bets + stakes.rackAt(rackCell),
             board = PrintedBoard.CASINO_WAR,
-            gained = stakes.gained(seat),
             ask = if (!isPlaying && seat in stakes.awaited) "Place your bets" else "",
         )
     }

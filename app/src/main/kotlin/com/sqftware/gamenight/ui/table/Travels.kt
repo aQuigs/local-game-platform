@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.chips
+import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.ui.pieces.bills
 import com.sqftware.gamenight.ui.pieces.look
 import kotlin.math.abs
@@ -140,11 +141,23 @@ fun payments(before: TableView, now: TableView): List<Payment> {
         passed(before.purses, now.purses) { from, to, amount -> Payment(from, to, bills(amount), areBills = true) }
 }
 
-/** The places whose bets have won since [before]. */
+/** The places whose bets have won since [before], be it as much as the last time. */
 fun paid(before: TableView, now: TableView): List<PileView> {
     val were = before.piles.associate { it.id to it.paid }
 
-    return now.piles.filter { it.paid > 0 && it.paid != were[it.id] }
+    return now.piles.filter { it.paid > 0 && (it.paid != were[it.id] || now.bankrolls != before.bankrolls) }
+}
+
+/** What [seat] has just won: what its [bets] were paid, by where they lie, and how far it has come out [ahead], if it has. */
+data class Win(val seat: Seat, val bets: Map<PileId, Int>, val ahead: Int)
+
+/** Who has won since [before], as the table of [own] seat shows it, told from what each has in all. The browser's page works out the same in `heard.js`. */
+fun wins(before: TableView, now: TableView, own: Seat?): List<Win> {
+    val bets = paid(before, now).groupBy { it.id.seat ?: own }
+    val ahead = now.bankrolls.zip(before.bankrolls) { has, had -> maxOf(has - had, 0) }
+
+    // Over every seat there may be, as an older host tells only what bets were paid
+    return seats(SEATS).map { seat -> Win(seat, bets[seat].orEmpty().associate { it.id to it.paid }, ahead.getOrElse(seat.index) { 0 }) }.filter { it.bets.isNotEmpty() || it.ahead > 0 }
 }
 
 private fun passed(had: Map<PileId, Int>, has: Map<PileId, Int>, payment: (from: PileId, to: PileId, amount: Int) -> Payment): List<Payment> {

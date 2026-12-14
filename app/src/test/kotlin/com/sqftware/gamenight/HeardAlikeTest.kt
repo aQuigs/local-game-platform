@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.transport.lan.answers
+import com.sqftware.gamenight.ui.table.wins
 import kotlin.random.Random
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.add
@@ -29,7 +30,7 @@ private val UNHEARD = setOf(Cue.CARD_MOVED, Cue.DIE_ROLLED, Cue.DICE_ROLLED, Cue
 /** One that is dropped is heard only as it lands. */
 private val LATE = WAITS.keys - Cue.PIECE_DROPPED
 
-/** What is heard of the pieces is worked out by `moves` for the app and by `heard.js` for the page, which must come to the same, and to nothing late. */
+/** What is heard of the pieces is worked out by `moves` for the app and by `heard.js` for the page, which must come to the same, and to nothing late. So is who has won, by `wins`. */
 class HeardAlikeTest {
     @get:Rule
     val folder = TemporaryFolder()
@@ -65,17 +66,18 @@ class HeardAlikeTest {
         for ((before, after) in steps.take(STEPS).zipWithNext()) {
             val (now, made) = after
 
-            for (seat in setOf(Seat(0), now.seats.last())) ask("${game.name}, $players players, seed $seed, version ${now.version}, $seat, $made", made, before.first.snapshot(seat).view, now.snapshot(seat).view)
+            for (seat in setOf(Seat(0), now.seats.last())) ask("${game.name}, $players players, seed $seed, version ${now.version}, $seat, $made", made, seat, before.first.snapshot(seat).view, now.snapshot(seat).view)
         }
     }
 
-    private fun ask(asked: String, made: Move?, was: TableView, shown: TableView) {
+    private fun ask(asked: String, made: Move?, seat: Seat, was: TableView, shown: TableView) {
         val heard = moves(was, shown).toSet()
         if (made?.goesElsewhere == true && heard.isNotEmpty() && LATE.containsAll(heard)) late += "$asked: is only heard late, as $heard"
 
         val beats = (shown.piles.flatMap { it.pieces }.filterIsInstance<Prop>().flatMap { it.beats } + later(was, shown)).map { (cue, after) -> "$cue $after" }
-        val app = ((heard - UNHEARD).map { it.name }.sorted() + beats).joinToString(",")
-        asking.appendLine("${buildJsonArray { add(asked); add(app); listOf(was, shown).forEach { add(Json.encodeToJsonElement(TableView.serializer(), it)) } }}")
+        val won = wins(was, shown, own = seat).map { win -> "${win.seat.index} wins ${win.ahead} by ${win.bets.map { (bet, paid) -> "${bet.name}${bet.seat?.index ?: ""} $paid" }}" }
+        val app = ((heard - UNHEARD).map { it.name }.sorted() + beats + won).joinToString(",")
+        asking.appendLine("${buildJsonArray { add(asked); add(seat.index); add(app); listOf(was, shown).forEach { add(Json.encodeToJsonElement(TableView.serializer(), it)) } }}")
     }
 
     /** By the rules alone, whatever the screen makes of it. */

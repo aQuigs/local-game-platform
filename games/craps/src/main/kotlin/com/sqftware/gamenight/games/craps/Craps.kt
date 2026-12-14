@@ -84,8 +84,8 @@ object Craps : Game<CrapsState> {
     override val category = GameCategory.GAMBLING
     override val hasHands = false
     override val takesTurns = false
-    // The first to tell of what each bet has won
-    override val wire = 92
+    // The first to tell of what each seat has in all
+    override val wire = 99
 
     /** Three times on 4 and 10, four on 5 and 9, and five on 6 and 8, which all win as much. */
     private const val BY_POINT = 345
@@ -199,7 +199,6 @@ object Craps : Game<CrapsState> {
             outcome(state)?.lastWord(with = "${stakes.chips.getValue(seat).grouped} chips") ?: said,
             facts(),
             board = PrintedBoard.CRAPS,
-            gained = stakes.gained(seat),
             ask = when {
                 seat !in awaited -> ""
                 !stakes.canBet(seat) -> "Take a bet back to bet on the Pass Line or Don't Pass"

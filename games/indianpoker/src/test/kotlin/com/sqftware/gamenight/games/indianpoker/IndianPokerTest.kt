@@ -28,9 +28,11 @@ class IndianPokerContractTest : CardGameContract<IndianPokerState>(IndianPoker) 
     @Test
     fun noChipIsEverMadeOrLost() = everyMatch { match, told ->
         val state = match.state
+        val all = match.seats.size * state.rules[IndianPoker.chipsOption]
 
         assertTrue(told, state.chips.values.all { it >= 0 })
-        assertEquals(told, match.seats.size * state.rules[IndianPoker.chipsOption], IndianPoker.stakes(state).values.sumOf { it.sum() })
+        assertEquals(told, all, IndianPoker.stakes(state).values.sumOf { it.sum() })
+        assertEquals("$told: each is some seat's, or won and yet to be taken", all, IndianPoker.takings(state).each.sum() + state.won.values.sum())
     }
 
     @Test
@@ -102,6 +104,7 @@ class IndianPokerTest {
         assertEquals(cards("9C AD KS"), over.seen(by = a))
         assertEquals(Notice("wins with the A♦", b), IndianPoker.notice(over, a))
         assertEquals(listOf(emptyList(), listOf(take(3)), emptyList()), seats(3).map { over.offered(it) })
+        assertEquals("the pot is yet to be taken", listOf(19, 19, 19), IndianPoker.takings(over).each)
         assertEquals(mapOf(a to 19, b to 22, c to 19), over.making(b, take(3)).chips)
     }
 

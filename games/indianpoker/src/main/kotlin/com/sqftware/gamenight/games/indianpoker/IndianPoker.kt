@@ -74,6 +74,8 @@ object IndianPoker : CardGame<IndianPokerState> {
     override val options = listOf(handsOption, chipsOption, raiseOption)
     override val category = GameCategory.GAMBLING
     override val hasHands = true
+    // The first to tell of what each seat has in all
+    override val wire = 99
 
     override fun howToPlay(rules: Rules) = listOf(
         "Everyone can see your card but you. Bet that it's the highest, or scare the others into folding. " +
@@ -169,7 +171,12 @@ object IndianPoker : CardGame<IndianPokerState> {
         return if (over) Outcome(richest + state.contenders.out.reversed()) else null
     }
 
-    override fun takings(state: IndianPokerState) = Takings(seats(state.chips.size).map(state.chips::getValue), startedWith = state.rules[chipsOption])
+    /** A pot that has been won is nobody's until it is taken, for the win to be seen as its chips go over. */
+    override fun takings(state: IndianPokerState): Takings {
+        val bets = if (state.won.isEmpty()) state.bets else emptyMap()
+
+        return Takings(seats(state.chips.size).map { state.chips.getValue(it) + (bets[it] ?: 0) }, startedWith = state.rules[chipsOption])
+    }
 
     override val stats: Stats<IndianPokerState> = Stats(
         count("Pots won") { seat -> isSettled && seat in after.won },
