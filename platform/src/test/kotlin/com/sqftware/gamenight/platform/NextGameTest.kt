@@ -100,7 +100,7 @@ class NextGameTest {
     @Test
     fun aLineupCountsItsGamesForPointsOneAfterAnotherUntilItIsOver() = runTest {
         val bea = seated("Bea")
-        room.lineUp(listOf("Countdown", "Duel"))
+        room.lineUp(Lineup(listOf("Countdown", "Duel"), prize = Prize.WINS))
         room.deal()
         winOneGame(bea.link())
 
@@ -120,7 +120,7 @@ class NextGameTest {
     @Test
     fun aGameDealtInsteadOfTheOneUpNextTakesItsPlace() = runTest {
         val bea = seated("Bea")
-        room.lineUp(listOf("Countdown", "Duel"))
+        room.lineUp(Lineup(listOf("Countdown", "Duel"), prize = Prize.WINS))
         room.deal()
         winOneGame(bea.link())
 
@@ -133,7 +133,7 @@ class NextGameTest {
     @Test
     fun aGameOfALineupThatIsCutShortIsStillToBePlayed() = runTest {
         seated("Bea")
-        room.lineUp(listOf("Countdown", "Duel"))
+        room.lineUp(Lineup(listOf("Countdown", "Duel"), prize = Prize.WINS))
         room.deal()
         room.gather()
 

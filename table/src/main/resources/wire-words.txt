@@ -237,6 +237,7 @@
 86 PrintedBoard CANDYLAND
 86 token.picture 2000 2001 2002 2003
 87 FromHost.seated lineup:Lineup?=
-87 Lineup games:list<String> played:Int= scores:list<Points>=
+87 Lineup games:list<String> played:Int= prize:Prize= scores:list<Points>=
 87 Points gained:Int= player:String total:Int
+87 Prize PLACES WINS
 87 type Lineup Points

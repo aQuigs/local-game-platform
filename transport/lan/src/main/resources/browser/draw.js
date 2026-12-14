@@ -62,7 +62,7 @@ function lobby({ place, returning, chat }, act) {
         h('p', { class: 'status' }, returning ? 'Reconnecting…' : `Waiting for ${host} to deal`),
         chatButton(chat, act),
         h('button', { onclick: act.leave }, 'Leave'),
-        place.lineup && [h('h3', {}, 'Game night'), linedUp(place.lineup), lineupScores(place.lineup)],
+        place.lineup && [h('h3', {}, 'Game night'), ...linedUp(place.lineup), lineupScores(place.lineup)],
         standings(place),
         guide(place),
     );

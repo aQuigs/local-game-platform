@@ -128,6 +128,8 @@ class NextGameNearbyTest : PhonesNearby() {
         compose.onNodeWithText("Start the night").assertIsNotEnabled()
         tap("Hearts")
         shoot("lineup-picking")
+        tap("Wins")
+        shoot("lineup-picking-wins")
         tap("Start the night")
         awaitText("Deal to 2 players")
         compose.back()

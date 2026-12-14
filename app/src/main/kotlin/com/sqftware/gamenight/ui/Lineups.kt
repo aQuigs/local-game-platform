@@ -14,11 +14,30 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Lineup
+import com.sqftware.gamenight.platform.Prize
 
-/** The games of a [lineup] in order, and which are played and up next. */
+val Prize.title get() = when (this) {
+    Prize.PLACES -> R.string.prize_places
+    Prize.WINS -> R.string.prize_wins
+}
+
+val Prize.text get() = when (this) {
+    Prize.PLACES -> R.string.prize_places_text
+    Prize.WINS -> R.string.prize_wins_text
+}
+
+/** What a player has some of. */
+private val Prize.unit get() = when (this) {
+    Prize.PLACES -> R.string.prize_points
+    Prize.WINS -> R.string.prize_wins
+}
+
+/** The games of a [lineup] in order, which are played and up next, and what they are played for. */
 @Composable
 fun LinedUp(lineup: Lineup) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Caption(stringResource(lineup.prize.text))
+
         lineup.games.forEachIndexed { index, game ->
             val color = if (index == lineup.played) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
 
@@ -48,7 +67,7 @@ fun LineupScores(lineup: Lineup) {
             Text(said, Modifier.fillMaxWidth(), MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         }
 
-        TallyLine(stringResource(R.string.lineup_after, lineup.played, lineup.games.size), listOf("", stringResource(R.string.lineup_points)), MaterialTheme.typography.labelMedium)
+        TallyLine(stringResource(R.string.lineup_after, lineup.played, lineup.games.size), listOf("", stringResource(lineup.prize.unit)), MaterialTheme.typography.labelMedium)
 
         for ((player, total, gained) in lineup.scores) {
             TallyLine(player, listOf(if (gained > 0) "+$gained" else "", "$total"), MaterialTheme.typography.bodyLarge, Modifier.semantics(mergeDescendants = true) {})

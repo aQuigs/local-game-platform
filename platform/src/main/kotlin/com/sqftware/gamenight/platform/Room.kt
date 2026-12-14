@@ -256,8 +256,8 @@ class Room(
     /** Those of [games] that everyone here has an app to play. */
     fun shownToAll(games: List<Game<*>>): List<Game<*>> = games.filter(seating.value::canAllShow)
 
-    /** Has the table play [games] one after another for points from then on, or no longer does. Each is still to be [change]d to. */
-    fun lineUp(games: List<String>?) = seating.update { it.copy(lineup = games?.let(::Lineup)) }
+    /** Has the table play the games of [lineup] one after another from then on, or no longer does. Each is still to be [change]d to. */
+    fun lineUp(lineup: Lineup?) = seating.update { it.copy(lineup = lineup) }
 
     /** Puts any game away and plays [game] from then on, in place of the one up next in any lineup, or answers false when it takes fewer than are at the table. */
     fun change(game: Game<*>, rules: Rules): Boolean {

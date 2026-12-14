@@ -30,6 +30,7 @@ import com.sqftware.gamenight.openAtTable
 import com.sqftware.gamenight.pixels
 import com.sqftware.gamenight.platform.Lineup
 import com.sqftware.gamenight.platform.Points
+import com.sqftware.gamenight.platform.Prize
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.settle
 import com.sqftware.gamenight.shoot
@@ -112,7 +113,7 @@ class TableScreenTest {
 
     @Test
     fun theLastGameOfALineupSaysWhoWonTheNight() {
-        show(guest, over = true, lineup = Lineup(listOf("War", "Hearts", "Golf"), played = 3, listOf(Points("Ann", 2), Points("Bea", 1, gained = 1))))
+        show(guest, over = true, lineup = Lineup(listOf("War", "Hearts", "Golf"), played = 3, listOf(Points("Ann", 2), Points("Bea", 1, gained = 1)), Prize.WINS))
 
         compose.onNodeWithText("Ann wins the night!").assertExists()
         compose.shoot("lineup-won")
@@ -120,7 +121,7 @@ class TableScreenTest {
 
     @Test
     fun aLineupCanBeATie() {
-        show(host, over = true, lineup = Lineup(listOf("War", "Hearts", "Golf"), played = 3, listOf(Points("Ann", 1), Points("Bea", 1, gained = 1))))
+        show(host, over = true, lineup = Lineup(listOf("War", "Hearts", "Golf"), played = 3, listOf(Points("Ann", 1), Points("Bea", 1, gained = 1)), Prize.WINS))
 
         compose.onNodeWithText("The night is a tie: Ann, Bea").assertExists()
         compose.onNodeWithText("Play again").assertExists()

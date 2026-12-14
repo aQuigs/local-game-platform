@@ -13,18 +13,36 @@ class LineupTest {
     private val three = listOf("Ann", "Bea", "Cy")
     private val lineup = Lineup(listOf("Hearts", "War", "Uno"))
 
-    @Test
-    fun aGameGivesAPointForEveryoneWhoFinishedBehind() {
-        val after = lineup.after(three, Outcome(listOf(setOf(b), setOf(a), setOf(c))))
+    /** What each seat is given where so many share each place. */
+    private fun Prize.given(vararg places: Int): List<Int> {
+        val seats = List(places.sum(), ::Seat).iterator()
+        val outcome = Outcome(places.map { count -> List(count) { seats.next() }.toSet() })
 
-        assertEquals(listOf(Points("Bea", 2, 2), Points("Ann", 1, 1), Points("Cy", 0)), after.scores)
-        assertEquals("War", after.next)
+        return outcome.places.flatten().map { given(outcome, it) }
     }
 
     @Test
-    fun thoseWhoShareAPlaceGetAsManyAndATieOfAllGivesNobodyAny() {
-        assertEquals(listOf(1, 1, 0), lineup.after(three, Outcome(listOf(setOf(a, b), setOf(c)))).scores.map { it.total })
-        assertEquals(listOf(0, 0, 0), lineup.after(three, Outcome(listOf(setOf(a, b, c)))).scores.map { it.total })
+    fun placesGivePointsToTheFirstThreeButNeverToTheLast() {
+        assertEquals(listOf(5, 3, 1, 0, 0), Prize.PLACES.given(1, 1, 1, 1, 1))
+        assertEquals(listOf(5, 3, 0), Prize.PLACES.given(1, 1, 1))
+        assertEquals("one side against the other", listOf(5, 5, 0, 0), Prize.PLACES.given(2, 2))
+        assertEquals("behind a tie for first", listOf(5, 5, 1, 0), Prize.PLACES.given(2, 1, 1))
+        assertEquals("where nobody won", listOf(0, 0, 0), Prize.PLACES.given(3))
+    }
+
+    @Test
+    fun winsGiveAPointToWhoeverWinsAndNothingElse() {
+        assertEquals(listOf(1, 0, 0, 0), Prize.WINS.given(1, 1, 1, 1))
+        assertEquals(listOf(1, 1, 0), Prize.WINS.given(2, 1))
+        assertEquals(listOf(0, 0), Prize.WINS.given(2))
+    }
+
+    @Test
+    fun afterAGameTheNextIsUpAndWhoeverHasMostIsFirst() {
+        val after = lineup.after(three, Outcome(listOf(setOf(b), setOf(a), setOf(c))))
+
+        assertEquals(listOf(Points("Bea", 5, 5), Points("Ann", 3, 3), Points("Cy", 0)), after.scores)
+        assertEquals("War", after.next)
     }
 
     @Test
@@ -33,7 +51,7 @@ class LineupTest {
             .after(three, Outcome(listOf(setOf(a), setOf(b), setOf(c))))
             .after(listOf("Bea", "Cy", "Dee"), Outcome(listOf(setOf(c), setOf(b), setOf(a))))
 
-        assertEquals(listOf(Points("Ann", 2), Points("Dee", 2, 2), Points("Bea", 1), Points("Cy", 1, 1)).toSet(), two.scores.toSet())
+        assertEquals(listOf(Points("Ann", 5), Points("Dee", 5, 5), Points("Bea", 3), Points("Cy", 3, 3)).toSet(), two.scores.toSet())
         assertEquals(emptyList<String>(), two.winners)
     }
 

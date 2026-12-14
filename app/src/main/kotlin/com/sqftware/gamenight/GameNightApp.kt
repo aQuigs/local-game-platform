@@ -312,7 +312,7 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             model.category,
             seated = place.players.size,
             onCategory = { model.category = it },
-            onStart = { model.lineUp(screen, it) },
+            onStart = { games, prize -> model.lineUp(screen, games, prize) },
             onBack = { screen.liningUp = false },
         )
 

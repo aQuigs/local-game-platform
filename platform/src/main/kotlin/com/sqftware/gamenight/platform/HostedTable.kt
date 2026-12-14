@@ -121,7 +121,7 @@ class HostedTable(
     /** As [Room.shownToAll]. */
     fun shownToAll(games: List<Game<*>>) = room.shownToAll(games)
 
-    fun lineUp(games: List<String>?) = room.lineUp(games)
+    fun lineUp(lineup: Lineup?) = room.lineUp(lineup)
 
     fun takeVote(games: List<Game<*>>) = room.takeVote(games)
 

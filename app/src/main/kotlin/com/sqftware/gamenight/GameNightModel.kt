@@ -11,6 +11,7 @@ import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.Internet
 import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.KeptGame
+import com.sqftware.gamenight.platform.Lineup
 import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.Night
 import com.sqftware.gamenight.platform.OpenTable
@@ -19,6 +20,7 @@ import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.Presence
+import com.sqftware.gamenight.platform.Prize
 import com.sqftware.gamenight.platform.PublicAddress
 import com.sqftware.gamenight.platform.SavedCueSettings
 import com.sqftware.gamenight.platform.SavedFavorites
@@ -392,8 +394,8 @@ class GameNightModel(
     }
 
     /** Plays [games] one after another for points at [hosting]'s table. */
-    fun lineUp(hosting: Screen.Hosting, games: List<Game<*>>) {
-        hosting.table.lineUp(games.map { it.name })
+    fun lineUp(hosting: Screen.Hosting, games: List<Game<*>>, prize: Prize) {
+        hosting.table.lineUp(Lineup(games.map { it.name }, prize = prize))
         hosting.liningUp = false
         setUpNext(hosting, games.first())
     }
