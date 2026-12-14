@@ -77,7 +77,7 @@ object DoodleBluff : Stocked<DoodleState> {
 
     val drawingsOption = RuleOption.Pick("doodlebluff.drawings", "Drawings each", choices = listOf(1, 2, 3), default = 2)
     val timeOption = RuleOption.Pick("doodlebluff.time", "Time to draw", choices = listOf(60, 90, 120), default = 90, words = mapOf(60 to "1 min", 90 to "1½ min", 120 to "2 min"))
-    val adultOption = RuleOption.Switch("doodlebluff.adult", "Adult titles, with swearing and sex", default = false)
+    val adultOption = RuleOption.Switch("doodlebluff.adult", "Adult titles", default = false)
 
     override val name = "Doodle Bluff"
     override val wire = 95
