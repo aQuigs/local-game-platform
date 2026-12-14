@@ -221,6 +221,9 @@ def chat(bea, cy):
     draft = bea.get_by_label("Message everyone")
     draft.fill("<b>Good luck</b>")
     draft.press("Enter")
+    # As some phones' keyboards do, committing the last word late
+    bea.keyboard.insert_text("luck</b>")
+    expect(draft).to_have_value("")
     expect(bea.locator(".chat .mine")).to_contain_text("<b>Good luck</b>")
 
     arrival = cy.get_by_role("status").get_by_role("button")
