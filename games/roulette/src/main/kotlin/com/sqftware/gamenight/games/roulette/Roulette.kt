@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Limits
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -23,20 +24,17 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Total
 import com.sqftware.gamenight.table.Worth
-import com.sqftware.gamenight.table.betting
 import com.sqftware.gamenight.table.buyIn
 import com.sqftware.gamenight.table.cashOut
 import com.sqftware.gamenight.table.chips
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.gained
+import com.sqftware.gamenight.table.grouped
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.rack
-import com.sqftware.gamenight.table.rackAt
-import com.sqftware.gamenight.table.seats
-import com.sqftware.gamenight.table.staked
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.thenPlayed
 import kotlin.random.Random
@@ -61,13 +59,13 @@ data class RouletteState(
 
 /** Roulette: every seat bets on where a ball comes to rest in a wheel. The chips are play money, and whoever has the most once all have cashed out wins. */
 object Roulette : Game<RouletteState> {
-    internal val chipsOption = RuleOption.Pick("roulette.chips", "Chips to start with", choices = listOf(200, 500, 1000), default = 200)
+    internal val limits = Limits("roulette")
     internal val zerosOption = RuleOption.Pick("roulette.zeros", "Wheel", choices = listOf(2, 1), default = 2, words = mapOf(2 to "0 and 00", 1 to "0 only"))
     internal val halfOption = RuleOption.Switch("roulette.half", "Half back on a zero", default = false)
 
     override val name = "Roulette"
     override val players = 1..8
-    override val options = listOf(chipsOption, zerosOption, halfOption)
+    override val options = limits.options + listOf(zerosOption, halfOption)
     override val category = GameCategory.GAMBLING
     override val hasHands = false
     override val takesTurns = false
@@ -79,10 +77,7 @@ object Roulette : Game<RouletteState> {
     internal val spin = Move.Say("Spin")
     internal val sameBets = Move.Say("Same bets")
 
-    override fun howToPlay(rules: Rules): List<String> = listOfNotNull(
-        "Have the most chips at the end. Everyone starts with ${rules[chipsOption]} and bets against the house, not each other, so you can also play alone.",
-        "There is no last spin. Once no bet of yours is on the table, you can cash out with what you have, and buy back in while others still play. The game ends when everyone has cashed out.",
-        "Tap a chip, then tap where to bet it. It stays picked, so tap again to bet more. To take a bet back, tap your chip to put it down, then tap the bet.",
+    override fun howToPlay(rules: Rules): List<String> = limits.howToPlay(rules, round = "spin") + listOfNotNull(
         "A chip on a number is on that one alone. On the line between two it is on both, and where four meet it is on all of them. " +
             "At the right end of a row it is on those three, and on the line between two rows there, on all six.",
         "The fewer numbers a bet is on, the more it pays. The boxes on the left and at the bottom are a dozen numbers each, or half of them: red or black, odd or even, low or high.",
@@ -102,13 +97,13 @@ object Roulette : Game<RouletteState> {
         "Red, black, odd, even, low or high" to 18,
     ).map { (name, numbers) -> Worth(name, "${Bet((1..numbers).toSet()).pays}:1", PieceKind.CASINO_CHIP, pieces = emptyList()) }
 
-    override fun start(players: Int, rules: Rules, seed: Long) = RouletteState(seed, rules, Stakes(seats(players).associateWith { rules[chipsOption] }))
+    override fun start(players: Int, rules: Rules, seed: Long) = RouletteState(seed, rules, limits.stakes(players, rules))
 
     override fun choices(state: RouletteState, seat: Seat): List<Choice<RouletteState>> = with(state) {
         if (seat in stakes.left) return listOf(buyIn.then { copy(stakes = stakes.back(seat), ready = ready - seat) })
 
         val spots = layout.spots.associate { it.pile to it.bet }
-        val bets = betting(stakes.chips.getValue(seat), spots.keys.toList())?.thenPlayed { made -> copy(stakes = stakes.put(seat, spots.getValue(made.to), made.staked)) }
+        val bets = stakes.betting(seat, spots.keys.toList())?.thenPlayed { made -> copy(stakes = stakes.put(seat, spots.getValue(made.to), stakes.staked(made))) }
         val back = layout.spots.filter { stakes.on(seat, it.bet) > 0 }.map { spot -> Move.Take(spot.pile, rack).then { copy(stakes = stakes.takeBack(seat, spot.bet)) } }
         val again = last[seat]?.takeIf { it != stakes.on(seat) && it.values.sum() <= stakes.worth(seat) }
 
@@ -128,16 +123,16 @@ object Roulette : Game<RouletteState> {
 
     override fun pause(state: RouletteState) = RouletteWheel.MILLIS.milliseconds
 
-    override fun outcome(state: RouletteState): Outcome? = if (state.isOver) state.stakes.worths.outcome() else null
+    override fun outcome(state: RouletteState): Outcome? = if (state.isOver) state.stakes.scores.outcome() else null
 
-    override fun takings(state: RouletteState) = state.stakes.takings(startedWith = state.rules[chipsOption])
+    override fun takings(state: RouletteState) = state.stakes.takings(startedWith = limits.stack(state.rules))
 
     override val stats: Stats<RouletteState> = Stats(
         count("Spins won") { seat -> won(seat)?.let { it > 0 } },
         count("Numbers hit") { seat -> isSettled && before.stakes.on(seat, Bet(after.pocket)) > 0 },
-        mostScored("Biggest win") { it.stakes.worths },
-        most("Biggest loss") { seat -> (-gained(seat) { it.stakes.worths }).takeIf { it > 0 } },
-        rounds = Rounds("spin", label = "Chips after each spin", points = { it.stakes.worths }) { isSettled },
+        mostScored("Biggest win") { it.stakes.scores },
+        most("Biggest loss") { seat -> (-gained(seat) { it.stakes.scores }).takeIf { it > 0 } },
+        rounds = Rounds("spin", label = "Bankroll after each spin", points = { it.stakes.scores }) { isSettled },
         totals = listOf(Total("red") { if (isSettled && isRed(after.pocket)) 1 else 0 }, Total("zero") { if (isSettled && isZero(after.pocket)) 1 else 0 }),
     )
 
@@ -156,8 +151,8 @@ object Roulette : Game<RouletteState> {
         }
 
         TableView(
-            listOfNotNull(hit) + places + PileView(Layout.wheel, "Wheel", PileLayout.STACK, listOf(layout.wheelAt(pocket)), Layout.wheelCell, kind = PieceKind.PROP, rolls = listOf(spins)) + rackAt(Layout.rackCell),
-            outcome(state)?.lastWord(with = "${stakes.chips.getValue(seat)} chips") ?: called(),
+            listOfNotNull(hit) + places + PileView(Layout.wheel, "Wheel", PileLayout.STACK, listOf(layout.wheelAt(pocket)), Layout.wheelCell, kind = PieceKind.PROP, rolls = listOf(spins)) + stakes.rackAt(Layout.rackCell),
+            outcome(state)?.lastWord(with = "${stakes.chips.getValue(seat).grouped} chips") ?: called(),
             facts(),
             board = layout.board,
             ask = if (seat in awaited) "Place your bets" else "",

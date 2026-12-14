@@ -29,12 +29,11 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stakes
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.added
 import com.sqftware.gamenight.table.bare
-import com.sqftware.gamenight.table.betting
 import com.sqftware.gamenight.table.rack
-import com.sqftware.gamenight.table.rackAt
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -55,7 +54,8 @@ class FeltTest {
     private val side = PileId("side")
     private val box = PileId("box")
     private val cells = mapOf(low to bare(2, 122, 76, 8), edge to bare(102, 2, 16, 9), side to added(2, 2, 8, 70), box to bare(22, 2, 7, 9), high to bare(17, 31, 101, 16))
-    private val all = checkNotNull(betting(chips = 200, on = cells.keys.toList()))
+    private val stakes = Stakes<PileId>(mapOf(ann to 200), worths = listOf(1, 5, 25, 100))
+    private val all = checkNotNull(stakes.betting(ann, on = cells.keys.toList()))
 
     private val played = mutableListOf<Move>()
     private var moves by mutableStateOf(listOf<Move>(all))
@@ -66,7 +66,7 @@ class FeltTest {
         val places = cells.map { (id, cell) -> PileView(id, id.name, PileLayout.STACK, emptyList(), cell, chips = chips[id].orEmpty(), kind = PieceKind.CASINO_CHIP, theirs = theirs[id].orEmpty()) }
 
         DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 720.dp))) {
-            GameTable(TableUi(TableView(places + rackAt(bare(8, 140, 104, 15)), board = PrintedBoard.CRAPS), listOf(SeatUi(ann, "Ann", toAct = true, here = true)), mapOf(ann to moves)), onMove = { _, move -> played += move })
+            GameTable(TableUi(TableView(places + stakes.rackAt(bare(8, 140, 104, 15)), board = PrintedBoard.CRAPS), listOf(SeatUi(ann, "Ann", toAct = true, here = true)), mapOf(ann to moves)), onMove = { _, move -> played += move })
         }
     }
 
@@ -91,7 +91,7 @@ class FeltTest {
         // The dice roll, after which other places are open
         moves = emptyList()
         compose.waitForIdle()
-        moves = listOf(checkNotNull(betting(chips = 200, on = listOf(high))), Move.Take(low, rack))
+        moves = listOf(checkNotNull(stakes.betting(ann, on = listOf(high))), Move.Take(low, rack))
         chip(1).assertIsOn()
 
         place(high).performClick()

@@ -89,6 +89,9 @@ fun VolumeRow(label: String, volume: Float, tag: String, enabled: Boolean, onCha
 /** More than this many side by side leave a phone's width too little room for each. */
 private const val MOST_IN_A_ROW = 7
 
+/** With more than this many, three digits and a check mark are wider than one of them on a small phone. */
+private const val MOST_WITH_CHECK = 4
+
 /** A few short [choices] side by side, in as many rows as they need, of which one is [chosen]. One that [isGray] can still be touched, to be told why. */
 @Composable
 fun <T> Choices(
@@ -103,11 +106,11 @@ fun <T> Choices(
     val plain = SegmentedButtonDefaults.colors()
     val gray = plain.copy(inactiveContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = GRAY))
     val rows = choices.chunked(MOST_IN_A_ROW)
-    val isCrowded = rows.size > 1
+    val isCrowded = choices.size > MOST_WITH_CHECK
 
     // All in a row are as tall as the tallest. The room Material keeps around each to touch it is kept around the rows instead, or they would fill it
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-        Column(modifier.then(if (isCrowded) Modifier.fillMaxWidth() else Modifier.width(IntrinsicSize.Min)).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier.then(if (rows.size > 1) Modifier.fillMaxWidth() else Modifier.width(IntrinsicSize.Min)).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (row in rows) {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                     row.forEachIndexed { position, choice ->
@@ -117,8 +120,7 @@ fun <T> Choices(
                             shape = SegmentedButtonDefaults.itemShape(position, row.size),
                             modifier = Modifier.fillMaxHeight().testTag("$tag:$choice"),
                             colors = if (isGray(choice)) gray else plain,
-                            contentPadding = if (isCrowded) PaddingValues(8.dp) else SegmentedButtonDefaults.ContentPadding,
-                            // Two digits and a check mark are wider than one of seven on a small phone
+                            contentPadding = if (isCrowded) PaddingValues(horizontal = 4.dp, vertical = 8.dp) else SegmentedButtonDefaults.ContentPadding,
                             icon = { if (!isCrowded) SegmentedButtonDefaults.Icon(choice == chosen) },
                         ) {
                             // The row is as narrow as its words allow, so they ask for one line

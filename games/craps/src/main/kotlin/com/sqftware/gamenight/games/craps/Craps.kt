@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Limits
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.OddDie
@@ -25,14 +26,13 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
-import com.sqftware.gamenight.table.Total
 import com.sqftware.gamenight.table.Worth
-import com.sqftware.gamenight.table.betting
 import com.sqftware.gamenight.table.buyIn
 import com.sqftware.gamenight.table.cashOut
 import com.sqftware.gamenight.table.chips
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.gained
+import com.sqftware.gamenight.table.grouped
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
@@ -40,9 +40,7 @@ import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.rack
-import com.sqftware.gamenight.table.rackAt
 import com.sqftware.gamenight.table.seats
-import com.sqftware.gamenight.table.staked
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.thenPlayed
 import kotlin.random.Random
@@ -73,7 +71,7 @@ data class CrapsState(
 
 /** Craps: one seat throws the dice, and every seat bets on them against the house. The chips are play money, and whoever has the most once all have cashed out wins. */
 object Craps : Game<CrapsState> {
-    internal val chipsOption = RuleOption.Pick("craps.chips", "Chips to start with", choices = listOf(200, 500, 1000), default = 200)
+    internal val limits = Limits("craps")
 
     /** In times the bet they go with. */
     internal val oddsOption = RuleOption.Pick("craps.odds", "Highest odds", choices = listOf(2, BY_POINT, 10), default = BY_POINT, words = mapOf(2 to "2x", BY_POINT to "3-4-5x", 10 to "10x"))
@@ -85,7 +83,7 @@ object Craps : Game<CrapsState> {
 
     override val name = "Craps"
     override val players = 1..8
-    override val options = listOf(chipsOption, oddsOption, hornOption, allOption, bigOption, fieldOption)
+    override val options = limits.options + listOf(oddsOption, hornOption, allOption, bigOption, fieldOption)
     override val category = GameCategory.GAMBLING
     override val hasHands = false
     override val takesTurns = false
@@ -98,19 +96,16 @@ object Craps : Game<CrapsState> {
     internal val noBet = Move.Say("No bet")
     internal val roll = Move.Roll(Felt.dice)
 
-    override fun howToPlay(rules: Rules): List<String> = listOfNotNull(
-        "Have the most chips at the end. Everyone starts with ${rules[chipsOption]} and bets against the house, not each other, so you can also play alone.",
-        "There is no last roll. Once no bet of yours is on the table, you can cash out with what you have, and buy back in while others still play. The game ends when everyone has cashed out.",
-        "Tap a chip, then tap where to bet it. It stays picked, so tap again to bet more. To take a bet back, tap your chip to put it down, then tap the bet.",
+    override fun howToPlay(rules: Rules): List<String> = limits.howToPlay(rules, round = "roll") + listOfNotNull(
         "The puck is OFF: this is a come-out roll. The shooter bets on the Pass Line or Don't Pass, and throws. On a 7 or 11 the Pass Line wins. On a 2, 3 or 12 it loses. Any other number is the point, and the puck goes ON it.",
         "Then the shooter throws until the point comes up again, and the Pass Line wins, or a 7 does, and it loses. That is a seven-out, and the dice pass to the next player.",
         "Don't Pass is the other way around, but a 12 on the come-out roll wins nothing. Come and Don't Come are the same two bets, made while the puck is ON: the next roll is their come-out, and they move to a point of their own.",
         "Once a bet has a point, tap it again to put odds on it, which pay what they are truly worth. " +
             "With the shooter, their limit is ${rules[oddsOption].let { if (it == BY_POINT) "3 times your bet on 4 and 10, 4 times on 5 and 9, and 5 times on 6 and 8" else "$it times your bet" }}. Against, it is what wins as much as that. A Come bet is on its number by then. A Pass Line or Come bet with a point has to stay, but its odds can come back.",
-        "Tap a number to place a bet on it. It wins each time that number comes up before a 7, but not on a come-out roll. Bets of 5 on 4, 5, 9 and 10 and of 6 on 6 and 8 pay in full, as winnings are rounded down.",
+        "Tap a number to place a bet on it. It wins each time that number comes up before a 7, but not on a come-out roll. Winnings are rounded down, so to be paid in full, bet multiples of 5 on 4, 5, 9 and 10, and of 6 on 6 and 8.",
         "The Field wins or loses on the next roll: 3, 4, 9, 10 and 11 pay 1:1, 2 pays 2:1 and 12 pays ${Bet.field(rules[fieldOption]).pays[12]}. Any Craps is on 2, 3 or 12 coming next, and the bets in the box are on the dice they show coming next, but for the white pairs. Those, the hardways, win if their number comes up as a pair before it does any other way or a 7 does.",
         ("The Horn splits your bet between 2, 3, 11 and 12 on the next roll, the World between those and a 7, and C and E between any craps and 11. Each pays what one part wins less what the others lose, so on a 7 the World only keeps your bet. " +
-            "To be paid in full, bet 4 at a time on the Horn, 5 on the World and 2 on C and E.").takeIf { rules[hornOption] },
+            "To be paid in full, bet multiples of 4 on the Horn, 5 on the World and 2 on C and E.").takeIf { rules[hornOption] },
         "All Small wins if 2, 3, 4, 5 and 6 all come up before a 7, All Tall if 8, 9, 10, 11 and 12 do, and Make 'Em All if all ten do. Bet on them before the first roll of the game, or the first after a 7. Then they have to stay.".takeIf { rules[allOption] },
         "Big 6 and Big 8 win when their number comes up before a 7, on a come-out roll too. They pay less than a bet placed on the same number.".takeIf { rules[bigOption] },
         "A bet that wins stays where it is, for you to take back or leave, and only what it won goes to your chips. So the Pass Line stays for the next come-out roll. Odds, and Come bets that moved to a number, come back with what they won.",
@@ -154,7 +149,7 @@ object Craps : Game<CrapsState> {
         val everyone = seats(players)
         val shooter = everyone.random(random)
 
-        return CrapsState(random.nextLong(), rules, Stakes(everyone.associateWith { rules[chipsOption] }), shooter, Throw(3, 4), Notice("shoots first", shooter))
+        return CrapsState(random.nextLong(), rules, limits.stakes(players, rules), shooter, Throw(3, 4), Notice("shoots first", shooter))
     }
 
     override fun choices(state: CrapsState, seat: Seat): List<Choice<CrapsState>> = with(state) {
@@ -162,7 +157,7 @@ object Craps : Game<CrapsState> {
 
         val spots = Felt.spots(rules)
         val open = spots.mapNotNull { spot -> spot.bets.firstOrNull { room(seat, it) > 0 }?.let { spot.pile to it } }.toMap()
-        val bets = betting(stakes.chips.getValue(seat), open.keys.toList())?.thenPlayed { made -> putting(seat, open.getValue(made.to), made.staked) }
+        val bets = stakes.betting(seat, open.keys.toList())?.thenPlayed { made -> putting(seat, open.getValue(made.to), stakes.staked(made)) }
         val back = spots.mapNotNull { spot -> spot.shows.firstOrNull { stakes.on(seat, it) > 0 && mayTakeBack(it) }?.let { bet -> Move.Take(spot.pile, rack).then { takingBack(seat, bet) } } }
 
         listOfNotNull(
@@ -178,17 +173,16 @@ object Craps : Game<CrapsState> {
     /** What a throw comes to, which nobody is to be told before the dice are still. */
     override fun onward(state: CrapsState): CrapsState? = if (state.isRolling) state.settled() else null
 
-    override fun outcome(state: CrapsState): Outcome? = if (state.isOver) state.stakes.worths.outcome() else null
+    override fun outcome(state: CrapsState): Outcome? = if (state.isOver) state.stakes.scores.outcome() else null
 
-    override fun takings(state: CrapsState) = state.stakes.takings(startedWith = state.rules[chipsOption])
+    override fun takings(state: CrapsState) = state.stakes.takings(startedWith = limits.stack(state.rules))
 
     override val stats: Stats<CrapsState> = Stats(
         count("Points made") { seat -> seat == settledFor && before.point == after.dice.total },
         most("Most throws in a turn") { seat -> if (seat == settledFor) before.throwsInTurn else null },
-        mostScored("Biggest win on a throw") { it.stakes.worths },
-        most("Biggest loss on a throw") { seat -> (-gained(seat) { it.stakes.worths }).takeIf { it > 0 } },
-        rounds = Rounds("shooter", label = "Chips after each shooter", points = { it.stakes.worths }) { before.throwsInTurn > 0 && after.throwsInTurn == 0 },
-        totals = listOf(Total("throw") { added { it.throws } }),
+        mostScored("Biggest win on a throw") { it.stakes.scores },
+        most("Biggest loss on a throw") { seat -> (-gained(seat) { it.stakes.scores }).takeIf { it > 0 } },
+        rounds = Rounds("throw", label = "Bankroll after each throw", points = { it.stakes.scores }) { settledFor != null },
     )
 
     /** Who threw what this settles, if it settles a throw. */
@@ -208,14 +202,14 @@ object Craps : Game<CrapsState> {
             places + listOf(
                 PileView(Felt.puck, "Puck", PileLayout.STACK, listOf(puck), Felt.puckCell(point), kind = PieceKind.TOKEN),
                 PileView(Felt.dice, "Dice", PileLayout.SPREAD, thrown, Felt.diceCell, kind = PieceKind.DIE, rolls = thrown.map { throws }),
-                rackAt(Felt.rackCell),
+                stakes.rackAt(Felt.rackCell),
             ),
-            outcome(state)?.lastWord(with = "${stakes.chips.getValue(seat)} chips") ?: said,
+            outcome(state)?.lastWord(with = "${stakes.chips.getValue(seat).grouped} chips") ?: said,
             facts(),
             board = PrintedBoard.CRAPS,
             ask = when {
                 seat !in awaited -> ""
-                stakes.chips.getValue(seat) == 0 -> "Take a bet back to bet on the Pass Line or Don't Pass"
+                !stakes.canBet(seat) -> "Take a bet back to bet on the Pass Line or Don't Pass"
                 seat == shooter -> "Bet on the Pass Line or Don't Pass, then roll"
                 else -> "Place your bets"
             },
@@ -234,7 +228,7 @@ object Craps : Game<CrapsState> {
 
     /** Those who are yet to bet before the dice are thrown on a come-out. */
     private val CrapsState.awaited: Set<Seat> get() = if (point != null || isRolling || isOver) emptySet() else stakes.playing.filterTo(mutableSetOf()) { seat ->
-        if (seat == shooter) !hasLine(seat) else seat !in idle && stakes.on(seat).isEmpty() && stakes.chips.getValue(seat) > 0
+        if (seat == shooter) !hasLine(seat) else seat !in idle && stakes.on(seat).isEmpty()
     }
 
     /** How much more [seat] may put on [bet], besides what it can afford. */
@@ -293,13 +287,13 @@ object Craps : Game<CrapsState> {
     }
 
     /** With a line bet, or something to make one with, be it only another bet to take back. */
-    private fun CrapsState.canShoot(seat: Seat) = stakes.chips.getValue(seat) > 0 || stakes.on(seat).keys.any { mayTakeBack(it) }
+    private fun CrapsState.canShoot(seat: Seat) = stakes.canBet(seat) || stakes.on(seat).keys.any { mayTakeBack(it) }
 
-    /** The dice go to the next seat with something to bet. Once there is none, every bet that is still up goes back. */
+    /** The dice go to the next seat with something to bet. Where there is none, every bet that is still up goes back, which may be enough for one. */
     private fun CrapsState.passed(): CrapsState {
-        val next = stakes.playing.inTurnAfter(shooter).firstOrNull { canShoot(it) }
-        val passed = copy(idle = emptySet(), throwsInTurn = 0)
+        val passed = copy(idle = emptySet(), throwsInTurn = 0, stakes = if (stakes.playing.any { canShoot(it) }) stakes else stakes.allBack())
+        val next = passed.stakes.playing.inTurnAfter(shooter).firstOrNull { passed.canShoot(it) } ?: return passed.copy(isOver = true)
 
-        return if (next == null) passed.copy(stakes = stakes.allBack(), isOver = true) else passed.copy(shooter = next, said = said.copy(text = "${said.text}. ${next.named} shoots next").takeIf { next != shooter } ?: said)
+        return passed.copy(shooter = next, said = said.copy(text = "${said.text}. ${next.named} shoots next").takeIf { next != shooter } ?: said)
     }
 }

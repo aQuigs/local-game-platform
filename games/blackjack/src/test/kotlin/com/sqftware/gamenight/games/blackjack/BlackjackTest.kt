@@ -96,6 +96,7 @@ class BlackjackTest {
         fun offered(chips: Int) = game("").copy(chips = mapOf(a to chips, b to 100)).offered(a)
 
         assertEquals(listOf(bet(10)), offered(chips = 19))
+        assertEquals(listOf(bet(10), bet(20)), offered(chips = 100))
         assertEquals(listOf(bet(3)), offered(chips = 3))
         assertEquals(emptyList<Move>(), offered(chips = 0))
     }
@@ -410,10 +411,10 @@ class BlackjackTest {
 
     @Test
     fun theTableSaysHowManyChipsASeatStartsWithAndMayBet() {
-        val dealt = game("", with(Blackjack.chipsOption, 200).with(Blackjack.biggestBetOption, 100))
+        val dealt = game("", with(Blackjack.limits.chipsOption, 1_000_000).with(Blackjack.limits.smallestBetOption, 1_000))
 
-        assertEquals(listOf("Chips" to "200"), dealt.facts(a))
-        assertEquals(listOf(10, 20, 50, 100).map(::bet), dealt.offered(a))
+        assertEquals(listOf("Chips" to "1M"), dealt.facts(a))
+        assertEquals(listOf("Bet 1K", "Bet 50K", "Bet 100K", "Bet 200K").map(Move::Say), dealt.offered(a))
     }
 
     @Test

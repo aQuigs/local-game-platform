@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Limits
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -26,11 +27,13 @@ import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.Total
 import com.sqftware.gamenight.table.chips
 import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.grouped
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.short
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
@@ -64,8 +67,9 @@ data class BlackjackState(
  */
 object Blackjack : CardGame<BlackjackState> {
     val handsOption = RuleOption.Pick("blackjack.hands", "Hands", choices = listOf(5, 10, 20), default = 10)
-    val chipsOption = RuleOption.Pick("blackjack.chips", "Chips to start with", choices = listOf(100, 200, 500), default = 100)
-    val biggestBetOption = RuleOption.Pick("blackjack.biggestBet", "Biggest bet", choices = listOf(20, 50, 100), default = 20)
+
+    /** The smallest bets pay 3:2 in whole chips. */
+    val limits = Limits("blackjack", fewest = 100, smallest = listOf(10, 50, 100, 1_000, 10_000))
     val decksOption = RuleOption.Pick("blackjack.decks", "Decks", choices = listOf(1, 2, 4, 6), default = 1)
     val shuffleOption = RuleOption.Switch("blackjack.shuffleEveryHand", "Shuffle before every hand", default = false)
 
@@ -84,10 +88,7 @@ object Blackjack : CardGame<BlackjackState> {
 
     override val name = "Blackjack"
     override val players = 1..5
-    override val options = listOf(
-        handsOption,
-        chipsOption,
-        biggestBetOption,
+    override val options = listOf(handsOption) + limits.options + listOf(
         decksOption,
         shuffleOption,
         blackjackPaysOption,
@@ -107,13 +108,10 @@ object Blackjack : CardGame<BlackjackState> {
     private const val HIGHEST_DOUBLE = 11
     private const val MANY_CARDS = 5
 
-    /** All of which pay 3:2 in whole chips. */
-    private val usualBets = listOf(10, 20, 50, 100)
-
     override fun howToPlay(rules: Rules) = listOfNotNull(
-        "Have the most chips after ${rules[handsOption]} hands. Everyone starts with ${rules[chipsOption]} and plays against the dealer, not each other, so you can also play alone. " +
+        "Have the most chips after ${rules[handsOption]} hands. Everyone starts with ${limits.stack(rules).grouped} and plays against the dealer, not each other, so you can also play alone. " +
             "The ${if (rules[decksOption] == 1) "deck is" else "${rules[decksOption]} decks are"} shuffled ${if (rules[shuffleOption]) "before every hand" else "only when few cards are left"}.",
-        "Bet up to ${rules[biggestBetOption]}, and you get two cards. Get closer to $BEST than the dealer without going over. " +
+        "Bet ${limits.bets(rules, limits.stack(rules)).let { "from ${it.first().grouped} to ${it.last().grouped}" }}, and you get two cards. Get closer to $BEST than the dealer without going over. " +
             "Number cards count what they say, jacks, queens and kings 10, and aces 1 or 11, whichever is better.",
         "On your turn, hit to take a card or stand to stop. Go over $BEST and you lose your bet. " +
             "Double, as your first move${if (rules[doubleOption] == 0) "" else " and only on ${doubleOption.said(rules[doubleOption])}"}, doubles your bet for exactly one more card.",
@@ -136,7 +134,7 @@ object Blackjack : CardGame<BlackjackState> {
     val insure = Move.Say("Insure")
     val decline = Move.Say("No insurance")
 
-    fun bet(chips: Int) = Move.Say("Bet $chips")
+    fun bet(chips: Int) = Move.Say("Bet ${chips.short}")
 
     fun hand(seat: Seat) = PileId("hand", seat)
 
@@ -171,7 +169,7 @@ object Blackjack : CardGame<BlackjackState> {
             rules,
             hand = 1,
             seed,
-            chips = seats(players).associateWith { rules[chipsOption] },
+            chips = seats(players).associateWith { limits.stack(rules) },
             bets = emptyMap(),
             toInsure = emptySet(),
             insurance = emptyMap(),
@@ -191,7 +189,7 @@ object Blackjack : CardGame<BlackjackState> {
         return whole.copy(piles = whole.piles.filter { it.id !in unsplit })
     }
 
-    override fun notice(state: BlackjackState, seat: Seat): Notice? = outcome(state)?.lastWord(with = "${state.chips.values.first()} chips") ?: when {
+    override fun notice(state: BlackjackState, seat: Seat): Notice? = outcome(state)?.lastWord(with = "${state.chips.values.first().grouped} chips") ?: when {
         state.won != null -> Notice("The dealer has ${state.table.dealer.worth()}")
         state.isShuffleDue -> Notice("The dealer shuffles")
         state.isDealersTurn -> Notice("The dealer plays")
@@ -214,12 +212,12 @@ object Blackjack : CardGame<BlackjackState> {
             val won = state.won?.get(owner)
             val hands = state.handsOf(owner)
 
-            add(Fact("Chips", "$chips", whose))
+            add(Fact("Chips", chips.short, whose))
             when {
                 hands.isEmpty() -> Unit
-                won == null -> add(Fact("Bet", listOfNotNull(hands.sumOf(state.bets::getValue), state.insurance[owner]).joinToString(" + "), whose))
+                won == null -> add(Fact("Bet", listOfNotNull(hands.sumOf(state.bets::getValue), state.insurance[owner]).joinToString(" + ") { it.short }, whose))
                 won == 0 -> add(Fact("Even", seats = whose))
-                else -> add(if (won > 0) Fact("Won", "$won", whose) else Fact("Lost", "${-won}", whose))
+                else -> add(if (won > 0) Fact("Won", won.short, whose) else Fact("Lost", (-won).short, whose))
             }
             when {
                 owner in state.surrendered -> add(Fact("Surrendered", seats = whose))
@@ -253,7 +251,7 @@ object Blackjack : CardGame<BlackjackState> {
         return if (over) placedByHighest(state.chips.size, score = state.chips::getValue) else null
     }
 
-    override fun takings(state: BlackjackState) = Takings(seats(state.chips.size).map(state.chips::getValue), startedWith = state.rules[chipsOption])
+    override fun takings(state: BlackjackState) = Takings(seats(state.chips.size).map(state.chips::getValue), startedWith = limits.stack(state.rules))
 
     override val stats: Stats<BlackjackState> = Stats(
         count("Hands won") { seat -> won(seat)?.let { it > 0 } },
@@ -262,7 +260,7 @@ object Blackjack : CardGame<BlackjackState> {
         count("Times doubled") { seat -> moveOf(seat) == double },
         most("Biggest win") { seat -> won(seat)?.takeIf { it > 0 } },
         most("Biggest loss") { seat -> won(seat)?.let { -it }?.takeIf { it > 0 } },
-        rounds = Rounds("hand", label = "Chips after each hand", points = { state -> state.chips.mapKeys { setOf(it.key) } }) { isSettled },
+        rounds = Rounds("hand", label = "Bankroll after each hand", points = { state -> state.chips.mapKeys { setOf(it.key) } }) { isSettled },
         totals = listOf(Total("dealer bust") { if (isSettled && after.table.dealer.total > BEST) 1 else 0 }),
     )
 
@@ -284,14 +282,7 @@ object Blackjack : CardGame<BlackjackState> {
 
     private val BlackjackState.playing get() = toPlay.first()
 
-    /** A seat with too few chips for any bet may still bet those. */
-    private fun BlackjackState.affordable(seat: Seat): List<Int> {
-        val chips = chips.getValue(seat)
-
-        return usualBets.filter { it <= minOf(chips, rules[biggestBetOption]) }.ifEmpty { listOf(chips) }
-    }
-
-    private fun BlackjackState.wagers(seat: Seat) = affordable(seat).map { chips -> bet(chips).then { betting(hand(seat), chips).run { if (toBet.isEmpty()) dealt() else this } } }
+    private fun BlackjackState.wagers(seat: Seat) = limits.bets(rules, chips.getValue(seat)).map { chips -> bet(chips).then { betting(hand(seat), chips).run { if (toBet.isEmpty()) dealt() else this } } }
 
     private fun BlackjackState.answers(seat: Seat) = listOf(insure.then { insuring(seat).answered(seat) }, decline.then { answered(seat) })
 

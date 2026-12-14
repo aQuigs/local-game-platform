@@ -146,8 +146,16 @@ export function drawSpots(count) {
 const CHIPS = 10;
 const STACKS = 4;
 
+/** As short as it is written on a chip, as the app's `Int.short`. */
+export function short(amount) {
+    const digits = `${amount}`;
+    const whole = (digits.length - 1) % 3 + 1;
+
+    return amount < 1e3 || (amount < 1e4 && amount % 1e3) ? digits : `${Number(`${digits.slice(0, whole)}.${digits.slice(whole, 3)}`)}${amount < 1e6 ? 'K' : 'M'}`;
+}
+
 // With any `number` there is on the top one
-export const drawChips = (chips, number) => chips?.length > 0 && h('div', { class: 'chips' }, chips.slice(0, CHIPS).map((worth, at, { length }) => h('div', { class: `chip of-${worth}` }, number && at === length - 1 && h('b', { style: `--figures: ${`${number}`.length}` }, `${number}`))));
+export const drawChips = (chips, number) => chips?.length > 0 && h('div', { class: 'chips' }, chips.slice(0, CHIPS).map((worth, at, { length }) => h('div', { class: `chip of-${worth}` }, number && at === length - 1 && h('b', { style: `--figures: ${short(number).length}` }, short(number)))));
 
 // The paper of each bill of a classic Monopoly set, as in the app's Bill.kt
 const PAPERS = { 500: '#f9ae14', 100: '#fbd98c', 50: '#8ccbd9', 20: '#9cddb4', 10: '#f5ec8e', 5: '#f2bfcb', 1: '#f6f5f1' };
@@ -576,7 +584,7 @@ export const LOOKS = {
     PIN: { draw: drawOrb, pile: '', pick: 'Click a piece', spoken: ({ color }) => `${color} peg` },
     STONE: { draw: drawOrb, pile: '', pick: 'Click a piece', spoken: ({ color, isMark }) => `${color} ${isMark ? 'mark' : 'stone'}` },
     CHIP: { draw: drawOrb, pile: '', pick: 'Click a piece', spoken: ({ color }) => `${color} chip` },
-    CASINO_CHIP: { draw: drawCasinoChip, pile: '', aspect: 1 + THICK, isThick: true, pick: 'Pick a chip', spoken: ({ worth }) => `$${worth} chip` },
+    CASINO_CHIP: { draw: drawCasinoChip, pile: '', aspect: 1 + THICK, isThick: true, pick: 'Pick a chip', spoken: ({ worth }) => `$${worth.toLocaleString('en-US')} chip` },
     SOLDIER: { draw: drawSoldier, pile: '', pick: 'Click a piece', spoken: ({ color, role = 'piece' }) => `${color} ${role}` },
     PIG: { draw: drawPig, pile: 'dice' },
     PANEL: { draw: drawPanel, pile: '', pick: 'Click one', spoken: spokenPanel },

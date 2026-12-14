@@ -12,6 +12,7 @@ import com.sqftware.gamenight.table.Stakes
 import com.sqftware.gamenight.table.buyIn
 import com.sqftware.gamenight.table.cashOut
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.goingHome
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.rack
 import com.sqftware.gamenight.table.seats
@@ -31,6 +32,8 @@ class CrapsTest : GameContract<CrapsState>(Craps) {
     override val seeds = 1L..1L
 
     override fun choose(snapshot: Snapshot, random: Random): Move {
+        snapshot.goingHome(random)?.let { return it }
+
         // Few leave at once, for there to be a game
         val move = snapshot.moves.random(random).let { if (it == cashOut && random.nextInt(8) > 0) snapshot.moves.random(random) else it }
         val bets = snapshot.moves.firstNotNullOfOrNull { (it as? Move.Arrange)?.plays }
@@ -45,7 +48,7 @@ class CrapsTest : GameContract<CrapsState>(Craps) {
 
     /** Ann shoots, and each bet of hers is up already. */
     private fun shooting(vararg bets: Pair<Bet, Int>, point: Int? = null, rules: Rules = Rules.DEFAULT, players: Int = 1): CrapsState {
-        val up = bets.fold(Stakes<Bet>(seats(players).associateWith { 1000 })) { stakes, (bet, amount) -> stakes.put(ann, bet, amount) }
+        val up = bets.fold(Craps.limits.stakes<Bet>(players, rules).run { copy(chips = chips.mapValues { 1000 }) }) { stakes, (bet, amount) -> stakes.put(ann, bet, amount) }
 
         return Craps.start(players, rules, seed = 1).copy(shooter = ann, stakes = up, point = point)
     }
@@ -309,12 +312,32 @@ class CrapsTest : GameContract<CrapsState>(Craps) {
     }
 
     @Test
-    fun onceNobodyCanShootEveryBetGoesBack() {
-        val last = shooting(Bet.pass to 500, Bet.ComeOn(4, isDont = false) to 500, point = 6)
-        val stuck = last.copy(stakes = last.stakes.copy(chips = mapOf(ann to 0)), point = null).throwing(1, 1)
+    fun onceNobodyCanShootEveryBetGoesBackToShootWith() {
+        val rules = Rules.DEFAULT.with(Craps.limits.smallestBetOption, 25)
 
-        assertEquals(500, stuck.stakes.chips[ann])
-        assertEquals(Outcome(listOf(setOf(ann))), Craps.outcome(stuck))
+        fun left(come: Int): CrapsState {
+            val last = shooting(Bet.pass to 25, Bet.ComeOn(6, isDont = false) to come, rules = rules)
+
+            return last.copy(stakes = last.stakes.copy(chips = mapOf(ann to 10))).throwing(1, 1)
+        }
+
+        val going = left(come = 25)
+        assertEquals(35, going.stakes.chips[ann])
+        assertNull(Craps.outcome(going))
+        assertTrue(Craps.choices(going, ann).any { it.move is Move.Arrange })
+
+        val out = left(come = 10)
+        assertEquals(20, out.stakes.chips[ann])
+        assertEquals(Outcome(listOf(setOf(ann))), Craps.outcome(out))
+    }
+
+    @Test
+    fun aSeatWithAsMuchUpAsItMayHaveIsNotHandedTheDice() {
+        val stakes = shooting(players = 2).stakes.copy(chips = mapOf(ann to 1_000, bob to 6_000_000)).put(bob, Bet.ComeOn(6, isDont = false), 5_000_000)
+        val handed = Craps.making(shooting(players = 2).copy(stakes = stakes), ann, cashOut)
+
+        assertEquals(bob, handed.shooter)
+        assertEquals("with the bets back", 6_000_000, handed.stakes.chips[bob])
     }
 
     @Test

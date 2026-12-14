@@ -181,7 +181,7 @@ function payments(before, now) {
 
 function payChips(before, page) {
     for (const { from, to: { node, box }, amount } of payments(before, purses(page))) {
-        const thrown = h('div', { class: 'thrown' }, drawChips(fewest(amount, [500, 100, 25, 5, 1].filter((worth) => worth <= from.most))));
+        const thrown = h('div', { class: 'thrown' }, drawChips(fewest(amount, [100000, 25000, 5000, 1000, 500, 100, 25, 5, 1].filter((worth) => worth <= from.most))));
 
         node.append(thrown);
         send(thrown, [{ translate: `${from.box.x - box.x}px ${from.box.y - box.y}px` }, { translate: '0 0' }], { duration: PAYMENT, easing: 'ease-out' });

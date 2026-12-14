@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.min
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.CasinoChip
 import com.sqftware.gamenight.table.Piece
+import com.sqftware.gamenight.table.dollars
+import com.sqftware.gamenight.table.short
 import kotlin.math.PI
 
 private class ChipColors(val body: Color, val marks: Color = Color(0xFFFBF7EC))
@@ -33,6 +35,10 @@ private val colors = mapOf(
     25 to ChipColors(Color(0xFF23784A)),
     100 to ChipColors(Color(0xFF26262B)),
     500 to ChipColors(Color(0xFF663A99)),
+    1_000 to ChipColors(Color(0xFFE3B21C), marks = Color(0xFF26262B)),
+    5_000 to ChipColors(Color(0xFFD9621E)),
+    25_000 to ChipColors(Color(0xFF1B8A9E)),
+    100_000 to ChipColors(Color(0xFFC2397B)),
 )
 private val plain = ChipColors(Color(0xFFE9E4D6), marks = Color(0xFF2B3A67))
 
@@ -62,7 +68,7 @@ fun ChipStack(chips: List<Int>, width: Dp, modifier: Modifier = Modifier, number
                 translate(top = size.width * THICK * (drawn.lastIndex - under)) { chip(colors[chip] ?: plain) }
             }
         }
-        if (number != null) Box(Modifier.size(width).wrapContentSize(unbounded = true)) { OutlinedLine("$number", width * minOf(FIGURE, FIGURES / "$number".length)) }
+        if (number != null) Box(Modifier.size(width).wrapContentSize(unbounded = true)) { OutlinedLine(number.short, width * minOf(FIGURE, FIGURES / number.short.length)) }
     }
 }
 
@@ -85,7 +91,7 @@ internal object CasinoChipLook : PieceLook(aspect = 1 + THICK, corner = 0.5f, R.
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
         val (worth) = piece as? CasinoChip ?: return
 
-        ChipStack(listOf(worth), width, modifier.alpha(if (dimmed) 0.45f else 1f).clearAndSetSemantics { if (speaks) contentDescription = "$$worth chip" }, number = worth)
+        ChipStack(listOf(worth), width, modifier.alpha(if (dimmed) 0.45f else 1f).clearAndSetSemantics { if (speaks) contentDescription = "${worth.dollars} chip" }, number = worth)
     }
 }
 

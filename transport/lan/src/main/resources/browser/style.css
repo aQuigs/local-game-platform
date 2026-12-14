@@ -355,6 +355,10 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .of-25 { --chip: #23784a; --mark: var(--cream); }
 .of-100 { --chip: #26262b; --mark: var(--cream); }
 .of-500 { --chip: #663a99; --mark: var(--cream); }
+.of-1000 { --chip: #e3b21c; --mark: #26262b; }
+.of-5000 { --chip: #d9621e; --mark: var(--cream); }
+.of-25000 { --chip: #1b8a9e; --mark: var(--cream); }
+.of-100000 { --chip: #c2397b; --mark: var(--cream); }
 @media (prefers-reduced-motion: no-preference) { .chips { animation: bet .25s ease-out; } }
 @keyframes bet { from { opacity: 0; translate: 0 var(--card); } }
 
