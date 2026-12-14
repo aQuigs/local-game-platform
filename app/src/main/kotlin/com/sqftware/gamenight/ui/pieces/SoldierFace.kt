@@ -15,12 +15,14 @@ import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.Soldier
 import com.sqftware.gamenight.table.SoldierRole
 
-/** A column for each role, and then for the back of any. */
+/** A column for each role, and then for the back of any. The lower two rows are of the armies whose low numbers are best. */
 private val BACK = SoldierRole.entries.size
-private val sheet = PictureSheet(R.drawable.soldiers, columns = BACK + 1, rows = 2, room = 1.15f)
+private val sheet = PictureSheet(R.drawable.soldiers, columns = BACK + 1, rows = 4, room = 1.15f)
+
+private val Soldier.row get() = (if (color == Dye.RED) 0 else 1) + (if (lowIsBest) 2 else 0)
 
 /** As [Card.spoken][spoken]. */
-fun Soldier.spoken(): String = listOf(color.title, role?.word?.lowercase() ?: "piece", role?.mark.orEmpty()).joinToString(" ").trim()
+fun Soldier.spoken(): String = listOf(color.title, role?.word?.lowercase() ?: "piece", mark).joinToString(" ").trim()
 
 internal object SoldierLook : PieceLook(aspect = 1f, corner = 0.16f, R.plurals.pieces_described) {
     override val isCounted get() = false
@@ -35,7 +37,7 @@ internal object SoldierLook : PieceLook(aspect = 1f, corner = 0.16f, R.plurals.p
         Box(
             modifier
                 .size(width)
-                .drawBehind { with(sheet) { draw(picture, soldier.role?.ordinal ?: BACK, if (soldier.color == Dye.RED) 0 else 1) } }
+                .drawBehind { with(sheet) { draw(picture, soldier.role?.ordinal ?: BACK, soldier.row) } }
                 .clearAndSetSemantics { if (speaks) contentDescription = soldier.spoken() },
         )
     }

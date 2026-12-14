@@ -345,10 +345,12 @@ enum class ChessRole {
     val word = capitalized(name)
 }
 
-/** A soldier of a toy army, or whatever else is in it. One whose [role] is not known is seen from behind. */
+/** A soldier of a toy army, or whatever else is in it. One whose [role] is not known is seen from behind. The [lowIsBest] in an old set, whose marshal is a 1. */
 @Serializable
 @SerialName("soldier")
-data class Soldier(val color: Dye, val role: SoldierRole? = null) : Piece {
+data class Soldier(val color: Dye, val role: SoldierRole? = null, val lowIsBest: Boolean = false) : Piece {
+    val mark: String get() = role?.mark(lowIsBest).orEmpty()
+
     override fun seenAlsoAs(other: Piece?): Soldier = copy(role = role.takeIf { it == (other as? Soldier)?.role })
 }
 
@@ -371,11 +373,11 @@ enum class SoldierRole {
     /** As a player says it. */
     val word = capitalized(name)
 
-    /** As it is marked with its rank, if it has any. */
-    val mark: String get() = when (this) {
+    /** As it is marked with its rank, if it has any: from a scout's 2 to the marshal's 10, or if the [lowIsBest], from 9 to 1. */
+    fun mark(lowIsBest: Boolean): String = when (this) {
         FLAG, BOMB -> ""
         SPY -> "S"
-        else -> "$ordinal"
+        else -> "${if (lowIsBest) BOMB.ordinal - ordinal else ordinal}"
     }
 }
 

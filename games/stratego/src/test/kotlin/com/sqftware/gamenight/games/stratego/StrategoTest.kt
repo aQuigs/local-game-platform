@@ -51,7 +51,7 @@ class StrategoTest : GameContract<StrategoState>(Stratego) {
     private fun turn(hers: Map<String, SoldierRole>, his: Map<String, SoldierRole>): StrategoState {
         val men = listOf(ann to hers + ("a1" to FLAG), bob to his + ("j10" to FLAG)).flatMap { (seat, all) -> all.map { (name, role) -> at(name) to Man(seat, role) } }
 
-        return StrategoState(ann, men.toMap(), seed = 1, ready = setOf(ann, bob))
+        return StrategoState(ann, Rules.DEFAULT, men.toMap(), seed = 1, ready = setOf(ann, bob))
     }
 
     private fun StrategoState.step(from: String, to: String) = Stratego.play(this, turn, Move.Play(at(from).pile, listOf(0), at(to).pile))
@@ -133,6 +133,15 @@ class StrategoTest : GameContract<StrategoState>(Stratego) {
         assertEquals(Man(ann, CAPTAIN) to true, fought(CAPTAIN, LIEUTENANT))
         assertEquals(Man(bob, CAPTAIN) to true, fought(SERGEANT, CAPTAIN))
         assertEquals(null to true, fought(CAPTAIN, CAPTAIN))
+    }
+
+    @Test
+    fun inAnOldSetTheMarshalIsOneAndAScoutNine() {
+        val rules = Rules.DEFAULT.with(Stratego.lowOption, true)
+        val own = Stratego.view(Stratego.start(2, rules, seed = 1), ann).piles.flatMap { it.pieces }.filterIsInstance<Soldier>().filter { it.role != null }
+
+        assertEquals(listOf("", "S", "9", "8", "7", "6", "5", "4", "3", "2", "1", ""), own.distinct().sortedBy { it.role }.map { it.mark })
+        assertTrue(Stratego.howToPlay(rules).any { "the lower number wins" in it })
     }
 
     @Test

@@ -421,13 +421,14 @@ function drawOrb(pile, position, looks = '') {
     return h('div', { class: `card man orb ${pile.kind} ${color ? '' : 'lid'} ${isMark ? 'mark' : ''} ${looks}`, style: `--dye: ${DYES.indexOf(color)}`, ...followed(pile, isMark ? `${color} mark` : color) });
 }
 
-// In the order of their columns in soldiers.webp, where the last is of a back
+// In the order of their columns in soldiers.webp, where the last is of a back. Its lower two rows are of the armies whose low numbers are best.
 const ROLES = ['FLAG', 'SPY', 'SCOUT', 'MINER', 'SERGEANT', 'LIEUTENANT', 'CAPTAIN', 'MAJOR', 'COLONEL', 'GENERAL', 'MARSHAL', 'BOMB', undefined];
 
 function drawSoldier(pile, position, looks = '') {
-    const { color, role } = pile.pieces[position];
+    const { color, role, lowIsBest } = pile.pieces[position];
+    const row = (color === 'RED' ? 0 : 1) + (lowIsBest ? 2 : 0);
 
-    return h('div', { class: `card man soldier ${color} ${looks}`, style: `--role: ${ROLES.indexOf(role)}`, ...followed(pile, `${color} ${role}`) });
+    return h('div', { class: `card man soldier ${looks}`, style: `--role: ${ROLES.indexOf(role)}; --row: ${row}`, ...followed(pile, `${color} ${role}`) });
 }
 
 /** One that stands in a frame is clicked by its cell, and others for themselves. */

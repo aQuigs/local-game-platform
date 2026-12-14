@@ -256,3 +256,4 @@
 92 PileView paid:Int=
 92 TableView gained:Int=
 93 PrintedBoard CASINO_WAR
+94 soldier lowIsBest:Boolean=
