@@ -407,7 +407,7 @@ away() {
   local action
 
   host_by_touch && tap_below Deal && turn_cards 3 || return
-  tap Menu && tap Sound && tap '20 sec' && tap Back || return
+  tap Menu && tap Settings && tap '20 sec' && tap Back || return
 
   # Two other apps, since Android spares the app before the one on screen for its first minute
   adb shell input keyevent KEYCODE_HOME
