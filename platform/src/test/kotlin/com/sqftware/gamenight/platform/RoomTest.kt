@@ -8,7 +8,9 @@ import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.left
+import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.takes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -700,6 +702,23 @@ class RoomTest {
         takeTurns(back.link(), next.hostLink())
 
         back.guest.visit.first { it.place?.standings == listOf(Standing("Bea", Tally(played = 1, won = 1)), Standing("Ann", Tally(played = 1, lost = 1))) }
+    }
+
+    /** As [Countdown], but as a show that pays its winner. */
+    private object PaidCountdown : Game<Countdown.State> by Countdown {
+        override fun takings(state: Countdown.State) = Takings(seats(state.players).map { if (it == state.winner) 64_000 else 0 })
+    }
+
+    @Test
+    fun aNightForMoneyIsPaidWhatItsGamesPay() = runTest {
+        val table = Room(PaidCountdown, host = "Ann", seeds = { 0 })
+        val bea = backgroundScope.join(table, "Bea").also { it.place() }
+        table.playFor(Goal(Prize.MONEY))
+        table.deal()
+        takeTurns(table.hostLink(), bea.link())
+
+        val standings = bea.guest.visit.first { it.place?.standings?.size == 2 }.place!!.standings
+        assertEquals(listOf(Triple("Ann", 164_000, 64_000), Triple("Bea", 100_000, 0)), standings.map { Triple(it.player, it.score, it.gained) })
     }
 
     @Test

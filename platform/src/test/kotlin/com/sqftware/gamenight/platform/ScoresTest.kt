@@ -2,6 +2,7 @@ package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Takings
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -57,7 +58,7 @@ class ScoresTest {
         val seats = List(places.sum(), ::Seat).iterator()
         val outcome = Outcome(places.map { count -> List(count) { seats.next() }.toSet() })
 
-        return outcome.places.flatten().map { given(outcome, it) }
+        return outcome.places.flatten().map { given(Played(List(places.sum()) { "$it" }, outcome), it) }
     }
 
     @Test
@@ -74,6 +75,31 @@ class ScoresTest {
         assertEquals(listOf(1, 0, 0, 0), Prize.WINS.given(1, 1, 1, 1))
         assertEquals(listOf(1, 1, 0), Prize.WINS.given(2, 1))
         assertEquals(listOf(0, 0), Prize.WINS.given(2))
+    }
+
+    /** What each of three seats is given by a game that left them with [takings]. */
+    private fun money(takings: Takings) = Played(listOf("Ann", "Bea", "Cy"), Outcome(listOf(setOf(a), setOf(b), setOf(c))), takings).run { listOf(a, b, c).map { Prize.MONEY.given(this, it) } }
+
+    @Test
+    fun theWinnersOfAGameForMoneySplitThePot() {
+        assertEquals(listOf(60_000, -20_000, -20_000, -20_000), Prize.MONEY.given(1, 1, 1, 1))
+        assertEquals("one side against the other", listOf(20_000, 20_000, -20_000, -20_000), Prize.MONEY.given(2, 2))
+        assertEquals("where nobody won", listOf(0, 0, 0), Prize.MONEY.given(3))
+        assertEquals("alone", listOf(0), Prize.MONEY.given(1))
+    }
+
+    @Test
+    fun aGameShowPaysItsPrizesAndChipsAreCashedIn() {
+        assertEquals(listOf(1_000_000, 32_000, 0), money(Takings(listOf(1_000_000, 32_000, 0))))
+        assertEquals(listOf(30_000, 0, -20_000), money(Takings(listOf(500, 200, 0), startedWith = 200)))
+    }
+
+    @Test
+    fun aNightForMoneyStartsEveryoneWithTheSame() {
+        val standings = night.copy(goal = Goal(Prize.MONEY)).standings
+
+        assertEquals(listOf("Dee" to 140_000, "Bea" to 140_000, "Cy" to 40_000, "Ann" to 80_000).toMap(), standings.associate { it.player to it.score })
+        assertEquals(listOf("Bea", "Dee", "Ann", "Cy"), standings.map { it.player })
     }
 
     @Test

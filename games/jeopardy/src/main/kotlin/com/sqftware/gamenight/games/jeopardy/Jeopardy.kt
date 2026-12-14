@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Stocked
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.drawn
@@ -246,6 +247,8 @@ object Jeopardy : Stocked<JeopardyState> {
     }
 
     override fun outcome(state: JeopardyState): Outcome? = if (state.phase == Phase.DONE) ending(state) else null
+
+    override fun takings(state: JeopardyState) = Takings(state.scores.map { it.coerceAtLeast(0) })
 
     override val stats: Stats<JeopardyState> = Stats(
         sum("Right answers") { seat -> replies(seat).count { it.isRight } },

@@ -21,6 +21,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
+import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
@@ -167,6 +168,8 @@ object IndianPoker : CardGame<IndianPokerState> {
 
         return if (over) Outcome(richest + state.contenders.out.reversed()) else null
     }
+
+    override fun takings(state: IndianPokerState) = Takings(seats(state.chips.size).map(state.chips::getValue), startedWith = state.rules[chipsOption])
 
     override val stats: Stats<IndianPokerState> = Stats(
         count("Pots won") { seat -> isSettled && seat in after.won },

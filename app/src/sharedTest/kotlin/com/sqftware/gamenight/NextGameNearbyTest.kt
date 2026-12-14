@@ -155,6 +155,31 @@ class NextGameNearbyTest : PhonesNearby() {
     }
 
     @Test
+    fun aNightIsPlayedForMoney() {
+        val bea = phone("Bea")
+        show(phone("Ann"))
+        hostByTouch()
+        bea.joins()
+        awaitText("Bea")
+
+        tap("Game night")
+        tap("Money")
+        tap("Play to a target")
+        awaitText("First to $300,000 wins the night.")
+        shoot("night-money")
+        tap("$1M")
+        tap("Start the night")
+        tap("Deal")
+        awaitDescribed("Ann: Deck, 26 cards")
+        playToTheEnd(here = Seat(0), other = bea)
+
+        awaitText("First to $1M")
+        compose.onNodeWithText("+$20,000").assertExists()
+        compose.onNodeWithText("$80,000").assertExists()
+        shoot("night-money-over")
+    }
+
+    @Test
     fun aVoteCanFollowAGameAndBeCalledOff() {
         val bea = phone("Bea")
         show(phone("Ann"))

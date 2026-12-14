@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Stocked
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.drawn
@@ -230,6 +231,8 @@ object Millionaire : Stocked<MillionaireState> {
     private fun clock(number: Int) = (if (number <= 5) 15 else if (number <= 10) 30 else 45).seconds
 
     override fun outcome(state: MillionaireState): Outcome? = if (state.isOver) ending(state) else null
+
+    override fun takings(state: MillionaireState) = Takings(state.seats.map(state::money))
 
     override val stats: Stats<MillionaireState> = Stats(
         count("Right answers") { seat -> isJudged && after.replies[seat] == after.question.right },

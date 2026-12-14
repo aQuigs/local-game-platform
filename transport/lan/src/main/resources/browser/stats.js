@@ -19,10 +19,10 @@ const WRITTEN = {
     MILLIS: (number) => `${(number / 1000).toFixed(2)} s`,
     DOLLARS: (number) => `${number < 0 ? '-' : ''}$${Math.abs(number).toLocaleString('en-US')}`,
 };
-const written = (number, measure = 'COUNT') => (WRITTEN[measure] ?? WRITTEN.COUNT)(number);
+export const written = (number, measure = 'COUNT') => (WRITTEN[measure] ?? WRITTEN.COUNT)(number);
 
-/** The same, but for so many thousands or millions, which take less room beside a chart. */
-function marked(number, measure) {
+/** The same, but for so many thousands or millions, which take less room. */
+export function marked(number, measure) {
     if (number && number % 1e6 === 0) return `${written(number / 1e6, measure)}M`;
     return number && number % 1000 === 0 && Math.abs(number) >= 10000 ? `${written(number / 1000, measure)}k` : written(number, measure);
 }

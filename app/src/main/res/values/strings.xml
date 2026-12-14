@@ -195,14 +195,17 @@
     <string name="night_change">Save</string>
     <string name="night_won">%1$s wins the night!</string>
     <string name="night_last">Last game</string>
-    <string name="night_target">First to %1$d</string>
+    <string name="night_target">First to %1$s</string>
     <string name="prize_places">Places</string>
     <string name="prize_places_text">1st place gets 5 points, 2nd gets 3 and 3rd gets 1, but last place gets none.</string>
-    <string name="prize_places_target">First to %1$d points wins the night.</string>
+    <string name="prize_places_target">First to %1$s points wins the night.</string>
     <string name="prize_points">Points</string>
     <string name="prize_wins">Wins</string>
     <string name="prize_wins_text">Winner takes all: only winning a game counts.</string>
-    <string name="prize_wins_target">First to %1$d wins takes the night.</string>
+    <string name="prize_wins_target">First to %1$s wins takes the night.</string>
+    <string name="prize_money">Money</string>
+    <string name="prize_money_text">Everyone starts with $100,000. A game costs $20,000 to play, and its winners split the pot. Game shows are free, and you keep what you win. In gambling games, the $20,000 buys your chips, and you cash in what\'s left.</string>
+    <string name="prize_money_target">First to %1$s wins the night.</string>
     <string name="lobby_clear">Clear</string>
     <string name="lobby_close_text">Closing it sends everyone home.</string>
 

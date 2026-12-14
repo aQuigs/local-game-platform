@@ -52,6 +52,8 @@ class Match<S> private constructor(
 
     val outcome: Outcome? = game.outcome(state)
 
+    val takings: Takings? get() = if (outcome == null) null else game.takings(state)
+
     private val next: S? = if (outcome == null) game.onward(state) else null
 
     private val choices: Map<Seat, List<Choice<S>>> = seats.associateWith { seat ->

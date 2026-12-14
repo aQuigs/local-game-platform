@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Stocked
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.drawn
@@ -191,6 +192,8 @@ object WheelOfFortune : Stocked<WheelState> {
     override fun timeUp(state: WheelState) = state.over("The prize was ${state.prize.dollars}.", Sound.TIME_UP)
 
     override fun outcome(state: WheelState) = ending(state).takeIf { state.phase == Phase.DONE }
+
+    override fun takings(state: WheelState) = Takings(state.kept)
 
     override val stats: Stats<WheelState> = Stats(
         count("Puzzles solved") { seat -> hasSolved && before.turn == seat },
