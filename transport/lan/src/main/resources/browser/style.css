@@ -336,13 +336,20 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .shared .for-chips { --large: 1.5; margin-inline: calc(var(--card) * .4); }
 .shared .for-chips .card { scale: 1.7 1.2; }
 .far .stacks { margin-top: 0; transform-origin: top; }
-.stacks .chips, .thrown .chips { position: static; animation: none; }
+:is(.stacks, .thrown, .bet, .casino-chip) .chips { position: static; animation: none; }
 .thrown { display: grid; place-content: center; }
 .bill { position: fixed; inset: 0 auto auto 0; box-sizing: border-box; width: 72px; aspect-ratio: 1 / .52; padding: 2.5px; place-content: stretch; background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px #0008; font: 900 5.5px/1 serif; }
 .bill > div { position: relative; display: grid; grid-template-columns: auto auto; place-content: space-between; padding: 1.5px; border: 1px solid var(--ink); outline: 2px solid var(--paper); outline-offset: -3px; background: color-mix(in srgb, var(--paper), var(--ink) 40%); }
 .bill :is(i, b) { display: grid; place-content: center; border: .5px solid var(--ink); background: var(--paper); font-style: normal; }
 .bill i { width: 12px; height: 8px; }
 .bill b { position: absolute; inset: 1px 24%; border-radius: 50%; font-size: 15px; }
+/* To be read on any color, as the app's OutlinedLine has it */
+:is(.chip, .cell > .slot) > b { color: #fff; -webkit-text-stroke: .19em #14100a; paint-order: stroke; }
+.chip > b { position: absolute; inset: 0; display: grid; place-items: center; font: 700 calc(var(--card) * .55 * min(.6, 1.4 / var(--figures)))/1 Jost, sans-serif; }
+/* What lies on a place to bet, from its lower left corner */
+.bet { --card: calc(var(--space) * var(--chip-wide) / .55); position: absolute; z-index: 1; left: calc(var(--space) * var(--left)); bottom: calc(var(--space) * var(--under)); pointer-events: none; }
+.casino-chip .chips { --card: calc(var(--space) * var(--each) * .94 / .55); }
+:is(.bet, .casino-chip) .chips { padding-bottom: calc(var(--card) * .066); }
 .of-5 { --chip: #b8322a; --mark: var(--cream); }
 .of-25 { --chip: #23784a; --mark: var(--cream); }
 .of-100 { --chip: #26262b; --mark: var(--cream); }
@@ -690,9 +697,12 @@ div.cell.fan { pointer-events: none; }
 .cell.can:has(.spinner, .TIMER)::after { border-radius: 50%; }
 .cell.can:has(.sleeper)::after { content: none; }
 .cell.small.can::after { border: 1.5px solid #4a2a00; border-radius: 0; background: #ffb300f2; }
-.choices .cell.can::after { content: none; }
+:is(.choices .cell, .to-bet-on).can::after { content: none; }
 .choices .cell.moved .card { box-shadow: 0 0 0 3px var(--gold); }
 .cell.bare .card.man { width: var(--card); height: var(--card); margin: 0; }
+/* Most can be picked, so that a ring around each would say nothing */
+.cell .card.casino-chip.can { --ring: none; }
+.cell.bare .card.casino-chip { height: calc(var(--card) * 1.12); border: 0; border-radius: 99px; background: none; box-shadow: var(--ring, none); }
 
 /* Around the chip and not all of its card, whose corners say what it is */
 .cardmat .cell::before { aspect-ratio: 1; height: auto; margin-block: auto; }
@@ -1007,6 +1017,17 @@ div.cell.fan { pointer-events: none; }
     /* Two lines of it, for the board to stay where it is */
     &:not(:has(.hand)) .notice { min-height: 3.2rem; }
     &:not(:has(.hand)) .far:not(:has(> :nth-child(5))) > .seat { flex-basis: auto; }
+    /* Likewise for what each player has, which changes with every bet */
+    @media (orientation: portrait) {
+        &:has(.craps) {
+            --rest: 299px; --lines: 2;
+
+            &:has(.far > :nth-child(3)) { --rest: 333px; --lines: 4; }
+            &:has(.far > :nth-child(5)) { --rest: 361px; --lines: 2.6; }
+            .far:not(:has(> :nth-child(5))) > .seat { flex: 1 1 0; }
+            .far > .seat > .name.name { flex-flow: column; align-items: center; justify-content: flex-start; height: calc(1.5rem + var(--lines) * 1.1rem); text-align: center; }
+        }
+    }
 
     @media (max-width: 480px), (max-height: 520px) {
         .buttons:has(> :nth-child(3)) button { padding-inline: 6px; font-size: .8rem; }
@@ -1597,7 +1618,7 @@ button.strewn .card { pointer-events: auto; }
 .slot:has(> b) { position: relative; }
 .slot > b { position: absolute; top: -6px; right: -6px; padding: 0 6px; border-radius: 9px; background: var(--felt-highest); font-size: .75rem; }
 /* On a board, over the foot of its piece, outlined to be read on one of any color */
-.cell > .slot > b { inset: auto 0 0; z-index: 1; padding: 0; background: none; color: #fff; font: 700 calc(var(--card) * .54)/1.15 Jost, sans-serif; text-align: center; -webkit-text-stroke: calc(var(--card) * .1) #14100a; paint-order: stroke; pointer-events: none; }
+.cell > .slot > b { inset: auto 0 0; z-index: 1; padding: 0; background: none; font: 700 calc(var(--card) * .54)/1.15 Jost, sans-serif; text-align: center; pointer-events: none; }
 .stack .deep .card { box-shadow: 1px 1px 0 #d8d2c0, 2px 2px 0 #8d8777, 3px 3px 0 #d8d2c0, 4px 4px 6px #0008; }
 
 .cards .card.can:where(:not(.racked *), .stack *), .chains .card.can, .track.can, .peg-board.can, .paper.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }

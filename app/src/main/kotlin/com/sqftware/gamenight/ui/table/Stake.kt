@@ -6,21 +6,38 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceIn
+import androidx.compose.ui.unit.dp
+import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.ui.pieces.ChipStack
+import com.sqftware.gamenight.ui.pieces.look
+import kotlin.math.sqrt
 
 /** How wide a chip is, and how far it lies out past the corner of its pile, in card widths. */
 internal const val CHIP = 0.55f
 private const val OUT = 0.1f
 
+/** How wide the chips of others on a place to bet are, for the width of its seat's own, how far behind those they lie at most, and how far from them their number can be read. */
+private const val OF_OTHERS = 0.75f
+private const val BEHIND = 0.6f
+private const val CLEAR = 0.76f
+
 fun chipsTag(id: PileId) = "chips:${pileTag(id)}"
+
+fun theirsTag(id: PileId) = "theirs:${pileTag(id)}"
 
 /**
  * What is bet on [pile], for the corner of it where cards show least. Chips come from their [owner] and go back there while
@@ -43,5 +60,44 @@ fun Stake(pile: PileView, owner: SeatUi?, card: Dp, modifier: Modifier) {
         if (chips.isNotEmpty()) {
             ChipStack(chips, card * CHIP, Modifier.testTag(chipsTag(pile.id)))
         }
+    }
+}
+
+/** What lies on a place to bet, as it is read out. */
+internal val PileView.bets: List<String>
+    @Composable get() = if (!isToBetOn) emptyList() else listOf(R.string.bets_own to chips, R.string.bets_of_others to theirs).filter { (_, bet) -> bet.isNotEmpty() }.map { (words, bet) -> stringResource(words, bet.sum()) }
+
+/**
+ * What lies on a place to bet, each stack with what it comes to: its seat's own in the middle, of chips so [wide] however small the place is, and that
+ * of all others smaller at its right, partly behind it where there is no more room.
+ */
+@Composable
+internal fun Bets(pile: PileView, wide: Dp, modifier: Modifier) {
+    if (pile.chips.isEmpty() && pile.theirs.isEmpty()) return
+
+    BoxWithConstraints(modifier, AbsoluteAlignment.BottomLeft) {
+        val look = pile.kind.look
+        val others = wide * OF_OTHERS
+        val across = ((maxWidth - others) / 2).coerceIn(wide * BEHIND, (wide + others) / 2)
+        val up = wide * sqrt((CLEAR * CLEAR - (across / wide).let { it * it }).coerceAtLeast(0f))
+
+        @Composable
+        fun Bet(chips: List<Int>, width: Dp, across: Dp, up: Dp, tag: String) {
+            if (chips.isEmpty()) return
+
+            val under = (maxHeight - width * look.aspect) / 2 + up
+            // As many as fit, for none to lie on what is above
+            val fit = (((maxHeight - under) / width - 1) / look.rise).toInt().coerceAtLeast(1)
+
+            ChipStack(
+                chips.take(fit),
+                width,
+                Modifier.absoluteOffset((maxWidth - width) / 2 + across, -under).wrapContentSize(AbsoluteAlignment.BottomLeft, unbounded = true).testTag(tag).readOutWithItsPile(),
+                number = chips.sum(),
+            )
+        }
+
+        Bet(pile.theirs, others, across, up, theirsTag(pile.id))
+        Bet(pile.chips, wide, 0.dp, 0.dp, chipsTag(pile.id))
     }
 }

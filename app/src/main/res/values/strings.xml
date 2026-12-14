@@ -12,6 +12,7 @@
     <string name="tiles">Tiles</string>
     <string name="words">Words</string>
     <string name="shows">Shows</string>
+    <string name="gambling">Gambling</string>
     <string name="social">Social</string>
     <string name="key_space">Space</string>
     <string name="key_bat">Batman symbol</string>
@@ -304,6 +305,8 @@
         <item quantity="one">%1$s, %2$d spoon</item>
         <item quantity="other">%1$s, %2$d spoons</item>
     </plurals>
+    <string name="bets_own">%1$d bet</string>
+    <string name="bets_of_others">%1$d bet by others</string>
     <string name="dice_count">%1$d ×</string>
     <string name="bid_fewer">Fewer</string>
     <string name="bid_more">More</string>
@@ -334,6 +337,7 @@
     <string name="table_pick_face">Tap a face</string>
     <string name="table_pick_piece">Tap a piece</string>
     <string name="table_pick_block">Tap a block</string>
+    <string name="table_pick_chip">Pick a chip</string>
     <string name="table_pick_one">Tap one</string>
     <string name="table_pick_or_tap_pile">Pick cards or tap a pile</string>
     <string name="table_tap_pile">Tap a pile</string>

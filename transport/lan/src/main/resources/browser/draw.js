@@ -67,7 +67,7 @@ function lobby({ place, returning, chat }, act) {
 }
 
 // What each category of games is called, by the medium it goes by, as the app's `GameCategory` has them
-const CATEGORIES = { CARD: 'Cards', DIE: 'Dice', DOMINO: 'Tiles', CHECKER: 'Board', PAPER: 'Words', PHRASE: 'Social', PANEL: 'Shows' };
+const CATEGORIES = { CARD: 'Cards', DIE: 'Dice', DOMINO: 'Tiles', CHECKER: 'Board', PAPER: 'Words', PHRASE: 'Social', PANEL: 'Shows', COIN: 'Gambling' };
 
 /** A vote on the next game, with a tab for what has votes and one for each category there are games of: that of `medium` is open, if there are any of it. */
 function vote({ place, returning, chat }, medium, act) {

@@ -25,6 +25,9 @@ enum class PileLayout {
     /** Side by side and apart, so that any one piece can be picked out: a hand, or pieces laid out to choose from. */
     SPREAD,
 
+    /** Side by side on a board, one of each that there are always more of. The one picked stays so, however often it is played, until its player touches it again or picks another. */
+    SUPPLY,
+
     /**
      * End to end, as dominoes lie. To the left or right of a domino that lies across, it turns back at the table's edge. Otherwise it
      * is the only one its owner has, and lies straight in a row with them, where what shows is how it ends.
@@ -160,9 +163,10 @@ enum class Shade {
 
 /**
  * A board with a picture printed on all of it, so many cells across and down, of which only those in use need be piles. Where that has bare table in it too,
- * it is not [isFramed]. The pieces that are moved about it are at most as wide as leaves room for so many [abreast].
+ * it is not [isFramed]. The pieces that are moved about it are at most as wide as leaves room for so many [abreast],
+ * and the chips bet on it are as wide as leaves room for so many of those.
  */
-enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean = true, val abreast: Int = 12) {
+enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean = true, val abreast: Int = 12, val chipsAbreast: Int = 17) {
     MANSION(24, 25),
     STREETS(24, 24),
     WORLD(60, 34),
@@ -195,6 +199,9 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     /** A path of colors through a land of candy, and bare table under it for the cards and for pawns that are yet to start. */
     CANDYLAND(120, 152, isFramed = false, abreast = 8),
 
+    /** One end of a craps table, with its center bets under that and bare felt for the dice beside them, and then the rail with a rack of chips. */
+    CRAPS(120, 155, isFramed = false, abreast = 7),
+
     /** The set of a game show, where a [Panel] takes up all of its place. */
     STUDIO(84, 92),
 }
@@ -217,7 +224,7 @@ enum class Glow {
 /**
  * A pile of one [kind] of piece as one seat sees it: a piece it may not see is null, so a view holds no more than its seat
  * should know. [gaps] are the places along a row, counted from 0, that pieces have left empty. [chips] are
- * what is bet on it, by what each is worth, from the bottom, or what marks it. [faded] are the positions of those to look past, as dice that
+ * what is bet on it, by what each is worth, from the bottom, or what marks it, and [theirs] what other seats bet where it [isToBetOn]. [faded] are the positions of those to look past, as dice that
  * are no part of what was bid. [rolls] are how often each of its dice has been rolled, which tells one just rolled from one
  * that was kept, whatever they show. [counts] are how many alike lie at each of its positions, which is told where that is not one, and always on a board. [tally] is what it comes to so far, which is shown large beside it. [glow] is why to look at any
  * of its positions, where an empty cell of a board has the first. [secret] is what its seat sees in place of [pieces] while it
@@ -242,12 +249,16 @@ data class PileView(
     val secret: List<Piece?> = emptyList(),
     val deck: Deck? = null,
     val turned: Map<Int, Piece> = emptyMap(),
+    val theirs: List<Int> = emptyList(),
 ) {
     /** The place along a row of each piece in turn. */
     val places: List<Int> get() = filledPlaces(pieces.size, gaps)
 
     /** Whether it can only be a place for chips, as a pot is, with neither a name nor pieces. */
     val isForChips: Boolean get() = layout == PileLayout.STACK && label.isEmpty() && pieces.isEmpty()
+
+    /** Whether it is a place to bet that is printed on a board, where chips only ever lie for what they come to. */
+    val isToBetOn: Boolean get() = kind == PieceKind.CASINO_CHIP && pieces.isEmpty()
 }
 
 /** Each in a place of its own to choose from, so many [across], from [top] on down. */

@@ -1,11 +1,14 @@
 package com.sqftware.gamenight.ui.pieces
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
@@ -13,8 +16,13 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.min
+import com.sqftware.gamenight.R
+import com.sqftware.gamenight.table.CasinoChip
+import com.sqftware.gamenight.table.Piece
 import kotlin.math.PI
 
 private class ChipColors(val body: Color, val marks: Color = Color(0xFFFBF7EC))
@@ -39,15 +47,22 @@ private const val MARKED = 0.35f
 private const val MOST = 10
 private const val MOST_STACKS = 4
 
-/** [chips] in a stack [width] wide, the first of them lowest. */
+/** How large a number on one is at most, for its width, and how wide all of its figures may be. */
+private const val FIGURE = 0.6f
+private const val FIGURES = 1.4f
+
+/** [chips] in a stack [width] wide, the first of them lowest, with any [number] there is on the top one. */
 @Composable
-fun ChipStack(chips: List<Int>, width: Dp, modifier: Modifier = Modifier) {
+fun ChipStack(chips: List<Int>, width: Dp, modifier: Modifier = Modifier, number: Int? = null) {
     val drawn = chips.take(MOST)
 
-    Canvas(modifier.size(width, width * (1 + THICK * drawn.size))) {
-        drawn.forEachIndexed { under, chip ->
-            translate(top = size.width * THICK * (drawn.lastIndex - under)) { chip(colors[chip] ?: plain) }
+    Box(modifier.size(width, width * (1 + THICK * drawn.size)), Alignment.TopCenter) {
+        Canvas(Modifier.matchParentSize()) {
+            drawn.forEachIndexed { under, chip ->
+                translate(top = size.width * THICK * (drawn.lastIndex - under)) { chip(colors[chip] ?: plain) }
+            }
         }
+        if (number != null) Box(Modifier.size(width).wrapContentSize(unbounded = true)) { OutlinedLine("$number", width * minOf(FIGURE, FIGURES / "$number".length)) }
     }
 }
 
@@ -58,6 +73,19 @@ fun ChipStacks(chips: List<Int>, widest: Dp, room: Dp, modifier: Modifier = Modi
 
     Row(modifier, verticalAlignment = Alignment.Bottom) {
         stacks.forEach { ChipStack(it, min(widest, room / stacks.size)) }
+    }
+}
+
+internal object CasinoChipLook : PieceLook(aspect = 1 + THICK, corner = 0.5f, R.plurals.panels_described) {
+    override val rise get() = THICK
+    override val isCounted get() = false
+    override val pick get() = R.string.table_pick_chip
+
+    @Composable
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
+        val (worth) = piece as? CasinoChip ?: return
+
+        ChipStack(listOf(worth), width, modifier.alpha(if (dimmed) 0.45f else 1f).clearAndSetSemantics { if (speaks) contentDescription = "$$worth chip" }, number = worth)
     }
 }
 

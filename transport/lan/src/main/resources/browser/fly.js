@@ -1,5 +1,5 @@
 import { h } from './dom.js';
-import { drawBill, drawChips } from './pieces.js';
+import { drawBill, drawChips, sum } from './pieces.js';
 
 // How long a move takes, as in the app's Flight.kt
 const FLIGHT = 200;
@@ -155,7 +155,7 @@ function moved(before, now) {
 const purses = (page) => new Map([...page.querySelectorAll('[data-purse]')].map((node) => {
     const chips = node.dataset.chips.split(' ').map(Number);
 
-    return [node.dataset.purse, { node, worth: chips.reduce((sum, each) => sum + each, 0), most: Math.max(...chips), box: node.getBoundingClientRect() }];
+    return [node.dataset.purse, { node, worth: sum(chips), most: Math.max(...chips), box: node.getBoundingClientRect() }];
 }));
 
 /** As few of these worths as come to so much, or of those only the first `most`, as the app's `fewest` has it. */

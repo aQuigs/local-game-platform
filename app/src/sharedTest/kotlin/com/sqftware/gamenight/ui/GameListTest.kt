@@ -55,7 +55,7 @@ class GameListTest {
         showFrom(GameCategory.CARDS)
 
         for ((category, games) in Catalog.groupBy { it.category }) {
-            tab(category).performClick()
+            tab(category).performScrollTo().performClick()
             for (game in games) {
                 compose.onNodeWithText(game.name).assertExists()
             }

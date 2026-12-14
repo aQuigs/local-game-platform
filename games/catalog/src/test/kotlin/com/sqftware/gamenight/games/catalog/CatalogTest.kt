@@ -15,6 +15,7 @@ import com.sqftware.gamenight.games.chutesandladders.ChutesAndLadders
 import com.sqftware.gamenight.games.clue.Clue
 import com.sqftware.gamenight.games.codenames.Codenames
 import com.sqftware.gamenight.games.coup.Coup
+import com.sqftware.gamenight.games.craps.Craps
 import com.sqftware.gamenight.games.cribbage.Cribbage
 import com.sqftware.gamenight.games.dealornodeal.DealOrNoDeal
 import com.sqftware.gamenight.games.dicejiujitsu.DiceJiuJitsu
@@ -136,7 +137,7 @@ class CatalogTest {
 
     @Test
     fun theGamesPlayedWithoutTurnsSaySo() {
-        assertEquals(listOf(Pickup, Bs, Bananagrams, Boggle, Codenames, Coup, RatScrew, Fs, FamilyFeud, GoldenBalls, Hippos, Jeopardy, Mahjong, Perfection, Pictionary, Slapjack, Snap, Solitaire, Speed, Spoons, TheMole, Resistance, Uno, Werewolf, Millionaire, OpenPlay), Catalog.filterNot { it.takesTurns })
+        assertEquals(listOf(Pickup, Bs, Bananagrams, Boggle, Codenames, Coup, Craps, RatScrew, Fs, FamilyFeud, GoldenBalls, Hippos, Jeopardy, Mahjong, Perfection, Pictionary, Slapjack, Snap, Solitaire, Speed, Spoons, TheMole, Resistance, Uno, Werewolf, Millionaire, OpenPlay), Catalog.filterNot { it.takesTurns })
     }
 
     @Test

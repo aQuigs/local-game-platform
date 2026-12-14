@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.Move
  * slap is not held back by its own player's flip, but for words: the buttons beside one that has gone may now be where it
  * was, with a tap meant for it on its way. So may a piece that lay under another, once seats come to race for it. A [quick]
  * one, which seats race to make, is held back only from a tap already on its way, and not for as long as anyone takes to see it.
+ * What there is to [arrange][Move.Arrange] changes with every play, and is new only where there was nothing before.
  */
 data class Offered(
     val offer: Int = NONE,
@@ -27,9 +28,11 @@ data class Offered(
         // As a play's own button goes, too, but for a race
         fun Move.isHeld() = made != null && covers(made) || this is Move.Say && (areMoved || made is Move.Play && this in newIn && this !in raced)
         fun Move.isNew() = this !in newIn || this !is Move.Say && this in raced && this !in this@Offered.raced
+        val arranged = newIn.entries.firstOrNull { it.key is Move.Arrange }?.value
+        fun Move.since() = if (this is Move.Arrange) arranged else newIn[this].takeUnless { isHeld() || isNew() }
         val quick = raced.filterTo(mutableSetOf()) { !it.isHeld() && (it.isNew() || it in quick) }
 
-        return Offered(next, moves.associateWith { move -> newIn[move].takeUnless { move.isHeld() || move.isNew() } ?: next }, quick, raced)
+        return Offered(next, moves.associateWith { it.since() ?: next }, quick, raced)
     }
 
     /** The moves that can be touched, once the offers up to [seen] have been on screen a moment, and those up to [glimpsed] long enough for a quick one. */

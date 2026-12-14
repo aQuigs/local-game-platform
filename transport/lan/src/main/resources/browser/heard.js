@@ -90,7 +90,7 @@ function isHandful(before, now) {
 }
 
 /** Where every piece lies, to tell whether one has moved, but for any only to be looked past. A space in reach may be listed only for that. */
-const lying = ({ piles }) => write(piles.map(({ glow, chips, secret, faded, ...pile }) => ({ ...pile, pieces: pile.pieces.filter((_, at) => !faded?.includes(at)) })).filter(({ pieces }) => pieces.length));
+const lying = ({ piles }) => write(piles.map(({ glow, chips, theirs, secret, faded, ...pile }) => ({ ...pile, pieces: pile.pieces.filter((_, at) => !faded?.includes(at)) })).filter(({ pieces }) => pieces.length));
 
 function hasMoved(of, before, now) {
     const [were, are] = [before, now].map((view) => ({ ...view, piles: view.piles.filter(({ kind }) => kind === of) }));
@@ -101,7 +101,7 @@ function hasMoved(of, before, now) {
     return !isDropped(traveled) && !isHandful(were, are) && (traveled.length > 0 || !isTurned(were, are, traveled));
 }
 
-const staked = ({ piles }) => write(piles.filter(({ chips }) => chips?.length).map(({ id, chips }) => [id, chips]));
+const staked = ({ piles }) => write(piles.filter(({ chips, theirs }) => chips?.length || theirs?.length).map(({ id, chips, theirs }) => [id, chips, theirs]));
 
 /** When something is heard of a prop, in milliseconds from its start, as the app's `Prop.hits`. */
 export function hits({ type, path = [], from = 0, to = from }) {

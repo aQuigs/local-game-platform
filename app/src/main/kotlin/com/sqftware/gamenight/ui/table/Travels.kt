@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.ui.table
 
-import com.sqftware.gamenight.cards.chips
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
@@ -11,6 +10,7 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.chips
 import com.sqftware.gamenight.ui.pieces.bills
 import com.sqftware.gamenight.ui.pieces.look
 import kotlin.math.abs
