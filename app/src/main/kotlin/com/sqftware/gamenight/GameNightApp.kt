@@ -57,6 +57,7 @@ import com.sqftware.gamenight.ui.table.PassedAround
 import com.sqftware.gamenight.ui.table.Player
 import com.sqftware.gamenight.ui.table.Role
 import com.sqftware.gamenight.ui.table.TableScreen
+import com.sqftware.gamenight.ui.table.awaitMotion
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import com.sqftware.gamenight.ui.visit.FindScreen
 import com.sqftware.gamenight.ui.visit.JoiningScreen
@@ -77,7 +78,7 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
 
     // Afresh as the reminder changes too, which may be during a turn
     LaunchedEffect(model.screen, model.cues.reminder) {
-        model.tableCues.follow(model.screen.games, cues, ticks = model.screen.hasTicks)
+        model.tableCues.follow(model.screen.games, cues, ticks = model.screen.hasTicks, setsOff = ::awaitMotion)
     }
 
     LaunchedEffect(model.screen) { model.told.follow(model.screen.games) }

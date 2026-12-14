@@ -11,7 +11,7 @@ sealed interface Prop : Piece {
     /** How long that takes. The page works out the same in `props.js`. */
     val millis: Int
 
-    /** When something is heard of it, in milliseconds from its start: each time that what moves hits a peg, lands or takes a step. The page has the same in `heard.js`. */
+    /** When what moves hits something or takes a step, in milliseconds from its start. The page has the same in `heard.js`. */
     val hits: List<Int>
 
     /** Whether it has come out of its place, over whatever is around that. */
@@ -100,12 +100,17 @@ data class RouletteWheel(val stop: Int = 0, val pocket: String = "0", val hasDou
     }
 
     override val millis get() = MILLIS
-    override val hits get() = HITS
+    override val hits get() = STRIKES.map { it.at }
+
+    /** All of it is seen while it spins. */
+    override val isOut get() = true
+
+    /** Of the ball on the pockets, so many milliseconds after it was let go and so many [pockets] before its own, from where it [hops] so much of the wheel's radius. */
+    class Strike(val at: Int, val pockets: Int, val hops: Float)
 
     companion object {
-        const val MILLIS = 4_500
+        const val MILLIS = 4_700
 
-        /** As the ball is let go, and then hits the pockets until it stays in one. */
-        private val HITS = listOf(0, 3_281, 3_772, 4_017, 4_140)
+        val STRIKES = listOf(Strike(2_900, 8, 0.13f), Strike(3_330, 3, 0.07f), Strike(3_640, 1, 0.03f), Strike(3_840, 0, 0f))
     }
 }

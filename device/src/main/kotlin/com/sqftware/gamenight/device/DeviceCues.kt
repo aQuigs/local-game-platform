@@ -39,7 +39,8 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
     private val isInSight get() = window.windowVisibility == View.VISIBLE
 
     private val pool = SoundPool.Builder()
-        .setMaxStreams(5)
+        // Marbles that pour into a tube strike so often that with fewer, most would be cut short by the next
+        .setMaxStreams(16)
         .setAudioAttributes(gameAudio(AudioAttributes.CONTENT_TYPE_SONIFICATION))
         .build()
         .apply { setOnLoadCompleteListener { _, sound, status -> if (status != 0) Log.w(TAG, "Sound $sound is not heard: $status") } }
@@ -123,6 +124,9 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         Cue.TRAY_SHAKEN -> listOf(R.raw.tray_1)
         Cue.WHEEL_SPUN -> listOf(R.raw.wheel_1)
         Cue.PROP_HIT -> listOf(R.raw.claves_1)
+        Cue.BALL_ROLLED -> listOf(R.raw.rolling_1)
+        Cue.BALL_STRUCK -> listOf(R.raw.ball_1, R.raw.ball_2, R.raw.ball_3)
+        Cue.MARBLE_STRUCK -> listOf(R.raw.clack_1, R.raw.clack_2, R.raw.clack_3, R.raw.clack_4, R.raw.clack_5, R.raw.clack_6)
         Cue.TIME_UP -> listOf(R.raw.time_up_1)
         Cue.BUZZER -> listOf(R.raw.buzzer_1)
         Cue.CLICK -> listOf(R.raw.click_1)

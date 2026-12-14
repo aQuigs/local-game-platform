@@ -26,6 +26,9 @@ export const HITTING = 300;
 const LANDING = 360;
 export const STEPPING = 220;
 
+// Of the ball on the pockets of a roulette wheel: after how long, how many before its own, and how high it then hops
+export const STRIKES = [[2900, 8, .13], [3330, 3, .07], [3640, 1, .03], [3840, 0, 0]];
+
 const write = JSON.stringify;
 const isOnBoard = ({ place }) => place?.type === 'cell';
 
@@ -106,13 +109,26 @@ const staked = ({ piles }) => write(piles.filter(({ chips, theirs }) => chips?.l
 /** Whether a bet has won, as the app's `paid` tells which. */
 const isPaid = (before, now) => now.piles.some(({ id, paid }) => paid && paid !== before.piles.find((pile) => write(pile.id) === write(id))?.paid);
 
-/** When something is heard of a prop, in milliseconds from its start, as the app's `Prop.hits`. */
-export function hits({ type, path = [], from = 0, to = from }) {
-    if (type === 'roulette') return [0, 3281, 3772, 4017, 4140];
+/** When what moves in a prop hits something or takes a step, in milliseconds from its start, as the app's `Prop.hits`. */
+function hits({ type, path = [], from = 0, to = from }) {
+    if (type === 'roulette') return STRIKES.map(([at]) => at);
     if (type === 'climb') return Array.from({ length: to - from }, (_, step) => step * STEPPING);
 
     const last = (path.length - 1) * HITTING;
     return path.length ? [...path.slice(1).map((_, peg) => (peg + 1) * HITTING), last + LANDING] : [];
+}
+
+// What is heard of one each time, unless it is a click
+const STRUCK = { roulette: 'BALL_STRUCK' };
+
+/** What is heard of a prop, each with when, as the app's `Prop.beats`. */
+export const beats = (prop) => [...(prop.type === 'roulette' ? [['BALL_ROLLED', 0]] : []), ...hits(prop).map((at) => [STRUCK[prop.type] ?? 'PROP_HIT', at])];
+
+/** When the marbles of a tube hit something, in milliseconds from now, as the app's `struck`. */
+export function struck(before, now) {
+    const [were, are] = [before, now].map(({ piles }) => piles.flatMap(({ pieces }) => pieces).filter((piece) => piece?.type === 'tube'));
+
+    return are.filter((tube) => !were.some((was) => write(was) === write(tube))).flatMap((tube) => tube.hits ?? []);
 }
 
 /** What is heard as a table shown as one view comes to be shown as another, as the app's cues are called. */

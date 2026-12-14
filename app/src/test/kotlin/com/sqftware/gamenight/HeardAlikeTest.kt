@@ -73,8 +73,8 @@ class HeardAlikeTest {
         val heard = moves(was, shown).toSet()
         if (made?.goesElsewhere == true && heard.isNotEmpty() && LATE.containsAll(heard)) late += "$asked: is only heard late, as $heard"
 
-        val hits = shown.piles.flatMap { it.pieces }.filterIsInstance<Prop>().flatMap { it.hits }
-        val app = ((heard - UNHEARD).map { it.name }.sorted() + hits).joinToString(",")
+        val beats = shown.piles.flatMap { it.pieces }.filterIsInstance<Prop>().flatMap { it.beats }.map { (cue, after) -> "$cue $after" }
+        val app = ((heard - UNHEARD).map { it.name }.sorted() + beats + struck(was, shown)).joinToString(",")
         asking.appendLine("${buildJsonArray { add(asked); add(app); listOf(was, shown).forEach { add(Json.encodeToJsonElement(TableView.serializer(), it)) } }}")
     }
 

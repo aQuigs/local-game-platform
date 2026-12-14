@@ -33,8 +33,8 @@ import kotlin.time.Duration.Companion.milliseconds
 
 internal const val MARBLES = 32
 
-/** How far a stick is drawn each tick, and in all, in hundredths of a marble's radius. */
-private const val DRAWN = 200
+/** How far a stick is drawn each tick, and in all, in hundredths of a marble's radius. It is out in as long as it is heard. */
+private const val DRAWN = 600
 private const val OUT = 2400
 
 /** How many ticks are waited at most for all to lie still. */
@@ -68,6 +68,8 @@ data class KerPlunkState(
     /** Whether a marble or a stick still moves, and how many ticks it has been since that began. */
     val isMoving: Boolean = true,
     val ticks: Int = 0,
+    /** When in the last tick a marble hit something hard, in milliseconds. */
+    val hits: List<Int> = emptyList(),
     /** How many had fallen before this turn to whoever has it. */
     val had: Int = 0,
     val said: Notice? = null,
@@ -88,7 +90,7 @@ object KerPlunk : Game<KerPlunkState> {
     override val options = listOf(tubeOption)
     override val category = GameCategory.BOARD
     override val hasHands = false
-    override val wire = 79
+    override val wire = 96
 
     internal val tube = PileId("tube")
     internal val aside = PileId("pulled")
@@ -109,7 +111,7 @@ object KerPlunk : Game<KerPlunkState> {
         return KerPlunkState(players, dyes[rules[tubeOption]], seats(players).random(random), random.nextLong()).filled(random)
     }
 
-    private fun KerPlunkState.filled(random: Random) = copy(sticks = web(random), marbles = List(MARBLES) { Marble.waiting(it + 1) }, ticks = 0, said = null)
+    private fun KerPlunkState.filled(random: Random) = copy(sticks = web(random), marbles = List(MARBLES) { Marble.waiting(it + 1) }, ticks = 0, hits = emptyList(), said = null)
 
     override fun choices(state: KerPlunkState, seat: Seat): List<Choice<KerPlunkState>> =
         if (seat != state.turn) emptyList() else state.sticks.indices.map { stick -> pull(stick).then { state.pulling(stick) } }
@@ -128,9 +130,10 @@ object KerPlunk : Game<KerPlunkState> {
         // With other sticks, should a marble have found a way between these every time it went in
         if (isFilling && ticks >= PATIENCE) return filled(random)
 
-        val left = sticks.map { if (it.out > 0) it.copy(out = it.out + DRAWN) else it }.filter { it.out < OUT }
+        val left = sticks.filter { it.out < OUT }.map { if (it.out > 0) it.copy(out = it.out + DRAWN) else it }
         val waited = marbles.map { if (it.wait == 1) Marble.poured(random) else it.copy(wait = maxOf(it.wait - 1, 0)) }
-        val next = copy(sticks = left, marbles = waited.fallen(left), ticks = ticks + 1, said = said ?: Notice("In go the marbles", sound = Sound.POUR)).landed()
+        val fall = waited.fallen(left)
+        val next = copy(sticks = left, marbles = fall.marbles, ticks = ticks + 1, hits = fall.hits, said = said ?: Notice("In go the marbles")).landed()
         val isStill = next.marbles == marbles && left.none { it.out > 0 }
 
         return if (isStill || ticks >= PATIENCE) next.rested() else next
@@ -186,7 +189,7 @@ object KerPlunk : Game<KerPlunkState> {
 
         return TableView(
             listOf(
-                PileView(tube, "${state.marbles.count { it.tray == null }} marbles left", PileLayout.STACK, listOf(Tube(marbles, sides, state.dye)) + state.sticks, kind = PieceKind.TUBE),
+                PileView(tube, "${state.marbles.count { it.tray == null }} marbles left", PileLayout.STACK, listOf(Tube(marbles, sides, state.dye, state.hits)) + state.sticks, kind = PieceKind.TUBE),
                 PileView(aside, "Sticks pulled", PileLayout.ASIDE, List(STICKS - state.sticks.size) { null }, kind = PieceKind.TUBE),
             ),
             state.said,

@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import com.sqftware.gamenight.table.PieceKind
@@ -19,6 +20,8 @@ import com.sqftware.gamenight.table.Prop
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** How long the first die of a roll takes to come to rest. */
 private const val TUMBLE_MILLIS = 500
@@ -50,6 +53,11 @@ class Tumble(val millis: Int, turn: Float = 0f, bounce: Float = BOUNCE, val easi
         rotationZ = turn * left.value
         translationY = -size.height * bounce * left.value * abs(cos((1 - left.value) * BOUNCES * PI)).toFloat()
     }
+}
+
+/** Waits for what has just been shown to set off: it is drawn once as it lies, however long that takes, and moves from the frame after. Out of sight nothing is drawn, so only for so long. */
+internal suspend fun awaitMotion() {
+    withTimeoutOrNull(3.seconds) { repeat(2) { withFrameNanos {} } }
 }
 
 /** How a die seen once it has been rolled tumbles, every other one the other way and each a little after the last. A pig turns in its pictures, and a wheel where it is. */

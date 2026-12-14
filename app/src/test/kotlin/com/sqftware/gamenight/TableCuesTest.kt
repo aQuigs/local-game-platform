@@ -33,6 +33,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Pond
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Prop
+import com.sqftware.gamenight.table.RouletteWheel
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Snapshot
@@ -40,9 +41,11 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stakes
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
+import com.sqftware.gamenight.table.Tube
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -75,6 +78,9 @@ private fun dice(vararg faces: Int?, times: Int = 1) = shown().copy(
 )
 
 private fun checkers(count: Int) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.COLUMN, List(count) { Checker(PieceColor.WHITE) }, kind = PieceKind.CHECKER))))
+
+/** A set on which a [prop] has been set going so many [times]. */
+private fun set(prop: Prop, times: Int) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(prop), kind = PieceKind.PROP, rolls = listOf(times)))))
 
 /** A board with a checker on each square named, or a king where it is in capitals, and so many more that have been [taken] off it. */
 private fun board(vararg squares: String, taken: Int = 0): Snapshot {
@@ -325,9 +331,9 @@ class TableCuesTest {
     private val tableCues = TableCues { settings }
     private val games = MutableStateFlow(emptyList<SeatLink>())
 
-    private fun TestScope.follow(vararg links: SeatLink, ticks: Boolean = true) {
+    private fun TestScope.follow(vararg links: SeatLink, ticks: Boolean = true, setsOff: suspend () -> Unit = {}) {
         games.value = links.toList()
-        backgroundScope.launch { tableCues.follow(games, cues, ticks) }
+        backgroundScope.launch { tableCues.follow(games, cues, ticks, setsOff) }
         runCurrent()
     }
 
@@ -400,7 +406,6 @@ class TableCuesTest {
 
     @Test
     fun aPropIsHeardEachTimeThatItHitsSomethingAndNotAfterwards() = runTest {
-        fun set(prop: Prop, times: Int) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(prop), kind = PieceKind.PROP, rolls = listOf(times)))))
         val link = WrittenLink(set(Climb(), 0))
         follow(link)
 
@@ -417,6 +422,48 @@ class TableCuesTest {
         assertEquals(3, cues.heard.size)
         advanceTimeBy(chip.millis.milliseconds)
         assertEquals(List(3 + ChipDrop.ROWS) { Cue.PROP_HIT }, cues.heard)
+    }
+
+    @Test
+    fun aRouletteBallIsHeardAsItRunsAndThenAtEachStrike() = runTest {
+        val link = WrittenLink(set(RouletteWheel(), 0))
+        follow(link)
+
+        show(link, set(RouletteWheel(), 1))
+        assertEquals(listOf(Cue.BALL_ROLLED), cues.heard)
+        advanceTimeBy(RouletteWheel.MILLIS.milliseconds)
+        assertEquals(listOf(Cue.BALL_ROLLED) + RouletteWheel.STRIKES.map { Cue.BALL_STRUCK }, cues.heard)
+    }
+
+    @Test
+    fun whatGoesItsOwnWayIsHeardFromWhenItSetsOff() = runTest {
+        val link = WrittenLink(set(RouletteWheel(), 0))
+        follow(link) { delay(300.milliseconds) }
+
+        show(link, set(RouletteWheel(), 1))
+        advanceTimeBy(300.milliseconds)
+        assertEquals(emptyList<Cue>(), cues.heard)
+        advanceTimeBy(RouletteWheel.STRIKES.first().at.milliseconds)
+        assertEquals(listOf(Cue.BALL_ROLLED), cues.heard)
+        runCurrent()
+        assertEquals(listOf(Cue.BALL_ROLLED, Cue.BALL_STRUCK), cues.heard)
+    }
+
+    @Test
+    fun marblesInATubeAreHeardAsTheyHitSomethingAndNotAgainWhileTheyLieStill() = runTest {
+        fun tube(high: Int, vararg hits: Int) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Tube(listOf(Tube.Ball(0, 0, high)), listOf(me), Dye.BLUE, hits.toList())), kind = PieceKind.TUBE))))
+        val link = WrittenLink(tube(900))
+        follow(link)
+
+        show(link, tube(500, 10, 40))
+        advanceTimeBy(20.milliseconds)
+        assertEquals(listOf(Cue.MARBLE_STRUCK), cues.heard)
+        advanceTimeBy(30.milliseconds)
+        assertEquals(listOf(Cue.MARBLE_STRUCK, Cue.MARBLE_STRUCK), cues.heard)
+
+        show(link, tube(500, 10, 40).run { copy(view = view.copy(notice = Notice("drops none"))) })
+        wait(1)
+        assertEquals(2, cues.heard.size)
     }
 
     @Test

@@ -48,6 +48,13 @@ enum class Cue {
     /** What moves by itself on the set of a game show has hit something, or taken a step. */
     PROP_HIT,
 
+    /** The ball of a roulette wheel has been let go around it, or has hit its pockets. */
+    BALL_ROLLED,
+    BALL_STRUCK,
+
+    /** A marble that falls among others has hit something. */
+    MARBLE_STRUCK,
+
     KNOCK,
     BUST,
     BLAST,

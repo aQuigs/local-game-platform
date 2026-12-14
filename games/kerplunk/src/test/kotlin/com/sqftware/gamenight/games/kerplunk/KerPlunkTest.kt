@@ -63,6 +63,14 @@ class KerPlunkTest : GameContract<KerPlunkState>(KerPlunk) {
     }
 
     @Test
+    fun aMarbleIsHeardWhereItHitsSomethingAndNotWhereItLies() {
+        val landing = generateSequence(tube(rails, Point(0.0, 0.0, 8.0)).copy(isMoving = true)) { KerPlunk.onward(it) }.map { it.hits }.toList()
+
+        assertEquals("$landing", 1, landing.count { it.isNotEmpty() })
+        assertEquals(emptyList<Int>(), landing.last())
+    }
+
+    @Test
     fun fiveInOneTurnAreAKerPlunk() {
         val many = tube(rails, *Array(5) { Point(0.0, it * 2.0 - 4, 3.8) }).pulled(ann, 1)
 
@@ -114,7 +122,7 @@ class KerPlunkTest : GameContract<KerPlunkState>(KerPlunk) {
         assertTrue(told, loose.all { hypot(it.at.x, it.at.y) < Stick.RADIUS })
         if (match.able.isNotEmpty()) {
             assertTrue("$told: $loose", loose.all { it.at.z > 0 })
-            assertEquals("$told: none falls unless a stick is pulled", state.marbles, state.marbles.fallen(state.sticks))
+            assertEquals("$told: none falls unless a stick is pulled", state.marbles, state.marbles.fallen(state.sticks).marbles)
         }
         if (state.isFilling) assertEquals(told, emptySet<Seat>(), match.able)
     }
