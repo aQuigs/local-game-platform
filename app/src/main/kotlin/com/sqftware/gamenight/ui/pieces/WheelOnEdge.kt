@@ -15,8 +15,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -66,7 +64,7 @@ internal fun WheelOnEdge(wheel: PrizeWheel, left: () -> Float, modifier: Modifie
     val words = wheel.wedges.map { it.words.cutToShow(LONGEST) }
 
     Spacer(
-        modifier.clipToBounds().clearAndSetSemantics { contentDescription = "at ${words[wheel.stop]}" }.drawWithCache {
+        modifier.clipToBounds().drawWithCache {
             val tallest = size.height * RADIUS * 2 * sin(apart / 2).toFloat()
             val style = TextStyle(fontSize = minOf(tallest * PRINT, size.width * (1 - 2 * POST) * WIDEST).toSp(), fontFamily = Lettering, fontWeight = FontWeight.Black)
             val prints = words.map { measurer.measure(it, style) }

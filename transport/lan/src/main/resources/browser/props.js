@@ -1,6 +1,6 @@
 // What moves on the set of a game show, as the app's PropFace and Prop have it. Lengths are in cells, of which all of a set is so many wide
 import { h } from './dom.js';
-import { HITTING, STEPPING, STRIKES } from './heard.js';
+import { COASTING, HITTING, STEPPING, STRIKES } from './heard.js';
 
 const WIDE = 84;
 
@@ -150,6 +150,12 @@ function go(element, millis, look) {
 export function act(drawn) {
     const prop = JSON.parse(drawn.dataset.prop);
     if (prop.type === 'sleeper') return sleep(prop.rest, [...drawn.children]);
+    if (prop.type === 'prizeWheel') {
+        const turn = (prop.turned ?? 0) * 360 / prop.wedges.length;
+
+        // What is left of its way is the square of what is left of its time
+        return drawn.animate({ rotate: prop.isOnEdge ? [`x ${turn}deg`, 'x 0deg'] : [`${-turn}deg`, '0deg'] }, { duration: COASTING, easing: 'cubic-bezier(.3333, .6667, .6667, 1)' });
+    }
     if (prop.type === 'roulette') {
         const aside = { translate: '0%', scale: 1, easing: 'ease-in-out' };
         const out = { translate: `${100 * (drawn.clientWidth / drawn.clientHeight - 1)}%`, scale: FIT, easing: 'ease-in-out' };

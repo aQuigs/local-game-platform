@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.table
 
+import kotlin.math.sqrt
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -10,14 +11,29 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 @SerialName("prizeWheel")
-data class PrizeWheel(val wedges: List<Wedge>, val stop: Int = 0, val turned: Int = 0, val isOnEdge: Boolean = false) : Piece {
+data class PrizeWheel(val wedges: List<Wedge>, val stop: Int = 0, val turned: Int = 0, val isOnEdge: Boolean = false) : Prop {
     init {
         require(wedges.size in SIZES && stop in wedges.indices && turned in 0..MOST_TURNED) { "No wheel of ${wedges.size} stops at $stop after $turned" }
     }
 
-    private companion object {
-        val SIZES = 2..60
-        const val MOST_TURNED = 600
+    override val millis get() = if (turned == 0) 0 else MILLIS
+
+    /** As each pin passes the pointer. It slows down evenly, so what is left of its way is the square of what is left of its time. Pins too close to be told apart are heard as fewer, as close as can be told. */
+    override val hits: List<Int> get() {
+        val pins = turned * if (isOnEdge) 1 else PINS
+        val lastFirst = List(pins) { (MILLIS * (1 - sqrt((it + 0.5) / pins))).toInt() }
+
+        return lastFirst.runningReduce { next, at -> minOf(at, next - APART) }.takeWhile { it >= 0 }.reversed()
+    }
+
+    companion object {
+        /** On the rim, for each wedge. Seen from its edge, a wheel has one between every two wedges. */
+        const val PINS = 3
+
+        private const val MILLIS = 3_500
+        private const val APART = 45
+        private val SIZES = 2..60
+        private const val MOST_TURNED = 600
     }
 }
 

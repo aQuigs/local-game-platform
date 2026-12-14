@@ -42,6 +42,7 @@ import com.sqftware.gamenight.table.Stakes
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.Tube
+import com.sqftware.gamenight.ui.table.GOES_ON
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -155,6 +156,8 @@ class CueTest {
         assertCues(felt(chips = listOf(5), theirs = listOf(25)), felt(), Cue.CHIPS_MOVED)
         assertCues(felt(chips = listOf(5), theirs = listOf(25)), felt(chips = listOf(5), theirs = listOf(25)))
         assertCues(felt(chips = listOf(5)), felt(chips = listOf(5), paid = 25), Cue.CHIPS_MOVED)
+        assertEquals("as they go on", listOf(Cue.CHIPS_MOVED to GOES_ON), later(felt(chips = listOf(5)).view, felt(chips = listOf(5), paid = 25).view))
+        assertEquals("and not again", emptyList<Pair<Cue, Int>>(), later(felt(chips = listOf(5), paid = 25).view, felt(paid = 25).view))
         assertCues(felt(chips = listOf(5), paid = 25), felt(chips = listOf(5)))
     }
 
@@ -221,7 +224,7 @@ class CueTest {
         assertCues(board("hall", reach = listOf("a1", "a2")), board("a1", reach = listOf("a2")), Cue.CHECKER_MOVED)
         assertCues(board("a1"), cards)
         assertCues(cards, board("a1"))
-        assertCues(board("a1"), board("a1", rolls = 2), Cue.DICE_ROLLED)
+        assertCues(board("a1"), board("a1", rolls = 2), Cue.DIE_ROLLED)
     }
 
     @Test
@@ -286,7 +289,8 @@ class CueTest {
     @Test
     fun diceAreHeardWhenTheyAreRolledAndNotWhenTheyAreShown() {
         assertCues(dice(null, null), dice(2, 5))
-        assertCues(dice(2, 5), dice(2, 5, times = 2), Cue.DICE_ROLLED)
+        assertCues(dice(2, 5), dice(2, 5, times = 2), Cue.DIE_ROLLED)
+        assertCues(dice(2, 5, 1), dice(2, 5, 1, times = 2), Cue.DICE_ROLLED)
     }
 
     @Test
@@ -298,7 +302,7 @@ class CueTest {
 
     @Test
     fun theFirstRollOfAGameIsHeardAndNotOneMadeBeforeComingBackToIt() {
-        assertCues(dice(null, null, times = 0), dice(2, 5), Cue.DICE_ROLLED)
+        assertCues(dice(null, null, times = 0), dice(2, 5), Cue.DIE_ROLLED)
         assertCues(before = null, dice(2, 5))
     }
 
@@ -401,7 +405,7 @@ class TableCuesTest {
         follow(link)
         show(link, dice(4, 4, times = 2))
 
-        assertEquals(listOf(listOf(Cue.DICE_ROLLED), emptyList()), listOf(cues.heard, cues.felt))
+        assertEquals(listOf(listOf(Cue.DIE_ROLLED), emptyList()), listOf(cues.heard, cues.felt))
     }
 
     @Test

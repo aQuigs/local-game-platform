@@ -40,6 +40,8 @@ enum class Cue {
     /** A piece has been dropped into a board that stands upright. */
     PIECE_DROPPED,
 
+    /** One die, or two, which lie still sooner than the more of [DICE_ROLLED]. */
+    DIE_ROLLED,
     DICE_ROLLED,
     PIGS_ROLLED,
     TRAY_SHAKEN,
@@ -47,6 +49,9 @@ enum class Cue {
 
     /** What moves by itself on the set of a game show has hit something, or taken a step. */
     PROP_HIT,
+
+    /** A pin of a wheel of prizes has passed its pointer. */
+    PIN_PASSED,
 
     /** The ball of a roulette wheel has been let go around it, or has hit its pockets. */
     BALL_ROLLED,

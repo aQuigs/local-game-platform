@@ -23,12 +23,15 @@ import com.sqftware.gamenight.ui.pieces.ChipStack
 import com.sqftware.gamenight.ui.pieces.OutlinedLine
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
+/** When the chips that a layout has paid go on to whoever bet them, in milliseconds, which is heard. */
+internal const val GOES_ON = 1_430
+
 /** How long a win is seen, and the parts of that in which its chips come, its sum springs up and fades, and the chips go on. As in the page's `fly.js`. */
 private const val PAYOUT_MILLIS = 2_200
 private val Coming = 0f..0.2f
 private val Springing = 0.12f..0.3f
 private val Fading = 0.85f..1f
-private val Going = 0.65f..0.85f
+private val Going = GOES_ON.toFloat() / PAYOUT_MILLIS..0.85f
 
 /** How much later the chips of each bet come than those of the one before, but for any past so many. */
 private const val LATER = 0.04f

@@ -119,8 +119,8 @@ object WheelOfFortune : Stocked<WheelState> {
     private const val EXTRA = 3
     private val TO_SOLVE = 30.seconds
 
-    /** How often the wheel goes around at least. */
-    private const val TURNS = 4
+    /** How often the wheel goes around at least. In more turns its pins pass too fast for it to be heard slowing down. */
+    private const val TURNS = 1
 
     internal val wheel = PileId("wheel")
     internal val spin = Move.Say("Spin", at = listOf(wheel))

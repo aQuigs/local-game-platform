@@ -15,7 +15,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileView
-import com.sqftware.gamenight.table.PrizeWheel
 import com.sqftware.gamenight.table.Prop
 import kotlin.math.PI
 import kotlin.math.abs
@@ -38,9 +37,6 @@ private const val STEPS = 10
 /** How far a wheel turns, and how long that takes it, which is as long as it is heard. */
 private const val SPIN = 1440f
 private const val SPIN_MILLIS = 1200
-
-/** A wheel of prizes says how far it turned, and is larger. */
-private const val COAST_MILLIS = 3500
 
 /** The way of a rolled die to rest in so many [millis], of which so much is [left], from 1 to 0. */
 class Tumble(val millis: Int, turn: Float = 0f, bounce: Float = BOUNCE, val easing: Easing = LinearOutSlowInEasing) {
@@ -73,7 +69,6 @@ fun rememberTumble(pile: PileView, position: Int): Tumble? {
         val millis = TUMBLE_MILLIS + TUMBLE_MILLIS / 5 * minOf(position, MOST_IN_TURN - 1)
 
         when {
-            piece is PrizeWheel -> Tumble(COAST_MILLIS)
             // What moves in one speeds up and slows down by itself
             piece is Prop -> Tumble(piece.millis, easing = LinearEasing)
             pile.kind == PieceKind.SPINNER -> Tumble(SPIN_MILLIS, -SPIN, bounce = 0f)
@@ -81,7 +76,7 @@ fun rememberTumble(pile: PileView, position: Int): Tumble? {
             else -> Tumble(millis, if (position % 2 == 0) TURN else -TURN)
         }
     }
-    LaunchedEffect(tumble) { tumble.left.animateTo(0f, tween(tumble.millis, easing = tumble.easing)) }
+    LaunchedEffect(tumble) { tumble.left.animateTo(0f, tween((tumble.millis * tumble.left.value).toInt(), easing = tumble.easing)) }
 
     return tumble
 }
