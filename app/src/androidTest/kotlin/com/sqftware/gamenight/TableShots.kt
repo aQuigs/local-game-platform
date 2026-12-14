@@ -93,6 +93,7 @@ import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.platform.hosted
 import com.sqftware.gamenight.table.Bid
+import com.sqftware.gamenight.table.Block
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Drawing
@@ -107,6 +108,7 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.OddDie
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Phrase
+import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
@@ -759,6 +761,21 @@ class TableShots {
             shootTurned(name)
             game.shootWon(name)
         }
+    }
+
+    @Test
+    fun houseRulesOfNoccaNocca() {
+        val table = HandTable(2)
+        val rules = with(NoccaNocca) { Rules.DEFAULT.with(tallOption, 1).with(higherOption, 2).with(lowerOption, 1).with(wallsOption, 4) }
+        fun Snapshot.towers() = view.piles.filter { it.place is PilePlace.Cell }.map { pile -> pile.pieces.map { it as Block } }
+
+        NoccaNocca.shoot(table, "nocca-place", rules.with(NoccaNocca.setupOption, NoccaNocca.OWN)) { now -> now.towers().flatten().count { it.color != PieceColor.GRAY } == 4 && now.view.ask.isNotEmpty() }
+        shootTurned("nocca-place")
+        NoccaNocca.shoot(table, "nocca-random", rules.with(NoccaNocca.setupOption, NoccaNocca.RANDOM)) { true }
+        NoccaNocca.shoot(table, "nocca-high", rules) { now ->
+            now.towers().count { tower -> tower.dropLast(1).any { it.number != null } } > 1 && now.towers().any { it.size > 2 && it.first().color == PieceColor.GRAY && it.last().color != PieceColor.GRAY }
+        }
+        shootTurned("nocca-high")
     }
 
     @Test

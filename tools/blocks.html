@@ -1,26 +1,26 @@
 <!doctype html>
 <!--
-Draws blocks, after the dice of Nocca Nocca. Save the picture it shows as app/src/main/res/drawable-nodpi/blocks.webp:
-a column for each set, in the order of BlockSet, with its white ones over its black ones.
+Draws blocks, after the dice of Nocca Nocca. Save the pictures it shows as blocks.webp and tallblocks.webp in app/src/main/res/drawable-nodpi:
+a column for each set, in the order of BlockSet, with its white ones over its black ones, and under those the gray ones that go with them.
 -->
 <body style="margin: 0; background: #1d5c3f">
-<canvas id="c" hidden></canvas>
 <script type="module">
 const FRAG = `#version 300 es
 precision highp float;
 uniform vec2 size, corner;
 uniform vec3 base, grain;
-uniform float gloss, ringed, clear;
+uniform float gloss, ringed, clear, aspect, half_;
 out vec4 color;
 
-// As high above the table as the app and the page look at a slanted board from, how tall that makes a block, and how much larger its picture is
-const float ELEVATION = radians(65.), TALL = 1.2, ROOM = 1.2;
+// As high above the table as the app and the page look at a slanted board from, and how much larger than a block its picture is
+const float ELEVATION = radians(65.), ROOM = 1.2;
 const vec3 LIGHT = normalize(vec3(-.45, .85, .25));
 
 float smax(float a, float b, float k) { float h = max(k - abs(a - b), 0.) / k; return max(a, b) + h * h * k * .25; }
 
-// A cube of which a ball has rounded every edge
+// A cube of which a ball has rounded every edge, or one drawn out to be as high as two
 float block(vec3 p) {
+    p.y -= clamp(p.y, .5 - half_, half_ - .5);
     vec3 q = abs(p) - .5 + .13;
     float cube = length(max(q, 0.)) + min(max(q.x, max(q.y, q.z)), 0.) - .13;
 
@@ -48,7 +48,7 @@ vec3 room(vec3 r) {
 }
 
 vec4 seen(vec2 at) {
-    vec2 uv = (at - .5) * vec2(1., TALL) * ROOM;
+    vec2 uv = (at - .5) * vec2(1., aspect) * ROOM;
     vec3 v = vec3(0., sin(ELEVATION), cos(ELEVATION)), up = vec3(0., cos(ELEVATION), -sin(ELEVATION));
     vec3 ro = vec3(uv.x, 0., 0.) + up * uv.y + v * 4., p = ro;
 
@@ -66,7 +66,7 @@ vec4 seen(vec2 at) {
             c += gloss * room(r) * mix(.045, .6, pow(1. - facing, 3.));
             c += gloss * .5 * pow(max(dot(n, normalize(LIGHT + v)), 0.), 90.);
             // Nearer the table, less reaches it
-            c *= mix(.62, 1., smoothstep(-.55, .0, p.y));
+            c *= mix(.62, 1., smoothstep(-.55, .0, p.y + half_ - .5));
 
             return vec4(pow(c / (1. + c * .1), vec3(1. / 2.2)), 1.);
         }
@@ -74,7 +74,7 @@ vec4 seen(vec2 at) {
     }
 
     // What it shades of what it lies on
-    vec3 floor_ = ro - v * ((ro.y + .5) / v.y);
+    vec3 floor_ = ro - v * ((ro.y + half_) / v.y);
     float near = max(block(floor_ + vec3(-.02, .2, .02)), 0.);
 
     vec2 edge = smoothstep(.5, .42, abs(at - .5));
@@ -97,16 +97,14 @@ const wooden = (base, grain) => ({ base, grain, ringed: 1, gloss: .3 });
 const gem = (base) => ({ base, gloss: 1.1, clear: .5 });
 
 const SETS = [
-    [glossy('#efece4'), glossy('#0b0a0b')],
-    [wooden('#e0b981', '#c2945a'), wooden('#5d3a22', '#3a2113')],
-    [gem('#b3141f'), gem('#153193')],
-    [gem('#d2951a'), gem('#0c6a3e')],
+    [glossy('#efece4'), glossy('#0b0a0b'), glossy('#7f858a')],
+    [wooden('#e0b981', '#c2945a'), wooden('#5d3a22', '#3a2113'), wooden('#a2a39e', '#7d7f7b')],
+    [gem('#b3141f'), gem('#153193'), gem('#7a8288')],
+    [gem('#d2951a'), gem('#0c6a3e'), gem('#7a8288')],
 ];
 
-const [WIDTH, HEIGHT] = [200, 240];
-const canvas = document.getElementById('c');
-[canvas.width, canvas.height] = [WIDTH * SETS.length, HEIGHT * 2];
-
+const WIDTH = 200;
+const canvas = document.createElement('canvas');
 const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true });
 const program = gl.createProgram();
 for (const [type, source] of [[gl.VERTEX_SHADER, '#version 300 es\nin vec2 at; void main() { gl_Position = vec4(at, 0., 1.); }'], [gl.FRAGMENT_SHADER, FRAG]]) {
@@ -125,19 +123,31 @@ gl.vertexAttribPointer(gl.getAttribLocation(program, 'at'), 2, gl.FLOAT, false, 
 const at = (name) => gl.getUniformLocation(program, name);
 
 gl.enable(gl.SCISSOR_TEST);
-gl.uniform2f(at('size'), WIDTH, HEIGHT);
-SETS.forEach((colors, column) => colors.forEach(({ base, grain = base, gloss, ringed = 0, clear = 0 }, row) => {
-    const corner = [column * WIDTH, (1 - row) * HEIGHT];
 
-    gl.scissor(...corner, WIDTH, HEIGHT);
-    gl.uniform2f(at('corner'), ...corner);
-    gl.uniform3f(at('base'), ...hex(base));
-    gl.uniform3f(at('grain'), ...hex(grain));
-    for (const [name, value] of Object.entries({ gloss, ringed, clear })) gl.uniform1f(at(name), value);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-}));
+/** Shows blocks as high as so many, which look as much taller as the app and the page have one on another rise. */
+function show(levels) {
+    const [aspect, half_] = [1.2 + .42 * (levels - 1), levels / 2];
+    const height = WIDTH * aspect;
 
-const picture = new Image();
-picture.src = canvas.toDataURL('image/webp', .9);
-document.body.append(picture);
+    [canvas.width, canvas.height] = [WIDTH * SETS.length, height * SETS[0].length];
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform2f(at('size'), WIDTH, height);
+    SETS.forEach((colors, column) => colors.forEach(({ base, grain = base, gloss, ringed = 0, clear = 0 }, row) => {
+        const corner = [column * WIDTH, (colors.length - 1 - row) * height];
+
+        gl.scissor(...corner, WIDTH, height);
+        gl.uniform2f(at('corner'), ...corner);
+        gl.uniform3f(at('base'), ...hex(base));
+        gl.uniform3f(at('grain'), ...hex(grain));
+        for (const [name, value] of Object.entries({ gloss, ringed, clear, aspect, half_ })) gl.uniform1f(at(name), value);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }));
+
+    const picture = new Image();
+    picture.src = canvas.toDataURL('image/webp', .9);
+    document.body.append(picture);
+}
+
+show(1);
+show(2);
 </script>

@@ -259,3 +259,5 @@
 94 soldier lowIsBest:Boolean=
 95 PieceKind STRIP
 96 tube hits:list<Int>=
+97 PieceColor GRAY
+97 block isTall:Boolean= number:Int?=

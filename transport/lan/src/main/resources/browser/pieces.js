@@ -409,7 +409,11 @@ const drawMark = (pile, position, looks = '') => drawOnBoard(pile, position, loo
 
 const drawChessman = (pile, position, looks = '') => drawOnBoard(pile, position, looks, 'carved', carved(`MAN_${pile.pieces[position].role}`));
 
-const drawBlock = (pile, position, looks = '') => drawOnBoard(pile, position, looks, 'block');
+function drawBlock(pile, position, looks = '') {
+    const { number } = pile.pieces[position];
+
+    return drawOnBoard(pile, position, looks, 'block', number && ['b', 'i'].map((side) => h(side, {}, `${number}`)));
+}
 
 // In the order of their columns in orbs.webp
 export const DYES = ['RED', 'ORANGE', 'YELLOW', 'GREEN', 'BLUE', 'PURPLE', 'WHITE', 'BLACK'];
@@ -567,7 +571,7 @@ export const LOOKS = {
     CHECKER: { draw: drawChecker, pile: '', pick: 'Click a checker', turn: 'Click the ones to flip', spoken: ({ color, crowned, under }) => [color, crowned && 'king', under && 'disc'].filter(Boolean).join(' ') },
     MARK: { draw: drawMark, pile: '', spoken: ({ sign }) => sign },
     CHESSMAN: { draw: drawChessman, pile: '', pick: 'Click a piece', spoken: ({ color, role }) => `${color} ${role}` },
-    BLOCK: { draw: drawBlock, pile: '', pick: 'Click a block', spoken: ({ color }) => `${{ WHITE: 'light', BLACK: 'dark' }[color] ?? color.toLowerCase()} block` },
+    BLOCK: { draw: drawBlock, pile: '', pick: 'Click a block', spoken: ({ color, isTall, number }) => `${isTall ? 'tall ' : ''}${{ WHITE: 'light', BLACK: 'dark' }[color] ?? color.toLowerCase()} block${number ? ` numbered ${number}` : ''}` },
     FLAP: { draw: drawFlap, pile: '', turn: 'Click tiles to flip them', spoken: ({ isUp }) => (isUp ? 'up' : 'shut') },
     PORTRAIT: { draw: drawPortrait, pile: '', pick: 'Click a face', spoken: ({ person, isUp = true }) => (isUp ? person.toLowerCase() : 'flipped down') },
     TRAY: { draw: drawPortrait, pile: 'behind', isOne: true },

@@ -69,7 +69,7 @@ private val FILES = mapOf(
     "table.js" to ContentType.Text.JavaScript,
 )
 
-private val PICTURES = listOf("agents", "arrow", "blocks", "cars", "catseyes", "cliff", "climber", "crapsadded", "crossings9", "crossings13", "crossings19", "desk", "deskfinger", "deskgoal", "deskhands", "dial", "dimples", "field", "goldballs", "headshots", "hippos", "kerplunk", "mahjong", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "plinko", "plinkochip", "pond", "pouch", "roulettebowl", "roulettewheel", "roulettewheelsingle", "sleeper", "sleeperbutton", "sleeperup", "soldiers", "thumbprint", "tubebase", "tubeblue", "tubepurple", "tubeyellow", "wheel") + (PrintedBoard.entries - PrintedBoard.STUDIO + Print.sheets.keys + TokenSheet.entries).map { it.name.lowercase() }
+private val PICTURES = listOf("agents", "arrow", "blocks", "cars", "catseyes", "cliff", "climber", "crapsadded", "crossings9", "crossings13", "crossings19", "desk", "deskfinger", "deskgoal", "deskhands", "dial", "dimples", "field", "goldballs", "headshots", "hippos", "kerplunk", "mahjong", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "plinko", "plinkochip", "pond", "pouch", "roulettebowl", "roulettewheel", "roulettewheelsingle", "sleeper", "sleeperbutton", "sleeperup", "soldiers", "tallblocks", "thumbprint", "tubebase", "tubeblue", "tubepurple", "tubeyellow", "wheel") + (PrintedBoard.entries - PrintedBoard.STUDIO + Print.sheets.keys + TokenSheet.entries).map { it.name.lowercase() }
 
 private val FONTS = listOf("jost.ttf", "chonburi.ttf")
 
