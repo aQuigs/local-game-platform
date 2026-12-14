@@ -258,7 +258,7 @@ class NearbyPlayTest : PhonesNearby() {
         compose.waitForIdle()
         assertEquals("before", 1, given.felt.count { it == Cue.YOUR_TURN })
 
-        compose.openAtTable("Sound")
+        compose.openAtTable("Settings")
         tap("20 sec")
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(10_000)

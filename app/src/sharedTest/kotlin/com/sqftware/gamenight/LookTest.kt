@@ -145,7 +145,7 @@ class LookTest : PhonesNearby() {
         show(bea)
         assertOn(Felt.BURGUNDY)
         compose.onNodeWithContentDescription("Menu").performClick()
-        compose.onNodeWithText("Sound").assertExists()
+        compose.onNodeWithText("Settings").assertExists()
         compose.onNodeWithText("Look").assertDoesNotExist()
         shoot("guest-table-menu")
     }
