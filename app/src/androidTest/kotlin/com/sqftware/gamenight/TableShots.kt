@@ -45,6 +45,7 @@ import com.sqftware.gamenight.games.clue.Clue
 import com.sqftware.gamenight.games.dicejiujitsu.DiceJiuJitsu
 import com.sqftware.gamenight.games.dominoes.Dominoes
 import com.sqftware.gamenight.games.dontwakedaddy.DontWakeDaddy
+import com.sqftware.gamenight.games.doodlebluff.DoodleBluff
 import com.sqftware.gamenight.games.euchre.Euchre
 import com.sqftware.gamenight.games.farkle.Farkle
 import com.sqftware.gamenight.games.fourinarow.FourInARow
@@ -86,6 +87,7 @@ import com.sqftware.gamenight.platform.Deal
 import com.sqftware.gamenight.platform.KeptGame
 import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.platform.SavedGames
+import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.TestJournals
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.guide
@@ -93,6 +95,7 @@ import com.sqftware.gamenight.platform.hosted
 import com.sqftware.gamenight.table.Bid
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Direction
+import com.sqftware.gamenight.table.Drawing
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.Game
@@ -103,6 +106,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.OddDie
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Phrase
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
@@ -148,6 +152,8 @@ import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertSame
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -175,7 +181,7 @@ class TableShots {
         show(table, listOf(WrittenLink(table.me, view, moves, toAct, outcome)), if (table.me == Seat(0)) host else Role.Guest(table.players.first().name, onLeave = {}))
     }
 
-    private fun show(table: HandTable, links: List<WrittenLink>, role: Role, players: List<Player> = table.players, game: Game<*> = Shithead) {
+    private fun show(table: HandTable, links: List<SeatLink>, role: Role, players: List<Player> = table.players, game: Game<*> = Shithead) {
         compose.runOnUiThread {
             compose.activity.setContent {
                 GameNightTheme(look) {
@@ -769,6 +775,54 @@ class TableShots {
         pick(guess.from, *guess.positions.toIntArray())
         compose.shoot("guesswho-picked")
         GuessWho.shootWon("guesswho")
+    }
+
+    @Test
+    fun aDrawingOfDoodleBluff() {
+        fun line(vararg points: Pair<Float, Float>) = points.map { (across, down) -> Drawing.point(across, down) } + Drawing.LIFT
+        val ladder = line(0.4f to 0.98f, 0.4f to 0.1f) + line(0.6f to 0.98f, 0.6f to 0.1f) + (2..9).flatMap { line(0.4f to it / 10f, 0.6f to it / 10f) }
+        val climber = line(0.5f to 0.02f, 0.56f to 0.08f, 0.5f to 0.14f, 0.44f to 0.08f, 0.5f to 0.02f) + line(0.5f to 0.14f, 0.5f to 0.34f, 0.42f to 0.48f) + line(0.5f to 0.34f, 0.58f to 0.46f) + line(0.4f to 0.26f, 0.5f to 0.18f, 0.6f to 0.26f)
+        val bluffs = listOf("THE WINDOW WASHER FORGOT HIS BUCKET", "TALL CHAIR", "MY ROOMMATE AFTER I TOLD HIM THERE WAS ONE SPIDER ON THE FLOOR", "HIGH SCHOOL", "CHIMNEY INSPECTOR", "UP", "GIRAFFE DENTIST ON HIS FIRST DAY")
+
+        fun SeatLink.now() = runBlocking { snapshots.first() }
+        fun SeatLink.make(move: Move) = play(move, now().version)
+        fun SeatLink.titles() = now().view.piles.single { it.id == DoodleBluff.titles }.pieces.map { (it as Phrase).words }
+
+        for (players in listOf(5, 8)) {
+            val seed = generateSequence(1L) { it + 1 }.first { "climbing" in DoodleBluff.start(players, Rules.DEFAULT, it).prompts.first().run { others + title } }
+            val links = Match.start(DoodleBluff, players, Rules.DEFAULT, seed).hosted()
+            val (artist, bea) = links
+            fun shoot(link: SeatLink, stage: String) {
+                show(HandTable(players, link.seat), listOf(link), host, game = DoodleBluff)
+                compose.shoot("doodlebluff-$players-$stage")
+            }
+
+            if (players == 8) window = DpSize(360.dp, 640.dp)
+            shoot(artist, "title")
+            links.forEach { it.make(DoodleBluff.start) }
+            artist.draw(sketch = 0, ladder + climber)
+            shoot(artist, "draw")
+            links.forEach { it.make(DoodleBluff.finish) }
+
+            shoot(bea, "write")
+            bluffs[2].forEach { compose.onNodeWithTag(keyTag(it)).performClick() }
+            compose.shoot("doodlebluff-$players-typed")
+            links.drop(1).zip(bluffs) { link, words -> link.make(DoodleBluff.write.copy(text = words)) }
+
+            shoot(bea, "pick")
+            val titles = artist.titles()
+            pick(DoodleBluff.titles, titles.indexOf("tall chair"))
+            compose.shoot("doodlebluff-$players-picked")
+            if (players == 5) shootTurned("doodlebluff-picked")
+            links.drop(1).zip(listOf("tall chair", "climbing", "tall chair", titles.first { it.uppercase() !in bluffs })) { link, words -> link.make(DoodleBluff.pick(titles.indexOf(words).coerceAtLeast(0), artist.seat)) }
+            links.drop(5).forEach { link -> link.make(link.now().moves.last()) }
+
+            compose.waitUntil(60_000) { bea.now().moves == listOf(DoodleBluff.next) }
+            shoot(bea, "scored")
+            window = null
+        }
+        showSetup(DoodleBluff)
+        compose.shoot("doodlebluff-setup")
     }
 
     @Test

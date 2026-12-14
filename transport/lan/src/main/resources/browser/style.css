@@ -1240,12 +1240,12 @@ body > svg { position: absolute; width: 0; height: 0; }
 .card.slip { display: flex; flex-direction: column; height: calc(var(--card) * .6); padding: calc(var(--card) * .05); border-radius: calc(var(--card) * .03); background: var(--paper); color: var(--ink); font: 500 1em/1.2 Jost, sans-serif; text-align: center; }
 .slip > * { font-size: calc(var(--card) * var(--size)); }
 .slip span { margin: auto; text-wrap: balance; white-space: pre-line; }
-.slip.ORANGE { --paper: #f59a3e; }
-.slip.YELLOW { --paper: #fbe36b; }
-.slip.GREEN { --paper: #cfe6c0; }
-.slip.BLUE { --paper: #8cc9ee; }
-.slip.RED { --paper: #f48a7c; }
-.slip.WHITE { --paper: #fff; }
+:is(.slip, .strip).ORANGE { --paper: #f59a3e; }
+:is(.slip, .strip).YELLOW { --paper: #fbe36b; }
+:is(.slip, .strip).GREEN { --paper: #cfe6c0; }
+:is(.slip, .strip).BLUE { --paper: #8cc9ee; }
+:is(.slip, .strip).RED { --paper: #f48a7c; }
+:is(.slip, .strip).WHITE { --paper: #fff; }
 .card.printed.slip { padding: 0; }
 /* All of each is there to read */
 .hand .slips .cards:has(> .slot) { flex-wrap: wrap; justify-content: center; gap: 4px; padding-right: 0; }
@@ -1752,7 +1752,11 @@ button.card.can:hover { transform: translateY(-4px); }
 .keyboard button.wide { flex-basis: 78px; font-size: .85rem; }
 .keyboard button.double { flex-basis: 108px; }
 .controls > .typed { order: -1; flex-basis: 100%; }
-.typed { contain: inline-size; overflow: clip; height: 2.1rem; font-size: min(1.4rem, 105vw / var(--letters)); line-height: 2.1rem; font-weight: 700; letter-spacing: .15em; text-align: center; white-space: pre; }
+.typed { container-type: inline-size; display: grid; place-content: center; overflow: clip; height: 2.1rem; font-weight: 700; letter-spacing: .15em; text-align: center; white-space: pre; }
+.typed span { font-size: min(1.4rem, 105cqw / var(--letters)); line-height: 1.05; }
+/* Over two lines, where it is larger so than on one */
+.typed.long { letter-spacing: .05em; white-space: pre-wrap; overflow-wrap: anywhere; }
+.typed.long span { font-size: max(min(1.4rem, 125cqw / var(--letters)), min(1rem, 220cqw / var(--letters))); }
 
 /* Letter dice in a tray, so far apart, and a list of words under it */
 .table:has(.shaker) { --rest: 298px; --pitch: clamp(38px, min((100vw - 36px) / 5.4, (100dvh - var(--rest)) / 7), 110px); }
@@ -1817,6 +1821,31 @@ button.card.can:hover { transform: translateY(-4px); }
 .word-card b { width: 26px; font-family: Georgia, serif; }
 .word-card.back, .word-card.back:hover { place-content: center; border: calc(var(--side) * .04) solid #fbf5e2; background: #23395f; color: var(--cream); font: inherit; font-weight: 700; }
 .word-card .chosen { opacity: 1; outline: 3px solid var(--ink); font-size: 1.2rem; font-weight: 700; }
+
+/* Strips of paper under what is drawn, which has the room that they leave, or beside it where there is the width, as the app's PaperStrips */
+.shared:has(.strips) > * { --row: min(2.75rem, (100cqh - 3.2rem) * .62 / var(--strips)); }
+.shared:has(.strips) .desk { --room: calc(100cqh - 3.8rem - var(--strips) * (var(--row) + 5px)); }
+/* Too many of them to leave any room under it */
+.shared:has(.strip + .strip) .desk { --side: min(var(--room), 100cqw - 70px); grid: auto / auto auto; width: auto; height: var(--side); }
+.shared:has(.strip + .strip) .desk > :first-child { grid-area: 1 / 1; }
+.shared:has(.strip + .strip) .pencil { min-width: 0; }
+@media (min-aspect-ratio: 4/3) {
+    .shared:has(.strip + .strip) { display: grid; grid: 1fr auto / auto minmax(0, 1fr); gap: 8px 16px; }
+    .shared:has(.strip + .strip) > * { --row: min(2.75rem, (100cqh - 3.2rem) / var(--strips) - 5px); }
+    .shared:has(.strip + .strip) .desk { --side: min(100cqh - 3.8rem, 50cqw - 70px); }
+    .shared:has(.strip + .strip) > :is(.notice, small) { grid-column: 1 / -1; }
+}
+@media (max-height: 700px) and (max-aspect-ratio: 4/3) { .table:has(.strip + .strip) .far:has(> :nth-child(5)) { display: none; } }
+.strips { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; width: min(100%, 560px); }
+.strip, .strip:hover { display: flex; flex-direction: column; align-items: center; justify-content: center; height: var(--row); padding: 0 10px; border: 0; border-radius: 3px; background: var(--paper); box-shadow: 0 2px 4px #0007; color: var(--ink); line-height: 1.1; text-align: center; }
+.strip > * { max-width: 100%; font-size: min(var(--most), var(--row) * var(--high), var(--wide) / var(--letters)); }
+.strip b { --most: .95rem; --high: .6; --wide: 165cqw; font-weight: 600; overflow-wrap: anywhere; text-wrap: balance; }
+.strip.long b { --high: .42; --wide: 300cqw; }
+.strip b:not(:last-child) { --most: .85rem; --high: .45; }
+.strip.long b:not(:last-child) { --most: .78rem; --high: .29; }
+.strip small { --most: .66rem; --high: .27; --wide: 190cqw; overflow: hidden; color: inherit; opacity: .8; text-overflow: ellipsis; white-space: nowrap; }
+.strip.dim { opacity: .6; }
+.strip.picked { box-shadow: 0 0 0 4px var(--gold), 0 0 0 5px #0007; }
 
 /* A cardboard board, printed in soft inks */
 

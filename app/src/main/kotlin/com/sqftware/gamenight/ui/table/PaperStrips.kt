@@ -1,0 +1,86 @@
+package com.sqftware.gamenight.ui.table
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import com.sqftware.gamenight.platform.shown
+import com.sqftware.gamenight.table.Phrase
+import com.sqftware.gamenight.ui.pieces.Ink
+import com.sqftware.gamenight.ui.pieces.color
+import com.sqftware.gamenight.ui.pieces.lines
+import com.sqftware.gamenight.ui.theme.LocalTableColors
+
+/** How tall a strip is, for its width, where there is room. */
+private const val TALL = 0.13f
+private val Tallest = 60.dp
+private val Between = 4.dp
+
+/** How much of a strip is for what is told of its words, where anything is. */
+private const val TOLD = 0.38f
+private val Cut = RoundedCornerShape(3.dp)
+
+/** So many strips of paper, one under another and all as tall, which leave what is drawn with them a third of the height. */
+internal fun paperStrips(count: Int) = Whole(aspect = TALL * count, share = 0.68f, isAsWide = true) { pile, _, touches, modifier ->
+    val touch = touches.piles[pile.id] as? Touch.Pieces
+
+    Column(modifier.testTag(pileTag(pile.id)), Arrangement.spacedBy(Between, Alignment.CenterVertically)) {
+        pile.pieces.forEachIndexed { index, piece ->
+            val isPicked = touch?.offer?.isPicked(pile.id, index) == true
+            val isOut = touch?.offer?.canPlay(pile.id, index) == false
+            val touched = if (touch?.offer?.canTouch(pile.id, index) == true) Modifier.toPick(touch, pile, index) else Modifier
+            val ring = if (isPicked) Modifier.ringed(Ring * 2, LocalTableColors.current.playable, corner = 3.dp) else Modifier
+
+            if (piece is Phrase) PaperStrip(piece, Modifier.weight(1f, fill = false).height(Tallest).testTag(pieceTag(pile.id, index)).then(ring).alpha(if (isOut) 0.6f else 1f).then(touched))
+        }
+    }
+}
+
+@Composable
+private fun PaperStrip(phrase: Phrase, modifier: Modifier) {
+    val (lead, words) = phrase.lines()
+    val style = MaterialTheme.typography.bodyLarge
+
+    Column(
+        modifier.fillMaxWidth().shadow(2.dp, Cut).background(phrase.paper.color).padding(horizontal = 10.dp, vertical = 1.dp).clearAndSetSemantics { contentDescription = "$lead $words".run { shown(length) } },
+        Arrangement.Center,
+        Alignment.CenterHorizontally,
+    ) {
+        Text(
+            words,
+            Modifier.weight(1 - TOLD, fill = false),
+            style = style.copy(color = Ink, fontWeight = FontWeight.SemiBold, lineHeight = 1.1.em, textAlign = TextAlign.Center, lineBreak = LineBreak.Heading),
+            maxLines = 2,
+            autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = style.fontSize),
+        )
+        if (lead.isNotEmpty()) {
+            Text(
+                lead,
+                Modifier.weight(TOLD, fill = false),
+                style = MaterialTheme.typography.labelSmall.copy(color = Ink.copy(alpha = 0.75f), lineHeight = 1.1.em, textAlign = TextAlign.Center),
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = 11.sp),
+            )
+        }
+    }
+}

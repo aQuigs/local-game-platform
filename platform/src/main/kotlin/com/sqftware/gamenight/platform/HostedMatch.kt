@@ -38,7 +38,7 @@ internal data class Moment(val since: Int, val after: Long)
  * here in, or whoever hosts would win: each is held until [hearOut] has heard from its rivals on anything they did up to that
  * [Moment]. A guest is taken at its word for when, since players are friends. Nothing happens by itself once it [isPutAway]. [onOver] is told once how the match ends, and what that leaves each seat with.
  *
- * One that was cut short goes on from its [changes], with all of any time that was running.
+ * One that was cut short goes on from its [changes], with all of any time that was running, and what was drawn up to the last of them.
  */
 internal class HostedMatch(
     match: Match<*>,
@@ -53,7 +53,7 @@ internal class HostedMatch(
 
     private val current = MutableStateFlow(match)
     // Apart from the match, which is sent whole each time it changes, as a drawing does many times a second
-    private val drawn = MutableStateFlow(emptyMap<Int, Drawing>())
+    private val drawn = MutableStateFlow(changes.drawn)
     private val lock = Any()
 
     // Both only under the lock: when each version was first shown, and the moves of a race yet to be played
@@ -69,7 +69,7 @@ internal class HostedMatch(
             override val seat = seat
             override val snapshots = current.map { match -> match.snapshot(seat).copy(timer = match.timer?.takeIf { match.showsTimer }?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) }, results = results.takeIf { match.outcome != null }) }.distinctUntilChanged(::isNoNews)
 
-            override val drawings = current.map { it.snapshot(seat).view.sketches }.distinctUntilChanged().combine(drawn) { seen, all -> all.filterKeys { it in seen } }
+            override val drawings = current.map { it.snapshot(seat).view.sketches }.distinctUntilChanged().combine(drawn) { seen, all -> all.filterKeys { it in seen } }.distinctUntilChanged()
 
             override val log = changes.lines
 
@@ -137,7 +137,7 @@ internal class HostedMatch(
         val next = step.from(current.value) ?: return
 
         val now = clock.markNow()
-        changes.add(step, next, after = now - shown.last())
+        changes.add(step, next, after = now - shown.last(), drawn.value)
         shown += now
         // Whatever is wrong with the numbers of a game, it can end without them
         if (next.outcome != null) results = runCatching { next.results(changes.lasted) }.getOrNull()

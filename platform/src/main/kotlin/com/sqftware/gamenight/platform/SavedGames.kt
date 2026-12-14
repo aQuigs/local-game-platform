@@ -80,10 +80,10 @@ class SavedGames(private val journals: Journals? = null, private val games: List
     @SerialName("seated")
     private data class Seated(val names: Map<Seat, String>, val table: KeptTable?) : Line
 
-    /** [state] tells the state this led to from any other. It came so many milliseconds [after] the one before. */
+    /** [state] tells the state this led to from any other. It came so many milliseconds [after] the one before, in which they [drew] that on each sketch. */
     @Serializable
     @SerialName("came")
-    private data class Came(val step: Step, val state: Int, val after: Long = 0) : Line
+    private data class Came(val step: Step, val state: Int, val after: Long = 0, val drew: Map<Int, List<Int>> = emptyMap()) : Line
 
     private val writers = mutableMapOf<String, Writer>()
 
@@ -160,10 +160,10 @@ class SavedGames(private val journals: Journals? = null, private val games: List
     /** Goes through the [steps] it has come already. */
     private fun Deal<*>.live(kept: KeptGame, writer: Writer, steps: List<Came> = emptyList()): LiveGame {
         val start: Match<*> = if (kept.table == null) match.onOnePhone() else match
-        val log = GameLog(start) { step, match, after ->
-            if (match.outcome != null) writer.end() else writer.add(Came(step, match.fingerprint, after.inWholeMilliseconds))
+        val log = GameLog(start) { step, match, after, drew ->
+            if (match.outcome != null) writer.end() else writer.add(Came(step, match.fingerprint, after.inWholeMilliseconds, drew))
         }
-        val now = steps.fold(start) { match, (step, _, after) -> checkNotNull(step.from(match)).also { log.note(step, it, after.milliseconds) } }
+        val now = steps.fold(start) { match, (step, _, after, drew) -> checkNotNull(step.from(match)).also { log.note(step, it, after.milliseconds, drew) } }
 
         check(steps.isEmpty() || steps.last().state == now.fingerprint)
 

@@ -392,15 +392,21 @@ private fun Modifier.tinted(glow: Glow?, shape: Shape, shade: Color?): Modifier 
 @Composable
 internal fun Modifier.picking(pieces: Touch.Pieces, pile: PileView, position: Int, width: Dp): Modifier {
     val picked = pieces.offer.isPicked(pile.id, position)
+
+    return (if (picked || pieces.offer.showsMoves && pile.kind.look.rack == null && pile.layout != PileLayout.SUPPLY) ringed(if (picked) Ring * 2 else Ring, LocalTableColors.current.playable, width * pile.kind.look.corner, shape = pile.outline) else this).toPick(pieces, pile, position)
+}
+
+/** Touched to pick the piece at [position], or to put it back. */
+@Composable
+internal fun Modifier.toPick(pieces: Touch.Pieces, pile: PileView, position: Int): Modifier {
+    val picked = pieces.offer.isPicked(pile.id, position)
     val state = stringResource(if (picked) R.string.piece_picked else R.string.piece_can_be_picked)
     val touching = stringResource(if (picked) R.string.piece_put_back else R.string.piece_pick)
 
-    return (if (picked || pieces.offer.showsMoves && pile.kind.look.rack == null && pile.layout != PileLayout.SUPPLY) ringed(if (picked) Ring * 2 else Ring, LocalTableColors.current.playable, width * pile.kind.look.corner, shape = pile.outline) else this)
-        .semantics {
-            stateDescription = state
-            onClick(touching, action = null)
-        }
-        .toggleable(value = picked, role = Role.Checkbox, onValueChange = { pieces.onTouch(position) })
+    return semantics {
+        stateDescription = state
+        onClick(touching, action = null)
+    }.toggleable(value = picked, role = Role.Checkbox, onValueChange = { pieces.onTouch(position) })
 }
 
 /** Drawn outside, so that it hides nothing, such as the rank in a card's corner, but for an [inset]. */

@@ -82,7 +82,7 @@ private const val HEAD = 0.95f
 private const val BESIDE_BOARD = 0.4f
 private const val CARDS_BESIDE_BOARD = 0.9f
 
-/** More seats than this across the table take two rows, or more to have at most [MOST_ABREAST] in each, unless a board has the height. */
+/** More seats than this across the table take two rows, or more to have at most [MOST_ABREAST] in each, unless a board or what is drawn has the height. */
 private const val ABREAST = 4
 private const val MOST_ABREAST = 5f
 
@@ -335,11 +335,14 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     // A sheet of scores or the lanes say who is at the table anyway, and take all the room there is
     private val across = if ((view.sheet != null || lanes.isNotEmpty()) && seats.count { it.here } == 1) emptyList() else far
 
+    /** Whether what is drawn, and any words under it, is all that the middle of the table has to leave room for, with no more than a line to say of each player. */
+    val isAllDrawn: Boolean = wholes.any { it.kind == PieceKind.PAD } && piles.none { it.id.seat == null } && seats.all { seat -> view.facts.count { seat.seat in it.seats } <= 1 }
+
     /** Whether the names across the table have little room. */
     val isCrowded: Boolean = across.size > ABREAST
 
     /** Whether they are in one row even so, and share what the table's corners take of its width. */
-    val sharesCorners: Boolean = isCrowded && board?.isLaid == false && across.size <= if (isTight) MOST_OVER_BOARD_AND_HAND else MOST_OVER_BOARD
+    val sharesCorners: Boolean = isCrowded && (board?.isLaid == false || isAllDrawn) && across.size <= if (isTight) MOST_OVER_BOARD_AND_HAND else MOST_OVER_BOARD
 
     // Cards in the middle are what everyone plays to, so they are larger than those that only lie at a seat
     private val rowCount = if (!isCrowded || sharesCorners) 1 else if (isTight && board?.isLaid == false) 2 else maxOf(2, ceil(across.size / MOST_ABREAST).toInt())
