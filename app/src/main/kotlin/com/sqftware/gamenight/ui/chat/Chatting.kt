@@ -68,8 +68,12 @@ import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.Mark
 import com.sqftware.gamenight.ui.readable
 import com.sqftware.gamenight.ui.theme.insideRail
+import kotlinx.coroutines.delay
 
 const val REMARK_TAG = "remark"
+
+/** How long after a remark is sent a keyboard may still put back what it had of it. */
+private const val ECHO_MILLIS = 500L
 
 /** A table's [chat], as its player here has left it: what they have [typed] and not sent, the number of the last remark they have [read], how many are [unread], and up to which any have been [announced], which those said before they came are not. */
 class ChatState(val chat: Chat) {
@@ -188,17 +192,24 @@ private fun String.linked(): AnnotatedString {
 
 @Composable
 private fun Saying(state: ChatState, returning: Boolean) {
+    var sent by remember { mutableStateOf("") }
     val canSend = !returning && state.typed.isNotBlank()
     val send = {
         if (canSend) {
             state.chat.say(state.typed)
+            sent = state.typed
             state.typed = ""
         }
     }
 
+    LaunchedEffect(sent) {
+        delay(ECHO_MILLIS)
+        sent = ""
+    }
+
     OutlinedTextField(
         value = state.typed,
-        onValueChange = { state.typed = it.cutToShow(LONGEST_REMARK) },
+        onValueChange = { if (state.typed.isNotEmpty() || !it.isEchoOf(sent)) state.typed = it.cutToShow(LONGEST_REMARK) },
         modifier = Modifier.fillMaxWidth().testTag(REMARK_TAG),
         placeholder = { Text(stringResource(if (returning) R.string.reconnecting else R.string.chat_hint)) },
         trailingIcon = { IconButton(onClick = send, enabled = canSend) { Icon(painterResource(R.drawable.ic_send), stringResource(R.string.chat_send)) } },
@@ -207,6 +218,9 @@ private fun Saying(state: ChatState, returning: Boolean) {
         keyboardActions = KeyboardActions(onSend = { send() }),
     )
 }
+
+/** Whether this is what was [sent], or its last words, which some keyboards, such as SwiftKey, commit again once the field is cleared. */
+private fun String.isEchoOf(sent: String) = " ${sent.trim()}".endsWith(" ${trim()}")
 
 /** The way into the chat from a page, at a table that has one. */
 @Composable

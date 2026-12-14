@@ -4,6 +4,9 @@ import { WEB_ADDRESS } from './links.js';
 // The longest remark a table shows
 const LONGEST = 200;
 
+// As the app's `ECHO_MILLIS`
+const ECHO = 500;
+
 /** What was said, with its web addresses as links that open beside the game. Splitting by a group leaves them at the odd places. */
 const linked = (text) => text.split(WEB_ADDRESS).map((part, index) => index % 2
     ? h('a', { href: /^www/i.test(part) ? `https://${part}` : part, target: '_blank', rel: 'noreferrer' }, part)
@@ -18,6 +21,20 @@ export function arrivals({ arrival }, act) {
     return h('div', { class: 'arrivals', role: 'status' }, arrival && h('button', { onclick: act.chat }, h('small', {}, arrival.by), h('span', {}, arrival.text)));
 }
 
+/** Empties a field that has been sent, and again if the keyboard puts back what it had of it, as the app's `isEchoOf`. */
+function clear(field) {
+    const sent = ` ${field.value.trim()}`;
+    let before = '';
+    const wipe = () => {
+        if (!before && sent.endsWith(` ${field.value.trim()}`)) field.value = '';
+        before = field.value;
+    };
+
+    field.value = '';
+    field.addEventListener('input', wipe);
+    setTimeout(() => field.removeEventListener('input', wipe), ECHO);
+}
+
 /** What everyone says to each other, beside whatever else is on the page. */
 export function chatPanel({ place, chat: { remarks }, returning }, act) {
     const me = place.players[place.seat];
@@ -29,7 +46,7 @@ export function chatPanel({ place, chat: { remarks }, returning }, act) {
         if (returning || !remark.value.trim()) return;
 
         act.say(remark.value);
-        remark.value = '';
+        clear(remark);
     };
 
     return h('aside', { class: 'chat' },
