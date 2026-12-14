@@ -19,6 +19,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.play
@@ -339,6 +340,20 @@ class BlackjackTest {
         val played = hand("10C 9C 8D 8H AS 6H", rules).answered().saying(a, stand).saying(b, stand)
         assertEquals(mapOf(a to 5, b to 0), played.won)
         assertEquals(mapOf(a to 105, b to 100), played.chips)
+    }
+
+    @Test
+    fun whatAHandWonIsToldWithItsInsuranceAndABlackjackThatWinsIsCheeredByAll() {
+        fun BlackjackState.paid() = Blackjack.view(this, b).piles.single { it.id == Blackjack.hand(a) }.paid
+        fun BlackjackState.cheers() = listOf(a, b).map { Blackjack.notice(this, it)?.sound }
+
+        val won = hand("AC 9C KD 8H 7S KH").saying(b, stand)
+        val insured = hand("AC 9C KD 8H AS 6H", with(Blackjack.insuranceOption, true)).saying(a, insure).saying(b, decline).saying(b, stand)
+        val plain = hand("10C 9C 9D 8H 7S KH").saying(a, stand).saying(b, stand)
+
+        assertEquals(listOf(15, 10, 10), listOf(won, insured, plain).map { it.paid() })
+        assertEquals(listOf(Sound.CHEER, Sound.CHEER), won.cheers())
+        assertEquals(listOf(null, null), plain.cheers())
     }
 
     @Test

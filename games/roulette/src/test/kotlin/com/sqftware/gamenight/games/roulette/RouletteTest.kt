@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.buyIn
 import com.sqftware.gamenight.table.cashOut
 import com.sqftware.gamenight.table.legalMoves
@@ -47,7 +48,7 @@ class RouletteTest : GameContract<RouletteState>(Roulette) {
     /** Once the ball has come to rest at [pocket], in place of where the seed would have it. */
     private fun RouletteState.landing(pocket: Int) = checkNotNull(Roulette.onward(Roulette.play(this, ann, Roulette.spin).copy(pocket = pocket)))
 
-    private fun won(label: String, pocket: Int, rules: Rules = Rules.DEFAULT) = game(rules = rules).betting(label).landing(pocket).won.getValue(ann)
+    private fun won(label: String, pocket: Int, rules: Rules = Rules.DEFAULT) = game(rules = rules).betting(label).landing(pocket).stakes.gained(ann)
 
     @Test
     fun aBetPaysByHowManyNumbersItIsOn() {
@@ -171,5 +172,20 @@ class RouletteTest : GameContract<RouletteState>(Roulette) {
     fun theTableNeverStopsWaitingOnOneWhoPlaysAlone() {
         assertEquals(setOf(ann), Roulette.waitingOn(Roulette.play(game(), ann, Roulette.spin), emptySet()))
         assertEquals(emptySet<Seat>(), Roulette.waitingOn(Roulette.play(Roulette.making(game(players = 2), bob, Roulette.spin), ann, Roulette.spin), emptySet()))
+    }
+
+    @Test
+    fun aBetOnFewNumbersThatComesInIsCheeredIfItWonMoreThanWasLost() {
+        fun heard(state: RouletteState, seat: Seat = ann) = Roulette.view(state, seat).notice?.sound
+
+        val hit = game(players = 2).betting("17")
+        val costly = (1..8).fold(game(players = 2).betting("13-14-15-16-17-18")) { state, _ -> state.betting("Red") }
+
+        fun RouletteState.over() = checkNotNull(Roulette.onward(Roulette.play(Roulette.play(this, ann, Roulette.spin), bob, Roulette.spin).copy(pocket = 17)))
+
+        assertEquals(Sound.CHEER, heard(hit.over()))
+        assertNull("who did not bet on it", heard(hit.over(), bob))
+        assertNull(heard(costly.over()))
+        assertNull(heard(game(players = 2).betting("Black").over()))
     }
 }

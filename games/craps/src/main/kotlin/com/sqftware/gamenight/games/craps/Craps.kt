@@ -29,7 +29,6 @@ import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.buyIn
 import com.sqftware.gamenight.table.cashOut
-import com.sqftware.gamenight.table.chips
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.gained
 import com.sqftware.gamenight.table.grouped
@@ -59,8 +58,6 @@ data class CrapsState(
     val since: Set<Int> = emptySet(),
     /** Those who let the shooter go on without a bet of theirs, until the dice pass. */
     val idle: Set<Seat> = emptySet(),
-    /** What each seat won by the last throw, or lost if less than nothing. */
-    val won: Map<Seat, Int> = emptyMap(),
     /** How often the dice have been thrown in this game, and since they last passed. */
     val throws: Int = 0,
     val throwsInTurn: Int = 0,
@@ -87,8 +84,8 @@ object Craps : Game<CrapsState> {
     override val category = GameCategory.GAMBLING
     override val hasHands = false
     override val takesTurns = false
-    // The first with print that not every house has
-    override val wire = 90
+    // The first to tell of what each bet has won
+    override val wire = 92
 
     /** Three times on 4 and 10, four on 5 and 9, and five on 6 and 8, which all win as much. */
     private const val BY_POINT = 345
@@ -189,12 +186,7 @@ object Craps : Game<CrapsState> {
     private val Change<CrapsState>.settledFor: Seat? get() = before.shooter.takeIf { before.isRolling }
 
     override fun view(state: CrapsState, seat: Seat): TableView = with(state) {
-        val (own, others) = stakes.on(seat) to stakes.besides(seat)
-        val places = Felt.spots(rules).map { spot ->
-            fun of(bets: Map<Bet, Int>) = chips(spot.shows.sumOf { bets[it] ?: 0 })
-
-            PileView(spot.pile, spot.label, PileLayout.STACK, emptyList(), Felt.cellOf(spot, point), chips = of(own), kind = PieceKind.CASINO_CHIP, theirs = of(others))
-        }
+        val places = Felt.spots(rules).map { stakes.spot(seat, it.pile, it.label, Felt.cellOf(it, point), it.shows) }
         val thrown = listOf(dice.first, dice.second).map { OddDie(DieShape.LARGE, Dye.RED, "$it") }
         val puck = if (point == null) Token(TokenSheet.PUCK.picture(1), "OFF") else Token(TokenSheet.PUCK.picture(0), "ON")
 
@@ -207,6 +199,7 @@ object Craps : Game<CrapsState> {
             outcome(state)?.lastWord(with = "${stakes.chips.getValue(seat).grouped} chips") ?: said,
             facts(),
             board = PrintedBoard.CRAPS,
+            gained = stakes.gained(seat),
             ask = when {
                 seat !in awaited -> ""
                 !stakes.canBet(seat) -> "Take a bet back to bet on the Pass Line or Don't Pass"
@@ -220,7 +213,7 @@ object Craps : Game<CrapsState> {
         add(if (point == null) Fact("Come-out roll") else Fact("Point", "$point"))
         if (rules[allOption] && since.isNotEmpty()) add(Fact("Rolled", since.sorted().joinToString(" ")))
 
-        addAll(stakes.facts(won))
+        addAll(stakes.facts)
         if (!isOver) add(Fact("Shooter", seats = setOf(shooter)))
     }
 
@@ -271,7 +264,7 @@ object Craps : Game<CrapsState> {
             throws = throws + 1,
             throwsInTurn = throwsInTurn + 1,
             isRolling = true,
-            won = emptyMap(),
+            stakes = stakes.closed(),
             said = Notice("is rolling", shooter),
         )
     }
@@ -281,7 +274,7 @@ object Craps : Game<CrapsState> {
         val after = stakes.settle { _, bet, amount -> bet.settled(amount, bet.after(dice, point, all)) }
         val isSevenOut = point != null && dice.total == SEVEN
         val next = if (point == null) dice.total.takeIf { it in POINTS } else point.takeIf { it != dice.total && !isSevenOut }
-        val paid = copy(stakes = after, point = next, since = all, isRolling = false, won = after.since(stakes), said = dice.called(point))
+        val paid = copy(stakes = after, point = next, since = all, isRolling = false, said = dice.called(point))
 
         return if (isSevenOut || next == null && !paid.canShoot(shooter)) paid.passed() else paid
     }

@@ -48,6 +48,20 @@ class LimitsTest {
     }
 
     @Test
+    fun whatABetWonIsToldWhereItLiesUntilThereAreNoMoreBets() {
+        val other = PileId("other")
+        val up = stakes(chips = 200, smallest = 1).put(ann, spot, 5).put(ann, other, 10).put(bob, spot, 1)
+        val settled = up.settle { _, place, bet -> if (place == spot) Settled(mapOf(spot to bet), paid = bet * 35) else Settled(emptyMap()) }
+
+        fun Stakes<PileId>.paid(seat: Seat) = listOf(spot, other).map { spot(seat, it, "", PilePlace.AtSeat, listOf(it)).paid }
+
+        assertEquals(listOf(175, 0), settled.paid(ann))
+        assertEquals(listOf(35, 0), settled.paid(bob))
+        assertEquals(mapOf(ann to 165, bob to 35), settled.last?.gained)
+        assertEquals(listOf(0, 0), settled.closed().paid(ann))
+    }
+
+    @Test
     fun aBetInWordsIsTheSmallestOrAShareOfAStackOrAllThatIsLeft() {
         val rules = rules(chips = 10_000, smallest = 100)
 

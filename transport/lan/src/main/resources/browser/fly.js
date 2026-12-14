@@ -1,5 +1,5 @@
 import { h } from './dom.js';
-import { drawBill, drawChips, sum } from './pieces.js';
+import { drawBill, drawChips, short, sum } from './pieces.js';
 
 // How long a move takes, as in the app's Flight.kt
 const FLIGHT = 200;
@@ -10,6 +10,14 @@ const PAYMENT = 400;
 // Bills take longer, to be told apart on their way, and each leaves so much after the one before
 const BILLS = 800;
 const NEXT_BILL = 64;
+
+// How long a win is seen, and how much of that later the chips of each bet come than those of the one before, but for any past so many, as in the app's Payout.kt
+const PAYOUT = 2200;
+const LATER = .04;
+const MOST_LATER = 6;
+
+// What each chip is worth, from the largest down
+const WORTHS = [100000, 25000, 5000, 1000, 500, 100, 25, 5, 1];
 
 // How long a piece takes to be turned over, and how much later each in a line is than the one before
 const TURN = 400;
@@ -181,17 +189,66 @@ function payments(before, now) {
 
 function payChips(before, page) {
     for (const { from, to: { node, box }, amount } of payments(before, purses(page))) {
-        const thrown = h('div', { class: 'thrown' }, drawChips(fewest(amount, [100000, 25000, 5000, 1000, 500, 100, 25, 5, 1].filter((worth) => worth <= from.most))));
+        const thrown = h('div', { class: 'thrown' }, drawChips(fewest(amount, WORTHS.filter((worth) => worth <= from.most))));
 
         node.append(thrown);
         send(thrown, [{ translate: `${from.box.x - box.x}px ${from.box.y - box.y}px` }, { translate: '0 0' }], { duration: PAYMENT, easing: 'ease-out' });
     }
 }
 
+/** With its middle in that of a box. */
+const at = ({ x, y, width, height }, up = 0) => ({ translate: `calc(${x + width / 2}px - 50%) calc(${y + height / 2 - up}px - 50%)` });
+
+/** What each bet that won was paid, and where, by the key of its place. */
+const wins = (page) => new Map([...page.querySelectorAll('[data-won-at]')].map((node) => [node.dataset.wonAt, { paid: Number(node.dataset.paid), isOnBoard: node.matches('.cell'), box: node.getBoundingClientRect() }]));
+
+/** Throws chips to bets that have won, and on to whoever bet them if they go `to` one, and says over a box what was gained, as the app's `Payout` has it. */
+function payOut(won, gain, over, to) {
+    const timing = { duration: PAYOUT, fill: 'both' };
+
+    won.forEach(({ paid, box }, index) => {
+        const chips = h('div', { class: 'payout' }, drawChips(fewest(paid, WORTHS, 10), paid));
+        const late = LATER * Math.min(index, MOST_LATER);
+        const above = at({ ...box.toJSON(), y: 0, height: 0 }, 40);
+        document.body.append(chips);
+        send(chips, [
+            above,
+            { ...above, offset: late, easing: 'ease-out' },
+            { ...at(box), offset: late + .2 },
+            { ...at(box), opacity: 1, offset: .65, easing: 'ease-in-out' },
+            { ...at(to ?? box), opacity: to ? 1 : 0, offset: .85 },
+            { ...at(to ?? box), opacity: 0, offset: .86 },
+            { ...at(to ?? box), opacity: 0 },
+        ], timing);
+    });
+
+    if (!(gain > 0)) return;
+
+    const said = h('b', { class: `payout sum ${to ? 'large' : ''}` }, `+${short(gain)}`);
+    const high = to ? 60 : 34;
+    document.body.append(said);
+    send(said, [
+        { ...at(over), scale: 0 },
+        { ...at(over, high * .08), scale: 0, offset: .12, easing: 'cubic-bezier(.34, 1.56, .64, 1)' },
+        { ...at(over, high * .18), scale: 1, offset: .3 },
+        { ...at(over, high * .5), scale: 1, opacity: 1, offset: .85 },
+        { ...at(over, high * .6), scale: 1, opacity: 0 },
+    ], timing);
+}
+
+/** All that is won on a board as one, and each hand for itself. */
+function payWins(before, page) {
+    const fresh = [...wins(page)].filter(([key, { paid }]) => paid !== before.get(key)?.paid).map(([, win]) => win);
+    const bets = fresh.filter(({ isOnBoard }) => isOnBoard);
+
+    const board = page.querySelector('.board');
+
+    if (bets.length) payOut(bets, Number(board.dataset.gained), board.getBoundingClientRect(), page.querySelector('.near .name').getBoundingClientRect());
+    for (const win of fresh.filter((each) => !each.isOnBoard)) payOut([win], win.paid, { ...win.box.toJSON(), height: 0 });
+}
+
 /** Over the whole page, since what is at either end may be cut off. */
 function payBills(before, page) {
-    const at = ({ x, y, width, height }) => ({ translate: `calc(${x + width / 2}px - 50%) calc(${y + height / 2}px - 50%)` });
-
     for (const { from, to, amount } of payments(before, cash(page))) {
         // At most as many as the app draws
         const bills = fewest(amount, [500, 100, 50, 20, 10, 5, 1], 6).map(drawBill);
@@ -207,7 +264,9 @@ function payBills(before, page) {
  */
 export function flying(page, change, played) {
     const shown = panels(page);
-    const [before, held, had, told] = [look(page, played), purses(page), cash(page), page.querySelector('.notice')?.textContent];
+    const match = () => page.querySelector('.table')?.dataset.match;
+    const was = match();
+    const [before, held, had, won, told] = [look(page, played), purses(page), cash(page), wins(page), page.querySelector('.notice')?.textContent];
     const isChoosing = () => Boolean(page.querySelector('.choices'));
     const wasChoosing = isChoosing();
     change();
@@ -215,6 +274,8 @@ export function flying(page, change, played) {
 
     payChips(held, page);
     payBills(had, page);
+    // Not once more for one who comes back to a table
+    if (match() === was) payWins(won, page);
     openPanels(shown, page);
     // Nothing has come from a board to the cards that take its place
     if (isChoosing() !== wasChoosing) return;

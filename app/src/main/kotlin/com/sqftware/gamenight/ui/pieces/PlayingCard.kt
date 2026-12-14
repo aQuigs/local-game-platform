@@ -160,13 +160,13 @@ internal fun PrintedLine(text: String, size: Dp, style: TextStyle, modifier: Mod
     Text(text, modifier.height(size * 1.15f).wrapContentHeight(unbounded = true), softWrap = false, style = style.copy(fontSize = fontSize))
 }
 
-/** A line of type in white with a dark edge, to be read on anything of any color. */
+/** A line of type in white, or another [color], with a dark edge, to be read on anything of any color. */
 @Composable
-internal fun OutlinedLine(text: String, size: Dp) {
-    val white = TextStyle(Color.White, fontWeight = FontWeight.Bold, fontFamily = Lettering)
-    val outline = white.copy(Color(0xFF14100A), drawStyle = with(LocalDensity.current) { Stroke((size * 0.19f).toPx(), join = StrokeJoin.Round) })
+internal fun OutlinedLine(text: String, size: Dp, color: Color = Color.White) {
+    val plain = TextStyle(color, fontWeight = FontWeight.Bold, fontFamily = Lettering)
+    val outline = plain.copy(Color(0xFF14100A), drawStyle = with(LocalDensity.current) { Stroke((size * 0.19f).toPx(), join = StrokeJoin.Round) })
 
-    Box { for (style in listOf(outline, white)) PrintedLine(text, size, style) }
+    Box { for (style in listOf(outline, plain)) PrintedLine(text, size, style) }
 }
 
 /** Drawn rather than written: as text, a suit comes out as a color emoji on many phones, in the phone's own style. */

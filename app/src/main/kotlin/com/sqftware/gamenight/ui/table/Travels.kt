@@ -140,6 +140,13 @@ fun payments(before: TableView, now: TableView): List<Payment> {
         passed(before.purses, now.purses) { from, to, amount -> Payment(from, to, bills(amount), areBills = true) }
 }
 
+/** The places whose bets have won since [before]. */
+fun paid(before: TableView, now: TableView): List<PileView> {
+    val were = before.piles.associate { it.id to it.paid }
+
+    return now.piles.filter { it.paid > 0 && it.paid != were[it.id] }
+}
+
 private fun passed(had: Map<PileId, Int>, has: Map<PileId, Int>, payment: (from: PileId, to: PileId, amount: Int) -> Payment): List<Payment> {
     val (gained, lost) = has.filterKeys { it in had }.map { (id, amount) -> id to amount - had.getValue(id) }.filter { it.second != 0 }.partition { it.second > 0 }
 

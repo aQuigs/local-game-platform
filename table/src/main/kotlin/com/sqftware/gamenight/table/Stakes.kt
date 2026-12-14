@@ -3,6 +3,9 @@ package com.sqftware.gamenight.table
 /** What becomes of a bet: what of it [stays] up, by where, and what is [paid] to its seat. One that is neither is lost. */
 data class Settled<P>(val stays: Map<P, Int>, val paid: Int = 0)
 
+/** What the last bets came to: what each seat [gained], or lost if less than nothing, and what each of its bets that won was [paid], by where. */
+data class Settlement<P>(val gained: Map<Seat, Int>, val paid: Map<Seat, Map<P, Int>>)
+
 /** For a seat to leave with what it has, and to come back while the others still play: a casino's table has no end of its own. */
 val cashOut = Move.Say("Cash out")
 val buyIn = Move.Say("Buy back in")
@@ -51,20 +54,18 @@ class Limits(game: String, fewest: Int = 200, smallest: List<Int> = listOf(1, 5,
 
 /**
  * What each seat that bets against the house has in [chips], besides its [bets], each by the place [P] of a layout that it is on, and those that have [left].
- * [worths] are of the chips that there are to bet with, of which the first is the smallest bet.
+ * [worths] are of the chips that there are to bet with, of which the first is the smallest bet. [last] is kept until there are no more bets to make.
  */
 data class Stakes<P>(
     val chips: Map<Seat, Int>,
     val bets: Map<Seat, Map<P, Int>> = chips.mapValues { emptyMap() },
     val left: Set<Seat> = emptySet(),
     val worths: List<Int> = listOf(1),
+    val last: Settlement<P>? = null,
 ) {
     fun on(seat: Seat): Map<P, Int> = bets.getValue(seat)
 
     fun on(seat: Seat, place: P): Int = on(seat)[place] ?: 0
-
-    /** What all but [seat] have bet, by where. */
-    fun besides(seat: Seat): Map<P, Int> = (bets - seat).values.together()
 
     fun put(seat: Seat, place: P, amount: Int): Stakes<P> = with(seat, -amount, on(seat) + (place to on(seat, place) + amount))
 
@@ -74,11 +75,16 @@ data class Stakes<P>(
     fun replace(seat: Seat, up: Map<P, Int>): Stakes<P> = with(seat, on(seat).values.sum() - up.values.sum(), up)
 
     /** Once every bet has been [settled]. */
-    fun settle(settled: (seat: Seat, place: P, bet: Int) -> Settled<P>): Stakes<P> = bets.keys.fold(this) { stakes, seat ->
-        val all = on(seat).map { (place, bet) -> settled(seat, place, bet) }
+    fun settle(settled: (seat: Seat, place: P, bet: Int) -> Settled<P>): Stakes<P> {
+        val all = bets.mapValues { (seat, up) -> up.mapValues { (place, bet) -> settled(seat, place, bet) } }
+        val after = all.entries.fold(this) { stakes, (seat, up) -> stakes.with(seat, up.values.sumOf { it.paid }, up.values.map { it.stays }.together()) }
+        val paid = all.mapValues { (seat, up) -> up.mapValues { (place, it) -> it.paid + it.stays.values.sum() - on(seat, place) }.filterValues { it > 0 } }
 
-        stakes.with(seat, all.sumOf { it.paid }, all.map { it.stays }.together())
+        return after.copy(last = Settlement(gained = chips.keys.associateWith { after.worth(it) - worth(it) }, paid))
     }
+
+    /** Once there are no more bets to make, until these are [settle]d. */
+    fun closed(): Stakes<P> = copy(last = null)
 
     /** With every bet taken back. */
     fun allBack(): Stakes<P> = bets.keys.fold(this) { stakes, seat -> stakes.replace(seat, emptyMap()) }
@@ -107,6 +113,16 @@ data class Stakes<P>(
     /** What a [play] of [betting] bets. */
     fun staked(play: Move.Play): Int = worths[play.positions.single()]
 
+    /** A place to bet as [seat] sees it, with all that is bet on what it [shows]. */
+    fun spot(seat: Seat, id: PileId, label: String, place: PilePlace, shows: List<P>): PileView {
+        fun on(up: Map<P, Int>?) = shows.sumOf { up?.get(it) ?: 0 }
+
+        return PileView(
+            id, label, PileLayout.STACK, emptyList(), place, kind = PieceKind.CASINO_CHIP,
+            chips = chips(on(bets[seat])), theirs = chips((bets - seat).values.sumOf(::on)), paid = on(last?.paid?.get(seat)),
+        )
+    }
+
     fun rackAt(place: PilePlace) = PileView(rack, "Chips", PileLayout.SUPPLY, worths.map(::CasinoChip), place, kind = PieceKind.CASINO_CHIP)
 
     /** What [seat] has in all. */
@@ -117,13 +133,13 @@ data class Stakes<P>(
     /** What each seat comes away with, of the chips that everyone [startedWith]. */
     fun takings(startedWith: Int): Takings = Takings(chips.keys.map(::worth), startedWith)
 
-    /** What each seat has gained since [before], or lost if less than nothing. */
-    fun since(before: Stakes<P>): Map<Seat, Int> = chips.keys.associateWith { worth(it) - before.worth(it) }
+    /** What [seat] gained by the last bets, or lost if less than nothing. */
+    fun gained(seat: Seat): Int = last?.gained?.get(seat) ?: 0
 
-    /** What there is to say of each seat, which [gained] so much by the last bets. */
-    fun facts(gained: Map<Seat, Int>): List<Fact> = chips.keys.flatMap { seat ->
+    /** What there is to say of each seat. */
+    val facts: List<Fact> get() = chips.keys.flatMap { seat ->
         val whose = setOf(seat)
-        val gain = gained[seat] ?: 0
+        val gain = gained(seat)
 
         listOfNotNull(
             Fact("Chips", chips.getValue(seat).short, whose),

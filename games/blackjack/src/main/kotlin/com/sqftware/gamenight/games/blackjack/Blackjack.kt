@@ -21,6 +21,7 @@ import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Takings
@@ -102,6 +103,8 @@ object Blackjack : CardGame<BlackjackState> {
     )
     override val category = GameCategory.GAMBLING
     override val hasHands = false
+    // The first to tell of what each bet has won
+    override val wire = 92
 
     private const val BEST = 21
     private const val DEALER_STANDS = 17
@@ -186,11 +189,11 @@ object Blackjack : CardGame<BlackjackState> {
         val unsplit = state.chips.keys.filterNot { state.isSplit(it) }.map(::secondHand)
         val whole = super.view(state, seat)
 
-        return whole.copy(piles = whole.piles.filter { it.id !in unsplit })
+        return whole.copy(piles = whole.piles.filter { it.id !in unsplit }.map { if (state.won != null && it.id in state.bets) it.copy(paid = state.winnings(it.id).coerceAtLeast(0)) else it })
     }
 
     override fun notice(state: BlackjackState, seat: Seat): Notice? = outcome(state)?.lastWord(with = "${state.chips.values.first().grouped} chips") ?: when {
-        state.won != null -> Notice("The dealer has ${state.table.dealer.worth()}")
+        state.won != null -> Notice("The dealer has ${state.table.dealer.worth()}", sound = Sound.CHEER.takeIf { state.bets.keys.any { state.isBlackjack(it) && state.winnings(it) > 0 } })
         state.isShuffleDue -> Notice("The dealer shuffles")
         state.isDealersTurn -> Notice("The dealer plays")
         state.toInsure.isNotEmpty() -> Notice("The dealer may have a blackjack")

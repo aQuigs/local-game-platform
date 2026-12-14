@@ -141,13 +141,15 @@ class CueTest {
 
     @Test
     fun aBetOnAFeltIsHeardOnceWhosesoeverItIs() {
-        fun felt(chips: List<Int> = emptyList(), theirs: List<Int> = emptyList()) =
-            shown().copy(view = TableView(listOf(PileView(pile, "Field", PileLayout.STACK, emptyList(), PilePlace.Cell(0, 0, Shade.BARE), chips = chips, kind = PieceKind.CASINO_CHIP, theirs = theirs), Stakes<PileId>(emptyMap()).rackAt(PilePlace.Cell(1, 1, Shade.BARE)))))
+        fun felt(chips: List<Int> = emptyList(), theirs: List<Int> = emptyList(), paid: Int = 0) =
+            shown().copy(view = TableView(listOf(PileView(pile, "Field", PileLayout.STACK, emptyList(), PilePlace.Cell(0, 0, Shade.BARE), chips = chips, kind = PieceKind.CASINO_CHIP, theirs = theirs, paid = paid), Stakes<PileId>(emptyMap()).rackAt(PilePlace.Cell(1, 1, Shade.BARE)))))
 
         assertCues(felt(), felt(chips = listOf(5)), Cue.CHIPS_MOVED)
         assertCues(felt(chips = listOf(5)), felt(chips = listOf(5), theirs = listOf(25)), Cue.CHIPS_MOVED)
         assertCues(felt(chips = listOf(5), theirs = listOf(25)), felt(), Cue.CHIPS_MOVED)
         assertCues(felt(chips = listOf(5), theirs = listOf(25)), felt(chips = listOf(5), theirs = listOf(25)))
+        assertCues(felt(chips = listOf(5)), felt(chips = listOf(5), paid = 25), Cue.CHIPS_MOVED)
+        assertCues(felt(chips = listOf(5), paid = 25), felt(chips = listOf(5)))
     }
 
     @Test

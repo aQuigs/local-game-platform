@@ -19,6 +19,7 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Settled
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stakes
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
@@ -26,7 +27,6 @@ import com.sqftware.gamenight.table.Total
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.buyIn
 import com.sqftware.gamenight.table.cashOut
-import com.sqftware.gamenight.table.chips
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.gained
 import com.sqftware.gamenight.table.grouped
@@ -53,8 +53,6 @@ data class RouletteState(
     val ready: Set<Seat> = emptySet(),
     /** What each seat had bet on the last spin that it bet on. */
     val last: Map<Seat, Map<Bet, Int>> = emptyMap(),
-    /** What each seat won by the last spin, or lost if less than nothing. */
-    val won: Map<Seat, Int> = emptyMap(),
 )
 
 /** Roulette: every seat bets on where a ball comes to rest in a wheel. The chips are play money, and whoever has the most once all have cashed out wins. */
@@ -69,10 +67,13 @@ object Roulette : Game<RouletteState> {
     override val category = GameCategory.GAMBLING
     override val hasHands = false
     override val takesTurns = false
-    // The first with a wheel that a ball runs around
-    override val wire = 91
+    // The first to tell of what each bet has won
+    override val wire = 92
 
     private val layouts = listOf(false, true).associateWith(::Layout)
+
+    /** What a bet pays to one at least, to be cheered for. */
+    private const val LONG_SHOT = 5
 
     internal val spin = Move.Say("Spin")
     internal val sameBets = Move.Say("Same bets")
@@ -139,25 +140,24 @@ object Roulette : Game<RouletteState> {
     private val Change<RouletteState>.isSettled get() = before.isSpinning
 
     /** What [seat] won, or lost, by the spin that this settles, if it bet on it. */
-    private fun Change<RouletteState>.won(seat: Seat): Int? = if (isSettled && before.stakes.on(seat).isNotEmpty()) after.won.getValue(seat) else null
+    private fun Change<RouletteState>.won(seat: Seat): Int? = if (isSettled && before.stakes.on(seat).isNotEmpty()) after.stakes.gained(seat) else null
 
     override fun view(state: RouletteState, seat: Seat): TableView = with(state) {
-        val (own, others) = stakes.on(seat) to stakes.besides(seat)
         val hit = layout.box(pocket).takeIf { spins > 0 && !isSpinning }?.let { PileView(Layout.hit, "${name(pocket)} won", PileLayout.STACK, emptyList(), it, kind = PieceKind.CASINO_CHIP, glow = mapOf(0 to Glow.WON)) }
-        val places = layout.spots.map { spot ->
-            fun of(bets: Map<Bet, Int>) = chips(bets[spot.bet] ?: 0)
-
-            PileView(spot.pile, spot.label, PileLayout.STACK, emptyList(), spot.cell, chips = of(own), kind = PieceKind.CASINO_CHIP, theirs = of(others))
-        }
+        val places = layout.spots.map { stakes.spot(seat, it.pile, it.label, it.cell, listOf(it.bet)) }
 
         TableView(
             listOfNotNull(hit) + places + PileView(Layout.wheel, "Wheel", PileLayout.STACK, listOf(layout.wheelAt(pocket)), Layout.wheelCell, kind = PieceKind.PROP, rolls = listOf(spins)) + stakes.rackAt(Layout.rackCell),
-            outcome(state)?.lastWord(with = "${stakes.chips.getValue(seat).grouped} chips") ?: called(),
+            outcome(state)?.lastWord(with = "${stakes.chips.getValue(seat).grouped} chips") ?: called(seat),
             facts(),
             board = layout.board,
+            gained = stakes.gained(seat),
             ask = if (seat in awaited) "Place your bets" else "",
         )
     }
+
+    /** With a cheer for [seat] if it gained by a bet on few numbers. */
+    private fun RouletteState.called(seat: Seat): Notice = called().copy(sound = Sound.CHEER.takeIf { stakes.gained(seat) > 0 && stakes.last?.paid?.get(seat).orEmpty().any { (bet) -> bet.pays >= LONG_SHOT } })
 
     private fun RouletteState.called(): Notice = when {
         isSpinning -> Notice("No more bets")
@@ -166,7 +166,7 @@ object Roulette : Game<RouletteState> {
         else -> Notice("$pocket, ${if (isRed(pocket)) "red" else "black"}")
     }
 
-    private fun RouletteState.facts(): List<Fact> = listOf(Fact("Spin", "${if (isSpinning || isOver) spins else spins + 1}")) + stakes.facts(won)
+    private fun RouletteState.facts(): List<Fact> = listOf(Fact("Spin", "${if (isSpinning || isOver) spins else spins + 1}")) + stakes.facts
 
     private val Rules.hasDoubleZero get() = this[zerosOption] == 2
 
@@ -182,7 +182,7 @@ object Roulette : Game<RouletteState> {
         val random = Random(seed)
         val pockets = NUMBERS + rules[zerosOption]
 
-        return copy(seed = random.nextLong(), spins = spins + 1, pocket = random.nextInt(pockets), isSpinning = true, ready = emptySet(), last = last + stakes.bets.filterValues { it.isNotEmpty() }, won = emptyMap())
+        return copy(seed = random.nextLong(), spins = spins + 1, pocket = random.nextInt(pockets), isSpinning = true, ready = emptySet(), last = last + stakes.bets.filterValues { it.isNotEmpty() }, stakes = stakes.closed())
     }
 
     /** A bet that wins stays up, and only its winnings are paid. */
@@ -195,6 +195,6 @@ object Roulette : Game<RouletteState> {
             }
         }
 
-        return copy(stakes = after, isSpinning = false, won = after.since(stakes))
+        return copy(stakes = after, isSpinning = false)
     }
 }
