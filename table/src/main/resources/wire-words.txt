@@ -257,3 +257,4 @@
 92 TableView gained:Int=
 93 PrintedBoard CASINO_WAR
 94 soldier lowIsBest:Boolean=
+95 PieceKind STRIP

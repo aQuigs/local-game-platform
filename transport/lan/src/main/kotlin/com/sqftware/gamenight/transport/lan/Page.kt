@@ -64,6 +64,7 @@ private val FILES = mapOf(
     "slant.js" to ContentType.Text.JavaScript,
     "night.js" to ContentType.Text.JavaScript,
     "stats.js" to ContentType.Text.JavaScript,
+    "strips.js" to ContentType.Text.JavaScript,
     "sound.js" to ContentType.Text.JavaScript,
     "table.js" to ContentType.Text.JavaScript,
 )

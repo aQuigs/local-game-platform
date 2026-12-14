@@ -131,13 +131,13 @@ internal class HostEnd(private val line: Connection, private val world: World) :
 
     private companion object {
         /** What the games call the piles only their owners see, or everyone in a game with no hands, once they are laid out in a row or once it is over. */
-        val OWN = setOf("hand", "passed", "character", "crib", "role", "tiles")
+        val OWN = setOf("hand", "passed", "character", "crib", "role", "tiles", "title")
 
         /** What the games call the piles whose top card everyone sees, and no other. */
         val TOPPED = setOf("stockpile")
 
         /** What the games call the piles everyone sees, less any number they give one, and those that are turned over in play. */
-        val OPEN = setOf("faceUp", "paper", "tray", "pile", "winnings", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "start", "train", "engine", "left", "right", "played", "ahead", "turnedUp", "middle", "laid", "meld", "bid", "taken", "discs", "marks", "die", "color", "board", "purse", "treasury", "lost", "deeds", "stones", "captured", "missions", "tokens", "vote", "set", "pad", "pond", "tube", "pulled", "desk", "pool", "papers", "spoons", "spoon", "shown", "build", "kept") + setOf("hole", "lower", "upper", "faceDown", "dice", "forehead")
+        val OPEN = setOf("faceUp", "paper", "tray", "pile", "winnings", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "start", "train", "engine", "left", "right", "played", "ahead", "turnedUp", "middle", "laid", "meld", "bid", "taken", "discs", "marks", "die", "color", "board", "purse", "treasury", "lost", "deeds", "stones", "captured", "missions", "tokens", "vote", "set", "pad", "pond", "tube", "pulled", "desk", "pool", "papers", "spoons", "spoon", "shown", "build", "kept", "titles") + setOf("hole", "lower", "upper", "faceDown", "dice", "forehead")
     }
 }
 

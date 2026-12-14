@@ -1,0 +1,88 @@
+package com.sqftware.gamenight.ui.table
+
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.ForcedSize
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.show
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Phrase
+import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Sketch
+import com.sqftware.gamenight.table.TableView
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Strips of paper to pick from, under a drawing. */
+@RunWith(AndroidJUnit4::class)
+class PaperStripsTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val ann = Seat(0)
+    private val pad = PileView(PileId("pad", Seat(1)), "Drawing", PileLayout.STACK, listOf(Sketch(0)), kind = PieceKind.PAD)
+    private val played = mutableListOf<Move>()
+
+    private fun pick(index: Int) = Move.Play(PileId("titles"), listOf(index), pad.id, word = "Pick it")
+
+    /** So many on the smallest phone, less its bars, with eight at the table, of which the first cannot be picked. */
+    private fun show(count: Int) = compose.show {
+        val strips = PileView(PileId("titles"), "Titles", PileLayout.ROW, List(count) { Phrase(if (it % 2 == 0) "a title with so many words in it that it takes two lines to read, number $it" else "tall chair", "By Bea, picked by Cy") }, kind = PieceKind.STRIP)
+        val seats = List(8) { SeatUi(Seat(it), "Player $it", toAct = it == 0, here = it == 0) }
+
+        DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 560.dp))) {
+            GameTable(TableUi(TableView(listOf(pad, strips), facts = seats.map { Fact("Points", "0", setOf(it.seat)) }), seats, mapOf(ann to (1 until count).map(::pick))), onMove = { _, move -> played += move })
+        }
+    }
+
+    private fun strip(index: Int) = compose.onNodeWithTag(pieceTag(PileId("titles"), index))
+
+    @Test
+    fun oneIsPickedAndThenPlayed() {
+        show(3)
+
+        strip(2).performClick()
+        strip(1).performClick()
+        strip(1).assertIsOn()
+        assertEquals(emptyList<Move>(), played)
+
+        compose.onNodeWithText("Pick it").performClick()
+        assertEquals(listOf<Move>(pick(1)), played)
+    }
+
+    @Test
+    fun oneThatCannotBePickedIsNot() {
+        show(3)
+
+        strip(0).performClick()
+
+        compose.onNodeWithText("Pick it").assertDoesNotExist()
+    }
+
+    @Test
+    fun theMostThereAreLeaveRoomForTheDrawingOnASmallPhone() {
+        show(9)
+
+        compose.onNodeWithTag(pileTag(pad.id)).assertWidthIsAtLeast(95.dp)
+        (0 until 9).forEach { strip(it).assertIsDisplayed().assertHeightIsAtLeast(21.dp) }
+        (0 until 8).forEach { assertTrue("$it", strip(it).getUnclippedBoundsInRoot().bottom <= strip(it + 1).getUnclippedBoundsInRoot().top) }
+    }
+}

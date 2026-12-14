@@ -54,6 +54,9 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     /** A phrase, or a printed card, that is wider than it is tall. */
     SLIP(isCard = true),
 
+    /** A phrase on a strip of paper as wide as there is room for, one under another, to read or to pick from. */
+    STRIP,
+
     TOKEN,
     PICTURE_CARD(isCard = true),
     BADGE(isCard = true),

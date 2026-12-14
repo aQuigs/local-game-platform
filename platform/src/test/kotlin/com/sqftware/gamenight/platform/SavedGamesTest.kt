@@ -1,10 +1,16 @@
 package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.Countdown
+import com.sqftware.gamenight.table.Drawing
 import com.sqftware.gamenight.table.Dwindling
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Sketch
 import com.sqftware.gamenight.table.left
 import com.sqftware.gamenight.table.takes
 import kotlin.time.Duration
@@ -52,6 +58,26 @@ class SavedGamesTest {
 
         links[0].take(2, seen = 2)
         assertEquals(5, resumed()?.hosted()?.left())
+    }
+
+    @Test
+    fun whatWasDrawnUpToTheLastMoveIsStillThere() = runBlocking {
+        val sketched = object : Game<Countdown.State> by Countdown {
+            override fun view(state: Countdown.State, seat: Seat) =
+                Countdown.view(state, seat).run { copy(piles = piles + PileView(PileId("pad"), "Pad", PileLayout.STACK, listOf(Sketch(0)), kind = PieceKind.PAD), draws = 0) }
+        }
+        val (first, second) = deal(sketched)
+        first.draw(0, listOf(1, 2))
+        first.take(2, seen = 0)
+        second.draw(0, listOf(3))
+        second.take(1, seen = 1)
+
+        val (again) = checkNotNull(resumed(saved(sketched))).hosted()
+        assertEquals(mapOf(0 to Drawing(listOf(1, 2, 3))), again.drawings.first())
+
+        again.draw(0, listOf(4))
+        again.take(1, seen = 2)
+        assertEquals(mapOf(0 to Drawing(listOf(1, 2, 3, 4))), checkNotNull(resumed(saved(sketched))).hosted().first().drawings.first())
     }
 
     @Test

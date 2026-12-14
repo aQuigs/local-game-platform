@@ -308,7 +308,7 @@ private val Smallest = 12.dp
  * cards that are all picture need all of it.
  */
 private fun TableView.linesOver(strip: Strip, plan: TablePlan) = when {
-    facts.isEmpty() || deck in Print.sheets -> 1
+    facts.isEmpty() || deck in Print.sheets || plan.isAllDrawn -> 1
     board != null -> if (plan.farRows.size > 1) 1 else 2
     else -> strip.groups.size / 2 + 1
 }

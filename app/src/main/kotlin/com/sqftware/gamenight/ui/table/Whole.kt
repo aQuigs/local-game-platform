@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,10 +29,10 @@ import com.sqftware.gamenight.table.Snapshot
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. */
-internal class Whole(val aspect: Float, val share: Float = 1f, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
+/** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. One that [isAsWide] takes all the width, however little its height. */
+internal class Whole(val aspect: Float, val share: Float = 1f, val isAsWide: Boolean = false, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
 
-internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.DESK, PieceKind.TRAY)
+internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.DESK, PieceKind.TRAY)
 
 /** Whether what is in a pile of these moves many times a second, so that it is drawn by itself from the newest snapshot, in all the height there is. */
 internal val PieceKind.isLive: Boolean get() = this == PieceKind.POND || this == PieceKind.TUBE || this == PieceKind.DESK
@@ -71,8 +72,13 @@ internal fun <T> gliding(to: T, between: (from: T, to: T, by: Float) -> T): () -
 /** How [all] the piles that are drawn whole share a place so wide and at most so high: side by side where it is much wider than high, or else one over another. */
 internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp) {
     // The first of them has the others with it
-    private val pads = pads(all.count { it.kind == PieceKind.PAD }, isWide = width > high * 1.2f)
     private val piles = all.distinctBy { if (it.kind == PieceKind.PAD) it.kind else it.id }
+    private val areAbreast = piles.size > 1 && width > high * 1.4f
+    private val room = (high - Gap * piles.size).coerceAtLeast(0.dp)
+
+    // Pads have the height that the others leave
+    private val underPads = if (areAbreast) 0.dp else piles.filter { it.kind != PieceKind.PAD }.fold(0.dp) { sum, each -> sum + each.tall }
+    private val pads = pads(all.count { it.kind == PieceKind.PAD }, isWide = width > (high - underPads) * 1.2f)
 
     private val PileView.whole: Whole get() = when (kind) {
         PieceKind.PEG -> PegBoard
@@ -81,13 +87,14 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp) {
         PieceKind.TUBE -> TubeBoard
         PieceKind.DESK -> DeskBoard
         PieceKind.PAD -> pads
+        PieceKind.STRIP -> paperStrips(pieces.size)
         PieceKind.TRAY -> TrayBehind
         else -> if (pieces.any { it is Gallows }) GallowsSheet else WordSheet
     }
 
-    private val areAbreast = piles.size > 1 && width > high * 1.4f
-    private val room = (high - Gap * piles.size).coerceAtLeast(0.dp)
-    private val heights = if (areAbreast) listOf(min(width * 0.6f * piles.first().whole.aspect, room)) else piles.map { pile -> pile.whole.run { min(width * aspect, room * share) } }
+    private val PileView.tall: Dp get() = whole.run { min(width * aspect, if (kind == PieceKind.PAD) room - underPads else room * share) }
+
+    private val heights = if (areAbreast) listOf(min(width * 0.6f * piles.first().whole.aspect, room)) else piles.map { it.tall }
 
     /** With a gap after each. */
     val height: Dp = heights.fold(0.dp) { sum, each -> sum + each + Gap }
@@ -104,7 +111,7 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp) {
             }
         } else {
             Column(modifier, Arrangement.spacedBy(Gap), Alignment.CenterHorizontally) {
-                for ((pile, high) in piles.zip(heights)) Each(pile, Modifier.height(high).aspectRatio(1 / pile.whole.aspect))
+                for ((pile, high) in piles.zip(heights)) Each(pile, if (pile.whole.isAsWide) Modifier.size(width, high) else Modifier.height(high).aspectRatio(1 / pile.whole.aspect))
             }
         }
     }

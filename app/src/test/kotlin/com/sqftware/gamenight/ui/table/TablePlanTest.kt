@@ -89,6 +89,16 @@ class TablePlanTest {
     }
 
     @Test
+    fun aDrawingHasTheHeightOfASecondRowOfSeatsUnlessThereIsMoreThanALineToSayOfOne() {
+        val pad = stack("pad", bea).copy(kind = PieceKind.PAD)
+        val all = seats(8)
+        fun rows(vararg facts: Fact) = TablePlan(TableView(listOf(pad), facts = facts.toList()), all.map { SeatUi(it, "", toAct = false, here = it == ann) }).farRows.size
+
+        assertEquals(1, rows(Fact("Round 1 of 2"), Fact("Points", "0", all.toSet())))
+        assertEquals(2, rows(Fact("Red", "", all.toSet()), Fact("Drawing", "", setOf(bea))))
+    }
+
+    @Test
     fun theMostSeatsOverABoardTakeSeveralRowsEvenSo() {
         fun rows(players: Int) = plan(stack("space").copy(place = PilePlace.Cell(0, 0, Shade.PLAIN)), players = players).farRows.map { it.groups.size }
 

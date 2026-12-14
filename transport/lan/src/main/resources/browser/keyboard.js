@@ -15,7 +15,7 @@ export function line({ text, most, blanks, letters = true }) {
 export function typedLine(typed) {
     const shown = typed ? readable(line(typed)) : '';
 
-    return h('output', { class: 'typed', 'aria-live': 'polite', style: `--letters: ${shown.length || 1}` }, shown);
+    return h('output', { class: `typed ${shown.length > 30 ? 'long' : ''}`, 'aria-live': 'polite', style: `--letters: ${shown.length || 1}` }, shown && h('span', {}, shown));
 }
 
 /** Keys to call a letter or one of the signs, or to type with, as the app's Keyboard.kt. */

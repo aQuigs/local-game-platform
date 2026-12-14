@@ -50,6 +50,10 @@ private const val BULBS = 4
 /** What is printed on one may be whatever another phone sends. */
 private const val LONGEST = 120
 
+/** What is over its words, and those, as they are shown. */
+@Composable
+internal fun Phrase.lines(): List<String> = listOf(lead, words).map { LocalWording.current.of(it).cutToShow(LONGEST) }
+
 private val BackInk = Color(0xFFDCD016)
 private val PosterInk = Color(0xFF1F35C4)
 
@@ -80,7 +84,7 @@ internal class PhraseLook(aspect: Float) : PieceLook(aspect, corner = 0.04f, R.p
 
 @Composable
 private fun BoxScope.PhraseFace(phrase: Phrase, width: Dp) {
-    val (lead, words) = listOf(phrase.lead, phrase.words).map { LocalWording.current.of(it).cutToShow(LONGEST) }
+    val (lead, words) = phrase.lines()
     val card = Modifier.matchParentSize().background(phrase.paper.color)
 
     if (phrase.paper == Paper.POSTER) {
@@ -99,7 +103,7 @@ private fun BoxScope.PhraseFace(phrase: Phrase, width: Dp) {
     }
 }
 
-private val Paper.color get() = when (this) {
+internal val Paper.color get() = when (this) {
     Paper.POSTER -> Color.White
     Paper.ORANGE -> Color(0xFFF59A3E)
     Paper.YELLOW -> Color(0xFFFBE36B)
