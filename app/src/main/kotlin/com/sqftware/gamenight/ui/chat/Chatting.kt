@@ -219,8 +219,8 @@ private fun Saying(state: ChatState, returning: Boolean) {
     )
 }
 
-/** Whether this is what was [sent], or its last words, which some keyboards, such as SwiftKey, commit again once the field is cleared. */
-private fun String.isEchoOf(sent: String) = " ${sent.trim()}".endsWith(" ${trim()}")
+/** Whether this is what was [sent], or its last words, which some keyboards, such as SwiftKey, commit again once the field is cleared, or just before, after all that it still holds. */
+private fun String.isEchoOf(sent: String) = listOf(this, removePrefix(sent)).any { " ${sent.trim()}".endsWith(" ${it.trim()}") }
 
 /** The way into the chat from a page, at a table that has one. */
 @Composable
