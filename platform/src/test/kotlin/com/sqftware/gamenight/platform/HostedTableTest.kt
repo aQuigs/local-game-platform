@@ -14,7 +14,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -102,25 +101,19 @@ class HostedTableTest {
 
     @Test
     fun aHostWhoChangesNetworksIsShownNoInviteUntilThereIsANewOne() = runTest {
-        var moves: (Invitation) -> Unit = {}
-        val moving = object : Internet by TestInternet() {
-            override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit, last: String?, whileOpen: suspend (String) -> T): T {
-                moves = onMoved
-                return whileOpen("home")
-            }
-        }
+        val moving = Moving("home")
         open()
         backgroundScope.launch { table.invite(moving) }
         runCurrent()
         assertEquals(Invitation.Open("home"), table.invitation.value)
 
-        moves(Invitation.Opening)
+        moving.move(Invitation.Opening)
         assertEquals(Invitation.Opening, table.invitation.value)
 
-        moves(Invitation.Open("elsewhere"))
+        moving.move(Invitation.Open("elsewhere"))
         assertEquals(Invitation.Open("elsewhere"), table.invitation.value)
 
-        moves(Invitation.Failed)
+        moving.move(Invitation.Failed)
         backgroundScope.launch { table.invite(moving) }
         runCurrent()
         assertEquals("by trying again", Invitation.Open("home"), table.invitation.value)
@@ -140,29 +133,60 @@ class HostedTableTest {
         inviting.join()
     }
 
+    /** An internet where a table is first at [address], and moves when a test says so. */
+    private class Moving(private val address: String) : Internet by TestInternet() {
+        var move: (Invitation) -> Unit = {}
+        var last: String? = null
+
+        override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit, last: String?, whileOpen: suspend (String) -> T): T {
+            move = onMoved
+            this.last = last
+            return whileOpen(this.address)
+        }
+    }
+
+    private fun TestScope.strandings(table: HostedTable): List<Unit> = mutableListOf<Unit>().also { heard -> backgroundScope.launch { table.stranded.collect(heard::add) } }
+
     @Test
-    fun aHostWhoGoesOnWithAGameIsToldWhetherFriendsElsewhereNeedANewInvite() = runTest {
-        suspend fun hasMoved(from: String, to: String): Boolean {
+    fun friendsElsewhereAreStrandedByAMoveNobodyCouldTellThemOf() = runTest {
+        val internet = Moving("home")
+        val strandings = strandings(table)
+        fun movedTo(vararg invitations: Invitation): Int {
+            invitations.forEach(internet.move)
+            runCurrent()
+            return strandings.size
+        }
+        open()
+        backgroundScope.launch { table.invite(internet) }
+        runCurrent()
+        assertEquals("by the first invite", 0, strandings.size)
+
+        assertEquals("by an address that comes back", 0, movedTo(Invitation.Opening, Invitation.Open("home")))
+        assertEquals("by a relay's next address, which they are told", 0, movedTo(Invitation.Open("relay")))
+        assertEquals("by another network", 1, movedTo(Invitation.Opening, Invitation.Open("elsewhere")))
+    }
+
+    @Test
+    fun friendsElsewhereAreStrandedIfAGameGoesOnAtAnotherAddress() = runTest {
+        suspend fun strandedBy(address: String): Int {
             val saved = SavedGame(TestJournal(), listOf(Countdown))
             val room = Room(Countdown, host = "Ann", saved = saved)
             backgroundScope.join(room, "Bea").place()
-            room.invited(from)
+            room.invited("home")
             room.deal()
 
-            val opening = object : Internet by TestInternet() {
-                override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit, last: String?, whileOpen: suspend (String) -> T): T {
-                    assertEquals(from, last)
-                    return whileOpen(to)
-                }
-            }
             val again = HostedTable(Countdown, "Ann", Rules.DEFAULT, seeds = { 0 }, saved = saved, unfinished = saved.unfinished())
-            backgroundScope.launch { again.invite(opening) }
+            val strandings = strandings(again)
+            val internet = Moving(address)
+            backgroundScope.launch { again.invite(internet) }
+            runCurrent()
+            assertEquals("home", internet.last)
 
-            return again.hasMoved()
+            return strandings.size
         }
 
-        assertFalse(hasMoved(from = "home", to = "home"))
-        assertTrue(hasMoved(from = "home", to = "elsewhere"))
+        assertEquals(0, strandedBy("home"))
+        assertEquals(1, strandedBy("elsewhere"))
     }
 
     @Test
