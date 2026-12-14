@@ -212,6 +212,9 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     /** One player's end of a Casino War table: the dealer's cards and, under the name of the game, its own, with a circle for each bet, and then the rail with a rack of chips. */
     CASINO_WAR(120, 146, isFramed = false, abreast = 7, chipsAbreast = 9),
 
+    /** One player's end of a baccarat table: the two hands under the board of past results, a strip of the long shots and a band for each hand, and then the rail with a rack of chips. */
+    BACCARAT(120, 146, isFramed = false, abreast = 7, chipsAbreast = 9),
+
     /** The set of a game show, where a [Panel] takes up all of its place. */
     STUDIO(84, 92),
 }

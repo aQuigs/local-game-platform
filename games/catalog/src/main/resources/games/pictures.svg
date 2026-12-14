@@ -13,6 +13,17 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#1e1b16" stroke-width="2.4" d="M14 43Q24 50 34 45"/>
     </symbol>
 
+    <symbol id="Baccarat" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#1a68b0" stroke="#1e1b16" d="M27.500 8.300L49.200 4.900Q52.800 4.300 53.300 7.900L58.700 41.800Q59.200 45.400 55.700 45.900L34 49.300Z"/>
+        <path fill="none" stroke="#bfe6ff" stroke-width="1.600" d="M41 11.500L48.300 10.400L52.800 39.500L41 41.400"/>
+        <path fill="#fbf7ec" stroke="#1e1b16" d="M9 5H34Q38 5 38 9V43Q38 47 34 47H9Q5 47 5 43V9Q5 5 9 5Z"/>
+        <path fill="none" stroke="#c0362c" stroke-width="5.500" d="M14 18.500A7.500 7.500 0 1 1 29 18.500A7.500 7.500 0 1 1 14 18.500M29 18.500C29.500 27 26 33 19 37"/>
+        <path fill="#1f58c4" stroke="#1e1b16" d="M9 49A10.500 10.500 0 1 1 30 49A10.500 10.500 0 1 1 9 49Z"/>
+        <path fill="#fbf7ec" stroke="#1e1b16" stroke-width="1.400" d="M14.500 49A5 5 0 1 1 24.500 49A5 5 0 1 1 14.500 49Z"/>
+        <path fill="#c0362c" stroke="#1e1b16" d="M33 49A10.500 10.500 0 1 1 54 49A10.500 10.500 0 1 1 33 49Z"/>
+        <path fill="#fbf7ec" stroke="#1e1b16" stroke-width="1.400" d="M38.500 49A5 5 0 1 1 48.500 49A5 5 0 1 1 38.500 49Z"/>
+    </symbol>
+
     <symbol id="Backgammon" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#6a4725" stroke="#1e1b16" d="M9 6L55 6Q60 6 60 11L60 53Q60 58 55 58L9 58Q4 58 4 53L4 11Q4 6 9 6Z"/>
         <path fill="#2f5a48" stroke="#1e1b16" stroke-width="1.4" d="M10.5 11L53.5 11Q55 11 55 12.5L55 51.5Q55 53 53.5 53L10.5 53Q9 53 9 51.5L9 12.5Q9 11 10.5 11Z"/>

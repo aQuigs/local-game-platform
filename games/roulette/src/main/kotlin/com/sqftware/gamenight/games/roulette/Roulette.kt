@@ -92,8 +92,7 @@ object Roulette : Game<RouletteState> {
 
     override fun choices(state: RouletteState, seat: Seat): List<Choice<RouletteState>> = with(state) { stakes.round(seat, layout.bets, spin) { copy(stakes = it).spunOnceReady() } }
 
-    // Still on one who plays alone while the wheel spins, or it would be their turn again after each
-    override fun waitingOn(state: RouletteState, able: Set<Seat>) = if (state.isSpinning) state.stakes.playing.takeIf { it.size == 1 }.orEmpty() else state.awaited intersect able
+    override fun waitingOn(state: RouletteState, able: Set<Seat>) = state.stakes.waitedOn(state.isSpinning, able)
 
     /** What a spin comes to, which nobody is to be told before the ball is still. */
     override fun onward(state: RouletteState): RouletteState? = if (state.isSpinning) state.settled() else null

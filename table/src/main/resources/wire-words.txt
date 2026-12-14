@@ -261,3 +261,4 @@
 96 tube hits:list<Int>=
 97 PieceColor GRAY
 97 block isTall:Boolean= number:Int?=
+98 PrintedBoard BACCARAT

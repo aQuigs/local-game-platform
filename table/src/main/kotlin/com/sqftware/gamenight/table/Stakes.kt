@@ -108,6 +108,9 @@ data class Stakes<P>(
     /** Those who are yet to say that they are done betting. */
     val awaited: Set<Seat> get() = playing - ready
 
+    /** Those of the seats [able] to do something that a table waits on where everyone bets at once. While a round [isPlaying] it is still one who plays alone, or it would be their turn again after each. */
+    fun waitedOn(isPlaying: Boolean, able: Set<Seat>): Set<Seat> = if (isPlaying) playing.takeIf { it.size == 1 }.orEmpty() else awaited intersect able
+
     /** What [seat] can do while everyone bets on [spots] at once, until each has said to be [done], and what each comes to for a game [having] its stakes so. */
     fun <S> round(seat: Seat, spots: Map<PileId, P>, done: Move.Say?, having: (Stakes<P>) -> S): List<Choice<S>> {
         if (seat in left) return listOf(buyIn.then { having(back(seat)) })
