@@ -7,10 +7,12 @@ import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.Prop
+import com.sqftware.gamenight.table.RouletteWheel
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Tube
 import com.sqftware.gamenight.ui.table.comparable
 import com.sqftware.gamenight.ui.table.get
 import com.sqftware.gamenight.ui.table.isHollow
@@ -44,11 +46,24 @@ fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = (before?.le
     },
 )).distinct()
 
-/** When something is heard of each prop that has been set going, in milliseconds from now. */
-private fun hits(was: TableView, shown: TableView): List<Int> {
+/** What is heard of what goes its own way from now on, and in how many milliseconds. */
+private fun beats(was: TableView, shown: TableView): List<Pair<Cue, Int>> {
     val (before, now) = comparable(was, shown)
 
-    return rolled(before, now).flatMap { (now[it] as? Prop)?.hits.orEmpty() }
+    return rolled(before, now).flatMap { (now[it] as? Prop)?.beats.orEmpty() } + struck(before, now).map { Cue.MARBLE_STRUCK to it }
+}
+
+/** What is heard of a prop, in milliseconds from its start, as `beats` in `heard.js` has it. */
+internal val Prop.beats: List<Pair<Cue, Int>> get() = when (this) {
+    is RouletteWheel -> listOf(Cue.BALL_ROLLED to 0) + hits.map { Cue.BALL_STRUCK to it }
+    else -> hits.map { Cue.PROP_HIT to it }
+}
+
+/** When the marbles of a tube hit something, in milliseconds from now, as `struck` in `heard.js` has it. */
+internal fun struck(before: TableView, now: TableView): List<Int> {
+    val (were, are) = listOf(before, now).map { view -> view.piles.flatMap { it.pieces }.filterIsInstance<Tube>() }
+
+    return (are - were.toSet()).flatMap { it.hits }
 }
 
 /** What is heard of what has become of the pieces. The browser's page works out the same in `heard.js`. */
@@ -146,10 +161,10 @@ class TableCues(private val settings: () -> CueSettings) {
     // Kept between one follow and the next, since a line that is back or a screen that is rebuilt goes on with the same game
     private var last: Pair<SeatLink, Snapshot>? = null
 
-    /** Follows the latest game of [games], each the links to its seats played here and empty between games, and gives its [cues], with those of its timer if it [ticks] here. */
-    suspend fun follow(games: Flow<List<SeatLink>>, cues: Cues, ticks: Boolean) = games.distinctUntilChanged().collectLatest { links ->
+    /** Follows the latest game of [games], each the links to its seats played here and empty between games, and gives its [cues], with those of its timer if it [ticks] here. What goes its own way is heard from when it is seen to set off, which is waited for with [setsOff]. */
+    suspend fun follow(games: Flow<List<SeatLink>>, cues: Cues, ticks: Boolean, setsOff: suspend () -> Unit = {}) = games.distinctUntilChanged().collectLatest { links ->
         // Any of several seats will do: what the others do shows in its view too
-        links.firstOrNull()?.let { follow(it, cues, shared = links.size > 1, ticks) } ?: cues.callOff()
+        links.firstOrNull()?.let { follow(it, cues, shared = links.size > 1, ticks, setsOff) } ?: cues.callOff()
     }
 
     /** Has [cues] stand by through each game of [games], if they are to be heard. */
@@ -159,7 +174,7 @@ class TableCues(private val settings: () -> CueSettings) {
         }
     }
 
-    private suspend fun follow(link: SeatLink, cues: Cues, shared: Boolean, ticks: Boolean) = coroutineScope {
+    private suspend fun follow(link: SeatLink, cues: Cues, shared: Boolean, ticks: Boolean, setsOff: suspend () -> Unit) = coroutineScope {
         // The call was taken down with the line, and a turn already told of is not told again
         if (!shared && lastShown(link)?.isTurnOf(link.seat) == true) {
             cues.call()
@@ -174,10 +189,11 @@ class TableCues(private val settings: () -> CueSettings) {
                     cues.callOff()
                 }
                 cues(before, now, link.seat.takeUnless { shared }).forEach { cues.give(it) }
-                before?.let { hits(it.view, now.view) }.orEmpty().forEach { hit ->
+                before?.let { beats(it.view, now.view) }.orEmpty().forEach { (cue, after) ->
                     launch {
-                        delay(hit.milliseconds)
-                        cues.give(Cue.PROP_HIT)
+                        setsOff()
+                        delay(after.milliseconds)
+                        cues.give(cue)
                     }
                 }
             }

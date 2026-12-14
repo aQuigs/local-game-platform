@@ -18,6 +18,9 @@ private const val ROUNDS = 6
 /** A marble that gets no further than this in a tick stays where it is, or those at rest would creep until they fell in someone's turn. */
 private const val STILL = 0.02
 
+/** How much faster or slower a marble is at once, in radii a second, for what it hit to be heard. */
+private const val HARD = 12
+
 /** Below this no stick is in the way. */
 private const val THROUGH = -1.5
 
@@ -85,33 +88,43 @@ private class Body(var at: Point, var speed: Point) {
         if (far > 0) at -= along * minOf(1.0, GRIP * deep / far)
     }
 
-    fun land() {
+    /** Whether it has hit something hard. */
+    fun land(): Boolean {
+        val fell = speed
         speed = (at - was) * (DRAG / STEP)
+
+        return (speed - fell).length > HARD
     }
 }
 
+/** The [marbles] a tick later, and how many milliseconds of it had passed each time that one hit something hard. */
+internal class Fall(val marbles: List<Marble>, val hits: List<Int>)
+
 /** These marbles a tick later, of which only those in the tube move. */
-internal fun List<Marble>.fallen(sticks: List<Stick>): List<Marble> {
+internal fun List<Marble>.fallen(sticks: List<Stick>): Fall {
     val all = map { marble -> Body(marble.at, marble.speed).takeIf { marble.isLoose } }
     val bodies = all.filterNotNull()
     val rods = sticks.map { it.rod }
 
-    repeat(STEPS) {
+    val hits = (0 until STEPS).filter {
         bodies.forEach { it.fall() }
         repeat(ROUNDS) {
             for (body in bodies) body.heldBy(rods)
             for (i in bodies.indices) for (j in 0 until i) bodies[i].apartFrom(bodies[j])
         }
-        bodies.forEach { it.land() }
+        // Every one of them is to land, however many have been heard
+        bodies.map { it.land() }.any { it }
     }
 
-    return zip(all) { marble, body ->
+    val marbles = zip(all) { marble, body ->
         when {
             body == null -> marble
             (body.at - marble.at).length < STILL -> marble.copy(speed = Point.NONE)
             else -> marble.copy(at = body.at, speed = body.speed)
         }
     }
+
+    return Fall(marbles, hits.map { (it * STEP * 1_000).toInt() })
 }
 
 private fun Body.heldBy(rods: List<Rod>) {

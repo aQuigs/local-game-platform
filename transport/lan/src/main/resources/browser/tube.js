@@ -31,10 +31,13 @@ const INKS = { RED: ['#8f1218', '#e8262b', '#ff8f86'], YELLOW: ['#a87c00', '#f7d
 // How many pixels to each, on a canvas that is shown smaller
 const FINE = 40;
 
-// One that goes back up is there at once
-const { glide, picture, redraw } = live('.tube canvas', draw, (from, to, by) => to.map((at, index) => (at[2] > from[index][2] + 10 ? at : mix(from[index], at, by))));
+const { glide, picture, redraw } = live('.tube canvas', draw, (from, to, by) => ({
+    // One that goes back up is there at once
+    marbles: to.marbles.map((at, index) => (at[2] > from.marbles[index][2] + 10 ? at : mix(from.marbles[index], at, by))),
+    outs: Object.fromEntries(Object.entries(to.outs).map(([hole, out]) => [hole, mix(from.outs[hole] ?? out, out, by)])),
+}));
 
-// What is shown, how far its player has turned it, and the parts of its sticks as that has them
+// What is shown, how far its player has turned it, and the parts of its sticks as they were last drawn
 let shown;
 let turn = .35;
 let parts = [];
@@ -45,11 +48,11 @@ const nearness = ([, y, z]) => z * SIN - y * COS;
 const isOutside = ([x, y]) => Math.hypot(x, y) > RADIUS;
 const holeAt = ({ column, row }) => [Math.cos(column * 2 * Math.PI / COLUMNS) * RADIUS, Math.sin(column * 2 * Math.PI / COLUMNS) * RADIUS, .6 + row * .95];
 
-/** A stick once the tube has been turned so far, in parts short enough to be in front of a marble or behind it, which thin toward its tips. */
-function partsOf({ from, to, dye, out = 0 }, place, angle) {
+/** A stick that has come so far `out`, once the tube has been turned so far, in parts short enough to be in front of a marble or behind it, which thin toward its tips. */
+function partsOf({ from, to, dye }, out, place, angle) {
     const [start, end] = [from, to].map((hole) => turned(holeAt(hole), angle));
     const across = Math.hypot(...end.map((each, at) => each - start[at]));
-    const first = across / 2 - HALF + out / 100;
+    const first = across / 2 - HALF + out[0];
     const last = first + 2 * HALF;
     const at = (far) => mix(start, end, far / across);
     const thick = (far) => THICK * Math.min(1, .35 + Math.min(far - first, last - far) / TIP);
@@ -62,6 +65,8 @@ function partsOf({ from, to, dye, out = 0 }, place, angle) {
     });
 }
 
+const holeOf = ({ from }) => JSON.stringify(from);
+
 /** How far a part of a stick is seen from a point. */
 function apart({ ends: [[ax, ay], [bx, by]] }, [x, y]) {
     const [dx, dy] = [bx - ax, by - ay];
@@ -70,16 +75,10 @@ function apart({ ends: [[ax, ay], [bx, by]] }, [x, y]) {
     return Math.hypot(x - ax - dx * along, y - ay - dy * along);
 }
 
-function lay() {
-    const angle = shown.front * Math.PI / 2 + turn;
-
-    parts = shown.sticks.flatMap((stick, place) => partsOf(stick, place, angle)).sort((a, b) => nearness(a.middle) - nearness(b.middle));
-    redraw();
-}
-
-function draw(pen, all) {
-    const { dye, front, picked } = shown;
+function draw(pen, { marbles: all, outs }) {
+    const { dye, front, picked, sticks } = shown;
     const facing = front * Math.PI / 2;
+    parts = sticks.flatMap((stick, place) => partsOf(stick, outs[holeOf(stick)], place, facing + turn)).sort((a, b) => nearness(a.middle) - nearness(b.middle));
     pen.setTransform(FINE, 0, 0, FINE, -PICTURE[0] * FINE, -PICTURE[1] * FINE);
     pen.clearRect(...PICTURE);
 
@@ -158,8 +157,7 @@ function draw(pen, all) {
 /** A tube in its base with the tray of `seat` in front. Dragged, it is turned for that player alone, and a click touches the stick nearest to it. */
 export function tubeBoard({ label, pieces: [{ marbles, sides, dye }, ...sticks] }, seat, touch) {
     shown = { dye, sticks, front: Math.max(sides.indexOf(seat), 0), picked: sticks.findIndex((_, place) => touch(place + 1)[0] === 'picked'), touch: (place) => touch(place + 1)[1]?.() };
-    lay();
-    glide(marbles.map(({ x, y, z }) => [x / 100, y / 100, z / 100]));
+    glide({ marbles: marbles.map(({ x, y, z }) => [x / 100, y / 100, z / 100]), outs: Object.fromEntries(sticks.map((stick) => [holeOf(stick), [(stick.out ?? 0) / 100]])) });
 
     return h('div', { class: 'tube live', role: 'img', 'aria-label': label }, h('canvas', { width: PICTURE[2] * FINE, height: PICTURE[3] * FINE }));
 }
@@ -179,7 +177,7 @@ addEventListener('pointerdown', (down) => {
         if (!isDragged) return;
 
         turn = start + (clientX - down.clientX) / unit / RADIUS;
-        lay();
+        redraw();
     }, ({ type }) => {
         if (isDragged || type !== 'pointerup') return;
 

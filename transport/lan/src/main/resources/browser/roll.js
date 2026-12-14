@@ -1,4 +1,4 @@
-import { comparable, hits } from './heard.js';
+import { beats, comparable } from './heard.js';
 import { keyOf } from './offer.js';
 import { dieAt, drawSpots, pictureAt } from './pieces.js';
 import { act } from './props.js';
@@ -20,7 +20,7 @@ const clatter = sound('dice', 6);
 const patter = sound('pigs', 3);
 const rattle = sound('tray', 1);
 const ticking = sound('wheel', 1);
-const click = sound('claves', 1);
+const BEATS = { PROP_HIT: sound('claves', 1), BALL_ROLLED: sound('rolling', 1), BALL_STRUCK: sound('ball', 3) };
 
 // The last two rows of a pig's pictures, with one that will touch another not there yet
 const TUMBLING = Array.from({ length: 12 }, (_, step) => ({ backgroundPosition: pictureAt(12 + step, 6, 4), translate: '0', easing: 'step-end' }));
@@ -47,7 +47,7 @@ export function roll(page, places) {
     const prop = dice.find((die) => die.dataset.prop);
     const going = prop?.dataset.prop;
     // Not once it is gone from the page, as when the game ends
-    if (prop) hits(JSON.parse(going)).forEach((after) => setTimeout(() => prop.isConnected && prop.dataset.prop === going && click(), after));
+    if (prop) beats(JSON.parse(going)).forEach(([cue, after]) => setTimeout(() => prop.isConnected && prop.dataset.prop === going && BEATS[cue](), after));
     else (tray ? rattle : isWheel ? ticking : dice.some((die) => die.matches('.pig')) ? patter : clatter)();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 

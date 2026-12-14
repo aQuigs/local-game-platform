@@ -1,7 +1,9 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -14,6 +16,9 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -69,6 +74,33 @@ class TumbleTest {
 
         roll(6, times = 2)
         assertTumblesTo(6)
+    }
+
+    @Test
+    fun aRollSetsOffWhenItsSoundDoes() {
+        lateinit var sounds: CoroutineScope
+        var tumble: Tumble? = null
+        var heard = false
+        compose.mainClock.autoAdvance = false
+        compose.show {
+            sounds = rememberCoroutineScope()
+            CompositionLocalProvider(LocalFlight provides rememberFlight(view, animated = true)) { tumble = rememberTumble(view.piles.single(), 0) }
+        }
+        compose.mainClock.advanceTimeBy(100)
+
+        compose.runOnUiThread {
+            view = dice(4, times = 1)
+            sounds.launch {
+                awaitMotion()
+                heard = true
+            }
+        }
+        compose.waitForIdle()
+        while (!heard) compose.mainClock.advanceTimeByFrame()
+        assertEquals("not yet", 1f, tumble?.left?.value)
+
+        compose.mainClock.advanceTimeByFrame()
+        assertTrue("in the next frame", checkNotNull(tumble).left.value < 1f)
     }
 
     @Test

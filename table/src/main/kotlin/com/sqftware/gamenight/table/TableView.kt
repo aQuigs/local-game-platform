@@ -309,9 +309,11 @@ enum class Sound {
     /** Of a spring let go. */
     TWANG,
 
-    /** Of a thin stick drawn from where it was stuck, of a marble that drops, and of a handful poured out. */
+    /** Of a thin stick drawn from where it was stuck, and of a marble that drops. */
     PULL,
     DROP,
+
+    /** Of a handful poured out. Only an older host still says so, of the marbles of KerPlunk. */
     POUR,
 
     /** Of a finger that flicks something light, of that as it slides, and of where it comes down. */

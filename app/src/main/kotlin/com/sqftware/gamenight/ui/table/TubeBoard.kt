@@ -116,11 +116,11 @@ private class Part(val place: Int, val dye: Dye, val ends: Pair<Offset, Offset>,
     }
 }
 
-/** A stick once the tube has been [turned] so far, in parts short enough to be in front of a marble or behind it, which thin toward its tips. */
-private fun Stick.parts(place: Int, turned: Float): List<Part> {
+/** A stick that has come so far [out], once the tube has been [turned] so far, in parts short enough to be in front of a marble or behind it, which thin toward its tips. */
+private fun Stick.parts(place: Int, turned: Float, out: Float): List<Part> {
     val (start, end) = listOf(from, to).map { it.aloft().turned(turned) }
     val across = hypot(hypot(end.x - start.x, end.y - start.y), end.z - start.z)
-    val first = across / 2 - Stick.HALF.toFloat() + out / 100f
+    val first = across / 2 - Stick.HALF.toFloat() + out
     val last = first + 2 * Stick.HALF.toFloat()
     val bends = (0..LENGTHS).map { across * it / LENGTHS } + listOf(first, first + TIP, last - TIP, last)
 
@@ -142,7 +142,10 @@ private fun Standing(table: PileView, newest: State<Snapshot?>?, seat: Seat?, to
     val front = maxOf(tube.sides.indexOf(seat), 0)
     val facing = (front * PI / 2).toFloat()
     var turned by remember { mutableFloatStateOf(TURNED) }
-    val parts by remember(sticks, facing) { derivedStateOf { sticks.flatMapIndexed { place, stick -> stick.parts(place, facing + turned) }.sortedBy { it.middle.nearness } } }
+    val outs = gliding(sticks.associate { it.from to it.out / 100f }) { from, to, by -> to.mapValues { (hole, out) -> lerp(from[hole] ?: out, out, by) } }
+    val parts by remember(sticks, facing) {
+        derivedStateOf { outs().let { outs -> sticks.flatMapIndexed { place, stick -> stick.parts(place, facing + turned, outs[stick.from] ?: 0f) } }.sortedBy { it.middle.nearness } }
+    }
     val marbles = gliding(tube.marbles.map { (x, y, z) -> Aloft(x / 100f, y / 100f, z / 100f) }) { from, to, by ->
         // One that goes back up is there at once
         from.zip(to) { was, now -> if (now.z > was.z + 10) now else between(was, now, by) }

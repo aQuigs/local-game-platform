@@ -9,10 +9,11 @@ import kotlinx.serialization.Serializable
 /**
  * A clear tube of [dye] that stands in a round base, whose four [sides] are the trays of those seats, if anyone's, clockwise as seen from
  * above. The [marbles] in it lie on the [Stick]s of the same pile, and those that have fallen are in the trays. Each is always in the same place in the list.
+ * One [hits] something so many milliseconds after they set off for where they are here.
  */
 @Serializable
 @SerialName("tube")
-data class Tube(val marbles: List<Ball>, val sides: List<Seat?>, val dye: Dye) : Piece {
+data class Tube(val marbles: List<Ball>, val sides: List<Seat?>, val dye: Dye, val hits: List<Int> = emptyList()) : Piece {
     /** In hundredths of a marble's radius: to the right of the tube's middle and away from it, as seen from the first side, and up from where its holes start. */
     @Serializable
     data class Ball(val x: Int, val y: Int, val z: Int)

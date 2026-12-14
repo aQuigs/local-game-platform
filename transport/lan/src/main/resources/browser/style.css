@@ -834,13 +834,16 @@ div.cell.fan { pointer-events: none; }
 .prop.climb { background-image: url(cliff.webp); }
 .prop i { position: absolute; width: 7.5%; aspect-ratio: 1; translate: -50% -50%; background: url(plinkochip.webp) 0 0 / 100% 100%; }
 .prop.climb i { width: 9.52%; aspect-ratio: 2 / 3; background-image: url(climber.webp); }
+/* Cut off only by the edge of the board, at its right */
+.card.prop.roulette { overflow: visible; clip-path: inset(-100% 0 -100% -400%); }
 .prop .bowl { position: absolute; inset: 0 auto 0 0; aspect-ratio: 1; }
+.prop.roulette .rim { inset: -10%; width: auto; translate: none; background-image: url(roulettebowl.webp); }
 .prop.roulette .wheel { inset: 0; width: 100%; translate: none; background-image: url(roulettewheel.webp); }
 .prop.roulette .single .wheel { background-image: url(roulettewheelsingle.webp); }
 .prop.roulette .ball { width: 4.6%; border-radius: 50%; background: radial-gradient(circle at 33% 33%, #fff, #e9e6dc 50%, #9c978a); box-shadow: 1px 1px 2px #0009; }
 .card.prop.sleeper { overflow: visible; }
 .cell.can .sleeper { filter: drop-shadow(2px 0 var(--gold)) drop-shadow(-2px 0 var(--gold)) drop-shadow(0 2px var(--gold)) drop-shadow(0 -2px var(--gold)); }
-.cell:has(> .slot > .sleeper.AWAKE) { z-index: 2; pointer-events: none; }
+.cell:has(> .slot > :is(.sleeper.AWAKE, .roulette)) { z-index: 2; pointer-events: none; }
 /* As the app's SleeperFace has them */
 .prop.sleeper i { aspect-ratio: auto; translate: none; transform-origin: bottom; background-image: url(sleeper.webp); }
 .prop.sleeper .bed { inset: 0; width: 100%; height: 100%; }
