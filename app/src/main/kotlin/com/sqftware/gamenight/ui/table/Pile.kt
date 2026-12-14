@@ -114,7 +114,10 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
             else -> Offset((step * places[index]).toPx(), 0f)
         }
 
-        PilePieces(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * spot.high), countedIn = if (spot.loose) width else showing.takeIf { spot.stacked && spot.look.isCounted }, at = { at(it) })
+        // Several dice, or two large ones, leave a tally no room at their side
+        val tallyAbove = card > TableCard || LocalTallyAbove.current
+
+        PilePieces(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * spot.high), countedIn = if (spot.loose) width else showing.takeIf { spot.stacked && spot.look.isCounted }, tallyAbove, at = { at(it) })
     }
 
     @Composable
@@ -198,7 +201,7 @@ internal fun Modifier.slot(pile: PileView, card: Dp): Modifier =
 
 /** A pile's cards at these [positions] in it, the first of them lying [at] 0 with its [turn], and so on. */
 @Composable
-fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touch?, card: Dp, modifier: Modifier, countedIn: Dp?, turn: (Int) -> Float = { 0f }, at: Density.(Int) -> Offset) {
+fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touch?, card: Dp, modifier: Modifier, countedIn: Dp?, tallyAbove: Boolean = false, turn: (Int) -> Float = { 0f }, at: Density.(Int) -> Offset) {
     Box(modifier.pile(pile, owner, touch, card)) {
         positions.forEachIndexed { index, position ->
             // As large as ever, even where there is only room for it turned
@@ -217,8 +220,7 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
             pile.pieces.size > 1 -> Count(pile.pieces.size, (if (pile.isHollow) Modifier.offset(Gap, -Gap) else Modifier).width(countedIn).readOutWithItsPile())
         }
 
-        // Two large dice leave it no room at their side
-        if (pile.kind == PieceKind.CARD) FootTally(pile.tally, card, Modifier.align(Alignment.BottomCenter)) else Tally(pile.tally, above = card > TableCard)
+        if (pile.kind == PieceKind.CARD) FootTally(pile.tally, card, Modifier.align(Alignment.BottomCenter)) else Tally(pile.tally, tallyAbove)
         if (pile.isToBetOn) {
             Bets(pile, card, Modifier.matchParentSize())
         } else if (!pile.isForChips) {

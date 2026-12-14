@@ -82,7 +82,8 @@ fun OddDie.spoken(): String {
 @Composable
 fun OddDieFace(die: OddDie, width: Dp, modifier: Modifier, said: String?, dimmed: Boolean) {
     val body = die.color.paint
-    val ink = inkOn(body)
+    // As on those of a Farkle set
+    val ink = if (die.shape == DieShape.LARGE && die.color == Dye.ORANGE) Color.White else inkOn(body)
     val engraved = die.ink
     val rank = Rank.entries.find { it.symbol == die.face }
     val colors = if (die.face == OddDie.COLORS) OddDie.colors else OddDie.colors.filter { it.word == die.face }

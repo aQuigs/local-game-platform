@@ -170,8 +170,11 @@ data class Spot(
     /** As it lies at one of several seats across the table. */
     fun crowded() = copy(rows = if (!isAllFace || shown.size <= MOST_IN_ROW) 1 else if (isAllFaceCards) rowsOf(MOST_IN_ROW) else 2)
 
+    /** Whether its pieces lie apart for one to be chosen. */
+    val isToChoose: Boolean get() = pile.layout == PileLayout.SPREAD && !held
+
     /** As it lies in the middle of the table, in as many rows as leave each piece to choose from large enough to tell from the rest. */
-    fun laidOut() = if (isAllFace && pile.layout == PileLayout.SPREAD) copy(rows = rowsOf(MOST_TO_CHOOSE)) else this
+    fun laidOut() = if (isAllFace && isToChoose) copy(rows = rowsOf(MOST_TO_CHOOSE)) else this
 
     private fun rowsOf(most: Int) = maxOf((shown.size + most - 1) / most, 1)
 
@@ -442,6 +445,9 @@ class Strip(val groups: List<Group>, private val scale: Float = 1f) {
     val isBare: Boolean get() = laid.isEmpty()
     val hasCards: Boolean get() = laid.hasCards
 
+    /** How far apart its lines are. A piece to choose is not to cover what lies over it as it is picked. */
+    val between: Dp = if (laid.any { group -> group.spots.any { it.isToChoose } }) Gap + Lift else Gap
+
     // Beside other piles, one whose cards lay clear of each other would look like several. Those joined look like one as it is
     private val clear = laid.sumOf { if (it.joined) 1 else it.spots.size } <= 1
 
@@ -474,7 +480,7 @@ class Strip(val groups: List<Group>, private val scale: Float = 1f) {
         fun height(card: Dp, name: Dp): Dp = groups.maxOf { it.words(name) + card * it.heightInCards }
     }
 
-    private fun List<Line>.words(name: Dp) = Gap * (size - 1) + name * count { line -> line.spots.any { it.named || it.owner != null } }
+    private fun List<Line>.words(name: Dp) = between * (size - 1) + name * count { line -> line.spots.any { it.named || it.owner != null } }
 
     private val List<Line>.heightInCards get() = sum { it.heightInCards }
 }

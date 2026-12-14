@@ -278,6 +278,8 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 
 .group { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: var(--gap) calc(var(--gap) * 2); max-width: 100%; }
 .group.middle { min-height: calc(var(--card) * 1.4); }
+/* One of the pieces spread there is not to cover what lies over them as it is picked */
+.shared > .group + .group.middle:has(.spread) { margin-top: 12px; }
 .pile { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; max-width: 100%; }
 .pile > small { white-space: nowrap; font-size: .75rem; }
 .owned { display: flex; flex-direction: column; gap: 2px; min-width: 0; max-width: 100%; }
@@ -1256,6 +1258,7 @@ body > svg { position: absolute; width: 0; height: 0; }
 /* As the app's OddDieFace */
 .card.odd { flex: none; display: grid; place-items: center; height: var(--card); border: 0; background: none; box-shadow: none; color: var(--written, #fff); }
 .card.odd:is(.ORANGE, .YELLOW, .WHITE, .IVORY) { color: var(--written, var(--ink)); }
+.card.odd.LARGE.ORANGE { color: #fff; }
 .stack .deep .odd:not(.can) { box-shadow: none; }
 .odd > * { position: absolute; scale: var(--scale, 1); }
 .odd > svg { width: 100%; height: 100%; overflow: visible; fill: var(--made); stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; filter: drop-shadow(.02em .12em .08em #000a); }

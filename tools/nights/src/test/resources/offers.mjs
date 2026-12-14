@@ -42,6 +42,6 @@ function answer(asked) {
 }
 
 // As the app writes it: a roll that keeps no dice does not say so, nor does what has yet to be typed
-const written = (key, value) => ((key === 'kept' || key === 'text') && !value.length ? undefined : value ?? null);
+const written = (key, value) => ((key === 'kept' || key === 'text') && value.length === 0 ? undefined : value ?? null);
 
 for await (const line of createInterface({ input: process.stdin })) console.log(JSON.stringify(answer(JSON.parse(line)), written));

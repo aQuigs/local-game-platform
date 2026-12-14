@@ -264,7 +264,8 @@ abstract class GameContract<S>(private val game: Game<S>) {
             }
             assertEquals(told, emptyList<Move>(), amiss)
 
-            if (tried.add(seen.moves to seen.view.piles.filter { it.isNamed }.map { it.id })) {
+            // What a touch does turns on the pieces too, and a table is stuck where the only move there is cannot be made
+            if (seen.moves.size == 1 || tried.add(seen.moves to seen.view.piles.filter { it.isNamed }.map { it.id })) {
                 val times = seen.moves.groupingBy { it }.eachCount()
                 val many = seen.moves.filter { it is Move.Play && it.most != null || it is Move.Arrange || it is Move.Roll || it is Move.Write || it is Move.Flick }
                 assertEquals("$told: more than one choice covers", emptyList<Move>(), seen.moves.filter { move -> times.getValue(move) > 1 || many.any { it != move && it.covers(move) } })
