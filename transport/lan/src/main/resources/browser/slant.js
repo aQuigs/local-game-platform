@@ -12,6 +12,9 @@ const FOOT = .39;
 const RISE = .42;
 const TALL = 1.2;
 
+/** How high these pieces come to on each other, of which a tall one counts as two. */
+export const levels = (pieces) => pieces.length + pieces.filter((piece) => piece.isTall).length;
+
 /** A sheet of so many cells, seen from above its near end. All of it is measured in widths of a cell at that end. */
 export function slanted(columns, rows) {
     const width = columns + BESIDE * 2;
@@ -30,13 +33,13 @@ export function slanted(columns, rows) {
 
     const corners = (left, top, right, bottom) => `${path([left, top], [right, top], [right, bottom], [left, bottom])}Z`;
 
-    /** Where a pile of so many pieces lies in its cell, and how wide those are. */
+    /** Where a pile of these pieces lies in its cell, and how wide those are. */
     function lies({ column, row, columns: wide, rows: tall }, pieces) {
         const size = scale(BEYOND + rows - row - tall / 2);
         const [top, bottom] = [row, row + tall].map((each) => seen(0, each)[1]);
         const piece = size * ON_SHEET;
         const foot = (top + bottom) / 2 + piece * FOOT;
-        const highest = Math.min(top, foot - piece * (TALL + RISE * (pieces - 1)));
+        const highest = Math.min(top, foot - piece * (TALL + RISE * (levels(pieces) - 1)));
 
         return { x: width / 2 + (column - columns / 2) * size, y: highest, w: wide * size, h: bottom - highest, base: bottom - top, piece, under: bottom - foot, rise: piece * RISE };
     }

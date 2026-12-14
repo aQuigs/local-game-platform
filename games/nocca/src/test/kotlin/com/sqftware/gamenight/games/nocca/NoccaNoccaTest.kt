@@ -8,12 +8,15 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.playingOn
 import com.sqftware.gamenight.table.square
 import com.sqftware.gamenight.table.wonBy
@@ -27,13 +30,26 @@ class NoccaNoccaTest : GameContract<NoccaState>(NoccaNocca) {
     private val ann = Seat(0)
     private val bob = Seat(1)
 
+    override val seeds = 1L..2L
+
     override fun choose(snapshot: Snapshot, random: Random): Move = snapshot.playingOn(random)
 
-    /** Ann's turn, who is white and at the near side. Each square named has a tower, such as "c3:ab" for one of Bob's blocks on one of Ann's. */
-    private fun turn(towers: String): NoccaState {
-        val placed = towers.split(' ').associate { it.split(':').let { (name, blocks) -> square(name) to blocks.map { owner -> if (owner == 'a') ann else bob } } }
+    /** Ann's turn, who is white and at the near side. Each square named has a tower, such as "c3:abA#" for one of Bob's blocks on one of Ann's, then a tall one of Ann's and one that is nobody's. */
+    private fun turn(towers: String, highest: Int = 3): NoccaState {
+        val placed = towers.split(' ').associate { it.split(':').let { (name, blocks) -> square(name) to blocks.map(::cube) } }
 
-        return NoccaState(ann, Position(placed, ann), said = null)
+        return NoccaState(ann, Position(placed, ann, highest), said = null)
+    }
+
+    private fun cube(letter: Char) = Cube(mapOf('a' to ann, 'b' to bob)[letter.lowercaseChar()], if (letter.isUpperCase()) 2 else 1)
+
+    private fun rules(vararg chosen: Pair<RuleOption.Pick, Int>) = chosen.fold(Rules.DEFAULT) { rules, (option, choice) -> rules.with(option, choice) }
+
+    private fun starts(vararg chosen: Pair<RuleOption.Pick, Int>) = (1L..50L).map { NoccaNocca.start(2, rules(*chosen), it) }
+
+    /** What lies in each cell in front of [seat], with its own blocks as Ann's. */
+    private fun NoccaState.seenBy(seat: Seat) = position.towers.entries.associate { (square, tower) ->
+        board.cell(square, isTurned = seat == bob, Shade.SHEET) to tower.map { it.copy(seat = it.seat?.let { owner -> if (owner == seat) ann else bob }) }
     }
 
     private fun NoccaState.make(move: Move, seat: Seat = turn) = NoccaNocca.making(this, seat, move)
@@ -94,6 +110,115 @@ class NoccaNoccaTest : GameContract<NoccaState>(NoccaNocca) {
         assertEquals(setOf("b3", "b4", "c3", "c5", "d3", "d4", "d5"), start.steps("c4"))
         assertEquals(listOf(PieceColor.BLACK, PieceColor.WHITE).map(::Block), start.go("c4 c5").tower("c5"))
         assertEquals(emptyList<Block>(), start.go("c4 c5").tower("c4"))
+    }
+
+    @Test
+    fun theHighestStackIsAHouseRule() {
+        val towers = "c4:a b5:b c5:ab d5:aab"
+
+        assertEquals(setOf("b5"), turn(towers, highest = 2).steps("c4") intersect setOf("b5", "c5", "d5"))
+        assertEquals(setOf("b5", "c5", "d5"), turn(towers, highest = 4).steps("c4") intersect setOf("b5", "c5", "d5"))
+        assertEquals(listOf(2, 3, 4), NoccaNocca.highestOption.choices.map { NoccaNocca.start(2, rules(NoccaNocca.highestOption to it), seed = 1).position.highest })
+    }
+
+    @Test
+    fun aTallBlockCountsAsTwo() {
+        val start = turn("c4:A b5:b c5:ab d5:B b3:a e6:a")
+
+        assertEquals(setOf("b3", "b4", "b5", "c3", "d3", "d4"), start.steps("c4"))
+        assertEquals(setOf("d5", "d6", "d7", "e5", "e7"), start.steps("e6"))
+        assertEquals(listOf(Block(PieceColor.BLACK), Block(PieceColor.WHITE, isTall = true)), start.go("c4 b5").tower("b5"))
+    }
+
+    @Test
+    fun aBlockWithALimitOfItsOwnGoesAsHighAsThat() {
+        fun steps(limit: Int?) = turn("c4:a b5:b c5:bb d5:bbb").run { copy(position = position.copy(towers = position.towers + (square("c4") to listOf(Cube(ann, limit = limit))))) }.steps("c4") intersect setOf("b5", "c5", "d5")
+
+        assertEquals(setOf("b5", "c5"), steps(limit = null))
+        assertEquals(setOf("b5"), steps(limit = 2))
+        assertEquals(setOf("b5", "c5", "d5"), steps(limit = 4))
+    }
+
+    @Test
+    fun asManyBlocksAsChosenGoOneHigherOrLowerAndSayHowHigh() {
+        for (tall in NoccaNocca.tallOption.choices) for (highest in NoccaNocca.highestOption.choices) {
+            val start = NoccaNocca.start(2, rules(NoccaNocca.tallOption to tall, NoccaNocca.highestOption to highest, NoccaNocca.higherOption to 2, NoccaNocca.lowerOption to 2), seed = 1)
+            val own = start.position.towers.values.map { it.single() }.filter { it.seat == ann }
+            val numbers = NoccaNocca.view(start, ann).piles.filter { it.place is PilePlace.Cell }.flatMap { it.pieces }.mapNotNull { (it as Block).number }
+
+            assertEquals(start.seenBy(ann), start.seenBy(bob))
+            assertEquals(mapOf(highest - 1 to 2, highest + 1 to 2, null to 1), own.groupingBy { it.limit }.eachCount())
+            assertTrue("$own", own.none { it.levels > 1 && it.limit == highest - 1 })
+            assertEquals(listOf(highest - 1, highest + 1).flatMap { limit -> List(4) { limit } }, numbers.sorted())
+        }
+    }
+
+    @Test
+    fun nobodysBlocksAreClimbedButNeverMove() {
+        val start = turn("c4:a b5:# c5:## d5:### a7:b")
+
+        assertEquals(setOf("b3", "b4", "b5", "c3", "c5", "d3", "d4"), start.steps("c4"))
+        assertEquals(listOf("c4"), NoccaNocca.legalMoves(start, ann).filterIsInstance<Move.Play>().map { it.from.name }.distinct())
+        assertEquals(listOf(Block(PieceColor.GRAY), Block(PieceColor.WHITE)), start.go("c4 b5").tower("b5"))
+    }
+
+    @Test
+    fun tallBlocksAreSpreadEvenlyAlongTheRow() {
+        fun heights(tall: Int) = NoccaNocca.start(2, rules(NoccaNocca.tallOption to tall), seed = 1).run { (0..4).map { position.towers.getValue(Square(it, 1)).single().levels } }
+
+        assertEquals(listOf(listOf(1, 1, 1, 1, 1), listOf(1, 1, 2, 1, 1), listOf(1, 2, 1, 2, 1), listOf(2, 1, 2, 1, 2)), NoccaNocca.tallOption.choices.map(::heights))
+    }
+
+    @Test
+    fun aRandomSetupIsInTheNearestTwoRowsAndTheSameForBoth() {
+        val starts = starts(NoccaNocca.setupOption to NoccaNocca.RANDOM, NoccaNocca.tallOption to 2, NoccaNocca.wallsOption to 4)
+
+        for (start in starts) {
+            val own = start.position.towers.filterValues { it.first().seat == ann }
+
+            assertEquals(start.seenBy(ann), start.seenBy(bob))
+            assertEquals(listOf(1, 1, 1, 2, 2), own.values.map { it.single().levels }.sorted())
+            assertTrue(own.keys.all { it.row in 1..2 })
+        }
+        assertTrue(starts.map { it.seenBy(ann) }.distinct().size > 40)
+    }
+
+    @Test
+    fun wallsAreTheSameForBothAndOfAnyHeight() {
+        val option = NoccaNocca.wallsOption
+        val heights = listOf(2, 4).flatMap { count ->
+            starts(option to count).flatMap { start ->
+                val walls = start.position.towers.filterValues { it.first().seat == null }
+
+                assertEquals(start.seenBy(ann), start.seenBy(bob))
+                assertEquals(count, walls.size)
+                assertTrue(walls.keys.all { it.row in 2..5 })
+                walls.values.map { it.size }
+            }
+        }
+
+        assertEquals(setOf(1, 2, 3), heights.toSet())
+    }
+
+    @Test
+    fun seatsTakeTurnsToPlaceTheirOwnBlocksAndThenPlay() {
+        val start = NoccaNocca.start(2, rules(NoccaNocca.setupOption to NoccaNocca.OWN, NoccaNocca.tallOption to 1), seed = 1)
+        val (first, second) = start.white to start.white.other
+        fun NoccaState.places() = NoccaNocca.legalMoves(this, turn).filterIsInstance<Move.Play>()
+
+        assertEquals(10, start.places().size)
+        assertEquals(setOf(NoccaNocca.supply(first)), start.places().mapTo(mutableSetOf()) { it.from })
+        assertEquals("Place a block in your two rows", NoccaNocca.view(start, first).ask)
+        assertEquals("", NoccaNocca.view(start.make(EarlyEnd.DRAW.ask), second).ask)
+
+        val placed = generateSequence(start) { state -> state.places().first().let { state.make(it) } }.take(11).toList()
+
+        assertEquals(List(5) { listOf(first, second) }.flatten() + first, placed.map { it.turn })
+        assertEquals(listOf(5, 4, 4), placed.take(3).map { state -> NoccaNocca.view(state, first).piles.single { it.id == NoccaNocca.supply(first) }.pieces.size })
+        assertEquals(Cube(first, 2), placed[1].position.towers.values.single().single())
+        assertEquals(10, placed.last().position.towers.size)
+        assertEquals("", NoccaNocca.view(placed.last(), first).ask)
+        assertTrue(placed.last().places().all { it.from != NoccaNocca.supply(first) })
     }
 
     @Test

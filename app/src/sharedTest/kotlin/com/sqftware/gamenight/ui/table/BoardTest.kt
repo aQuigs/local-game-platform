@@ -105,6 +105,7 @@ import com.sqftware.gamenight.touchPiece
 import com.sqftware.gamenight.touchPile
 import com.sqftware.gamenight.ui.chat.ChatState
 import com.sqftware.gamenight.ui.chat.LocalChat
+import com.sqftware.gamenight.ui.pieces.spoken
 import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
@@ -270,11 +271,11 @@ class BoardTest {
         pieces.forEachIndexed { index, piece -> assertTrue("$index at $piece, in $column", piece.top > column.bottom - row * (index + 1) && piece.bottom < column.bottom - row * index) }
     }
 
-    /** A slanted board with a tower of so many blocks in each of these cells. */
-    private fun showSlanted(towers: Map<Pair<Int, Int>, Int>, moves: List<Move> = emptyList()) = compose.show {
+    /** A slanted board with a tower of so many blocks in each of these cells, the lowest of which may be [tall]. */
+    private fun showSlanted(towers: Map<Pair<Int, Int>, Int>, moves: List<Move> = emptyList(), tall: Boolean = false) = compose.show {
         val seat = Seat(0)
         val piles = (0..5).flatMap { row ->
-            (0..4).map { PileView(cell(it, row), "Square $it $row", PileLayout.STACK, List(towers[it to row] ?: 0) { Block(PieceColor.WHITE) }, PilePlace.Cell(it, row, Shade.SHEET), kind = PieceKind.BLOCK) }
+            (0..4).map { PileView(cell(it, row), "Square $it $row", PileLayout.STACK, List(towers[it to row] ?: 0) { at -> Block(PieceColor.WHITE, isTall = tall && at == 0) }, PilePlace.Cell(it, row, Shade.SHEET), kind = PieceKind.BLOCK) }
         }
 
         DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(phone)) {
@@ -293,6 +294,18 @@ class BoardTest {
 
         val tops = (0..2).map { onBlock(2, 3, it).getUnclippedBoundsInRoot().top }
         assertTrue("$tops", tops[0] - tops[1] > 8.dp && tops[1] - tops[2] > 8.dp)
+    }
+
+    @Test
+    fun aBlockIsReadAloudWithItsNumber() =
+        assertEquals(listOf("Light block", "Tall dark block numbered 4"), listOf(Block(PieceColor.WHITE), Block(PieceColor.BLACK, isTall = true, number = 4)).map { it.spoken() })
+
+    @Test
+    fun aTallBlockRaisesWhatIsOnItByTwo() {
+        showSlanted(mapOf((2 to 3) to 2), tall = true)
+        val (tall, onIt) = (0..1).map { onBlock(2, 3, it).getUnclippedBoundsInRoot() }
+
+        assertEquals((tall.width * 0.84f).value, (tall.top - onIt.top).value, 1f)
     }
 
     @Test

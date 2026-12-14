@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.round
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.table.Block
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Panel
@@ -393,7 +394,7 @@ private fun Modifier.tinted(glow: Glow?, shape: Shape, shade: Color?): Modifier 
 internal fun Modifier.picking(pieces: Touch.Pieces, pile: PileView, position: Int, width: Dp): Modifier {
     val picked = pieces.offer.isPicked(pile.id, position)
 
-    return (if (picked || pieces.offer.showsMoves && pile.kind.look.rack == null && pile.layout != PileLayout.SUPPLY) ringed(if (picked) Ring * 2 else Ring, LocalTableColors.current.playable, width * pile.kind.look.corner, shape = pile.outline) else this).toPick(pieces, pile, position)
+    return (if (picked || pieces.offer.showsMoves && pile.kind.look.rack == null && pile.layout != PileLayout.SUPPLY) ringed(if (picked) Ring * 2 else Ring, LocalTableColors.current.playable, width * pile.kind.look.corner, shape = (pile.pieces[position] as? Block)?.outline ?: pile.outline) else this).toPick(pieces, pile, position)
 }
 
 /** Touched to pick the piece at [position], or to put it back. */

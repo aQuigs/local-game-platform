@@ -384,10 +384,10 @@ enum class SoldierRole {
     }
 }
 
-/** A blank die, to stack into towers. */
+/** A die to stack into towers, or one as high as two, which is blank but for any [number] on its sides. */
 @Serializable
 @SerialName("block")
-data class Block(val color: PieceColor) : Piece
+data class Block(val color: PieceColor, val isTall: Boolean = false, val number: Int? = null) : Piece
 
 /** A card with a [person] on it. One that is in a [frame] can be flipped down, and then no longer [isUp]. One with nobody on it is seen from behind, as anyone may see it. */
 @Serializable
@@ -624,6 +624,7 @@ enum class PieceColor {
     BLACK,
     RED,
     YELLOW,
+    GRAY,
     ;
 
     /** As a player says it. */

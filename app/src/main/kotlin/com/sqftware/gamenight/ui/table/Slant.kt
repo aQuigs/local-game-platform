@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.width
+import com.sqftware.gamenight.table.Block
+import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Shade
@@ -43,10 +45,9 @@ private const val LONG = 0.906f
 private const val BESIDE = 0.35f
 private const val BEYOND = 0.15f
 
-/** How wide a piece is, for the width of its cell, and for its own width, how far down it reaches from the middle of that and how much higher one on it lies. */
+/** How wide a piece is, for the width of its cell, and for its own width, how far down it reaches from the middle of that. */
 private const val ON_SHEET = 0.7f
 private const val FOOT = 0.39f
-private const val RISE = 0.42f
 
 private val Frosted = listOf(Color(0xB3A9C0BE), Color(0x99809B98))
 private val Ink = Color(0xFF1C2A38)
@@ -71,16 +72,17 @@ class Slant(private val columns: Int, private val rows: Int) {
     /** Where [pile] lies in [cell], for cells so wide. One piece on another leaves its front to be seen. */
     fun spread(cell: PilePlace.Cell, pile: PileView, across: Dp): Spread {
         val seen = seen(cell)
-        val aspect = pile.kind.look.aspect
+        val look = pile.kind.look
         val box = DpRect(across * seen.left, across * seen.top, across * seen.right, across * seen.bottom)
         val piece = box.width / cell.columns * ON_SHEET
         val foot = across * seen.center.y + piece * FOOT
 
-        fun top(index: Int) = foot - piece * (aspect + RISE * index)
+        fun top(level: Int) = foot - piece * (look.aspect + look.rise * level)
+        fun levels(pieces: List<Piece?>) = pieces.size + pieces.count { it is Block && it.isTall }
 
-        val all = box.copy(top = min(box.top, top(pile.pieces.lastIndex)))
+        val all = box.copy(top = min(box.top, top(levels(pile.pieces) - 1)))
 
-        return Spread(all, box, piece, at = { DpOffset((box.width - piece) / 2, top(it) - all.top) })
+        return Spread(all, box, piece, at = { DpOffset((box.width - piece) / 2, top(levels(pile.pieces.take(it))) - all.top) })
     }
 
     /** Where [cell] is seen, as if it were no narrower at its far side. */

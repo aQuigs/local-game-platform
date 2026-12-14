@@ -216,7 +216,7 @@ class TableWireTest {
 
     @Test
     fun aPileOfCheckersIsWrittenLikeThis() {
-        val pile = PileView(PileId("bar"), "Bar", PileLayout.COLUMN, PieceColor.entries.map { Checker(it) } + Checker(PieceColor.RED, crowned = true) + Checker(PieceColor.WHITE, under = PieceColor.BLACK), kind = PieceKind.CHECKER)
+        val pile = PileView(PileId("bar"), "Bar", PileLayout.COLUMN, (PieceColor.entries - PieceColor.GRAY).map { Checker(it) } + Checker(PieceColor.RED, crowned = true) + Checker(PieceColor.WHITE, under = PieceColor.BLACK), kind = PieceKind.CHECKER)
         val written = """{"id":{"name":"bar"},"label":"Bar","layout":"COLUMN","pieces":[{"type":"checker","color":"WHITE"},{"type":"checker","color":"BLACK"},{"type":"checker","color":"RED"},{"type":"checker","color":"YELLOW"},""" +
             """{"type":"checker","color":"RED","crowned":true},{"type":"checker","color":"WHITE","under":"BLACK"}],"kind":"CHECKER"}"""
 
@@ -226,8 +226,8 @@ class TableWireTest {
 
     @Test
     fun aTowerOfBlocksIsWrittenLikeThis() {
-        val pile = PileView(PileId("c4"), "c4", PileLayout.STACK, listOf(Block(PieceColor.WHITE), Block(PieceColor.BLACK)), PilePlace.Cell(2, 4, Shade.SHEET), kind = PieceKind.BLOCK)
-        val written = """{"id":{"name":"c4"},"label":"c4","layout":"STACK","pieces":[{"type":"block","color":"WHITE"},{"type":"block","color":"BLACK"}],"place":{"type":"cell","column":2,"row":4,"shade":"SHEET"},"kind":"BLOCK"}"""
+        val pile = PileView(PileId("c4"), "c4", PileLayout.STACK, listOf(Block(PieceColor.GRAY), Block(PieceColor.WHITE, number = 4), Block(PieceColor.BLACK, isTall = true)), PilePlace.Cell(2, 4, Shade.SHEET), kind = PieceKind.BLOCK)
+        val written = """{"id":{"name":"c4"},"label":"c4","layout":"STACK","pieces":[{"type":"block","color":"GRAY"},{"type":"block","color":"WHITE","number":4},{"type":"block","color":"BLACK","isTall":true}],"place":{"type":"cell","column":2,"row":4,"shade":"SHEET"},"kind":"BLOCK"}"""
 
         assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
         assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))
