@@ -24,7 +24,7 @@ class PassedAroundTest {
     private val bea = Seat(1)
     private val links = listOf(ann, bea).map { WrittenLink(it, TableView(emptyList()), toAct = setOf(bea)) }
     private val players = listOf(Player(ann, "Ann"), Player(bea, "Bea"))
-    private val role = Role.OnePhone(onPlayAgain = {}, onLeave = {})
+    private val role = Role.OnePhone(onPlayAgain = {}, onPause = {}, onEnd = {})
     private var looker: Seat? by mutableStateOf(null)
 
     @Test

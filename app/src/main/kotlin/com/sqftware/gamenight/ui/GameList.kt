@@ -253,15 +253,18 @@ private fun <T> Grid(first: List<T>, others: List<T>, nameOf: (T) -> String, til
 
 private val pictures by lazy { picturesIn(GamePictures.svg) }
 
+/** The picture of the game called [game]. Another version of the app may have games that this one has none of. */
+@Composable
+fun GamePicture(game: String, modifier: Modifier) = Box(modifier.alpha(LocalContentColor.current.alpha)) {
+    pictures[GamePictures.symbolOf(game)]?.let { Picture(it, Modifier.fillMaxSize()) }
+}
+
 /** What shows on the tile of the game called [game]: its picture, and under that its name and no more than [detailLines] of [detail]. What else is on it lies [over] them. */
 @Composable
 fun GameFace(game: String, detail: String, detailLines: Int = 1, over: @Composable BoxScope.() -> Unit) {
     Box(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(start = 2.dp, top = 20.dp, end = 2.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            // Another version of the app may have games that this one has no picture of
-            Box(Modifier.size(56.dp).alpha(LocalContentColor.current.alpha)) {
-                pictures[GamePictures.symbolOf(game)]?.let { Picture(it, Modifier.fillMaxSize()) }
-            }
+            GamePicture(game, Modifier.size(56.dp))
             Spacer(Modifier.height(6.dp))
             Text(LocalWording.current.of(game), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
             Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, maxLines = detailLines, overflow = TextOverflow.Ellipsis)
@@ -279,5 +282,5 @@ private fun Star(game: String, isFavorite: Boolean, modifier: Modifier, onFavori
 }
 
 @Composable
-private fun playersOf(range: IntRange) =
+fun playersOf(range: IntRange) =
     if (range.first == range.last) pluralStringResource(R.plurals.home_players_just, range.last, range.last) else pluralStringResource(R.plurals.home_players, range.last, range.first, range.last)

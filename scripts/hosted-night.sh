@@ -273,19 +273,19 @@ turn_cards() {
   done
 }
 
-# Closes the table from its game, as far as home. Back from a game under way asks what to end. From one that is over,
-# the way is through the lobby, where closing asks.
+# Closes the table from its game, as far as home. The way is through the lobby, where closing asks, and back from a game
+# under way asks what is to become of it.
 close_table() {
   look
 
   if spot 'Game over'; then
-    tap 'Back to the lobby' && tap 'Close table' && await_screen 'Close this table?' || return
+    tap 'Back to the lobby' || return
   else
     adb shell input keyevent KEYCODE_BACK
-    await_screen 'End this game?' || return
+    await_screen 'Pause or end this game?' && tap 'End game' || return
   fi
 
-  tap 'Close table' && await_screen 'Host a game'
+  tap 'Close table' && await_screen 'Close this table?' && tap 'Close table' && await_screen 'Host a game'
 }
 
 # A table whose host is played by one of HostedNightTest's tests, which opens it, plays as many games as said and closes

@@ -63,13 +63,9 @@ data class Place(
     val me get() = players[seat.index]
 }
 
-/** A game's name apart from every other: which it is of those dealt to the holder of [key], which is to one seat at one table. */
-internal fun matchName(key: String, number: Int) = "$key $number"
-
 /**
  * A table of players gathered on the host's device, and the games they play, one after another. The host's own player has seat 0. A guest is
  * sent only where it stands and what its own seat may see, so nothing hidden from a player ever leaves this device. Each game is [saved].
- * An [unfinished] one goes on at once, with the seat of every guest kept for them to come back to.
  */
 class Room(
     game: Game<*>,
@@ -80,8 +76,7 @@ class Room(
     private val clock: TimeSource.WithComparableMarks = TimeSource.Monotonic,
     private val pace: Pace = Pace.UNHURRIED,
     private val stock: Stock = Stock(),
-    private val saved: SavedGame = SavedGame(),
-    unfinished: KeptGame? = null,
+    private val saved: SavedGames = SavedGames(),
 ) {
     private class Line(val connection: Connection, private val serving: CoroutineScope) {
         private val calls = AtomicInteger()
@@ -116,25 +111,31 @@ class Room(
 
     /**
      * The host has no [key], and no [line]. [votes] are the names of the games it would like next. The [pass] is for the host to give a
-     * guest who comes back without the key, as in another browser.
+     * guest who comes back without the key, as in another browser. One who is [missed] has yet to come back since the game was resumed.
      */
-    private data class Member(val name: String, val key: String?, val line: Line?, val votes: Set<String> = emptySet(), val pass: String = UUID.randomUUID().toString()) {
+    private data class Member(val name: String, val key: String?, val line: Line?, val votes: Set<String> = emptySet(), val pass: String = UUID.randomUUID().toString(), val missed: Boolean = false) {
         val here get() = key == null || line != null
     }
 
-    private class Dealt(val number: Int, val match: HostedMatch)
+    /** A game on the table. It is dealt, kept and run only once it is looked at, since a table that changes meanwhile is dealt to again. */
+    private inner class Dealt(live: () -> LiveGame) {
+        val live by lazy(live)
 
-    /**
-     * Nobody joins or moves seat while a game is [dealt]. [deals] numbers each game dealt at this table, so that a move made
-     * in one can never be taken for a move in another. [voting] is on these games, where there is a vote.
-     */
+        /** So that a move made in one game can never be taken for a move in another, at this table or the next it is resumed at. */
+        val number get() = live.kept.id.hashCode()
+
+        val match by lazy {
+            HostedMatch(this.live.match, clock, hearOut = { rivals, upTo -> hearOut(number, rivals, upTo) }, pace, isPutAway = { seating.value.dealt !== this }, onOver = { outcome, takings -> over(this, outcome, takings) }, this.live.log)
+        }
+    }
+
+    /** Nobody joins or moves seat while a game is [dealt]. [voting] is on these games, where there is a vote. */
     private data class Seating(
         val members: List<Member>,
         val game: Game<*>,
         val rules: Rules,
         val look: Map<String, String>,
         val dealt: Dealt? = null,
-        val deals: Int = 0,
         val open: Boolean = true,
         val night: Night = Night(),
         val voting: List<Game<*>>? = null,
@@ -154,11 +155,17 @@ class Room(
 
         fun seatOf(line: Line) = members.indexOfFirst { it.line === line }
 
-        /** A pass is good only during a game: between games, the device whose seat it took would come back as someone else. */
+        /**
+         * A pass is good only during a game: between games, the device whose seat it took would come back as someone else. A guest who is
+         * missed is known by name too, since their key may be to a table they have been at since, but not where another missed one shares it.
+         */
         fun seatKeptFor(join: FromGuest.Join): Int {
-            val own = members.indexOfFirst { it.key != null && it.key == join.key }
+            val guests = members.drop(1)
+            val theirs = guests.find { it.key == join.key }
+                ?: guests.find { dealt != null && it.pass == join.pass }
+                ?: guests.filter { it.missed && it.name.isOf(join.name.shown()) }.singleOrNull()
 
-            return if (own >= 0 || dealt == null) own else members.indexOfFirst { it.key != null && it.pass == join.pass }
+            return members.indexOf(theirs)
         }
 
         fun with(seat: Int, change: Member.() -> Member) = copy(members = members.toMutableList().also { it[seat] = it[seat].change() })
@@ -166,30 +173,18 @@ class Room(
         /** A guest whose line dropped during a game kept its seat only for that game. */
         fun withoutTheGone() = copy(members = members.filter { it.here })
 
+        /** The next night starts once someone has won this one. */
+        fun withAnotherGame() = copy(night = tonight.unlessWon())
+
         fun withoutVotes() = copy(members = members.map { it.copy(votes = emptySet()) }, voting = null)
     }
 
-    private val id = unfinished?.table?.id ?: UUID.randomUUID().toString()
-    private val seating = MutableStateFlow(
-        Seating(
-            unfinished?.table?.members?.map { Member(it.name, it.key, line = null, pass = it.pass) } ?: listOf(Member(host.shown(), key = null, line = null)),
-            game,
-            rules,
-            look,
-            night = unfinished?.table?.night ?: Night(),
-        ),
-    )
+    private val id = UUID.randomUUID().toString()
+    private val seating = MutableStateFlow(Seating(listOf(Member(host.shown(), key = null, line = null)), game, rules, look))
 
-    init {
-        unfinished?.table?.run {
-            val dealt = Dealt(number, hosted(number, unfinished))
-            seating.update { it.copy(dealt = dealt, deals = number) }
-        }
-    }
-
-    /** The last invite to this table, from before it was cut short too. */
+    /** The last invite to this table, or until there is one, to where a game it resumed was played. */
     @Volatile
-    var invite: String? = unfinished?.invite
+    var invite: String? = null
         private set
 
     private val said = MutableStateFlow(emptyList<Remark>())
@@ -199,7 +194,7 @@ class Room(
 
     /** Where the host's own player stands. */
     val place: Flow<Place> = seating.map { now ->
-        Place(now.game.name, now.names, Seat(0), now.dealt?.match?.links?.first(), now.away, now.guide, now.tonight.standings, now.dealt?.let { matchName(id, it.number) }, now.look, now.ballot, now.night.goal)
+        Place(now.game.name, now.names, Seat(0), now.dealt?.match?.links?.first(), now.away, now.guide, now.tonight.standings, now.dealt?.live?.kept?.id, now.look, now.ballot, now.night.goal)
     }.distinctUntilChanged()
 
     /** Each guest's name, and what opens their seat on any device while a game is on. */
@@ -215,36 +210,72 @@ class Room(
     val seated: Int get() = seating.value.withoutTheGone().members.size
 
     /** Deals a game to everyone still at the table, or answers false when the game does not take that many. */
-    fun deal(): Boolean = canDeal(seating.getAndUpdate { if (canDeal(it)) dealt(it) else it })
+    fun deal(): Boolean {
+        val before = seating.getAndUpdate { if (canDeal(it)) dealt(it) else it }
+        if (!canDeal(before)) return false
+
+        begin()
+        // Two taps on Deal would leave a game that nobody paused
+        before.dealt?.end()
+
+        return true
+    }
+
+    private fun begin() = seating.value.dealt?.match
 
     /** Nobody plays alone while the others may still be on their way back. */
     private fun canDeal(now: Seating) = now.open && now.withoutTheGone().members.size.let { it in now.game.players && (it > 1 || now.members.size == 1) }
 
     private fun dealt(now: Seating): Seating {
-        val staying = now.withoutTheGone().withoutVotes().run { copy(night = tonight.unlessWon()) }
-        val number = now.deals + 1
-        val deal = stock.deal(now.game, staying.members.size, now.rules, seeds())
+        val staying = now.withoutTheGone().withoutVotes().withAnotherGame()
 
-        return staying.copy(dealt = Dealt(number, hosted(number, saved.keep(deal, staying.kept(number)))), deals = number)
+        return staying.copy(dealt = Dealt { saved.keep(stock.deal(now.game, staying.members.size, now.rules, seeds()), staying.kept()) })
     }
 
-    private fun hosted(number: Int, game: KeptGame) =
-        HostedMatch(game.match, clock, hearOut = { rivals, upTo -> hearOut(number, rivals, upTo) }, pace, isPutAway = { isPutAway(number) }, onOver = { outcome, takings -> over(number, outcome, takings) }, game.log)
+    /**
+     * Puts any game away and goes on with [live], which was played at a table of this device, or answers false when someone here has no seat
+     * in it. Guests are known by name, and the seats of those not here are kept for them.
+     */
+    fun resume(live: LiveGame): Boolean {
+        val resumed = seating.getAndUpdate { if (it.canResume(live)) it.resuming(live) else it }.canResume(live)
 
-    private fun Seating.kept(number: Int) = KeptTable(id, number, members.map { KeptMember(it.name, it.key, it.pass) }, invite, night)
+        if (resumed) {
+            begin()
+            invite = invite ?: live.kept.invite
+            keepTable()
+        }
 
-    private fun keepTable() = seating.value.run { if (dealt != null) saved.seat(kept(dealt.number)) }
+        return resumed
+    }
+
+    private fun Seating.canResume(live: LiveGame) = open && live.kept.unseated(names).isEmpty()
+
+    private fun Seating.resuming(live: LiveGame): Seating {
+        val table = checkNotNull(live.kept.table)
+        val here = members.drop(1).associateBy { it.name }
+        val guests = table.members.drop(1).map { here[it.name] ?: Member(it.name, it.key, line = null, pass = it.pass, missed = true) }
+
+        return withoutVotes().copy(
+            members = members.take(1) + guests,
+            game = live.kept.game,
+            rules = live.kept.rules,
+            dealt = Dealt { live },
+            // A table that has had no night yet goes on with the one the game was part of
+            night = if (night == Night() && table.id != id) table.night else night,
+        ).withAnotherGame()
+    }
+
+    private fun Seating.kept() = KeptTable(id, members.map { KeptMember(it.name, it.key, it.pass) }, invite, night)
+
+    private fun keepTable() = seating.value.run { dealt?.live?.seat?.invoke(kept()) }
 
     /** The host's own player needs no asking, with no line for a move to be on its way along. */
     private suspend fun hearOut(match: Int, rivals: Set<Seat>, upTo: Moment) =
         seating.value.members.filterIndexed { seat, _ -> Seat(seat) in rivals }.mapNotNull { it.line?.hearOut(match, upTo) }.joinAll()
 
-    /** For nothing to happen by itself from then on. */
-    private fun isPutAway(match: Int) = seating.value.run { deals >= match && dealt?.number != match }
-
     /** Counts a game that has ended, unless it was put away first. */
-    private fun over(number: Int, outcome: Outcome, takings: Takings?) =
-        seating.update { if (it.dealt?.number == number) it.copy(night = it.night.with(Played(it.names, outcome, takings))) else it }
+    private fun over(dealt: Dealt, outcome: Outcome, takings: Takings?) =
+        seating.update { if (it.dealt === dealt) it.copy(night = it.night.with(Played(it.names, outcome, takings))) else it }
 
     /** Has everyone see the table in [look] from then on, in the middle of a game too. */
     fun wear(look: Map<String, String>) = seating.update { it.copy(look = look) }
@@ -255,8 +286,18 @@ class Room(
     /** Forgets how everyone has done tonight, and what it was played for. */
     fun clearBoard() = seating.update { it.copy(night = Night()) }
 
-    /** Puts the game away so that the table can change: guests may join again, and those whose lines dropped have gone. */
-    fun gather() = seating.update { it.gathered() }
+    /** Puts the game away, to be resumed, so that the table can change: guests may join again, and those whose lines dropped have gone. */
+    fun pause() = seating.update { it.gathered() }
+
+    /** Whether [kept] was last played at this table. */
+    fun played(kept: KeptGame): Boolean = kept.table?.id == id
+
+    /** As [pause], but the game ends. */
+    fun gather() {
+        seating.getAndUpdate { it.gathered() }.dealt?.end()
+    }
+
+    private fun Dealt.end() = saved.end(live.kept)
 
     private fun Seating.gathered() = withoutTheGone().copy(dealt = null)
 
@@ -353,7 +394,7 @@ class Room(
         val kept = now.seatKeptFor(join)
         if (kept >= 0) {
             // With one key between them, two devices would take the seat from each other for good
-            return now.with(kept) { copy(key = if (key == join.key) key else fresh, line = line) }
+            return now.with(kept) { copy(key = if (key == join.key) key else fresh, line = line, missed = false) }
         }
 
         val name = join.name.shown().toldFrom(now.names)

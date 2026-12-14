@@ -1,0 +1,320 @@
+package com.sqftware.gamenight.platform
+
+import com.sqftware.gamenight.table.Countdown
+import com.sqftware.gamenight.table.Dwindling
+import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.left
+import com.sqftware.gamenight.table.takes
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Each [saved] knows only what is in the journal, as the app does when it is opened anew. */
+class SavedGamesTest {
+    private val journals = TestJournals()
+    private val names = mapOf(Seat(0) to "Ann")
+
+    private fun saved(game: Game<*> = Countdown) = SavedGames(journals, listOf(game))
+
+    // Seed 0 gives seat 0 the first turn
+    private fun deal(game: Game<*> = Countdown, from: Int = 10, saved: SavedGames = saved(game)) =
+        Deal(game, players = 2, Rules.DEFAULT.with(Countdown.startOption, from), seed = 0).let { saved.keep(it, names).hosted() }
+
+    private fun resumed(saved: SavedGames = saved()) = saved.run { resume(unfinished().first()) }
+
+    private fun List<SeatLink>.left() = runBlocking { first().snapshots.first() }.left
+
+    @Test
+    fun aGameGoesOnWhereItWasAndIsKeptFromThereOn() {
+        val (first, second) = deal()
+        first.take(2, seen = 0)
+        second.take(1, seen = 1)
+
+        val unfinished = saved().unfinished().single()
+        assertEquals(names, unfinished.names)
+        assertNull(unfinished.host)
+
+        val links = checkNotNull(saved().resume(unfinished)).hosted()
+        assertEquals(7, links.left())
+        assertEquals("the log goes back to the deal", 3, links[0].log?.count())
+
+        links[0].take(2, seen = 2)
+        assertEquals(5, resumed()?.hosted()?.left())
+    }
+
+    @Test
+    fun theTimeAGameWasCutShortForIsNoPartOfIt() = runBlocking {
+        val clock = TestTimeSource()
+        val (first) = saved().keep(Deal(Countdown, players = 2, Rules.DEFAULT.with(Countdown.startOption, 5), seed = 0), names).hosted(clock = clock)
+        clock += 10.seconds
+        first.take(2, seen = 0)
+        clock += 8.hours
+
+        val (again, second) = checkNotNull(resumed()).hosted(clock = clock)
+        clock += 20.seconds
+        second.take(2, seen = 1)
+        clock += 30.seconds
+        again.take(1, seen = 2)
+
+        val results = checkNotNull(again.snapshots.first().results)
+        assertEquals(60, results.seconds)
+        assertEquals(listOf(40, 20), results.lines.last().numbers)
+        assertEquals("alike for every seat", results, second.snapshots.first().results)
+    }
+
+    @Test
+    fun everyGameIsKeptUntilItIsOverOrEnded() {
+        fun left() = saved().unfinished().map { saved().resume(it)?.hosted()?.left() }
+        assertEquals(emptyList<Int>(), left())
+
+        deal(from = 5)
+        deal(from = 10)
+        deal(from = 21)
+        assertEquals("the last one played first", listOf(21, 10, 5), left())
+
+        saved().run { end(unfinished()[1]) }
+        assertEquals(listOf(21, 5), left())
+    }
+
+    @Test
+    fun aGameThatIsOverIsKeptNoLonger() {
+        val (first, second) = deal(from = 5)
+        first.take(2, seen = 0)
+        second.take(2, seen = 1)
+        assertEquals(1, saved().unfinished().size)
+
+        first.take(1, seen = 2)
+        assertEquals(emptyList<KeptGame>(), saved().unfinished())
+    }
+
+    @Test
+    fun whatStillRunsAfterAGameWasResumedOrEndedIsKeptNoLonger() {
+        val saved = saved()
+        val (first) = deal(saved = saved)
+        val (again) = checkNotNull(resumed(saved)).hosted()
+
+        first.take(2, seen = 0)
+        assertEquals(10, resumed(saved)?.hosted()?.left())
+
+        saved.end(saved.unfinished().single())
+        again.take(2, seen = 0)
+        assertEquals(emptySet<String>(), journals.lines.keys)
+    }
+
+    @Test
+    fun aGameThatNoLongerComesToTheSameStateEnds() {
+        val changed = object : Game<Countdown.State> by Countdown {
+            override fun start(players: Int, rules: Rules, seed: Long) = Countdown.start(players, rules, seed).run { copy(left = left - 1) }
+        }
+        deal()[0].take(2, seen = 0)
+        assertEquals("while its game is missing", emptyList<KeptGame>(), SavedGames(journals).unfinished())
+
+        assertNull(resumed(saved(changed)))
+        assertEquals(emptyList<KeptGame>(), saved().unfinished())
+    }
+
+    @Test
+    fun aGameThatCannotBeReadIsNoneToGoOnWith() {
+        deal()
+        deal()
+        journals.lines.values.first()[1] = "{}"
+
+        assertEquals(1, saved().unfinished().size)
+    }
+
+    @Test
+    fun aTimerStartsOverWhenTheGameGoesOn() {
+        deal(Dwindling)[0].take(2, seen = 0)
+
+        val due = mutableListOf<Pair<Duration, () -> Unit>>()
+        val links = checkNotNull(resumed(saved(Dwindling))).hosted({ pause, next -> due += pause to next })
+        assertEquals(listOf(1.minutes), due.map { it.first })
+
+        due.single().second()
+        assertEquals(7, links.left())
+    }
+
+    @Test
+    fun guestsComeBackToTheirSeatsAtATableThatWasCutShort() = runTest {
+        val room = Room(Countdown, host = "Ann", seeds = { 0 }, saved = saved())
+        backgroundScope.join(room, "Bea").place()
+        room.deal()
+        room.hostLink().take(2, seen = 0)
+        // On another device, which is given a key of its own in the middle of the game
+        val bea = backgroundScope.join(room, "Bea", pass = room.passes.single().second)
+        bea.link { it.seat == Seat(1) }.take(1, seen = 1)
+        room.hostLink().snapshots.first { it.left == 7 }
+
+        val live = checkNotNull(resumed())
+        assertEquals("Ann", live.kept.host)
+
+        val reopened = Room(Dwindling, host = "Ann", seeds = { 0 }, saved = saved())
+        assertTrue(reopened.resume(live))
+        val place = reopened.place.first()
+        assertEquals(listOf("Ann", "Bea"), place.players)
+        assertEquals(setOf(Seat(1)), place.away)
+        assertEquals("as the same game", room.place.first().match, place.match)
+
+        val back = backgroundScope.join(reopened, "Bea", bea.guest.visit.value.key)
+        assertEquals(bea.place().match, back.link().let { back.place().match })
+        reopened.hostLink().take(1, seen = 2)
+        assertEquals(listOf(1, 2), back.link().snapshots.first { it.left == 6 }.takes)
+
+        reopened.deal()
+        assertEquals(10, reopened.hostLink().snapshots.first().left)
+        assertTrue("as another game", reopened.place.first().match != place.match)
+    }
+
+    @Test
+    fun aPausedGameGoesOnAtTheSameTableAfterAnother() = runTest {
+        val saved = saved(Dwindling)
+        val due = mutableListOf<() -> Unit>()
+        val room = Room(Dwindling, host = "Ann", seeds = { 0 }, pace = { _, next -> due += next }, saved = saved)
+        val bea = backgroundScope.join(room, "Bea").also { it.place() }
+        room.deal()
+        room.hostLink().take(2, seen = 0)
+        val paused = room.place.first().match
+        room.pause()
+        assertNull("in the lobby", bea.guest.visit.first { it.place?.match == null }.place?.link)
+
+        room.deal()
+        assertTrue(room.place.first().match != paused)
+        room.gather()
+        assertEquals("one was ended", 1, saved.unfinished().size)
+
+        due.forEach { it() }
+        assertTrue(room.resume(checkNotNull(resumed(saved))))
+        assertEquals("as the same game", paused, room.place.first().match)
+        due.dropLast(1).forEach { it() }
+        assertEquals("its clock ran only while it was played", 8, room.hostLink().snapshots.first().left)
+        bea.link().take(1, seen = 1)
+        assertEquals(7, room.hostLink().snapshots.first { it.version == 2 }.left)
+    }
+
+    @Test
+    fun aGuestWhoseNameWasNumberedIsKnownByItUnlessAnotherMayBeMeant() = runTest {
+        val room = Room(Countdown, host = "Bea", seeds = { 0 }, saved = saved())
+        repeat(2) { backgroundScope.join(room, "Bea").place() }
+        room.deal()
+        val (name, pass) = room.passes.first()
+        assertEquals("Bea 2", name)
+        room.close()
+
+        val reopened = Room(Countdown, host = "Bea", seeds = { 0 }, saved = saved())
+        assertTrue(reopened.resume(checkNotNull(resumed())))
+        assertEquals("either of two", Parting.UNDER_WAY, backgroundScope.join(reopened, "Bea").parted())
+        assertEquals(Seat(1), backgroundScope.join(reopened, "Bea", pass = pass).link().seat)
+        assertEquals("the only one left", Seat(2), backgroundScope.join(reopened, "Bea").link().seat)
+    }
+
+    @Test
+    fun aGuestAtTheTableKeepsTheirKeyToItWhenAGameFromAnotherIsResumed() = runTest {
+        val room = Room(Countdown, host = "Ann", seeds = { 0 }, saved = saved())
+        backgroundScope.join(room, "Bea").place()
+        room.deal()
+        room.close()
+
+        val another = Room(Countdown, host = "Ann", seeds = { 0 }, saved = saved())
+        val bea = backgroundScope.join(another, "Bea").also { it.place() }
+        val key = bea.guest.visit.value.key
+        assertTrue(another.resume(checkNotNull(resumed())))
+        bea.link()
+
+        assertEquals(key, bea.guest.visit.value.key)
+    }
+
+    @Test
+    fun aGameDealtOverIsNotKept() = runTest {
+        val saved = saved()
+        val room = Room(Countdown, host = "Ann", seeds = { 0 }, saved = saved)
+        backgroundScope.join(room, "Bea").place()
+
+        repeat(2) { assertTrue(room.deal()) }
+
+        assertEquals(room.place.first().match, saved.unfinished().single().id)
+    }
+
+    @Test
+    fun aGameIsResumedOnlyWhereEveryoneHasASeatInItAndGuestsAreKnownByName() = runTest {
+        val room = Room(Countdown, host = "Ann", seeds = { 0 }, saved = saved())
+        listOf("Bea", "Cy").forEach { backgroundScope.join(room, it).place() }
+        room.deal()
+        room.close()
+
+        val another = Room(Dwindling, host = "Ann", saved = saved())
+        val cy = backgroundScope.join(another, "Cy").also { it.place() }
+        val dee = backgroundScope.join(another, "Dee").also { it.place() }
+        assertFalse(another.resume(checkNotNull(resumed())))
+        dee.guestEnd.close()
+        another.place.first { it.players.size == 2 }
+        assertTrue(another.resume(checkNotNull(resumed())))
+
+        val place = another.place.first()
+        assertEquals(listOf("Ann", "Bea", "Cy"), place.players)
+        assertEquals(setOf(Seat(1)), place.away)
+        assertEquals(Seat(2), cy.link().seat)
+
+        val bea = backgroundScope.join(another, "Bea", key = "to another table")
+        assertEquals(Seat(1), bea.link().seat)
+        bea.guestEnd.close()
+        another.place.first { it.away == setOf(Seat(1)) }
+        assertEquals("once back, only by the key", Parting.UNDER_WAY, backgroundScope.join(another, "Bea").parted())
+    }
+
+    @Test
+    fun aTableCutShortKeepsTheLastInviteToIt() = runTest {
+        suspend fun inviteAfter(happens: Room.() -> Unit): String? {
+            val room = Room(Countdown, host = "Ann", saved = saved())
+            backgroundScope.join(room, "Bea").place()
+            room.happens()
+
+            return saved().unfinished().first().invite
+        }
+
+        assertNull(inviteAfter { deal() })
+        assertEquals("from the lobby", "first", inviteAfter { invited("first"); deal() })
+        assertEquals("in the middle of the game", "second", inviteAfter { invited("first"); deal(); invited("second") })
+    }
+
+    @Test
+    fun aResumedGameBringsItsNightToATableThatHasNoneYet() = runTest {
+        val room = Room(Countdown, host = "Ann", seeds = { 0 }, saved = saved())
+        val bea = backgroundScope.join(room, "Bea")
+        bea.place()
+        room.playFor(Goal(Prize.WINS))
+        room.deal()
+        repeat(5) { turn -> (if (turn % 2 == 0) room.hostLink() else bea.link()).run { snapshots.first { it.version == turn }.let { take(2, seen = turn) } } }
+        val before = room.place.first { it.standings.isNotEmpty() }
+        room.deal()
+        room.pause()
+
+        suspend fun Room.scoresOnceResumed(): Pair<List<Standing>, Goal?> {
+            assertTrue(resume(checkNotNull(resumed())))
+            return place.first().run { standings to goal }
+        }
+
+        val reopened = Room(Countdown, host = "Ann", saved = saved())
+        assertEquals(before.standings to before.goal, reopened.scoresOnceResumed())
+        reopened.pause()
+
+        val another = Room(Countdown, host = "Ann", saved = saved())
+        another.playFor(Goal(Prize.PLACES))
+        assertEquals("a night of its own", emptyList<Standing>() to Goal(Prize.PLACES), another.scoresOnceResumed())
+
+        another.pause()
+        another.clearBoard()
+        assertEquals("cleared since it was paused there", emptyList<Standing>() to null, another.scoresOnceResumed())
+    }
+}

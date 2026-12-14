@@ -1,10 +1,10 @@
 package com.sqftware.gamenight.tools.nights
 
 import com.sqftware.gamenight.games.catalog.Catalog
-import com.sqftware.gamenight.platform.SavedGame
+import com.sqftware.gamenight.platform.SavedGames
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Stock
-import com.sqftware.gamenight.platform.TestJournal
+import com.sqftware.gamenight.platform.TestJournals
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Rules
@@ -20,7 +20,6 @@ private const val STEPS = 150
 
 /** Every game goes on as it was after the app was killed at any moment of it. */
 class CutShortTest {
-    private val journal = TestJournal()
     private val stock = Stock(TestStore())
 
     @Test
@@ -31,9 +30,10 @@ class CutShortTest {
     }
 
     private fun goesOn(game: Game<*>, players: Int, random: Random) {
+        val saved = SavedGames(TestJournals(), Catalog)
         val due = mutableListOf<() -> Unit>()
         val deal = stock.deal(game, players, Rules.DEFAULT.fitted(game.options, players), random.nextLong())
-        val links = SavedGame(journal, Catalog).keep(deal, emptyMap()).hosted({ _, next -> due += next })
+        val links = saved.keep(deal, emptyMap()).hosted({ _, next -> due += next })
 
         repeat(random.nextInt(STEPS)) {
             val able = links.filter { it.now().moves.isNotEmpty() }
@@ -47,7 +47,7 @@ class CutShortTest {
         }
 
         val told = "${game.name}, $players players, after ${links.first().now().version} steps"
-        val again = SavedGame(journal, Catalog).unfinished()?.hosted({ _, _ -> })
+        val again = saved.unfinished().singleOrNull()?.let(saved::resume)?.hosted({ _, _ -> })
         val isOver = links.first().now().outcome != null
 
         assertEquals(told, if (isOver) null else links.map { it.now() }, again?.map { it.now() })

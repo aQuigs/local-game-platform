@@ -16,7 +16,7 @@ import com.sqftware.gamenight.cards.CardPictures
 import com.sqftware.gamenight.device.DeviceCues
 import com.sqftware.gamenight.device.DeviceMusic
 import com.sqftware.gamenight.device.DeviceNetwork
-import com.sqftware.gamenight.device.FileJournal
+import com.sqftware.gamenight.device.JournalFolder
 import com.sqftware.gamenight.device.NsdDirectory
 import com.sqftware.gamenight.device.PlayUpdates
 import com.sqftware.gamenight.device.Preferences
@@ -29,7 +29,7 @@ import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.SavedCueSettings
 import com.sqftware.gamenight.platform.SavedFavorites
-import com.sqftware.gamenight.platform.SavedGame
+import com.sqftware.gamenight.platform.SavedGames
 import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.platform.Stock
 import com.sqftware.gamenight.platform.Visits
@@ -46,6 +46,7 @@ import com.sqftware.gamenight.ui.SavedWording
 import com.sqftware.gamenight.ui.table.HandOrders
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import com.sqftware.gamenight.ui.theme.SavedLook
+import java.io.File
 
 /** The composition root: the one place that knows what the app is made of, and gives the model what it depends on. */
 class MainActivity : ComponentActivity() {
@@ -70,7 +71,7 @@ class MainActivity : ComponentActivity() {
                     PlayUpdates(applicationContext),
                     HandOrders(Preferences(applicationContext, "hands")),
                     stock = Stock(Preferences(applicationContext, "stock")),
-                    saved = SavedGame(FileJournal(applicationContext.filesDir.resolve("game")), Catalog),
+                    saved = SavedGames(applicationContext.filesDir.keptGames(), Catalog),
                 )
             }
         }
@@ -119,3 +120,6 @@ class MainActivity : ComponentActivity() {
         intent.dataString?.let(model::follow)
     }
 }
+
+/** With the one game that older versions of the app kept. */
+private fun File.keptGames() = JournalFolder(resolve("games")).also { resolve("game").renameTo(resolve("games/game")) }

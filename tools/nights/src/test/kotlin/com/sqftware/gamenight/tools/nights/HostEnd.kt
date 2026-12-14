@@ -64,7 +64,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
     }
 
     /** Anything said on this line, since this was last asked, that is untrue or that its seat should not know. */
-    fun wrong(deals: List<Deal<*>>, keys: Set<String>): String? {
+    fun wrong(deals: Map<Int, Deal<*>>, keys: Set<String>): String? {
         while (true) {
             val text = said.poll() ?: return null
             val message = Json.parseToJsonElement(text).jsonObject
@@ -84,10 +84,10 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         }
     }
 
-    private fun untrue(showing: JsonObject, seat: Seat, deals: List<Deal<*>>): String? {
+    private fun untrue(showing: JsonObject, seat: Seat, deals: Map<Int, Deal<*>>): String? {
         val version = showing.int("version")
         val told = "$seat in match ${showing.int("match")} at $version"
-        val deal = deals.getOrNull(showing.int("match") - 1)
+        val deal = deals[showing.int("match")]
         val real = deal?.snapshot(version, seat) ?: return "$told: never was"
 
         hidden(showing.getValue("view"), seat, isOpen = !deal.hasHands || real.outcome != null)?.let { return "$told is shown $it" }

@@ -2,6 +2,9 @@ package com.sqftware.gamenight
 
 import android.widget.Toast
 import androidx.annotation.StringRes
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +31,7 @@ import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.NightScores
 import com.sqftware.gamenight.ui.OverAll
 import com.sqftware.gamenight.ui.access.optional
@@ -120,7 +124,7 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
             // Collected anew each time the app is opened, since no seat is held for days
             val rejoinable by model.rejoinable.collectAsStateWithLifecycle(initialValue = null)
 
-            LaunchedEffect(model) { model.lookForUnfinished() }
+            LaunchedEffect(model) { model.lookForPaused() }
 
             LaunchedEffect(model.linked) { model.beginLinked()?.let(go) }
 
@@ -138,8 +142,9 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
                 onPick = { model.begin(Errand.SetUp(it))?.let(go) },
                 onFavorite = model::favorite,
                 rejoinable = rejoinable,
-                unfinished = model.unfinished?.game,
-                onResume = { model.unfinished?.let { kept -> if (kept.host == null) model.resume(kept) else nearby { noticed { model.resume(kept) } } } },
+                paused = model.paused,
+                onResume = { kept -> if (kept.host == null) model.resume(kept) else nearby { noticed { model.resume(kept) } } },
+                onDelete = model::delete,
                 onJoin = { model.begin(Errand.Join())?.let(go) },
                 invitedTo = model::tableAt,
                 considered = model.considered,
@@ -197,6 +202,17 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
 
         is Screen.Visiting -> key(screen) { Visited(screen, model) }
     }
+
+    model.lost?.let { lost ->
+        val close = { model.lost = null }
+
+        AlertDialog(
+            onDismissRequest = close,
+            title = { Text(stringResource(R.string.paused_lost_title)) },
+            text = { Text(stringResource(R.string.paused_lost_text, LocalWording.current.of(lost.game.name))) },
+            confirmButton = { TextButton(onClick = close) { Text(stringResource(R.string.parted_ok)) } },
+        )
+    }
 }
 
 private enum class Setting(@get:StringRes val title: Int) { SOUND(R.string.sound_title), LOOK(R.string.look_title) }
@@ -223,9 +239,9 @@ private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel) {
     val setup = screen.setup
     val game = setup.game
     val players = screen.links.map { Player(it.seat, if (setup.players == 1) model.player.name else setup.nameOf(it.seat)) }
-    val role = Role.OnePhone(onPlayAgain = { model.deal(setup) }, onLeave = model::home)
+    val role = Role.OnePhone(onPlayAgain = { model.deal(setup) }, onPause = model::home, onEnd = { model.end(screen) })
     val table = @Composable { links: List<SeatLink>, onlookers: List<SeatLink> ->
-        TableScreen(players, links, role, game.name, game.guide(setup.played), model.handOrders, onlookers, model.told.notices) { model.notebooks[screen, it] }
+        TableScreen(players, links, role, game.name, game.guide(setup.played), model.handOrders, onlookers, model.told.notices) { model.notebooks[screen.game.id, it] }
     }
 
     WithSettings(model) {
@@ -259,9 +275,11 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
     val takeVote = { table.takeVote(Catalog) }
     var isInviting by rememberSaveable { mutableStateOf(false) }
 
+    LaunchedEffect(link == null) { if (link == null) model.lookForPaused() }
+
     when {
         link != null -> {
-            val role = Role.Host(onInvite = { isInviting = true }, onPlayAgain = table::deal, onLobby = table::gather, onVote = takeVote, onLeave = model::home)
+            val role = Role.Host(onInvite = { isInviting = true }, onPlayAgain = table::deal, onPause = table::pause, onEnd = table::gather, onVote = takeVote)
 
             WithSettings(model) {
                 TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }) { model.notebooks[place.match, it] }
@@ -319,6 +337,8 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             place,
             takes = screen.setup.game.players,
             waysIn(screen, model),
+            paused = model.pausedFor(screen, place.players),
+            onResume = model::resume,
             onChangeGame = { screen.changing = true },
             onVote = takeVote,
             onNight = { screen.isPickingGoal = true },

@@ -191,7 +191,7 @@ class LookTest : PhonesNearby() {
 
         compose.runOnUiThread {
             compose.activity.setContent {
-                GameNightTheme(wording = Wording(censored = true)) { TableScreen(players, listOf(over), Role.OnePhone(onPlayAgain = {}, onLeave = {})) }
+                GameNightTheme(wording = Wording(censored = true)) { TableScreen(players, listOf(over), Role.OnePhone(onPlayAgain = {}, onPause = {}, onEnd = {})) }
             }
         }
 

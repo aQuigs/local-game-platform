@@ -55,7 +55,7 @@ class SharedLogTest {
         val dealt = runBlocking { link.snapshots.first() }
         link.play(dealt.moves.first(), dealt.version)
 
-        sit(link, Role.OnePhone(onPlayAgain = {}, onLeave = {}))
+        sit(link, Role.OnePhone(onPlayAgain = {}, onPause = {}, onEnd = {}))
         compose.openAtTable("Share game log")
         compose.waitUntil(5_000) { opened.isNotEmpty() }
 

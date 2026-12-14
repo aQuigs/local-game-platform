@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 
 /**
  * A table this device hosts for those nearby, and for friends elsewhere once they are [invite]d. It is open while [stay]
- * runs, until the host [leave]s. [saved] and [unfinished] are as for a [Room].
+ * runs, until the host [leave]s. [saved] is as for a [Room].
  */
 class HostedTable(
     game: Game<*>,
@@ -27,10 +27,9 @@ class HostedTable(
     look: Map<String, String> = emptyMap(),
     pace: Pace = Pace.UNHURRIED,
     stock: Stock = Stock(),
-    saved: SavedGame = SavedGame(),
-    unfinished: KeptGame? = null,
+    saved: SavedGames = SavedGames(),
 ) {
-    private val room = Room(game, host, rules, seeds, look, pace = pace, stock = stock, saved = saved, unfinished = unfinished)
+    private val room = Room(game, host, rules, seeds, look, pace = pace, stock = stock, saved = saved)
     private val left = Job()
     private val sign = MutableStateFlow(Sign(host, game.name))
     private val reachedBy = MutableStateFlow(emptyList<String>())
@@ -122,8 +121,19 @@ class HostedTable(
         if (!room.deal()) gather()
     }
 
-    /** Puts the game away, finished or not, and goes back to the lobby. */
+    /** Goes back to the lobby, with the game kept to be resumed. */
+    fun pause() = room.pause()
+
+    /** As [Room.played]. */
+    fun played(kept: KeptGame): Boolean = room.played(kept)
+
+    /** Ends the game, finished or not, and goes back to the lobby. */
     fun gather() = room.gather()
+
+    /** As [Room.resume]. */
+    fun resume(live: LiveGame): Boolean = room.resume(live).also { resumed ->
+        if (resumed) sign.value = Sign(host, live.kept.game.name)
+    }
 
     /** Plays [game] from then on, or answers false when it takes fewer than are at the table. */
     fun change(game: Game<*>, rules: Rules): Boolean = room.change(game, rules).also { changed ->

@@ -169,13 +169,14 @@ class HostedTableTest {
     @Test
     fun friendsElsewhereAreStrandedIfAGameGoesOnAtAnotherAddress() = runTest {
         suspend fun strandedBy(address: String): Int {
-            val saved = SavedGame(TestJournal(), listOf(Countdown))
+            val saved = SavedGames(TestJournals(), listOf(Countdown))
             val room = Room(Countdown, host = "Ann", saved = saved)
             backgroundScope.join(room, "Bea").place()
             room.invited("home")
             room.deal()
 
-            val again = HostedTable(Countdown, "Ann", Rules.DEFAULT, seeds = { 0 }, saved = saved, unfinished = saved.unfinished())
+            val again = HostedTable(Countdown, "Ann", Rules.DEFAULT, seeds = { 0 }, saved = saved)
+            again.resume(checkNotNull(saved.resume(saved.unfinished().single())))
             val strandings = strandings(again)
             val internet = Moving(address)
             backgroundScope.launch { again.invite(internet) }

@@ -11,6 +11,7 @@ import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.Internet
 import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.KeptGame
+import com.sqftware.gamenight.platform.LiveGame
 import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Pace
@@ -21,7 +22,7 @@ import com.sqftware.gamenight.platform.Presence
 import com.sqftware.gamenight.platform.PublicAddress
 import com.sqftware.gamenight.platform.SavedCueSettings
 import com.sqftware.gamenight.platform.SavedFavorites
-import com.sqftware.gamenight.platform.SavedGame
+import com.sqftware.gamenight.platform.SavedGames
 import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Stock
@@ -47,6 +48,7 @@ import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
@@ -79,8 +81,8 @@ sealed interface Screen {
         val played: Rules get() = if (sharing) rules.fitted(game.options, players) else rules
     }
 
-    /** A game under way on this phone, with a link for each seat played here. */
-    class Playing(val setup: Setup, val links: List<SeatLink>) : Screen {
+    /** The [game] under way on this phone, with a link for each seat played here. */
+    class Playing(val setup: Setup, val game: KeptGame, val links: List<SeatLink>) : Screen {
         /** Whom the table was last turned to, where the phone is passed around. */
         var looker: Seat? by mutableStateOf(null)
     }
@@ -169,7 +171,7 @@ class GameNightModel(
     private val patience: Duration = 30.seconds,
     private val pace: Pace = Pace.UNHURRIED,
     private val stock: Stock = Stock(),
-    private val saved: SavedGame = SavedGame(),
+    private val saved: SavedGames = SavedGames(),
 ) : ViewModel() {
     var screen: Screen by mutableStateOf(Screen.Home)
         private set
@@ -201,9 +203,14 @@ class GameNightModel(
 
     val tableCues = TableCues { cues }
 
-    /** The last game dealt on this phone, if it was left or cut short, while home offers it. */
-    var unfinished: KeptGame? by mutableStateOf(null)
+    /** The games dealt on this phone that were paused or cut short, the last one played first, for home and the lobby to offer. */
+    var paused: List<KeptGame> by mutableStateOf(emptyList())
         private set
+
+    /** The last one that could not go on, as after an update that changed its rules, until the player has been told. */
+    var lost: KeptGame? by mutableStateOf(null)
+
+    private var resuming: Job? = null
 
     /** What the player was about to do when they were asked for a name, until they answer. */
     var interrupted: Errand? by mutableStateOf(null)
@@ -249,10 +256,25 @@ class GameNightModel(
         return errand.takeUnless { asksName }
     }
 
-    /** A long one takes a moment to read, so it is read once and stays until a game is played. */
-    suspend fun lookForUnfinished() {
-        if (unfinished == null) unfinished = withContext(Dispatchers.Default) { saved.unfinished() }
+    suspend fun lookForPaused() {
+        paused = withContext(Dispatchers.IO) { saved.unfinished() }
     }
+
+    /** What can go on where these are [seated] at [hosting]'s table, and after that any game paused there that someone has since come to have no seat in. */
+    fun pausedFor(hosting: Screen.Hosting, seated: List<String>): List<KeptGame> {
+        val (blocked, able) = paused.filter { it.host != null }.partition { it.unseated(seated).isNotEmpty() }
+
+        // A host alone has just come from home, where each was offered
+        return able.filter { seated.size > 1 || hosting.table.played(it) } + blocked.filter(hosting.table::played)
+    }
+
+    fun delete(kept: KeptGame) {
+        saved.end(kept)
+        paused = paused.without(kept)
+    }
+
+    // Looking for them again answers with others of the same id
+    private fun List<KeptGame>.without(kept: KeptGame) = filter { it.id != kept.id }
 
     suspend fun lookForUpdate() {
         if (looksForUpdate && updates.isAvailable()) {
@@ -332,42 +354,84 @@ class GameNightModel(
         check(setup.game.takesTurns || setup.players == 1) { "${setup.game.name} takes a screen for each seat" }
 
         houseRules[setup.game] = setup.rules
+        // Two taps on Deal would leave a game that nobody paused
+        (screen as? Screen.Playing)?.let { saved.end(it.game) }
         play(setup, saved.keep(stock.deal(setup.game, setup.players, setup.rules, seeds()), setup.names))
     }
 
-    private fun play(setup: Screen.Setup, kept: KeptGame) {
+    private fun play(setup: Screen.Setup, live: LiveGame) {
         var isLeft = false
-        unfinished = null
-        show(Screen.Playing(setup, kept.hosted(pace, isPutAway = { isLeft })))
+        show(Screen.Playing(setup, live.kept, live.hosted(pace, isPutAway = { isLeft })))
         leaveTable = { isLeft = true }
     }
 
-    /** Goes on with [kept] where it was cut short, at a table again if it was at one. */
-    fun resume(kept: KeptGame) {
-        val setup = Screen.Setup(kept.game, kept.players, kept.rules, kept.names, sharing = kept.host == null)
-
-        if (kept.host == null) play(setup, kept) else host(setup, kept)
+    /** Leaves a game played on this phone, which ends with it. */
+    fun end(playing: Screen.Playing) {
+        saved.end(playing.game)
+        home()
     }
 
-    /** Opens a table for [setup]'s game to phones nearby, until this phone leaves it, or opens it again for a game [cutShort] there, to friends elsewhere too if they were invited. */
-    fun host(setup: Screen.Setup, cutShort: KeptGame? = null) {
+    /** Goes on with [kept] where it was left, unless the player leaves this screen first. A long one takes a moment to play again. */
+    fun resume(kept: KeptGame) {
+        // A second tap
+        if (resuming?.isActive == true) return
+        val from = screen
+
+        resuming = viewModelScope.launch {
+            val live = withContext(Dispatchers.Default) { saved.resume(kept) }
+
+            if (live == null) lost = kept else if (screen !== from || !goOn(live, from as? Screen.Hosting)) return@launch
+            paused = paused.without(kept)
+        }
+    }
+
+    /**
+     * Goes on with a game on this phone, if it was played on one, or else at [hosting]'s table or a new one, open to friends elsewhere too if
+     * they were invited. Answers false where someone who has sat down meanwhile has no seat in it.
+     */
+    private fun goOn(live: LiveGame, hosting: Screen.Hosting?): Boolean {
+        val kept = live.kept
+        val host = kept.host
+        val setup = Screen.Setup(kept.game, kept.players, kept.rules, kept.names, sharing = host == null)
+
+        if (host == null) {
+            play(setup, live)
+            return true
+        }
+
         // Whoever was at the table knows its host by the name they had
-        val table = HostedTable(setup.game, cutShort?.host ?: player.name, setup.rules, seeds, look.written, pace, stock, saved, cutShort)
+        val at = hosting ?: open(setup, host)
+        if (!at.table.resume(live)) return false
+
+        at.setup = setup
+        if (kept.invite != null && at.table.invitation.value == null) invite(at, address = null)
+
+        return true
+    }
+
+    /** Opens a table for [setup]'s game to phones nearby, until this phone leaves it. */
+    fun host(setup: Screen.Setup) {
+        houseRules[setup.game] = setup.rules
+        open(setup, player.name)
+    }
+
+    private fun open(setup: Screen.Setup, host: String): Screen.Hosting {
+        val table = HostedTable(setup.game, host, setup.rules, seeds, look.written, pace, stock, saved)
         val hosting = Screen.Hosting(setup, table)
 
-        houseRules[setup.game] = setup.rules
-        unfinished = null
         show(hosting)
         leaveTable = table::leave
-
         viewModelScope.launch {
             try {
                 stats.during(table.place) { table.stay(neighborhood, presence) }
             } catch (unopened: IOException) {
+                // Or the time of a game resumed there would run on
+                table.pause()
                 if (screen === hosting) show(setup.copy(unopened = true))
             }
         }
-        if (cutShort?.invite != null) invite(hosting, address = null)
+
+        return hosting
     }
 
     /** A game to play next at a table that is open. */

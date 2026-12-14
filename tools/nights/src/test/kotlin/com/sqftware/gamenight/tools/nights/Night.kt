@@ -96,7 +96,9 @@ internal class Night(private val seed: Long, private val world: World, private v
     private val sittings = mutableListOf<Sitting>()
     private val lurkers = mutableListOf<Job>()
     private val arriving = AtomicInteger()
-    private val deals = mutableListOf<Deal<*>>()
+
+    /** By the number that guests are told each has, in the order dealt. */
+    private val deals = mutableMapOf<Int, Deal<*>>()
     private val hostAsked = mutableSetOf<Pair<Move, Int>>()
     private val oldLinks = mutableListOf<SeatLink>()
 
@@ -199,7 +201,7 @@ internal class Night(private val seed: Long, private val world: World, private v
         }
         scope.cancel()
 
-        return Tally(nights = 1, deals.size, finished, if (finished > 0) setOf(game.name) else emptySet(), endless, deals.sumOf { it.latest }, troubles)
+        return Tally(nights = 1, deals.size, finished, if (finished > 0) setOf(game.name) else emptySet(), endless, deals.values.sumOf { it.latest }, troubles)
     }
 
     private fun open() {
@@ -262,7 +264,7 @@ internal class Night(private val seed: Long, private val world: World, private v
 
     private fun complaint(): String? {
         val place = place
-        val deal = if (place.link == null) null else deals.last()
+        val deal = if (place.link == null) null else deals.values.last()
         val live = sittings.filter { it.live }
 
         // On real threads a line that has gone down takes a while to be missed, at either end
@@ -321,8 +323,7 @@ internal class Night(private val seed: Long, private val world: World, private v
     private fun unasked(): String? {
         val guests = ends.flatMap { end -> end.asked().map { end to it } }
 
-        deals.forEachIndexed { index, deal ->
-            val match = index + 1
+        for ((match, deal) in deals) {
             val lastMoved = mutableMapOf<Seat, Int>()
 
             for (version in 1..deal.latest) {
@@ -403,7 +404,7 @@ internal class Night(private val seed: Long, private val world: World, private v
         val before = screens().map { it.second.link }
         val isWaited = here == 1 && place.players.size > 1
         val dealt = room.deal()
-        if (dealt) deals += game.deal!!
+        if (dealt) deals[place.match.hashCode()] = game.deal!!
         say("the host deals: $dealt")
 
         if (quiet && dealt != (here in game.players && !isWaited)) throw AssertionError("$here are here, and dealing said $dealt")
@@ -442,14 +443,14 @@ internal class Night(private val seed: Long, private val world: World, private v
             if (random.nextDouble() < troubled) trouble()
             if (random.nextInt(50) == 0) settled()
 
-            val deal = deals.last()
+            val deal = deals.values.last()
             if (place.link == null) return
             if (hostScreen?.now?.outcome != null) {
                 settled()
                 finished++
                 say("a game ends after ${deal.latest} moves")
                 if (random.nextInt(3) == 0) deal()
-                if (deals.last() === deal) return
+                if (deals.values.last() === deal) return
             }
             if (deal.latest > LONGEST) {
                 endless++
@@ -617,7 +618,7 @@ internal class Night(private val seed: Long, private val world: World, private v
     }
 
     private fun nonsense(): List<String> = List(random.nextInt(1, 6)) {
-        val (match, seen) = random.nextInt(0, deals.size + 2) to random.nextInt(-1, (deals.lastOrNull()?.latest ?: 0) + 3)
+        val (match, seen) = (deals.keys + 0 + 1).random(random) to random.nextInt(-1, (deals.values.lastOrNull()?.latest ?: 0) + 3)
         val move = screens().flatMap { it.second.now.moves }.randomOrNull(random)
 
         when (random.nextInt(14)) {

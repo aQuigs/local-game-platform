@@ -24,7 +24,7 @@ import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Parting
-import com.sqftware.gamenight.platform.TestJournal
+import com.sqftware.gamenight.platform.TestJournals
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -108,7 +108,7 @@ class NearbyPlayTest : PhonesNearby() {
 
         // Ended for everyone, and the table kept
         compose.back()
-        tap("Back to the lobby")
+        tap("End game")
         awaitText("Your table")
         compose.onNodeWithTag(playerTag(Seat(1))).assertTextEquals("Bea")
         await("the cards put away on Bea's phone") { bea.link() == null }
@@ -436,8 +436,8 @@ class NearbyPlayTest : PhonesNearby() {
 
     @Test
     fun aHostWhoseAppWasKilledMidGameGoesOnWithItFromHome() {
-        val journal = TestJournal()
-        val killed = phone("Ann", journal = journal)
+        val journals = TestJournals()
+        val killed = phone("Ann", journals = journals)
         val bea = phone("Bea")
         show(killed)
         killed.hostsWar()
@@ -448,7 +448,7 @@ class NearbyPlayTest : PhonesNearby() {
         awaitDescribed("Ann: Deck, 25 cards")
 
         goOutOfRange()
-        show(phone("Ann", journal = journal))
+        show(phone("Ann", journals = journals))
         killed.viewModelScope.cancel()
         awaitText("Resume War")
         shoot("home-resume")
@@ -462,6 +462,40 @@ class NearbyPlayTest : PhonesNearby() {
         await("Bea to be back") { !compose.shows("Bea is offline") }
         bea.turnsACard()
         compose.playUntil(over = { !compose.shows(hasContentDescription("Ann: Deck, 25 cards")) }) { playsOn(Seat(0), bea) }
+    }
+
+    @Test
+    fun aPausedGameWaitsInTheLobbyUntilEveryoneThereHasASeatInIt() {
+        val ann = phone("Ann")
+        val bea = phone("Bea")
+        val cy = phone("Cy")
+        show(ann)
+        hostByTouch()
+        bea.joins()
+        tap("Deal")
+        assertTrue(compose.turnACard(Seat(0)))
+        awaitDescribed("Ann: Deck, 25 cards")
+
+        compose.openAtTable("Pause or end game")
+        tap("Pause game")
+        awaitText("With Bea")
+        shoot("lobby-paused")
+        await("the cards put away on Bea's phone") { bea.link() == null }
+
+        cy.joins()
+        awaitText("No seat for Cy")
+        shoot("lobby-paused-no-seat")
+        compose.onNodeWithText("Resume War").assertIsNotEnabled()
+        tap("Deal")
+        awaitDescribed("Cy: Deck, 17 cards")
+        compose.back()
+        tap("End game")
+
+        cy.does { home() }
+        awaitText("With Bea")
+        tap("Resume War")
+        awaitDescribed("Ann: Deck, 25 cards")
+        await("the cards back on Bea's phone") { bea.turnsACard() }
     }
 
     @Test
@@ -484,7 +518,7 @@ class NearbyPlayTest : PhonesNearby() {
 
         show(ann)
         awaitText("Dee is offline")
-        compose.onNodeWithText("Back to the lobby").assertExists()
+        compose.onNodeWithText("Pause or end game").assertExists()
         shoot("host-table-away")
 
         show(bea)

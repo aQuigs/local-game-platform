@@ -6,7 +6,10 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -17,6 +20,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.SavedFavorites
+import com.sqftware.gamenight.platform.TestJournals
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.seats
@@ -90,7 +94,7 @@ class GameNightAppTest : PhonesNearby() {
         compose.onNode(hasText("Cards face down in a war") and hasText("1")).assertExists()
         tap("Close")
         compose.back()
-        tap("Leave")
+        tap("End game")
         tap("War")
         stake(1).assertIsSelected()
 
@@ -235,6 +239,54 @@ class GameNightAppTest : PhonesNearby() {
     }
 
     @Test
+    fun gamesPausedOnOnePhoneAreResumedWhereTheyWereUntilEnded() {
+        dealWar()
+        compose.turnACard(Seat(0))
+        compose.onAllNodesWithContentDescription("Deck, 25 cards", substring = true).assertCountEquals(1)
+        compose.openAtTable("Pause or end game")
+        tap("Pause game")
+
+        tap("War")
+        compose.dealHere()
+        assertJustDealt()
+        compose.back()
+        tap("Pause game")
+        awaitDescribed("All 2 paused games")
+        shoot("home-paused")
+        tap("All 2")
+        shoot("paused-games")
+        compose.onAllNodes(hasText("War") and hasAnyAncestor(isDialog()))[1].performClick()
+
+        await("the first game") { compose.shows(hasContentDescription("Deck, 25 cards", substring = true)) }
+        compose.back()
+        tap("End game")
+        awaitText("Resume War")
+        compose.onNodeWithContentDescription("Delete War").performClick()
+        shoot("paused-delete")
+        compose.inDialog("Delete").performClick()
+        compose.onNodeWithText("Resume War").assertDoesNotExist()
+    }
+
+    @Test
+    fun aPlayerIsToldOfAGameThatCannotGoOn() {
+        val journals = TestJournals()
+        show(phone("Ann", journals = journals))
+        tap("War")
+        compose.dealHere()
+        compose.turnACard(Seat(0))
+        compose.back()
+        tap("Pause game")
+        // As after an update with which the same moves lead elsewhere
+        journals.lines.values.single().run { this[lastIndex] = last().replace(Regex("\"state\":-?\\d+"), "\"state\":0") }
+
+        tap("Resume War")
+        awaitText("This game can't be resumed")
+        shoot("paused-lost")
+        tap("OK")
+        compose.onNodeWithText("Resume War").assertDoesNotExist()
+    }
+
+    @Test
     fun backDuringAGameAsksBeforeLeavingIt() {
         dealWar()
 
@@ -243,7 +295,7 @@ class GameNightAppTest : PhonesNearby() {
         assertJustDealt()
 
         compose.back()
-        tap("Leave")
+        tap("End game")
         compose.onNodeWithText("Host a game").assertExists()
     }
 
@@ -276,7 +328,7 @@ class GameNightAppTest : PhonesNearby() {
         compose.onNodeWithText("Update available").assertDoesNotExist()
 
         compose.back()
-        tap("Leave")
+        tap("End game")
         awaitText("Update available")
         tap("Update")
 

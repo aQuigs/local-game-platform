@@ -34,7 +34,7 @@ class GameStatsTest {
         val seats = List(players, ::Seat)
         val link = stillTable(seats[0], seats, Outcome(seats.map { setOf(it) }), results = results)
 
-        compose.setContent { GameNightTheme { TableScreen(seats.map { Player(it, names[it.index]) }, listOf(link), Role.OnePhone({}, {}), game = "Hearts") } }
+        compose.setContent { GameNightTheme { TableScreen(seats.map { Player(it, names[it.index]) }, listOf(link), Role.OnePhone({}, {}, {}), game = "Hearts") } }
         compose.mainClock.advanceTimeBy(1_500)
     }
 

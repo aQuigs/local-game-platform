@@ -60,7 +60,7 @@ class PeekTest {
     private val button get() = compose.onNode(hasContentDescription("Show hand") or hasContentDescription("Hide hand"))
 
     private fun play(onlookers: List<WrittenLink> = listOf(bea)) {
-        compose.show { TableScreen(table.players, listOf(ann), Role.OnePhone(onPlayAgain = {}, onLeave = {}), onlookers = onlookers) }
+        compose.show { TableScreen(table.players, listOf(ann), Role.OnePhone(onPlayAgain = {}, onPause = {}, onEnd = {}), onlookers = onlookers) }
         compose.settle()
     }
 
@@ -187,7 +187,7 @@ class PeekTest {
     @Test
     fun theNextHandIsHiddenWhenThePhoneIsPassedOn() {
         var links by mutableStateOf(ann to bea)
-        compose.show { TableScreen(table.players, listOf(links.first), Role.OnePhone(onPlayAgain = {}, onLeave = {}), onlookers = listOf(links.second)) }
+        compose.show { TableScreen(table.players, listOf(links.first), Role.OnePhone(onPlayAgain = {}, onPause = {}, onEnd = {}), onlookers = listOf(links.second)) }
         compose.settle()
         button.performClick()
         assertShown()
@@ -233,7 +233,7 @@ class PeekTest {
     @Test
     fun aTapAlreadyOnItsWayAsTheTableTurnsShowsNothing() {
         compose.mainClock.autoAdvance = false
-        compose.show { TableScreen(table.players, listOf(ann), Role.OnePhone(onPlayAgain = {}, onLeave = {}), onlookers = listOf(bea)) }
+        compose.show { TableScreen(table.players, listOf(ann), Role.OnePhone(onPlayAgain = {}, onPause = {}, onEnd = {}), onlookers = listOf(bea)) }
         compose.mainClock.advanceTimeBy(200)
         button.performClick()
         compose.mainClock.advanceTimeBy(200)

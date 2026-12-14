@@ -41,7 +41,7 @@ class HeldUpTableTest {
     val compose = createComposeRule()
 
     private val done = mutableListOf<String>()
-    private val host = Role.Host(onInvite = { done += "invite" }, onPlayAgain = { done += "again" }, onLobby = { done += "lobby" }, onVote = { done += "vote" }, onLeave = { done += "leave" })
+    private val host = Role.Host(onInvite = { done += "invite" }, onPlayAgain = { done += "again" }, onPause = { done += "pause" }, onEnd = { done += "end" }, onVote = { done += "vote" })
 
     private fun guest(returning: Boolean) = Role.Guest("Ann", returning, onLeave = { done += "leave" })
 
@@ -76,7 +76,7 @@ class HeldUpTableTest {
 
         compose.onNodeWithText("Waiting on Bea").assertExists()
         compose.onNodeWithText("is offline", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("Back to the lobby").assertDoesNotExist()
+        compose.onNodeWithText("Pause or end game").assertDoesNotExist()
     }
 
     @Test
@@ -88,7 +88,7 @@ class HeldUpTableTest {
         compose.onNodeWithText("Offline").assertIsDisplayed()
         compose.onNodeWithText("Waiting on", substring = true).assertDoesNotExist()
         compose.onNodeWithText("plays on").assertExists()
-        compose.onNodeWithText("Back to the lobby").assertDoesNotExist()
+        compose.onNodeWithText("Pause or end game").assertDoesNotExist()
     }
 
     @Test
@@ -114,15 +114,15 @@ class HeldUpTableTest {
     }
 
     @Test
-    fun aHostWaitingOnASeatThatIsAwayIsOfferedTheLobbyAndAskedFirst() {
+    fun aHostWaitingOnASeatThatIsAwayIsOfferedAWayOutAndAskedWhich() {
         show(host, toAct = setOf(1), away = setOf(1))
 
-        compose.onNodeWithText("Back to the lobby").performClick()
-        compose.onNodeWithText("End this game?").assertExists()
+        compose.onNodeWithText("Pause or end game").performClick()
+        compose.onNodeWithText("Pause or end this game?").assertExists()
         assertEquals(emptyList<String>(), done)
 
-        compose.inDialog("Back to the lobby").performClick()
-        assertEquals(listOf("lobby"), done)
+        compose.inDialog("Pause game").performClick()
+        assertEquals(listOf("pause"), done)
     }
 
     @Test
@@ -130,7 +130,7 @@ class HeldUpTableTest {
         show(host, toAct = setOf(0, 1), away = setOf(1), moves = { listOf(play(0)) })
 
         compose.onNodeWithText("Offline").assertExists()
-        compose.onNodeWithText("Back to the lobby").assertDoesNotExist()
+        compose.onNodeWithText("Pause or end game").assertDoesNotExist()
     }
 
     @Test
@@ -203,7 +203,7 @@ class HeldUpTableTest {
         show(host, toAct = setOf(0))
 
         compose.onNodeWithContentDescription("Menu").performClick()
-        compose.onNodeWithText("End game").assertExists()
+        compose.onNodeWithText("Pause or end game").assertExists()
         compose.onNodeWithText("How to play").assertDoesNotExist()
     }
 }

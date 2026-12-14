@@ -9,18 +9,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.then
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -77,7 +79,11 @@ import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.war.WarState
 import com.sqftware.gamenight.games.whosit.Whosit
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
+import com.sqftware.gamenight.platform.Deal
+import com.sqftware.gamenight.platform.KeptGame
 import com.sqftware.gamenight.platform.PlayerName
+import com.sqftware.gamenight.platform.SavedGames
+import com.sqftware.gamenight.platform.TestJournals
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.platform.hosted
@@ -207,7 +213,7 @@ class TableShots {
         assertSame("the screen is not rebuilt", upright, compose.activity)
     }
 
-    private val host = Role.Host(onInvite = {}, onPlayAgain = {}, onLobby = {}, onVote = {}, onLeave = {})
+    private val host = Role.Host(onInvite = {}, onPlayAgain = {}, onPause = {}, onEnd = {}, onVote = {})
 
     private fun pick(pile: PileId, vararg positions: Int) = positions.forEach { compose.touchPiece(pile, it) }
 
@@ -316,7 +322,7 @@ class TableShots {
                 show(table, listOf(link(table.me)), host)
                 compose.shoot("war-$players-$name")
 
-                show(table, table.seats.map(::link), Role.OnePhone(onPlayAgain = {}, onLeave = {}))
+                show(table, table.seats.map(::link), Role.OnePhone(onPlayAgain = {}, onPause = {}, onEnd = {}))
                 compose.shoot("war-$players-$name-one-phone")
             }
         }
@@ -365,7 +371,7 @@ class TableShots {
         val choices = listOf("Hit", "Stand", "Double").map { Move.Say(it) }
         show(five, TableView(rows, facts = chips), choices)
         compose.shoot("words-few")
-        show(five, five.seats.map { seat -> WrittenLink(seat, TableView(rows, facts = chips), choices.takeIf { seat == Seat(1) }.orEmpty(), setOf(Seat(1))) }, Role.OnePhone(onPlayAgain = {}, onLeave = {}))
+        show(five, five.seats.map { seat -> WrittenLink(seat, TableView(rows, facts = chips), choices.takeIf { seat == Seat(1) }.orEmpty(), setOf(Seat(1))) }, Role.OnePhone(onPlayAgain = {}, onPause = {}, onEnd = {}))
         compose.shoot("words-few-one-phone")
         shootTurned("words-few-one-phone")
     }
@@ -436,16 +442,45 @@ class TableShots {
         compose.shoot("ask-pick")
     }
 
-    @Test
-    fun theListOfGames() {
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                GameNightTheme { HomeScreen(Catalog, favorites = setOf("Hearts", "War"), GameCategory.CARDS, playing = null, PlayerName("Ann", isChosen = true), asksName = false, offersUpdate = false, onRename = {}, onCategory = {}, onPlaying = {}, onPick = {}, onFavorite = { _, _ -> }, rejoinable = null, unfinished = null, onResume = {}, onJoin = {}, invitedTo = { null }, considered = null, onAccept = {}, onConsidered = {}, onStats = {}, onLook = {}, onSound = {}, onUpdate = {}, onPutOffUpdate = {}) }
+    private fun showHome(paused: List<KeptGame> = emptyList()) = compose.runOnUiThread {
+        compose.activity.setContent {
+            GameNightTheme {
+                DeviceConfigurationOverride(window?.let { DeviceConfigurationOverride.ForcedSize(it) then DeviceConfigurationOverride.FontScale(1.3f) } ?: DeviceConfigurationOverride { it() }) {
+                    HomeScreen(Catalog, favorites = setOf("Hearts", "War"), GameCategory.CARDS, playing = null, PlayerName("Ann", isChosen = true), asksName = false, offersUpdate = false, onRename = {}, onCategory = {}, onPlaying = {}, onPick = {}, onFavorite = { _, _ -> }, rejoinable = null, paused, onResume = {}, onDelete = {}, onJoin = {}, invitedTo = { null }, considered = null, onAccept = {}, onConsidered = {}, onStats = {}, onLook = {}, onSound = {}, onUpdate = {}, onPutOffUpdate = {})
+                }
             }
         }
+    }
+
+    @Test
+    fun theListOfGames() {
+        showHome()
 
         compose.shoot("home-games")
         shootTurned("home-games")
+    }
+
+    @Test
+    fun theGamesThatArePaused() {
+        val saved = SavedGames(TestJournals(), Catalog)
+        val names = listOf("Ann", "Bartholomew", "Cy", "Dee").withIndex().associate { (seat, name) -> Seat(seat) to name }
+        for ((game, players) in listOf("Solitaire" to 1, "Who Wants to Be a Millionaire" to 4, "Monopoly" to 4, "War" to 2, "Chutes and Ladders" to 3, "Chess" to 2, "Monopoly" to 2)) {
+            val found = Catalog.first { it.name == game }
+
+            saved.keep(Deal(found, players, Rules.DEFAULT.fitted(found.options, players), seed = 1), if (players == 3) emptyMap() else names.filterKeys { it.index < players })
+        }
+
+        window = DpSize(360.dp, 640.dp)
+        showHome(saved.unfinished())
+        compose.shoot("paused-home-small-large-text")
+        window = null
+
+        for (shown in listOf(1, 7)) {
+            showHome(saved.unfinished().take(shown))
+            compose.shoot("paused-home-$shown")
+        }
+        compose.onNodeWithText("All 7").performClick()
+        compose.shoot("paused-all")
     }
 
     @Test
@@ -1132,7 +1167,7 @@ class TableShots {
             val table = HandTable(hands.size)
             val moves = Solitaire.tries(this, me).map { it.move } + Solitaire.legalMoves(this, me).filter { it !is Move.Play && it !is Move.Flip }
 
-            show(table, listOf(WrittenLink(me, Solitaire.view(this, me).copy(hidesMoves = true), moves, emptySet(), Solitaire.outcome(this))), if (hands.size == 1) Role.OnePhone(onPlayAgain = {}, onLeave = {}) else host, game = Solitaire)
+            show(table, listOf(WrittenLink(me, Solitaire.view(this, me).copy(hidesMoves = true), moves, emptySet(), Solitaire.outcome(this))), if (hands.size == 1) Role.OnePhone(onPlayAgain = {}, onPause = {}, onEnd = {}) else host, game = Solitaire)
             compose.shoot("solitaire-$name")
         }
 
@@ -1226,7 +1261,7 @@ class TableShots {
         val view = three.view(hand = "3C 7H 7S 9D KC")
         val links = three.seats.map { seat -> WrittenLink(seat, view, if (seat == three.me) listOf(three.play(1), three.play(2), three.play(1, 2)) else emptyList(), toAct = setOf(three.me)) }
 
-        show(three, links, Role.OnePhone(onPlayAgain = {}, onLeave = {}))
+        show(three, links, Role.OnePhone(onPlayAgain = {}, onPause = {}, onEnd = {}))
         pick(three.hand(), 1)
         compose.shoot("table-3-one-phone")
     }
