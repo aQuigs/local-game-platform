@@ -7,7 +7,7 @@ import java.time.Instant
 import kotlinx.serialization.Serializable
 
 // More than come to a night, and few enough to scroll through
-internal const val MOST_STANDINGS = 20
+private const val MOST_STANDINGS = 20
 
 private val NIGHT_OVER = Duration.ofHours(6)
 
@@ -27,22 +27,65 @@ data class Tally(val played: Int = 0, val won: Int = 0, val lost: Int = 0) {
     }
 }
 
-/** How the player called [player] has done at one table tonight. */
+/** What a night is played for: how many points a game gives those in first place, in second and so on. Whoever comes in last gets none. */
 @Serializable
-data class Standing(val player: String, val tally: Tally)
+enum class Prize(private val points: List<Int>) {
+    PLACES(listOf(5, 3, 1)),
+    WINS(listOf(1)),
+    ;
 
-/** A night of games so far: how everyone has done, and when the [lastGame] they are counted from ended. */
-data class Night(val standings: List<Standing> = emptyList(), val lastGame: Instant = Instant.EPOCH) {
-    /** This night, or a new one once it is long over, so that nobody is shown who played at a table some other day. */
-    internal fun at(now: Instant): Night = if (lastGame.isAnotherNight(now)) Night() else this
+    /** Those who tie each get the points of their place, and the places they fill after it go to nobody. Where everyone ties, all are in last place. */
+    internal fun given(outcome: Outcome, seat: Seat): Int {
+        val ahead = outcome.places.takeWhile { seat !in it }
+
+        return if (seat in outcome.places.lastOrNull().orEmpty()) 0 else points.getOrElse(ahead.sumOf { it.size }) { 0 }
+    }
 }
 
-/** These standings after another game, which ended in [outcome] for [players], who are named in seat order. The most wins come first. */
-internal fun List<Standing>.after(players: List<String>, outcome: Outcome): List<Standing> {
-    val before = associate { it.player to it.tally }
-    val after = before + players.mapIndexed { index, name -> name to (before[name] ?: Tally()).with(outcome, Seat(index)) }
+/** What a night is played for, and how much of it wins. Without a [target] it goes on for as long as its players like. */
+@Serializable
+data class Goal(val prize: Prize = Prize.PLACES, val target: Int? = null) {
+    /** Who has won the night by these [standings], if anyone has. Two who reach the target together play on. */
+    fun winner(standings: List<Standing>): String? = target?.let { enough -> standings.filter { it.score >= enough } }?.run { singleOrNull { it.score == first().score } }?.player
+}
 
-    return after.map { (player, tally) -> Standing(player, tally) }.sortedWith(compareByDescending<Standing> { it.tally.won }.thenBy { it.tally.lost })
+/** How the player called [player] has done at one table tonight. Where that is played for something, they have a [score], of which they [gained] some in the last game. */
+@Serializable
+data class Standing(val player: String, val tally: Tally, val score: Int = 0, val gained: Int = 0)
+
+/** A game that ended in [outcome] for [players], who are named in seat order. */
+@Serializable
+data class Played(val players: List<String>, val outcome: Outcome)
+
+/** A night of [games] so far at one table. It may be played for a [goal], which can change at any time, as everything is counted from the games. */
+@Serializable
+data class Night(val games: List<Played> = emptyList(), val goal: Goal? = null) {
+    /** With whoever is ahead first: by their score where there is a goal, then by the most wins and the fewest losses. */
+    val standings: List<Standing> by lazy {
+        val players = games.flatMap { it.players }.distinct()
+
+        players.map(::standing).sortedWith(compareByDescending<Standing> { it.score }.thenByDescending { it.tally.won }.thenBy { it.tally.lost })
+    }
+
+    private fun standing(player: String): Standing {
+        val outcomes = games.map { game -> game.players.indexOf(player).takeIf { it >= 0 }?.let { game.outcome to Seat(it) } }
+        val scores = outcomes.map { ended -> ended?.let { (outcome, seat) -> goal?.prize?.given(outcome, seat) } ?: 0 }
+
+        return Standing(player, outcomes.filterNotNull().fold(Tally()) { tally, (outcome, seat) -> tally.with(outcome, seat) }, scores.sum(), scores.last())
+    }
+
+    internal fun with(game: Played) = copy(games = games + game)
+
+    /** This night, or one that starts again where no guest of those at the table, whose [players] have the host first, has played in it: friends have made way for others. */
+    internal fun among(players: List<String>): Night {
+        val guests = players.drop(1)
+        val isTheirs = guests.isEmpty() || games.any { game -> guests.any { it in game.players } }
+
+        return if (isTheirs) this else copy(games = emptyList())
+    }
+
+    /** This night, or the next once someone has won it. */
+    internal fun unlessWon(): Night = if (goal?.winner(standings) == null) this else copy(games = emptyList())
 }
 
 /** Standings sent by another device, made fit for a screen. */

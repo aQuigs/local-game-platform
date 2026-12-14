@@ -14,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -27,17 +28,18 @@ import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.ui.NightScores
 import com.sqftware.gamenight.ui.OverAll
 import com.sqftware.gamenight.ui.access.optional
 import com.sqftware.gamenight.ui.access.required
 import com.sqftware.gamenight.ui.chat.Chatting
 import com.sqftware.gamenight.ui.home.HomeScreen
 import com.sqftware.gamenight.ui.lobby.ChangeGameScreen
+import com.sqftware.gamenight.ui.lobby.GoalScreen
 import com.sqftware.gamenight.ui.lobby.GuestLobby
 import com.sqftware.gamenight.ui.lobby.HostLobby
 import com.sqftware.gamenight.ui.lobby.HostVote
 import com.sqftware.gamenight.ui.lobby.InviteBack
-import com.sqftware.gamenight.ui.lobby.LineupScreen
 import com.sqftware.gamenight.ui.lobby.WaysIn
 import com.sqftware.gamenight.ui.look.LookScreen
 import com.sqftware.gamenight.ui.setup.NextSetupScreen
@@ -236,6 +238,9 @@ private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel) {
 
 @Composable
 private fun Hosted(screen: Screen.Hosting, model: GameNightModel, onTell: (String) -> Unit) {
+    val needNewLink = stringResource(R.string.invite_moved)
+    LaunchedEffect(Unit) { if (screen.table.hasMoved()) onTell(needNewLink) }
+
     val place = screen.table.place.collectAsState(initial = null).value ?: return
 
     Chatting(screen.chat, place.me) { Hosted(screen, place, model, onTell) }
@@ -248,23 +253,14 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
     val ballot = place.ballot
     val next = screen.next
     val takeVote = { table.takeVote(Catalog) }
-    // A table kept from before an update may have had a game up next that is not there anymore
-    val upNext = place.lineup?.next?.let { name -> Catalog.find { it.name == name } }
     var isInviting by rememberSaveable { mutableStateOf(false) }
 
     when {
         link != null -> {
-            val role = Role.Host(
-                onInvite = { isInviting = true },
-                onPlayAgain = table::deal,
-                onLobby = { model.gather(screen, upNext) },
-                onVote = takeVote,
-                upNext = upNext?.let { it.name to { model.setUpNext(screen, it) } },
-                onLeave = model::home,
-            )
+            val role = Role.Host(onInvite = { isInviting = true }, onPlayAgain = table::deal, onLobby = table::gather, onVote = takeVote, onLeave = model::home)
 
             WithSettings(model) {
-                TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, lineup = place.lineup) { model.notebooks[place.match, it] }
+                TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }) { model.notebooks[place.match, it] }
             }
             if (isInviting) {
                 val ways = waysIn(screen, model)
@@ -306,14 +302,13 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             onBack = { screen.changing = false },
         )
 
-        screen.liningUp -> LineupScreen(
-            table.shownToAll(Catalog),
-            model.favorites,
-            model.category,
-            seated = place.players.size,
-            onCategory = { model.category = it },
-            onStart = { games, prize -> model.lineUp(screen, games, prize) },
-            onBack = { screen.liningUp = false },
+        screen.isPickingGoal -> GoalScreen(
+            place.goal,
+            onPlay = {
+                table.playFor(it)
+                screen.isPickingGoal = false
+            },
+            onBack = { screen.isPickingGoal = false },
         )
 
         else -> HostLobby(
@@ -322,8 +317,7 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             waysIn(screen, model),
             onChangeGame = { screen.changing = true },
             onVote = takeVote,
-            onLineUp = { screen.liningUp = true },
-            onEndLineup = { table.lineUp(null) },
+            onNight = { screen.isPickingGoal = true },
             onDeal = table::deal,
             onClear = table::clearBoard,
             onClose = model::home,
@@ -369,7 +363,7 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel) {
                     } else {
                         val role = Role.Guest(place.host, visit.returning, onLeave = model::home)
 
-                        TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, lineup = place.lineup) { model.notebooks[place.match, it] }
+                        TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }) { model.notebooks[place.match, it] }
                     }
                 }
             }

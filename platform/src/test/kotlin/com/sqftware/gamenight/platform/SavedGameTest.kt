@@ -156,4 +156,37 @@ class SavedGameTest {
         assertEquals(10, reopened.hostLink().snapshots.first().left)
         assertTrue("as another game", reopened.place.first().match != place.match)
     }
+
+    @Test
+    fun aTableCutShortKeepsTheLastInviteToIt() = runTest {
+        suspend fun inviteAfter(happens: Room.() -> Unit): String? {
+            val room = Room(Countdown, host = "Ann", saved = saved())
+            backgroundScope.join(room, "Bea").place()
+            room.happens()
+
+            return checkNotNull(saved().unfinished()).invite
+        }
+
+        assertNull(inviteAfter { deal() })
+        assertEquals("from the lobby", "first", inviteAfter { invited("first"); deal() })
+        assertEquals("in the middle of the game", "second", inviteAfter { invited("first"); deal(); invited("second") })
+    }
+
+    @Test
+    fun aTableCutShortKeepsTheScoresOfItsNight() = runTest {
+        val room = Room(Countdown, host = "Ann", seeds = { 0 }, saved = saved())
+        val bea = backgroundScope.join(room, "Bea")
+        bea.place()
+        room.playFor(Goal(Prize.WINS))
+        room.deal()
+        repeat(5) { turn -> (if (turn % 2 == 0) room.hostLink() else bea.link()).run { snapshots.first { it.version == turn }.let { take(2, seen = turn) } } }
+        val before = room.place.first { it.standings.isNotEmpty() }
+        room.deal()
+
+        val unfinished = checkNotNull(saved().unfinished())
+        val place = Room(unfinished.game, host = "Ann", unfinished.rules, saved = saved(), unfinished = unfinished).place.first()
+
+        assertEquals(listOf(1, 0), place.standings.map { it.score })
+        assertEquals(before.standings to before.goal, place.standings to place.goal)
+    }
 }

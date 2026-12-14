@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -103,7 +104,7 @@ class HostedTableTest {
     fun aHostWhoChangesNetworksIsShownNoInviteUntilThereIsANewOne() = runTest {
         var moves: (Invitation) -> Unit = {}
         val moving = object : Internet by TestInternet() {
-            override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit, whileOpen: suspend (String) -> T): T {
+            override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit, last: String?, whileOpen: suspend (String) -> T): T {
                 moves = onMoved
                 return whileOpen("home")
             }
@@ -128,7 +129,7 @@ class HostedTableTest {
     @Test
     fun aHostWhoLeavesWhileTheRouterIsBeingAskedAsksItNoMore() = runTest {
         val asking = object : Internet by TestInternet() {
-            override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit, whileOpen: suspend (String) -> T): T = awaitCancellation()
+            override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit, last: String?, whileOpen: suspend (String) -> T): T = awaitCancellation()
         }
         open()
         val inviting = backgroundScope.launch { table.invite(asking) }
@@ -137,6 +138,31 @@ class HostedTableTest {
         table.leave()
 
         inviting.join()
+    }
+
+    @Test
+    fun aHostWhoGoesOnWithAGameIsToldWhetherFriendsElsewhereNeedANewInvite() = runTest {
+        suspend fun hasMoved(from: String, to: String): Boolean {
+            val saved = SavedGame(TestJournal(), listOf(Countdown))
+            val room = Room(Countdown, host = "Ann", saved = saved)
+            backgroundScope.join(room, "Bea").place()
+            room.invited(from)
+            room.deal()
+
+            val opening = object : Internet by TestInternet() {
+                override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit, last: String?, whileOpen: suspend (String) -> T): T {
+                    assertEquals(from, last)
+                    return whileOpen(to)
+                }
+            }
+            val again = HostedTable(Countdown, "Ann", Rules.DEFAULT, seeds = { 0 }, saved = saved, unfinished = saved.unfinished())
+            backgroundScope.launch { again.invite(opening) }
+
+            return again.hasMoved()
+        }
+
+        assertFalse(hasMoved(from = "home", to = "home"))
+        assertTrue(hasMoved(from = "home", to = "elsewhere"))
     }
 
     @Test

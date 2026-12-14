@@ -131,6 +131,9 @@ class WireTest {
     @Test
     fun aMessageFromALaterVersionIsReadForWhatThisOneKnows() {
         assertEquals(FromHost.Parted(Parting.ENDED), readFromHost("""{"type":"parted","why":"ENDED","until":"tomorrow"}"""))
+
+        val seated = readFromHost("""{"type":"seated","game":"War","players":["Ann"],"seat":0,"key":"k","match":null,"goal":{"prize":"GLORY","target":20}}""") as FromHost.Seated
+        assertEquals(Goal(target = 20), seated.goal)
     }
 
     @Test

@@ -10,8 +10,6 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.left
 import com.sqftware.gamenight.table.takes
-import java.time.Duration
-import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
@@ -688,55 +686,71 @@ class RoomTest {
     }
 
     @Test
-    fun aTableOpenedAfterAnotherGoesOnFromHowThatLeftTheNight() = runTest {
+    fun aTableOpenedAfterAnotherStartsANightOfItsOwn() = runTest {
         val bea = seated("Bea")
         room.deal()
         takeTurns(room.hostLink(), bea.link())
         val first = room.place.first().match
         room.close()
 
-        val next = Room(Countdown, host = "Ann", seeds = { 1 }, night = room.night)
+        val next = Room(Countdown, host = "Ann", seeds = { 1 })
         val back = backgroundScope.join(next, "Bea").also { it.place() }
         next.deal()
         assertNotEquals("the first game at each table, told apart", first, next.place.first().match)
         takeTurns(back.link(), next.hostLink())
 
-        val even = Tally(played = 2, won = 1, lost = 1)
-        back.guest.visit.first { it.place?.standings == listOf(Standing("Ann", even), Standing("Bea", even)) }
+        back.guest.visit.first { it.place?.standings == listOf(Standing("Bea", Tally(played = 1, won = 1)), Standing("Ann", Tally(played = 1, lost = 1))) }
     }
 
     @Test
-    fun aTableOpenedMoreThanSixHoursAfterTheLastGameEndedStartsANewNight() = runTest {
-        var now = Instant.parse("2026-12-05T18:00:00Z")
-        val table = Room(Countdown, host = "Ann", seeds = { 0 }, now = { now })
-        val bea = backgroundScope.join(table, "Bea").also { it.place() }
-        suspend fun nextTable() = Room(Countdown, host = "Ann", night = table.night, now = { now }).place.first().standings
+    fun friendsWhoMakeWayForOthersLeaveThemNoScores() = runTest {
+        val bea = seated("Bea")
+        val goal = Goal(Prize.WINS)
+        room.playFor(goal)
+        room.deal()
+        takeTurns(room.hostLink(), bea.link())
+        room.gather()
+        bea.guestEnd.close()
+        assertEquals("with nobody else there yet", 2, room.place.first { it.players.size == 1 }.standings.size)
 
-        // The game ends long after its table opened, and the night is counted from its end
-        table.deal()
-        now += Duration.ofHours(5)
-        takeTurns(table.hostLink(), bea.link())
+        val cy = seated("Cy").place()
+        assertEquals(emptyList<Standing>(), cy.standings)
+        assertEquals(goal, cy.goal)
 
-        now += Duration.ofHours(6)
-        assertEquals(listOf("Ann", "Bea"), nextTable().map { it.player })
-
-        now += Duration.ofSeconds(1)
-        assertEquals(emptyList<Standing>(), nextTable())
+        seated("Bea")
+        assertEquals("once one of them is back", 2, room.place.first { it.players.size == 3 }.standings.size)
     }
 
     @Test
-    fun aBoardTheHostClearsIsEmptyForEveryoneAndForTheNextTable() = runTest {
+    fun aBoardTheHostClearsIsEmptyForEveryoneAndPlayedForNothing() = runTest {
         val bea = seated("Bea")
         room.deal()
         takeTurns(room.hostLink(), bea.link())
         bea.guest.visit.first { it.place?.standings?.size == 2 }
         room.gather()
+        room.playFor(Goal())
 
         room.clearBoard()
 
         bea.guest.visit.first { it.place?.standings?.isEmpty() == true }
         assertEquals(emptyList<Standing>(), room.place.first().standings)
-        assertEquals(Night(), room.night)
+        assertNull(room.place.first().goal)
+    }
+
+    @Test
+    fun aNightIsPlayedForAGoalUntilItIsWonAndThenStartsAgain() = runTest {
+        val bea = seated("Bea")
+        val goal = Goal(Prize.WINS, target = 1)
+        room.playFor(goal)
+        room.deal()
+        takeTurns(room.hostLink(), bea.link())
+
+        val won = bea.guest.visit.first { it.place?.standings?.size == 2 }.place!!
+        assertEquals(goal, won.goal)
+        assertEquals("Ann", goal.winner(won.standings))
+
+        room.deal()
+        assertEquals(goal to emptyList<Standing>(), room.place.first().run { this.goal to standings })
     }
 
     @Test

@@ -43,7 +43,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Guide
-import com.sqftware.gamenight.platform.Lineup
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -57,7 +56,6 @@ import com.sqftware.gamenight.ui.Buttons
 import com.sqftware.gamenight.ui.HowToPlay
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
-import com.sqftware.gamenight.ui.LineupScores
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.chat.ChatButton
 import com.sqftware.gamenight.ui.share
@@ -73,11 +71,8 @@ sealed interface Role {
 
     class OnePhone(val onPlayAgain: () -> Unit, override val onLeave: () -> Unit) : Role
 
-    /**
-     * [onLobby] puts the game away and keeps the table, as do [onVote], for a vote on the next, and [upNext], for the game of a lineup that it names.
-     * Leaving closes it for everyone. [onInvite] shows how those who dropped out come back.
-     */
-    class Host(val onInvite: () -> Unit, val onPlayAgain: () -> Unit, val onLobby: () -> Unit, val onVote: () -> Unit, val upNext: Pair<String, () -> Unit>? = null, override val onLeave: () -> Unit) : Role
+    /** [onLobby] puts the game away and keeps the table, as does [onVote], for a vote on the next; leaving closes it for everyone. [onInvite] shows how those who dropped out come back. */
+    class Host(val onInvite: () -> Unit, val onPlayAgain: () -> Unit, val onLobby: () -> Unit, val onVote: () -> Unit, override val onLeave: () -> Unit) : Role
 
     /** While [returning], it has no line to its [host]. */
     class Guest(val host: String, val returning: Boolean = false, override val onLeave: () -> Unit) : Role
@@ -96,7 +91,7 @@ private const val BOARD_MILLIS = 2_500L
 /**
  * A game in progress, for the seats with [links] here, whether the match runs on this phone or another. A hand can be
  * sorted if [orders] keep how, what the game has [told] read again, and a notebook written in with the [pencil] of its seat. Cards that [onlookers] may not see lie face down until their player peeks at them.
- * The result says how everyone stands in the [lineup] it is of, if any.
+ * The result says the [scores] of the night, if there are any.
  */
 @Composable
 fun TableScreen(
@@ -108,19 +103,19 @@ fun TableScreen(
     orders: HandOrders? = null,
     onlookers: List<SeatLink> = emptyList(),
     told: List<Notice> = emptyList(),
-    lineup: Lineup? = null,
+    scores: @Composable () -> Unit = {},
     pencil: ((Seat) -> Pencil)? = null,
 ) {
     // A new game brings new links, and what follows one game's links must not outlive them
     key(links) {
         CompositionLocalProvider(LocalWording provides LocalWording.current.copy(names = players.map { it.name })) {
-            LinkedTable(players, links, role, game, guide, orders, onlookers, told, lineup, pencil)
+            LinkedTable(players, links, role, game, guide, orders, onlookers, told, scores, pencil)
         }
     }
 }
 
 @Composable
-private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role, game: String, guide: Guide, orders: HandOrders?, onlookers: List<SeatLink>, told: List<Notice>, lineup: Lineup?, pencil: ((Seat) -> Pencil)?) {
+private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role, game: String, guide: Guide, orders: HandOrders?, onlookers: List<SeatLink>, told: List<Notice>, scores: @Composable () -> Unit, pencil: ((Seat) -> Pencil)?) {
     val newest = links.associate { it.seat to it.snapshots.collectAsState(initial = null) }
     val snapshots = newest.mapValues { (_, now) -> remember(now) { derivedStateOf(AlikeButForMarbles) { now.value } }.value }
     val returning = role is Role.Guest && role.returning
@@ -236,9 +231,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
             BackHandler(enabled = isResultAside) { isResultAside = false }
             shown.outcome?.takeIf { resultDue && !isResultAside }?.let { outcome ->
                 // No one seat is the player of a phone that is shared, even while it shows one seat's view
-                GameOver(outcome, players, mine = if (role is Role.OnePhone) emptySet() else snapshots.keys, shown.view, lineup) {
-                    WhatNext(role, isAlone = players.size == 1, onLeave = { leaving = true }, onStats = { counting = true }.takeIf { shown.results != null }, onAside = { isResultAside = true })
-                }
+                GameOver(outcome, players, mine = if (role is Role.OnePhone) emptySet() else snapshots.keys, shown.view, scores) { WhatNext(role, isAlone = players.size == 1, onLeave = { leaving = true }, onStats = { counting = true }.takeIf { shown.results != null }, onAside = { isResultAside = true }) }
             }
         }
     }
@@ -353,7 +346,7 @@ private fun settled(snapshot: Snapshot?): Settled {
 
 /** How the game ended, over the table as the last [view] has it. What that says comes first, since only the game knows what its result means. */
 @Composable
-private fun GameOver(outcome: Outcome, players: List<Player>, mine: Set<Seat>, view: TableView, lineup: Lineup?, next: @Composable () -> Unit) {
+private fun GameOver(outcome: Outcome, players: List<Player>, mine: Set<Seat>, view: TableView, scores: @Composable () -> Unit, next: @Composable () -> Unit) {
     val ordinals = stringArrayResource(R.array.places)
     val said = view.notice
 
@@ -385,7 +378,7 @@ private fun GameOver(outcome: Outcome, players: List<Player>, mine: Set<Seat>, v
                         }
                     }
 
-                    lineup?.let { LineupScores(it) }
+                    scores()
                 }
 
                 Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
@@ -402,15 +395,12 @@ private fun WhatNext(role: Role, isAlone: Boolean, onLeave: () -> Unit, onStats:
         Text(if (role.returning) stringResource(R.string.reconnecting) else stringResource(R.string.lobby_waiting, role.host), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 
-    val again = stringResource(R.string.over_again)
-
     // On as few lines as they fit, as on a phone held sideways each takes one from the places above
     Buttons(alignment = Alignment.CenterHorizontally) {
         when (role) {
-            is Role.OnePhone -> Choices(again, role.onPlayAgain, R.string.over_done to role.onLeave)
-            is Role.Host if role.upNext != null -> Choices(stringResource(R.string.vote_play, LocalWording.current.of(role.upNext.first)), role.upNext.second, R.string.over_lobby to role.onLobby)
-            is Role.Host if isAlone -> Choices(again, role.onPlayAgain, R.string.over_lobby to role.onLobby)
-            is Role.Host -> Choices(again, role.onPlayAgain, R.string.over_lobby to role.onLobby, R.string.vote to role.onVote)
+            is Role.OnePhone -> Choices(R.string.over_again, role.onPlayAgain, R.string.over_done to role.onLeave)
+            is Role.Host if isAlone -> Choices(R.string.over_again, role.onPlayAgain, R.string.over_lobby to role.onLobby)
+            is Role.Host -> Choices(R.string.over_again, role.onPlayAgain, R.string.over_lobby to role.onLobby, R.string.vote to role.onVote)
             is Role.Guest -> OutlinedButton(onClick = onLeave) { Text(stringResource(R.string.leave)) }
         }
 
@@ -421,9 +411,9 @@ private fun WhatNext(role: Role, isAlone: Boolean, onLeave: () -> Unit, onStats:
 }
 
 @Composable
-private fun Choices(main: String, onMain: () -> Unit, vararg others: Pair<Int, () -> Unit>) {
+private fun Choices(main: Int, onMain: () -> Unit, vararg others: Pair<Int, () -> Unit>) {
     for ((other, onOther) in others) {
         OutlinedButton(onClick = onOther) { Text(stringResource(other)) }
     }
-    Button(onClick = onMain) { Text(main) }
+    Button(onClick = onMain) { Text(stringResource(main)) }
 }

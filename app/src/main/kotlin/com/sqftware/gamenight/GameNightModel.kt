@@ -11,16 +11,13 @@ import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.Internet
 import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.KeptGame
-import com.sqftware.gamenight.platform.Lineup
 import com.sqftware.gamenight.platform.Neighborhood
-import com.sqftware.gamenight.platform.Night
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Pace
 import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.Presence
-import com.sqftware.gamenight.platform.Prize
 import com.sqftware.gamenight.platform.PublicAddress
 import com.sqftware.gamenight.platform.SavedCueSettings
 import com.sqftware.gamenight.platform.SavedFavorites
@@ -96,8 +93,8 @@ sealed interface Screen {
         /** Whether the host is picking another game. */
         var changing: Boolean by mutableStateOf(false)
 
-        /** Whether the host is picking the games of a lineup. */
-        var liningUp: Boolean by mutableStateOf(false)
+        /** Whether the host is picking what the night is played for. */
+        var isPickingGoal: Boolean by mutableStateOf(false)
 
         /** The game picked or voted for, while the host sets it up. */
         var next: Setup? by mutableStateOf(null)
@@ -236,9 +233,6 @@ class GameNightModel(
     // The same friends play one game after another
     private var seatNames = emptyMap<Seat, String>()
 
-    // How the last table this phone hosted left the night, which goes on at the next, whatever its game
-    private var night = Night()
-
     // Ends the game this phone plays by itself, or the table it hosts or is visiting, if it has one
     private var leaveTable: () -> Unit = {}
 
@@ -355,19 +349,16 @@ class GameNightModel(
         if (kept.host == null) play(setup, kept) else host(setup, kept)
     }
 
-    /** Opens a table for [setup]'s game to phones nearby, until this phone leaves it, or opens it again for a game [cutShort] there. */
+    /** Opens a table for [setup]'s game to phones nearby, until this phone leaves it, or opens it again for a game [cutShort] there, to friends elsewhere too if they were invited. */
     fun host(setup: Screen.Setup, cutShort: KeptGame? = null) {
         // Whoever was at the table knows its host by the name they had
-        val table = HostedTable(setup.game, cutShort?.host ?: player.name, setup.rules, seeds, night, look.written, pace, stock, saved, cutShort)
+        val table = HostedTable(setup.game, cutShort?.host ?: player.name, setup.rules, seeds, look.written, pace, stock, saved, cutShort)
         val hosting = Screen.Hosting(setup, table)
 
         houseRules[setup.game] = setup.rules
         unfinished = null
         show(hosting)
-        leaveTable = {
-            night = table.night
-            table.leave()
-        }
+        leaveTable = table::leave
 
         viewModelScope.launch {
             try {
@@ -376,6 +367,7 @@ class GameNightModel(
                 if (screen === hosting) show(setup.copy(unopened = true))
             }
         }
+        if (cutShort?.invite != null) invite(hosting, address = null)
     }
 
     /** A game to play next at a table that is open. */
@@ -391,26 +383,6 @@ class GameNightModel(
             if (to == hosting.table.seated) hosting.table.deal()
         }
         hosting.next = null
-    }
-
-    /** Plays [games] one after another for points at [hosting]'s table. */
-    fun lineUp(hosting: Screen.Hosting, games: List<Game<*>>, prize: Prize) {
-        hosting.table.lineUp(Lineup(games.map { it.name }, prize = prize))
-        hosting.liningUp = false
-        setUpNext(hosting, games.first())
-    }
-
-    /** Has the host of [hosting]'s table set up [game], which a lineup has up next there. */
-    fun setUpNext(hosting: Screen.Hosting, game: Game<*>) {
-        gather(hosting, game)
-        hosting.next = next(game)
-    }
-
-    /** Puts any game away and goes back to the lobby, which waits to deal the one [upNext] in a lineup, if any, by the house rules last played with. */
-    fun gather(hosting: Screen.Hosting, upNext: Game<*>?) {
-        upNext?.let { change(hosting, next(it)) }
-        // It may take fewer than there are by now, for the host to pick another
-        hosting.table.gather()
     }
 
     /** Lets in friends who are not nearby. [address] is the router's, when the player has opened it by hand. */

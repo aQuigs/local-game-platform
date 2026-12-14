@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -28,9 +29,9 @@ import com.sqftware.gamenight.inDialog
 import com.sqftware.gamenight.makeByTouch
 import com.sqftware.gamenight.openAtTable
 import com.sqftware.gamenight.pixels
-import com.sqftware.gamenight.platform.Lineup
-import com.sqftware.gamenight.platform.Points
-import com.sqftware.gamenight.platform.Prize
+import com.sqftware.gamenight.platform.Goal
+import com.sqftware.gamenight.platform.Standing
+import com.sqftware.gamenight.platform.Tally
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.settle
 import com.sqftware.gamenight.shoot
@@ -41,6 +42,7 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.ui.NightScores
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -62,12 +64,12 @@ class TableScreenTest {
     private val host = Role.Host(onInvite = { done += "invite" }, onPlayAgain = { done += "again" }, onLobby = { done += "lobby" }, onVote = { done += "vote" }, onLeave = { done += "leave" })
     private val guest = Role.Guest("Ann", onLeave = { done += "leave" })
 
-    private fun show(role: Role, over: Boolean, ending: Outcome = Outcome(listOf(setOf(bea), setOf(ann))), lineup: Lineup? = null) {
+    private fun show(role: Role, over: Boolean, ending: Outcome = Outcome(listOf(setOf(bea), setOf(ann))), scores: @Composable () -> Unit = {}) {
         val link = stillTable(if (role is Role.Guest) bea else ann, players.map { it.seat }, ending.takeIf { over })
 
         compose.setContent {
             GameNightTheme {
-                TableScreen(players, listOf(link), role, lineup = lineup)
+                TableScreen(players, listOf(link), role, scores = scores)
             }
         }
 
@@ -101,30 +103,11 @@ class TableScreenTest {
     }
 
     @Test
-    fun aLineupGoesOnToItsNextGame() {
-        show(Role.Host(onInvite = {}, onPlayAgain = {}, onLobby = {}, onVote = {}, upNext = "Hearts" to { done += "next" }, onLeave = {}), over = true, lineup = Lineup(listOf("War", "Hearts", "Golf"), played = 1, listOf(Points("Bea", 1, gained = 1), Points("Ann", 0))))
+    fun theResultSaysWhoHasWonTheNight() {
+        show(guest, over = true) { NightScores(Goal(target = 20), listOf(Standing("Bea", Tally(), score = 21, gained = 5), Standing("Ann", Tally(), score = 16, gained = 3))) }
 
-        compose.onNodeWithText("+1").assertExists()
-        compose.onNodeWithText("Play again").assertDoesNotExist()
-        compose.onNodeWithText("Play Hearts").performClick()
-
-        assertEquals(listOf("next"), done)
-    }
-
-    @Test
-    fun theLastGameOfALineupSaysWhoWonTheNight() {
-        show(guest, over = true, lineup = Lineup(listOf("War", "Hearts", "Golf"), played = 3, listOf(Points("Ann", 2), Points("Bea", 1, gained = 1)), Prize.WINS))
-
-        compose.onNodeWithText("Ann wins the night!").assertExists()
-        compose.shoot("lineup-won")
-    }
-
-    @Test
-    fun aLineupCanBeATie() {
-        show(host, over = true, lineup = Lineup(listOf("War", "Hearts", "Golf"), played = 3, listOf(Points("Ann", 1), Points("Bea", 1, gained = 1)), Prize.WINS))
-
-        compose.onNodeWithText("The night is a tie: Ann, Bea").assertExists()
-        compose.onNodeWithText("Play again").assertExists()
+        compose.onNodeWithText("Bea wins the night!").assertExists()
+        compose.shoot("night-won")
     }
 
     @Test

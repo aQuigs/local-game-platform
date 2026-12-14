@@ -24,6 +24,7 @@ fun Collection<Seat>.inTurnAfter(seat: Seat): List<Seat> = sortedBy { it.index }
 fun <T> List<T>.with(seat: Seat, theirs: T): List<T> = mapIndexed { index, each -> if (index == seat.index) theirs else each }
 
 /** How a game ended: [places] runs from the winners down to last place, and seats that share a place tied. */
+@Serializable
 data class Outcome(val places: List<Set<Seat>>)
 
 /**

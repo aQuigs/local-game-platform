@@ -7,7 +7,8 @@ Game Night collects no personal data.
   let friends in over the internet, a Cloudflare server is asked for the host's internet address, and the game is
   encrypted between their devices. If friends cannot get in that way, the game goes through a public relay, pinggy.io,
   which sees the players' internet addresses. The invite contains the host's or the relay's internet address, the host's
-  display name and the game, and whoever has it can join until the table closes.
+  display name and the game, and whoever has it can join until the table closes. If the host later resumes a game that was
+  cut short there, friends can get in again in the same way.
 - Local network access lets the app find, host and join tables on your Wi-Fi or hotspot, and ask your router to let
   friends in. It is used for nothing else.
 - While you are at a table, a notification shows that the game is still running. Allowing notifications is optional.
@@ -25,4 +26,4 @@ Game Night collects no personal data.
 
 Questions: <sqftware@gmail.com>
 
-Last updated: 2026-12-11
+Last updated: 2026-12-13

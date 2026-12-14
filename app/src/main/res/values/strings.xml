@@ -160,6 +160,7 @@
     <string name="invite_own_message">Tap your own link to get back to the game:</string>
     <string name="invite_opening">Getting an invite ready…</string>
     <string name="invite_share">Share invite</string>
+    <string name="invite_moved">Friends elsewhere need a new link: tap Menu, then “Invite players back”.</string>
     <string name="invite_router_shut">Your router did not let Game Night open a port for friends elsewhere. You can open it yourself: in your router\'s settings, forward TCP port %1$d to %2$s. Then enter your public address.</string>
     <string name="invite_no_address">Your router has no public address, so friends elsewhere may not be able to reach this phone. The surest fix is for someone else to host. If you know you have a public address, forward TCP port %1$d to %2$s, then enter it.</string>
     <string name="invite_relay_down">The relay that friends could come through instead did not work either: %1$s</string>
@@ -184,6 +185,23 @@
     </plurals>
     <string name="lobby_waiting">Waiting for %1$s to deal</string>
     <string name="lobby_tonight">Tonight</string>
+    <string name="night">Game night</string>
+    <string name="night_text">Play as many games as you like, and keep score from one to the next. Any you\'ve already played tonight count too.</string>
+    <string name="night_prize">Play for</string>
+    <string name="night_to_target">Play to a target</string>
+    <string name="night_endless">Play for as long as you like.</string>
+    <string name="night_start">Start the night</string>
+    <string name="night_change">Save</string>
+    <string name="night_won">%1$s wins the night!</string>
+    <string name="night_last">Last game</string>
+    <string name="night_target">First to %1$d</string>
+    <string name="prize_places">Places</string>
+    <string name="prize_places_text">1st place gets 5 points, 2nd gets 3 and 3rd gets 1, but last place gets none.</string>
+    <string name="prize_places_target">First to %1$d points wins the night.</string>
+    <string name="prize_points">Points</string>
+    <string name="prize_wins">Wins</string>
+    <string name="prize_wins_text">Winner takes all: only winning a game counts.</string>
+    <string name="prize_wins_target">First to %1$d wins takes the night.</string>
     <string name="lobby_clear">Clear</string>
     <string name="lobby_close_text">Closing it sends everyone home.</string>
 
@@ -211,25 +229,6 @@
     <string name="vote_play">Play %1$s</string>
     <string name="vote_play_winner">Play the winner</string>
     <string name="vote_break_tie">Break the tie</string>
-
-    <string name="lineup">Game night</string>
-    <string name="lineup_text">Pick %1$d to %2$d games to play one after another.</string>
-    <string name="lineup_tab">Picked</string>
-    <string name="lineup_none">No games picked yet.</string>
-    <string name="lineup_count">Games picked: %1$d</string>
-    <string name="lineup_start">Start the night</string>
-    <string name="lineup_end">End</string>
-    <string name="lineup_next">Up next</string>
-    <string name="lineup_played">Played</string>
-    <string name="lineup_wins">%1$s wins the night!</string>
-    <string name="lineup_tie">The night is a tie: %1$s</string>
-    <string name="lineup_after">After game %1$d of %2$d</string>
-    <string name="lineup_prize">Play for</string>
-    <string name="prize_places">Places</string>
-    <string name="prize_places_text">1st place gets 5 points, 2nd gets 3 and 3rd gets 1, but last place gets none. The most points win the night.</string>
-    <string name="prize_points">Points</string>
-    <string name="prize_wins">Wins</string>
-    <string name="prize_wins_text">Winner takes all: only winning a game counts. The most wins take the night.</string>
 
     <string name="chat">Chat</string>
     <string name="chat_unread">Chat, %1$d unread</string>

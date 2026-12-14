@@ -260,7 +260,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
                 link = link?.takeIf { same && it.match == message.match && it.seat == message.seat }
                 if (link == null) drawn.value = emptyMap()
                 val match = message.match?.let { matchName(message.key, it) }
-                val place = Place(message.game.shown(), players, message.seat, link, message.away, message.guide.shown(), message.standings.shown(), match, message.look, message.ballot?.shown(), message.lineup?.shown())
+                val place = Place(message.game.shown(), players, message.seat, link, message.away, message.guide.shown(), message.standings.shown(), match, message.look, message.ballot?.shown(), message.goal)
                 standing.value = Visit(place, message.key)
                 message.moved?.let { moved.value = it }
             }

@@ -124,10 +124,7 @@ a { color: var(--gold); }
 .places small { display: block; color: var(--soft); font-weight: 400; }
 .places li { justify-content: flex-start; padding: 3px 0; font-size: 1.1rem; }
 .status { color: var(--soft); }
-.lineup { display: grid; gap: 8px; }
-.lineup span:nth-child(2) { flex: 1; }
-.lineup :is(span:first-child, small) { color: var(--soft); }
-.lineup .next :is(span:first-child, small), .standing td:nth-child(2), .standing h2 { color: var(--gold); }
+.night :is(h2, td:nth-child(2)) { color: var(--gold); }
 .standings { border-spacing: 0 6px; }
 .standings th { color: var(--soft); font-weight: 500; }
 .standings :is(th, td) { padding-left: 16px; text-align: right; white-space: nowrap; }

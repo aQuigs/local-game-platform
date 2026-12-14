@@ -107,7 +107,7 @@ internal sealed interface FromHost {
         val look: Map<String, String> = emptyMap(),
         val ballot: List<Candidate>? = null,
         val moved: String? = null,
-        val lineup: Lineup? = null,
+        val goal: Goal? = null,
     ) : FromHost
 
     @Serializable
@@ -148,8 +148,11 @@ internal sealed interface FromHost {
     data class Parted(val why: Parting) : FromHost
 }
 
-// Unknown keys are let through so that a later version can add to a message without leaving this one behind
-private val format = Json { ignoreUnknownKeys = true }
+// Unknown keys are let through, and unknown cases read as the default where there is one, so that a later version can add to a message without leaving this one behind
+private val format = Json {
+    ignoreUnknownKeys = true
+    coerceInputValues = true
+}
 
 internal fun FromGuest.written(): String = format.encodeToString(FromGuest.serializer(), this)
 

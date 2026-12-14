@@ -48,9 +48,8 @@ import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.GameTitle
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
-import com.sqftware.gamenight.ui.LinedUp
-import com.sqftware.gamenight.ui.LineupScores
 import com.sqftware.gamenight.ui.LocalWording
+import com.sqftware.gamenight.ui.NightScores
 import com.sqftware.gamenight.ui.OverAll
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageTitle
@@ -59,7 +58,9 @@ import com.sqftware.gamenight.ui.Tallies
 import com.sqftware.gamenight.ui.chat.ChatButton
 import com.sqftware.gamenight.ui.copy
 import com.sqftware.gamenight.ui.qr.QrCode
+import com.sqftware.gamenight.ui.saying
 import com.sqftware.gamenight.ui.share
+import com.sqftware.gamenight.ui.text
 
 fun playerTag(seat: Seat) = "player:${seat.index}"
 
@@ -85,8 +86,7 @@ fun HostLobby(
     ways: WaysIn,
     onChangeGame: () -> Unit,
     onVote: () -> Unit,
-    onLineUp: () -> Unit,
-    onEndLineup: () -> Unit,
+    onNight: () -> Unit,
     onDeal: () -> Unit,
     onClear: () -> Unit,
     onClose: () -> Unit,
@@ -111,14 +111,11 @@ fun HostLobby(
         stringResource(R.string.lobby_yours),
         onBack = close,
         onClear,
-        onEndLineup,
         footer = {
             Buttons {
                 OutlinedButton(onClick = onChangeGame) { Text(stringResource(R.string.change_game)) }
                 OutlinedButton(onClick = onVote, enabled = seated > 1) { Text(stringResource(R.string.vote)) }
-                if (place.lineup?.next == null) {
-                    OutlinedButton(onClick = onLineUp) { Text(stringResource(R.string.lineup)) }
-                }
+                OutlinedButton(onClick = onNight) { Text(stringResource(R.string.night)) }
             }
             Buttons(Modifier.fillMaxWidth(), Alignment.End) {
                 OutlinedButton(onClick = close) { Text(stringResource(R.string.close_table)) }
@@ -126,9 +123,6 @@ fun HostLobby(
             }
         },
     ) {
-        place.lineup?.next?.takeIf { it != place.game }?.let {
-            Caption(pluralStringResource(R.plurals.next_too_many, seated, LocalWording.current.of(it), seated), error = true)
-        }
         Text(waitingFor, style = MaterialTheme.typography.bodyLarge)
 
         // A table with no seat left stops inviting
@@ -322,7 +316,7 @@ fun GuestLobby(place: Place, returning: Boolean, favorites: Set<String>, onVote:
 }
 
 @Composable
-private fun Lobby(place: Place, whose: String, onBack: () -> Unit, onClear: (() -> Unit)? = null, onEndLineup: (() -> Unit)? = null, footer: @Composable ColumnScope.() -> Unit, content: @Composable ColumnScope.() -> Unit = {}) {
+private fun Lobby(place: Place, whose: String, onBack: () -> Unit, onClear: (() -> Unit)? = null, footer: @Composable ColumnScope.() -> Unit, content: @Composable ColumnScope.() -> Unit = {}) {
     BackHandler(onBack = onBack)
     KeepScreenOn()
 
@@ -337,27 +331,22 @@ private fun Lobby(place: Place, whose: String, onBack: () -> Unit, onClear: (() 
             place.players.forEachIndexed { index, name -> PlayerRow(Seat(index), name, here = index == place.seat.index) }
         }
 
-        place.lineup?.let {
-            Heading(R.string.lineup, R.string.lineup_end, onEndLineup)
-            LinedUp(it)
-            LineupScores(it)
-        }
-
         content()
 
-        if (place.standings.isNotEmpty()) {
-            Heading(R.string.lobby_tonight, R.string.lobby_clear, onClear)
-            Tallies(place.standings.map { it.player to it.tally })
-        }
-    }
-}
+        val goal = place.goal
 
-/** What is under it, and a way to be done with that for the host. */
-@Composable
-private fun Heading(title: Int, done: Int, onDone: (() -> Unit)?) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-        onDone?.let { TextButton(onClick = it) { Text(stringResource(done)) } }
+        if (goal != null || place.standings.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.lobby_tonight), style = MaterialTheme.typography.titleMedium)
+                onClear?.let { TextButton(onClick = it) { Text(stringResource(R.string.lobby_clear)) } }
+            }
+            if (goal == null) {
+                Tallies(place.standings.map { it.player to it.tally })
+            } else {
+                Caption("${stringResource(goal.prize.text)} ${goal.target?.let { goal.prize.saying(it) } ?: stringResource(R.string.night_endless)}")
+                NightScores(goal, place.standings)
+            }
+        }
     }
 }
 

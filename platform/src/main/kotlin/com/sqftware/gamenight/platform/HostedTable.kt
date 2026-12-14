@@ -10,6 +10,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -22,26 +24,24 @@ class HostedTable(
     private val host: String,
     rules: Rules,
     seeds: () -> Long,
-    night: Night = Night(),
     look: Map<String, String> = emptyMap(),
     pace: Pace = Pace.UNHURRIED,
     stock: Stock = Stock(),
     saved: SavedGame = SavedGame(),
     unfinished: KeptGame? = null,
 ) {
-    private val room = Room(game, host, rules, seeds, night, look, pace = pace, stock = stock, saved = saved, unfinished = unfinished)
+    private val room = Room(game, host, rules, seeds, look, pace = pace, stock = stock, saved = saved, unfinished = unfinished)
     private val left = Job()
     private val sign = MutableStateFlow(Sign(host, game.name))
     private val reachedBy = MutableStateFlow(emptyList<String>())
     private val inviting = MutableStateFlow<Invitation?>(null)
     private var lastInviting: Job? = null
+    private val invitedBefore = unfinished?.invite
 
     /** Where the host's own player stands. */
     val place: Flow<Place> get() = room.place
 
     val chat: Chat get() = room.chat
-
-    val night: Night get() = room.night
 
     /** As [Room.passes]. */
     val passes: List<Pair<String, String>> get() = room.passes
@@ -82,8 +82,8 @@ class HostedTable(
             val invites = inviting.map { (it as? Invitation.Open)?.code }
 
             try {
-                internet.open(sign.value, address, { room.serve(it, invites) }, onMoved = { inviting.value = it }) { first ->
-                    inviting.value = Invitation.Open(first)
+                internet.open(sign.value, address, { room.serve(it, invites) }, onMoved = ::follow, room.invite) { first ->
+                    follow(Invitation.Open(first))
                     awaitCancellation()
                 }
             } catch (shut: IOException) {
@@ -100,6 +100,14 @@ class HostedTable(
         letting.join()
         leaving.cancel()
     }
+
+    private fun follow(invitation: Invitation) {
+        if (invitation is Invitation.Open) room.invited(invitation.code)
+        inviting.value = invitation
+    }
+
+    /** Answers once a table that was cut short is open to friends elsewhere again: whether those invited before need a new invite. */
+    suspend fun hasMoved(): Boolean = invitedBefore != null && inviting.filterIsInstance<Invitation.Open>().first().code != invitedBefore
 
     fun leave() {
         left.complete()
@@ -118,16 +126,13 @@ class HostedTable(
         if (changed) sign.value = Sign(host, game.name)
     }
 
-    /** As [Room.shownToAll]. */
-    fun shownToAll(games: List<Game<*>>) = room.shownToAll(games)
-
-    fun lineUp(lineup: Lineup?) = room.lineUp(lineup)
-
     fun takeVote(games: List<Game<*>>) = room.takeVote(games)
 
     fun callOffVote() = room.callOffVote()
 
     fun vote(game: String, isFor: Boolean) = room.vote(game, isFor)
+
+    fun playFor(goal: Goal) = room.playFor(goal)
 
     fun clearBoard() = room.clearBoard()
 

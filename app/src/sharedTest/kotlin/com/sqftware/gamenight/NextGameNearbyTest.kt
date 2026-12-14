@@ -11,6 +11,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Candidate
+import com.sqftware.gamenight.platform.Goal
+import com.sqftware.gamenight.platform.Prize
 import com.sqftware.gamenight.table.Seat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -115,7 +117,7 @@ class NextGameNearbyTest : PhonesNearby() {
     }
 
     @Test
-    fun aLineupIsPlayedOneGameAfterAnotherForPoints() {
+    fun aNightIsPlayedToATargetOneGameAfterAnother() {
         val bea = phone("Bea")
         show(phone("Ann"))
         hostByTouch()
@@ -123,32 +125,31 @@ class NextGameNearbyTest : PhonesNearby() {
         awaitText("Bea")
 
         tap("Game night")
-        tap("War")
-        tap("Golf")
-        compose.onNodeWithText("Start the night").assertIsNotEnabled()
-        tap("Hearts")
-        shoot("lineup-picking")
+        awaitText("Play for as long as you like.")
+        shoot("night-picking")
         tap("Wins")
-        shoot("lineup-picking-wins")
+        tap("Play to a target")
+        tap("3")
+        awaitText("First to 3 wins takes the night.")
+        shoot("night-target")
         tap("Start the night")
-        awaitText("Deal to 2 players")
-        compose.back()
-        awaitText("Up next")
-        shoot("lineup-lobby")
+        await("Bea to hear what is played for") { bea.visit().place?.goal == Goal(Prize.WINS, target = 3) }
+        shoot("night-lobby")
+
         tap("Deal")
         awaitDescribed("Ann: Deck, 26 cards")
         playToTheEnd(here = Seat(0), other = bea)
-
-        awaitText("Play Golf")
-        shoot("lineup-over")
-        assertEquals(listOf(1, 0), bea.visit().place?.lineup?.scores?.map { it.total })
+        awaitText("First to 3")
+        shoot("night-over")
         tap("Back to the lobby")
-        awaitText("Played")
-        shoot("lineup-lobby-after-one")
-        await("Bea to hear what is next") { bea.visit().place?.run { game == "Golf" && lineup?.next == "Golf" } == true }
+        awaitText("Winner takes all: only winning a game counts. First to 3 wins takes the night.")
+        shoot("night-lobby-after-one")
+        assertEquals(listOf(1, 0), bea.visit().place?.standings?.map { it.score })
 
-        tap("End")
-        await("the night ended") { bea.visit().place?.lineup == null }
+        tap("Game night")
+        tap("Places")
+        tap("Save")
+        await("the game to count for places") { bea.visit().place?.standings?.map { it.score } == listOf(5, 0) }
     }
 
     @Test

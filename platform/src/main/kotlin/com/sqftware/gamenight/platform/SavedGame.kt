@@ -11,9 +11,9 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** The table called [id], where a game that is kept was game [number], with its [members] in seat order. It was of the [lineup], if there was one. */
+/** The table called [id], where a game that is kept was game [number], with its [members] in seat order, the last [invite] to it and the [night] until then. */
 @Serializable
-internal data class KeptTable(val id: String, val number: Int, val members: List<KeptMember>, val lineup: Lineup? = null)
+internal data class KeptTable(val id: String, val number: Int, val members: List<KeptMember>, val invite: String? = null, val night: Night = Night())
 
 /** Only the host has no [key]. */
 @Serializable
@@ -35,6 +35,9 @@ class KeptGame internal constructor(
 
     /** What its host was called at the table, or null where it has none. */
     val host: String? get() = table?.members?.first()?.name
+
+    /** The last invite to its table, if friends elsewhere were let in there. */
+    val invite: String? get() = table?.invite
 
     /** Runs it on this device alone, and answers with a link to each of its seats. Nothing happens by itself once it [isPutAway]. */
     fun hosted(pace: Pace = Pace.UNHURRIED, clock: TimeSource.WithComparableMarks = TimeSource.Monotonic, isPutAway: () -> Boolean = { false }): List<SeatLink> =

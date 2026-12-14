@@ -17,19 +17,6 @@ import org.junit.runner.RunWith
 /** Play between phones that are not near each other, by invite. */
 @RunWith(AndroidJUnit4::class)
 class InvitedPlayTest : PhonesNearby() {
-    private fun GameNightModel.invites(): String {
-        does { invite(screen as Screen.Hosting, address = null) }
-
-        return inviteShown()
-    }
-
-    private fun GameNightModel.inviteShown(): String {
-        val invitation = (screen as Screen.Hosting).table.invitation
-
-        await("an invite to $name's table") { invitation.value is Invitation.Open }
-        return (invitation.value as Invitation.Open).code
-    }
-
     @Test
     fun aHostSeatsFriendsNearbyAndElsewhereAtOneTable() {
         val ann = phone("Ann")

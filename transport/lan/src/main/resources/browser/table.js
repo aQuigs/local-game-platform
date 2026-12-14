@@ -3,7 +3,7 @@ import { REACH, chained } from './chain.js';
 import { chatButton } from './chat.js';
 import { h, overAll } from './dom.js';
 import { keyboard, line as lineOf, typedLine } from './keyboard.js';
-import { lineupScores } from './lineup.js';
+import { nightScores } from './night.js';
 import { bidOn, isHand, isNamed, keyOf, pieceAt } from './offer.js';
 import { paper } from './paper.js';
 import { TIMED } from './panels.js';
@@ -521,7 +521,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             said && h('h2', {}, said),
             (showing.places.length > 1 || !said && place.players.length > 1) && h('ol', { class: 'places' }, showing.places.map((tied, index) =>
                 h('li', { class: tied.includes(near.seat) ? 'you' : '' }, h('span', {}, PLACES[index] ?? `${index + 1}th`), h('span', {}, listed(tied.map((seat) => place.players[seat])), scoreOf(tied))))),
-            place.lineup && lineupScores(place.lineup),
+            nightScores(place),
             h('p', { class: 'status' }, returning ? 'Reconnecting…' : `Waiting for ${place.players[0]} to deal`),
             showing.results && h('button', { onclick: () => act.read('stats') }, 'Stats'),
             h('button', { onclick: () => act.setAside(true) }, 'See the table'),

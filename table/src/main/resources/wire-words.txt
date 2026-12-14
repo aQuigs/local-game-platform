@@ -236,8 +236,8 @@
 86 Print BLUE_DOUBLE BLUE_SINGLE CANDY_HEART GINGERBREAD GREEN_DOUBLE GREEN_SINGLE GUMDROP ICE_CREAM_FLOAT LOLLIPOP ORANGE_DOUBLE ORANGE_SINGLE PEANUT_BRITTLE PEPPERMINT_STICK PURPLE_DOUBLE PURPLE_SINGLE RED_DOUBLE RED_SINGLE YELLOW_DOUBLE YELLOW_SINGLE
 86 PrintedBoard CANDYLAND
 86 token.picture 2000 2001 2002 2003
-87 FromHost.seated lineup:Lineup?=
-87 Lineup games:list<String> played:Int= prize:Prize= scores:list<Points>=
-87 Points gained:Int= player:String total:Int
+87 FromHost.seated goal:Goal?=
+87 Goal prize:Prize= target:Int?=
 87 Prize PLACES WINS
-87 type Lineup Points
+87 Standing gained:Int= score:Int=
+87 type Goal
