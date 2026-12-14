@@ -104,7 +104,7 @@ class TableScreenTest {
 
     @Test
     fun theResultSaysWhoHasWonTheNight() {
-        show(guest, over = true) { NightScores(Goal(target = 20), listOf(Standing("Bea", Tally(), score = 21, gained = 5), Standing("Ann", Tally(), score = 16, gained = 3))) }
+        show(guest, over = true) { NightScores(Goal(target = 20), listOf(Standing("Bea", Tally(), score = 21, gained = 5), Standing("Ann", Tally(), score = 15))) }
 
         compose.onNodeWithText("Bea wins the night!").assertExists()
         compose.shoot("night-won")

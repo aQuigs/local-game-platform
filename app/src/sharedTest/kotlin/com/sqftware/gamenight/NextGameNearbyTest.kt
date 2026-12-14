@@ -143,6 +143,8 @@ class NextGameNearbyTest : PhonesNearby() {
         shoot("night-over")
         tap("Back to the lobby")
         awaitText("Winner takes all: only winning a game counts. First to 3 wins takes the night.")
+        compose.onNodeWithText("Last game").performScrollTo()
+        compose.onNodeWithText("0").performScrollTo()
         shoot("night-lobby-after-one")
         assertEquals(listOf(1, 0), bea.visit().place?.standings?.map { it.score })
 
