@@ -148,12 +148,10 @@ object Farkle : Game<FarkleState> {
             row(kept, state.kept).copy(tally = if (state.points > 0) "+${state.points.grouped}" else ""),
             row(dice, state.loose).copy(place = PilePlace.InMiddle, rolls = state.loose.map { state.rolls }),
         )
-        val opening = state.rules[openingOption]
-        val goals = if (state.leader == null) {
-            listOfNotNull(Fact("First to", state.target.grouped), Fact("On the board with", opening.grouped).takeIf { !state.isOnBoard && opening > 0 })
-        } else {
-            listOf(Fact("Last round, to beat", state.scores.values.max().grouped))
-        }
+        val goals = listOfNotNull(
+            if (state.leader == null) Fact("First to", state.target.grouped) else Fact("Last round, to beat", state.scores.values.max().grouped),
+            state.short.takeIf { it > 0 }?.let { Fact("Needs ${it.grouped} more to bank") },
+        )
 
         return TableView(piles, state.said, goals + state.scores.map { (side, score) -> Fact("Score", score.grouped, side) })
     }
@@ -164,7 +162,11 @@ object Farkle : Game<FarkleState> {
 
     private val FarkleState.score get() = scores.getValue(setOf(turn))
 
-    private val FarkleState.isOnBoard get() = score > 0
+    /** What the turn comes to if it is banked now. */
+    private val FarkleState.banking get() = points + if (stage == Stage.KEEPING) hauls().values.maxOf { it.points } else 0
+
+    /** How much more the turn has to come to before it can be banked, if any. */
+    private val FarkleState.short get() = if (score > 0) 0 else rules[openingOption] - banking
 
     /** Whether all the dice last rolled score. */
     private val FarkleState.isHot get() = rules.scoring.of(loose) != null
@@ -177,11 +179,9 @@ object Farkle : Game<FarkleState> {
     }
 
     private fun FarkleState.keepings(): List<Choice<FarkleState>> {
-        val hauls = hauls()
-        val banking = points + hauls.values.maxOf { it.points }
         val bank = Move.Say("Bank ${banking.grouped}").then { copy(points = banking).banked() }
 
-        return listOfNotNull(bank.takeIf { isOnBoard || banking >= rules[openingOption] }) + hauls.map { (positions, haul) ->
+        return listOfNotNull(bank.takeIf { short <= 0 }) + hauls().map { (positions, haul) ->
             val left = (loose.size - positions.size).takeIf { it > 0 } ?: ALL
             val next = if (left == ALL) "all $ALL" else "$left"
 
