@@ -42,6 +42,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     protected open fun checks(playthrough: Playthrough<S>): List<MatchCheck<S>> = listOf(
         theSameSeedAndMovesGiveTheSameGame(playthrough),
         ::theEndPlacesEverySeatOnceAndLeavesNoMoves,
+        ::aGamePlayedForMoneyTellsWhatEachSeatIsLeftWith,
         ::theGameWaitsOnSomebodyWhoCanMoveUntilItIsOver,
         ::everySeatSeesTheSameCardsInAGameWithoutHands,
         ::aGameWithNoChoicesNeverOffersASeatTwoMoves,
@@ -83,6 +84,17 @@ abstract class GameContract<S>(private val game: Game<S>) {
         assertEquals(told, match.seats, places.flatten().sortedBy { it.index })
         assertTrue("$told: a place with no seat in it", places.none { it.isEmpty() })
         assertEquals("$told: moves left after the end", emptySet<Seat>(), match.able)
+    }
+
+    fun aGamePlayedForMoneyTellsWhatEachSeatIsLeftWith(match: Match<S>, told: String) {
+        val places = match.outcome?.places ?: return
+        val takings = match.takings
+
+        assertEquals("$told: has takings", game.category in setOf(GameCategory.SHOWS, GameCategory.GAMBLING), takings != null)
+        if (takings == null) return
+
+        assertTrue("$told: $takings", takings.each.size == match.seats.size && takings.each.all { it >= 0 })
+        places.zipWithNext().forEach { (ahead, behind) -> assertTrue("$told: $takings for $places", ahead.minOf { takings.each[it.index] } >= behind.maxOf { takings.each[it.index] }) }
     }
 
     /** Checks that nobody who does not peek could tell the state of [match] from [other]. */

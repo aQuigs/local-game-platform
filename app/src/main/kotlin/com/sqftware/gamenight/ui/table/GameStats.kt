@@ -168,15 +168,15 @@ internal fun marksOf(low: Int, high: Int): List<Int> {
 }
 
 /** [number] as a person would write it. */
-private fun Measure.written(number: Int): String = when (this) {
+internal fun Measure.written(number: Int): String = when (this) {
     Measure.COUNT -> "%,d".format(Locale.US, number)
     Measure.SECONDS -> "%d:%02d".format(Locale.US, number / 60, number % 60)
     Measure.MILLIS -> "%.2f s".format(Locale.US, number / 1_000f)
     Measure.DOLLARS -> number.dollars
 }
 
-/** As [written], but for so many thousands or millions, which take less room beside a chart. */
-private fun Measure.marked(number: Int): String = when {
+/** As [written], but for so many thousands or millions, which take less room. */
+internal fun Measure.marked(number: Int): String = when {
     number != 0 && number % 1_000_000 == 0 -> "${written(number / 1_000_000)}M"
     number != 0 && number % 1_000 == 0 && abs(number) >= 10_000 -> "${written(number / 1_000)}k"
     else -> written(number)

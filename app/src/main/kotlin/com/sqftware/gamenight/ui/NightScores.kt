@@ -15,22 +15,31 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Goal
 import com.sqftware.gamenight.platform.Prize
 import com.sqftware.gamenight.platform.Standing
+import com.sqftware.gamenight.table.Measure
+import com.sqftware.gamenight.ui.table.marked
+import com.sqftware.gamenight.ui.table.written
 
 val Prize.title get() = when (this) {
     Prize.PLACES -> R.string.prize_places
     Prize.WINS -> R.string.prize_wins
+    Prize.MONEY -> R.string.prize_money
 }
 
 val Prize.text get() = when (this) {
     Prize.PLACES -> R.string.prize_places_text
     Prize.WINS -> R.string.prize_wins_text
+    Prize.MONEY -> R.string.prize_money_text
 }
 
 /** What a player has some of. */
 private val Prize.unit get() = when (this) {
     Prize.PLACES -> R.string.prize_points
     Prize.WINS -> R.string.prize_wins
+    Prize.MONEY -> R.string.prize_money
 }
+
+/** What it is counted in. */
+val Prize.measure get() = if (this == Prize.MONEY) Measure.DOLLARS else Measure.COUNT
 
 /** How much of it wins the night. */
 @Composable
@@ -38,8 +47,9 @@ fun Prize.saying(target: Int): String = stringResource(
     when (this) {
         Prize.PLACES -> R.string.prize_places_target
         Prize.WINS -> R.string.prize_wins_target
+        Prize.MONEY -> R.string.prize_money_target
     },
-    target,
+    measure.written(target),
 )
 
 /** How everyone stands in a night that is played for [goal], with what the last game gave them, and who has won it. There is nothing to say before its first game has ended. */
@@ -53,10 +63,12 @@ fun NightScores(goal: Goal, standings: List<Standing>) {
         }
 
         val heads = listOf(stringResource(R.string.night_last), stringResource(goal.prize.unit))
-        TallyLine(goal.target?.let { stringResource(R.string.night_target, it) }.orEmpty(), heads, MaterialTheme.typography.labelMedium)
+        TallyLine(goal.target?.let { stringResource(R.string.night_target, goal.prize.measure.marked(it)) }.orEmpty(), heads, MaterialTheme.typography.labelMedium)
 
         for ((player, _, score, gained) in standings) {
-            TallyLine(player, listOf(if (gained > 0) "+$gained" else "", "$score"), MaterialTheme.typography.bodyLarge, Modifier.semantics(mergeDescendants = true) {})
+            val change = if (gained == 0) "" else (if (gained > 0) "+" else "") + goal.prize.measure.written(gained)
+
+            TallyLine(player, listOf(change, goal.prize.measure.written(score)), MaterialTheme.typography.bodyLarge, Modifier.semantics(mergeDescendants = true) {})
         }
     }
 }

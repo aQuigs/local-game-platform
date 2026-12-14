@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Results
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.Timer
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
@@ -35,7 +36,7 @@ internal data class Moment(val since: Int, val after: Long)
 /**
  * A match run on this device. The moves of a race are played in the order they were made, which is not the order they get
  * here in, or whoever hosts would win: each is held until [hearOut] has heard from its rivals on anything they did up to that
- * [Moment]. A guest is taken at its word for when, since players are friends. Nothing happens by itself once it [isPutAway]. [onOver] is told once how the match ends.
+ * [Moment]. A guest is taken at its word for when, since players are friends. Nothing happens by itself once it [isPutAway]. [onOver] is told once how the match ends, and what that leaves each seat with.
  *
  * One that was cut short goes on from its [changes], with all of any time that was running.
  */
@@ -45,7 +46,7 @@ internal class HostedMatch(
     private val hearOut: suspend (rivals: Set<Seat>, upTo: Moment) -> Unit = { _, _ -> },
     private val pace: Pace = Pace.UNHURRIED,
     private val isPutAway: () -> Boolean = { false },
-    private val onOver: (Outcome) -> Unit = {},
+    private val onOver: (Outcome, Takings?) -> Unit = { _, _ -> },
     private val changes: GameLog = GameLog(match),
 ) {
     private class Held(val seat: Seat, val move: Move, val seen: Int, val made: ComparableTimeMark, val took: Duration)
@@ -144,7 +145,7 @@ internal class HostedMatch(
         // What has gone stale is not to keep its seat from moving
         held.removeAll { !next.accepts(it.seat, it.move, it.seen) }
         // Only the last move of all leads to an outcome, since nothing is legal after it
-        next.outcome?.let(onOver)
+        next.outcome?.let { onOver(it, next.takings) }
         if (next.timerSince == next.version) runTimer()
         goOnward()
     }

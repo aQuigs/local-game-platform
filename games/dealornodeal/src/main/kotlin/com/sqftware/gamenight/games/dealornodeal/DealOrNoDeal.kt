@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
@@ -213,6 +214,8 @@ object DealOrNoDeal : Game<DealState> {
     }
 
     override fun outcome(state: DealState) = ending(state).takeIf { state.phase == Phase.DONE }
+
+    override fun takings(state: DealState) = Takings(state.stages.map { (it.won ?: 0).inDollars })
 
     override val stats: Stats<DealState> = Stats(
         most("Best offer", Measure.DOLLARS) { seat -> after.stages[seat.index].offers.maxOrNull()?.inDollars },

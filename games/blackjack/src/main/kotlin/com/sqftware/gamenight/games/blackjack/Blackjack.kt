@@ -22,6 +22,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.Total
 import com.sqftware.gamenight.table.chips
 import com.sqftware.gamenight.table.count
@@ -251,6 +252,8 @@ object Blackjack : CardGame<BlackjackState> {
 
         return if (over) placedByHighest(state.chips.size, score = state.chips::getValue) else null
     }
+
+    override fun takings(state: BlackjackState) = Takings(seats(state.chips.size).map(state.chips::getValue), startedWith = state.rules[chipsOption])
 
     override val stats: Stats<BlackjackState> = Stats(
         count("Hands won") { seat -> won(seat)?.let { it > 0 } },

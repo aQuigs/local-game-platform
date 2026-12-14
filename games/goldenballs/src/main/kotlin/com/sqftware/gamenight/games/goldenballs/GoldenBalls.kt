@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.Total
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
@@ -207,6 +208,8 @@ object GoldenBalls : Game<GoldenState> {
             else -> Outcome((listOf(stealing, splitting) + out.reversed().map(::listOf)).filter { it.isNotEmpty() }.map { it.toSet() })
         }
     }
+
+    override fun takings(state: GoldenState) = Takings(seats(state.players).map { state.takenHome(it) })
 
     override val stats: Stats<GoldenState> = Stats(
         sum("Votes against") { seat -> if (starts { it.phase == Phase.READING }) after.votes.values.count { it == seat } else 0 },

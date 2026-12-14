@@ -27,13 +27,16 @@ import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageTitle
 import com.sqftware.gamenight.ui.SwitchRow
+import com.sqftware.gamenight.ui.measure
 import com.sqftware.gamenight.ui.saying
+import com.sqftware.gamenight.ui.table.marked
 import com.sqftware.gamenight.ui.text
 import com.sqftware.gamenight.ui.title
 
 private val Prize.targets get() = when (this) {
     Prize.PLACES -> listOf(10, 20, 30, 50)
     Prize.WINS -> listOf(3, 5, 7, 10)
+    Prize.MONEY -> listOf(200_000, 300_000, 500_000, 1_000_000)
 }
 
 /** The host picks what the night is played for, and how much of it wins. It may already be played for a [goal]. */
@@ -67,7 +70,7 @@ fun GoalScreen(goal: Goal?, onPlay: (Goal) -> Unit, onBack: () -> Unit) {
 
         SwitchRow(stringResource(R.string.night_to_target), target != null, "target") { target = if (it) prize.targets[1] else null }
         target?.let { chosen ->
-            Choices("target", prize.targets, chosen) { target = it }
+            Choices("target", prize.targets, chosen, title = { prize.measure.marked(it) }) { target = it }
             Caption(prize.saying(chosen))
         } ?: Caption(stringResource(R.string.night_endless))
     }

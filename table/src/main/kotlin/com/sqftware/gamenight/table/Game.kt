@@ -27,6 +27,10 @@ fun <T> List<T>.with(seat: Seat, theirs: T): List<T> = mapIndexed { index, each 
 @Serializable
 data class Outcome(val places: List<Set<Seat>>)
 
+/** What each seat comes away with from a game that is played for money: dollars, or chips where everyone [startedWith] so many. */
+@Serializable
+data class Takings(val each: List<Int>, val startedWith: Int? = null)
+
 /**
  * A [move] that a seat may make, with its [effect]: the state once it is made, which is a new one, since a host may still be
  * showing the one before. It is given the move as made, which where [move] stands for many is the one chosen of those it covers.
@@ -159,6 +163,9 @@ interface Game<S> {
 
     /** Null while the game is still being played. */
     fun outcome(state: S): Outcome?
+
+    /** What [state], in which the game is over, leaves each seat with, or null for a game that is not played for money, or not for each seat's own. */
+    fun takings(state: S): Takings? = null
 
     /** What there is to know of a game of it once it is over, which every game says for itself, or that it has [Stats.none]. */
     val stats: Stats<S>

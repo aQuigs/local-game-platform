@@ -18,6 +18,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Stocked
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.fewest
@@ -136,6 +137,8 @@ object PriceIsRight : Stocked<PriceState> {
     private fun List<Seat>.startingWith(seat: Seat) = drop(seat.index) + take(seat.index)
 
     override fun outcome(state: PriceState): Outcome? = if (state.isDone) placedByHighest(state.won.size) { state.won[it.index] } else null
+
+    override fun takings(state: PriceState) = Takings(state.won)
 
     override val stats: Stats<PriceState> = Stats(
         count("Bids won") { seat -> priced?.winnings?.containsKey(seat) == true },

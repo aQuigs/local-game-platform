@@ -24,6 +24,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stakes
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.Total
@@ -156,6 +157,8 @@ object Craps : Game<CrapsState> {
     override fun onward(state: CrapsState): CrapsState? = if (state.isRolling) state.settled() else null
 
     override fun outcome(state: CrapsState): Outcome? = if (state.isOver) state.worths.outcome() else null
+
+    override fun takings(state: CrapsState) = Takings(state.stakes.run { chips.keys.sortedBy { it.index }.map(::worth) }, startedWith = state.rules[chipsOption])
 
     override val stats: Stats<CrapsState> = Stats(
         count("Points made") { seat -> seat == settledFor && before.point == after.dice.total },

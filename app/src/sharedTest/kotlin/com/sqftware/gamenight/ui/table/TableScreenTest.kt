@@ -30,6 +30,7 @@ import com.sqftware.gamenight.makeByTouch
 import com.sqftware.gamenight.openAtTable
 import com.sqftware.gamenight.pixels
 import com.sqftware.gamenight.platform.Goal
+import com.sqftware.gamenight.platform.Prize
 import com.sqftware.gamenight.platform.Standing
 import com.sqftware.gamenight.platform.Tally
 import com.sqftware.gamenight.platform.TestStore
@@ -108,6 +109,15 @@ class TableScreenTest {
 
         compose.onNodeWithText("Bea wins the night!").assertExists()
         compose.shoot("night-won")
+    }
+
+    @Test
+    fun aMillionDollarsFitInTheScoresOfANight() {
+        show(guest, over = true) { NightScores(Goal(Prize.MONEY, target = 1_000_000), listOf(Standing("Bea", Tally(), score = 1_120_000, gained = 1_000_000), Standing("Ann", Tally(), score = 112_000, gained = 32_000))) }
+
+        compose.onNodeWithText("First to $1M").assertExists()
+        compose.onNodeWithText("+$1,000,000").assertExists()
+        compose.shoot("night-money-won")
     }
 
     @Test

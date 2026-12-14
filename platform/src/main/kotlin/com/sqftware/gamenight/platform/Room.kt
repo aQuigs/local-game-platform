@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.wordsAfter
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -228,7 +229,7 @@ class Room(
     }
 
     private fun hosted(number: Int, game: KeptGame) =
-        HostedMatch(game.match, clock, hearOut = { rivals, upTo -> hearOut(number, rivals, upTo) }, pace, isPutAway = { isPutAway(number) }, onOver = { over(number, it) }, game.log)
+        HostedMatch(game.match, clock, hearOut = { rivals, upTo -> hearOut(number, rivals, upTo) }, pace, isPutAway = { isPutAway(number) }, onOver = { outcome, takings -> over(number, outcome, takings) }, game.log)
 
     private fun Seating.kept(number: Int) = KeptTable(id, number, members.map { KeptMember(it.name, it.key, it.pass) }, invite, night)
 
@@ -242,8 +243,8 @@ class Room(
     private fun isPutAway(match: Int) = seating.value.run { deals >= match && dealt?.number != match }
 
     /** Counts a game that has ended, unless it was put away first. */
-    private fun over(number: Int, outcome: Outcome) =
-        seating.update { if (it.dealt?.number == number) it.copy(night = it.night.with(Played(it.names, outcome))) else it }
+    private fun over(number: Int, outcome: Outcome, takings: Takings?) =
+        seating.update { if (it.dealt?.number == number) it.copy(night = it.night.with(Played(it.names, outcome, takings))) else it }
 
     /** Has everyone see the table in [look] from then on, in the middle of a game too. */
     fun wear(look: Map<String, String>) = seating.update { it.copy(look = look) }

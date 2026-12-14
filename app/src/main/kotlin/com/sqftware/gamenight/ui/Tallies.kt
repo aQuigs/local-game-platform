@@ -26,8 +26,7 @@ fun Tallies(rows: List<Pair<String, Tally>>) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Each line is read out with the words that head its columns
         val heads = listOf(R.string.tally_played, R.string.tally_won, R.string.tally_lost).map { stringResource(it) }
-        val head = MaterialTheme.typography.labelMedium
-        TallyLine("", heads, head, Modifier.clearAndSetSemantics {}, TextAutoSize.StepBased(8.sp, head.fontSize))
+        TallyLine("", heads, MaterialTheme.typography.labelMedium, Modifier.clearAndSetSemantics {})
 
         for ((name, tally) in rows) {
             val described = stringResource(R.string.tally_described, name, tally.played, tally.won, tally.lost)
@@ -38,14 +37,14 @@ fun Tallies(rows: List<Pair<String, Tally>>) {
     }
 }
 
-/** A [name], and what is counted of it in [columns]. */
+/** A [name], and what is counted of it in [columns], which shrinks to fit. The fewer of those there are, the more room each has. */
 @Composable
-internal fun TallyLine(name: String, columns: List<String>, style: TextStyle, modifier: Modifier = Modifier, autoSize: TextAutoSize? = null) {
+internal fun TallyLine(name: String, columns: List<String>, style: TextStyle, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(name, Modifier.weight(2f), style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(name, Modifier.weight(columns.size - 1f), style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
         for (column in columns) {
-            Text(column, Modifier.weight(1f), style = style, textAlign = TextAlign.End, maxLines = 1, autoSize = autoSize)
+            Text(column, Modifier.weight(1f), style = style, textAlign = TextAlign.End, maxLines = 1, autoSize = TextAutoSize.StepBased(8.sp, style.fontSize))
         }
     }
 }

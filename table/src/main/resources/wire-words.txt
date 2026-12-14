@@ -248,3 +248,4 @@
 88 Prize PLACES WINS
 88 Standing gained:Int= score:Int=
 88 type Goal
+89 Prize MONEY

@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Stocked
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.drawn
 import com.sqftware.gamenight.table.most
@@ -102,6 +103,7 @@ data class FastMoney(
     val left: List<Int> = emptyList(),
     /** How many of the places have opened. */
     val opened: Int = 0,
+    val isWon: Boolean = false,
 )
 
 data class FeudState(
@@ -156,6 +158,10 @@ object FamilyFeud : Stocked<FeudState> {
     internal val times = listOf(1, 1, 2, 3)
     internal const val STRIKES = 3
     internal const val ENOUGH = 200
+
+    /** In dollars, for the whole family: what Fast Money wins, or each of its points where it is not won. */
+    private const val FAST_PRIZE = 20_000
+    private const val FAST_POINT = 5
 
     /** As little as anyone could call close to that. */
     private const val CLOSE = 150
@@ -273,6 +279,12 @@ object FamilyFeud : Stocked<FeudState> {
 
     override fun outcome(state: FeudState): Outcome? = with(state) {
         if (phase != Phase.DONE) null else Outcome(ahead?.let { listOf(it, it.other).map { family -> lines.getValue(family).toSet() } } ?: listOf(lines.values.flatten().toSet()))
+    }
+
+    override fun takings(state: FeudState) = with(state) {
+        val prize = if (fast.isWon) FAST_PRIZE else total * FAST_POINT
+
+        Takings(seats(lines.values.sumOf { it.size }).map { seat -> familyOf(seat).takeIf { it == ahead }?.let { prize / lines.getValue(it).size } ?: 0 })
     }
 
     override val stats: Stats<FeudState> = Stats(
@@ -423,5 +435,5 @@ object FamilyFeud : Stocked<FeudState> {
     }
 
     private fun FeudState.done(isWon: Boolean) =
-        copy(phase = Phase.DONE, notice = Notice(ahead?.let { "${it.word} wins the game${if (isWon) ", and Fast Money too!" else "!"}" } ?: "It's a tie!"))
+        copy(phase = Phase.DONE, fast = fast.copy(isWon = isWon), notice = Notice(ahead?.let { "${it.word} wins the game${if (isWon) ", and Fast Money too!" else "!"}" } ?: "It's a tie!"))
 }

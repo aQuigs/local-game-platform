@@ -254,6 +254,7 @@ class FamilyFeudTest : GameContract<FeudState>(FamilyFeud) {
         assertEquals(listOf(180, Phase.ASKED, emptyList<Move>()), listOf(short.total, short.phase, short.moves(ann)))
         assertEquals(listOf("Red wins the game!", "Red wins the game, and Fast Money too!"), short.moves(bob).map { short.played(bob, it).notice.text })
         assertEquals(Outcome(listOf(setOf(ann, cat), setOf(bob, dan))), FamilyFeud.outcome(short.played(bob, FamilyFeud.short)))
+        assertEquals("a family shares its prize", listOf(listOf(10_000, 0, 10_000, 0), listOf(450, 0, 450, 0)), listOf(won, short.played(bob, FamilyFeud.short)).map { FamilyFeud.takings(it).each })
 
         val far = pairing.played(cat, goes[0]).rushed(cat, "COW", "DOG", "DOG", "PIG", "BIRD").played(ann, goes[1]).rushed(ann, "HORSE", "HORSE", "HORSE", "BIRD", "EMU")
         assertEquals("nobody asks whether 100 are close", 100 to Phase.DONE, far.total to far.phase)

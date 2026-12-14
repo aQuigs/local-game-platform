@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Stocked
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.drawn
@@ -196,6 +197,13 @@ object TheMole : Stocked<MoleState> {
         val others = listOf(last) + out.reversed()
 
         if (phase != Phase.DONE) null else Outcome((if (isWon) others + mole else listOf(mole) + others).map { setOf(it) })
+    }
+
+    /** Only the last one standing or the Mole goes home with anything. */
+    override fun takings(state: MoleState) = with(state) {
+        val (winner, sum) = if (isWon) last to pot + bonus else mole to kept
+
+        Takings(seats(players).map { if (it == winner) sum else 0 })
     }
 
     override val stats: Stats<MoleState> = Stats(
