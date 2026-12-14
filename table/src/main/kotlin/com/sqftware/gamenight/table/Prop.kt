@@ -85,3 +85,27 @@ data class Sleeper(val rest: Rest) : Prop {
         AWAKE(900),
     }
 }
+
+/**
+ * The part of a roulette wheel that turns, so many pockets around from its 0 to the one that [stop]s at the left, and a ball that runs the
+ * other way until it drops into that. It is marked [pocket].
+ */
+@Serializable
+@SerialName("roulette")
+data class RouletteWheel(val stop: Int = 0, val pocket: String = "0", val hasDoubleZero: Boolean = true) : Prop {
+    val pockets: Int get() = if (hasDoubleZero) 38 else 37
+
+    init {
+        require(stop in 0 until pockets) { "No wheel stops at $stop" }
+    }
+
+    override val millis get() = MILLIS
+    override val hits get() = HITS
+
+    companion object {
+        const val MILLIS = 4_500
+
+        /** As the ball is let go, and then hits the pockets until it stays in one. */
+        private val HITS = listOf(0, 3_281, 3_772, 4_017, 4_140)
+    }
+}

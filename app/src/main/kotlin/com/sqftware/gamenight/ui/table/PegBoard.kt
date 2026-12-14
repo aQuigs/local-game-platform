@@ -22,9 +22,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.table.Peg
 import com.sqftware.gamenight.table.PileView
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
+import com.sqftware.gamenight.ui.pieces.around
 
 /** The size of a board that is pegged on, and of all that is on it, for how far apart its tracks are. The page's pegs.js has the same. */
 private const val LONG = 36f
@@ -49,8 +47,6 @@ private fun along(hole: Int) = FIRST + (hole + hole / 5 * 0.5f) * STEP
 private val Last = along(34)
 private val Far = Offset(Last, HIGH / 2)
 private val Near = Offset(FIRST, 7.25f)
-
-private fun around(middle: Offset, radius: Float, degrees: Float) = (degrees * PI / 180).let { middle + Offset(cos(it).toFloat(), sin(it).toFloat()) * radius }
 
 /** Up one side, around the far end, back down the other, around the near end and up the middle, to the one hole that ends every track. A peg starts in one of two before the first. */
 internal fun holeAt(track: Int, hole: Int): Offset = when {

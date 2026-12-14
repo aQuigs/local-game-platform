@@ -17,9 +17,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.roundToIntSize
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.ChipDrop
 import com.sqftware.gamenight.table.Climb
 import com.sqftware.gamenight.table.Prop
+import com.sqftware.gamenight.table.RouletteWheel
 import com.sqftware.gamenight.table.Sleeper
 import kotlin.math.PI
 import kotlin.math.abs
@@ -88,18 +90,20 @@ private fun Prop.spoken() = when (this) {
     is ChipDrop -> if (path.isEmpty()) "no chip" else "chip in slot ${path.last() / 2 + 1}"
     is Climb -> if (to > Climb.STEPS) "over the edge" else "at step $to"
     is Sleeper -> if (isOut) "awake" else "asleep"
+    is RouletteWheel -> "ball in $pocket"
 }
 
 /** A [prop] with so much of the time [left], from 1 to 0, that what moves in it takes. */
 @Composable
 internal fun PropFace(prop: Prop, left: () -> Float, modifier: Modifier) {
-    val said = modifier.clearAndSetSemantics { contentDescription = prop.spoken() }
+    val said = modifier.clearAndSetSemantics { contentDescription = prop.spoken().shown() }
     val millis = { prop.millis * (1 - left()) }
 
     when (prop) {
         is ChipDrop -> SetFace(Pegs, PlinkoChip, ChipSize, said) { if (prop.path.isEmpty()) null else prop.pose(millis() / ChipDrop.HIT) }
         is Climb -> SetFace(Cliff, Climber, ClimberSize, said) { prop.pose(millis()) }
         is Sleeper -> SleeperFace(prop, left, said)
+        is RouletteWheel -> RouletteFace(prop, left, said)
     }
 }
 

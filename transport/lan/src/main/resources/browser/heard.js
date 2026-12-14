@@ -105,6 +105,7 @@ const staked = ({ piles }) => write(piles.filter(({ chips, theirs }) => chips?.l
 
 /** When something is heard of a prop, in milliseconds from its start, as the app's `Prop.hits`. */
 export function hits({ type, path = [], from = 0, to = from }) {
+    if (type === 'roulette') return [0, 3281, 3772, 4017, 4140];
     if (type === 'climb') return Array.from({ length: to - from }, (_, step) => step * STEPPING);
 
     const last = (path.length - 1) * HITTING;

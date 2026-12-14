@@ -205,6 +205,10 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     /** One end of a craps table, with its center bets under that and bare felt for the dice beside them, and then the rail with a rack of chips. */
     CRAPS(120, 155, isFramed = false, abreast = 7),
 
+    /** The felt of a roulette table, with one end of its numbers, the bowl that a [RouletteWheel] turns in at its right and a rail with a rack of chips. */
+    ROULETTE(240, 310, isFramed = false, chipsAbreast = 24),
+    ROULETTE_SINGLE(240, 310, isFramed = false, chipsAbreast = 24),
+
     /** The set of a game show, where a [Panel] takes up all of its place. */
     STUDIO(84, 92),
 }
