@@ -1596,8 +1596,7 @@ button.strewn .card { pointer-events: auto; }
 .painted .card.orb.lid { width: calc(var(--card) + 1px); height: calc(var(--card) * .7); border-radius: 0; background: linear-gradient(#d09a80 2%, #a5654a 8%, #8f5138 88%, #4e241a); }
 .card.orb.lid::before { content: none; }
 .card.soldier { flex: none; width: var(--card); height: var(--card); border: 0; border-radius: 16%; background: none; box-shadow: var(--ring, none); }
-.card.soldier::before { content: ""; position: absolute; inset: -7.5%; background: url(soldiers.webp) calc(var(--role) * 100% / 12) 0 / 1300% 200%; }
-.card.soldier.BLUE::before { background-position-y: 100%; }
+.card.soldier::before { content: ""; position: absolute; inset: -7.5%; background: url(soldiers.webp) calc(var(--role) * 100% / 12) calc(var(--row) * 100% / 3) / 1300% 400%; }
 
 /* A picture has room in it for a shadow */
 .card.block { --block: calc(var(--card) * var(--piece, 1)); flex: none; width: var(--block); height: calc(var(--block) * 1.2); margin: 0; border: 0; border-radius: 30% / 25%; background: none; box-shadow: var(--ring, none); }

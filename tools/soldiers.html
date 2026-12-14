@@ -1,8 +1,8 @@
 <!doctype html>
 <!--
 Draws the pieces of two toy armies, as the old American ones of Stratego look: tablets with a castle's top, stamped in foil.
-Save the picture it shows as app/src/main/res/drawable-nodpi/soldiers.webp: a row for each army, and a column for each
-SoldierRole, and then for the back of any.
+Save the picture it shows as app/src/main/res/drawable-nodpi/soldiers.webp: a row for each army, then one for each
+with its numbers as in old sets, from the marshal's 1 to a scout's 9, and a column for each SoldierRole, and then for the back of any.
 -->
 <body style="margin: 0; background: #6db84a">
 <script type="module">
@@ -37,11 +37,12 @@ const ROLES = {
     BACK: null,
 };
 
-function tablet({ light, body, dark, foil }, figure, id) {
+function tablet({ light, body, dark, foil, lowIsBest }, figure, id) {
     const shape = 'M20 12h18v10h14v-10h22v10h14v-10h18q4 0 4 4v108q0 8 -8 8h-78q-8 0 -8 -8v-108q0 -4 4 -4z';
     const move = 'translate(8 1)';
     const part = ([kind, d], off, color) => `<path d="${d}" transform="translate(${off} ${off})" fill="${kind === 'F' ? color : body}"/>`;
-    const [mark, ...parts] = figure ?? [];
+    const [number, ...parts] = figure ?? [];
+    const mark = lowIsBest && number > 0 ? 11 - number : number;
     const stamped = !figure ? `
         <path d="M32 42h62v78h-62z" fill="none" stroke="${dark}" stroke-width="3" opacity=".5"/><path d="M34 44h62v78h-62z" fill="none" stroke="${light}" stroke-width="2" opacity=".45"/>
         ${[52, 68, 84, 100].map((y, row) => `<path d="M36 ${y + 14}h54M${row % 2 ? 50 : 63} ${y}v14${row % 2 ? `M76 ${y}v14` : ''}" stroke="${dark}" stroke-width="2.4" opacity=".42" fill="none"/>`).join('')}` : `
@@ -64,8 +65,9 @@ function tablet({ light, body, dark, foil }, figure, id) {
 }
 
 const roles = Object.values(ROLES);
-const drawing = ARMIES.flatMap((army, row) => roles.map((figure, column) => `<svg x="${column * SIZE}" y="${row * SIZE}" width="${SIZE}" height="${SIZE}" viewBox="0 0 144 144">${tablet(army, figure, `${row}x${column}`)}</svg>`)).join('');
-const [width, height] = [roles.length * SIZE, ARMIES.length * SIZE];
+const rows = [...ARMIES, ...ARMIES.map((army) => ({ ...army, lowIsBest: true }))];
+const drawing = rows.flatMap((army, row) => roles.map((figure, column) => `<svg x="${column * SIZE}" y="${row * SIZE}" width="${SIZE}" height="${SIZE}" viewBox="0 0 144 144">${tablet(army, figure, `${row}x${column}`)}</svg>`)).join('');
+const [width, height] = [roles.length * SIZE, rows.length * SIZE];
 
 const sheet = new Image();
 sheet.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${drawing}</svg>`)}`;

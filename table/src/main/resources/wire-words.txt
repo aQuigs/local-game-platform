@@ -255,3 +255,4 @@
 91 type roulette
 92 PileView paid:Int=
 92 TableView gained:Int=
+93 soldier lowIsBest:Boolean=

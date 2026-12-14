@@ -244,8 +244,8 @@ class TableWireTest {
 
     @Test
     fun aPileOfSoldiersIsWrittenLikeThis() {
-        val pile = PileView(PileId("a1"), "a1", PileLayout.STACK, listOf(Soldier(Dye.RED, SoldierRole.SPY), Soldier(Dye.BLUE)), PilePlace.Cell(0, 9, Shade.FIELD), kind = PieceKind.SOLDIER)
-        val written = """{"id":{"name":"a1"},"label":"a1","layout":"STACK","pieces":[{"type":"soldier","color":"RED","role":"SPY"},{"type":"soldier","color":"BLUE"}],"place":{"type":"cell","column":0,"row":9,"shade":"FIELD"},"kind":"SOLDIER"}"""
+        val pile = PileView(PileId("a1"), "a1", PileLayout.STACK, listOf(Soldier(Dye.RED, SoldierRole.SPY), Soldier(Dye.BLUE, lowIsBest = true)), PilePlace.Cell(0, 9, Shade.FIELD), kind = PieceKind.SOLDIER)
+        val written = """{"id":{"name":"a1"},"label":"a1","layout":"STACK","pieces":[{"type":"soldier","color":"RED","role":"SPY"},{"type":"soldier","color":"BLUE","lowIsBest":true}],"place":{"type":"cell","column":0,"row":9,"shade":"FIELD"},"kind":"SOLDIER"}"""
 
         assertEquals(written, Json.encodeToString(PileView.serializer(), pile))
         assertEquals(pile, Json.decodeFromString(PileView.serializer(), written))

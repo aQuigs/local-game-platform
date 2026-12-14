@@ -55,6 +55,7 @@ data class Step(val from: Square, val to: Square) {
 data class StrategoState(
     /** The seat that goes first. */
     val red: Seat,
+    val rules: Rules,
     val men: Map<Square, Man>,
     /** What the armies are shuffled by. */
     val seed: Long,
@@ -81,9 +82,12 @@ data class StrategoState(
 
 /** Stratego: two seats move armies whose soldiers only their own side can tell apart, to find and take the other's flag. */
 object Stratego : Game<StrategoState> {
+    val lowOption = RuleOption.Switch("stratego.low", "Low numbers win, as in old sets", default = false)
+
     override val name = "Stratego"
+    override val wire = 93
     override val players = 2..2
-    override val options = emptyList<RuleOption<*>>()
+    override val options = listOf(lowOption)
     override val category = GameCategory.BOARD
     override val hasHands = true
 
@@ -95,20 +99,24 @@ object Stratego : Game<StrategoState> {
 
     internal fun lost(seat: Seat) = PileId("lost", seat)
 
-    override fun howToPlay(rules: Rules): List<String> = listOf(
-        "Capture the other player's flag. You each have 40 pieces, and can't see which is which of theirs.",
-        "First arrange your army. Tap any two pieces to swap them, or shuffle them all.",
-        "Red goes first. On your turn, move one piece one square forward, backward or sideways, but not into the lakes. Flags and bombs never move. Scouts (2) can go any distance in a straight line.",
-        "Move onto one of their pieces to attack it. Both are shown, the higher number wins, and the other is out. If they match, both are out. A winner is hidden again.",
-        "A bomb blows up any attacker except a miner (3), who takes it away. The spy (S) beats the marshal (10), but only if the spy attacks.",
-        "You also win if the other player can't move. After 100 turns each without an attack, it's a draw.",
-        "You can't move a piece back and forth between the same two squares more than three times in a row.",
-    )
+    override fun howToPlay(rules: Rules): List<String> {
+        fun mark(role: SoldierRole) = role.mark(rules[lowOption])
+
+        return listOf(
+            "Capture the other player's flag. You each have 40 pieces, and can't see which is which of theirs.",
+            "First arrange your army. Tap any two pieces to swap them, or shuffle them all.",
+            "Red goes first. On your turn, move one piece one square forward, backward or sideways, but not into the lakes. Flags and bombs never move. Scouts (${mark(SoldierRole.SCOUT)}) can go any distance in a straight line.",
+            "Move onto one of their pieces to attack it. Both are shown, the ${if (rules[lowOption]) "lower" else "higher"} number wins, and the other is out. If they match, both are out. A winner is hidden again.",
+            "A bomb blows up any attacker except a miner (${mark(SoldierRole.MINER)}), who takes it away. The spy (S) beats the marshal (${mark(SoldierRole.MARSHAL)}), but only if the spy attacks.",
+            "You also win if the other player can't move. After 100 turns each without an attack, it's a draw.",
+            "You can't move a piece back and forth between the same two squares more than three times in a row.",
+        )
+    }
 
     override fun start(players: Int, rules: Rules, seed: Long): StrategoState {
         val random = Random(seed)
 
-        return StrategoState(seats(players).random(random), seats(players).fold(emptyMap()) { men, seat -> men + arranged(seat, random) }, random.nextLong())
+        return StrategoState(seats(players).random(random), rules, seats(players).fold(emptyMap()) { men, seat -> men + arranged(seat, random) }, random.nextLong())
     }
 
     override fun choices(state: StrategoState, seat: Seat): List<Choice<StrategoState>> = when {
@@ -143,7 +151,7 @@ object Stratego : Game<StrategoState> {
         val lost = seats(2).map { owner ->
             val counts = state.lost[owner.index].groupingBy { it }.eachCount().toSortedMap(reverseOrder())
 
-            PileView(lost(owner), "", PileLayout.ROW, counts.keys.map { Soldier(state.color(owner), it) }, counts = counts.values.toList(), kind = PieceKind.SOLDIER)
+            PileView(lost(owner), "", PileLayout.ROW, counts.keys.map { state.soldier(owner, it) }, counts = counts.values.toList(), kind = PieceKind.SOLDIER)
         }
 
         return TableView(squares + lost, state.talk.question(seat, state.turn) ?: state.heard(seat), seats(2).map { Fact(state.word(it), seats = setOf(it)) }, ask = if (state.isReady) "" else "Swap any two pieces")
@@ -156,7 +164,7 @@ object Stratego : Game<StrategoState> {
         val isShown = man != null && (man.seat == seat || isFighting || winners.isNotEmpty())
         val glow = if (isFighting) Glow.THREATENED else Glow.MOVED.takeIf { isLast }
 
-        return square.holding(man?.let { Soldier(color(it.seat), it.role.takeIf { isShown }) }, PieceKind.SOLDIER, board.cell(square, isTurned = seat.index == 1, Shade.FIELD), glow)
+        return square.holding(man?.let { soldier(it.seat, it.role.takeIf { isShown }) }, PieceKind.SOLDIER, board.cell(square, isTurned = seat.index == 1, Shade.FIELD), glow)
     }
 
     private fun StrategoState.heard(seat: Seat): Notice? = when {
@@ -165,7 +173,7 @@ object Stratego : Game<StrategoState> {
         else -> Notice("is still arranging", seat.other)
     }
 
-    private fun StrategoState.color(seat: Seat) = if (seat == red) Dye.RED else Dye.BLUE
+    private fun StrategoState.soldier(seat: Seat, role: SoldierRole?) = Soldier(if (seat == red) Dye.RED else Dye.BLUE, role, rules[lowOption])
 
     private fun StrategoState.word(seat: Seat) = if (seat == red) "Red" else "Blue"
 
