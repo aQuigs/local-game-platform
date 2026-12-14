@@ -638,10 +638,11 @@ private fun Modifier.holed(rows: Int, glow: Map<Int, Glow>, isOpen: Boolean): Mo
 
 /** From 0 to 1 and back, and at last to 1, if it is for something that won. */
 @Composable
-private fun beating(hasWon: Boolean): State<Float> {
+internal fun beating(hasWon: Boolean): State<Float> {
     val beat = remember { Animatable(0f) }
     LaunchedEffect(hasWon) {
         if (hasWon) {
+            beat.snapTo(0f)
             beat.animateTo(1f, repeatable(BEATS * 2 - 1, tween(BEAT_MILLIS), RepeatMode.Reverse))
         }
     }

@@ -56,7 +56,7 @@ class CrapsTest : GameContract<CrapsState>(Craps) {
     /** Once the dice have come to [first] and [second], in place of what the seed would have them be. */
     private fun CrapsState.throwing(first: Int, second: Int) = checkNotNull(Craps.onward(copy(dice = Throw(first, second), isRolling = true)))
 
-    private fun CrapsState.won(first: Int, second: Int) = throwing(first, second).won.getValue(ann)
+    private fun CrapsState.won(first: Int, second: Int) = throwing(first, second).stakes.gained(ann)
 
     private fun CrapsState.up() = stakes.on(ann)
 
@@ -89,7 +89,7 @@ class CrapsTest : GameContract<CrapsState>(Craps) {
             val won = shooting(Bet.pass to 10, Bet.Odds(isDont = false) to 30, point = point).throwing(first, second)
             val laid = shooting(Bet.dontPass to 10, Bet.Odds(isDont = true) to 60, point = point).won(3, 4)
 
-            assertEquals(mapOf(4 to 70, 5 to 55, 6 to 46)[point], won.won[ann])
+            assertEquals(mapOf(4 to 70, 5 to 55, 6 to 46)[point], won.stakes.gained(ann))
             assertEquals(mapOf(4 to 40, 5 to 50, 6 to 60)[point], laid)
             assertEquals(mapOf<Bet, Int>(Bet.pass to 10), won.up())
         }
@@ -134,7 +134,7 @@ class CrapsTest : GameContract<CrapsState>(Craps) {
     fun onASevenOutAComeBetStillInItsBoxWinsAndComesDown() {
         val out = shooting(Bet.pass to 10, Bet.Come(isDont = false) to 5, Bet.ComeOn(4, isDont = false) to 5, point = 6).throwing(3, 4)
 
-        assertEquals(-10, out.won[ann])
+        assertEquals(-10, out.stakes.gained(ann))
         assertEquals(emptyMap<Bet, Int>(), out.up())
     }
 

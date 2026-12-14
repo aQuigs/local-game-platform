@@ -16,6 +16,7 @@ import com.sqftware.gamenight.ui.table.get
 import com.sqftware.gamenight.ui.table.isHollow
 import com.sqftware.gamenight.ui.table.isTaken
 import com.sqftware.gamenight.ui.table.isUpright
+import com.sqftware.gamenight.ui.table.paid
 import com.sqftware.gamenight.ui.table.rolled
 import com.sqftware.gamenight.ui.table.travels
 import com.sqftware.gamenight.ui.table.turnedOver
@@ -56,7 +57,7 @@ internal fun moves(was: TableView, shown: TableView): List<Cue> {
     val travels = travels(before, now)
 
     return PieceKind.entries.filter { hasMoved(it, before, now) }.mapNotNull { it.heard } + listOfNotNull(
-        Cue.CHIPS_MOVED.takeIf { before.stakes != now.stakes },
+        Cue.CHIPS_MOVED.takeIf { before.stakes != now.stakes || paid(before, now).isNotEmpty() },
         Cue.HANDFUL_TAKEN.takeIf { isHandful(before, now) },
         Cue.PIECE_TAKEN.takeIf { travels.any { (to, from) -> isTaken(before, from, now, to) } },
         Cue.PIECE_TURNED.takeIf { isTurned(before, now, travels.keys) },
@@ -66,7 +67,7 @@ internal fun moves(was: TableView, shown: TableView): List<Cue> {
 
 private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolean {
     // What glows makes no sound, nor does what only one seat sees or a space that is listed only to be in reach, and chips make their own
-    val (were, are) = listOf(before, now).map { view -> view.copy(piles = view.piles.filter { it.kind == kind && it.pieces.isNotEmpty() }.map { it.copy(glow = emptyMap(), chips = emptyList(), theirs = emptyList(), secret = emptyList()) }) }
+    val (were, are) = listOf(before, now).map { view -> view.copy(piles = view.piles.filter { it.kind == kind && it.pieces.isNotEmpty() }.map { it.copy(glow = emptyMap(), chips = emptyList(), theirs = emptyList(), secret = emptyList(), paid = 0) }) }
 
     return if (kind.isRolled) rolled(were, are).isNotEmpty() else were.solid != are.solid && !isHeardOtherwise(were, are)
 }

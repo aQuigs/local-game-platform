@@ -187,20 +187,21 @@ export const isToBetOn = ({ kind, pieces }) => kind === 'CASINO_CHIP' && !pieces
 export const spokenBets = ({ chips, theirs }) => [chips?.length && `${sum(chips)} bet`, theirs?.length && `${sum(theirs)} bet by others`].filter(Boolean).join(', ');
 
 /** What lies on a place to bet so `wide` and `tall`, of chips so wide as `own`, as the app's `Bets` has it. */
-export function drawBets({ chips = [], theirs = [] }, wide, tall, own) {
+export function drawBets({ chips = [], theirs = [], paid }, wide, tall, own) {
     const others = own * OF_OTHERS;
     const hasRoomPast = (tall - others * (1 + THICK)) / 2 >= own * CLEAR;
     const across = Math.min(Math.max((wide - others) / 2, hasRoomPast ? 0 : own * BEHIND), (own + others) / 2);
     const up = Math.sqrt(Math.max((own * CLEAR) ** 2 - across ** 2, 0));
 
-    function bet(stack, width, across, up) {
+    function bet(stack, width, across, up, won = '') {
         const under = (tall - width * (1 + THICK)) / 2 + up;
         const fit = Math.max(Math.floor(((tall - under) / width - 1) / THICK), 1);
 
-        return stack.length > 0 && h('div', { class: 'bet', style: `--chip-wide: ${width}; --left: ${(wide - width) / 2 + across}; --under: ${under}` }, drawChips(stack.slice(0, fit), sum(stack)));
+        return stack.length > 0 && h('div', { class: `bet ${won}`, style: `--chip-wide: ${width}; --left: ${(wide - width) / 2 + across}; --under: ${under}` }, drawChips(stack.slice(0, fit), sum(stack)));
     }
 
-    return [bet(theirs, others, across, up), bet(chips, own, 0, 0)];
+    // In its place even when there is none, or the page would take one for the other and pulse again
+    return [bet(theirs, others, across, up) || h('i', { hidden: '' }), bet(chips, own, 0, 0, paid ? 'won' : '')];
 }
 
 export function drawDie(face, looks = '', { onclick, pressed, place } = {}) {

@@ -90,7 +90,7 @@ function isHandful(before, now) {
 }
 
 /** Where every piece lies, to tell whether one has moved, but for any only to be looked past. A space in reach may be listed only for that. */
-const lying = ({ piles }) => write(piles.map(({ glow, chips, theirs, secret, faded, ...pile }) => ({ ...pile, pieces: pile.pieces.filter((_, at) => !faded?.includes(at)) })).filter(({ pieces }) => pieces.length));
+const lying = ({ piles }) => write(piles.map(({ glow, chips, theirs, secret, faded, paid, ...pile }) => ({ ...pile, pieces: pile.pieces.filter((_, at) => !faded?.includes(at)) })).filter(({ pieces }) => pieces.length));
 
 function hasMoved(of, before, now) {
     const [were, are] = [before, now].map((view) => ({ ...view, piles: view.piles.filter(({ kind }) => kind === of) }));
@@ -102,6 +102,9 @@ function hasMoved(of, before, now) {
 }
 
 const staked = ({ piles }) => write(piles.filter(({ chips, theirs }) => chips?.length || theirs?.length).map(({ id, chips, theirs }) => [id, chips, theirs]));
+
+/** Whether a bet has won, as the app's `paid` tells which. */
+const isPaid = (before, now) => now.piles.some(({ id, paid }) => paid && paid !== before.piles.find((pile) => write(pile.id) === write(id))?.paid);
 
 /** When something is heard of a prop, in milliseconds from its start, as the app's `Prop.hits`. */
 export function hits({ type, path = [], from = 0, to = from }) {
@@ -117,7 +120,7 @@ export function heard(was, shown) {
     const [before, now] = comparable(was, shown);
     const traveled = travels(before, now);
     const others = {
-        CHIPS_MOVED: staked(before) !== staked(now),
+        CHIPS_MOVED: staked(before) !== staked(now) || isPaid(before, now),
         HANDFUL_TAKEN: isHandful(before, now),
         PIECE_TAKEN: traveled.some(isTaken),
         PIECE_TURNED: isTurned(before, now, traveled),

@@ -42,6 +42,7 @@ import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.pieces.Bill
 import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
@@ -123,7 +124,7 @@ class Drawn(var view: TableView? = null) {
     val drag = Drag()
 
     /** What is on its way to be paid, whatever else has changed since it left. */
-    val thrown = mutableStateListOf<Throw>()
+    val thrown = mutableStateListOf<Passing>()
 
     /** A card that is not drawn one by one is in the middle of its pile. One with no room left for it is nowhere, and one that was dropped is there. */
     operator fun get(place: PiecePlace): Lie? = (cards[place] ?: piles[place.pile])?.takeIf { it.high > 0 }?.let { if (drag.isDropped) dragged(place) ?: it else it }
@@ -139,7 +140,7 @@ class Drawn(var view: TableView? = null) {
 }
 
 /** How much of this span of a flight is behind it at so much [progress] of the whole. */
-private fun ClosedFloatingPointRange<Float>.part(progress: Float): Float = ((progress - start) / (endInclusive - start)).coerceIn(0f, 1f)
+internal fun ClosedFloatingPointRange<Float>.part(progress: Float): Float = ((progress - start) / (endInclusive - start)).coerceIn(0f, 1f)
 
 /** A [piece] on its way [from] where it was on screen, if it was, as it is seen at either end. It is so only in the [span] of the flight, and looks [raised] by so much on the way, which it [spin]s so many degrees on. */
 class Leg(val piece: Piece?, val from: Lie?, val to: PiecePlace, private val span: ClosedFloatingPointRange<Float> = 0f..1f, private val raised: Float = 0f, val spin: Float = 0f) {
@@ -150,11 +151,24 @@ class Leg(val piece: Piece?, val from: Lie?, val to: PiecePlace, private val spa
     fun size(progress: Float): Float = 1 + raised * sin(PI.toFloat() * part(progress))
 }
 
+/** What goes over the table for a while, whatever else changes on it. */
+interface Passing {
+    suspend fun run()
+
+    @Composable
+    fun Draw(drawn: Drawn)
+}
+
 /** A [payment] on its way [from] where it was on screen. */
-class Throw(val payment: Payment, val from: Lie) {
+class Throw(val payment: Payment, val from: Lie) : Passing {
     private val progress = Animatable(0f)
 
-    suspend fun run() = progress.animateTo(1f, tween(if (payment.areBills) BILLS_MILLIS else CHIPS_MILLIS, easing = LinearEasing))
+    override suspend fun run() {
+        progress.animateTo(1f, tween(if (payment.areBills) BILLS_MILLIS else CHIPS_MILLIS, easing = LinearEasing))
+    }
+
+    @Composable
+    override fun Draw(drawn: Drawn) = Thrown(this, drawn)
 
     /** Where what goes in this [span] of it is, on its way [to] a place that may itself have moved. */
     fun at(to: Lie?, span: ClosedFloatingPointRange<Float> = 0f..1f): Offset = from.toward(to ?: from, FastOutSlowInEasing.transform(span.part(progress.value))).middle
@@ -164,7 +178,7 @@ class Throw(val payment: Payment, val from: Lie) {
  * The cards on their way since the table last changed, what is [thrown] from where it was, the dice [rolled], the pieces [dropped] into an upright board, and those turned over. It [isNews] if something else is said than before. It is only a drawing: each card
  * lies already where it is going, and can be touched there, but is not seen there until it lands.
  */
-class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> = emptySet(), val dropped: Set<PiecePlace> = emptySet(), val turnings: Map<PiecePlace, Turning> = emptyMap(), val millis: Int = FLIGHT_MILLIS, val thrown: List<Throw> = emptyList(), val isNews: Boolean = true) {
+class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> = emptySet(), val dropped: Set<PiecePlace> = emptySet(), val turnings: Map<PiecePlace, Turning> = emptyMap(), val millis: Int = FLIGHT_MILLIS, val thrown: List<Passing> = emptyList(), val isNews: Boolean = true) {
     private val arriving = legs.associateBy { it.to }
     val tumbles = mutableMapOf<Pair<PiecePlace, Piece>, Tumble>()
     val progress = Animatable(0f)
@@ -189,7 +203,7 @@ class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> 
 val LocalFlight = compositionLocalOf { Flight(Drawn(), emptyList()) }
 
 @Composable
-fun rememberFlight(view: TableView, animated: Boolean): Flight {
+fun rememberFlight(view: TableView, animated: Boolean, own: Seat? = null): Flight {
     val drawn = remember { Drawn() }
     val throwing = rememberCoroutineScope()
     val flight = remember(view.unmarked) {
@@ -198,7 +212,7 @@ fun rememberFlight(view: TableView, animated: Boolean): Flight {
         if (animated && before != null) {
             val (was, now) = comparable(before, view)
 
-            flight(drawn, was, now)
+            flight(drawn, was, now, own)
         } else {
             Flight(drawn, emptyList())
         }
@@ -225,7 +239,7 @@ fun rememberFlight(view: TableView, animated: Boolean): Flight {
     return flight
 }
 
-private fun flight(drawn: Drawn, before: TableView, now: TableView): Flight {
+private fun flight(drawn: Drawn, before: TableView, now: TableView, own: Seat?): Flight {
     val travels = travels(before, now, drawn.played)
     val faces = facesOnTheWay(before, now, travels)
     val dropped = travels.keys.filterTo(mutableSetOf()) { now.isUpright(it.pile) }
@@ -250,7 +264,7 @@ private fun flight(drawn: Drawn, before: TableView, now: TableView): Flight {
     val legs = legs(taken, if (isTaking) TAKEN_FROM..1f else 0f..1f) + legs(others, if (isTaking) 0f..TAKEN_FROM else 0f..1f) + flung
 
     val turnings = turnedOver(before, now).mapValues { (place, was) -> Turning(was, ahead = (now.cellsFromMove(place.pile) - 1).coerceAtLeast(0)) }
-    val thrown = payments(before, now).mapNotNull { payment -> drawn.piles[payment.from]?.let { Throw(payment, it) } }
+    val thrown = payments(before, now).mapNotNull { payment -> drawn.piles[payment.from]?.let { Throw(payment, it) } } + payouts(before, now, own)
     val millis = when {
         thrownUp.isNotEmpty() -> THROWN_MILLIS
         dropped.isNotEmpty() -> DROP_MILLIS
@@ -305,7 +319,7 @@ fun Flying(flight: Flight, view: TableView) {
             }
         }
         for (thrown in drawn.thrown) {
-            key(thrown) { Thrown(thrown, drawn) }
+            key(thrown) { thrown.Draw(drawn) }
         }
         Dragged(drawn, view)
     }
@@ -328,7 +342,7 @@ private fun Thrown(thrown: Throw, drawn: Drawn) {
     }
 }
 
-private fun GraphicsLayerScope.centerOn(middle: Offset) {
+internal fun GraphicsLayerScope.centerOn(middle: Offset) {
     translationX = middle.x - size.width / 2
     translationY = middle.y - size.height / 2
 }

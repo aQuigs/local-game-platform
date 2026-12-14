@@ -11,9 +11,16 @@ import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -24,6 +31,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.ui.pieces.ChipStack
 import com.sqftware.gamenight.ui.pieces.look
+import com.sqftware.gamenight.ui.theme.LocalTableColors
 import kotlin.math.sqrt
 
 /** How wide a chip is, and how far it lies out past the corner of its pile, in card widths. */
@@ -34,6 +42,12 @@ private const val OUT = 0.1f
 private const val OF_OTHERS = 0.75f
 private const val BEHIND = 0.6f
 private const val CLEAR = 0.76f
+
+/** How far the gold around a bet that won reaches past its chips, at least and by how much more as it beats, for how wide they are. */
+private const val HALO = 0.1f
+private const val HALO_BEATS = 0.12f
+
+private fun DrawScope.ringedIn(gold: Color, past: Float) = drawRoundRect(gold, Offset(-past, -past), Size(size.width + past * 2, size.height + past * 2), CornerRadius(size.width / 2 + past))
 
 fun chipsTag(id: PileId) = "chips:${pileTag(id)}"
 
@@ -82,8 +96,11 @@ internal fun Bets(pile: PileView, wide: Dp, modifier: Modifier) {
         val across = ((maxWidth - others) / 2).coerceIn(if (hasRoomPast) 0.dp else wide * BEHIND, (wide + others) / 2)
         val up = wide * sqrt((CLEAR * CLEAR - (across / wide).let { it * it }).coerceAtLeast(0f))
 
+        val beat by beating(pile.paid > 0)
+        val gold = LocalTableColors.current.playable
+
         @Composable
-        fun Bet(chips: List<Int>, width: Dp, across: Dp, up: Dp, tag: String) {
+        fun Bet(chips: List<Int>, width: Dp, across: Dp, up: Dp, tag: String, modifier: Modifier = Modifier) {
             if (chips.isEmpty()) return
 
             val under = (maxHeight - width * look.aspect) / 2 + up
@@ -93,12 +110,12 @@ internal fun Bets(pile: PileView, wide: Dp, modifier: Modifier) {
             ChipStack(
                 chips.take(fit),
                 width,
-                Modifier.absoluteOffset((maxWidth - width) / 2 + across, -under).wrapContentSize(AbsoluteAlignment.BottomLeft, unbounded = true).testTag(tag).readOutWithItsPile(),
+                Modifier.absoluteOffset((maxWidth - width) / 2 + across, -under).wrapContentSize(AbsoluteAlignment.BottomLeft, unbounded = true).testTag(tag).readOutWithItsPile().then(modifier),
                 number = chips.sum(),
             )
         }
 
         Bet(pile.theirs, others, across, up, theirsTag(pile.id))
-        Bet(pile.chips, wide, 0.dp, 0.dp, chipsTag(pile.id))
+        Bet(pile.chips, wide, 0.dp, 0.dp, chipsTag(pile.id), if (pile.paid > 0) Modifier.drawBehind { ringedIn(gold, size.width * (HALO + HALO_BEATS * beat)) } else Modifier)
     }
 }
