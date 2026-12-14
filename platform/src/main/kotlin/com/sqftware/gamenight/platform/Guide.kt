@@ -8,7 +8,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 // Several times what any game has to say, and little enough to scroll through
-private const val MOST_ENTRIES = 20
+private const val MOST_ENTRIES = 60
 private const val LONGEST_PARAGRAPH = 1_000
 private const val LONGEST_LABEL = 80
 private const val MOST_PIECES = 6

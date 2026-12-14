@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.buyIn
 import com.sqftware.gamenight.table.cashOut
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.goingHome
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.rack
@@ -25,6 +26,8 @@ class RouletteTest : GameContract<RouletteState>(Roulette) {
     override val seeds = 1L..2L
 
     override fun choose(snapshot: Snapshot, random: Random): Move {
+        snapshot.goingHome(random)?.let { return it }
+
         // Few leave at once, for there to be a game
         val move = snapshot.moves.random(random).let { if (it == cashOut && random.nextInt(8) > 0) snapshot.moves.random(random) else it }
 
