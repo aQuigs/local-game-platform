@@ -50,7 +50,7 @@ class FarkleTest : GameContract<FarkleState>(Farkle) {
 
     private fun FarkleState.pile(id: PileId) = Farkle.view(this, bob).piles.single { it.id == id }
 
-    private fun FarkleState.goals() = Farkle.view(this, bob).facts.filter { it.seats.isEmpty() }.map { "${it.label} ${it.value}" }
+    private fun FarkleState.goals() = Farkle.view(this, bob).facts.filter { it.seats.isEmpty() }.map { "${it.label} ${it.value}".trim() }
 
     private fun FarkleState.faces(id: PileId) = pile(id).pieces.map { (it as OddDie).face }
 
@@ -128,9 +128,12 @@ class FarkleTest : GameContract<FarkleState>(Farkle) {
     fun theFirstPointsToBankTakeEnoughInOneTurn() {
         val short = rolled(1, 2, 3, 4, points = 350, anns = 0)
         assertEquals(emptyList<String>(), short.says())
-        assertEquals(listOf("First to 10,000", "On the board with 500"), short.goals())
+        assertEquals(listOf("First to 10,000", "Needs 50 more to bank"), short.goals())
+        assertEquals(listOf("First to 10,000", "Needs 50 more to bank"), short.keep(0).goals())
 
-        assertEquals(listOf("Bank 500"), rolled(1, 2, 3, 4, points = 400, anns = 0).says())
+        val enough = rolled(1, 2, 3, 4, points = 400, anns = 0)
+        assertEquals(listOf("Bank 500"), enough.says())
+        assertEquals(listOf("First to 10,000"), enough.goals())
         assertEquals(listOf("Bank 100"), rolled(1, 2, 3, 4, 4, 6, anns = 0, rules = Rules.DEFAULT.with(Farkle.openingOption, 0)).says())
     }
 
@@ -140,6 +143,7 @@ class FarkleTest : GameContract<FarkleState>(Farkle) {
         assertEquals("banks 100 and reaches 10,050! One last turn for everyone else", led.said.text)
         assertEquals(listOf(Farkle.roll), Farkle.legalMoves(led, bob))
         assertEquals(listOf("Last round, to beat 10,050"), led.goals())
+        assertEquals(listOf("Last round, to beat 10,050", "Needs 400 more to bank"), rolled(1, 2, 3, 4, 4, 6, anns = 0, bobs = 10_050, leader = bob).goals())
 
         val last = rolled(1, 2, 3, 4, 4, 6, points = 1_000, anns = 9_000, bobs = 10_050, leader = bob).bank()
         assertNull(Farkle.outcome(last))
