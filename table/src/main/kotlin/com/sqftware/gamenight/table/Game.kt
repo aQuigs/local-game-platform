@@ -166,7 +166,7 @@ interface Game<S> {
 
     /**
      * What [state] leaves each seat with, or null for a game that is not played for money, or not for each seat's own. Asked once the game is over, and in a gambling game
-     * all along, with what each seat has bet and not lost: a table shows by it who wins.
+     * all along, with what each seat has bet and not lost, but not a pot that is won and yet to be taken: a table shows by it who wins.
      */
     fun takings(state: S): Takings? = null
 
