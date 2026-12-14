@@ -9,7 +9,6 @@ import java.io.IOException
 import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.URLEncoder
-import java.security.MessageDigest
 import java.util.Base64
 import kotlin.time.Duration
 
@@ -57,8 +56,6 @@ internal class Invite(val door: Door, val secret: ByteArray, val sign: Sign) {
 
     companion object {
         fun newSecret() = randomBytes(SECRET_BYTES)
-
-        fun secretOf(key: String): ByteArray = MessageDigest.getInstance("SHA-256").digest(key.toByteArray()).copyOf(SECRET_BYTES)
 
         fun read(text: String): Invite? = try {
             CODE.find(text)?.let { read(DataInputStream(Base64.getUrlDecoder().decode(it.groupValues[1]).inputStream())) }

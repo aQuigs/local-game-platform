@@ -187,8 +187,10 @@ class Room(
         }
     }
 
+    /** The last invite to this table, from before it was cut short too. */
     @Volatile
-    private var inviteKey = unfinished?.table?.inviteKey
+    var invite: String? = unfinished?.invite
+        private set
 
     private val said = MutableStateFlow(emptyList<Remark>())
 
@@ -206,9 +208,9 @@ class Room(
     /** Each guest's name, and what opens their seat on any device while a game is on. */
     val passes: List<Pair<String, String>> get() = seating.value.members.filter { it.key != null }.map { it.name to it.pass }
 
-    /** The key to this table's invites, as [Internet.open] takes it: the same each time, after the table was cut short too. */
-    fun invite(): String = inviteKey ?: UUID.randomUUID().toString().also {
-        inviteKey = it
+    /** Takes note that [latest] lets friends elsewhere in from now on. */
+    fun invited(latest: String) {
+        invite = latest
         keepTable()
     }
 
@@ -232,7 +234,7 @@ class Room(
     private fun hosted(number: Int, game: KeptGame) =
         HostedMatch(game.match, clock, hearOut = { rivals, upTo -> hearOut(number, rivals, upTo) }, pace, isPutAway = { isPutAway(number) }, onOver = { over(number, it) }, game.log)
 
-    private fun Seating.kept(number: Int) = KeptTable(id, number, members.map { KeptMember(it.name, it.key, it.pass) }, inviteKey)
+    private fun Seating.kept(number: Int) = KeptTable(id, number, members.map { KeptMember(it.name, it.key, it.pass) }, invite)
 
     private fun keepTable() = seating.value.run { if (dealt != null) saved.seat(kept(dealt.number)) }
 

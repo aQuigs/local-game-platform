@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -159,23 +158,17 @@ class SavedGameTest {
     }
 
     @Test
-    fun aTableCutShortKeepsTheKeyToItsInvites() = runTest {
-        suspend fun cutShort(happens: Room.() -> Unit): Pair<Room, KeptGame> {
+    fun aTableCutShortKeepsTheLastInviteToIt() = runTest {
+        suspend fun inviteAfter(happens: Room.() -> Unit): String? {
             val room = Room(Countdown, host = "Ann", saved = saved())
             backgroundScope.join(room, "Bea").place()
             room.happens()
 
-            return room to checkNotNull(saved().unfinished())
+            return checkNotNull(saved().unfinished()).invite
         }
 
-        assertFalse(cutShort { deal() }.second.isInvitedTo)
-
-        val fromTheLobby = cutShort { invite(); deal() }
-        val midGame = cutShort { deal(); invite() }
-
-        for ((room, unfinished) in listOf(fromTheLobby, midGame)) {
-            assertTrue(unfinished.isInvitedTo)
-            assertEquals(room.invite(), Room(Countdown, host = "Ann", unfinished = unfinished).invite())
-        }
+        assertNull(inviteAfter { deal() })
+        assertEquals("from the lobby", "first", inviteAfter { invited("first"); deal() })
+        assertEquals("in the middle of the game", "second", inviteAfter { invited("first"); deal(); invited("second") })
     }
 }

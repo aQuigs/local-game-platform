@@ -14,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -235,6 +236,9 @@ private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel) {
 
 @Composable
 private fun Hosted(screen: Screen.Hosting, model: GameNightModel, onTell: (String) -> Unit) {
+    val needNewLink = stringResource(R.string.invite_moved)
+    LaunchedEffect(Unit) { if (screen.table.hasMoved()) onTell(needNewLink) }
+
     val place = screen.table.place.collectAsState(initial = null).value ?: return
 
     Chatting(screen.chat, place.me) { Hosted(screen, place, model, onTell) }

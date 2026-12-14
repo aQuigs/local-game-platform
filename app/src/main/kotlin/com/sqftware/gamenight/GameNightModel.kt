@@ -371,7 +371,7 @@ class GameNightModel(
                 if (screen === hosting) show(setup.copy(unopened = true))
             }
         }
-        if (cutShort?.isInvitedTo == true) invite(hosting, address = null)
+        if (cutShort?.invite != null) invite(hosting, address = null)
     }
 
     /** A game to play next at a table that is open. */

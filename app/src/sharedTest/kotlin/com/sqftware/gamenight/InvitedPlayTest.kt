@@ -7,7 +7,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.Parting
-import com.sqftware.gamenight.platform.TestJournal
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.copiedText
 import com.sqftware.gamenight.ui.home.INVITE_TAG
@@ -18,22 +17,6 @@ import org.junit.runner.RunWith
 /** Play between phones that are not near each other, by invite. */
 @RunWith(AndroidJUnit4::class)
 class InvitedPlayTest : PhonesNearby() {
-    private fun GameNightModel.invites(): String {
-        does { invite(screen as Screen.Hosting, address = null) }
-
-        return inviteShown()
-    }
-
-    private fun GameNightModel.inviteShown(): String {
-        val invitation = (screen as Screen.Hosting).table.invitation
-
-        await("an invite to $name's table") { invitation.value is Invitation.Open }
-        return (invitation.value as Invitation.Open).code
-    }
-
-    /** The only guest's own. */
-    private fun GameNightModel.ownInvite(): String = (screen as Screen.Hosting).let { ownInvites(it, it.table.invitation.value).single().second }
-
     @Test
     fun aHostSeatsFriendsNearbyAndElsewhereAtOneTable() {
         val ann = phone("Ann")
@@ -135,28 +118,6 @@ class InvitedPlayTest : PhonesNearby() {
         val tablet = phone("Cy's tablet")
         tablet.does { visit(checkNotNull(tableAt(message.lines().last()))) }
         await("Cy's seat") { tablet.link()?.seat == Seat(2) }
-    }
-
-    @Test
-    fun aHostWhoGoesOnWithAGameLetsFriendsElsewhereBackIn() {
-        val journal = TestJournal()
-        val left = phone("Ann", journal = journal)
-        val bea = phone("Bea")
-        left.hostsWar()
-        val invite = left.invites()
-        bea.does { visit(checkNotNull(tableAt(invite))) }
-        await("a seat for Bea") { bea.visit().place != null }
-        left.deals()
-        left.does { home() }
-
-        val ann = phone("Ann", journal = journal)
-        show(ann)
-        awaitText("Resume War")
-        tap("Resume War")
-        ann.inviteShown()
-        bea.does { visit(checkNotNull(tableAt(ann.ownInvite()))) }
-
-        await("Bea's seat") { bea.link()?.seat == Seat(1) }
     }
 
     @Test

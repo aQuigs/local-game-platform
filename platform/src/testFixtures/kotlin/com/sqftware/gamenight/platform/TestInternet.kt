@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 private const val INVITE = "invite:"
 private const val PASS = "&seat="
 
-/** An internet with no network under it, as [TestNeighborhood] is a neighborhood. */
+/** An internet with no network under it, as [TestNeighborhood] is a neighborhood. A table is at a new address each time it is opened. */
 class TestInternet : Internet {
     private val tables = TestNeighborhood()
 
@@ -13,7 +13,7 @@ class TestInternet : Internet {
     @Volatile
     var shut: Invitation? = null
 
-    override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit, key: String?, whileOpen: suspend (invite: String) -> T): T {
+    override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit, last: String?, whileOpen: suspend (invite: String) -> T): T {
         shut?.takeIf { address == null }?.let { throw NoWayInException(it) }
 
         return tables.open(MutableStateFlow(sign), serve) { typed -> whileOpen(INVITE + typed.value.single()) }
