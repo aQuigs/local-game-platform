@@ -6,7 +6,7 @@ import { FRESH, marking, seeing } from './fresh.js';
 import { heard } from './heard.js';
 import { launch } from './launch.js';
 import { Line } from './line.js';
-import { Offer, covers, keyOf, piecesOf } from './offer.js';
+import { Offer, covers, isHand, keyOf, piecesOf } from './offer.js';
 import { deckOf, deckOfPrint } from './pieces.js';
 import { ALL_FACE, PRINTS } from './prints.js';
 import { arrange, shuffle } from './rack.js';
@@ -387,7 +387,7 @@ function show() {
     chosen = now?.score ?? now?.bid ?? now?.typed ?? null;
     Object.assign(document.documentElement.dataset, place?.look, { deck: showing?.view.deck ?? '', allFace: ALL_FACE.includes(showing?.view.deck) });
     const piles = showing?.view.piles ?? [];
-    const hand = piles.find(({ id, layout }) => layout === 'SPREAD' && id.seat === place.seat);
+    const hand = piles.find((pile) => isHand(pile) && pile.id.seat === place.seat);
     document.documentElement.dataset.besideHand = Boolean(hand) && !showing.view.board && deckOf(hand) in PRINTS;
     // Fetched before the first card of a deck is in play
     for (const deck of piles.flatMap((pile) => [deckOf(pile), ...pile.pieces.map(deckOfPrint)])) if (deck in PRINTS) sheets[deck] ??= Object.assign(new Image(), { src: `${deck.toLowerCase()}.webp` });

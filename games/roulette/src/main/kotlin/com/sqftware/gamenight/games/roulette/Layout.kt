@@ -60,6 +60,8 @@ internal class Layout(val hasDoubleZero: Boolean) {
 
     val spots: List<Spot> = zeros() + lines.flatMapIndexed(::line) + outside()
 
+    val bets: Map<PileId, Bet> = spots.associate { it.pile to it.bet }
+
     /** A row of numbers, and what lies between it and the one under it. */
     private fun line(down: Int, numbers: List<Int>): List<Spot> {
         val under = lines.getOrNull(down + 1)

@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Property
 import com.sqftware.gamenight.table.Seat
@@ -50,7 +51,9 @@ class FreshTest {
                 console.log(Object.keys(marking(views.at(-1), fresh, 0).piles[0].glow ?? {}).join(' '));
             });
         """
-        val onThePage = folder.node(mapOf("fresh.mjs" to "/browser/fresh.js"), "--input-type=module", "--eval", script).inputStream.reader().readLines()
+        // Or what that imports would be taken for no module
+        folder.newFile("package.json").writeText("""{ "type": "module" }""")
+        val onThePage = folder.node(mapOf("fresh.mjs" to "/browser/fresh.js", "offer.js" to "/browser/offer.js"), "--input-type=module", "--eval", script).inputStream.reader().readLines()
 
         assertEquals(cases.map { it.first }, inTheApp)
         assertEquals(cases.map { it.first }, onThePage)
@@ -72,6 +75,13 @@ class FreshTest {
         fun tried(isRefused: Boolean) = listOf(shown("2C 3C 4C"), shown("2C 3C 4C 5C", isRefused = isRefused), shown("2C 3C 4C 5C", isHers = true, said = "Said", isRefused = isRefused), shown("2C 3C 4C 5C", laid = 1))
 
         assertMarked("3" to tried(isRefused = true), "" to tried(isRefused = false))
+    }
+
+    @Test
+    fun whatASeatIsDealtOnABoardIsNotMarked() {
+        val dealt = listOf("2C", "2C 3C").map { shown(it).run { Shown(view.copy(piles = view.piles.map { pile -> pile.copy(place = PilePlace.Cell(0, 0)) }), isHers) } }
+
+        assertMarked("" to dealt)
     }
 
     @Test

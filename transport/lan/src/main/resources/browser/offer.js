@@ -14,7 +14,7 @@ export const piecesOf = ({ type, from, positions, position, with: beside, other 
 /** Whether the table shows what a pile is called. */
 export const isNamed = ({ layout, label, place }) => ['STACK', 'HEAP', 'LOOSE'].includes(layout) && label !== '' && place?.type !== 'cell';
 
-export const isHand = ({ layout, id }) => layout === 'SPREAD' && id.seat !== undefined;
+export const isHand = ({ layout, id, place }) => layout === 'SPREAD' && id.seat !== undefined && place?.type !== 'cell';
 
 /** Whether the card at `position` of the pile with the key `pile` is one of the two a swap is of. */
 const isEnd = (swap, pile, position) => (keyOf(swap.from) === pile && swap.position === position) || (keyOf(swap.with) === pile && swap.other === position);

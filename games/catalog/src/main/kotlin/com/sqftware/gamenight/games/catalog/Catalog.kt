@@ -7,6 +7,7 @@ import com.sqftware.gamenight.games.bs.Bs
 import com.sqftware.gamenight.games.boggle.Boggle
 import com.sqftware.gamenight.games.bridge.Bridge
 import com.sqftware.gamenight.games.candyland.CandyLand
+import com.sqftware.gamenight.games.casinowar.CasinoWar
 import com.sqftware.gamenight.games.catchphrase.CatchPhrase
 import com.sqftware.gamenight.games.checkers.Checkers
 import com.sqftware.gamenight.games.chess.Chess
@@ -103,6 +104,7 @@ val Catalog: List<Game<*>> = listOf(
     Bs,
     Bridge,
     CandyLand,
+    CasinoWar,
     CatchPhrase,
     Checkers,
     Chess,

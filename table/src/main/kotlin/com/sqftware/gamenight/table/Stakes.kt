@@ -10,6 +10,9 @@ data class Settlement<P>(val gained: Map<Seat, Int>, val paid: Map<Seat, Map<P, 
 val cashOut = Move.Say("Cash out")
 val buyIn = Move.Say("Buy back in")
 
+/** To bet just as the last time. */
+val sameBets = Move.Say("Same bets")
+
 /** The most chips that a table lays out to bet with, for each to be as wide as a finger, and the most that a seat may have up at once, for no win to be past counting. */
 private const val MOST_WORTHS = 5
 private const val MOST_UP = 5_000_000
@@ -55,6 +58,7 @@ class Limits(game: String, fewest: Int = 200, smallest: List<Int> = listOf(1, 5,
 /**
  * What each seat that bets against the house has in [chips], besides its [bets], each by the place [P] of a layout that it is on, and those that have [left].
  * [worths] are of the chips that there are to bet with, of which the first is the smallest bet. [last] is kept until there are no more bets to make.
+ * Where everyone bets at once, [ready] are those who are done, and [before] is what each bet the last time that it did.
  */
 data class Stakes<P>(
     val chips: Map<Seat, Int>,
@@ -62,6 +66,8 @@ data class Stakes<P>(
     val left: Set<Seat> = emptySet(),
     val worths: List<Int> = listOf(1),
     val last: Settlement<P>? = null,
+    val ready: Set<Seat> = emptySet(),
+    val before: Map<Seat, Map<P, Int>> = emptyMap(),
 ) {
     fun on(seat: Seat): Map<P, Int> = bets.getValue(seat)
 
@@ -84,7 +90,7 @@ data class Stakes<P>(
     }
 
     /** Once there are no more bets to make, until these are [settle]d. */
-    fun closed(): Stakes<P> = copy(last = null)
+    fun closed(): Stakes<P> = copy(last = null, ready = emptySet(), before = before + bets.filterValues { it.isNotEmpty() })
 
     /** With every bet taken back. */
     fun allBack(): Stakes<P> = bets.keys.fold(this) { stakes, seat -> stakes.replace(seat, emptyMap()) }
@@ -94,10 +100,27 @@ data class Stakes<P>(
 
     fun leaving(seat: Seat): Stakes<P> = copy(left = left + seat)
 
-    fun back(seat: Seat): Stakes<P> = copy(left = left - seat)
+    fun back(seat: Seat): Stakes<P> = copy(left = left - seat, ready = ready - seat)
 
     /** Those who have neither [left] nor less than the smallest bet. */
     val playing: Set<Seat> get() = (chips.keys - left).filterTo(mutableSetOf()) { worth(it) >= worths.first() }
+
+    /** Those who are yet to say that they are done betting. */
+    val awaited: Set<Seat> get() = playing - ready
+
+    /** What [seat] can do while everyone bets on [spots] at once, until each has said to be [done], and what each comes to for a game [having] its stakes so. */
+    fun <S> round(seat: Seat, spots: Map<PileId, P>, done: Move.Say?, having: (Stakes<P>) -> S): List<Choice<S>> {
+        if (seat in left) return listOf(buyIn.then { having(back(seat)) })
+
+        val again = before[seat]?.takeIf { it != on(seat) && it.values.sum() <= worth(seat) }
+
+        return listOfNotNull(
+            betting(seat, spots.keys.toList())?.thenPlayed { made -> having(put(seat, spots.getValue(made.to), staked(made))) },
+            cashOut.then { having(leaving(seat)) }.takeIf { mayLeave(seat) },
+            again?.let { bets -> sameBets.then { having(replace(seat, bets)) } },
+            done?.takeIf { seat in awaited }?.then { having(copy(ready = ready + seat)) },
+        ) + spots.filterValues { on(seat, it) > 0 }.map { (pile, place) -> Move.Take(pile, rack).then { having(takeBack(seat, place)) } }
+    }
 
     private fun most(seat: Seat) = minOf(chips.getValue(seat), MOST_UP - on(seat).values.sum())
 

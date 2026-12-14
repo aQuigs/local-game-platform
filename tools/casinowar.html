@@ -1,0 +1,130 @@
+<!doctype html>
+<!--
+Draws one player's end of a Casino War table, after the printed felts of casinos in the United States, set out anew for a phone. Save the picture it shows by its
+title, in app/src/main/res/drawable-nodpi: the felt as PrintedBoard.CASINO_WAR has it, ten pixels to a square, with everything where CasinoWar lays it.
+-->
+<meta charset="utf-8">
+<body style="margin: 0; background: #1d5c3f">
+<script type="module">
+const [W, H, RAIL] = [1200, 1460, 1305];
+const T = { cloth: '#8f1526', light: 'rgba(255,130,120,.26)', dark: 'rgba(34,0,6,.66)', leaf: 'rgba(255,190,170,.09)', vein: 'rgba(40,0,8,.26)', panel: 'rgba(48,0,10,.4)' };
+const [CREAM, YELLOW] = ['#fdf8ea', '#ffdf4f'];
+const SLAB = 'Superclarendon';
+
+let seed = 11;
+const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+const ramp = (gradient, stops) => { stops.forEach(([at, color]) => gradient.addColorStop(at, color)); return gradient; };
+const gold = (g) => ramp(g.createLinearGradient(0, 0, W * .6, H), [[0, '#fbe9a6'], [.16, '#d8a93c'], [.34, '#fdf0b8'], [.52, '#cf9c30'], [.7, '#f9e49a'], [.86, '#d1a038'], [1, '#f7df8e']]);
+
+/** A flower of the damask about its middle, each leaf mirrored. */
+function damask(g, x, y, size) {
+    g.save(); g.translate(x, y); g.scale(size, size);
+    for (const side of [-1, 1]) {
+        g.save(); g.scale(side, 1); g.fillStyle = T.leaf; g.strokeStyle = T.vein; g.lineWidth = .018;
+        const leaf = (...curve) => { g.beginPath(); g.moveTo(curve[0], curve[1]); for (let i = 2; i < curve.length; i += 6) g.bezierCurveTo(...curve.slice(i, i + 6)); g.closePath(); g.fill(); g.stroke(); };
+        leaf(0, -.95, .3, -.72, .3, -.42, 0, -.18, .1, -.5, .08, -.7, 0, -.95);
+        leaf(.04, -.12, .5, -.3, .56, -.72, .34, -.86, .82, -.8, .9, -.18, .04, .02);
+        leaf(.04, .06, .62, .02, .86, .34, .66, .62, .6, .34, .4, .2, .04, .2);
+        leaf(.02, .26, .34, .3, .4, .66, 0, .98, .12, .7, .12, .5, .02, .26);
+        leaf(.36, .62, .5, .6, .6, .74, .46, .94, .34, .86, .3, .72, .36, .62);
+        g.restore();
+    }
+    g.beginPath(); g.arc(0, -.02, .085, 0, 7); g.fillStyle = T.leaf; g.fill();
+    g.restore();
+}
+
+/** Cloth with the house's damask woven in, lit from above, and the rail with its ridged rack to stand chips in. */
+function cloth(g) {
+    g.fillStyle = T.cloth; g.fillRect(0, 0, W, H);
+    for (let down = -1; down < 10; down++) for (let across = -1; across < 8; across++) damask(g, across * 172 + (down % 2 ? 86 : 0) + 60, down * 148 + 40, 84);
+    for (let i = 0; i < 85000; i++) { g.fillStyle = random() < .5 ? 'rgba(30,0,0,.09)' : 'rgba(255,220,210,.05)'; g.fillRect(random() * W, random() * RAIL, 1 + random() * 3, 1); }
+    g.fillStyle = ramp(g.createRadialGradient(W / 2, H * .38, 60, W / 2, H * .38, 1020), [[0, T.light], [.45, 'rgba(0,0,0,0)'], [1, T.dark]]); g.fillRect(0, 0, W, RAIL);
+
+    g.fillStyle = ramp(g.createLinearGradient(0, RAIL - 30, 0, RAIL), [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.5)']]); g.fillRect(0, RAIL - 30, W, 30);
+    g.fillStyle = ramp(g.createLinearGradient(0, RAIL, 0, H), [[0, '#a85a35'], [.07, '#7a351d'], [.14, '#2a0f08'], [.5, '#5a2616'], [.84, '#743521'], [.9, '#b0663f'], [1, '#5f2917']]); g.fillRect(0, RAIL, W, H - RAIL);
+    for (let x = 4; x < W; x += 11) { g.fillStyle = 'rgba(15,3,0,.34)'; g.fillRect(x, RAIL + 22, 4, 108); g.fillStyle = 'rgba(255,190,140,.13)'; g.fillRect(x + 4, RAIL + 22, 2, 108); }
+    g.fillStyle = gold(g); g.fillRect(0, RAIL, W, 5);
+}
+
+function line(g, width = 5) { g.strokeStyle = gold(g); g.lineWidth = width; g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 2; g.shadowOffsetY = 1; g.stroke(); g.shadowColor = 'transparent'; }
+
+function said(g, text, x, y, size, { color = CREAM, spacing = 0 } = {}) {
+    g.save(); g.translate(x, y); g.font = `900 ${size}px ${SLAB}`; g.textAlign = 'center'; g.letterSpacing = `${spacing}px`;
+    g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 3; g.shadowOffsetY = 2; g.fillStyle = color; g.fillText(text, spacing / 2, size * .04); g.restore();
+}
+
+/** Each letter turned along a circle, the middle of them at its top, or at its foot. */
+function curved(g, text, x, y, radius, size, { color = CREAM, spacing = .05, outline = [], foot = false } = {}) {
+    g.save(); g.font = `900 ${size}px ${SLAB}`; g.textAlign = 'center'; g.lineJoin = 'round';
+    const letters = [...text], widths = letters.map((letter) => g.measureText(letter).width + size * spacing), whole = widths.reduce((sum, width) => sum + width, 0);
+    const way = foot ? -1 : 1;
+    const each = (draw) => {
+        let at = -whole / 2;
+        letters.forEach((letter, i) => {
+            const turn = way * ((at + widths[i] / 2) / radius - Math.PI / 2); at += widths[i];
+            g.save(); g.translate(x + radius * Math.cos(turn), y + radius * Math.sin(turn)); g.rotate(turn + way * Math.PI / 2); draw(letter); g.restore();
+        });
+    };
+    for (const [ink, width] of outline) { each((letter) => { g.strokeStyle = ink; g.lineWidth = width; g.strokeText(letter, 0, 0); }); }
+    each((letter) => { g.fillStyle = color; g.fillText(letter, 0, 0); });
+    g.restore();
+}
+
+/** Where cards are dealt to, with whose they are over them. */
+function bed(g, x, y, w, h, whose) {
+    g.beginPath(); g.roundRect(x - 8, y - 40, w + 16, h + 48, 18); g.fillStyle = T.panel; g.fill(); line(g, 5);
+    g.beginPath(); g.moveTo(x + 6, y - 2); g.lineTo(x + w - 6, y - 2); line(g, 1.8);
+    said(g, whose, x + w / 2, y - 20, 26, { color: YELLOW, spacing: whose.length > 6 ? 1 : 6 });
+}
+
+/** A sword from its hilt at the left to its point, so long, about its middle. */
+function sword(g, x, y, length, turn) {
+    g.save(); g.translate(x, y); g.rotate(turn); g.translate(-length / 2, 0);
+    g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 9; g.shadowOffsetY = 6;
+    const [guard, wide] = [length * .2, 15];
+    g.beginPath(); g.moveTo(guard, -wide); g.lineTo(length - 46, -wide * .72); g.lineTo(length, 0); g.lineTo(length - 46, wide * .72); g.lineTo(guard, wide); g.closePath();
+    g.fillStyle = ramp(g.createLinearGradient(0, -wide, 0, wide), [[0, '#ffffff'], [.48, '#cfd5da'], [.52, '#878f96'], [1, '#d9dee2']]); g.fill();
+    g.fillStyle = '#3a1409'; g.beginPath(); g.roundRect(26, -11, guard - 26, 22, 6); g.fill(); g.shadowColor = 'transparent';
+    g.strokeStyle = '#c99a35'; g.lineWidth = 3; for (let at = 38; at < guard - 8; at += 13) { g.beginPath(); g.moveTo(at, -11); g.lineTo(at + 7, 11); g.stroke(); }
+    g.fillStyle = ramp(g.createLinearGradient(0, -60, 0, 60), [[0, '#fbe9a6'], [.35, '#c8952d'], [.6, '#fdf0b8'], [1, '#b9862a']]);
+    g.beginPath(); g.arc(17, 0, 17, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(guard - 11, -54); g.quadraticCurveTo(guard + 22, -50, guard + 11, 0); g.quadraticCurveTo(guard + 22, 50, guard - 11, 54); g.quadraticCurveTo(guard - 2, 0, guard - 11, -54); g.fill();
+    g.restore();
+}
+
+function star(g, x, y, size) {
+    g.beginPath();
+    for (let i = 0; i < 10; i++) { const [turn, far] = [i * Math.PI / 5 - Math.PI / 2, i % 2 ? size * .42 : size]; g.lineTo(x + far * Math.cos(turn), y + far * Math.sin(turn)); }
+    g.closePath(); g.fillStyle = gold(g); g.fill();
+}
+
+/** Where a bet goes, with its name along the top and what it is for along the foot. */
+function circle(g, x, y, radius, name, about, size) {
+    g.beginPath(); g.arc(x, y, radius, 0, 7); g.fillStyle = T.panel; g.fill(); line(g, 7);
+    g.beginPath(); g.arc(x, y, radius - 40, 0, 7); g.fillStyle = 'rgba(20,0,4,.28)'; g.fill(); line(g, 2);
+    curved(g, name, x, y, radius - 23, size, { color: YELLOW, spacing: .12 });
+    curved(g, about, x, y, radius - 21, 17, { foot: true, spacing: .1 });
+}
+
+function felt(g) {
+    cloth(g);
+
+    bed(g, 60, 50, 200, 280, 'SHOE'); bed(g, 380, 50, 440, 280, 'DEALER'); bed(g, 940, 50, 200, 280, 'DISCARD');
+
+    sword(g, 600, 505, 860, .3); sword(g, 600, 505, 860, Math.PI - .3);
+    curved(g, 'CASINO WAR', 600, 1752, 1230, 124, { spacing: .09, outline: [['#2b0006', 34], ['#e2b64a', 20], ['#4a000c', 8]] });
+
+    bed(g, 380, 680, 440, 280, 'PLAYER');
+    for (const x of [424, 776]) star(g, x, 660, 13);
+    circle(g, 190, 840, 138, 'TIE', 'BOTH CARDS ALIKE', 31);
+    circle(g, 1010, 840, 138, 'WAR', 'MATCHES YOUR BET', 31);
+    circle(g, 600, 1130, 138, 'BET', 'HIGH CARD WINS', 31);
+}
+
+const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H, title: 'casino_war', id: 'casino_war' });
+const g = canvas.getContext('2d');
+g.textBaseline = 'middle'; g.lineJoin = 'round';
+felt(g);
+document.body.append(canvas);
+</script>
