@@ -901,15 +901,15 @@ class TableShots {
 
     @Test
     fun blackjackWithEveryMoveThereIs() {
-        val rules = listOf(Blackjack.surrenderOption, Blackjack.insuranceOption).fold(Rules.DEFAULT) { rules, option -> rules.with(option, true) }
+        val rules = Rules.DEFAULT.with(Blackjack.surrenderOption, true)
         val five = HandTable(5)
 
         Blackjack.shoot(five, "blackjack-bets", rules) { now -> now.view.piles.count { it.chips.isNotEmpty() } == 3 && Blackjack.bet(10) in now.moves }
         Blackjack.shoot(five, "blackjack-won", rules) { now -> nextHand in now.moves && now.view.piles.any { it.chips.isEmpty() && it.id.seat != null } && now.view.piles.count { it.chips.isNotEmpty() } > 2 }
         Blackjack.shoot(five, "blackjack-choices", rules) { Blackjack.split in it.moves && Blackjack.surrender in it.moves }
         Blackjack.shoot(five, "blackjack-insurance", rules) { Blackjack.insure in it.moves }
-        Blackjack.shoot(five, "blackjack-split", rules) { now -> Blackjack.hit in now.moves && now.view.piles.any { it.id == Blackjack.secondHand(five.me) } }
-        Blackjack.shoot(five, "blackjack-two-splits", rules) { now -> now.view.piles.count { it.id.name == Blackjack.secondHand(five.me).name } > 1 }
+        Blackjack.shoot(five, "blackjack-split", rules) { now -> Blackjack.hit in now.moves && now.view.piles.any { it.id == Blackjack.hand(five.me, 2) } }
+        Blackjack.shoot(five, "blackjack-two-splits", rules) { now -> now.view.piles.count { it.id.name == Blackjack.hand(five.me, 2).name } > 1 }
         Blackjack.shoot(five, "blackjack-discards", rules) { now -> Blackjack.hit in now.moves && now.view.piles.any { it.id == Blackjack.discard && it.pieces.size > 20 } }
     }
 
@@ -1225,10 +1225,10 @@ class TableShots {
         showSetup(Shithead)
         compose.shoot("setup-six-rules")
         showSetup(Blackjack)
-        compose.shoot("setup-thirteen-rules")
+        compose.shoot("setup-twelve-rules")
         for (option in listOf(Blackjack.splitOption, Blackjack.tiesOption)) {
             compose.onNodeWithTag(option.key).performScrollTo()
-            compose.shoot("setup-thirteen-rules-to-${option.key}")
+            compose.shoot("setup-twelve-rules-to-${option.key}")
         }
     }
 

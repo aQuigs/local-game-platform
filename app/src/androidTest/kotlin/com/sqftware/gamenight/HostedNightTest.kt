@@ -133,10 +133,10 @@ class HostedNightTest {
         closesTheTable()
     }
 
-    /** Five hands, so that it ends in good time whatever is dealt, with chips enough that the guests hardly ever all run out, and one can call for the next. */
+    /** One that ends after so many hands, whatever is dealt. */
     @Test
     fun aHostOpensATablePlaysTwoGamesWithItsGuestsAndClosesIt() {
-        val players = opensATableOf("Blackjack", "5", "500")
+        val players = opensATableOf("Indian Poker")
 
         playsByTouch()
         assertTheResultNames(players)
