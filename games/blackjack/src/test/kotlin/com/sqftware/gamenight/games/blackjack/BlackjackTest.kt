@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.games.blackjack
 
-import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.pack
@@ -13,8 +12,6 @@ import com.sqftware.gamenight.games.blackjack.Blackjack.split
 import com.sqftware.gamenight.games.blackjack.Blackjack.stand
 import com.sqftware.gamenight.games.blackjack.Blackjack.surrender
 import com.sqftware.gamenight.table.Fact
-import com.sqftware.gamenight.table.Match
-import com.sqftware.gamenight.table.MatchCheck
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -22,66 +19,25 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.buyIn
 import com.sqftware.gamenight.table.cashOut
-import com.sqftware.gamenight.table.goingHome
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
-import com.sqftware.gamenight.table.mostlyStaying
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
-import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class BlackjackContractTest : CardGameContract<BlackjackState>(Blackjack) {
-    override val seeds = 1L..2L
-
+class BlackjackContractTest : TwentyOneContract(Blackjack) {
     override fun pack(players: Int, rules: Rules) = pack(rules[Blackjack.decksOption])
 
     // With more decks, few games last until a shuffle, and so many cards take long to check
     override fun alongside(option: RuleOption<*>) = if (option == Blackjack.decksOption) Rules.DEFAULT else Rules.DEFAULT.with(Blackjack.decksOption, 1)
-
-    override fun choose(snapshot: Snapshot, random: Random) = snapshot.goingHome(random) ?: snapshot.mostlyStaying(random)
-
-    override fun checks(playthrough: Playthrough<BlackjackState>): List<MatchCheck<BlackjackState>> =
-        super.checks(playthrough) + ::chipsAreNeverOwedAndOnlySeatsThatHaveBetAreDealtCards + ::theChipsOnTheTableAreWhatEachSeatHasUp + noMoreThanOneCardIsDealtAtATimeAndNoneAsABetIsSettled()
-
-    private fun chipsAreNeverOwedAndOnlySeatsThatHaveBetAreDealtCards(match: Match<BlackjackState>, told: String) {
-        val state = match.state
-
-        assertTrue(told, state.stakes.chips.values.all { it >= 0 })
-        assertTrue(told, match.seats.all { it in state.brought || state.table[Blackjack.hand(it)].isEmpty() })
-    }
-
-    private fun theChipsOnTheTableAreWhatEachSeatHasUp(match: Match<BlackjackState>, told: String) {
-        for (seat in match.seats) {
-            val lying = Blackjack.stakes(match.state).filterKeys { it.seat == seat }.values.sumOf { it.sum() }
-
-            assertEquals("$told, $seat", match.state.stakes.on(seat).values.sum(), lying)
-        }
-    }
-
-    private fun noMoreThanOneCardIsDealtAtATimeAndNoneAsABetIsSettled(): MatchCheck<BlackjackState> {
-        var before: BlackjackState? = null
-
-        return { match, told ->
-            val now = match.state
-
-            before?.run {
-                val dealt = table[Blackjack.deck].size - now.table[Blackjack.deck].size
-
-                assertTrue(told, dealt <= if ((undecided - now.undecided).isEmpty()) 1 else 0)
-            }
-            before = now
-        }
-    }
 }
 
 /** Cards are written in the order they are dealt: one to each seat, the one the dealer shows, another to each seat and the hidden one, then those drawn. */
@@ -97,28 +53,28 @@ class BlackjackTest {
     private fun <T : Any> with(option: RuleOption<T>, choice: T) = Rules.DEFAULT.with(option, choice)
 
     /** Each state that [word] leads to, the rest of them by themselves. */
-    private fun BlackjackState.after(seat: Seat, word: Move) = generateSequence(Blackjack.play(this, seat, word), Blackjack::onward).toList()
+    private fun TwentyOneState.after(seat: Seat, word: Move) = generateSequence(Blackjack.play(this, seat, word), Blackjack::onward).toList()
 
-    private fun BlackjackState.saying(seat: Seat, vararg words: Move) = words.fold(this) { state, word -> Blackjack.making(state, seat, word) }
+    private fun TwentyOneState.saying(seat: Seat, vararg words: Move) = words.fold(this) { state, word -> Blackjack.making(state, seat, word) }
 
-    private fun BlackjackState.having(vararg chips: Pair<Seat, Int>) = copy(stakes = stakes.copy(chips = mapOf(*chips)))
+    private fun TwentyOneState.having(vararg chips: Pair<Seat, Int>) = copy(stakes = stakes.copy(chips = mapOf(*chips)))
 
-    private fun BlackjackState.offered(seat: Seat) = Blackjack.legalMoves(this, seat)
+    private fun TwentyOneState.offered(seat: Seat) = Blackjack.legalMoves(this, seat)
 
-    private fun BlackjackState.facts(seat: Seat) = Blackjack.facts(this, a).filter { it.seats == setOf(seat) }.map { it.label to it.value }
+    private fun TwentyOneState.facts(seat: Seat) = Blackjack.facts(this, a).filter { it.seats == setOf(seat) }.map { it.label to it.value }
 
-    private fun BlackjackState.said() = Blackjack.notice(this, a)?.text
+    private fun TwentyOneState.said() = Blackjack.notice(this, a)?.text
 
-    private fun BlackjackState.shown(seat: Seat) = Blackjack.view(this, b).piles.single { it.id == Blackjack.hand(seat) }
+    private fun TwentyOneState.shown(seat: Seat) = Blackjack.view(this, b).piles.single { it.id == Blackjack.hand(seat) }
 
-    private fun BlackjackState.handsOf(seat: Seat) = (1..4).map { table[Blackjack.hand(seat, it)] }.filter { it.isNotEmpty() }
+    private fun TwentyOneState.handsOf(seat: Seat) = (1..4).map { table[Blackjack.hand(seat, it)] }.filter { it.isNotEmpty() }
 
-    private val BlackjackState.isHoleUp get() = table.faces(Blackjack.hole) == Faces.UP
+    private val TwentyOneState.isHoleUp get() = table.faces(Blackjack.hole) == Faces.UP
 
-    private val BlackjackState.worth get() = seats(2).associateWith(stakes::worth)
+    private val TwentyOneState.worth get() = seats(2).associateWith(stakes::worth)
 
     /** What each seat that bet is ahead by, or behind. */
-    private val BlackjackState.won get() = brought.mapValues { (seat, had) -> stakes.worth(seat) - had }
+    private val TwentyOneState.won get() = brought.mapValues { (seat, had) -> stakes.worth(seat) - had }
 
     @Test
     fun everySeatBetsAtOnceAndTheCardsAreDealtOneByOneAroundTheTableOnceAllHave() {
@@ -153,7 +109,7 @@ class BlackjackTest {
         val playing = hand("10C 9C KS 10D 9D 8H")
         val shown = playing.saying(a, stand).saying(b, stand)
 
-        fun BlackjackState.hole() = Blackjack.view(this, a).piles.single { it.id == Blackjack.hole }.pieces
+        fun TwentyOneState.hole() = Blackjack.view(this, a).piles.single { it.id == Blackjack.hole }.pieces
 
         assertEquals(listOf(null), playing.hole())
         assertTrue(Fact("Dealer", "10") in Blackjack.facts(playing, a))
@@ -206,7 +162,7 @@ class BlackjackTest {
     fun aBetLiesOnItsHandInChipsFromBeforeTheDealUntilTheNextHand() {
         val bet = game("5C 9C KS 6D 9D 9H 10S").saying(b, bet(20))
 
-        fun BlackjackState.chips() = listOf(a, b).map { shown(it).chips }
+        fun TwentyOneState.chips() = listOf(a, b).map { shown(it).chips }
 
         assertEquals(listOf(emptyList(), listOf(5, 5, 5, 5)), bet.chips())
 
@@ -369,7 +325,7 @@ class BlackjackTest {
         val playing = hand("8C 9C 6S 8D 10D KH 3H KS 10H QC")
         val (pulledApart, apart) = playing.after(a, split)
 
-        fun BlackjackState.shows(pile: PileId) = Blackjack.view(this, b).piles.any { it.id == pile }
+        fun TwentyOneState.shows(pile: PileId) = Blackjack.view(this, b).piles.any { it.id == pile }
 
         assertEquals(listOf(split, double, stand, hit), playing.offered(a))
         assertFalse(playing.shows(Blackjack.hand(a, 2)))

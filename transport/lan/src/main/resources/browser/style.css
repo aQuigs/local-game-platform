@@ -269,8 +269,8 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .buttons { display: flex; flex: 1 1 auto; align-items: flex-end; justify-content: flex-end; gap: 6px; min-width: 0; min-height: 42px; font-size: calc(1rem * var(--words, 1)); }
 .buttons button { flex: none; padding: 8px 1em; white-space: nowrap; }
 /* More than a line has room for */
-.buttons:has(> :nth-child(5)) { flex-wrap: wrap; }
-.buttons:has(> :nth-child(5)) button { padding-block: 6px; font-size: .9em; }
+.buttons:has(> :nth-child(6)) { flex-wrap: wrap; }
+.buttons:has(> :nth-child(6)) button { padding-block: 6px; font-size: .9em; }
 /* Never too small to read and to hit */
 .hand { display: flex; justify-content: center; width: 100%; padding-top: 12px; --card: max(48px, calc(var(--base) * 1.2)); }
 

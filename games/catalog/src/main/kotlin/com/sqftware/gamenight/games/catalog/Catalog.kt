@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.catalog
 import com.sqftware.gamenight.games.backgammon.Backgammon
 import com.sqftware.gamenight.games.bananagrams.Bananagrams
 import com.sqftware.gamenight.games.blackjack.Blackjack
+import com.sqftware.gamenight.games.blackjack.Spanish21
 import com.sqftware.gamenight.games.bs.Bs
 import com.sqftware.gamenight.games.boggle.Boggle
 import com.sqftware.gamenight.games.bridge.Bridge
@@ -176,6 +177,7 @@ val Catalog: List<Game<*>> = listOf(
     Solitaire,
     Sorry,
     Spades,
+    Spanish21,
     Speed,
     Spoons,
     Triominoes,

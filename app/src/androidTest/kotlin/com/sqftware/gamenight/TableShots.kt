@@ -33,6 +33,7 @@ import com.sqftware.gamenight.games.bananagrams.BananagramsState
 import com.sqftware.gamenight.games.bananagrams.Grid
 import com.sqftware.gamenight.games.bananagrams.Hand as Tiles
 import com.sqftware.gamenight.games.blackjack.Blackjack
+import com.sqftware.gamenight.games.blackjack.Spanish21
 import com.sqftware.gamenight.games.candyland.CandyLand
 import com.sqftware.gamenight.games.casinowar.CasinoWar
 import com.sqftware.gamenight.games.catalog.Catalog
@@ -912,6 +913,17 @@ class TableShots {
         Blackjack.shoot(five, "blackjack-split", rules) { now -> Blackjack.hit in now.moves && now.view.piles.any { it.id == Blackjack.hand(five.me, 2) } }
         Blackjack.shoot(five, "blackjack-two-splits", rules) { now -> now.view.piles.count { it.id.name == Blackjack.hand(five.me, 2).name } > 1 }
         Blackjack.shoot(five, "blackjack-discards", rules) { now -> Blackjack.hit in now.moves && now.view.piles.any { it.id == Blackjack.discard && it.pieces.size > 20 } }
+    }
+
+    @Test
+    fun spanish21WithEveryMoveThereIs() {
+        val five = HandTable(5)
+
+        Spanish21.shoot(five, "spanish21-match") { Spanish21.noMatch in it.moves }
+        Spanish21.shoot(five, "spanish21-choices") { Spanish21.split in it.moves && Spanish21.surrender in it.moves }
+        Spanish21.shoot(five, "spanish21-rescue") { Spanish21.rescue in it.moves }
+        Spanish21.shoot(five, "spanish21-three-hands") { now -> Spanish21.hit in now.moves && now.view.piles.any { it.id == Spanish21.hand(five.me, 3) } }
+        Spanish21.shoot(five, "spanish21-won") { now -> nextHand in now.moves && now.view.piles.any { it.id.seat == five.me && it.paid > 0 } }
     }
 
     @Test

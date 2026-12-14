@@ -24,7 +24,7 @@ export function fitTable() {
 
     const { style, clientWidth, clientHeight } = document.documentElement;
     const buttons = table.querySelector('.buttons');
-    const of = [table.dataset.match, clientWidth, clientHeight, buttons.children.length > 4, Boolean(table.querySelector('.bidder')), Boolean(table.querySelector('.shared .dice.spread'))].join();
+    const of = [table.dataset.match, clientWidth, clientHeight, buttons.children.length > 5, Boolean(table.querySelector('.bidder')), Boolean(table.querySelector('.shared .dice.spread'))].join();
     if (last.of !== of) last = { of, size: 1 };
 
     style.setProperty('--words', 1);
