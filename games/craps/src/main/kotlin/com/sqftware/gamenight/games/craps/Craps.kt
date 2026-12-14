@@ -19,12 +19,10 @@ import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
-import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stakes
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.Total
@@ -180,20 +178,18 @@ object Craps : Game<CrapsState> {
     /** What a throw comes to, which nobody is to be told before the dice are still. */
     override fun onward(state: CrapsState): CrapsState? = if (state.isRolling) state.settled() else null
 
-    override fun outcome(state: CrapsState): Outcome? = if (state.isOver) state.worths.outcome() else null
+    override fun outcome(state: CrapsState): Outcome? = if (state.isOver) state.stakes.worths.outcome() else null
 
-    override fun takings(state: CrapsState) = Takings(state.stakes.run { chips.keys.sortedBy { it.index }.map(::worth) }, startedWith = state.rules[chipsOption])
+    override fun takings(state: CrapsState) = state.stakes.takings(startedWith = state.rules[chipsOption])
 
     override val stats: Stats<CrapsState> = Stats(
         count("Points made") { seat -> seat == settledFor && before.point == after.dice.total },
         most("Most throws in a turn") { seat -> if (seat == settledFor) before.throwsInTurn else null },
-        mostScored("Biggest win on a throw") { it.worths },
-        most("Biggest loss on a throw") { seat -> (-gained(seat) { it.worths }).takeIf { it > 0 } },
-        rounds = Rounds("shooter", label = "Chips after each shooter", points = { it.worths }) { before.throwsInTurn > 0 && after.throwsInTurn == 0 },
+        mostScored("Biggest win on a throw") { it.stakes.worths },
+        most("Biggest loss on a throw") { seat -> (-gained(seat) { it.stakes.worths }).takeIf { it > 0 } },
+        rounds = Rounds("shooter", label = "Chips after each shooter", points = { it.stakes.worths }) { before.throwsInTurn > 0 && after.throwsInTurn == 0 },
         totals = listOf(Total("throw") { added { it.throws } }),
     )
-
-    private val CrapsState.worths: Scores get() = stakes.chips.keys.associate { setOf(it) to stakes.worth(it) }
 
     /** Who threw what this settles, if it settles a throw. */
     private val Change<CrapsState>.settledFor: Seat? get() = before.shooter.takeIf { before.isRolling }
@@ -230,23 +226,14 @@ object Craps : Game<CrapsState> {
         add(if (point == null) Fact("Come-out roll") else Fact("Point", "$point"))
         if (rules[allOption] && since.isNotEmpty()) add(Fact("Rolled", since.sorted().joinToString(" ")))
 
-        for (seat in stakes.chips.keys) {
-            val whose = setOf(seat)
-            val up = stakes.on(seat).values.sum()
-            val gain = won[seat] ?: 0
-
-            add(Fact("Chips", "${stakes.chips.getValue(seat)}", whose))
-            if (up > 0) add(Fact("Bet", "$up", whose))
-            if (gain != 0) add(if (gain > 0) Fact("Won", "$gain", whose) else Fact("Lost", "${-gain}", whose))
-            if (seat == shooter && !isOver) add(Fact("Shooter", seats = whose))
-            if (seat in stakes.left) add(Fact("Cashed out", seats = whose))
-        }
+        addAll(stakes.facts(won))
+        if (!isOver) add(Fact("Shooter", seats = setOf(shooter)))
     }
 
     private fun CrapsState.hasLine(seat: Seat) = listOf(Bet.pass, Bet.dontPass).any { stakes.on(seat, it) > 0 }
 
     /** Those who are yet to bet before the dice are thrown on a come-out. */
-    private val CrapsState.awaited: Set<Seat> get() = if (point != null || isRolling || isOver) emptySet() else (stakes.chips.keys - stakes.left).filterTo(mutableSetOf()) { seat ->
+    private val CrapsState.awaited: Set<Seat> get() = if (point != null || isRolling || isOver) emptySet() else stakes.playing.filterTo(mutableSetOf()) { seat ->
         if (seat == shooter) !hasLine(seat) else seat !in idle && stakes.on(seat).isEmpty() && stakes.chips.getValue(seat) > 0
     }
 
@@ -300,7 +287,7 @@ object Craps : Game<CrapsState> {
         val after = stakes.settle { _, bet, amount -> bet.settled(amount, bet.after(dice, point, all)) }
         val isSevenOut = point != null && dice.total == SEVEN
         val next = if (point == null) dice.total.takeIf { it in POINTS } else point.takeIf { it != dice.total && !isSevenOut }
-        val paid = copy(stakes = after, point = next, since = all, isRolling = false, won = stakes.chips.keys.associateWith { after.worth(it) - stakes.worth(it) }, said = dice.called(point))
+        val paid = copy(stakes = after, point = next, since = all, isRolling = false, won = after.since(stakes), said = dice.called(point))
 
         return if (isSevenOut || next == null && !paid.canShoot(shooter)) paid.passed() else paid
     }
@@ -310,7 +297,7 @@ object Craps : Game<CrapsState> {
 
     /** The dice go to the next seat with something to bet. Once there is none, every bet that is still up goes back. */
     private fun CrapsState.passed(): CrapsState {
-        val next = (stakes.chips.keys - stakes.left).inTurnAfter(shooter).firstOrNull { canShoot(it) }
+        val next = stakes.playing.inTurnAfter(shooter).firstOrNull { canShoot(it) }
         val passed = copy(idle = emptySet(), throwsInTurn = 0)
 
         return if (next == null) passed.copy(stakes = stakes.allBack(), isOver = true) else passed.copy(shooter = next, said = said.copy(text = "${said.text}. ${next.named} shoots next").takeIf { next != shooter } ?: said)

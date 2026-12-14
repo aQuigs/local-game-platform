@@ -695,6 +695,8 @@ div.cell.fan { pointer-events: none; }
 .printed .cell:is(.moved, .threatened, .won)::before { content: ""; border-radius: 50%; background: #e6b95ccc; box-shadow: 0 0 0 1.5px #fff, 0 0 3px 3px #000a; }
 .printed .cell.threatened::before { background: radial-gradient(#d8342b, #d8342b33); }
 .printed .cell.won::before { box-shadow: 0 0 0 3px var(--gold), 0 0 3px 4px #000a; }
+/* What is printed there is to be read */
+.printed .cell.to-bet-on.won::before { border-radius: 0; background: none; box-shadow: inset 0 0 0 4px var(--gold); }
 .cell.can:has(.spinner, .TIMER)::after { border-radius: 50%; }
 .cell.can:has(.sleeper)::after { content: none; }
 .cell.small.can::after { border: 1.5px solid #4a2a00; border-radius: 0; background: #ffb300f2; }
@@ -819,6 +821,10 @@ div.cell.fan { pointer-events: none; }
 .prop.climb { background-image: url(cliff.webp); }
 .prop i { position: absolute; width: 7.5%; aspect-ratio: 1; translate: -50% -50%; background: url(plinkochip.webp) 0 0 / 100% 100%; }
 .prop.climb i { width: 9.52%; aspect-ratio: 2 / 3; background-image: url(climber.webp); }
+.prop .bowl { position: absolute; inset: 0 auto 0 0; aspect-ratio: 1; }
+.prop.roulette .wheel { inset: 0; width: 100%; translate: none; background-image: url(roulettewheel.webp); }
+.prop.roulette .single .wheel { background-image: url(roulettewheelsingle.webp); }
+.prop.roulette .ball { width: 4.6%; border-radius: 50%; background: radial-gradient(circle at 33% 33%, #fff, #e9e6dc 50%, #9c978a); box-shadow: 1px 1px 2px #0009; }
 .card.prop.sleeper { overflow: visible; }
 .cell.can .sleeper { filter: drop-shadow(2px 0 var(--gold)) drop-shadow(-2px 0 var(--gold)) drop-shadow(0 2px var(--gold)) drop-shadow(0 -2px var(--gold)); }
 .cell:has(> .slot > .sleeper.AWAKE) { z-index: 2; pointer-events: none; }
@@ -1020,7 +1026,7 @@ div.cell.fan { pointer-events: none; }
     &:not(:has(.hand)) .far:not(:has(> :nth-child(5))) > .seat { flex-basis: auto; }
     /* Likewise for what each player has, which changes with every bet */
     @media (orientation: portrait) {
-        &:has(.craps) {
+        &:has(.craps, .roulette) {
             --rest: 299px; --lines: 2;
 
             &:has(.far > :nth-child(3)) { --rest: 333px; --lines: 4; }

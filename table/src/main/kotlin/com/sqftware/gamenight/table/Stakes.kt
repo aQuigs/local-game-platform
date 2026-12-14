@@ -20,6 +20,9 @@ data class Stakes<P>(val chips: Map<Seat, Int>, val bets: Map<Seat, Map<P, Int>>
 
     fun takeBack(seat: Seat, place: P): Stakes<P> = with(seat, on(seat, place), on(seat) - place)
 
+    /** With [up] as all that [seat] has bet. */
+    fun replace(seat: Seat, up: Map<P, Int>): Stakes<P> = with(seat, on(seat).values.sum() - up.values.sum(), up)
+
     /** Once every bet has been [settled]. */
     fun settle(settled: (seat: Seat, place: P, bet: Int) -> Settled<P>): Stakes<P> = bets.keys.fold(this) { stakes, seat ->
         val all = on(seat).map { (place, bet) -> settled(seat, place, bet) }
@@ -28,7 +31,7 @@ data class Stakes<P>(val chips: Map<Seat, Int>, val bets: Map<Seat, Map<P, Int>>
     }
 
     /** With every bet taken back. */
-    fun allBack(): Stakes<P> = settle { _, _, bet -> Settled(emptyMap(), bet) }
+    fun allBack(): Stakes<P> = bets.keys.fold(this) { stakes, seat -> stakes.replace(seat, emptyMap()) }
 
     /** Whether [seat] may [cashOut], which it may once it has no bet up. */
     fun mayLeave(seat: Seat): Boolean = seat !in left && on(seat).isEmpty() && chips.getValue(seat) > 0
@@ -37,8 +40,32 @@ data class Stakes<P>(val chips: Map<Seat, Int>, val bets: Map<Seat, Map<P, Int>>
 
     fun back(seat: Seat): Stakes<P> = copy(left = left - seat)
 
+    /** Those who have neither [left] nor lost it all. */
+    val playing: Set<Seat> get() = (chips.keys - left).filterTo(mutableSetOf()) { worth(it) > 0 }
+
     /** What [seat] has in all. */
     fun worth(seat: Seat): Int = chips.getValue(seat) + on(seat).values.sum()
+
+    val worths: Scores get() = chips.keys.associate { setOf(it) to worth(it) }
+
+    /** What each seat comes away with, of the chips that everyone [startedWith]. */
+    fun takings(startedWith: Int): Takings = Takings(chips.keys.map(::worth), startedWith)
+
+    /** What each seat has gained since [before], or lost if less than nothing. */
+    fun since(before: Stakes<P>): Map<Seat, Int> = chips.keys.associateWith { worth(it) - before.worth(it) }
+
+    /** What there is to say of each seat, which [gained] so much by the last bets. */
+    fun facts(gained: Map<Seat, Int>): List<Fact> = chips.keys.flatMap { seat ->
+        val whose = setOf(seat)
+        val gain = gained[seat] ?: 0
+
+        listOfNotNull(
+            Fact("Chips", "${chips.getValue(seat)}", whose),
+            on(seat).values.sum().takeIf { it > 0 }?.let { Fact("Bet", "$it", whose) },
+            if (gain > 0) Fact("Won", "$gain", whose) else if (gain < 0) Fact("Lost", "${-gain}", whose) else null,
+            Fact("Cashed out", seats = whose).takeIf { seat in left },
+        )
+    }
 
     private fun with(seat: Seat, more: Int, up: Map<P, Int>) = copy(chips = chips + (seat to chips.getValue(seat) + more), bets = bets + (seat to up))
 }

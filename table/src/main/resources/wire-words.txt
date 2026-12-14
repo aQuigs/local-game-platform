@@ -250,3 +250,6 @@
 88 type Goal
 89 Prize MONEY
 90 Shade ADDED
+91 PrintedBoard ROULETTE ROULETTE_SINGLE
+91 roulette hasDoubleZero:Boolean= pocket:String= stop:Int=
+91 type roulette

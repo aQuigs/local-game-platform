@@ -18,6 +18,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.roundToIntSize
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /** Pictures of a piece, so many [columns] and [rows] of them in one image, each with [room] in it for a shadow: so many times larger than the piece. */
 internal class PictureSheet(@param:DrawableRes private val id: Int, private val columns: Int = 1, private val rows: Int = 1, private val room: Float = 1f) {
@@ -49,3 +52,6 @@ internal fun Modifier.pictured(sheet: PictureSheet, picture: Int = 0): Modifier 
 
     return drawBehind { with(sheet) { draw(pictures, picture) } }
 }
+
+/** So far from the [middle], so many [degrees] clockwise from its right. */
+internal fun around(middle: Offset, radius: Float, degrees: Float) = (degrees * PI / 180).let { middle + Offset(cos(it).toFloat(), sin(it).toFloat()) * radius }

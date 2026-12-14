@@ -54,6 +54,8 @@ private val slides = PictureSheet(R.drawable.slides)
 private val chutes = PictureSheet(R.drawable.chutes)
 private val candyland = PictureSheet(R.drawable.candyland)
 private val craps = PictureSheet(R.drawable.craps)
+private val roulette = PictureSheet(R.drawable.roulette)
+private val rouletteSingle = PictureSheet(R.drawable.roulette_single)
 private val crapsAdded = PictureSheet(R.drawable.crapsadded)
 
 private val pouch = PictureSheet(R.drawable.pouch)
@@ -136,5 +138,7 @@ private fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
     PrintedBoard.CHUTES -> pictured(chutes)
     PrintedBoard.CANDYLAND -> pictured(candyland)
     PrintedBoard.CRAPS -> pictured(craps)
+    PrintedBoard.ROULETTE -> pictured(roulette)
+    PrintedBoard.ROULETTE_SINGLE -> pictured(rouletteSingle)
     PrintedBoard.STUDIO -> studio()
 }

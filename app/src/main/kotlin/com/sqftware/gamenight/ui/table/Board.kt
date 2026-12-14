@@ -492,9 +492,14 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, t
                             // Around a piece that covers what is printed, or along several
                             val round = if (pile.layout == PileLayout.STACK) Around else CircleShape
                             val rim = if (why == Glow.WON) Modifier.border(Ring * 1.5f, color, round) else Modifier.border(Ring, Color.White, round)
-                            val disc = if (board.printed != null && why != null) Modifier.glowing(why, round, moved = 0.8f).then(rim) else Modifier
+                            val disc = when {
+                                board.printed == null || why == null -> Modifier
+                                // What is printed there is to be read
+                                pile.isToBetOn -> Modifier.border(Ring * 2, color)
+                                else -> Modifier.glowing(why, round, moved = 0.8f).then(rim)
+                            }
 
-                            BoardCell(pile, owner, touches[pile.id], spread, drag, at(spread.all).zIndex(height).rotate(cell.turn.toFloat()).hopping(why, cell.column / cell.columns).then(ring).then(disc))
+                            BoardCell(pile, owner, touches[pile.id], spread, drag, at(spread.all).zIndex(height).rotate(cell.turn.toFloat()).hopping(why.takeIf { !pile.isToBetOn }, cell.column / cell.columns).then(ring).then(disc))
                             if ((touches[pile.id] as? Touch.Pieces)?.offer?.isPicked(pile.id, pile.pieces.lastIndex) == true) {
                                 for ((_, other, behind) in spreads) {
                                     val hidden = behind.cell.within(spread.all).takeIf { it.width > 1.dp && it.height > 1.dp }

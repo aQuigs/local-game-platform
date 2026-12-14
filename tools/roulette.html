@@ -1,0 +1,175 @@
+<!doctype html>
+<!--
+Draws a roulette table, after a casino's wheel and a printed felt of the United States. Save each picture it shows by its title, in
+app/src/main/res/drawable-nodpi: the board with two zeros or one, as PrintedBoard.ROULETTE has it, and the part of each wheel that turns, as RouletteWheel has it,
+with its first pocket at the left.
+-->
+<meta charset="utf-8">
+<body style="margin: 0; background: #1d5c3f">
+<script type="module">
+const DOUBLE = '0 28 9 26 30 11 7 20 32 17 5 22 34 15 3 24 36 13 1 00 27 10 25 29 12 8 19 31 18 6 21 33 16 4 23 35 14 2'.split(' ');
+const SINGLE = '0 32 15 19 4 21 2 25 17 34 6 27 13 36 11 30 8 23 10 5 24 16 33 1 20 14 31 9 22 18 29 7 28 12 35 3 26'.split(' ');
+const REDS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+const [RED, BLACK, GREEN, GOLD] = ['#c4161f', '#141214', '#0f8a56', '#d9b24a'];
+const colorOf = (number) => (+number === 0 ? GREEN : REDS.has(+number) ? RED : BLACK);
+
+let seed = 11;
+const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+function picture(title, width, height, draw) {
+    const canvas = Object.assign(document.createElement('canvas'), { width, height, title, id: title });
+    draw(canvas.getContext('2d'), width, height);
+    document.body.append(canvas);
+}
+
+/** A flower of the damask about its middle, each leaf mirrored. */
+function damask(g, x, y, size) {
+    g.save(); g.translate(x, y); g.scale(size, size);
+    for (const side of [-1, 1]) {
+        g.save(); g.scale(side, 1); g.fillStyle = 'rgba(170,255,210,.10)'; g.strokeStyle = 'rgba(0,30,16,.22)'; g.lineWidth = .018;
+        const leaf = (...curve) => { g.beginPath(); g.moveTo(curve[0], curve[1]); for (let i = 2; i < curve.length; i += 6) g.bezierCurveTo(...curve.slice(i, i + 6)); g.closePath(); g.fill(); g.stroke(); };
+        leaf(0, -.95, .3, -.72, .3, -.42, 0, -.18, .1, -.5, .08, -.7, 0, -.95);
+        leaf(.04, -.12, .5, -.3, .56, -.72, .34, -.86, .82, -.8, .9, -.18, .04, .02);
+        leaf(.04, .06, .62, .02, .86, .34, .66, .62, .6, .34, .4, .2, .04, .2);
+        leaf(.02, .26, .34, .3, .4, .66, 0, .98, .12, .7, .12, .5, .02, .26);
+        leaf(.36, .62, .5, .6, .6, .74, .46, .94, .34, .86, .3, .72, .36, .62);
+        g.restore();
+    }
+    g.beginPath(); g.arc(0, -.02, .085, 0, 7); g.fillStyle = 'rgba(170,255,210,.10)'; g.fill();
+    g.restore();
+}
+
+/** Fine streaks over what has been drawn, along x. */
+function grain(g, x, y, width, height, count, strength) {
+    g.save();
+    g.beginPath(); g.rect(x, y, width, height); g.clip();
+    for (let i = 0; i < count; i++) {
+        const [at, down, long] = [x + random() * width, y + random() * height, 60 + random() * 400];
+        g.strokeStyle = `rgba(${random() < .55 ? '25,6,0' : '235,150,90'},${strength * (.3 + random())})`;
+        g.lineWidth = .5 + random() * 1.6;
+        g.beginPath(); g.moveTo(at - long, down); g.bezierCurveTo(at - long / 2, down + random() * 8 - 4, at, down + random() * 8 - 4, at + long, down); g.stroke();
+    }
+    g.restore();
+}
+
+const ramp = (gradient, stops) => { stops.forEach(([at, color]) => gradient.addColorStop(at, color)); return gradient; };
+
+/** A wedge of wood for each of eight, with the grain across it and a strip of maple between them. */
+function cone(g, radius) {
+    for (let i = 0; i < 8; i++) {
+        g.save(); g.rotate(i * Math.PI / 4);
+        g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, radius, -Math.PI / 8 - .004, Math.PI / 8 + .004); g.closePath(); g.clip();
+        g.fillStyle = ['#7c2f14', '#8a3a1a'][i % 2]; g.fillRect(0, -radius, radius, radius * 2);
+        grain(g, 0, -radius, radius, radius * 2, 260, .16);
+        g.restore();
+    }
+    for (let i = 0; i < 8; i++) { g.save(); g.rotate((i + .5) * Math.PI / 4); g.fillStyle = '#d99a55'; g.fillRect(0, -4, radius, 8); g.restore(); }
+    g.fillStyle = ramp(g.createRadialGradient(0, 0, 0, 0, 0, radius), [[0, 'rgba(255,220,170,.28)'], [.6, 'rgba(255,200,140,.04)'], [1, 'rgba(20,4,0,.5)']]);
+    g.beginPath(); g.arc(0, 0, radius, 0, 7); g.fill();
+}
+
+function ring(g, outer, inner, fill) {
+    g.fillStyle = fill;
+    g.beginPath(); g.arc(0, 0, outer, 0, 7); g.closePath(); g.moveTo(inner, 0); g.arc(0, 0, inner, 0, 7); g.fill('evenodd');
+}
+
+const steel = (g) => {
+    const shine = g.createConicGradient(.4, 0, 0);
+    for (let i = 0; i <= 12; i++) shine.addColorStop(i / 12, i % 3 === 0 ? '#f7f8f9' : i % 3 === 1 ? '#a9adb1' : '#d8dbde');
+    return shine;
+};
+
+function wheel(numbers) {
+    return (g, size) => {
+        const R = size / 2, step = Math.PI * 2 / numbers.length;
+        g.translate(R, R);
+        ring(g, R, R * .915, steel(g));
+        numbers.forEach((number, at) => {
+            g.save(); g.rotate(Math.PI + at * step);
+            const wedge = (outer, inner) => { g.beginPath(); g.arc(0, 0, outer, -step / 2, step / 2); g.arc(0, 0, inner, step / 2, -step / 2, true); g.closePath(); };
+            g.fillStyle = colorOf(number);
+            wedge(R * .93, R * .765); g.fill();
+            wedge(R * .75, R * .59); g.fill();
+            // A pocket is a hollow, lit from the rim
+            g.fillStyle = ramp(g.createRadialGradient(0, 0, R * .59, 0, 0, R * .75), [[0, 'rgba(255,255,255,.22)'], [.35, 'rgba(255,255,255,.05)'], [1, 'rgba(0,0,0,.5)']]); g.fill();
+            g.save(); g.translate(R * .847, 0); g.rotate(-Math.PI / 2);
+            g.fillStyle = '#fbfaf6'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = `bold ${R * .125}px "Helvetica Neue"`;
+            const wide = Math.min(1, R * .112 / g.measureText(number).width);
+            g.scale(wide, 1.08); g.fillText(number, 0, R * .041);
+            g.restore();
+            g.rotate(step / 2);
+            g.fillStyle = 'rgba(240,240,236,.75)'; g.fillRect(R * .765, -1.2, R * .155, 2.4);
+            g.fillStyle = ramp(g.createLinearGradient(0, -4, 0, 4), [[0, '#8d9195'], [.45, '#ffffff'], [1, '#6d7175']]); g.fillRect(R * .585, -3.6, R * .17, 7.2);
+            g.restore();
+        });
+        ring(g, R * .772, R * .748, steel(g));
+        ring(g, R * .598, R * .565, steel(g));
+        cone(g, R * .567);
+    };
+}
+
+const [W, H, ROW, TOP, RAIL] = [1200, 1550, 95, 20, 1395];
+const [EVENS, DOZENS, NUMBERS, WIDE, END] = [20, 115, 210, 190, 780];
+const WHEEL = { x: 1485, y: 685, r: 600 };
+
+function felt(zeros) {
+    return (g) => {
+        g.fillStyle = '#08774a'; g.fillRect(0, 0, W, H);
+        for (let down = -1; down < 11; down++) for (let across = -1; across < 8; across++) damask(g, across * 172 + (down % 2 ? 86 : 0) + 60, down * 148 + 40, 84);
+        for (let i = 0; i < 90000; i++) { g.fillStyle = random() < .5 ? 'rgba(0,30,15,.10)' : 'rgba(160,255,210,.06)'; g.fillRect(random() * W, random() * RAIL, 1 + random() * 3, 1); }
+        g.fillStyle = ramp(g.createRadialGradient(W * .35, H * .4, 100, W * .35, H * .4, 1100), [[0, 'rgba(120,255,190,.24)'], [.45, 'rgba(0,0,0,0)'], [1, 'rgba(0,22,12,.62)']]); g.fillRect(0, 0, W, RAIL);
+
+        const row = (at) => TOP + at * ROW;
+        const gold = ramp(g.createLinearGradient(0, TOP, END, row(14)), [[0, '#f3d778'], [.3, '#cf9f35'], [.55, '#f7e39a'], [.8, '#c9972c'], [1, '#f0d070']]);
+        const box = (x, y, w, h) => { g.fillStyle = 'rgba(0,34,20,.36)'; g.fillRect(x, y, w, h); g.strokeStyle = gold; g.lineWidth = 6; g.strokeRect(x, y, w, h); };
+        const said = (text, x, y, size, turned = false, color = '#fbfaf2') => {
+            g.save(); g.translate(x, y); if (turned) g.rotate(Math.PI / 2);
+            g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${size}px Superclarendon`;
+            g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 3; g.shadowOffsetY = 2; g.fillText(text, 0, size * .06); g.restore();
+        };
+        const oval = (x, y, color) => { g.beginPath(); g.ellipse(x, y, 62, 37, 0, 0, 7); g.fillStyle = color; g.fill(); g.strokeStyle = 'rgba(255,225,170,.75)'; g.lineWidth = 1.6; g.stroke(); };
+
+        // The zeros come to a point at the head of the table
+        const head = zeros === 2 ? [[NUMBERS, '0', WIDE * 1.5], [NUMBERS + WIDE * 1.5, '00', WIDE * 1.5]] : [[NUMBERS, '0', WIDE * 3]];
+        for (const [x, zero, wide] of head) {
+            g.beginPath(); g.moveTo(x, row(1)); g.lineTo(x, TOP + 26); g.lineTo(x + wide / 2, TOP - 14); g.lineTo(x + wide, TOP + 26); g.lineTo(x + wide, row(1)); g.closePath();
+            g.fillStyle = 'rgba(0,34,20,.36)'; g.fill(); g.strokeStyle = gold; g.lineWidth = 6; g.lineJoin = 'miter'; g.stroke();
+            oval(x + wide / 2, row(.55), '#12a067'); said(zero, x + wide / 2, row(.55), 48);
+        }
+        for (let number = 1; number <= 36; number++) {
+            const [across, down] = [(number - 1) % 3, 1 + Math.floor((number - 1) / 3)], x = NUMBERS + across * WIDE;
+            box(x, row(down), WIDE, ROW); oval(x + WIDE / 2, row(down + .5), colorOf(number)); said(`${number}`, x + WIDE / 2, row(down + .5), 46);
+        }
+        for (let across = 0; across < 3; across++) { box(NUMBERS + across * WIDE, row(13), WIDE, ROW); said('2 to 1', NUMBERS + (across + .5) * WIDE, row(13.5), 36); }
+        ['1st 12', '2nd 12', '3rd 12'].forEach((name, at) => { box(DOZENS, row(1 + at * 4), NUMBERS - DOZENS, ROW * 4); said(name, (DOZENS + NUMBERS) / 2, row(3 + at * 4), 50, true); });
+        ['1 to 18', 'EVEN', RED, BLACK, 'ODD', '19 to 36'].forEach((name, at) => {
+            const [x, y] = [(EVENS + DOZENS) / 2, row(2 + at * 2)];
+            box(EVENS, row(1 + at * 2), DOZENS - EVENS, ROW * 2);
+            if (!name.startsWith('#')) return said(name, x, y, 35, true, '#ffdf4f');
+            g.beginPath(); g.moveTo(x, y - 78); g.quadraticCurveTo(x + 8, y - 16, x + 36, y); g.quadraticCurveTo(x + 8, y + 16, x, y + 78); g.quadraticCurveTo(x - 8, y + 16, x - 36, y); g.quadraticCurveTo(x - 8, y - 16, x, y - 78);
+            g.fillStyle = name; g.fill(); g.strokeStyle = 'rgba(255,225,170,.85)'; g.lineWidth = 2; g.stroke();
+        });
+
+        // The bowl that the wheel turns in, of which the edge of the table cuts off the most
+        g.save(); g.beginPath(); g.rect(0, 0, W, RAIL); g.clip(); g.translate(WHEEL.x, WHEEL.y);
+        g.shadowColor = 'rgba(0,10,5,.7)'; g.shadowBlur = 34; g.shadowOffsetX = -8; g.shadowOffsetY = 10;
+        g.fillStyle = '#5d2410'; g.beginPath(); g.arc(0, 0, 682, 0, 7); g.fill(); g.shadowColor = 'transparent';
+        g.beginPath(); g.arc(0, 0, 682, 0, 7); g.clip();
+        for (let i = -5; i < 6; i++) { g.save(); g.rotate(Math.PI + i * .2); g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 690, -.102, .102); g.closePath(); g.clip(); g.fillStyle = i % 2 ? '#743017' : '#69290f'; g.fillRect(0, -90, 700, 180); g.rotate(Math.PI / 2); grain(g, -90, -700, 180, 130, 90, .2); g.restore(); }
+        ring(g, 682, WHEEL.r, ramp(g.createRadialGradient(0, 0, WHEEL.r, 0, 0, 682), [[0, 'rgba(10,2,0,.85)'], [.22, 'rgba(30,8,0,.25)'], [.6, 'rgba(255,190,130,.32)'], [.86, 'rgba(255,200,150,.05)'], [1, 'rgba(15,4,0,.65)']]));
+        g.fillStyle = '#1c0b05'; g.beginPath(); g.arc(0, 0, WHEEL.r + 1, 0, 7); g.fill();
+        g.restore();
+
+        // The rail, with a groove to stand chips in
+        g.fillStyle = ramp(g.createLinearGradient(0, RAIL - 26, 0, RAIL), [[0, 'rgba(0,20,14,0)'], [1, 'rgba(0,20,14,.55)']]); g.fillRect(0, RAIL - 26, W, 26);
+        g.fillStyle = ramp(g.createLinearGradient(0, RAIL, 0, H), [[0, '#a85a35'], [.07, '#7a351d'], [.14, '#2a0f08'], [.5, '#5a2616'], [.84, '#743521'], [.9, '#b0663f'], [1, '#5f2917']]); g.fillRect(0, RAIL, W, H - RAIL);
+        for (let x = 4; x < W; x += 11) { g.fillStyle = 'rgba(15,3,0,.34)'; g.fillRect(x, RAIL + 22, 4, 108); g.fillStyle = 'rgba(255,190,140,.13)'; g.fillRect(x + 4, RAIL + 22, 2, 108); }
+        g.fillStyle = gold; g.fillRect(0, RAIL, W, 5);
+    };
+}
+
+picture('roulette', W, H, felt(2));
+picture('roulette_single', W, H, felt(1));
+picture('roulettewheel', WHEEL.r * 2, WHEEL.r * 2, wheel(DOUBLE));
+picture('roulettewheelsingle', WHEEL.r * 2, WHEEL.r * 2, wheel(SINGLE));
+</script>

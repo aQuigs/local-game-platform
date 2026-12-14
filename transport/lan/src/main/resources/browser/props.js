@@ -34,6 +34,16 @@ const SHAKE = .7;
 // How long he takes to lie back down, to stir and to spring up, in milliseconds
 const RESTS = { ASLEEP: 300, STIRRED: 260, AWAKE: 900 };
 
+// How long a roulette wheel takes, and how far it and its ball turn and lie, as the app's RouletteFace has it
+const SPINNING = 4500;
+const TURN = 540;
+const RUN = 1800;
+const SETTLED = .8;
+const TRACK = .95;
+const POCKET = .67;
+const DROPS = .62;
+const STILL = .92;
+
 // How often each way is measured, in milliseconds. In between, the browser has it go straight
 const FRAME = 30;
 
@@ -67,6 +77,25 @@ function climbed(from, to, millis) {
     ];
 }
 
+/** How far a ball that is dropped has come, of all the way, after so much of its `time`. */
+function bounced(time) {
+    const [middle, from] = time < 1 / 2.75 ? [0, 0] : time < 2 / 2.75 ? [1.5, .75] : time < 2.5 / 2.75 ? [2.25, .9375] : [2.625, .984375];
+
+    return 7.5625 * (time - middle / 2.75) ** 2 + from;
+}
+
+/** How far around a roulette wheel is after so much of its time, and where its ball then is on it. */
+function spun({ stop = 0, hasDoubleZero = true }, time) {
+    const turned = -TURN * (1 - time) ** 2;
+    const out = TRACK - (TRACK - POCKET) * bounced(Math.min(Math.max((time - DROPS) / (STILL - DROPS), 0), 1));
+    const angle = (180 + turned + RUN * Math.max((SETTLED - time) / SETTLED, 0) ** 2) * Math.PI / 180;
+
+    return {
+        wheel: { rotate: `${turned - stop * 360 / (hasDoubleZero ? 38 : 37)}deg` },
+        ball: { left: `${50 + 50 * out * Math.cos(angle)}%`, top: `${50 + 50 * out * Math.sin(angle)}%` },
+    };
+}
+
 /** How a prop moves: how long for, on a set how high, and where it is after so much of that. */
 const wayOf = ({ type, path = [], from = 0, to = from }) => (type === 'climb'
     ? { millis: (to - from) * STEPPING + (to > STEPS ? FALLING : 0), high: 36, at: (millis) => climbed(from, to, millis) }
@@ -74,18 +103,25 @@ const wayOf = ({ type, path = [], from = 0, to = from }) => (type === 'climb'
 
 const posed = ([x, y, turn], high) => ({ left: `${x / WIDE * 100}%`, top: `${y / high * 100}%`, rotate: `${turn}deg` });
 
-export const spokenProp = ({ type, path, rest, from = 0, to = from }) => (type === 'sleeper' ? (rest === 'AWAKE' ? 'awake' : 'asleep') : type === 'climb' ? (to > STEPS ? 'over the edge' : `at step ${to}`) : path ? `chip in slot ${path.at(-1) / 2 + 1}` : 'no chip');
+export const spokenProp = ({ type, path, rest, pocket = '0', from = 0, to = from }) => (type === 'roulette' ? `ball in ${pocket}` : type === 'sleeper' ? (rest === 'AWAKE' ? 'awake' : 'asleep') : type === 'climb' ? (to > STEPS ? 'over the edge' : `at step ${to}`) : path ? `chip in slot ${path.at(-1) / 2 + 1}` : 'no chip');
 
 /** With what moves in it where that comes to rest. */
 export function drawProp(pile, position, looks, die) {
     const prop = pile.pieces[position];
+    const written = (look) => Object.entries(look).map((each) => each.join(': ')).join('; ');
     const set = (inside) => h('div', { class: `card filling prop ${prop.type} ${prop.rest ?? ''} ${looks}`, role: 'img', 'data-die': die, 'data-prop': JSON.stringify(prop) }, inside);
     if (prop.type === 'sleeper') return set(['bed', 'button', 'up'].map((part) => h('i', { class: part })));
+
+    if (prop.type === 'roulette') {
+        const { wheel, ball } = spun(prop, 1);
+
+        return set(h('div', { class: `bowl ${prop.hasDoubleZero === false ? 'single' : ''}` }, h('i', { class: 'wheel', style: written(wheel) }), h('i', { class: 'ball', style: written(ball) })));
+    }
 
     const { millis, high, at } = wayOf(prop);
     const isEmpty = prop.type === 'chipDrop' && !millis;
 
-    return set(!isEmpty && h('i', { style: Object.entries(posed(at(millis), high)).map((each) => each.join(': ')).join('; ') }));
+    return set(!isEmpty && h('i', { style: written(posed(at(millis), high)) }));
 }
 
 /** Has an element `go` some way in so many `millis`, as it looks after each. */
@@ -99,6 +135,7 @@ function go(element, millis, look) {
 export function act(drawn) {
     const prop = JSON.parse(drawn.dataset.prop);
     if (prop.type === 'sleeper') return sleep(prop.rest, [...drawn.children]);
+    if (prop.type === 'roulette') return ['wheel', 'ball'].forEach((part) => go(drawn.querySelector(`.${part}`), SPINNING, (time) => spun(prop, time / SPINNING)[part]));
 
     const { millis, high, at } = wayOf(prop);
     go(drawn.firstChild, millis, (time) => posed(at(time), high));
