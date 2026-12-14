@@ -116,7 +116,7 @@ class GameNightAppTest : PhonesNearby() {
 
         compose.onNodeWithContentDescription("Menu").performClick()
         shoot("table-menu")
-        compose.onNodeWithText("Sound").performClick()
+        compose.onNodeWithText("Settings").performClick()
         shoot("table-sound")
         compose.onNodeWithTag("sound").performClick().assertIsOff()
         compose.waitForIdle()

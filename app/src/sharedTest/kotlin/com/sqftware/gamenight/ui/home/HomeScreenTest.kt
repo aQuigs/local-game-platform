@@ -163,7 +163,7 @@ class HomeScreenTest {
         compose.onNodeWithText("Join a table nearby").performClick()
         compose.onNodeWithText("Your stats").performClick()
         compose.onNodeWithText("Look").performClick()
-        compose.onNodeWithText("Sound").performClick()
+        compose.onNodeWithText("Settings").performClick()
 
         assertEquals(listOf<Game<*>>(War), picked)
         assertEquals(1, joins)

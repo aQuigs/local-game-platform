@@ -88,7 +88,7 @@
     <string name="blocks_ruby">Ruby and sapphire</string>
     <string name="blocks_gold">Gold and jade</string>
 
-    <string name="sound_title">Sound</string>
+    <string name="sound_title">Settings</string>
     <string name="sound_sounds">Sounds</string>
     <string name="sound_sounds_volume">Sound volume</string>
     <string name="sound_turn">My turn sound</string>
