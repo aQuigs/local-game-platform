@@ -25,8 +25,6 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Total
 import com.sqftware.gamenight.table.Worth
-import com.sqftware.gamenight.table.buyIn
-import com.sqftware.gamenight.table.cashOut
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.gained
 import com.sqftware.gamenight.table.grouped
@@ -34,9 +32,6 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.rack
-import com.sqftware.gamenight.table.then
-import com.sqftware.gamenight.table.thenPlayed
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -49,10 +44,6 @@ data class RouletteState(
     val spins: Int = 0,
     val pocket: Int = 0,
     val isSpinning: Boolean = false,
-    /** Those who are done betting. */
-    val ready: Set<Seat> = emptySet(),
-    /** What each seat had bet on the last spin that it bet on. */
-    val last: Map<Seat, Map<Bet, Int>> = emptyMap(),
 )
 
 /** Roulette: every seat bets on where a ball comes to rest in a wheel. The chips are play money, and whoever has the most once all have cashed out wins. */
@@ -76,7 +67,6 @@ object Roulette : Game<RouletteState> {
     private const val LONG_SHOT = 5
 
     internal val spin = Move.Say("Spin")
-    internal val sameBets = Move.Say("Same bets")
 
     override fun howToPlay(rules: Rules): List<String> = limits.howToPlay(rules, round = "spin") + listOfNotNull(
         "A chip on a number is on that one alone. On the line between two it is on both, and where four meet it is on all of them. " +
@@ -100,21 +90,7 @@ object Roulette : Game<RouletteState> {
 
     override fun start(players: Int, rules: Rules, seed: Long) = RouletteState(seed, rules, limits.stakes(players, rules))
 
-    override fun choices(state: RouletteState, seat: Seat): List<Choice<RouletteState>> = with(state) {
-        if (seat in stakes.left) return listOf(buyIn.then { copy(stakes = stakes.back(seat), ready = ready - seat) })
-
-        val spots = layout.spots.associate { it.pile to it.bet }
-        val bets = stakes.betting(seat, spots.keys.toList())?.thenPlayed { made -> copy(stakes = stakes.put(seat, spots.getValue(made.to), stakes.staked(made))) }
-        val back = layout.spots.filter { stakes.on(seat, it.bet) > 0 }.map { spot -> Move.Take(spot.pile, rack).then { copy(stakes = stakes.takeBack(seat, spot.bet)) } }
-        val again = last[seat]?.takeIf { it != stakes.on(seat) && it.values.sum() <= stakes.worth(seat) }
-
-        listOfNotNull(
-            bets,
-            cashOut.then { copy(stakes = stakes.leaving(seat)).spunOnceReady() }.takeIf { stakes.mayLeave(seat) },
-            again?.let { bets -> sameBets.then { copy(stakes = stakes.replace(seat, bets)) } },
-            spin.then { copy(ready = ready + seat).spunOnceReady() }.takeIf { seat in awaited },
-        ) + back
-    }
+    override fun choices(state: RouletteState, seat: Seat): List<Choice<RouletteState>> = with(state) { stakes.round(seat, layout.bets, spin) { copy(stakes = it).spunOnceReady() } }
 
     // Still on one who plays alone while the wheel spins, or it would be their turn again after each
     override fun waitingOn(state: RouletteState, able: Set<Seat>) = if (state.isSpinning) state.stakes.playing.takeIf { it.size == 1 }.orEmpty() else state.awaited intersect able
@@ -174,7 +150,7 @@ object Roulette : Game<RouletteState> {
 
     private val RouletteState.isOver get() = stakes.playing.isEmpty()
 
-    private val RouletteState.awaited: Set<Seat> get() = if (isSpinning) emptySet() else stakes.playing - ready
+    private val RouletteState.awaited: Set<Seat> get() = if (isSpinning) emptySet() else stakes.awaited
 
     private fun RouletteState.spunOnceReady() = if (awaited.isEmpty() && !isOver) spun() else this
 
@@ -182,7 +158,7 @@ object Roulette : Game<RouletteState> {
         val random = Random(seed)
         val pockets = NUMBERS + rules[zerosOption]
 
-        return copy(seed = random.nextLong(), spins = spins + 1, pocket = random.nextInt(pockets), isSpinning = true, ready = emptySet(), last = last + stakes.bets.filterValues { it.isNotEmpty() }, stakes = stakes.closed())
+        return copy(seed = random.nextLong(), spins = spins + 1, pocket = random.nextInt(pockets), isSpinning = true, stakes = stakes.closed())
     }
 
     /** A bet that wins stays up, and only its winnings are paid. */

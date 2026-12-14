@@ -209,6 +209,9 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     ROULETTE(240, 310, isFramed = false, chipsAbreast = 24),
     ROULETTE_SINGLE(240, 310, isFramed = false, chipsAbreast = 24),
 
+    /** One player's end of a Casino War table: the dealer's cards and, under the name of the game, its own, with a circle for each bet, and then the rail with a rack of chips. */
+    CASINO_WAR(120, 146, isFramed = false, abreast = 7, chipsAbreast = 9),
+
     /** The set of a game show, where a [Panel] takes up all of its place. */
     STUDIO(84, 92),
 }

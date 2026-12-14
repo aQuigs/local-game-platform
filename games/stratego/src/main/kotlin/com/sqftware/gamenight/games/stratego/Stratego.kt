@@ -85,7 +85,7 @@ object Stratego : Game<StrategoState> {
     val lowOption = RuleOption.Switch("stratego.low", "Low numbers win, as in old sets", default = false)
 
     override val name = "Stratego"
-    override val wire = 93
+    override val wire = 94
     override val players = 2..2
     override val options = listOf(lowOption)
     override val category = GameCategory.BOARD

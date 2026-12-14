@@ -255,4 +255,5 @@
 91 type roulette
 92 PileView paid:Int=
 92 TableView gained:Int=
-93 soldier lowIsBest:Boolean=
+93 PrintedBoard CASINO_WAR
+94 soldier lowIsBest:Boolean=

@@ -1,11 +1,13 @@
 // What is fresh in this seat's hand, worked out as the app's `Fresh` does, which has why each thing is as it is: a change to one is a change to
 // both, as FreshTest makes sure
 
+import { isHand } from './offer.js';
+
 /** How long it is marked, in milliseconds. */
 export const FRESH = 4000;
 
 const write = JSON.stringify;
-const handOf = ({ piles }, seat) => piles.find(({ id, layout, kind }) => id.seat === seat && layout === 'SPREAD' && kind !== 'DIE');
+const handOf = ({ piles }, seat) => piles.find((pile) => pile.id.seat === seat && isHand(pile) && pile.kind !== 'DIE');
 const wordless = (view) => write({ ...view, notice: undefined });
 
 /** Where in `pieces` one like each of `others` is, from the last. */
