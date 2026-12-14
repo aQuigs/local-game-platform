@@ -124,6 +124,7 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         Cue.TRAY_SHAKEN -> listOf(R.raw.tray_1)
         Cue.WHEEL_SPUN -> listOf(R.raw.wheel_1)
         Cue.PROP_HIT -> listOf(R.raw.claves_1)
+        Cue.PIN_PASSED -> listOf(R.raw.flapper_1, R.raw.flapper_2, R.raw.flapper_3)
         Cue.BALL_ROLLED -> listOf(R.raw.rolling_1)
         Cue.BALL_STRUCK -> listOf(R.raw.ball_1, R.raw.ball_2, R.raw.ball_3)
         Cue.MARBLE_STRUCK -> listOf(R.raw.clack_1, R.raw.clack_2, R.raw.clack_3, R.raw.clack_4, R.raw.clack_5, R.raw.clack_6)
@@ -148,8 +149,8 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         Cue.CHEER -> listOf(R.raw.cheer_1)
         Cue.NIGHTFALL -> listOf(R.raw.nightfall_1)
         Cue.DAWN -> listOf(R.raw.dawn_1)
-        // The last three are of a larger handful
-        Cue.DICE_ROLLED -> listOf(R.raw.dice_1, R.raw.dice_2, R.raw.dice_3, R.raw.dice_4, R.raw.dice_5, R.raw.dice_6)
+        Cue.DIE_ROLLED -> listOf(R.raw.die_1, R.raw.die_2, R.raw.die_3)
+        Cue.DICE_ROLLED -> listOf(R.raw.dice_1, R.raw.dice_2, R.raw.dice_3)
         Cue.PIGS_ROLLED -> listOf(R.raw.pigs_1, R.raw.pigs_2, R.raw.pigs_3)
         // Each starts with a moment of silence, for the card that brought it about to be heard first
         Cue.YOUR_TURN -> listOf(R.raw.your_turn)

@@ -20,6 +20,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.ChipDrop
 import com.sqftware.gamenight.table.Climb
+import com.sqftware.gamenight.table.PrizeWheel
 import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.RouletteWheel
 import com.sqftware.gamenight.table.Sleeper
@@ -91,6 +92,7 @@ private fun Prop.spoken() = when (this) {
     is Climb -> if (to > Climb.STEPS) "over the edge" else "at step $to"
     is Sleeper -> if (isOut) "awake" else "asleep"
     is RouletteWheel -> "ball in $pocket"
+    is PrizeWheel -> "wheel at ${wedges[stop].words}"
 }
 
 /** A [prop] with so much of the time [left], from 1 to 0, that what moves in it takes. */
@@ -104,6 +106,11 @@ internal fun PropFace(prop: Prop, left: () -> Float, modifier: Modifier) {
         is Climb -> SetFace(Cliff, Climber, ClimberSize, said) { prop.pose(millis()) }
         is Sleeper -> SleeperFace(prop, left, said)
         is RouletteWheel -> RouletteFace(prop, left, said)
+        is PrizeWheel -> {
+            val ahead = { left() * left() }
+
+            if (prop.isOnEdge) WheelOnEdge(prop, ahead, said) else PrizeWheelFace(prop, ahead, said)
+        }
     }
 }
 

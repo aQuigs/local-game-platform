@@ -1,5 +1,6 @@
 // A wheel of prizes, as the app's PrizeWheelFace has it
 import { h } from './dom.js';
+import { PINS } from './heard.js';
 
 const COLORS = { RED: '#d3202f', ORANGE: '#f4571f', YELLOW: '#fbe61b', GREEN: '#43ad6b', BLUE: '#5fb0e2', PURPLE: '#9a6cc4', PINK: '#f093a6', BLACK: '#131313', WHITE: '#f7f7f5', SILVER: '#d2d1d4', GOLD: '#f3c62c' };
 
@@ -22,8 +23,6 @@ const CAPITAL = .7;
 
 // How much thicker its strokes are than they are cut, for that height
 const BOLDER = .04;
-
-const PINS = 3;
 
 /** What is on a wedge, from its edge in: its last word down it, a letter at a time, and any others across it in smaller print. */
 function lettering(words) {
@@ -50,7 +49,7 @@ const point = (radius, degrees) => [radius * Math.sin(degrees * Math.PI / 180), 
 
 /** A wheel as large as has its middle at the foot of its cell, under what points at the wedge it stopped at. */
 export function drawPrizeWheel(pile, position, looks, die) {
-    const { wedges, stop = 0, turned = 0, isOnEdge } = pile.pieces[position];
+    const { wedges, stop = 0, isOnEdge } = pile.pieces[position];
     if (isOnEdge) return drawOnEdge(pile.pieces[position], pile.place.rows, looks, die);
 
     const apart = 360 / wedges.length;
@@ -66,7 +65,7 @@ export function drawPrizeWheel(pile, position, looks, die) {
     };
 
     return h('div', { class: `card filling prize-wheel ${looks}`, role: 'img' },
-        h('svg', { viewBox: [-RADIUS, -RADIUS, 2 * RADIUS, 2 * RADIUS].join(' '), 'data-die': die, 'data-turn': turned * apart },
+        h('svg', { viewBox: [-RADIUS, -RADIUS, 2 * RADIUS, 2 * RADIUS].join(' '), 'data-die': die, 'data-prop': JSON.stringify(pile.pieces[position]) },
             h('circle', { class: 'rim', r: RADIUS }),
             h('g', { transform: `rotate(${-stop * apart})` },
                 wedges.map(wedge),
@@ -76,10 +75,11 @@ export function drawPrizeWheel(pile, position, looks, die) {
 }
 
 /** Likewise one seen from its edge, in a cell of so many `rows`, as the app's WheelOnEdge has it: a drum, whose far side is turned away. */
-function drawOnEdge({ wedges, stop = 0, turned = 0 }, rows, looks, die) {
+function drawOnEdge(wheel, rows, looks, die) {
+    const { wedges, stop = 0 } = wheel;
     const apart = 360 / wedges.length;
 
     return h('div', { class: `card filling wheel-on-edge ${looks}`, role: 'img', style: `--rows: ${rows}; --half: ${apart / 2}deg` },
-        h('div', { class: 'drum', 'data-die': die, 'data-axis': 'x', 'data-turn': -turned * apart },
+        h('div', { class: 'drum', 'data-die': die, 'data-prop': JSON.stringify(wheel) },
             wedges.map(({ words, color }, index) => h('b', { class: color, style: `--at: ${(stop - index) * apart}deg` }, words))));
 }

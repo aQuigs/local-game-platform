@@ -21,7 +21,7 @@ sealed interface Piece {
             is Card, is ColorCard, is PrintedCard, is PictureCard, is Deed, is Badge, is Phrase, is Headshot, is WordCard -> true
             is Die, is LetterDie, is Pig, is Domino, is NumberTile, is MahjongTile, is Triomino -> true
             is Checker, is Chessman, is Block, is Mark, is Token, is Coin, is CasinoChip, is Spoon, is Car, is Peg, is Spinner, is Arrow -> true
-            is Written, is Gallows, is Sketch, is Pond, is Tube, is Stick, is Desk, is Panel, is PrizeWheel, is Prop -> true
+            is Written, is Gallows, is Sketch, is Pond, is Tube, is Stick, is Desk, is Panel, is Prop -> true
         }
 }
 

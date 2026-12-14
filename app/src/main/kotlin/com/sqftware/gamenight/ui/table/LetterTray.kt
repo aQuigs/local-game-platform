@@ -67,7 +67,10 @@ private const val TUBE_HEIGHT = 2.2f
 /** How near the middle of a die a finger that is dragged comes to take it in, so that it can pass between two on its way to a third. */
 private const val NEAR = 0.4f
 
-private const val SHAKE_MILLIS = 700
+/** How long the tray is shaken, which is as long as it is heard, and how often it goes to the other side. As in the page's `roll.js`. */
+private const val SHAKE_MILLIS = 1_430
+private const val SHAKES = 20
+
 private const val LIFT_MILLIS = 450
 
 private val Blue = Color(0xFF0A6FB5)
@@ -114,7 +117,7 @@ internal val LetterTray = Whole(TRAY / (TRAY + TIMER), share = 0.7f) { pile, ui,
         val shake = remember(flight) { Animatable(if (flight.rolled.any { it.pile == pile.id }) 0f else 1f) }
         LaunchedEffect(shake) { shake.animateTo(1f, tween(SHAKE_MILLIS, easing = LinearEasing)) }
 
-        Box(Modifier.size(pitch * TRAY).graphicsLayer { translationX = sin(shake.value * 10 * PI.toFloat()) * (1 - shake.value) * size.width * 0.04f }.tray().spelling(typed != null, grid, { die, from -> spell(die, from) }, { write() }).testTag(pileTag(pile.id)).drawWithContent {
+        Box(Modifier.size(pitch * TRAY).graphicsLayer { translationX = sin(shake.value * SHAKES * PI.toFloat()) * (1 - shake.value) * size.width * 0.04f }.tray().spelling(typed != null, grid, { die, from -> spell(die, from) }, { write() }).testTag(pileTag(pile.id)).drawWithContent {
             drawContent()
             trail(path)
             if (lifted < 1) lid(lifted)

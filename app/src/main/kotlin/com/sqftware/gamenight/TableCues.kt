@@ -6,6 +6,7 @@ import com.sqftware.gamenight.platform.Cues
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
+import com.sqftware.gamenight.table.PrizeWheel
 import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.RouletteWheel
 import com.sqftware.gamenight.table.Seat
@@ -13,6 +14,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tube
+import com.sqftware.gamenight.ui.table.GOES_ON
 import com.sqftware.gamenight.ui.table.comparable
 import com.sqftware.gamenight.ui.table.get
 import com.sqftware.gamenight.ui.table.isHollow
@@ -33,6 +35,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.runningReduce
 import kotlinx.coroutines.launch
 
+/** So many dice sound like one that is rolled, and more like a handful. */
+private const val A_FEW = 2
+
 /**
  * What a player should know of, now that they are shown [now] and were last shown [before], if anything yet. It may be that it is
  * [seat]'s turn, which a phone everyone plays around tells nobody.
@@ -50,28 +55,31 @@ fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = (before?.le
 private fun beats(was: TableView, shown: TableView): List<Pair<Cue, Int>> {
     val (before, now) = comparable(was, shown)
 
-    return rolled(before, now).flatMap { (now[it] as? Prop)?.beats.orEmpty() } + struck(before, now).map { Cue.MARBLE_STRUCK to it }
+    return rolled(before, now).flatMap { (now[it] as? Prop)?.beats.orEmpty() } + later(before, now)
 }
 
 /** What is heard of a prop, in milliseconds from its start, as `beats` in `heard.js` has it. */
 internal val Prop.beats: List<Pair<Cue, Int>> get() = when (this) {
     is RouletteWheel -> listOf(Cue.BALL_ROLLED to 0) + hits.map { Cue.BALL_STRUCK to it }
+    is PrizeWheel -> hits.map { Cue.PIN_PASSED to it }
     else -> hits.map { Cue.PROP_HIT to it }
 }
 
-/** When the marbles of a tube hit something, in milliseconds from now, as `struck` in `heard.js` has it. */
-internal fun struck(before: TableView, now: TableView): List<Int> {
+/** What is heard, as `later` in `heard.js` has it, of the marbles of a tube as they hit something, and of chips that a layout has paid as they go on to whoever bet them. */
+internal fun later(before: TableView, now: TableView): List<Pair<Cue, Int>> {
     val (were, are) = listOf(before, now).map { view -> view.piles.flatMap { it.pieces }.filterIsInstance<Tube>() }
+    val goOn = paid(before, now).any { it.isToBetOn }
 
-    return (are - were.toSet()).flatMap { it.hits }
+    return (are - were.toSet()).flatMap { it.hits }.map { Cue.MARBLE_STRUCK to it } + listOfNotNull((Cue.CHIPS_MOVED to GOES_ON).takeIf { goOn })
 }
 
 /** What is heard of what has become of the pieces. The browser's page works out the same in `heard.js`. */
 internal fun moves(was: TableView, shown: TableView): List<Cue> {
     val (before, now) = comparable(was, shown)
     val travels = travels(before, now)
+    val dice = rolled(before, now).size
 
-    return PieceKind.entries.filter { hasMoved(it, before, now) }.mapNotNull { it.heard } + listOfNotNull(
+    return PieceKind.entries.filter { hasMoved(it, before, now) }.mapNotNull { it.heard(dice) } + listOfNotNull(
         Cue.CHIPS_MOVED.takeIf { before.stakes != now.stakes || paid(before, now).isNotEmpty() },
         Cue.HANDFUL_TAKEN.takeIf { isHandful(before, now) },
         Cue.PIECE_TAKEN.takeIf { travels.any { (to, from) -> isTaken(before, from, now, to) } },
@@ -92,8 +100,8 @@ private val TableView.solid get() = piles.map { pile -> pile.copy(pieces = pile.
 
 private val TableView.stakes get() = piles.filter { it.chips.isNotEmpty() || it.theirs.isNotEmpty() }.associate { it.id to (it.chips to it.theirs) }
 
-/** What is heard as a piece comes to another pile or is rolled. */
-private val PieceKind.heard: Cue? get() = when (this) {
+/** What is heard as a piece comes to another pile, or so many [dice] are rolled. */
+private fun PieceKind.heard(dice: Int): Cue? = when (this) {
     PieceKind.CARD, PieceKind.DEED, PieceKind.HEADSHOT, PieceKind.PHRASE, PieceKind.SLIP, PieceKind.STRIP, PieceKind.PICTURE_CARD, PieceKind.BADGE -> Cue.CARD_MOVED
     PieceKind.CHECKER, PieceKind.MARK, PieceKind.CHESSMAN, PieceKind.BLOCK, PieceKind.PEG, PieceKind.SOLDIER, PieceKind.TOKEN, PieceKind.CAR -> Cue.CHECKER_MOVED
     PieceKind.FLAP, PieceKind.PORTRAIT, PieceKind.TRAY -> Cue.FLAP_MOVED
@@ -106,11 +114,11 @@ private val PieceKind.heard: Cue? get() = when (this) {
     PieceKind.STONE -> Cue.STONE_MOVED
     PieceKind.MARBLE -> Cue.MARBLE_MOVED
     PieceKind.CHIP, PieceKind.CASINO_CHIP -> Cue.CHIPS_MOVED
-    PieceKind.DIE -> Cue.DICE_ROLLED
+    PieceKind.DIE -> if (dice <= A_FEW) Cue.DIE_ROLLED else Cue.DICE_ROLLED
     PieceKind.PIG -> Cue.PIGS_ROLLED
     PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN
-    PieceKind.SPINNER, PieceKind.WHEEL -> Cue.WHEEL_SPUN
-    PieceKind.POND, PieceKind.TUBE, PieceKind.DESK, PieceKind.PROP -> null
+    PieceKind.SPINNER -> Cue.WHEEL_SPUN
+    PieceKind.POND, PieceKind.TUBE, PieceKind.DESK, PieceKind.PROP, PieceKind.WHEEL -> null
 }
 
 private val Sound.cue: Cue get() = when (this) {

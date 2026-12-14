@@ -3,7 +3,7 @@ import './move.js';
 import { lookClosely } from './closeup.js';
 import { draw } from './draw.js';
 import { FRESH, marking, seeing } from './fresh.js';
-import { heard, struck } from './heard.js';
+import { heard, later } from './heard.js';
 import { launch } from './launch.js';
 import { Line } from './line.js';
 import { Offer, covers, isHand, keyOf, piecesOf } from './offer.js';
@@ -279,7 +279,7 @@ function changed() {
     if (!showing?.places) isAside = undefined;
     if (showing && last?.match === showing.match) {
         for (const cue of heard(last.view, showing.view)) CUES[cue]();
-        for (const after of struck(last.view, showing.view)) setTimeout(CUES.MARBLE_STRUCK, after);
+        for (const [cue, after] of later(last.view, showing.view)) setTimeout(CUES[cue], after);
         if (showing.places && !last.places) OVER();
         if (JSON.stringify(last.view.notice) !== JSON.stringify(showing.view.notice)) SAID[showing.view.notice?.sound]?.();
     }

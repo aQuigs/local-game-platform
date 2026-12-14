@@ -24,7 +24,7 @@ private const val GAMES = 2L
 private const val STEPS = 60
 
 /** What the page has no sound for, or works out with the roll it shows. */
-private val UNHEARD = setOf(Cue.CARD_MOVED, Cue.DICE_ROLLED, Cue.PIGS_ROLLED, Cue.TRAY_SHAKEN, Cue.WHEEL_SPUN)
+private val UNHEARD = setOf(Cue.CARD_MOVED, Cue.DIE_ROLLED, Cue.DICE_ROLLED, Cue.PIGS_ROLLED, Cue.TRAY_SHAKEN, Cue.WHEEL_SPUN)
 
 /** One that is dropped is heard only as it lands. */
 private val LATE = WAITS.keys - Cue.PIECE_DROPPED
@@ -73,8 +73,8 @@ class HeardAlikeTest {
         val heard = moves(was, shown).toSet()
         if (made?.goesElsewhere == true && heard.isNotEmpty() && LATE.containsAll(heard)) late += "$asked: is only heard late, as $heard"
 
-        val beats = shown.piles.flatMap { it.pieces }.filterIsInstance<Prop>().flatMap { it.beats }.map { (cue, after) -> "$cue $after" }
-        val app = ((heard - UNHEARD).map { it.name }.sorted() + beats + struck(was, shown)).joinToString(",")
+        val beats = (shown.piles.flatMap { it.pieces }.filterIsInstance<Prop>().flatMap { it.beats } + later(was, shown)).map { (cue, after) -> "$cue $after" }
+        val app = ((heard - UNHEARD).map { it.name }.sorted() + beats).joinToString(",")
         asking.appendLine("${buildJsonArray { add(asked); add(app); listOf(was, shown).forEach { add(Json.encodeToJsonElement(TableView.serializer(), it)) } }}")
     }
 

@@ -11,16 +11,22 @@ const LATER = 100;
 const IN_TURN = 8;
 const FACE = 70;
 
-// How far a wheel turns, and how long that takes it, which is as long as it is heard. One of prizes says how far, and is larger
+// How far a wheel turns, and how long that takes it, which is as long as it is heard
 const SPIN = 1440;
 const SPINNING = 1200;
-const COASTING = 3500;
 
-const clatter = sound('dice', 6);
+// How long a tray is shaken, which is as long as it is heard, and how often it goes to the other side
+const SHAKING = 1430;
+const SHAKES = 20;
+
+// So many dice sound like one that is rolled, and more like a handful
+const A_FEW = 2;
+const clack = sound('die', 3);
+const clatter = sound('dice', 3);
 const patter = sound('pigs', 3);
 const rattle = sound('tray', 1);
 const ticking = sound('wheel', 1);
-const BEATS = { PROP_HIT: sound('claves', 1), BALL_ROLLED: sound('rolling', 1), BALL_STRUCK: sound('ball', 3) };
+const BEATS = { PROP_HIT: sound('claves', 1), PIN_PASSED: sound('flapper', 3), BALL_ROLLED: sound('rolling', 1), BALL_STRUCK: sound('ball', 3) };
 
 // The last two rows of a pig's pictures, with one that will touch another not there yet
 const TUMBLING = Array.from({ length: 12 }, (_, step) => ({ backgroundPosition: pictureAt(12 + step, 6, 4), translate: '0', easing: 'step-end' }));
@@ -43,24 +49,23 @@ export function roll(page, places) {
     const dice = [...page.querySelectorAll('[data-die]')].filter(({ dataset }) => places.includes(dataset.die));
 
     const tray = dice[0]?.closest('.shaker');
-    const isWheel = dice.some((die) => die.matches('.spinner, [data-turn]'));
+    const isWheel = dice.some((die) => die.matches('.spinner'));
     const prop = dice.find((die) => die.dataset.prop);
     const going = prop?.dataset.prop;
     // Not once it is gone from the page, as when the game ends
     if (prop) beats(JSON.parse(going)).forEach(([cue, after]) => setTimeout(() => prop.isConnected && prop.dataset.prop === going && BEATS[cue](), after));
-    else (tray ? rattle : isWheel ? ticking : dice.some((die) => die.matches('.pig')) ? patter : clatter)();
+    else (tray ? rattle : isWheel ? ticking : dice.some((die) => die.matches('.pig')) ? patter : dice.length > A_FEW ? clatter : clack)();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    tray?.animate(Array.from({ length: 11 }, (_, step) => ({ translate: `${(step % 2 ? 1 : -1) * (10 - step) * .4}%` })), { duration: 700 });
-    dice.filter(({ dataset }) => dataset.face || dataset.turn || dataset.prop).forEach(tumble);
+    tray?.animate(Array.from({ length: SHAKES + 1 }, (_, step) => ({ translate: `${(step % 2 ? 1 : -1) * (1 - step / SHAKES) * 4}%` })), { duration: SHAKING });
+    dice.filter(({ dataset }) => dataset.face || dataset.prop).forEach(tumble);
 }
 
 function tumble(die, position) {
-    const { turn: far, axis = '', prop } = die.dataset;
-    if (prop) return act(die);
+    if (die.dataset.prop) return act(die);
 
-    if (far || die.matches('.spinner')) {
-        die.animate([{ rotate: `${axis} ${-(far ?? SPIN)}deg` }, { rotate: `${axis} 0deg` }], { duration: far ? COASTING : SPINNING, easing: 'cubic-bezier(0, 0, .2, 1)' });
+    if (die.matches('.spinner')) {
+        die.animate([{ rotate: `${-SPIN}deg` }, { rotate: '0deg' }], { duration: SPINNING, easing: 'cubic-bezier(0, 0, .2, 1)' });
         return;
     }
 

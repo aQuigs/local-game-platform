@@ -1,4 +1,5 @@
 import { h } from './dom.js';
+import { GOES_ON } from './heard.js';
 import { drawBill, drawChips, short, sum } from './pieces.js';
 
 // How long a move takes, as in the app's Flight.kt
@@ -215,7 +216,7 @@ function payOut(won, gain, over, to) {
             above,
             { ...above, offset: late, easing: 'ease-out' },
             { ...at(box), offset: late + .2 },
-            { ...at(box), opacity: 1, offset: .65, easing: 'ease-in-out' },
+            { ...at(box), opacity: 1, offset: GOES_ON / PAYOUT, easing: 'ease-in-out' },
             { ...at(to ?? box), opacity: to ? 1 : 0, offset: .85 },
             { ...at(to ?? box), opacity: 0, offset: .86 },
             { ...at(to ?? box), opacity: 0 },

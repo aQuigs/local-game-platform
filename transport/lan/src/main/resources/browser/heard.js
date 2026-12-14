@@ -26,6 +26,14 @@ export const HITTING = 300;
 const LANDING = 360;
 export const STEPPING = 220;
 
+// How long a wheel of prizes takes to stop, how many pins each wedge has, and how soon after the last one can be told from it
+export const COASTING = 3500;
+export const PINS = 3;
+const APART = 45;
+
+// When the chips that a layout has paid go on to whoever bet them, in milliseconds
+export const GOES_ON = 1430;
+
 // Of the ball on the pockets of a roulette wheel: after how long, how many before its own, and how high it then hops
 export const STRIKES = [[2900, 8, .13], [3330, 3, .07], [3640, 1, .03], [3840, 0, 0]];
 
@@ -106,11 +114,16 @@ function hasMoved(of, before, now) {
 
 const staked = ({ piles }) => write(piles.filter(({ chips, theirs }) => chips?.length || theirs?.length).map(({ id, chips, theirs }) => [id, chips, theirs]));
 
-/** Whether a bet has won, as the app's `paid` tells which. */
-const isPaid = (before, now) => now.piles.some(({ id, paid }) => paid && paid !== before.piles.find((pile) => write(pile.id) === write(id))?.paid);
+/** The bets that have won, as the app's `paid`. */
+const paid = (before, now) => now.piles.filter(({ id, paid: won }) => won && won !== before.piles.find((pile) => write(pile.id) === write(id))?.paid);
+
+/** When each of so many pins passes the pointer. Those too close to be told apart are heard as fewer. */
+const passed = (pins) => Array.from({ length: pins }, (_, pin) => Math.trunc(COASTING * (1 - Math.sqrt((pin + .5) / pins))))
+    .reduce((heard, at) => [Math.min(at, (heard[0] ?? Infinity) - APART), ...heard], []).filter((at) => at >= 0);
 
 /** When what moves in a prop hits something or takes a step, in milliseconds from its start, as the app's `Prop.hits`. */
-function hits({ type, path = [], from = 0, to = from }) {
+function hits({ type, path = [], from = 0, to = from, turned = 0, isOnEdge }) {
+    if (type === 'prizeWheel') return passed(turned * (isOnEdge ? 1 : PINS));
     if (type === 'roulette') return STRIKES.map(([at]) => at);
     if (type === 'climb') return Array.from({ length: to - from }, (_, step) => step * STEPPING);
 
@@ -119,16 +132,18 @@ function hits({ type, path = [], from = 0, to = from }) {
 }
 
 // What is heard of one each time, unless it is a click
-const STRUCK = { roulette: 'BALL_STRUCK' };
+const STRUCK = { roulette: 'BALL_STRUCK', prizeWheel: 'PIN_PASSED' };
 
 /** What is heard of a prop, each with when, as the app's `Prop.beats`. */
 export const beats = (prop) => [...(prop.type === 'roulette' ? [['BALL_ROLLED', 0]] : []), ...hits(prop).map((at) => [STRUCK[prop.type] ?? 'PROP_HIT', at])];
 
-/** When the marbles of a tube hit something, in milliseconds from now, as the app's `struck`. */
-export function struck(before, now) {
+/** What is heard of the marbles of a tube and of chips that a layout has paid, each with when, as the app's `later`. */
+export function later(was, shown) {
+    const [before, now] = comparable(was, shown);
     const [were, are] = [before, now].map(({ piles }) => piles.flatMap(({ pieces }) => pieces).filter((piece) => piece?.type === 'tube'));
+    const struck = are.filter((tube) => !were.some((one) => write(one) === write(tube))).flatMap((tube) => tube.hits ?? []);
 
-    return are.filter((tube) => !were.some((was) => write(was) === write(tube))).flatMap((tube) => tube.hits ?? []);
+    return [...struck.map((at) => ['MARBLE_STRUCK', at]), ...(paid(before, now).some(isOnBoard) ? [['CHIPS_MOVED', GOES_ON]] : [])];
 }
 
 /** What is heard as a table shown as one view comes to be shown as another, as the app's cues are called. */
@@ -136,7 +151,7 @@ export function heard(was, shown) {
     const [before, now] = comparable(was, shown);
     const traveled = travels(before, now);
     const others = {
-        CHIPS_MOVED: staked(before) !== staked(now) || isPaid(before, now),
+        CHIPS_MOVED: staked(before) !== staked(now) || paid(before, now).length > 0,
         HANDFUL_TAKEN: isHandful(before, now),
         PIECE_TAKEN: traveled.some(isTaken),
         PIECE_TURNED: isTurned(before, now, traveled),

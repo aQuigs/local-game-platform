@@ -20,8 +20,6 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -32,6 +30,7 @@ import androidx.compose.ui.unit.Density
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.PrizeWheel
+import com.sqftware.gamenight.table.PrizeWheel.Companion.PINS
 import com.sqftware.gamenight.table.Wedge
 import com.sqftware.gamenight.table.WedgeColor
 import kotlin.math.pow
@@ -60,7 +59,6 @@ private const val LINES = 4
 
 /** How much of its place is over it, for what points at a wedge. */
 private const val OVER = 0.08f
-private const val PINS = 3
 
 /** The most that is read of a wedge, which is whatever another phone sends. */
 private const val LONGEST = 24
@@ -111,7 +109,7 @@ internal fun PrizeWheelFace(wheel: PrizeWheel, left: () -> Float, modifier: Modi
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val apart = 360f / wheel.wedges.size
 
-    BoxWithConstraints(modifier.clipToBounds().clearAndSetSemantics { contentDescription = "Wheel at ${wheel.wedges[wheel.stop].words.shown(LONGEST)}" }, Alignment.TopCenter) {
+    BoxWithConstraints(modifier.clipToBounds(), Alignment.TopCenter) {
         val radius = maxHeight * (1 - OVER)
         val middle = maxHeight - radius
 
