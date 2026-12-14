@@ -113,6 +113,7 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.STONE -> StoneLook
     PieceKind.MARBLE -> MarbleLook
     PieceKind.CHIP -> ChipLook
+    PieceKind.CASINO_CHIP -> CasinoChipLook
     PieceKind.SOLDIER -> SoldierLook
     PieceKind.LETTER_TILE -> LetterTileLook
     PieceKind.IVORY_TILE -> IvoryTileLook

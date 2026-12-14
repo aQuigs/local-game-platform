@@ -312,10 +312,12 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     private fun inRows(pile: PileView, size: DpSize, box: DpRect, above: Float = 0f): Spread {
         val room = box.height * (1 - above)
         val aspect = pile.kind.look.aspect
+        if (print != null && pile.isToBetOn) return Spread(box, box, size.width * columns / print.chipsAbreast, at = { DpOffset.Zero })
         if (pile.kind.look.rise > 0 && pile.layout == PileLayout.STACK) return stacked(pile, box)
 
-        val places = if (pile.layout == PileLayout.SPREAD) pile.places else emptyList()
-        val count = (pile.pieces.size + pile.gaps.size).takeIf { pile.layout == PileLayout.SPREAD && it > 0 } ?: 1
+        val isSpread = pile.layout == PileLayout.SPREAD || pile.layout == PileLayout.SUPPLY
+        val places = if (isSpread) pile.places else emptyList()
+        val count = (pile.pieces.size + pile.gaps.size).takeIf { isSpread && it > 0 } ?: 1
 
         fun rows(across: Int) = (count + across - 1) / across
         fun widest(across: Int) = minOf(box.width / across, room / (rows(across) * aspect), if (pile.kind.isCard || pile.kind.look.run { isBuiltIn || rise > 0 }) Dp.Infinity else print?.run { size.width * columns / abreast } ?: (size.width * 2))
@@ -365,7 +367,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
 /** Where a [pile] of a board lies, and each of its [pieces]. */
 private class Lying(val pile: PileView, val box: Rect, val pieces: List<Rect>)
 
-/** The [piles] of a board, the farthest first, each of which is hit as if it were at least so large, but for a touch on what is [solid]. Only one piece of each is dragged, but for a fan, where any that can be played is. */
+/** The [piles] of a board, the farthest first, each of which is hit as if it were at least so large, but for a touch on what is [solid]. Only one piece of each is dragged, but for a fan or a supply, where any that can be played is. */
 private class BoardGround(private val piles: List<Lying>, private val touches: Map<PileId, Touch>, private val least: Size, private val solid: List<Rect>) : DragGround {
     private fun touchable(box: Rect): Rect {
         val reach = Offset(maxOf(least.width, box.width), maxOf(least.height, box.height)) / 2f
@@ -381,12 +383,12 @@ private class BoardGround(private val piles: List<Lying>, private val touches: M
         return hit.lastOrNull { isSought(touches[it.pile.id]) } ?: nearby() ?: hit.lastOrNull()
     }
 
-    override fun pieceAt(at: Offset) = under(at) { it is Touch.Pieces }?.let { PiecePlace(it.pile.id, it.touchedAt(at) ?: touches[it.pile.id].mover(it.pile)) }
+    override fun pieceAt(at: Offset): PiecePlace? = under(at) { it is Touch.Pieces }?.let { PiecePlace(it.pile.id, it.touchedAt(at) ?: touches[it.pile.id].mover(it.pile) ?: return null) }
 
     private fun Lying.touchedAt(at: Offset): Int? {
         val offer = (touches[pile.id] as? Touch.Pieces)?.offer ?: return null
 
-        return if (pile.layout == PileLayout.FAN) pieces.indexOfLast { at in it }.takeIf { offer.canPlay(pile.id, it) } else null
+        return if (pile.layout == PileLayout.FAN || pile.layout == PileLayout.SUPPLY) pieces.indexOfLast { at in it }.takeIf { offer.canPlay(pile.id, it) } else null
     }
 
     override fun inOrder(pile: PileId, positions: Set<Int>): List<Int> = piles.first { it.pile.id == pile }.pile.carried(positions).sorted()
@@ -406,7 +408,8 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, t
         BoxWithConstraints(modifier.drawnAs(purse(seat = null)), Alignment.Center) {
             val size = board.cell(maxWidth, maxHeight)
             val whole = board.size(size, maxHeight)
-            val drag = remember(board.cells) { Drag() }
+            // What others bet meanwhile takes no chip out of its player's hand
+            val drag = remember(board.cells.mapValues { (_, pile) -> pile.copy(theirs = emptyList()) }) { Drag() }
             val flight = LocalFlight.current
 
             fun glow(cell: PilePlace.Cell, pile: PileView, since: Flight = flight) = pile.glow[0].takeUnless { cell.isUpright || cell.isTriangle || it != Glow.MOVED && !since.isSeen && !flight.isSeen }
@@ -535,9 +538,8 @@ internal fun DpRect.within(other: DpRect) = DpRect(max(left, other.left), max(to
 @Composable
 private fun BoardCell(pile: PileView, owner: SeatUi?, touch: Touch?, spread: Spread, drag: Drag, modifier: Modifier) {
     val moves = touch.mover(pile)
-    val touched = (touch as? Touch.Pieces)?.takeIf { it.offer.canTouch(pile.id, moves) }
     val flight = LocalFlight.current
-    val touching = if (touched == null) modifier else modifier.clickable(interactionSource = null, indication = null) { touched.onTouch(moves) }
+    val touching = if (touch is Touch.Pieces && moves != null && touch.offer.canTouch(pile.id, moves)) modifier.clickable(interactionSource = null, indication = null) { touch.onTouch(moves) } else modifier
 
     val shown = if (pile.layout == PileLayout.STACK && pile.kind.isCard) flight.topOf(pile) else pile.pieces.indices.toList()
 

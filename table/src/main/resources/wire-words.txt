@@ -236,8 +236,15 @@
 86 Print BLUE_DOUBLE BLUE_SINGLE CANDY_HEART GINGERBREAD GREEN_DOUBLE GREEN_SINGLE GUMDROP ICE_CREAM_FLOAT LOLLIPOP ORANGE_DOUBLE ORANGE_SINGLE PEANUT_BRITTLE PEPPERMINT_STICK PURPLE_DOUBLE PURPLE_SINGLE RED_DOUBLE RED_SINGLE YELLOW_DOUBLE YELLOW_SINGLE
 86 PrintedBoard CANDYLAND
 86 token.picture 2000 2001 2002 2003
-87 FromHost.seated goal:Goal?=
-87 Goal prize:Prize= target:Int?=
-87 Prize PLACES WINS
-87 Standing gained:Int= score:Int=
-87 type Goal
+87 PieceKind CASINO_CHIP
+87 PileLayout SUPPLY
+87 PileView theirs:list<Int>=
+87 PrintedBoard CRAPS
+87 casinoChip worth:Int
+87 token.picture 3000 3001
+87 type casinoChip
+88 FromHost.seated goal:Goal?=
+88 Goal prize:Prize= target:Int?=
+88 Prize PLACES WINS
+88 Standing gained:Int= score:Int=
+88 type Goal

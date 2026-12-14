@@ -114,7 +114,7 @@ fun Route.page(browsers: Browsers) {
     send("/pictures.svg", ContentType.Image.SVG) { browsers.pictures.toByteArray() }
     serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n" }
     serve("/links.js", ContentType.Text.JavaScript) { "export const WEB_ADDRESS = /(${WEB_ADDRESS.pattern})/gi;\n" }
-    serve("/boards.js", ContentType.Text.JavaScript) { PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, abreast: ${it.abreast}, rows: ${it.rows}, isFramed: ${it.isFramed} }" } }
+    serve("/boards.js", ContentType.Text.JavaScript) { PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, abreast: ${it.abreast}, chipsAbreast: ${it.chipsAbreast}, rows: ${it.rows}, isFramed: ${it.isFramed} }" } }
     send("/deeds.js", ContentType.Text.JavaScript) { deeds.toByteArray() }
     serve("/prints.js", ContentType.Text.JavaScript) { prints }
     serve("/app.js", ContentType.Text.JavaScript) {

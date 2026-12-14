@@ -20,7 +20,7 @@ sealed interface Piece {
             is Soldier -> role != null
             is Card, is ColorCard, is PrintedCard, is PictureCard, is Deed, is Badge, is Phrase, is Headshot, is WordCard -> true
             is Die, is LetterDie, is Pig, is Domino, is NumberTile, is MahjongTile, is Triomino -> true
-            is Checker, is Chessman, is Block, is Mark, is Token, is Coin, is Spoon, is Car, is Peg, is Spinner, is Arrow -> true
+            is Checker, is Chessman, is Block, is Mark, is Token, is Coin, is CasinoChip, is Spoon, is Car, is Peg, is Spinner, is Arrow -> true
             is Written, is Gallows, is Sketch, is Pond, is Tube, is Stick, is Desk, is Panel, is PrizeWheel, is Prop -> true
         }
 }
@@ -82,6 +82,9 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
 
     /** To mark a space with, by its color. */
     CHIP,
+
+    /** To bet with, by what it is worth. */
+    CASINO_CHIP,
 
     SOLDIER,
     MARBLE,
@@ -412,6 +415,9 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1) {
     TOKENS(6, 15),
     CHUTESPAWNS(4),
     CANDYPAWNS(4),
+
+    /** What says whether a point is on, and then that it is off. */
+    PUCK(2),
     ;
 
     /** The [Token.picture] at [index] of this sheet. */
@@ -476,6 +482,11 @@ enum class Agent { RED, BLUE, BYSTANDER, ASSASSIN }
 @Serializable
 @SerialName("coin")
 data object Coin : Piece
+
+/** One of many that are [worth] as much, in a casino's colors. */
+@Serializable
+@SerialName("casinoChip")
+data class CasinoChip(val worth: Int) : Piece
 
 /** Of steel, for tea. */
 @Serializable

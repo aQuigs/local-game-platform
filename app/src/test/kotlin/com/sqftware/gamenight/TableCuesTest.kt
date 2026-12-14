@@ -39,6 +39,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
+import com.sqftware.gamenight.table.rackAt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -136,6 +137,17 @@ class CueTest {
 
         assertCues(staked(), staked(5), Cue.CHIPS_MOVED)
         assertCues(staked(5), staked(5))
+    }
+
+    @Test
+    fun aBetOnAFeltIsHeardOnceWhosesoeverItIs() {
+        fun felt(chips: List<Int> = emptyList(), theirs: List<Int> = emptyList()) =
+            shown().copy(view = TableView(listOf(PileView(pile, "Field", PileLayout.STACK, emptyList(), PilePlace.Cell(0, 0, Shade.BARE), chips = chips, kind = PieceKind.CASINO_CHIP, theirs = theirs), rackAt(PilePlace.Cell(1, 1, Shade.BARE)))))
+
+        assertCues(felt(), felt(chips = listOf(5)), Cue.CHIPS_MOVED)
+        assertCues(felt(chips = listOf(5)), felt(chips = listOf(5), theirs = listOf(25)), Cue.CHIPS_MOVED)
+        assertCues(felt(chips = listOf(5), theirs = listOf(25)), felt(), Cue.CHIPS_MOVED)
+        assertCues(felt(chips = listOf(5), theirs = listOf(25)), felt(chips = listOf(5), theirs = listOf(25)))
     }
 
     @Test

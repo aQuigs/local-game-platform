@@ -65,8 +65,8 @@ addEventListener('click', ({ target, clientX, clientY, isTrusted }) => {
     if (isTrusted && !target.closest?.(`button, ${SOLID}`)) nearTo(target.closest?.(SCANT), clientX, clientY, 'button.whole, .printed button.cell')?.click();
 });
 
-/** A card of a fan. Looked up each time, since the page may have been drawn anew. */
-function onFan(card) {
+/** A piece that is clicked by itself, as a card of a fan is. Looked up each time, since the page may have been drawn anew. */
+function onItsOwn(card) {
     const own = card.closest('.cell');
     const at = [...own.querySelectorAll('.card')].indexOf(card);
 
@@ -199,8 +199,8 @@ export function follow(down, drag, drop) {
 addEventListener('pointerdown', (down) => {
     const cell = down.target.closest?.('button.cell');
     const tile = down.target.closest?.(':is(.hand, .sets) .racked .card:not(.empty), .table:has(.hand .racked) .cell .card');
-    const fanned = down.target.closest?.('.fan button.card');
-    const held = tile ? onRack(tile, down.pointerType === 'touch') : fanned ? onFan(fanned) : cell && onBoard(cell);
+    const apart = down.target.closest?.('div.cell button.card');
+    const held = tile ? onRack(tile, down.pointerType === 'touch') : apart ? onItsOwn(apart) : cell && onBoard(cell);
     const isLive = () => held.piece()?.matches(LIVE);
     if (!held || down.button || !(held.canArrange || isLive())) return;
 

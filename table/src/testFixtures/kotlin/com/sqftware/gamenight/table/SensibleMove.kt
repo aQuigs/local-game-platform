@@ -105,7 +105,7 @@ private fun Snapshot.laying(arrange: Move.Arrange, random: Random): Move.Play {
     return (if (random.nextInt(20) == 0) plays.filter { it.to !in cells } else laid).ifEmpty { plays }.random(random)
 }
 
-private val endings = EarlyEnd.entries.flatMap { listOf(it.ask, it.yes) }
+private val endings = EarlyEnd.entries.flatMap { listOf(it.ask, it.yes) } + cashOut
 
 /** A short one that a player happens on soon enough. */
 private fun wordIn(tray: List<Piece?>, random: Random): String? = LetterGrid(tray).run {

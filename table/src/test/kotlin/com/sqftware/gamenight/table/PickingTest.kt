@@ -219,6 +219,27 @@ class PickingTest {
     }
 
     @Test
+    fun aPieceOfASupplyStaysPickedUntilItIsTouchedAgainAndNothingIsTakenBackMeanwhile() {
+        val board = view().run { copy(piles = piles.map { if (it.id == laid || it.id == other) it.copy(place = PilePlace.Cell(0, 0)) else if (it.id == heap) it.copy(layout = PileLayout.SUPPLY) else it }) }
+        val (chip, back) = Pick(heap, setOf(0), board.piles.first { it.id == heap }.pieces) to Move.Take(laid, heap)
+        fun bets(vararg to: PileId) = Move.Arrange(listOf(PiecePlace(heap, 0)), to.toList())
+
+        assertEquals("not picked for its player", null, Offer(board, listOf(bets(laid, other))).pick)
+        assertEquals(setOf(laid, other), Offer(board, listOf(bets(laid, other), back), chip).touches.keys)
+        assertEquals("with no more room there", setOf(other), Offer(board, listOf(bets(other), back), chip).touches.keys)
+
+        for (moves in listOf(listOf(back), emptyList())) {
+            val offer = Offer(board, moves, chip)
+
+            assertEquals("with none to be played", emptyMap<PileId, Move>(), offer.touches)
+            assertEquals(setOf(heap), offer.picking)
+            assertTrue(offer.canPlay(heap, 0))
+            assertEquals(null, offer.touch(heap, 0))
+        }
+        assertEquals("put down", mapOf(laid to back), Offer(board, listOf(back)).touches)
+    }
+
+    @Test
     fun aPileAPickCanGoToIsTouchedForThatWhateverElseItCouldBeTouchedFor() {
         val turn = Move.Flip(heap, heap)
         val moves = listOf(play(1), turn, play(1, to = unseen), play(0, from = unseen, to = other))

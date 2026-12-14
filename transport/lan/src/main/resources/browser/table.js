@@ -8,7 +8,7 @@ import { bidOn, isHand, isNamed, keyOf, pieceAt } from './offer.js';
 import { paper } from './paper.js';
 import { TIMED } from './panels.js';
 import { pegBoard } from './pegs.js';
-import { LOOKS, ORDERS, SUITS, deckOf, drawCard, drawChips, drawDie, drawPiece, drawStacks, haveOrders, lookOf, orderWords } from './pieces.js';
+import { LOOKS, ORDERS, SUITS, deckOf, drawBets, drawCard, drawChips, drawDie, drawPiece, drawStacks, haveOrders, isToBetOn, lookOf, orderWords, spokenBets } from './pieces.js';
 import { pond } from './pond.js';
 import { PRINTS } from './prints.js';
 import { onRack } from './rack.js';
@@ -123,7 +123,7 @@ function laid(around) {
 
 /** How wide each piece of a pile is, side by side in rows in a cell so `wide` and `tall`, as the app's Board has it. */
 function inRows({ layout, pieces, gaps = [] }, { isCard, isBuiltIn, isThick, aspect = 1 }, wide, tall, most) {
-    const count = layout === 'SPREAD' ? Math.max(pieces.length + gaps.length, 1) : 1;
+    const count = ['SPREAD', 'SUPPLY'].includes(layout) ? Math.max(pieces.length + gaps.length, 1) : 1;
     const widest = (across) => Math.min(wide / across, tall / (Math.ceil(count / across) * aspect));
 
     return Math.min(Math.max(...Array.from({ length: count }, (_, at) => widest(at + 1))), isCard || isBuiltIn || isThick ? Infinity : most);
@@ -304,27 +304,31 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             // A card is seen under the one that is on its way to it
             const shown = [...pile.pieces.keys()].slice(look.isCard && pile.layout === 'STACK' ? (sort === 'laid' ? -2 : -1) : 0);
             const isHeap = pile.layout === 'HEAP';
-            // Each card of a fan is clicked by itself, unless all of it is where another goes
+            // Each card of a fan is clicked by itself, unless all of it is where another goes, as is each piece of a supply
             const isFan = pile.layout === 'FAN' && !isWhole;
+            const isSupply = pile.layout === 'SUPPLY';
+            const isApart = isFan || isSupply;
+            const isBet = isToBetOn(pile);
             const carried = isFan && offer.pick?.from === keyOf(pile.id) ? Math.min(...offer.pick.positions) : Infinity;
             const isPlace = sort === 'laid' && look.isCard && pile.label && !pile.pieces.length;
 
             function drawn(position) {
-                const [own = '', click] = isFan ? touch(pile, position) : position === top && !isWhole ? [looks] : [];
+                const [own = '', click] = isApart ? touch(pile, position) : position === top && !isWhole ? [looks] : [];
 
-                return drawPiece(pile, position, `${own === 'dim' ? '' : own} ${position >= carried ? 'carried' : ''}`, click);
+                return drawPiece(pile, position, `${own === 'dim' && !isSupply ? '' : own} ${position >= carried ? 'carried' : ''}`, click);
             }
 
             const glow = (position) => pile.glow?.[position]?.toLowerCase() ?? '';
-            const marked = `cell ${pile.place.turn ? 'strewn' : ''} ${pile.layout.toLowerCase()} ${isAcross ? 'across' : ''} ${slant ? '' : isBare ? 'bare' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isBare && !isColored && !look.isCard && wide * tall === 1 ? (look.isRacked ? 'loose' : 'small') : ''} ${isColored ? `printed-${pile.place.dye}` : ''} ${isWhole ? looks : ''} ${wide > long ? 'along' : ''}`;
-            const held = !pile.pieces.length ? 'empty' : isHeap ? `${last + 1}` : ['SPREAD', 'FAN'].includes(pile.layout) ? listed(pile.pieces.map(spoken)) : `${last ? `${last + 1} ` : ''}${spoken(pile.pieces[last])}`.toLowerCase();
+            const marked = `cell ${pile.place.turn ? 'strewn' : ''} ${pile.layout.toLowerCase()} ${isAcross ? 'across' : ''} ${slant ? '' : isBare ? 'bare' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isBare && !isColored && !look.isCard && wide * tall === 1 ? (look.isRacked ? 'loose' : 'small') : ''} ${isColored ? `printed-${pile.place.dye}` : ''} ${isWhole ? looks : ''} ${wide > long ? 'along' : ''} ${isBet ? 'to-bet-on' : ''}`;
+            const held = isBet ? spokenBets(pile) : !pile.pieces.length ? 'empty' : isHeap ? `${last + 1}` : ['SPREAD', 'SUPPLY', 'FAN'].includes(pile.layout) ? listed(pile.pieces.map(spoken)) : `${last ? `${last + 1} ` : ''}${spoken(pile.pieces[last])}`.toLowerCase();
             const whose = pile.id.seat === undefined ? '' : pile.id.seat === near.seat ? 'your ' : `${seats[pile.id.seat].name}'s `;
             const lies = `--column: ${column}; --wide: ${wide}; ${isBare ? `--each: ${isAcross ? across : upright}; ` : ''}${slant ? style(slant.lies(pile.place, pile.pieces.length)) : `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`}; --turn: ${pile.place.turn ?? 0}deg`;
             // Clear of the frame around the middle
             const clear = isMarquee ? `; padding: ${[row === 1, column + wide === columns - 1, row + tall === rows - 1, column === 1].map((isAtEdge) => `calc(var(--card) * ${isAtEdge ? .27 : 0})`).join(' ')}` : '';
 
-            return h(onclick && !isFan ? 'button' : 'div', { class: marked, style: lies + clear, onclick: isFan ? undefined : onclick, 'aria-label': [whose + pile.label, held].filter(Boolean).join(', ') },
+            return h(onclick && !isApart ? 'button' : 'div', { class: marked, style: lies + clear, onclick: isApart ? undefined : onclick, 'aria-label': [whose + pile.label, held].filter(Boolean).join(', ') },
                 isDotted && h('i', { class: 'dot' }),
+                isBet && drawBets(pile, wide, long, columns / print.chipsAbreast),
                 isColored && h('em', { style: `--letters: ${pile.label.length}` }, pile.label),
                 PRINT[shade] && h('span', { class: 'print' }, h('b', {}, PRINT[shade]), shade !== 'STAR' && h('i', {}, `${shade.replace('_', ' ')} SCORE`)),
                 isMarquee && !shown.length && h('b', { style: `--letters: ${pile.label.length}` }, pile.label),
@@ -411,7 +415,11 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         if (offer.score) return '';
         if (near.toAct && offer.scores.size) return offer.keeps ? 'Click dice to keep, or a line to score on' : 'Click a line to score on';
         if (offer.points.size && !offer.sources.size) return 'Click a player';
-        if (offer.sources.size) return offer.ready.size ? '' : touchesPiles ? 'Pick cards or click a pile' : lookOf(view.piles.find(({ id }) => offer.sources.has(keyOf(id)))).pick;
+        if (offer.sources.size) {
+            const { isCard, pick } = lookOf(view.piles.find(({ id }) => offer.sources.has(keyOf(id))));
+
+            return offer.ready.size || offer.staysPicked ? '' : touchesPiles && isCard ? 'Pick cards or click a pile' : pick;
+        }
         const turn = LOOKS[view.piles.find(({ id }) => offer.touches.has(keyOf(id)))?.kind]?.turn;
         if (near.toAct && offer.turns.length && turn) return turn;
         if (near.toAct && offer.turns.length) return offer.turns.every(Boolean) ? `Click ${listed(offer.turns, 'disjunction')}` : 'Click a pile';

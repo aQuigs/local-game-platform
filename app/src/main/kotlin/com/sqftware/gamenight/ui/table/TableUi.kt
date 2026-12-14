@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.table.Pick
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
@@ -50,8 +51,9 @@ sealed interface Touch {
     class Pieces(val offer: Offer, val onTouch: (position: Int) -> Unit) : Touch
 }
 
-/** The piece of [pile] that moves, where the whole of its cell is touched for it: its top one, unless it is spread out. */
-fun Touch?.mover(pile: PileView): Int = (this as? Touch.Pieces)?.run { pile.pieces.indices.lastOrNull { offer.canPlay(pile.id, it) } } ?: pile.pieces.lastIndex
+/** The piece of [pile] that moves, where the whole of its cell is touched for it: its top one, unless it is spread out. Each of a supply is only touched by itself. */
+fun Touch?.mover(pile: PileView): Int? =
+    if (pile.layout == PileLayout.SUPPLY) null else (this as? Touch.Pieces)?.run { pile.pieces.indices.lastOrNull { offer.canPlay(pile.id, it) } } ?: pile.pieces.lastIndex
 
 /** What each seat played on this device is offered, how that has the piles answer a touch, and how a seat chooses a bid or a score or what to write, touches a key, or makes a move. */
 class Touches(val offers: Map<Seat, Offer>, val piles: Map<PileId, Touch>, val onChoose: (Seat, Move?) -> Unit, val onKey: (Seat, Char) -> Unit, val onMove: (Seat, Move) -> Unit)
@@ -87,7 +89,7 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
     fun make(seat: Seat, move: Move) {
         // A score was chosen for the dice as they lay, and what was typed may be a secret
         if (move is Move.Roll || move is Move.Write) chosen.remove(seat)
-        if (move is Move.Play || move is Move.Take && move.from == picked[seat]?.from) spent[seat] = table to ui.live[seat]
+        if ((move is Move.Play || move is Move.Take && move.from == picked[seat]?.from) && !offer(seat).staysPicked) spent[seat] = table to ui.live[seat]
         onMove(seat, move)
     }
 

@@ -32,12 +32,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -48,8 +46,6 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -71,9 +67,8 @@ import com.sqftware.gamenight.table.inHand
 import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.ui.pieces.ChipStacks
-import com.sqftware.gamenight.ui.pieces.Lettering
 import com.sqftware.gamenight.ui.pieces.LocalDeck
-import com.sqftware.gamenight.ui.pieces.PrintedLine
+import com.sqftware.gamenight.ui.pieces.OutlinedLine
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.pieces.outline
 import com.sqftware.gamenight.ui.theme.LocalTableColors
@@ -224,7 +219,9 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
 
         // Two large dice leave it no room at their side
         if (pile.kind == PieceKind.CARD) FootTally(pile.tally, card, Modifier.align(Alignment.BottomCenter)) else Tally(pile.tally, above = card > TableCard)
-        if (!pile.isForChips) {
+        if (pile.isToBetOn) {
+            Bets(pile, card, Modifier.matchParentSize())
+        } else if (!pile.isForChips) {
             Stake(pile, owner, card, Modifier.align(Alignment.BottomStart))
         } else if (pile.chips.isNotEmpty()) {
             ChipStacks(pile.chips, card * CHIP, card, Modifier.align(Alignment.Center).testTag(chipsTag(pile.id)))
@@ -236,7 +233,7 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
 @Composable
 fun Modifier.pile(pile: PileView, owner: SeatUi?, touch: Touch?, card: Dp): Modifier {
     // A pile whose game gives it no name is only counted
-    val holds = pluralStringResource(pile.kind.look.described, pile.pieces.size, pile.label, pile.pieces.size).removePrefix(", ")
+    val holds = (listOf(pluralStringResource(pile.kind.look.described, pile.pieces.size, pile.label, pile.pieces.size)) + pile.bets).joinToString().removePrefix(", ")
     val described = if (owner == null) holds else stringResource(R.string.pile_owned, owner.name, holds)
 
     val drawn = testTag(pileTag(pile.id)).drawnAs(pile.id)
@@ -312,8 +309,8 @@ private val PileView.outline: Shape? get() = when (val piece = pieces.singleOrNu
 /** The card that is ringed for the whole of its pile. A heap lies every which way and a chain turns back, and no ring goes around it. */
 private val PileView.ringedCard: Int? get() = pieces.indices.lastOrNull().takeIf { isThrown || isAmongOthers }
 
-/** Whether nothing around it shows that it can be touched: the front of an upright board does, in a tray, along a printed edge, on a board of lines or among cards to choose from so can all the others, and a peg in its hole is only taken back. */
-private val PileView.isUnringed get() = (place as? PilePlace.Cell)?.run { isUpright || shade.plastic != null || shade.print != null || shade == Shade.PRINTED || shade == Shade.CHOICE || shade == Shade.CROSSING || shade == Shade.PEGHOLE && pieces.isNotEmpty() } == true
+/** Whether nothing around it shows that it can be touched: the front of an upright board does, in a tray, along a printed edge, on a board of lines or among cards to choose from so can all the others, a felt says where one can bet, and a peg in its hole is only taken back. */
+private val PileView.isUnringed get() = isToBetOn || (place as? PilePlace.Cell)?.run { isUpright || shade.plastic != null || shade.print != null || shade == Shade.PRINTED || shade == Shade.CHOICE || shade == Shade.CROSSING || shade == Shade.PEGHOLE && pieces.isNotEmpty() } == true
 
 /** Whether all of it shows that it can be touched: a ring would fill so small a space. */
 private val PileView.isWashed get() = (place as? PilePlace.Cell)?.run { shade == Shade.BARE && columns * rows == 1 } == true && !kind.isCard
@@ -344,13 +341,13 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     val face = turning?.faceOf(piece) ?: piece
     // A column or a tower is read out by its count and its top piece, and what is strewn about by its count
     val under = pile.place is PilePlace.Cell && when (pile.layout) {
-        PileLayout.ROW, PileLayout.SPREAD, PileLayout.FAN -> false
+        PileLayout.ROW, PileLayout.SPREAD, PileLayout.SUPPLY, PileLayout.FAN -> false
         PileLayout.HEAP -> true
         else -> position < pile.pieces.lastIndex
     }
     val step = tumble?.step ?: 0
-    // On a board a ring tells what can be picked, and the pieces under that one are its own
-    val dimmed = position in pile.faded || offer != null && !playable && pile.place !is PilePlace.Cell
+    // On a board a ring tells what can be picked, if any does, and the pieces under that one are its own
+    val dimmed = position in pile.faded || offer != null && !playable && (pile.place !is PilePlace.Cell || pile.layout == PileLayout.SUPPLY)
 
     pile.Face(
         if (offer?.isPicked(pile.id, position) == true) face?.inHand else face,
@@ -396,7 +393,7 @@ internal fun Modifier.picking(pieces: Touch.Pieces, pile: PileView, position: In
     val state = stringResource(if (picked) R.string.piece_picked else R.string.piece_can_be_picked)
     val touching = stringResource(if (picked) R.string.piece_put_back else R.string.piece_pick)
 
-    return (if (picked || pieces.offer.showsMoves && pile.kind.look.rack == null) ringed(if (picked) Ring * 2 else Ring, LocalTableColors.current.playable, width * pile.kind.look.corner, shape = pile.outline) else this)
+    return (if (picked || pieces.offer.showsMoves && pile.kind.look.rack == null && pile.layout != PileLayout.SUPPLY) ringed(if (picked) Ring * 2 else Ring, LocalTableColors.current.playable, width * pile.kind.look.corner, shape = pile.outline) else this)
         .semantics {
             stateDescription = state
             onClick(touching, action = null)
@@ -430,12 +427,7 @@ private fun CountBeside(pieces: Int, modifier: Modifier) {
 /** How many a [piece] so wide on a board stands for, over its foot, outlined to be read on one of any color. */
 @Composable
 private fun CountOver(count: Int, piece: Dp, modifier: Modifier) {
-    val white = TextStyle(Color.White, fontWeight = FontWeight.Bold, fontFamily = Lettering)
-    val outline = white.copy(Color(0xFF14100A), drawStyle = with(LocalDensity.current) { Stroke((piece * 0.1f).toPx(), join = StrokeJoin.Round) })
-
-    Box(modifier.readOutWithItsPile(), Alignment.BottomCenter) {
-        for (style in listOf(outline, white)) PrintedLine("$count", piece * 0.54f, style)
-    }
+    Box(modifier.readOutWithItsPile(), Alignment.BottomCenter) { OutlinedLine("$count", piece * 0.54f) }
 }
 
 /** How many cards a pile holds. On cards too small for it, it stands out past them. */

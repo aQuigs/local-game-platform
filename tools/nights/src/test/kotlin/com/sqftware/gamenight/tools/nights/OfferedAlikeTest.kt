@@ -81,14 +81,15 @@ class OfferedAlikeTest {
 
     @Test
     fun whateverAGameMayOfferYet() {
-        val piles = listOf(PileId("hand", Seat(0)) to PileLayout.SPREAD, PileId("deck") to PileLayout.STACK, PileId("row") to PileLayout.ROW)
+        val piles = listOf(PileId("hand", Seat(0)) to PileLayout.SPREAD, PileId("deck") to PileLayout.STACK, PileId("row") to PileLayout.ROW, PileId("rack") to PileLayout.SUPPLY)
 
         for (seed in 1..TABLES) {
             val random = Random(seed)
             val places = List(piles.size) { if (random.nextBoolean()) PilePlace.Cell(it, 0) else PilePlace.AtSeat }
             val view = TableView(piles.zip(places) { (id, layout), place -> PileView(id, id.name, layout, List(3) { null }, place) }, hidesMoves = random.nextBoolean())
 
-            val moves = List(random.nextInt(1, 5)) { random.move(piles.map { it.first }) }.distinct()
+            // There are always more of a supply, so it never goes whole
+            val moves = List(random.nextInt(1, 5)) { random.move(piles.map { it.first }) }.distinct().filterNot { it is Move.Take && it.from == PileId("rack") }
             // No game offers the same play twice
             ask("Made up, seed $seed", view, if (moves.any { it is Move.Arrange }) moves.filterNot { it is Move.Play } else moves, fresh = true, random)
         }
@@ -185,6 +186,7 @@ class OfferedAlikeTest {
             "scores" to scores.values,
             "score" to score,
             "keeps" to keeps,
+            "staysPicked" to staysPicked,
             "points" to points.values,
             "touchesPiles" to touchesPiles,
             "rolling" to rolling,

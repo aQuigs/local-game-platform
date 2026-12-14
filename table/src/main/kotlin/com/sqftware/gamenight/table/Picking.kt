@@ -30,6 +30,8 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     private val piles = view.piles.associate { it.id to it.pieces }
     private val cells = view.piles.filter { it.place is PilePlace.Cell }.mapTo(mutableSetOf()) { it.id }
 
+    private val supplies = view.piles.filter { it.layout == PileLayout.SUPPLY }.mapTo(mutableSetOf()) { it.id }
+
     /** Those with no secrets, which are touched to look at them. */
     private val open = view.piles.filter { it.secret.isEmpty() }.map { it.id }
     private val named = view.piles.filter { it.isNamed }.associate { it.id to it.label }
@@ -105,8 +107,8 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
 
     private val swapsAt = swaps.flatMap { swap -> swap.ends.map { it to swap } }.groupBy({ it.first }, { it.second })
 
-    /** The piles whose pieces are picked. */
-    val sources: Set<PileId> = playsFrom.keys + swaps.flatMap { listOf(it.from, it.with) } + listOfNotNull(roll?.pile?.takeIf { keeps })
+    /** The piles whose pieces are picked. One of a supply can be put down again even while there is nowhere to play it. */
+    val sources: Set<PileId> = playsFrom.keys + swaps.flatMap { listOf(it.from, it.with) } + listOfNotNull(roll?.pile?.takeIf { keeps }, picked?.from?.takeIf { it in supplies })
 
     val picks: Boolean = sources.isNotEmpty()
 
@@ -125,7 +127,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     val touchesPiles: Boolean = lifts.isNotEmpty() || pressed.size < takes.size
 
     /** The pieces that every play is of are picked already, on a board or where they lie in no hand and all there is to do is to say where they go. */
-    private val inHand: Pick? = playsFrom.values.singleOrNull()?.run { first().takeIf { first -> all { it.positions == first.positions } } }?.let { Pick(it.from, it.positions.toSet(), piles[it.from].orEmpty()) }?.takeIf { pick ->
+    private val inHand: Pick? = playsFrom.values.singleOrNull()?.run { first().takeIf { first -> all { it.positions == first.positions } } }?.takeIf { it.from !in supplies }?.let { Pick(it.from, it.positions.toSet(), piles[it.from].orEmpty()) }?.takeIf { pick ->
         val isOnBoard = pick.positions.size == 1 && swaps.isEmpty() && plays.all { it.to in cells }
         val isForegone = view.piles.none { it.id == pick.from && it.isHand } && plays.size > 1 && plays.size == moves.size && plays.all { it.most == null }
 
@@ -133,7 +135,10 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     }
 
     /** A pick is dropped with the moves it was made for, whatever it could be for now, but not while those are not yet live. */
-    val pick: Pick? = (picked?.let(::kept) ?: picked?.takeIf { it.isThere() && (it.from in lifts || isFor(it) { move -> it.offered.isEmpty() || move in it.offered || it.offered.any { was -> was is Move.Arrange && was.covers(move) } }) } ?: inHand)?.run { copy(offered = moves.ifEmpty { offered }) }
+    val pick: Pick? = (picked?.let(::kept) ?: picked?.takeIf { it.isThere() && (it.from in supplies || it.from in lifts || isFor(it) { move -> it.offered.isEmpty() || move in it.offered || it.offered.any { was -> was is Move.Arrange && was.covers(move) } }) } ?: inHand)?.run { copy(offered = moves.ifEmpty { offered }) }
+
+    /** Whether what is picked stays so however often it is played. */
+    val staysPicked: Boolean = pick?.from in supplies
 
     /** The moves the pick is the whole of, by the pile each takes it to. */
     val ready: Map<PileId, Move> = pick?.let { whole ->
@@ -158,14 +163,14 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
 
     /**
      * What touching a whole pile does, only where there is no doubt what was meant: nothing is taken while pieces are picked,
-     * but off a board, and a pile that pieces are played to is touched for that alone if a button takes it. One that types leaves what is then [typed].
+     * but off a board and unless that [staysPicked], and a pile that pieces are played to is touched for that alone if a button takes it. One that types leaves what is then [typed].
      */
     val touches: Map<PileId, Move> = (buildList<Pair<PileId, Move>> {
         addAll(turned.toList())
         said.forEach { say -> say.at.mapTo(this) { it to say } }
         typed?.touched?.toList()?.let(::addAll)
         open.forEach { pile -> points[pile.seat]?.let { add(pile to it) } }
-        takes.filterNot { take -> pick != null && take.from !in cells || take in pressed && plays.any { it.to == take.from } }.mapTo(this) { it.from to it }
+        takes.filterNot { take -> pick != null && (take.from !in cells || staysPicked) || take in pressed && plays.any { it.to == take.from } }.mapTo(this) { it.from to it }
     }.groupBy({ it.first }, { it.second }).filterValues { it.size == 1 }.mapValues { it.value.single() } - sources + ready).filterValues { isLive(if (it is Move.Write) checkNotNull(write) else it) }
 
     /** The piles whose pieces are touched one by one now. Where a pick can go is touched for that alone, even before it can go there. */
@@ -185,7 +190,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     fun isPicked(pile: PileId, position: Int): Boolean = pick?.from == pile && position in pick.positions
 
     /** Whatever is picked now. */
-    fun canPlay(pile: PileId, position: Int): Boolean = canKeep(pile, position) || playsOf(pile, position).isNotEmpty() || swapsOf(pile, position).isNotEmpty()
+    fun canPlay(pile: PileId, position: Int): Boolean = staysPicked && isPicked(pile, position) || canKeep(pile, position) || playsOf(pile, position).isNotEmpty() || swapsOf(pile, position).isNotEmpty()
 
     fun canTouch(pile: PileId, position: Int): Boolean = swap(pile, position) != null || touch(pile, position) != pick
 
