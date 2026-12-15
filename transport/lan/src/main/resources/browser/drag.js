@@ -61,6 +61,14 @@ function nearTo(board, x, y, spaces = 'button.goal') {
     return [...board?.querySelectorAll(spaces) ?? []].filter(isNear).sort((a, b) => far(a) - far(b))[0];
 }
 
+/** Where a model, longer than where it goes, is dropped, wherever it is held: the place whose corner its own corner is within half of, nearest first, as in the app. */
+function cornered(board, { left, top }) {
+    const goals = [...board?.querySelectorAll('button.goal') ?? []].map((cell) => ({ cell, box: cell.getBoundingClientRect() }));
+    const near = goals.filter(({ box }) => Math.abs(box.left - left) < box.width / 2 && Math.abs(box.top - top) < box.height / 2);
+
+    return near.sort((a, b) => Math.hypot(a.box.left - left, a.box.top - top) - Math.hypot(b.box.left - left, b.box.top - top))[0]?.cell;
+}
+
 addEventListener('click', ({ target, clientX, clientY, isTrusted }) => {
     if (isTrusted && !target.closest?.(`button, ${SOLID}`)) nearTo(target.closest?.(SCANT), clientX, clientY, 'button.whole, .printed button.cell')?.click();
 });
@@ -80,6 +88,9 @@ function onBoard(cell) {
         piece: () => moverOf(cell),
 
         drop(up, by) {
+            const mover = moverOf(cell);
+            if (mover?.matches('.model')) return { to: cornered(cell.closest('.board'), mover.getBoundingClientRect()), stays: true };
+
             const cells = cellsAt(up.clientX, up.clientY);
             const isSolid = document.elementsFromPoint(up.clientX, up.clientY).some((node) => node.matches(SOLID));
             // A slip over a tower is no drag to what is behind it

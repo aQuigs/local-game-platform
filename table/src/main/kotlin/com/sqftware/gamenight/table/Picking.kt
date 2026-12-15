@@ -140,6 +140,9 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     /** Whether what is picked stays so however often it is played. */
     val staysPicked: Boolean = pick?.from in supplies
 
+    /** What turns the piece picked where it lies, where a word says so: touching it again does, rather than putting it back, and so does a button while it is picked. */
+    val turn: Move.Flip? = pick?.let { turned[it.from] }?.takeIf { it.isTurn }
+
     /** The moves the pick is the whole of, by the pile each takes it to. */
     val ready: Map<PileId, Move> = pick?.let { whole ->
         val played = playsFrom[whole.from].orEmpty().mapNotNull { play -> play.copy(positions = whole.positions.sorted()).takeIf(play::covers) }.associateBy { it.to }
@@ -194,6 +197,9 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
 
     fun canTouch(pile: PileId, position: Int): Boolean = swap(pile, position) != null || touch(pile, position) != pick
 
+    /** The move that touching the piece picked makes, if it [turn]s it: which keeps it picked while it is not yet [isLive], rather than putting it back. */
+    fun turning(pile: PileId, position: Int): Move.Flip? = turn?.takeIf { isPicked(pile, position) }
+
     /** The move that touching a piece makes, where the one picked may be swapped for it. */
     fun swap(pile: PileId, position: Int): Move.Swap? {
         val both = pick?.places.orEmpty() + PiecePlace(pile, position)
@@ -227,7 +233,17 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     /** What is picked once a pile that [lifts] has been touched: all of it, or nothing if it was picked already. */
     fun lift(pile: PileId): Pick? = piles.getValue(pile).let { Pick(pile, it.indices.toSet(), it) }.takeIf { pick?.from != pile }
 
-    private fun Pick.isThere() = piles[from].orEmpty().run { if (offered.any { it is Move.Arrange }) take(among.size) == among else this == among }
+    /** Whether its pile is as it was, or only added to where its pieces are arranged, or as many where they [turn]. */
+    private fun Pick.isThere() = piles[from].orEmpty().run {
+        when {
+            offered.any { it is Move.Arrange } -> take(among.size) == among
+            offered.any { it is Move.Flip && it.from == from && it.isTurn } -> size == among.size
+            else -> this == among
+        }
+    }
+
+    /** A piece that turns where it lies, which a word names. */
+    private val Move.Flip.isTurn get() = to == from && word != null
 
     private fun canKeep(pile: PileId, position: Int) = roll?.pile == pile && position in roll.kept
 

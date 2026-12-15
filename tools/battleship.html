@@ -1,0 +1,562 @@
+<!doctype html>
+<!--
+Draws the Battleship set of the 1980s: what is printed on it and its clear panel are straightened out of the photo "You sank my Battleship!" by
+frankieleon (www.flickr.com/photo.gne?id=16104066514, CC BY 2.0), with its pegs patched out, and the case, the ships and the pegs are modeled after
+photos. Serve this folder with that photo beside it as battleship.jpg, open this with #battleship, #ocean_grid or #fleet and save the canvas, whose
+background is clear, as that webp for app/src/main/res/drawable-nodpi. #battleship is the whole set from 33.4 degrees over its tray, #ocean_grid the
+tray from 71.8 degrees, and #fleet a sheet of 5 by 5 pieces, each stretched to fill its slot from a rect of the board. All is measured in the
+hundredths of a square that the app places things at.
+-->
+<meta charset="utf-8">
+<style>body { margin: 0; background: #1c5a3f; } canvas { display: block; }</style>
+<canvas></canvas>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<script>window.pending = true;</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+// Without perspective, from so far over the tray, for a row to be .98 of a square high on the lid, .55 on the tray while playing and .95 while placing
+const turned = (degrees) => degrees * Math.PI / 180;
+const PLAY = turned(33.4);
+const LEAN = turned(21.9);
+const PLACE = Math.asin(.95);
+
+/** What of the panel its frame covers, at the left of its letters and over its numbers. */
+const CUT = [.26, .24];
+/** In squares across the case from its left: the strip, the panel whose first column is its letters, and the chart or the pegs. */
+const CASE = { width: 14.2, strip: [.22, .92], panel: [.98, 11], chart: [12.14, 1.86], lid: 11.3, panelUp: .28, depth: 11.36, panelBack: .06, wall: .5 };
+/** How high the deck of a ship is, and the hole in it that a peg stands in. */
+const DECK = .3;
+const HOLE = DECK + .034;
+const PIXELS = 88;
+
+/** Each board: the view, its size and the corner of the tray's first square in it. */
+const BOARDS = {
+    battleship: { view: PLAY, size: [1420, 1784], corner: [198, 1172] },
+    ocean_grid: { view: PLACE, size: [1106, 1390], corner: [92, 103] },
+};
+
+const FLEET = [['carrier', 5], ['battleship', 4], ['cruiser', 3], ['submarine', 3], ['destroyer', 2]];
+const SLOT = 400;
+const CROSS = [142, 62];
+
+const name = location.hash.slice(1) || 'battleship';
+const canvas = document.querySelector('canvas');
+
+// What is straightened out of the photo, from its corners there, clockwise from the top left
+
+const UNIT = 96;
+
+/** The eight numbers that take each corner of `from` to that of `to` as a camera would. */
+function homography(from, to) {
+    const rows = from.flatMap(([x, y], at) => {
+        const [u, v] = to[at];
+        return [[x, y, 1, 0, 0, 0, -u * x, -u * y, u], [0, 0, 0, x, y, 1, -v * x, -v * y, v]];
+    });
+    for (let at = 0; at < 8; at++) {
+        const best = rows.slice(at).reduce((most, row, down) => Math.abs(row[at]) > Math.abs(rows[most][at]) ? at + down : most, at);
+        [rows[at], rows[best]] = [rows[best], rows[at]];
+        rows.forEach((row, other) => {
+            if (other === at) return;
+            const by = row[at] / rows[at][at];
+            for (let k = at; k < 9; k++) row[k] -= by * rows[at][k];
+        });
+    }
+    return rows.map((row, at) => row[8] / row[at]);
+}
+
+async function printing() {
+    const photo = await new Promise((done) => {
+        const image = new Image();
+        image.onload = () => {
+            const ink = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d');
+            ink.drawImage(image, 0, 0);
+            done(ink.getImageData(0, 0, image.width, image.height));
+        };
+        image.src = 'battleship.jpg';
+    });
+
+    /** Smoothly between the pixels of the photo, by a cubic. */
+    function pixel(x, y) {
+        const cubic = (t) => [((-t + 2) * t - 1) * t / 2, ((3 * t - 5) * t * t + 2) / 2, ((-3 * t + 4) * t + 1) * t / 2, (t - 1) * t * t / 2];
+        const [left, top] = [Math.floor(x), Math.floor(y)];
+        const [across, down] = [cubic(x - left), cubic(y - top)];
+        const sum = [0, 0, 0];
+        for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
+            const at = 4 * (Math.min(Math.max(top + j - 1, 0), photo.height - 1) * photo.width + Math.min(Math.max(left + i - 1, 0), photo.width - 1));
+            for (let c = 0; c < 3; c++) sum[c] += photo.data[at + c] * across[i] * down[j];
+        }
+        return sum;
+    }
+
+    /** A canvas of so many pixels that shows `box`, in the measure that the four points `at` are given in, of which the photo has `seen`. */
+    function straightened(width, height, [left, top, right, bottom], at, seen) {
+        const [a, b, c, d, e, f, g, h] = homography(at, seen);
+        const made = Object.assign(document.createElement('canvas'), { width, height });
+        const ink = made.getContext('2d');
+        const picture = ink.createImageData(width, height);
+        for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+            const [u, v] = [left + (right - left) * (x + .5) / width, top + (bottom - top) * (y + .5) / height];
+            const far = g * u + h * v + 1;
+            picture.data.set([...pixel((a * u + b * v + c) / far - .5, (d * u + e * v + f) / far - .5), 255], 4 * (y * width + x));
+        }
+        ink.putImageData(picture, 0, 0);
+        return made;
+    }
+
+    const SQUARE = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    const whole = (width, height, seen) => straightened(Math.round(width), Math.round(height), [0, 0, 1, 1], SQUARE, seen);
+    const ofLid = (x, y) => [115 + x / 2, y / 2];
+
+    /** The clear panel, letters and numbers and all, with what its pegs and a glare hide taken from the squares beside them. */
+    function panel() {
+        const made = straightened(11 * UNIT, 11 * UNIT, [0, 0, 11, 11], [[1.5, 1.5], [10.5, 1.5], [10.5, 10.5], [1.5, 10.5]], [ofLid(137, 147), ofLid(1012, 138), ofLid(987, 1002), ofLid(163, 999)]);
+        const ink = made.getContext('2d', { willReadFrequently: true });
+
+        function patch(column, row, from, [x, y] = [0, 0], radius = .5) {
+            const size = Math.round(radius * 2 * UNIT);
+            const corner = (c, r) => [Math.round((c + .5 + x - radius) * UNIT), Math.round((r + .5 + y - radius) * UNIT)];
+            const [to, taken] = [corner(column, row), corner(...from)];
+            const [here, there] = [to, taken].map(([px, py]) => ink.getImageData(px, py, size, size));
+            // As light as what is around it
+            const shift = [0, 1, 2].map((c) => {
+                let [sum, count] = [0, 0];
+                for (let py = 0; py < size; py += 2) for (let px = 0; px < size; px += 2) {
+                    const out = Math.hypot(px / size - .5, py / size - .5) * 2;
+                    if (out > .88 && out < 1) { sum += here.data[4 * (py * size + px) + c] - there.data[4 * (py * size + px) + c]; count++; }
+                }
+                return sum / count;
+            });
+            for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
+                const out = Math.hypot(px / size - .5, py / size - .5) * 2;
+                const mix = Math.min(Math.max((1 - out) / .18, 0), 1);
+                for (let c = 0; c < 3; c++) {
+                    const at = 4 * (py * size + px) + c;
+                    here.data[at] = here.data[at] * (1 - mix) + (there.data[at] + shift[c]) * mix;
+                }
+            }
+            ink.putImageData(here, ...to);
+        }
+
+        patch(2, 2, [3, 2], [-.06, -.06], .56);
+        patch(4, 4, [5, 4], [-.14, -.04], .56);
+        patch(6, 4, [7, 4], [0, -.03]);
+        patch(2, 8, [3, 8], [-.1, .06], .56);
+        patch(7, 8, [6, 8], [0, .05]);
+        patch(4, 9, [5, 9], [.02, 0], .62);
+        patch(4, 10, [5, 10], [0, -.1], .6);
+        return made;
+    }
+
+    /** With its letters drawn as its numbers are, in outline on the dark, since the photo has a light behind them. */
+    function lettered(made) {
+        const ink = made.getContext('2d');
+        const wide = .94 * UNIT;
+        const dark = ink.createLinearGradient(0, 0, wide, 0);
+        dark.addColorStop(0, '#16303c');
+        dark.addColorStop(1, '#0a1720');
+        ink.fillStyle = dark;
+        ink.fillRect(0, UNIT, wide, made.height - UNIT);
+        Object.assign(ink, { font: `400 ${.56 * UNIT}px 'Helvetica Neue', Arial, sans-serif`, textAlign: 'center', textBaseline: 'middle', lineJoin: 'round' });
+        [...'ABCDEFGHIJ'].forEach((letter, row) => {
+            const at = [.6 * UNIT, (row + 1.53) * UNIT];
+            Object.assign(ink, { strokeStyle: '#8fe9f4', lineWidth: .1 * UNIT });
+            ink.strokeText(letter, ...at);
+            Object.assign(ink, { strokeStyle: '#12313d', lineWidth: .05 * UNIT, fillStyle: '#12313d' });
+            ink.strokeText(letter, ...at);
+        });
+        return made;
+    }
+
+    /** Only what its frame leaves to be seen. */
+    function framed(made) {
+        const [x, y] = CUT.map((cut) => Math.round(cut * UNIT));
+        const seen = Object.assign(document.createElement('canvas'), { width: made.width - x, height: made.height - y });
+        seen.getContext('2d').drawImage(made, -x, -y);
+        return seen;
+    }
+
+    /** Drawn over for what a photo of this size leaves soft: the edges of the squares and the rims of the holes. */
+    function crisp(made) {
+        const ink = made.getContext('2d');
+        const line = (color, width, draw) => { ink.beginPath(); draw(); Object.assign(ink, { strokeStyle: color, lineWidth: width * UNIT }); ink.stroke(); };
+        for (let at = 1; at <= 10; at++) for (const [by, color] of [[-.028, '#9ff4ff66'], [.012, '#04286055']]) {
+            line(color, .018, () => { ink.moveTo((at + by) * UNIT, 0); ink.lineTo((at + by) * UNIT, 11 * UNIT); });
+            line(color, .018, () => { ink.moveTo(0, (at + by) * UNIT); ink.lineTo(11 * UNIT, (at + by) * UNIT); });
+        }
+        for (let row = 1; row <= 10; row++) for (let column = 1; column <= 10; column++) {
+            const [x, y] = [(column + .5) * UNIT, (row + .5) * UNIT];
+            const depth = ink.createRadialGradient(x, y - .03 * UNIT, 0, x, y, .16 * UNIT);
+            depth.addColorStop(0, '#02305fb0');
+            depth.addColorStop(1, '#02305f40');
+            ink.beginPath(); ink.arc(x, y, .155 * UNIT, 0, 7); ink.fillStyle = depth; ink.fill();
+            line('#03386a88', .022, () => ink.arc(x, y, .25 * UNIT, 0, 7));
+            line('#bdf6ffb0', .028, () => ink.arc(x, y, .23 * UNIT, 3.6, 5.6));
+            line('#d4fbff90', .024, () => ink.arc(x, y, .165 * UNIT, .5, 2.6));
+        }
+        return made;
+    }
+
+    /** The name of the game down the side, letters as they are, with more of the card over and under them. */
+    function strip() {
+        const printed = whole(150, 1100, [[55, 45], [111.5, 43.8], [133, 490.8], [80, 490.8]]);
+        const [width, height] = [CASE.strip[1] * UNIT, 10.9 * UNIT];
+        const made = Object.assign(document.createElement('canvas'), { width, height });
+        const ink = made.getContext('2d');
+        const [side, end] = [.07 * UNIT, .1 * UNIT];
+        const [across, cap] = [width - 2 * side, 46];
+        const letters = across / 150 * (1100 - 2 * cap) * 1.15;
+        const top = (height - letters) / 2;
+        ink.fillStyle = '#efe4d2';
+        ink.fillRect(0, 0, width, height);
+        ink.drawImage(printed, 0, 0, 150, cap, side, end, across, cap * .66);
+        ink.drawImage(printed, 0, cap - 1, 150, 2, side, end + cap * .66 - 1, across, top - end - cap * .66 + 2);
+        ink.drawImage(printed, 0, cap, 150, 1100 - 2 * cap, side, top, across, letters);
+        ink.drawImage(printed, 0, 1100 - cap - 1, 150, 2, side, top + letters - 1, across, height - end - cap * .66 - top - letters + 2);
+        ink.drawImage(printed, 0, 1100 - cap, 150, cap, side, height - end - cap * .66, across, cap * .66);
+        return made;
+    }
+
+    /** The chart of what sinks each ship, taller only where nothing is printed on it. */
+    function chart(tall) {
+        const [width, height] = [Math.round(CASE.chart[1] * UNIT), Math.round(tall * UNIT)];
+        const card = whole(width * 2, width * 3.84, [[656, 24], [822.5, 25], [806.7, 345], [645, 343]]);
+        const made = Object.assign(document.createElement('canvas'), { width, height });
+        const ink = made.getContext('2d');
+        const blank = [[.213, .227], [.388, .414], [.531, .549], [.671, .711], [.810, .830], [.945, .962]];
+        const [by, bare] = [.5 * 1.3, blank.reduce((sum, [from, to]) => sum + to - from, 0)];
+        const gap = (height - card.height * (1 - bare) * by) / blank.length;
+        let [done, down] = [0, 0];
+        for (const [from, to] of [...blank, [1, 1]]) for (const [until, tall] of [[from, (from - done) * card.height * by], [to, gap]]) {
+            const deep = (until - done) * card.height;
+            if (deep > 0) ink.drawImage(card, 0, done * card.height, card.width, deep, 0, down, width, tall + .5);
+            down += tall;
+            done = until;
+        }
+        return made;
+    }
+
+    return {
+        panel: framed(crisp(lettered(panel()))),
+        strip: strip(),
+        chart: chart(CHART),
+        dials: whole(2.2 * UNIT, 2 * UNIT, [[641.7, 363.3], [805, 364], [795.8, 498.3], [637.5, 498.3]]),
+    };
+}
+
+const [CHART, DIALS] = [7.2, 2];
+
+// The plastic
+
+const plastic = (color, roughness = .42) => new THREE.MeshPhysicalMaterial({ color, roughness, clearcoat: .25, clearcoatRoughness: .4 });
+const flat = (color) => new THREE.MeshStandardMaterial({ color, roughness: .62, envMapIntensity: .25 });
+const NAVY = flat(0x0d1a52);
+const INSIDE = flat(0x0a1240);
+const GRAY = plastic(0xb4b7bd, .5);
+const DARK = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 1 });
+const PEGS = { red: plastic(0xc4060a, .45), white: plastic(0xf4f3ee, .42) };
+
+function mesh(geometry, material, x = 0, y = 0, z = 0) {
+    const made = new THREE.Mesh(geometry, material);
+    made.position.set(x, y, z);
+    made.castShadow = made.receiveShadow = true;
+    return made;
+}
+
+const box = (left, under, back, width, height, depth, material, round = .06) =>
+    mesh(new RoundedBoxGeometry(width, height, depth, 3, Math.min(round, width / 2, height / 2, depth / 2)), material, left + width / 2, under + height / 2, back + depth / 2);
+const tube = (radius, height, material, x, y, z, top = radius) => mesh(new THREE.CylinderGeometry(top, radius, height, 32), material, x, y + height / 2, z);
+
+/** What is printed, flat, with its own light, over which shadows fall. */
+function card(picture, width, height) {
+    const map = new THREE.CanvasTexture(picture);
+    Object.assign(map, { colorSpace: THREE.SRGBColorSpace, anisotropy: 16 });
+    const both = new THREE.Group();
+    const plane = new THREE.PlaneGeometry(width, height);
+    both.add(new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map, toneMapped: false })));
+    const shade = new THREE.Mesh(plane, new THREE.ShadowMaterial({ opacity: .38, color: 0x00102c }));
+    shade.position.z = .004;
+    shade.receiveShadow = true;
+    both.add(shade);
+    return both;
+}
+
+function peg(color) {
+    const made = new THREE.Group();
+    made.add(tube(.13, .22, PEGS[color], 0, 0, 0), mesh(new THREE.LatheGeometry([[0, 0], [.2, 0], [.225, .02], [.225, .72], [.2, .75], [0, .75]].map(([x, y]) => new THREE.Vector2(x, y)), 40), PEGS[color], 0, .16, 0));
+    return made;
+}
+
+/** Any of them, so that the same seed heaps the same pegs. */
+function random(seed) {
+    return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+}
+
+function heap(color, left, back, width, depth, count, seed) {
+    const all = new THREE.Group();
+    const next = random(seed);
+    for (let at = 0; at < count;) {
+        const [way, x, z] = [next() * Math.PI * 2, left + next() * width, back + next() * depth];
+        const ends = [[x, z], [x + Math.sin(way) * .92, z + Math.cos(way) * .92]];
+        if (ends.some(([ex, ez]) => ex < left + .22 || ex > left + width - .22 || ez < back + .22 || ez > back + depth - .22)) continue;
+
+        const one = peg(color);
+        one.rotation.set(Math.PI / 2 + (next() - .5) * .3, way, 0, 'YXZ');
+        one.position.set(x, -.32 + Math.floor(at / count * 3) * .19, z);
+        all.add(one);
+        at++;
+    }
+    return all;
+}
+
+/** The tray, and while playing the lid and the bins of pegs too. */
+function set(view, printed) {
+    const all = new THREE.Group();
+    const { width, depth, wall, lid: high } = CASE;
+    const [panelLeft, panelWide] = [CASE.panel[0] + CUT[0], CASE.panel[1] - CUT[0]];
+    const panelHigh = 11 - CUT[1];
+    const bins = panelLeft + panelWide + .14;
+
+    all.add(box(0, -wall, 0, width, .1, depth, INSIDE));
+    all.add(box(0, -wall, depth - .22, width, wall + .1, .22, NAVY), box(0, -wall, 0, .24, wall + .1, depth, NAVY), box(width - .24, -wall, 0, .24, wall + .1, depth, NAVY), box(0, -wall, 0, width, wall + .06, .2, NAVY));
+    all.add(box(.2, -wall, .15, panelLeft - .16, wall + .02, depth - .3, NAVY), box(panelLeft + panelWide - .02, -wall, .15, .16, wall + .08, depth - .3, NAVY), box(bins, -wall, depth * .46, width - bins - .2, wall + .04, .16, NAVY));
+    all.add(box(panelLeft - .1, -wall, depth - .32, panelWide + .2, wall + .02, .16, NAVY), box(panelLeft - .1, -wall, .12, panelWide + .2, wall + .02, .16, NAVY));
+
+    const sea = card(printed.panel, panelWide, panelHigh);
+    sea.rotation.x = -Math.PI / 2;
+    sea.position.set(panelLeft + panelWide / 2, 0, CASE.panelBack + CUT[1] + panelHigh / 2);
+    all.add(sea);
+    if (view !== PLAY) return all;
+
+    all.add(heap('red', bins, .2, width - bins - .24, depth * .46 - .2, 150, 7), heap('white', bins, depth * .46 + .16, width - bins - .24, depth * .54 - .4, 180, 11));
+
+    // The lid, which leans back from the hinge
+    const lid = new THREE.Group();
+    lid.rotation.x = -LEAN;
+    lid.add(box(0, 0, -.5, width, high, .3, INSIDE));
+    lid.add(box(0, 0, -.5, .24, high, .62, NAVY), box(width - .24, 0, -.5, .24, high, .62, NAVY), box(0, high - .24, -.5, width, .24, .62, NAVY), box(0, 0, -.5, width, .26, .62, NAVY));
+    lid.add(box(panelLeft - .12, .2, -.3, .1, high - .3, .34, NAVY), box(panelLeft + panelWide + .02, .2, -.3, .1, high - .3, .34, NAVY));
+    const up = (picture, left, under, wide, tall, at = 0) => {
+        const made = card(picture, wide, tall);
+        made.position.set(left + wide / 2, under + tall / 2, at);
+        lid.add(made);
+    };
+    up(printed.panel, panelLeft, CASE.panelUp, panelWide, panelHigh, .02);
+    up(printed.strip, CASE.strip[0], .32, CASE.strip[1], high - .62, -.1);
+    const ledge = high - .3 - CHART;
+    up(printed.chart, CASE.chart[0], ledge, CASE.chart[1], CHART, -.1);
+    up(printed.dials, CASE.chart[0], ledge - .26 - DIALS, CASE.chart[1], DIALS, -.1);
+    lid.add(box(CASE.chart[0] - .1, ledge - .24, -.3, CASE.chart[1] + .2, .22, .34, NAVY), box(CASE.chart[0] - .1, .2, -.4, CASE.chart[1] + .2, ledge - .26 - DIALS - .2, .4, NAVY));
+    all.add(lid, box(.9, -.1, -.1, .9, .24, .24, NAVY), box(width - 1.8, -.1, -.1, .9, .24, .24, NAVY));
+    return all;
+}
+
+// The fleet, each along x from the corner of its first square, with every hole at the height of HOLE for a peg to stand the same in any
+
+function plan(points) {
+    const shape = new THREE.Shape();
+    points.forEach((point, at) => at ? point.length === 2 ? shape.lineTo(...point) : shape.bezierCurveTo(...point) : shape.moveTo(...point));
+    return shape;
+}
+
+/** A plate of some outline, as of a hull or of what stands on it. */
+function plate(shape, under, height, material = GRAY, bevel = .025) {
+    const made = mesh(new THREE.ExtrudeGeometry(shape, { depth: height - 2 * bevel, bevelSize: bevel, bevelThickness: bevel, bevelOffset: -bevel, bevelSegments: 2, curveSegments: 20 }), material, 0, under + height - bevel, 0);
+    made.rotation.x = Math.PI / 2;
+    return made;
+}
+
+/** The outline of a hull about the middle of its squares, so wide, with a pointed bow at its far end. */
+const hull = (size, wide, short = 0, blunt = .45) => {
+    const [from, to, half] = [.07 + short, size - .05 - short, wide / 2];
+    return plan([
+        [from, .5 - half * blunt], [from + .25, .5 - half * .95, from + .5, .5 - half, from + size * .3, .5 - half],
+        [to - size * .3, .5 - half, to - .3, .5 - half * .62, to, .5 - .03], [to, .5 + .03],
+        [to - .3, .5 + half * .62, to - size * .3, .5 + half, from + size * .3, .5 + half], [from + .5, .5 + half, from + .25, .5 + half * .95, from, .5 + half * blunt],
+    ]);
+};
+
+const hole = (at) => {
+    const made = new THREE.Group();
+    made.add(tube(.2, .03, GRAY, at + .5, DECK - .01, .5, .185), tube(.135, .012, DARK, at + .5, HOLE - .012, .5));
+    return made;
+};
+const turret = (at, way, up = 0) => {
+    const made = new THREE.Group();
+    made.add(tube(.12, .1 + up, GRAY, at, DECK, .5, .1));
+    for (const side of [-.04, .04]) {
+        const barrel = mesh(new THREE.CylinderGeometry(.018, .018, .2, 10), GRAY, at + way * .16, DECK + up + .06, .5 + side);
+        barrel.rotation.z = Math.PI / 2;
+        made.add(barrel);
+    }
+    return made;
+};
+const block = (left, width, wide, height, under = DECK) => box(left, under - .01, .5 - wide / 2, width, height, wide, GRAY, .04);
+
+const BUILT = {
+    carrier() {
+        // Notched along both sides, as the galleries under a flight deck are
+        const notched = (from, to, edge, step) => Array.from({ length: Math.round(Math.abs(to - from) / .34) }, (_, at) => from + Math.sign(to - from) * at * .34).flatMap((x) => [[x, edge], [x + Math.sign(to - from) * .2, edge], [x + Math.sign(to - from) * .2, edge + step], [x + Math.sign(to - from) * .34, edge + step]]);
+        const deck = plan([[.06, .2], [.14, .14], ...notched(.3, 4.6, .14, .035), [4.75, .16], [4.95, .28], [4.95, .72], [4.8, .84], ...notched(4.5, .4, .86, -.035), [.06, .82]]);
+        const lines = Array.from({ length: 24 }, (_, at) => box(.2 + at * .192, DECK - .012, .24, .05, .03, .5, GRAY, .01)).filter((_, at) => Math.abs((.225 + at * .192) % 1 - .5) > .2);
+        return [plate(hull(5, .52, .12), 0, DECK - .08), plate(deck, DECK - .12, .12), ...lines, ...[0, 1, 2, 3, 4].map(hole),
+            box(2.72, DECK - .02, .74, .62, .2, .17, GRAY, .03), box(2.84, DECK + .14, .755, .3, .16, .13, GRAY, .03), tube(.03, .2, GRAY, 3.02, DECK + .28, .82, .015), tube(.055, .12, GRAY, 3.24, DECK + .16, .825)];
+    },
+    battleship: () => [plate(hull(4, .56), 0, DECK - .08), plate(hull(4, .68), DECK - .12, .12), ...[0, 1, 2, 3].map(hole),
+        turret(1, -1), turret(.94, -1, .02), turret(3.02, 1, .02), block(1.72, .56, .42, .08), block(2.72, .5, .44, .08), block(1.8, .42, .3, .16), block(1.9, .22, .22, .34), tube(.03, .2, GRAY, 2.01, DECK + .3, .5, .014), tube(.07, .24, GRAY, 2.86, DECK, .5, .06), tube(.055, .17, GRAY, 1.22, DECK, .5)],
+    cruiser: () => [plate(hull(3, .48), 0, DECK - .08), plate(hull(3, .6), DECK - .12, .12), ...[0, 1, 2].map(hole),
+        turret(.96, -1, .02), block(1.72, .56, .36, .07), block(1.78, .26, .24, .26), tube(.026, .18, GRAY, 1.9, DECK + .22, .5, .012), tube(.06, .2, GRAY, 1.14, DECK, .5, .05), turret(2.1, 1)],
+    submarine() {
+        const body = (wide, short) => plan([[.07 + short, .47], [.3, .5 - wide * .42, .6, .5 - wide / 2, 1, .5 - wide / 2], [2.5, .5 - wide / 2], [2.8, .5 - wide / 2, 2.94 - short, .5 - wide * .28, 2.94 - short, .5], [2.94 - short, .5 + wide * .28, 2.8, .5 + wide / 2, 2.5, .5 + wide / 2], [1, .5 + wide / 2], [.6, .5 + wide / 2, .3, .5 + wide * .42, .07 + short, .53]]);
+        return [plate(body(.44, .03), 0, DECK - .14), plate(body(.52, 0), DECK - .2, .2, GRAY, .07), ...[0, 1, 2].map(hole),
+            box(.86, DECK - .02, .395, .34, .3, .21, GRAY, .09), tube(.022, .18, GRAY, .98, DECK + .24, .5, .018), tube(.016, .12, GRAY, 1.08, DECK + .24, .5)];
+    },
+    destroyer: () => [plate(hull(2, .44), 0, DECK - .08), plate(hull(2, .56), DECK - .12, .12), hole(0), hole(1),
+        block(.82, .42, .34, .12), block(.92, .24, .24, .24), tube(.02, .16, GRAY, 1.02, DECK + .2, .5, .01), tube(.045, .18, GRAY, .84, DECK, .5)],
+};
+
+/** A ship with its first square at the corner, and its bow at the far end from that, to the right or down. */
+function ship(kind, way) {
+    const made = new THREE.Group();
+    made.add(...BUILT[kind]());
+    if (way === 'down') {
+        made.rotation.y = -Math.PI / 2;
+        made.position.x = 1;
+    }
+    return made;
+}
+
+/** A peg standing in a hole whose top is so high, at the middle of the first square. */
+function standing(color, high) {
+    const made = peg(color);
+    made.position.set(.5, high - .12, .5);
+    return made;
+}
+
+/** A peg in a hole of the lid, pointing at whoever looks and a little down, with the lid behind it to take its shadow. */
+function pegInLid(color) {
+    const made = new THREE.Group();
+    const inner = peg(color);
+    inner.rotation.x = Math.PI / 2;
+    inner.position.set(.5, 0, -.12);
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.ShadowMaterial({ opacity: .4, color: 0x00102c }));
+    wall.receiveShadow = true;
+    made.add(inner, wall);
+    made.rotation.x = -LEAN;
+    return made;
+}
+
+/** What the shadow falls on, so high; a deck also hides what of a peg is down in its hole. */
+function ground(high = 0, hiding = false) {
+    const all = new THREE.Group();
+    const plane = new THREE.PlaneGeometry(60, 60);
+    const shade = new THREE.Mesh(plane, new THREE.ShadowMaterial({ opacity: .4, color: 0x00102c }));
+    shade.receiveShadow = true;
+    all.add(shade);
+    if (hiding) {
+        const deck = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ colorWrite: false }));
+        deck.renderOrder = -1;
+        all.add(deck);
+    }
+    all.rotation.x = -Math.PI / 2;
+    all.position.y = high;
+    return all;
+}
+
+// What takes the pictures
+
+const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = .8;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const around = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
+
+/** A picture of `things` from so high over the tray, of what is in `frame` (left, top, wide and high in squares), drawn twice as large and then halved for smooth edges. */
+function take(things, view, [left, top, wide, high], [width, height], { from = [2, 22, 13], bright = 2.5 } = {}) {
+    const scene = new THREE.Scene();
+    Object.assign(scene, { environment: around, environmentIntensity: .55 });
+    scene.add(...things);
+
+    const sun = new THREE.DirectionalLight(0xfff4e4, bright);
+    sun.position.set(...from);
+    sun.target.position.set(7, 0, 4);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(4096, 4096);
+    Object.assign(sun.shadow, { radius: 5, bias: -.0004, normalBias: .012 });
+    Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 60 });
+    scene.add(sun, sun.target);
+
+    const camera = new THREE.OrthographicCamera(left, left + wide, -top, -top - high, .1, 120);
+    camera.up.set(0, Math.cos(view), -Math.sin(view));
+    camera.position.set(0, 60 * Math.sin(view), 60 * Math.cos(view));
+    camera.lookAt(0, 0, 0);
+
+    renderer.setSize(2 * width, 2 * height, false);
+    renderer.render(scene, camera);
+    const picture = Object.assign(document.createElement('canvas'), { width, height });
+    const ink = picture.getContext('2d');
+    ink.imageSmoothingQuality = 'high';
+    ink.drawImage(renderer.domElement, 0, 0, width, height);
+    return picture;
+}
+
+/** What of `things` is in `rect`, measured from the corner of the square whose middle `hole` is seen at, a row high. */
+function piece(things, view, [x, y, z], row, [left, top, wide, high], light) {
+    const [across, down] = [x - .5, z * Math.sin(view) - y * Math.cos(view) - row / 2];
+    return take(things, view, [across + left / 100, down + top / 100, wide / 100, high / 100], [SLOT, SLOT], light);
+}
+
+/** Two strokes from corner to corner, as a player would cross out a line of the chart, stretched to fill its slot. */
+function cross() {
+    const [wide, high] = CROSS.map((it) => it * 8);
+    const made = Object.assign(document.createElement('canvas'), { width: wide, height: high });
+    const ink = made.getContext('2d');
+    Object.assign(ink, { strokeStyle: '#d8190f', lineWidth: .07 * high, lineCap: 'round', globalAlpha: .92 });
+    const [inX, inY] = [.05 * wide, .1 * high];
+    for (const [from, to, bow] of [[[inX, inY], [wide - inX, high - inY], .03], [[inX, high - inY], [wide - inX, inY], -.025]]) {
+        ink.beginPath();
+        ink.moveTo(...from);
+        ink.quadraticCurveTo((from[0] + to[0]) / 2, (from[1] + to[1]) / 2 + bow * high, ...to);
+        ink.stroke();
+    }
+    const picture = Object.assign(document.createElement('canvas'), { width: SLOT, height: SLOT });
+    picture.getContext('2d').drawImage(made, 0, 0, SLOT, SLOT);
+    return picture;
+}
+
+/** The 25 pieces, along rows from the top left: the ships placing then playing, the pegs in the lid, a peg in the tray and one on a ship, and the cross. */
+function fleet() {
+    const pieces = [];
+    for (const view of [PLACE, PLAY]) for (const [kind, size] of FLEET) for (const way of ['across', 'down']) {
+        const along = way === 'across';
+        // Seen while playing, a ship's box starts as high as a peg on its deck, since the table draws what is on a board in order of the tops of their boxes
+        const rect = view === PLACE
+            ? [0, 0, along ? 100 * size : 100, along ? 95 : 95 * size]
+            : [-5, -70, along ? 100 * size + 10 : 110, along ? 140 : 55 * size + 96];
+        pieces.push(piece([ship(kind, way), ground()], view, [.5, HOLE, .5], view === PLACE ? .95 : .55, rect));
+    }
+    for (const color of ['red', 'white']) pieces.push(piece([pegInLid(color)], PLAY, [.5, 0, 0], .98, [0, 0, 100, 98], { from: [4, 13, 24], bright: color === 'red' ? 1.3 : 2.1 }));
+    pieces.push(piece([standing('white', 0), ground()], PLAY, [.5, 0, .5], .55, [10, -60, 80, 110]));
+    pieces.push(piece([standing('red', HOLE), ground(HOLE, true)], PLAY, [.5, HOLE, .5], .55, [10, -66, 80, 110]));
+    pieces.push(cross());
+
+    Object.assign(canvas, { width: 5 * SLOT, height: 5 * SLOT });
+    pieces.forEach((picture, at) => canvas.getContext('2d').drawImage(picture, at % 5 * SLOT, Math.floor(at / 5) * SLOT));
+}
+
+/** The set, or its tray, with the corner of the tray's first square where the app has it. */
+async function board({ view, size: [wide, high], corner: [x, y] }) {
+    const [left, top] = [CASE.panel[0] + 1 - x / 100, (CASE.panelBack + 1) * Math.sin(view) - y / 100];
+    const size = [wide, high].map((it) => Math.round(it * PIXELS / 100));
+    const picture = take([set(view, await printing())], view, [left, top, wide / 100, high / 100], size);
+    Object.assign(canvas, { width: size[0], height: size[1] });
+    canvas.getContext('2d').drawImage(picture, 0, 0);
+}
+
+if (name === 'fleet') fleet();
+else await board(BOARDS[name]);
+window.pending = false;
+</script>

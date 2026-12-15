@@ -96,7 +96,12 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
     val turns = mutableSetOf<Move>()
     val bySeat = offers.map { (seat, offer) ->
         val picks = offer.picking.map { pile ->
-            pile to Touch.Pieces(offer) { position -> offer(seat).swap(pile, position)?.let { onMove(seat, it) } ?: pick(seat) { touch(pile, position) } }
+            pile to Touch.Pieces(offer) { position ->
+                offer(seat).run {
+                    val made = swap(pile, position) ?: turning(pile, position)
+                    if (made == null) pick(seat) { touch(pile, position) } else if (isLive(made)) onMove(seat, made)
+                }
+            }
         }
         val lifts = offer.lifting.map { pile ->
             val isLifted = offer.pick?.from == pile

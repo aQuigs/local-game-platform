@@ -36,6 +36,7 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.CANDYPAWNS -> R.drawable.candypawns
         TokenSheet.PUCK -> R.drawable.puck
         TokenSheet.POPPEGS -> R.drawable.poppegs
+        TokenSheet.FLEET -> R.drawable.fleet
     }
 
     PictureSheet(file, sheet.columns, sheet.rows)
@@ -60,6 +61,8 @@ private val rouletteSingle = PictureSheet(R.drawable.roulette_single)
 private val casinoWar = PictureSheet(R.drawable.casino_war)
 private val baccarat = PictureSheet(R.drawable.baccarat)
 private val popper = PictureSheet(R.drawable.popper)
+private val battleship = PictureSheet(R.drawable.battleship)
+private val oceanGrid = PictureSheet(R.drawable.ocean_grid)
 
 /** What only some houses print on a board. */
 private val extras = mapOf(PrintedBoard.CRAPS to PictureSheet(R.drawable.crapsadded), PrintedBoard.BACCARAT to PictureSheet(R.drawable.baccaratadded))
@@ -75,11 +78,29 @@ internal object TokenLook : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.piec
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
         val token = piece as? Token ?: return
-        val said = token.name.shown().takeIf { speaks }
-        val sheet = tokens.getOrNull(token.picture / TokenSheet.ROOM) ?: return
 
-        Box(modifier.size(width).clearAndSetSemantics { if (said != null) contentDescription = said }.rotate(token.turn.toFloat()).pictured(sheet, token.picture % TokenSheet.ROOM))
+        TokenFace(token, modifier.size(width).rotate(token.turn.toFloat()), speaks)
     }
+}
+
+/** A token stretched to whatever shape its place is. */
+internal object ModelLook : PieceLook(aspect = 1f, corner = 0f, R.plurals.pieces_described) {
+    override val isFilling get() = true
+    override val isCounted get() = false
+
+    @Composable
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
+        (piece as? Token)?.let { TokenFace(it, modifier.size(width), speaks) }
+    }
+}
+
+/** The picture of [token], over all of [modifier]'s box. */
+@Composable
+internal fun TokenFace(token: Token, modifier: Modifier, speaks: Boolean = true) {
+    val sheet = tokens.getOrNull(token.picture / TokenSheet.ROOM) ?: return
+    val said = token.name.shown().takeIf { speaks }
+
+    Box(modifier.clearAndSetSemantics { if (said != null) contentDescription = said }.pictured(sheet, token.picture % TokenSheet.ROOM))
 }
 
 internal object PouchLook : PieceLook(aspect = 0.4875f, corner = 0.2f, R.plurals.tiles_described) {
@@ -151,4 +172,6 @@ private fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
     PrintedBoard.BACCARAT -> pictured(baccarat)
     PrintedBoard.POPPER -> pictured(popper)
     PrintedBoard.STUDIO -> studio()
+    PrintedBoard.BATTLESHIP -> pictured(battleship)
+    PrintedBoard.OCEAN_GRID -> pictured(oceanGrid)
 }

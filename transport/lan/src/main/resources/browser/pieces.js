@@ -483,12 +483,24 @@ function drawSlip(pile, position, looks = '', onclick = undefined) {
     );
 }
 
+/** A token stretched to whatever shape its place is, as the app's ModelLook draws it. */
+function drawModel(pile, position, looks = '') {
+    const { picture, name } = pile.pieces[position];
+
+    return h('div', { class: `card filling model ${looks}`, role: 'img', 'aria-label': name, style: tokenAt(picture) });
+}
+
 function drawToken(pile, position, looks = '') {
     const { picture, held = picture, turn = 0 } = pile.pieces[position];
-    const shown = looks.includes('picked') ? held : picture;
-    const [sheet, across, down] = TOKENS.sheets[Math.floor(shown / TOKENS.room)];
 
-    return drawOnBoard(pile, position, looks, 'token', h('i', { style: `${sheetAt(sheet, shown % TOKENS.room, across, down)}; rotate: ${turn}deg` }));
+    return drawOnBoard(pile, position, looks, 'token', h('i', { style: `${tokenAt(looks.includes('picked') ? held : picture)}; rotate: ${turn}deg` }));
+}
+
+/** Where the picture of a token is on its sheet. */
+function tokenAt(picture) {
+    const [sheet, across, down] = TOKENS.sheets[Math.floor(picture / TOKENS.room)];
+
+    return sheetAt(sheet, picture % TOKENS.room, across, down);
 }
 
 // In the order of their columns in cars.webp, with the heads of pegs after them
@@ -581,6 +593,7 @@ export const LOOKS = {
     CAR: { draw: drawCar, pile: '', pick: 'Click a piece', spoken: ({ color }) => `${color} car` },
     SPINNER: { draw: drawSpinner, pile: '', isBuiltIn: true, spoken: ({ number, on = number }) => `at ${on}` },
     TOKEN: { draw: drawToken, pile: '', pick: 'Click a piece', spoken: ({ name }) => name },
+    MODEL: { draw: drawModel, pile: '', pick: 'Click a piece', spoken: ({ name }) => name },
     PICTURE_CARD: { draw: drawPictureCard, pile: 'pictureCards', isCard: true, aspect: 1.5, pick: 'Pick a card', spoken: ({ name }) => name },
     BADGE: { draw: drawBadge, pile: 'badges', isCard: true, aspect: .64, pick: 'Pick a card', spoken: ({ word, agent, name }) => [word ?? name, agent?.toLowerCase()].filter(Boolean).join(', ') },
     COIN: { draw: drawAlike('coin'), pile: 'coins' },

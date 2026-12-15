@@ -22,7 +22,7 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
     }
 
     private fun canMake(move: Move): Boolean = when (move) {
-        is Move.Flip -> move == untouched.touches[move.from] || move == untouched.onlyTurn
+        is Move.Flip -> move == untouched.touches[move.from] || move == untouched.onlyTurn || view.piles.firstOrNull { it.id == move.from }?.pieces.orEmpty().indices.any { picking(move.from, listOf(it))?.turn == move }
         is Move.Play -> picking(move.from, move.positions)?.let { move == it.touches[move.to] || move == it.played } == true
         is Move.Arrange -> false
         is Move.Take -> move == untouched.touches[move.from] || move == untouched.pressed.singleOrNull { it.from == move.from && it.word == move.word } || move == lifting(move.from)?.touches?.get(move.to)

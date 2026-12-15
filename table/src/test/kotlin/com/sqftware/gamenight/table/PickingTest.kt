@@ -584,4 +584,27 @@ class PickingTest {
         assertEquals(emptyList<Move>(), unnamed.pressed)
         assertEquals(mapOf(laid to move), unnamed.touches)
     }
+
+    @Test
+    fun aPiecePickedIsTurnedByTouchingItAgainOrByItsButtonAndStaysPicked() {
+        val (ship, boat) = listOf("ship", "boat").map { PileId(it, ann) }
+        val squares = listOf(PileId("a1", ann), PileId("a2", ann))
+        val turn = Move.Flip(ship, ship, "Turn")
+        val moves = listOf(ship, boat).flatMap { from -> squares.map { Move.Play(from, listOf(0), it) } } + turn
+        fun lying(token: Token) = TableView(
+            squares.mapIndexed { row, it -> PileView(it, "", PileLayout.STACK, emptyList(), PilePlace.Cell(0, row)) } +
+                PileView(ship, "Ship", PileLayout.STACK, listOf(token), PilePlace.Cell(1, 0, rows = 2)) + PileView(boat, "Boat", PileLayout.STACK, listOf(Token(2, "Boat")), PilePlace.Cell(2, 0)),
+        )
+        val across = lying(Token(0, "Ship"))
+        val picked = Offer(across, moves).let { Offer(across, moves, it.touch(ship, 0)) }
+
+        assertNull("before it is picked", Offer(across, moves).turn)
+        assertEquals(turn, picked.turn)
+        assertEquals(turn, picked.turning(ship, 0))
+        assertEquals("while it is newly offered, for the touch to wait rather than put it back", turn, Offer(across, moves, picked.pick, live = moves - turn).turning(ship, 0))
+        assertNull("not as a pile", picked.touches[ship])
+        assertNull("of another", Offer(across, moves, picked.touch(boat, 0)).turn)
+        assertTrue("once turned", Offer(lying(Token(1, "Ship")), moves, picked.pick).isPicked(ship, 0))
+        assertEquals(emptyList<Move>(), ByTouch(across, moves).beyondReach())
+    }
 }

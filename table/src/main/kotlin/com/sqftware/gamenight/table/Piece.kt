@@ -58,6 +58,10 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     STRIP,
 
     TOKEN,
+
+    /** Molded, and as large as its place on a board whatever the shape of that, as a ship: a [Token] whose picture fills that place, and which clicks into holes there. */
+    MODEL,
+
     PICTURE_CARD(isCard = true),
     BADGE(isCard = true),
     COIN,
@@ -426,6 +430,9 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1) {
 
     /** Each in the hole that it stands in, as those of a [PrintedBoard.POPPER] are. */
     POPPEGS(4),
+
+    /** Ships, each lying across and then down, from nearly straight above and then from the side, then pegs and the cross over a ship that is sunk. */
+    FLEET(5, 5),
     ;
 
     /** The [Token.picture] at [index] of this sheet. */

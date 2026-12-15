@@ -11,11 +11,14 @@ enum class EarlyEnd(val ask: Move.Say, val no: Move.Say, val yes: Move.Say) {
 
 /** What two seats have said in this turn of ending the game: what is [asked], if anything is, and whether a draw has been [declined]. */
 data class Talk(val asked: EarlyEnd? = null, val declined: Boolean = false) {
-    /** What [seat] may say in the turn of [turn], which comes to what it has then [said], or to the game having [ended] with these winners, and why. While anything is asked, there is nothing else to do. */
-    fun <S> choices(seat: Seat, turn: Seat, said: (Talk) -> S, ended: (Set<Seat>, Notice) -> S): List<Choice<S>> = when {
+    /**
+     * What [seat] may say in the turn of [turn], of the [ends] a game has, which comes to what it has then [said], or to the game having [ended] with these winners, and why.
+     * While anything is asked, there is nothing else to do.
+     */
+    fun <S> choices(seat: Seat, turn: Seat, said: (Talk) -> S, ended: (Set<Seat>, Notice) -> S, ends: List<EarlyEnd> = EarlyEnd.entries): List<Choice<S>> = when {
         asked != null -> if (seat != asked.answeredIn(turn)) emptyList() else listOf(asked.yes.then { asked.end(turn, ended) }, asked.no.then { said(Talk(declined = declined || asked == EarlyEnd.DRAW)) })
         seat != turn -> emptyList()
-        else -> EarlyEnd.entries.filterNot { declined && it == EarlyEnd.DRAW }.map { end -> end.ask.then { said(copy(asked = end)) } }
+        else -> ends.filterNot { declined && it == EarlyEnd.DRAW }.map { end -> end.ask.then { said(copy(asked = end)) } }
     }
 
     /** What everyone hears as this becomes [next] in the turn of [turn], if anything. */

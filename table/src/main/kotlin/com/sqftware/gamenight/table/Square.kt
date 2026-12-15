@@ -10,6 +10,9 @@ data class Square(val column: Int, val row: Int) {
 
     val beside: List<Square> get() = listOf(toward(1, 0), toward(-1, 0), toward(0, 1), toward(0, -1))
 
+    /** The eight that touch it, at a corner too. */
+    val around: List<Square> get() = (-1..1).flatMap { across -> (-1..1).map { toward(across, it) } } - this
+
     fun toward(across: Int, up: Int, by: Int = 1) = Square(column + across * by, row + up * by)
 
     /** This and all that can be reached from it, by way of others [beside] each other that are [inIt]. */

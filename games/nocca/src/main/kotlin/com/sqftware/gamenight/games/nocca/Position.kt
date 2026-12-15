@@ -41,5 +41,3 @@ data class Position(val towers: Map<Square, List<Cube>>, val turn: Seat, val hig
     /** With [cube] put down on [square], and the other seat to go. */
     internal fun with(cube: Cube, square: Square) = copy(towers = towers + (square to towers[square].orEmpty() + cube), turn = turn.other)
 }
-
-private val Square.around get() = (-1..1).flatMap { across -> (-1..1).map { toward(across, it) } } - this

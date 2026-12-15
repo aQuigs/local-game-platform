@@ -11,7 +11,7 @@ const MOVED = {
     BAG_USED: ['BAG', 'POUCH'],
     COIN_MOVED: ['COIN', 'SPOON'],
     GEM_MOVED: ['GEM'],
-    PIN_MOVED: ['PIN'],
+    PIN_MOVED: ['PIN', 'MODEL'],
     STONE_MOVED: ['STONE'],
     MARBLE_MOVED: ['MARBLE'],
     CHIPS_MOVED: ['CHIP'],
