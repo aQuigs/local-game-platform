@@ -6,10 +6,6 @@ import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.bare
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.roundToInt
-import kotlin.math.sin
 
 /** Where a peg is, as it counts from its own Start: that is 0, and after [LAST] it turns off the road into its Finish. */
 internal const val HOME = -1
@@ -20,12 +16,12 @@ internal val FINISH = LAST + 1..LAST + 4
 private const val AROUND = LAST + 1
 private const val ALONG = AROUND / 4
 
-/** A color, by the quarter of the board that is its own, clockwise from the one at the top. */
+/** A color, by the quarter of the board that is its own, clockwise from the one at the top left. */
 internal enum class Side {
-    PURPLE,
-    ORANGE,
+    RED,
+    GREEN,
+    YELLOW,
     BLUE,
-    WHITE,
     ;
 
     val title = Dye.valueOf(name).title
@@ -50,19 +46,17 @@ internal enum class Side {
         }
         val (x, y) = (0 until turns).fold(hole) { (x, y), _ -> -y to x }
 
-        return if (isTaken) around(x + 1, y + 1, 22) else around(x, y, 14)
+        return if (isTaken) around(x, y - 1, 22) else around(x, y, 14)
     }
 }
 
-// The bubble, and the holes of the first side, so many cells right of the middle of the board and down from it. `tools/popparade.html` has the same.
-// All else about its look and sound is in files that the app and the page share, to be replaced under the same names: the board in popper.webp, a peg of
-// each side in poppegs.webp, the die in popdie.webp, the bubble over it in popdome.webp, and its pop in pop_1.ogg
-internal val BUBBLE = around(0, -2, 52)
-private val HOMES = listOf(-117, -99, -81, -63).map { polar(66, it.toDouble()) }
-private val SPACES = (1..ALONG).map { polar(88, it * 360.0 / AROUND - 135) }
-private val FINISHES = listOf(74, 61, 48, 35).map { polar(it, -135.0) }
-
-private fun polar(far: Int, degrees: Double) = (degrees * PI / 180).let { (far * cos(it)).roundToInt() to (far * sin(it)).roundToInt() }
+// The bubble, and the holes of the side at the top left, so many cells right of the middle of the board and down from it, as they are in its picture.
+// All else about its look and sound is in files that the app and the page share: the board in popper.webp, a peg of each side in poppegs.webp, the die in
+// popdie.webp, the bubble over it in popdome.webp, and its pop in pop_1.ogg
+internal val BUBBLE = around(0, 0, 52)
+private val HOMES = listOf(-89 to -59, -81 to -70, -72 to -81, -60 to -89)
+private val SPACES = listOf(-59 to -72, -41 to -82, -21 to -86, 0 to -86, 20 to -86, 40 to -83, 57 to -72)
+private val FINISHES = listOf(-59 to -58, -47 to -47, -37 to -37, -27 to -27)
 
 /** So many cells across and down around a point of the board. */
 private fun around(x: Int, y: Int, size: Int): Cell = ((PrintedBoard.POPPER.columns - size) / 2).let { middle -> bare(middle + x, middle + y, size, size) }

@@ -62,13 +62,13 @@ data class PopParadeState(
 /** What the seat to move can do: take its peg at [index] [to] a spot. */
 internal data class Step(val index: Int, val to: Int)
 
-/** Pop Parade: a die that pops in a bubble takes pegs once around the road to their Finish, and sends those of others back home. */
+/** Trouble, on its board of 1986: a die that pops in a bubble takes pegs once around the road to their Finish, and sends those of others back home. */
 object PopParade : Game<PopParadeState> {
     val pegs = RuleOption.Pick("popparade.pegs", "Pegs each", choices = listOf(3, 4), default = 4)
     val isExact = RuleOption.Switch("popparade.exact", "Exact number to finish", default = true)
     val onesStartOthers = RuleOption.Switch("popparade.ones", "A 1 starts everyone else", default = false)
 
-    override val name = "Pop Parade"
+    override val name = "Trouble"
     override val players = 2..4
     override val options = listOf(pegs, isExact, onesStartOthers)
     override val category = GameCategory.BOARD
@@ -128,7 +128,7 @@ object PopParade : Game<PopParadeState> {
     /** How many pegs of [seat] went back home on the way to [now]. */
     private fun PopParadeState.sentHome(seat: Seat, now: PopParadeState) = spots[seat.index].zip(now.spots[seat.index]).count { (from, to) -> from != HOME && to == HOME }
 
-    /** The seats go around the table as their colors go around the board, from the one at the bottom. */
+    /** The seats go around the table as their colors go around the board, from the one at the bottom left. */
     private fun PopParadeState.side(seat: Seat) = Side.entries[(Side.BLUE.ordinal + seat.quarter(spots.size)) % Side.entries.size]
 
     /** The hole that a peg of [seat] is in at a [spot], which on the road is the same for every seat. */

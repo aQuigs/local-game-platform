@@ -218,7 +218,7 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     /** One player's end of a baccarat table: the two hands under the board of past results, a strip of the long shots and a band for each hand, and then the rail with a rack of chips. */
     BACCARAT(120, 146, isFramed = false, abreast = 7, chipsAbreast = 9),
 
-    /** A round board with holes for pegs, around its edge and in toward a [PopDie] in the middle. */
+    /** A board with cups for pegs, around its edge and in toward a [PopDie] in the middle. */
     POPPER(202, 202, isFramed = false, abreast = 9),
 
     /** The set of a game show, where a [Panel] takes up all of its place. */

@@ -32,7 +32,7 @@ class PopParadeTest : GameContract<PopParadeState>(PopParade) {
     /** The rest are at home. */
     private fun at(vararg spots: Int) = spots.toList() + List(4 - spots.size) { HOME }
 
-    /** Ann, who is blue, has popped a [face] against Bea, who is purple, with the die yet to lie still. */
+    /** Ann, who is blue, has popped a [face] against Bea, who is green, with the die yet to lie still. */
     private fun popped(face: Int, ann: List<Int>, bea: List<Int> = at(), rules: Rules = Rules.DEFAULT) =
         PopParade.start(2, rules, seed = 1).copy(turn = this.ann, spots = listOf(ann, bea), die = PopDie(face, x = 0, y = 0, turn = 2), pops = 1, stage = Stage.POPPING)
 
@@ -157,7 +157,7 @@ class PopParadeTest : GameContract<PopParadeState>(PopParade) {
         assertEquals("16 at home, 28 around and 16 in to the middle", 60, holes.size)
         assertEquals(60, holes.values.map { it.distinct().single() }.distinct().size)
         assertTrue(holes.values.flatten().all { it.column >= 0 && it.row >= 0 && it.column + it.columns <= PrintedBoard.POPPER.columns && it.row + it.rows <= PrintedBoard.POPPER.rows })
-        assertEquals("the first and last of each kind, as they are drawn", listOf(71 to 42, 131 to 42, 54 to 26, 148 to 26, 49 to 49, 76 to 76), listOf(HOME to 0, HOME to 3, START to 0, 5 to 0, FINISH.first to 0, FINISH.last to 0).map { (spot, index) -> Side.PURPLE.place(spot, index, isTaken = false).let { it.column + it.columns / 2 to it.row + it.rows / 2 } })
+        assertEquals("the first and last of each kind, as they are drawn", listOf(12 to 42, 41 to 12, 42 to 29, 141 to 18, 42 to 43, 74 to 74), listOf(HOME to 0, HOME to 3, START to 0, 5 to 0, FINISH.first to 0, FINISH.last to 0).map { (spot, index) -> Side.RED.place(spot, index, isTaken = false).let { it.column + it.columns / 2 to it.row + it.rows / 2 } })
         assertEquals("the sides are a quarter of the road apart", listOf(0, 7, 14, 21), Side.entries.map { it.space(START) })
     }
 }
