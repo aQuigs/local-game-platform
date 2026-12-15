@@ -589,11 +589,12 @@ data class LetterDie(val letters: String, val turns: Int) : Piece {
 
 /**
  * A round pond in a square board, whose [heads] reach in from the middles of its sides, clockwise from the bottom, for the [marbles] that
- * roll in it or lie on the board around it. Each is always in the same place in the list.
+ * roll in it or lie on the board around it. Each is always in the same place in the list. [strikes] counts how often two marbles have been
+ * heard to hit each other, and [eaten] how many the heads have got.
  */
 @Serializable
 @SerialName("pond")
-data class Pond(val marbles: List<Marble>, val heads: List<Head>) : Piece {
+data class Pond(val marbles: List<Marble>, val heads: List<Head>, val strikes: Int = 0, val eaten: Int = 0) : Piece {
     /** In thousandths of the board from its middle. */
     @Serializable
     data class Marble(val x: Int, val y: Int, val isGold: Boolean = false)

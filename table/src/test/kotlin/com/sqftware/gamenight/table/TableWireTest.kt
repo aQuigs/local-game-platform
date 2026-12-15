@@ -286,8 +286,8 @@ class TableWireTest {
 
     @Test
     fun aPondIsWrittenLikeThis() = assertEquals(
-        """{"type":"pond","marbles":[{"x":-12,"y":300},{"x":0,"y":5,"isGold":true}],"heads":[{"seat":0,"reach":50,"isUp":true},{}]}""",
-        written(Pond(listOf(Pond.Marble(-12, 300), Pond.Marble(0, 5, isGold = true)), listOf(Pond.Head(Seat(0), reach = 50, isUp = true), Pond.Head()))),
+        """{"type":"pond","marbles":[{"x":-12,"y":300},{"x":0,"y":5,"isGold":true}],"heads":[{"seat":0,"reach":50,"isUp":true},{}],"strikes":3,"eaten":1}""",
+        written(Pond(listOf(Pond.Marble(-12, 300), Pond.Marble(0, 5, isGold = true)), listOf(Pond.Head(Seat(0), reach = 50, isUp = true), Pond.Head()), strikes = 3, eaten = 1)),
     )
 
     @Test

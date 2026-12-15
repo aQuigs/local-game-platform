@@ -6,6 +6,7 @@ import com.sqftware.gamenight.platform.Cues
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
+import com.sqftware.gamenight.table.Pond
 import com.sqftware.gamenight.table.PrizeWheel
 import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.RouletteWheel
@@ -78,6 +79,7 @@ internal fun moves(was: TableView, shown: TableView): List<Cue> {
     val (before, now) = comparable(was, shown)
     val travels = travels(before, now)
     val dice = rolled(before, now).size
+    val ponds = before.ponds.zip(now.ponds)
 
     return PieceKind.entries.filter { hasMoved(it, before, now) }.mapNotNull { it.heard(dice) } + listOfNotNull(
         Cue.CHIPS_MOVED.takeIf { before.stakes != now.stakes || paid(before, now).isNotEmpty() },
@@ -85,8 +87,13 @@ internal fun moves(was: TableView, shown: TableView): List<Cue> {
         Cue.PIECE_TAKEN.takeIf { travels.any { (to, from) -> isTaken(before, from, now, to) } },
         Cue.PIECE_TURNED.takeIf { isTurned(before, now, travels.keys) },
         Cue.PIECE_DROPPED.takeIf { isDropped(now, travels.keys) },
+        Cue.HEAD_SENT.takeIf { ponds.any { (then, pond) -> then.heads.zip(pond.heads).any { (old, new) -> new.isUp && !old.isUp } } },
+        Cue.DROP.takeIf { ponds.any { (then, pond) -> pond.eaten > then.eaten } },
+        Cue.MARBLES_MET.takeIf { ponds.any { (then, pond) -> pond.strikes > then.strikes } },
     )
 }
+
+private val TableView.ponds get() = piles.flatMap { it.pieces }.filterIsInstance<Pond>()
 
 private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolean {
     // What glows makes no sound, nor does what only one seat sees or a space that is listed only to be in reach, and chips make their own

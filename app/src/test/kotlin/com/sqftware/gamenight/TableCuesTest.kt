@@ -108,10 +108,18 @@ class CueTest {
     fun aCheckerSoundsLikeOneAndNotLikeACard() = assertCues(checkers(2), checkers(1), Cue.CHECKER_MOVED)
 
     @Test
-    fun whatRollsInAPondIsNotHeard() {
-        fun pond(x: Int, reach: Int) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Pond(listOf(Pond.Marble(x, 0)), listOf(Pond.Head(me, reach)))), kind = PieceKind.POND))))
+    fun aPondIsHeardAsAHeadSetsOffAMarbleIsEatenOrTwoStrikeEachOther() {
+        fun pond(x: Int = 0, reach: Int = 0, isUp: Boolean = false, eaten: Int = 0, strikes: Int = 0) = shown().copy(
+            view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Pond(listOf(Pond.Marble(x, 0)), listOf(Pond.Head(me, reach, isUp)), strikes, eaten)), kind = PieceKind.POND))),
+        )
+        val out = pond(reach = 50, isUp = true)
 
-        assertCues(pond(x = 0, reach = 0), pond(x = 9, reach = 50))
+        assertCues(pond(), pond(x = 9))
+        assertCues(pond(), out, Cue.HEAD_SENT)
+        assertCues(out, pond(reach = 100, isUp = true))
+        assertCues(pond(reach = 100, isUp = true), pond(reach = 100, eaten = 1), Cue.DROP)
+        assertCues(pond(strikes = 1), pond(x = 9, strikes = 3), Cue.MARBLES_MET)
+        assertCues(pond(reach = 100), pond())
     }
 
     @Test

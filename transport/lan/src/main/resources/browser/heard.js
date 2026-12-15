@@ -155,16 +155,22 @@ export function later(was, shown) {
     return [...struck.map((at) => ['MARBLE_STRUCK', at]), ...(paid(before, now).length > 0 ? [['CHIPS_MOVED', GOES_ON]] : [])];
 }
 
+const pondOf = ({ piles }) => piles.map(({ pieces }) => pieces[0]).find((piece) => piece?.type === 'pond');
+
 /** What is heard as a table shown as one view comes to be shown as another, as the app's cues are called. */
 export function heard(was, shown) {
     const [before, now] = comparable(was, shown);
     const traveled = travels(before, now);
+    const [then, pond] = [before, now].map(pondOf);
     const others = {
         CHIPS_MOVED: staked(before) !== staked(now) || paid(before, now).length > 0,
         HANDFUL_TAKEN: isHandful(before, now),
         PIECE_TAKEN: traveled.some(isTaken),
         PIECE_TURNED: isTurned(before, now, traveled),
         PIECE_DROPPED: isDropped(traveled),
+        HEAD_SENT: pond?.heads.some(({ isUp }, at) => isUp && !then.heads[at].isUp),
+        DROP: pond?.eaten > (then?.eaten ?? 0),
+        MARBLES_MET: pond?.strikes > (then?.strikes ?? 0),
     };
     const moved = Object.keys(MOVED).filter((cue) => MOVED[cue].some((kind) => hasMoved(kind, before, now)));
 

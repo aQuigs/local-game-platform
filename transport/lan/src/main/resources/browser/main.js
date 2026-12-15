@@ -35,6 +35,7 @@ const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), BLAST: sound('b
 
 // And with what becomes of the pieces
 const CUES = {
+    ...SAID,
     TILE_MOVED: sound('tile', 4),
     CHECKER_MOVED: sound('checker', 3),
     FLAP_MOVED: sound('flap', 3),
@@ -51,6 +52,8 @@ const CUES = {
     PIECE_TURNED: sound('turned', 3),
     PIECE_DROPPED: sound('dropped', 3),
     MARBLE_STRUCK: sound('clack', 6),
+    HEAD_SENT: sound('chomp', 4),
+    MARBLES_MET: sound('balls', 6),
 };
 
 const OVER = sound('game_over');
