@@ -142,7 +142,7 @@ object Mastermind : Game<MastermindState> {
         // Those that the score of an earlier one had ruled out
         count("Impossible guesses") { seat -> guessed(seat)?.let { guess -> before.guesses.dropLast(1).any { guess.key(it) != before.code.key(it) } } },
         count("Changes of mind") { seat -> this.seat == seat && before.placer == seat && before.stage == after.stage && before.row.zip(after.row).any { (was, now) -> was != null && was != now } },
-        rounds = Rounds("code", label = "Guesses after each code", points = { state -> seats(2).associate { setOf(it) to state.needed[it.index] } }) { starts { it.stage == Stage.SHOWN } },
+        rounds = Rounds("code") { starts { it.stage == Stage.SHOWN } },
     )
 
     /** The guess of [seat]'s that has just been scored, if one has. */

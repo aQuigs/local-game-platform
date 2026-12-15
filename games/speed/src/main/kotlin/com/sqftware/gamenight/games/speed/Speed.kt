@@ -12,6 +12,7 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.Race
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
@@ -121,9 +122,8 @@ object Speed : CardGame<SpeedState> {
     override val stats: Stats<SpeedState> = Stats(
         count("Cards played") { seat -> moveOf(seat) is Move.Play && after.table != before.table },
         count("Wrong plays") { seat -> moveOf(seat) is Move.Play && after.table == before.table },
-        rounds = Rounds("flip", label = "Cards left after each flip", points = { state -> everyone.associate { setOf(it) to state.table[hand(it)].size + state.table[stock(it)].size } }) {
-            before.asked.isNotEmpty() && after.asked.isEmpty()
-        },
+        rounds = Rounds("flip") { before.asked.isNotEmpty() && after.asked.isEmpty() },
+        race = Race("Cards left", points = { state -> everyone.associate { setOf(it) to state.table[hand(it)].size + state.table[stock(it)].size } }),
     )
 
     override fun choices(state: SpeedState, seat: Seat): List<Choice<SpeedState>> = when {
