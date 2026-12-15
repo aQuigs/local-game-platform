@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Property
 import com.sqftware.gamenight.table.StandingTower
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.TowerPicture
+import com.sqftware.gamenight.table.TowerTune
 import com.sqftware.gamenight.transport.socket.hostOverSocket
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -76,7 +77,8 @@ private val PICTURES = listOf("agents", "arrow", "baccaratadded", "blocks", "car
 private val FONTS = listOf("jost.ttf", "chonburi.ttf")
 
 private val RECORDINGS = listOf("chips", "clack", "balls").flatMap { name -> (1..6).map { "${name}_$it.ogg" } } + listOf("tile", "chomp").flatMap { name -> (1..4).map { "${name}_$it.ogg" } } +
-    listOf("checker", "flap", "pen", "pigs", "taken", "turned", "dropped", "ball", "flapper", "die", "dice").flatMap { name -> (1..3).map { "${name}_$it.ogg" } } + listOf("coin_1.ogg", "tray_1.ogg", "wheel_1.ogg", "claves_1.ogg", "bag_1.ogg", "bag_2.ogg", "time_up_1.ogg", "buzzer_1.ogg", "click_1.ogg", "twang_1.ogg", "gem_1.ogg", "marble_1.ogg", "rolling_1.ogg", "pull_1.ogg", "drop_1.ogg", "pour_1.ogg", "flick_1.ogg", "slide_1.ogg", "land_1.ogg", "pin_1.ogg", "pop_1.ogg", "stone_1.ogg", "blast_1.ogg", "handful_1.ogg", "knock_1.ogg", "bust_1.ogg", "cheer_1.ogg", "nightfall_1.ogg", "dawn_1.ogg", "game_over.ogg")
+    listOf("checker", "flap", "pen", "pigs", "taken", "turned", "dropped", "ball", "flapper", "die", "dice").flatMap { name -> (1..3).map { "${name}_$it.ogg" } } + listOf("coin_1.ogg", "tray_1.ogg", "wheel_1.ogg", "claves_1.ogg", "bag_1.ogg", "bag_2.ogg", "time_up_1.ogg", "buzzer_1.ogg", "click_1.ogg", "twang_1.ogg", "gem_1.ogg", "marble_1.ogg", "rolling_1.ogg", "pull_1.ogg", "drop_1.ogg", "pour_1.ogg", "flick_1.ogg", "slide_1.ogg", "land_1.ogg", "pin_1.ogg", "pop_1.ogg", "stone_1.ogg", "blast_1.ogg", "handful_1.ogg", "knock_1.ogg", "bust_1.ogg", "cheer_1.ogg", "nightfall_1.ogg", "dawn_1.ogg", "game_over.ogg") +
+    (1..3).map { "tower_motor_$it.ogg" } + listOf("tower_motor_stopped_1.ogg", "tower_motor_stopped_soon_1.ogg") + TowerTune.entries.map { "tower_${it.name.lowercase()}_1.ogg" }
 
 /**
  * What the browsers at a table are given: the [pictures] on cards and of games, as SVG, and the Android app they could have instead, its
@@ -120,7 +122,7 @@ fun Route.page(browsers: Browsers) {
     serve("/boards.js", ContentType.Text.JavaScript) { PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, abreast: ${it.abreast}, chipsAbreast: ${it.chipsAbreast}, rows: ${it.rows}, isFramed: ${it.isFramed} }" } }
     send("/deeds.js", ContentType.Text.JavaScript) { deeds.toByteArray() }
     serve("/prints.js", ContentType.Text.JavaScript) { prints }
-    serve("/tower.js", ContentType.Text.JavaScript) { "export const TOWER = ${StandingTower.written};\nexport const LIT = { ${TowerPicture.entries.joinToString { "$it: '${it.word}'" }} };\n" }
+    serve("/tower.js", ContentType.Text.JavaScript) { "export const TOWER = ${StandingTower.written};\nexport const LIT = { ${TowerPicture.entries.joinToString { "$it: '${it.word}'" }} };\nexport const TUNES = [${TowerTune.entries.joinToString { "'$it'" }}];\n" }
     serve("/app.js", ContentType.Text.JavaScript) {
         """
         export const appLink = '${linkToApp(browsers).orEmpty()}';

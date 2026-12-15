@@ -12,6 +12,9 @@ import android.util.Log
 import android.view.View
 import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Cues
+import com.sqftware.gamenight.platform.Heard
+import com.sqftware.gamenight.platform.Tune
+import com.sqftware.gamenight.table.TowerTune
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.awaitCancellation
@@ -45,15 +48,15 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         .build()
         .apply { setOnLoadCompleteListener { _, sound, status -> if (status != 0) Log.w(TAG, "Sound $sound is not heard: $status") } }
 
-    private val sounds = Cue.entries.associateWith { cue -> recordings(cue).map { pool.load(window.context, it, 1) } }
+    private val sounds = (Cue.entries + TowerTune.entries.map(::Tune)).associateWith { heard -> recordings(heard).map { pool.load(window.context, it, 1) } }
 
-    override fun sound(cue: Cue, volume: Float) {
+    override fun sound(heard: Heard, volume: Float) {
         // Out of sight, the app speaks up only for what its player may want to come back to
-        if (cue.isSoundOfPlay && !isInSight) {
+        if (heard.isSoundOfPlay && !isInSight) {
             return
         }
 
-        pool.play(sounds.getValue(cue).random(), volume, volume, 1, 0, 1f)
+        pool.play(sounds.getValue(heard).random(), volume, volume, 1, 0, 1f)
     }
 
     override fun vibrate(cue: Cue, evenInSight: Boolean) {
@@ -106,7 +109,8 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         pool.release()
     }
 
-    private fun recordings(cue: Cue) = when (cue) {
+    private fun recordings(heard: Heard) = when (heard) {
+        is Tune -> listOf(recording(heard.tune))
         // Several, since no two cards sound quite alike
         Cue.CARD_MOVED -> listOf(R.raw.card_1, R.raw.card_2, R.raw.card_3, R.raw.card_4, R.raw.card_5)
         Cue.TILE_MOVED -> listOf(R.raw.tile_1, R.raw.tile_2, R.raw.tile_3, R.raw.tile_4)
@@ -124,6 +128,9 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         Cue.TRAY_SHAKEN -> listOf(R.raw.tray_1)
         Cue.WHEEL_SPUN -> listOf(R.raw.wheel_1)
         Cue.PROP_HIT -> listOf(R.raw.claves_1)
+        Cue.MOTOR_TURNED -> listOf(R.raw.tower_motor_1, R.raw.tower_motor_2, R.raw.tower_motor_3)
+        Cue.MOTOR_STOPPED -> listOf(R.raw.tower_motor_stopped_1)
+        Cue.MOTOR_STOPPED_SOON -> listOf(R.raw.tower_motor_stopped_soon_1)
         Cue.PIN_PASSED -> listOf(R.raw.flapper_1, R.raw.flapper_2, R.raw.flapper_3)
         Cue.BALL_ROLLED -> listOf(R.raw.rolling_1)
         Cue.BALL_STRUCK -> listOf(R.raw.ball_1, R.raw.ball_2, R.raw.ball_3)
@@ -158,5 +165,26 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         // Each starts with a moment of silence, for the card that brought it about to be heard first
         Cue.YOUR_TURN -> listOf(R.raw.your_turn)
         Cue.GAME_OVER -> listOf(R.raw.game_over)
+    }
+
+    private fun recording(tune: TowerTune) = when (tune) {
+        TowerTune.BEEP -> R.raw.tower_beep_1
+        TowerTune.TURN_OVER -> R.raw.tower_turn_over_1
+        TowerTune.DOOR_OPENS -> R.raw.tower_door_opens_1
+        TowerTune.DOOR_SHUTS -> R.raw.tower_door_shuts_1
+        TowerTune.HORN -> R.raw.tower_horn_1
+        TowerTune.ROUND_WON -> R.raw.tower_round_won_1
+        TowerTune.ROUND_LOST -> R.raw.tower_round_lost_1
+        TowerTune.DEATH_MARCH -> R.raw.tower_death_march_1
+        TowerTune.DRAGON -> R.raw.tower_dragon_1
+        TowerTune.DRAGON_SLAIN -> R.raw.tower_dragon_slain_1
+        TowerTune.FAILURE -> R.raw.tower_failure_1
+        TowerTune.PEGASUS -> R.raw.tower_pegasus_1
+        TowerTune.BAZAAR -> R.raw.tower_bazaar_1
+        TowerTune.SANCTUARY -> R.raw.tower_sanctuary_1
+        TowerTune.FRONTIER -> R.raw.tower_frontier_1
+        TowerTune.LOW_FOOD -> R.raw.tower_low_food_1
+        TowerTune.SIEGE -> R.raw.tower_siege_1
+        TowerTune.THEME -> R.raw.tower_theme_1
     }
 }

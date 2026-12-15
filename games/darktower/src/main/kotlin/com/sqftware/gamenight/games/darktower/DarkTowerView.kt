@@ -42,7 +42,9 @@ internal fun DarkTowerState.seenBy(viewer: Seat) = TableView(listOf(standing(vie
 /** The tower, over the whole board while it is out, or else dark in its place there. */
 private fun DarkTowerState.standing(viewer: Seat): PileView {
     val isLit = isTowerOut && (phase !is Phase.Riddle || viewer == turn)
-    val seen = (if (isLit) now.tower else now.tower.unlit).copy(isOut = isTowerOut)
+    // Once it is at rest, whoever comes back is not to hear what it last played
+    val tune = now.tower.tune.takeIf { isTowerOut || phase is Phase.Showing }
+    val seen = (if (isLit) now.tower else now.tower.unlit).copy(tune = tune, isOut = isTowerOut)
 
     return PileView(tower, "Tower", PileLayout.STACK, listOf(seen), if (isTowerOut) everywhere else middle, kind = PieceKind.PROP, rolls = listOf(shown))
 }

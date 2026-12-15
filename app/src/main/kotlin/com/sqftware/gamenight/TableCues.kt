@@ -3,7 +3,9 @@ package com.sqftware.gamenight
 import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.CueSettings
 import com.sqftware.gamenight.platform.Cues
+import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.SeatLink
+import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.Pond
@@ -15,6 +17,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.Tube
 import com.sqftware.gamenight.ui.table.GOES_ON
 import com.sqftware.gamenight.ui.table.comparable
@@ -53,23 +56,32 @@ fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = (before?.le
     },
 )).distinct()
 
-/** What is heard of what goes its own way from now on, and in how many milliseconds. */
-private fun beats(was: TableView, shown: TableView): List<Pair<Cue, Int>> {
+/** What is heard of the props that go their own way from now on, and in how many milliseconds. */
+private fun beats(was: TableView, shown: TableView): List<Pair<Heard, Int>> {
     val (before, now) = comparable(was, shown)
 
-    return rolled(before, now).flatMap { (now[it] as? Prop)?.beats.orEmpty() } + later(before, now)
+    return rolled(before, now).flatMap { (now[it] as? Prop)?.beats.orEmpty() }
 }
 
 /** What is heard of a prop, in milliseconds from its start, as `beats` in `heard.js` has it. */
-internal val Prop.beats: List<Pair<Cue, Int>> get() = when (this) {
+internal val Prop.beats: List<Pair<Heard, Int>> get() = when (this) {
     is RouletteWheel -> listOf(Cue.BALL_ROLLED to 0) + hits.map { Cue.BALL_STRUCK to it }
     is PrizeWheel -> hits.map { Cue.PIN_PASSED to it }
     is PopDie -> hits.map { Cue.DIE_POPPED to it }
+    is Tower -> hits.map { motor(left = millis - it) to it } + listOfNotNull(tune?.let { Tune(it) to 0 })
     else -> hits.map { Cue.PROP_HIT to it }
 }
 
+/** A drum that has so long [left] to turn, and is not heard after that. */
+private fun motor(left: Int) = when {
+    left > Tower.TURNS -> Cue.MOTOR_TURNED
+    left == Tower.TURNS -> Cue.MOTOR_STOPPED
+    else -> Cue.MOTOR_STOPPED_SOON
+}
+
 /** What is heard, as `later` in `heard.js` has it, of the marbles of a tube as they hit something, and of chips that bets were paid as they go on to whoever bet them. */
-internal fun later(before: TableView, now: TableView): List<Pair<Cue, Int>> {
+internal fun later(was: TableView, shown: TableView): List<Pair<Cue, Int>> {
+    val (before, now) = comparable(was, shown)
     val (were, are) = listOf(before, now).map { view -> view.piles.flatMap { it.pieces }.filterIsInstance<Tube>() }
     val goOn = paid(before, now).isNotEmpty()
 
@@ -209,12 +221,19 @@ class TableCues(private val settings: () -> CueSettings) {
                     cues.callOff()
                 }
                 cues(before, now, own).forEach { cues.give(it) }
-                before?.let { beats(it.view, now.view) }.orEmpty().forEach { (cue, after) ->
+
+                fun hear(beats: List<Pair<Heard, Int>>, isStillSo: () -> Boolean = { true }) = beats.forEach { (heard, after) ->
                     launch {
                         setsOff()
                         delay(after.milliseconds)
-                        cues.give(cue)
+                        if (isStillSo()) cues.give(heard)
                     }
+                }
+
+                before?.view?.let { was ->
+                    // A prop may have been set going again by then, where word of several things came at once
+                    hear(beats(was, now.view)) { lastShown(link)?.view?.goings == now.view.goings }
+                    hear(later(was, now.view))
                 }
             }
         }
@@ -260,15 +279,15 @@ class TableCues(private val settings: () -> CueSettings) {
         }
     }
 
-    private fun Cues.give(cue: Cue, isReminder: Boolean = false) {
-        if (settings().isHeard(cue)) {
-            sound(cue, settings().soundVolume)
+    private fun Cues.give(heard: Heard, isReminder: Boolean = false) {
+        if (settings().isHeard(heard)) {
+            sound(heard, settings().soundVolume)
         }
         // Play makes a sound too often to be felt each time
-        if (settings().vibration && !cue.isSoundOfPlay) {
-            vibrate(cue, evenInSight = isReminder)
+        if (settings().vibration && heard is Cue && !heard.isSoundOfPlay) {
+            vibrate(heard, evenInSight = isReminder)
         }
-        if (cue == Cue.YOUR_TURN) {
+        if (heard == Cue.YOUR_TURN) {
             call()
         }
     }

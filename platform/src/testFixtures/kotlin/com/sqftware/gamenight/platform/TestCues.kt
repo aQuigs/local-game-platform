@@ -4,7 +4,7 @@ import kotlinx.coroutines.awaitCancellation
 
 /** Makes no sound, and tells a test what its player would have heard and felt. */
 class TestCues : Cues {
-    val heard = mutableListOf<Cue>()
+    val heard = mutableListOf<Heard>()
     val felt = mutableListOf<Cue>()
 
     /** Those of [felt] that are felt even with the game in sight. */
@@ -19,8 +19,8 @@ class TestCues : Cues {
     var isAwake = false
         private set
 
-    override fun sound(cue: Cue, volume: Float) {
-        heard += cue
+    override fun sound(heard: Heard, volume: Float) {
+        this.heard += heard
         volumes += volume
     }
 
