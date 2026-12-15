@@ -1,0 +1,524 @@
+<!doctype html>
+<!--
+Models the tower of Dark Tower in black plastic, after the photo in its booklet and photos of one taken apart: four round turrets with shallow
+flutes, flat walls between them, the pointed frame of the window with its smoked glass, battlements, a shallow roof with its flag, and the
+flared base of rough stones with the keypad. The keypad and the flag are the real printed ones, from the folder named by ?art=.
+Open this from a server at the root of the repo, with #towerout, #towerbase, #towertop, #towershadow or #towerrise, and save the canvas, whose
+background is clear. Under #towerout is where things are in that picture, as tools/darktower.py takes it. All is measured in millimeters, up from
+the table, with the front toward -y.
+-->
+<meta charset="utf-8">
+<style>body { margin: 0; background: #7d828a; } canvas { display: block; }</style>
+<canvas></canvas>
+<pre></pre>
+<script type="module">
+const SHAPE = {
+    // The body: where it stands on the base, the top of its walls and how much narrower it is up there, half its width, and the turrets at its corners, which stand above it
+    ZB: 88, ZW: 246, TOPK: .878, WALL: 48, TC: 39.4, TR: 14.6, ZT: 251,
+    FLUTES: 8, FLUTED: .05, FLUTE0: 76, FLUTE1: 258,
+    // The window: where its arch springs, half its width there and at the foot, and how far outside the middle its arcs are struck. Its frame: how wide, how proud of the wall, and the same of its arcs
+    ZS: 202, AW: 15.1, AWB: 18.2, ARC: 6.8, GLASS: .5, FRAME: 6.4, PROUD: 2.1, ARCF: 9.2,
+    // The base: its rim, half its width at the table and under the rim, its columns of stones, and the keypad on its front
+    RIM: 82, FOOT: 71.8, NECK: 54.5, COLUMN: 2 * Math.PI * 68 / 42, KW: 43.8, KZ0: 17, KZ1: 72.2,
+    // The roof, the pole on it, and the top of its flag
+    ROOF: 38, ROOFUP: 14.6, POLE: 34.8, POLER: 1.4, FLAGTOP: 295.4,
+    PI: Math.PI, EXPOSED: 1.5,
+};
+const { ZB, ZW, TOPK, WALL, ZS, AW, AWB, ARC, GLASS } = SHAPE;
+
+// The flag: millimeters to a pixel of its picture, the part of the picture that is cloth, and how it hangs
+const FLAG = .0432, CLOTH = [56, 52, 763, 452], DROOP = -7.5 * Math.PI / 180;
+
+// What the window shows: how wide, and from how far up to how far down
+const DIGITS = [15.1, 215.3, 203.5], PICTURES = [[35.5, 183.8, 157.6], [35.8, 152.7, 126.2], [36, 121.2, 94.4]];
+
+// The camera looks at a point of the tower's axis, in the middle of the window. Level with it, the lens is so far away and so high
+const ANCHOR = 139.4, LENS = 6000, LEVEL = 160;
+
+/** How many pictures show it getting up. */
+const STEPS = 16;
+
+/** How many times as large it is drawn at first. */
+const LARGER = 2;
+
+/** A picture of so many pixels, with the anchor at one of them, so many to a millimeter there. It `stands` once the camera has come from straight above, where its rays never meet, down to level, and with it the light from the board's to a studio's. */
+function seenFrom({ size, at, scale, stands, ...looks }) {
+    const turn = (1 - stands) * Math.PI / 2, converge = stands / LENS;
+
+    return {
+        size, at, scale, turn, converge, stands, ...looks,
+        shows([x, y, z]) {
+            const deep = (y * Math.cos(turn) - (z - ANCHOR) * Math.sin(turn)) * converge, up = y * Math.sin(turn) + (z - ANCHOR) * Math.cos(turn);
+
+            return [at[0] + scale * x / (1 + deep), at[1] - scale * (up + deep * (LEVEL - ANCHOR)) / (1 + deep)].map((each) => Math.round(each * 10) / 10);
+        },
+    };
+}
+
+// Where its window is clear, but for what that mirrors, what it shows goes behind it
+const FRONT = { size: [1500, 2100], at: [750, 1277.5], scale: 12.5, stands: 1 };
+const ABOVE = { size: [2400, 2400], at: [656, 656], scale: 8, stands: 0 };
+
+// What the first does not show of it, down to the table, whose keypad is drawn over it
+const BELOW = { ...FRONT, size: [1500, 1024], at: [750, 1277.5 - 2040], isPlain: true };
+const VIEWS = {
+    towerout: [{ ...FRONT, isClear: true }], towerbase: [BELOW], towertop: [ABOVE], towershadow: [{ ...ABOVE, isShadow: true }],
+    towerrise: Array.from({ length: STEPS }, (_, step) => ({ size: [700, 1300], at: [350, 652], scale: 4, stands: step / (STEPS - 1) })),
+};
+
+const float = (n) => n.toFixed(4);
+const SHADER = `#version 300 es
+precision highp float;
+precision highp sampler2D;
+uniform sampler2D keypad, flag;
+uniform vec2 size, middle;
+uniform float scale, turn, converge, stands;
+uniform bool isClear, isPlain, isShadow;
+out vec4 color;
+
+const float ${Object.entries(SHAPE).map(([name, value]) => `${name} = ${float(value)}`).join(', ')};
+
+// How many looks at each point of the picture, across and down. With many more, the graphics card draws nothing at all and says nothing
+const int LOOKS = 3;
+
+// What a point is made of
+const float BODY = 0., FRAMED = 1., SMOKED = 2., STONE = 3., LABEL = 4., ROOFED = 5., STAFF = 6.;
+
+float hash1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+    vec2 i = floor(p), u = fract(p); u = u * u * (3. - 2. * u);
+    return mix(mix(hash2(i), hash2(i + vec2(1., 0.)), u.x), mix(hash2(i + vec2(0., 1.)), hash2(i + vec2(1., 1.)), u.x), u.y);
+}
+float smin(float a, float b, float k) { float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
+float smax(float a, float b, float k) { return -smin(-a, -b, k); }
+float box(vec2 p, vec2 sides, float r) { vec2 q = abs(p) - sides + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
+float taper(float z) { return mix(1., TOPK, clamp((z - ZB) / (ZW - ZB), -.1, 1.1)); }
+
+/** How far outside the pointed arch a place on the front wall is, across and up: the opening itself, or grown by the frame. */
+float arch(vec2 p, float more, float struck) {
+    float wide = mix(AW, AWB, clamp((ZS - p.y) / (ZS - ZB), 0., 1.)) + more;
+    if (p.y < ZS) return abs(p.x) - wide;
+    return length(vec2(abs(p.x) + struck, p.y - ZS)) - (wide + struck);
+}
+
+/** How far the front wall stands out at a place, and what it is made of there: the frame, and the glass within it, which bulges a little. */
+vec2 front(vec2 p) {
+    float outer = arch(p, FRAME, ARCF), inner = arch(p, 0., ARC);
+    float bulge = GLASS + .4 * (1. - pow(clamp(abs(p.x) / AWB, 0., 1.), 2.));
+    float proud = clamp(-outer / 2.2, 0., 1.) * mix(bulge, PROUD, smoothstep(-.55, .15, inner));
+    // The edge of the frame is a little round, and the glass lies in it with a hair of a gap
+    proud -= .28 * exp(-pow((outer + 2.2) / .5, 2.)) + .5 * exp(-pow((inner + .66) / .26, 2.));
+
+    return vec2(proud, inner < -.5 ? SMOKED : outer < .2 ? FRAMED : BODY);
+}
+
+vec2 body(vec3 p) {
+    float k = taper(p.z);
+    vec2 q = p.xy / k, a = abs(q);
+    float walls = max(a.x, a.y) - WALL, kind = BODY;
+    if (q.y < 0. && a.y > a.x) {
+        vec2 f = front(p.xz);
+        walls = max(-q.y - WALL - f.x / k, a.x - WALL);
+        kind = f.y;
+    }
+    walls = max(walls * k, p.z - ZW);
+
+    // Shallow flutes with round ends, and a band under the battlements
+    vec2 t = a - TC;
+    float far = length(t), around = atan(t.y, t.x) - PI / 4., gap = 2. * PI / FLUTES;
+    float arc = (mod(around + gap / 2., gap) - gap / 2.) * TR, along = max(max(FLUTE0 - p.z, p.z - FLUTE1), 0.) / k;
+    float r = TR - FLUTED * (.5 + .5 * cos(PI * clamp(length(vec2(arc, along)) / 4., 0., 1.))) + .45 * smoothstep(ZT - 5.6, ZT - 5., p.z);
+    float turret = max((far - r) * k, p.z - ZT);
+    if (turret < walls - .4) kind = BODY;
+    float d = smin(walls, turret, 1.6);
+
+    // Battlements along the walls and around the turrets
+    float tooth = abs(mod((a.x > a.y ? q.y : q.x) + 2.95, 5.9) - 2.95) - 1.55, ring = 2. * PI / 10.;
+    float merlons = max(max(max(a.x, a.y) - WALL, WALL - 1.9 - max(a.x, a.y)) * k, max(max(p.z - ZW - 2.7, ZW - 2. - p.z), tooth));
+    float crown = max(max(far - TR - .45, TR - 2.1 - far) * k, max(max(p.z - ZT - 2.7, ZT - 2. - p.z), abs(mod(around + ring / 2., ring) - ring / 2.) * far - 2.3));
+    float teeth = min(merlons, crown) - .12;
+    if (teeth < d) { d = teeth; kind = BODY; }
+
+    return vec2(max(d, ZB - 5. - p.z), kind);
+}
+
+/** The roof between the turrets, its pole and the knob on it. */
+vec2 roof(vec3 p) {
+    float far = length(p.xy), z = p.z - ZW, top = ROOFUP + POLE;
+    float cone = max((far / ROOF + z / ROOFUP - 1.) / length(vec2(1. / ROOF, 1. / ROOFUP)), -z - 1.);
+    float d = smin(cone, max(far - ROOF - 1.6, abs(z - .5) - 1.3) - .3, 1.);
+    float staff = min(length(vec3(p.xy, z - clamp(z, 4., top))) - POLER, length(vec3(p.xy, z - top - .8)) - 2.3);
+
+    return staff < d ? vec2(staff, STAFF) : vec2(d, ROOFED);
+}
+
+/** A column of stones as it is told apart from the others, which are counted around from the front both ways. */
+float counted(float k) { return k > 20.5 ? k - 42. : k < -21.5 ? k + 42. : k; }
+
+/** Where the columns of stones part: each is as wide as it happens to be. */
+float parting(float k) { return (k + .5 * (hash1(counted(k) * 7.31 + 1.7) - .5)) * COLUMN; }
+
+/** How high the stones of one column stand at a place, around and up: the one there and those above and below it. Each is a slab of its own size, height and lean, that falls away past its edges. */
+float column(vec2 at, float c) {
+    float own = counted(c), course = mix(13., 23., hash1(own * 3.7 + 9.)), from = hash1(own * 5.1 + 4.) * course;
+    float left = parting(c), right = parting(c + 1.), k = floor((at.y - from) / course), best = -9.;
+    for (float r = k - 1.; r < k + 1.5; r++) {
+        vec2 id = vec2(own, r);
+        float low = (r + .5 * (hash2(id * 1.3 + 3.) - .5)) * course + from;
+        float high = (r + 1. + .5 * (hash2(vec2(own, r + 1.) * 1.3 + 3.) - .5)) * course + from;
+        // Each ends where it happens to: short of its neighbor, which leaves a crease, or over it
+        vec4 ends = mix(vec4(-.7), vec4(1.2), vec4(hash2(id * 2.1 + 5.), hash2(id * 1.7 + 9.), hash2(id * 2.9 + 1.), hash2(id * 3.1 + 7.)));
+        vec2 lo = vec2(left, low) + ends.xy, hi = vec2(right, high) - ends.zw, sides = (hi - lo) / 2., q = at - (lo + hi) / 2.;
+        float d = box(q, sides, .8), top = mix(.2, 2.3, hash2(id + 11.)) + dot(q / sides, (vec2(hash2(id + 5.), hash2(id + 6.)) - .5) * vec2(.7, .55));
+        best = max(best, top - 1.25 * (d < -.9 ? 0. : d > .9 ? d : (d + .9) * (d + .9) / 3.6));
+    }
+
+    return best;
+}
+
+float stones(vec2 at) {
+    float k = floor(at.x / COLUMN), c = k + (at.x >= parting(k + 1.) ? 1. : 0.) - (at.x < parting(k) ? 1. : 0.);
+
+    return max(max(max(column(at, c - 1.), column(at, c)), column(at, c + 1.)), -.9);
+}
+
+/** The base: a rounded square that flares toward the table, of rough stones between a plain rim and a plain foot, with the keypad let into its front. */
+vec2 base(vec3 p) {
+    float t = clamp(p.z / RIM, 0., 1.), wide = mix(FOOT, NECK, t) + .6 * sin(PI * t);
+    // Nearly round at the table, squarer under the rim, where the turrets stand within it
+    float shell = box(p.xy, vec2(wide), wide * mix(.72, .31, smoothstep(0., 1., p.z / RIM)));
+    // Far from it, its stones need not be worked out
+    if (shell > 8.) return vec2(shell - 5., STONE);
+
+    // No stone is cut by a ruler, but at the back they stand straight, to meet there
+    vec2 at = vec2(atan(p.x, -p.y) * 68., p.z), bent = at + vec2(5., 3.) + 1.3 * smoothstep(0., 24., PI * 68. - abs(at.x)) * vec2(noise(at * .085), noise(at * .085 + 5.));
+    float rough = stones(bent) + .08 * noise(at * .2) - .04, kind = STONE;
+    // The rim above them and the foot below end at each stone where it happens to
+    float tooth = bent.x / 9.5, turned = smoothstep(.38, .62, fract(tooth));
+    float rim = ZB - 8.6 + 2.8 * mix(hash1(floor(tooth) * 3.3 + 8.), hash1(floor(tooth) * 3.3 + 11.3), turned);
+    float foot = 9.4 + 3.2 * mix(hash1(floor(tooth) * 4.1 + 2.), hash1(floor(tooth) * 4.1 + 6.1), turned);
+    bool isKeyed = p.y < 0. && !isPlain;
+    // Under the keypad the foot comes up to it as a sill
+    if (isKeyed) foot = mix(foot, KZ0 - 1.2, smoothstep(KW / 2. + 3.4, KW / 2. + 1.4, abs(p.x)));
+    rough = mix(rough, 2.3, smoothstep(rim - .7, rim + .7, p.z));
+    rough = mix(rough, 1.9, smoothstep(foot + .7, foot - .7, p.z));
+    if (isKeyed) {
+        // The keypad's narrow frame, and the label let into it
+        vec2 k = vec2(p.x, p.z - (KZ0 + KZ1) / 2.), sides = vec2(KW, KZ1 - KZ0) / 2.;
+        float within = box(k, sides + .4, 1.3);
+        rough = mix(1.9, rough, smoothstep(-.4, 1.2, box(k, sides + 1.9, 1.6))) - 1.5 * smoothstep(.5, -.5, within);
+        if (within < -.3) kind = LABEL;
+    }
+
+    return vec2(smax(smax(shell - rough, p.z - ZB, 3.2) * .97, -p.z, 2.5), kind);
+}
+
+vec2 world(vec3 p) {
+    vec2 best = p.z < ZB + 3. ? base(p) : vec2(p.z - ZB - 1., STONE);
+    if (p.z > ZB - 6.) { vec2 b = body(p); if (b.x < best.x) best = b; }
+    if (p.z > ZW - 3.) { vec2 r = roof(p); if (r.x < best.x) best = r; }
+
+    return best;
+}
+
+vec3 facing(vec3 p, float e) {
+    vec2 h = vec2(e, 0.);
+    return normalize(vec3(world(p + h.xyy).x - world(p - h.xyy).x, world(p + h.yxy).x - world(p - h.yxy).x, world(p + h.yyx).x - world(p - h.yyx).x));
+}
+
+/** What film makes of light, and the light that film would have made a color of. */
+vec3 film(vec3 light) { return pow(1. - exp(-light * EXPOSED), vec3(1. / 2.2)); }
+vec3 unfilm(vec3 shown) { return -log(1. - min(pow(shown, vec3(2.2)), .985)) / EXPOSED; }
+
+vec3 printed(vec3 p) { return unfilm(textureLod(keypad, clamp(vec2(p.x / KW + .5, (KZ1 - p.z) / (KZ1 - KZ0)), 0., 1.), log2(max(1000. / KW / scale / float(LOOKS), 1.))).rgb); }
+
+/** Molded plastic has a fine, even grain. */
+float grain(vec3 p) { return 1. + .07 * (noise(vec2(p.x + p.y * .7, p.z + p.y * .3) * 6.) - .5); }
+
+float open(vec3 p, vec3 n) {
+    float sum = 0., weight = 1.;
+    for (int i = 1; i <= 5; i++) {
+        float far = .275 * float(i * i);
+        sum += weight * max(far - world(p + n * far).x, 0.) / far;
+        weight *= .62;
+    }
+    return clamp(1. - .75 * sum, 0., 1.);
+}
+
+// The light of a studio. The lamp that casts shadows stands high on the left, in front
+const vec3 KEY = normalize(vec3(-.78, -.42, .46)), FILL = normalize(vec3(.62, -.74, .25)), OVER = normalize(vec3(.05, -.4, .92));
+
+/** A lamp or a card as seen in a direction, by how far around from the front and how high it is: its middle, its reach, how blurred. */
+float lamp(vec2 seen, vec2 mid, vec2 reach, vec2 blur) {
+    vec2 e = smoothstep(reach + blur, reach - blur, abs(seen - mid));
+    return e.x * e.y;
+}
+
+/** How much of the light overhead is seen in a direction. Only what faces up mirrors it: the edges of the stones and of the frame. */
+float above(vec3 d, float blur) { return smoothstep(.95 - blur, 1.3 + blur, asin(clamp(d.z, -1., 1.))); }
+
+/** What plastic at a place mirrors, the more blurred the rougher it is: tall lamps to both sides, a white card by the lens, and a pale table. They stand near, so a place farther up or to the side sees them from another angle. */
+vec3 studio(vec3 p, vec3 d, float blur, float cards) {
+    vec2 seen = vec2(atan(d.x, -d.y), asin(clamp(d.z, -1., 1.))) + vec2(p.x, p.z - 160.) / 450. + vec2(0., turn), soft = vec2(blur, blur + .14);
+    vec3 sum = vec3(.022, .023, .026) * (.6 + .4 * d.z);
+    sum += vec3(5.6, 5.4, 5.2) * lamp(seen, vec2(-1.45, .42), vec2(.22, .42), soft);
+    sum += vec3(6.4, 6.5, 6.7) * lamp(seen, vec2(.2, .42), vec2(.08, .42), soft);
+    sum += vec3(5.4, 5.5, 5.8) * lamp(seen, vec2(1.03, .42), vec2(.2, .42), soft);
+    sum += cards * vec3(10., 9.9, 9.6) * lamp(seen, vec2(-.25, .44), vec2(.5, .2), vec2(blur + .1, .07));
+
+    return sum + vec3(.3, .29, .28) * smoothstep(-.35 + blur, -.8 - blur, seen.y);
+}
+
+float shade(vec3 p, vec3 toward) {
+    float lit = 1., t = .6;
+    for (int i = 0; i < 40 && t < 90.; i++) {
+        float d = world(p + toward * t).x;
+        lit = min(lit, 9. * d / t);
+        if (lit < .02) break;
+        t += clamp(d, .4, 6.);
+    }
+    return clamp(lit, 0., 1.);
+}
+
+vec3 staged(vec3 p, vec3 n, vec3 toward, float kind) {
+    vec3 back = reflect(toward, n);
+    float glance = pow(1. - max(dot(-toward, n), 0.), 5.);
+    if (kind == SMOKED) return vec3(.0011, .0011, .0013) + studio(p, back, .1, 0.) * (.05 + .95 * glance) * .034;
+
+    float air = open(p, n), sun = max(dot(n, KEY), 0.) * shade(p + n * .05, KEY);
+    if (kind == LABEL) return printed(p) * (.62 + .2 * air + .1 * sun) + studio(p, back, .1, 1.) * .012;
+
+    vec3 tint = vec3(.0052, .0053, .0057);
+    float blur = .19, mirror = .05, cards = 1.;
+    if (kind == FRAMED) { tint = vec3(.019, .0192, .02); blur = .3; mirror = .03; cards = .5; }
+    if (kind == STONE) { tint = vec3(.0055, .0056, .006); blur = .42; mirror = .016; cards = .25; }
+    if (kind == ROOFED) { tint = vec3(.0018); blur = .3; mirror = .002; }
+    if (kind == STAFF) { tint = vec3(.05, .05, .054); blur = .3; }
+    vec3 light = vec3(2.2, 2.15, 2.05) * sun + vec3(.6, .63, .68) * max(dot(n, FILL), 0.) + vec3(.7) * max(dot(n, OVER), 0.) * air
+        + vec3(.3, .31, .33) * air * (.6 + .4 * n.z) + vec3(.26, .25, .24) * max(-n.y, 0.) * air;
+    // In the booklet's photo the top of the tower is dark: its lamps stood beside it, and little came from above
+    float over = kind == BODY || kind == ROOFED || kind == STAFF ? .12 : 1.;
+    vec3 sum = tint * light + (studio(p, back, blur, cards) + vec3(3.4) * above(back, blur) * over) * (mirror + (1. - mirror) * glance * .22) * mix(.2, 1., air);
+    if (kind == STONE) {
+        // The top of the base lies in the shadow of the body, and the stones' edges glint
+        sum *= mix(1., .3, smoothstep(ZB - 2.4, ZB - .6, p.z));
+        sum += (studio(p, back, .1, 0.) * .02 + vec3(3.4) * above(back, .1) * .09) * mix(.2, 1., air);
+    }
+
+    return sum * grain(p);
+}
+
+// The light on the board: one wide lamp, high in the upper left of the picture, which reaches so far around its middle, as a slope, and a little coming back from the lower right
+const vec3 SUN = normalize(vec3(-.332, .332, .883)), BACK = normalize(vec3(.45, -.65, .6));
+const float LAMP = .21;
+
+// Each look at a point turns its rays to the lamp another way
+float turned = 0.;
+
+/** How much of that lamp arrives at a place past the tower, by six rays to places all over it. Asked twice at one look, nothing is drawn either. */
+float arrives(vec3 p) {
+    vec3 a = normalize(cross(SUN, vec3(0., 0., 1.))), b = cross(SUN, a);
+    float sum = 0.;
+    for (float i = 0.; i < 6.; i++) {
+        float far = sqrt((i + .5) / 6.) * LAMP, around = i * 2.39996 + turned;
+        vec3 d = normalize(SUN + (a * cos(around) + b * sin(around)) * far);
+        float t = .15, to = (ZW + 62. - p.z) / d.z;
+        bool met = false;
+        for (int j = 0; j < 70 && t < to; j++) {
+            vec2 w = world(p + d * t);
+            if (w.x < .01) { met = true; break; }
+            t += max(w.x * (w.y == STONE ? .45 : .8), .15);
+        }
+        if (!met) sum += 1.;
+    }
+
+    return sum / 6.;
+}
+
+/** How much of the sky a place sees past the tower itself: less at the foot of a wall. */
+float sky(vec3 p, vec3 n) {
+    float sum = 0., weight = .5, far = 9.;
+    for (int i = 0; i < 3; i++) {
+        sum += weight * max(far - world(p + n * far).x, 0.) / far;
+        weight *= .6;
+        far *= 2.2;
+    }
+    return clamp(1. - sum, .42, 1.);
+}
+
+/** Black plastic in the light of the board, as the game's other pieces are shown from above: matte, with only a soft sheen. */
+vec3 matte(vec3 p, vec3 n, vec3 toward, float kind) {
+    // A wide lamp reaches a little around a corner
+    float sun = clamp((dot(n, SUN) + .15) / 1.15, 0., 1.), air = open(p, n) * sky(p, n) * (.82 * (.55 + .45 * n.z) + .34 * max(dot(n, BACK), 0.));
+    if (sun > 0.) sun *= 1.45 * arrives(p + n * .08);
+    if (kind == LABEL) return printed(p) * (.3 + .42 * (sun + air));
+
+    vec3 tint = kind == FRAMED ? vec3(.0265, .0266, .0274) : kind == SMOKED ? vec3(.0035, .0035, .004) : kind == STAFF ? vec3(.05, .05, .054) : vec3(.0225, .0226, .0234);
+    float sheen = kind == SMOKED ? .03 : kind == ROOFED ? .04 : .012;
+    vec3 sum = tint * (vec3(1.04, 1.02, .97) * sun + vec3(.93, .98, 1.06) * air) + sheen * pow(max(dot(n, normalize(SUN - toward)), 0.), 30.) * sun;
+
+    // Edges and thin parts, with little of the tower behind them, catch more of the light
+    return sum * (1. + .5 * clamp(1. + world(p - n * 1.6).x / 1.6, 0., 1.)) * grain(p);
+}
+
+/** From where a ray enters a box to where it leaves it. */
+vec2 within(vec3 from, vec3 toward, vec3 lo, vec3 hi) {
+    vec3 a = (lo - from) / toward, b = (hi - from) / toward, first = min(a, b), last = max(a, b);
+    return vec2(max(max(first.x, first.y), max(first.z, 0.)), min(min(last.x, last.y), last.z));
+}
+
+/** The flag along a ray, if it is met before the tower is: cloth that is held at the pole and waves a little beyond it. */
+vec4 flown(vec3 from, vec3 toward, float until) {
+    const float SHEET = .5, WAVE = 2.2, WAVES = 2. * PI / 19.;
+    const vec2 HANGS = vec2(${float(Math.cos(DROOP))}, ${float(Math.sin(DROOP))}), CLOTH = vec2(${float((CLOTH[2] - CLOTH[0]) * FLAG)}, ${float((CLOTH[3] - CLOTH[1]) * FLAG)});
+    vec2 met = within(from, toward, vec3(-1.5, -WAVE - SHEET - .3, FLAGTOP - 20.5), vec3(32.5, WAVE + SHEET + .3, FLAGTOP + 1.8));
+    float t = met.x;
+    for (int i = 0; i < 160 && t < min(met.y, until); i++) {
+        vec3 p = from + toward * t;
+        // Along the cloth from the pole, and down from its top edge
+        vec2 hang = mat2(HANGS.x, HANGS.y, -HANGS.y, HANGS.x) * vec2(p.x - 1.5, FLAGTOP + 1.2 - p.z);
+        float held = clamp(hang.x / 8., 0., 1.), loose = held * held * (3. - 2. * held), wave = hang.x * WAVES + .5;
+        float slope = WAVE * (.75 * held * (1. - held) * sin(wave) + loose * WAVES * cos(wave));
+        float thick = (abs(p.y - WAVE * loose * sin(wave)) - SHEET) / sqrt(1. + slope * slope);
+        float d = max(thick, box(hang - CLOTH / 2., CLOTH / 2., 0.));
+        if (d > .02) { t += d * .8; continue; }
+
+        // Where the picture is cut away, the ray goes on
+        vec4 print = textureLod(flag, (vec2(${float(CLOTH[0])}, ${float(CLOTH[1])}) + hang / ${float(FLAG)}) / vec2(textureSize(flag, 0)), log2(max(${float(1 / FLAG)} / scale / float(LOOKS), 1.)));
+        if (print.a <= .5) { t += .2; continue; }
+
+        // Through its edge, it shows the red of its print
+        bool isEdge = thick < -.14;
+        vec3 ink = isEdge ? vec3(.552, .0176, .0116) : unfilm(print.rgb), n = normalize(vec3(-slope * HANGS.x, 1., -slope * HANGS.y));
+        if (dot(n, toward) > 0.) n = -n;
+        if (isEdge) n = normalize(vec3(0., 0., 1.) - toward);
+
+        return vec4(ink * mix(.36 + .56 * clamp((dot(n, SUN) + .15) / 1.15, 0., 1.) + .14 * n.z, .96 * (1. - .3 * n.x), stands), 1.);
+    }
+
+    return vec4(0.);
+}
+
+/** What is seen along a ray: its color, and how much of it is there. */
+vec4 seen(vec3 from, vec3 toward) {
+    vec2 hit = vec2(0.), met = within(from, toward, vec3(-82., -82., -1.), vec3(82., 82., ZW + 64.));
+    float t = met.x, stride = 0.;
+    bool found = false;
+    // From above, rays run down upright sides and graze the stones: no step is so short that one stays beside a side
+    for (int i = 0; i < 1400 && t < met.y; i++) {
+        hit = world(from + toward * t);
+        if (hit.x < .004) { found = true; break; }
+        stride = max(hit.x * (hit.y == STONE ? .22 : .72), .06);
+        t += stride;
+    }
+    // Or each would come to what it met in steps of its own, which would show as bands
+    if (found) for (int i = 0; i < 9; i++) { stride *= .5; t += world(from + toward * t).x < .002 ? -stride : stride; }
+
+    vec4 cloth = flown(from, toward, found ? t : 1e9);
+    if (cloth.a > 0. || !found) return cloth;
+
+    vec3 p = from + toward * t, n = facing(p, .035);
+    float kind = world(p).y;
+    // Molded plastic is never quite even, and the window bulges a little more than it is drawn
+    if (kind == BODY) n = normalize(n + .007 * vec3(noise(p.xz * .12 + p.y * .1) - .5, 0., noise(p.xz * .1 + 31.) - .5));
+    if (kind == SMOKED) n = normalize(n + vec3(.2 * p.x / AWB, 0., 0.));
+
+    if (kind == SMOKED && isClear) return vec4(vec3(9.), film(staged(p, n, toward, kind)).g);
+
+    return vec4(mix(stands < 1. ? matte(p, n, toward, kind) : vec3(0.), stands > 0. ? staged(p, n, toward, kind) : vec3(0.), stands), 1.);
+}
+
+void main() {
+    vec3 forward = vec3(0., cos(turn), -sin(turn)), up = vec3(0., sin(turn), cos(turn));
+    vec4 sum = vec4(0.);
+    for (int i = 0; i < LOOKS * LOOKS; i++) {
+        vec2 spot = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) + (vec2(i % LOOKS, i / LOOKS) + .5) / float(LOOKS) - .5, at = (spot - middle) / scale;
+        // Each ray goes through its own place beside the anchor. No part of its direction is nothing, which the tower's upright sides could not bear
+        vec3 beside = vec3(at.x, 0., 0.) - up * at.y, ray = forward + (beside - up * ${float(LEVEL - ANCHOR)}) * converge + 3e-6, from = vec3(0., 0., ${float(ANCHOR)}) + beside - ray * 700.;
+        turned = 2. * PI * hash2(gl_FragCoord.xy + float(i) * 7.3);
+
+        vec4 one;
+        if (isShadow) {
+            // It is gone before the picture ends
+            vec3 ground = from - ray * (from.z / ray.z);
+            vec2 edge = min(spot, size - spot) / 96.;
+            one = vec4(0., 0., 0., .44 * smoothstep(0., 1., min(edge.x, edge.y)) * (world(ground + vec3(0., 0., .3)).x < 0. ? 1. : 1. - arrives(ground)));
+        } else {
+            one = seen(from, normalize(ray));
+        }
+        sum += vec4(film(one.rgb) * one.a, one.a);
+    }
+    color = sum / float(LOOKS * LOOKS);
+}`;
+
+const gl = new OffscreenCanvas(16, 16).getContext('webgl2', { preserveDrawingBuffer: true, premultipliedAlpha: true });
+const program = gl.createProgram();
+for (const [kind, text] of [[gl.VERTEX_SHADER, '#version 300 es\nvoid main() { gl_Position = vec4(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1., 0., 1.); }'], [gl.FRAGMENT_SHADER, SHADER]]) {
+    const part = gl.createShader(kind);
+    gl.shaderSource(part, text);
+    gl.compileShader(part);
+    if (!gl.getShaderParameter(part, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(part));
+    gl.attachShader(program, part);
+}
+gl.linkProgram(program);
+if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+gl.useProgram(program);
+const told = (uniform) => gl.getUniformLocation(program, uniform);
+
+const art = new URLSearchParams(location.search).get('art');
+for (const [unit, [uniform, file]] of Object.entries({ keypad: 'keypad', flag: 'flag-darktower' }).entries()) {
+    const picture = await createImageBitmap(await (await fetch(`${art}/${file}.png`)).blob(), { premultiplyAlpha: 'none' });
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    for (const way of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, way, gl.CLAMP_TO_EDGE);
+    gl.uniform1i(told(uniform), unit);
+}
+
+function render({ size, at, scale, isClear = false, isPlain = false, isShadow = false, ...view }) {
+    const [width, height] = size.map((side) => side * LARGER);
+    Object.assign(gl.canvas, { width, height });
+    gl.viewport(0, 0, width, height);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.uniform2f(told('size'), width, height);
+    gl.uniform2f(told('middle'), ...at.map((each) => each * LARGER));
+    gl.uniform1f(told('scale'), scale * LARGER);
+    for (const [name, value] of Object.entries({ isClear, isPlain, isShadow })) gl.uniform1i(told(name), value);
+    for (const name of ['turn', 'converge', 'stands']) gl.uniform1f(told(name), view[name]);
+    // A little at a time, for the graphics card to bear it
+    for (let y = 0; y < height; y += 64) {
+        for (let x = 0; x < width; x += 64) {
+            gl.scissor(x, y, 64, 64);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+            gl.finish();
+        }
+    }
+    if (gl.isContextLost() || gl.getError()) throw Error('The graphics card gave up on this picture');
+
+    return gl.canvas.transferToImageBitmap();
+}
+
+const name = location.hash.slice(1) || 'towerout';
+const views = VIEWS[name].map(seenFrom), [first] = views;
+const canvas = document.querySelector('canvas');
+const across = Math.ceil(Math.sqrt(views.length)), [width, height] = first.size;
+Object.assign(canvas, { width: width * across, height: height * views.length / across });
+
+const context = canvas.getContext('2d');
+context.imageSmoothingQuality = 'high';
+// Its lamp was looked for along few rays
+if (first.isShadow) context.filter = 'blur(5px)';
+views.forEach((view, at) => context.drawImage(render(view), at % across * width, Math.floor(at / across) * height, width, height));
+
+if (name === 'towerout') {
+    const glass = (z) => -WALL * (1 + (TOPK - 1) * (z - ZB) / (ZW - ZB)) - GLASS;
+    const place = ([wide, from, to]) => [...first.shows([-wide / 2, glass(from), from]), ...first.shows([wide / 2, glass(to), to])];
+    const tip = ZS + Math.sqrt((AW + ARC) ** 2 - ARC ** 2);
+
+    document.querySelector('pre').textContent = JSON.stringify({ size: first.size, window: place([2 * AWB, tip, ZB]), digits: place(DIGITS), pictures: PICTURES.map(place) });
+}
+document.title = 'done';
+</script>

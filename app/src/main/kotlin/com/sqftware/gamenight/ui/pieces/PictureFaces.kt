@@ -37,6 +37,7 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.PUCK -> R.drawable.puck
         TokenSheet.POPPEGS -> R.drawable.poppegs
         TokenSheet.FLEET -> R.drawable.fleet
+        TokenSheet.DARKTOWERPAWNS -> R.drawable.darktowerpawns
     }
 
     PictureSheet(file, sheet.columns, sheet.rows)
@@ -63,6 +64,7 @@ private val baccarat = PictureSheet(R.drawable.baccarat)
 private val popper = PictureSheet(R.drawable.popper)
 private val battleship = PictureSheet(R.drawable.battleship)
 private val oceanGrid = PictureSheet(R.drawable.ocean_grid)
+private val darktower = PictureSheet(R.drawable.darktower)
 
 /** What only some houses print on a board. */
 private val extras = mapOf(PrintedBoard.CRAPS to PictureSheet(R.drawable.crapsadded), PrintedBoard.BACCARAT to PictureSheet(R.drawable.baccaratadded))
@@ -171,6 +173,7 @@ private fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
     PrintedBoard.CASINO_WAR -> pictured(casinoWar)
     PrintedBoard.BACCARAT -> pictured(baccarat)
     PrintedBoard.POPPER -> pictured(popper)
+    PrintedBoard.DARKTOWER -> pictured(darktower)
     PrintedBoard.STUDIO -> studio()
     PrintedBoard.BATTLESHIP -> pictured(battleship)
     PrintedBoard.OCEAN_GRID -> pictured(oceanGrid)

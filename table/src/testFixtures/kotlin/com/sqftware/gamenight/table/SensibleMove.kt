@@ -27,7 +27,7 @@ fun <S> Match<S>.next(random: Random): Match<S>? =
 fun Snapshot.sensibleMove(random: Random): Move? {
     goingHome(random)?.let { return it }
 
-    val bids = (if (view.hasKeyboard) emptyList() else moves).mapNotNull { (it as? Move.Say)?.word?.toIntOrNull() }.sorted().take(3)
+    val bids = (if (view.hasKeyboard) emptyList() else moves).mapNotNull { (it as? Move.Say)?.word?.takeIf { word -> word.all(Char::isDigit) }?.toIntOrNull() }.sorted().take(3)
     if (bids.isNotEmpty()) {
         return Move.Say("${bids.random(random)}")
     }

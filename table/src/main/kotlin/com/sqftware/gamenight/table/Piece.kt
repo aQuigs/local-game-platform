@@ -433,6 +433,9 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1) {
 
     /** Ships, each lying across and then down, from nearly straight above and then from the side, then pegs and the cross over a ship that is sunk. */
     FLEET(5, 5),
+
+    /** A pawn and then a flag for each kingdom, the three keys, Pegasus and the Dragon. */
+    DARKTOWERPAWNS(5, 3),
     ;
 
     /** The [Token.picture] at [index] of this sheet. */
@@ -642,7 +645,8 @@ enum class PieceColor {
     val word = capitalized(name)
 }
 
-internal fun capitalized(name: String) = name.lowercase().replaceFirstChar(Char::titlecase)
+/** The [name] of one of an enum as a word. */
+fun capitalized(name: String) = name.lowercase().replaceFirstChar(Char::titlecase)
 
 /** Shares out all of these among [hands], one at a time and in turn, so that the first few may get one more than the rest. */
 fun <T> List<T>.dealtOut(hands: Int): List<List<T>> = List(hands) { hand -> filterIndexed { position, _ -> position % hands == hand } }

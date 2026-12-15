@@ -1,0 +1,87 @@
+<!doctype html>
+<!--
+Lays out the pictures of Dark Tower from scans of the real board and film, photos of its pieces, what was measured on both (board.json and
+pieces/pieces.json), and the towertop and towershadow of tools/tower.html, which are all in the folder named by ?art=. Open this from a server at
+the root of the repo, with #darktower, #darktowerpawns or #towerdrum, and save it, with a clear background, as the file of that name in
+app/src/main/res/drawable-nodpi. The fourth picture there is the towerout of tools/tower.html.
+All is measured in the cells of PrintedBoard.DARKTOWER.
+-->
+<meta charset="utf-8">
+<style>
+body { margin: 0; }
+svg { display: block; }
+</style>
+<script type="module">
+const KINGDOMS = ['arisilon', 'brynthia', 'durnin', 'zenon'];
+
+// So many cells are above the board. What stands on it is so many times its true size
+const BARE = 12;
+const LARGER = { warrior: 2.1, dragon: 1.25 };
+
+// How wide each picture of the sheet is, how far down the foot of a piece is in it, and how wide what has no foot is
+const EACH = 26;
+const FOOT = 22;
+const FLAT = 25;
+const FLAG = { wide: 17.6, tall: 12.5, pole: 5 };
+
+// The board is so many millimeters wide, and so is the picture of the tower from above, whose middle is so far in from its left and its top
+const BOARD = 593;
+const TOWER = { wide: 300, middle: 82 };
+
+// The film of the tower, as it lies on the drum: three pictures to a stop, one over another
+const FILM = ['warrior', 'food', 'beast', 'scout', 'healer', 'gold', 'goldkey', 'silverkey', 'brasskey', 'dragon', 'sword', 'pegasus', 'wizard', 'bazaar', 'keymissing', 'victory', 'warriors', 'brigands', 'cursed', 'lost', 'plague'];
+const SHOWN = [420, 312];
+
+const art = new URLSearchParams(location.search).get('art');
+const [board, pieces] = await Promise.all(['board', 'pieces/pieces'].map(async (file) => (await fetch(`${art}/${file}.json`)).json()));
+
+// How many cells a pixel of the board is, and how many pixels wide the picture of a piece
+const CELLS = 200 / board.size[0];
+const PICTURE = 512;
+
+/** How many cells wide a piece is, with all of its picture, and how far across and down that its foot is. */
+function measured(name) {
+    const { pxPerMm, anchor } = pieces[`${name}.png`];
+
+    return { wide: PICTURE / pxPerMm * board.pxPerMm * CELLS, foot: anchor.map((each) => each / PICTURE) };
+}
+
+const image = (file, { width, height = width, ...place }) => `<image href="${art}/${file}.png" width="${width}" height="${height}" ${Object.entries(place).map(([name, value]) => `${name}="${value}"`).join(' ')}/>`;
+const drawn = (wide, tall, across, inside) => `<svg viewBox="0 0 ${wide} ${tall}" width="${across}" height="${across * tall / wide}">${inside.join('')}</svg>`;
+
+function building({ kind, kingdom, building: { at, turn } }) {
+    const name = `${kind}-${kingdom}-top`;
+    const { wide, foot } = measured(name);
+    const [x, y] = at.map((each) => each * CELLS);
+
+    return image(`pieces/${name}`, { x: x - wide * foot[0], y: y - wide * foot[1], width: wide, transform: `translate(0 ${BARE}) rotate(${turn} ${x} ${y})` });
+}
+
+function standing(name) {
+    const { wide, foot } = measured(name);
+    const width = wide * LARGER[name.split('-')[0]];
+
+    return image(`pieces/${name}`, { x: (EACH - width) / 2, y: FOOT - width * foot[1], width });
+}
+
+/** The tower in the middle of the board, at its true size and with its shadow under it. */
+function tower() {
+    const scale = 200 / BOARD, place = { x: 100 - TOWER.middle * scale, y: BARE + 100 - TOWER.middle * scale, width: TOWER.wide * scale };
+
+    return image('towershadow', place) + image('towertop', place);
+}
+
+const flat = (file) => image(file, { x: (EACH - FLAT) / 2, y: 0, width: FLAT, height: EACH });
+const flag = (kingdom) => image(`flag-${kingdom}`, { x: FLAG.pole, y: FOOT - FLAG.tall, width: FLAG.wide, height: FLAG.tall });
+
+const PICTURES = {
+    darktower: () => drawn(200, 212, 1440, [image('board', { x: 0, y: BARE, width: 200 }), ...board.spaces.filter((space) => space.building).map(building), tower()]),
+    darktowerpawns: () => drawn(EACH * 5, EACH * 3, 1200, [
+        ...KINGDOMS.map((kingdom) => standing(`warrior-${kingdom}`)), ...KINGDOMS.map(flag),
+        ...['brass', 'silver', 'gold'].map((key) => flat(`key-${key}`)), flat('pegasus-token'), standing('dragon'),
+    ].map((picture, at) => `<g transform="translate(${at % 5 * EACH} ${Math.floor(at / 5) * EACH})">${picture}</g>`)),
+    towerdrum: () => drawn(SHOWN[0] * 3, SHOWN[1] * 7, SHOWN[0] * 3, FILM.map((picture, at) =>
+        image(`drum/${picture}`, { x: at % 3 * SHOWN[0], y: Math.floor(at / 3) * SHOWN[1], width: SHOWN[0], height: SHOWN[1], preserveAspectRatio: 'xMidYMid slice' }))),
+};
+document.body.innerHTML = PICTURES[location.hash.slice(1) || 'darktower']();
+</script>

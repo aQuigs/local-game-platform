@@ -1,0 +1,95 @@
+package com.sqftware.gamenight.table
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/**
+ * An electronic tower, whose smoked window is dark while its drum turns [from] one of its [STOPS] [to] another. Once it is there, one [picture]
+ * of that stop may be lit, and up to two [digits] over it, while it plays a [tune]. It lies on its board, unless it [isOut].
+ */
+@Serializable
+@SerialName("tower")
+data class Tower(
+    val from: Int = 0,
+    val to: Int = from,
+    val picture: TowerPicture? = null,
+    val digits: String = "",
+    val isFlashing: Boolean = false,
+    val tune: TowerTune? = null,
+    val isFast: Boolean = false,
+    override val isOut: Boolean = false,
+) : Prop {
+    init {
+        require(from in 0 until STOPS && to in 0 until STOPS && digits.length <= 2 && digits.all { it in '0'..'9' }) { "No tower shows $digits from $from to $to" }
+        require(picture == null || from == to && picture.stop == to) { "$picture cannot be lit from $from to $to" }
+    }
+
+    /** As it looks to whoever may not see what is lit. */
+    val unlit: Tower get() = copy(picture = null, digits = "")
+
+    override val millis get() = (to - from).mod(STOPS) * if (isFast) TURNS / 2 else TURNS
+    override val hits get() = emptyList<Int>()
+
+    override fun seenAlsoAs(other: Piece?): Tower = if (other == this) this else unlit
+
+    companion object {
+        /** The first of them has no pictures. */
+        const val STOPS = 8
+
+        /** How long the drum turns, always the same way, from one to the next. */
+        private const val TURNS = 440
+    }
+}
+
+/** In the order they are on the drum, with three at each stop after the first, one over another. */
+enum class TowerPicture {
+    WARRIOR,
+    FOOD,
+    BEAST,
+    SCOUT,
+    HEALER,
+    GOLD,
+    GOLD_KEY,
+    SILVER_KEY,
+    BRASS_KEY,
+    DRAGON,
+    SWORD,
+    PEGASUS,
+    WIZARD,
+    BAZAAR_CLOSED,
+    KEY_MISSING,
+    VICTORY,
+    WARRIORS,
+    BRIGANDS,
+    CURSED,
+    LOST,
+    PLAGUE,
+    ;
+
+    val stop: Int get() = ordinal / 3 + 1
+
+    /** As it is called where it is not drawn. */
+    val word: String = capitalized(name).replace('_', ' ')
+}
+
+/** What the tower plays, for so many [millis] with the silence after it. */
+enum class TowerTune(val millis: Int) {
+    BEEP(50),
+    TURN_OVER(360),
+    DOOR_OPENS(4_000),
+    DOOR_SHUTS(3_950),
+    HORN(1_450),
+    ROUND_WON(1_170),
+    ROUND_LOST(1_650),
+    DEATH_MARCH(3_230),
+    DRAGON(1_100),
+    DRAGON_SLAIN(2_720),
+    FAILURE(1_920),
+    PEGASUS(740),
+    BAZAAR(3_370),
+    SANCTUARY(2_450),
+    FRONTIER(1_370),
+    LOW_FOOD(1_750),
+    SIEGE(3_160),
+    THEME(4_780),
+}

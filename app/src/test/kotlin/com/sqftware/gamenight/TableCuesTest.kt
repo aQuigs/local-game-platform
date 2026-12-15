@@ -41,6 +41,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stakes
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
+import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.Tube
 import com.sqftware.gamenight.ui.table.GOES_ON
 import kotlin.time.Duration.Companion.milliseconds
@@ -632,6 +633,22 @@ class TableCuesTest {
         assertEquals(2, cues.felt.size)
         wait(5)
         assertEquals(3, cues.felt.size)
+    }
+
+    @Test
+    fun aReminderWaitsForAPropToBeDone() = runTest {
+        settings = CueSettings(reminder = 20.seconds)
+        fun beat(times: Int) = shown(mine = true, offeredSince = 1).copy(view = set(Tower(2), times).view)
+        val link = WrittenLink(beat(1))
+        follow(link)
+
+        for (times in 2..5) {
+            wait(15)
+            show(link, beat(times))
+        }
+        assertEquals(1, cues.felt.size)
+        wait(20)
+        assertEquals(2, cues.felt.size)
     }
 
     @Test

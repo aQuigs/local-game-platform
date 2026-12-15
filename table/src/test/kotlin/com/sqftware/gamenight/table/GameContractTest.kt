@@ -51,6 +51,20 @@ class GameContractTest {
     }
 
     @Test
+    fun onlyATimeThatNobodyIsShownMayRunForASeatThatCannotMove() {
+        fun waiting(isShown: Boolean) = object : Game<Countdown.State> by Dwindling {
+            override fun choices(state: Countdown.State, seat: Seat) = emptyList<Choice<Countdown.State>>()
+
+            override fun waitingOn(state: Countdown.State, able: Set<Seat>) = if (outcome(state) == null) setOf(state.turn) else emptySet()
+
+            override fun showsTimer(state: Countdown.State) = isShown
+        }
+
+        assertFails(waiting(isShown = true)) { ::theGameWaitsOnSomebodyWhoCanMoveUntilItIsOver }
+        contractFor(waiting(isShown = false)).run { everyMatch(::theGameWaitsOnSomebodyWhoCanMoveUntilItIsOver) }
+    }
+
+    @Test
     fun aGameThatTellsANumberThatNeverComesToAnythingFails() {
         val boastful = object : Broken() {
             override val stats: Stats<Countdown.State> = Stats(count("Aces") { false })
@@ -78,6 +92,17 @@ class GameContractTest {
         }
 
         assertEquals(Countdown.startOption.choices.toSet(), oneAtATime.lengths())
+    }
+
+    @Test
+    fun aPlayerWhoMakesNoMoveWaitsUntilTheTimeIsUp() {
+        val patient = object : GameContract<Countdown.State>(Dwindling) {
+            override fun choose(snapshot: Snapshot, random: Random) = null
+
+            fun lengths() = playthroughs().map { it.matches.last().version }.toSet()
+        }
+
+        assertEquals(Countdown.startOption.choices.toSet(), patient.lengths())
     }
 
     @Test

@@ -21,6 +21,7 @@ import com.sqftware.gamenight.games.codenames.Codenames
 import com.sqftware.gamenight.games.coup.Coup
 import com.sqftware.gamenight.games.craps.Craps
 import com.sqftware.gamenight.games.cribbage.Cribbage
+import com.sqftware.gamenight.games.darktower.DarkTower
 import com.sqftware.gamenight.games.dealornodeal.DealOrNoDeal
 import com.sqftware.gamenight.games.dicejiujitsu.DiceJiuJitsu
 import com.sqftware.gamenight.games.dominoes.Dominoes
@@ -123,6 +124,7 @@ val Catalog: List<Game<*>> = listOf(
     Coup,
     Craps,
     Cribbage,
+    DarkTower,
     DealOrNoDeal,
     DiceJiuJitsu,
     Dominoes,

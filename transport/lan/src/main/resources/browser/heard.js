@@ -31,6 +31,10 @@ export const COASTING = 3500;
 export const PINS = 3;
 const APART = 45;
 
+// How many stops a tower's drum has, and how long it takes from each to the next
+export const STOPS = 8;
+const TURNING = 440;
+
 // When the chips that bets are paid go on to whoever bet them, in milliseconds
 export const GOES_ON = 1430;
 
@@ -129,6 +133,10 @@ export function wins(was, shown, own) {
 /** When each of so many pins passes the pointer. Those too close to be told apart are heard as fewer. */
 const passed = (pins) => Array.from({ length: pins }, (_, pin) => Math.trunc(COASTING * (1 - Math.sqrt((pin + .5) / pins))))
     .reduce((heard, at) => [Math.min(at, (heard[0] ?? Infinity) - APART), ...heard], []).filter((at) => at >= 0);
+
+/** How many stops a tower's drum turns, and how long that takes it. */
+export const stopsOf = ({ from = 0, to = from }) => (to - from + STOPS) % STOPS;
+export const turning = (tower) => stopsOf(tower) * (tower.isFast ? TURNING / 2 : TURNING);
 
 /** When what moves in a prop hits something or takes a step, in milliseconds from its start, as the app's `Prop.hits`. */
 function hits({ type, path = [], from = 0, to = from, turned = 0, isOnEdge }) {

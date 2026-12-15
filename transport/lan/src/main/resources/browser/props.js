@@ -1,7 +1,8 @@
 // What moves on the set of a game show, as the app's PropFace and Prop have it. Lengths are in cells, of which all of a set is so many wide
 import { h } from './dom.js';
-import { COASTING, HITTING, STEPPING, STRIKES } from './heard.js';
+import { COASTING, HITTING, STEPPING, STOPS, STRIKES, stopsOf, turning } from './heard.js';
 import { pictureAt } from './pieces.js';
+import { LIT, TOWER } from './tower.js';
 
 const WIDE = 84;
 
@@ -61,6 +62,9 @@ const PRESSED = .08;
 const WAYS = 4;
 const IN_AIR = 12;
 const pictureOfDie = (picture) => pictureAt(picture, 6, 6);
+
+// How much is seen of a tower's film as that passes
+const UNLIT = .08;
 
 // How often each way is measured, in milliseconds. In between, the browser has it go straight
 const FRAME = 16;
@@ -147,13 +151,37 @@ const wayOf = ({ type, path = [], from = 0, to = from }) => (type === 'climb'
 
 const posed = ([x, y, turn], high) => ({ left: `${x / WIDE * 100}%`, top: `${y / high * 100}%`, rotate: `${turn}deg` });
 
-export const spokenProp = ({ type, path, rest, face, pocket = '0', from = 0, to = from }) => (type === 'roulette' ? `ball in ${pocket}` : type === 'popDie' ? `${face} up` : type === 'sleeper' ? (rest === 'AWAKE' ? 'awake' : 'asleep') : type === 'climb' ? (to > STEPS ? 'over the edge' : `at step ${to}`) : path ? `chip in slot ${path.at(-1) / 2 + 1}` : 'no chip');
+export const spokenProp = ({ type, path, rest, face, pocket = '0', from = 0, to = from, picture, digits = '' }) => (type === 'tower' ? `${LIT[picture] ?? 'Dark'} ${digits}`.trim() : type === 'roulette' ? `ball in ${pocket}` : type === 'popDie' ? `${face} up` : type === 'sleeper' ? (rest === 'AWAKE' ? 'awake' : 'asleep') : type === 'climb' ? (to > STEPS ? 'over the edge' : `at step ${to}`) : path ? `chip in slot ${path.at(-1) / 2 + 1}` : 'no chip');
+
+const written = (look) => Object.entries(look).map((each) => each.join(': ')).join('; ');
+const percent = (length, all) => `${length / all * 100}%`;
+
+/** A tower that is out, or else in the board's own picture, as the app's TowerFace has it: what is behind its window, then its picture, and last the light on that. */
+function tower({ from = 0, to = from, picture, digits = '', isFlashing }) {
+    const { width, height, top, bottom, window: hole, pictures, beside, numerals, apart } = TOWER;
+    const place = (box, aside = 0) => ({ left: percent(box.left + aside, width), top: percent(box.top, height), width: percent(box.right - box.left, width), height: percent(box.bottom - box.top, height) });
+    const onFilm = (at, aside) => h('i', { style: written({ ...place(pictures[at % 3], aside), 'background-position': pictureAt(at, 3, 7) }) });
+
+    const stops = Array.from({ length: stopsOf({ from, to }) + 1 }, (_, back) => [(to - back + STOPS) % STOPS, -back * beside]);
+    const at = Object.keys(LIT).indexOf(picture);
+    const lit = pictures[at % 3];
+    const light = lit && { '--lit': `${percent((lit.left + lit.right) / 2, width)} ${percent((lit.top + lit.bottom) / 2, height)}` };
+
+    return h('div', { class: 'standing', style: written({ '--width': width, '--height': height, '--top': top, '--bottom': bottom, '--picture': pictures[1].right - pictures[1].left, ...light }) },
+        h('div', { class: 'glazed', style: `clip-path: inset(${percent(hole.top, height)} ${percent(width - hole.right, width)} ${percent(height - hole.bottom, height)} ${percent(hole.left, width)})` },
+            lit && h('i', { class: 'light' }),
+            stops.length > 1 && h('div', { class: 'film' }, stops.filter(([stop]) => stop).flatMap(([stop, aside]) => [0, 1, 2].map((row) => onFilm(stop * 3 - 3 + row, aside)))),
+            lit && onFilm(at),
+            h('svg', { class: isFlashing && 'flashing', viewBox: `0 0 ${width} ${height}` }, [...digits].map((digit, position) => h('path', { d: numerals[digit], transform: `translate(${position * apart})` })))),
+        h('i', { class: 'body' }),
+        lit && h('i', { class: 'light on-it' }));
+}
 
 /** With what moves in it where that comes to rest. */
 export function drawProp(pile, position, looks, die) {
     const prop = pile.pieces[position];
-    const written = (look) => Object.entries(look).map((each) => each.join(': ')).join('; ');
     const set = (inside) => h('div', { class: `card filling prop ${prop.type} ${prop.rest ?? ''} ${looks}`, role: 'img', 'data-die': die, 'data-prop': JSON.stringify(prop) }, inside);
+    if (prop.type === 'tower') return set(prop.isOut && tower(prop));
     if (prop.type === 'sleeper') return set(['bed', 'button', 'up'].map((part) => h('i', { class: part })));
 
     if (prop.type === 'roulette') {
@@ -184,6 +212,7 @@ function go(element, millis, look) {
 /** Has what moves in the `drawn` prop go its way to there. */
 export function act(drawn) {
     const prop = JSON.parse(drawn.dataset.prop);
+    if (prop.type === 'tower') return drawn.querySelector('.film')?.animate({ opacity: [UNLIT, UNLIT], translate: [percent(stopsOf(prop) * TOWER.beside, TOWER.width), '0%'] }, { duration: turning(prop) });
     if (prop.type === 'sleeper') return sleep(prop.rest, [...drawn.children]);
     if (prop.type === 'prizeWheel') {
         const turn = (prop.turned ?? 0) * 360 / prop.wedges.length;

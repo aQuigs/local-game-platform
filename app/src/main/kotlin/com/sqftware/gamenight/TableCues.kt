@@ -107,6 +107,9 @@ private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolea
 /** Without what is only to be looked past, as a stone that is yet to be placed, or is heard as it is drawn on. */
 private val TableView.solid get() = piles.map { pile -> pile.copy(pieces = pile.pieces.filterIndexed { position, _ -> position !in pile.faded }, faded = emptySet()) }.filter { it.pieces.isNotEmpty() && it.kind != PieceKind.PAD }
 
+/** How often each prop has been set going. */
+private val TableView.goings get() = piles.filter { it.kind == PieceKind.PROP }.map { it.rolls }
+
 private val TableView.stakes get() = piles.filter { it.chips.isNotEmpty() || it.theirs.isNotEmpty() }.associate { it.id to (it.chips to it.theirs) }
 
 /** What is heard as a piece comes to another pile, or so many [dice] are rolled. */
@@ -240,8 +243,8 @@ class TableCues(private val settings: () -> CueSettings) {
     private fun lastShown(link: SeatLink): Snapshot? = last?.takeIf { it.first === link }?.second
 
     private suspend fun remind(link: SeatLink, seat: Seat, cues: Cues) {
-        // The wait starts again when the seat is offered moves afresh, and not whenever another seat moves
-        val waitedOnSince = link.snapshots.map { now -> now.offeredSince.takeIf { now.isTurnOf(seat) } }.distinctUntilChanged()
+        // The wait starts again when the seat is offered moves afresh or a prop does more, which its player watches, and not whenever another seat moves
+        val waitedOnSince = link.snapshots.map { now -> (now.offeredSince to now.view.goings).takeIf { now.isTurnOf(seat) } }.distinctUntilChanged()
 
         waitedOnSince.collectLatest { since ->
             val interval = settings().reminder

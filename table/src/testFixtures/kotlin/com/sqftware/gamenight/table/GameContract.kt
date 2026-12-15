@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -40,9 +41,9 @@ abstract class GameContract<S>(private val game: Game<S>) {
      * The move a seat makes, shown [snapshot]: any it is offered, each as likely as another. The player the contract plays
      * with has to be able to end the game, and one that plays at random cannot be relied on to in a game where shedding
      * cards takes some sense. Such a game's tests give the player that sense here, from what its seat sees and no more,
-     * and still let it make every kind of legal move.
+     * and still let it make every kind of legal move. While time runs, it may make none and wait until that is up.
      */
-    protected open fun choose(snapshot: Snapshot, random: Random): Move = snapshot.moves.random(random)
+    protected open fun choose(snapshot: Snapshot, random: Random): Move? = snapshot.moves.random(random)
 
     /** Made together of each match of [playthrough], since playing takes longer than checking. */
     protected open fun checks(playthrough: Playthrough<S>): List<MatchCheck<S>> = listOf(
@@ -129,7 +130,8 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
     fun theGameWaitsOnSomebodyWhoCanMoveUntilItIsOver(match: Match<S>, told: String) {
         if (match.onward == null) {
-            assertEquals("$told: waits on seats that cannot move", emptySet<Seat>(), match.toAct - match.able)
+            // Where nobody can until a time is up that none of them is shown, that may be part of a seat's turn, as what happens by itself may
+            if (match.timer == null || match.showsTimer || match.able.isNotEmpty()) assertEquals("$told: waits on seats that cannot move", emptySet<Seat>(), match.toAct - match.able)
             assertTrue("$told: waits on ${match.toAct}", match.timer != null || (match.outcome == null) == match.toAct.isNotEmpty())
         }
     }
@@ -177,7 +179,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         if (!game.hasHands) assertFalse(told, seatsSeeDifferentCards(match))
     }
 
-    private fun seatsSeeDifferentCards(match: Match<S>): Boolean {
+    protected fun seatsSeeDifferentCards(match: Match<S>): Boolean {
         val views = match.seats.map { match.snapshot(it).view }
         val seen = views.flatMap { it.peeked.piles }.groupBy({ it.id }, { it.pieces })
 
@@ -350,7 +352,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         match.watching
         // As the player of the contract makes them, which writes words where words are wanted
         fun chosen(from: Match<S>, by: Seat, tries: Int) = from.snapshot(by).let { if (it.view.hidesMoves) it.copy(moves = game.legalMoves(from.state, by)) else it }
-            .let { offered -> (0 until tries).map { choose(offered, Random(from.version * 4L + it)) }.distinct() }
+            .let { offered -> (0 until tries).mapNotNull { choose(offered, Random(from.version * 4L + it)) }.distinct() }
         val made = chosen(match, seat, tries = 4).take(2)
         // What it does, or that it does nothing, as a move none of the others can see is as good as none
         val ways = listOf("nothing" to match) + made.map { "$it" to checkNotNull(match.play(seat, it, match.version)) { "$told: $seat cannot make $it" } }
@@ -461,10 +463,16 @@ abstract class GameContract<S>(private val game: Game<S>) {
             val seat = match.able.random(random)
             val offered = match.snapshot(seat)
             val move = choose(if (offered.view.hidesMoves) offered.copy(moves = game.legalMoves(match.state, seat)) else offered, random)
+            if (move == null && match.timer != null) {
+                match = match.timeUp()
+                yield(match)
+                continue
+            }
+
             val before = match
             val unchanged = before.state.hashCode()
 
-            match = before.play(seat, move, before.version) ?: throw AssertionError("$description: a legal move was refused")
+            match = before.play(seat, checkNotNull(move) { "$description: waits for nothing" }, before.version) ?: throw AssertionError("$description: a legal move was refused")
             if (before.state.hashCode() != unchanged) {
                 throw AssertionError("$description: the move to version ${match.version} changed the state it was played on")
             }
@@ -510,9 +518,9 @@ private fun PileView.isShownIn(each: List<PileView?>): Boolean {
     }
 }
 
-/** Whether this is [other] with no more than some of what that has left unknown, as a soldier seen from behind is of one whose rank shows. */
+/** Whether this is [other] with no more than some of what that has left unknown or unsaid, as a soldier seen from behind is of one whose rank shows. */
 private infix fun JsonElement.partOf(other: JsonElement): Boolean = when {
-    this == other || this is JsonNull -> true
+    this == other || this is JsonNull || this == JsonPrimitive("") -> true
     this is JsonObject && other is JsonObject -> keys == other.keys && all { (key, value) -> value partOf other.getValue(key) }
     this is JsonArray && other is JsonArray -> size == other.size && zip(other).all { (one, its) -> one partOf its }
     else -> false

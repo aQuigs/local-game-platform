@@ -205,6 +205,13 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#5a3210" stroke="#1e1b16" stroke-width="1" d="M30.4 32C30.4 31.1 31.1 30.4 32 30.4C32.9 30.4 33.6 31.1 33.6 32C33.6 32.9 32.9 33.6 32 33.6C31.1 33.6 30.4 32.9 30.4 32ZM24.4 26C24.4 25.1 25.1 24.4 26 24.4C26.9 24.4 27.6 25.1 27.6 26C27.6 26.9 26.9 27.6 26 27.6C25.1 27.6 24.4 26.9 24.4 26ZM36.4 26C36.4 25.1 37.1 24.4 38 24.4C38.9 24.4 39.6 25.1 39.6 26C39.6 26.9 38.9 27.6 38 27.6C37.1 27.6 36.4 26.9 36.4 26ZM24.4 38C24.4 37.1 25.1 36.4 26 36.4C26.9 36.4 27.6 37.1 27.6 38C27.6 38.9 26.9 39.6 26 39.6C25.1 39.6 24.4 38.9 24.4 38ZM36.4 38C36.4 37.1 37.1 36.4 38 36.4C38.9 36.4 39.6 37.1 39.6 38C39.6 38.9 38.9 39.6 38 39.6C37.1 39.6 36.4 38.9 36.4 38ZM19.4 32C19.4 31.1 20.1 30.4 21 30.4C21.9 30.4 22.6 31.1 22.6 32C22.6 32.9 21.9 33.6 21 33.6C20.1 33.6 19.4 32.9 19.4 32ZM41.4 32C41.4 31.1 42.1 30.4 43 30.4C43.9 30.4 44.6 31.1 44.6 32C44.6 32.9 43.9 33.6 43 33.6C42.1 33.6 41.4 32.9 41.4 32Z"/>
     </symbol>
 
+    <symbol id="DarkTower" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#6d6a78" stroke="#1e1b16" d="M12 61L17 46L47 46L52 61Z"/>
+        <path fill="#3b3843" stroke="#1e1b16" d="M18 49L21 17L17 17L17 4L23 4L23 9L29 9L29 4L35 4L35 9L41 9L41 4L47 4L47 17L43 17L46 49Z"/>
+        <path fill="#8f1d14" stroke="#1e1b16" d="M24 44L25 28Q26 20 32 18Q38 20 39 28L40 44Z"/>
+        <path fill="#ffc24a" stroke="none" d="M28 42L30 35L27 36L32 25L37 36L34 35L36 42Z"/>
+    </symbol>
+
     <symbol id="DealorNoDeal" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="none" stroke="#1e1b16" stroke-width="7" d="M24 18V12H40V18"/>
         <path fill="none" stroke="#8a9099" stroke-width="3" d="M24 18V12H40V18"/>
