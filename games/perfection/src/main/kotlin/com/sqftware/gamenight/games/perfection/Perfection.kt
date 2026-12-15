@@ -14,7 +14,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrintedBoard
-import com.sqftware.gamenight.table.Rounds
+import com.sqftware.gamenight.table.Race
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
@@ -121,8 +121,8 @@ object Perfection : Game<PerfectionState> {
 
     override val stats: Stats<PerfectionState> = Stats(
         atTheEnd("Shapes fitted") { seat -> fitted[seat.index].size },
-        count("Fitted first") { seat -> (after.fitted[seat.index] - before.fitted.flatten().toSet()).isNotEmpty() },
-        rounds = Rounds("shape", label = "Shapes fitted", points = { state -> seats(state.fitted.size).associate { setOf(it) to state.fitted[it.index].size } }) { after.fitted != before.fitted },
+        count("Fitted first") { seat -> after.fitted.size > 1 && (after.fitted[seat.index] - before.fitted.flatten().toSet()).isNotEmpty() },
+        race = Race("Shapes fitted", points = { state -> seats(state.fitted.size).associate { setOf(it) to state.fitted[it.index].size } }) { it.phase != Phase.READY },
     )
 
     override fun view(state: PerfectionState, seat: Seat): TableView {

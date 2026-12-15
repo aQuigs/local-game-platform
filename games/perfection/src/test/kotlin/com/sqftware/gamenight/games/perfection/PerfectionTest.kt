@@ -14,8 +14,10 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.inHand
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.results
 import kotlin.time.Duration.Companion.seconds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -96,6 +98,14 @@ class PerfectionTest {
         assertEquals(Outcome(listOf(setOf(ann), setOf(bea))), Perfection.outcome(won))
         assertEquals("fits them all in 41 seconds!", Perfection.view(won, bea).notice?.text)
         assertEquals("41", won.dial)
+    }
+
+    @Test
+    fun onlyThoseWithARivalAreToldHowManyTheyFittedFirst() {
+        fun firsts(players: Int) = Perfection.results(racing(players), players, *Shape.entries.map { ann to fit(it) }.toTypedArray()).line("Fitted first")
+
+        assertNull(firsts(players = 1))
+        assertEquals(listOf(Shape.entries.size, 0), firsts(players = 2))
     }
 
     @Test

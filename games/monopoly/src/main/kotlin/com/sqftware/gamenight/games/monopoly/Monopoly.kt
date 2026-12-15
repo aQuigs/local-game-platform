@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Measure
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Property
 import com.sqftware.gamenight.table.Rounds
@@ -72,13 +73,13 @@ object Monopoly : Game<MonopolyState> {
     override fun outcome(state: MonopolyState): Outcome? = state.outcome
 
     override val stats: Stats<MonopolyState> = Stats(
-        sum("Rent collected") { seat -> rent?.takeIf { it.to == seat }?.amount },
-        most("Highest rent") { seat -> rent?.takeIf { it.to == seat }?.amount },
-        sum("Rent paid") { seat -> rent?.takeIf { it.from == seat }?.amount },
+        sum("Rent collected", Measure.DOLLARS) { seat -> rent?.takeIf { it.to == seat }?.amount },
+        most("Highest rent", Measure.DOLLARS) { seat -> rent?.takeIf { it.to == seat }?.amount },
+        sum("Rent paid", Measure.DOLLARS) { seat -> rent?.takeIf { it.from == seat }?.amount },
         count("Times in jail") { seat -> starts { it.player(seat).jailed != null } },
         count("Buildings put up") { seat -> this.seat == seat && Property.entries.sumOf { after.builds(it) - before.builds(it) } > 0 },
         count("Trades made") { seat -> move == Say.accept && (this.seat == seat || before.mover == seat) },
-        rounds = Rounds("turn", label = "Worth after each turn", points = { state -> state.contenders.seats.associate { setOf(it) to state.worth(it) } }) {
+        rounds = Rounds("turn", label = "Worth after each turn", measure = Measure.DOLLARS, points = { state -> state.contenders.seats.associate { setOf(it) to state.worth(it) } }) {
             after.turn != before.turn || starts { it.outcome != null }
         },
     )

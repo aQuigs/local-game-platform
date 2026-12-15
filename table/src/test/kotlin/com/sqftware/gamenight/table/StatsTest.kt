@@ -53,7 +53,15 @@ class StatsTest {
     }
 
     @Test
-    fun withoutTimesNoneAreTold() = assertEquals(listOf("Turns", "Taken"), played(1, 1).results()?.lines?.map { it.label })
+    fun withoutTimesNoneAreTold() = assertEquals(listOf("Turns", "Taken"), played(1, 1, 1).results()?.lines?.map { it.label })
+
+    @Test
+    fun turnsAreOnlyCountedTogetherWhereEveryoneHadAsMany() {
+        val results = checkNotNull(played(1, 1).results())
+
+        assertNull(results.line("Turns"))
+        assertEquals(listOf("2 turns"), results.totals.map { "$it" })
+    }
 
     @Test
     fun pointsAreShownAsEachRoundEnded() {
@@ -66,6 +74,15 @@ class StatsTest {
     }
 
     @Test
+    fun theChartGoesOnToTheEndOfAGameThatIsOverWithinARound() {
+        val rounds = Rounds<Countdown.State>("pair", points = { mapOf(setOf(ann) to it.left) }) { after.left % 2 == 0 && after.left > 0 }
+        val results = checkNotNull(played(2, 2, 2, stats = Stats(rounds = rounds)).results())
+
+        assertEquals(listOf(6, 4, 2, 0), results.chart?.courses?.single()?.points)
+        assertEquals(listOf("2 pairs"), results.totals.map { "$it" })
+    }
+
+    @Test
     fun aLongGameShowsOnlySoManyRoundsFromTheFirstToTheLast() {
         val rounds = Rounds<Countdown.State>("turn", points = { mapOf(setOf(ann) to it.left) }) { true }
         val chart = checkNotNull(played(*IntArray(200) { 1 }, stats = Stats(rounds = rounds)).results()?.chart)
@@ -73,6 +90,14 @@ class StatsTest {
         assertEquals(Chart.MOST + 1, chart.courses.single().points.size)
         assertEquals(listOf(0, 100, 200), listOf(0, 30, Chart.MOST).map(chart::roundAt))
         assertEquals(listOf(200, 100, 0), listOf(0, 30, Chart.MOST).map(chart.courses.single().points::get))
+    }
+
+    @Test
+    fun aRaceIsShownByTheSecondFromWhenItWasOn() {
+        val match = played(1, 1, 1, 1, stats = Stats(race = Race("Left", points = { mapOf(setOf(ann, bea) to it.left) }) { it.left < 4 }))
+
+        assertEquals(Chart("Left", rounds = 5, listOf(Course(setOf(ann, bea), listOf(3, 3, 2, 2, 2, 0))), isTimed = true), match.results(lasted = listOf(30.seconds, 2.seconds, 2.5.seconds, 1.seconds))?.chart)
+        assertNull("nothing was timed", match.results()?.chart)
     }
 
     @Test

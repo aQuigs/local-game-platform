@@ -95,7 +95,7 @@ private fun lasting(seconds: Long): String {
     val minutes = (seconds + 30) / 60
 
     return when {
-        minutes == 0L -> stringResource(R.string.stats_seconds, seconds)
+        seconds < 60 -> stringResource(R.string.stats_seconds, seconds)
         minutes < 60 -> stringResource(R.string.stats_minutes, minutes)
         else -> stringResource(R.string.stats_hours, minutes / 60, minutes % 60)
     }
@@ -141,7 +141,14 @@ private fun Plot(chart: Chart, players: List<Player>) {
             }
 
             for (step in listOf(0, last / 2, last).distinct()) {
-                val words = measurer.measure(if (step == 0) deal else "${chart.roundAt(step)}", small)
+                val round = chart.roundAt(step)
+                val said = when {
+                    chart.isTimed -> Measure.SECONDS.written(round)
+                    step == 0 -> deal
+                    else -> "$round"
+                }
+                val words = measurer.measure(said, small)
+
                 drawText(words, topLeft = Offset(x(step) - words.size.width / 2f, size.height - words.size.height))
             }
 

@@ -67,7 +67,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
                 checks.forEach { it(match, told) }
                 last = match
             }
-            last?.results()
+            last?.run { results(lasted = List(version) { 1.seconds }) }
         }
 
         everyNumberTheGameTellsComesToSomethingInSomeGame(results)
@@ -309,8 +309,8 @@ abstract class GameContract<S>(private val game: Game<S>) {
         assertEquals("${game.name}: two alike", labels.distinct(), labels)
         assertEquals("${game.name}: never comes to anything", emptySet<String>(), labels.toSet() - told - statsBeyondRandomPlay)
         assertTrue("${game.name}: a number without a name", labels.none { it.isBlank() })
-        assertEquals("${game.name}: too long to show", emptyList<String>(), (labels + listOfNotNull(stats.rounds?.label)).filter { it.length > Results.LONGEST_LABEL })
-        assertTrue("${game.name}: no chart of its points", stats.rounds?.points == null || results.any { it.chart != null })
+        assertEquals("${game.name}: too long to show", emptyList<String>(), (labels + listOfNotNull(stats.rounds?.label, stats.race?.label)).filter { it.length > Results.LONGEST_LABEL })
+        assertTrue("${game.name}: no chart of its points", stats.rounds?.points == null && stats.race == null || results.any { it.chart != null })
     }
 
     /** Runs [check] on every match of every playthrough. */

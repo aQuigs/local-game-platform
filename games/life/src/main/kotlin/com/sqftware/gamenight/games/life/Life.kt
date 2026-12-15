@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.life
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Measure
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
@@ -78,6 +79,6 @@ object Life : Game<LifeState> {
         sum("Loans taken") { seat -> (after.player(seat).loans - before.player(seat).loans).coerceAtLeast(0) },
         count("Stock payouts") { seat -> before.task == Task.Spun && before.player(seat).stocks.any { it.number == before.spun } },
         count("Turns lost") { seat -> starts { it.player(seat).losesTurn } },
-        rounds = Rounds("turn", label = "Cash after each turn", points = { state -> state.seats.associate { setOf(it) to state.player(it).cash } }) { starts { it.task != null } },
+        rounds = Rounds("turn", label = "Cash after each turn", measure = Measure.DOLLARS, points = { state -> state.seats.associate { setOf(it) to state.player(it).cash } }) { starts { it.task != null } },
     )
 }

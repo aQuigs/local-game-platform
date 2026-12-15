@@ -30,7 +30,7 @@ export function marked(number, measure) {
 function lasting(seconds) {
     const minutes = Math.round(seconds / 60);
 
-    if (!minutes) return `${seconds} s`;
+    if (seconds < 60) return `${seconds} s`;
     return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }
 
@@ -56,7 +56,7 @@ function apart(lows, high, bottom) {
     return placed;
 }
 
-function plot({ label, rounds, courses, measure }, players) {
+function plot({ label, rounds, courses, measure, isTimed }, players) {
     const names = courses.map(({ side }) => side.map((seat) => players[seat]).join(' & ')).map((name) => (name.length > LONGEST ? `${name.slice(0, LONGEST - 1)}…` : name));
     const all = courses.flatMap(({ points }) => points);
     const low = Math.min(0, ...all);
@@ -69,13 +69,19 @@ function plot({ label, rounds, courses, measure }, players) {
     const last = courses[0].points.length - 1;
 
     const x = (step) => left + ((right - left) * step) / last;
+    const under = (step) => {
+        const round = Math.floor((step * rounds) / last);
+
+        if (isTimed) return written(round, 'SECONDS');
+        return step ? `${round}` : 'Deal';
+    };
     const y = (points) => bottom - ((bottom - top) * (points - low)) / (high - low);
     const lows = apart(courses.map(({ points }) => y(points.at(-1))), 17, bottom);
 
     return h('figure', { class: 'plot' }, h('figcaption', {}, label),
         h('svg', { viewBox: `0 0 ${WIDTH} ${height}`, role: 'img', 'aria-label': `${label}: ${names.map((name, line) => `${name} ${courses[line].points.at(-1)}`).join(', ')}` },
             marks.flatMap((points) => [h('path', { class: 'grid', d: `M${left} ${y(points)}H${right}` }), h('text', { x: left - 7, y: y(points) + 4, 'text-anchor': 'end' }, marked(points, measure))]),
-            [...new Set([0, Math.floor(last / 2), last])].map((step) => h('text', { x: x(step), y: height - 4, 'text-anchor': 'middle' }, step ? `${Math.floor((step * rounds) / last)}` : 'Deal')),
+            [...new Set([0, Math.floor(last / 2), last])].map((step) => h('text', { x: x(step), y: height - 4, 'text-anchor': 'middle' }, under(step))),
             courses.flatMap(({ points }, line) => [
                 h('path', { ...strokeOf(line), d: points.map((each, step) => `${step ? 'L' : 'M'}${x(step)} ${y(each)}`).join('') }),
                 h('circle', { cx: right, cy: y(points.at(-1)), r: 4, fill: COLORS[line % COLORS.length] }),
