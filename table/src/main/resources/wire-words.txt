@@ -265,3 +265,7 @@
 99 TableView bankrolls:list<Int>=
 100 FromHost.showing tiebreaks:map<Int,String>=
 101 pond eaten:Int= strikes:Int=
+102 PrintedBoard POPPER
+102 popDie face:Int turn:Int x:Int y:Int
+102 token.picture 4000 4001 4002 4003
+102 type popDie

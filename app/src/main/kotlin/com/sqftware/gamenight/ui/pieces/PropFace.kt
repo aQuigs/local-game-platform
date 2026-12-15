@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.ui.pieces
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -20,6 +21,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.ChipDrop
 import com.sqftware.gamenight.table.Climb
+import com.sqftware.gamenight.table.PopDie
 import com.sqftware.gamenight.table.PrizeWheel
 import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.RouletteWheel
@@ -92,6 +94,7 @@ private fun Prop.spoken() = when (this) {
     is Climb -> if (to > Climb.STEPS) "over the edge" else "at step $to"
     is Sleeper -> if (isOut) "awake" else "asleep"
     is RouletteWheel -> "ball in $pocket"
+    is PopDie -> "$face up"
     is PrizeWheel -> "wheel at ${wedges[stop].words}"
 }
 
@@ -106,6 +109,7 @@ internal fun PropFace(prop: Prop, left: () -> Float, modifier: Modifier) {
         is Climb -> SetFace(Cliff, Climber, ClimberSize, said) { prop.pose(millis()) }
         is Sleeper -> SleeperFace(prop, left, said)
         is RouletteWheel -> RouletteFace(prop, left, said)
+        is PopDie -> PopDieFace(prop, left, said)
         is PrizeWheel -> {
             val ahead = { left() * left() }
 
@@ -115,7 +119,11 @@ internal fun PropFace(prop: Prop, left: () -> Float, modifier: Modifier) {
 }
 
 /** What a ring goes around, or with none all of it. */
-internal val Prop.outline: Shape? get() = if (this is Sleeper) BedOutline else null
+internal val Prop.outline: Shape? get() = when (this) {
+    is Sleeper -> BedOutline
+    is PopDie -> CircleShape
+    else -> null
+}
 
 /** With what moves before it, of this [size], wherever it has come to. */
 @Composable

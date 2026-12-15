@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.OddDie
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.grouped
+import com.sqftware.gamenight.table.listed
 
 /** One of the dice that come in the box. */
 internal fun orange(face: Int) = OddDie(DieShape.LARGE, Dye.ORANGE, "$face")
@@ -63,5 +64,3 @@ internal class Scoring(private val threeOnes: Int) {
 }
 
 private val COUNTS = listOf("no", "one", "two", "three", "four", "five", "six")
-
-private fun List<String>.listed(): String = if (size < 2) joinToString() else "${dropLast(1).joinToString()} and ${last()}"

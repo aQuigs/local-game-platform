@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.table
 
+import kotlin.random.Random
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -112,5 +113,28 @@ data class RouletteWheel(val stop: Int = 0, val pocket: String = "0", val hasDou
         const val MILLIS = 4_700
 
         val STRIKES = listOf(Strike(2_900, 8, 0.13f), Strike(3_330, 3, 0.07f), Strike(3_640, 1, 0.03f), Strike(3_840, 0, 0f))
+    }
+}
+
+/**
+ * A die in a clear bubble, which pops when that is pressed. It comes to lie with its [face] up, so far right of the middle and down from it,
+ * in hundredths of how wide the bubble is, at that [turn] of the [WAYS] it is pictured.
+ */
+@Serializable
+@SerialName("popDie")
+data class PopDie(val face: Int, val x: Int, val y: Int, val turn: Int) : Prop {
+    init {
+        require(face in Die.faces && x in OFF && y in OFF && turn in 0 until WAYS) { "No die lies in its bubble with $face up at $x, $y, turned $turn" }
+    }
+
+    override val millis get() = 700
+    override val hits get() = listOf(0)
+
+    companion object {
+        const val WAYS = 4
+
+        private val OFF = -15..15
+
+        fun popped(random: Random) = PopDie(Die.faces.random(random), OFF.random(random), OFF.random(random), random.nextInt(WAYS))
     }
 }

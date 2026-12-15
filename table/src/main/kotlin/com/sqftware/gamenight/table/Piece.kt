@@ -423,6 +423,9 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1) {
 
     /** What says whether a point is on, and then that it is off. */
     PUCK(2),
+
+    /** Each in the hole that it stands in, as those of a [PrintedBoard.POPPER] are. */
+    POPPEGS(4),
     ;
 
     /** The [Token.picture] at [index] of this sheet. */

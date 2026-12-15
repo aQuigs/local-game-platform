@@ -154,6 +154,7 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         Cue.DIE_ROLLED -> listOf(R.raw.die_1, R.raw.die_2, R.raw.die_3)
         Cue.DICE_ROLLED -> listOf(R.raw.dice_1, R.raw.dice_2, R.raw.dice_3)
         Cue.PIGS_ROLLED -> listOf(R.raw.pigs_1, R.raw.pigs_2, R.raw.pigs_3)
+        Cue.DIE_POPPED -> listOf(R.raw.pop_1)
         // Each starts with a moment of silence, for the card that brought it about to be heard first
         Cue.YOUR_TURN -> listOf(R.raw.your_turn)
         Cue.GAME_OVER -> listOf(R.raw.game_over)

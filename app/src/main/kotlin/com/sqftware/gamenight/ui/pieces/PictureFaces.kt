@@ -35,6 +35,7 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.CHUTESPAWNS -> R.drawable.chutespawns
         TokenSheet.CANDYPAWNS -> R.drawable.candypawns
         TokenSheet.PUCK -> R.drawable.puck
+        TokenSheet.POPPEGS -> R.drawable.poppegs
     }
 
     PictureSheet(file, sheet.columns, sheet.rows)
@@ -58,6 +59,7 @@ private val roulette = PictureSheet(R.drawable.roulette)
 private val rouletteSingle = PictureSheet(R.drawable.roulette_single)
 private val casinoWar = PictureSheet(R.drawable.casino_war)
 private val baccarat = PictureSheet(R.drawable.baccarat)
+private val popper = PictureSheet(R.drawable.popper)
 
 /** What only some houses print on a board. */
 private val extras = mapOf(PrintedBoard.CRAPS to PictureSheet(R.drawable.crapsadded), PrintedBoard.BACCARAT to PictureSheet(R.drawable.baccaratadded))
@@ -147,5 +149,6 @@ private fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
     PrintedBoard.ROULETTE_SINGLE -> pictured(rouletteSingle)
     PrintedBoard.CASINO_WAR -> pictured(casinoWar)
     PrintedBoard.BACCARAT -> pictured(baccarat)
+    PrintedBoard.POPPER -> pictured(popper)
     PrintedBoard.STUDIO -> studio()
 }

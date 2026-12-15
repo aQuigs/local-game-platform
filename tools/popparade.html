@@ -1,0 +1,330 @@
+<!doctype html>
+<!--
+Models the board of Pop Parade, which is our own: a round one of painted wood with a road of holes around it, and a die in a bubble.
+Open this with #popper, #poppegs, #popdie or #popdome and save the canvas, whose background is clear, as the file of that name in
+app/src/main/res/drawable-nodpi. All is measured in hundredths of the board's radius, from its middle, as the game's Track.kt has it.
+-->
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Jost; src: url(../app/src/main/res/font/jost.ttf); font-weight: 100 900; }
+body { margin: 0; background: #1f6b46; font-family: Jost; }
+canvas { display: block; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+// Of each side, clockwise from the one at the top, a quarter turn from the last
+const PAINTS = ['#8a4fc9', '#f08a24', '#1ba6c4', '#f4eee0'];
+const NIGHT = '#1e2450';
+const MAPLE = '#dcb27c';
+
+const radians = (degrees) => degrees * Math.PI / 180;
+const polar = (far, degrees) => [far * Math.cos(radians(degrees)), far * Math.sin(radians(degrees))].map(Math.round);
+
+// Of the side at the top: its home, its start and the spaces after that up to the next side's, and its finish
+const HOME = [-117, -99, -81, -63].map((degrees) => polar(66, degrees));
+const TRACK = Array.from({ length: 7 }, (_, space) => polar(88, -135 + (space + 1) * 360 / 28));
+const FINISH = [74, 61, 48, 35].map((far) => polar(far, -135));
+const ROAD = [78.5, 97.5];
+
+const HOLE = 4.9;
+const DOME = { wide: 22.6, high: 19.5, floor: 1 };
+const DIE = 12.4;
+
+// How far up the picture a thing appears for its height, where the board is seen as from straight above
+const LEAN = .3;
+
+const turned = ([x, y], side) => Array.from({ length: side }).reduce(([a, b]) => [-b, a], [x, y]);
+
+/** What is painted on the wood. */
+function painted() {
+    const DETAIL = 14;
+    const paper = new OffscreenCanvas(200 * DETAIL, 200 * DETAIL);
+    const pen = paper.getContext('2d');
+    pen.scale(DETAIL, DETAIL);
+    pen.translate(100, 100);
+
+    const disc = (x, y, far, fill) => {
+        pen.beginPath();
+        pen.arc(x, y, far, 0, 7);
+        pen.fillStyle = fill;
+        pen.fill();
+    };
+    const band = (far, wide, from, to, color, ends = 'butt') => {
+        pen.beginPath();
+        pen.arc(0, 0, far, radians(from), radians(to));
+        Object.assign(pen, { lineWidth: wide, strokeStyle: color, lineCap: ends });
+        pen.stroke();
+    };
+    const hole = ([x, y], rim) => {
+        disc(x, y, HOLE + 1.5, rim);
+        const deep = pen.createRadialGradient(x + 1.3, y + 1.6, 1, x, y, HOLE);
+        [[0, '#4d3421'], [.75, '#2b1a10'], [1, '#150c07']].forEach(([at, color]) => deep.addColorStop(at, color));
+        disc(x, y, HOLE, deep);
+    };
+
+    // The wood, with its grain
+    disc(0, 0, 99, MAPLE);
+    pen.save();
+    pen.clip();
+    for (let line = 0; line < 220; line++) {
+        const y = -100 + line * .92;
+        const sway = Math.sin(line * 1.7) * 2.4;
+        Object.assign(pen, { lineWidth: .18 + .3 * Math.abs(Math.sin(line * 2.3)), strokeStyle: line % 3 ? '#b98a521f' : '#8d5f2f2b' });
+        pen.beginPath();
+        pen.moveTo(-100, y);
+        pen.bezierCurveTo(-35, y + sway, 35, y - sway, 100, y + sway / 2);
+        pen.stroke();
+    }
+    pen.restore();
+
+    disc(0, 0, ROAD[0], NIGHT);
+    band(ROAD[0], 1.1, 0, 360, '#f1c15b');
+    band(ROAD[1], 1.1, 0, 360, NIGHT);
+
+    PAINTS.forEach((paint, side) => {
+        pen.save();
+        pen.rotate(radians(side * 90));
+
+        // Where its pegs wait, and the lane that they come in by
+        band(66, 17, -117, -63, paint, 'round');
+        pen.beginPath();
+        pen.moveTo(...polar(35, -135));
+        pen.lineTo(...polar(88, -135));
+        Object.assign(pen, { lineWidth: 15, strokeStyle: paint, lineCap: 'round' });
+        pen.stroke();
+
+        // The name of the game, around the bubble
+        const letters = [...'POP PARADE'];
+        Object.assign(pen, { font: '800 7px Jost', textAlign: 'center', textBaseline: 'middle', fillStyle: '#fdf3dc' });
+        const wide = letters.map((letter) => (letter === ' ' ? 2.6 : pen.measureText(letter).width + .45));
+        const all = wide.reduce((sum, each) => sum + each, 0);
+        letters.reduce((at, letter, index) => {
+            const turn = (at + wide[index] / 2 - all / 2) / 44;
+            pen.save();
+            pen.rotate(turn);
+            pen.fillText(letter, 0, -44);
+            pen.restore();
+
+            return at + wide[index];
+        }, 0);
+        pen.restore();
+    });
+
+    PAINTS.forEach((paint, side) => {
+        pen.save();
+        pen.rotate(radians(side * 90));
+        [...HOME, ...FINISH].forEach((place) => hole(place, '#ffffff66'));
+        TRACK.forEach((place, space) => hole(place, space ? '#c08d52' : paint));
+
+        // Which way to set off
+        pen.rotate(radians(-135 + 1.5 * 360 / 28));
+        pen.translate(88, 0);
+        pen.fillStyle = NIGHT;
+        pen.fill(new Path2D('M-3.4 -1.9L0 2.3L3.4 -1.9L0 -.7Z'));
+        pen.restore();
+    });
+
+    // Confetti, where there is nothing else
+    const random = ((seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(77);
+    for (let left = 190; left; left--) {
+        const [far, degrees] = [31 + random() * 45, random() * 360];
+        const [x, y] = [far * Math.cos(radians(degrees)), far * Math.sin(radians(degrees))];
+        const aside = ((degrees + 45) % 90) - 45;
+        const isLane = far * Math.abs(Math.sin(radians((degrees % 90) - 45))) < 10;
+        const isHome = far > 55.5 && Math.abs(aside) < 37 || far > 36 && far < 51 && Math.abs(aside) < 36;
+        const color = PAINTS.concat('#f1c15b', '#ee5a7a')[Math.floor(random() * 6)];
+        if (isLane || isHome) continue;
+
+        pen.save();
+        pen.translate(x, y);
+        pen.rotate(random() * 6);
+        pen.fillStyle = color;
+        random() < .5 ? pen.fillRect(-.9, -.45, 1.8, .9) : disc(0, 0, .65, color);
+        pen.restore();
+    }
+
+    const texture = new THREE.CanvasTexture(paper);
+    Object.assign(texture, { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 });
+
+    return texture;
+}
+
+/** Clear plastic, which is seen by its edges: it whitens what is behind it by so much, more where it is seen from the side, and shines where it faces the light or the window. */
+const clear = ({ body, side, shine }) => new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    uniforms: { body: { value: body }, side: { value: side }, shine: { value: shine } },
+    vertexShader: 'varying vec3 n; void main() { n = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }',
+    fragmentShader: `
+        varying vec3 n;
+        uniform float body, side, shine;
+        void main() {
+            vec3 m = normalize(n), eye = normalize(vec3(0., -${LEAN}, 1.)), sun = normalize(vec3(-.5, .65, 1.));
+            if (dot(m, eye) < 0.) m = -m;
+            float across = 1. - dot(m, eye), lit = dot(normalize(m.xy + 1e-4), normalize(sun.xy)) * length(m.xy);
+            vec3 to = reflect(-eye, m);
+            // A window of two panes over the table at the left, and the light of another room at the right
+            vec2 at = to.xy / max(to.z, .05);
+            vec2 in_ = abs(at - vec2(-1.3, 1.5)) - vec2(.62, .8);
+            float window = (1. - smoothstep(-.08, .08, max(in_.x, in_.y))) * smoothstep(.03, .09, abs(at.x + 1.3)) * step(0., to.z);
+            float far = (1. - smoothstep(.0, .7, abs(at.x - 2.6))) * (1. - smoothstep(.2, 1.6, abs(at.y - .6))) * step(0., to.z);
+            float glint = window * .62 + far * .22 + pow(max(dot(to, sun), 0.), 90.) * .25;
+            float white = body + side * across * (.75 + .45 * lit) + pow(across, 5.) * .25;
+            float shade = .10 * across * smoothstep(.2, -1., lit);
+            float all = clamp(white + shade + glint * shine, 0., 1.);
+            gl_FragColor = vec4(mix(vec3(.16, .18, .22), vec3(1.), (white + glint * shine) / max(all, .001)), all);
+            #include <colorspace_fragment>
+        }`,
+});
+const solid = (color, more = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: .38, clearcoat: .45, clearcoatRoughness: .25, ...more });
+
+const scene = new THREE.Scene();
+
+function add(geometry, material, [x, y] = [0, 0], z = 0, casts = true) {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, -y, z);
+    Object.assign(mesh, { castShadow: casts, receiveShadow: true });
+    scene.add(mesh);
+
+    return mesh;
+}
+
+/** Round, as its outline from the bottom goes: so far out and so high. */
+function lathed(outline, sides = 96) {
+    const geometry = new THREE.LatheGeometry(outline.map(([far, high]) => new THREE.Vector2(far, high)), sides);
+    geometry.rotateX(Math.PI / 2);
+
+    return geometry;
+}
+
+const arc = (far, high, from, to, steps = 18) => Array.from({ length: steps + 1 }, (_, step) => radians(from + (to - from) * step / steps)).map((angle) => [far * Math.cos(angle), high + far * Math.sin(angle)]);
+
+function board() {
+    add(lathed([[0, -5], [98, -5], ...arc(2, -2, -60, 90).map(([far, high]) => [98 + far, high]), [0, 0]]), solid(0xc9975c, { roughness: .55 }), [0, 0], -.1, false);
+    const top = new THREE.Mesh(new THREE.CircleGeometry(98.4, 160), new THREE.MeshPhysicalMaterial({ map: painted(), roughness: .5, clearcoat: .5, clearcoatRoughness: .3 }));
+    top.receiveShadow = true;
+    // The picture is of 200 by 200, of which this is all but the edge
+    const uv = top.geometry.attributes.uv;
+    for (let at = 0; at < uv.count; at++) uv.setXY(at, .5 + (uv.getX(at) - .5) * .984, .5 + (uv.getY(at) - .5) * .984);
+    scene.add(top);
+
+    // The bubble sits in brass, over felt
+    add(new THREE.CircleGeometry(24.5, 96), solid(0x5b1f3d, { roughness: .95, clearcoat: 0 }), [0, 0], .3, false);
+    add(lathed([[22.8, .2], [22.9, 2.2], ...arc(1.9, 2, 170, 10).map(([far, high]) => [24.9 + far, high]), [27.3, .1]]), new THREE.MeshPhysicalMaterial({ color: 0xd9a441, metalness: .75, roughness: .3, side: THREE.DoubleSide }));
+}
+
+// As three.js has the sides of a box: opposite ones add up to seven
+const PIPS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]] };
+const dieFaces = [2, 5, 3, 4, 1, 6].map((face) => {
+    const paper = new OffscreenCanvas(256, 256);
+    const pen = paper.getContext('2d');
+    pen.fillStyle = '#fbf6ea';
+    pen.fillRect(0, 0, 256, 256);
+    pen.fillStyle = face === 1 ? '#d2365c' : '#23284f';
+    PIPS[face].forEach(([x, y]) => {
+        pen.beginPath();
+        pen.arc(128 + x * 62, 128 + y * 62, face === 1 ? 36 : 25, 0, 7);
+        pen.fill();
+    });
+    const map = new THREE.CanvasTexture(paper);
+    Object.assign(map, { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 });
+
+    return new THREE.MeshPhysicalMaterial({ map, roughness: .35, clearcoat: .4 });
+});
+
+// How each is turned for that face to be up
+const UP = { 1: [0, 0], 6: [Math.PI, 0], 2: [0, -Math.PI / 2], 5: [0, Math.PI / 2], 3: [Math.PI / 2, 0], 4: [-Math.PI / 2, 0] };
+
+/** With that face up, and then turned. */
+function die(place, face, turn) {
+    const [a, b] = UP[face];
+
+    add(new RoundedBoxGeometry(DIE, DIE, DIE, 6, 2), dieFaces, place, DIE / 2).setRotationFromMatrix(turn.multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(a, b, 0))));
+}
+
+/** The shadow alone of what stands there. */
+const shade = (opacity) => {
+    add(new THREE.PlaneGeometry(400, 400), new THREE.ShadowMaterial({ opacity }), [0, 0], .05, false).renderOrder = -1;
+};
+
+const DETAIL = 1440 / 202;
+const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .03).texture;
+scene.environmentIntensity = .5;
+
+const sun = new THREE.DirectionalLight(0xfff6ea, 1.75);
+sun.position.set(-90, 115, 290);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow, { radius: 5, bias: -.0006, normalBias: .05 });
+Object.assign(sun.shadow.camera, { left: -130, right: 130, top: 130, bottom: -130, near: 10, far: 500 });
+scene.add(sun);
+
+// Off the wall behind whoever looks, for the near sides not to be dark
+const wall = new THREE.DirectionalLight(0xffffff, 1.6);
+wall.position.set(30, -200, 12);
+scene.add(wall);
+
+/** Looks straight down on pictures that are each so wide, across and down around a place, with what is higher farther up. */
+function draw([x, y], each, across = 1, down = 1) {
+    const [wide, high] = [each * across, each * down];
+    // Each of whole pixels, for none to show the edge of the next
+    renderer.setSize(...[across, down].map((pictures) => Math.round(each * DETAIL) * pictures));
+    const camera = new THREE.OrthographicCamera(-wide / 2, wide / 2, high / 2, -high / 2, 1, 400);
+    camera.position.set(x, -y, 200);
+    camera.updateMatrixWorld();
+    // Leans the picture, not the light
+    const leaning = new THREE.Matrix4().set(1, 0, 0, 0, 0, 1, LEAN, LEAN * 200, 0, 0, 1, 0, 0, 0, 0, 1);
+    camera.projectionMatrix.multiply(leaning);
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    renderer.render(scene, camera);
+    document.body.append(renderer.domElement);
+}
+
+await document.fonts.load('800 10px Jost');
+({
+    popper() {
+        board();
+        draw([0, 0], 202);
+    },
+    poppegs() {
+        // How wide each picture is: of the 22 cells that a peg has on the board, all but the edge
+        const EACH = 22 * .94;
+        const body = lathed([[0, 0], [4.7, 0], [4.8, 1], [3.2, 8.4], [0, 8.4]], 64);
+        const collar = lathed([[3, 7.6], [4.1, 7.9], [4.3, 8.6], [4, 9.2], [2.6, 9.3]], 64);
+        const head = new THREE.SphereGeometry(4.3, 48, 32);
+        shade(.42);
+        PAINTS.forEach((paint, side) => {
+            const place = [(side - 1.5) * EACH - 1, -1];
+            add(body, solid(paint), place);
+            add(collar, solid('#f1c15b', { metalness: .5, roughness: .3 }), place);
+            add(head, solid(paint), place, 12.4);
+        });
+        draw([0, 0], EACH, 4);
+    },
+    popdie() {
+        const EACH = 28;
+        const place = (at) => [(at % 6 - 2.5) * EACH, (Math.floor(at / 6) - 2.5) * EACH];
+        const about = (axis, degrees) => new THREE.Matrix4().makeRotationAxis(axis.normalize(), radians(degrees));
+        shade(.5);
+        // Each face at each of PopDie's turns, and then as it goes through the air
+        for (let at = 0; at < 24; at++) die(place(at), Math.floor(at / 4) + 1, about(new THREE.Vector3(0, 0, 1), [36, 12, -12, -36][at % 4]));
+        for (let at = 0; at < 12; at++) die(place(24 + at), 1, about(new THREE.Vector3(1, .55, .3), (at + .4) * 150));
+        draw([0, -DIE / 2 * LEAN], EACH, 6, 6);
+    },
+    popdome() {
+        [0, .7].forEach((by) => add(lathed(arc(1, 0, 0, 90, 32).map(([far, high]) => [far * (DOME.wide - by), DOME.floor + high * (DOME.high - by)])), clear({ body: .02, side: .26, shine: .8 }), [0, 0], 0, false));
+        draw([0, -2], 52);
+    },
+})[location.hash.slice(1) || 'popper']();
+document.title = 'done';
+</script>
