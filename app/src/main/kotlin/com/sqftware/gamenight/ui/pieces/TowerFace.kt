@@ -12,35 +12,47 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.graphics.withSaveLayer
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.PixelBox
+import com.sqftware.gamenight.table.PixelPoint
 import com.sqftware.gamenight.table.StandingTower
 import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.TowerPicture
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.pow
+import kotlin.math.sin
 
 // All of this is in `props.js` too. Lengths are in pixels of the tower's picture, as in its table
 
 /** How wide a picture is before more of the tower comes into sight over it, up to all that its picture has. */
-private val Large = 160.dp
+private val Large = 137.dp
 
 /** How much is seen of the film as it passes, unlit. */
 private const val UNLIT = 0.08f
@@ -61,11 +73,18 @@ private val Body = PictureSheet(R.drawable.towerout)
 private val Film = PictureSheet(R.drawable.towerdrum, columns = 3, rows = 7)
 
 private val Place = StandingTower.measured
+private val Views = PictureSheet(R.drawable.towerrise, columns = Place.rise.views)
 private val Numerals = Place.numerals.map { PathParser().parsePathString(it).toPath() }
 
-private val PixelBox.rect get() = Rect(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat())
+internal val PixelBox.rect get() = Rect(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat())
 
-/** A [tower], which is in the board's own picture unless it is out, and then as large as leaves its window in sight, with so much of the time [left] that its drum turns. */
+/** Whether a tower that is out stands on its own base, which is then under its place, rather than over a stone of its own. */
+internal val LocalOnItsBase = staticCompositionLocalOf { false }
+
+/**
+ * A [tower], which is in the board's own picture unless it is out, and then down to its base, from as high as leaves its window in sight, and as large as fills this if it
+ * stands on that, while the rest of it reaches past this, with so much of the time [left] that its drum turns.
+ */
 @Composable
 internal fun TowerFace(tower: Tower, left: () -> Float, modifier: Modifier) {
     if (!tower.isOut) return Box(modifier)
@@ -73,10 +92,11 @@ internal fun TowerFace(tower: Tower, left: () -> Float, modifier: Modifier) {
     val (body, film) = listOf(Body, Film).map { it.read(LocalResources.current) }
     val isDark by if (tower.isFlashing) blinking() else remember { derivedStateOf { false } }
     val lit = tower.picture?.let { Place.pictures[it.ordinal % 3].rect }
+    val onItsBase = LocalOnItsBase.current
 
-    Box(modifier.clipToBounds()) {
+    Box(modifier) {
         Canvas(Modifier.fillMaxSize()) {
-            inPixels {
+            inPixels(onItsBase) {
                 drawRect(Color.Black, Place.window.rect.topLeft, Place.window.rect.size)
                 lit?.let { glow(it) }
                 tower.film(left()) { picture, at -> put(Film, film, at, picture.ordinal % 3, picture.ordinal / 3, if (picture == tower.picture) 1f else UNLIT) }
@@ -86,24 +106,87 @@ internal fun TowerFace(tower: Tower, left: () -> Float, modifier: Modifier) {
             }
         }
         // What is lit in it lights the frame too, but no more of the glass. It is kept as it is while the film passes
-        Canvas(Modifier.fillMaxSize().graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)) {
-            inPixels {
-                put(Body, body, Rect(0f, 0f, Place.width.toFloat(), Place.height.toFloat()))
-                lit?.let { glow(it, BlendMode.SrcAtop) }
+        Canvas(Modifier.fillMaxSize().graphicsLayer()) {
+            inPixels(onItsBase) {
+                val whole = Rect(0f, 0f, Place.width.toFloat(), Place.height.toFloat())
+
+                if (lit == null) put(Body, body, whole) else drawContext.canvas.withSaveLayer(whole, Paint()) {
+                    put(Body, body, whole)
+                    glow(lit, BlendMode.SrcAtop)
+                }
             }
         }
     }
 }
 
+/** How large a pixel of the tower's picture is in a place of this [size], and where in that the picture begins, if it stands [onItsBase]. */
+private fun Density.scaleIn(size: Size, onItsBase: Boolean) = when {
+    onItsBase -> size.height / (Place.base.under.top - Place.top)
+    else -> (Large.toPx() / Place.pictures[1].rect.width).coerceIn(size.height / Place.bottom, size.height / (Place.bottom - Place.top))
+}
+private fun cornerIn(size: Size, scale: Float, onItsBase: Boolean) = Offset((size.width - Place.width * scale) / 2, size.height - (if (onItsBase) Place.base.under.top else Place.bottom) * scale)
+
 /** Has all of this drawn in pixels of the tower's picture. */
-private fun DrawScope.inPixels(draw: DrawScope.() -> Unit) {
-    val scale = (Large.toPx() / Place.pictures[1].rect.width).coerceIn(size.height / Place.bottom, size.height / (Place.bottom - Place.top))
+private fun DrawScope.inPixels(onItsBase: Boolean, draw: DrawScope.() -> Unit) {
+    val scale = scaleIn(size, onItsBase)
 
     withTransform({
-        translate(center.x - Place.width * scale / 2, size.height - Place.bottom * scale)
+        cornerIn(size, scale, onItsBase).let { translate(it.x, it.y) }
         scale(scale, scale, Offset.Zero)
     }, draw)
 }
+
+/** How a tower is seen on its way up from its board: where its anchor is, and how large a pixel of its views is there. */
+internal data class Stand(val at: Offset, val scale: Float) {
+    /** Part of the way [to] another, growing as many times larger with each step. */
+    fun toward(to: Stand, part: Float) = Stand(lerp(at, to.at, part), scale * (to.scale / scale).pow(part))
+
+    /** Where it meets the table, for an eye that has come so far down to that. */
+    fun foot(part: Float) = at + Offset(0f, Place.rise.over * scale * sin(part * PI.toFloat() / 2))
+
+    /** Where the picture of its base is, once it is upright. */
+    val base: Rect get() = (scale / Place.rise.larger).let { pixel -> Place.base.under.rect.run { Rect(at + (topLeft - Place.anchor.offset) * pixel, size * pixel) } }
+}
+
+/** Once it is out, in a place of this [size], if it stands [onItsBase]. */
+internal fun Density.standingIn(size: Size, onItsBase: Boolean): Stand = scaleIn(size, onItsBase).let { scale ->
+    Stand(cornerIn(size, scale, onItsBase) + Place.anchor.offset * scale, scale * Place.rise.larger)
+}
+
+/** How large a pixel of its picture is where it stands on its own base in a place so [tall], from the top of what is seen of it to the bottom of that. */
+internal fun pixelOnItsBase(tall: Dp) = tall / (Place.base.under.bottom - Place.top)
+
+/** Where its own base is in a place [wide] under it, where a pixel of its picture is so large. */
+internal fun baseUnder(wide: Dp, pixel: Dp) = Place.base.under.rect.let { DpRect(wide / 2 + pixel * (it.left - Place.width / 2f), 0.dp, wide / 2 + pixel * (it.right - Place.width / 2f), pixel * it.height) }
+
+/** On its board, whose middle is [at] and whose cells are so wide. */
+internal fun lying(at: Offset, cell: Float) = Stand(at, cell / Place.rise.cell)
+
+/** From here on its way up it stands: its own pictures come over the last of its views, which has the top of it as well, and its base is what looms stands on. */
+internal val Upright = 1 - 1f / Place.rise.views
+
+/** It so far on its way up, as one of its views that turns into the next, until it is upright. */
+@Composable
+internal fun RisingTower(part: () -> Float, stand: () -> Stand?, modifier: Modifier) {
+    val views = Views.read(LocalResources.current)
+
+    Canvas(modifier) {
+        val now = stand() ?: return@Canvas
+        val way = part() / Upright * (Place.rise.views - 1)
+        val view = with(Place.rise) { Rect(now.at - anchor.offset * now.scale, Size(width.toFloat(), height.toFloat()) * now.scale) }
+        val (first, on) = way.toInt() to way % 1
+
+        if (way >= Place.rise.views - 1) return@Canvas clipRect(bottom = now.base.top) { put(Views, views, view, column = Place.rise.views - 1) }
+
+        // Added rather than one over the other, for it to be as solid as either where both have it
+        drawContext.canvas.withSaveLayer(size.toRect(), Paint()) {
+            put(Views, views, view, column = first, alpha = 1 - on)
+            put(Views, views, view, column = first + 1, alpha = on, blendMode = BlendMode.Plus)
+        }
+    }
+}
+
+private val PixelPoint.offset get() = Offset(x.toFloat(), y.toFloat())
 
 /** Where each picture of the film is that can be seen, with so much of its way [left]. */
 private fun Tower.film(left: Float, draw: (TowerPicture, Rect) -> Unit) {

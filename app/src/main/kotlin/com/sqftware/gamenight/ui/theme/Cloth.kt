@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -18,16 +19,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.innerShadow
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection.Ltr
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import kotlin.math.abs
 import kotlin.random.Random
 
@@ -61,10 +71,38 @@ fun Cloth(content: @Composable () -> Unit) {
 
 /** Keeps what is on a [Cloth] clear of its rail, and of what the system draws over it. */
 @Composable
-fun Modifier.insideRail(): Modifier {
-    val rail = Rail + InlayWidth
+fun Modifier.insideRail(): Modifier = windowInsetsPadding(inside())
 
-    return windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets(rail, rail, rail, rail)))
+@Composable
+private fun inside(): WindowInsets = (Rail + InlayWidth).let { rail -> WindowInsets.safeDrawing.union(WindowInsets(rail, rail, rail, rail)) }
+
+/** How far it is out to the rail from what is [insideRail], on each side. */
+class ToRail(val left: Dp, val top: Dp, val right: Dp, val bottom: Dp)
+
+@Composable
+fun toRail(): ToRail {
+    val inside = inside().asPaddingValues()
+
+    return ToRail(inside.calculateLeftPadding(Ltr) - Rail, inside.calculateTopPadding() - Rail, inside.calculateRightPadding(Ltr) - Rail, inside.calculateBottomPadding() - Rail)
+}
+
+/** Reaches [past] what is [insideRail] as far as the rail, but not at the top, where the system may tell the time. */
+fun Modifier.outToRail(past: ToRail): Modifier = layout { measurable, constraints ->
+    val (left, right, bottom) = listOf(past.left, past.right, past.bottom).map { it.roundToPx() }
+    val placeable = measurable.measure(constraints.offset(left + right, bottom))
+
+    layout(placeable.width - left - right, placeable.height - bottom) { placeable.place(-left, 0) }
+}
+
+/** Cuts off what is drawn farther [past] what is [insideRail] than that. */
+fun Modifier.cutByRail(past: ToRail): Modifier = drawWithCache {
+    val cloth = Rect(-past.left.toPx(), -past.top.toPx(), size.width + past.right.toPx(), size.height + past.bottom.toPx())
+    val shape = Path().apply {
+        addOutline(RailShape.createOutline(cloth.size, Ltr, this@drawWithCache))
+        translate(cloth.topLeft)
+    }
+
+    onDrawWithContent { clipRect(cloth.left, 0f, cloth.right, cloth.bottom) { clipPath(shape) { this@onDrawWithContent.drawContent() } } }
 }
 
 /** A [cloth] where the light falls on it. What is [raised] off it is lighter still, or gold words would be hard to read there. */

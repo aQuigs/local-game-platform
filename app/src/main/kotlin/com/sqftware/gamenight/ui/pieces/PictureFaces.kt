@@ -11,6 +11,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalResources
@@ -19,6 +21,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.min
+import androidx.compose.ui.unit.width
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.PictureCard
@@ -26,6 +32,7 @@ import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Shade
+import com.sqftware.gamenight.table.StandingTower
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 
@@ -38,6 +45,7 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.POPPEGS -> R.drawable.poppegs
         TokenSheet.FLEET -> R.drawable.fleet
         TokenSheet.DARKTOWERPAWNS -> R.drawable.darktowerpawns
+        TokenSheet.TOWERKEYS -> R.drawable.towerkeys
     }
 
     PictureSheet(file, sheet.columns, sheet.rows)
@@ -65,9 +73,13 @@ private val popper = PictureSheet(R.drawable.popper)
 private val battleship = PictureSheet(R.drawable.battleship)
 private val oceanGrid = PictureSheet(R.drawable.ocean_grid)
 private val darktower = PictureSheet(R.drawable.darktower)
+private val towerpad = PictureSheet(R.drawable.towerpad)
 
 /** What only some houses print on a board. */
 private val extras = mapOf(PrintedBoard.CRAPS to PictureSheet(R.drawable.crapsadded), PrintedBoard.BACCARAT to PictureSheet(R.drawable.baccaratadded))
+
+/** What a board is let into. */
+private val settings = mapOf(PrintedBoard.TOWERPAD to StandingTower.measured.base.run { Surroundings(PictureSheet(R.drawable.towerbase), Size(width.toFloat(), height.toFloat()), keypad.rect) })
 
 private val pouch = PictureSheet(R.drawable.pouch)
 
@@ -153,6 +165,36 @@ internal fun Modifier.pictured(board: PrintedBoard, spaces: Set<PilePlace.Cell>)
     }
 }
 
+/** What a board is let into, as a picture of so many pixels with a [hollow] where the board lies. */
+internal class Surroundings(private val sheet: PictureSheet, private val size: Size, private val hollow: Rect) {
+    /** Where the board lies in a [room] that this fills from top to bottom, or as much of it as leaves the board no wider than the room, with the board in the middle. */
+    fun hollowIn(room: DpRect): DpRect {
+        val pixel = min(room.height / size.height, room.width / hollow.width)
+        val (left, top) = room.left + (room.width - pixel * hollow.width) / 2 to room.top + (room.height - pixel * size.height) / 2 + pixel * hollow.top
+
+        return DpRect(left, top, left + pixel * hollow.width, top + pixel * hollow.height)
+    }
+
+    /** Where the board lies with all of this [around] it. */
+    fun hollowOf(around: DpRect): DpRect = (around.width / size.width).let { pixel ->
+        DpRect(around.left + pixel * hollow.left, around.top + pixel * hollow.top, around.left + pixel * hollow.right, around.top + pixel * hollow.bottom)
+    }
+
+    /** Where all of it lies around a board that [lies] in its hollow. */
+    fun around(lies: Rect): Rect = (lies.width / hollow.width).let { pixel -> Rect(lies.topLeft - hollow.topLeft * pixel, size * pixel) }
+
+    /** Drawn around a board that [lies] in its hollow. */
+    @Composable
+    fun Modifier.around(lies: DpRect): Modifier {
+        val picture = sheet.read(LocalResources.current)
+
+        return drawBehind { put(sheet, picture, around(lies.toRect())) }
+    }
+}
+
+/** What [this] is let into, if anything. */
+internal val PrintedBoard.surroundings: Surroundings? get() = settings[this]
+
 @Composable
 private fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
     PrintedBoard.MANSION -> pictured(mansion)
@@ -174,6 +216,7 @@ private fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
     PrintedBoard.BACCARAT -> pictured(baccarat)
     PrintedBoard.POPPER -> pictured(popper)
     PrintedBoard.DARKTOWER -> pictured(darktower)
+    PrintedBoard.TOWERPAD -> pictured(towerpad)
     PrintedBoard.STUDIO -> studio()
     PrintedBoard.BATTLESHIP -> pictured(battleship)
     PrintedBoard.OCEAN_GRID -> pictured(oceanGrid)

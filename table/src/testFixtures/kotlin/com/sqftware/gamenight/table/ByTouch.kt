@@ -27,7 +27,7 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
         is Move.Arrange -> false
         is Move.Take -> move == untouched.touches[move.from] || move == untouched.pressed.singleOrNull { it.from == move.from && it.word == move.word } || move == lifting(move.from)?.touches?.get(move.to)
         is Move.Swap -> move == picking(move.from, listOf(move.position))?.takeIf { move.with in it.picking }?.swap(move.with, move.other)
-        is Move.Say -> if (move.bid == null) move == (untouched.says + untouched.keys.values).singleOrNull { it.word == move.word } else move == untouched.bids[move.bid] && canChoose(move.bid)
+        is Move.Say -> if (move.bid == null) move == (untouched.says + untouched.keys.values + untouched.touches.values.filterIsInstance<Move.Say>()).distinct().singleOrNull { it.word == move.word } else move == untouched.bids[move.bid] && canChoose(move.bid)
         is Move.Roll -> move == picking(move.pile, move.kept)?.rolling
         is Move.Score -> move == untouched.scores[move.line]
         is Move.Point -> move == untouched.points[move.seat]

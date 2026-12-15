@@ -348,6 +348,16 @@ class PickingTest {
     }
 
     @Test
+    fun aWordThatLooksLikeATokenIsSaidInItsPlaceAndByAButtonOnlyWhereItHasNone() {
+        val (placed, loose) = listOf(heap).let { Move.Say("Buy", it, token = Token(0, "Yes")) } to Move.Say("Move", token = Token(1, "Move"))
+        val offer = Offer(view(), listOf(placed, loose))
+
+        assertEquals(mapOf(heap to placed), offer.inPlace)
+        assertEquals(mapOf(heap to placed), offer.touches)
+        assertEquals(listOf(loose), offer.says)
+    }
+
+    @Test
     fun aCardNobodySeesIsPickedByItsPlace() {
         val blind = listOf(play(0, from = unseen), play(1, from = unseen), play(2, from = unseen))
         val offer = touching(blind, 1, pile = unseen)

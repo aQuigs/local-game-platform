@@ -497,7 +497,7 @@ function drawToken(pile, position, looks = '') {
 }
 
 /** Where the picture of a token is on its sheet. */
-function tokenAt(picture) {
+export function tokenAt(picture) {
     const [sheet, across, down] = TOKENS.sheets[Math.floor(picture / TOKENS.room)];
 
     return sheetAt(sheet, picture % TOKENS.room, across, down);

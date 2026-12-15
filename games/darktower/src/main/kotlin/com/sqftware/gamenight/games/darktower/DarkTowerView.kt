@@ -1,7 +1,6 @@
 package com.sqftware.gamenight.games.darktower
 
 import com.sqftware.gamenight.table.Fact
-import com.sqftware.gamenight.table.ORDINALS
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
@@ -12,7 +11,6 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
-import com.sqftware.gamenight.table.TowerPicture
 import com.sqftware.gamenight.table.bare
 
 internal val tower = PileId("Tower")
@@ -24,7 +22,6 @@ private const val TALL = 26
 /** How much of that picture is above its foot. */
 private const val HEAD = 22
 
-private val everywhere = with(PrintedBoard.DARKTOWER) { bare(0, 0, columns, rows) }
 private val middle = Point(500, 500).cell(1, 1, up = 0)
 private val denCell = with(PrintedBoard.DARKTOWER) { bare(columns - TALL, rows - TALL, TALL, TALL) }
 
@@ -37,16 +34,20 @@ private val pegasus = token(11, "Pegasus")
 private val dragon = token(12, "Dragon")
 
 /** All see the same, but for the numbers of what they carry and the keys of the riddle. */
-internal fun DarkTowerState.seenBy(viewer: Seat) = TableView(listOf(standing(viewer)) + board() + held(), now.said, facts(viewer), board = PrintedBoard.DARKTOWER, ask = ask(viewer))
+internal fun DarkTowerState.seenBy(viewer: Seat): TableView {
+    val (board, piles) = if (isTowerOut) PrintedBoard.TOWERPAD to Keypad.entries.map { it.pile } else PrintedBoard.DARKTOWER to board()
 
-/** The tower, over the whole board while it is out, or else dark in its place there. */
+    return TableView(listOf(standing(viewer)) + piles + held(), now.said, facts(viewer), board = board, ask = ask(viewer))
+}
+
+/** The tower, which is all there is to see beside its keys while it is out, or else dark in its place on the board. */
 private fun DarkTowerState.standing(viewer: Seat): PileView {
     val isLit = isTowerOut && (phase !is Phase.Riddle || viewer == turn)
     // Once it is at rest, whoever comes back is not to hear what it last played
     val tune = now.tower.tune.takeIf { isTowerOut || phase is Phase.Showing }
     val seen = (if (isLit) now.tower else now.tower.unlit).copy(tune = tune, isOut = isTowerOut)
 
-    return PileView(tower, "Tower", PileLayout.STACK, listOf(seen), if (isTowerOut) everywhere else middle, kind = PieceKind.PROP, rolls = listOf(shown))
+    return PileView(tower, "Tower", PileLayout.STACK, listOf(seen), if (isTowerOut) PilePlace.Looming else middle, kind = PieceKind.PROP, rolls = listOf(shown))
 }
 
 /** The tokens that each seat has, for all to see. */
@@ -105,7 +106,6 @@ private fun DarkTowerState.told(seat: Seat, isOwn: Boolean): List<Fact> {
 private fun DarkTowerState.ask(viewer: Seat): String = when {
     phase == Phase.Choosing -> if (viewer in world.bands) "" else "Tap a Citadel"
     viewer != turn -> ""
-    canRetreat -> "Battle"
     else -> when (phase) {
         is Phase.Stepping -> when {
             band.curse != null -> ""
@@ -114,8 +114,6 @@ private fun DarkTowerState.ask(viewer: Seat): String = when {
             Item.PEGASUS in band.items -> "Step, or fly with Pegasus"
             else -> "Step to a space, or stay"
         }
-        is Phase.Riddle -> "Does this key go ${ORDINALS[phase.at]}?"
-        Phase.Cursing -> "Curse whom?"
         Phase.Banishing -> "Put the Dragon in someone's way"
         else -> ""
     }

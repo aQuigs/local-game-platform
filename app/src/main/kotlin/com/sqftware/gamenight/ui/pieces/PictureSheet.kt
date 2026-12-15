@@ -8,6 +8,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.center
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -32,18 +33,18 @@ internal class PictureSheet(@param:DrawableRes private val id: Int, private val 
     fun DrawScope.draw(sheet: ImageBitmap, picture: Int) = picture.mod(columns * rows).let { draw(sheet, it % columns, it / columns) }
 
     /** Draws one picture of [sheet], so much of its width [aside]. */
-    fun DrawScope.draw(sheet: ImageBitmap, column: Int, row: Int, aside: Float = 0f, alpha: Float = 1f) {
+    fun DrawScope.draw(sheet: ImageBitmap, column: Int, row: Int, aside: Float = 0f, alpha: Float = 1f, blendMode: BlendMode = DrawScope.DefaultBlendMode) {
         val picture = IntSize(sheet.width / columns, sheet.height / rows)
         val whole = size * room
         val at = size.center - whole.center + Offset(size.width * aside, 0f)
 
-        drawImage(sheet, IntOffset(column * picture.width, row * picture.height), picture, at.round(), whole.roundToIntSize(), alpha, filterQuality = FilterQuality.Medium)
+        drawImage(sheet, IntOffset(column * picture.width, row * picture.height), picture, at.round(), whole.roundToIntSize(), alpha, blendMode = blendMode, filterQuality = FilterQuality.Medium)
     }
 }
 
 /** Draws one picture of [sheet], read as [image], into a part of this alone. */
-internal fun DrawScope.put(sheet: PictureSheet, image: ImageBitmap, at: Rect, column: Int = 0, row: Int = 0, alpha: Float = 1f) =
-    inset(at.left, at.top, size.width - at.right, size.height - at.bottom) { with(sheet) { draw(image, column, row, alpha = alpha) } }
+internal fun DrawScope.put(sheet: PictureSheet, image: ImageBitmap, at: Rect, column: Int = 0, row: Int = 0, alpha: Float = 1f, blendMode: BlendMode = DrawScope.DefaultBlendMode) =
+    inset(at.left, at.top, size.width - at.right, size.height - at.bottom) { with(sheet) { draw(image, column, row, alpha = alpha, blendMode = blendMode) } }
 
 /** Shows one picture of [sheet], counted along its rows. */
 @Composable

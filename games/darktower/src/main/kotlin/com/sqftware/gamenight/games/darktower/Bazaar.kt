@@ -29,8 +29,8 @@ private fun Trading.sold(band: Band): Band? {
     return bought.copy(gold = band.gold - sum).takeIf { it.gold >= 0 && it.warriors <= MOST && it.food <= MOST }
 }
 
-/** With one more asked for, if [band] can have that. */
-internal fun Trading.more(band: Band): Trading? = copy(count = count + 1).takeIf { it.sold(band) != null }
+/** With so many [more] asked for, if [band] can have that. */
+internal fun Trading.more(band: Band, more: Int = 1): Trading? = copy(count = count + more).takeIf { it.sold(band) != null }
 
 internal fun Show.bazaar(): Phase {
     play(TowerTune.BAZAAR)

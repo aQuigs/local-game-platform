@@ -30,6 +30,7 @@ class TableWireTest {
             Move.Say("Bid four 5s", bid = Bid(4, 5)) to """{"type":"say","word":"Bid four 5s","bid":{"count":4,"face":5}}""",
             Move.Say("Bid 3 hearts", bid = Bid(3, suit = Suit.HEARTS)) to """{"type":"say","word":"Bid 3 hearts","bid":{"count":3,"suit":"HEARTS"}}""",
             Move.Say("Bid 3 no trump", bid = Bid(3)) to """{"type":"say","word":"Bid 3 no trump","bid":{"count":3}}""",
+            Move.Say("Buy", listOf(pile), token = Token(3, "Yes")) to """{"type":"say","word":"Buy","at":[{"name":"pile"}],"token":{"picture":3,"name":"Yes"}}""",
             Move.Say("Red", color = CardColor.RED) to """{"type":"say","word":"Red","color":"RED"}""",
             Move.Roll(PileId("dice")) to """{"type":"roll","pile":{"name":"dice"}}""",
             Move.Roll(PileId("dice"), listOf(0, 3)) to """{"type":"roll","pile":{"name":"dice"},"kept":[0,3]}""",
@@ -84,6 +85,7 @@ class TableWireTest {
         val places = mapOf(
             PilePlace.AtSeat to "",
             PilePlace.InMiddle to ""","place":{"type":"middle"}""",
+            PilePlace.Looming to ""","place":{"type":"looming"}""",
             PilePlace.Owned(Seat(1)) to ""","place":{"type":"owned","seat":1}""",
             PilePlace.Over(PileId("down", Seat(1))) to ""","place":{"type":"over","pile":{"name":"down","seat":1}}""",
             PilePlace.Cell(3, 1) to ""","place":{"type":"cell","column":3,"row":1}""",

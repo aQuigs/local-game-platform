@@ -436,6 +436,9 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1) {
 
     /** A pawn and then a flag for each kingdom, the three keys, Pegasus and the Dragon. */
     DARKTOWERPAWNS(5, 3),
+
+    /** The keys of a [PrintedBoard.TOWERPAD], each lit. */
+    TOWERKEYS(3, 4),
     ;
 
     /** The [Token.picture] at [index] of this sheet. */

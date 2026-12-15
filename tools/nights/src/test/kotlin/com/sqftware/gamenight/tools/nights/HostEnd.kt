@@ -139,7 +139,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         val id = pile.jsonObject.getValue("id").jsonObject
         val name = id.getValue("name").jsonPrimitive.content.trimEnd(Char::isDigit)
         val turnedUp = pile.jsonObject.getValue("layout").jsonPrimitive.content == "ROW"
-        val isOnBoard = (pile.jsonObject["place"] as? JsonObject)?.get("type")?.jsonPrimitive?.content == "cell"
+        val isOnBoard = (pile.jsonObject["place"] as? JsonObject)?.get("type")?.jsonPrimitive?.content in setOf("cell", "looming")
         val isOwn = id["seat"]?.jsonPrimitive?.intOrNull == seat.index
         val open = isOnBoard && name != "deck" || name in OPEN || (name in OWN && (isOpen || turnedUp || isOwn))
         val seen = pile.jsonObject.getValue("pieces").jsonArray.dropLast(if (name in TOPPED) 1 else 0).filterNot { open } + pile.jsonObject["secret"]?.jsonArray.orEmpty().filterNot { isOwn || isKnown(view, seat) || seesAll(view, seat, name) }

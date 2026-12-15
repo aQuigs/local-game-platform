@@ -19,7 +19,7 @@ function across(row) {
  * what takes lines of its own, as a bid or dozens of dice to choose from do: the rest is not played with cards as small as that took.
  */
 export function fitTable() {
-    const table = document.querySelector('.table');
+    const table = document.querySelector('#page .table');
     if (!table) return;
 
     const { style, clientWidth, clientHeight } = document.documentElement;

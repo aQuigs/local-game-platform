@@ -17,7 +17,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - **No tie is broken in silence.** A game sets seats that score alike apart only by a `Tiebreaker`, whose name the result shows, and the game contract fails where two places show the same score without one.
 - **A secret lies face down even on its own player's screen,** until they peek, where a game says so (`PileOf.peekers`). Nothing else there may tell of it: moves, sounds or whose turn it is.
 - **Someone without a seat is shown only what every seat alike is shown** (`watched`), so nothing they see tells what some player does not know. The game contract looks for it a move or two ahead as it plays at random, and a game where it is found is not watched (`Game.isWatched`).
-- **The cards stay where they are as what can be done changes,** so buttons keep to one line. Nothing touchable waits for an animation.
+- **The cards stay where they are as what can be done changes,** so buttons keep to one line. Nothing touchable waits for an animation, but the keys of a tower that gets up, as its owner asked.
 - **A move is heard as it is made,** never after its piece is down, so a recording starts without silence. `RecordingsTest` lists the few that wait, and `HeardAlikeTest` has no piece that moves be heard only by those.
 - **The cards come first on a small screen:** a hand's are at least 48dp wide down to a 360x640dp phone (pieces that never overlap are as wide as fits), and text among them follows the font scale only up to 1.3.
 - **Any website can link into the app,** so a link joins by itself only a table nearby.

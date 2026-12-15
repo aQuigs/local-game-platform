@@ -78,7 +78,10 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     /** What is said by a letter or a sign alone, which has a key if there are any. */
     val keys: Map<Char, Move.Say> = said.filter { it.word.singleOrNull() in keyed }.associateBy { it.word.single() }
 
-    val says: List<Move.Say> = said.filter { it.bid == null && it !in keys.values }
+    /** What looks like a token where it is said, and so has no button. */
+    val inPlace: Map<PileId, Move.Say> = said.filter { it.token != null }.flatMap { say -> say.at.map { it to say } }.toMap()
+
+    val says: List<Move.Say> = said.filter { it.bid == null && it !in keys.values && it !in inPlace.values }
 
     val write: Move.Write? = writes.firstOrNull()
 
