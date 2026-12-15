@@ -82,7 +82,8 @@ internal class Night(private val seed: Long, private val world: World, private v
     private val game: Watched<*> = Watched(Catalog[(seed / 2 % Catalog.size).toInt()])
     private val rules = game.options.fold(Rules.DEFAULT) { rules, option -> rules.withAny(option) }
     private val timers = ConcurrentLinkedQueue<() -> Unit>()
-    private val room = Room(game, host = "Host", rules, clock = world.clock, pace = { pause, next -> if (pause == Duration.ZERO) next() else timers += next })
+    // A generator of their own, as a game may be dealt on another thread than the one that picks what happens next
+    private val room = Room(game, host = "Host", rules, seeds = Random(random.nextLong())::nextLong, clock = world.clock, pace = { pause, next -> if (pause == Duration.ZERO) next() else timers += next })
     private val faults = ConcurrentLinkedQueue<String>()
     private val scope = CoroutineScope(world.context + SupervisorJob() + CoroutineExceptionHandler { _, thrown -> faults += thrown.stackTraceToString() })
     private val log = ArrayDeque<String>()
@@ -267,8 +268,6 @@ internal class Night(private val seed: Long, private val world: World, private v
     private fun complaint(): String? {
         val place = place
         val deal = if (place.link == null) null else deals.values.last()
-        // Looked at first, as the deal learns of a version from what some seat is shown of it, and a watcher may be shown none
-        val hostScreen = hostScreen
         val live = sittings.filter { it.live }
 
         // On real threads a line that has gone down takes a while to be missed, at either end
@@ -520,7 +519,7 @@ internal class Night(private val seed: Long, private val world: World, private v
         link.play(move, seen)
     }
 
-    /** The game waits on someone who is not here: they come back, or the host gives them up. */
+    /** The game waits on someone who is not here: they come back with their key, or the host gives them up, as it must where they left before they were told one. */
     private fun waitOnTheAway() {
         val screen = hostScreen ?: return
         val away = awayKeys()
@@ -528,8 +527,7 @@ internal class Night(private val seed: Long, private val world: World, private v
         if (!waiting || screen.now.outcome != null) return
 
         when {
-            away.isEmpty() -> throw AssertionError("waiting on ${screen.now.toAct}, with nobody away")
-            random.nextInt(8) > 0 -> away.forEach { arriveAlone(it) }
+            away.isNotEmpty() && random.nextInt(8) > 0 -> away.forEach { arriveAlone(it) }
             random.nextBoolean() -> gather()
             else -> if (!deal()) gather()
         }

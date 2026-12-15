@@ -1,0 +1,35 @@
+package com.sqftware.gamenight.tools.nights
+
+import com.sqftware.gamenight.games.shutthebox.ShutTheBox
+import com.sqftware.gamenight.table.Match
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.next
+import kotlin.random.Random
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
+import org.junit.Test
+
+class DealTest {
+    private val game = Watched(ShutTheBox)
+
+    @Test
+    fun aVersionNoSeatIsShownIsKnownForThoseWatching() {
+        val next = checkNotNull(Match.start(game, players = 1, Rules.DEFAULT, seed = 1).next(Random(1)))
+
+        assertNotNull(game.deal!!.watching(next.version))
+    }
+
+    @Test
+    fun aDealLetsGoOfWhatWatchersWereToldOnceTheNextIsDealt() {
+        Match.start(game, players = 2, Rules.DEFAULT, seed = 1)
+        val first = game.deal!!
+        val told = first.toWatchers(0) { it }
+
+        Match.start(game, players = 2, Rules.DEFAULT, seed = 2)
+        val again = first.toWatchers(0) { it }
+
+        assertNotSame(told, again)
+        assertEquals(told, again)
+    }
+}
