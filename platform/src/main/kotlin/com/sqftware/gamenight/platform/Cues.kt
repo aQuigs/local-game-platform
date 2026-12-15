@@ -61,6 +61,12 @@ enum class Cue {
     /** A marble that falls among others has hit something. */
     MARBLE_STRUCK,
 
+    /** A head has gone out over a pond for its marbles. */
+    HEAD_SENT,
+
+    /** Two marbles that roll in a pond have hit each other. */
+    MARBLES_MET,
+
     KNOCK,
     BUST,
     BLAST,

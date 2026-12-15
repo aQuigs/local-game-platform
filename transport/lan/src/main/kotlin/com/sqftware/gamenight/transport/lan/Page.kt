@@ -73,7 +73,7 @@ private val PICTURES = listOf("agents", "arrow", "baccaratadded", "blocks", "car
 
 private val FONTS = listOf("jost.ttf", "chonburi.ttf")
 
-private val RECORDINGS = listOf("chips", "clack").flatMap { name -> (1..6).map { "${name}_$it.ogg" } } + (1..4).map { "tile_$it.ogg" } +
+private val RECORDINGS = listOf("chips", "clack", "balls").flatMap { name -> (1..6).map { "${name}_$it.ogg" } } + listOf("tile", "chomp").flatMap { name -> (1..4).map { "${name}_$it.ogg" } } +
     listOf("checker", "flap", "pen", "pigs", "taken", "turned", "dropped", "ball", "flapper", "die", "dice").flatMap { name -> (1..3).map { "${name}_$it.ogg" } } + listOf("coin_1.ogg", "tray_1.ogg", "wheel_1.ogg", "claves_1.ogg", "bag_1.ogg", "bag_2.ogg", "time_up_1.ogg", "buzzer_1.ogg", "click_1.ogg", "twang_1.ogg", "gem_1.ogg", "marble_1.ogg", "rolling_1.ogg", "pull_1.ogg", "drop_1.ogg", "pour_1.ogg", "flick_1.ogg", "slide_1.ogg", "land_1.ogg", "pin_1.ogg", "stone_1.ogg", "blast_1.ogg", "handful_1.ogg", "knock_1.ogg", "bust_1.ogg", "cheer_1.ogg", "nightfall_1.ogg", "dawn_1.ogg", "game_over.ogg")
 
 /**

@@ -128,6 +128,8 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         Cue.BALL_ROLLED -> listOf(R.raw.rolling_1)
         Cue.BALL_STRUCK -> listOf(R.raw.ball_1, R.raw.ball_2, R.raw.ball_3)
         Cue.MARBLE_STRUCK -> listOf(R.raw.clack_1, R.raw.clack_2, R.raw.clack_3, R.raw.clack_4, R.raw.clack_5, R.raw.clack_6)
+        Cue.HEAD_SENT -> listOf(R.raw.chomp_1, R.raw.chomp_2, R.raw.chomp_3, R.raw.chomp_4)
+        Cue.MARBLES_MET -> listOf(R.raw.balls_1, R.raw.balls_2, R.raw.balls_3, R.raw.balls_4, R.raw.balls_5, R.raw.balls_6)
         Cue.TIME_UP -> listOf(R.raw.time_up_1)
         Cue.BUZZER -> listOf(R.raw.buzzer_1)
         Cue.CLICK -> listOf(R.raw.click_1)

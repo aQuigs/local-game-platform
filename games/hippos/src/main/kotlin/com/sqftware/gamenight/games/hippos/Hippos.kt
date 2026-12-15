@@ -45,8 +45,8 @@ private const val MARBLES = 20
 
 private val colors = listOf("Yellow", "Pink", "Green", "Orange")
 
-/** The marbles that still [roll] are by their numbers. [hungry] counts the ticks with a head out since one was eaten, and [chomped] is the last with a chomp. */
-data class HipposState(val hippos: List<Hippo>, val roll: Map<Int, Marble>, val golden: Boolean, val seed: Long, val ticks: Int = 0, val hungry: Int = 0, val chomped: Int = COUNT) {
+/** The marbles that still [roll] are by their numbers. [hungry] counts the ticks with a head out since one was eaten, [chomped] is the last with a chomp, and [strikes] counts how often two marbles have been heard to hit each other. */
+data class HipposState(val hippos: List<Hippo>, val roll: Map<Int, Marble>, val golden: Boolean, val seed: Long, val ticks: Int = 0, val hungry: Int = 0, val chomped: Int = COUNT, val strikes: Int = 0) {
     fun isGold(marble: Int) = golden && marble == 0
 
     fun score(seat: Seat) = hippos[seat.index].run { tray + mouth }.let { it.size + it.count(::isGold) }
@@ -57,7 +57,7 @@ object Hippos : Game<HipposState> {
     val golden = RuleOption.Switch("hippos.golden", "Golden marble", default = false)
 
     override val name = "Hungry Hungry Hippos"
-    override val wire = 51
+    override val wire = 101
     override val players = 2..4
     override val options = listOf(golden)
     override val category = GameCategory.BOARD
@@ -104,14 +104,15 @@ object Hippos : Game<HipposState> {
     override fun timeUp(state: HipposState): HipposState {
         val random = Random(state.seed + state.ticks)
         val moved = state.hippos.map { it.next() }
-        val rolled = state.roll.rolled(resting = (0..3) - moved.filter { it.isOut }.map { it.side }.toSet())
+        var strikes = state.strikes
+        val rolled = state.roll.rolled(resting = (0..3) - moved.filter { it.isOut }.map { it.side }.toSet()) { strikes++ }
         val hippos = moved.map { hippo -> if (hippo.slaps) hippo.copy(mouth = rolled.filterValues(hippo::bites).keys.toList()) else hippo }
         val left = rolled - hippos.flatMap { it.mouth }.toSet()
         val shaken = hippos.filter { it.slaps }.fold(left) { marbles, hippo -> marbles.mapValues { (_, marble) -> hippo.shaken(marble, random) } }
         val hungry = if (left.size < rolled.size) 0 else if (hippos.any { it.isOut }) state.hungry + 1 else state.hungry
         val reached = if (hungry < HUNGRY) shaken else shaken.mapValues { (_, marble) -> marble.rollingTo(hippos.map { it.bait }.minBy { (it - marble.at).length }) }
 
-        return state.copy(hippos = hippos, roll = reached, ticks = state.ticks + 1, hungry = hungry % HUNGRY)
+        return state.copy(hippos = hippos, roll = reached, ticks = state.ticks + 1, hungry = hungry % HUNGRY, strikes = strikes)
     }
 
     override fun view(state: HipposState, seat: Seat): TableView {
@@ -120,7 +121,7 @@ object Hippos : Game<HipposState> {
         val left = COUNT - state.ticks
 
         return TableView(
-            listOf(PileView(pond, "${state.roll.size} marble${if (state.roll.size == 1) "" else "s"} left", PileLayout.STACK, listOf(Pond(marbles, List(4) { heads[it] ?: Pond.Head() })), kind = PieceKind.POND)),
+            listOf(PileView(pond, "${state.roll.size} marble${if (state.roll.size == 1) "" else "s"} left", PileLayout.STACK, listOf(Pond(marbles, List(4) { heads[it] ?: Pond.Head() }, state.strikes, eaten = marbles.size - state.roll.size)), kind = PieceKind.POND)),
             notice = if (left > 0) Notice("${(left + SECOND - 1) / SECOND}") else Notice("Go!").takeIf { left > -SECOND },
             facts = state.hippos.mapIndexed { index, hippo -> Fact(colors[hippo.side], "${state.score(Seat(index))}", setOf(Seat(index))) },
             holdsTaps = false,

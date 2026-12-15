@@ -19,6 +19,9 @@ private const val STEPS = 4
 private const val BOUNCE = 0.9
 private const val DRAG = 0.98
 
+/** How fast two marbles must come together to be heard. */
+private const val LOUD = 5.0
+
 /** How much faster one at the rim rolls to the middle each tick, as down a dish. */
 private const val SLOPE = 0.25
 
@@ -74,8 +77,11 @@ data class Marble(val at: Vector, val roll: Vector) {
     }
 }
 
-/** These once they have rolled for a tick, around the heads that rest at the [resting] sides, of which the first is at the bottom and the others go on clockwise. */
-internal fun Map<Int, Marble>.rolled(resting: List<Int>): Map<Int, Marble> {
+/**
+ * These once they have rolled for a tick, around the heads that rest at the [resting] sides, of which the first is at the bottom and the
+ * others go on clockwise. Each time two strike each other hard enough to be heard, [onStrike] is told.
+ */
+internal fun Map<Int, Marble>.rolled(resting: List<Int>, onStrike: () -> Unit): Map<Int, Marble> {
     val marbles = values.toMutableList()
 
     repeat(STEPS) {
@@ -88,7 +94,9 @@ internal fun Map<Int, Marble>.rolled(resting: List<Int>): Map<Int, Marble> {
                 if (deep <= 0) continue
 
                 val way = between.to(1.0)
-                val passed = way * ((1 + BOUNCE) / 2 * maxOf((one.roll - other.roll) dot way, 0.0))
+                val speed = maxOf((one.roll - other.roll) dot way, 0.0)
+                val passed = way * ((1 + BOUNCE) / 2 * speed)
+                if (speed >= LOUD) onStrike()
 
                 marbles[i] = Marble(one.at - way * (deep / 2), one.roll - passed)
                 marbles[j] = Marble(other.at + way * (deep / 2), other.roll + passed)

@@ -264,3 +264,4 @@
 98 PrintedBoard BACCARAT
 99 TableView bankrolls:list<Int>=
 100 FromHost.showing tiebreaks:map<Int,String>=
+101 pond eaten:Int= strikes:Int=

@@ -38,6 +38,7 @@ class HipposTest : GameContract<HipposState>(Hippos) {
         assertEquals(listOf(2, 2, 1, 1, 1), steps.map { it.roll.size })
         assertEquals(listOf(2), steps.map { it.shown().marbles.size }.distinct())
         assertEquals(1, steps.last().score(ann))
+        assertEquals(1, steps.last().shown().eaten)
         // Beside the pond
         assertTrue(steps.last().shown().marbles.first().run { x * x + y * y } > RIM * RIM)
     }
@@ -67,6 +68,13 @@ class HipposTest : GameContract<HipposState>(Hippos) {
         assertEquals(1, pond(far).chomped(bob).after(4).score(bob))
         assertEquals(listOf(ann, null, bob, null), pond().shown().heads.map { it.seat })
         assertEquals(listOf(0, 1, 2).map(::Seat) + null, pond(players = 3).shown().heads.map { it.seat })
+    }
+
+    @Test
+    fun marblesAreHeardToStrikeEachOtherOnlyWhenTheyDoSoHard() {
+        fun strikes(speed: Double) = pond(Vector(-20.0, 0.0), Vector(20.0, 0.0)).run { copy(roll = roll + (0 to roll.getValue(0).pushed(Vector(speed, 0.0)))) }.after(1).shown().strikes
+
+        assertEquals(listOf(0, 1), listOf(4.5, 20.0).map(::strikes))
     }
 
     @Test
