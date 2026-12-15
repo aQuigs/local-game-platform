@@ -377,6 +377,7 @@ private fun GameOver(outcome: Outcome, players: List<Player>, mine: Set<Seat>, v
                                 textAlign = TextAlign.Center,
                             )
                             view.scoreOf(seats)?.let { SmallPrint(listOf(it)) }
+                            outcome.tiebreaks[place]?.let { SmallPrint(listOf(stringResource(R.string.over_tiebreak, it))) }
                         }
                     }
 

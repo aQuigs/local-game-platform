@@ -86,7 +86,7 @@ class WireTest {
 
     @Test
     fun aSnapshotCrossesWithEverythingItHolds() {
-        val over = playing.copy(moves = emptyList(), toAct = emptySet(), outcome = Outcome(listOf(setOf(Seat(1)), setOf(Seat(0), Seat(2)))))
+        val over = playing.copy(moves = emptyList(), toAct = emptySet(), outcome = Outcome(listOf(setOf(Seat(1)), setOf(Seat(0), Seat(2))), mapOf(0 to "more points before leftover tiles")))
 
         assertEquals(
             """{"type":"showing","match":2,"version":4,"offeredSince":3,"toAct":[0],"places":null,"view":{"piles":[]},"moves":[{"type":"say","word":"1"},{"type":"say","word":"2"}]}""",
@@ -99,7 +99,7 @@ class WireTest {
 
     @Test
     fun aGuestAsksAndPlaysLikeThis() {
-        assertEquals("""{"type":"join","protocol":4,"wire":99,"name":"Bea"}""", FromGuest.Join(PROTOCOL, TABLE_WIRE, "Bea").written())
+        assertEquals("""{"type":"join","protocol":4,"wire":100,"name":"Bea"}""", FromGuest.Join(PROTOCOL, TABLE_WIRE, "Bea").written())
         assertEquals("""{"type":"play","match":2,"seen":4,"move":{"type":"say","word":"1"}}""", FromGuest.Play(match = 2, seen = 4, Move.Say("1")).written())
     }
 

@@ -127,7 +127,7 @@ object Spoons : CardGame<SpoonsState> {
     }
 
     override fun facts(state: SpoonsState, seat: Seat): List<Fact> {
-        val lost = if (state.lives == 1) emptyList() else state.lost.map { (loser, rounds) -> Fact("Lost", "$rounds of ${state.lives}", setOf(loser)) }
+        val lost = if (state.lives == 1) emptyList() else state.lost.map { (loser, rounds) -> if (rounds == state.lives) Fact("Out", seats = setOf(loser)) else Fact("Lost", "$rounds of ${state.lives}", setOf(loser)) }
 
         return listOf(Fact("Dealer", seats = setOf(state.dealer))) + lost
     }

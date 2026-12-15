@@ -1,11 +1,30 @@
 package com.sqftware.gamenight.table
 
-/** The lowest [score] wins. Of seats that score alike the lowest [tied] is ahead, and those alike in both share a place. */
-fun placedByLowest(players: Int, tied: (Seat) -> Int = { 0 }, score: (Seat) -> Int) =
-    Outcome(seats(players).groupBy { score(it) to tied(it) }.toSortedMap(compareBy({ it.first }, { it.second })).values.map { it.toSet() })
+/** What sets seats apart that score alike: whoever has the most [of] it is ahead, and the result says so by its [name], such as "fewer moves". */
+class Tiebreaker(val name: String, val of: (Seat) -> Int) {
+    init {
+        require(name.length <= Results.LONGEST_LABEL) { "too long to show: $name" }
+    }
+}
 
-/** The highest [score] wins. Of seats that score alike the highest [tied] is ahead, and those alike in both share a place. */
-fun placedByHighest(players: Int, tied: (Seat) -> Int = { 0 }, score: (Seat) -> Int) = placedByLowest(players, { -tied(it) }) { -score(it) }
+/** The lowest [score] wins. Seats that score alike share a place, unless one of the [tiebreakers] sets them apart, the first that does. */
+fun placedByLowest(players: Int, vararg tiebreakers: Tiebreaker, score: (Seat) -> Int): Outcome = seats(players).placed(tiebreakers) { -score(it) }
+
+/** As [placedByLowest], where the highest [score] wins. */
+fun placedByHighest(players: Int, vararg tiebreakers: Tiebreaker, score: (Seat) -> Int): Outcome = seats(players).placed(tiebreakers, score)
+
+internal fun Collection<Seat>.placed(tiebreakers: Array<out Tiebreaker>, score: (Seat) -> Int): Outcome {
+    val order = tiebreakers.fold(compareByDescending(score)) { order, next -> order.thenByDescending(next.of) }
+    val places = groupByTo(sortedMapOf(order)) { it }
+
+    val tiebreaks = buildMap {
+        places.keys.zipWithNext().forEachIndexed { place, (ahead, behind) ->
+            if (score(ahead) == score(behind)) put(place, tiebreakers.first { it.of(ahead) != it.of(behind) }.name)
+        }
+    }
+
+    return Outcome(places.values.map { it.toSet() }, tiebreaks)
+}
 
 /** How places are told, from the first on. */
 val ORDINALS: List<String> = listOf("first", "second", "third", "fourth", "fifth", "sixth", "seventh")
@@ -43,10 +62,11 @@ fun Outcome.lastWord(with: String): Notice = if (places.sumOf { it.size } == 1) 
 /** The last word of a game, in which the seats of a [side] win together. */
 fun Outcome.lastWord(side: Int = 1): Notice {
     val winners = places.first()
+    val how = if (0 in tiebreaks) "on a tiebreaker" else "the game"
 
     return when {
         winners.size > side -> Notice("It's a tie for first place")
-        side > 1 -> Notice("and partner win the game", winners.first())
-        else -> Notice("wins the game", winners.single())
+        side > 1 -> Notice("and partner win $how", winners.first())
+        else -> Notice("wins $how", winners.single())
     }
 }

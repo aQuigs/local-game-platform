@@ -31,9 +31,10 @@ import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.nextRound
-import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.outcomeAt
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.tieAt
 import com.sqftware.gamenight.table.together
 import kotlin.random.Random
 
@@ -92,7 +93,7 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
     override val isPassedAround = true
 
     override fun howToPlay(rules: Rules) = listOf(
-        "Be the first to ${rules[targetOption]} points. Every round, flip cards to collect numbers, which score what they say. But get a number you already have and you bust: nothing for the round.",
+        "Be the first to ${rules[targetOption]} points, and if there's a tie for the most, play another round. Every round, flip cards to collect numbers, which score what they say. But get a number you already have and you bust: nothing for the round.",
         "On your turn, hit to flip a card or stay to keep what you have. There's one 1 in the deck, two 2s, and so on up to ${if (rules[vengeance]) "thirteen 13s" else "twelve 12s"}, so the bigger a number is, the likelier it comes up again. There's one 0.",
         "Get seven different numbers and the round ends at once, with $BONUS extra points for you. Otherwise it ends when nobody is still in.",
     ) + if (rules[vengeance]) vengeful(rules) else listOf(
@@ -156,7 +157,7 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
 
     override fun table(state: Flip7State) = state.table
 
-    override fun notice(state: Flip7State, seat: Seat) = outcome(state)?.lastWord() ?: state.question(seat) ?: state.notice
+    override fun notice(state: Flip7State, seat: Seat) = outcome(state)?.lastWord() ?: state.question(seat) ?: state.won?.let { state.scores.tieAt(state.rules[targetOption], "round") } ?: state.notice
 
     override fun facts(state: Flip7State, seat: Seat): List<Fact> = listOf(Fact("First to", "${state.rules[targetOption]}")) + state.scores.flatMap { (side, score) ->
         val word = state.won?.getValue(side.single())?.let { if (it < 0) it.shown else "+$it" } ?: state.standings.getValue(side.single()).word
@@ -206,9 +207,7 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
     override fun waitingOn(state: Flip7State, able: Set<Seat>) =
         able.ifEmpty { setOfNotNull(state.clashing ?: state.tasks.firstOrNull()?.takeUnless { it is Flips && it.isDealt }?.seat) }
 
-    /** A tie for the most plays on. */
-    override fun outcome(state: Flip7State): Outcome? =
-        state.scores.outcome().takeIf { state.won != null && state.scores.values.max() >= state.rules[targetOption] && it.places.first().size == 1 }
+    override fun outcome(state: Flip7State): Outcome? = if (state.won == null) null else state.scores.outcomeAt(state.rules[targetOption])
 
     override val stats: Stats<Flip7State> = Stats(
         cardsDrawn(deck, "Cards flipped", Flip7State::table),

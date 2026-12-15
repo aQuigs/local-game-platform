@@ -28,6 +28,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Tiebreaker
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.adding
@@ -212,8 +213,7 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
         }
     }
 
-    /** The more phases a seat has made, the better, and then the fewer points. */
-    override fun outcome(state: Phase10State): Outcome? = state.ranked?.outcome
+    override fun outcome(state: Phase10State): Outcome? = state.ranked?.takeIf { it.places.first().size == 1 }
 
     override val stats: Stats<Phase10State> = Stats(
         count("Times went out") { seat -> isHandOver && seat in after.playing && after.table[hand(seat)].isEmpty() },
@@ -227,13 +227,11 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
 
     private val Change<Phase10State>.isHandOver get() = starts { it.turn == null }
 
-    /** Who is left in it once the last phase is made: several, if they tie for first. */
-    private val Phase10State.ranked: Contenders? get() {
+    /** How everyone places once the last phase is made. Any who still tie for first are to make it again. */
+    private val Phase10State.ranked: Outcome? get() {
         if (turn != null || playing.none { madeNow(it) == rules.phases.size }) return null
 
-        val places = playing.groupBy { madeNow(it) to -scores.getValue(setOf(it)) }.toSortedMap(compareBy({ it.first }, { it.second }))
-
-        return places.values.map { it.toSet() }.dropLast(1).fold(contenders, Contenders::without)
+        return contenders.placed(Tiebreaker("fewer points") { -scores.getValue(setOf(it)) }) { madeNow(it) }
     }
 
     private val Rules.phases get() = Phase.all.take(this[phasesOption])
@@ -271,7 +269,7 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
         val random = Random(seed)
         // Those who tie on the last phase are to make it again
         val next = everyone.map { minOf(madeNow(it), rules.phases.lastIndex) }
-        val fresh = deal(everyone.map { emptyList() }, cards.shuffled(random), made = next, rules = rules, seed = random.nextLong()).copy(contenders = ranked ?: contenders)
+        val fresh = deal(everyone.map { emptyList() }, cards.shuffled(random), made = next, rules = rules, seed = random.nextLong()).copy(contenders = ranked?.let { Contenders(made.size, out = it.places.drop(1).reversed()) } ?: contenders)
         val dealtIn = fresh.playing.toList()
         val dealt = fresh.table.dealt(deck, dealtIn.map(::hand), DEALT).moveTop(deck, 1, discard)
 

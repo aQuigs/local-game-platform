@@ -2,7 +2,6 @@ package com.sqftware.gamenight.games.risk
 
 import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import kotlin.math.max
@@ -94,7 +93,7 @@ data class RiskState(
     val wins get() = attack.zip(defense) { ours, theirs -> ours > theirs }
 
     /** Where 30 territories win, the others place by how many they hold. */
-    val outcome get() = if (rules[Risk.thirty] && ownedBy(turn).size >= 30) Outcome(contenders.stillIn.groupBy { -ownedBy(it).size }.toSortedMap().values.map { it.toSet() } + contenders.out.reversed()) else contenders.outcome
+    val outcome get() = if (rules[Risk.thirty] && ownedBy(turn).size >= 30) contenders.placed { ownedBy(it).size } else contenders.outcome
 
     /** What the next set is worth where they rise. */
     val nextSet get() = if (sets < 5) 4 + 2 * sets else 5 * sets - 10

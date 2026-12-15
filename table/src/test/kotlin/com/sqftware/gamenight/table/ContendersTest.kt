@@ -27,4 +27,11 @@ class ContendersTest {
 
         assertEquals(Outcome(listOf(setOf(a, b, d), setOf(c))), over.outcome)
     }
+
+    @Test
+    fun thoseStillInPlaceByTheirScoreAheadOfEveryoneWhoIsOut() {
+        val luck = Tiebreaker("more luck") { if (it == a) 1 else 0 }
+
+        assertEquals(Outcome(listOf(setOf(a), setOf(b), setOf(d), setOf(c)), mapOf(0 to "more luck")), four.without(setOf(c)).placed(luck) { if (it == d) 1 else 5 })
+    }
 }

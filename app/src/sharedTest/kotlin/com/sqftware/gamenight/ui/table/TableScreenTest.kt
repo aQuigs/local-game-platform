@@ -104,6 +104,13 @@ class TableScreenTest {
     }
 
     @Test
+    fun aPlaceWonOnATiebreakerSaysWhichOne() {
+        show(onePhone, over = true, ending = Outcome(listOf(setOf(bea), setOf(ann)), mapOf(0 to "fewer moves")))
+
+        compose.onNodeWithText("Tiebreaker: fewer moves").assertExists()
+    }
+
+    @Test
     fun theResultSaysWhoHasWonTheNight() {
         show(guest, over = true) { NightScores(Goal(target = 20), listOf(Standing("Bea", Tally(), score = 21, gained = 5), Standing("Ann", Tally(), score = 15))) }
 

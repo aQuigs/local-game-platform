@@ -288,6 +288,7 @@ class BlackjackTest {
         assertNull(Blackjack.outcome(left))
         assertEquals(listOf(buyIn), left.offered(a))
         assertEquals(listOf("Chips" to "110", "Cashed out" to ""), left.facts(a))
+        assertEquals("to the last chip, since the most win", listOf("Chips" to "12,510", "Cashed out" to ""), left.having(a to 12_510).facts(a))
         assertEquals(listOf(bet(10), bet(20), cashOut), left.saying(a, buyIn).offered(a))
 
         val over = left.saying(b, cashOut)

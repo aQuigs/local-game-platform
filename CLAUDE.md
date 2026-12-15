@@ -14,6 +14,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - **A tap never plays into what its player has not seen.** A move answers a snapshot and goes stale (`Match.play`), and one newly offered cannot be touched for a moment (`Offered`), except where a game has no choices, as War, or where a tap is easily taken back, as a peg in Mastermind.
 - **A race goes to whoever moved first on their own screen,** so hosting is no advantage (`HostedMatch`). That holds up every move, so only while `Game.isContested`.
 - **A win at a gambling game is seen from what each seat has** (`Game.takings`), which the match puts in every view. So a game never asks for its animation, and cannot go without (`WinsTest`).
+- **No tie is broken in silence.** A game sets seats that score alike apart only by a `Tiebreaker`, whose name the result shows, and the game contract fails where two places show the same score without one.
 - **A secret lies face down even on its own player's screen,** until they peek, where a game says so (`PileOf.peekers`). Nothing else there may tell of it: moves, sounds or whose turn it is.
 - **The cards stay where they are as what can be done changes,** so buttons keep to one line. Nothing touchable waits for an animation.
 - **A move is heard as it is made,** never after its piece is down, so a recording starts without silence. `RecordingsTest` lists the few that wait, and `HeardAlikeTest` has no piece that moves be heard only by those.

@@ -187,6 +187,7 @@ class SpadesTest {
         assertNull(Spades.outcome(over(400, 400)))
         assertEquals(Outcome(listOf(setOf(b, d), setOf(a, c))), Spades.outcome(over(400, 420)))
         assertEquals(Notice("and partner win the game", b), Spades.notice(over(400, 420), a))
+        assertEquals("It's a tie at", Spades.notice(over(490, 490), a)?.text?.take(13))
         assertEquals(Outcome(listOf(setOf(a, c), setOf(b, d))), Spades.outcome(over(200, 0, target = 300)))
         assertEquals(emptyList<Move>(), Spades.legalMoves(over(400, 420), a))
     }

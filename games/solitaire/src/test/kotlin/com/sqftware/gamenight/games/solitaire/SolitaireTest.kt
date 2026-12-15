@@ -204,8 +204,8 @@ class SolitaireTest {
         val longer = start.playing(home(a, 0), 11, column(a, 1)).playing(column(a, 1), 1, home(a, 0))
 
         assertNull(Solitaire.outcome(longer.making(finish)))
-        assertEquals(Outcome(listOf(setOf(b), setOf(a))), Solitaire.outcome(longer.making(finish).after(9).making(finish, b)))
-        assertEquals(Outcome(listOf(setOf(a), setOf(b))), Solitaire.outcome(start.making(finish).after(1).making(finish, b)))
+        assertEquals(Outcome(listOf(setOf(b), setOf(a)), mapOf(0 to "fewer moves")), Solitaire.outcome(longer.making(finish).after(9).making(finish, b)))
+        assertEquals(Outcome(listOf(setOf(a), setOf(b)), mapOf(0 to "less time")), Solitaire.outcome(start.making(finish).after(1).making(finish, b)))
         assertEquals(Outcome(listOf(setOf(a, b))), Solitaire.outcome(start.making(finish).making(finish, b)))
     }
 

@@ -14,6 +14,14 @@ fun Scores.adding(points: (side: Set<Seat>) -> Int): Scores = mapValues { (side,
 
 fun Scores.facts(label: String = "Score"): List<Fact> = map { (side, score) -> Fact(label, "$score", side) }
 
+/** How a game to [target] ends, which goes on for as long as sides tie for the most. */
+fun Scores.outcomeAt(target: Int): Outcome? = if (values.max() >= target && !isTied) outcome() else null
+
+/** What everyone is told of a tie at [target] or past it, which takes another [round] to break. */
+fun Scores.tieAt(target: Int, round: String): Notice? = if (values.max() >= target && isTied) Notice("It's a tie at ${values.max()}, so play another $round") else null
+
+private val Scores.isTied get() = values.count { it == values.max() } > 1
+
 /** How the game ends on these scores, where a higher one is better unless [lowestWins]. */
 fun Scores.outcome(lowestWins: Boolean = false): Outcome {
     val players = keys.sumOf { it.size }

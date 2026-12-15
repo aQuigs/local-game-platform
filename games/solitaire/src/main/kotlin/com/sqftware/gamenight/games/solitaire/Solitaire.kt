@@ -20,6 +20,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Tiebreaker
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.bare
@@ -27,6 +28,7 @@ import com.sqftware.gamenight.table.clock
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
@@ -146,11 +148,10 @@ object Solitaire : Game<SolitaireState> {
 
     override fun timeUp(state: SolitaireState) = (state.seconds + 1).let { now -> state.copy(seconds = now, said = state.said?.takeIf { it.until > now }) }
 
-    /** The most cards home wins, and among those alike, as all who finished are, the fewest moves and then the least time. */
     override fun outcome(state: SolitaireState): Outcome? {
-        val scores = state.hands.map { listOf(-it.layout.home, it.moves, it.ended ?: return null) }
+        val ended = state.hands.map { it.ended ?: return null }
 
-        return Outcome(state.seats.groupBy { scores[it.index] }.toSortedMap(compareBy({ it[0] }, { it[1] }, { it[2] })).values.map { it.toSet() })
+        return placedByHighest(state.hands.size, Tiebreaker("fewer moves") { -state.hands[it.index].moves }, Tiebreaker("less time") { -ended[it.index] }) { state.hands[it.index].layout.home }
     }
 
     override val stats: Stats<SolitaireState> = Stats(

@@ -336,7 +336,11 @@ enum class Sound {
  * game to say.
  */
 @Serializable
-data class Fact(val label: String, val value: String = "", val seats: Set<Seat> = emptySet(), val isSecret: Boolean = false)
+data class Fact(val label: String, val value: String = "", val seats: Set<Seat> = emptySet(), val isSecret: Boolean = false) {
+    val words: String get() = "$label $value".trim()
+}
+
+private val Amount = Regex("^-?\\$?\\d")
 
 /** The [points] of one [side] of two, kept as is customary in Euchre: by how many marks show of two fives, one lying on the other. */
 @Serializable
@@ -393,6 +397,15 @@ data class TableView(
         piles = piles.map { if (it.secret.isEmpty()) it else it.copy(pieces = it.secret) },
         facts = facts.filter { fact -> fact.isSecret || facts.none { it.isSecret && it.seats.any(fact.seats::contains) } },
     )
+
+    /** What [seats] that share a place came to, if that is the same for them all. */
+    fun scoreOf(seats: Set<Seat>): String? {
+        val total = sheet?.lines?.lastOrNull()?.takeIf { it.sum }?.run { marks.mapIndexed { index, mark -> Fact(label, mark, setOf(Seat(index))) } }.orEmpty()
+        val kept = scores.associate { it.side to it.points }.facts() + facts.filterNot { it.isSecret } + total
+
+        // What partners share is said of the one who looks alone
+        return (seats - partners).map { seat -> kept.firstOrNull { seat in it.seats && Amount.containsMatchIn(it.value.ifEmpty { it.label }) }?.words }.distinct().singleOrNull()
+    }
 
     /** Whether [move] is made with pieces that are only seen by peeking, so that what can be made would tell of them. */
     fun isSecret(move: Move): Boolean = (move as? Move.Play)?.from in secrets

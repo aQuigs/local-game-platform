@@ -25,6 +25,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Tiebreaker
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.count
@@ -139,8 +140,7 @@ object Sorry : Game<SorryState> {
     /** A pawn is seen to land before it slides, and a card that does nothing long enough to be read. */
     override fun pause(state: SorryState) = if (state.isSliding) 500.milliseconds else 1600.milliseconds
 
-    /** By how many are home, then by how far the others have come. */
-    override fun outcome(state: SorryState) = if (state.hasWinner) placedByHighest(state.spots.size, { seat -> state.spots[seat.index].sum() }) { state.home(it) } else null
+    override fun outcome(state: SorryState) = if (state.hasWinner) placedByHighest(state.spots.size, Tiebreaker("pawns farther along") { state.spots[it.index].sum() }) { state.home(it) } else null
 
     override val stats: Stats<SorryState> = Stats(
         atTheEnd("Pawns home") { seat -> home(seat) },

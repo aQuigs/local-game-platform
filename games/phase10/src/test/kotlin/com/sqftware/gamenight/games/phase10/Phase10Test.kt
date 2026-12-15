@@ -444,7 +444,7 @@ class Phase10Test {
 
     @Test
     fun ofSeveralWhoMakeTheLastPhaseTheFewestPointsWin() {
-        assertEquals(Outcome(listOf(setOf(b), setOf(a), setOf(c))), Phase10.outcome(finished.scoring(20, 10, 5)))
+        assertEquals(Outcome(listOf(setOf(b), setOf(a), setOf(c)), mapOf(0 to "fewer points")), Phase10.outcome(finished.scoring(20, 10, 5)))
     }
 
     @Test
