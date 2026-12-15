@@ -654,6 +654,20 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#1e1b16" stroke-width="1.8" d="M26 53.500Q32 56.500 38 53.500"/>
     </symbol>
 
+    <symbol id="PopParade" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#e3b77d" stroke="#1e1b16" d="M4.0 32.0A28 28 0 1 1 60.0 32.0A28 28 0 1 1 4.0 32.0Z"/>
+        <path fill="#2c3160" stroke="none" d="M11.5 32.0A20.5 20.5 0 1 1 52.5 32.0A20.5 20.5 0 1 1 11.5 32.0Z"/>
+        <path fill="#3a2618" stroke="none" d="M53.8 38.3A1.7 1.7 0 1 1 57.2 38.3A1.7 1.7 0 1 1 53.8 38.3ZM47.5 49.2A1.7 1.7 0 1 1 50.9 49.2A1.7 1.7 0 1 1 47.5 49.2ZM36.6 55.5A1.7 1.7 0 1 1 40.0 55.5A1.7 1.7 0 1 1 36.6 55.5ZM24.0 55.5A1.7 1.7 0 1 1 27.4 55.5A1.7 1.7 0 1 1 24.0 55.5ZM13.1 49.2A1.7 1.7 0 1 1 16.5 49.2A1.7 1.7 0 1 1 13.1 49.2ZM6.8 38.3A1.7 1.7 0 1 1 10.2 38.3A1.7 1.7 0 1 1 6.8 38.3ZM6.8 25.7A1.7 1.7 0 1 1 10.2 25.7A1.7 1.7 0 1 1 6.8 25.7ZM13.1 14.8A1.7 1.7 0 1 1 16.5 14.8A1.7 1.7 0 1 1 13.1 14.8ZM24.0 8.5A1.7 1.7 0 1 1 27.4 8.5A1.7 1.7 0 1 1 24.0 8.5ZM36.6 8.5A1.7 1.7 0 1 1 40.0 8.5A1.7 1.7 0 1 1 36.6 8.5ZM47.5 14.8A1.7 1.7 0 1 1 50.9 14.8A1.7 1.7 0 1 1 47.5 14.8ZM53.8 25.7A1.7 1.7 0 1 1 57.2 25.7A1.7 1.7 0 1 1 53.8 25.7Z"/>
+        <path fill="none" stroke="#8a4fc9" stroke-width="4.6" d="M23.8 17.8A16.4 16.4 0 0 1 40.2 17.8"/>
+        <path fill="none" stroke="#f08a24" stroke-width="4.6" d="M46.2 23.8A16.4 16.4 0 0 1 46.2 40.2"/>
+        <path fill="none" stroke="#1ba6c4" stroke-width="4.6" d="M40.2 46.2A16.4 16.4 0 0 1 23.8 46.2"/>
+        <path fill="none" stroke="#f4eee0" stroke-width="4.6" d="M17.8 40.2A16.4 16.4 0 0 1 17.8 23.8"/>
+        <path fill="#6b2848" stroke="#d9a441" stroke-width="2.2" d="M21.0 32.0A11 11 0 1 1 43.0 32.0A11 11 0 1 1 21.0 32.0Z"/>
+        <path fill="#fbf6ea" stroke="#1e1b16" stroke-width="1.4" d="M31.2 25.4L38.2 30Q39.2 30.800 38.600 31.800L34 38.600Q33.200 39.600 32.200 39L25.400 34.400Q24.400 33.600 25 32.600L29.400 25.800Q30.200 24.800 31.200 25.400Z"/>
+        <path fill="#1e1b16" stroke="none" d="M30.7 32.2A1.1 1.1 0 1 1 32.9 32.2A1.1 1.1 0 1 1 30.7 32.2ZM29.9 28.3A1.1 1.1 0 1 1 32.1 28.3A1.1 1.1 0 1 1 29.9 28.3ZM34.5 31.4A1.1 1.1 0 1 1 36.7 31.4A1.1 1.1 0 1 1 34.5 31.4ZM31.5 36.0A1.1 1.1 0 1 1 33.7 36.0A1.1 1.1 0 1 1 31.5 36.0ZM27.0 33.0A1.1 1.1 0 1 1 29.2 33.0A1.1 1.1 0 1 1 27.0 33.0Z"/>
+        <path fill="none" stroke="#ffffff" stroke-width="1.8" d="M24.200 29Q25.600 25.600 28.600 24.200"/>
+    </symbol>
+
     <symbol id="PsychologicalJiuJitsu" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#fbf7ec" stroke="#1e1b16" d="M16 3L48 3Q52 3 52 7L52 57Q52 61 48 61L16 61Q12 61 12 57L12 7Q12 3 16 3Z"/>
         <path fill="#c0362c" stroke="none" d="M32 8L40.5 18.5L32 29L23.5 18.5Z"/>

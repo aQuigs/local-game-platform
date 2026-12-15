@@ -45,6 +45,9 @@ enum class Cue {
     DIE_ROLLED,
     DICE_ROLLED,
     PIGS_ROLLED,
+
+    /** The bubble that a die is in has been pressed, which pops it. */
+    DIE_POPPED,
     TRAY_SHAKEN,
     WHEEL_SPUN,
 

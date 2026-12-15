@@ -33,6 +33,7 @@ import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.placedByHighest
+import com.sqftware.gamenight.table.quarter
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
@@ -156,8 +157,8 @@ object Sorry : Game<SorryState> {
 
     private fun SorryState.home(seat: Seat) = spots[seat.index].count { it == HOME }
 
-    /** The seats go around the table as their colors go around the board, with two of them across from each other. */
-    private fun SorryState.side(seat: Seat) = Side.entries[(Side.YELLOW.ordinal + seat.index * if (spots.size == 2) 2 else 1) % Side.entries.size]
+    /** The seats go around the table as their colors go around the board. */
+    private fun SorryState.side(seat: Seat) = Side.entries[(Side.YELLOW.ordinal + seat.quarter(spots.size)) % Side.entries.size]
 
     private val SorryState.everyone get() = seats.flatMap { seat -> spots[seat.index].indices.map { Pawn(seat, it) } }
 

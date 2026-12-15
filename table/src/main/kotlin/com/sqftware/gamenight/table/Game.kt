@@ -17,6 +17,9 @@ val Seat.other: Seat get() = Seat(1 - index)
 
 fun seats(count: Int): List<Seat> = List(count, ::Seat)
 
+/** Which of the four sides of a board it has, clockwise from the first seat's. Two [players] sit across from each other. */
+fun Seat.quarter(players: Int): Int = if (players == 2) index * 2 else index
+
 /** These seats in turn from the one after [seat], around to [seat] itself where it is one of them. */
 fun Collection<Seat>.inTurnAfter(seat: Seat): List<Seat> = sortedBy { it.index }.partition { it.index > seat.index }.let { (after, before) -> after + before }
 

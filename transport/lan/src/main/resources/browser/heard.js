@@ -134,6 +134,7 @@ const passed = (pins) => Array.from({ length: pins }, (_, pin) => Math.trunc(COA
 function hits({ type, path = [], from = 0, to = from, turned = 0, isOnEdge }) {
     if (type === 'prizeWheel') return passed(turned * (isOnEdge ? 1 : PINS));
     if (type === 'roulette') return STRIKES.map(([at]) => at);
+    if (type === 'popDie') return [0];
     if (type === 'climb') return Array.from({ length: to - from }, (_, step) => step * STEPPING);
 
     const last = (path.length - 1) * HITTING;
@@ -141,7 +142,7 @@ function hits({ type, path = [], from = 0, to = from, turned = 0, isOnEdge }) {
 }
 
 // What is heard of one each time, unless it is a click
-const STRUCK = { roulette: 'BALL_STRUCK', prizeWheel: 'PIN_PASSED' };
+const STRUCK = { roulette: 'BALL_STRUCK', prizeWheel: 'PIN_PASSED', popDie: 'DIE_POPPED' };
 
 /** What is heard of a prop, each with when, as the app's `Prop.beats`. */
 export const beats = (prop) => [...(prop.type === 'roulette' ? [['BALL_ROLLED', 0]] : []), ...hits(prop).map((at) => [STRUCK[prop.type] ?? 'PROP_HIT', at])];

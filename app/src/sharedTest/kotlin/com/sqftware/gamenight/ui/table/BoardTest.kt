@@ -58,6 +58,7 @@ import com.sqftware.gamenight.games.monopoly.Holding
 import com.sqftware.gamenight.games.monopoly.Monopoly
 import com.sqftware.gamenight.games.monopoly.MonopolyState
 import com.sqftware.gamenight.games.monopoly.Phase
+import com.sqftware.gamenight.games.popparade.PopParade
 import com.sqftware.gamenight.games.risk.Army
 import com.sqftware.gamenight.games.risk.Phase as RiskPhase
 import com.sqftware.gamenight.games.risk.Reserve
@@ -788,6 +789,19 @@ class BoardTest {
         compose.touchPiece(start.from, 2)
         compose.touchPile(start.to)
         assertEquals(listOf<Move>(start.copy(positions = listOf(2))), played)
+    }
+
+    @Test
+    fun aPegGoesToTheNextHoleThoughItStandsOverTheMiddleOfThat() {
+        val match = (1L..50L).asSequence()
+            .flatMap { seed -> generateSequence(Match.start(PopParade, 2, Rules.DEFAULT, seed)) { match -> match.onward ?: match.toAct.firstOrNull()?.let { match.play(it, match.snapshot(it).moves.first(), match.version) } } }
+            .first { match -> match.onward == null && match.toAct.any { seat -> match.snapshot(seat).let { now -> now.view.ask == "Go 1" && now.moves.singleOrNull().let { it is Move.Play && it.to.name.endsWith("Finish 1") } } } }
+        val into = match.snapshot(match.toAct.single()).moves.single() as Move.Play
+        phone = DpSize(360.dp, 640.dp)
+        showMatch({ match })
+
+        compose.touchPile(into.to)
+        assertEquals(listOf<Move>(into), played)
     }
 
     @Test

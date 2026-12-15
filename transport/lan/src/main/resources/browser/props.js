@@ -1,6 +1,7 @@
 // What moves on the set of a game show, as the app's PropFace and Prop have it. Lengths are in cells, of which all of a set is so many wide
 import { h } from './dom.js';
 import { COASTING, HITTING, STEPPING, STRIKES } from './heard.js';
+import { pictureAt } from './pieces.js';
 
 const WIDE = 84;
 
@@ -45,6 +46,21 @@ const EVEN = .3;
 const TRACK = 1.065;
 const POCKET = .67;
 const LEAVES = 2450;
+
+// How long a die takes to pop in its bubble, and how both move, as the app's PopDieFace has it
+const POPPING = 700;
+const LANDS = .8;
+const HOPS = 3;
+const OUT = 20;
+const AROUND = 9;
+const HIGH = 8;
+const NEARER = .35;
+const PRESSED = .08;
+
+// How many ways it can lie, each of which has a picture of every face, and how many more there are of it in the air
+const WAYS = 4;
+const IN_AIR = 12;
+const pictureOfDie = (picture) => pictureAt(picture, 6, 6);
 
 // How often each way is measured, in milliseconds. In between, the browser has it go straight
 const FRAME = 16;
@@ -111,6 +127,19 @@ function spun({ stop = 0, hasDoubleZero = true }, millis) {
     };
 }
 
+/** Where the die in a bubble is, and how near, once so much of its time is done. */
+function popped({ x, y }, done) {
+    const ahead = Math.max(1 - done / LANDS, 0);
+    const hop = Math.abs(Math.sin(HOPS * Math.PI * ahead)) * ahead;
+    const out = OUT * ahead ** 2;
+
+    return {
+        left: `${50 + x * (1 - ahead ** 2) + out * Math.cos(AROUND * ahead)}%`,
+        top: `${50 + y * (1 - ahead ** 2) + out * Math.sin(AROUND * ahead) - HIGH * hop}%`,
+        scale: 1 + NEARER * hop,
+    };
+}
+
 /** How a prop moves: how long for, on a set how high, and where it is after so much of that. */
 const wayOf = ({ type, path = [], from = 0, to = from }) => (type === 'climb'
     ? { millis: (to - from) * STEPPING + (to > STEPS ? FALLING : 0), high: 36, at: (millis) => climbed(from, to, millis) }
@@ -118,7 +147,7 @@ const wayOf = ({ type, path = [], from = 0, to = from }) => (type === 'climb'
 
 const posed = ([x, y, turn], high) => ({ left: `${x / WIDE * 100}%`, top: `${y / high * 100}%`, rotate: `${turn}deg` });
 
-export const spokenProp = ({ type, path, rest, pocket = '0', from = 0, to = from }) => (type === 'roulette' ? `ball in ${pocket}` : type === 'sleeper' ? (rest === 'AWAKE' ? 'awake' : 'asleep') : type === 'climb' ? (to > STEPS ? 'over the edge' : `at step ${to}`) : path ? `chip in slot ${path.at(-1) / 2 + 1}` : 'no chip');
+export const spokenProp = ({ type, path, rest, face, pocket = '0', from = 0, to = from }) => (type === 'roulette' ? `ball in ${pocket}` : type === 'popDie' ? `${face} up` : type === 'sleeper' ? (rest === 'AWAKE' ? 'awake' : 'asleep') : type === 'climb' ? (to > STEPS ? 'over the edge' : `at step ${to}`) : path ? `chip in slot ${path.at(-1) / 2 + 1}` : 'no chip');
 
 /** With what moves in it where that comes to rest. */
 export function drawProp(pile, position, looks, die) {
@@ -133,17 +162,23 @@ export function drawProp(pile, position, looks, die) {
         return set(h('div', { class: `bowl ${prop.hasDoubleZero === false ? 'single' : ''}` }, h('i', { class: 'rim' }), h('i', { class: 'wheel', style: written(wheel) }), h('i', { class: 'ball', style: written(ball) })));
     }
 
+    if (prop.type === 'popDie') {
+        const picture = pictureOfDie((prop.face - 1) * WAYS + prop.turn);
+
+        return set([h('i', { class: 'cube', style: `${written(popped(prop, 1))}; background-position: ${picture}` }), h('i', { class: 'dome' })]);
+    }
+
     const { millis, high, at } = wayOf(prop);
     const isEmpty = prop.type === 'chipDrop' && !millis;
 
     return set(!isEmpty && h('i', { style: written(posed(at(millis), high)) }));
 }
 
-/** Has an element `go` some way in so many `millis`, as it looks after each. */
+/** Has an element `go` some way in so many `millis`, as it looks after each, when so much of that is done. */
 function go(element, millis, look) {
     const frames = Math.ceil(millis / FRAME);
 
-    element?.animate(Array.from({ length: frames + 1 }, (_, frame) => look(frame / frames * millis)), { duration: millis });
+    element?.animate(Array.from({ length: frames + 1 }, (_, frame) => look(frame / frames * millis, frame / frames)), { duration: millis });
 }
 
 /** Has what moves in the `drawn` prop go its way to there. */
@@ -164,6 +199,14 @@ export function act(drawn) {
         return ['wheel', 'ball'].forEach((part) => go(drawn.querySelector(`.${part}`), SPINNING, (millis) => spun(prop, millis)[part]));
     }
 
+    if (prop.type === 'popDie') {
+        const [cube, dome] = drawn.children;
+        cube.animate(Array.from({ length: IN_AIR }, (_, step) => ({ backgroundPosition: pictureOfDie(6 * WAYS + step), easing: 'step-end', offset: step / IN_AIR })), { duration: POPPING * LANDS });
+        go(cube, POPPING, (_, done) => popped(prop, done));
+
+        return go(dome, POPPING, (_, done) => ({ scale: 1 - PRESSED * Math.exp(-7 * done) * Math.cos(16 * done) }));
+    }
+
     const { millis, high, at } = wayOf(prop);
     go(drawn.firstChild, millis, (time) => posed(at(time), high));
 }
@@ -171,7 +214,7 @@ export function act(drawn) {
 /** As the app's SleeperFace. */
 function sleep(rest, [bed, button, up]) {
     const millis = RESTS[rest];
-    const look = (element, at) => go(element, millis, (time) => at(time / millis));
+    const look = (element, at) => go(element, millis, (_, done) => at(done));
 
     if (rest === 'AWAKE') return look(up, (done) => ({ scale: `1 ${1 - CROUCH * Math.exp(-4 * done) * Math.cos(10 * done)}` }));
     if (rest === 'ASLEEP') {

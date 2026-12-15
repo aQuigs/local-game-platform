@@ -7,6 +7,7 @@ import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.Pond
+import com.sqftware.gamenight.table.PopDie
 import com.sqftware.gamenight.table.PrizeWheel
 import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.RouletteWheel
@@ -63,6 +64,7 @@ private fun beats(was: TableView, shown: TableView): List<Pair<Cue, Int>> {
 internal val Prop.beats: List<Pair<Cue, Int>> get() = when (this) {
     is RouletteWheel -> listOf(Cue.BALL_ROLLED to 0) + hits.map { Cue.BALL_STRUCK to it }
     is PrizeWheel -> hits.map { Cue.PIN_PASSED to it }
+    is PopDie -> hits.map { Cue.DIE_POPPED to it }
     else -> hits.map { Cue.PROP_HIT to it }
 }
 

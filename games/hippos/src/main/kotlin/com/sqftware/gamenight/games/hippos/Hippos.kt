@@ -21,6 +21,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.placedByHighest
+import com.sqftware.gamenight.table.quarter
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
@@ -80,7 +81,7 @@ object Hippos : Game<HipposState> {
         // As many from each corner, clear of the heads
         val marbles = (0 until MARBLES).associateWith { Marble.fromRim(quarter = it % 4, degrees = 21 + it / 4 * 12, random) }
 
-        return HipposState(seats(players).map { Hippo(side = if (players == 2) it.index * 2 else it.index) }, marbles, rules[golden], seed)
+        return HipposState(seats(players).map { Hippo(side = it.quarter(players)) }, marbles, rules[golden], seed)
     }
 
     /** The count, through which nobody can chomp. */

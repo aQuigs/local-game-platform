@@ -25,6 +25,7 @@ import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.placedByLowest
+import com.sqftware.gamenight.table.quarter
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.math.roundToInt
@@ -200,6 +201,6 @@ object KerPlunk : Game<KerPlunkState> {
 
     private fun hundredths(of: Double) = (of * 100).roundToInt()
 
-    /** Where a seat's tray is, of the four. Two players have trays across from each other. */
-    private fun KerPlunkState.side(seat: Seat) = if (players == 2) seat.index * 2 else seat.index
+    /** Where a seat's tray is, of the four. */
+    private fun KerPlunkState.side(seat: Seat) = seat.quarter(players)
 }
