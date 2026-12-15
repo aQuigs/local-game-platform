@@ -41,8 +41,9 @@ import com.sqftware.gamenight.ui.pieces.lying
 import com.sqftware.gamenight.ui.pieces.standingIn
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlinx.coroutines.delay
 
-private val InAndOut = CubicBezierEasing(0.65f, 0f, 0.35f, 1f)
+internal val InAndOut = CubicBezierEasing(0.65f, 0f, 0.35f, 1f)
 
 /**
  * How a tower gets up from the table to loom over it, and lies down again, with the table as it was [before] that for as long as it is in sight. The table can be touched
@@ -51,6 +52,7 @@ private val InAndOut = CubicBezierEasing(0.65f, 0f, 0.35f, 1f)
 internal class Rising(private var isUp: Boolean, private val drawn: Drawn) {
     // State, for what was drawn while it stood to be drawn anew as it lies down
     private var lies: () -> Lair? by mutableStateOf({ null })
+    private var zooms = false
     var last: TableUi? = null
     var before: TableUi? by mutableStateOf(null)
         private set
@@ -79,6 +81,7 @@ internal class Rising(private var isUp: Boolean, private val drawn: Drawn) {
         val lay = down?.let(drawn::lying)
 
         isUp = up === now.view
+        zooms = isUp && drawn.look != Look.Whole
         before = last.takeIf { animated && up?.looming?.pieces?.singleOrNull() is Tower }
         lies = { if (isUp) lay else drawn.lying(now.view) }
         if (before == null) part = end
@@ -88,6 +91,8 @@ internal class Rising(private var isUp: Boolean, private val drawn: Drawn) {
         if (before == null) return
 
         awaitMotion()
+        // Its board, if looked at closely, is seen whole first
+        if (zooms) delay(ZOOM_MILLIS.toLong())
         animate(part, end, animationSpec = tween(if (isUp) Tower.GETS_UP else Tower.LIES_DOWN, easing = InAndOut)) { value, _ -> part = value }
         before = null
     }
@@ -96,14 +101,15 @@ internal class Rising(private var isUp: Boolean, private val drawn: Drawn) {
 /** Where a tower lies, and where the board is that it lies on. */
 private class Lair(val stand: Stand, val board: Rect)
 
-/** Where its tower lies on the board that is drawn, if it has one. */
+/** Where its tower lies on the board that is drawn, if it has one, once all of that is seen. */
 private fun Drawn.lying(view: TableView): Lair? {
     val tower = view.piles.firstOrNull { it.pieces.singleOrNull() is Tower } ?: return null
     val board = view.board?.run { Size(columns.toFloat(), rows.toFloat()) } ?: return null
     val place = piles[purse(seat = null)] ?: return null
     val fit = ContentScale.Fit.computeScaleFactor(board, place.box.size)
+    val whole = centered(place.middle, board * fit)
 
-    return piles[tower.id]?.let { Lair(lying(it.middle, fit.scaleX), centered(place.middle, board * fit)) }
+    return piles[tower.id]?.let { Lair(lying(look.whole(it.middle, whole), fit.scaleX), whole) }
 }
 
 @Composable

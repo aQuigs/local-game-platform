@@ -62,7 +62,8 @@ private val WordsGap = 8.dp
 /** What is left bare around a board beside a looming pile. */
 private val Bare = Color(0xFF1B1C1E)
 
-private val MarkGround = Color(0xB3101214)
+/** For a mark that lies over a picture. */
+internal val OverPicture = Modifier.padding(4.dp).background(Color(0xB3101214), CircleShape)
 
 /** A table of which nothing is seen but what looms over it, standing on the stone that its board is let into, or on a wide screen with the board beside it, out to the rail. */
 @Composable
@@ -104,10 +105,8 @@ private fun Modifier.bared(stone: Rect?, come: () -> Float) = drawWithContent {
 /** The ways into the chat and the [menu], where they are on any table, over whatever looms. */
 @Composable
 internal fun BoxScope.MarksOver(menu: @Composable (Modifier) -> Unit) {
-    val dark = Modifier.padding(4.dp).background(MarkGround, CircleShape)
-
-    LocalChat.current?.let { ChatMark(it, Modifier.align(Alignment.TopStart).then(dark)) }
-    menu(Modifier.align(Alignment.TopEnd).then(dark))
+    LocalChat.current?.let { ChatMark(it, Modifier.align(Alignment.TopStart).then(OverPicture)) }
+    menu(Modifier.align(Alignment.TopEnd).then(OverPicture))
 }
 
 @Composable

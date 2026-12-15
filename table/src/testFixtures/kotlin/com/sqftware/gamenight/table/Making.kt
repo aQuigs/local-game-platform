@@ -5,6 +5,10 @@ import org.junit.Assert.assertEquals
 /** What a match would have [seat] choose from. */
 fun <S> Game<S>.offered(state: S, seat: Seat): List<Choice<S>> = if (outcome(state) == null && onward(state) == null) choices(state, seat) else emptyList()
 
+/** Whether all of [other] is in this part of a board. */
+operator fun PilePlace.Cell.contains(other: PilePlace.Cell): Boolean =
+    other.column >= column && other.row >= row && other.column + other.columns <= column + columns && other.row + other.rows <= row + rows
+
 fun <S> Game<S>.legalMoves(state: S, seat: Seat): List<Move> = offered(state, seat).map { it.move }
 
 /** [state] once [seat] has made [move], which it must have been offered. */

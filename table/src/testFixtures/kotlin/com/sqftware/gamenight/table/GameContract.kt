@@ -498,8 +498,8 @@ private fun wire(notice: Notice): JsonElement = whole.encodeToJsonElement(Notice
 /** All that its seat can tell of it, which is not when each part of it came. */
 private val Snapshot.seen get() = listOf(view, moves, toAct, outcome)
 
-/** All but its piles, notice and facts. */
-private val TableView.rest: TableView get() = copy(piles = emptyList(), notice = null, facts = emptyList())
+/** All but its piles, notice and facts, and how its board lies, which is as it may be for one that watches. */
+private val TableView.rest: TableView get() = copy(piles = emptyList(), notice = null, facts = emptyList(), turned = 0)
 
 /**
  * Whether all of this is shown on the screen of every seat, which has it as [each]: laid out as it may be, as long as the longest, with what

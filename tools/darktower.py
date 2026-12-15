@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
-"""Writes the map of Dark Tower, from what was measured on the real board, and where things are in the picture of its tower, from
-what tools/tower.html says: python3 tools/darktower.py board.json tower.json, at the root of the repo
+"""Writes the map of Dark Tower and the outlines of its spaces, from what was measured on the real board, and where things are in the picture
+of its tower, from what tools/tower.html says: python3 tools/darktower.py board.json tower.json, at the root of the repo
 
 A space is a line: what it is called, its kind and kingdom, its center, what touches it, and for a Citadel where its flag
-stands. Points are in thousandths of how wide the board is, and the tower is in pixels of its picture, its numerals as the
-paths of an SVG."""
+stands. An outline is one too: what its space is called, and its corners. Points are in thousandths of how wide the board is, and
+the tower is in pixels of its picture, its numerals as the paths of an SVG."""
 import json
 import math
 import sys
 
 MAP = "games/darktower/src/main/resources/darktower/spaces.txt"
+OUTLINES = "table/src/main/resources/board/darktower.txt"
 TOWER = "table/src/main/resources/board/tower.json"
+
+# How far a simpler outline may be from the true one
+STRAY = 1
 
 # The tower's numerals, two of which are so wide and so tall: the segments of each, and the corners of those
 DISPLAY = (92, 66)
@@ -100,9 +104,34 @@ def space(of, scale):
     return "|".join([of["id"], of["kind"].upper(), of.get("between", [of["kingdom"]])[0].upper(), scaled(of["center"]), " ".join(of["touches"]), *flag])
 
 
+def stray(at, start, end):
+    """How far a point is from the line between two others."""
+    along = math.dist(start, end) or 1
+    by = sum((a - s) * (e - s) for a, s, e in zip(at, start, end)) / along ** 2
+
+    return math.dist(at, [s + min(max(by, 0), 1) * (e - s) for s, e in zip(start, end)])
+
+
+def simpler(line):
+    """Its ends, and only those points between them that keep it within STRAY of where it was."""
+    far, at = max((stray(each, line[0], line[-1]), at) for at, each in enumerate(line))
+
+    return [line[0], line[-1]] if far <= STRAY else simpler(line[:at + 1])[:-1] + simpler(line[at:])
+
+
+def outline(of, scale):
+    line = [[each * scale for each in at] for at in of["outline"]]
+    half = len(line) // 2
+
+    return f"{of['id']} {written(simpler(line[:half + 1])[:-1] + simpler(line[half:] + line[:1])[:-1])}"
+
+
 def main(board, tower):
-    with open(MAP, "w") as file:
-        file.writelines(f"{space(each, 1000 / board['size'][0])}\n" for each in board["spaces"])
+    scale = 1000 / board["size"][0]
+
+    for path, line in ((MAP, space), (OUTLINES, outline)):
+        with open(path, "w") as file:
+            file.writelines(f"{line(each, scale)}\n" for each in board["spaces"])
     with open(TOWER, "w") as file:
         file.write(json.dumps(standing(tower, board["size"][0] / board["pxPerMm"] / COLUMNS), indent=4) + "\n")
 

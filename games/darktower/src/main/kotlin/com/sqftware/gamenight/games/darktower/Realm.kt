@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.darktower
 
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Point
 import com.sqftware.gamenight.table.capitalized
 import com.sqftware.gamenight.table.stock
 
@@ -28,9 +29,6 @@ enum class Place(val key: String, val does: String) {
     DARKTOWER("Dark Tower", "storms the tower"),
     FRONTIER("Frontier", "comes to the frontier"),
 }
-
-/** A point of the board, in thousandths of how wide that is. */
-data class Point(val x: Int, val y: Int)
 
 /**
  * A space of the board, from a [line] of its map: what it is called, its place and kingdom, its center, what touches it, and for a Citadel where its flag stands.

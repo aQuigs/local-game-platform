@@ -6,12 +6,15 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Point
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.bare
+import com.sqftware.gamenight.table.closeTo
 
 internal val tower = PileId("Tower")
 
@@ -22,8 +25,13 @@ private const val TALL = 26
 /** How much of that picture is above its foot. */
 private const val HEAD = 22
 
-private val middle = Point(500, 500).cell(1, 1, up = 0)
-private val denCell = with(PrintedBoard.DARKTOWER) { bare(columns - TALL, rows - TALL, TALL, TALL) }
+/** How wide the foot of the tower is. */
+private const val TOWER = 50
+
+private val middle = Point(500, 500).cell(TOWER, TOWER, up = TOWER / 2)
+
+/** Clear of the corner that all of a board is seen from. */
+private val denCell = with(PrintedBoard.DARKTOWER) { bare(0, rows - TALL, TALL, TALL) }
 
 private fun token(index: Int, name: String) = Token(TokenSheet.DARKTOWERPAWNS.picture(index), name)
 
@@ -35,9 +43,22 @@ private val dragon = token(12, "Dragon")
 
 /** All see the same, but for the numbers of what they carry and the keys of the riddle. */
 internal fun DarkTowerState.seenBy(viewer: Seat): TableView {
-    val (board, piles) = if (isTowerOut) PrintedBoard.TOWERPAD to Keypad.entries.map { it.pile } else PrintedBoard.DARKTOWER to board()
+    val (board, piles) = if (isTowerOut) PrintedBoard.TOWERPAD to Keypad.entries.map { it.pile } else PrintedBoard.DARKTOWER to board(viewer)
 
-    return TableView(listOf(standing(viewer)) + piles + held(), now.said, facts(viewer), board = board, ask = ask(viewer))
+    return TableView(listOf(standing(viewer)) + piles + held(), now.said, facts(viewer), board = board, ask = ask(viewer), turned = facing(viewer), closely = closely(viewer))
+}
+
+/** For the kingdom that its pawn is in to be the nearest. */
+private fun DarkTowerState.facing(viewer: Seat) = world.bands[viewer]?.kingdom?.ordinal ?: 0
+
+/**
+ * All that the pawn of [viewer] may step to from where it was as the turn began, which stays the same while it steps about. A player alone sees that of their next
+ * turn as soon as the tower is down, rather than all of the board for a moment.
+ */
+private fun DarkTowerState.closely(viewer: Seat): PilePlace.Cell? = when (phase) {
+    is Phase.Stepping if viewer == turn -> PrintedBoard.DARKTOWER.closeTo((inReach(viewer) + phase.from).map { it.center.turned(facing(viewer)).standing() })
+    is Phase.Showing if isAlone && !isTowerOut -> passed().closely(viewer)
+    else -> null
 }
 
 /** The tower, which is all there is to see beside its keys while it is out, or else dark in its place on the board. */
@@ -58,19 +79,21 @@ private fun DarkTowerState.held() = world.bands.mapNotNull { (seat, band) ->
 }
 
 /** Only what holds something, or can be gone to, is there, and for every seat alike: whoever watches would keep what only some have as all of them last saw it. */
-private fun DarkTowerState.board(): List<PileView> {
-    val flags = world.bands.values.map { it.home }.map { home -> pile(PileId("${home.title} flag"), home.flag.name, listOf(home.flag), checkNotNull(Realm.space(Place.CITADEL, home).flag).standing()) }
+private fun DarkTowerState.board(viewer: Seat): List<PileView> {
+    fun Point.seen() = turned(facing(viewer))
+
+    val flags = world.bands.values.map { it.home }.map { home -> pile(PileId("${home.title} flag"), home.flag.name, listOf(home.flag), checkNotNull(Realm.space(Place.CITADEL, home).flag).seen().standing()) }
     val waiting = listOf(pile(den, dragon.name, listOf(dragon), denCell)).filter { world.dragon == null }
     val spaces = (world.bands.values.map { it.at } + listOfNotNull(world.dragon) + seats.flatMap(::inReach)).distinct()
 
     return flags + waiting + spaces.map { space ->
         val standing = pawnsOn(space).map { world.bands.getValue(it).home.pawn } + listOf(dragon).filter { space == world.dragon }
 
-        pile(space.pile, space.title, standing, if (standing.isEmpty()) space.center.around() else space.center.standing(standing.size))
+        pile(space.pile, space.title, standing, space.center.seen().run { if (standing.isEmpty()) around() else standing(standing.size) })
     }
 }
 
-private fun pile(id: PileId, label: String, pieces: List<Token>, place: PilePlace) = PileView(id, label, PileLayout.SPREAD, pieces, place, kind = PieceKind.TOKEN)
+private fun pile(id: PileId, label: String, pieces: List<Token>, place: PilePlace.Cell) = PileView(id, label, PileLayout.SPREAD, pieces, place.copy(shade = Shade.OUTLINED), kind = PieceKind.TOKEN)
 
 /** So many side by side, with their feet on this point. */
 private fun Point.standing(count: Int = 1) = cell(TALL * count, TALL, up = HEAD)

@@ -303,7 +303,7 @@ def pile(name, label, cards, layout="STACK", seat=None, **more):
 
 
 def scripted(browser):
-    """A table made up here, for what no game of them has: a vote, many words to say, facts, several places to go, a pile moved whole, a column of two piles, a map, a tower over it all."""
+    """A table made up here, for what no game of them has: a vote, many words to say, facts, several places to go, a pile moved whole, a column of two piles, a map, a board looked at closely, a tower over it all."""
     ranks = "TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE TEN JACK QUEEN KING ACE".split()
     hand = [{"rank": rank, "suit": suit} for rank, suit in zip(ranks, ["HEARTS", "SPADES", "DIAMONDS", "CLUBS"] * 4)]
     piles = [pile("hand", "Hand", hand, "SPREAD", 1)]
@@ -335,6 +335,10 @@ def scripted(browser):
     cells = {"mine": (8, 12), "theirs": (8, 7), "apart": (4, 4)}
     country = [pile(name, name, [{"type": "token", "picture": 22, "name": "Red"}], "SPREAD", place={"type": "cell", "column": column, "row": row, "shade": "BARE", "columns": 4, "rows": 4}, kind="TOKEN") for name, (column, row) in cells.items()]
     attack = {"type": "play", "from": {"name": "mine"}, "positions": [0], "to": {"name": "theirs"}}
+
+    spaces = [pile(name, name, pieces, "SPREAD", place={"type": "cell", "column": column, "row": row, "shade": "OUTLINED", "columns": size, "rows": size}, kind="TOKEN") for name, pieces, column, row, size in (("a19", [{"type": "token", "picture": 6000, "name": "Warrior"}], 44, 166, 26), ("a18", [], 60, 188, 10))]
+    step = {"type": "play", "from": {"name": "a19"}, "positions": [0], "to": {"name": "a18"}}
+    closely = {"type": "cell", "column": 18, "row": 131, "shade": "BARE", "columns": 80, "rows": 85}
 
     tower = [pile("tower", "Tower", [{"type": "tower", "isOut": True}], place={"type": "looming"}, kind="PROP")]
     keys = [pile(f"key{at}", "", [], place={"type": "cell", "column": at % 3 * 52, "row": at // 3 * 50, "shade": "BARE", "columns": 52, "rows": 50}, kind="PANEL") for at in range(12)]
@@ -440,6 +444,37 @@ def scripted(browser):
             page.mouse.up()
             page.wait_for_timeout(50)
             assert sent[-1]["move"] == attack, sent[-1]
+
+            # A space is clicked anywhere in its outline, here beside its cell, and a key shows all of a board that is looked at closely
+            line.send(json.dumps(showing(7.6, [step]) | {"view": {"piles": spaces, "board": "DARKTOWER", "closely": closely}}))
+            settle(page)
+            near = page.locator(".board").bounding_box()
+            shot(page, f"closely-{size}")
+
+            def slide(*points):
+                (x, y), *others = [(near["x"] + near["width"] * across, near["y"] + near["height"] - near["width"] * (1 - down)) for across, down in points]
+                page.mouse.move(x, y)
+                page.mouse.down()
+                for point in others:
+                    page.mouse.move(*point)
+                page.mouse.up()
+                page.wait_for_timeout(50)
+
+            # A pawn put down in its own space or where it was stays there, and a click that slides in a space behind it goes there
+            made = len(sent)
+            slide((.205, .85), (.275, .88))
+            slide((.3, .875), (.2, .7), (.3, .875))
+            assert not any("move" in message for message in sent[made:]), sent[made:]
+            slide((.3, .875), (.31, .88))
+            assert sent[-1]["move"] == step, sent[-1]
+            line.send(json.dumps(showing(7.61, [step]) | {"view": {"piles": spaces, "board": "DARKTOWER", "closely": closely}}))
+            settle(page)
+            made = len(sent)
+            slide((.285, .905), (.285, .905))
+            assert [message["move"] for message in sent[made:] if "move" in message] == [step], sent[made:]
+            page.get_by_role("button", name="See all of the board").click()
+            assert page.locator(".board").bounding_box()["width"] < near["width"] / 2
+            expect(page.get_by_role("button", name="Look closely")).to_be_visible()
 
             # A move that players race to make is held only until it could have been seen
             grab = {"type": "say", "word": "Grab"}

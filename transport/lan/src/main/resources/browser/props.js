@@ -156,7 +156,7 @@ export const spokenProp = ({ type, path, rest, face, pocket = '0', from = 0, to 
 const written = (look) => Object.entries(look).map((each) => each.join(': ')).join('; ');
 const percent = (length, all) => `${length / all * 100}%`;
 
-/** A tower that is out, or else in the board's own picture, as the app's TowerFace has it: what is behind its window, then its picture, and last the light on that. */
+/** A tower that is out, and not seen from above, as the app's TowerFace has it: what is behind its window, then its picture, and last the light on that. */
 function tower({ from = 0, to = from, picture, digits = '', isFlashing }) {
     const { width, height, top, bottom, window: hole, pictures, beside, numerals, apart, base: { under } } = TOWER;
     const place = (box, aside = 0) => ({ left: percent(box.left + aside, width), top: percent(box.top, height), width: percent(box.right - box.left, width), height: percent(box.bottom - box.top, height) });

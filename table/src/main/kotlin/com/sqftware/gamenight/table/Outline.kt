@@ -1,0 +1,57 @@
+package com.sqftware.gamenight.table
+
+import kotlin.math.ceil
+import kotlin.math.hypot
+
+/** A point of a [PrintedBoard], in thousandths of how wide that is, from the upper left corner of the square at its foot. */
+data class Point(val x: Int, val y: Int) {
+    /** Where it lies once the board is turned so many [quarters] clockwise about the middle of that square. */
+    fun turned(quarters: Int): Point = (0 until quarters).fold(this) { (x, y), _ -> Point(1_000 - y, x) }
+}
+
+/** A space of a board as it is printed, by its [corners]. */
+data class Outline(val corners: List<Point>) {
+    private val sides = corners.zip(corners.drop(1) + corners.first())
+
+    fun turned(quarters: Int): Outline = Outline(corners.map { it.turned(quarters) })
+
+    /** How far a point is from it, in thousandths, which is 0 anywhere in it. */
+    fun far(x: Float, y: Float): Float {
+        val crossed = sides.count { (from, to) -> (from.y > y) != (to.y > y) && x < from.x + (y - from.y) * (to.x - from.x) / (to.y - from.y) }
+
+        return if (crossed % 2 == 1) 0f else sides.minOf { (from, to) ->
+            val (across, down) = (to.x - from.x).toFloat() to (to.y - from.y).toFloat()
+            val part = (((x - from.x) * across + (y - from.y) * down) / (across * across + down * down)).coerceIn(0f, 1f)
+
+            hypot(x - from.x - across * part, y - from.y - down * part)
+        }
+    }
+}
+
+/** `tools/darktower.py` makes its file. */
+private val darktower by lazy {
+    stock("board/darktower.txt").associate { line ->
+        val words = line.split(' ')
+
+        words.first() to Outline(words.drop(1).map { corner -> corner.split(',').map(String::toInt).let { (x, y) -> Point(x, y) } })
+    }
+}
+
+/** Those of its spaces that are [Shade.OUTLINED], by the name of their pile. */
+val PrintedBoard.outlines: Map<String, Outline> get() = if (this == PrintedBoard.DARKTOWER) darktower else emptyMap()
+
+/** How many times as large as all of it a part of a board is at most, when that is looked at closely. */
+private const val CLOSEST = 2.5f
+
+/** How many cells past the edge of the board that may go, for what can be touched to be clear of the corner with the way back to all of it. */
+private const val PAST = 4
+
+/** The part of this board that shows all of [cells] as large as it can, with them in the middle where the edge allows. It has the board's own shape, to fill the same place. */
+fun PrintedBoard.closeTo(cells: Collection<PilePlace.Cell>): PilePlace.Cell {
+    val (left, right) = cells.minOf { it.column } to cells.maxOf { it.column + it.columns }
+    val (top, bottom) = cells.minOf { it.row } to cells.maxOf { it.row + it.rows }
+    val part = maxOf(1 / CLOSEST, (right - left) / columns.toFloat(), (bottom - top) / rows.toFloat()).coerceAtMost(1f)
+    val (across, down) = ceil(columns * part).toInt() to ceil(rows * part).toInt()
+
+    return bare(((left + right - across) / 2).coerceIn(-PAST, columns + PAST - across), ((top + bottom - down) / 2).coerceIn(-PAST, rows + PAST - down), across, down)
+}

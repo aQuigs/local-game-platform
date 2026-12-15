@@ -9,6 +9,7 @@ import { rising } from './rise.js';
 import { invite, player } from './seal.js';
 import { laySets } from './sets.js';
 import { table } from './table.js';
+import { zooming } from './zoom.js';
 
 // The longest name a table shows
 const LONGEST_NAME = 24;
@@ -20,7 +21,7 @@ const VOTED = 'VOTED';
 export function draw(page, state, offer, { chatting, medium, ...mine }, act) {
     const fresh = h('main', { id: page.id }, screen(state, offer, mine, medium, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, act)], mine.reading === 'guide' && state.place && overAll(state.place.game, guide(state.place), act.read));
 
-    const rise = rising(page, fresh);
+    const [rise, zoom] = [rising, zooming].map((motion) => motion(page, fresh));
 
     flying(page, () => {
         update(page, fresh);
@@ -28,6 +29,7 @@ export function draw(page, state, offer, { chatting, medium, ...mine }, act) {
         laySets();
     }, mine);
     rise();
+    zoom();
 }
 
 function screen(state, offer, mine, medium, act) {

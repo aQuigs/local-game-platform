@@ -286,3 +286,5 @@
 108 say token:token?=
 108 token.picture 7000 7001 7002 7003 7004 7005 7006 7007 7008 7009 7010 7011
 108 type looming
+109 Shade OUTLINED
+109 TableView closely:cell?= turned:Int=

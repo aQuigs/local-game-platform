@@ -72,6 +72,8 @@ let reading = null;
 let noting = false;
 // Whether the result has been put aside, once it has been or been brought back
 let isAside;
+// Whether all of the board is seen in place of the part of it to look at closely, until that is another
+let isWhole = false;
 let chatting = false;
 // The number of the last remark that has been read
 let read = 0;
@@ -216,6 +218,11 @@ const act = {
         show();
     },
 
+    see(whole) {
+        isWhole = whole;
+        show();
+    },
+
     mark(label, seat) {
         const { of, marks } = notes();
         const at = `${label}:${seat}`;
@@ -286,6 +293,7 @@ function changed() {
     // A notebook is of one game
     if (!showing || showing.places || showing.match !== last?.match) noting = false;
     if (!showing?.places) isAside = undefined;
+    if (JSON.stringify(showing?.view.closely) !== JSON.stringify(last?.view.closely)) isWhole = false;
     let won = [];
     if (showing && last?.match === showing.match) {
         won = wins(last.view, showing.view, line.state.place.seat);
@@ -327,6 +335,9 @@ function fade() {
 
 /** Kept, since a page that shows none of a picture may let go of it. */
 const sheets = {};
+
+// All that comes into sight at once as a tower gets up from its board, or lies down on it again
+const TOWERS = ['DARKTOWER', 'TOWERPAD', 'TOWERBASE', 'TOWERDRUM', 'TOWEROUT', 'TOWERRISE', 'TOWERTOP'];
 
 const secrets = (view) => view.piles.filter(({ secret }) => secret).map(({ id }) => keyOf(id)).join();
 
@@ -411,9 +422,11 @@ function show(won = []) {
     const hand = piles.find((pile) => isHand(pile) && pile.id.seat === place.seat);
     document.documentElement.dataset.besideHand = Boolean(hand) && !showing.view.board && deckOf(hand) in PRINTS;
     // Fetched before the first card of a deck is in play
-    for (const deck of piles.flatMap((pile) => [deckOf(pile), ...pile.pieces.map(deckOfPrint)])) if (deck in PRINTS) sheets[deck] ??= Object.assign(new Image(), { src: `${deck.toLowerCase()}.webp` });
+    const decks = piles.flatMap((pile) => [deckOf(pile), ...pile.pieces.map(deckOfPrint)]).filter((deck) => deck in PRINTS);
+    const towers = piles.some(({ pieces }) => pieces[0]?.type === 'tower') ? TOWERS : [];
+    for (const deck of [...decks, ...towers]) sheets[deck] ??= Object.assign(new Image(), { src: `${deck.toLowerCase()}.webp` });
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
-    draw(document.getElementById('page'), { ...line.state, showing, chat: chat() }, now, { reading, chatting, order: order(), medium, isAside, notes: noting && notes().marks, told, played, won }, act);
+    draw(document.getElementById('page'), { ...line.state, showing, chat: chat() }, now, { reading, chatting, order: order(), medium, isAside, isWhole, notes: noting && notes().marks, told, played, won }, act);
     dispatchEvent(new Event('drawn'));
 }
 

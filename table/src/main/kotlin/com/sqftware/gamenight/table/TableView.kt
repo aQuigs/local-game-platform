@@ -139,6 +139,9 @@ enum class Shade {
     /** As a [BARE] one, but one of a grid of holes too close for a ring around each: as on a board of lines, the board shows where a piece goes. */
     GRID,
 
+    /** As a [BARE] one, but on a [PrintedBoard] whose outlines are known: a space is lit and touched as it is printed, in place of a ring around anything there. */
+    OUTLINED,
+
     /** Where cards to choose from are laid out, in place of the board and all that is on it. */
     CHOICE,
 
@@ -226,7 +229,7 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     /** A board with cups for pegs, around its edge and in toward a [PopDie] in the middle. */
     POPPER(202, 202, isFramed = false, abreast = 9),
 
-    /** A round board of 200 cells across with a [Tower] in the middle, and bare table above it for the heads of the pawns at its far side. */
+    /** A round board of 200 cells across, for a [Tower] in the middle, with bare table above it for the heads of the pawns at its far side. */
     DARKTOWER(200, 212, isFramed = false, abreast = 7),
 
     /** The twelve keys on the foot of a [Tower], all dark. */
@@ -380,7 +383,7 @@ data class SheetLine(val label: String, val marks: List<String>, val sum: Boolea
 @Serializable
 data class Sheet(val lines: List<SheetLine>)
 
-/** [partners] are the other seats on the side of the one whose view it is. While it [holdsTaps], a new move cannot be touched for a moment, since a tap meant for what was there before may be on its way. [ask] is what that seat is to decide, where more needs saying than that it is its turn. The [notebook] is its seat's own, with what it has seen for itself of each other, or everyone's, and where it has nothing its player makes marks that no other device is told of. A hand is sorted with its [acesLow], and [bySuit] until its player would rather it were not. A table that [hasKeyboard] has it even while there is nothing to type, with keys for letters and the [signs]. Its seat [draws] on the [Sketch] of that number, if any. [cash] is what each seat in turn has in bills of $1 to $500, which are seen to change hands as it changes: what no other seat gains or loses, the bank does. Where it [hidesMoves], what is offered may not be legal, and nothing marks what can be picked or where it can go. Its timer [ticks] every so many milliseconds, for all to hear and none to see the end of. [bankrolls] are what each seat in turn has in chips where those are played for, with all that it has bet: as one grows, its seat is seen to win. */
+/** [partners] are the other seats on the side of the one whose view it is. While it [holdsTaps], a new move cannot be touched for a moment, since a tap meant for what was there before may be on its way. [ask] is what that seat is to decide, where more needs saying than that it is its turn. The [notebook] is its seat's own, with what it has seen for itself of each other, or everyone's, and where it has nothing its player makes marks that no other device is told of. A hand is sorted with its [acesLow], and [bySuit] until its player would rather it were not. A table that [hasKeyboard] has it even while there is nothing to type, with keys for letters and the [signs]. Its seat [draws] on the [Sketch] of that number, if any. [cash] is what each seat in turn has in bills of $1 to $500, which are seen to change hands as it changes: what no other seat gains or loses, the bank does. Where it [hidesMoves], what is offered may not be legal, and nothing marks what can be picked or where it can go. Its timer [ticks] every so many milliseconds, for all to hear and none to see the end of. [bankrolls] are what each seat in turn has in chips where those are played for, with all that it has bet: as one grows, its seat is seen to win. What is printed on its board, with the outlines of that, is [turned] so many quarters clockwise about the middle of the square at its foot, for the cells to lie as they are told. Of that board, the part that is looked at [closely] fills all of its place for as long as it is the same, unless its player would rather see the whole. */
 @Serializable
 data class TableView(
     val piles: List<PileView>,
@@ -406,6 +409,8 @@ data class TableView(
     // Only an older host still says so, of what its seat won
     val gained: Int = 0,
     val bankrolls: List<Int> = emptyList(),
+    val turned: Int = 0,
+    val closely: PilePlace.Cell? = null,
 ) {
     /** The pile that is all there is to see beside the board, if one is. */
     val looming: PileView? get() = piles.firstOrNull { it.place == PilePlace.Looming }

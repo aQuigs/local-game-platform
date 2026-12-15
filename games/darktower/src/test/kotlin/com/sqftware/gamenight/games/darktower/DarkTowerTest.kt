@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.MatchCheck
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
@@ -13,6 +14,8 @@ import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.TowerPicture
 import com.sqftware.gamenight.table.TowerTune
+import com.sqftware.gamenight.table.contains
+import com.sqftware.gamenight.table.legalMoves
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -101,7 +104,7 @@ class DarkTowerTest : GameContract<DarkTowerState>(DarkTower) {
         }
     }
 
-    override fun checks(playthrough: Playthrough<DarkTowerState>) = super.checks(playthrough) + listOf(::nothingIsSeenBeforeTheTowerShowsIt, ::onlyTheRiddleIsSecret, ::whoeverWatchesSeesWhatStandsOnTheBoard, everyNumberChangesInStepWithTheLight())
+    override fun checks(playthrough: Playthrough<DarkTowerState>) = super.checks(playthrough) + listOf(::nothingIsSeenBeforeTheTowerShowsIt, ::onlyTheRiddleIsSecret, ::whoeverWatchesSeesWhatStandsOnTheBoard, ::onlyWhoeverStepsLooksCloselyAndAtAllInReach, everyNumberChangesInStepWithTheLight())
 
     /** What is to come is in the state, but nothing that anyone sees or may do turns on it. */
     private fun nothingIsSeenBeforeTheTowerShowsIt(match: Match<DarkTowerState>, told: String) {
@@ -128,9 +131,22 @@ class DarkTowerTest : GameContract<DarkTowerState>(DarkTower) {
     }
 
     private fun whoeverWatchesSeesWhatStandsOnTheBoard(match: Match<DarkTowerState>, told: String) {
-        fun standing(view: TableView) = view.piles.filter { it.kind == PieceKind.TOKEN }.associate { it.id to it.pieces }
+        fun standing(view: TableView) = view.piles.filter { it.kind == PieceKind.TOKEN }.associate { it.id to (it.pieces to it.place) } to view.turned
 
         if (match.seats.size > 1) assertEquals(told, standing(match.snapshot(match.seats.first()).view), standing(match.watching.view))
+    }
+
+    private fun onlyWhoeverStepsLooksCloselyAndAtAllInReach(match: Match<DarkTowerState>, told: String) {
+        val isNext = match.state.run { isAlone && phase is Phase.Showing && !isTowerOut }
+
+        for (seat in match.seats) {
+            val view = DarkTower.view(match.state, seat)
+            val part = view.closely
+            val goals = DarkTower.legalMoves(match.state, seat).mapNotNull { (it as? Move.Play)?.to }
+
+            assertEquals(told, isNext || match.state.phase is Phase.Stepping && seat == match.state.turn, part != null)
+            if (part != null) assertTrue("$told: $goals in $part", view.piles.filter { it.id in goals }.all { (it.place as PilePlace.Cell) in part })
+        }
     }
 
     /** Each number changes with the light that shows it, or with what is heard of it, and no notice has one that is not lit. */
