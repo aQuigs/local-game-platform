@@ -6,8 +6,8 @@ import org.junit.Test
 
 class CueSettingsTest {
     @Test
-    fun cuesAreHeardAndFeltAndNobodyIsRemindedUntilTheirPlayerSaysOtherwise() =
-        assertEquals(CueSettings(sound = true, turnSound = true, vibration = true, reminder = null, music = true, soundVolume = 1f, musicVolume = 0.5f), SavedCueSettings(TestStore()).current)
+    fun cuesAreHeardAndFeltAndAPlayerIsRemindedUntilTheySayOtherwise() =
+        assertEquals(CueSettings(sound = true, turnSound = true, vibration = true, reminder = 45.seconds, music = true, soundVolume = 1f, musicVolume = 0.5f), SavedCueSettings(TestStore()).current)
 
     @Test
     fun whatAPlayerChoseIsStillThereTheNextTimeTheAppRuns() {
@@ -29,7 +29,7 @@ class CueSettingsTest {
     }
 
     @Test
-    fun aReminderNoLongerOfferedIsOff() = assertEquals(CueSettings(), SavedCueSettings(TestStore("reminder" to "7")).current)
+    fun aReminderNoLongerOfferedIsTheDefault() = assertEquals(CueSettings(), SavedCueSettings(TestStore("reminder" to "7")).current)
 
     @Test
     fun aVolumeThatIsNoneIsTheDefault() {
