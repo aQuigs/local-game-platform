@@ -17,7 +17,7 @@ import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sin
 
-// All of this is in `props.js` too, and `tools/popparade.html` draws the pictures. Lengths are for the width of the bubble
+// All of this is in `props.js` too, and `tools/popdie.html` draws the die. Lengths are for the width of the bubble
 
 /** How much of its time the die takes to come to lie still, and how often it hops until then. */
 private const val LANDS = 0.8f
