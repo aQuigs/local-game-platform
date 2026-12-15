@@ -63,9 +63,9 @@ class VisitedTableTest {
         return Visiting(visited, job)
     }
 
-    /** Someone else at the table, so that a game goes on being dealt when Bea is not there. */
-    private suspend fun TestScope.seatCy() {
-        backgroundScope.visit(neighborhood, found(), "Cy").first.place()
+    /** Someone else at the table, so that a game goes on being dealt when Bea is not there, and by her name one she is turned away from. */
+    private suspend fun TestScope.seatCy(name: String = "Cy") {
+        backgroundScope.visit(neighborhood, found(), name).first.place()
     }
 
     /** Opens a table whose guests are told that it has [moved]. */
@@ -106,7 +106,7 @@ class VisitedTableTest {
 
     @Test
     fun aGuestWhoIsTurnedAwayIsKeptAtNothing() = atAnnsTable {
-        seatCy()
+        seatCy(name = "Bea")
         ann.deal()
 
         assertEquals(Parting.UNDER_WAY, visit().now.parted)
@@ -362,7 +362,7 @@ class VisitedTableTest {
                 throw IOException("the line failed as it was closed")
             }
         }
-        seatCy()
+        seatCy(name = "Bea")
         ann.deal()
 
         assertEquals(Parting.UNDER_WAY, visit(over = failsAsItCloses).now.parted)

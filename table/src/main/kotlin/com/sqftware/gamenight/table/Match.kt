@@ -68,6 +68,18 @@ class Match<S> private constructor(
 
     private val tries: Map<Seat, List<Try>> = choices.mapValues { (seat, offered) -> if (hidesMoves && offered.isNotEmpty()) game.tries(state, seat) else emptyList() }
 
+    // Made once, as a table that ticks is sent them many times a second. Alike for every seat, since a phone that several share shows what one of them sees
+    private val shown: List<TableView> by lazy { seats.map { game.view(state, it).copy(hidesMoves = tries.values.any { tried -> tried.isNotEmpty() }, bankrolls = bankrolls) } }
+    private val views: List<TableView> by lazy { seats.map(::view) }
+
+    /**
+     * What [watching] shows, made from what was shown of the match before where that was watched, and only once this is. Not from
+     * what a seat tried, which only that seat is told of.
+     */
+    private val watched: Lazy<TableView> = previous?.watched?.takeIf { it.isInitialized() }?.value.let { before ->
+        lazy { if (isApart && seats.size > 1 && game.isWatched) watched(shown, before) else TableView(emptyList()) }
+    }
+
     private val moves: Map<Seat, List<Move>> = choices.mapValues { (seat, offered) ->
         val tried = tries.getValue(seat)
 
@@ -140,12 +152,17 @@ class Match<S> private constructor(
         val offered = moves.getValue(seat)
         val promptedSince = if (isPrompted) offered.map { prompts.getValue(seat)[it]?.since } else emptyList()
 
-        return Snapshot(version, view(seat), offered, offeredSince.getValue(seat), toAct, outcome, promptedSince)
+        return Snapshot(version, views[seat.index], offered, offeredSince.getValue(seat), toAct, outcome, promptedSince)
     }
 
+    /**
+     * What someone at the table without a seat is told, which has no moves. It holds what was shown of the match before, if that was watched,
+     * so whoever runs a match for watchers has each one watched as it comes.
+     */
+    val watching: Snapshot get() = Snapshot(version, watched.value, emptyList(), offeredSince = 0, toAct, outcome)
+
     private fun view(seat: Seat): TableView {
-        // Alike for every seat, since a phone that several share shows what one of them sees
-        val view = game.view(state, seat).copy(hidesMoves = tries.values.any { it.isNotEmpty() }, bankrolls = bankrolls)
+        val view = shown[seat.index]
 
         // What was tried from a hand is nobody else's business, nor what was while they were all busy with their own
         val why = refusals[seat] ?: if (!game.hasHands && game.takesTurns) refusals.entries.firstOrNull()?.let { (other, why) -> "${other.named}: $why" } else null

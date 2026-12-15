@@ -243,7 +243,8 @@ class StayTest {
     fun aGuestTurnedAwayAsItComesBackIsToldWhyAtOnce() = runTest {
         val staying = stay()
         dropTheLine()
-        backgroundScope.join(room, "Cy").place()
+        // Someone else by her name, which is then taken
+        backgroundScope.join(room, "Bea").place()
         room.deal()
 
         staying.join()

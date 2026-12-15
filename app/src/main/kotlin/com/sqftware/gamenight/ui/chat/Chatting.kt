@@ -40,6 +40,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -69,27 +70,35 @@ import com.sqftware.gamenight.ui.Mark
 import com.sqftware.gamenight.ui.readable
 import com.sqftware.gamenight.ui.theme.insideRail
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 const val REMARK_TAG = "remark"
 
 /** How long after a remark is sent a keyboard may still put back what it had of it. */
 private const val ECHO_MILLIS = 500L
 
-/** A table's [chat], as its player here has left it: what they have [typed] and not sent, the number of the last remark they have [read], how many are [unread], and up to which any have been [announced], which those said before they came are not. */
+/**
+ * A table's [chat], as its player here has left it: what they have [typed] and not sent, the number of the last remark they have [read], how many are [unread], and up to which any have been [announced], which those said before they came are not.
+ * Likewise, those [watching] have been told of, once each.
+ */
 class ChatState(val chat: Chat) {
     var isOpen by mutableStateOf(false)
     var typed by mutableStateOf("")
     var read by mutableIntStateOf(0)
     var unread by mutableIntStateOf(0)
     var announced: Int? = null
+    var watching: Set<String>? = null
 }
 
 /** The chat of the table on screen, if it has one. */
 val LocalChat = staticCompositionLocalOf<ChatState?> { null }
 
-/** The screens of a table, with the chat there over them as the player called [me] has it, and what anyone else says while it is closed popping up. While they are [returning], nothing they say would be heard. */
+/**
+ * The screens of a table, with the chat there over them as the player called [me] has it, and what anyone else says while it is closed popping up, as does
+ * anyone else who comes to be among the [watchers]. While they are [returning], nothing they say would be heard.
+ */
 @Composable
-fun Chatting(state: ChatState, me: String, returning: Boolean = false, content: @Composable () -> Unit) {
+fun Chatting(state: ChatState, me: String, returning: Boolean = false, watchers: List<String> = emptyList(), content: @Composable () -> Unit) {
     val heard by state.chat.remarks.collectAsState()
     val remarks = heard.orEmpty()
     val last = remarks.lastOrNull()?.number ?: 0
@@ -104,7 +113,7 @@ fun Chatting(state: ChatState, me: String, returning: Boolean = false, content: 
 
     Box {
         CompositionLocalProvider(LocalChat provides state, content)
-        Arrivals(state, unread, last.takeIf { heard != null }, Modifier.align(Alignment.TopCenter))
+        Arrivals(state, unread, last.takeIf { heard != null }, watchers - me, Modifier.align(Alignment.TopCenter))
     }
 
     if (state.isOpen) {
@@ -112,31 +121,43 @@ fun Chatting(state: ChatState, me: String, returning: Boolean = false, content: 
     }
 }
 
-private class Arrival(val remark: Remark) : SnackbarVisuals {
-    override val message get() = remark.text
+/** What pops up, said [by] someone or by nobody. */
+private class Arrival(val by: String?, override val message: String) : SnackbarVisuals {
     override val actionLabel = null
     override val withDismissAction = false
     override val duration = SnackbarDuration.Short
 }
 
-/** Pops up the [last] remark for a moment as it comes, if it is [unread], at the top, since a player's own cards and buttons are at the foot. */
+/**
+ * Pops up the [last] remark for a moment as it comes, if it is [unread], and the name of anyone new among the [watchers], at the top, since a player's
+ * own cards and buttons are at the foot.
+ */
 @Composable
-private fun Arrivals(state: ChatState, unread: List<Remark>, last: Int?, modifier: Modifier) {
+private fun Arrivals(state: ChatState, unread: List<Remark>, last: Int?, watchers: List<String>, modifier: Modifier) {
     val host = remember { SnackbarHostState() }
+    val told = state.watching
+    val watching = watchers.filter { told != null && it !in told }.map { stringResource(R.string.chat_watching, it) }
+    // Not cut short as another comes, which waits its turn
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(last, state.isOpen) {
         val isNews = state.announced.let { it != null && it != last }
 
         state.announced = last
-        unread.lastOrNull()?.takeIf { isNews && it.number == last }?.let { host.showSnackbar(Arrival(it)) }
+        unread.lastOrNull()?.takeIf { isNews && it.number == last }?.let { host.showSnackbar(Arrival(it.by, it.text)) }
+    }
+
+    LaunchedEffect(watchers) {
+        state.watching = told.orEmpty() + watchers
+        watching.forEach { scope.launch { host.showSnackbar(Arrival(by = null, it)) } }
     }
 
     SnackbarHost(host, modifier.insideRail().padding(4.dp)) {
-        val remark = (it.visuals as Arrival).remark
+        val arrival = it.visuals as Arrival
 
         Surface({ state.isOpen = true }, Modifier.widthIn(max = 400.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHighest, shadowElevation = 6.dp) {
             // Without links, since a tap anywhere on it opens the chat
-            Words(remark.by, AnnotatedString(remark.text), mostLines = 2)
+            Words(arrival.by, AnnotatedString(arrival.message), mostLines = 2)
         }
     }
 }
@@ -173,9 +194,9 @@ internal fun Said(remark: Remark, mine: Boolean) {
 }
 
 @Composable
-private fun Words(by: String, text: AnnotatedString, mostLines: Int = Int.MAX_VALUE) {
+private fun Words(by: String?, text: AnnotatedString, mostLines: Int = Int.MAX_VALUE) {
     Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
-        Text(by, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+        by?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium) }
         Text(text, style = MaterialTheme.typography.bodyLarge, maxLines = mostLines, overflow = TextOverflow.Ellipsis)
     }
 }

@@ -70,6 +70,8 @@ object Solitaire : Game<SolitaireState> {
     override val category = GameCategory.CARDS
     override val hasHands = true
     override val takesTurns = false
+    // Each plays a board of their own, which every seat is shown under the same names
+    override val isWatched = false
 
     /** How many cards long a column is at the least. It has all the height there is. */
     private const val LENGTH = 3

@@ -84,6 +84,8 @@ object Bananagrams : Game<BananagramsState> {
     override val category = GameCategory.WORDS
     override val hasHands = true
     override val takesTurns = false
+    // Each builds words on a table of their own, and is asked to resign or join their words in a notice of their own
+    override val isWatched = false
 
     override fun howToPlay(rules: Rules) = listOf(
         "Use up all your letters in a crossword of your own before anyone else does. Everyone plays at once, so be quick!",

@@ -27,6 +27,7 @@ data class SeatUi(val seat: Seat, val name: String, val toAct: Boolean, val here
  * Everything the table draws, with the [moves] each seat played on this device is offered, of which it can make those that
  * are [live], the [peek] it takes to see its hand, the [timer] that is running, if any, what is drawn, and whether it [isRace] to move. The [newest] snapshot may
  * be newer than [view], for a pile that changes too often for the whole table to be drawn again. A touch on what the game says is an [onNotice].
+ * A device with no seat here is [watching], which says what next, and is told when the seats are [apart], each at a table of its own that it is shown none of.
  */
 data class TableUi(
     val view: TableView,
@@ -40,6 +41,8 @@ data class TableUi(
     val newest: State<Snapshot?>? = null,
     val onNotice: (() -> Unit)? = null,
     val isRace: Boolean = false,
+    val watching: String? = null,
+    val apart: Boolean = false,
 )
 
 /** How a pile answers a touch. */

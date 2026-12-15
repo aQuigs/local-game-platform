@@ -76,10 +76,11 @@ class LobbyScreenTest {
         reachable: Boolean = true,
         invitation: Invitation? = null,
         standings: List<Standing> = emptyList(),
+        watchers: List<String> = emptyList(),
     ) = compose.show {
         CompositionLocalProvider(LocalContext provides opening(LocalContext.current)) {
             HostLobby(
-                lobby(*players, guide = guide, standings = standings),
+                lobby(*players, guide = guide, standings = standings).copy(watchers = watchers),
                 takes = 2..4,
                 WaysIn(reachable, typed, pages, code, invitation, onInvite = { invited += it?.text }),
                 paused = emptyList(),
@@ -247,6 +248,28 @@ class LobbyScreenTest {
         compose.onNodeWithTag(playerTag(Seat(0))).assertTextEquals("Ann")
         compose.onNodeWithTag(playerTag(Seat(1))).assertTextEquals("Bea")
         compose.onNodeWithTag(playerTag(Seat(2))).assertTextContains("Cy").assertTextContains("You")
+    }
+
+    @Test
+    fun aGuestWithNoSeatInTheGameIsListedAsWaitingForOneAndToldTheyWillWatch() {
+        compose.show { GuestLobby(lobby("Ann", "Bea").copy(seat = null, watchers = listOf("Eve"), watching = 0), returning = false, favorites = emptySet(), onVote = { _, _ -> }, onLeave = {}) }
+
+        compose.onNodeWithTag(playerTag(Seat(0))).assertTextEquals("Ann")
+        compose.onNodeWithTag(playerTag(Seat(1))).assertTextEquals("Bea")
+        compose.onNodeWithText("Waiting for a seat").assertExists()
+        compose.onNode(hasText("Eve") and hasText("You")).assertExists()
+        compose.onNodeWithText("War takes 2 players, so you will watch.").assertExists()
+        compose.onNodeWithText("Waiting for Ann to deal").assertExists()
+    }
+
+    @Test
+    fun aHostIsToldHowToDealInThoseWaitingForASeat() {
+        host("Ann", "Bea", "Cy", "Dan", watchers = listOf("Eve", "Fay"))
+
+        compose.onNodeWithText("Waiting for a seat").assertExists()
+        compose.onNodeWithText("Fay").assertExists()
+        compose.onNodeWithText("War takes 4 players. Change game to deal Eve and Fay in.").assertExists()
+        compose.onNodeWithText("The table is full.").assertDoesNotExist()
     }
 
     @Test

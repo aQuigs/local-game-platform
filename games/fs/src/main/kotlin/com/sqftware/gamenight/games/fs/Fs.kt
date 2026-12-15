@@ -85,6 +85,8 @@ object Fs : DeckGame<FsState, Piece> {
     override val options = listOf(setOption, fishingScores, properties, hiding)
     override val hasHands = true
     override val takesTurns = false
+    // The seat to act is told what it drew or is asked in place of the table's word, so a watcher's word would go blank once the others move on
+    override val isWatched = false
 
     private const val PRIZE = 2
 

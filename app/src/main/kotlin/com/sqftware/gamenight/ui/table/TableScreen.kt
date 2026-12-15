@@ -67,6 +67,9 @@ data class Player(val seat: Seat, val name: String, val away: Boolean = false)
 
 /** Whose game this is to run, which says what leaving it costs. */
 sealed interface Role {
+    /** What it is told of the next game, once this one is over. */
+    val next: List<String> get() = emptyList()
+
     /** The phone that runs the game, the only one that can deal again. Once put away by [onPause] it can be resumed, but not after [onEnd]. */
     sealed interface Runner : Role {
         val onPlayAgain: () -> Unit
@@ -76,11 +79,16 @@ sealed interface Role {
 
     class OnePhone(override val onPlayAgain: () -> Unit, override val onPause: () -> Unit, override val onEnd: () -> Unit) : Runner
 
-    /** The table outlasts the game, with [onVote] for a vote on the next. [onInvite] shows how those who dropped out come back. */
-    class Host(val onInvite: () -> Unit, override val onPlayAgain: () -> Unit, override val onPause: () -> Unit, override val onEnd: () -> Unit, val onVote: () -> Unit) : Runner
+    /**
+     * The table outlasts the game, with [onVote] for a vote on the next. [onInvite] shows how those who dropped out come back. The result
+     * says what the [next] game holds for anyone watching.
+     */
+    class Host(val onInvite: () -> Unit, override val onPlayAgain: () -> Unit, override val onPause: () -> Unit, override val onEnd: () -> Unit, val onVote: () -> Unit, override val next: List<String> = emptyList()) : Runner
 
-    /** While [returning], it has no line to its [host]. */
-    class Guest(val host: String, val returning: Boolean = false, val onLeave: () -> Unit) : Role
+    /** While [returning], it has no line to its [host]. One with no seat is [watching], which says whether it has one in the next game. */
+    class Guest(val host: String, val returning: Boolean = false, val watching: String? = null, val onLeave: () -> Unit) : Role {
+        override val next get() = listOfNotNull(watching)
+    }
 }
 
 internal const val SETTLE_MILLIS = 400L
@@ -96,7 +104,7 @@ private const val BOARD_MILLIS = 2_500L
 /**
  * A game in progress, for the seats with [links] here, whether the match runs on this phone or another. A hand can be
  * sorted if [orders] keep how, what the game has [told] read again, and a notebook written in with the [pencil] of its seat. Cards that [onlookers] may not see lie face down until their player peeks at them.
- * The result says the [scores] of the night, if there are any.
+ * The result says the [scores] of the night, if there are any. Its menu names any [watchers], who are at the table without a seat.
  */
 @Composable
 fun TableScreen(
@@ -109,32 +117,35 @@ fun TableScreen(
     onlookers: List<SeatLink> = emptyList(),
     told: List<Notice> = emptyList(),
     scores: @Composable () -> Unit = {},
+    watchers: List<String> = emptyList(),
     pencil: ((Seat) -> Pencil)? = null,
 ) {
     // A new game brings new links, and what follows one game's links must not outlive them
     key(links) {
         CompositionLocalProvider(LocalWording provides LocalWording.current.copy(names = players.map { it.name })) {
-            LinkedTable(players, links, role, game, guide, orders, onlookers, told, scores, pencil)
+            LinkedTable(players, links, role, game, guide, orders, onlookers, told, scores, watchers, pencil)
         }
     }
 }
 
 @Composable
-private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role, game: String, guide: Guide, orders: HandOrders?, onlookers: List<SeatLink>, told: List<Notice>, scores: @Composable () -> Unit, pencil: ((Seat) -> Pencil)?) {
+private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role, game: String, guide: Guide, orders: HandOrders?, onlookers: List<SeatLink>, told: List<Notice>, scores: @Composable () -> Unit, watchers: List<String>, pencil: ((Seat) -> Pencil)?) {
+    // None for a link that only watches, from the host's seat
+    val own = links.first().seat
     val newest = links.associate { it.seat to it.snapshots.collectAsState(initial = null) }
     val snapshots = newest.mapValues { (_, now) -> remember(now) { derivedStateOf(AlikeButForMarbles) { now.value } }.value }
     val returning = role is Role.Guest && role.returning
     // With no line there is nothing to offer, and what is offered once it is back is offered afresh
-    val settled = snapshots.mapValues { (_, snapshot) -> settled(snapshot.takeUnless { returning }) }
+    val settled = snapshots.mapNotNull { (seat, snapshot) -> seat?.to(settled(snapshot.takeUnless { returning })) }.toMap()
     // The table is drawn as the first seat here sees it. Several seats are here only for a game that shows every seat the same
-    val shown = snapshots[links.first().seat]
+    val shown = snapshots[own]
     val others = onlookers.map { it.snapshots.collectAsState(initial = null).value?.view ?: return }
     val open = shown?.view?.seenAlsoBy(others)
     val peeked = shown?.view?.peeked
-    val peek = rememberPeek(hides = open != peeked, shown?.view?.secrets.orEmpty())
+    val peek = rememberPeek(hides = own != null && open != peeked, shown?.view?.secrets.orEmpty())
     // The last look at a hand is for what a move made of it, which is nothing if it was words, or on a board that everyone watches
     var hasSpoken by remember { mutableStateOf(false) }
-    val isDone = onlookers.isNotEmpty() && shown != null && shown.outcome == null && links.first().seat !in shown.toAct && (hasSpoken || shown.view.hasBoard)
+    val isDone = onlookers.isNotEmpty() && shown != null && shown.outcome == null && own !in shown.toAct && (hasSpoken || shown.view.hasBoard)
     val hidden = peek?.isOpen == false || isDone
 
     // What can be played would tell of the cards it can be played with
@@ -180,27 +191,26 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
         KeepScreenOn()
 
         Box(Modifier.fillMaxSize()) {
-            val near = links.first().seat
             val drawings = links.first().drawings.collectAsState(emptyMap())
             // Counted, for the table to be drawn again without what has faded
             var fades by remember { mutableIntStateOf(0) }
-            val newlyCome = remember(shown, fades) { fresh.see(near, shown) }
+            val newlyCome = remember(shown, fades) { own?.let { fresh.see(it, shown) }.orEmpty() }
 
             LaunchedEffect(newlyCome, hidden) {
-                if (newlyCome.isNotEmpty() && !hidden) {
+                if (own != null && newlyCome.isNotEmpty() && !hidden) {
                     delay(FRESH_MILLIS)
-                    fresh.fade(near)
+                    fresh.fade(own)
                     fades++
                 }
             }
 
             GameTable(
                 TableUi(
-                    view = (if (hidden) checkNotNull(open) else checkNotNull(peeked).keptFrom(onlookers.map { it.seat }.zip(others).toMap().filterKeys { it in shown.toAct })).marking(newlyCome, near),
-                    seats = players.map { SeatUi(it.seat, it.name, toAct = it.seat in shown.toAct, here = it.seat in snapshots, it.away) },
+                    view = (if (hidden) checkNotNull(open) else checkNotNull(peeked).keptFrom(onlookers.mapNotNull { it.seat }.zip(others).toMap().filterKeys { it in shown.toAct })).marking(newlyCome, own),
+                    seats = players.map { SeatUi(it.seat, it.name, toAct = it.seat in shown.toAct, here = it.seat in settled, it.away) },
                     moves = settled.mapValues { openly(it.value.moves) },
                     holdup = when {
-                        !over -> holdup(role, players, shown.toAct, here = snapshots.keys, onWayOut = { leaving = true })
+                        !over -> holdup(role, players, shown.toAct, here = settled.keys, onWayOut = { leaving = true })
                         isResultAside -> Holdup(words = null, stringResource(R.string.over_result), onWayOut = { isResultAside = false })
                         else -> null
                     },
@@ -208,10 +218,14 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     peek = peek,
                     timer = shown.timer,
                     drawings = remember { Drawings(drawings, links.first()::draw) },
-                    newest = newest.getValue(links.first().seat),
+                    newest = newest.getValue(own),
                     // Not while a slap that lands low could open it, where a button is clear of it
                     onNotice = { lookingBack = true }.takeIf { told.any { it != shown.view.notice } && shown.raced.none { it !is Move.Say || it.at.isNotEmpty() } },
                     isRace = snapshots.values.any { it?.raced?.isNotEmpty() == true },
+                    // Which the result says while it shows
+                    watching = (role as? Role.Guest)?.watching?.takeUnless { over && !isResultAside },
+                    // Where every seat has a table of its own, one that watches is shown none
+                    apart = own == null && !over && shown.view.piles.isEmpty(),
                 ),
                 onMove = { seat, move ->
                     settled.getValue(seat).onMove(move)
@@ -224,6 +238,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                 Modifier.insideRail(),
                 menu = listOfNotNull(MenuItem(R.string.how_to_play) { reading = true }.takeUnless { guide.isEmpty }, (role as? Role.Host)?.let { MenuItem(R.string.invite_back, it.onInvite) }) + LocalSettings.current +
                     listOfNotNull(links.first().log?.let { MenuItem(R.string.share_log) { scope.launch { context.share("game-log.txt", it) } } }, MenuItem(wayOut, leave)),
+                heading = if (watchers.isEmpty()) null else stringResource(R.string.table_watchers, allOf(watchers)),
                 order = order ?: if (shown.view.bySuit) HandOrder.SUIT else HandOrder.RANK,
                 onOrder = orders?.let { kept ->
                     {
@@ -232,14 +247,14 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     }
                 },
                 racks = orders?.racks ?: remember { Racks() },
-                onNotebook = { noting = true }.takeIf { pencil != null && shown.view.notebook != null && !hidden },
+                onNotebook = { noting = true }.takeIf { pencil != null && own != null && shown.view.notebook != null && !hidden },
             )
 
             // Below the way out of the game, which it comes before
             BackHandler(enabled = isResultAside) { isResultAside = false }
             shown.outcome?.takeIf { resultDue && !isResultAside }?.let { outcome ->
                 // No one seat is the player of a phone that is shared, even while it shows one seat's view
-                GameOver(outcome, players, mine = if (role is Role.OnePhone) emptySet() else snapshots.keys, shown.view, scores) { WhatNext(role, isAlone = players.size == 1, onLeave = { leaving = true }, onStats = { counting = true }.takeIf { shown.results != null }, onAside = { isResultAside = true }) }
+                GameOver(outcome, players, mine = if (role is Role.OnePhone) emptySet() else settled.keys, shown.view, scores) { WhatNext(role, isAlone = players.size == 1, onLeave = { leaving = true }, onStats = { counting = true }.takeIf { shown.results != null }, onAside = { isResultAside = true }) }
             }
         }
     }
@@ -248,8 +263,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
         Leaving(role, over, onStay = { leaving = false })
     }
     val notebook = shown?.view?.notebook
-    if (noting && notebook != null && pencil != null) {
-        Notebook(notebook, players.map { SeatUi(it.seat, it.name, toAct = false, here = it.seat in snapshots) }, pencil(links.first().seat), onClose = { noting = false })
+    if (noting && notebook != null && pencil != null && own != null) {
+        Notebook(notebook, players.map { SeatUi(it.seat, it.name, toAct = false, here = it.seat in settled) }, pencil(own), onClose = { noting = false })
     }
     if (reading) {
         HowToPlay(game, guide, onClose = { reading = false })
@@ -298,7 +313,7 @@ internal fun Leaving(role: Role, over: Boolean, onStay: () -> Unit) {
         is Role.Guest -> LeaveDialog(
             title = stringResource(R.string.leave_title, role.host),
             // A host keeps a seat only through the game it was dealt into
-            text = stringResource(R.string.table_guest_leave_text).takeUnless { over },
+            text = stringResource(R.string.table_guest_leave_text).takeUnless { over || role.watching != null },
             stay = stay,
             leave = stringResource(R.string.leave),
             onStay = onStay,
@@ -394,6 +409,7 @@ private fun GameOver(outcome: Outcome, players: List<Player>, mine: Set<Seat>, v
 
 @Composable
 private fun WhatNext(role: Role, isAlone: Boolean, onLeave: () -> Unit, onStats: (() -> Unit)?, onAside: () -> Unit) {
+    role.next.forEach { Text(it, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) }
     if (role is Role.Guest) {
         Text(if (role.returning) stringResource(R.string.reconnecting) else stringResource(R.string.lobby_waiting, role.host), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }

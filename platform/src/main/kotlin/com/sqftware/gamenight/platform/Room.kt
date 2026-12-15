@@ -43,12 +43,13 @@ private val BETWEEN_STROKES = 60.milliseconds
  * Where one device stands at a table of [players], in seat order. [away] are the seats kept for guests whose lines have
  * dropped, and [standings] how everyone has done there tonight, which may be played for a [goal]. [match] tells the game dealt from any other, and is the
  * same each time the device comes back to it. [look] is how the host likes the table to look, in words only screens know.
- * [ballot] is what can be voted for, while the table votes on its next game.
+ * [ballot] is what can be voted for, while the table votes on its next game. [watchers] are those here without a seat, in the order they are to
+ * be seated, and the game on the table takes [free] more. A device with no [seat] is [watching] from that place in their line.
  */
 data class Place(
     val game: String,
     val players: List<String>,
-    val seat: Seat,
+    val seat: Seat?,
     val link: SeatLink?,
     val away: Set<Seat>,
     val guide: Guide,
@@ -57,11 +58,20 @@ data class Place(
     val look: Map<String, String> = emptyMap(),
     val ballot: List<Candidate>? = null,
     val goal: Goal? = null,
+    val watchers: List<String> = emptyList(),
+    val free: Int = 0,
+    val watching: Int? = null,
 ) {
     val host get() = players.first()
 
-    val me get() = players[seat.index]
+    val me get() = seat?.let { players[it.index] } ?: watchers[checkNotNull(watching)]
+
+    /** Whether a device that watches is to be dealt into the next game. */
+    val isNext get() = watching != null && watching < free
 }
+
+/** The most at a table who may watch at once. */
+const val MOST_WATCHERS = 8
 
 /**
  * A table of players gathered on the host's device, and the games they play, one after another. The host's own player has seat 0. A guest is
@@ -115,6 +125,8 @@ class Room(
      */
     private data class Member(val name: String, val key: String?, val line: Line?, val votes: Set<String> = emptySet(), val pass: String = UUID.randomUUID().toString(), val missed: Boolean = false) {
         val here get() = key == null || line != null
+
+        val canWatch get() = (line?.wire ?: WATCHING) >= WATCHING
     }
 
     /** A game on the table. It is dealt, kept and run only once it is looked at, since a table that changes meanwhile is dealt to again. */
@@ -129,7 +141,10 @@ class Room(
         }
     }
 
-    /** Nobody joins or moves seat while a game is [dealt]. [voting] is on these games, where there is a vote. */
+    /**
+     * Nobody joins or moves seat while a game is [dealt]: they watch it, and keep their place in line among the [watchers] until the next deal.
+     * [voting] is on these games, where there is a vote.
+     */
     private data class Seating(
         val members: List<Member>,
         val game: Game<*>,
@@ -139,8 +154,14 @@ class Room(
         val open: Boolean = true,
         val night: Night = Night(),
         val voting: List<Game<*>>? = null,
+        val watchers: List<Member> = emptyList(),
     ) {
         val names get() = members.map { it.name }
+
+        /** Those who watch and are here, as everyone else knows of them. */
+        val inLine get() = watchers.filter { it.here }
+
+        val free get() = (game.players.last - members.size).coerceAtLeast(0)
 
         val tonight get() = night.among(names)
 
@@ -154,6 +175,11 @@ class Room(
         }
 
         fun seatOf(line: Line) = members.indexOfFirst { it.line === line }
+
+        /** Whoever is on [line], with a seat or without. */
+        fun memberOn(line: Line) = (members + watchers).firstOrNull { it.line === line }
+
+        fun inLineFor(join: FromGuest.Join) = watchers.firstOrNull { it.key == join.key }
 
         /**
          * A pass is good only during a game: between games, the device whose seat it took would come back as someone else. A guest who is
@@ -169,6 +195,17 @@ class Room(
         }
 
         fun with(seat: Int, change: Member.() -> Member) = copy(members = members.toMutableList().also { it[seat] = it[seat].change() })
+
+        fun watching(watcher: Member, change: Member.() -> Member) = copy(watchers = watchers.map { if (it === watcher) it.change() else it })
+
+        /** Between games, those who watch and are here take the free seats in turn, and all of them while the table votes. */
+        fun settled(): Seating {
+            if (dealt != null) return this
+
+            val seated = inLine.take(if (voting != null) watchers.size else free)
+
+            return copy(members = members + seated, watchers = watchers - seated.toSet())
+        }
 
         /** A guest whose line dropped during a game kept its seat only for that game. */
         fun withoutTheGone() = copy(members = members.filter { it.here })
@@ -194,7 +231,7 @@ class Room(
 
     /** Where the host's own player stands. */
     val place: Flow<Place> = seating.map { now ->
-        Place(now.game.name, now.names, Seat(0), now.dealt?.match?.links?.first(), now.away, now.guide, now.tonight.standings, now.dealt?.live?.kept?.id, now.look, now.ballot, now.night.goal)
+        Place(now.game.name, now.names, Seat(0), now.dealt?.match?.links?.first(), now.away, now.guide, now.tonight.standings, now.dealt?.live?.kept?.id, now.look, now.ballot, now.night.goal, now.inLine.map { it.name }, now.free)
     }.distinctUntilChanged()
 
     /** Each guest's name, and what opens their seat on any device while a game is on. */
@@ -207,7 +244,7 @@ class Room(
     }
 
     /** How many a game would be dealt to now. */
-    val seated: Int get() = seating.value.withoutTheGone().members.size
+    val seated: Int get() = seating.value.gathered().settled().members.size
 
     /** Deals a game to everyone still at the table, or answers false when the game does not take that many. */
     fun deal(): Boolean {
@@ -224,10 +261,10 @@ class Room(
     private fun begin() = seating.value.dealt?.match
 
     /** Nobody plays alone while the others may still be on their way back. */
-    private fun canDeal(now: Seating) = now.open && now.withoutTheGone().members.size.let { it in now.game.players && (it > 1 || now.members.size == 1) }
+    private fun canDeal(now: Seating) = now.open && now.gathered().settled().members.size.let { it in now.game.players && (it > 1 || now.members.size == 1) }
 
     private fun dealt(now: Seating): Seating {
-        val staying = now.withoutTheGone().withoutVotes().withAnotherGame()
+        val staying = now.gathered().settled().withoutVotes().withAnotherGame().run { copy(watchers = inLine) }
 
         return staying.copy(dealt = Dealt { saved.keep(stock.deal(now.game, staying.members.size, now.rules, seeds()), staying.kept()) })
     }
@@ -248,15 +285,17 @@ class Room(
         return resumed
     }
 
-    private fun Seating.canResume(live: LiveGame) = open && live.kept.unseated(names).isEmpty()
+    /** Anyone at the table who has no seat in it watches it, if their app can. */
+    private fun Seating.canResume(live: LiveGame) = open && live.kept.unseated(names).all { name -> members.first { it.name == name }.canWatch }
 
     private fun Seating.resuming(live: LiveGame): Seating {
         val table = checkNotNull(live.kept.table)
-        val here = members.drop(1).associateBy { it.name }
-        val guests = table.members.drop(1).map { here[it.name] ?: Member(it.name, it.key, line = null, pass = it.pass, missed = true) }
+        val here = members.drop(1) + watchers
+        val guests = table.members.drop(1).map { kept -> here.firstOrNull { it.name == kept.name } ?: Member(kept.name, kept.key, line = null, pass = kept.pass, missed = true) }
 
         return withoutVotes().copy(
             members = members.take(1) + guests,
+            watchers = here - guests.toSet(),
             game = live.kept.game,
             rules = live.kept.rules,
             dealt = Dealt { live },
@@ -287,14 +326,14 @@ class Room(
     fun clearBoard() = seating.update { it.copy(night = Night()) }
 
     /** Puts the game away, to be resumed, so that the table can change: guests may join again, and those whose lines dropped have gone. */
-    fun pause() = seating.update { it.gathered() }
+    fun pause() = seating.update { it.gathered().settled() }
 
     /** Whether [kept] was last played at this table. */
     fun played(kept: KeptGame): Boolean = kept.table?.id == id
 
     /** As [pause], but the game ends. */
     fun gather() {
-        seating.getAndUpdate { it.gathered() }.dealt?.end()
+        seating.getAndUpdate { it.gathered().settled() }.dealt?.end()
     }
 
     private fun Dealt.end() = saved.end(live.kept)
@@ -303,18 +342,28 @@ class Room(
 
     /** Puts any game away and plays [game] from then on, or answers false when it takes fewer than are at the table. */
     fun change(game: Game<*>, rules: Rules): Boolean {
-        // Any other guest is turned away on its line
-        fun Seating.staying() = gathered().run { copy(members = members.filter { it.line?.canShow(game) != false }) }
-        fun Seating.fits() = staying().members.size <= game.players.last
+        fun Seating.fits() = changedTo(game).members.size <= game.players.last
 
-        return seating.getAndUpdate { if (it.fits()) it.staying().withoutVotes().copy(game = game, rules = rules) else it }.fits()
+        return seating.getAndUpdate { if (it.fits()) it.changedTo(game).copy(rules = rules) else it }.fits()
     }
 
-    /** Puts any game away and has everyone vote on which of [games] to play next. */
-    fun takeVote(games: List<Game<*>>) = seating.update { it.gathered().copy(voting = games) }
+    /** How many [game] would be dealt to, were the table changed to it now. */
+    fun seatedIn(game: Game<*>): Int = seating.value.changedTo(game).members.size
 
-    /** Goes back to the lobby. The votes are kept, should the vote be taken again before the next deal. */
-    fun callOffVote() = seating.update { it.copy(voting = null) }
+    /** With [game] on the table: anyone whose app cannot show it is turned away on their line, and those in line take any seats it has left. */
+    private fun Seating.changedTo(game: Game<*>) = gathered().run {
+        copy(members = members.filter { it.line?.canShow(game) != false }, watchers = watchers.filter { it.line?.canShow(game) != false })
+    }.withoutVotes().copy(game = game).settled()
+
+    /** Puts any game away and has everyone vote on which of [games] to play next. */
+    fun takeVote(games: List<Game<*>>) = seating.update { it.gathered().copy(voting = games).settled() }
+
+    /** Goes back to the lobby, and those the game has no seat for to the front of the line. The votes are kept, should the vote be taken again before the next deal. */
+    fun callOffVote() = seating.update { now ->
+        val most = now.game.players.last
+
+        now.copy(voting = null, members = now.members.take(most), watchers = now.members.drop(most) + now.watchers)
+    }
 
     /** The host's own player votes for [game], or no longer does. */
     fun vote(game: String, isFor: Boolean) = seating.update { it.voted(seat = 0, game, isFor) }
@@ -328,7 +377,7 @@ class Room(
      * Sends everyone home, and lets nobody in from then on. Each line is told and closed by whatever is serving it, so
      * that one guest who has stopped listening holds nobody else up.
      */
-    fun close() = seating.update { it.copy(members = it.members.take(1), dealt = null, open = false) }
+    fun close() = seating.update { it.copy(members = it.members.take(1), watchers = emptyList(), dealt = null, open = false) }
 
     /** Looks after one device's line until it goes down, or until the device is turned away. It is told the invite to where the table has [moved]. */
     suspend fun serve(connection: Connection, moved: Flow<String?> = flowOf(null)) = coroutineScope {
@@ -352,7 +401,7 @@ class Room(
                     is FromGuest.Play -> inMatch(line, message.match) { play(it, message.move, message.seen, message.after) }
                     is FromGuest.Draw -> inMatch(line, message.match) { draw(it, message.sketch, message.from, message.more) }
                     is FromGuest.Vote -> seating.update { it.voted(it.seatOf(line), message.game, message.isFor) }
-                    is FromGuest.Say -> seating.value.run { members.getOrNull(seatOf(line)) }?.let { say(it.name, message.text) }
+                    is FromGuest.Say -> seating.value.memberOn(line)?.let { say(it.name, message.text) }
                     is FromGuest.Heard -> line.heard(message.call)
                     else -> Unit
                 }
@@ -368,23 +417,27 @@ class Room(
     /** Seats a guest, or answers why it is turned away. One that comes back on a new line takes its seat from the old one. */
     private fun admit(join: FromGuest.Join, line: Line): Parting? {
         line.wire = join.wire
-        val before = seating.getAndUpdate { if (refusal(join, it) == null) joined(join, line, it) else it }
+        val before = seating.getAndUpdate { if (refusal(join, it) == null) joined(join, line, it).settled() else it }
         val refusal = refusal(join, before)
 
         if (refusal == null) {
-            before.members.getOrNull(before.seatKeptFor(join))?.line?.hangUp()
+            (before.members.getOrNull(before.seatKeptFor(join)) ?: before.inLineFor(join))?.line?.hangUp()
             keepTable()
         }
 
         return refusal
     }
 
+    /**
+     * Anyone let in while there is no seat for them watches, if their app can. Not someone who gives the name of a player at the table,
+     * who is most likely that player on another device.
+     */
     private fun refusal(join: FromGuest.Join, now: Seating): Parting? = when {
         join.protocol != PROTOCOL || join.wire < now.game.wire -> Parting.OTHER_VERSION
         !now.open -> Parting.ENDED
-        now.seatKeptFor(join) >= 0 -> null
-        now.dealt != null -> Parting.UNDER_WAY
-        now.members.size >= now.game.players.last -> Parting.FULL
+        now.seatKeptFor(join) >= 0 || now.inLineFor(join) != null -> null
+        now.dealt == null && now.free > 0 -> null
+        join.wire < WATCHING || now.watchers.size >= MOST_WATCHERS || now.names.any { it.isOf(join.name.shown()) } -> if (now.dealt != null) Parting.UNDER_WAY else Parting.FULL
         else -> null
     }
 
@@ -397,27 +450,32 @@ class Room(
             return now.with(kept) { copy(key = if (key == join.key) key else fresh, line = line, missed = false) }
         }
 
-        val name = join.name.shown().toldFrom(now.names)
+        now.inLineFor(join)?.let { return now.watching(it) { copy(line = line) } }
 
-        return now.copy(members = now.members + Member(name, fresh, line))
+        // In line, to be seated by whoever admits them while there is a seat for them
+        return now.copy(watchers = now.watchers + Member(join.name.shown().toldFrom(now.names + now.watchers.map { it.name }), fresh, line))
     }
 
     /** Sends a line what the guest on it should hear. Once a guest is seated, nothing else but a call, the chat and what is drawn is sent on its line. */
     private suspend fun follow(line: Line, moved: Flow<String?>) {
         seating.combine(moved, ::Pair).collectLatest { (now, moved) ->
             val seat = now.seatOf(line)
-            val key = now.members.getOrNull(seat)?.key
+            val watching = now.inLine.indexOfFirst { it.line === line }.takeIf { it >= 0 }
+            val key = (now.members.getOrNull(seat) ?: now.inLine.getOrNull(watching ?: -1))?.key
 
             if (!now.open) {
                 line.connection.part(Parting.ENDED)
             } else if (!line.canShow(now.game)) {
                 line.connection.part(Parting.OTHER_VERSION)
             } else if (key != null) {
-                line.connection.send(FromHost.Seated(now.game.name, now.names, Seat(seat), key, now.dealt?.number, now.away, now.guide, now.tonight.standings, now.look, now.ballot, moved, now.night.goal).written())
+                val seated = FromHost.Seated(now.game.name, now.names, Seat(maxOf(seat, 0)), key, now.dealt?.number, now.away, now.guide, now.tonight.standings, now.look, now.ballot, moved, now.night.goal, now.free, now.inLine.map { it.name }, watching)
+                line.connection.send(seated.written())
                 now.dealt?.run {
+                    val link = if (watching == null) match.links[seat] else match.watching
+
                     coroutineScope {
-                        launch { relayDrawings(line, match.links[seat]) }
-                        match.links[seat].snapshots.collect {
+                        launch { relayDrawings(line, link) }
+                        link.snapshots.collect {
                             if (line.canShow(it)) line.connection.send(it.showing(number).written()) else line.connection.part(Parting.OTHER_VERSION)
                         }
                     }
@@ -428,7 +486,7 @@ class Room(
 
     /** Keeps a line up with the chat, once the guest on it is seated. */
     private suspend fun relay(line: Line) {
-        seating.first { it.seatOf(line) >= 0 }
+        seating.first { it.memberOn(line) != null }
         said.collect {
             line.connection.send(FromHost.Said(it).written())
             // Or one guest who never stops talking would send more than another's line can carry, and so cut it off
@@ -461,13 +519,15 @@ class Room(
         }
     }
 
-    /** A guest whose line drops gives up its seat, unless a game is dealt: then the seat is kept for it to come back to. */
+    /** A guest whose line drops gives up its seat, unless a game is dealt: then the seat is kept for it to come back to. One who watches keeps their place in line. */
     private fun gone(line: Line) = seating.update { now ->
         val seat = now.seatOf(line)
+        val watcher = now.watchers.firstOrNull { it.line === line }
 
         when {
+            watcher != null -> now.watching(watcher) { copy(line = null) }
             seat < 0 -> now
-            now.dealt == null -> now.copy(members = now.members - now.members[seat])
+            now.dealt == null -> now.copy(members = now.members - now.members[seat]).settled()
             else -> now.with(seat) { copy(line = null) }
         }
     }

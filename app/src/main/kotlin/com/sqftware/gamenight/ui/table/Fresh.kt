@@ -62,9 +62,9 @@ internal data class Fresh(val view: TableView? = null, val held: List<Piece?> = 
     }
 }
 
-/** With those of [seat]'s hand that are [fresh] marked, but for any that lie face down here. */
-internal fun TableView.marking(fresh: List<Piece>, seat: Seat): TableView {
-    val hand = handOf(seat) ?: return this
+/** With those of [seat]'s hand that are [fresh] marked, but for any that lie face down here. A device with no seat has no hand. */
+internal fun TableView.marking(fresh: List<Piece>, seat: Seat?): TableView {
+    val hand = seat?.let(::handOf) ?: return this
     val left = fresh.toMutableList()
     val marked = hand.pieces.indices.reversed().filter { left.remove(hand.pieces[it]) }
 

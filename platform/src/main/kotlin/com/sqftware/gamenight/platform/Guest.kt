@@ -55,7 +55,7 @@ data class Visit(
  * out is cut to fit, and a table that names a seat nobody has is one it cannot read. The host may have given it a [pass] to a seat.
  */
 class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pass: String? = null) {
-    private inner class Link(val match: Int, override val seat: Seat, first: Snapshot) : SeatLink {
+    private inner class Link(val match: Int, override val seat: Seat?, first: Snapshot) : SeatLink {
         private val latest = MutableStateFlow(first)
         private val shown = ConcurrentSkipListMap<Int, TimeMark>().apply { put(first.version, clock.markNow()) }
         private val own = MutableStateFlow(Own())
@@ -248,20 +248,25 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
     private fun CoroutineScope.heard(message: FromHost): Boolean {
         when (message) {
             is FromHost.Seated -> {
-                if ((message.away + message.seat + message.ballot.orEmpty().flatMap { it.votes }).any { it.index !in message.players.indices }) {
+                val watching = message.watching
+                if ((message.away + message.seat + message.ballot.orEmpty().flatMap { it.votes }).any { it.index !in message.players.indices } || watching != null && watching !in message.watchers.indices) {
                     return parted(Parting.OTHER_VERSION)
                 }
+                val seat = message.seat.takeIf { watching == null }
 
                 // What a game last showed fits only the same seat at a table of as many, and another key is to a table
                 // that has begun afresh
                 val before = standing.value
                 val players = message.players.map { it.shown() }
                 val same = before.key == message.key && before.place?.players?.size == players.size
-                link = link?.takeIf { same && it.match == message.match && it.seat == message.seat }
+                link = link?.takeIf { same && it.match == message.match && it.seat == seat }
                 if (link == null) drawn.value = emptyMap()
                 // An older host numbers the games at its own table alone, and a key is to one seat at one table
                 val match = message.match?.let { "${message.key} $it" }
-                val place = Place(message.game.shown(), players, message.seat, link, message.away, message.guide.shown(), message.standings.shown(), match, message.look, message.ballot?.shown(), message.goal)
+                val place = Place(
+                    message.game.shown(), players, seat, link, message.away, message.guide.shown(), message.standings.shown(), match, message.look, message.ballot?.shown(), message.goal,
+                    message.watchers.map { it.shown() }, message.free, watching,
+                )
                 standing.value = Visit(place, message.key)
                 message.moved?.let { moved.value = it }
             }

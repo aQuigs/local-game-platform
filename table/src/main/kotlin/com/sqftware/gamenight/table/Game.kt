@@ -164,6 +164,12 @@ interface Game<S> {
      */
     val wire: Int get() = FIRST_WIRE
 
+    /**
+     * Whether someone without a seat may watch, shown what every seat alike is shown. Not where a seat is shown what is its alone under
+     * names every seat shares, as a table of its own or a chooser in place of the board, where what they agree on tells what it did.
+     */
+    val isWatched: Boolean get() = true
+
     /** Only ever built on the host, so what [seat] may not see never leaves it. */
     fun view(state: S, seat: Seat): TableView
 

@@ -129,10 +129,11 @@ class SocketsTest {
         visit(port, "Bea")
         visit(port, "Cy")
 
-        val dee = visit(port, "Dee")
+        // Anyone else would watch, but not by a name already at the table
+        val another = visit(port, "Cy")
 
-        assertEquals(Parting.FULL, dee.guest.visit.value.parted)
-        dee.visiting.join()
+        assertEquals(Parting.FULL, another.guest.visit.value.parted)
+        another.visiting.join()
         room.close()
     }
 

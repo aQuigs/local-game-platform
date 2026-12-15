@@ -17,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -57,6 +58,7 @@ import com.sqftware.gamenight.ui.table.PassedAround
 import com.sqftware.gamenight.ui.table.Player
 import com.sqftware.gamenight.ui.table.Role
 import com.sqftware.gamenight.ui.table.TableScreen
+import com.sqftware.gamenight.ui.table.allOf
 import com.sqftware.gamenight.ui.table.awaitMotion
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import com.sqftware.gamenight.ui.visit.FindScreen
@@ -239,7 +241,7 @@ private fun WithSettings(model: GameNightModel, offered: List<Setting> = Setting
 private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel) {
     val setup = screen.setup
     val game = setup.game
-    val players = screen.links.map { Player(it.seat, if (setup.players == 1) model.player.name else setup.nameOf(it.seat)) }
+    val players = screen.links.mapNotNull { it.seat }.map { Player(it, if (setup.players == 1) model.player.name else setup.nameOf(it)) }
     val role = Role.OnePhone(onPlayAgain = { model.deal(setup) }, onPause = model::home, onEnd = { model.end(screen) })
     val table = @Composable { links: List<SeatLink>, onlookers: List<SeatLink> ->
         TableScreen(players, links, role, game.name, game.guide(setup.played), model.handOrders, onlookers, model.told.notices) { model.notebooks[screen.game.id, it] }
@@ -264,7 +266,7 @@ private fun Hosted(screen: Screen.Hosting, model: GameNightModel, onTell: (Strin
 
     val place = screen.table.place.collectAsState(initial = null).value ?: return
 
-    Chatting(screen.chat, place.me) { Hosted(screen, place, model, onTell) }
+    Chatting(screen.chat, place.me, watchers = place.watchers) { Hosted(screen, place, model, onTell) }
 }
 
 @Composable
@@ -280,10 +282,10 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
 
     when {
         link != null -> {
-            val role = Role.Host(onInvite = { isInviting = true }, onPlayAgain = table::deal, onPause = table::pause, onEnd = table::gather, onVote = takeVote)
+            val role = Role.Host(onInvite = { isInviting = true }, onPlayAgain = table::deal, onPause = table::pause, onEnd = table::gather, onVote = takeVote, next = place.nextForWatchers())
 
             WithSettings(model) {
-                TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }) { model.notebooks[place.match, it] }
+                TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }, watchers = place.watchers) { model.notebooks[place.match, it] }
             }
             if (isInviting) {
                 val ways = waysIn(screen, model)
@@ -293,15 +295,19 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
         }
 
         // Before the ballot, which stays open underneath until the winner is played
-        next != null -> NextSetupScreen(
-            next,
-            seated = place.players.size,
-            onChange = { screen.next = it },
-            onDeal = { model.change(screen, next, to = place.players.size) },
-            onWait = { model.change(screen, next) },
-            onBack = { screen.next = null },
-            onTell,
-        )
+        next != null -> {
+            val seated = remember(place, next) { table.seatedIn(next.game) }
+
+            NextSetupScreen(
+                next,
+                seated,
+                onChange = { screen.next = it },
+                onDeal = { model.change(screen, next, to = seated) },
+                onWait = { model.change(screen, next) },
+                onBack = { screen.next = null },
+                onTell,
+            )
+        }
 
         ballot != null -> HostVote(
             place,
@@ -378,17 +384,19 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel) {
         when {
             parted != null -> PartedScreen(table, parted, onRejoin = { model.visit(table) }, onLeave = { model.leave(screen) })
 
-            place == null -> JoiningScreen(table, onLeave = model::home)
+            // Nor while a game that is dealt is yet to be shown, which is all there is to see of joining one under way
+            place == null || link == null && place.match != null -> JoiningScreen(table, onLeave = model::home)
 
-            else -> Chatting(screen.chat, place.me, visit.returning) {
+            else -> Chatting(screen.chat, place.me, visit.returning, place.watchers) {
                 // Not their look, which is the host's here
                 WithSettings(model, listOf(Setting.SOUND)) {
                     if (link == null) {
                         GuestLobby(place, visit.returning, model.favorites, onVote = screen.visited::vote, onLeave = model::home)
                     } else {
-                        val role = Role.Guest(place.host, visit.returning, onLeave = model::home)
+                        val watching = place.watching?.let { stringResource(if (place.isNext) R.string.table_next else R.string.table_no_seat) }
+                        val role = Role.Guest(place.host, visit.returning, watching, onLeave = model::home)
 
-                        TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }) { model.notebooks[place.match, it] }
+                        TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }, watchers = place.watchers) { model.notebooks[place.match, it] }
                     }
                 }
             }
@@ -397,3 +405,14 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel) {
 }
 
 private fun Place.seated() = players.mapIndexed { index, name -> Player(Seat(index), name, away = Seat(index) in away) }
+
+/** Who of those watching is dealt into the next game, and who has no seat in it. */
+@Composable
+private fun Place.nextForWatchers(): List<String> {
+    val (dealt, left) = watchers.take(free) to watchers.drop(free)
+
+    return listOfNotNull(
+        dealt.takeIf { it.isNotEmpty() }?.let { pluralStringResource(R.plurals.over_next, it.size, allOf(it)) },
+        left.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.over_no_seat, allOf(it), LocalWording.current.of(game)) },
+    )
+}

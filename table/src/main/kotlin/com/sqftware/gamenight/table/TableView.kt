@@ -413,6 +413,9 @@ data class TableView(
         facts = facts.filter { fact -> fact.isSecret || facts.none { it.isSecret && it.seats.any(fact.seats::contains) } },
     )
 
+    /** Its [facts] as told to [seat], with those said of [seat] said of its partners too, as a seat that looks alone knows who they are. */
+    fun factsWithPartners(seat: Seat): List<Fact> = facts.map { if (seat in it.seats) it.copy(seats = it.seats + partners) else it }
+
     /** What [seats] that share a place came to, if that is the same for them all. */
     fun scoreOf(seats: Set<Seat>): String? {
         val total = sheet?.lines?.lastOrNull()?.takeIf { it.sum }?.run { marks.mapIndexed { index, mark -> Fact(label, mark, setOf(Seat(index))) } }.orEmpty()

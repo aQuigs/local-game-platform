@@ -182,8 +182,9 @@ private val LeastButton = 36.dp
 @Composable
 fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, onChoose: (Move) -> Unit, onKey: (Char) -> Unit, hasFacts: Boolean, isBesideBoard: Boolean, modifier: Modifier = Modifier, mark: @Composable () -> Unit = {}) = AmongTheCards {
     val shared = ui.seats.count { it.here } > 1
-    // On a phone everyone plays around, a seat that only turns cards has its deck as near as any button, but one that has come to turn a piece on a board may not know to
-    val controlled = !shared || !offer.onlyTurns || ui.view.hasBoard && !offer.isEmpty || ui.wayOut(seat) != null
+    // On a phone everyone plays around, a seat that only turns cards has its deck as near as any button, but one that has come to turn a piece on a board may not know to.
+    // One only watched has nothing to do
+    val controlled = seat.here && (!shared || !offer.onlyTurns || ui.view.hasBoard && !offer.isEmpty || ui.wayOut(seat) != null)
 
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val width = maxWidth
@@ -324,7 +325,7 @@ private fun ButtonColors.of(color: CardColor?): ButtonColors =
     if (color == null) this else copy(containerColor = color.ink, contentColor = if (color == CardColor.YELLOW) Color.Black else Color.White)
 
 /** One way out is enough for all the seats here. */
-private fun TableUi.wayOut(seat: SeatUi): Holdup? = holdup?.takeIf { seat.seat == seats.first { it.here }.seat }
+private fun TableUi.wayOut(seat: SeatUi): Holdup? = holdup?.takeIf { seat.seat == seats.firstOrNull { it.here }?.seat }
 
 /** What a seat can do besides saying a word. Beside cards to pick, taking a pile is the lesser choice. With none, it is all there is to do, and says so. */
 @Composable

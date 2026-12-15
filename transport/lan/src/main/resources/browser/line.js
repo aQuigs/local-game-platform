@@ -20,7 +20,7 @@ const SEAT_TAKEN = 1000;
 
 /**
  * The line to the host. Its `state` is how this browser stands with the table: `place` and `showing` are what the host
- * last said of the table and of the game dealt there, `parted` why it is no longer at the table, and `returning` since
+ * last said of the table and of the game dealt there (with no `seat` in the first while it watches), `parted` why it is no longer at the table, and `returning` since
  * when it has been asking for its seat back. Its `remarks` are the latest of what has been said at the table, once the host has told it.
  */
 export class Line {
@@ -113,7 +113,8 @@ export class Line {
 
             if (!sameGame) [this.#heard, this.#own] = [{}, {}];
             localStorage.setItem('key', message.key);
-            this.#become({ place: message, showing: sameGame ? showing : undefined });
+            // A watcher is sent the host's seat, which it watches from
+            this.#become({ place: message.watching == null ? message : { ...message, seat: undefined }, showing: sameGame ? showing : undefined });
             if (message.moved) moveTo(message.moved);
         } else if (message.type === 'showing') {
             if (showing?.match !== message.match) this.#shown = [];

@@ -15,6 +15,7 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -27,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -62,6 +64,7 @@ import com.sqftware.gamenight.ui.copy
 import com.sqftware.gamenight.ui.qr.QrCode
 import com.sqftware.gamenight.ui.saying
 import com.sqftware.gamenight.ui.share
+import com.sqftware.gamenight.ui.table.allOf
 import com.sqftware.gamenight.ui.text
 
 fun playerTag(seat: Seat) = "player:${seat.index}"
@@ -105,6 +108,7 @@ fun HostLobby(
     val close = { if (seated == 1) onClose() else closing = true }
 
     val waitingFor = when {
+        place.watchers.isNotEmpty() -> pluralStringResource(R.plurals.lobby_deal_in, takes.last, game, takes.last, allOf(place.watchers))
         full -> stringResource(R.string.lobby_full)
         dealable -> pluralStringResource(R.plurals.lobby_takes, takes.last, game, takes.first, takes.last)
         else -> pluralStringResource(R.plurals.lobby_needs, takes.first, game, takes.first)
@@ -303,7 +307,11 @@ fun GuestLobby(place: Place, returning: Boolean, favorites: Set<String>, onVote:
     }
 
     if (ballot == null) {
-        Lobby(place, stringResource(R.string.table_of, host), onBack = leave, footer = { Waiting(R.string.lobby_waiting) })
+        Lobby(place, stringResource(R.string.table_of, host), onBack = leave, footer = { Waiting(R.string.lobby_waiting) }) {
+            if (place.watching != null) {
+                Text(pluralStringResource(R.plurals.lobby_will_watch, place.seats, LocalWording.current.of(place.game), place.seats), style = MaterialTheme.typography.bodyLarge)
+            }
+        }
     } else {
         Vote(place, ballot, favorites, category, onCategory = { category = it }, onVote, onBack = leave) { Waiting(R.string.vote_waiting) }
     }
@@ -343,7 +351,14 @@ private fun Lobby(
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            place.players.forEachIndexed { index, name -> PlayerRow(Seat(index), name, here = index == place.seat.index) }
+            place.players.forEachIndexed { index, name -> PlayerRow(name, here = index == place.seat?.index, Modifier.testTag(playerTag(Seat(index)))) }
+        }
+
+        if (place.watchers.isNotEmpty()) {
+            Text(stringResource(R.string.lobby_watchers), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                place.watchers.forEachIndexed { index, name -> PlayerRow(name, here = index == place.watching, isSeated = false) }
+            }
         }
 
         content()
@@ -365,10 +380,13 @@ private fun Lobby(
     }
 }
 
+/** One at the table, who [isSeated] or waits for a seat, and is [here] on this device. */
 @Composable
-private fun PlayerRow(seat: Seat, name: String, here: Boolean) {
+private fun PlayerRow(name: String, here: Boolean, modifier: Modifier = Modifier, isSeated: Boolean = true) {
     // Read out as one thing, so that "You" is heard with the name it marks
-    Card(Modifier.fillMaxWidth().testTag(playerTag(seat)).semantics(mergeDescendants = true) {}) {
+    val merged = modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
+
+    Card(merged, colors = if (isSeated) CardDefaults.cardColors() else CardDefaults.outlinedCardColors(containerColor = Color.Transparent), border = CardDefaults.outlinedCardBorder().takeUnless { isSeated }) {
         Row(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
@@ -378,3 +396,6 @@ private fun PlayerRow(seat: Seat, name: String, here: Boolean) {
         }
     }
 }
+
+/** How many the game on the table takes, which those waiting for a seat are told. */
+private val Place.seats get() = players.size + free

@@ -3,6 +3,7 @@ package com.sqftware.gamenight.tools.nights
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.Guest
+import com.sqftware.gamenight.platform.MOST_WATCHERS
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.PROTOCOL
 import com.sqftware.gamenight.platform.Parting
@@ -175,7 +176,7 @@ internal class Night(private val seed: Long, private val world: World, private v
             visit = now
 
             if (at != null && given != null) {
-                val name = at.players[at.seat.index]
+                val name = at.me
                 val before = named.putIfAbsent(given, name)
 
                 if (before == null && !name.startsWith(id)) faults += "$this was given a seat of $name's"
@@ -266,6 +267,8 @@ internal class Night(private val seed: Long, private val world: World, private v
     private fun complaint(): String? {
         val place = place
         val deal = if (place.link == null) null else deals.values.last()
+        // Looked at first, as the deal learns of a version from what some seat is shown of it, and a watcher may be shown none
+        val hostScreen = hostScreen
         val live = sittings.filter { it.live }
 
         // On real threads a line that has gone down takes a while to be missed, at either end
@@ -278,12 +281,13 @@ internal class Night(private val seed: Long, private val world: World, private v
 
         for (sitting in live) {
             val at = sitting.visit.place ?: return "$sitting is neither seated nor turned away"
-            val name = at.players[at.seat.index]
+            val name = at.me
 
             when {
                 sitting.visit.parted != null -> return "$sitting parted, and is still here"
                 at.players != place.players -> return "$sitting takes the table for ${at.players}, not ${place.players}"
                 at.away != place.away -> return "$sitting takes ${at.away} to be away, not ${place.away}"
+                at.watchers != place.watchers || at.free != place.free -> return "$sitting takes ${at.watchers} to watch for ${at.free} seats, not ${place.watchers} for ${place.free}"
                 at.guide != place.guide -> return "$sitting is told to play by ${at.guide}, not ${place.guide}"
                 name != named[sitting.visit.key] -> return "$sitting is in the seat of $name"
                 (at.link == null) != (deal == null) -> return "$sitting has ${at.link} when the host has ${place.link}"
@@ -291,14 +295,19 @@ internal class Night(private val seed: Long, private val world: World, private v
 
             if (deal != null) {
                 val screen = sitting.screen?.takeIf { it.link === at.link } ?: return "$sitting shows no game"
-                val real = deal.snapshot(deal.latest, at.seat)
+                val real = at.seat?.let { deal.snapshot(deal.latest, it) } ?: deal.watching(deal.latest)
                 if (!screen.now.saysWhat(real)) return "$sitting shows ${screen.now.version} when the table is at ${real?.version}"
             }
         }
 
-        val taken = live.map { it.visit.place!!.seat.index } + 0
+        val taken = live.mapNotNull { it.visit.place!!.seat?.index } + 0
+        val watching = live.mapNotNull { sitting -> sitting.visit.place!!.takeIf { it.seat == null }?.me }
         when {
             place.players.size > game.players.last -> return "${place.players} are too many"
+            place.watchers.size > MOST_WATCHERS -> return "${place.watchers} are too many to watch"
+            place.watchers.sorted() != watching.sorted() -> return "${place.watchers} are said to watch, but $watching do"
+            place.watchers.any { it in place.players } -> return "${place.watchers} watch a table of ${place.players}"
+            deal == null && place.free > 0 && place.watchers.isNotEmpty() -> return "${place.watchers} watch with ${place.free} seats free"
             place.guide != game.guide(rules.fitted(game.options, place.players.size)) -> return "the host is told to play by ${place.guide}, not $rules"
             place.away != place.players.indices.minus(taken).map(::Seat).toSet() -> return "seats $taken are held, and ${place.away} away"
             taken.distinct() != taken -> return "seats $taken are held twice"
@@ -330,10 +339,10 @@ internal class Night(private val seed: Long, private val world: World, private v
             for (version in 1..deal.latest) {
                 // What happened by itself was nobody's move
                 val (seat, move) = deal.moveTo(version) ?: continue
-                // A move answers what its seat saw since it last moved, so no one asking can account for two moves, unless it writes
+                // A move answers what its seat saw since it last moved, so no one asking can account for two moves, unless it writes. One who watches asks for none
                 val answers = lastMoved.getOrDefault(seat, 0) until version
                 val asked = (seat == Seat(0) && hostAsked.any { (asked, seen) -> asked == move && seen in answers }) ||
-                    guests.any { (end, it) -> it.match == match && it.move == move && it.seen in answers && (end.seats[match] ?: seat) == seat }
+                    guests.any { (end, it) -> it.match == match && it.move == move && it.seen in answers && end.seats.getOrDefault(match, seat) == seat }
 
                 if (!asked) return "match $match: nobody in $seat asked for $move, made to $version"
                 if (deal.offered(version - 1, seat).none { it.covers(move) }) return "match $match: $seat was not offered $move, made to $version"
@@ -360,16 +369,25 @@ internal class Night(private val seed: Long, private val world: World, private v
         val sitting = arrive(key)
         settled()
 
-        val (expected, got) = when {
-            held >= 0 -> Seat(held) to sitting.visit.place?.seat
-            before.link != null -> Parting.UNDER_WAY to sitting.visit.parted
-            before.players.size == game.players.last -> Parting.FULL to sitting.visit.parted
-            else -> Seat(before.players.size) to sitting.visit.place?.seat
+        val turnedAway = if (before.link != null) Parting.UNDER_WAY else Parting.FULL
+        // Whoever is in line but away keeps a place in it that the host does not show, at most until the next deal
+        val awayInLine = ends.count { !it.served && it.mayBeInLine }
+        // A key to a place in line gets it back
+        val mayBeInLine = key != null && named[key] !in before.players
+        val got = sitting.visit.run { parted ?: place?.seat ?: place?.watching?.let { IN_LINE } }
+        val expected = when {
+            held >= 0 -> setOf(Seat(held))
+            before.link == null && before.players.size < game.players.last -> setOf(Seat(before.players.size))
+            key != null && named[key] in before.watchers -> setOf(IN_LINE)
+            before.watchers.size + awayInLine < MOST_WATCHERS -> setOf(IN_LINE)
+            before.watchers.size >= MOST_WATCHERS && !mayBeInLine -> setOf(turnedAway)
+            else -> setOf(IN_LINE, turnedAway)
         }
-        if (expected != got) throw AssertionError("$sitting should have got $expected, not ${sitting.visit}")
-        if (expected is Seat && place.players.getOrNull(expected.index)?.startsWith(if (held >= 0) named[key]!! else sitting.id) != true) {
-            throw AssertionError("$sitting in $expected is not who it should be at ${place.players}")
-        }
+        if (got !in expected) throw AssertionError("$sitting should have got $expected, not ${sitting.visit}")
+
+        // One that comes back by a key it was given before may be who it was
+        val name = sitting.visit.place?.me ?: return
+        if (if (held >= 0) name != named[key] else !name.startsWith(sitting.id) && name != named[key]) throw AssertionError("$sitting is $name at ${place.players} with ${place.watchers} watching")
     }
 
     private fun arrive(key: String?, alone: Boolean) {
@@ -402,14 +420,16 @@ internal class Night(private val seed: Long, private val world: World, private v
     private fun deal(): Boolean {
         val quiet = complaint() == null
         val here = 1 + sittings.count { it.live }
+        // Those in line are dealt in while the game has seats
+        val seated = minOf(here, game.players.last)
         val before = screens().map { it.second.link }
         val isWaited = here == 1 && place.players.size > 1
         val dealt = room.deal()
         if (dealt) deals[place.match.hashCode()] = game.deal!!
         say("the host deals: $dealt")
 
-        if (quiet && dealt != (here in game.players && !isWaited)) throw AssertionError("$here are here, and dealing said $dealt")
-        if (quiet && dealt && place.players.size != here) throw AssertionError("$here are here, and ${place.players} were dealt in")
+        if (quiet && dealt != (seated in game.players && !isWaited)) throw AssertionError("$here are here, and dealing said $dealt")
+        if (quiet && dealt && place.players.size != seated) throw AssertionError("$here are here, and ${place.players} were dealt in")
 
         oldLinks += before
         if (dealt && random.nextDouble() < troubled) {
@@ -440,6 +460,8 @@ internal class Night(private val seed: Long, private val world: World, private v
         }
 
         val dealt = deals.size
+        // Someone who comes to watch, once a game even on a calm night
+        var watcherComes = random.nextInt(1, 40)
         while (deals.size - dealt < 3) {
             if (random.nextDouble() < troubled) trouble()
             if (random.nextInt(50) == 0) settled()
@@ -462,11 +484,13 @@ internal class Night(private val seed: Long, private val world: World, private v
                 settled()
                 waitOnTheAway()
             }
+            if (--watcherComes == 0) arriveAlone()
         }
         gather()
     }
 
-    private fun screens(): List<Pair<Seat, Screen>> = buildList {
+    /** Each screen following the game, by its seat, or none where it watches. */
+    private fun screens(): List<Pair<Seat?, Screen>> = buildList {
         hostScreen?.let { add(Seat(0) to it) }
         for (sitting in sittings) {
             val at = sitting.visit.place
@@ -661,5 +685,8 @@ internal class Night(private val seed: Long, private val world: World, private v
 
         // Characters in one message, more than a network takes
         const val TOO_LONG = 300_000
+
+        // What someone who is let in to watch got
+        const val IN_LINE = "a place in line"
     }
 }

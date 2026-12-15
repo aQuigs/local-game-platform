@@ -330,9 +330,28 @@ class NearbyPlayTest : PhonesNearby() {
     }
 
     @Test
+    fun aGuestWhoComesDuringAGameWatchesItAndIsDealtIntoTheNext() {
+        val ann = phone("Ann")
+        val eve = phone("Eve")
+        show(eve)
+        ann.hostsWar()
+        phone("Bea").joins()
+        ann.deals()
+
+        joinByTouch("Ann")
+        awaitText("You're in the next game")
+        compose.onNodeWithText("Watching").assertExists()
+
+        ann.gathers()
+        ann.deals()
+        await("Eve's seat") { eve.link()?.seat == Seat(2) }
+    }
+
+    @Test
     fun aGuestTurnedAwayIsToldWhyAndIsBackAtTheTables() {
         val ann = phone("Ann")
-        show(phone("Eve"))
+        // Anyone else would wait for a seat, or watch
+        show(phone("Dee"))
         ann.hostsWar()
         listOf("Bea", "Cy", "Dee").forEach { phone(it).joins() }
         // What a host says to a phone whose app is too old or too new for it, which two copies of one app never are

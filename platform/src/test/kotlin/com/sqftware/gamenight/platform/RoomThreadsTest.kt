@@ -35,17 +35,18 @@ class RoomThreadsTest {
     }
 
     @Test
-    fun guestsArrivingAtTheSameMomentEachGetASeatOfTheirOwnOrAreToldTheTableIsFull() = manyTimesOnThreads { lines ->
+    fun guestsArrivingAtTheSameMomentEachGetASeatOfTheirOwnOrAPlaceInLine() = manyTimesOnThreads { lines ->
         val room = Room(Countdown, host = "Ann")
         val guests = List(6) { lines.join(room, "Guest $it") }
 
-        val table = room.place.first { it.players.size == 3 }.players
-        val answers = guests.map { guest -> guest.guest.visit.first { it.parted != null || it.place?.players == table } }
+        val table = room.place.first { it.players.size == 3 && it.watchers.size == 4 }.players
+        val answers = guests.map { guest -> guest.guest.visit.first { it.place?.players == table && it.place?.free == 0 } }
 
-        assertEquals(4, answers.count { it.parted == Parting.FULL })
+        assertEquals(4, answers.count { it.place?.watching != null })
         assertEquals(setOf(Seat(1), Seat(2)), answers.mapNotNull { it.place?.seat }.toSet())
         for ((guest, answer) in answers.withIndex()) {
-            answer.place?.let { assertEquals("Guest $guest", table[it.seat.index]) }
+            val place = checkNotNull(answer.place)
+            assertEquals("Guest $guest", place.me)
         }
     }
 
@@ -66,7 +67,7 @@ class RoomThreadsTest {
     }
 
     @Test
-    fun guestsArrivingJustAsTheHostDealsAreEachDealtInOrToldAGameIsUnderWay() = manyTimesOnThreads { lines ->
+    fun guestsArrivingJustAsTheHostDealsAreEachDealtInOrWatch() = manyTimesOnThreads { lines ->
         val room = Room(Scramble, host = "Ann")
         val guests = List(7) { lines.join(room, "Guest $it") }
 
@@ -74,10 +75,10 @@ class RoomThreadsTest {
         room.place.first { it.players.size >= 2 }
         room.deal()
 
-        val answers = guests.map { guest -> guest.guest.visit.first { it.parted != null || it.place?.link != null } }
+        val answers = guests.map { guest -> guest.guest.visit.first { it.place?.link != null } }
         val dealtIn = room.place.first { it.link != null }.players.size - 1
 
-        assertEquals(dealtIn, answers.count { it.place?.link != null })
-        assertEquals(guests.size - dealtIn, answers.count { it.parted == Parting.UNDER_WAY })
+        assertEquals(dealtIn, answers.count { it.place?.link?.seat != null })
+        assertEquals(guests.size - dealtIn, answers.count { it.place?.link?.seat == null })
     }
 }

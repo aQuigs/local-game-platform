@@ -149,6 +149,11 @@ class CatalogTest {
     }
 
     @Test
+    fun theGamesNobodyWatchesAreNamedHere() {
+        assertEquals(setOf(Bananagrams, Boggle, CasinoWar, Fs, Millionaire, Monopoly, Perfection, Solitaire, TheMole), Catalog.filterNot { it.isWatched }.toSet())
+    }
+
+    @Test
     fun theGamesThatAreRacesSaySo() {
         assertEquals(listOf(Pickup, Bs, Coup, RatScrew, Fs, FamilyFeud, Jeopardy, Mahjong, Perfection, Pictionary, Shithead, Slapjack, Snap, Speed, Spoons, TheMole, Uno, Millionaire), Catalog.filter { it.comesToARace() })
     }

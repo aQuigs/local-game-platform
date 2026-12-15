@@ -30,7 +30,7 @@ class PassedAroundTest {
     @Test
     fun theTableTurnsToTheFirstPlayerAtOnceAndToTheNextAMomentAfterAMove() {
         compose.show {
-            PassedAround(players, links, role, looker, onLook = { looker = it }) { link, onlookers -> Text("Seat ${link.seat.index} plays before ${onlookers.map { it.seat.index }}") }
+            PassedAround(players, links, role, looker, onLook = { looker = it }) { link, onlookers -> Text("Seat ${link.seat?.index} plays before ${onlookers.map { it.seat?.index }}") }
         }
         assertTrue(compose.shows("Seat 1 plays before [0]"))
 

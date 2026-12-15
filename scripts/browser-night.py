@@ -135,8 +135,9 @@ def war(browser):
         shot(bea, "war-stats")
         bea.get_by_role("button", name="Close").click()
 
+        # Anyone else would watch, but not by a name already at the table
         late = window(browser)
-        join(late, address, "Dee")
+        join(late, address, "Bea")
         expect(late.get_by_text("A game is under way.")).to_be_visible()
 
         tonight = bea.locator(".standings tr")

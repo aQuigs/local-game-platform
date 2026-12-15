@@ -22,7 +22,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -273,7 +272,7 @@ class SavedGamesTest {
     }
 
     @Test
-    fun aGameIsResumedOnlyWhereEveryoneHasASeatInItAndGuestsAreKnownByName() = runTest {
+    fun aResumedGameSeatsItsGuestsByNameAndAnyoneElseWatches() = runTest {
         val room = Room(Countdown, host = "Ann", seeds = { 0 }, saved = saved())
         listOf("Bea", "Cy").forEach { backgroundScope.join(room, it).place() }
         room.deal()
@@ -282,15 +281,13 @@ class SavedGamesTest {
         val another = Room(Dwindling, host = "Ann", saved = saved())
         val cy = backgroundScope.join(another, "Cy").also { it.place() }
         val dee = backgroundScope.join(another, "Dee").also { it.place() }
-        assertFalse(another.resume(checkNotNull(resumed())))
-        dee.guestEnd.close()
-        another.place.first { it.players.size == 2 }
         assertTrue(another.resume(checkNotNull(resumed())))
 
         val place = another.place.first()
         assertEquals(listOf("Ann", "Bea", "Cy"), place.players)
         assertEquals(setOf(Seat(1)), place.away)
         assertEquals(Seat(2), cy.link().seat)
+        assertNull(dee.link().seat)
 
         val bea = backgroundScope.join(another, "Bea", key = "to another table")
         assertEquals(Seat(1), bea.link().seat)

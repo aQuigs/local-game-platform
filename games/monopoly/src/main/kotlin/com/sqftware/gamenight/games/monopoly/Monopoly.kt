@@ -32,6 +32,8 @@ object Monopoly : Game<MonopolyState> {
     override val options = listOf(auctions, parkingPot, shortGame)
     override val category = GameCategory.BOARD
     override val hasHands = false
+    // Who builds or trades sees a chooser in place of the board, which a watcher would see them close by the board catching up
+    override val isWatched = false
     override val isPassedAround = true
 
     override fun howToPlay(rules: Rules) = listOf(

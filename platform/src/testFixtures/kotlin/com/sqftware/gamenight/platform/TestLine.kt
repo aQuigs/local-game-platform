@@ -11,8 +11,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
-/** One end of a line with no network under it: what this end sends, the other receives. */
-class TestLine internal constructor(private val outgoing: Channel<String>, private val arriving: Channel<String>) : Connection {
+/** One end of a line with no network under it: what this end sends, the other receives, and it [keeps] what it sent. */
+class TestLine internal constructor(private val outgoing: Channel<String>, private val arriving: Channel<String>, private val keeps: Boolean) : Connection {
     private val written = CopyOnWriteArrayList<String>()
 
     /** Everything this end has sent, exactly as it crossed. */
@@ -21,7 +21,7 @@ class TestLine internal constructor(private val outgoing: Channel<String>, priva
     override val incoming: Flow<String> = arriving.receiveAsFlow()
 
     override suspend fun send(message: String) {
-        if (outgoing.trySend(message).isSuccess) {
+        if (outgoing.trySend(message).isSuccess && keeps) {
             written += message
         }
     }
@@ -32,12 +32,12 @@ class TestLine internal constructor(private val outgoing: Channel<String>, priva
     }
 }
 
-/** The two ends of one line. */
-fun connectedLines(): Pair<TestLine, TestLine> {
+/** The two ends of one line, which each keep what they send unless it would be too much, as over a whole night. */
+fun connectedLines(keep: Boolean = true): Pair<TestLine, TestLine> {
     val oneWay = Channel<String>(Channel.UNLIMITED)
     val otherWay = Channel<String>(Channel.UNLIMITED)
 
-    return TestLine(oneWay, otherWay) to TestLine(otherWay, oneWay)
+    return TestLine(oneWay, otherWay, keep) to TestLine(otherWay, oneWay, keep)
 }
 
 /**

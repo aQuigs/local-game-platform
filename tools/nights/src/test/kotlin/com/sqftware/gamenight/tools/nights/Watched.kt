@@ -13,6 +13,8 @@ import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.offered
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.watched
+import java.util.TreeMap
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
 
@@ -22,6 +24,14 @@ internal class Step<S>(val deal: Deal<S>, val version: Int, val state: S, val se
 /** One game dealt, and every state the table has been in since, for a test to hold what the phones are told against. */
 internal class Deal<S>(private val game: Game<S>, players: Int) {
     private val steps = ConcurrentHashMap<Int, Step<S>>()
+    // The latest two hundred and every hundredth before, to work any other out from, as all of a long game on a big board would not fit
+    private val watchedAt = TreeMap<Int, TableView>()
+
+    // What the latest few versions' watchers are told
+    private val told = object : LinkedHashMap<Int, Any>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, Any>) = size > 200
+    }
+
     val seats = seats(players)
     val hasHands get() = game.hasHands
 
@@ -41,9 +51,36 @@ internal class Deal<S>(private val game: Game<S>, players: Int) {
     fun offered(version: Int, seat: Seat): List<Move> = game.legalMoves(steps.getValue(version).state, seat)
 
     fun snapshot(version: Int, seat: Seat): Snapshot? = steps[version]?.let { step ->
-        val toAct = game.waitingOn(step.state, able = seats.filterTo(mutableSetOf()) { offered(version, it).isNotEmpty() })
+        Snapshot(version, seen(version, seat), offered(version, seat), offeredSince(version, seat), toAct(version), game.outcome(step.state), promptedSince(version, seat))
+    }
 
-        Snapshot(version, game.view(step.state, seat).copy(bankrolls = bankrolls(step.state)), offered(version, seat), offeredSince(version, seat), toAct, game.outcome(step.state), promptedSince(version, seat))
+    private fun seen(version: Int, seat: Seat) = steps.getValue(version).state.let { game.view(it, seat).copy(bankrolls = bankrolls(it)) }
+
+    private fun toAct(version: Int) = game.waitingOn(steps.getValue(version).state, able = seats.filterTo(mutableSetOf()) { offered(version, it).isNotEmpty() })
+
+    /** What someone without a seat is shown, which holds what was shown of each version before it. */
+    @Synchronized
+    fun watching(version: Int): Snapshot? = steps[version]?.let { step ->
+        Snapshot(version, watchedView(version), emptyList(), offeredSince = 0, toAct(version), game.outcome(step.state))
+    }
+
+    /** What [make] makes of what those watching are shown at [version], made once for however many of them are told it. */
+    @Synchronized
+    @Suppress("UNCHECKED_CAST")
+    fun <T : Any> toWatchers(version: Int, make: (Snapshot) -> T): T? = told[version] as T? ?: watching(version)?.let(make)?.also { told[version] = it }
+
+    private fun watchedView(version: Int): TableView {
+        if (seats.size < 2 || !game.isWatched) return TableView(emptyList())
+
+        val from = watchedAt.floorEntry(version)
+        var view = from?.value
+        for (each in (from?.key ?: -1) + 1..version) {
+            view = watched(seats.map { seen(each, it) }, view)
+            watchedAt[each] = view
+            (each - 200).takeIf { it % 100 != 0 }?.let(watchedAt::remove)
+        }
+
+        return view!!
     }
 
     private fun bankrolls(state: S) = if (game.category == GameCategory.GAMBLING) game.takings(state)!!.each else emptyList()
@@ -78,6 +115,7 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
     override val options: List<RuleOption<*>> get() = game.options
     override val category: GameCategory get() = game.category
     override val hasHands: Boolean get() = game.hasHands
+    override val isWatched: Boolean get() = game.isWatched
 
     override fun howToPlay(rules: Rules) = game.howToPlay(rules)
 

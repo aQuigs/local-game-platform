@@ -811,7 +811,7 @@ class TableShots {
             val links = Match.start(DoodleBluff, players, Rules.DEFAULT, seed).hosted()
             val (artist, bea) = links
             fun shoot(link: SeatLink, stage: String) {
-                show(HandTable(players, link.seat), listOf(link), host, game = DoodleBluff)
+                show(HandTable(players, checkNotNull(link.seat)), listOf(link), host, game = DoodleBluff)
                 compose.shoot("doodlebluff-$players-$stage")
             }
 
@@ -832,7 +832,7 @@ class TableShots {
             pick(DoodleBluff.titles, titles.indexOf("tall chair"))
             compose.shoot("doodlebluff-$players-picked")
             if (players == 5) shootTurned("doodlebluff-picked")
-            links.drop(1).zip(listOf("tall chair", "climbing", "tall chair", titles.first { it.uppercase() !in bluffs })) { link, words -> link.make(DoodleBluff.pick(titles.indexOf(words).coerceAtLeast(0), artist.seat)) }
+            links.drop(1).zip(listOf("tall chair", "climbing", "tall chair", titles.first { it.uppercase() !in bluffs })) { link, words -> link.make(DoodleBluff.pick(titles.indexOf(words).coerceAtLeast(0), checkNotNull(artist.seat))) }
             links.drop(5).forEach { link -> link.make(link.now().moves.last()) }
 
             compose.waitUntil(60_000) { bea.now().moves == listOf(DoodleBluff.next) }

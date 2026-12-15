@@ -53,13 +53,16 @@ function welcome(act) {
 }
 
 function lobby({ place, returning, chat }, act) {
-    const [host] = place.players;
+    const { game, players, seat, watchers = [], watching, free = 0 } = place;
+    const roster = (names, own, looks = '') => h('ol', { class: `players ${looks}` }, names.map((name, at) => h('li', {}, h('span', {}, name), at === own && h('small', {}, 'You'))));
+    const seats = players.length + free;
 
     return h('section', { class: 'sheet' },
-        h('h1', {}, place.game),
-        h('h2', {}, `${host}'s table`),
-        h('ol', { class: 'players' }, place.players.map((name, seat) => h('li', {}, h('span', {}, name), seat === place.seat && h('small', {}, 'You')))),
-        h('p', { class: 'status' }, returning ? 'Reconnecting…' : `Waiting for ${host} to deal`),
+        h('h1', {}, game),
+        h('h2', {}, `${players[0]}'s table`),
+        roster(players, seat),
+        watchers.length > 0 && [h('h3', {}, 'Waiting for a seat'), roster(watchers, watching, 'watchers')],
+        h('p', { class: 'status' }, watching != null && [`${game} takes ${seats} player${seats === 1 ? '' : 's'}, so you will watch.`, h('br')], returning ? 'Reconnecting…' : `Waiting for ${players[0]} to deal`),
         chatButton(chat, act),
         h('button', { onclick: act.leave }, 'Leave'),
         standings(place),

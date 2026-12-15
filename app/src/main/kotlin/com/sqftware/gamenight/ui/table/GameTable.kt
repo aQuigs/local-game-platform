@@ -63,6 +63,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PileView
@@ -118,13 +119,16 @@ private val BesideHand = 80.dp
 /** How far that is drawn out into the table's margin, to be clear of the line under the names. */
 private val Out = 8.dp
 
-/** Any game's table, in strips from the far side of it to the near one, with the hand in [order]. */
+private val Margin = 12.dp
+
+/** Any game's table, in strips from the far side of it to the near one, with the hand in [order]. Its [menu] may have a [heading]. */
 @Composable
 fun GameTable(
     ui: TableUi,
     onMove: (Seat, Move) -> Unit,
     modifier: Modifier = Modifier,
     menu: List<MenuItem> = emptyList(),
+    heading: String? = null,
     order: HandOrder = HandOrder.RANK,
     onOrder: ((HandOrder) -> Unit)? = null,
     racks: Racks = remember { Racks() },
@@ -147,7 +151,7 @@ fun GameTable(
 
     @Composable
     fun Controls(seat: SeatUi, modifier: Modifier = Modifier, isBesideBoard: Boolean = false, mark: @Composable () -> Unit = {}) =
-        ControlRow(seat, ui, touches.offers.getValue(seat.seat), { touches.onMove(seat.seat, it) }, { touches.onChoose(seat.seat, it) }, { touches.onKey(seat.seat, it) }, hasFacts = ui.view.facts.any { !plan.isTight || seat.seat in it.seats } && plan.lanes.isEmpty(), isBesideBoard, modifier, mark)
+        ControlRow(seat, ui, touches.offers[seat.seat] ?: Offer(ui.view, emptyList()), { touches.onMove(seat.seat, it) }, { touches.onChoose(seat.seat, it) }, { touches.onKey(seat.seat, it) }, hasFacts = ui.view.facts.any { !plan.isTight || seat.seat in it.seats } && plan.lanes.isEmpty(), isBesideBoard, modifier, mark)
 
     @Composable
     fun FarSeats(strip: Strip, end: Dp = 0.dp, most: Int = Int.MAX_VALUE, start: Dp = 0.dp) {
@@ -172,7 +176,7 @@ fun GameTable(
                 val alone = max(startOfFirst, endOfLast).takeIf { groups.size == 1 && !seat.here }
                 val clear = Modifier.padding(start = alone ?: if (group == groups.first()) startOfFirst else 0.dp, end = alone ?: if (group == groups.last()) endOfLast else 0.dp)
 
-                val point = touches.offers.getValue(plan.near.seat).run { points[seat.seat]?.takeIf(::isLive) }
+                val point = touches.offers[plan.near.seat]?.run { points[seat.seat]?.takeIf(::isLive) }
 
                 if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui, lines, share, plan.isCrowded, clear, point?.let { { touches.onMove(plan.near.seat, it) } }, Modifier.weight(1f))
             }
@@ -206,6 +210,7 @@ fun GameTable(
                 }
             }
         }
+        ui.watching?.let { Watching(it, ui.holdup, Margin) }
         plan.hand?.let {
             if (it.look.isAllFace) {
                 Rack(it, plan.near, touches.piles[it.pile.id], width, tallest)
@@ -235,7 +240,7 @@ fun GameTable(
     BoxWithConstraints(modifier.fillMaxSize().lookingClosely(closeup, ui, plan, drawn).then(dragged), Alignment.Center) {
         val beside = isBeside(maxWidth, maxHeight)
 
-        BoxWithConstraints(Modifier.sizeIn(maxWidth = if (beside) Dp.Infinity else Widest, maxHeight = Tallest).fillMaxSize().padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = Gap)) {
+        BoxWithConstraints(Modifier.sizeIn(maxWidth = if (beside) Dp.Infinity else Widest, maxHeight = Tallest).fillMaxSize().padding(start = Margin, top = Margin, end = Margin, bottom = Gap)) {
             if (beside) {
                 // A hand needs all the width that a board leaves it
                 val side = max(max(maxWidth * 2 / 5, Narrow), if (plan.board == null || plan.hand == null) 0.dp else maxWidth - Gap * 4 - plan.board.width(maxHeight))
@@ -280,7 +285,7 @@ fun GameTable(
                 }
             }
 
-            if (menu.isNotEmpty()) TableMenu(menu, Modifier.align(Alignment.TopEnd).offset(Out, -Out))
+            if (menu.isNotEmpty()) TableMenu(menu, Modifier.align(Alignment.TopEnd).offset(Out, -Out), heading)
         }
 
         Flying(LocalFlight.current, ui.view)
@@ -383,7 +388,11 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
             if (whole.isNotEmpty()) wholes.Draw(ui, touches, Modifier.align(Alignment.CenterHorizontally))
             board?.let { BoardCells(it, ui.seats, touches.piles, ui.timer, Modifier.fillMaxWidth().height(boarded - Gap)) }
             Across(plan.shared, Alignment.Center, ours, theirs)
-            Words(ui.view.notice, ui.seats, wordLines, isShort = ui.view.board != null, ui.onNotice, Modifier.alpha(if (plan.board == null || LocalFlight.current.run { isSeen || !isNews }) 1f else 0f))
+            if (ui.apart) {
+                Text(stringResource(R.string.table_apart), Modifier.fillMaxWidth(), MaterialTheme.colorScheme.onSurfaceVariant, style = type.titleMedium, textAlign = TextAlign.Center)
+            } else {
+                Words(ui.view.notice, ui.seats, wordLines, isShort = ui.view.board != null, ui.onNotice, Modifier.alpha(if (plan.board == null || LocalFlight.current.run { isSeen || !isNews }) 1f else 0f))
+            }
             if (hasFacts) {
                 SmallPrint(ui.view.factsOf(seat = null), Modifier.fillMaxWidth())
             }
