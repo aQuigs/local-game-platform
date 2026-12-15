@@ -674,9 +674,10 @@ class TableCuesTest {
 
     @Test
     fun theDeviceStaysAwakeOnlyWhileAReminderIsToCome() = runTest {
+        settings = CueSettings(reminder = null)
         val link = WrittenLink(shown(mine = true))
         follow(link)
-        assertEquals("with no reminder asked for", false, cues.isAwake)
+        assertEquals("with the reminder off", false, cues.isAwake)
 
         settings = CueSettings(reminder = 20.seconds)
         show(link, shown(mine = true, offeredSince = 5))
@@ -710,7 +711,8 @@ class TableCuesTest {
     }
 
     @Test
-    fun nobodyIsRemindedUnlessTheyAskedToBe() = runTest {
+    fun nobodyIsRemindedWithTheReminderOff() = runTest {
+        settings = CueSettings(reminder = null)
         follow(WrittenLink(shown(mine = true)))
 
         wait(600)

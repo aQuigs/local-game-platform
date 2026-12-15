@@ -10,6 +10,7 @@ private const val MUSIC_VOLUME = "musicVolume"
 private const val TURN_SOUND = "turnSound"
 private const val VIBRATION = "vibration"
 private const val REMINDER = "reminder"
+private const val NO_REMINDER = "off"
 
 /** Something at the table that a player should know of without looking. */
 enum class Cue {
@@ -115,7 +116,7 @@ data class CueSettings(
     val sound: Boolean = true,
     val turnSound: Boolean = true,
     val vibration: Boolean = true,
-    val reminder: Duration? = null,
+    val reminder: Duration? = 45.seconds,
     val music: Boolean = true,
     val soundVolume: Float = 1f,
     val musicVolume: Float = 0.5f,
@@ -137,7 +138,7 @@ class SavedCueSettings(private val store: KeyValueStore) {
             sound = store[SOUND]?.toBooleanStrictOrNull() ?: true,
             turnSound = store[TURN_SOUND]?.toBooleanStrictOrNull() ?: true,
             vibration = store[VIBRATION]?.toBooleanStrictOrNull() ?: true,
-            reminder = store[REMINDER]?.toIntOrNull()?.seconds.takeIf { it in CueSettings.reminders },
+            reminder = reminder(),
             // A player who wanted quiet before there was music still does
             music = (store[MUSIC] ?: store[SOUND])?.toBooleanStrictOrNull() ?: true,
             soundVolume = volume(SOUND_VOLUME) ?: CueSettings().soundVolume,
@@ -148,10 +149,15 @@ class SavedCueSettings(private val store: KeyValueStore) {
             store[TURN_SOUND] = chosen.turnSound.toString()
             store[VIBRATION] = chosen.vibration.toString()
             store[MUSIC] = chosen.music.toString()
-            store[REMINDER] = chosen.reminder?.inWholeSeconds?.toString()
+            store[REMINDER] = chosen.reminder?.inWholeSeconds?.toString() ?: NO_REMINDER
             store[SOUND_VOLUME] = chosen.soundVolume.toString()
             store[MUSIC_VOLUME] = chosen.musicVolume.toString()
         }
+
+    private fun reminder() = when (val kept = store[REMINDER]) {
+        NO_REMINDER -> null
+        else -> kept?.toIntOrNull()?.seconds?.takeIf { it in CueSettings.reminders } ?: CueSettings().reminder
+    }
 
     private fun volume(key: String) = store[key]?.toFloatOrNull()?.takeIf { it in CueSettings.volumes }
 }
