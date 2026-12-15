@@ -48,7 +48,10 @@ const val PROTOCOL = 4
  * the one before, so that a device can sit with any other that knows all its game needs, [com.sqftware.gamenight.table.Game.wire]. A
  * change that an older device could not bear in any game raises [PROTOCOL] instead.
  */
-const val TABLE_WIRE = 105
+const val TABLE_WIRE = 106
+
+/** The first version whose app can watch a game it has no seat in. */
+const val WATCHING = 106
 
 @Serializable
 internal sealed interface FromGuest {
@@ -92,7 +95,11 @@ internal data class TimeLeft(val lasts: Long, val left: Long) {
 
 @Serializable
 internal sealed interface FromHost {
-    /** Where a guest stands, sent when it is seated and again whenever the table changes. [moved] is the invite to where the table is from now on. */
+    /**
+     * Where a guest stands, sent when it is seated and again whenever the table changes. [moved] is the invite to where the table is from now on.
+     * [watchers] are those at the table without a seat, in the order they are to be seated. A guest that is one of them is [watching] from
+     * that place, counting only those who are here, and from the host's [seat]. The game on the table takes [free] more.
+     */
     @Serializable
     @SerialName("seated")
     data class Seated(
@@ -108,6 +115,9 @@ internal sealed interface FromHost {
         val ballot: List<Candidate>? = null,
         val moved: String? = null,
         val goal: Goal? = null,
+        val free: Int = 0,
+        val watchers: List<String> = emptyList(),
+        val watching: Int? = null,
     ) : FromHost
 
     @Serializable

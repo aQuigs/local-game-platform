@@ -273,7 +273,7 @@ class RaceTest {
         ann.play(Buzz.buzz, seen = 0)
         bea.play(Buzz.buzz, seen = 0)
 
-        assertEquals(listOf(setOf(bea.seat, cy.seat), setOf(cy.seat)), hearings.map { it.first })
+        assertEquals(listOf(setOf(bea.seat!!, cy.seat!!), setOf(cy.seat!!)), hearings.map { it.first })
     }
 
     @Test
@@ -281,8 +281,8 @@ class RaceTest {
         clock += 300.milliseconds
         ann.play(Buzz.buzz, seen = 0)
         clock += 100.milliseconds
-        hears(bea.seat, after = 290)
-        hears(cy.seat, after = 310)
+        hears(bea.seat!!, after = 290)
+        hears(cy.seat!!, after = 310)
 
         heardOut(0)
         assertEquals("Cy may yet be beaten", listOf(1, 0), order())
@@ -296,10 +296,10 @@ class RaceTest {
     fun theGameIsToldHowLongEachMoveOfARaceTookByItsSeatsOwnClock() {
         val timed = hosted(Timed)
         clock += 100.milliseconds
-        timed.play(cy.seat, Buzz.buzz, seen = 0, after = -50)
+        timed.play(cy.seat!!, Buzz.buzz, seen = 0, after = -50)
         timed.links[0].play(Buzz.wave, seen = 0)
         clock += 200.milliseconds
-        timed.play(bea.seat, Buzz.buzz, seen = 0, after = 250)
+        timed.play(bea.seat!!, Buzz.buzz, seen = 0, after = 250)
         hearings.forEach { it.second.complete() }
 
         assertEquals(listOf(0, 250), runBlocking { timed.links[0].snapshots.first().shown })
@@ -310,8 +310,8 @@ class RaceTest {
         clock += 1_000.milliseconds
         ann.play(Buzz.buzz, seen = 0)
         clock += LONGEST_WAIT + 1.milliseconds
-        hears(bea.seat, after = Long.MIN_VALUE)
-        hears(cy.seat, after = Long.MAX_VALUE)
+        hears(bea.seat!!, after = Long.MIN_VALUE)
+        hears(cy.seat!!, after = Long.MAX_VALUE)
 
         heardOut(2)
         assertEquals(listOf(0, 1, 2), order())
@@ -358,7 +358,7 @@ class RaceTest {
     private fun brief(): HostedMatch {
         val brief = object : Game<Buzz.State> by Buzz {
             override fun timer(state: Buzz.State) = 1_000.milliseconds.takeIf { state.order.isEmpty() }
-            override fun timeUp(state: Buzz.State) = Buzz.State(order = listOf(cy.seat))
+            override fun timeUp(state: Buzz.State) = Buzz.State(order = listOf(cy.seat!!))
         }
 
         return hosted(brief) { _, next -> due += next }
@@ -373,7 +373,7 @@ class RaceTest {
         clock += 10.milliseconds
         due.removeFirst()()
         clock += 100.milliseconds
-        brief.play(bea.seat, Buzz.buzz, seen = 0, after = 980)
+        brief.play(bea.seat!!, Buzz.buzz, seen = 0, after = 980)
         hearings.forEach { it.second.complete() }
         due.removeFirst()()
 
@@ -392,7 +392,7 @@ class RaceTest {
     fun whatIsWrittenInARaceIsPlayedOnceAndItsSeatMayGoOn() {
         val guess = Move.Write("Guess", least = 1, most = 3)
         val writing = object : Game<Buzz.State> by Buzz {
-            override fun choices(state: Buzz.State, seat: Seat) = Buzz.choices(state, seat) + guess.then { state.copy(order = state.order + cy.seat) }
+            override fun choices(state: Buzz.State, seat: Seat) = Buzz.choices(state, seat) + guess.then { state.copy(order = state.order + cy.seat!!) }
         }
         val written = hosted(writing)
         repeat(2) { turn ->

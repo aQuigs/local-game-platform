@@ -180,8 +180,8 @@ class TableCues(private val settings: () -> CueSettings) {
 
     /** Follows the latest game of [games], each the links to its seats played here and empty between games, and gives its [cues], with those of its timer if it [ticks] here. What goes its own way is heard from when it is seen to set off, which is waited for with [setsOff]. */
     suspend fun follow(games: Flow<List<SeatLink>>, cues: Cues, ticks: Boolean, setsOff: suspend () -> Unit = {}) = games.distinctUntilChanged().collectLatest { links ->
-        // Any of several seats will do: what the others do shows in its view too
-        links.firstOrNull()?.let { follow(it, cues, shared = links.size > 1, ticks, setsOff) } ?: cues.callOff()
+        // Any of several seats will do: what the others do shows in its view too. Nobody's turn is told on a phone they share, nor to one that watches
+        links.firstOrNull()?.let { follow(it, cues, own = it.seat.takeIf { links.size == 1 }, ticks, setsOff) } ?: cues.callOff()
     }
 
     /** Has [cues] stand by through each game of [games], if they are to be heard. */
@@ -191,9 +191,9 @@ class TableCues(private val settings: () -> CueSettings) {
         }
     }
 
-    private suspend fun follow(link: SeatLink, cues: Cues, shared: Boolean, ticks: Boolean, setsOff: suspend () -> Unit) = coroutineScope {
+    private suspend fun follow(link: SeatLink, cues: Cues, own: Seat?, ticks: Boolean, setsOff: suspend () -> Unit) = coroutineScope {
         // The call was taken down with the line, and a turn already told of is not told again
-        if (!shared && lastShown(link)?.isTurnOf(link.seat) == true) {
+        if (own != null && lastShown(link)?.isTurnOf(own) == true) {
             cues.call()
         }
 
@@ -205,7 +205,7 @@ class TableCues(private val settings: () -> CueSettings) {
                 if (link.seat !in now.toAct) {
                     cues.callOff()
                 }
-                cues(before, now, link.seat.takeUnless { shared }).forEach { cues.give(it) }
+                cues(before, now, own).forEach { cues.give(it) }
                 before?.let { beats(it.view, now.view) }.orEmpty().forEach { (cue, after) ->
                     launch {
                         setsOff()
@@ -221,8 +221,8 @@ class TableCues(private val settings: () -> CueSettings) {
         }
 
         // Not on a phone everyone plays around, where it is always someone's turn
-        if (!shared) {
-            launch { remind(link, cues) }
+        if (own != null) {
+            launch { remind(link, own, cues) }
         }
 
         if (ticks) {
@@ -239,9 +239,9 @@ class TableCues(private val settings: () -> CueSettings) {
 
     private fun lastShown(link: SeatLink): Snapshot? = last?.takeIf { it.first === link }?.second
 
-    private suspend fun remind(link: SeatLink, cues: Cues) {
+    private suspend fun remind(link: SeatLink, seat: Seat, cues: Cues) {
         // The wait starts again when the seat is offered moves afresh, and not whenever another seat moves
-        val waitedOnSince = link.snapshots.map { now -> now.offeredSince.takeIf { now.isTurnOf(link.seat) } }.distinctUntilChanged()
+        val waitedOnSince = link.snapshots.map { now -> now.offeredSince.takeIf { now.isTurnOf(seat) } }.distinctUntilChanged()
 
         waitedOnSince.collectLatest { since ->
             val interval = settings().reminder

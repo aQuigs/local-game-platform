@@ -48,6 +48,9 @@ class HostedTable(
     /** As [Room.seated]. */
     val seated: Int get() = room.seated
 
+    /** As [Room.seatedIn]. */
+    fun seatedIn(game: Game<*>): Int = room.seatedIn(game)
+
     /** What a guest whose device does not find the table can type to reach it, known once the table is open. */
     val typed: StateFlow<List<String>> get() = reachedBy
 

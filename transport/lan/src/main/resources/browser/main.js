@@ -1,6 +1,7 @@
 import './drag.js';
 import './move.js';
 import { lookClosely } from './closeup.js';
+import { me } from './chat.js';
 import { draw } from './draw.js';
 import { FRESH, marking, seeing } from './fresh.js';
 import { heard, later, wins } from './heard.js';
@@ -13,7 +14,7 @@ import { arrange, shuffle } from './rack.js';
 import { roll, rolled } from './roll.js';
 import { countLines, showDrawings } from './sketch.js';
 import { sound } from './sound.js';
-import { isWide } from './table.js';
+import { isWide, listed } from './table.js';
 import { hearing } from './told.js';
 import { typedOn } from './tray.js';
 
@@ -74,8 +75,12 @@ let isAside;
 let chatting = false;
 // The number of the last remark that has been read
 let read = 0;
-// That of the last one there was, once what was said before has been told, and the timer for as long as it pops up
+// That of the last one there was, once what was said before has been told
 let newest;
+// Those watching who have been told of, once the table has said who watches
+let watched;
+// What pops up, and the timer for as long as it does
+let popped = null;
 let popping = null;
 // Whether this seat looks at what it keeps from whoever else may see the screen
 let peeking = false;
@@ -106,7 +111,7 @@ const act = {
 
     leave() {
         const { place, showing, parted } = line.state;
-        const kept = showing && !showing.places ? '\n\nYour seat is kept until this game ends. To come back, join again.' : '';
+        const kept = showing && !showing.places && place.seat !== undefined ? '\n\nYour seat is kept until this game ends. To come back, join again.' : '';
 
         if (parted || !place || confirm(`Leave ${place.players[0]}'s table?${kept}`)) {
             sessionStorage.removeItem('joined');
@@ -221,6 +226,7 @@ const act = {
 
     chat() {
         chatting = !chatting;
+        popped = null;
         show();
     },
 
@@ -359,19 +365,26 @@ function chat() {
     // Another table begins again at 1
     read = chatting ? last : Math.min(read, last);
 
-    const unread = (remarks ?? []).filter(({ number, by }) => number > read && by !== place?.players[place.seat]);
+    const mine = place && me(place);
+    const unread = (remarks ?? []).filter(({ number, by }) => number > read && by !== mine);
     const arrival = unread.find(({ number }) => number === last);
+    const comers = watched ? (place?.watchers ?? []).filter((name) => !watched.includes(name) && name !== mine) : [];
 
-    if (arrival && newest !== undefined && newest !== last) {
-        clearTimeout(popping);
-        popping = setTimeout(() => {
-            popping = null;
-            show();
-        }, POP_UP);
-    }
+    if (arrival && newest !== undefined && newest !== last) popUp(arrival);
+    if (comers.length) popUp({ text: `${listed(comers)} ${comers.length > 1 ? 'are' : 'is'} watching` });
     if (remarks) newest = last;
+    watched = place && [...new Set([...watched ?? [], ...place.watchers ?? []])];
 
-    return { remarks: remarks ?? [], unread: unread.length, arrival: popping && arrival };
+    return { remarks: remarks ?? [], unread: unread.length, arrival: !chatting && popped };
+}
+
+function popUp(what) {
+    popped = what;
+    clearTimeout(popping);
+    popping = setTimeout(() => {
+        popped = null;
+        show();
+    }, POP_UP);
 }
 
 const order = () => localStorage.getItem(`order:${line.state.place?.game}`) ?? (line.state.showing?.view.bySuit ? 'suit' : 'rank');

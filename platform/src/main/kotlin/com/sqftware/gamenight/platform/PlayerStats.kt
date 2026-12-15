@@ -36,10 +36,12 @@ class PlayerStats(private val store: KeyValueStore) {
     }
 
     private fun count(place: Place, outcome: Outcome) {
+        val seat = place.seat ?: return
+
         if (place.match != null && counted.add(place.match)) {
             val before = tallies
 
-            store[GAMES] = Json.encodeToString(format, before + (place.game to (before[place.game] ?: Tally()).with(outcome, place.seat)))
+            store[GAMES] = Json.encodeToString(format, before + (place.game to (before[place.game] ?: Tally()).with(outcome, seat)))
         }
     }
 }

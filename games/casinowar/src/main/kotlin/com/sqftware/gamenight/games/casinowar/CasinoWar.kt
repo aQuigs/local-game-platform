@@ -76,6 +76,8 @@ object CasinoWar : CardGame<CasinoWarState> {
     override val category = GameCategory.GAMBLING
     override val hasHands = false
     override val takesTurns = false
+    // Each bets on an end of the table of their own, which every seat is shown under the same names
+    override val isWatched = false
     // The first to tell of what each seat has in all
     override val wire = 99
 

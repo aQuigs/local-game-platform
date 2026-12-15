@@ -91,10 +91,11 @@ class NextGameTest {
     fun theGameChangedToSaysHowManyMaySit() = runTest {
         seated("Bea")
         room.change(duel, Rules.DEFAULT)
-        assertEquals(Parting.FULL, backgroundScope.join(room, "Cy").parted())
+        val cy = seated("Cy")
+        assertNull(cy.place().seat)
 
         room.change(crowd, Rules.DEFAULT)
-        assertEquals(3, seated("Cy").place().players.size)
+        assertEquals(Seat(2), cy.guest.visit.first { it.place?.players?.size == 3 }.place?.seat)
     }
 
     @Test

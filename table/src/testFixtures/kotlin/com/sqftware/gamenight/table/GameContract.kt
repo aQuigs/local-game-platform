@@ -2,6 +2,12 @@ package com.sqftware.gamenight.table
 
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -55,6 +61,8 @@ abstract class GameContract<S>(private val game: Game<S>) {
         ::aChainAroundNothingIsItsOwnersOnlyOneBesideOneOtherPile,
         ::everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice,
         ::whereMovesAreHiddenEveryLegalOneThatMovesAPieceIsAmongThoseToTry,
+        aWatcherIsShownOnlyWhatEverySeatIs(),
+        aWatcherCannotTellWhatASeatCannot(playthrough),
     )
 
     @Test
@@ -297,6 +305,71 @@ abstract class GameContract<S>(private val game: Game<S>) {
         }
     }
 
+    /**
+     * Or someone in the room sees what a player cannot: every pile, fact and field a watcher is shown is the one it was shown a move before, or
+     * every seat was shown it, a piece face up for one seat being face up for all. Told over what goes on the line, so a field added later is checked too.
+     */
+    private fun aWatcherIsShownOnlyWhatEverySeatIs(): MatchCheck<S> {
+        var before: TableView? = null
+
+        return { match, told ->
+            val watched = match.watching.view
+
+            if (!game.isWatched || match.seats.size == 1) {
+                assertEquals(told, TableView(emptyList()), watched)
+            } else {
+                val seen = match.seats.map { seat -> match.snapshot(seat).view.run { copy(facts = factsWithPartners(seat)) } }
+                val piles = seen.map { view -> view.piles.associateBy { it.id } }
+                val held = before?.piles.orEmpty().associateBy { it.id }
+                watched.piles.forEach { pile -> assertTrue("$told: ${pile.id} is $pile", held[pile.id] == pile || pile.isShownIn(piles.map { it[pile.id] })) }
+                watched.notice?.let { notice -> assertTrue("$told: $notice", notice == before?.notice || seen.all { it.notice != null && wire(notice) partOf wire(it.notice) }) }
+                watched.facts.forEach { fact -> assertTrue("$told: $fact", !fact.isSecret && (fact in before?.facts.orEmpty() || seen.all { fact in it.facts })) }
+
+                // Field by field only where it is not all as every seat sees it
+                if (seen.any { it.rest != watched.rest }) {
+                    val (rest, restBefore) = listOf(watched, before ?: watched).map { sent(it.rest) }
+                    val restSeen = seen.map { sent(it.rest) }
+                    rest.forEach { (field, value) -> assertTrue("$told: $field is $value", before != null && value == restBefore[field] || restSeen.all { it[field] == value }) }
+                }
+            }
+            before = watched
+        }
+    }
+
+    /**
+     * Where seats move apart, as they do when a seat chooses which of its cards to play, a watcher sees them move apart only if some
+     * other seat does. One seat able to move makes two of its moves, or none, and wherever some other seat cannot tell two of those apart,
+     * nor once the next seat makes the same move after either, a watcher cannot either. It triples the moves played, so only under the default rules.
+     */
+    private fun aWatcherCannotTellWhatASeatCannot(playthrough: Playthrough<S>): MatchCheck<S> = check@{ match, told ->
+        val able = match.able.sortedBy { it.index }
+        if (playthrough.rules != Rules.DEFAULT || able.isEmpty() || match.seats.size == 1 || !game.isWatched) return@check
+
+        val seat = able[match.version % able.size]
+        // Watched from the deal on, as a host has it
+        match.watching
+        // As the player of the contract makes them, which writes words where words are wanted
+        fun chosen(from: Match<S>, by: Seat, tries: Int) = from.snapshot(by).let { if (it.view.hidesMoves) it.copy(moves = game.legalMoves(from.state, by)) else it }
+            .let { offered -> (0 until tries).map { choose(offered, Random(from.version * 4L + it)) }.distinct() }
+        val made = chosen(match, seat, tries = 4).take(2)
+        // What it does, or that it does nothing, as a move none of the others can see is as good as none
+        val ways = listOf("nothing" to match) + made.map { "$it" to checkNotNull(match.play(seat, it, match.version)) { "$told: $seat cannot make $it" } }
+
+        for ((one, other) in ways.flatMapIndexed { index, way -> ways.drop(index + 1).map { way to it } }) {
+            // Some other seat cannot tell them apart, so neither may a watcher
+            fun alikeToOthers(x: Match<S>, y: Match<S>) = match.seats.any { it != seat && x.snapshot(it).seen == y.snapshot(it).seen }
+            if (!alikeToOthers(one.second, other.second)) continue
+            assertEquals("$told: a watcher tells ${one.first} and ${other.first} apart", one.second.watching.seen, other.second.watching.seen)
+
+            // Nor once another makes the same move after either
+            val next = (one.second.able - seat).minByOrNull { it.index }?.let { by -> chosen(one.second, by, tries = 1).firstOrNull()?.let { by to it } } ?: continue
+            val after = listOf(one, other).mapNotNull { (_, way) -> way.play(next.first, next.second, way.version) }
+            if (after.size == 2 && alikeToOthers(after[0], after[1])) {
+                assertEquals("$told: a watcher tells ${one.first} and ${other.first} apart once ${next.first} makes ${next.second}", after[0].watching.seen, after[1].watching.seen)
+            }
+        }
+    }
+
     /** The numbers of [Game.stats] that no game played at random comes to. The game's own tests show that they are right. */
     protected open val statsBeyondRandomPlay: Set<String> = emptySet()
 
@@ -398,6 +471,51 @@ abstract class GameContract<S>(private val game: Game<S>) {
             yield(match)
         }
     }
+}
+
+// As on the line, where what is as usual is left out
+private val onTheLine = Json { explicitNulls = false }
+
+// With everything in it, for a null to be told from what is left out
+private val whole = Json { encodeDefaults = true }
+
+private fun sent(view: TableView): JsonObject = onTheLine.encodeToJsonElement(TableView.serializer(), view).jsonObject
+
+private fun sent(pile: PileView): JsonObject = onTheLine.encodeToJsonElement(PileView.serializer(), pile).jsonObject
+
+private fun wire(piece: Piece): JsonElement = whole.encodeToJsonElement(Piece.serializer(), piece)
+
+private fun wire(notice: Notice): JsonElement = whole.encodeToJsonElement(Notice.serializer(), notice)
+
+/** All that its seat can tell of it, which is not when each part of it came. */
+private val Snapshot.seen get() = listOf(view, moves, toAct, outcome)
+
+/** All but its piles, notice and facts. */
+private val TableView.rest: TableView get() = copy(piles = emptyList(), notice = null, facts = emptyList())
+
+/**
+ * Whether all of this is shown on the screen of every seat, which has it as [each]: laid out as it may be, as long as the longest, with what
+ * is bet on it as what that comes to, and where it says nothing, as with no label, as it pleases.
+ */
+private fun PileView.isShownIn(each: List<PileView?>): Boolean {
+    val none by lazy { sent(PileView(id, "", layout, emptyList())) }
+    val fields by lazy { sent(this).filter { (field, value) -> field !in setOf("pieces", "place", "layout", "theirs") && value != none[field] } }
+    val faces by lazy { pieces.map { it?.let(::wire) } }
+
+    return pieces.size <= each.maxOf { it?.pieces?.size ?: 0 } && each.all { seat ->
+        // Most often all of it is as the seat sees it, which needs no closer look
+        seat != null && (this == seat.copy(place = place, layout = layout, secret = emptyList()) || sent(seat).let { its -> fields.all { (field, value) -> its[field] == value } } &&
+            (theirs.isEmpty() || theirs.sum() == seat.chips.sum() + seat.theirs.sum()) &&
+            faces.withIndex().all { (position, face) -> face == null || seat.pieces.getOrNull(position)?.let { face partOf wire(it) } == true })
+    }
+}
+
+/** Whether this is [other] with no more than some of what that has left unknown, as a soldier seen from behind is of one whose rank shows. */
+private infix fun JsonElement.partOf(other: JsonElement): Boolean = when {
+    this == other || this is JsonNull -> true
+    this is JsonObject && other is JsonObject -> keys == other.keys && all { (key, value) -> value partOf other.getValue(key) }
+    this is JsonArray && other is JsonArray -> size == other.size && zip(other).all { (one, its) -> one partOf its }
+    else -> false
 }
 
 /** Whether the time of its timer, if it has one, is up by chance, or because nobody can move until it is: one so short that it is never waited for is up as often as not. */

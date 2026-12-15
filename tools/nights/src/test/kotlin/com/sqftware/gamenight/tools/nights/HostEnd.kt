@@ -3,6 +3,7 @@ package com.sqftware.gamenight.tools.nights
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,10 +27,17 @@ internal class Asked(val match: Int, val seen: Int, val move: Move)
 internal class HostEnd(private val line: Connection, private val world: World) : Connection {
     private val said = ConcurrentLinkedQueue<String>()
     private val heard = ConcurrentLinkedQueue<String>()
+    private var isSeated = false
+    private var isParted = false
+
+    // Null while it watches
     private var seat: Seat? = null
 
-    /** The seat this line was told it has in each match. */
-    val seats = mutableMapOf<Int, Seat>()
+    /** The seat this line was told it has in each match, and none where it watches. */
+    val seats = mutableMapOf<Int, Seat?>()
+
+    /** Whether the host may keep a place in line for whoever was on the line: it last told them they watch, or never told them anything. */
+    val mayBeInLine get() = isSeated && seat == null || !isSeated && !isParted
 
     /** Whether the host is still looking after the line. */
     @Volatile
@@ -71,29 +79,38 @@ internal class HostEnd(private val line: Connection, private val world: World) :
 
             when (message.getValue("type").jsonPrimitive.contentOrNull) {
                 "seated" -> {
-                    val now = Seat(message.int("seat")).also { seat = it }
+                    val now = Seat(message.int("seat")).takeIf { message["watching"]?.jsonPrimitive?.intOrNull == null }
+                    seat = now
+                    isSeated = true
                     message["match"]?.jsonPrimitive?.intOrNull?.let { seats[it] = now }
                     val key = message.getValue("key").jsonPrimitive.content
                     keys.firstOrNull { it != key && it in text }?.let { return "the key $it was sent to another: $text" }
                 }
 
-                "showing" -> untrue(message, seat ?: return "shown a game before a seat: $text", deals)?.let { return "$it: $text" }
-                "parted", "call", "said", "drawn" -> Unit
+                "showing" -> if (isSeated) untrue(message, seat, deals)?.let { return "$it: $text" } else return "shown a game before a seat: $text"
+                "parted" -> isParted = true
+                "call", "said", "drawn" -> Unit
                 else -> return "said something unheard of: $text"
             }
         }
     }
 
-    private fun untrue(showing: JsonObject, seat: Seat, deals: Map<Int, Deal<*>>): String? {
+    private fun untrue(showing: JsonObject, seat: Seat?, deals: Map<Int, Deal<*>>): String? {
         val version = showing.int("version")
-        val told = "$seat in match ${showing.int("match")} at $version"
-        val deal = deals[showing.int("match")]
-        val real = deal?.snapshot(version, seat) ?: return "$told: never was"
+        val told = "${seat ?: "a watcher"} in match ${showing.int("match")} at $version"
+        val deal = deals[showing.int("match")] ?: return "$told: never was"
+        // Worked out once for everyone watching, as up to eight are told the same
+        val expected = (if (seat == null) deal.toWatchers(version) { expected(it, deal, seat = null) } else deal.snapshot(version, seat)?.let { expected(it, deal, seat) }) ?: return "$told: never was"
 
-        hidden(showing.getValue("view"), seat, isOpen = !deal.hasHands || real.outcome != null)?.let { return "$told is shown $it" }
+        expected.hidden?.let { return "$told is shown $it" }
+        return expected.fields.firstOrNull { (key, value) -> (showing[key] ?: JsonNull) != value }?.let { "$told has the wrong ${it.first}, not ${it.second}" }
+    }
 
-        val expected = listOf(
-            "view" to Json.encodeToJsonElement(TableView.serializer(), real.view),
+    /** What a line is to be told of [real], and the first card in it that [seat], or a watcher with none, may not see. */
+    private fun expected(real: Snapshot, deal: Deal<*>, seat: Seat?): Expected {
+        val view = Json.encodeToJsonElement(TableView.serializer(), real.view)
+        val fields = listOf(
+            "view" to view,
             "moves" to Json.parseToJsonElement(real.moves.joinToString(",", "[", "]") { Json.encodeToString(Move.serializer(), it) }),
             "offeredSince" to Json.parseToJsonElement("${real.offeredSince}"),
             "promptedSince" to (real.promptedSince.ifEmpty { null }?.let { Json.parseToJsonElement("$it") } ?: JsonNull),
@@ -101,7 +118,8 @@ internal class HostEnd(private val line: Connection, private val world: World) :
             "places" to (real.outcome?.let { Json.parseToJsonElement(it.places.map { tied -> tied.map(Seat::index) }.toString()) } ?: JsonNull),
         )
 
-        return expected.firstOrNull { (key, value) -> (showing[key] ?: JsonNull) != value }?.let { "$told has the wrong ${it.first}, not ${it.second}" }
+        // A watcher owns no pile
+        return Expected(fields, hidden(view, seat ?: Seat(-1), isOpen = !deal.hasHands || real.outcome != null))
     }
 
     /** Whether who [seat] was is known, as it is once they have died: they may then know who everyone is. */
@@ -128,6 +146,8 @@ internal class HostEnd(private val line: Connection, private val world: World) :
 
         seen.firstOrNull { it !is JsonNull }?.let { "$it in $id" }
     }
+
+    private class Expected(val fields: List<Pair<String, JsonElement>>, val hidden: String?)
 
     private companion object {
         /** What the games call the piles only their owners see, or everyone in a game with no hands, once they are laid out in a row or once it is over. */

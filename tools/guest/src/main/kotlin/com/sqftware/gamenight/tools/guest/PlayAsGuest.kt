@@ -28,7 +28,7 @@ suspend fun playAsGuest(line: Connection, name: String, pause: Duration, say: (S
     val random = Random(name.hashCode())
     launch { guest.join(line, name) }
 
-    var seated: Pair<Seat, List<String>>? = null
+    var seated: Pair<Seat?, List<String>>? = null
     // Another guest's line dropping, or a game being counted, changes nothing this one does, and is not to set it playing the same game afresh
     val untilParted = guest.visit.distinctUntilChangedBy { listOf(it.place?.seat, it.place?.players, it.place?.link, it.parted) }.transformWhile {
         emit(it)
@@ -44,7 +44,7 @@ suspend fun playAsGuest(line: Connection, name: String, pause: Duration, say: (S
             val seating = place.seat to place.players
             if (seating != seated) {
                 seated = seating
-                say("In seat ${place.seat.index} at a table of ${place.players.joinToString()}")
+                say("${place.seat?.let { "In seat ${it.index}" } ?: "Watching"} at a table of ${place.players.joinToString()}")
             }
 
             place.link?.let { link ->

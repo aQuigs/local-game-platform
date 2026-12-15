@@ -95,7 +95,10 @@ object OpenPlay : CardGame<OpenState> {
 
     override fun table(state: OpenState) = state.table
 
-    override fun notice(state: OpenState, seat: Seat) = if (seat in state.ending) Notice("End the game for everyone?") else state.notice
+    override fun notice(state: OpenState, seat: Seat) = state.notice
+
+    // Asked of its seat alone, as the others play on meanwhile, and whoever watches is told of it no more than they are
+    override fun view(state: OpenState, seat: Seat) = super.view(state, seat).copy(ask = if (seat in state.ending) "End the game for everyone?" else "")
 
     /** What is told of a card names it only where everyone sees it. */
     override fun choices(state: OpenState, seat: Seat): List<Choice<OpenState>> = buildList {

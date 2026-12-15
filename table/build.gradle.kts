@@ -10,5 +10,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.core)
 
     testFixturesApi(libs.junit)
+    // What a watcher is shown is checked field by field, whatever fields there are
+    testFixturesImplementation(libs.kotlinx.serialization.json)
     testImplementation(libs.kotlinx.serialization.json)
 }

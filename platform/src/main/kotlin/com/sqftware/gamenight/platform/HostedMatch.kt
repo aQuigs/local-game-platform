@@ -65,12 +65,7 @@ internal class HostedMatch(
     private var results: Results? = null
 
     val links: List<SeatLink> = match.seats.map { seat ->
-        object : SeatLink {
-            override val seat = seat
-            override val snapshots = current.map { match -> match.snapshot(seat).copy(timer = match.timer?.takeIf { match.showsTimer }?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) }, results = results.takeIf { match.outcome != null }) }.distinctUntilChanged(::isNoNews)
-
-            override val drawings = current.map { it.snapshot(seat).view.sketches }.distinctUntilChanged().combine(drawn) { seen, all -> all.filterKeys { it in seen } }.distinctUntilChanged()
-
+        object : SeatLink by link(seat, { it.snapshot(seat) }) {
             override val log = changes.lines
 
             override fun play(move: Move, seen: Int) = play(seat, move, seen, after = null)
@@ -79,11 +74,24 @@ internal class HostedMatch(
         }
     }
 
+    /** For anyone at the table without a seat, who makes no moves and is never shown the log. */
+    val watching: SeatLink = link(seat = null, Match<*>::watching)
+
+    private fun link(seat: Seat?, snapshot: (Match<*>) -> Snapshot) = object : SeatLink {
+        override val seat = seat
+        override val snapshots = current.map { match -> snapshot(match).copy(timer = match.timer?.takeIf { match.showsTimer }?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) }, results = results.takeIf { match.outcome != null }) }.distinctUntilChanged(::isNoNews)
+
+        override val drawings = current.map { snapshot(it).view.sketches }.distinctUntilChanged().combine(drawn) { seen, all -> all.filterKeys { it in seen } }.distinctUntilChanged()
+
+        override fun play(move: Move, seen: Int) = Unit
+    }
+
     /** Whether all that has changed is the version, as when a clock ticks. A move answers the older one as well, but in a race it is timed from the version that its seat was shown. */
     private fun isNoNews(old: Snapshot, new: Snapshot) = new.promptedSince.isEmpty() && old.copy(version = new.version) == new
 
     init {
         synchronized(lock) {
+            match.watching
             runTimer()
             goOnward()
         }
@@ -142,6 +150,8 @@ internal class HostedMatch(
         // Whatever is wrong with the numbers of a game, it can end without them
         if (next.outcome != null) results = runCatching { next.results(changes.lasted) }.getOrNull()
         current.value = next
+        // Before the next comes, for what it holds for anyone watching to be there whether or not they are yet, and once the seats need not wait on it
+        next.watching
         // What has gone stale is not to keep its seat from moving
         held.removeAll { !next.accepts(it.seat, it.move, it.seen) }
         // Only the last move of all leads to an outcome, since nothing is legal after it

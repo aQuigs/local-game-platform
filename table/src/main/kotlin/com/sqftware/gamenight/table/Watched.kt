@@ -1,0 +1,98 @@
+package com.sqftware.gamenight.table
+
+/**
+ * What someone at the table without a seat is shown, made from what each seat is shown, in [views], and what it was shown [before]: of
+ * every pile, fact and word, the last that every seat alike was shown. Nothing goes blank or missing as seats come to see it differently,
+ * which would tell what one of them did, until they are all shown something else alike or none of them has it. A piece lies face down
+ * wherever some seat sees it so. Built with constructors and never `copy`, for a field added later to be left out until this names it, but
+ * for a pile that every seat is shown just alike, as it is.
+ */
+fun watched(views: List<TableView>, before: TableView?): TableView {
+    fun <T> kept(of: (TableView) -> T): T = views.agreed(before ?: TableView(emptyList()), of)
+
+    // Said of all of them, what partners share is alike for everyone
+    val facts = views.mapIndexed { seat, view -> view.factsWithPartners(Seat(seat)) }
+    val heldFacts = before?.facts.orEmpty()
+    val told = facts.map { it.toHashSet() }
+    val shownFacts = (heldFacts + facts.first()).distinct().filter { fact ->
+        !fact.isSecret && told.all { fact in it } || fact in heldFacts && told.any { fact in it }
+    }
+
+    val notices = views.map { it.notice?.unheard }
+    val notice = when {
+        notices.distinct().size == 1 -> notices.first()?.run { Notice(text, seat, views.map { it.notice?.sound }.distinct().singleOrNull(), isPassing) }
+        before?.notice?.unheard in notices -> before?.notice
+        else -> null
+    }
+
+    return TableView(
+        piles(views, before), notice, shownFacts, scores = kept { it.scores }, sheet = kept { it.sheet }, acesLow = kept { it.acesLow }, bySuit = kept { it.bySuit },
+        deck = kept { it.deck }, board = kept { it.board }, signs = kept { it.signs }, cash = kept { it.cash }, hidesMoves = kept { it.hidesMoves },
+        ticks = kept { it.ticks }, bankrolls = kept { it.bankrolls },
+    )
+}
+
+/** Of every pile, the last that every seat alike was shown, in the order they were shown in, as one seat's would tell what changed for it alone. */
+private fun piles(views: List<TableView>, before: TableView?): List<PileView> {
+    val held = before?.piles.orEmpty()
+
+    // As nearly always, every seat is shown the same piles as before in the same order, which a table that ticks has no time to look up
+    if (held.isNotEmpty() && views.all { view -> view.piles.size == held.size && view.piles.indices.all { view.piles[it].id == held[it].id } }) {
+        return held.indices.map { at -> alike(views.map { it.piles[at] }) ?: held[at] }
+    }
+
+    val heldPiles = held.associateBy { it.id }
+    val piles = views.map { view -> view.piles.associateBy { it.id } }
+
+    return (heldPiles.keys + piles.flatMap { it.keys }).mapNotNull { id ->
+        val each = piles.map { it[id] }
+
+        when {
+            each.all { it == null } -> null
+            null in each -> heldPiles[id]
+            else -> alike(each.filterNotNull()) ?: heldPiles[id]
+        }
+    }
+}
+
+/** As every seat sees the same pile, if they see it alike, which they do not where any spot shows two faces, or a face and none. */
+private fun alike(each: List<PileView>): PileView? {
+    // As most are, such as every square of a board, with nothing that is the business of one seat alone, nor anything below left out
+    each.first().let { first -> if (first.secret.isEmpty() && first.paid == 0 && !first.isToBetOn && each.all { it == first }) return first }
+
+    // Laid out as a seat that does not own it sees it, as a watcher owns nothing
+    val pile = each.filterIndexed { seat, it -> it.id.seat != Seat(seat) }.firstOrNull() ?: each.first()
+    val pieces = spots(each.map { it.pieces }) ?: return null
+    val bet = each.map { it.chips.sum() + it.theirs.sum() }.distinct().singleOrNull()
+    if (each.any { it.kind != pile.kind || it.deck != pile.deck } || pile.isToBetOn && bet == null) return null
+
+    val none = PileView(pile.id, "", pile.layout, emptyList())
+    fun <T> same(of: (PileView) -> T): T = each.agreed(none, of)
+
+    // Each sees its own bet apart from the others', which come to the same for everyone
+    val (chips, theirs) = if (pile.isToBetOn) emptyList<Int>() to chips(checkNotNull(bet)) else same { it.chips } to emptyList()
+
+    return PileView(
+        pile.id, same { it.label }, pile.layout, pieces, pile.place, same { it.gaps }, chips, pile.kind, same { it.faded }, same { it.rolls },
+        same { it.counts }, same { it.tally }, same { it.glow }, deck = pile.deck, turned = same { it.turned }, theirs = theirs,
+    )
+}
+
+/**
+ * As many as the longest has, each face down where some seat sees it so, and else in the form that every seat sees it in alike. Null where
+ * there is a spot they do not, or that some see a face at and others nothing.
+ */
+private fun spots(each: List<List<Piece?>>): List<Piece?>? = List(each.maxOf { it.size }) { position ->
+    if (each.any { position in it.indices && it[position] == null }) return@List null
+
+    each.map { it.getOrNull(position) ?: return null }.reduce { one, other -> one.seenAlsoAs(other)?.takeIf { it == other.seenAlsoAs(one) } ?: return null }
+}
+
+private val Notice.unheard: Notice get() = Notice(text, seat, isPassing = isPassing)
+
+/** What [of] gives for every one of these alike, or else for [otherwise]. */
+private inline fun <A, T> List<A>.agreed(otherwise: A, of: (A) -> T): T {
+    val first = of(first())
+
+    return if (all { of(it) == first }) first else of(otherwise)
+}

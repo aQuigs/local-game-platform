@@ -12,6 +12,7 @@ import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.left
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.takes
+import com.sqftware.gamenight.table.taking
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import com.sqftware.gamenight.table.Move
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -58,8 +60,8 @@ class RoomTest {
         override suspend fun send(message: String) = awaitCancellation()
     }
 
-    private fun place(players: List<String>, seat: Seat, link: SeatLink? = null, match: String? = null) =
-        Place(Countdown.name, players, seat, link, away = emptySet(), Countdown.guide(Rules.DEFAULT), match = match)
+    private fun place(players: List<String>, seat: Seat?, link: SeatLink? = null, match: String? = null, watchers: List<String> = emptyList()) =
+        Place(Countdown.name, players, seat, link, away = emptySet(), Countdown.guide(Rules.DEFAULT), match = match, watchers = watchers, free = Countdown.players.last - players.size)
 
     /** The number guests are told the game on the table has. */
     private suspend fun dealt() = room.place.first().match.hashCode()
@@ -137,11 +139,11 @@ class RoomTest {
     }
 
     @Test
-    fun aFullTableTurnsAGuestAway() = runTest {
+    fun aFullTableTurnsAwayAGuestWhoseAppCannotWatch() = runTest {
         join("Bea").place()
         join("Cy").place()
 
-        assertEquals(Parting.FULL, join("Dee").parted())
+        assertEquals(FromHost.Parted(Parting.FULL), readFromHost(joinWith(PROTOCOL, WATCHING - 1).incoming.first()))
         assertEquals(3, room.place.first().players.size)
     }
 
@@ -181,6 +183,23 @@ class RoomTest {
     }
 
     @Test
+    fun oneInLineWhoseAppCannotShowTheNextGameIsTurnedAwayAndNotSeatedInIt() = runTest {
+        val newer = object : Game<Countdown.State> by Countdown {
+            override val wire = WATCHING + 1
+        }
+        joinWith(PROTOCOL, newer.wire, "Bea")
+        room.place.first { it.players.size == 2 }
+        assertTrue(room.deal())
+        val older = joinWith(PROTOCOL, WATCHING)
+        room.place.first { it.watchers.size == 1 }
+
+        assertTrue(room.change(newer, Rules.DEFAULT))
+        assertEquals(2, room.seated)
+
+        older.incoming.first { readFromHost(it) == FromHost.Parted(Parting.OTHER_VERSION) }
+    }
+
+    @Test
     fun aVoteIsOnlyOnGamesThatEveryGuestsAppCanShow() = runTest {
         val newer = object : Game<Countdown.State> by Countdown {
             override val name = "Newer"
@@ -210,11 +229,11 @@ class RoomTest {
     }
 
     /** The guest's end of a line that has asked for a seat as another version of the app does. */
-    private suspend fun TestScope.joinWith(protocol: Int, wire: Int): Connection {
+    private suspend fun TestScope.joinWith(protocol: Int, wire: Int, name: String = "Old"): Connection {
         val (hostEnd, guestEnd) = connectedLines()
         backgroundScope.launch { room.serve(hostEnd) }
 
-        guestEnd.send("""{"type":"join","protocol":$protocol,"wire":$wire,"name":"Old"}""")
+        guestEnd.send("""{"type":"join","protocol":$protocol,"wire":$wire,"name":"$name"}""")
 
         return guestEnd
     }
@@ -339,12 +358,12 @@ class RoomTest {
         bea.parted()
         ann.take(2, seen = 0)
 
-        assertEquals(Parting.UNDER_WAY, join("Stranger").parted())
+        assertNull(join("Stranger").place().seat)
         assertEquals(Parting.UNDER_WAY, join("Bea", key = "a guess").parted())
 
         val back = join("Bea again", key)
 
-        assertEquals(place(listOf("Ann", "Bea"), Seat(1), back.link(), "$key ${dealt()}"), back.place())
+        assertEquals(place(listOf("Ann", "Bea"), Seat(1), back.link(), "$key ${dealt()}", watchers = listOf("Stranger")), back.place())
         assertEquals(listOf(1, 2), back.link().showing(8).takes)
     }
 
@@ -799,5 +818,110 @@ class RoomTest {
         val second = listOf(room.place.first().match, bea.guest.visit.first { it.place?.match != first[1] }.place?.match)
 
         assertEquals(4, (first + second).filterNotNull().distinct().size)
+    }
+
+    @Test
+    fun someoneWhoComesDuringAGameWatchesWhatEverySeatSeesAndMovesNothing() = runTest {
+        val bea = seated("Bea")
+        room.deal()
+        val ann = room.hostLink()
+        bea.link()
+
+        val cy = join("Cy")
+        val watching = cy.link()
+
+        assertEquals(place(listOf("Ann", "Bea"), seat = null, watching, "${cy.guest.visit.value.key} ${dealt()}", watchers = listOf("Cy")).copy(watching = 0), cy.place())
+        assertEquals(listOf("Cy"), room.place.first { it.watchers.isNotEmpty() }.watchers)
+        assertEquals(emptyList<Move>(), watching.showing(10).moves)
+
+        watching.play(taking(1), seen = 0)
+        runCurrent()
+        assertEquals(10, ann.snapshots.first().left)
+
+        ann.take(2, seen = 0)
+        watching.showing(8)
+    }
+
+    @Test
+    fun thoseWatchingAreDealtIntoTheNextGameInTurnWhileItHasSeats() = runTest {
+        val bea = seated("Bea")
+        room.deal()
+        val cy = join("Cy").also { it.link() }
+        val dee = join("Dee").also { it.link() }
+
+        assertEquals(listOf(true, false), listOf(cy, dee).map { it.guest.visit.first { visit -> visit.place?.watchers?.size == 2 }.place?.isNext })
+        takeTurns(room.hostLink(), bea.link())
+        assertTrue(room.deal())
+
+        assertEquals(listOf("Ann", "Bea", "Cy"), room.place.first { it.players.size == 3 }.players)
+        assertEquals(Seat(2), cy.link { it.seat != null }.seat)
+        assertEquals(listOf(null, listOf("Dee"), 0, 0), dee.guest.visit.first { it.place?.players?.size == 3 }.place?.run { listOf(seat, watchers, watching, free) })
+    }
+
+    @Test
+    fun aSeatGivenUpBeforeTheDealGoesToTheFirstInLine() = runTest {
+        val bea = seated("Bea")
+        seated("Cy")
+        val dee = join("Dee")
+        assertNull(dee.place().seat)
+
+        bea.guestEnd.close()
+
+        assertEquals(Seat(2), dee.guest.visit.first { it.place?.seat != null }.place?.seat)
+    }
+
+    @Test
+    fun aVoteSeatsEveryoneWatchingAndCallingItOffSendsThoseTheGameHasNoSeatForBackToTheFrontOfTheLine() = runTest {
+        val larger = object : Game<Countdown.State> by Countdown {
+            override val name = "Larger"
+            override val players = 2..8
+        }
+        seated("Bea")
+        seated("Cy")
+        room.deal()
+        listOf("Dee", "Eve").forEach { join(it).link() }
+        room.place.first { it.watchers.size == 2 }
+
+        room.takeVote(listOf(Countdown, larger))
+        val voting = room.place.first { it.ballot != null }
+
+        assertEquals(listOf("Ann", "Bea", "Cy", "Dee", "Eve"), voting.players)
+        assertEquals(listOf(larger.name), voting.ballot?.map { it.game })
+
+        room.callOffVote()
+        assertEquals(listOf("Dee", "Eve"), room.place.first { it.ballot == null }.watchers)
+    }
+
+    @Test
+    fun anAppThatCannotWatchAPlayersOwnNameAndOneWatcherTooManyAreTurnedAwayDuringAGame() = runTest {
+        seated("Bea")
+        room.deal()
+
+        assertEquals(FromHost.Parted(Parting.UNDER_WAY), readFromHost(joinWith(PROTOCOL, WATCHING - 1).incoming.first()))
+        assertEquals(Parting.UNDER_WAY, join("Bea").parted())
+
+        repeat(MOST_WATCHERS) { join("Eve").link() }
+        assertEquals(Parting.UNDER_WAY, join("Eve").parted())
+    }
+
+    @Test
+    fun aWatcherWhoseLineDropsKeepsTheirPlaceInLineUntilTheNextDeal() = runTest {
+        val bea = seated("Bea")
+        room.deal()
+        val cy = join("Cy").also { it.link() }
+        val dee = join("Dee").also { it.link() }
+        val key = cy.guest.visit.value.key
+
+        cy.guestEnd.close()
+        assertEquals(0, dee.guest.visit.first { it.place?.watchers == listOf("Dee") }.place?.watching)
+
+        val back = join("Cy", key)
+        assertEquals(0, back.place().watching)
+        back.guestEnd.close()
+        dee.guest.visit.first { it.place?.watchers == listOf("Dee") }
+
+        takeTurns(room.hostLink(), bea.link())
+        assertTrue(room.deal())
+        assertEquals(listOf("Ann", "Bea", "Dee"), room.place.first { it.players.size == 3 }.players)
     }
 }

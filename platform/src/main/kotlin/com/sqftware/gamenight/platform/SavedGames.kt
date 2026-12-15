@@ -163,7 +163,8 @@ class SavedGames(private val journals: Journals? = null, private val games: List
         val log = GameLog(start) { step, match, after, drew ->
             if (match.outcome != null) writer.end() else writer.add(Came(step, match.fingerprint, after.inWholeMilliseconds, drew))
         }
-        val now = steps.fold(start) { match, (step, _, after, drew) -> checkNotNull(step.from(match)).also { log.note(step, it, after.milliseconds, drew) } }
+        // Watched all along, as whoever watches it now would have been shown what every seat was shown alike before
+        val now = steps.fold(start.also { it.watching }) { match, (step, _, after, drew) -> checkNotNull(step.from(match)).also { it.watching; log.note(step, it, after.milliseconds, drew) } }
 
         check(steps.isEmpty() || steps.last().state == now.fingerprint)
 

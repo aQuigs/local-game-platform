@@ -300,7 +300,10 @@ data class Group(val seat: SeatUi?, val spots: List<Spot>, val joined: Boolean =
 
 private val List<Group>.hasCards get() = any { group -> group.spots.any { it.pile.kind.isCard } }
 
-/** Which piles lie where, as seen from the first seat played on this device: that seat is near, and the others far, in turn. */
+/**
+ * Which piles lie where, as seen from the first seat played on this device: that seat is near, and the others far, in turn. A device that
+ * only watches sees it from the first seat, whose piles lie as a far seat's do, its hand among them.
+ */
 class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrder.RANK, racks: Racks = Racks(), played: Set<PiecePlace> = emptySet()) {
     val near: SeatUi = seats.firstOrNull { it.here } ?: seats.first()
     private val far = seats.dropWhile { it != near }.drop(1) + seats.takeWhile { it != near }
@@ -308,7 +311,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     /** The far seats' in turn, then any that is nobody's, then the near one's. They lie apart from all the rest. */
     val lanes: List<Lane> = (far + null + near).mapNotNull { seat ->
         val (chains, others) = view.piles.filter { it.id.seat == seat?.seat }.partition { it.isLane }
-        val hand = others.firstOrNull().takeIf { seat in far }?.let { Spot(it, fanned = isFanned(seat, it)) }
+        val hand = others.firstOrNull().takeIf { seat in far || seat == near && !near.here }?.let { Spot(it, fanned = isFanned(seat, it)) }
 
         chains.firstOrNull()?.let { Lane(it, seat, hand) }
     }
@@ -325,13 +328,13 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     /** In turn from the one that is near. */
     val seats: List<SeatUi> = listOf(near) + far
 
-    val hand: Spot? = piles.firstOrNull { it.id.seat == near.seat && it.isHand }?.let { Spot(it, order = order, acesLow = view.acesLow, deck = view.deckOf(it), kept = racks[near.seat], played = played) }
+    val hand: Spot? = piles.firstOrNull { it.id.seat == near.seat && it.isHand && near.here }?.let { Spot(it, order = order, acesLow = view.acesLow, deck = view.deckOf(it), kept = racks[near.seat], played = played) }
 
     /** Whether there is no height to spare, for a board and a hand. */
     val isTight: Boolean = board != null && hand != null
 
     // A sheet of scores or the lanes say who is at the table anyway, and take all the room there is
-    private val across = if ((view.sheet != null || lanes.isNotEmpty()) && seats.count { it.here } == 1) emptyList() else far
+    private val across = if ((view.sheet != null || lanes.isNotEmpty()) && seats.count { it.here } <= 1) emptyList() else far
 
     /** Whether what is drawn, and any words under it, is all that the middle of the table has to leave room for, with no more than a line to say of each player. */
     val isAllDrawn: Boolean = wholes.any { it.kind == PieceKind.PAD } && piles.none { it.id.seat == null } && seats.all { seat -> view.facts.count { seat.seat in it.seats } <= 1 }
@@ -352,7 +355,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     val farMiddle = Strip(far.map { group(it, PilePlace.InMiddle) })
     val shared = Strip(listOf(Group(seat = null, spots(seat = null) { it.place == PilePlace.AtSeat || it.place == PilePlace.InMiddle || it.place is PilePlace.Owned }.map { it.laidOut() })))
     val nearMiddle = Strip(listOf(group(near, PilePlace.InMiddle)))
-    val nearTable = atSeats(listOf(near), isLarge = hand?.isSpent != false)
+    val nearTable = atSeats(listOf(near), isLarge = if (near.here) hand?.isSpent != false else isAllToSee)
 
     /** Whether all that lies at its seat goes beside the hand, where that is a few cards which are all picture. */
     val isBesideHand: Boolean = hand != null && hand.deck in Print.sheets && !nearTable.isBare

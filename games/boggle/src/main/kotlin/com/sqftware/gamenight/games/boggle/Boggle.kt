@@ -85,6 +85,8 @@ object Boggle : Game<BoggleState> {
     override val category = GameCategory.WORDS
     override val hasHands = true
     override val takesTurns = false
+    // Each writes words on a paper of their own, which every seat is shown under the same name
+    override val isWatched = false
 
     override fun howToPlay(rules: Rules) = listOf(
         "Find as many words as you can in the tray of letters before the sand runs out, in three minutes. " +

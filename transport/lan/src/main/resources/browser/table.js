@@ -72,7 +72,7 @@ function strewn(index, { column, row, columns, rows }) {
 }
 
 const placeOf = (pile) => pile.place?.type ?? 'seat';
-const listed = (names, type) => new Intl.ListFormat('en', { type }).format(names);
+export const listed = (names, type) => new Intl.ListFormat('en', { type }).format(names);
 
 /** Which of a row's cards lies in each place along it, with none where one has left a gap. */
 function alongRow(positions, gaps = []) {
@@ -145,10 +145,12 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     const { isHidden } = showing;
     const view = { ...showing.view, piles: showing.view.piles.map((pile) => ({ ...pile, pieces: pile.pieces.map(worded) })) };
     const seats = place.players.map((name, seat) => ({ seat, name, toAct: showing.toAct.includes(seat), away: place.away?.includes(seat) }));
-    const near = seats[place.seat];
-    const far = [...seats.slice(place.seat + 1), ...seats.slice(0, place.seat)];
+    // One without a seat watches from the host's, and is told what next
+    const near = seats[place.seat ?? 0];
+    const far = [...seats.slice(near.seat + 1), ...seats.slice(0, near.seat)];
+    const watching = place.seat === undefined && (place.watching < place.free ? "You're in the next game" : 'No free seat in this game');
     const covers = new Map(view.piles.filter((pile) => placeOf(pile) === 'over').map((pile) => [keyOf(pile.place.pile), pile]));
-    const hand = view.piles.find((pile) => isHand(pile) && pile.id.seat === near.seat);
+    const hand = view.piles.find((pile) => isHand(pile) && pile.id.seat === place.seat);
 
     // Chains with nothing to go out from, each in a row with the seat that owns it
     const lanes = view.piles.filter((pile) => pile.layout === 'CHAIN' && placeOf(pile) === 'seat');
@@ -324,7 +326,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             const glow = (position) => pile.glow?.[position]?.toLowerCase() ?? '';
             const marked = `cell ${isGrid ? 'grid' : ''} ${pile.place.turn ? 'strewn' : ''} ${pile.layout.toLowerCase()} ${isAcross ? 'across' : ''} ${slant ? '' : isBare ? 'bare' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isBare && !isColored && !look.isCard && wide * tall === 1 ? (look.isRacked ? 'loose' : 'small') : ''} ${isColored ? `printed-${pile.place.dye}` : ''} ${isWhole ? looks : ''} ${wide > long ? 'along' : ''} ${isBet ? 'to-bet-on' : ''} ${printed && (isBet || look.isCard) ? 'framed' : ''}`;
             const held = isBet ? spokenBets(pile) : !pile.pieces.length ? 'empty' : isHeap ? `${last + 1}` : ['SPREAD', 'SUPPLY', 'FAN'].includes(pile.layout) ? listed(pile.pieces.map(spoken)) : `${last ? `${last + 1} ` : ''}${spoken(pile.pieces[last])}`.toLowerCase();
-            const whose = pile.id.seat === undefined ? '' : pile.id.seat === near.seat ? 'your ' : `${seats[pile.id.seat].name}'s `;
+            const whose = pile.id.seat === undefined ? '' : pile.id.seat === place.seat ? 'your ' : `${seats[pile.id.seat].name}'s `;
             const lies = `--column: ${column}; --wide: ${wide}; ${isBare ? `--each: ${isAcross ? across : upright}; ` : ''}${slant ? style(slant.lies(pile.place, pile.pieces)) : `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`}; --turn: ${pile.place.turn ?? 0}deg`;
             // Its part of a picture as large as the board
             const own = isAdded ? `; background: url(${view.board.toLowerCase()}added.webp) ${column / (columns - wide) * 100}% ${row / (rows - tall) * 100}% / ${columns / wide * 100}% ${rows / tall * 100}%` : '';
@@ -416,6 +418,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         const touchesPiles = offer.touchesPiles && !offer.pick;
 
         if (returning) return 'Reconnecting…';
+        if (watching) return '';
         if (secrets) return secrets;
         if (near.toAct && isHidden && !showing.moves.length) return 'Peek to choose';
         if (offer.turn) return 'Click it again to turn it';
@@ -539,9 +542,10 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             h('h1', {}, 'Game over'),
             said && h('h2', {}, said),
             (showing.places.length > 1 || !said && place.players.length > 1) && h('ol', { class: 'places' }, showing.places.map((tied, index) =>
-                h('li', { class: tied.includes(near.seat) ? 'you' : '' }, h('span', {}, PLACES[index] ?? `${index + 1}th`), h('span', {}, listed(tied.map((seat) => place.players[seat])), scoreOf(tied),
+                h('li', { class: tied.includes(place.seat) ? 'you' : '' }, h('span', {}, PLACES[index] ?? `${index + 1}th`), h('span', {}, listed(tied.map((seat) => place.players[seat])), scoreOf(tied),
                     showing.tiebreaks?.[index] && h('small', {}, `Tiebreaker: ${named(showing.tiebreaks[index])}`))))),
             nightScores(place),
+            watching && h('p', {}, watching),
             h('p', { class: 'status' }, returning ? 'Reconnecting…' : `Waiting for ${place.players[0]} to deal`),
             showing.results && h('button', { onclick: () => act.read('stats') }, 'Stats'),
             h('button', { onclick: () => act.setAside(true) }, 'See the table'),
@@ -572,7 +576,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         h('header', {}, h('strong', {}, place.game), h('span', { style: style({ letters: factsOf().length }) }, factsOf()), chatButton(chat, act), view.notebook && h('button', { onclick: act.note }, 'Notebook'), place.guide && h('button', { onclick: () => act.read('guide') }, 'How to play'), h('button', { onclick: act.leave }, 'Leave')),
         view.sheet ? scoreSheet(view.sheet) : lanes.length ? h('section', { class: 'lanes', style: `--lanes: ${lanes.length}` }, inLanes()) : h('section', { class: 'far', style: `--seats: ${far.length}` }, far.map((seat) =>
             h('div', { class: 'seat' }, seatName(seat), group(pilesOf(seat.seat, ['seat'])), group(pilesOf(seat.seat, ['middle']), 'middle')))),
-        h('section', { class: 'shared', style: style({ length: Math.max(length, 1), strips: stripCount }) }, board(), sets.length > 0 && h('div', { class: 'sets' }, sets.map((set) => h('div', { 'data-set': keyOf(set.id) }, spot(set)))), wholes.map((pile) => whole[pile.kind](pile)), inMiddle(beside), group(amid, 'middle'), h('p', { class: `notice ${view.notice?.sound === 'CHEER' ? 'cheered' : ''}`, style: `--letters: ${said?.length}`, 'aria-live': 'polite' }, looksBack ? h('button', { title: 'What happened', onclick: () => act.read('told') }, said) : said), h('small', {}, aside.join(' · '))),
+        h('section', { class: 'shared', style: style({ length: Math.max(length, 1), strips: stripCount }) }, board(), sets.length > 0 && h('div', { class: 'sets' }, sets.map((set) => h('div', { 'data-set': keyOf(set.id) }, spot(set)))), wholes.map((pile) => whole[pile.kind](pile)), inMiddle(beside), group(amid, 'middle'), watching && !showing.places && !view.piles.length && h('p', { class: 'status' }, 'Everyone is looking at their own screen'), h('p', { class: `notice ${view.notice?.sound === 'CHEER' ? 'cheered' : ''}`, style: `--letters: ${said?.length}`, 'aria-live': 'polite' }, looksBack ? h('button', { title: 'What happened', onclick: () => act.read('told') }, said) : said), h('small', {}, aside.join(' · '))),
         h('section', { class: 'near' },
             view.scores?.length ? h('div', { class: 'scored' }, scores(true), played, scores(false)) : played,
             group(pilesOf(near.seat, ['seat'])),
@@ -588,6 +592,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             ),
             hand && h('div', { class: 'hand' }, spot(hand)),
         ),
+        watching && h('p', { class: 'watching' }, h('strong', {}, 'Watching'), h('span', {}, watching)),
         showing.places && !isAside && result(),
         reading === 'told' && overAll('What happened', h('div', { class: 'guide' }, told.map((notice) => h('p', {}, spoken(notice)))), act.read),
         reading === 'stats' && showing.results && overAll(place.game, stats(showing.results, place.players), act.read),

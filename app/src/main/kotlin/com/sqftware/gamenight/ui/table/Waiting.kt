@@ -10,10 +10,14 @@ import com.sqftware.gamenight.R
 /** What no move at the table can mend, or a result put aside, with a [wayOut]. With no [words] of its own, the table's usual ones say it. */
 class Holdup(val words: String?, val wayOut: String, val onWayOut: () -> Unit)
 
+/** [names] as a sentence lists them: Ann, Bea and Cy. */
+@Composable
+fun allOf(names: List<String>): String = ListFormatter.getInstance(LocalConfiguration.current.locales[0]).format(names)
+
 @Composable
 fun waitingWords(seats: List<SeatUi>): String {
     val (away, slow) = seats.partition { it.away }
-    val names = ListFormatter.getInstance(LocalConfiguration.current.locales[0]).format(away.map { it.name })
+    val names = allOf(away.map { it.name })
 
     return listOfNotNull(
         if (away.isEmpty()) null else pluralStringResource(R.plurals.table_offline, away.size, names),

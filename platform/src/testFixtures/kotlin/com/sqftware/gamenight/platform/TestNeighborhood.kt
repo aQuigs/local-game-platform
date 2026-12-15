@@ -106,7 +106,8 @@ class TestNeighborhood : Neighborhood {
         yield()
 
         val reached = open.value.firstOrNull { it.id == table.id || it.typed == table.id }?.takeUnless { cannotReach }
-        val (hostEnd, guestEnd) = connectedLines()
+        // Nothing reads back what these carry, which over a whole night is more than fits
+        val (hostEnd, guestEnd) = connectedLines(keep = false)
 
         // Held against the table closing, so that every line it is handed is one its closing drops
         val served = reached != null && synchronized(reached) {

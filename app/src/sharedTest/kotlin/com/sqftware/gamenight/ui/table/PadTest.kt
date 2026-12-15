@@ -53,7 +53,7 @@ class PadTest {
     }
 
     private fun line(from: Float, to: Float) {
-        compose.onNodeWithTag(pileTag(Pictionary.pad(artist.seat))).performTouchInput {
+        compose.onNodeWithTag(pileTag(Pictionary.pad(checkNotNull(artist.seat)))).performTouchInput {
             down(percentOffset(from, 0.5f))
             moveTo(percentOffset(to, 0.5f))
             up()

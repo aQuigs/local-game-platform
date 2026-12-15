@@ -121,13 +121,14 @@ class InvitedPlayTest : PhonesNearby() {
     }
 
     @Test
-    fun oneWhoseFriendsGameIsUnderWayIsLeftWhereTheyCameFrom() {
+    fun oneTurnedAwayFromAFriendsGameIsLeftWhereTheyCameFrom() {
         val ann = phone("Ann")
         ann.hostsWar()
         val invite = ann.invites()
         phone("Cy").joins()
         ann.deals()
-        show(phone("Bea"))
+        // Anyone else would watch
+        show(phone("Cy"))
 
         tap("Join with an invite")
         compose.onNodeWithTag(INVITE_TAG).performTextInput(invite)

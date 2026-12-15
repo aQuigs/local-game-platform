@@ -127,6 +127,11 @@
     </plurals>
 
     <string name="table_menu">Menu</string>
+    <string name="table_watchers">Watching: %1$s</string>
+    <string name="table_watching">Watching</string>
+    <string name="table_next">You\'re in the next game</string>
+    <string name="table_no_seat">No free seat in this game</string>
+    <string name="table_apart">Everyone is looking at their own screen</string>
     <string name="table_told">What happened</string>
     <string name="how_to_play">How to play</string>
     <string name="notebook">Notebook</string>
@@ -197,6 +202,15 @@
         <item quantity="other">%1$s takes %2$d to %3$d players.</item>
     </plurals>
     <string name="lobby_waiting">Waiting for %1$s to deal</string>
+    <string name="lobby_watchers">Waiting for a seat</string>
+    <plurals name="lobby_will_watch">
+        <item quantity="one">%1$s takes %2$d player, so you will watch.</item>
+        <item quantity="other">%1$s takes %2$d players, so you will watch.</item>
+    </plurals>
+    <plurals name="lobby_deal_in">
+        <item quantity="one">%1$s takes %2$d player. Change game to deal %3$s in.</item>
+        <item quantity="other">%1$s takes %2$d players. Change game to deal %3$s in.</item>
+    </plurals>
     <string name="lobby_tonight">Tonight</string>
     <string name="night">Game night</string>
     <string name="night_text">Play as many games as you like, and keep score from one to the next. Any you\'ve already played tonight count too.</string>
@@ -251,6 +265,7 @@
     <string name="chat_empty">Nobody has said anything yet.</string>
     <string name="chat_hint">Message everyone</string>
     <string name="chat_send">Send</string>
+    <string name="chat_watching">%1$s is watching</string>
 
     <string name="find_title">Join a table</string>
     <string name="find_looking">Looking for tables nearby…</string>
@@ -413,6 +428,11 @@
     <string name="stats_hours">%1$d h %2$d min</string>
     <string name="over_aside">See the table</string>
     <string name="over_result">Show the result</string>
+    <plurals name="over_next">
+        <item quantity="one">%1$s is in the next game</item>
+        <item quantity="other">%1$s are in the next game</item>
+    </plurals>
+    <string name="over_no_seat">No free seat for %1$s in %2$s</string>
     <string-array name="places">
         <item>1st</item>
         <item>2nd</item>
