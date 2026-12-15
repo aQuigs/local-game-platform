@@ -73,7 +73,7 @@ object PopParade : Game<PopParadeState> {
     override val options = listOf(pegs, isExact, onesStartOthers)
     override val category = GameCategory.BOARD
     override val hasHands = false
-    override val wire = 102
+    override val wire = 105
 
     override fun howToPlay(rules: Rules) = listOfNotNull(
         "Be the first to get all ${if (rules[pegs] == 4) "four" else "three"} of your pegs from Home, once around the road and into your Finish.",
