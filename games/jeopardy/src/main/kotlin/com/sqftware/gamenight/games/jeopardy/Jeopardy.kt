@@ -324,7 +324,9 @@ object Jeopardy : Stocked<JeopardyState> {
 
         return when {
             now.gone.size < clues.count() -> now
-            round < boards.lastIndex -> seats(before.size).minBy { scores[it.index] }.let { now.copy(picker = it, round = round + 1, gone = emptySet(), notice = Notice("has the least, and picks first in the second round", it)) }
+            round < boards.lastIndex -> seats(before.size).filter { scores[it.index] == scores.min() }.let { least ->
+                now.copy(picker = least.first(), round = round + 1, gone = emptySet(), notice = Notice("${if (least.size > 1) "is tied for" else "has"} the least, and picks first in the second round", least.first()))
+            }
             isLast || now.finalists.isEmpty() -> copy(phase = Phase.DONE, notice = ending(this).lastWord())
             else -> now.copy(round = round + 1, phase = Phase.WAGERING, asked = now.finalists.toSet(), notice = Notice("Final Jeopardy! How much do you wager?", sound = Sound.CHEER))
         }

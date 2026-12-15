@@ -66,7 +66,7 @@ class WhistTest {
         assertNull(Whist.outcome(over))
 
         val twoOut = dealt("AC AD", "3C 3D", "2C 2D", "KC KH").playing("AC 3C 2C KC AD 3D 2D KH")
-        assertEquals(Notice("2 are out! {3} picks trump"), Whist.notice(twoOut, a))
+        assertEquals(Notice("2 are out! {3} wins the tie at random and picks trump"), Whist.notice(twoOut, a))
 
         val next = Whist.making(over, b, nextHand)
 
@@ -96,6 +96,7 @@ class WhistTest {
         assertEquals(setOf(a, b), namers.toSet())
 
         val tied = dealt("AC 2D", "2C KD", seed = 3).playing("AC 2C 2D KD")
+        assertEquals("wins the tie at random and picks trump next", Whist.notice(tied, a)?.text)
         assertEquals(Whist.notice(tied, a)?.seat, Whist.making(tied, a, nextHand).tricks.leader)
     }
 

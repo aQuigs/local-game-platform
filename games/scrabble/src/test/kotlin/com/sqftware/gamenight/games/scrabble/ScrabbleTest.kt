@@ -232,7 +232,7 @@ class ScrabbleTest : GameContract<ScrabbleState>(Scrabble) {
 
         val tied = ended(anns = 113, beas = 100)
         assertEquals(mapOf(ann to 95, bea to 95), tied.points)
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bea))), Scrabble.outcome(tied))
+        assertEquals(Outcome(listOf(setOf(ann), setOf(bea)), mapOf(0 to "more points before leftover tiles")), Scrabble.outcome(tied))
         assertEquals(Outcome(listOf(setOf(ann, bea))), Scrabble.outcome(dealt("CAT", beas = "CAT").copy(end = End.PLAYED).ended()))
     }
 

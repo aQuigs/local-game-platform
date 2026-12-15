@@ -151,9 +151,12 @@ class JeopardyTest : GameContract<JeopardyState>(Jeopardy) {
 
     @Test
     fun theSecondRoundIsWorthTwiceAsMuchAndWhoeverHasTheLeastStartsIt() {
-        val over = dealt().copy(before = listOf(600, 200, 400), gone = Jeopardy.clues.toSet() - 1).played(ann, pick(1)).settled().buzzes(ann, isRight = true).settled()
+        fun over(vararg before: Int) = dealt().copy(before = before.toList(), gone = Jeopardy.clues.toSet() - 1).played(ann, pick(1)).settled().buzzes(ann, isRight = true).settled()
+        val over = over(600, 200, 400)
 
         assertEquals(1 to bob, over.round to over.picker)
+        assertEquals("has the least, and picks first in the second round", over.notice?.text)
+        assertEquals("is tied for the least, and picks first in the second round", over(600, 200, 200).notice?.text)
         assertEquals(Jeopardy.clues.toList(), over.moves(bob).map { move -> Jeopardy.clues.first { pick(it) == move } })
         assertEquals(listOf(400, 800, 1_200, 1_600, 2_000), (0..4).map(over::valueOf))
     }

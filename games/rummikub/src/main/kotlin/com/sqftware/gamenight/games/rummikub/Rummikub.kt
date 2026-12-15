@@ -21,6 +21,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Tiebreaker
 import com.sqftware.gamenight.table.TileColor
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.adding
@@ -29,6 +30,7 @@ import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
@@ -88,9 +90,6 @@ object Rummikub : Game<RummikubState> {
     private const val DEALT = 14
     private const val TO_OPEN = 30
     private const val JOKER_POINTS = 30
-
-    /** More than anyone can score, for hands won to count before points. */
-    private const val HAND_WON = 100_000
 
     override fun howToPlay(rules: Rules) = listOfNotNull(
         "Be the first to get rid of all your tiles, by laying them on the table in sets.",
@@ -161,8 +160,11 @@ object Rummikub : Game<RummikubState> {
 
     override fun pause(state: RummikubState) = 2.seconds
 
-    override fun outcome(state: RummikubState): Outcome? =
-        if (state.handsPlayed < state.rules[handsOption]) null else placedByHighest(state.scores.size) { seat -> state.won.getValue(setOf(seat)) * HAND_WON + state.scores.getValue(setOf(seat)) }
+    override fun outcome(state: RummikubState): Outcome? = when {
+        state.handsPlayed < state.rules[handsOption] -> null
+        state.rules[handsOption] == 1 -> state.scores.outcome()
+        else -> placedByHighest(state.scores.size, Tiebreaker("more points") { state.scores.getValue(setOf(it)) }) { state.won.getValue(setOf(it)) }
+    }
 
     override val stats: Stats<RummikubState> = Stats(
         count("Tiles drawn") { seat -> this.seat == seat && before.turn == seat && move is Move.Flip },

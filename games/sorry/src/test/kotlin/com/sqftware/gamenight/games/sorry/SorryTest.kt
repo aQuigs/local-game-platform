@@ -7,6 +7,7 @@ import com.sqftware.gamenight.games.sorry.Sorry.pile
 import com.sqftware.gamenight.games.sorry.Sorry.steps
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Rules
@@ -213,7 +214,7 @@ class SorryTest : GameContract<SorryState>(Sorry) {
         val won = before.copy(spots = listOf(listOf(HOME, HOME, HOME, HOME), at(HOME), at(HOME, 20)))
 
         assertNull(Sorry.outcome(before))
-        assertEquals(listOf(setOf(ann), setOf(Seat(2)), setOf(bea)), Sorry.outcome(won)?.places)
+        assertEquals(Outcome(listOf(setOf(ann), setOf(Seat(2)), setOf(bea)), mapOf(1 to "pawns farther along")), Sorry.outcome(won))
     }
 
     @Test

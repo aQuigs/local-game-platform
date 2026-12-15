@@ -203,7 +203,7 @@ class MillionaireTest : GameContract<MillionaireState>(Millionaire) {
         assertEquals("the others watch", emptyList<Move>(), tied.moves(Seat(3)))
 
         val over = tied.locking(ann, "ABCD", 2.seconds).locking(bob, "BADC", 9.seconds).locking(cat, "BADC", 4.seconds).settled()
-        assertEquals(Outcome(listOf(setOf(cat), setOf(ann, bob), setOf(Seat(3)))), Millionaire.outcome(over))
+        assertEquals(Outcome(listOf(setOf(cat), setOf(ann, bob), setOf(Seat(3))), mapOf(0 to "fastest finger")), Millionaire.outcome(over))
     }
 
     @Test

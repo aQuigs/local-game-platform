@@ -140,7 +140,7 @@ object WheelOfFortune : Stocked<WheelState> {
         "You can buy a vowel for ${VOWEL_PRICE.dollars} of what you've earned in this round. Once only vowels are left, they're free.",
         "Bankrupt takes everything you've earned in this round, and your turn. Lose a Turn takes only your turn.",
         "Think you know it? Solve it on your turn, by typing the letters that are missing. You keep what you've earned in this round, ${LEAST_WON.dollars} at the least, and nobody else does. If you're wrong, your turn is over.",
-        "After the last puzzle, whoever has the most plays the bonus round. They spin for a prize that nobody sees, and get the letters ${GIVEN.toList().joinToString()}. They pick 3 more consonants and a vowel, and have ${TO_SOLVE.inWholeSeconds} seconds to solve it, with as many tries as they like.",
+        "After the last puzzle, whoever has the most plays the bonus round, or of those who tie, whoever solved a puzzle last. They spin for a prize that nobody sees, and get the letters ${GIVEN.toList().joinToString()}. They pick 3 more consonants and a vowel, and have ${TO_SOLVE.inWholeSeconds} seconds to solve it, with as many tries as they like.",
         "The most money wins.",
     )
 
@@ -299,9 +299,13 @@ object WheelOfFortune : Stocked<WheelState> {
     /** The next puzzle, which is started by the seat after the one that started this, or the bonus round for whoever leads, if they are tied for that the one of them who solved one last. */
     private fun WheelState.nextRound(): WheelState {
         val isLast = number + 1 == puzzles.lastIndex
-        val most = kept.max()
-        val up = if (isLast) solvers.last { kept[it.index] == most } else Seat((starter.index + 1) % kept.size)
+        val leaders = ending(this).places.first()
+        val (up, said) = when {
+            !isLast -> Seat((starter.index + 1) % kept.size) to "starts the next round"
+            leaders.size > 1 -> solvers.last(leaders::contains) to "wins the tie by solving last, and plays the bonus round"
+            else -> leaders.single() to "plays the bonus round"
+        }
 
-        return WheelState(seed, puzzles, prize, number + 1, up, kept, solvers = solvers, stop = stop, spins = spins, notice = Notice(if (isLast) "plays the bonus round" else "starts the next round", up))
+        return WheelState(seed, puzzles, prize, number + 1, up, kept, solvers = solvers, stop = stop, spins = spins, notice = Notice(said, up))
     }
 }

@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.wheeloffortune
 
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PrizeWheel
@@ -157,6 +158,10 @@ class WheelOfFortuneTest : GameContract<WheelState>(WheelOfFortune) {
         assertEquals(ann to true, upNext(5000, 1000, 0))
         assertEquals(bob to true, upNext(2000, 2000, 0))
         assertEquals(cat to true, upNext(2000, 2000, 1000))
+
+        fun told(vararg kept: Int) = start.copy(number = 1, turn = cat, kept = kept.toList(), solvers = listOf(ann, bob)).solved("HOT TEA").onward().notice
+        assertEquals(Notice("plays the bonus round", ann), told(5000, 1000, 0))
+        assertEquals(Notice("wins the tie by solving last, and plays the bonus round", bob), told(2000, 2000, 0))
     }
 
     @Test

@@ -130,8 +130,10 @@ object GuessWho : Game<GuessWhoState> {
         }
         val mine = pile(mystery(seat), "Your person", Portrait(state.secretOf(seat)).takeIf { seat in state.ready }, cell(faces.size))
         val theirs = pile(mystery(seat.other), "", portrait = null, PilePlace.AtSeat)
+        // Not once it is over, when they would pass for its score
+        val facts = if (state.winner == null) seats(2).map { Fact("Faces up", "${state.upFor(it).size}", setOf(it)) } else emptyList()
 
-        return TableView(faces + mine + theirs + state.behind(seat.other), state.said ?: state.prompt(seat), seats(2).map { Fact("Faces up", "${state.upFor(it).size}", setOf(it)) })
+        return TableView(faces + mine + theirs + state.behind(seat.other), state.said ?: state.prompt(seat), facts)
     }
 
     private val Seat.frame get() = if (index == 0) Frame.RED else Frame.BLUE

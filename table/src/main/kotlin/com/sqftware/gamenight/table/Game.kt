@@ -23,9 +23,12 @@ fun Collection<Seat>.inTurnAfter(seat: Seat): List<Seat> = sortedBy { it.index }
 /** One entry for each seat, with [theirs] for [seat]. */
 fun <T> List<T>.with(seat: Seat, theirs: T): List<T> = mapIndexed { index, each -> if (index == seat.index) theirs else each }
 
-/** How a game ended: [places] runs from the winners down to last place, and seats that share a place tied. */
+/**
+ * How a game ended: [places] runs from the winners down to last place, and seats that share a place tied. [tiebreaks] has the name of the
+ * [Tiebreaker] that put a place ahead of the next, by the index of that place, where the two scored alike.
+ */
 @Serializable
-data class Outcome(val places: List<Set<Seat>>)
+data class Outcome(val places: List<Set<Seat>>, val tiebreaks: Map<Int, String> = emptyMap())
 
 /** What each seat comes away with from a game that is played for money: dollars, or chips where everyone [startedWith] so many. */
 @Serializable

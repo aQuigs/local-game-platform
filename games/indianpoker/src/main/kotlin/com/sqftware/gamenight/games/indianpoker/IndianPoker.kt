@@ -22,10 +22,12 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Takings
+import com.sqftware.gamenight.table.Tiebreaker
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
@@ -165,10 +167,11 @@ object IndianPoker : CardGame<IndianPokerState> {
     override fun onward(state: IndianPokerState): IndianPokerState? = if (state.isBettingOver) state.settled() else null
 
     override fun outcome(state: IndianPokerState): Outcome? {
-        val richest = state.contenders.stillIn.groupBy { state.chips.getValue(it) }.toSortedMap().values.map { it.toSet() }.reversed()
-        val over = state.contenders.stillIn.size == 1 || state.rules[handsOption] in ENDLESS + 1 until state.hand
+        val (stillIn, out) = state.contenders.run { stillIn to out }
+        val over = stillIn.size == 1 || state.rules[handsOption] in ENDLESS + 1 until state.hand
+        val lasted = Tiebreaker("lasted longer") { seat -> out.indexOfFirst { seat in it } }
 
-        return if (over) Outcome(richest + state.contenders.out.reversed()) else null
+        return if (over) placedByHighest(state.chips.size, lasted, score = state.chips::getValue) else null
     }
 
     /** A pot that has been won is nobody's until it is taken, for the win to be seen as its chips go over. */

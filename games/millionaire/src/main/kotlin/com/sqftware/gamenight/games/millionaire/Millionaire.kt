@@ -17,6 +17,7 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Stocked
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Takings
+import com.sqftware.gamenight.table.Tiebreaker
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.drawn
@@ -251,7 +252,7 @@ object Millionaire : Stocked<MillionaireState> {
     private fun ending(state: MillionaireState): Outcome {
         val fastest = state.ranked.firstOrNull()?.first
 
-        return placedByHighest(state.won.size, tied = { if (it == fastest) 1 else 0 }, score = state::money)
+        return placedByHighest(state.won.size, Tiebreaker("fastest finger") { if (it == fastest) 1 else 0 }, score = state::money)
     }
 
     private fun MillionaireState.over() = copy(isOver = true, notice = ending(this).lastWord())

@@ -245,7 +245,7 @@ abstract class TwentyOne : CardGame<TwentyOneState> {
         val hands = handsOf(owner)
 
         return listOfNotNull(
-            Fact("Chips", (if (isDecided(owner)) stakes.worth(owner) else stakes.chips.getValue(owner)).short, whose),
+            stakes.holding(owner, if (isDecided(owner)) stakes.worth(owner) else stakes.chips.getValue(owner)),
             when {
                 owner in stakes.left -> Fact("Cashed out", seats = whose)
                 owner !in brought -> null

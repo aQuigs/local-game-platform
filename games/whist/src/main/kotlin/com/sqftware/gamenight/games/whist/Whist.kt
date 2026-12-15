@@ -110,12 +110,14 @@ object Whist : CardGame<WhistState> {
     /** How many tricks [seat] took in the hand that this ends, if it ends one that it played. */
     private fun Change<WhistState>.takenInHand(seat: Seat): Int? = if (isHandOver && seat in after.tricks.playing) after.tricks.taken(seat) else null
 
-    /** The seat that took the most tricks of a hand that is over. */
-    private val WhistState.best: Seat get() = tricks.playing.groupBy { tricks.taken(it) }.maxBy { it.key }.value.random(Random(seed))
+    /** The seats that took the most tricks of a hand that is over. */
+    private val WhistState.most get() = tricks.playing.groupBy { tricks.taken(it) }.maxBy { it.key }.value
+
+    private val WhistState.best: Seat get() = most.random(Random(seed))
 
     private fun WhistState.handWord(): Notice {
         val out = tricks.playing - contenders.stillIn
-        val next = if (rules[winnerNames]) "picks trump" else "leads"
+        val next = (if (most.size > 1) "wins the tie at random and " else "") + if (rules[winnerNames]) "picks trump" else "leads"
 
         if (out.isEmpty()) return Notice("$next next", best)
 

@@ -25,6 +25,7 @@ import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.SquareBoard
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Tiebreaker
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
@@ -179,9 +180,8 @@ object Scrabble : Game<ScrabbleState> {
 
     override fun pause(state: ScrabbleState): Duration = if (state.end == null) 1.seconds else 3.seconds
 
-    /** Of those who tie, whoever had more before the tiles left over were counted is ahead. */
     override fun outcome(state: ScrabbleState): Outcome? =
-        if (state.end == End.OVER) placedByHighest(state.racks.size, tied = { -state.leftOver.getValue(it) }) { state.scores.getValue(setOf(it)) } else null
+        if (state.end == End.OVER) placedByHighest(state.racks.size, Tiebreaker("more points before leftover tiles") { -state.leftOver.getValue(it) }) { state.scores.getValue(setOf(it)) } else null
 
     override val stats: Stats<ScrabbleState> = Stats(
         most("Best turn") { seat -> played(seat)?.let { before.points(it) } },

@@ -42,6 +42,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     protected open fun checks(playthrough: Playthrough<S>): List<MatchCheck<S>> = listOf(
         theSameSeedAndMovesGiveTheSameGame(playthrough),
         ::theEndPlacesEverySeatOnceAndLeavesNoMoves,
+        ::aPlaceAheadOfOneThatCameToTheSameNamesItsTiebreaker,
         ::aGamePlayedForMoneyTellsWhatEachSeatIsLeftWith,
         ::theGameWaitsOnSomebodyWhoCanMoveUntilItIsOver,
         ::everySeatSeesTheSameCardsInAGameWithoutHands,
@@ -84,6 +85,16 @@ abstract class GameContract<S>(private val game: Game<S>) {
         assertEquals(told, match.seats, places.flatten().sortedBy { it.index })
         assertTrue("$told: a place with no seat in it", places.none { it.isEmpty() })
         assertEquals("$told: moves left after the end", emptySet<Seat>(), match.able)
+    }
+
+    /** Or the result shows two places alike, and nobody can tell why one is ahead. */
+    fun aPlaceAheadOfOneThatCameToTheSameNamesItsTiebreaker(match: Match<S>, told: String) {
+        val (places, tiebreaks) = match.outcome ?: return
+        val scores = places.map(match.snapshot(match.seats.first()).view::scoreOf)
+
+        for ((place, score) in scores.dropLast(1).withIndex()) {
+            assertTrue("$told: $score in both place $place and the next, with no Tiebreaker", score == null || score != scores[place + 1] || place in tiebreaks)
+        }
     }
 
     fun aGamePlayedForMoneyTellsWhatEachSeatIsLeftWith(match: Match<S>, told: String) {

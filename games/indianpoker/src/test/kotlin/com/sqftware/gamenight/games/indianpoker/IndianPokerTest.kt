@@ -198,6 +198,9 @@ class IndianPokerTest {
         assertEquals(listOf(listOf(ante(a)), listOf(ante(b)), emptyList()), over.making(a, shuffle).run { seats(3).map { offered(it) } })
         assertNull(IndianPoker.outcome(over))
         assertEquals(Outcome(listOf(setOf(b), setOf(a), setOf(c))), IndianPoker.outcome(over.copy(hand = 11)))
+
+        val alone = over.copy(chips = mapOf(a to 0, b to 30, c to 0), contenders = over.contenders.without(setOf(a)))
+        assertEquals(Outcome(listOf(setOf(b), setOf(a), setOf(c)), mapOf(1 to "lasted longer")), IndianPoker.outcome(alone))
     }
 
     @Test

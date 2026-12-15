@@ -30,11 +30,12 @@ import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.nextHand
-import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.outcomeAt
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.tieAt
 import com.sqftware.gamenight.table.together
 import kotlin.random.Random
 
@@ -103,7 +104,7 @@ object Spades : CardGame<SpadesState> {
             "Bid nil if you think you won't take a single trick. It scores your side 100 if you're right and costs 100 if you're wrong, " +
                 "and any you take don't help your partner's bid: they only count as extra ones."
             ).takeIf { rules[nilOption] },
-        "The first side to ${rules[targetOption]} points wins. If both get there in the same hand, the higher score wins.",
+        "The first side to ${rules[targetOption]} points wins. If both get there in the same hand, the higher score wins, and if it's a tie, you play another hand.",
     )
 
     override fun start(players: Int, rules: Rules, seed: Long): SpadesState =
@@ -120,7 +121,7 @@ object Spades : CardGame<SpadesState> {
     override fun table(state: SpadesState) = state.tricks.table
 
     override fun notice(state: SpadesState, seat: Seat): Notice? = outcome(state)?.lastWord(side = 2) ?: when {
-        state.tricks.over -> state.handWord()
+        state.tricks.over -> state.scores.tieAt(state.rules[targetOption], "hand") ?: state.handWord()
         seat == state.bidder -> Notice("How many tricks will you take?")
         else -> state.tricks.winner?.let { Notice(if (state.brokeNil(it) && state.tricks.taken(it) == 1) "breaks their nil!" else "wins the trick", it) }
     }
@@ -150,12 +151,7 @@ object Spades : CardGame<SpadesState> {
         else -> state.tricks.choices(seat, order, { state.isBarred(it) }) { state.after(it) }
     }
 
-    override fun outcome(state: SpadesState): Outcome? {
-        val scores = state.scores.values
-
-        // Sides level past the target play on
-        return if (scores.any { it >= state.rules[targetOption] } && scores.distinct().size > 1) state.scores.outcome() else null
-    }
+    override fun outcome(state: SpadesState): Outcome? = state.scores.outcomeAt(state.rules[targetOption])
 
     override val stats: Stats<SpadesState> = Stats(
         sum("Tricks bid") { seat -> if (isHandOver) after.bids.getValue(seat) else 0 },

@@ -261,6 +261,7 @@ class RummikubTest : GameContract<RummikubState>(Rummikub) {
 
         val end = won.copy(handsPlayed = 3, won = mapOf(setOf(ann) to 1, setOf(bob) to 2))
         assertEquals(Outcome(listOf(setOf(bob), setOf(ann))), Rummikub.outcome(end))
+        assertEquals("points break a tie", Outcome(listOf(setOf(ann), setOf(bob)), mapOf(0 to "more points")), Rummikub.outcome(end.copy(won = mapOf(setOf(ann) to 1, setOf(bob) to 1))))
     }
 
     @Test

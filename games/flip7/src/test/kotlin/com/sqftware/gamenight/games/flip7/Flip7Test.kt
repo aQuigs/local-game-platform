@@ -329,11 +329,13 @@ class Flip7Test : Flip7Tests(Rules.DEFAULT) {
 
     @Test
     fun theMostPointsWinOnceThatManyAreReachedUnlessItIsATie() {
-        fun ended(target: Int, vararg points: Int) = Flip7.outcome(game("5", "8", "9", rules = Rules.DEFAULT.with(Flip7.targetOption, target)).scoring(*points).stays(a).stays(b).stays(c))
+        fun over(target: Int, vararg points: Int) = game("5", "8", "9", rules = Rules.DEFAULT.with(Flip7.targetOption, target)).scoring(*points).stays(a).stays(b).stays(c)
+        fun ended(target: Int, vararg points: Int) = Flip7.outcome(over(target, *points))
 
         assertEquals(Outcome(listOf(setOf(b), setOf(a), setOf(c))), ended(200, 190, 198, 10))
         assertNull(ended(200, 190, 190, 190))
         assertNull(ended(200, 198, 195, 10))
+        assertEquals(Notice("It's a tie at 203, so play another round"), Flip7.notice(over(200, 198, 195, 10), a))
         assertEquals(Outcome(listOf(setOf(a), setOf(b, c))), ended(100, 96, 1, 0))
     }
 }

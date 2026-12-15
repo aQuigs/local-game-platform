@@ -165,13 +165,16 @@ data class Stakes<P>(
     /** What [seat] gained by the last bets, or lost if less than nothing. */
     fun gained(seat: Seat): Int = last?.gained?.get(seat) ?: 0
 
+    /** That [seat] has so many [chips], to the last one once it has left, since the result goes by them. */
+    fun holding(seat: Seat, chips: Int): Fact = Fact("Chips", if (seat in left) chips.grouped else chips.short, setOf(seat))
+
     /** What there is to say of each seat. */
     val facts: List<Fact> get() = chips.keys.flatMap { seat ->
         val whose = setOf(seat)
         val gain = gained(seat)
 
         listOfNotNull(
-            Fact("Chips", chips.getValue(seat).short, whose),
+            holding(seat, chips.getValue(seat)),
             on(seat).values.sum().takeIf { it > 0 }?.let { Fact("Bet", it.short, whose) },
             if (gain > 0) Fact("Won", gain.short, whose) else if (gain < 0) Fact("Lost", (-gain).short, whose) else null,
             Fact("Cashed out", seats = whose).takeIf { seat in left },

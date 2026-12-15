@@ -190,6 +190,7 @@ class SpoonsTest {
 
         val out = game(c = "7C 7D 7H 7S").copy(lives = 2, lost = next.lost).grabbing(c).grabbing(b)
         out.assertTold("has no spoon and is out", a)
+        assertTrue(Fact("Out", seats = setOf(a)) in Spoons.facts(out, b))
         assertEquals(3, Spoons.start(3, Rules.DEFAULT.with(Spoons.livesOption, 3), seed = 1).lives)
     }
 

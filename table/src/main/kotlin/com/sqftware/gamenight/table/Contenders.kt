@@ -10,4 +10,7 @@ data class Contenders(val players: Int, val out: List<Set<Seat>> = emptyList()) 
     val outcome: Outcome? get() = if (stillIn.size > 1) null else Outcome(stillIn.map { setOf(it) } + out.reversed())
 
     fun without(dropped: Set<Seat>): Contenders = if (dropped.isEmpty()) this else copy(out = out + listOf(dropped))
+
+    /** Those still in as [placedByHighest] has them, ahead of everyone who is out. */
+    fun placed(vararg tiebreakers: Tiebreaker, score: (Seat) -> Int): Outcome = stillIn.placed(tiebreakers, score).let { it.copy(places = it.places + out.reversed()) }
 }
