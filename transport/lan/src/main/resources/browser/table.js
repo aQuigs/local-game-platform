@@ -294,7 +294,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             const [looks = '', onclick] = touch(pile, top);
             const isColored = Boolean(pile.place.dye);
             const isAdded = shade === 'ADDED';
-            const isBare = isChoosing || shade === 'BARE' || isAdded || isColored;
+            const isGrid = shade === 'GRID';
+            const isBare = isChoosing || shade === 'BARE' || isAdded || isGrid || isColored;
             const look = lookOf(pile);
             const spoken = (piece) => (piece ? look.spoken(piece) : 'face down');
             const isWhole = looks.startsWith('whole');
@@ -321,7 +322,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             }
 
             const glow = (position) => pile.glow?.[position]?.toLowerCase() ?? '';
-            const marked = `cell ${pile.place.turn ? 'strewn' : ''} ${pile.layout.toLowerCase()} ${isAcross ? 'across' : ''} ${slant ? '' : isBare ? 'bare' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isBare && !isColored && !look.isCard && wide * tall === 1 ? (look.isRacked ? 'loose' : 'small') : ''} ${isColored ? `printed-${pile.place.dye}` : ''} ${isWhole ? looks : ''} ${wide > long ? 'along' : ''} ${isBet ? 'to-bet-on' : ''} ${printed && (isBet || look.isCard) ? 'framed' : ''}`;
+            const marked = `cell ${isGrid ? 'grid' : ''} ${pile.place.turn ? 'strewn' : ''} ${pile.layout.toLowerCase()} ${isAcross ? 'across' : ''} ${slant ? '' : isBare ? 'bare' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isBare && !isColored && !look.isCard && wide * tall === 1 ? (look.isRacked ? 'loose' : 'small') : ''} ${isColored ? `printed-${pile.place.dye}` : ''} ${isWhole ? looks : ''} ${wide > long ? 'along' : ''} ${isBet ? 'to-bet-on' : ''} ${printed && (isBet || look.isCard) ? 'framed' : ''}`;
             const held = isBet ? spokenBets(pile) : !pile.pieces.length ? 'empty' : isHeap ? `${last + 1}` : ['SPREAD', 'SUPPLY', 'FAN'].includes(pile.layout) ? listed(pile.pieces.map(spoken)) : `${last ? `${last + 1} ` : ''}${spoken(pile.pieces[last])}`.toLowerCase();
             const whose = pile.id.seat === undefined ? '' : pile.id.seat === near.seat ? 'your ' : `${seats[pile.id.seat].name}'s `;
             const lies = `--column: ${column}; --wide: ${wide}; ${isBare ? `--each: ${isAcross ? across : upright}; ` : ''}${slant ? style(slant.lies(pile.place, pile.pieces)) : `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`}; --turn: ${pile.place.turn ?? 0}deg`;
@@ -417,6 +418,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         if (returning) return 'Reconnecting…';
         if (secrets) return secrets;
         if (near.toAct && isHidden && !showing.moves.length) return 'Peek to choose';
+        if (offer.turn) return 'Click it again to turn it';
         if (near.toAct && view.ask) return named(view.ask);
         if (offer.ready.size > 1 || [...offer.ready].some(([key, { word }]) => isCell(key) && !word)) return 'Click where it goes';
         if (offer.score) return '';
@@ -502,6 +504,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
 
         return [
             isAside && h('button', { onclick: () => act.setAside(false) }, 'Show the result'),
+            // Ahead of the rest, which stay where they are as it comes and goes
+            offer.turn && button(named(offer.turn.word), offer.turn),
             offer.pressed.map((take) => button(named(take.word) ?? `${take.to.seat === undefined ? 'Move' : 'Take'} ${called(take.from)}`, take, lesser)),
             offer.says.map((say) => button(named(say.word), say, say.color ? `dyed ${say.color}` : lesser)),
             offer.bid && button(named(offer.bid.word), offer.bid),

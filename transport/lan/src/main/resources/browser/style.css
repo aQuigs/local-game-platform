@@ -220,6 +220,8 @@ a { color: var(--gold); }
 .notice button:empty::after { width: 18px; height: 18px; margin: 0; }
 /* As large as its line has room for, at about half as wide as tall to a letter */
 .notice.cheered { color: var(--gold); font-size: clamp(1.15rem, calc((100vw - 16px) * 1.7 / var(--letters)), 1.6rem); }
+/* Beside the rest, it wraps under the board rather than widen its column and push the rest off the screen */
+@media (orientation: landscape) { .shared:has(> .board) > .notice { width: 0; min-width: 100%; } }
 @media (prefers-reduced-motion: no-preference) { .notice.cheered { animation: cheer .4s ease-out; } }
 @keyframes cheer { from { scale: .5; } }
 
@@ -712,6 +714,7 @@ div.cell.fan { pointer-events: none; }
 .cell.framed.won::before { border-radius: 0; background: none; box-shadow: inset 0 0 0 4px var(--gold); }
 .cell.can:has(.spinner, .TIMER, .popDie)::after { border-radius: 50%; }
 .cell.can:has(.sleeper)::after { content: none; }
+.cell.grid.can:not(:has(.card))::after { content: none; }
 .cell.small.can::after { border: 1.5px solid #4a2a00; border-radius: 0; background: #ffb300f2; }
 :is(.choices .cell, .to-bet-on).can::after { content: none; }
 .choices .cell.moved .card { box-shadow: 0 0 0 3px var(--gold); }
@@ -1071,6 +1074,8 @@ div.cell.fan { pointer-events: none; }
         &:has(.far > :nth-child(7)) { --rest: 306px; }
         &:has(.far > :nth-child(13)) { --rest: 318px; }
         &:has(.slides) { --rest: 232px; }
+        /* With no cards and one line for the other player, all the room there is */
+        &:has(.battleship, .ocean_grid) { --rest: 248px; }
     }
     @media (orientation: landscape) {
         &.table.table { --rest: 58px; }

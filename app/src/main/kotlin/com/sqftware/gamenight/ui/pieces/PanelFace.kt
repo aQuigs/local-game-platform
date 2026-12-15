@@ -47,6 +47,7 @@ import com.sqftware.gamenight.table.PanelMake
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Timer
+import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.ui.LocalWording
 
 /** What is written on one may be whatever another phone sends. */
@@ -202,6 +203,7 @@ private val OpeningBall = fadeIn() + scaleIn(spring(Spring.DampingRatioMediumBou
 @Composable
 internal fun FillingFace(piece: Piece?, timer: Timer?, left: () -> Float, modifier: Modifier) = when (piece) {
     is Prop -> PropFace(piece, left, modifier)
+    is Token -> TokenFace(piece, modifier)
     else -> if ((piece as? Panel)?.make == PanelMake.DIAL) DialFace(piece.words, timer, modifier) else AnimatedContent(piece as? Panel, modifier, { (if (initialState?.make == PanelMake.BALL) OpeningBall else fadeIn()) togetherWith fadeOut() using null }) {
         if (it != null) PanelFace(it, timer, Modifier.fillMaxSize())
     }

@@ -125,7 +125,7 @@ object Go : Game<GoState> {
     override fun choices(state: GoState, seat: Seat): List<Choice<GoState>> {
         if (state.dead != null) return state.counting(seat, state.dead)
 
-        val talk = state.talk.choices(seat, state.turn, said = { state.copy(talk = it) }, ended = { winners, how -> state.copy(talk = Talk(), winners = winners, said = how) }).filter { it.move != EarlyEnd.DRAW.ask }
+        val talk = state.talk.choices(seat, state.turn, said = { state.copy(talk = it) }, ended = { winners, how -> state.copy(talk = Talk(), winners = winners, said = how) }, ends = listOf(EarlyEnd.RESIGNING))
 
         return when {
             seat != state.turn || state.talk.asked != null -> talk

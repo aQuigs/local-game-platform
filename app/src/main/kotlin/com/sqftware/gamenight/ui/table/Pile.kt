@@ -312,8 +312,8 @@ private val PileView.outline: Shape? get() = when (val piece = pieces.singleOrNu
 /** The card that is ringed for the whole of its pile. A heap lies every which way and a chain turns back, and no ring goes around it. */
 private val PileView.ringedCard: Int? get() = pieces.indices.lastOrNull().takeIf { isThrown || isAmongOthers }
 
-/** Whether nothing around it shows that it can be touched: the front of an upright board does, in a tray, along a printed edge, on a board of lines or among cards to choose from so can all the others, a felt says where one can bet, and a peg in its hole is only taken back. */
-private val PileView.isUnringed get() = isToBetOn || (place as? PilePlace.Cell)?.run { isUpright || shade.plastic != null || shade.print != null || shade == Shade.PRINTED || shade == Shade.CHOICE || shade == Shade.CROSSING || shade == Shade.PEGHOLE && pieces.isNotEmpty() } == true
+/** Whether nothing around it shows that it can be touched: the front of an upright board does, in a tray, along a printed edge, on a board of lines, in an empty hole of a grid or among cards to choose from so can all the others, a felt says where one can bet, and a peg in its hole is only taken back. */
+private val PileView.isUnringed get() = isToBetOn || (place as? PilePlace.Cell)?.run { isUpright || shade.plastic != null || shade.print != null || shade == Shade.PRINTED || shade == Shade.CHOICE || shade == Shade.CROSSING || shade == Shade.GRID && pieces.isEmpty() || shade == Shade.PEGHOLE && pieces.isNotEmpty() } == true
 
 /** Whether all of it shows that it can be touched: a ring would fill so small a space. */
 private val PileView.isWashed get() = (place as? PilePlace.Cell)?.run { shade == Shade.BARE && columns * rows == 1 } == true && !kind.isCard

@@ -78,6 +78,7 @@ import androidx.compose.ui.zIndex
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
@@ -280,7 +281,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         if (pile.layout == PileLayout.FAN) return fanned(pile, size, box)
         if (marquee != null) return marquee.spread(cell, pile, size, box)
         if (cell.dye != null) return inRows(pile, size, box, above = PRINT)
-        if (cell.shade in listOf(Shade.BARE, Shade.ADDED, Shade.CHOICE)) return inRows(pile, size, box)
+        if (cell.shade in listOf(Shade.BARE, Shade.ADDED, Shade.GRID, Shade.CHOICE)) return inRows(pile, size, box)
         if (pictured != null) return pile.spreadOver(box, cell, if (pictured.hides) 0.98f else 0.9f)
 
         val piece = if (across == long || cell.isUpright) across * IN_SQUARE else across
@@ -393,12 +394,19 @@ private class BoardGround(private val piles: List<Lying>, private val touches: M
 
     override fun inOrder(pile: PileId, positions: Set<Int>): List<Int> = piles.first { it.pile.id == pile }.pile.carried(positions).sorted()
 
-    /** A slip over a tower is no drag to what is behind it. */
+    /** A slip over a tower is no drag to what is behind it, and a model, longer than where it goes, is dropped by its first part, wherever it is held, or stays picked. */
     override fun pileAt(at: Offset, from: PiecePlace, by: Offset): PileId? {
-        val box = piles.first { it.pile.id == from.pile }.box
+        val lying = piles.first { it.pile.id == from.pile }
+        val box = lying.box
+        if (lying.pile.kind == PieceKind.MODEL) return cornered(box.translate(by)) ?: from.pile
 
         return if (at in box && by.getDistance() < box.width / 2) from.pile else under(at) { it is Touch.Whole }?.pile?.id
     }
+
+    /** Where it can go whose corner [moved] is nearest, if that is within half of it. */
+    private fun cornered(moved: Rect): PileId? = piles.filter { (touches[it.pile.id] as? Touch.Whole)?.takesPick == true }
+        .minByOrNull { (it.box.topLeft - moved.topLeft).getDistance() }
+        ?.takeIf { abs(it.box.left - moved.left) < it.box.width / 2 && abs(it.box.top - moved.top) < it.box.height / 2 }?.pile?.id
 }
 
 @Composable
@@ -471,22 +479,21 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Map<PileId, Touch>, t
                 for ((cell, pile, spread) in spreads) {
                     key(pile.id) {
                         val owner = seats.firstOrNull { it.seat == pile.id.seat }
+                        val isDragged = drag.pile == pile.id
 
                         if (pile.layout == PileLayout.ROW) {
                             BoardRow(pile, owner, touches[pile.id], min(size.height * THROWN, TableCard), at(spread.all))
                         } else if (pile.kind.look.isFilling) {
-                            FilledCell(pile, owner, touches[pile.id], timer, at(spread.all).zIndex(if ((pile.pieces.singleOrNull() as? Prop)?.isOut == true) 1f else 0f))
+                            val isOut = (pile.pieces.singleOrNull() as? Prop)?.isOut == true
+                            val glowing = glow(cell, pile)?.let { Modifier.ringed(Ring, it.color, Gap) } ?: Modifier
+
+                            FilledCell(pile, owner, touches[pile.id], timer, drag.takeIf { isDragged }, at(spread.all).zIndex(if (isDragged) 2f else if (isOut) 1f else 0f).then(glowing))
                         } else {
                             // Once seen, it stays so while something else is on its way
                             val why = glow(cell, pile, since = remember(pile.glow[0]) { flight })
                             val isRinged = why != null && board.ground.hides && pile.pieces.isNotEmpty()
-                            val height = if (drag.pile == pile.id) 2f else if (isRinged || board.ground.hides && touches[pile.id] is Touch.Whole) 1f else 0f
-                            val color = when (why) {
-                                Glow.THREATENED -> Danger
-                                // Not as if it could be touched
-                                Glow.MOVED -> Color.White
-                                else -> LocalTableColors.current.playable
-                            }
+                            val height = if (isDragged) 2f else if (isRinged || board.ground.hides && touches[pile.id] is Touch.Whole) 1f else 0f
+                            val color = why.color
                             val ring = if (isRinged) Modifier.ringed(if (why == Glow.MOVED) Ring else Ring * 2, color, size.width * pile.kind.look.corner) else Modifier
 
                             // Around a piece that covers what is printed, or along several
@@ -557,13 +564,23 @@ private fun BoardCell(pile: PileView, owner: SeatUi?, touch: Touch?, spread: Spr
     })
 }
 
-/** A pile whose one piece takes up all of its cell but for a seam around it. */
+/** What a ring that tells of this glow is drawn in. */
+private val Glow?.color: Color
+    @Composable get() = when (this) {
+        Glow.THREATENED -> Danger
+        // Not as if it could be touched
+        Glow.MOVED -> Color.White
+        else -> LocalTableColors.current.playable
+    }
+
+/** A pile whose one piece takes up all of its cell but for a seam around it, and goes with the finger of a [drag] of it. */
 @Composable
-private fun FilledCell(pile: PileView, owner: SeatUi?, touch: Touch?, timer: Timer?, modifier: Modifier) {
+private fun FilledCell(pile: PileView, owner: SeatUi?, touch: Touch?, timer: Timer?, drag: Drag?, modifier: Modifier) {
     val picking = if (touch is Touch.Pieces && touch.offer.canTouch(pile.id, 0)) Modifier.picking(touch, pile, 0, 0.dp) else Modifier
     val tumble = if (pile.pieces.isEmpty()) null else rememberTumble(pile, 0)
+    val dragged = if (drag == null) Modifier else Modifier.graphicsLayer { if (drag.holds(PiecePlace(pile.id, 0))) drag.by.let { translationX = it.x; translationY = it.y } }
 
-    Box(modifier.padding(1.dp).pile(pile, owner, touch, 0.dp).then(picking)) {
+    Box(modifier.then(dragged).padding(1.dp).pile(pile, owner, touch, 0.dp).then(picking)) {
         FillingFace(pile.pieces.singleOrNull(), timer, { tumble?.left?.value ?: 0f }, Modifier.fillMaxSize().alpha(if (0 in pile.faded) PASSED else 1f))
     }
 }
@@ -693,7 +710,7 @@ private fun Modifier.painted(shade: Shade, layout: PileLayout, far: Boolean): Mo
         Shade.FELT -> Felt
         Shade.HOLES -> return background(Behind)
         // Which are printed, or not there
-        Shade.SHEET, Shade.PRINTED, Shade.MARQUEE, Shade.BARE, Shade.ADDED, Shade.CHOICE, Shade.FIELD, Shade.TRIANGLE_UP, Shade.TRIANGLE_DOWN -> return this
+        Shade.SHEET, Shade.PRINTED, Shade.MARQUEE, Shade.BARE, Shade.ADDED, Shade.GRID, Shade.CHOICE, Shade.FIELD, Shade.TRIANGLE_UP, Shade.TRIANGLE_DOWN -> return this
         Shade.DIMPLE -> return wrapContentWidth().aspectRatio(1f, matchHeightConstraintsFirst = true).border(Ring, Ridge, CircleShape).clip(CircleShape)
         Shade.PIT, Shade.PEGHOLE, Shade.CROSSING -> return clip(CircleShape)
         Shade.LETTERS, Shade.DOUBLE_LETTER, Shade.TRIPLE_LETTER, Shade.DOUBLE_WORD, Shade.TRIPLE_WORD, Shade.STAR -> return printedSquare(checkNotNull(shade.print))

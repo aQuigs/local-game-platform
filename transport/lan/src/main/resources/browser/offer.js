@@ -19,6 +19,8 @@ export const isHand = ({ layout, id, place }) => layout === 'SPREAD' && id.seat 
 /** Whether the card at `position` of the pile with the key `pile` is one of the two a swap is of. */
 const isEnd = (swap, pile, position) => (keyOf(swap.from) === pile && swap.position === position) || (keyOf(swap.with) === pile && swap.other === position);
 const isPickOf = (swap, { from, positions }) => positions.length === 1 && isEnd(swap, from, positions[0]);
+/** A piece that turns where it lies, which a word names. */
+const isTurn = (flip) => Boolean(flip.word) && keyOf(flip.to) === keyOf(flip.from);
 
 const holds = (play, pick) => keyOf(play.from) === pick.from && pick.positions.every((position) => play.positions.includes(position)) && pick.positions.length <= (play.most ?? play.positions.length);
 
@@ -122,6 +124,8 @@ export class Offer {
         const pick = this.#kept(picked) ?? (picked && this.#isThere(picked) && (this.#supplies.has(picked.from) || this.lifts.has(picked.from) || (this.#playsFrom.get(picked.from) ?? []).some((play) => holds(play, picked) && isFor(play)) || this.#swaps.some((swap) => isPickOf(swap, picked) && isFor(swap))) ? picked : this.#inHand(view, moves));
         this.pick = pick && { ...pick, offered: moves.length ? moves : pick.offered };
         this.staysPicked = this.#supplies.has(this.pick?.from);
+        const turn = this.pick && flips.find((flip) => from(flip) === this.pick.from);
+        this.turn = turn && isTurn(turn) ? turn : null;
         this.rolling = this.#rolling(view);
         this.onlyTurn = flips.length === 1 && onlyTurns ? flips[0] : null;
         this.turns = flips.length > 1 && onlyTurns ? flips.map((flip) => named.get(from(flip))) : [];
@@ -173,6 +177,11 @@ export class Offer {
         return Boolean(this.swap(pile, position)) || this.touch(pile, position) !== this.pick;
     }
 
+    /** The move that clicking the piece picked makes, if it turns it. */
+    turning(pile, position) {
+        return this.isPicked(pile, position) ? this.turn : null;
+    }
+
     swap(pile, position) {
         const { pick } = this;
 
@@ -220,11 +229,13 @@ export class Offer {
         return isOnBoard || isForegone ? { from: keyOf(first.from), positions: first.positions, among: this.#cards.get(keyOf(first.from)) } : null;
     }
 
-    /** Whether its pile is as it was, or only added to where its pieces are arranged. */
+    /** Whether its pile is as it was, or only added to where its pieces are arranged, or as many where they turn. */
     #isThere({ from, among, offered }) {
         const now = this.#cards.get(from);
 
-        return now === among || Boolean(offered?.some(({ type }) => type === 'arrange') && now?.startsWith(`${among.slice(0, -1)},`));
+        if (now === among) return true;
+        if (offered?.some(({ type }) => type === 'arrange')) return Boolean(now?.startsWith(`${among.slice(0, -1)},`));
+        return Boolean(now && offered?.some((move) => move.type === 'flip' && keyOf(move.from) === from && isTurn(move)) && JSON.parse(now).length === JSON.parse(among).length);
     }
 
     #canKeep(pile, position) {

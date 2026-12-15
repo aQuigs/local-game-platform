@@ -131,6 +131,9 @@ enum class Shade {
     /** As a [BARE] one, with print of its own on a [PrintedBoard], which not every such board has there. */
     ADDED,
 
+    /** As a [BARE] one, but one of a grid of holes too close for a ring around each: as on a board of lines, the board shows where a piece goes. */
+    GRID,
+
     /** Where cards to choose from are laid out, in place of the board and all that is on it. */
     CHOICE,
 
@@ -220,6 +223,15 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
 
     /** The set of a game show, where a [Panel] takes up all of its place. */
     STUDIO(84, 92),
+
+    /**
+     * The case of a game of ships, seen from over the tray that it opens to: the grid of holes in its lid stands at the back, and the tray lies in front. Its
+     * cells are tenths of a square of either, which are not as deep as they are wide.
+     */
+    BATTLESHIP(142, 178, isFramed = false),
+
+    /** The tray of the same, from nearly straight above, with bare table under it for ships that are yet to be put in. */
+    OCEAN_GRID(111, 139, isFramed = false),
 }
 
 /** Where something lies on a picture of a board, which shows through. */

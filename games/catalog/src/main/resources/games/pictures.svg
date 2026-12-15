@@ -59,6 +59,14 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#1e1b16" stroke-width="3" d="M11 13V23M11 13H15.500Q18.500 13 18.500 15.500Q18.500 18 15.500 18H11M15.500 18Q19.500 18 19.500 20.500Q19.500 23 15.500 23H11M29 23L33 13L37 23M30.500 20H35.500M11 40L15 32L19 40M12.500 37.500H17.500"/>
     </symbol>
 
+    <symbol id="Battleship" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#2f86c8" stroke="#1e1b16" d="M4 46L60 46L60 56Q60 60 56 60L8 60Q4 60 4 56Z"/>
+        <path fill="#9ba4ae" stroke="#1e1b16" d="M5 38L59 38L53 49L12 49Z"/>
+        <path fill="#c8ced5" stroke="#1e1b16" d="M20 38L20 31L27 31L27 25L37 25L37 31L45 31L45 38Z"/>
+        <path fill="none" stroke="#1e1b16" d="M45 34L54 31M20 34L12 31M32 25L32 19"/>
+        <path fill="#d3271f" stroke="#1e1b16" d="M46 4L56 4L56 15Q51 19 46 15Z"/>
+    </symbol>
+
     <symbol id="Blackjack" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#fbf7ec" stroke="#1e1b16" d="M9.1 9.1L33.1 4.8Q36.9 4.2 37.5 7.9L44 44.5Q44.6 48.3 40.9 48.9L16.9 53.2Q13.1 53.8 12.5 50.1L6 13.5Q5.4 9.7 9.1 9.1Z"/>
         <path fill="none" stroke="#1e1b16" stroke-width="3.2" d="M12.7 25.7L14.8 13.5L20.9 24.2M13.5 21.5L18.6 20.6"/>

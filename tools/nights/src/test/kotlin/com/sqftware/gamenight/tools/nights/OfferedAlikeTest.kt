@@ -102,7 +102,8 @@ class OfferedAlikeTest {
         val (some, other) = (0..2).shuffled(this)
 
         return when (nextInt(10)) {
-            0 -> Move.Flip(from, to)
+            // Or a worded one onto itself, which turns a piece of it once that is picked
+            0 -> if (nextBoolean()) Move.Flip(from, to) else Move.Flip(from, from, "Turn")
             1 -> Move.Take(from, to)
             2 -> Move.Play(from, listOf(some, other).take(nextInt(1, 3)).sorted(), to)
             3 -> Move.Play(from, listOf(0, 1, 2), to, most = 2)
@@ -192,10 +193,12 @@ class OfferedAlikeTest {
             "rolling" to rolling,
             "onlyTurn" to onlyTurn,
             "turns" to turns,
+            "turn" to turn,
             "canPlay" to ofEach(this::canPlay),
             "canTouch" to ofEach(this::canTouch),
             "isPicked" to ofEach(this::isPicked),
             "swap" to ofEach(this::swap),
+            "turning" to ofEach(this::turning),
             // The page picks a pile that goes whole without its positions
             "pick" to pick?.run { mapOf("from" to from, "positions" to if (from in lifts) emptyList() else positions.sorted()) },
             "ready" to ready,

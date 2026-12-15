@@ -143,9 +143,9 @@ const act = {
     touch(pile, position) {
         putDown();
         const now = offer();
-        const swap = now.swap(pile, position);
+        const made = now.swap(pile, position) ?? now.turning(pile, position);
 
-        if (swap) act.play(swap);
+        if (made) act.play(made);
         else picked = now.touch(pile, position);
         show();
     },

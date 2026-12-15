@@ -194,9 +194,11 @@ fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, 
         val bidding = offer.bids[offer.bid]
         val says = offer.says.map { Press(wording.of(it.word), offer, it, onMove, lesser = offer.picks || bidding != null || ui.view.hasKeyboard || offer.write != null) }
         val others = presses(seat, ui, offer, onMove) + listOfNotNull(bidding?.let { Press(wording.of(it.word), offer, it, onMove) })
+        // Ahead of the rest, which stay where they are as it comes and goes
+        val turn = listOfNotNull(offer.turn?.let { Press(ui.view.turning(it), offer, it, onMove) })
         // Seats side by side on one phone say their words over their names, and do so in every hand, as a seat that bids does in every round, and one with secrets in every turn
         val keepsHeight = shared || bidding != null || ui.view.hasSecrets
-        val inline = !narrow && fits(says + others, line, least = if (keepsHeight) LeastButton else 0.dp)
+        val inline = !narrow && fits(turn + says + others, line, least = if (keepsHeight) LeastButton else 0.dp)
         val onPoint = offer.points[seat.seat]?.takeIf(offer::isLive)?.let { { onMove(it) } }
 
         Column(Modifier.keepingHeight(keepsHeight && !isBesideBoard, during = ui.view.sheet != null), if (hasFacts) Arrangement.SpaceBetween else Arrangement.Bottom) {
@@ -225,7 +227,7 @@ fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, 
                         }
                     }
                     if (controlled) {
-                        Buttons(if (inline) says + others else others, line)
+                        Buttons(turn + if (inline) says + others else others, line)
                     }
                 }
             }
@@ -278,6 +280,7 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
         ui.holdup?.words != null -> ui.holdup.words
         ui.view.secretFacts.isNotEmpty() -> LocalWording.current.of(ui.view.secretFacts.joinToString(" · "))
         seat.toAct && ui.peek?.isOpen == false && moves.isEmpty() -> stringResource(R.string.table_peek)
+        offer.turn != null -> stringResource(R.string.table_turn_picked)
         seat.toAct && ui.view.ask.isNotEmpty() -> LocalWording.current.of(ui.view.ask)
         offer.points.isNotEmpty() && !offer.picks -> stringResource(R.string.table_point)
         offer.ready.isNotEmpty() && offer.played == null -> stringResource(R.string.table_tap)
