@@ -68,7 +68,9 @@ object CandyLand : Game<CandyLandState> {
     override val category = GameCategory.BOARD
     override val hasHands = false
     override val hasChoices = false
-    override val wire = 86
+
+    // Some apps of version 86 have its first board, with the spaces elsewhere
+    override val wire = 87
 
     override fun howToPlay(rules: Rules) = listOf(
         "Be the first to reach Home Sweet Home, past the end of the path.",

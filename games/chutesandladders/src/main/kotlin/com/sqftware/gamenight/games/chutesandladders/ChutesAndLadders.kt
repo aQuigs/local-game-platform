@@ -66,7 +66,9 @@ object ChutesAndLadders : Game<ChutesAndLaddersState> {
     override val category = GameCategory.BOARD
     override val hasHands = false
     override val hasChoices = false
-    override val wire = 85
+
+    // Some apps of version 86 have its first board, with the spaces elsewhere
+    override val wire = 87
 
     override fun howToPlay(rules: Rules) = listOf(
         "Be the first to reach square 100, at the top left.",
