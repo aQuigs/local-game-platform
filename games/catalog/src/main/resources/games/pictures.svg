@@ -94,6 +94,17 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#1e1b16" stroke="none" d="M44 10C48 14 52 17 52 21C52 24 49.6 25.6 47.4 25.4C46.4 25.3 45.5 24.8 45 24L46.5 29L41.5 29L43 24C42.5 24.8 41.6 25.3 40.6 25.4C38.4 25.6 36 24 36 21C36 17 40 14 44 10Z"/>
         <path fill="#c0362c" stroke="none" d="M20 53C14 48.5 12 45.5 12 42C12 39 14 37 16.5 37C18.2 37 19.4 38 20 39.4C20.6 38 21.8 37 23.5 37C26 37 28 39 28 42C28 45.5 26 48.5 20 53Z"/>
     </symbol>
+    <symbol id="Bunco" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#2b2a2e" stroke="#1e1b16" d="M22 48H56Q60 48 60 51.5Q60 55 56 55H22Q18 55 18 51.5Q18 48 22 48Z"/>
+        <path fill="#c3c7cd" stroke="#1e1b16" d="M22 48C22 32 29 24 39 24C49 24 56 32 56 48Z"/>
+        <path fill="#eef0f3" stroke="none" d="M27 45C27 35 31 29.5 36.5 27.5C32.5 31.5 30.5 37.5 30.5 45Z"/>
+        <path fill="#8d939b" stroke="none" d="M49 45C49 37 46.5 31.5 42.5 28.5C47.5 30 52.5 36 53 45Z"/>
+        <path fill="#2b2a2e" stroke="#1e1b16" d="M37 24V18H41V24Z"/>
+        <path fill="#2b2a2e" stroke="#1e1b16" d="M34 18C34 15 36.5 13.5 39 13.5C41.5 13.5 44 15 44 18Z"/>
+        <path fill="none" stroke="#1e1b16" d="M48 15L52 11M50 21H55M44.5 10L46 5.5"/>
+        <path fill="#ffffff" stroke="#1e1b16" d="M6 41L19 38Q21 37.5 21.5 39.5L24.5 52Q25 54 23 54.5L10 57.5Q8 58 7.5 56L4.5 43.5Q4 41.5 6 41Z"/>
+        <path fill="#1e1b16" stroke="none" d="M9 44.6C9 43.7 9.7 43 10.6 43C11.5 43 12.2 43.7 12.2 44.6C12.2 45.5 11.5 46.2 10.6 46.2C9.7 46.2 9 45.5 9 44.6ZM13.4 48C13.4 47.1 14.1 46.4 15 46.4C15.9 46.4 16.6 47.1 16.6 48C16.6 48.9 15.9 49.6 15 49.6C14.1 49.6 13.4 48.9 13.4 48ZM17.8 51.4C17.8 50.5 18.5 49.8 19.4 49.8C20.3 49.8 21 50.5 21 51.4C21 52.3 20.3 53 19.4 53C18.5 53 17.8 52.3 17.8 51.4Z"/>
+    </symbol>
 
     <symbol id="CasinoWar" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#fbf7ec" stroke="#1e1b16" d="M5 7.6L25.7 3.2Q29 2.5 29.7 5.9L36.6 38.3Q37.4 41.7 34 42.4L13.3 46.8Q10 47.5 9.3 44.1L2.4 11.7Q1.6 8.3 5 7.6Z"/>

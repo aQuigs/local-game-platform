@@ -334,7 +334,7 @@ enum class Sound {
     /** Of something that has blown up. */
     BLAST,
 
-    /** Of time running out. */
+    /** Of time running out: a desk bell struck once, which also rings a round to its end. */
     TIME_UP,
     BUZZER,
 
