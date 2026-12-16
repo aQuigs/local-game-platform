@@ -12,7 +12,7 @@ private val Show.from get() = (state.phase as Phase.Stepping).from
 internal fun Show.pressed(): Phase {
     band.curse?.let { return cursed(it) }
 
-    if (band.at != from && band.at !in from.touching) band = band.copy(items = band.items - Item.PEGASUS)
+    if (band.at != from && band.at !in from.touching && !state.rules.pegasusMode.isKept) band = band.copy(items = band.items - Item.PEGASUS)
     eat()
 
     return if (band.warriors == 0) over() else met(state.place)

@@ -56,7 +56,7 @@ private fun DarkTowerState.facing(viewer: Seat) = world.bands[viewer]?.kingdom?.
  * turn as soon as the tower is down, rather than all of the board for a moment.
  */
 private fun DarkTowerState.closely(viewer: Seat): PilePlace.Cell? = when (phase) {
-    is Phase.Stepping if viewer == turn -> PrintedBoard.DARKTOWER.closeTo((inReach(viewer) + phase.from).map { it.center.turned(facing(viewer)).standing() })
+    is Phase.Stepping if viewer == turn -> PrintedBoard.DARKTOWER.closeTo((inReach(viewer) + phase.from).flatMap { it.center.turned(facing(viewer)).run { listOf(standing(), around()) } })
     is Phase.Showing if isAlone && !isTowerOut -> passed().closely(viewer)
     else -> null
 }
