@@ -139,10 +139,12 @@ export const stopsOf = ({ from = 0, to = from }) => (to - from + STOPS) % STOPS;
 export const turning = (tower) => stopsOf(tower) * (tower.isFast ? TURNING / 2 : TURNING);
 
 /** When what moves in a prop hits something or takes a step, in milliseconds from its start, as the app's `Prop.hits`. */
-function hits({ type, path = [], from = 0, to = from, turned = 0, isOnEdge }) {
+function hits(prop) {
+    const { type, path = [], from = 0, to = from, turned = 0, isOnEdge } = prop;
     if (type === 'prizeWheel') return passed(turned * (isOnEdge ? 1 : PINS));
     if (type === 'roulette') return STRIKES.map(([at]) => at);
     if (type === 'popDie') return [0];
+    if (type === 'tower') return Array.from({ length: Math.ceil(turning(prop) / TURNING) }, (_, stop) => stop * TURNING);
     if (type === 'climb') return Array.from({ length: to - from }, (_, step) => step * STEPPING);
 
     const last = (path.length - 1) * HITTING;
@@ -152,8 +154,11 @@ function hits({ type, path = [], from = 0, to = from, turned = 0, isOnEdge }) {
 // What is heard of one each time, unless it is a click
 const STRUCK = { roulette: 'BALL_STRUCK', prizeWheel: 'PIN_PASSED', popDie: 'DIE_POPPED' };
 
+// A drum that has so long to turn, and is not heard after that
+const motor = (left) => (left > TURNING ? 'MOTOR_TURNED' : left === TURNING ? 'MOTOR_STOPPED' : 'MOTOR_STOPPED_SOON');
+
 /** What is heard of a prop, each with when, as the app's `Prop.beats`. */
-export const beats = (prop) => [...(prop.type === 'roulette' ? [['BALL_ROLLED', 0]] : []), ...hits(prop).map((at) => [STRUCK[prop.type] ?? 'PROP_HIT', at])];
+export const beats = (prop) => [...(prop.type === 'roulette' ? [['BALL_ROLLED', 0]] : []), ...hits(prop).map((at) => [prop.type === 'tower' ? motor(turning(prop) - at) : STRUCK[prop.type] ?? 'PROP_HIT', at]), ...(prop.tune ? [[prop.tune, 0]] : [])];
 
 /** What is heard of the marbles of a tube and of chips that bets were paid, each with when, as the app's `later`. */
 export function later(was, shown) {

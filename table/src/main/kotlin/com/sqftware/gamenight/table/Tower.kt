@@ -28,7 +28,9 @@ data class Tower(
     val unlit: Tower get() = copy(picture = null, digits = "")
 
     override val millis get() = (to - from).mod(STOPS) * if (isFast) TURNS / 2 else TURNS
-    override val hits get() = emptyList<Int>()
+
+    /** As its motor is heard, each time for as long as it takes to the next stop. */
+    override val hits get() = (0 until millis step TURNS).toList()
 
     override fun seenAlsoAs(other: Piece?): Tower = if (other == this) this else unlit
 
@@ -37,7 +39,7 @@ data class Tower(
         const val STOPS = 8
 
         /** How long the drum turns, always the same way, from one to the next. */
-        private const val TURNS = 440
+        const val TURNS = 440
     }
 }
 

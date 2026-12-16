@@ -5,6 +5,7 @@ import com.sqftware.gamenight.platform.Room
 import com.sqftware.gamenight.platform.TABLE_WIRE
 import com.sqftware.gamenight.platform.hardDeadline
 import com.sqftware.gamenight.table.Countdown
+import com.sqftware.gamenight.table.TowerTune
 import com.sqftware.gamenight.transport.socket.freePort
 import java.net.HttpURLConnection
 import java.net.Socket
@@ -77,7 +78,7 @@ class PageTest {
     @Test
     fun aBrowserIsServedEverySound() = hosting(browsers) { address ->
         val named = listOf("main.js", "roll.js").flatMap { Regex("""sound\('(\w+)'(?:, (\d))?\)""").findAll(get("$address/$it").text()) }.map { it.destructured }
-        val files = named.flatMap { (name, takes) -> if (takes.isEmpty()) listOf(name) else (1..takes.toInt()).map { "${name}_$it" } }
+        val files = named.flatMap { (name, takes) -> if (takes.isEmpty()) listOf(name) else (1..takes.toInt()).map { "${name}_$it" } } + TowerTune.entries.map { "tower_${it.name.lowercase()}_1" }
         assertTrue("$files", files.containsAll(listOf("dice_3", "game_over")))
 
         for (file in files) {

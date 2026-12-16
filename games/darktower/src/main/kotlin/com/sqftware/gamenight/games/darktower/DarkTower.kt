@@ -67,7 +67,12 @@ object DarkTower : Game<DarkTowerState> {
 
     override fun choices(state: DarkTowerState, seat: Seat): List<Choice<DarkTowerState>> = state.choices(seat)
 
-    override fun waitingOn(state: DarkTowerState, able: Set<Seat>) = if (state.phase is Phase.Showing) setOf(state.turn) else able
+    /** Nobody while the tower plays its theme, or it would be heard with the call to the first turn. */
+    override fun waitingOn(state: DarkTowerState, able: Set<Seat>) = when {
+        state.phase !is Phase.Showing -> able
+        state.now.tower.tune == TowerTune.THEME -> emptySet()
+        else -> setOf(state.turn)
+    }
 
     override fun onward(state: DarkTowerState): DarkTowerState? = if (state.phase is Phase.Showing && timer(state) == null) state.goingOn() else null
 

@@ -105,6 +105,7 @@ class DarkTowerRulesTest {
 
         val chosen = listOf(ann to 3, bob to 0).fold(taken) { state, (seat, citadel) -> DarkTower.play(state, seat, Move.Flip(citadels[citadel], citadels[citadel])) }
         assertEquals(listOf("THEME"), chosen.lit())
+        assertEquals("not called before it is over", emptySet<Seat>(), DarkTower.waitingOn(chosen, emptySet()))
         assertEquals(Band(ZENON), chosen.annsBand())
         assertEquals(Phase.Stepping(chosen.band.at), chosen.settled().phase)
     }
@@ -150,6 +151,13 @@ class DarkTowerRulesTest {
     @Test
     fun aMoveMeetsWhatIsRolled() {
         assertEquals(rolls("LOST" to 0..2, "DRAGON" to 3..4, "PLAGUE" to 5..7, "HORN" to 8..10, "BEEP" to 11..15), byRoll { turnOf(band()).rolling(it).says("Move").lit().first() })
+    }
+
+    @Test
+    fun aTowerAtRestPlaysNothing() {
+        val tunes = turnOf(band()).rolling(11).says("Move").shows().map { (DarkTower.view(it, ann).piles.first().pieces.single() as Tower).tune }
+
+        assertEquals(listOf(TowerTune.BEEP, TowerTune.TURN_OVER, null), tunes.distinct())
     }
 
     @Test

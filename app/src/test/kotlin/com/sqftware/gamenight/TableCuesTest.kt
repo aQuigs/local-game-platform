@@ -9,8 +9,10 @@ import com.sqftware.gamenight.games.whosit.Whosit
 import com.sqftware.gamenight.games.whosit.WhositState
 import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.CueSettings
+import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.TestCues
+import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.table.Checker
 import com.sqftware.gamenight.table.ChipDrop
 import com.sqftware.gamenight.table.Climb
@@ -42,7 +44,10 @@ import com.sqftware.gamenight.table.Stakes
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.Tower
+import com.sqftware.gamenight.table.TowerPicture
+import com.sqftware.gamenight.table.TowerTune
 import com.sqftware.gamenight.table.Tube
+import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.ui.table.GOES_ON
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -83,6 +88,14 @@ private fun checkers(count: Int) = shown().copy(view = TableView(listOf(PileView
 
 /** A set on which a [prop] has been set going so many [times]. */
 private fun set(prop: Prop, times: Int) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(prop), kind = PieceKind.PROP, rolls = listOf(times)))))
+
+/** A board with a pawn on it, under a [tower] if that is out, once it has done so many [things], while a seat has so many [keys]. */
+private fun towered(tower: Tower, things: Int, keys: Int = 1): Snapshot {
+    fun tokens(id: PileId, count: Int, place: PilePlace = PilePlace.AtSeat) = PileView(id, "", PileLayout.SPREAD, List(count) { Token(it, "$it") }, place, kind = PieceKind.TOKEN)
+    val standing = PileView(PileId("tower"), "", PileLayout.STACK, listOf(tower), bare(5, 5, if (tower.isOut) 9 else 1, 1), kind = PieceKind.PROP, rolls = listOf(things))
+
+    return shown().copy(view = TableView(listOf(standing, tokens(PileId("keys", me), keys), tokens(PileId("space"), 1, bare(6, 5, 1, 1)))))
+}
 
 /** A board with a checker on each square named, or a king where it is in capitals, and so many more that have been [taken] off it. */
 private fun board(vararg squares: String, taken: Int = 0): Snapshot {
@@ -633,6 +646,43 @@ class TableCuesTest {
         assertEquals(2, cues.felt.size)
         wait(5)
         assertEquals(3, cues.felt.size)
+    }
+
+    @Test
+    fun aTowerIsHeardByWhatItDoesAndNotAsItComesAndGoes() = runTest {
+        val link = WrittenLink(towered(Tower(), things = 0))
+        follow(link)
+        fun heard() = cues.heard.toList().also { cues.heard.clear() }
+
+        show(link, towered(Tower(0, 3, isOut = true), things = 1))
+        assertEquals("its motor, as it sets off", listOf<Heard>(Cue.MOTOR_TURNED), heard())
+        advanceTimeBy(1_320)
+        assertEquals("and from each stop to the next", listOf<Heard>(Cue.MOTOR_TURNED, Cue.MOTOR_STOPPED), heard())
+
+        show(link, towered(Tower(3, picture = TowerPicture.BRASS_KEY, tune = TowerTune.BEEP, isOut = true), things = 2, keys = 2))
+        assertEquals("and the key that is found", setOf(Tune(TowerTune.BEEP), Cue.CHECKER_MOVED), heard().toSet())
+
+        show(link, towered(Tower(3), things = 2, keys = 2))
+        assertEquals("as it goes back", emptyList<Heard>(), heard())
+
+        show(link, towered(Tower(3, tune = TowerTune.TURN_OVER), things = 3, keys = 2))
+        assertEquals("while it lies there", listOf<Heard>(Tune(TowerTune.TURN_OVER)), heard())
+
+        show(link, towered(Tower(3, tune = TowerTune.DOOR_OPENS, isOut = true), things = 4, keys = 2))
+        assertEquals("as it comes out", listOf<Heard>(Tune(TowerTune.DOOR_OPENS)), heard())
+    }
+
+    @Test
+    fun whatTheTowerDidIsNotHeardOnceItDoesTheNextThing() = runTest {
+        val link = WrittenLink(towered(Tower(), things = 0))
+        follow(link, setsOff = { delay(30) })
+
+        show(link, towered(Tower(0, tune = TowerTune.HORN, isOut = true), things = 1))
+        show(link, towered(Tower(0, 6, isOut = true), things = 2))
+        advanceTimeBy(500)
+        show(link, towered(Tower(6, picture = TowerPicture.BRIGANDS, tune = TowerTune.BEEP, isOut = true), things = 3))
+        advanceTimeBy(4_000)
+        assertEquals(listOf(Cue.MOTOR_TURNED, Cue.MOTOR_TURNED, Tune(TowerTune.BEEP)), cues.heard)
     }
 
     @Test

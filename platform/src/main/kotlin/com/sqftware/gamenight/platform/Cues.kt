@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.table.TowerTune
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -12,8 +13,17 @@ private const val VIBRATION = "vibration"
 private const val REMINDER = "reminder"
 private const val NO_REMINDER = "off"
 
+/** What a player hears of a game. */
+sealed interface Heard {
+    /** Whether it is only the sound of play going on, and nothing for its player to come back to the table for. */
+    val isSoundOfPlay: Boolean get() = this != Cue.YOUR_TURN && this != Cue.GAME_OVER
+}
+
+/** A tower plays its [tune]. */
+data class Tune(val tune: TowerTune) : Heard
+
 /** Something at the table that a player should know of without looking. */
-enum class Cue {
+enum class Cue : Heard {
     CARD_MOVED,
     TILE_MOVED,
     CHECKER_MOVED,
@@ -54,6 +64,11 @@ enum class Cue {
     /** What moves by itself on the set of a game show has hit something, or taken a step. */
     PROP_HIT,
 
+    /** The drum of a tower has set off for its next stop, and goes on from there, or is still by then or soon after it set off. */
+    MOTOR_TURNED,
+    MOTOR_STOPPED,
+    MOTOR_STOPPED_SOON,
+
     /** A pin of a wheel of prizes has passed its pointer. */
     PIN_PASSED,
 
@@ -91,16 +106,12 @@ enum class Cue {
 
     YOUR_TURN,
     GAME_OVER,
-    ;
-
-    /** Whether it is only the sound of play going on, and nothing for its player to come back to the table for. */
-    val isSoundOfPlay: Boolean get() = this != YOUR_TURN && this != GAME_OVER
 }
 
 /** Lets this device's player hear a cue, or feel it. */
 interface Cues {
     /** At [volume], of which 1 is as loud as the device is set to. */
-    fun sound(cue: Cue, volume: Float)
+    fun sound(heard: Heard, volume: Float)
 
     /** Felt with the game in sight only if [evenInSight], since its player is likely to be looking at it. */
     fun vibrate(cue: Cue, evenInSight: Boolean)
@@ -130,7 +141,7 @@ data class CueSettings(
     val soundVolume: Float = 1f,
     val musicVolume: Float = 0.5f,
 ) {
-    fun isHeard(cue: Cue): Boolean = sound && (turnSound || cue != Cue.YOUR_TURN)
+    fun isHeard(heard: Heard): Boolean = sound && (turnSound || heard != Cue.YOUR_TURN)
 
     companion object {
         val reminders: List<Duration?> = listOf(null, 20.seconds, 45.seconds)
