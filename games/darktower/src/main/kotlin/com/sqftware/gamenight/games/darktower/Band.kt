@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.darktower
 
 import com.sqftware.gamenight.table.Count
+import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.TowerPicture
 import com.sqftware.gamenight.table.capitalized
 
@@ -24,6 +25,15 @@ enum class Item(val picture: TowerPicture) {
     SWORD(TowerPicture.SWORD),
     PEGASUS(TowerPicture.PEGASUS),
 }
+
+/** A house rule: whether every band always has Pegasus, and so never spends it, and whether it flies over a frontier. */
+enum class PegasusMode(val word: String, val isKept: Boolean = true, val isOverFrontiers: Boolean = true) {
+    OFF("Off", isKept = false),
+    ON("On"),
+    IN_KINGDOM("Kingdom only", isOverFrontiers = false),
+}
+
+internal val Rules.pegasusMode get() = PegasusMode.entries[this[DarkTower.pegasus]]
 
 /** What can be robbed. */
 data class Purse(val warriors: Int, val gold: Int) {
@@ -67,7 +77,7 @@ data class Band(
     val isBack get() = stage == BACK
 
     /** The kingdoms that Pegasus may take it to. */
-    val skies get() = if (Item.PEGASUS in items) setOf(kingdom, if (isOpen) kingdom.after(1) else kingdom) else emptySet()
+    fun skies(mode: PegasusMode) = if (Item.PEGASUS in items) setOf(kingdom, if (isOpen && mode.isOverFrontiers) kingdom.after(1) else kingdom) else emptySet()
 
     val ration get() = (warriors - 1) / 15 + 1
 

@@ -8,14 +8,15 @@ import com.sqftware.gamenight.table.TowerTune
 internal fun DarkTowerState.inReach(seat: Seat): Set<Space> = when {
     phase == Phase.Choosing -> if (seat in world.bands) emptySet() else (Kingdom.entries - world.bands.values.map { it.home }.toSet()).map { Realm.space(Place.CITADEL, it) }.toSet()
     seat != turn -> emptySet()
-    phase is Phase.Stepping && band.curse == null -> Realm.reach(band, phase.from, world.dragon)
+    phase is Phase.Stepping && band.curse == null -> Realm.reach(band, phase.from, world.dragon, rules.pegasusMode)
     phase == Phase.Banishing -> Realm.spaces.filter { it.place == Place.PLAIN && it != world.dragon }.toSet() - world.bands.values.map { it.at }.toSet()
     else -> emptySet()
 }
 
 /** With [seat] at the Citadel of [home]. Once everyone has one, the first of them begins. */
 internal fun DarkTowerState.settled(seat: Seat, home: Kingdom): DarkTowerState {
-    val band = if (rules[DarkTower.level] == DarkTower.SHORT) Band(home, stage = Band.BACK, items = Item.entries.toSet() - Item.PEGASUS) else Band(home)
+    val isShort = rules[DarkTower.level] == DarkTower.SHORT
+    val band = Band(home, stage = if (isShort) Band.BACK else 0, items = Item.entries.filterTo(mutableSetOf()) { if (it == Item.PEGASUS) rules.pegasusMode.isKept else isShort })
     val now = with(world.with(seat, band))
 
     return if (now.world.bands.size < players) now else now.show("goes first") {

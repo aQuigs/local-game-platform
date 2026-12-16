@@ -356,7 +356,7 @@ class DarkTowerRulesTest {
     }
 
     /** What Ann finds in a Tomb with so much gold and then that [roll]. */
-    private fun treasure(band: Band, gold: Int, roll: Int) = turnOf(band.copy(at = Realm.space(Place.TOMB, band.kingdom))).rolling(12, gold, roll).says("Tomb")
+    private fun treasure(band: Band, gold: Int, roll: Int, rules: Rules = Rules.DEFAULT) = turnOf(band.copy(at = Realm.space(Place.TOMB, band.kingdom)), rules = rules).rolling(12, gold, roll).says("Tomb")
 
     @Test
     fun aTreasureIsGoldAndWhatElseIsOfUse() {
@@ -562,7 +562,7 @@ class DarkTowerRulesTest {
         }
     }
 
-    private fun reach(band: Band, dragon: Space? = null) = Realm.reach(band, band.at, dragon)
+    private fun reach(band: Band, dragon: Space? = null, pegasus: PegasusMode = PegasusMode.OFF) = Realm.reach(band, band.at, dragon, pegasus)
 
     @Test
     fun aPawnStepsToWhatTouchesItsSpaceInItsKingdomOrStays() {
@@ -595,11 +595,16 @@ class DarkTowerRulesTest {
         assertEquals("spent, though it is lost", band.copy(food = 24, items = emptySet()), flown.rolling(0).says("Move").settled().annsBand())
     }
 
+    /** The kingdoms that Pegasus may take a band to from the Tomb of the kingdom that it is in, at each stage. */
+    private fun skies(mode: PegasusMode = PegasusMode.OFF) = (0..7).map { stage ->
+        band(stage = stage, items = arrayOf(PEGASUS)).let { band -> reach(band.copy(at = Realm.space(Place.TOMB, band.kingdom)), pegasus = mode).filter { it.place != Place.FRONTIER }.map { it.kingdom }.toSet() }
+    }
+
+    private fun pegasusMode(mode: PegasusMode) = Rules.DEFAULT.with(DarkTower.pegasus, mode.ordinal)
+
     @Test
     fun pegasusFliesIntoTheNextKingdomForWhoeverMayEnterThat() {
-        fun kingdoms(stage: Int) = band(stage = stage, items = arrayOf(PEGASUS)).let { band -> reach(band.copy(at = Realm.space(Place.TOMB, band.kingdom))).filter { it.place != Place.FRONTIER }.map { it.kingdom }.toSet() }
-
-        assertEquals(listOf(setOf(ARISILON, BRYNTHIA), setOf(BRYNTHIA), setOf(BRYNTHIA, DURNIN), setOf(DURNIN), setOf(DURNIN, ZENON), setOf(ZENON), setOf(ZENON, ARISILON), setOf(ARISILON)), (0..7).map(::kingdoms))
+        assertEquals(listOf(setOf(ARISILON, BRYNTHIA), setOf(BRYNTHIA), setOf(BRYNTHIA, DURNIN), setOf(DURNIN), setOf(DURNIN, ZENON), setOf(ZENON), setOf(ZENON, ARISILON), setOf(ARISILON)), skies())
 
         val last = turnOf(band(Realm.space(Place.TOMB, ZENON), 6, PEGASUS))
         assertFalse("home's tower is not open yet", Realm.space(Place.DARKTOWER, ARISILON) in last.inReach(ann))
@@ -607,6 +612,27 @@ class DarkTowerRulesTest {
         val landed = last.goes("A-Citadel")
         assertEquals("whatever it lands on", listOf("Frontier"), landed.words())
         assertEquals(band(Realm.space("A-Citadel"), 7).copy(food = 24), landed.says("Frontier").settled().annsBand())
+    }
+
+    @Test
+    fun inPegasusModeEveryBandAlwaysHasPegasus() {
+        for (level in listOf(1, DarkTower.SHORT)) {
+            val start = DarkTower.start(1, pegasusMode(PegasusMode.ON).with(DarkTower.level, level), seed = 3)
+            val chosen = DarkTower.play(start, ann, Realm.space(Place.CITADEL, ARISILON).pile.let { Move.Flip(it, it) })
+            assertTrue("level $level", PEGASUS in chosen.annsBand().items)
+        }
+
+        val band = band(items = arrayOf(PEGASUS))
+        val flown = turnOf(band, rules = pegasusMode(PegasusMode.ON)).goes("a22")
+        assertEquals(band.copy(at = Realm.space("a22"), food = 24), flown.rolling(11).says("Move").settled().annsBand())
+        assertEquals("lost, it goes back and spends nothing", band.copy(food = 24), flown.rolling(0).says("Move").settled().annsBand())
+        assertEquals("found again, as by a band that has it", listOf("PEGASUS", "TURN_OVER"), treasure(band, gold = 0, roll = 10, pegasusMode(PegasusMode.ON)).lit().drop(2))
+    }
+
+    @Test
+    fun pegasusModeFliesOverAFrontierUnlessFrontiersAreOnFoot() {
+        assertEquals(skies(), skies(PegasusMode.ON))
+        assertEquals(listOf(ARISILON, BRYNTHIA, BRYNTHIA, DURNIN, DURNIN, ZENON, ZENON, ARISILON).map { setOf(it) }, skies(PegasusMode.IN_KINGDOM))
     }
 
     private fun siege(warriors: Int = 10) = turnOf(band(Realm.space(Place.DARKTOWER, ARISILON), 7).copy(warriors = warriors))
