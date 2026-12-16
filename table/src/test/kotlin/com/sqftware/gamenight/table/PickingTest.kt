@@ -348,6 +348,15 @@ class PickingTest {
     }
 
     @Test
+    fun aMoveThatUsingAFeatureOfTheTableMakesHasNoButton() {
+        val said = Move.Say("Pass")
+        val offer = Offer(view(), listOf(said) + Feature.entries.map(Move::Use))
+
+        assertEquals(listOf(said), offer.says)
+        assertEquals(emptyMap<PileId, Move>(), offer.touches)
+    }
+
+    @Test
     fun aWordThatLooksLikeATokenIsSaidInItsPlaceAndByAButtonOnlyWhereItHasNone() {
         val (placed, loose) = listOf(heap).let { Move.Say("Buy", it, token = Token(0, "Yes")) } to Move.Say("Move", token = Token(1, "Move"))
         val offer = Offer(view(), listOf(placed, loose))

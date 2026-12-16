@@ -104,6 +104,11 @@ sealed interface Move {
     @SerialName("score")
     data class Score(val line: String, val points: Int) : Move
 
+    /** Uses a [feature] of the table, in a game that makes that part of play: no button makes it, using the feature does. */
+    @Serializable
+    @SerialName("use")
+    data class Use(val feature: Feature) : Move
+
     /** Points at a [seat], which is touched for it: at its name, or at any of its piles. */
     @Serializable
     @SerialName("point")
@@ -156,6 +161,15 @@ sealed interface Move {
             fun readable(text: String): String = text.replace("$BAT", "🦇")
         }
     }
+}
+
+/** What a table has besides the game, which using is a move in a game that makes it part of play, as Mao penalizes it. */
+enum class Feature {
+    /** Saying anything to the table. */
+    CHAT,
+
+    /** Opening how the game is played. */
+    GUIDE,
 }
 
 /** What a seat sets aside for its next turn: a move, or a few that are made one after another, each as it is offered, as a shot aimed and then fired. */

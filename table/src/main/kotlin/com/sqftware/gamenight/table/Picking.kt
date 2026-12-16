@@ -61,6 +61,8 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
                 is Move.Arrange -> plays += move.plays
                 is Move.Take -> taken += move
                 is Move.Say -> said += move
+                // Using the feature makes it, so it has no button
+                is Move.Use -> Unit
                 is Move.Swap -> swaps += move
                 is Move.Roll -> rolls += move
                 is Move.Score -> scored += move

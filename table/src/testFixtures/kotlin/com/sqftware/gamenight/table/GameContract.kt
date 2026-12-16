@@ -38,12 +38,26 @@ abstract class GameContract<S>(private val game: Game<S>) {
     protected open val moveLimit = 100_000
 
     /**
-     * The move a seat makes, shown [snapshot]: any it is offered, each as likely as another. The player the contract plays
-     * with has to be able to end the game, and one that plays at random cannot be relied on to in a game where shedding
-     * cards takes some sense. Such a game's tests give the player that sense here, from what its seat sees and no more,
-     * and still let it make every kind of legal move. While time runs, it may make none and wait until that is up.
+     * The move a seat makes, shown [snapshot]: any it is offered, each as likely as another. The player the contract plays with,
+     * [next], makes its moves by this. It has to be able to end the game, and one that plays at random cannot be relied on to in a
+     * game where shedding cards takes some sense. Such a game's tests give the player that sense here, from what its seat sees and
+     * no more, and still let it make every kind of legal move. While time runs, it may make none and wait until that is up.
      */
     protected open fun choose(snapshot: Snapshot, random: Random): Move? = snapshot.moves.random(random)
+
+    /**
+     * Which seat moves next, and how, or null to wait until time is up: a seat able to move, each as likely as another, and what [choose]
+     * makes of what it is offered. A game where no seat can tell what to do from what it sees, as Mao, where nobody is told whose turn it is,
+     * gives its tests a player here who sees all of [match].
+     */
+    protected open fun next(match: Match<S>, random: Random): Pair<Seat, Move>? {
+        val seat = match.able.random(random)
+
+        return choose(match.offered(seat), random)?.let { seat to it }
+    }
+
+    /** What [seat] is offered, with every legal move where the game does not tell, as a player that knows the rules sees it. */
+    private fun Match<S>.offered(seat: Seat): Snapshot = snapshot(seat).let { if (it.view.hidesMoves) it.copy(moves = game.legalMoves(state, seat)) else it }
 
     /** Made together of each match of [playthrough], since playing takes longer than checking. */
     protected open fun checks(playthrough: Playthrough<S>): List<MatchCheck<S>> = listOf(
@@ -333,6 +347,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
                     is Move.Roll -> move.pile.holds(move.kept)
                     is Move.Score -> seen.view.sheet?.lines.orEmpty().any { it.label == move.line }
                     is Move.Point -> move.seat in match.seats
+                    is Move.Use -> true
                     is Move.Write -> move.text.isEmpty() || move.covers(move)
                     is Move.Flick -> move.pile in shown
                 }
@@ -357,7 +372,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
             if (tries.isEmpty()) continue
 
             assertTrue("$told: says nothing of showMoves", showMoves in game.options)
-            assertEquals("$told, $seat", emptyList<Move>(), offered.moves.drop(tries.size).filter { it !is Move.Say && it !is Move.Point })
+            assertEquals("$told, $seat", emptyList<Move>(), offered.moves.drop(tries.size).filter { it !is Move.Say && it !is Move.Point && it !is Move.Use })
         }
     }
 
@@ -405,8 +420,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         // Watched from the deal on, as a host has it
         match.watching
         // As the player of the contract makes them, which writes words where words are wanted
-        fun chosen(from: Match<S>, by: Seat, tries: Int) = from.snapshot(by).let { if (it.view.hidesMoves) it.copy(moves = game.legalMoves(from.state, by)) else it }
-            .let { offered -> (0 until tries).mapNotNull { choose(offered, Random(from.version * 4L + it)) }.distinct() }
+        fun chosen(from: Match<S>, by: Seat, tries: Int) = from.offered(by).let { offered -> (0 until tries).mapNotNull { choose(offered, Random(from.version * 4L + it)) }.distinct() }
         val made = chosen(match, seat, tries = 4).take(2)
         // What it does, or that it does nothing, as a move none of the others can see is as good as none
         val ways = listOf("nothing" to match) + made.map { "$it" to checkNotNull(match.play(seat, it, match.version)) { "$told: $seat cannot make $it" } }
@@ -538,19 +552,18 @@ abstract class GameContract<S>(private val game: Game<S>) {
                 continue
             }
 
-            val seat = match.able.random(random)
-            val offered = match.snapshot(seat)
-            val move = choose(if (offered.view.hidesMoves) offered.copy(moves = game.legalMoves(match.state, seat)) else offered, random)
-            if (move == null && match.timer != null) {
+            val next = next(match, random)
+            if (next == null && match.timer != null) {
                 match = match.timeUp()
                 yield(match)
                 continue
             }
 
+            val (seat, move) = checkNotNull(next) { "$description: waits for nothing" }
             val before = match
             val unchanged = before.state.hashCode()
 
-            match = before.play(seat, checkNotNull(move) { "$description: waits for nothing" }, before.version) ?: throw AssertionError("$description: a legal move was refused")
+            match = before.play(seat, move, before.version) ?: throw AssertionError("$description: a legal move was refused")
             if (before.state.hashCode() != unchanged) {
                 throw AssertionError("$description: the move to version ${match.version} changed the state it was played on")
             }

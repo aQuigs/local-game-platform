@@ -259,12 +259,14 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
         > .name ~ * { order: 2; }
         /* Or they would go to another line before fit.js has them shrink. Four need the room of the button that sorts a hand */
         > .buttons { max-width: calc(100% - 8px); }
-        > .sort ~ .buttons:not(:has(> :nth-child(4))) { max-width: calc(100% - 7.6rem); }
-        &:has(.buttons > :nth-child(4)) > .order { display: none; }
+        > .sort ~ .buttons:not(:has(> .pages, > :nth-child(4))) { max-width: calc(100% - 7.6rem); }
+        &:has(.buttons > :nth-child(4), .pages) > .order { display: none; }
     }
     .sort { padding-inline: 8px; }
     .hint { flex: 1 1 6.5em; min-width: 0; overflow: hidden; font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
     .hint:has(~ .buttons > *) { flex-basis: 0; }
+    /* What the buttons answer, which fit.js has over them where it would show nothing beside them */
+    .hint.apart { flex-basis: auto; }
     .hint ~ .buttons { flex: 0 1 auto; margin-left: auto; }
 }
 /* What a seat has played lies beside what it has won where there is little height */
@@ -277,8 +279,16 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .buttons { display: flex; flex: 1 1 auto; align-items: flex-end; justify-content: flex-end; gap: 6px; min-width: 0; min-height: 42px; font-size: calc(1rem * var(--words, 1)); }
 .buttons button { flex: none; padding: 8px 1em; white-space: nowrap; }
 /* More than a line has room for */
-.buttons:has(> :nth-child(6)) { flex-wrap: wrap; }
-.buttons:has(> :nth-child(6)) button { padding-block: 6px; font-size: .9em; }
+.buttons:is(.wraps, :has(> :nth-child(6))) { flex-wrap: wrap; }
+.buttons:is(.wraps, :has(> :nth-child(6))) button { padding-block: 6px; font-size: .9em; }
+/* More lines of words to say than the table has room for lie in pages, as in the app, which scroll sideways a page at a time, over the other buttons */
+.table .controls > .buttons:has(> .pages) { flex: 0 0 100%; flex-wrap: wrap; justify-content: center; max-width: 100%; margin: 0; }
+.pages { display: flex; flex: 0 0 100%; align-items: flex-start; height: var(--high); overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.pages > .page { display: flex; flex: 0 0 100%; flex-wrap: wrap; justify-content: center; gap: 6px; scroll-snap-align: start; }
+.pages button { padding-block: 6px; font-size: .9em; }
+.dots { display: flex; flex: 0 0 100%; justify-content: center; gap: 6px; }
+.dots > i { width: 6px; height: 6px; border-radius: 50%; background: var(--outline); }
+.dots > .at { background: var(--gold); }
 /* Never too small to read and to hit */
 .hand { display: flex; justify-content: center; width: 100%; padding-top: 12px; --card: max(48px, calc(var(--base) * 1.2)); }
 

@@ -97,6 +97,20 @@ data class TableOf<C : Piece>(private val piles: Map<PileId, PileOf<C>>) {
         return move(from, (held - 1 downTo held - count).toList(), to)
     }
 
+    /** All but the top card of [discards] shuffled by [seed] under [deck], as a deck that has run out is, with the seed of the next shuffle. */
+    fun restocked(deck: PileId, discards: PileId, seed: Long): Pair<TableOf<C>, Long> {
+        val random = Random(seed)
+
+        return moveUnder(discards, (0 until this[discards].lastIndex).shuffled(random), deck) to random.nextLong()
+    }
+
+    /** [count] cards from the top of [deck] into [hand], once the deck is [restocked] if it holds fewer, or as many as there are then. */
+    fun drawn(count: Int, deck: PileId, discards: PileId, hand: PileId, seed: Long): Pair<TableOf<C>, Long> {
+        val (stocked, next) = if (this[deck].size < count) restocked(deck, discards, seed) else this to seed
+
+        return stocked.moveTop(deck, minOf(count, stocked[deck].size), hand) to next
+    }
+
     fun swap(swap: Move.Swap): TableOf<C> = with(swap) {
         val one = pile(from)
         val another = pile(with)

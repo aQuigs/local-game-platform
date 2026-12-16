@@ -79,10 +79,11 @@ private const val ECHO_MILLIS = 500L
 
 /**
  * A table's [chat], as its player here has left it: what they have [typed] and not sent, the number of the last remark they have [read], how many are [unread], and up to which any have been [announced], which those said before they came are not.
- * Likewise, those [watching] have been told of, once each.
+ * Likewise, those [watching] have been told of, once each. A remark [closesIt] where saying anything is a move of the game, so that what comes of it shows.
  */
 class ChatState(val chat: Chat) {
     var isOpen by mutableStateOf(false)
+    var closesIt = false
     var typed by mutableStateOf("")
     var read by mutableIntStateOf(0)
     var unread by mutableIntStateOf(0)
@@ -220,6 +221,7 @@ private fun Saying(state: ChatState, returning: Boolean) {
             state.chat.say(state.typed)
             sent = state.typed
             state.typed = ""
+            if (state.closesIt) state.isOpen = false
         }
     }
 

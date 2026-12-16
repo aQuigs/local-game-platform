@@ -28,15 +28,17 @@ fun <S> Game<S>.making(state: S, seat: Seat, move: Move): S = settled(play(state
 
 tailrec fun <S> Game<S>.settled(state: S): S = settled(onward(state) ?: return state)
 
-/** How a game went that goes on from [state] with these [moves], to its end. */
-fun <S> Game<S>.results(state: S, players: Int, vararg moves: Pair<Seat, Move>, rules: Rules = Rules.DEFAULT): Results {
+/** How a game went that goes on from [state] with these [moves], to its end, where time runs out instead of each that is null. */
+fun <S> Game<S>.results(state: S, players: Int, vararg moves: Pair<Seat, Move>?, rules: Rules = Rules.DEFAULT): Results {
     val game = object : Game<S> by this {
         override fun start(players: Int, rules: Rules, seed: Long) = state
     }
 
     fun Match<S>.settled(): Match<S> = generateSequence(this) { it.onward }.last()
 
-    val over = moves.fold(Match.start(game, players, rules, seed = 0).settled()) { match, (seat, move) ->
+    val over = moves.fold(Match.start(game, players, rules, seed = 0).settled()) { match, step ->
+        val (seat, move) = step ?: return@fold match.timeUp().settled()
+
         checkNotNull(match.play(seat, move, match.version)) { "$seat cannot make $move" }.settled()
     }
 

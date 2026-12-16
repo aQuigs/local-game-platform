@@ -2,6 +2,7 @@ package com.sqftware.gamenight.tools.nights
 
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Feature
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
@@ -102,7 +103,7 @@ class OfferedAlikeTest {
         val (from, to) = piles.shuffled(this)
         val (some, other) = (0..2).shuffled(this)
 
-        return when (nextInt(10)) {
+        return when (nextInt(11)) {
             // Or a worded one onto itself, which turns a piece of it once that is picked
             0 -> if (nextBoolean()) Move.Flip(from, to) else Move.Flip(from, from, "Turn")
             1 -> Move.Take(from, to)
@@ -113,6 +114,7 @@ class OfferedAlikeTest {
             6 -> Move.Write("Lock in", 1, 2, signs = "A7", letters = false, at = listOf(from, to))
             7 -> Move.Flick(from)
             8 -> Move.Arrange(listOf(some, other).sorted().map { PiecePlace(from, it) } + PiecePlace(to, some), piles)
+            9 -> Move.Use(Feature.entries.random(this))
             else -> Move.Say("Pass", listOf(from).filter { nextBoolean() }, token = Token(0, "Key").takeIf { nextBoolean() })
         }
     }

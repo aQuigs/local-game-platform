@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -55,6 +56,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -125,6 +127,14 @@ private val BesideHand = 80.dp
 private val Out = 8.dp
 
 private val Margin = 12.dp
+
+/** Lower by as much as it is short of leaving [least] height over it, up to [deepest], which lies below the foot of what holds it. */
+private fun Modifier.lowered(least: Dp?, deepest: Dp): Modifier = if (least == null) this else layout { measurable, constraints ->
+    val placed = measurable.measure(constraints.copy(maxHeight = Constraints.Infinity))
+    val depth = (placed.height - constraints.maxHeight + least.roundToPx()).coerceIn(0, deepest.roundToPx())
+
+    layout(placed.width, placed.height - depth) { placed.place(0, 0) }
+}
 
 /** Any game's table, with the hand in [order], or what looms over it. Its [menu] may have a [heading]. */
 @Composable
@@ -198,8 +208,8 @@ private fun OpenTable(
     SideEffect { if (rack == null) racks.clear() else racks[plan.near.seat] = rack.onRack }
 
     @Composable
-    fun Controls(seat: SeatUi, modifier: Modifier = Modifier, isBesideBoard: Boolean = false, mark: @Composable () -> Unit = {}) =
-        ControlRow(seat, ui, touches.offers[seat.seat] ?: Offer(ui.view, emptyList()), { touches.onMove(seat.seat, it) }, { touches.onChoose(seat.seat, it) }, { touches.onKey(seat.seat, it) }, hasFacts = ui.view.facts.any { !plan.isTight || seat.seat in it.seats } && plan.lanes.isEmpty(), isBesideBoard, modifier, mark)
+    fun Controls(seat: SeatUi, modifier: Modifier = Modifier, isBesideBoard: Boolean = false, reserve: Dp? = null, mark: @Composable () -> Unit = {}) =
+        ControlRow(seat, ui, touches.offers[seat.seat] ?: Offer(ui.view, emptyList()), { touches.onMove(seat.seat, it) }, { touches.onChoose(seat.seat, it) }, { touches.onKey(seat.seat, it) }, hasFacts = ui.view.facts.any { !plan.isTight || seat.seat in it.seats } && plan.lanes.isEmpty(), isBesideBoard, modifier, reserve, mark)
 
     @Composable
     fun FarSeats(strip: Strip, end: Dp = 0.dp, most: Int = Int.MAX_VALUE, start: Dp = 0.dp) {
@@ -242,9 +252,15 @@ private fun OpenTable(
         }
     }
 
+    /** Its words to say and its hand share what height the cards above can spare while they are [least] high, if they are to be no lower. */
     @Composable
-    fun NearSeat(width: Dp, tallest: Dp, isBesideBoard: Boolean = false) {
-        Controls(plan.near, isBesideBoard = isBesideBoard) {
+    fun NearSeat(width: Dp, tallest: Dp, isBesideBoard: Boolean = false, least: Dp? = null) {
+        val hand = plan.hand
+        val largest = hand?.let { min(TableCard * NEARER, max(tallest / it.look.aspect, HandCard)) } ?: 0.dp
+        // As high as the hand or rack is at its largest, so that the words on each page stay put as it grows
+        val reserve = least?.let { it + Gap * 2 + if (hand == null) 0.dp else if (hand.look.isAllFace) tallest else largest * hand.look.aspect }
+
+        Controls(plan.near, isBesideBoard = isBesideBoard, reserve = reserve) {
             onNotebook?.let { NotebookMark(it) }
             if (rack?.look?.isShuffled == true) {
                 Mark(stringResource(R.string.table_shuffle), R.drawable.shuffle, { racks[plan.near.seat] = racks[plan.near.seat].shuffled() })
@@ -266,13 +282,13 @@ private fun OpenTable(
             }
 
             val room = if (plan.isBesideHand) width - BesideHand else width
-            val largest = min(TableCard * NEARER, max(tallest / it.look.aspect, HandCard))
             // Those that overlap are as wide beside a board however many there are, for that to stay where it is
             val (smallest, apart) = if (it.isAllFace) HandCard to SIDE_BY_SIDE.endInclusive else (if (plan.isTight) largest else TableCard) to OVERLAP.start
             val card = if (it.isSpent && !plan.isTight) 1.dp else handCard(it.shown.size, room - HandMargin * 2, smallest, largest, apart)
+            val lowers = it.pile.kind.isCard && !it.isAllFace && !it.isSpent
 
             // Likewise, those side by side have as much height however many there are, where there is height to spare
-            Row(Modifier.heightIn(min = if (plan.board?.isWide == true) largest * it.look.aspect else 0.dp), verticalAlignment = Alignment.Bottom) {
+            Row(Modifier.heightIn(min = if (plan.board?.isWide == true) largest * it.look.aspect else 0.dp).lowered(if (lowers) least?.plus(Gap) else null, card * (it.look.aspect - CORNER)), verticalAlignment = Alignment.Bottom) {
                 if (plan.isBesideHand) {
                     Band(plan.nearTable, touches.piles, name = 0.dp, TableCard, Modifier.size(BesideHand, card * it.look.aspect), Alignment.BottomCenter)
                 }
@@ -320,7 +336,7 @@ private fun OpenTable(
                                 Strips(plan, plan.strips, board = null, ui, touches, Modifier.weight(1f), if (plan.board == null) emptyList() else plan.wholes) { FarSeats(it) }
                             }
                         }
-                        NearSeat(side, tallest = this@BoxWithConstraints.maxHeight / if (plan.board == null) 3f else 5 * min(LocalDensity.current.fontScale, 1.3f), isBesideBoard = plan.board != null)
+                        NearSeat(side, tallest = this@BoxWithConstraints.maxHeight / if (plan.board == null) 3f else 5 * min(LocalDensity.current.fontScale, 1.3f), isBesideBoard = plan.board != null, least = if (plan.isBoardBeside) null else plan.nearTableHeight(side))
                     }
                 }
             } else {
@@ -329,7 +345,7 @@ private fun OpenTable(
                         FarthestSeats(Corner)
                         Strips(plan, plan.strips, plan.board, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
                     }
-                    NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.run { if (!plan.isTight || plan.board?.isLaid == true) maxHeight / 5 else if (plan.hand?.look?.isAllFace == true) maxHeight / 7 else min(maxHeight / 5, maxHeight - maxWidth - AroundBoard - plan.besideBoard) })
+                    NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.run { if (!plan.isTight || plan.board?.isLaid == true) maxHeight / 5 else if (plan.hand?.look?.isAllFace == true) maxHeight / 7 else min(maxHeight / 5, maxHeight - maxWidth - AroundBoard - plan.besideBoard) }, least = leastStrips(plan, ui, this@BoxWithConstraints.maxWidth))
                 }
             }
 
@@ -378,22 +394,49 @@ internal val Typography.hint get() = labelLarge.copy(lineHeight = 18.sp)
 @Composable
 internal fun TextStyle.height(): Dp = with(LocalDensity.current) { lineHeight.toDp() }
 
+// A board and a hand have no height to spare for a line that is never used
+private fun TableView.hasFactsAmid(plan: TablePlan) = facts.any { it.seats.isEmpty() || !plan.isTight }
+
+/** The height of what is said among [strips], drawn at [density]: what the game says, the facts and what is aside, what is said of each row of seats across the table but the first, and the gaps between them. */
+@Composable
+private fun said(plan: TablePlan, strips: List<Strip>, ui: TableUi, density: Density): Dp = with(density) {
+    val type = MaterialTheme.typography
+    val print = type.smallPrint.lineHeight.toDp()
+    val lines = plan.aside.size + if (ui.view.hasFactsAmid(plan)) 1 else 0
+    val seated = plan.farRows.drop(1).fold(0.dp) { sum, strip -> sum + type.seatName.lineHeight.toDp() + print * ui.view.linesOver(strip, plan) + Gap }
+
+    type.titleMedium.lineHeight.toDp() * plan.noticeLines + print * lines + Gap * (strips.size + lines) + seated
+}
+
+// Rows of cards fill the table, with no slack for a second line to take
+private val TablePlan.noticeLines get() = if (farRows.size > 2) 2 else 1
+
+/** The height of the cards on the table before the near seat, beside the rest of the table, where they keep their size. */
+@Composable
+private fun TablePlan.nearTableHeight(width: Dp): Dp = if (nearTable !in strips) 0.dp else with(LocalDensity.current.amongTheCards()) { height(width, MaterialTheme.typography.pileName.lineHeight.toDp(), TableCard, listOf(nearTable)) }
+
+/**
+ * The least height that the strips take, among the cards, with cards in the middle [LeastMiddle] wide, or null where they hold what takes
+ * all the height they have, as a board or a score sheet does, which leaves none for words to say or for the hand to give.
+ */
+@Composable
+private fun leastStrips(plan: TablePlan, ui: TableUi, width: Dp): Dp? {
+    if (plan.board != null || ui.view.sheet != null || plan.wholes.isNotEmpty() || plan.lanes.isNotEmpty() || plan.sets.isNotEmpty()) return null
+
+    val density = LocalDensity.current.amongTheCards()
+
+    return said(plan, plan.strips, ui, density) + plan.height(width, with(density) { MaterialTheme.typography.pileName.lineHeight.toDp() }, LeastMiddle)
+}
+
 /** The cards in [strips], and any [board] or [whole] piles amid them, with what is said of them, and the [seats] of every row across the table but the first. Each strip has the height its cards need, and what is over is shared out. */
 @Composable
 private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: TableUi, touches: Touches, modifier: Modifier, whole: List<PileView> = plan.wholes, seats: @Composable (Strip) -> Unit) {
     val type = MaterialTheme.typography
     val name = type.pileName.height()
-    val print = type.smallPrint.height()
-
-    // A board and a hand have no height to spare for a line that is never used
-    val hasFacts = ui.view.facts.any { it.seats.isEmpty() || !plan.isTight }
+    val hasFacts = ui.view.hasFactsAmid(plan)
+    val said = said(plan, strips, ui, LocalDensity.current)
 
     BoxWithConstraints(modifier) {
-        val lines = plan.aside.size + if (hasFacts) 1 else 0
-        val seated = plan.farRows.drop(1).fold(0.dp) { sum, strip -> sum + type.seatName.height() + print * ui.view.linesOver(strip, plan) + Gap }
-        // Rows of cards fill the table, with no slack for a second line to take
-        val wordLines = if (plan.farRows.size > 2) 2 else 1
-        val said = type.titleMedium.height() * wordLines + print * lines + Gap * (strips.size + lines) + seated
         val room = maxHeight - said - Gap - if (plan.shared !in strips) 0.dp else if (plan.isTight && !plan.shared.hasCards) DrawnRoom else MiddleRoom
         val sheet = ui.view.sheet?.let { it.height(plan.seats.size, maxWidth, room) + Gap } ?: 0.dp
         // A board leaves what is drawn whole beside it enough to make out, and that takes no more than the board leaves
@@ -439,7 +482,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
             if (ui.apart) {
                 Text(stringResource(R.string.table_apart), Modifier.fillMaxWidth(), MaterialTheme.colorScheme.onSurfaceVariant, style = type.titleMedium, textAlign = TextAlign.Center)
             } else {
-                Words(ui.view.notice, ui.seats, wordLines, isShort = ui.view.board != null, ui.onNotice, Modifier.alpha(if (plan.board == null || LocalFlight.current.run { isSeen || !isNews }) 1f else 0f))
+                Words(ui.view.notice, ui.seats, plan.noticeLines, isShort = ui.view.board != null, ui.onNotice, Modifier.alpha(if (plan.board == null || LocalFlight.current.run { isSeen || !isNews }) 1f else 0f))
             }
             if (hasFacts) {
                 SmallPrint(ui.view.factsOf(seat = null), Modifier.fillMaxWidth())
@@ -457,10 +500,11 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
  */
 @Composable
 fun AmongTheCards(tallyAbove: Boolean = false, content: @Composable () -> Unit) {
-    val device = LocalDensity.current
-
-    CompositionLocalProvider(LocalDensity provides Density(device.density, min(device.fontScale, 1.3f)), LocalTallyAbove provides tallyAbove, content = content)
+    CompositionLocalProvider(LocalDensity provides LocalDensity.current.amongTheCards(), LocalTallyAbove provides tallyAbove, content = content)
 }
+
+/** As text among the cards is drawn, following the font scale only so far. */
+private fun Density.amongTheCards() = Density(density, min(fontScale, 1.3f))
 
 /** What the game has to say, in room kept for it, so that nothing shifts as it comes and goes. What is cheered is as large as it can be on one line, and what [isShort] of room shrinks to fit on it. */
 @Composable

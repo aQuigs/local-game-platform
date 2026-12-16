@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.table.Feature
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
@@ -227,7 +228,7 @@ class Room(
     private val said = MutableStateFlow(emptyList<Remark>())
 
     /** The chat, as the host's own player has it. */
-    val chat = Chat(said) { say(host, it) }
+    val chat = Chat(said) { say(host, it, seat = 0) }
 
     /** Where the host's own player stands. */
     val place: Flow<Place> = seating.map { now ->
@@ -371,7 +372,11 @@ class Room(
     private fun Seating.voted(seat: Int, game: String, isFor: Boolean): Seating =
         if (seat < 0 || voting.orEmpty().none { it.name == game }) this else with(seat) { copy(votes = if (isFor) votes + game else votes - game) }
 
-    private fun say(by: String, text: String) = said.update { it.saying(by, text) }
+    /** What a [seat] says during a game may be a move in it too, as in Mao. One who watches has no seat, and makes no move. */
+    private fun say(by: String, text: String, seat: Int) {
+        said.update { it.saying(by, text) }
+        if (text.isNotBlank() && seat >= 0) seating.value.dealt?.match?.use(Seat(seat), Feature.CHAT)
+    }
 
     /**
      * Sends everyone home, and lets nobody in from then on. Each line is told and closed by whatever is serving it, so
@@ -400,8 +405,9 @@ class Room(
                 when (message) {
                     is FromGuest.Play -> inMatch(line, message.match) { play(it, message.move, message.seen, message.after) }
                     is FromGuest.Draw -> inMatch(line, message.match) { draw(it, message.sketch, message.from, message.more) }
+                    is FromGuest.Use -> inMatch(line, message.match) { use(it, message.feature) }
                     is FromGuest.Vote -> seating.update { it.voted(it.seatOf(line), message.game, message.isFor) }
-                    is FromGuest.Say -> seating.value.memberOn(line)?.let { say(it.name, message.text) }
+                    is FromGuest.Say -> seating.value.run { memberOn(line)?.let { say(it.name, message.text, seatOf(line)) } }
                     is FromGuest.Heard -> line.heard(message.call)
                     else -> Unit
                 }

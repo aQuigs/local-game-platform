@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.table.Feature
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Premove
@@ -49,7 +50,7 @@ const val PROTOCOL = 4
  * the one before, so that a device can sit with any other that knows all its game needs, [com.sqftware.gamenight.table.Game.wire]. A
  * change that an older device could not bear in any game raises [PROTOCOL] instead.
  */
-const val TABLE_WIRE = 116
+const val TABLE_WIRE = 117
 
 /** The first version whose app can watch a game it has no seat in. */
 const val WATCHING = 106
@@ -70,6 +71,11 @@ internal sealed interface FromGuest {
     @Serializable
     @SerialName("draw")
     data class Draw(val match: Int, val sketch: Int, val from: Int, val more: List<Int>) : FromGuest
+
+    /** Uses a [feature] of the table, which the host makes the move of at the version it shows. */
+    @Serializable
+    @SerialName("use")
+    data class Use(val match: Int, val feature: Feature) : FromGuest
 
     /** Votes for a game to play next, or no longer does. */
     @Serializable

@@ -309,6 +309,9 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
 
         is Move.Point -> onNodeWithTag(seatTag(move.seat)).performClick()
 
+        // Using the feature makes it, which no screen test does
+        is Move.Use -> error("$move is made by using its feature")
+
         // From where a ball is at the start of a turn
         is Move.Flick -> onNodeWithTag(pileTag(move.pile)).performTouchInput {
             val from = Offset(centerX, height * 0.85f)

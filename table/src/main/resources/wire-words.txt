@@ -309,3 +309,7 @@
 116 disc size:DiscSize
 116 springTray bar:Int discs:list<Spot?> held:Int?= popped:list<Spot>=
 116 type Spot disc springTray
+117 Feature CHAT GUIDE
+117 FromGuest.use feature:Feature match:Int
+117 use feature:Feature
+117 type FromGuest.use use

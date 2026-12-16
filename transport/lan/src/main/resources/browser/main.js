@@ -145,6 +145,11 @@ const act = {
         line.play(move);
     },
 
+    // Only where it is offered, which a host that knows no such move never does
+    use(feature) {
+        if (offer()?.uses.has(feature)) line.use(feature);
+    },
+
     draw: (sketch, more) => line.draw(sketch, more),
 
     drawings: () => line.drawings,
@@ -213,6 +218,8 @@ const act = {
     },
 
     read(what) {
+        // Where reading the guide is part of the game, as in Mao, it is a move as it closes, which comes with the table back in view
+        if (reading === 'guide') act.use('GUIDE');
         reading = reading ? null : what;
         show();
     },
@@ -246,7 +253,14 @@ const act = {
         show();
     },
 
-    say: (text) => line.say(text),
+    // Where saying anything is part of the game, as in Mao, a remark closes the chat, so that what comes of it shows
+    say(text) {
+        line.say(text);
+        if (offer()?.uses.has('CHAT')) {
+            chatting = false;
+            show();
+        }
+    },
 };
 
 // How many lines the pencils have drawn
@@ -457,6 +471,8 @@ addEventListener('hashchange', () => location.reload());
 
 // Some of it is laid out by that
 isWide.addEventListener('change', () => show());
+// The words to say are laid out again, in pages or not, for the room there now is
+addEventListener('resize', () => show());
 
 // A page loaded again goes back to the table it was at
 if (sessionStorage.getItem('joined')) act.rejoin();

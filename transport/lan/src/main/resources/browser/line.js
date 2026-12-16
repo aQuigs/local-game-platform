@@ -69,6 +69,10 @@ export class Line {
         setTimeout(() => this.#made === made && this.#takeBack(), UNANSWERED);
     }
 
+    use(feature) {
+        this.#send({ type: 'use', match: this.state.showing.match, feature });
+    }
+
     /** Shows the host's last view again, without what was made here and is not yet answered. */
     #takeBack() {
         this.#made = undefined;

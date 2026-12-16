@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Said
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
@@ -55,9 +56,6 @@ data class Hand(
 data class SolitaireState(val hands: List<Hand>, val rules: Rules, val seconds: Int = 0, val said: Said? = null) {
     val seats: List<Seat> get() = seats(hands.size)
 }
-
-/** What everyone is told, until that second. */
-data class Said(val notice: Notice, val until: Int)
 
 /** Klondike, which is what most people call solitaire: each player has the same deal to themselves, and whoever gets all of it home in the fewest moves wins. */
 object Solitaire : Game<SolitaireState> {

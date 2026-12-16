@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -26,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.then
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpSize
@@ -520,6 +523,99 @@ class GameTableTest {
 
         words = listOf("Stand", "Hit")
         assertEquals(before, places())
+    }
+
+    private fun words(count: Int) = List(count) { Move.Say("Word number ${it + 1}") }
+
+    /** Those of [says] on the page of words in view, each with its top. */
+    private fun onPage(says: List<Move>): List<Pair<Move, Float>> {
+        val pages = compose.onNodeWithTag(WORD_PAGES).fetchSemanticsNode().boundsInRoot
+
+        return says.flatMap { say -> compose.onAllNodesWithTag(buttonTag(say)).fetchSemanticsNodes().filter { pages.contains(it.boundsInRoot.center) }.map { say to it.boundsInRoot.top } }
+    }
+
+    @Test
+    fun moreWordsToSayThanTheCardsLeaveRoomForLieInPagesThatASwipeTurns() {
+        val lots = words(60)
+        val seats = listOf(SeatUi(ann, "Ann", toAct = true, here = true), SeatUi(bea, "Bea", toAct = false, here = false))
+        compose.show { DeviceConfigurationOverride(smallPhone) { GameTable(TableUi(view(), seats, mapOf(ann to lots)), onMove = { _, _ -> }) } }
+        fun shown() = onPage(lots)
+
+        assertEquals(lots.first(), shown().first().first)
+        assertTrue("as many lines as the middle has room for", shown().distinctBy { it.second }.size > 2)
+        assertFalse(lots.last() in shown().map { it.first })
+
+        repeat(lots.size) { compose.onNodeWithTag(WORD_PAGES).performTouchInput { swipeLeft() } }
+        assertEquals(lots.last(), shown().last().first)
+        assertFalse(lots.first() in shown().map { it.first })
+    }
+
+    @Test
+    fun theHandLiesLowerBeforeTheCardsInTheMiddleShrinkPastMakingOut() {
+        val eight = HandTable(8)
+        val seats = eight.players.map { SeatUi(it.seat, it.name, toAct = it.seat == ann, here = it.seat == ann) }
+        val view = eight.view(hand = "3C 4D 5H 6S 7C 8D 9H", up = "", down = 0, others = { Holding(hand = 7, up = "", down = 0) })
+        compose.show { DeviceConfigurationOverride(smallPhone) { GameTable(TableUi(view, seats, mapOf(ann to words(16))), onMove = { _, _ -> }, Modifier.testTag("table")) } }
+        val table = compose.onNodeWithTag("table").fetchSemanticsNode().boundsInRoot
+        val deck = compose.onNodeWithTag(pileTag(eight.deck)).fetchSemanticsNode().boundsInRoot
+        val card = place(eight.hand(), 0)
+
+        assertTrue("cards in the middle, wider than what counts them", with(compose.density) { deck.width.toDp() } >= 24.dp)
+        assertTrue("below the foot", card.bottom > table.bottom)
+        assertTrue("its corner in view", table.bottom - card.top >= card.width * 0.6f)
+    }
+
+    @Test
+    fun theWordsOnEachPageStayPutAsTheHandGrows() {
+        val eight = HandTable(8)
+        val seats = eight.players.map { SeatUi(it.seat, it.name, toAct = it.seat == ann, here = it.seat == ann) }
+        var hand by mutableStateOf("3C")
+        compose.show {
+            DeviceConfigurationOverride(smallPhone) {
+                GameTable(TableUi(eight.view(hand = hand, up = "", down = 0, others = { Holding(hand = 7, up = "", down = 0) }), seats, mapOf(ann to words(16))), onMove = { _, _ -> })
+            }
+        }
+        val before = onPage(words(16)).map { it.first }
+
+        hand = "2S 3S 4S 5S 6S 7S 8S 9S 10S JS QS KS AS 2H 3H 4H 5H 6H 7H 8H 9H 10H JH QH KH AH"
+        assertEquals(before, onPage(words(16)).map { it.first })
+    }
+
+    @Test
+    fun aSeatsFactsGoWithItsNameUnderWordsInPagesAndOverWordsThatFlow() {
+        val eight = HandTable(8)
+        val seats = eight.players.map { SeatUi(it.seat, it.name, toAct = it.seat == ann, here = it.seat == ann) }
+        val view = eight.view(hand = "3C 4D 5H", up = "", down = 0, others = { Holding(hand = 7, up = "", down = 0) }).copy(facts = listOf(Fact("Dealer", seats = setOf(ann))))
+        var says by mutableStateOf(words(16))
+        compose.show { DeviceConfigurationOverride(smallPhone) { GameTable(TableUi(view, seats, mapOf(ann to says)), onMove = { _, _ -> }) } }
+        fun bounds(text: String) = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot
+
+        assertTrue("under the pages", compose.onNodeWithTag(WORD_PAGES).fetchSemanticsNode().boundsInRoot.bottom <= bounds("Dealer").top)
+        assertTrue("over the name", bounds("Dealer").bottom <= bounds(seats.first { it.here }.name).top)
+
+        says = words(3)
+        compose.onNodeWithTag(WORD_PAGES).assertDoesNotExist()
+        assertTrue("over the words", bounds("Dealer").bottom <= compose.onNodeWithTag(buttonTag(words(3).first())).fetchSemanticsNode().boundsInRoot.top)
+    }
+
+    @Test
+    fun wordsThatFitTheRoomTheyHaveFlowAsEverSidewaysOrOnATablet() {
+        val eight = HandTable(8)
+        val seats = eight.players.map { SeatUi(it.seat, it.name, toAct = it.seat == ann, here = it.seat == ann) }
+        var size by mutableStateOf(DpSize(640.dp, 360.dp))
+        var says by mutableStateOf(words(3))
+        compose.show {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(size)) {
+                GameTable(TableUi(eight.view(hand = "3C 4D 5H", up = "", down = 0, others = { Holding(hand = 7, up = "", down = 0) }), seats, mapOf(ann to says)), onMove = { _, _ -> })
+            }
+        }
+
+        for ((each, said) in listOf(DpSize(640.dp, 360.dp) to words(3), DpSize(800.dp, 1280.dp) to words(16))) {
+            size = each
+            says = said
+            compose.onNodeWithTag(WORD_PAGES).assertDoesNotExist()
+            for (say in said) compose.onNodeWithTag(buttonTag(say)).assertExists()
+        }
     }
 
     private fun place(pile: PileId, position: Int) = compose.onNodeWithTag(pieceTag(pile, position), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot

@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.Drawing
+import com.sqftware.gamenight.table.Feature
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
@@ -70,6 +71,8 @@ internal class HostedMatch(
 
             override fun play(move: Move, seen: Int) = play(seat, move, seen, after = null)
 
+            override fun use(feature: Feature) = use(seat, feature)
+
             override fun draw(sketch: Int, more: List<Int>) = draw(seat, sketch, drawn.value[sketch]?.size ?: 0, more)
         }
     }
@@ -79,7 +82,8 @@ internal class HostedMatch(
 
     private fun link(seat: Seat?, snapshot: (Match<*>) -> Snapshot) = object : SeatLink {
         override val seat = seat
-        override val snapshots = current.map { match -> snapshot(match).copy(timer = match.timer?.takeIf { match.showsTimer }?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) }, results = results.takeIf { match.outcome != null }) }.distinctUntilChanged(::isNoNews)
+        override val snapshots = current.map { match -> match.isRace to snapshot(match).copy(timer = match.timer?.takeIf { match.showsTimer }?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) }, results = results.takeIf { match.outcome != null }) }
+            .distinctUntilChanged { (_, old), (isRace, new) -> isNoNews(old, new, isRace) }.map { it.second }
 
         override val drawings = current.map { snapshot(it).view.sketches }.distinctUntilChanged().combine(drawn) { seen, all -> all.filterKeys { it in seen } }.distinctUntilChanged()
 
@@ -87,7 +91,7 @@ internal class HostedMatch(
     }
 
     /** Whether all that has changed is the version, as when a clock ticks. A move answers the older one as well, but in a race it is timed from the version that its seat was shown. */
-    private fun isNoNews(old: Snapshot, new: Snapshot) = new.promptedSince.isEmpty() && old.copy(version = new.version) == new
+    private fun isNoNews(old: Snapshot, new: Snapshot, isRace: Boolean) = (!isRace || new.promptedSince.isEmpty()) && old.copy(version = new.version) == new
 
     init {
         synchronized(lock) {
@@ -107,6 +111,14 @@ internal class HostedMatch(
             match.isRace -> hold(seat, move, seen, after)
             else -> take(Step.Made(seat, move, seen))
         }
+    }
+
+    /** As [SeatLink.use], at the version now showing, which no move can have made stale. */
+    fun use(seat: Seat, feature: Feature) = synchronized(lock) {
+        val match = current.value
+        val use = Move.Use(feature)
+
+        if (use in match.snapshot(seat).moves) play(seat, use, match.version, after = null)
     }
 
     /** As [SeatLink.draw], after the first [from] of what is done, as [Drawing.with]. */

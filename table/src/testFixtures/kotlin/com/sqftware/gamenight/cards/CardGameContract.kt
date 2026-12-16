@@ -21,6 +21,9 @@ abstract class DeckGameContract<S, C : Piece>(private val game: DeckGame<S, C>) 
     /** The cards the game is played with. A game that uses two decks, or strips one down, says so here. */
     protected abstract fun pack(players: Int, rules: Rules): List<C>
 
+    /** The cards a game has added to its [pack] by [state], as a deck shuffled in where none is left to draw. */
+    protected open fun added(state: S): List<C> = emptyList()
+
     /** A card as it lies in its pile, for one that a view marks, as a wild with the color named for it. */
     protected open fun unmarked(card: Piece?): Piece? = card
 
@@ -30,10 +33,8 @@ abstract class DeckGameContract<S, C : Piece>(private val game: DeckGame<S, C>) 
     override fun checks(playthrough: Playthrough<S>) =
         super.checks(playthrough) + theTableAlwaysHoldsExactly(pack(playthrough.players, playthrough.rules)) + ::aViewShowsEveryPileWithCardsAndOnlyTheFacesItsPileAllows
 
-    fun theTableAlwaysHoldsExactly(pack: List<C>): MatchCheck<S> {
-        val whole = pack.groupingBy { it }.eachCount()
-
-        return { match, told -> assertEquals(told, whole, game.table(match.state).cards.groupingBy { it }.eachCount()) }
+    fun theTableAlwaysHoldsExactly(pack: List<C>): MatchCheck<S> = { match, told ->
+        assertEquals(told, (pack + added(match.state)).groupingBy { it }.eachCount(), game.table(match.state).cards.groupingBy { it }.eachCount())
     }
 
     @Test

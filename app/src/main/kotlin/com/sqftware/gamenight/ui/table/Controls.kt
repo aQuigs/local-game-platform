@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,8 +35,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -50,6 +57,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -62,11 +70,13 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.sqftware.gamenight.R
@@ -190,9 +200,22 @@ private val ButtonWidth = 56.dp
 /** The narrowest a button is easily touched among others. */
 private val LeastButton = 36.dp
 
-/** A seat played here, by name after its [mark], with what it is told and what it can do through [onMove], once it has chosen any bid through [onChoose] or typed through [onKey]. Its facts are left out where its lane has them. [isBesideBoard], it moves no cards as it grows. */
+/** A word to say is at least so wide, with so much room either side of it. */
+private val LeastWord = 42.dp
+private val WordPadding = 10.dp
+
+/** More lines of words than this, and than the cards above have to spare, take more from the cards than they are worth, so they lie in pages. */
+private const val MOST_LINES = 2
+
+/** Each page of words has one of these under them. */
+private val PageDot = 6.dp
+
+/**
+ * A seat played here, by name after its [mark], with what it is told and what it can do through [onMove], once it has chosen any bid through [onChoose] or typed through [onKey].
+ * Its facts are left out where its lane has them. [isBesideBoard], it moves no cards as it grows. Words to say over it take as many lines as the height left leaves room for once a [reserve] is kept.
+ */
 @Composable
-fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, onChoose: (Move) -> Unit, onKey: (Char) -> Unit, hasFacts: Boolean, isBesideBoard: Boolean, modifier: Modifier = Modifier, mark: @Composable () -> Unit = {}) = AmongTheCards {
+internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, onChoose: (Move) -> Unit, onKey: (Char) -> Unit, hasFacts: Boolean, isBesideBoard: Boolean, modifier: Modifier = Modifier, reserve: Dp? = null, mark: @Composable () -> Unit = {}) = AmongTheCards {
     val shared = ui.seats.count { it.here } > 1
     // On a phone everyone plays around, a seat that only turns cards has its deck as near as any button, but one that has come to turn a piece on a board may not know to.
     // One only watched has nothing to do
@@ -214,20 +237,26 @@ fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, 
         val keepsHeight = shared || bidding != null || ui.view.hasSecrets
         val inline = !narrow && fits(turn + says + others, line, least = if (keepsHeight) LeastButton else 0.dp)
         val onPoint = offer.points[seat.seat]?.takeIf(offer::isLive)?.let { { onMove(it) } }
+        var paged by remember { mutableStateOf(false) }
+        // Over words in pages, they would be as far from the name as those pages are high
+        val byName = paged && reserve != null && !narrow && !inline
 
-        Column(Modifier.keepingHeight(keepsHeight && !isBesideBoard, during = ui.view.sheet != null), if (hasFacts) Arrangement.SpaceBetween else Arrangement.Bottom) {
-            if (hasFacts) {
-                SmallPrint(ui.view.factsOf(seat.seat), Modifier.fillMaxWidth().wrapContentWidth(Alignment.Start).drawnAs(purse(seat.seat)), TextAlign.Start, lines = if (narrow) 2 else 1)
-            }
+        @Composable
+        fun Facts() = SmallPrint(ui.view.factsOf(seat.seat), Modifier.fillMaxWidth().wrapContentWidth(Alignment.Start).drawnAs(purse(seat.seat)), TextAlign.Start, lines = if (narrow) 2 else 1)
+
+        Column(Modifier.keepingHeight(keepsHeight && !isBesideBoard, during = ui.view.sheet != null), if (hasFacts && !byName) Arrangement.SpaceBetween else Arrangement.Bottom) {
+            if (hasFacts && !byName) Facts()
 
             Column {
                 // Over the row, whose foot stays where it is: a finger may be holding the button there that brings these up
                 when {
                     narrow -> says.chunkedFromLast(NARROW_WORDS).forEach { Buttons(it, width, Modifier.fillMaxWidth()) }
-                    !inline -> Words(offer, onMove)
+                    // Last of all, so as to know what height is left them
+                    !inline -> Words(says, width, reserve, if (reserve == null) Modifier else Modifier.weight(1f, fill = false)) { paged = it }
                 }
                 BidPicker(offer, width, onChoose)
                 if (ui.view.hasKeyboard) Keyboard(offer, ui.view.signs, onKey, isOver = ui.view.hasBoard) else if (ui.view.piles.any { it.kind == PieceKind.LETTER_DIE }) TypedLine(offer.typed)
+                if (hasFacts && byName) Facts()
 
                 Row(Modifier.height(56.dp), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
                     ui.peek?.let { key(it.presses) { PeekButton(it, Modifier.align(Alignment.Bottom)) } }
@@ -259,20 +288,88 @@ fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, 
 /** In lines of [size], of which only the first may be short. */
 private fun <T> List<T>.chunkedFromLast(size: Int): List<List<T>> = asReversed().chunked(size) { it.reversed() }.asReversed()
 
-/** More words to say than fit beside a name. */
+/**
+ * More words to say than fit beside a name, [width] wide, as they flow from line to line. Where a [reserve] is to be kept under them, more lines
+ * of them than [MOST_LINES], and than the height left leaves room for, lie in pages that swipe sideways, in the same order, as few as fit, which [onPaged] is told.
+ */
 @Composable
-private fun Words(offer: Offer, onMove: (Move) -> Unit) {
+private fun Words(says: List<Press>, width: Dp, reserve: Dp?, modifier: Modifier = Modifier, onPaged: (Boolean) -> Unit) {
+    val density = LocalDensity.current
+    val lines = if (reserve == null) emptyList() else density.inLines(widths(says), width)
+    val line = max(ButtonDefaults.MinHeight, MaterialTheme.typography.labelLarge.height())
+
     // Drawn smaller than they can be touched, to take as few lines as they can from the cards
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-        FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap, Alignment.CenterHorizontally), Arrangement.spacedBy(Gap)) {
-            for (say in offer.says) {
-                val ahead = LocalPremoves.current.look(say)
+        if (reserve == null) Flowing(says) else BoxWithConstraints(modifier) {
+            // In whole pixels, as each line and the gap after it are drawn, with the dots under them
+            val most = with(density) { maxOf(MOST_LINES, (constraints.maxHeight - (reserve + PageDot).roundToPx()) / (line.roundToPx() + Gap.roundToPx())) }
+            val pages = (lines.size + most - 1) / most
+            // As many on each as leaves them as even as they can be
+            val rows = (lines.size + pages - 1) / pages
+            SideEffect { onPaged(pages > 1) }
 
-                FilledTonalButton(onClick = { onMove(say) }, Modifier.widthIn(min = 42.dp).testTag(buttonTag(say)), offer.isLive(say), colors = ahead?.first ?: ButtonDefaults.filledTonalButtonColors().of(say.color), border = ahead?.second, contentPadding = PaddingValues(horizontal = 10.dp)) { Text(LocalWording.current.of(say.word)) }
+            if (pages <= 1) Flowing(says) else WordPages(lines.chunked(rows).map { page -> page.flatten().map(says::get) }, line, rows)
+        }
+    }
+}
+
+@Composable
+private fun Flowing(says: List<Press>) = FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap, Alignment.CenterHorizontally), Arrangement.spacedBy(Gap)) {
+    says.forEach { SayButton(it) }
+}
+
+/** [pages] of words in up to [rows] lines, each [line] high, which swipe sideways, over a dot for each. Every page is as high as a full one, so that the cards stay where they are. */
+@Composable
+private fun WordPages(pages: List<List<Press>>, line: Dp, rows: Int) {
+    val pager = rememberPagerState { pages.size }
+    // In whole pixels, as each line and gap is drawn, or the last line would be cut short
+    val height = with(LocalDensity.current) { (line.roundToPx() * rows + Gap.roundToPx() * (rows - 1)).toDp() }
+
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap), Alignment.CenterHorizontally) {
+        HorizontalPager(pager, Modifier.fillMaxWidth().height(height).testTag(WORD_PAGES), pageSpacing = Gap, verticalAlignment = Alignment.Top) { Flowing(pages[it]) }
+        Row(Modifier.clearAndSetSemantics {}, Arrangement.spacedBy(Gap)) {
+            repeat(pages.size) { page ->
+                Box(Modifier.size(PageDot).clip(CircleShape).background(if (page == pager.currentPage) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant))
             }
         }
     }
 }
+
+@Composable
+private fun SayButton(press: Press) {
+    val ahead = LocalPremoves.current.look(press.move)
+
+    FilledTonalButton(press.onClick, Modifier.widthIn(min = LeastWord).testTag(press.tag), press.live, colors = ahead?.first ?: ButtonDefaults.filledTonalButtonColors().of(press.say?.color), border = ahead?.second, contentPadding = PaddingValues(horizontal = WordPadding)) { Text(press.words) }
+}
+
+/** Pixels to spare beside each word, for anything in how a row lays them out that [inLines] does not foresee. */
+private const val SPARE = 2
+
+/**
+ * The lines that words of these [widths] take in [width], each as the indices of its words, as a row that flows from one line to the next lays
+ * them out: in whole pixels, as it rounds each margin and gap, and each a little wider, so that they never take more lines than these.
+ */
+private fun Density.inLines(widths: List<Dp>, width: Dp): List<List<Int>> {
+    val room = width.toPx().toInt()
+    val gap = Gap.roundToPx()
+    val lines = mutableListOf<MutableList<Int>>()
+    var used = 0
+    widths.forEachIndexed { index, words ->
+        val each = maxOf(words.roundToPx() + WordPadding.roundToPx() * 2, LeastWord.roundToPx()) + SPARE
+        if (lines.isEmpty() || used + gap + each > room) {
+            lines += mutableListOf(index)
+            used = each
+        } else {
+            lines.last() += index
+            used += gap + each
+        }
+    }
+
+    return lines
+}
+
+/** Where the words lie in pages, which a swipe turns. */
+const val WORD_PAGES = "words"
 
 /** It shrinks before it takes more than its row has left for it. One that [isSecret] is not read out to the room by itself. */
 @Composable
