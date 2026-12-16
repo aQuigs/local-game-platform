@@ -19,9 +19,10 @@ fun TableView.atOnce(move: Move): AtOnce? = when (move) {
 
 private fun TableView.unhidden(id: PileId): PileView? = pile(id)?.takeIf { it.secret.isEmpty() }
 
-private fun TableView.moved(from: PileId, positions: List<Int>, to: PileId): AtOnce? {
+private fun TableView.moved(from: PileId, named: List<Int>, to: PileId): AtOnce? {
     val source = unhidden(from) ?: return null
     val target = unhidden(to) ?: return null
+    val positions = source.carried(named)
     // As the view says each would lie there, where that is not as it is held
     val moving = positions.map { source.pieces.getOrNull(it)?.let { piece -> target.turned[it] ?: piece } ?: return null }
     // How many of those alike go, only the rules can tell
@@ -34,6 +35,8 @@ private fun TableView.moved(from: PileId, positions: List<Int>, to: PileId): AtO
     } else {
         target.copy(
             pieces = target.pieces + moving,
+            // Into a rack's empty places first
+            gaps = target.gaps - (target.pieces.size + target.gaps.size - target.padding).let { it until it + moving.size },
             rolls = if (target.rolls.isEmpty()) target.rolls else target.rolls + positions.map { source.rolls.getOrElse(it) { 0 } },
             counts = if (target.counts.isEmpty()) target.counts else target.counts + moving.map { 1 },
         )
@@ -43,13 +46,29 @@ private fun TableView.moved(from: PileId, positions: List<Int>, to: PileId): AtO
     return AtOnce(copy(piles = piles.map { if (it.id == from) left else if (it.id == to) landed else it }), unsure)
 }
 
-/** Without the pieces at [positions], of which a row with places left empty leaves those places empty too. */
+/** How many places are left empty at its end, as on a rack that keeps its width. */
+private val PileView.padding: Int get() = (pieces.size + gaps.size - 1 downTo 0).takeWhile { it in gaps }.count()
+
+/**
+ * Without the pieces at [positions]. A row on another leaves their places empty, as each lies on its own, a rack closes up as wide as it was,
+ * and any other closes up with no empty place at either end or beside another, as between suits.
+ */
 private fun PileView.without(positions: List<Int>): PileView {
     fun <T> List<T>.kept() = filterIndexed { at, _ -> at !in positions }
+    fun List<Boolean>.empty() = indices.filterTo(mutableSetOf()) { this[it] }
+    val left = pieces.kept()
+    val emptied = positions.map(places::get)
+    // Whether each place still there is empty, in turn
+    val row = (0 until pieces.size + gaps.size).filter { it !in emptied }.map { it in gaps }
+    val tidy = row.filterIndexed { at, isEmpty -> !isEmpty || at > 0 && !row[at - 1] && false in row.drop(at + 1) }
 
     return copy(
-        pieces = pieces.kept(),
-        gaps = if (gaps.isEmpty()) gaps else gaps + positions.map { places[it] },
+        pieces = left,
+        gaps = when {
+            place is PilePlace.Over -> if (left.isEmpty()) emptySet() else gaps + emptied
+            padding > 0 -> row.empty() + (row.size until row.size + emptied.size)
+            else -> tidy.empty()
+        },
         faded = (faded - positions.toSet()).mapTo(mutableSetOf()) { at -> at - positions.count { it < at } },
         rolls = rolls.kept(),
         counts = counts.kept(),

@@ -206,6 +206,9 @@ object Clue : Game<ClueState> {
         rounds = Rounds("turn") { starts { it.phase == Phase.Starting } || outcome(after) != null },
     )
 
+    // A card shown leaves its place in the hand empty until it comes back
+    override fun showsAtOnce(move: Move, view: TableView) = (move as? Move.Play)?.to != shown
+
     override fun view(state: ClueState, seat: Seat): TableView = with(state) {
         val naming = (phase as? Phase.Naming)?.takeIf { seat == turn }
         val away = onShow?.takeIf { it.by == seat }?.card

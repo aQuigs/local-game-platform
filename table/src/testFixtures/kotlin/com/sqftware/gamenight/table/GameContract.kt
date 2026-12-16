@@ -515,13 +515,29 @@ private val Move.piles: List<PileId> get() = when (this) {
     else -> emptyList()
 }
 
-/** Whether [next] has each piece that this moved, from [before], face up in the pile it put it on, and every bet as large. */
+/**
+ * Whether [next] bears out what this showed of a move made on [before]: each piece it put down lies face up where it went, what the host carried
+ * from where it showed pieces leaving to where it showed them going is no more than those, a pile the host left as it showed has each piece in
+ * the same place, and every bet is as large. What else the move does, as turning up the card that a run lay on, refilling a hand or sending a
+ * pawn it landed on home, may follow.
+ */
 private fun AtOnce.isBorneOutBy(before: TableView, next: TableView): Boolean {
+    val changed = view.piles.filter { it.pieces != before.pile(it.id)?.pieces }.map { it.id }
+    fun TableView.lost(id: PileId) = before.faceUp(id).without(faceUp(id))
+    fun TableView.gained(id: PileId) = faceUp(id).without(before.faceUp(id))
+    val going = changed.filter { view.lost(it).isNotEmpty() }.flatMap { next.lost(it) }
+    val coming = changed.filter { view.gained(it).isNotEmpty() }.flatMap { next.gained(it) }
+    val carried = going.without(going.without(coming))
+
     val pieces = unsure.all { next.pile(it.pile)?.pieces?.contains(view[it]) == true }
+    val isAsShown = carried.without(changed.flatMap { view.lost(it) }).isEmpty()
+    val placed = changed.all { id -> next.pile(id)?.takeIf { it.pieces == view.pile(id)?.pieces }?.places in listOf(null, view.pile(id)?.places) }
     val bets = view.piles.filter { it.chips != before.pile(it.id)?.chips }.all { next.pile(it.id)?.chips?.sum() == it.chips.sum() }
 
-    return pieces && bets
+    return pieces && isAsShown && placed && bets
 }
+
+private fun TableView.faceUp(id: PileId) = pile(id)?.pieces.orEmpty().filterNotNull()
 
 // As on the line, where what is as usual is left out
 private val onTheLine = Json { explicitNulls = false }

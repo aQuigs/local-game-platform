@@ -301,6 +301,9 @@ data class PileView(
     /** The place along a row of each piece in turn. */
     val places: List<Int> get() = filledPlaces(pieces.size, gaps)
 
+    /** These [positions] with all that goes along: in a fan, whatever lies on them. */
+    fun carried(positions: Collection<Int>): List<Int> = if (layout == PileLayout.FAN && positions.isNotEmpty()) pieces.indices.drop(positions.min()) else positions.toList()
+
     /** Whether it can only be a place for chips, as a pot is, with neither a name nor pieces. */
     val isForChips: Boolean get() = layout == PileLayout.STACK && label.isEmpty() && pieces.isEmpty()
 

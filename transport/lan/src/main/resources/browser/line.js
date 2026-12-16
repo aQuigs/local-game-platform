@@ -66,11 +66,13 @@ export class Line {
         this.#made = made;
         this.#become({ ...this.state, showing: this.#ahead() });
         // As for a move lost on the way, which is not to keep its seat from playing on
-        setTimeout(() => {
-            if (this.#made !== made || !this.state.showing?.unsure) return;
-            this.#made = undefined;
-            this.#become({ ...this.state, showing: this.#showing });
-        }, UNANSWERED);
+        setTimeout(() => this.#made === made && this.#takeBack(), UNANSWERED);
+    }
+
+    /** Shows the host's last view again, without what was made here and is not yet answered. */
+    #takeBack() {
+        this.#made = undefined;
+        if (this.state.showing?.unsure) this.#become({ ...this.state, showing: this.#showing });
     }
 
     draw(sketch, more) {
@@ -107,8 +109,9 @@ export class Line {
         let isAnswered = false;
         this.#socket = socket;
         this.#shown = [];
-        this.#made = undefined;
         this.#own.sent = 0;
+        // What was made here before the line dropped goes back, as in the app's Guest
+        this.#takeBack();
 
         // The key outlives this window, so that one closed by mistake does not cost its player the seat
         socket.onopen = () => this.#send({ type: 'join', ...versions, name: this.#name, key: localStorage.getItem('key'), pass: this.state.place ? undefined : seat });

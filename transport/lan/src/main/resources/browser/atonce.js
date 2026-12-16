@@ -8,24 +8,45 @@ const pileOf = (view, id) => view.piles.find((pile) => keyOf(pile.id) === keyOf(
 /** The places along a row of the pieces of `pile`, as the app's `PileView.places`. */
 const placesOf = ({ pieces, gaps = [] }) => [...Array(pieces.length + gaps.length).keys()].filter((place) => !gaps.includes(place));
 
-/** Without the pieces at `positions`, of which a row with places left empty leaves those places empty too. */
+/** How many places are left empty at the end of `pile`, as on a rack that keeps its width. */
+function paddingOf({ pieces, gaps = [] }) {
+    let padding = 0;
+    while (gaps.includes(pieces.length + gaps.length - 1 - padding)) padding++;
+    return padding;
+}
+
+/** Without the pieces at `positions`, as the app's `PileView.without`: a row on another leaves their places empty, a rack keeps its width, and any other closes up. */
 function without(pile, positions) {
     const kept = (list) => list?.filter((_, at) => !positions.includes(at));
+    const empty = (list) => [...list.keys()].filter((at) => list[at]);
     const { glow, turned, ...rest } = pile;
+    const left = kept(pile.pieces);
+    const gaps = pile.gaps ?? [];
+    const places = placesOf(pile);
+    const emptied = positions.map((at) => places[at]);
+    // Whether each place still there is empty, in turn
+    const row = [...Array(pile.pieces.length + gaps.length).keys()].filter((place) => !emptied.includes(place)).map((place) => gaps.includes(place));
+    const tidy = row.filter((isEmpty, at) => !isEmpty || (at > 0 && !row[at - 1] && row.slice(at + 1).includes(false)));
 
     return {
         ...rest,
-        pieces: kept(pile.pieces),
-        gaps: pile.gaps?.length ? [...pile.gaps, ...positions.map((at) => placesOf(pile)[at])] : pile.gaps,
+        pieces: left,
+        gaps:
+            pile.place?.type === 'over' ? (left.length ? [...gaps, ...emptied] : [])
+            : paddingOf(pile) ? [...empty(row), ...emptied.map((_, at) => row.length + at)]
+            : empty(tidy),
         faded: pile.faded?.filter((at) => !positions.includes(at)).map((at) => at - positions.filter((each) => each < at).length),
         rolls: kept(pile.rolls),
         counts: kept(pile.counts),
     };
 }
 
-function moved(view, from, positions, to) {
+function moved(view, from, named, to) {
     const [source, target] = [pileOf(view, from), pileOf(view, to)];
     if (!source || !target) return undefined;
+
+    // A fanned piece takes those that lie on it along, as the app's `PileView.carried`
+    const positions = source.layout === 'FAN' && named.length ? [...source.pieces.keys()].slice(Math.min(...named)) : named;
 
     // As the view says each would lie there, where that is not as it is held
     const moving = positions.map((at) => source.pieces[at] && (target.turned?.[at] ?? source.pieces[at]));
@@ -33,10 +54,13 @@ function moved(view, from, positions, to) {
     if (moving.some((piece) => !piece) || keyOf(from) === keyOf(to) || !moving.length || positions.some((at) => (source.counts?.[at] ?? 1) > 1)) return undefined;
 
     const left = source.layout === 'SUPPLY' ? source : without(source, positions);
+    const start = target.pieces.length + (target.gaps?.length ?? 0) - paddingOf(target);
     const isBet = isToBetOn(target) && moving.every(({ type }) => type === 'casinoChip');
     const landed = isBet ? { ...target, chips: fewest(sum(target.chips) + sum(moving.map(({ worth }) => worth)), WORTHS) } : {
         ...target,
         pieces: [...target.pieces, ...moving],
+        // Into a rack's empty places first
+        gaps: target.gaps?.filter((gap) => gap < start || gap >= start + moving.length),
         rolls: target.rolls?.length ? [...target.rolls, ...positions.map((at) => source.rolls?.[at] ?? 0)] : target.rolls,
         counts: target.counts?.length ? [...target.counts, ...moving.map(() => 1)] : target.counts,
     };
