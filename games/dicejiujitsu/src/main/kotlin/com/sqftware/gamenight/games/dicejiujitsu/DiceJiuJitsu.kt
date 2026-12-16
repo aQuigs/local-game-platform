@@ -83,6 +83,8 @@ data class DiceJiuJitsuState(
     val owed: List<String> = emptyList(),
     val winner: Seat? = null,
     val said: Notice? = null,
+    /** Dice that a war's winner put out of the game, by house rule. */
+    val executed: List<Sort> = emptyList(),
 )
 
 /**
@@ -92,17 +94,19 @@ data class DiceJiuJitsuState(
 object DiceJiuJitsu : Game<DiceJiuJitsuState> {
     val diceOption = RuleOption.Pick("dicejiujitsu.dice", "Dice each", choices = listOf(10, 20), default = 20)
     val cardsOption = RuleOption.Switch("dicejiujitsu.cards", "Card dice in a queen's square-off", default = true)
+    val executionOption = RuleOption.Switch("dicejiujitsu.execution", "War execution", default = false)
 
     override val name = "Dice Jiu-Jitsu"
     override val players = 2..2
-    override val options = listOf(diceOption, cardsOption)
+    override val options = listOf(diceOption, cardsOption, executionOption)
     override val category = GameCategory.DICE
     override val hasHands = true
 
     override fun howToPlay(rules: Rules) = listOf(
         "Win all the dice. You each start with the same ${rules[diceOption]} odd dice in a hat.",
         "In each bout you both pick a die in secret, then throw them. The higher number wins both dice, which go to your graveyard. When your hat is empty, your graveyard goes into it.",
-        "A tie is war: you each throw another die, and the winner takes them all, as does anyone against a player who has run out. But of two dice with spots, the larger wins a tie.",
+        "A tie is war: you each throw another die, and the winner takes them all, as does anyone against a player who has run out. But of two dice with spots, the larger wins a tie." +
+            if (rules[executionOption]) " Or the winner of a war executes the other player's dice from it, which leave the game." else "",
         "A color counts as 0, but beats the highest face of another die. If it's the color of the other die, it's war. Orange counts as red, and purple as blue.",
         "A consonant beats dice with spots and the doubling cube, and loses to the rest. With a vowel, you throw another die against the same one, and the winner takes them all. A vowel beats a consonant.",
         "On a card die an ace is 1, a jack 11, a queen 12 and a king 13. If a jack, queen or king wins, but not in a war, more happens. " +
@@ -122,9 +126,13 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
     /** What was thrown of a graveyard, by a jack. */
     val raised = PileId("drawn")
 
+    val lost = PileId("lost")
+
     internal val collect = Move.Say("Collect", seats(2).map(::dice))
     internal val swapHats = Move.Say("Swap hats")
     internal val swapGraveyards = Move.Say("Swap graveyards")
+    internal val execute = Move.Say("Execute")
+    private val boutEnds = setOf(collect, execute)
 
     private val both = seats(2).toSet()
 
@@ -138,7 +146,7 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
         when (step) {
             is Step.Picking -> picks(seat)
             is Step.Calling -> calls(step, seat)
-            is Step.Won -> if (seat == step.by) listOf(collect.then { collected(seat) }) else emptyList()
+            is Step.Won -> if (seat == step.by) listOfNotNull(collect.then { collected(seat) }, execution(seat)) else emptyList()
             else -> if (seat == winner) effects(seat) else emptyList()
         }
     }
@@ -155,19 +163,19 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
     override fun outcome(state: DiceJiuJitsuState): Outcome? = wonBy(both.filter { state.side(it.other).size == 0 }.toSet())
 
     override val stats: Stats<DiceJiuJitsuState> = Stats(
-        count("Bouts won") { seat -> collects(seat) },
-        count("Wars won") { seat -> collects(seat) && before.sides.values.all { it.thrown.size > 1 } },
-        count("Won with a card") { seat -> collects(seat) && before.isOrdinary && before.side(seat).thrown.last().isCard },
-        most("Biggest haul") { seat -> if (collects(seat)) before.sides.values.sumOf { it.thrown.size } else null },
+        count("Bouts won") { seat -> winsBout(seat) },
+        count("Wars won") { seat -> winsBout(seat) && before.isWar },
+        count("Won with a card") { seat -> winsBout(seat) && before.isOrdinary && before.side(seat).thrown.last().isCard },
+        most("Biggest haul") { seat -> if (winsBout(seat)) before.sides.values.sumOf { it.thrown.size } else null },
         // Dice on the table have yet to be won
         fewest("Fewest dice held") { seat -> if (after.sides.values.all { it.thrown.isEmpty() }) after.side(seat).size else null },
-        rounds = Rounds("bout", label = "Dice after each bout", points = { state -> state.sides.entries.associate { (seat, side) -> setOf(seat) to side.size } }) { move == collect || outcome(after) != null },
+        rounds = Rounds("bout", label = "Dice after each bout", points = { state -> state.sides.entries.associate { (seat, side) -> setOf(seat) to side.size } }) { move in boutEnds || outcome(after) != null },
     )
 
-    private fun Change<DiceJiuJitsuState>.collects(seat: Seat) = moveOf(seat) == collect
+    private fun Change<DiceJiuJitsuState>.winsBout(seat: Seat) = moveOf(seat) in boutEnds
 
-    // A thrown die comes up as only the host knows, and a taken one goes where the rules say
-    override fun showsAtOnce(move: Move, view: TableView) = !(move is Move.Play && move.word != "Call")
+    // Only the host knows what a thrown die shows, where a taken one goes, and whether a call is the last, which throws the dice
+    override fun showsAtOnce(move: Move, view: TableView) = move !is Move.Play
 
     override fun view(state: DiceJiuJitsuState, seat: Seat): TableView {
         val piles = both.flatMap { owner ->
@@ -180,13 +188,18 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
             )
         }
         val taking = (state.step as? Step.Taking)?.let { step -> pile(raised, "", PileLayout.SPREAD, step.dice.map { it.sort.showing(it.face) }).copy(rolls = step.dice.map { 1 }) }
+        val out = pile(lost, "Out of play", PileLayout.ASIDE, state.executed.map { it.unthrown }).takeIf { state.rules[executionOption] }
 
         return TableView(
-            piles + listOfNotNull(taking),
+            piles + listOfNotNull(taking, out),
             outcome(state)?.lastWord() ?: state.said,
             both.map { Fact("Dice", "${state.side(it).size}", setOf(it)) },
-            // Their buttons come up where the one to collect was, and a second tap on that would choose for good
-            holdsTaps = state.step == Step.Ordering || state.step == Step.Swapping,
+            // Their buttons come up where the one to collect was, or beside it, and a second tap there would choose for good
+            holdsTaps = when (state.step) {
+                Step.Ordering, Step.Swapping -> true
+                is Step.Won -> choices(state, seat).size > 1
+                else -> false
+            },
         )
     }
 
@@ -222,6 +235,8 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
 
     /** Whether cards do what they do: not in a square-off, nor in a war, the only time both throw more than once. */
     private val DiceJiuJitsuState.isOrdinary get() = squareOff == null && sides.values.any { it.thrown.size == 1 }
+
+    private val DiceJiuJitsuState.isWar get() = sides.values.all { it.thrown.size > 1 }
 
     private fun DiceJiuJitsuState.mayPick(sort: Sort) = squareOff == null || rules[cardsOption] || sort != Sort.CARDS
 
@@ -309,6 +324,18 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
         val cleared = cleared(by)
 
         return if (isOrdinary && mine.isCard) cleared.copy(owed = cards.map { it.face }, winner = by).next() else cleared.next()
+    }
+
+    /** By house rule, the winner of a war may put the other's dice from it out of the game, rather than take them. */
+    private fun DiceJiuJitsuState.execution(by: Seat): Choice<DiceJiuJitsuState>? {
+        val theirs = sides.values.flatMap { it.thrown }.filter { it.from != by }
+        if (!rules[executionOption] || !isWar || theirs.isEmpty()) return null
+
+        return execute.then {
+            val kept = sides.mapValues { (_, side) -> side.copy(thrown = side.thrown.filter { it.from == by }) }
+
+            copy(sides = kept, executed = executed + theirs.map { it.sort }).cleared(by).next()
+        }
     }
 
     /** With the table cleared: every die goes to the graveyard of the seat they were won [by], or else of whoever it came from. */
