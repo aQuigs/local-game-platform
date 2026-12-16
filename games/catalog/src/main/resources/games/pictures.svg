@@ -98,6 +98,20 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#24307a" d="M15 26L20 14L25 26M17 22L23 22M39 14L49 14M44 14L44 26M16 49L16 38L20 44L24 38L24 49M39 38L39 50M39 38L44 38Q49 38 49 41Q49 44 44 44L39 44M44 44L49 50"/>
     </symbol>
 
+    <symbol id="BoobyTrap" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#e8a95e" stroke="#1e1b16" d="M6 3L58 3L58 56L6 56Z"/>
+        <path fill="#8c5a3b" stroke="#1e1b16" d="M11 8L53 8L53 51L11 51Z"/>
+        <path fill="none" stroke="#d63a33" stroke-width="1" d="M7.5 12H9.5M7.5 17H9.5M7.5 22H9.5M7.5 27H9.5M7.5 32H9.5M7.5 37H9.5M7.5 42H9.5M7.5 47H9.5"/>
+        <path fill="#d4505f" stroke="#1e1b16" stroke-width="1.4" d="M12.5 16.5A6 6 0 1 0 24.5 16.5A6 6 0 1 0 12.5 16.5ZM35 16.5A6 6 0 1 0 47 16.5A6 6 0 1 0 35 16.5ZM32.5 28.5A6 6 0 1 0 44.5 28.5A6 6 0 1 0 32.5 28.5Z"/>
+        <path fill="#406cb4" stroke="#1e1b16" stroke-width="1.4" d="M24.8 15A4.7 4.7 0 1 0 34.2 15A4.7 4.7 0 1 0 24.8 15ZM12.3 28.8A4.7 4.7 0 1 0 21.7 28.8A4.7 4.7 0 1 0 12.3 28.8Z"/>
+        <path fill="#ecdc74" stroke="#1e1b16" stroke-width="1.4" d="M25.2 24.6A3.8 3.8 0 1 0 32.8 24.6A3.8 3.8 0 1 0 25.2 24.6ZM44.8 25A3.8 3.8 0 1 0 52.4 25A3.8 3.8 0 1 0 44.8 25Z"/>
+        <path fill="#1e1b16" stroke="none" d="M17.3 16.5A1.2 1.2 0 1 0 19.7 16.5A1.2 1.2 0 1 0 17.3 16.5ZM39.8 16.5A1.2 1.2 0 1 0 42.2 16.5A1.2 1.2 0 1 0 39.8 16.5ZM37.3 28.5A1.2 1.2 0 1 0 39.7 28.5A1.2 1.2 0 1 0 37.3 28.5ZM28.5 15A1 1 0 1 0 30.5 15A1 1 0 1 0 28.5 15ZM16 28.8A1 1 0 1 0 18 28.8A1 1 0 1 0 16 28.8ZM28.2 24.6A0.8 0.8 0 1 0 29.8 24.6A0.8 0.8 0 1 0 28.2 24.6ZM47.8 25A0.8 0.8 0 1 0 49.4 25A0.8 0.8 0 1 0 47.8 25Z"/>
+        <path fill="#eaaa62" stroke="#1e1b16" d="M11 35L53 35L53 39.5L11 39.5Z"/>
+        <path fill="none" stroke="#5d6266" stroke-width="1.6" d="M32 39.5L29 41L35 43L29 45L35 47L29 49L32 51"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="2.4" d="M32 56L32 59"/>
+        <path fill="#e8c38a" stroke="#1e1b16" d="M29 59L35 59Q36 59 36 60L36 62Q36 63 35 63L29 63Q28 63 28 62L28 60Q28 59 29 59Z"/>
+    </symbol>
+
     <symbol id="Bridge" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#ffffff" stroke="#1e1b16" d="M34 6L54 6Q58 6 58 10L58 30Q58 34 54 34L34 34Q30 34 30 30L30 10Q30 6 34 6Z"/>
         <path fill="#ffffff" stroke="#1e1b16" d="M10 30L30 30Q34 30 34 34L34 54Q34 58 30 58L10 58Q6 58 6 54L6 34Q6 30 10 30Z"/>

@@ -2,11 +2,18 @@ package com.sqftware.gamenight.ui.pieces
 
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
@@ -16,6 +23,8 @@ import com.sqftware.gamenight.table.Chessman
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deed
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Disc
+import com.sqftware.gamenight.table.DiscSize
 import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Mark
 import com.sqftware.gamenight.table.OddDie
@@ -109,7 +118,8 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.BADGE -> BadgeLook
     PieceKind.COIN -> CoinLook
     PieceKind.SPOON -> SpoonLook
-    PieceKind.PEG, PieceKind.POND, PieceKind.TUBE, PieceKind.DESK, PieceKind.TRAY, PieceKind.PAPER, PieceKind.PAD, PieceKind.STRIP, PieceKind.LETTER_DIE -> WholeLook
+    PieceKind.DISC -> DiscLook
+    PieceKind.PEG, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.TRAY, PieceKind.PAPER, PieceKind.PAD, PieceKind.STRIP, PieceKind.LETTER_DIE -> WholeLook
     PieceKind.GEM -> GemLook
     PieceKind.PIN -> PinLook
     PieceKind.STONE -> StoneLook
@@ -206,6 +216,29 @@ private val BagLook = PicturedLook("BAG", aspect = 1.1f, corner = 0.2f, R.plural
 private class PicturedLook(private val picture: String, aspect: Float, corner: Float, described: Int) : PieceLook(aspect, corner, described) {
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = Picture(boardPictures.getValue(picture), modifier.size(width, width * aspect))
+}
+
+/** The pieces of a spring tray: a row of each size from the smallest, each in so many looks across, as large as the largest is wide. */
+internal const val DISC_LOOKS = 6
+internal val DiscSheet = PictureSheet(R.drawable.springdiscs, columns = DISC_LOOKS, rows = DiscSize.entries.size, room = 1.4f)
+
+private object DiscLook : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
+    override val pick get() = R.string.table_pick_piece
+
+    @Composable
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
+        val disc = piece as? Disc ?: return
+        val picture = DiscSheet.read(LocalResources.current)
+
+        Box(
+            modifier
+                .size(width)
+                // Not in a layer of its own, which would cut off its shadow
+                .graphicsLayer(alpha = if (dimmed) 0.45f else 1f, compositingStrategy = CompositingStrategy.ModulateAlpha)
+                .drawBehind { with(DiscSheet) { draw(picture, 0, disc.size.ordinal) } }
+                .clearAndSetSemantics { if (speaks) contentDescription = "${disc.size.dye.title} piece" },
+        )
+    }
 }
 
 private val WholeLook = NoLook()

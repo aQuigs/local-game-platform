@@ -58,6 +58,9 @@ const CUES = {
     MARBLE_STRUCK: sound('clack', 6),
     HEAD_SENT: sound('chomp', 4),
     MARBLES_MET: sound('balls', 6),
+    LOOSE_ONE_TAKEN: sound('loose', 1),
+    HELD_ONE_TAKEN: sound('held', 1),
+    BAR_JUMPED: sound('sprung', 1),
 };
 
 const OVER = sound('game_over');

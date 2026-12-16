@@ -1743,6 +1743,9 @@ button.strewn .card { pointer-events: auto; }
 .card.orb.CHIP::before { background-position-y: 75%; }
 .card.orb.OPAQUE_MARBLE::before { background-position-y: 100%; }
 .card.orb.mark { scale: .4; }
+/* As large as the largest is wide, as the app's DiscSheet */
+.card.disc { flex: none; width: var(--card); height: var(--card); border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }
+.card.disc::before { content: ""; position: absolute; inset: -20%; background: url(springdiscs.webp) 0 calc(var(--size) * 50%) / 600% 300%; }
 .painted .card.orb.lid { width: calc(var(--card) + 1px); height: calc(var(--card) * .7); border-radius: 0; background: linear-gradient(#d09a80 2%, #a5654a 8%, #8f5138 88%, #4e241a); }
 .card.orb.lid::before { content: none; }
 .card.soldier { flex: none; width: var(--card); height: var(--card); border: 0; border-radius: 16%; background: none; box-shadow: var(--ring, none); }
@@ -2029,4 +2032,8 @@ button.card.can:hover { transform: translateY(-4px); }
 .pond :is(.marble, .head) { transition: transform 66ms linear; }
 .shared:has(.tube) small { min-height: 1.2em; }
 .tube canvas { display: block; width: min(100cqw, (100cqh - 3.4rem) * .62); margin: auto; touch-action: none; -webkit-tap-highlight-color: transparent; cursor: grab; }
+.table:has(.springtray) .shared { flex: 1 0 190px; container-type: size; }
+/* What room the pieces out of play and the notice leave, and as tall to its width as the picture in springtray.js */
+.springtray { flex: 1 1 0; align-self: stretch; min-height: 0; container-type: size; }
+.springtray canvas { display: block; width: min(100cqw, 100cqh * .732); margin: auto; -webkit-tap-highlight-color: transparent; cursor: pointer; }
 .desk-board canvas { display: block; width: min(100cqw, (100cqh - 2.4rem) / 1.18); margin: auto; touch-action: none; -webkit-tap-highlight-color: transparent; }

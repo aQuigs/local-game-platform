@@ -18,6 +18,7 @@ import com.sqftware.gamenight.table.RouletteWheel.Companion.HOP
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.SpringTray
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.Tube
@@ -95,8 +96,9 @@ internal fun moves(was: TableView, shown: TableView): List<Cue> {
     val travels = travels(before, now)
     val dice = rolled(before, now).size
     val ponds = before.ponds.zip(now.ponds)
+    val trays = before.trays.zip(now.trays)
 
-    return PieceKind.entries.filter { hasMoved(it, before, now) }.mapNotNull { it.heard(dice) } + listOfNotNull(
+    return PieceKind.entries.mapNotNull { kind -> kind.heard(dice)?.takeIf { hasMoved(kind, before, now) } } + listOfNotNull(
         Cue.CHIPS_MOVED.takeIf { before.stakes != now.stakes || paid(before, now).isNotEmpty() },
         Cue.HANDFUL_TAKEN.takeIf { isHandful(before, now) },
         Cue.PIECE_TAKEN.takeIf { travels.any { (to, from) -> isTaken(before, from, now, to) } },
@@ -105,10 +107,25 @@ internal fun moves(was: TableView, shown: TableView): List<Cue> {
         Cue.HEAD_SENT.takeIf { ponds.any { (then, pond) -> then.heads.zip(pond.heads).any { (old, new) -> new.isUp && !old.isUp } } },
         Cue.DROP.takeIf { ponds.any { (then, pond) -> pond.eaten > then.eaten } },
         Cue.MARBLES_MET.takeIf { ponds.any { (then, pond) -> pond.strikes > then.strikes } },
+        trays.firstNotNullOfOrNull { (then, tray) -> tray.heard(then) },
     )
 }
 
 private val TableView.ponds get() = piles.flatMap { it.pieces }.filterIsInstance<Pond>()
+
+private val TableView.trays get() = piles.mapNotNull { it.pieces.firstOrNull() as? SpringTray }
+
+/** The bar's jump, or a disc lifted out that was held tight or was loose. */
+private fun SpringTray.heard(then: SpringTray): Cue? {
+    val gone = then.discs.indices.filter { then.discs[it] != null && discs.getOrNull(it) == null }
+
+    return when {
+        then.bar - bar >= SpringTray.TICK -> Cue.BAR_JUMPED
+        then.held in gone -> Cue.HELD_ONE_TAKEN
+        gone.isNotEmpty() -> Cue.LOOSE_ONE_TAKEN
+        else -> null
+    }
+}
 
 private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolean {
     // What glows makes no sound, nor does what only one seat sees, how a piece would lie if played there, a space that is listed only to be in reach or a pen passed on, and chips make their own
@@ -143,7 +160,7 @@ private fun PieceKind.heard(dice: Int): Cue? = when (this) {
     PieceKind.PIG -> Cue.PIGS_ROLLED
     PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN
     PieceKind.SPINNER -> Cue.WHEEL_SPUN
-    PieceKind.POND, PieceKind.TUBE, PieceKind.DESK, PieceKind.PROP, PieceKind.WHEEL -> null
+    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.PROP, PieceKind.WHEEL -> null
 }
 
 private val Sound.cue: Cue get() = when (this) {

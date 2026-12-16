@@ -38,6 +38,11 @@ fun <S> most(label: String, measure: Measure = Measure.COUNT, of: Change<S>.(Sea
 
 fun <S> fewest(label: String, measure: Measure = Measure.COUNT, of: Change<S>.(Seat) -> Int?): Stat<S> = Stat(label, measure) { changes, seat -> changes.mapNotNull { it.of(seat) }.minOrNull() }
 
+/** The most changes in a row that [are] one for a seat, until one that is not, where null is neither. */
+fun <S> mostInARow(label: String, are: Change<S>.(Seat) -> Boolean?): Stat<S> = Stat(label, Measure.COUNT) { changes, seat ->
+    changes.mapNotNull { it.are(seat) }.longestRun()
+}
+
 /** What a seat has of it as the game ends. */
 fun <S> atTheEnd(label: String, measure: Measure = Measure.COUNT, of: S.(Seat) -> Int): Stat<S> = Stat(label, measure) { changes, seat -> changes.last().after.of(seat) }
 

@@ -303,3 +303,9 @@
 114 type initial line pen
 115 PieceKind OPAQUE_MARBLE
 115 PrintedBoard ABALONE
+116 DiscSize LARGE MEDIUM SMALL
+116 PieceKind DISC SPRING_TRAY
+116 Spot size:DiscSize x:Int y:Int
+116 disc size:DiscSize
+116 springTray bar:Int discs:list<Spot?> held:Int?= popped:list<Spot>=
+116 type Spot disc springTray

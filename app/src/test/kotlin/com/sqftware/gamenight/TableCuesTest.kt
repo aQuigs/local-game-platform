@@ -20,6 +20,7 @@ import com.sqftware.gamenight.table.ChipDrop
 import com.sqftware.gamenight.table.Climb
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Domino
+import com.sqftware.gamenight.table.DiscSize
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.Move
@@ -42,6 +43,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.SpringTray
 import com.sqftware.gamenight.table.Stakes
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
@@ -151,6 +153,18 @@ class CueTest {
         assertCues(pond(reach = 100, isUp = true), pond(reach = 100, eaten = 1), Cue.DROP)
         assertCues(pond(strikes = 1), pond(x = 9, strikes = 3), Cue.MARBLES_MET)
         assertCues(pond(reach = 100), pond())
+    }
+
+    @Test
+    fun aSpringTrayIsHeardAsADiscComesOutAndAsItsBarJumps() {
+        fun tray(vararg left: Int, bar: Int = 16000, held: Int? = null) = shown().copy(
+            view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(SpringTray(List(3) { at -> SpringTray.Spot(DiscSize.SMALL, at * 3000, 0).takeIf { at in left } }, bar, held)), kind = PieceKind.SPRING_TRAY))),
+        )
+
+        assertCues(tray(0, 1, 2), tray(0, 2), Cue.LOOSE_ONE_TAKEN)
+        assertCues(tray(0, 1, 2), tray(0, 1, 2, held = 1))
+        assertCues(tray(0, 1, 2, held = 1), tray(0, 2, bar = 15900), Cue.HELD_ONE_TAKEN)
+        assertCues(tray(0, 2), tray(0, bar = 16000 - SpringTray.TICK), Cue.BAR_JUMPED)
     }
 
     @Test

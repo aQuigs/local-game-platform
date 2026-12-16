@@ -1,0 +1,337 @@
+<!doctype html>
+<!--
+Models the tray of Booby-Trap (Parker Brothers, 1965) in pine and hardboard, with its painted wooden pieces, after photos of a loaded 1965 tray
+(sahmreviews.com, Booby-Trap-Board.jpg and Booby-Trap-Setup.jpg). The logo is drawn after the block letters on the 1965 box.
+Open this with #boobytrap, #springtray, #springbar, #springcoil or #springdiscs and save the canvas, whose background is clear, for
+app/src/main/res/drawable-nodpi as webp. All is measured in inches of the real tray, from its outer far-left corner, with what is an inch high
+seen K inches farther up, and where each picture goes as in SpringTrayBoard.kt; the drawing itself is in S to the inch.
+-->
+<meta charset="utf-8">
+<style>body { margin: 0; background: #1f6b46; } canvas { display: block; }</style>
+<canvas></canvas>
+<script type="module">
+const S = 34;
+const K = 0.35;
+const W = 8.75, L = 12, WALL = 0.7, H = 1.1, BAR = 0.75, BAR_H = 0.95, ROD_Z = 0.45, KNOB = 12.88;
+const IW = W - 2 * WALL;
+const DISC_T = 0.36, STEM_R = 0.105, STEM_H = 0.22;
+// From the smallest up, as DiscSize has them
+const KINDS = [
+    { r: 0.31, top: [236, 220, 116], side: [192, 172, 70] },
+    { r: 0.3875, top: [64, 108, 180], side: [40, 70, 126] },
+    { r: 0.496, top: [212, 80, 98], side: [158, 48, 66] },
+];
+const VARIANTS = 6;
+// How long the spring is drawn, for the board to stretch it to where the bar is
+const COIL = 4.3;
+
+// Each picture: from the left and the top, how wide and how high, in inches, and how many pixels to the inch
+const PICTURES = {
+    boobytrap: [[2.525, -1.5, 3.7, 0.95], 160],
+    springtray: [[-0.4, -0.45, 9.7, 13.9], 100],
+    // From the bar's face
+    springbar: [[WALL - 0.15, -0.36, IW + 0.3, 1.56], 120],
+    // From the bar's back to the head wall, as long as COIL
+    springcoil: [[W / 2 - 0.2, 0, 0.62, COIL], 150],
+    // Each about where a piece stands on the floor
+    springdiscs: [[-0.7, -0.7, 1.4, 1.4], 128],
+};
+
+let F = 1;
+const blur = (px) => `blur(${px * F}px)`;
+
+function rng(seed) {
+    return () => {
+        seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+        let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+}
+
+const rgb = (c, f = 1, a = 1) => `rgba(${c.map(v => Math.max(0, Math.min(255, v * f | 0))).join(",")},${a})`;
+const X = (x) => x * S;
+const Y = (y, z = 0) => (y - z * K) * S;
+
+function grainFill(ctx, x, y, w, h, along, rand, base, light, dark) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    ctx.fillStyle = base; ctx.fillRect(x, y, w, h);
+    const n = Math.ceil((along === "x" ? h : w) * 1.4);
+    for (let i = 0; i < n; i++) {
+        ctx.strokeStyle = rand() < 0.5 ? light : dark;
+        ctx.globalAlpha = 0.05 + rand() * 0.12;
+        ctx.lineWidth = 0.4 + rand() * 1.3;
+        ctx.beginPath();
+        const o = rand() * (along === "x" ? h : w), wob = (rand() - .5) * 3, f = 0.004 + rand() * 0.02, ph = rand() * 6;
+        for (let t = 0; t <= (along === "x" ? w : h); t += 4) {
+            const off = o + Math.sin(t * f + ph) * wob;
+            along === "x" ? ctx.lineTo(x + t, y + off) : ctx.lineTo(x + off, y + t);
+        }
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+
+function hardboard(ctx, x, y, w, h, rand) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    const g = ctx.createLinearGradient(x, y, x + w, y + h);
+    g.addColorStop(0, "#93603f"); g.addColorStop(0.5, "#8c5a3b"); g.addColorStop(1, "#7c4e34");
+    ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+    for (let i = 0; i < w * h * 0.25; i++) {
+        ctx.fillStyle = rand() < 0.5 ? "rgba(60,30,15,0.09)" : "rgba(190,140,100,0.07)";
+        ctx.fillRect(x + rand() * w, y + rand() * h, 0.6 + rand() * 1.2, 0.6 + rand() * 1.2);
+    }
+    ctx.restore();
+}
+
+/** The floor with the far wall's inner face, under the pieces, and the shadow of the whole tray on the table. */
+function floor(ctx) {
+    const rand = rng(7);
+    const inL = X(WALL);
+
+    ctx.save();
+    ctx.filter = blur(10);
+    ctx.fillStyle = "rgba(0,0,0,0.55)";
+    ctx.fillRect(X(0) + 6, Y(0, H) + 10, W * S, Y(L, -0.2) - Y(0, H));
+    ctx.restore();
+
+    hardboard(ctx, inL, Y(WALL), IW * S, (L - 2 * WALL) * S, rand);
+    let g = ctx.createLinearGradient(0, Y(WALL), 0, Y(WALL + 0.55));
+    g.addColorStop(0, "rgba(30,12,0,0.55)"); g.addColorStop(1, "rgba(30,12,0,0)");
+    ctx.fillStyle = g; ctx.fillRect(inL, Y(WALL), IW * S, 0.55 * S);
+    g = ctx.createLinearGradient(inL, 0, inL + 0.35 * S, 0);
+    g.addColorStop(0, "rgba(30,12,0,0.45)"); g.addColorStop(1, "rgba(30,12,0,0)");
+    ctx.fillStyle = g; ctx.fillRect(inL, Y(WALL), 0.35 * S, (L - 2 * WALL) * S);
+
+    // Toward us and out of the light
+    grainFill(ctx, inL, Y(WALL, H), IW * S, H * K * S, "x", rand, "#cf8d4c", "#e2a764", "#b2733a");
+}
+
+/** Over the pieces: the walls' tops with the ruler, the head wall's outer face, and the rod out through it to its knob. */
+function walls(ctx) {
+    const rand = rng(8);
+    const x0 = X(0), inL = X(WALL), inR = X(W - WALL), cx = X(W / 2);
+
+    // The long ones run the tray's length, the short ones fit between
+    const top = (Y0, Y1, X0, X1, along) => grainFill(ctx, X(X0), Y(Y0, H), (X1 - X0) * S, (Y1 - Y0) * S, along, rand, "#efb56e", "#f8cd90", "#d6994f");
+    top(WALL, L - WALL, 0, WALL, "y");
+    top(WALL, L - WALL, W - WALL, W, "y");
+    top(0, WALL, 0, W, "x");
+    top(L - WALL, L, 0, W, "x");
+    ctx.strokeStyle = "rgba(110,60,20,0.45)"; ctx.lineWidth = 1;
+    for (const y of [WALL, L - WALL]) { ctx.beginPath(); ctx.moveTo(X(0), Y(y, H)); ctx.lineTo(X(WALL), Y(y, H)); ctx.moveTo(X(W - WALL), Y(y, H)); ctx.lineTo(X(W), Y(y, H)); ctx.stroke(); }
+    ctx.strokeStyle = "rgba(255,240,210,0.5)";
+    ctx.beginPath(); ctx.moveTo(x0 + 0.5, Y(0, H)); ctx.lineTo(x0 + 0.5, Y(L, H)); ctx.moveTo(x0, Y(0, H) + 0.5); ctx.lineTo(X(W), Y(0, H) + 0.5); ctx.stroke();
+    // The grooves the bar slides in
+    ctx.strokeStyle = "rgba(90,45,10,0.4)";
+    ctx.beginPath(); ctx.moveTo(inL, Y(WALL, H)); ctx.lineTo(inL, Y(L - WALL, H)); ctx.moveTo(inR, Y(WALL, H)); ctx.lineTo(inR, Y(L - WALL, H)); ctx.stroke();
+
+    grainFill(ctx, x0, Y(L, H), W * S, Y(L, -0.2) - Y(L, H), "x", rand, "#df9c58", "#efb574", "#bb7b3e");
+    ctx.fillStyle = "rgba(255,240,210,0.4)"; ctx.fillRect(x0, Y(L, H), W * S, 1);
+
+    const rodTop = Y(L, ROD_Z), knobY = Y(KNOB);
+    const rr = 0.1 * S;
+    ctx.save();
+    ctx.filter = blur(3); ctx.fillStyle = "rgba(0,0,0,0.5)";
+    ctx.fillRect(cx - rr + 5, rodTop + 6, rr * 2, knobY - rodTop);
+    ctx.beginPath(); ctx.arc(cx + 6, knobY + 8, 0.28 * S, 0, 7); ctx.fill();
+    ctx.restore();
+    let g = ctx.createLinearGradient(cx - rr, 0, cx + rr, 0);
+    g.addColorStop(0, "#b98d55"); g.addColorStop(0.35, "#f3d7a2"); g.addColorStop(1, "#9c7040");
+    ctx.fillStyle = g; ctx.fillRect(cx - rr, rodTop, rr * 2, knobY - rodTop);
+    const kr = 0.23 * S, kl = 0.45 * S;
+    g = ctx.createLinearGradient(cx - kr, 0, cx + kr, 0);
+    g.addColorStop(0, "#b4864c"); g.addColorStop(0.35, "#f6d9a0"); g.addColorStop(1, "#8f6334");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.roundRect(cx - kr, knobY - kl / 2, kr * 2, kl, kr * 0.7); ctx.fill();
+    ctx.fillStyle = "rgba(120,70,25,0.35)"; ctx.fillRect(cx - kr + 2, knobY - kl / 2 + 3, kr * 2 - 4, 1);
+
+    ruler(ctx);
+}
+
+const RED_INK = "#d63a33";
+
+/** Printed on the top of the left wall, read from the far end down, its ticks along the inner edge. */
+function ruler(ctx) {
+    ctx.save();
+    ctx.translate(X(WALL), Y(0, H));
+    ctx.rotate(Math.PI / 2);
+    ctx.fillStyle = RED_INK; ctx.strokeStyle = RED_INK;
+    ctx.globalAlpha = 0.9;
+    ctx.lineWidth = 0.7;
+    let n = 0;
+    for (let t = 1.7; t <= 9.2 + 1e-6; t += 0.25, n++) {
+        const x = t * S;
+        if (n % 2 === 0) {
+            ctx.beginPath(); ctx.moveTo(x, 1); ctx.lineTo(x, 4.2); ctx.stroke();
+        } else {
+            ctx.font = "bold 5px Helvetica";
+            ctx.textAlign = "center"; ctx.textBaseline = "top";
+            ctx.fillText(String(5 - ((n >> 1) % 5)), x, 0.8);
+        }
+    }
+    ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+    const fit = (text, font, from, to, base, mark) => {
+        ctx.save();
+        ctx.font = font;
+        const w = ctx.measureText(text).width;
+        ctx.translate(from * S, base);
+        ctx.scale((to - from) * S / w, 1);
+        ctx.fillText(text, 0, 0);
+        if (mark) { ctx.font = "5px Helvetica"; ctx.fillText("®", w + 0.6, -9); }
+        ctx.restore();
+    };
+    fit("BOOBY-TRAP", "14px Impact", 1.6, 3.45, 19.6, true);
+    fit("U.S. PATENT NO. 3,168,311", "bold 5px Helvetica", 4.2, 6.2, 17.4);
+    fit("PARKER BROTHERS, INC.", "bold 6px Helvetica", 6.6, 9.3, 17.6);
+    ctx.restore();
+}
+
+/** The bar with its face at the far wall: its top, its face toward the spring, its ends in the walls' grooves, and its shadow. */
+function bar(ctx) {
+    const rand = rng(9);
+    const inL = X(WALL);
+    const barTop = Y(0, BAR_H), barBot = Y(BAR, BAR_H), barFloor = Y(BAR);
+
+    ctx.save();
+    ctx.filter = blur(4);
+    ctx.fillStyle = "rgba(25,10,0,0.5)";
+    ctx.fillRect(inL, barFloor, IW * S, 0.3 * S);
+    ctx.restore();
+    grainFill(ctx, inL - 4, barBot, IW * S + 8, barFloor - barBot, "x", rand, "#d08c4a", "#e3a762", "#ac6c34");
+    grainFill(ctx, inL - 4, barTop, IW * S + 8, barBot - barTop, "x", rand, "#eaaa62", "#f6c482", "#cd8c4a");
+    ctx.fillStyle = "rgba(255,240,210,0.35)"; ctx.fillRect(inL - 4, barTop, IW * S + 8, 1.2);
+    ctx.fillStyle = "rgba(60,30,0,0.35)"; ctx.fillRect(inL - 4, barBot - 1, IW * S + 8, 1);
+}
+
+/** The bare spring around the rod, COIL long, and its shadow. */
+function coil(ctx) {
+    const cx = X(W / 2), sTop = 0, sBot = COIL * S, sr = 0.16 * S;
+
+    ctx.save();
+    ctx.filter = blur(3);
+    ctx.fillStyle = "rgba(25,10,0,0.45)";
+    ctx.fillRect(cx - sr + 5, sTop + 6, sr * 2, sBot - sTop);
+    ctx.restore();
+    const g = ctx.createLinearGradient(cx - sr, 0, cx + sr, 0);
+    g.addColorStop(0, "#5d6266"); g.addColorStop(0.3, "#d9dde0"); g.addColorStop(0.55, "#a9aeb2"); g.addColorStop(1, "#4a4e52");
+    ctx.fillStyle = g; ctx.fillRect(cx - sr, sTop, sr * 2, sBot - sTop);
+    ctx.strokeStyle = "rgba(40,44,48,0.7)"; ctx.lineWidth = 0.9;
+    for (let y = sTop + 1.5; y < sBot; y += 0.085 * S) {
+        ctx.beginPath(); ctx.moveTo(cx - sr, y); ctx.quadraticCurveTo(cx, y + 2.4, cx + sr, y + 1.2); ctx.stroke();
+    }
+    ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 0.6;
+    for (let y = sTop + 2.6; y < sBot; y += 0.085 * S) {
+        ctx.beginPath(); ctx.moveTo(cx - sr * 0.6, y); ctx.quadraticCurveTo(cx - sr * 0.2, y + 1.6, cx + sr * 0.2, y + 1.5); ctx.stroke();
+    }
+}
+
+/** A piece standing on the floor at (0, 0): matte paint worn here and there, its stem a little off its middle, and its shadow. */
+function disc(ctx, kind, variant) {
+    const rand = rng(kind * 31 + variant * 7 + 1);
+    const k = KINDS[kind];
+    const f = 0.93 + variant / (VARIANTS - 1) * 0.14;
+    const stem = [rand() - .5, rand() - .5];
+    const cx = 0, base = Y(0), top = Y(0, DISC_T), r = k.r * S;
+
+    ctx.save();
+    ctx.filter = blur(2.2);
+    ctx.fillStyle = "rgba(20,8,0,0.5)";
+    ctx.beginPath(); ctx.arc(cx + 2.2, base + 2.2, r * 0.98, 0, 7); ctx.fill();
+    ctx.restore();
+
+    const sg = ctx.createLinearGradient(cx - r, 0, cx + r, 0);
+    sg.addColorStop(0, rgb(k.side, f * 1.05)); sg.addColorStop(0.45, rgb(k.side, f * 1.12)); sg.addColorStop(1, rgb(k.side, f * 0.7));
+    ctx.fillStyle = sg;
+    ctx.beginPath();
+    ctx.arc(cx, base, r, 0, Math.PI); ctx.lineTo(cx - r, top); ctx.arc(cx, top, r, Math.PI, 0, true); ctx.closePath(); ctx.fill();
+
+    const tg = ctx.createRadialGradient(cx - r * 0.35, top - r * 0.4, r * 0.1, cx, top, r * 1.05);
+    tg.addColorStop(0, rgb(k.top, f * 1.1)); tg.addColorStop(0.7, rgb(k.top, f)); tg.addColorStop(1, rgb(k.top, f * 0.86));
+    ctx.fillStyle = tg;
+    ctx.beginPath(); ctx.arc(cx, top, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = rgb(k.top, f * 1.18, 0.5); ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.arc(cx, top, r - 0.6, Math.PI * 0.9, Math.PI * 1.65); ctx.stroke();
+
+    for (let i = 0; i < r * 1.2 * (1 + variant % 3 * 0.5); i++) {
+        const a = rand() * 7, q = Math.sqrt(rand()) * r * 0.92;
+        ctx.fillStyle = rand() < 0.6 ? rgb(k.top, 1.25, 0.35) : rgb(k.side, 0.8, 0.35);
+        ctx.fillRect(cx + Math.cos(a) * q, top + Math.sin(a) * q, 0.9, 0.9);
+    }
+
+    const scx = cx + stem[0] * 1.2, sb = top + stem[1] * 1.2, st = sb - STEM_H * K * S, sr = STEM_R * S;
+    ctx.fillStyle = "rgba(20,8,0,0.35)";
+    ctx.beginPath(); ctx.arc(scx + 1.6, sb + 1.4, sr, 0, 7); ctx.fill();
+    ctx.fillStyle = rgb(k.side, f);
+    ctx.beginPath(); ctx.arc(scx, sb, sr, 0, Math.PI); ctx.lineTo(scx - sr, st); ctx.arc(scx, st, sr, Math.PI, 0, true); ctx.closePath(); ctx.fill();
+    const stg = ctx.createRadialGradient(scx - sr * 0.4, st - sr * 0.4, 0, scx, st, sr);
+    stg.addColorStop(0, rgb(k.top, f * 1.22)); stg.addColorStop(1, rgb(k.top, f * 0.95));
+    ctx.fillStyle = stg;
+    ctx.beginPath(); ctx.arc(scx, st, sr, 0, 7); ctx.fill();
+}
+
+/** The box's red block letters on a white plaque, as wide to their height as there, with a long dash between the words. */
+function logo(ctx) {
+    const [[left, top, wide, high]] = PICTURES.boobytrap;
+    const cap = 0.6 * S, narrow = 0.85;
+    const dash = [0.3 * S, 0.1 * S], gap = 0.04 * S;
+
+    ctx.save();
+    ctx.fillStyle = "#f7f4ec";
+    ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 4 * F; ctx.shadowOffsetY = 1.5 * F;
+    ctx.beginPath(); ctx.roundRect(X(left) + 3, Y(top) + 2, wide * S - 6, high * S - 6, 4); ctx.fill();
+    ctx.restore();
+
+    ctx.font = `${cap / 0.79}px Impact`;
+    ctx.fillStyle = "#e8292b";
+    const [booby, trap] = ["BOOBY", "TRAP"].map((word) => ctx.measureText(word).width);
+    const across = booby + gap + dash[0] + gap + trap;
+    ctx.translate(X(left + wide / 2) - across * narrow / 2, Y(top + high / 2) + cap / 2 - 1.5);
+    ctx.scale(narrow, 1);
+    ctx.fillText("BOOBY", 0, 0);
+    ctx.fillRect(booby + gap, -cap * 0.55, dash[0], dash[1]);
+    ctx.fillText("TRAP", booby + gap + dash[0] + gap, 0);
+    ctx.font = `${cap * 0.2}px Helvetica`;
+    ctx.fillText("®", across + 2, -cap * 0.82);
+}
+
+const DRAW = {
+    boobytrap: logo,
+    // The floor beside the walls, each within its half
+    springtray(ctx) {
+        const [[left, top, wide, high]] = PICTURES.springtray;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(X(left), Y(top), wide * S, high * S); ctx.clip();
+        floor(ctx);
+        ctx.restore();
+        ctx.translate(wide * S, 0);
+        walls(ctx);
+    },
+    springbar: bar,
+    springcoil: coil,
+    springdiscs(ctx) {
+        const [[left, top, wide, high]] = PICTURES.springdiscs;
+        for (let kind = 0; kind < KINDS.length; kind++) {
+            for (let variant = 0; variant < VARIANTS; variant++) {
+                ctx.save();
+                ctx.translate(X(variant * wide), Y(kind * high));
+                disc(ctx, kind, variant);
+                ctx.restore();
+            }
+        }
+    },
+};
+
+const name = location.hash.slice(1) || "springtray";
+const [[left, top, wide, high], perInch] = PICTURES[name];
+const [across, down] = { springtray: [2, 1], springdiscs: [VARIANTS, KINDS.length] }[name] ?? [1, 1];
+const canvas = document.querySelector("canvas");
+Object.assign(canvas, { width: Math.round(wide * perInch * across), height: Math.round(high * perInch * down) });
+F = perInch / S;
+const ctx = canvas.getContext("2d");
+ctx.setTransform(F, 0, 0, F, -X(left) * F, -Y(top) * F);
+DRAW[name](ctx);
+document.title = "done";
+</script>
