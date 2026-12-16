@@ -89,30 +89,45 @@ data class Sleeper(val rest: Rest) : Prop {
 
 /**
  * The part of a roulette wheel that turns, so many pockets around from its 0 to the one that [stop]s at the left, and a ball that runs the
- * other way until it drops into that. It is marked [pocket].
+ * other way until it drops into that, as its [strikes] have it. It is marked [pocket].
  */
 @Serializable
 @SerialName("roulette")
-data class RouletteWheel(val stop: Int = 0, val pocket: String = "0", val hasDoubleZero: Boolean = true) : Prop {
+data class RouletteWheel(val stop: Int = 0, val pocket: String = "0", val hasDoubleZero: Boolean = true, val strikes: List<Strike> = STRIKES) : Prop {
     val pockets: Int get() = if (hasDoubleZero) 38 else 37
 
     init {
         require(stop in 0 until pockets) { "No wheel stops at $stop" }
+        require(strikes.isNotEmpty() && strikes.zipWithNext().all { (from, to) -> from.at < to.at }) { "No ball lands as $strikes" }
     }
 
     override val millis get() = MILLIS
-    override val hits get() = STRIKES.map { it.at }
+    override val hits get() = strikes.map { it.at }
 
     /** All of it is seen while it spins. */
     override val isOut get() = true
 
-    /** Of the ball on the pockets, so many milliseconds after it was let go and so many [pockets] before its own, from where it [hops] so much of the wheel's radius. */
-    class Strike(val at: Int, val pockets: Int, val hops: Float)
+    /**
+     * The ball meeting the pockets or a fret's edge, so many milliseconds after it was let go, so many hundredths of a pocket [before] the
+     * middle of its own, or less than none past it. It then flies to the next, at the most so many hundredths of a pocket [high], or rolls.
+     */
+    @Serializable
+    data class Strike(val at: Int, val before: Int, val high: Int = 0)
 
     companion object {
-        const val MILLIS = 4_700
+        const val MILLIS = 5_100
 
-        val STRIKES = listOf(Strike(2_900, 8, 0.13f), Strike(3_330, 3, 0.07f), Strike(3_640, 1, 0.03f), Strike(3_840, 0, 0f))
+        /** How fast the ball comes down onto the pockets, in pockets a second along them. */
+        const val LANDING = 50
+
+        /** How high a flight rises at least, in hundredths of a pocket, for the strike at its end to be heard as a hop's, not a rattle's. */
+        const val HOP = 40
+
+        /** How the ball lands from a host that sends no [strikes]. */
+        val STRIKES = listOf(Strike(3_500, 0))
+
+        /** A ball let go at random, as [RouletteBall] has it bounce, and let go again if it would not lie still in time. */
+        fun thrown(random: Random) = generateSequence { RouletteBall(random) }.first { it.isStill }.strikes
     }
 }
 

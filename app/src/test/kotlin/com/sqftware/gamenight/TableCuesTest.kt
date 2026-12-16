@@ -459,7 +459,11 @@ class TableCuesTest {
         show(link, set(RouletteWheel(), 1))
         assertEquals(listOf(Cue.BALL_ROLLED), cues.heard)
         advanceTimeBy(RouletteWheel.MILLIS.milliseconds)
-        assertEquals(listOf(Cue.BALL_ROLLED) + RouletteWheel.STRIKES.map { Cue.BALL_STRUCK }, cues.heard)
+        assertEquals(listOf(Cue.BALL_ROLLED, Cue.BALL_STRUCK), cues.heard)
+
+        show(link, set(RouletteWheel(strikes = listOf(RouletteWheel.Strike(2_400, 100, 50), RouletteWheel.Strike(2_600, 0, 10), RouletteWheel.Strike(2_700, 0))), 2))
+        advanceTimeBy(RouletteWheel.MILLIS.milliseconds)
+        assertEquals("a strike after a low flight is quieter", listOf(Cue.BALL_ROLLED, Cue.BALL_STRUCK, Cue.BALL_STRUCK, Cue.BALL_RATTLED), cues.heard.takeLast(4))
     }
 
     @Test

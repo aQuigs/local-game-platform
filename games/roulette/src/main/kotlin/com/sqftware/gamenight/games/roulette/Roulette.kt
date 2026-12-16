@@ -36,7 +36,7 @@ import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 
 data class RouletteState(
-    /** Feeds each spin and moves on with every use, so a replay spins the same. */
+    /** Feeds each spin and moves on with every use, so a replay spins the same. The ball bounces as what the last spin left has it. */
     val seed: Long,
     val rules: Rules,
     val stakes: Stakes<Bet>,
@@ -44,7 +44,10 @@ data class RouletteState(
     val spins: Int = 0,
     val pocket: Int = 0,
     val isSpinning: Boolean = false,
-)
+) {
+    /** How the ball bounces, once for every seat shown it. It is not part of the state, whose fingerprint a saved game is resumed by. */
+    val strikes by lazy { RouletteWheel.thrown(Random(seed.inv())) }
+}
 
 /** Roulette: every seat bets on where a ball comes to rest in a wheel. The chips are play money, and whoever has the most once all have cashed out wins. */
 object Roulette : Game<RouletteState> {
@@ -58,8 +61,8 @@ object Roulette : Game<RouletteState> {
     override val category = GameCategory.GAMBLING
     override val hasHands = false
     override val takesTurns = false
-    // The first to tell of what each seat has in all
-    override val wire = 99
+    // The first whose ball bounces its own way each spin
+    override val wire = 113
 
     private val layouts = listOf(false, true).associateWith(::Layout)
 
@@ -122,7 +125,7 @@ object Roulette : Game<RouletteState> {
         val places = layout.spots.map { stakes.spot(seat, it.pile, it.label, it.cell, listOf(it.bet)) }
 
         TableView(
-            listOfNotNull(hit) + places + PileView(Layout.wheel, "Wheel", PileLayout.STACK, listOf(layout.wheelAt(pocket)), Layout.wheelCell, kind = PieceKind.PROP, rolls = listOf(spins)) + stakes.rackAt(Layout.rackCell),
+            listOfNotNull(hit) + places + PileView(Layout.wheel, "Wheel", PileLayout.STACK, listOf(layout.wheelAt(pocket, strikes)), Layout.wheelCell, kind = PieceKind.PROP, rolls = listOf(spins)) + stakes.rackAt(Layout.rackCell),
             outcome(state)?.lastWord(with = "${stakes.chips.getValue(seat).grouped} chips") ?: called(seat),
             facts(),
             board = layout.board,

@@ -13,6 +13,7 @@ import com.sqftware.gamenight.table.PopDie
 import com.sqftware.gamenight.table.PrizeWheel
 import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.RouletteWheel
+import com.sqftware.gamenight.table.RouletteWheel.Companion.HOP
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
@@ -62,9 +63,9 @@ private fun beats(was: TableView, shown: TableView): List<Pair<Heard, Int>> {
     return rolled(before, now).flatMap { (now[it] as? Prop)?.beats.orEmpty() }
 }
 
-/** What is heard of a prop, in milliseconds from its start, as `beats` in `heard.js` has it. */
+/** What is heard of a prop, in milliseconds from its start, as `beats` in `heard.js` has it. A ball that comes down from low rattles. */
 internal val Prop.beats: List<Pair<Heard, Int>> get() = when (this) {
-    is RouletteWheel -> listOf(Cue.BALL_ROLLED to 0) + hits.map { Cue.BALL_STRUCK to it }
+    is RouletteWheel -> listOf(Cue.BALL_ROLLED to 0, Cue.BALL_STRUCK to strikes.first().at) + strikes.zipWithNext { from, to -> (if (from.high < HOP) Cue.BALL_RATTLED else Cue.BALL_STRUCK) to to.at }
     is PrizeWheel -> hits.map { Cue.PIN_PASSED to it }
     is PopDie -> hits.map { Cue.DIE_POPPED to it }
     is Tower -> hits.map { motor(left = millis - it) to it } + listOfNotNull(tune?.let { Tune(it) to 0 })

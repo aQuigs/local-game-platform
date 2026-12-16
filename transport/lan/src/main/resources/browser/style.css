@@ -871,7 +871,10 @@ div.cell.fan { pointer-events: none; }
 .prop.roulette .rim { inset: -10%; width: auto; translate: none; background-image: url(roulettebowl.webp); }
 .prop.roulette .wheel { inset: 0; width: 100%; translate: none; background-image: url(roulettewheel.webp); }
 .prop.roulette .single .wheel { background-image: url(roulettewheelsingle.webp); }
-.prop.roulette .ball { width: 4.6%; border-radius: 50%; background: radial-gradient(circle at 33% 33%, #fff, #e9e6dc 50%, #9c978a); box-shadow: 1px 1px 2px #0009; }
+.prop.roulette :is(.ball, .shade) { width: 3.8%; border-radius: 50%; }
+.prop.roulette .ball { background: radial-gradient(circle at 33% 33%, #fff, #e9e6dc 50%, #9c978a); }
+/* As the app has it: as wide as the ball, and down and right of where it is on the wheel by three tenths of its radius */
+.prop.roulette .shade { translate: -35% -35%; background: #00000073; }
 .prop.popDie .cube { width: 53.85%; background: url(popdie.webp) 0 0 / 600% 600%; }
 .prop.popDie .dome { inset: 0; width: 100%; translate: none; background-image: url(popdome.webp); }
 /* As the app's TowerFace has it: down to its base, filling its place where it stands on that, and otherwise with a large picture before more of the tower comes into sight over it */

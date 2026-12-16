@@ -72,9 +72,10 @@ enum class Cue : Heard {
     /** A pin of a wheel of prizes has passed its pointer. */
     PIN_PASSED,
 
-    /** The ball of a roulette wheel has been let go around it, or has hit its pockets. */
+    /** The ball of a roulette wheel has been let go around it, has hit its pockets, or rattles in one. */
     BALL_ROLLED,
     BALL_STRUCK,
+    BALL_RATTLED,
 
     /** A marble that falls among others has hit something. */
     MARBLE_STRUCK,

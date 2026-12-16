@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.roulette
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.RouletteWheel
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
@@ -110,6 +111,14 @@ class RouletteTest : GameContract<RouletteState>(Roulette) {
                 assertTrue(spot.label, spot.cell.column >= box.column && spot.cell.column + spot.cell.columns <= box.column + box.columns && spot.cell.row >= box.row && spot.cell.row + spot.cell.rows <= box.row + box.rows)
             }
         }
+    }
+
+    @Test
+    fun theBallBouncesItsOwnWayEachSpin() {
+        fun RouletteState.wheel() = checkNotNull(Roulette.view(this, ann).pile(Layout.wheel)).pieces.single() as RouletteWheel
+        val spins = generateSequence(game().betting("Red")) { Roulette.making(it, ann, Roulette.spin) }.drop(1).take(10).toList()
+
+        assertEquals(10, spins.map { it.wheel().strikes }.toSet().size)
     }
 
     @Test
