@@ -8,7 +8,9 @@ import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Property
+import com.sqftware.gamenight.table.StandingTower
 import com.sqftware.gamenight.table.TokenSheet
+import com.sqftware.gamenight.table.TowerPicture
 import com.sqftware.gamenight.transport.socket.hostOverSocket
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -69,7 +71,7 @@ private val FILES = mapOf(
     "table.js" to ContentType.Text.JavaScript,
 )
 
-private val PICTURES = listOf("agents", "arrow", "baccaratadded", "blocks", "cars", "catseyes", "cliff", "climber", "crapsadded", "crossings9", "crossings13", "crossings19", "desk", "deskfinger", "deskgoal", "deskhands", "dial", "dimples", "field", "goldballs", "headshots", "hippos", "kerplunk", "mahjong", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "plinko", "plinkochip", "pond", "popdie", "popdome", "pouch", "roulettebowl", "roulettewheel", "roulettewheelsingle", "sleeper", "sleeperbutton", "sleeperup", "soldiers", "tallblocks", "thumbprint", "tubebase", "tubeblue", "tubepurple", "tubeyellow", "wheel") + (PrintedBoard.entries - PrintedBoard.STUDIO + Print.sheets.keys + TokenSheet.entries).map { it.name.lowercase() }
+private val PICTURES = listOf("agents", "arrow", "baccaratadded", "blocks", "cars", "catseyes", "cliff", "climber", "crapsadded", "crossings9", "crossings13", "crossings19", "desk", "deskfinger", "deskgoal", "deskhands", "dial", "dimples", "field", "goldballs", "headshots", "hippos", "kerplunk", "mahjong", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "plinko", "plinkochip", "pond", "popdie", "popdome", "pouch", "roulettebowl", "roulettewheel", "roulettewheelsingle", "sleeper", "sleeperbutton", "sleeperup", "soldiers", "tallblocks", "thumbprint", "towerdrum", "towerout", "tubebase", "tubeblue", "tubepurple", "tubeyellow", "wheel") + (PrintedBoard.entries - PrintedBoard.STUDIO + Print.sheets.keys + TokenSheet.entries).map { it.name.lowercase() }
 
 private val FONTS = listOf("jost.ttf", "chonburi.ttf")
 
@@ -118,6 +120,7 @@ fun Route.page(browsers: Browsers) {
     serve("/boards.js", ContentType.Text.JavaScript) { PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, abreast: ${it.abreast}, chipsAbreast: ${it.chipsAbreast}, rows: ${it.rows}, isFramed: ${it.isFramed} }" } }
     send("/deeds.js", ContentType.Text.JavaScript) { deeds.toByteArray() }
     serve("/prints.js", ContentType.Text.JavaScript) { prints }
+    serve("/tower.js", ContentType.Text.JavaScript) { "export const TOWER = ${StandingTower.written};\nexport const LIT = { ${TowerPicture.entries.joinToString { "$it: '${it.word}'" }} };\n" }
     serve("/app.js", ContentType.Text.JavaScript) {
         """
         export const appLink = '${linkToApp(browsers).orEmpty()}';

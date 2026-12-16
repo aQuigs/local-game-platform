@@ -334,6 +334,9 @@ class TableWireTest {
             ChipDrop(listOf(16, 15, 16, 15, 14, 13, 12, 13, 12, 11, 10, 9, 8)) to """{"type":"chipDrop","path":[16,15,16,15,14,13,12,13,12,11,10,9,8]}""",
             RouletteWheel(stop = 11, pocket = "22", hasDoubleZero = false) to """{"type":"roulette","stop":11,"pocket":"22","hasDoubleZero":false}""",
             PopDie(5, x = -10, y = 0, turn = 2) to """{"type":"popDie","face":5,"x":-10,"y":0,"turn":2}""",
+            Tower(from = 6, to = 2) to """{"type":"tower","from":6,"to":2}""",
+            Tower(6, picture = TowerPicture.BRIGANDS, digits = "07", isFlashing = true, tune = TowerTune.BEEP, isFast = true) to
+                """{"type":"tower","from":6,"picture":"BRIGANDS","digits":"07","isFlashing":true,"tune":"BEEP","isFast":true}""",
             Climb(from = 4, to = 9) to """{"type":"climb","from":4,"to":9}""",
             Panel(PanelMake.TRAPDOOR, "12") to """{"type":"panel","make":"TRAPDOOR","words":"12"}""",
             Badge("River", Agent.RED) to """{"type":"badge","word":"River","agent":"RED"}""",

@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Writes the map of Dark Tower, from what was measured on the real board, and where things are in the picture of its tower, from
+what tools/tower.html says: python3 tools/darktower.py board.json tower.json, at the root of the repo
+
+A space is a line: what it is called, its kind and kingdom, its center, what touches it, and for a Citadel where its flag
+stands. Points are in thousandths of how wide the board is, and the tower is in pixels of its picture, its numerals as the
+paths of an SVG."""
+import json
+import math
+import sys
+
+MAP = "games/darktower/src/main/resources/darktower/spaces.txt"
+TOWER = "table/src/main/resources/board/tower.json"
+
+# The tower's numerals, two of which are so wide and so tall: the segments of each, and the corners of those
+DISPLAY = (92, 66)
+APART = 50
+LEAN = math.tan(math.radians(5))
+NUMERALS = ["abcdef", "bc", "abdeg", "abcdg", "bcfg", "acdfg", "acdefg", "abc", "abcdefg", "abcdfg"]
+SEGMENTS = {
+    "a": [(9, 2), (31, 2), (26, 8), (14, 8)],
+    "b": [(33, 4), (37, 8), (37, 27), (33, 31), (29, 27), (29, 10)],
+    "c": [(33, 35), (37, 39), (37, 58), (33, 62), (29, 58), (29, 39)],
+    "d": [(9, 64), (31, 64), (26, 58), (14, 58)],
+    "e": [(7, 35), (11, 39), (11, 58), (7, 62), (3, 58), (3, 39)],
+    "f": [(7, 4), (11, 8), (11, 27), (7, 31), (3, 27), (3, 10)],
+    "g": [(9, 33), (14, 28), (26, 28), (31, 33), (26, 38), (14, 38)],
+}
+
+# How far it is from each stop of the film to the next
+BESIDE = 480
+
+# It is always in sight from so far over the numerals to so far under the lowest picture
+OVER, UNDER = 45, 32
+
+
+def written(points):
+    return " ".join(f"{round(x)},{round(y)}" for x, y in points)
+
+
+def box(corners):
+    return dict(zip(("left", "top", "right", "bottom"), map(round, corners)))
+
+
+def standing(tower):
+    """Where things are in its picture."""
+    start, top, end, bottom = tower["digits"]
+    size = (end - start) / DISPLAY[0]
+    over = (bottom - top - DISPLAY[1] * size) / 2
+
+    def numeral(segments):
+        return " ".join(f"M{written((start + (x + 4 - y * LEAN) * size, top + over + y * size) for x, y in SEGMENTS[each])}Z" for each in segments)
+
+    return {
+        **dict(zip(("width", "height"), tower["size"])),
+        "top": round(top - OVER),
+        "bottom": round(tower["pictures"][-1][3] + UNDER),
+        "window": box(tower["window"]),
+        "pictures": [*map(box, tower["pictures"])],
+        "beside": BESIDE,
+        "numerals": [*map(numeral, NUMERALS)],
+        "apart": round(APART * size),
+    }
+
+
+def space(of, scale):
+    def point(at):
+        return " ".join(f"{round(each * scale)}" for each in at)
+
+    flag = [point(of["emblem"])] if "emblem" in of else []
+
+    return "|".join([of["id"], of["kind"].upper(), of.get("between", [of["kingdom"]])[0].upper(), point(of["center"]), " ".join(of["touches"]), *flag])
+
+
+def main(board, tower):
+    with open(MAP, "w") as file:
+        file.writelines(f"{space(each, 1000 / board['size'][0])}\n" for each in board["spaces"])
+    with open(TOWER, "w") as file:
+        file.write(json.dumps(standing(tower), indent=4) + "\n")
+
+
+if __name__ == "__main__":
+    main(*(json.load(open(path)) for path in sys.argv[1:]))

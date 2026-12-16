@@ -20,7 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PriceIsRightTest : GameContract<PriceState>(PriceIsRight) {
-    override fun choose(snapshot: Snapshot, random: Random): Move = when (val move = super.choose(snapshot, random)) {
+    override fun choose(snapshot: Snapshot, random: Random): Move? = when (val move = super.choose(snapshot, random)) {
         is Move.Write -> move.copy(text = List(random.nextInt(1, move.most + 1)) { random.nextInt(10) }.joinToString(""))
         else -> move
     }

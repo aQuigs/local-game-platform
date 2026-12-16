@@ -43,6 +43,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.ui.pieces.Bill
 import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
 import com.sqftware.gamenight.ui.pieces.ChipStack
@@ -124,11 +125,17 @@ class Drawn(var view: TableView? = null) {
     /** What the last move was made with, until it is seen. */
     var played: Set<PiecePlace> = emptySet()
 
+    /** The way to rest of all that was last rolled on it. */
+    var tumbles: Map<Pair<PiecePlace, Piece>, Tumble> = emptyMap()
+
     /** The pieces that are dragged about all of it. */
     val drag = Drag()
 
     /** What is on its way to be paid, whatever else has changed since it left. */
     val thrown = mutableStateListOf<Passing>()
+
+    /** Each tower whose drum still turns. What is said may change by then, as when its player calls a retreat. */
+    fun turning(now: TableView): Map<Pair<PiecePlace, Piece>, Tumble> = tumbles.filter { (rolled, tumble) -> rolled.second is Tower && now[rolled.first] == rolled.second && tumble.left.value > 0 }
 
     /** A card that is not drawn one by one is in the middle of its pile. One with no room left for it is nowhere, and one that was dropped is there. */
     operator fun get(place: PiecePlace): Lie? = (cards[place] ?: piles[place.pile])?.takeIf { it.high > 0 }?.let { if (drag.isDropped) dragged(place) ?: it else it }
@@ -228,6 +235,7 @@ fun rememberFlight(view: TableView, animated: Boolean, own: Seat? = null): Fligh
             if (drawn.drag.isDropped) drawn.drag.putBack()
         }
         drawn.view = view
+        drawn.tumbles = flight.tumbles
     }
     LaunchedEffect(flight) {
         for (each in flight.thrown) {
@@ -276,7 +284,10 @@ private fun flight(drawn: Drawn, before: TableView, now: TableView, own: Seat?):
         else -> FLIGHT_MILLIS
     }
 
-    return Flight(drawn, legs, rolled(before, now), dropped, turnings, millis, thrown, isNews = before.notice != now.notice)
+    val rolled = rolled(before, now)
+    val turning = drawn.turning(now).filterKeys { (place, _) -> place !in rolled }
+
+    return Flight(drawn, legs, rolled + turning.keys.map { (place, _) -> place }, dropped, turnings, millis, thrown, isNews = before.notice != now.notice).apply { tumbles += turning }
 }
 
 /** Draws the cards on their way, over the whole table. */

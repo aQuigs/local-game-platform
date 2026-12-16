@@ -27,7 +27,7 @@ class FarkleTest : GameContract<FarkleState>(Farkle) {
     private val bob = Seat(1)
 
     /** There are far more ways to keep dice than to bank, and a player who takes any of them seldom banks. */
-    override fun choose(snapshot: Snapshot, random: Random): Move =
+    override fun choose(snapshot: Snapshot, random: Random): Move? =
         snapshot.moves.firstOrNull { it is Move.Say && random.nextBoolean() } ?: super.choose(snapshot, random)
 
     /** Ann's turn, with [dice] just rolled and [points] kept before them. */

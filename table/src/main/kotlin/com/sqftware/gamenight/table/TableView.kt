@@ -221,6 +221,9 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     /** A board with cups for pegs, around its edge and in toward a [PopDie] in the middle. */
     POPPER(202, 202, isFramed = false, abreast = 9),
 
+    /** A round board of 200 cells across with a [Tower] in the middle, and bare table above it for the heads of the pawns at its far side. */
+    DARKTOWER(200, 212, isFramed = false, abreast = 7),
+
     /** The set of a game show, where a [Panel] takes up all of its place. */
     STUDIO(84, 92),
 
