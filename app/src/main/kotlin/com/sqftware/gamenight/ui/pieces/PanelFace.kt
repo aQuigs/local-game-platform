@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.sqftware.gamenight.platform.shown
+import com.sqftware.gamenight.table.Initial
+import com.sqftware.gamenight.table.Line
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PanelMake
 import com.sqftware.gamenight.table.Piece
@@ -199,11 +201,12 @@ private fun DrawScope.plate(left: Float, top: Float, right: Float, bottom: Float
 /** Springs up out of where its halves meet. */
 private val OpeningBall = fadeIn() + scaleIn(spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow), 0.6f, TransformOrigin(0.5f, 0.7f))
 
-/** What takes up all of its place on a board. One that has been rolled has so much of its way to rest [left], from 1 to 0. */
+/** What takes up all of its place on a board. One that has been rolled has so much of its way to rest [left], from 1 to 0, and ink so much of it to draw. */
 @Composable
 internal fun FillingFace(piece: Piece?, timer: Timer?, left: () -> Float, modifier: Modifier) = when (piece) {
     is Prop -> PropFace(piece, left, modifier)
     is Token -> TokenFace(piece, modifier)
+    is Line, is Initial -> InkFace(piece, left, modifier)
     else -> if ((piece as? Panel)?.make == PanelMake.DIAL) DialFace(piece.words, timer, modifier) else AnimatedContent(piece as? Panel, modifier, { (if (initialState?.make == PanelMake.BALL) OpeningBall else fadeIn()) togetherWith fadeOut() using null }) {
         if (it != null) PanelFace(it, timer, Modifier.fillMaxSize())
     }

@@ -145,6 +145,15 @@ enum class Shade {
     /** Where cards to choose from are laid out, in place of the board and all that is on it. */
     CHOICE,
 
+    /** A square of a sheet of paper between four dots, two cells each way. The sheet has a dot at every other corner of its cells, from one cell in. */
+    DOTTED,
+
+    /**
+     * On the same sheet, two cells each way around the middle of the line between two dots, cut to a diamond with those dots at two of its corners.
+     * So it takes half of each square on either side, and a touch there comes to the line nearest it.
+     */
+    BETWEEN_DOTS,
+
     /** Hollows carved in wood, for a heap in each. */
     PIT,
 

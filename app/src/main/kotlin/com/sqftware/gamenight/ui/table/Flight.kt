@@ -66,6 +66,9 @@ private const val BILLS_MILLIS = 800
 private const val NEXT_BILL = 0.08f
 private val BillWidth = 60.dp
 
+/** How long ink takes to be drawn where it lies. */
+private const val INK_MILLIS = 300
+
 /** How long a move takes that also takes a piece off a board. */
 private const val TAKING_MILLIS = FLIGHT_MILLIS * 2
 
@@ -189,16 +192,16 @@ class Throw(val payment: Payment, val from: Lie) : Passing {
 
 /**
  * The cards on their way since the table last changed, what is [thrown] from where it was, the dice [rolled], the pieces [dropped] into an upright board, and those turned over. It [isNews] if something else is said than before. It is only a drawing: each card
- * lies already where it is going, and can be touched there, but is not seen there until it lands.
+ * lies already where it is going, and can be touched there, but is not seen there until it lands. What is [inked] is drawn where it lies meanwhile.
  */
-class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> = emptySet(), val dropped: Set<PiecePlace> = emptySet(), val turnings: Map<PiecePlace, Turning> = emptyMap(), val millis: Int = FLIGHT_MILLIS, val thrown: List<Passing> = emptyList(), val isNews: Boolean = true) {
+class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> = emptySet(), val dropped: Set<PiecePlace> = emptySet(), val turnings: Map<PiecePlace, Turning> = emptyMap(), val millis: Int = FLIGHT_MILLIS, val thrown: List<Passing> = emptyList(), val isNews: Boolean = true, val inked: Set<PiecePlace> = emptySet()) {
     private val arriving = legs.associateBy { it.to }
     val tumbles = mutableMapOf<Pair<PiecePlace, Piece>, Tumble>()
     val progress = Animatable(0f)
     val isUnderWay: Boolean by derivedStateOf { legs.isNotEmpty() && progress.value < 1f }
 
     /** Whether what a move has come to can be told, since all of it has been seen. */
-    val isSeen: Boolean by derivedStateOf { (legs.isEmpty() && dropped.isEmpty() || progress.value >= 1f) && turnings.values.all { it.isDone } }
+    val isSeen: Boolean by derivedStateOf { (legs.isEmpty() && dropped.isEmpty() && inked.isEmpty() || progress.value >= 1f) && turnings.values.all { it.isDone } }
 
     /** How much of the way that [place] is dropped from is still ahead of it. */
     fun aloft(place: PiecePlace): Float = when {
@@ -254,7 +257,8 @@ fun rememberFlight(view: TableView, animated: Boolean, own: Seat? = null): Fligh
 }
 
 private fun flight(drawn: Drawn, before: TableView, now: TableView, own: Seat?): Flight {
-    val travels = travels(before, now, drawn.played)
+    val inked = inked(before, now)
+    val travels = travels(before, now, drawn.played) - inked
     val faces = facesOnTheWay(before, now, travels)
     val dropped = travels.keys.filterTo(mutableSetOf()) { now.isUpright(it.pile) }
     val (thrownUp, moved) = (travels - dropped).entries.partition { (to, _) -> now.isThrownTo(to.pile) }
@@ -283,13 +287,14 @@ private fun flight(drawn: Drawn, before: TableView, now: TableView, own: Seat?):
         thrownUp.isNotEmpty() -> THROWN_MILLIS
         dropped.isNotEmpty() -> DROP_MILLIS
         isTaking -> TAKING_MILLIS
+        inked.isNotEmpty() -> INK_MILLIS
         else -> FLIGHT_MILLIS
     }
 
     val rolled = rolled(before, now)
     val turning = drawn.turning(now).filterKeys { (place, _) -> place !in rolled }
 
-    return Flight(drawn, legs, rolled + turning.keys.map { (place, _) -> place }, dropped, turnings, millis, thrown, isNews = before.notice != now.notice).apply { tumbles += turning }
+    return Flight(drawn, legs, rolled + turning.keys.map { (place, _) -> place }, dropped, turnings, millis, thrown, isNews = before.notice != now.notice, inked = inked).apply { tumbles += turning }
 }
 
 /** Draws the cards on their way, over the whole table. */

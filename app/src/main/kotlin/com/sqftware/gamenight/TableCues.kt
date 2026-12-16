@@ -134,7 +134,7 @@ private fun PieceKind.heard(dice: Int): Cue? = when (this) {
     PieceKind.COIN, PieceKind.SPOON -> Cue.COIN_MOVED
     PieceKind.GEM -> Cue.GEM_MOVED
     PieceKind.PIN, PieceKind.MODEL -> Cue.PIN_MOVED
-    PieceKind.PAPER, PieceKind.PAD -> Cue.PEN_USED
+    PieceKind.PAPER, PieceKind.PAD, PieceKind.INK -> Cue.PEN_USED
     PieceKind.STONE -> Cue.STONE_MOVED
     PieceKind.MARBLE -> Cue.MARBLE_MOVED
     PieceKind.CHIP, PieceKind.CASINO_CHIP -> Cue.CHIPS_MOVED

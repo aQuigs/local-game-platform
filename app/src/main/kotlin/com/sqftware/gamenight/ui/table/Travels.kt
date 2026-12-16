@@ -44,6 +44,11 @@ fun rolled(before: TableView, now: TableView): Set<PiecePlace> {
     }
 }
 
+/** What is new on the board in ink since [before], which is drawn where it lies, never flown there. */
+fun inked(before: TableView, now: TableView): Set<PiecePlace> = now.piles.filter { it.kind == PieceKind.INK && it.place is PilePlace.Cell }
+    .flatMap { pile -> pile.pieces.indices.map { PiecePlace(pile.id, it) } }
+    .filterTo(mutableSetOf()) { before[it] == null }
+
 val TableView.hasBoard: Boolean get() = piles.any { it.place is PilePlace.Cell }
 
 fun TableView.isOnBoard(pile: PileId): Boolean = piles.any { it.id == pile && it.place is PilePlace.Cell }
