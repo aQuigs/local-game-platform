@@ -25,6 +25,7 @@ import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
@@ -186,13 +187,15 @@ class BattleshipTest : GameContract<BattleshipState>(Battleship) {
     }
 
     @Test
-    fun aSunkShipIsNamedLeavesItsOwnersTrayAndIsCrossedOutOnTheChart() {
+    fun aSunkShipBlastsLeavesItsOwnersTrayAndIsCrossedOutAndRingedOnTheChart() {
         val sunk = playing().copy(volleys = listOf(Volley(ann, listOf(at("I1"))))).fire("I2")
+        fun ringed(state: BattleshipState) = Battleship.view(state, ann).piles.single { it.id.name == "sunk destroyer" }.glow.isNotEmpty()
 
-        assertEquals(Notice("says “You sank my destroyer!”", bob), sunk.heard(ann))
-        assertEquals(Notice("fires at I2: a hit, and sinks your destroyer", ann), sunk.heard(bob))
+        assertEquals(Notice("says “You sank my destroyer!”", bob, Sound.BLAST), sunk.heard(ann))
+        assertEquals(Notice("fires at I2: a hit, and sinks your destroyer", ann, Sound.BLAST), sunk.heard(bob))
         assertNull(Battleship.view(sunk, bob).piles.firstOrNull { it.id == pile(DESTROYER, bob) })
-        assertTrue(Battleship.view(sunk, ann).piles.any { it.id.name == "sunk destroyer" })
+        assertTrue(ringed(sunk))
+        assertFalse(ringed(sunk.fire("J10")))
         assertEquals(listOf("Ships 5", "Ships 4"), Battleship.view(sunk, ann).facts.map { it.words })
     }
 
