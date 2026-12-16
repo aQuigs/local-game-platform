@@ -180,12 +180,26 @@ export function later(was, shown) {
 }
 
 const pondOf = ({ piles }) => piles.map(({ pieces }) => pieces[0]).find((piece) => piece?.type === 'pond');
+const trayOf = ({ piles }) => piles.map(({ pieces }) => pieces[0]).find((piece) => piece?.type === 'springTray');
+
+// A mark of the ruler, as SpringTray.TICK
+const TICK = 806;
+
+/** What is heard of a spring tray, as the app's `heard` of one: the bar's jump, or a disc lifted out that was held tight or was loose. */
+function trayHeard(then, tray) {
+    if (!then || !tray) return null;
+    const gone = then.discs.flatMap((spot, at) => (spot && !tray.discs[at] ? [at] : []));
+    if (then.bar - tray.bar >= TICK) return 'BAR_JUMPED';
+    if (gone.includes(then.held)) return 'HELD_ONE_TAKEN';
+    return gone.length > 0 ? 'LOOSE_ONE_TAKEN' : null;
+}
 
 /** What is heard as a table shown as one view comes to be shown as another, as the app's cues are called. */
 export function heard(was, shown) {
     const [before, now] = comparable(was, shown);
     const traveled = travels(before, now);
     const [then, pond] = [before, now].map(pondOf);
+    const tray = trayHeard(...[before, now].map(trayOf));
     const others = {
         CHIPS_MOVED: staked(before) !== staked(now) || paid(before, now).length > 0,
         HANDFUL_TAKEN: isHandful(before, now),
@@ -195,6 +209,7 @@ export function heard(was, shown) {
         HEAD_SENT: pond?.heads.some(({ isUp }, at) => isUp && !then.heads[at].isUp),
         DROP: pond?.eaten > (then?.eaten ?? 0),
         MARBLES_MET: pond?.strikes > (then?.strikes ?? 0),
+        ...(tray && { [tray]: true }),
     };
     const moved = Object.keys(MOVED).filter((cue) => MOVED[cue].some((kind) => hasMoved(kind, before, now)));
 

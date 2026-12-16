@@ -299,6 +299,17 @@ class TableWireTest {
     }
 
     @Test
+    fun aSpringTrayAndItsDiscsAreWrittenLikeThis() {
+        val popped = SpringTray.Spot(DiscSize.LARGE, 9000, 2400)
+
+        assertEquals(
+            """{"type":"springTray","discs":[{"size":"SMALL","x":1000,"y":1200},null],"bar":16617,"held":0,"popped":[{"size":"LARGE","x":9000,"y":2400}]}""",
+            written(SpringTray(listOf(SpringTray.Spot(DiscSize.SMALL, 1000, 1200), null), 16617, held = 0, popped = listOf(popped))),
+        )
+        assertEquals("""{"type":"disc","size":"MEDIUM"}""", written(Disc(DiscSize.MEDIUM)))
+    }
+
+    @Test
     fun aDeskIsWrittenLikeThis() {
         assertEquals("""{"type":"desk","near":1,"ball":{"x":-30,"y":700,"z":32,"turned":45}}""", written(Desk(Seat(1), Desk.Football(-30, 700, 32, turned = 45))))
         assertEquals("""{"type":"desk","near":0,"ball":{"x":0,"y":4000,"z":385,"tipped":57,"rolled":-9},"isGoal":true}""", written(Desk(Seat(0), Desk.Football(0, 4000, 385, tipped = 57, rolled = -9), isGoal = true)))

@@ -28,6 +28,7 @@ class StatsTest {
             count("Twos") { taken(it) == 2 },
             most("Most at once", of = taken),
             fewest("Fewest at once", of = taken),
+            mostInARow("Twos in a row") { taken(it)?.let { count -> count == 2 } },
             atTheEnd("Won") { if (winner == it) 1 else 0 },
             most("Never") { null },
             most("Nothing") { 0 },
@@ -38,6 +39,7 @@ class StatsTest {
         assertEquals(listOf(2, 0), results.line("Twos"))
         assertEquals(listOf(2, 1), results.line("Most at once"))
         assertEquals(listOf(1, 1), results.line("Fewest at once"))
+        assertEquals(listOf(2, 0), results.line("Twos in a row"))
         assertEquals(listOf(1, 0), results.line("Won"))
         assertEquals("nothing to tell", emptyList<ResultLine>(), results.lines.filter { it.label in setOf("Never", "Nothing") })
     }

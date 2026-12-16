@@ -135,7 +135,7 @@ private fun Flicked(table: PileView, ui: TableUi, touches: Touches, modifier: Mo
     val isAcross = isFar && !desk.isGoal
     val isTurned = isFar && desk.isGoal && desk.near in here
     val seen = if (isAcross) desk.across() else desk
-    val now = gliding(seen, ::between)
+    val now = gliding(seen, between = ::between)
 
     val flick = touches.offers[desk.near]?.run { flick?.takeIf(::isLive) }
     val canFlick by rememberUpdatedState { at: Offset -> flick != null && (at - seen.ballAt()).getDistance() < REACH }

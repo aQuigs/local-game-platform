@@ -86,6 +86,11 @@ enum class Cue : Heard {
     /** Two marbles that roll in a pond have hit each other. */
     MARBLES_MET,
 
+    /** A disc has been lifted out of a spring tray, which was loose or held tight, or the tray's bar has jumped a mark or more, as it slams or springs. */
+    LOOSE_ONE_TAKEN,
+    HELD_ONE_TAKEN,
+    BAR_JUMPED,
+
     KNOCK,
     BUST,
     BLAST,

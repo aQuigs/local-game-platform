@@ -26,6 +26,7 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Talk
 import com.sqftware.gamenight.table.atTheEnd
+import com.sqftware.gamenight.table.longestRun
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -152,7 +153,7 @@ object Battleship : Game<BattleshipState> {
     override val stats: Stats<BattleshipState> = Stats(
         atTheEnd("Shots fired") { seat -> shots(seat).size },
         atTheEnd("Hits") { seat -> hits(seat).count { it } },
-        atTheEnd("Longest run of hits") { seat -> hits(seat).runningFold(0) { run, hit -> if (hit) run + 1 else 0 }.max() },
+        atTheEnd("Longest run of hits") { seat -> hits(seat).longestRun() },
         atTheEnd("Ships lost") { seat -> sunk(seat).size },
     )
 

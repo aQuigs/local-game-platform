@@ -559,6 +559,15 @@ function drawLetterTile(pile, position, looks = '', onclick = undefined) {
     );
 }
 
+// In the order of the rows of springdiscs.webp, as the app's DiscSheet has them, with the color of each size
+const DISC_SIZES = { SMALL: 'yellow', MEDIUM: 'blue', LARGE: 'red' };
+
+function drawDisc(pile, position, looks = '') {
+    const { size } = pile.pieces[position];
+
+    return h('div', { class: `card man disc ${looks}`, style: `--size: ${Object.keys(DISC_SIZES).indexOf(size)}`, ...followed(pile, size) });
+}
+
 const drawCasinoChip = (pile, position, looks = '', onclick = undefined) =>
     h(onclick ? 'button' : 'div', { class: `card man casino-chip ${looks}`, onclick, 'aria-label': LOOKS.CASINO_CHIP.spoken(pile.pieces[position]) }, drawChips([pile.pieces[position].worth], pile.pieces[position].worth));
 
@@ -624,6 +633,7 @@ export const LOOKS = {
     PIN: { draw: drawOrb, pile: '', pick: 'Click a piece', spoken: ({ color }) => `${color} peg` },
     STONE: { draw: drawOrb, pile: '', pick: 'Click a piece', spoken: ({ color, isMark }) => `${color} ${isMark ? 'mark' : 'stone'}` },
     CHIP: { draw: drawOrb, pile: '', pick: 'Click a piece', spoken: ({ color }) => `${color} chip` },
+    DISC: { draw: drawDisc, pile: '', pick: 'Click a piece', spoken: ({ size }) => `${DISC_SIZES[size]} piece` },
     CASINO_CHIP: { draw: drawCasinoChip, pile: '', aspect: 1 + THICK, isThick: true, pick: 'Pick a chip', spoken: ({ worth }) => `$${worth.toLocaleString('en-US')} chip` },
     SOLDIER: { draw: drawSoldier, pile: '', pick: 'Click a piece', spoken: ({ color, role = 'piece' }) => `${color} ${role}` },
     PIG: { draw: drawPig, pile: 'dice' },
@@ -635,6 +645,7 @@ export const LOOKS = {
     PEG: { pile: '' },
     POND: { pile: '' },
     TUBE: { pile: '' },
+    SPRING_TRAY: { pile: '' },
     DESK: { pile: '' },
     PAPER: { pile: '' },
     PAD: { pile: '' },

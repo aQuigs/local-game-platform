@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.ui.table
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +33,7 @@ import kotlin.math.sin
 /** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. One that [isAsWide] takes all the width, however little its height. */
 internal class Whole(val aspect: Float, val share: Float = 1f, val isAsWide: Boolean = false, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
 
-internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.DESK, PieceKind.TRAY)
+internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.TRAY)
 
 /** Whether what is in a pile of these moves many times a second, so that it is drawn by itself from the newest snapshot, in all the height there is. */
 internal val PieceKind.isLive: Boolean get() = this == PieceKind.POND || this == PieceKind.TUBE || this == PieceKind.DESK
@@ -51,9 +52,9 @@ internal data class Aloft(val x: Float, val y: Float, val z: Float) {
     operator fun minus(other: Aloft) = Aloft(x - other.x, y - other.y, z - other.z)
 }
 
-/** What is on its way [to] where it is now from wherever it was, as [between] has it. */
+/** What is on its way [to] where it is now from wherever it was, as [between] has it, in so many [millis]. */
 @Composable
-internal fun <T> gliding(to: T, between: (from: T, to: T, by: Float) -> T): () -> T {
+internal fun <T> gliding(to: T, millis: Int = GLIDE_MILLIS, easing: Easing = LinearEasing, between: (from: T, to: T, by: Float) -> T): () -> T {
     val way = remember { Animatable(1f) }
     val trip = remember { mutableListOf(to, to) }
 
@@ -63,7 +64,7 @@ internal fun <T> gliding(to: T, between: (from: T, to: T, by: Float) -> T): () -
         trip[0] = now()
         trip[1] = to
         way.snapTo(0f)
-        way.animateTo(1f, tween(GLIDE_MILLIS, easing = LinearEasing))
+        way.animateTo(1f, tween(millis, easing = easing))
     }
 
     return ::now
@@ -85,6 +86,7 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp) {
         PieceKind.LETTER_DIE -> LetterTray
         PieceKind.POND -> PondBoard
         PieceKind.TUBE -> TubeBoard
+        PieceKind.SPRING_TRAY -> SpringTrayBoard
         PieceKind.DESK -> DeskBoard
         PieceKind.PAD -> pads
         PieceKind.STRIP -> paperStrips(pieces.size)

@@ -9,6 +9,7 @@ import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.blackjack.Spanish21
 import com.sqftware.gamenight.games.bs.Bs
 import com.sqftware.gamenight.games.boggle.Boggle
+import com.sqftware.gamenight.games.boobytrap.BoobyTrap
 import com.sqftware.gamenight.games.bridge.Bridge
 import com.sqftware.gamenight.games.bunco.Bunco
 import com.sqftware.gamenight.games.candyland.CandyLand
@@ -114,6 +115,7 @@ val Catalog: List<Game<*>> = listOf(
     Battleship,
     Blackjack,
     Boggle,
+    BoobyTrap,
     Bs,
     Bridge,
     Bunco,

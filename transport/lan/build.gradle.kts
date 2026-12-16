@@ -18,7 +18,7 @@ tasks.processResources {
         into("browser")
     }
     from(rootDir.resolve("sounds/raw")) {
-        include("die_*.ogg", "dice_*.ogg", "tile_*.ogg", "checker_*.ogg", "chips_*.ogg", "flap_*.ogg", "pen_*.ogg", "tray_*.ogg", "wheel_*.ogg", "claves_*.ogg", "bag_*.ogg", "time_up_*.ogg", "buzzer_*.ogg", "click_*.ogg", "twang_*.ogg", "pigs_*.ogg", "coin_*.ogg", "gem_*.ogg", "marble_*.ogg", "clack_*.ogg", "chomp_*.ogg", "ball_*.ogg", "rattle_*.ogg", "balls_*.ogg", "flapper_*.ogg", "rolling_*.ogg", "pull_*.ogg", "drop_*.ogg", "pour_*.ogg", "flick_*.ogg", "slide_*.ogg", "land_*.ogg", "pin_*.ogg", "pop_*.ogg", "stone_*.ogg", "blast_*.ogg", "handful_*.ogg", "knock_*.ogg", "bust_*.ogg", "cheer_*.ogg", "nightfall_*.ogg", "dawn_*.ogg", "taken_*.ogg", "turned_*.ogg", "dropped_*.ogg", "tower_*.ogg", "game_over.ogg")
+        include("die_*.ogg", "dice_*.ogg", "tile_*.ogg", "checker_*.ogg", "chips_*.ogg", "flap_*.ogg", "pen_*.ogg", "tray_*.ogg", "wheel_*.ogg", "claves_*.ogg", "bag_*.ogg", "time_up_*.ogg", "buzzer_*.ogg", "click_*.ogg", "twang_*.ogg", "pigs_*.ogg", "coin_*.ogg", "gem_*.ogg", "marble_*.ogg", "clack_*.ogg", "chomp_*.ogg", "ball_*.ogg", "rattle_*.ogg", "balls_*.ogg", "flapper_*.ogg", "rolling_*.ogg", "pull_*.ogg", "drop_*.ogg", "pour_*.ogg", "loose_*.ogg", "held_*.ogg", "sprung_*.ogg", "flick_*.ogg", "slide_*.ogg", "land_*.ogg", "pin_*.ogg", "pop_*.ogg", "stone_*.ogg", "blast_*.ogg", "handful_*.ogg", "knock_*.ogg", "bust_*.ogg", "cheer_*.ogg", "nightfall_*.ogg", "dawn_*.ogg", "taken_*.ogg", "turned_*.ogg", "dropped_*.ogg", "tower_*.ogg", "game_over.ogg")
         into("browser")
     }
 }
