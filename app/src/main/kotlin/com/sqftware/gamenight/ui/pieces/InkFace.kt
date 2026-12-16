@@ -79,14 +79,18 @@ private fun centered(text: String, middle: Offset, tall: Float): List<Inked> {
 private const val LINE = 0.1f
 private const val LETTER = 0.8f
 
-/** Across or down the middle of two cells each way, from dot to dot. */
-private val Across = Path().apply {
-    moveTo(0f, 1f)
-    lineTo(2f, 1f)
+/** Across or down the middle of two cells each way, from dot to dot. Lazy, since plain JVM tests load this file for its colors and cannot make a path. */
+private val Across by lazy {
+    Path().apply {
+        moveTo(0f, 1f)
+        lineTo(2f, 1f)
+    }
 }
-private val Down = Path().apply {
-    moveTo(1f, 0f)
-    lineTo(1f, 2f)
+private val Down by lazy {
+    Path().apply {
+        moveTo(1f, 0f)
+        lineTo(1f, 2f)
+    }
 }
 
 /** A pen that lies aslant, or what it has drawn on the two cells each way of its place, with so much of that [left] to draw. */
