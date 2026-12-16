@@ -16,7 +16,7 @@ class MatchTest {
 
     @Test
     fun aSnapshotGivesASeatItsViewItsMovesAndWhoTheGameWaitsOn() {
-        assertEquals(Snapshot(version = 0, Countdown.view(start.state, Seat(0)), moves = listOf(taking(1), taking(2)), offeredSince = 0, toAct = setOf(Seat(0)), outcome = null), start.snapshot(Seat(0)))
+        assertEquals(Snapshot(version = 0, Countdown.view(start.state, Seat(0)), moves = listOf(taking(1), taking(2)), offeredSince = 0, toAct = setOf(Seat(0)), outcome = null, atOnce = listOf(0, 1)), start.snapshot(Seat(0)))
         assertEquals(emptyList<Int>(), start.snapshot(Seat(1)).takes)
         assertEquals(10, start.snapshot(Seat(1)).left)
     }
@@ -25,7 +25,7 @@ class MatchTest {
     fun anAcceptedMoveGivesTheNextMatchAndLeavesThisOneAsItWas() {
         val next = start.afterPlaying(seat = 0, take = 2)
 
-        assertEquals(Snapshot(version = 1, Countdown.view(next.state, Seat(1)), moves = listOf(taking(1), taking(2)), offeredSince = 1, toAct = setOf(Seat(1)), outcome = null), next.snapshot(Seat(1)))
+        assertEquals(Snapshot(version = 1, Countdown.view(next.state, Seat(1)), moves = listOf(taking(1), taking(2)), offeredSince = 1, toAct = setOf(Seat(1)), outcome = null, atOnce = listOf(0, 1)), next.snapshot(Seat(1)))
         assertEquals(10, start.state.left)
     }
 

@@ -1,6 +1,7 @@
 import { PRINTED } from './boards.js';
 import { REACH, chained } from './chain.js';
 import { chatButton } from './chat.js';
+import { isToBetOn } from './chips.js';
 import { h, overAll, style } from './dom.js';
 import { keyboard, line as lineOf, typedLine } from './keyboard.js';
 import { loom, wordButton } from './loom.js';
@@ -10,7 +11,7 @@ import { cornersOf, litPrint, space } from './outlined.js';
 import { paper } from './paper.js';
 import { TIMED } from './panels.js';
 import { pegBoard } from './pegs.js';
-import { LOOKS, ORDERS, SUITS, deckOf, drawBets, drawCard, drawChips, drawDie, drawPiece, drawStacks, haveOrders, isToBetOn, lookOf, orderWords, spokenBets, tokenAt } from './pieces.js';
+import { LOOKS, ORDERS, SUITS, deckOf, drawBets, drawCard, drawChips, drawDie, drawPiece, drawStacks, haveOrders, lookOf, orderWords, spokenBets, tokenAt } from './pieces.js';
 import { pond } from './pond.js';
 import { PRINTS } from './prints.js';
 import { onRack } from './rack.js';

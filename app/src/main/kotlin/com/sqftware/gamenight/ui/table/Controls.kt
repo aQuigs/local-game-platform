@@ -466,7 +466,5 @@ fun TableUi.destination(play: Move.Play, by: Seat): String? {
 @Composable
 private fun TableView.turning(turn: Move.Flip) = turn.word?.let(LocalWording.current::of) ?: stringResource(if (pile(turn.to)?.layout == PileLayout.SPREAD) R.string.table_draw else R.string.table_turn)
 
-private fun TableView.pile(id: PileId) = piles.firstOrNull { it.id == id }
-
 /** What the game calls a pile, as the name reads inside a sentence. */
 private fun TableView.named(id: PileId) = pile(id)?.label.orEmpty().lowercase()

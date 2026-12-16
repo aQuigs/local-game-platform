@@ -120,6 +120,9 @@ object ChineseCheckers : Game<ChineseCheckersState> {
         return if (way[1] in way[0].beside) 0 else way.size - 1
     }
 
+    // A marble hops one hop at a time, so only a step to a hole beside it shows at once
+    override fun showsAtOnce(move: Move, view: TableView) = move is Move.Play && star.firstOrNull { it.pile == move.from }?.beside.orEmpty().any { it.pile == move.to }
+
     override fun view(state: ChineseCheckersState, seat: Seat): TableView =
         TableView(star.map { state.seen(it, seat) }, state.said, seats(state.players).map { Fact(colors[it.index].title, seats = setOf(it)) }, ask = if (state.ahead.isEmpty()) "Choose a marble, then a hole for it" else "")
 

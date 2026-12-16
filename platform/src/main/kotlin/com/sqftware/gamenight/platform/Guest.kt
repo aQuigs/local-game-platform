@@ -22,8 +22,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.takeWhile
@@ -36,6 +40,9 @@ private val ANSWERED_WITHIN = 5.seconds
 
 // How much of a drawing is sent at once, which is well under the most that a host takes
 private const val MOST_DRAWN = 500
+
+// How long a move shows at once without an answer from the host, which is far longer than a slow line takes
+private val UNANSWERED = 5.seconds
 
 /**
  * How a guest stands with a host's table, with the [key] to get its seat back should its line drop. A guest that is
@@ -59,12 +66,24 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
         private val latest = MutableStateFlow(first)
         private val shown = ConcurrentSkipListMap<Int, TimeMark>().apply { put(first.version, clock.markNow()) }
         private val own = MutableStateFlow(Own())
+        private val made = MutableStateFlow<Made?>(null)
 
-        override val snapshots: Flow<Snapshot> get() = latest
+        // What this seat made shows at once, until what the host shows answers it. Only the latest is of use to a screen that falls behind
+        override val snapshots: Flow<Snapshot> = channelFlow {
+            combine(latest, made, ::Pair).collectLatest { (now, mine) ->
+                val ahead = mine?.let { now.ahead(it.move, it.seen) }
+
+                send(ahead ?: now)
+                // Forgotten once answered, as on the page, or before long, as for a move lost on the way, which is not to keep its seat from playing on
+                if (ahead != null) delay(UNANSWERED - mine.at.elapsedNow())
+                made.compareAndSet(mine, null)
+            }
+        }.conflate().distinctUntilChanged()
 
         override fun play(move: Move, seen: Int) {
             val after = latest.value.timedFrom(move)?.let(::shownFor)
 
+            made.value = Made(move, seen, clock.markNow())
             outbox.trySend(FromGuest.Play(match, seen, move, after?.inWholeMilliseconds).written())
         }
 
@@ -107,6 +126,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
         fun comeBack() {
             shown.clear()
             own.update { it.copy(sent = 0) }
+            made.value = null
         }
 
         /** How long it is until [moment] here. */
@@ -122,6 +142,9 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
             return if (first > 0 && version <= first) null else shown.ceilingEntry(version)?.value?.elapsedNow() ?: Duration.ZERO
         }
     }
+
+    /** A [move] made against the version numbered [seen], [at] that moment. */
+    private class Made(val move: Move, val seen: Int, val at: TimeMark)
 
     /** What this guest has drawn on a sketch, and how much of it the host has been sent. */
     private data class Own(val sketch: Int? = null, val drawing: Drawing = Drawing(), val sent: Int = 0)

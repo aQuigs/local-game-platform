@@ -297,6 +297,7 @@ private fun flight(drawn: Drawn, before: TableView, now: TableView, own: Seat?):
 @Composable
 fun Flying(flight: Flight, view: TableView) {
     val drawn = flight.drawn
+    val unsure = LocalUnsure.current
     val squaredUp = view.piles.filter { it.layout == PileLayout.STACK || it.layout == PileLayout.ASIDE }.map { it.id }
 
     // From the left in any language, as where a card was on screen is measured
@@ -327,7 +328,7 @@ fun Flying(flight: Flight, view: TableView) {
                             scaleY = scaleX
                             rotationZ = at.turn + leg.spin * (part - 1)
                             // One that leaves the screen fades out
-                            alpha = if (to == null) 1 - part else 1f
+                            alpha = if (to == null) 1 - part else if (leg.to in unsure.places) unsure.seen() else 1f
                         }
                         .testTag(flightTag(leg.to)),
                     speaks = false,
@@ -390,11 +391,12 @@ private fun Dragged(drawn: Drawn, view: TableView) {
 @Composable
 fun Modifier.drawnAs(pile: PileId): Modifier = drawnIn(LocalFlight.current.drawn.piles, pile)
 
-/** A card that is on its way here is not seen here yet, nor one that is dragged off. */
+/** A card that is on its way here is not seen here yet, nor one that is dragged off, and one the host is slow to confirm is faint. */
 @Composable
 fun Modifier.drawnAs(card: PiecePlace): Modifier {
     val flight = LocalFlight.current
-    val arriving = if (flight.isArriving(card)) graphicsLayer { alpha = flight.alphaAt(card) } else this
+    val unsure = LocalUnsure.current
+    val arriving = if (flight.isArriving(card)) graphicsLayer { alpha = flight.alphaAt(card) } else if (card in unsure.places) graphicsLayer { alpha = unsure.seen() } else this
 
     return arriving.drawWithContent { if (!flight.drawn.drag.holds(card)) drawContent() }.drawnIn(flight.drawn.cards, card)
 }

@@ -21,7 +21,6 @@ import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.Tube
 import com.sqftware.gamenight.ui.table.GOES_ON
 import com.sqftware.gamenight.ui.table.comparable
-import com.sqftware.gamenight.ui.table.get
 import com.sqftware.gamenight.ui.table.isHollow
 import com.sqftware.gamenight.ui.table.isTaken
 import com.sqftware.gamenight.ui.table.isUpright

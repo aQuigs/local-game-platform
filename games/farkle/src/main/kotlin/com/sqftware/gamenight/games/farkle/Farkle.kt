@@ -140,6 +140,9 @@ object Farkle : Game<FarkleState> {
 
     private fun Change<FarkleState>.farkles(seat: Seat) = before.turn == seat && before.stage == Stage.THROWN && after.turn != seat
 
+    // Keeping every die rolls them all again
+    override fun showsAtOnce(move: Move, view: TableView) = (move as? Move.Play)?.positions?.size != view.pile(dice)?.pieces?.size
+
     override fun view(state: FarkleState, seat: Seat): TableView {
         val isUnderWay = state.stage == Stage.THROWN || state.stage == Stage.KEEPING
         fun row(id: PileId, dice: List<Int>) = PileView(id, "", PileLayout.SPREAD, dice.map(::orange), kind = PieceKind.DIE, faded = if (isUnderWay) emptySet() else dice.indices.toSet())

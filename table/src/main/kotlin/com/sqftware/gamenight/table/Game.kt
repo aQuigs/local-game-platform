@@ -137,6 +137,13 @@ interface Game<S> {
      */
     fun isContested(state: S): Boolean = true
 
+    /**
+     * Whether a guest's screen shows [move] at once, as its gesture alone leaves [view], before the host answers. Not where the host shows
+     * something else first, as a marble that hops there one hop at a time or an attack that dice decide: the game contract fails
+     * where it does. It is told only what the seat sees, for this to tell nothing more. An arrangement is shown at once as a whole or not at all.
+     */
+    fun showsAtOnce(move: Move, view: TableView): Boolean = true
+
     /** [state], which [seat] has just moved to, now that it is known how long it [took]. Only a move that answers a [Choice.prompt] is clocked. */
     fun clocked(state: S, seat: Seat, took: Duration): S = state
 

@@ -1,7 +1,8 @@
+import { WORTHS, fewest, sum } from './chips.js';
 import { h } from './dom.js';
 import { GOES_ON } from './heard.js';
 import { keyOf } from './offer.js';
-import { drawBill, drawChips, short, sum } from './pieces.js';
+import { drawBill, drawChips, short } from './pieces.js';
 
 // How long a move takes, as in the app's Flight.kt
 const FLIGHT = 200;
@@ -17,9 +18,6 @@ const NEXT_BILL = 64;
 const PAYOUT = 2200;
 const LATER = .04;
 const MOST_LATER = 6;
-
-// What each chip is worth, from the largest down
-const WORTHS = [100000, 25000, 5000, 1000, 500, 100, 25, 5, 1];
 
 // How long a piece takes to be turned over, and how much later each in a line is than the one before
 const TURN = 400;
@@ -167,13 +165,6 @@ const purses = (page) => new Map([...page.querySelectorAll('[data-purse]')].map(
 
     return [node.dataset.purse, { node, worth: sum(chips), most: Math.max(...chips), box: node.getBoundingClientRect() }];
 }));
-
-/** As few of these worths as come to so much, or of those only the first `most`, as the app's `fewest` has it. */
-function fewest(amount, worths, most = Infinity) {
-    const worth = most && worths.find((each) => each <= amount);
-
-    return worth ? [worth, ...fewest(amount - worth, worths, most - 1)] : [];
-}
 
 /** Moves something thrown, which is gone once it is there. */
 const send = (thrown, way, timing) => thrown.animate(way, timing).finished.then(() => thrown.remove(), () => {});

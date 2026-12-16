@@ -12,6 +12,7 @@ Go in order. Keep the notes from steps 1 to 4 in one short file outside the repo
 3. **Variants.** Choose the player counts, the rules that are fixed and the few house rules groups really differ on, each with a default. Settle too whether finding a move is part of playing well: then the game has `tries`. Post them to the owner and carry on without waiting.
 4. **Constructs.** Write the game with what exists: its state, piles, moves, steps and words. Then name anything missing, the gameplay's first and then the medium's. Most games need nothing new.
    Choose its `stats` here as well: what friends would compare once it is over, such as hands won or the worst one, and a chart of its points where it has rounds. Few and telling, or `Stats.none()` where there is nothing to tell.
+   Settle which moves a guest's screen shows at once, before the host answers: every one where the piece lands where the gesture put it. Where the host shows something else first, as a roll, an attack or a hop at a time, `showsAtOnce` says no for just that move, so that a guest over a slow line still sees the rest at once.
 5. **Design review,** by an agent that didn't write the design, given the notes and not your conclusions:
    - Correct: does it play as the sources say, with every item of the real table in it?
    - Simple: what could go, or be said with what exists?

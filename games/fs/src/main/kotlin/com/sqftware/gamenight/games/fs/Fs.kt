@@ -19,6 +19,7 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
+import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
@@ -171,6 +172,9 @@ object Fs : DeckGame<FsState, Piece> {
 
         return ofTurn + listOfNotNull(call, state.hidingOrPeeking(seat))
     }
+
+    // Cards given go face down into a hand that their giver does not see
+    override fun showsAtOnce(move: Move, view: TableView) = (move as? Move.Play)?.word != "Give"
 
     override fun waitingOn(state: FsState, able: Set<Seat>) = able intersect setOf(state.toAct)
 

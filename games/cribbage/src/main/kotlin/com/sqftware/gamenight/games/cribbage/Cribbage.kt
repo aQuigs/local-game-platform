@@ -146,6 +146,9 @@ object Cribbage : CardGame<CribbageState> {
 
     override fun hasLowAces(state: CribbageState) = true
 
+    // The crib lies face down
+    override fun showsAtOnce(move: Move, view: TableView) = (move as? Move.Play)?.to != crib
+
     /** The piles that hold nothing are left out, but for those cards are about to go to or have just left. */
     override fun view(state: CribbageState, seat: Seat): TableView {
         val whole = super.view(state, seat)

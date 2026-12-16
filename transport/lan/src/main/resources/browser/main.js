@@ -28,6 +28,9 @@ const GLIMPSE = 150;
 // How long what someone says pops up for, as in the app
 const POP_UP = 4_000;
 
+// How long a move shown at once waits on the host before its pieces fade, as in the app's Unsure.kt
+const UNSURE_AFTER = 300;
+
 // What a click on a place in a notebook writes there, after what is there now, as the app's Notebook has it
 const MARKS = ['', '✗', '✓'];
 
@@ -96,6 +99,8 @@ let played = [];
 let live = new Map();
 // What the host showed last
 let last = null;
+// Since when what is shown has been ahead of the host
+let aheadSince;
 // What the game has said, the last of it first
 let told = [];
 // What has come to this seat's hand since its last move, and what waits to mark it no longer
@@ -122,9 +127,10 @@ const act = {
     },
 
     play(move) {
-        const from = line.state.showing.moves.find((offer) => covers(offer, move));
-        // Kept back here and not from the offer, where the moves left would mean other things: a pile with two places to go, one
-        if (!(live.get(JSON.stringify(from)) <= performance.now())) return;
+        const { moves, unsure } = line.state.showing;
+        const from = moves.find((offer) => covers(offer, move));
+        // Kept back here and not from the offer, where the moves left would mean other things: a pile with two places to go, one. None while a move shows ahead of the host
+        if (unsure || !(live.get(JSON.stringify(from)) <= performance.now())) return;
 
         made = move;
         played = piecesOf(move);
@@ -311,8 +317,11 @@ function changed() {
     // Nobody has asked to see what is dealt next, or what another pile hides
     if (!showing || last?.match !== showing.match || secrets(last.view) !== secrets(showing.view)) peeking = false;
     if (showing && last?.match !== showing.match) fresh = {};
+    if (showing?.unsure && !last?.unsure) aheadSince = performance.now();
     last = showing;
-    if (showing) {
+    // What shows ahead of the host is no news, and what was picked for it is spent
+    if (showing?.unsure) putDown();
+    else if (showing) {
         const were = JSON.stringify(fresh.pieces);
         fresh = seeing(fresh, showing.view, line.state.place.seat);
         if (JSON.stringify(fresh.pieces) !== were) fade();
@@ -427,6 +436,13 @@ function show(won = []) {
     for (const deck of [...decks, ...towers]) sheets[deck] ??= Object.assign(new Image(), { src: `${deck.toLowerCase()}.webp` });
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
     draw(document.getElementById('page'), { ...line.state, showing, chat: chat() }, now, { reading, chatting, order: order(), medium, isAside, isWhole, notes: noting && notes().marks, told, played, won }, act);
+    // Faint once the host is slow to confirm them, from where the fade had got to before the page was drawn again
+    for (const { pile, position } of showing?.unsure ?? []) {
+        const piece = document.querySelector(`#page [data-pile="${CSS.escape(keyOf(pile))}"][data-position="${position}"]:not(.preview *)`);
+
+        piece?.classList.add('unsure');
+        piece?.style.setProperty('animation-delay', `${aheadSince + UNSURE_AFTER - performance.now()}ms`);
+    }
     dispatchEvent(new Event('drawn'));
 }
 

@@ -26,6 +26,7 @@ import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
@@ -139,6 +140,9 @@ object Euchre : CardGame<EuchreState> {
         // A card picked on its own goes by the last play that has it, which just plays it
         else -> state.leadsAtOnce(seat) + state.tricks.choices(seat, order(state.trump)) { state.after(it) } + state.quickEnds()
     }
+
+    // The dealer's discard goes face down, and of cards played together all but the first wait for their tricks
+    override fun showsAtOnce(move: Move, view: TableView) = !(move is Move.Play && (move.positions.size > 1 || move.to == Tricks.undealt))
 
     /** Anyone may call off a hand that is settled, but it is still one seat's turn. */
     override fun waitingOn(state: EuchreState, able: Set<Seat>): Set<Seat> = if (state.settled) able intersect setOfNotNull(state.tricks.turn) else able

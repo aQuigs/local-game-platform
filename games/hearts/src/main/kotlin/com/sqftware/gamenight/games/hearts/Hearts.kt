@@ -118,6 +118,9 @@ object Hearts : CardGame<HeartsState> {
 
     override fun facts(state: HeartsState, seat: Seat) = state.scores.facts() + state.tricks.playing.map { Fact("This hand", "${state.points(it)}", setOf(it)) }
 
+    // Once the last has passed, the passed cards change hands
+    override fun showsAtOnce(move: Move, view: TableView) = (move as? Move.Play)?.word != "Pass"
+
     override fun view(state: HeartsState, seat: Seat): TableView = super.view(state, seat).copy(ask = state.ask(seat))
 
     override fun choices(state: HeartsState, seat: Seat): List<Choice<HeartsState>> = when {

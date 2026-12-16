@@ -188,6 +188,9 @@ object GinRummy : CardGame<GinRummyState> {
         return state.scores.facts() + left + listOfNotNull(unmatched, limit, double)
     }
 
+    // A knock goes face down
+    override fun showsAtOnce(move: Move, view: TableView) = (move as? Move.Play)?.to != knock
+
     /** Of the places for a meld that are empty, only one that a meld may be laid in is shown, or tried in, and no hand that is. */
     override fun view(state: GinRummyState, seat: Seat): TableView {
         val places = if (state.stage != Stage.Answering) emptyList() else if (state.rules[showMoves]) state.lays().map { (it.move as Move.Play).to } else listOfNotNull(state.place)

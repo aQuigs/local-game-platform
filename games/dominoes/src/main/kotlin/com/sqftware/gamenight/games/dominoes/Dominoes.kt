@@ -147,6 +147,9 @@ object Dominoes : Game<DominoesState> {
 
     private val Change<DominoesState>.isHandOver get() = starts { it.turn == null }
 
+    // Past the first, a tile is turned to match where it goes, which the table does not say
+    override fun showsAtOnce(move: Move, view: TableView) = move !is Move.Play || move.to == start
+
     override fun view(state: DominoesState, seat: Seat): TableView {
         val isOver = state.turn == null
         val started = dominoPile(start, "", PileLayout.STACK, state.line.getValue(start))

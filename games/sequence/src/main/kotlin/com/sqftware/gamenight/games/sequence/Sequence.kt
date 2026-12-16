@@ -218,6 +218,9 @@ object Sequence : Game<SequenceState> {
         count("Dead cards") { seat -> (moveOf(seat) as? Move.Play)?.to == discards },
     )
 
+    // A card played for a square goes to the discards, and a chip to the square
+    override fun showsAtOnce(move: Move, view: TableView) = move !is Move.Play || move.to == discards
+
     override fun view(state: SequenceState, seat: Seat): TableView = with(state) {
         // Short, for as many as twelve names to fit, and all that there is to tell of who is with whom
         val colors = seats(players).map { Fact(sideOf(it).sign, seats = setOf(it)) }

@@ -106,6 +106,9 @@ object Bs : CardGame<BsState> {
 
     override fun facts(state: BsState, seat: Seat) = listOf(Fact("Next:", state.rank.plural))
 
+    // A play goes down face down, and the last cards are turned over
+    override fun showsAtOnce(move: Move, view: TableView) = false
+
     override fun view(state: BsState, seat: Seat): TableView {
         val whole = super.view(state, seat)
 

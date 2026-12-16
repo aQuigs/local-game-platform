@@ -132,6 +132,9 @@ object Spoons : CardGame<SpoonsState> {
         return listOf(Fact("Dealer", seats = setOf(state.dealer))) + lost
     }
 
+    // A card is passed face down
+    override fun showsAtOnce(move: Move, view: TableView) = (move as? Move.Play)?.word != "Pass"
+
     override fun view(state: SpoonsState, seat: Seat): TableView = super.view(state, seat).run {
         fun pile(id: PileId, spoons: Int, place: PilePlace = PilePlace.AtSeat, gaps: IntRange = IntRange.EMPTY) =
             PileView(id, label = "", PileLayout.ROW, List(spoons) { Spoon }, place, gaps.toSet(), kind = PieceKind.SPOON)

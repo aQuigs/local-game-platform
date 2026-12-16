@@ -446,4 +446,8 @@ data class TableView(
 
     /** Whether [move] is made with pieces that are only seen by peeking, so that what can be made would tell of them. */
     fun isSecret(move: Move): Boolean = (move as? Move.Play)?.from in secrets
+
+    fun pile(id: PileId): PileView? = piles.firstOrNull { it.id == id }
+
+    operator fun get(place: PiecePlace): Piece? = pile(place.pile)?.pieces?.getOrNull(place.position)
 }

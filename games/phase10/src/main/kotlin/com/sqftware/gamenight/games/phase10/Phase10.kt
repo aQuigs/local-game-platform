@@ -164,6 +164,9 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
         else -> "$cards cards short"
     }
 
+    // A skip goes to the discards, though it is played on whom it skips
+    override fun showsAtOnce(move: Move, view: TableView) = (move as? Move.Play)?.word != "Skip"
+
     /** Where others have yet to lay cards is no business of [seat]'s. Its own places say what its phase asks for. */
     override fun view(state: Phase10State, seat: Seat): TableView = with(state) {
         val spare = everyone.filterNot { it == seat && seat in playing && turn != null }.flatMap { places(it) + hand(it) }

@@ -114,6 +114,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
             "moves" to Json.parseToJsonElement(real.moves.joinToString(",", "[", "]") { Json.encodeToString(Move.serializer(), it) }),
             "offeredSince" to Json.parseToJsonElement("${real.offeredSince}"),
             "promptedSince" to (real.promptedSince.ifEmpty { null }?.let { Json.parseToJsonElement("$it") } ?: JsonNull),
+            "atOnce" to (real.atOnce.ifEmpty { null }?.let { Json.parseToJsonElement("$it") } ?: JsonNull),
             "toAct" to Json.parseToJsonElement(real.toAct.map { it.index }.toString()),
             "places" to (real.outcome?.let { Json.parseToJsonElement(it.places.map { tied -> tied.map(Seat::index) }.toString()) } ?: JsonNull),
         )

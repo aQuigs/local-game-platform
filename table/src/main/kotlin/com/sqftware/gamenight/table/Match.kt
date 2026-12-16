@@ -19,8 +19,27 @@ data class Snapshot(
     val timer: Timer? = null,
     /** How it went, once it is over. */
     val results: Results? = null,
+    /** The positions in [moves] of those that its seat's screen may show [at once][TableView.atOnce], before the host answers. */
+    val atOnce: List<Int> = emptyList(),
+    /** Where it is shown ahead of the host, the places of the pieces that its seat has moved, which the host has yet to confirm. Null for one the host sent. */
+    val unsure: Set<PiecePlace>? = null,
 ) {
     val raced: Set<Move> get() = moves.filterIndexedTo(mutableSetOf()) { index, _ -> promptedSince.getOrNull(index) != null }
+
+    val isAhead: Boolean get() = unsure != null
+
+    /**
+     * What its seat's screen shows on making [move] against the version numbered [seen], until the host answers: the table as the gesture
+     * leaves it, and of what to do only what names no piece, which is not to be made yet. Null where the move is not shown at once, or where
+     * the host would not take it against [seen], as once it has: its seat is then offered moves afresh.
+     */
+    fun ahead(move: Move, seen: Int): Snapshot? {
+        if (seen !in offeredSince..version || moves.indexOfFirst { it.covers(move) } !in atOnce) return null
+
+        val made = view.atOnce(move) ?: return null
+
+        return copy(view = made.view, moves = moves.filter { it.pieces.isEmpty() && it !is Move.Arrange }, atOnce = emptyList(), unsure = made.unsure)
+    }
 
     /** The version from which the time taken over [move] is counted, or null when no seat has a move to race for. */
     fun timedFrom(move: Move): Int? = if (promptedSince.isEmpty()) null else promptedSince.getOrNull(moves.indexOf(move)) ?: offeredSince
@@ -108,6 +127,15 @@ class Match<S> private constructor(
 
     private val isPrompted: Boolean get() = prompts.values.any { offered -> offered.values.any { it != null } }
 
+    // None while seats race, where only the host can say who won, and where moves are hidden a race would tell the legal ones apart
+    private val atOnce: List<List<Int>> by lazy {
+        seats.map { seat ->
+            val offered = moves.getValue(seat)
+
+            if (isPrompted) emptyList() else offered.indices.filter { game.showsAtOnce(offered[it], shown[seat.index]) }
+        }
+    }
+
     /** Whether seats now race to make a move, so that the order of all their moves matters. */
     val isRace: Boolean get() = isPrompted && game.isContested(state)
 
@@ -152,7 +180,7 @@ class Match<S> private constructor(
         val offered = moves.getValue(seat)
         val promptedSince = if (isPrompted) offered.map { prompts.getValue(seat)[it]?.since } else emptyList()
 
-        return Snapshot(version, views[seat.index], offered, offeredSince.getValue(seat), toAct, outcome, promptedSince)
+        return Snapshot(version, views[seat.index], offered, offeredSince.getValue(seat), toAct, outcome, promptedSince, atOnce = atOnce[seat.index])
     }
 
     /**

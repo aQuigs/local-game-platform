@@ -1,3 +1,4 @@
+import { ahead } from './atonce.js';
 import { moveTo } from './move.js';
 import { SealedSocket, invite, seat } from './seal.js';
 import { versions } from './versions.js';
@@ -18,6 +19,9 @@ const MOST_DRAWN = 500;
 // The host closes a line in good order without a word only when its seat is taken up on another
 const SEAT_TAKEN = 1000;
 
+// How long a move shows at once without an answer from the host, as in the app's Guest
+const UNANSWERED = 5_000;
+
 /**
  * The line to the host. Its `state` is how this browser stands with the table: `place` and `showing` are what the host
  * last said of the table and of the game dealt there (with no `seat` in the first while it watches), `parted` why it is no longer at the table, and `returning` since
@@ -36,6 +40,9 @@ export class Line {
     #nextCall;
     // When each version of the game being played was shown on this socket, oldest first
     #shown = [];
+    // What the host last showed, which `state.showing` is but for a move made here that shows at once until the host answers it
+    #showing;
+    #made;
 
     constructor(onChange, onDrawn) {
         this.#onChange = onChange;
@@ -54,6 +61,16 @@ export class Line {
         const shown = promptedSince && this.#shownAt(promptedSince[moves.indexOf(move)] ?? offeredSince);
 
         this.#send({ type: 'play', match, seen: version, move, after: shown && Math.round(performance.now() - shown) });
+
+        const made = { match, move, seen: version };
+        this.#made = made;
+        this.#become({ ...this.state, showing: this.#ahead() });
+        // As for a move lost on the way, which is not to keep its seat from playing on
+        setTimeout(() => {
+            if (this.#made !== made || !this.state.showing?.unsure) return;
+            this.#made = undefined;
+            this.#become({ ...this.state, showing: this.#showing });
+        }, UNANSWERED);
     }
 
     draw(sketch, more) {
@@ -90,6 +107,7 @@ export class Line {
         let isAnswered = false;
         this.#socket = socket;
         this.#shown = [];
+        this.#made = undefined;
         this.#own.sent = 0;
 
         // The key outlives this window, so that one closed by mistake does not cost its player the seat
@@ -120,7 +138,8 @@ export class Line {
             if (showing?.match !== message.match) this.#shown = [];
             this.#shown.push({ version: message.version, at: performance.now() });
             if (message.timer) message.timer.end = performance.now() + message.timer.left;
-            this.#become({ place, showing: message });
+            this.#showing = message;
+            this.#become({ place, showing: this.#ahead() });
             this.#sendDrawing();
         } else if (message.type === 'said') {
             this.remarks = message.remarks;
@@ -132,6 +151,14 @@ export class Line {
         } else if (message.type === 'parted') {
             this.#part(message.why);
         }
+    }
+
+    /** What the host last showed, or what a move made here shows at once while the host has yet to answer it, which is then forgotten. */
+    #ahead() {
+        const shown = this.#made?.match === this.#showing?.match && ahead(this.#showing, this.#made.move, this.#made.seen);
+
+        if (!shown) this.#made = undefined;
+        return shown || this.#showing;
     }
 
     /** Told apart from the rest, which is not to be drawn again with every stroke. */

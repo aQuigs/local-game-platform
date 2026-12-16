@@ -17,6 +17,7 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
+import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Total
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.drawsFrom
@@ -96,6 +97,9 @@ object OpenPlay : CardGame<OpenState> {
     override fun table(state: OpenState) = state.table
 
     override fun notice(state: OpenState, seat: Seat) = state.notice
+
+    // A card goes face down on the deck, a kept pile or someone else's hand
+    override fun showsAtOnce(move: Move, view: TableView) = !(move is Move.Play && (move.to == deck || move.to.seat?.let(::kept) == move.to || move.to.seat?.let(::hand) == move.to && move.from.seat?.let(::hand) == move.from))
 
     // Asked of its seat alone, as the others play on meanwhile, and whoever watches is told of it no more than they are
     override fun view(state: OpenState, seat: Seat) = super.view(state, seat).copy(ask = if (seat in state.ending) "End the game for everyone?" else "")

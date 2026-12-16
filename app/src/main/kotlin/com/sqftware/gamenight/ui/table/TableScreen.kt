@@ -226,6 +226,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     watching = (role as? Role.Guest)?.watching?.takeUnless { over && !isResultAside },
                     // Where every seat has a table of its own, one that watches is shown none
                     apart = own == null && !over && shown.view.piles.isEmpty(),
+                    unsure = shown.unsure.orEmpty(),
                 ),
                 onMove = { seat, move ->
                     settled.getValue(seat).onMove(move)
@@ -335,14 +336,17 @@ private object AlikeButForMarbles : SnapshotMutationPolicy<Snapshot?> {
 /** A seat's [moves], those of them that are [live], and what is to be told of one it makes. */
 private class Settled(val moves: List<Move>, val live: List<Move>, val onMove: (Move) -> Unit)
 
-/** A new move can be touched once it has been on screen a moment, so that a tap already on its way lands on nothing, or at once on a table that holds none back. */
+/**
+ * A new move can be touched once it has been on screen a moment, so that a tap already on its way lands on nothing, or at once on a table that holds none back.
+ * None can while a move is shown ahead of the host, since what they would do is for the host to say.
+ */
 @Composable
 private fun settled(snapshot: Snapshot?): Settled {
     val scope = rememberCoroutineScope()
     var offered by remember(snapshot == null) { mutableStateOf(Offered()) }
     var seen by remember(snapshot == null) { mutableIntStateOf(Offered.NONE) }
     var glimpsed by remember(snapshot == null) { mutableIntStateOf(Offered.NONE) }
-    val now = if (snapshot == null) offered else offered.then(snapshot.offeredSince, snapshot.moves, snapshot.raced)
+    val now = if (snapshot == null || snapshot.isAhead) offered else offered.then(snapshot.offeredSince, snapshot.moves, snapshot.raced)
 
     SideEffect { offered = now }
 
@@ -355,6 +359,8 @@ private fun settled(snapshot: Snapshot?): Settled {
             seen = now.offer
         }
     }
+
+    if (snapshot?.isAhead == true) return Settled(snapshot.moves, live = emptyList(), onMove = {})
 
     val live = if (snapshot?.view?.holdsTaps == false) now.moves else now.live(seen) { glimpsed }
 

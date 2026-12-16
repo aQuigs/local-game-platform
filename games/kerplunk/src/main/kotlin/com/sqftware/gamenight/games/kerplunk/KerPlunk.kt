@@ -184,6 +184,9 @@ object KerPlunk : Game<KerPlunkState> {
     /** How many marbles have fallen so far in this turn of [seat]'s, if it is. */
     private fun Change<KerPlunkState>.dropped(seat: Seat): Int? = if (!before.isFilling && before.turn == seat) after.score(seat) - after.had else null
 
+    // What falls when a stick is pulled, only the host knows
+    override fun showsAtOnce(move: Move, view: TableView) = false
+
     override fun view(state: KerPlunkState, seat: Seat): TableView {
         val marbles = state.marbles.map { (at) -> Tube.Ball(hundredths(at.x), hundredths(at.y), hundredths(at.z)) }
         val sides = List(4) { side -> state.seats.firstOrNull { state.side(it) == side } }

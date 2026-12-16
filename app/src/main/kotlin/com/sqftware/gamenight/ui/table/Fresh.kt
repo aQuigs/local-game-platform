@@ -19,8 +19,13 @@ class FreshHands {
     private val hands = mutableMapOf<Seat, Fresh>()
     private val versions = mutableMapOf<Seat, Int>()
 
-    /** What is fresh in the hand of [seat], now that it is [shown] this. Each game counts its versions anew, and none of its deal is fresh. */
+    /**
+     * What is fresh in the hand of [seat], now that it is [shown] this. Each game counts its versions anew, and none of its deal is fresh. What
+     * is shown ahead of the host is no news, so that a hand that the host gives back what was played is as before.
+     */
     fun see(seat: Seat, shown: Snapshot): List<Piece> {
+        if (shown.isAhead) return hands[seat]?.pieces.orEmpty()
+
         val before = hands[seat]?.takeIf { versions.getValue(seat) <= shown.version } ?: Fresh()
         versions[seat] = shown.version
 

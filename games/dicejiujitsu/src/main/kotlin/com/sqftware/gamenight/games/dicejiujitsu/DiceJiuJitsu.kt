@@ -166,6 +166,9 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
 
     private fun Change<DiceJiuJitsuState>.collects(seat: Seat) = moveOf(seat) == collect
 
+    // A thrown die comes up as only the host knows, and a taken one goes where the rules say
+    override fun showsAtOnce(move: Move, view: TableView) = !(move is Move.Play && move.word != "Call")
+
     override fun view(state: DiceJiuJitsuState, seat: Seat): TableView {
         val piles = both.flatMap { owner ->
             val buried = state.side(owner).graveyard.map { it.unthrown }

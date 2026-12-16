@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.table.Pick
+import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
@@ -28,6 +29,7 @@ data class SeatUi(val seat: Seat, val name: String, val toAct: Boolean, val here
  * are [live], the [peek] it takes to see its hand, the [timer] that is running, if any, what is drawn, and whether it [isRace] to move. The [newest] snapshot may
  * be newer than [view], for a pile that changes too often for the whole table to be drawn again. A touch on what the game says is an [onNotice].
  * A device with no seat here is [watching], which says what next, and is told when the seats are [apart], each at a table of its own that it is shown none of.
+ * Pieces that a move here has put where the host has yet to confirm are [unsure].
  */
 data class TableUi(
     val view: TableView,
@@ -43,6 +45,7 @@ data class TableUi(
     val isRace: Boolean = false,
     val watching: String? = null,
     val apart: Boolean = false,
+    val unsure: Set<PiecePlace> = emptySet(),
 )
 
 /** How a pile answers a touch. */
