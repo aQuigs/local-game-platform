@@ -14,6 +14,9 @@ class AtOnceTest {
     private val bet = PileId("bet")
     private val hidden = PileId("hidden")
     private val army = PileId("army")
+    private val column = PileId("column")
+    private val up = PileId("up", ann)
+    private val rack = PileId("rack", ann)
 
     private val three = Card(Rank.THREE, Suit.CLUBS)
     private val seven = Card(Rank.SEVEN, Suit.HEARTS)
@@ -23,12 +26,15 @@ class AtOnceTest {
     private val view = TableView(
         listOf(
             PileView(hand, "Hand", PileLayout.SPREAD, listOf(three, seven, null), faded = setOf(2)),
-            PileView(row, "Row", PileLayout.ROW, listOf(three, seven, nine), gaps = setOf(1)),
+            PileView(row, "Row", PileLayout.ROW, listOf(three, seven, nine), gaps = setOf(1, 3)),
             PileView(heap, "Heap", PileLayout.STACK, listOf(six)),
             PileView(supply, "Supply", PileLayout.SUPPLY, listOf(CasinoChip(500))),
             PileView(bet, "", PileLayout.STACK, emptyList(), chips = listOf(100), kind = PieceKind.CASINO_CHIP),
             PileView(hidden, "Hidden", PileLayout.STACK, listOf(nine), secret = listOf(three)),
             PileView(army, "Army", PileLayout.SPREAD, listOf(six), counts = listOf(3)),
+            PileView(column, "Column", PileLayout.FAN, listOf(null, nine, seven, three)),
+            PileView(up, "Face up", PileLayout.ROW, listOf(three, seven, nine), PilePlace.Over(row)),
+            PileView(rack, "Rack", PileLayout.SPREAD, listOf(three, seven, nine), gaps = setOf(3)),
         ),
     )
 
@@ -52,11 +58,33 @@ class AtOnceTest {
     }
 
     @Test
-    fun aRowLeavesThePlaceOfWhatLeftItEmpty() {
+    fun aRowClosesUpWithOneEmptyPlaceBetweenThoseLeftAndNoneAtItsEnds() {
         val made = checkNotNull(view.atOnce(Move.Play(row, listOf(1), heap)))
 
         assertEquals(listOf(three, nine), made.view.pile(row)?.pieces)
-        assertEquals("the seven lay at the third place, past the gap", setOf(1, 2), made.view.pile(row)?.gaps)
+        assertEquals("as between suits, where the seven was the only one of its own", setOf(1), made.view.pile(row)?.gaps)
+        assertEquals(setOf(1), view.atOnce(Move.Play(row, listOf(0), heap))?.view?.pile(row)?.gaps)
+    }
+
+    @Test
+    fun aRackThatEndsInGapsStaysAsWide() {
+        assertEquals(setOf(2, 3), view.atOnce(Move.Play(rack, listOf(1), heap))?.view?.pile(rack)?.gaps)
+        assertEquals("even once empty", setOf(0, 1, 2, 3), view.atOnce(Move.Take(rack, heap))?.view?.pile(rack)?.gaps)
+        assertEquals("what comes back fills it first", emptySet<Int>(), view.atOnce(Move.Take(heap, rack))?.view?.pile(rack)?.gaps)
+    }
+
+    @Test
+    fun aFannedCardTakesThoseOnItAlong() {
+        val made = checkNotNull(view.atOnce(Move.Play(column, listOf(1), heap)))
+
+        assertEquals(listOf(null), made.view.pile(column)?.pieces)
+        assertEquals(listOf(six, nine, seven, three), made.view.pile(heap)?.pieces)
+    }
+
+    @Test
+    fun aRowOnAnotherKeepsEachInItsPlaceUntilItIsEmpty() {
+        assertEquals("as it lies on the row's first three", setOf(0), view.atOnce(Move.Play(up, listOf(0), heap))?.view?.pile(up)?.gaps)
+        assertEquals(emptySet<Int>(), view.atOnce(Move.Play(up, listOf(0, 1, 2), heap))?.view?.pile(up)?.gaps)
     }
 
     @Test

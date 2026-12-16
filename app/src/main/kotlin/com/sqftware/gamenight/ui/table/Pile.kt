@@ -375,9 +375,6 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     )
 }
 
-/** These [positions] with all that goes along: in a fan, whatever lies on them. */
-internal fun PileView.carried(positions: Set<Int>): Set<Int> = if (layout == PileLayout.FAN && positions.isNotEmpty()) (positions.min()..pieces.lastIndex).toSet() else positions
-
 /** A piece that is to be looked at, where no board under it shows that. What is written on it keeps its color, and one that is dimmed by some [shade] is tinted under that. */
 private fun Modifier.tinted(glow: Glow?, shape: Shape, shade: Color?): Modifier {
     val tint = when (glow) {
