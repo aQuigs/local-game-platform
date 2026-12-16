@@ -13,8 +13,10 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.offered
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -349,6 +351,44 @@ class WarTest {
     @Test
     fun aJokerBeatsAnAce() {
         assertEquals(b, War.deal(listOf(cards("2C AH"), cards("3C *S"))).flip(a, b).winner)
+    }
+
+    @Test
+    fun theWinnerOfAWarMayExecuteTheOtherCardsInItWhereThatIsTheRule() {
+        val decks = listOf(cards("2C KD 4D 7H"), cards("2S QC 4S 7S"))
+        val executing = oneDown.with(War.executionOption, true)
+        val war = War.deal(decks, rules = executing).flip(a, b).flip(a, b)
+
+        assertEquals(listOf(Move.Say("Collect", listOf(War.played(a), War.played(b))), War.execute), War.legalMoves(war, a))
+        assertEquals("only the winner has a choice to hold taps for", listOf(true, false), listOf(a, b).map { War.view(war, it).holdsTaps })
+        assertEquals("not by default", 1, War.legalMoves(War.deal(decks, rules = oneDown).flip(a, b).flip(a, b), a).size)
+        assertEquals("nor after a battle without a war", 1, War.legalMoves(War.deal(listOf(cards("2C 9H"), cards("3C 5S")), rules = executing).flip(a, b), a).size)
+
+        val executed = War.play(war, a, War.execute)
+
+        executed.assertPile("7S 4S QC", War.removed)
+        executed.assertPile("7H 4D KD", War.winnings(a))
+        executed.assertPile("2S", War.deck(b))
+    }
+
+    /** As the owner asked: the best cards cannot win by executing all they can, since their winner's deck still fills up from every battle that is not a war. */
+    @Test
+    fun theBestCardsWinLessOftenByExecutingEveryWar() {
+        val best = cards("*H AS")
+        val rules = Rules.DEFAULT.with(War.jokers, true).with(War.executionOption, true)
+
+        fun wins(executing: Boolean) = (1L..200).count { seed ->
+            var state = War.deal(listOf(best, (pack(jokers = true) - best.toSet()).shuffled(Random(seed))), rules = rules, seed = seed)
+            while (War.outcome(state) == null) {
+                val (seat, offered) = listOf(a, b).firstNotNullOf { seat -> War.offered(state, seat).takeIf { it.isNotEmpty() }?.let { seat to it } }
+                val choice = offered.firstOrNull { executing && seat == a && it.move == War.execute } ?: offered.first()
+                state = choice.effect(choice.move)
+            }
+            War.outcome(state)?.places?.first() == setOf(a)
+        }
+
+        val (executed, kept) = wins(executing = true) to wins(executing = false)
+        assertTrue("$executed wins executing, $kept collecting", executed < kept)
     }
 
     @Test

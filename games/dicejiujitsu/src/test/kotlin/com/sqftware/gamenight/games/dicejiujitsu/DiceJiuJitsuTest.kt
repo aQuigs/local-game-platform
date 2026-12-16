@@ -27,9 +27,12 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.offered
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.settled
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -41,7 +44,7 @@ private infix fun Side.of(seat: Seat) = copy(thrown = thrown.map { it.copy(from 
 class DiceJiuJitsuContractTest : GameContract<DiceJiuJitsuState>(DiceJiuJitsu) {
     @Test
     fun noDieIsEverLost() = everyMatch { match, told ->
-        val there = match.state.sides.values.flatMap { side -> side.hat + side.graveyard + side.thrown.map { it.sort } }
+        val there = match.state.sides.values.flatMap { side -> side.hat + side.graveyard + side.thrown.map { it.sort } } + match.state.executed
         val each = DiceJiuJitsu.start(2, match.state.rules, seed = 1).sides.values.first().hat
 
         assertEquals(told, match.state.rules[DiceJiuJitsu.diceOption], each.size)
@@ -180,6 +183,48 @@ class DiceJiuJitsuTest {
         val next = war.copy(step = Step.Rolling, sides = mapOf(a to side(TWENTY at 6, CARDS at "J"), b to side(FOUR at 6, LARGE_RED at 1, graveyard = plenty))).onward().plays(a, collect)
         assertEquals(listOf(TWENTY, CARDS, FOUR, LARGE_RED), next.side(a).graveyard)
         assertTrue(next.step is Step.Picking)
+    }
+
+    @Test
+    fun theWinnerOfAWarMayExecuteTheOthersDiceWhereThatIsTheRule() {
+        val executing = Rules.DEFAULT.with(DiceJiuJitsu.executionOption, true)
+        fun war(rules: Rules = executing) = bout(side(TWENTY at 6, CARDS at "J"), side(FOUR at 6, LARGE_RED at 1), rules).onward()
+
+        assertEquals(listOf(collect, DiceJiuJitsu.execute), war().moves(a))
+        assertTrue("a choice holds taps", DiceJiuJitsu.view(war(), a).holdsTaps)
+        assertEquals("not by default", listOf(collect), war(Rules.DEFAULT).moves(a))
+        assertEquals("nor after a bout without a war", listOf(collect), bout(side(TWENTY at 7), side(FOUR at 1), executing).onward().moves(a))
+        val own = DiceJiuJitsuState(mapOf(a to (side(TWENTY at 6, CARDS at "J") of a), b to (side(FOUR at 6, LARGE_RED at 1) of a)), executing, seed = 1, Step.Rolling, squareOff = a).onward()
+        assertEquals("nor with only its own dice to win back", listOf(collect), own.moves(a))
+
+        val executed = war().plays(a, DiceJiuJitsu.execute)
+
+        assertEquals(listOf(TWENTY, CARDS) to listOf(FOUR, LARGE_RED), executed.side(a).graveyard to executed.executed)
+        assertEquals(plenty to emptyList<Sort>(), executed.side(b).hat to executed.side(b).graveyard)
+        assertEquals(2, executed.seen(DiceJiuJitsu.lost, by = b).size)
+        assertTrue(executed.step is Step.Picking)
+    }
+
+    /** As the owner asked: the best dice cannot win by executing all they can, since their winner's graveyard still fills up from every bout that is not a war. */
+    @Test
+    fun theBestDiceWinLessOftenByExecutingEveryWar() {
+        val best = listOf(TWENTY, DOUBLING)
+        val rules = Rules.DEFAULT.with(DiceJiuJitsu.executionOption, true)
+        val rest = best.fold(DiceJiuJitsu.start(2, rules, seed = 1).sides.values.flatMap { it.hat }) { left, die -> left - die }
+
+        fun wins(executing: Boolean) = (1L..200).count { seed ->
+            val random = Random(seed)
+            var state = DiceJiuJitsuState(mapOf(a to Side(best), b to Side(rest)), rules, seed)
+            while (DiceJiuJitsu.outcome(state) == null) {
+                val (seat, offered) = listOf(a, b).firstNotNullOf { seat -> DiceJiuJitsu.offered(state, seat).takeIf { it.isNotEmpty() }?.let { seat to it } }
+                val choice = offered.firstOrNull { executing && seat == a && it.move == DiceJiuJitsu.execute } ?: offered.filter { it.move != DiceJiuJitsu.execute }.random(random)
+                state = DiceJiuJitsu.settled(choice.effect(choice.move))
+            }
+            DiceJiuJitsu.outcome(state)?.places?.first() == setOf(a)
+        }
+
+        val (executed, kept) = wins(executing = true) to wins(executing = false)
+        assertTrue("$executed wins executing, $kept collecting", executed < kept)
     }
 
     @Test

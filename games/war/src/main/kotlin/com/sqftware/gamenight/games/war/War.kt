@@ -62,12 +62,12 @@ object War : CardGame<WarState> {
     val stakeOption = RuleOption.Pick("war.stake", "Cards face down in a war", choices = listOf(1, 2, 3), default = 3)
     val everyoneOption = RuleOption.Switch("war.everyone", "Everyone fights in a war", default = false)
     val jokers = RuleOption.Switch("war.jokers", "Jokers", default = false)
+    val executionOption = RuleOption.Switch("war.execution", "War execution", default = false)
 
     override val name = "War"
     override val players = 2..4
-    override val options = listOf(stakeOption, everyoneOption, jokers)
+    override val options = listOf(stakeOption, everyoneOption, jokers, executionOption)
     override val hasHands = false
-    override val hasChoices = false
 
     override fun howToPlay(rules: Rules): List<String> {
         val stake = when (rules[stakeOption]) {
@@ -81,7 +81,7 @@ object War : CardGame<WarState> {
             "Each round, everyone turns over their top card. The highest card wins the round and all its cards. ${if (rules[jokers]) "Jokers are highest, then aces" else "Aces are high"}. " +
                 "When your deck runs out, the cards you have won become your new deck.",
             "If the highest cards tie, it's war! ${if (rules[everyoneOption]) "Everyone lays $stake face down and turns" else "The tied players each lay $stake face down and turn"} over one more. " +
-                "The highest of those wins everything on the table.",
+                "The highest of those wins everything on the table.${if (rules[executionOption]) " Or its winner executes the other players' cards from it, which leave the game." else ""}",
             "Run out of cards and you're out. The last player with cards wins.",
         )
     }
@@ -97,8 +97,10 @@ object War : CardGame<WarState> {
     /** What a seat has in the battle on the table, in the order it laid it: the card it turned, then for each war its stake, face down, and one more turned. */
     fun played(seat: Seat) = PileId("played", seat)
 
-    /** Cards out of the game: those left over from an uneven deal, and those of a war that was abandoned. */
+    /** Cards out of the game: those left over from an uneven deal, and those of a war that was abandoned or executed. */
     val removed = PileId("removed")
+
+    internal val execute = Move.Say("Execute")
 
     override fun start(players: Int, rules: Rules, seed: Long): WarState {
         val random = Random(seed)
@@ -143,13 +145,16 @@ object War : CardGame<WarState> {
     override fun choices(state: WarState, seat: Seat): List<Choice<WarState>> {
         val mayFlip = when (state.ended) {
             null -> state.toFlip
-            is Ended.WonBy -> return if (seat == state.winner) listOf(collect(state.inBattle).then { state.cleared() }) else emptyList()
+            is Ended.WonBy -> return if (seat == state.winner) listOfNotNull(collect(state.inBattle).then { state.cleared() }, state.execution(seat)) else emptyList()
             // With nobody to collect its cards, anyone still in starts the next battle
             Ended.Abandoned -> state.stillIn
         }
 
         return if (seat in mayFlip) listOf(state.nextCard(seat)) else emptyList()
     }
+
+    // Only the winner of a war has two buttons, where a tap meant for its deck may land
+    override fun view(state: WarState, seat: Seat) = super.view(state, seat).copy(holdsTaps = choices(state, seat).size > 1)
 
     override fun outcome(state: WarState): Outcome? = state.contenders.outcome
 
@@ -184,6 +189,10 @@ object War : CardGame<WarState> {
         is Ended.WonBy -> sweptTo(winnings(ended.seat)).restocked(ended.seat).startingBattle()
         Ended.Abandoned -> sweptTo(removed).startingBattle()
     }
+
+    /** By house rule, the winner of a war may put everyone else's cards from it out of the game, rather than collect them. */
+    private fun WarState.execution(by: Seat): Choice<WarState>? =
+        if (rules[executionOption] && isWar) execute.then { sweptTo(removed, inBattle - played(by)).cleared() } else null
 
     /** In a war, a seat first lays its stake face down, a card at a time, or as much of it as leaves one card to turn. */
     private fun WarState.nextCard(seat: Seat): Choice<WarState> {
@@ -236,7 +245,7 @@ object War : CardGame<WarState> {
         return over.droppingSeatsWithoutCards(except = over.winner)
     }
 
-    private fun WarState.sweptTo(pile: PileId) = copy(table = inBattle.fold(table) { table, played -> table.moveAll(played, pile) })
+    private fun WarState.sweptTo(pile: PileId, piles: List<PileId> = inBattle) = copy(table = piles.fold(table) { table, played -> table.moveAll(played, pile) })
 
     /** [except] is the winner of the battle on the table, who is about to collect it and so still has cards coming. */
     private fun WarState.droppingSeatsWithoutCards(except: Seat? = null): WarState {
