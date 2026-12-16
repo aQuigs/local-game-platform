@@ -145,8 +145,8 @@ data class Spot(
         else -> 1f
     }
 
-    /** An empty pile at a seat is a place to see. In the middle of the table there is just nothing there. */
-    val vacant: Boolean get() = pile.pieces.isEmpty() && pile.place == PilePlace.InMiddle
+    /** An empty pile at a seat is a place to see. In the middle of the table there is just nothing there, as there are no chips. */
+    val vacant: Boolean get() = pile.pieces.isEmpty() && pile.chips.isEmpty() && pile.place == PilePlace.InMiddle
 
     /** Amid others there is no room for a name. */
     val named: Boolean get() = pile.isNamed && around.isEmpty()

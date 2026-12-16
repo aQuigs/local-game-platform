@@ -210,7 +210,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         // With nothing yet over it, it is clicked for both
         const clicked = over?.pieces.length === 0 && offer.touches.has(keyOf(over.id)) ? over : pile;
         const [looks, press] = touch(clicked);
-        if (!pile.pieces.length && placeOf(pile) === 'middle' && !looks) return null;
+        if (!pile.pieces.length && !pile.chips?.length && placeOf(pile) === 'middle' && !looks) return null;
 
         const { pile: kind, isOne } = lookOf(pile);
         const stacked = pile.layout === 'STACK';
