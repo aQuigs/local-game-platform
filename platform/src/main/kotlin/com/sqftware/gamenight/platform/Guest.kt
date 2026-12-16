@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.Drawing
+import com.sqftware.gamenight.table.Feature
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
@@ -85,6 +86,11 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
 
             made.value = Made(move, seen, clock.markNow())
             outbox.trySend(FromGuest.Play(match, seen, move, after?.inWholeMilliseconds).written())
+        }
+
+        // Only where it is offered, which a host that knows no such move never does
+        override fun use(feature: Feature) {
+            if (Move.Use(feature) in latest.value.moves) outbox.trySend(FromGuest.Use(match, feature).written())
         }
 
         // Seen here at once, however long the line is

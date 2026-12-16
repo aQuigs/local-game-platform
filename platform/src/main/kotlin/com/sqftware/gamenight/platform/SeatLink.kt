@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.Drawing
+import com.sqftware.gamenight.table.Feature
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Seat
@@ -18,6 +19,9 @@ interface SeatLink {
 
     /** Asks to make [move] against the snapshot numbered [seen]. A move that is refused changes nothing. */
     fun play(move: Move, seen: Int)
+
+    /** Makes the move that using [feature] of the table makes now, where the game offers this seat one, as Mao does. */
+    fun use(feature: Feature) = Unit
 
     /** Sets [premove] aside for this seat's next turn, or with null takes back the one that was. Only a line that is [Premoving] keeps any. */
     fun premove(premove: Premove?) = Unit

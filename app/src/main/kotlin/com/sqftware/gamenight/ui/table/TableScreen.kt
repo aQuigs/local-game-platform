@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.SnapshotMutationPolicy
@@ -45,6 +46,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.Premoving
 import com.sqftware.gamenight.platform.SeatLink
+import com.sqftware.gamenight.table.Feature
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -59,6 +61,7 @@ import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.chat.ChatButton
+import com.sqftware.gamenight.ui.chat.LocalChat
 import com.sqftware.gamenight.ui.share
 import com.sqftware.gamenight.ui.theme.insideRail
 import kotlinx.coroutines.delay
@@ -192,6 +195,14 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
         }
     }
 
+    // Where saying anything is part of the game, as in Mao, it is a move of the seat here too, which a remark closes the chat on
+    val chat = LocalChat.current
+    val remarkIsAMove = shown?.moves.orEmpty().contains(Move.Use(Feature.CHAT))
+    DisposableEffect(chat, remarkIsAMove) {
+        chat?.closesIt = remarkIsAMove
+        onDispose { chat?.closesIt = false }
+    }
+
     val wayOut = when {
         role is Role.Runner && !over -> R.string.table_put_away
         role is Role.Host -> R.string.over_lobby
@@ -294,7 +305,11 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
         Notebook(notebook, players.map { SeatUi(it.seat, it.name, toAct = false, here = it.seat in settled) }, pencil(own), onClose = { noting = false })
     }
     if (reading) {
-        HowToPlay(game, guide, onClose = { reading = false })
+        // Where reading it is part of the game, as in Mao, closing it is a move of the seat here, which comes with the table back in view
+        HowToPlay(game, guide, onClose = {
+            reading = false
+            links.first().use(Feature.GUIDE)
+        })
     }
     shown?.results?.takeIf { counting }?.let { results ->
         GameStats(game, results, players, onClose = { counting = false })

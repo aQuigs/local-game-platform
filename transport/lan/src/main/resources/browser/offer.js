@@ -112,6 +112,8 @@ export class Offer {
         this.score = kind('score').find((score) => isSame(score, chosen));
         this.points = new Map(kind('point').map((point) => [point.seat, point]));
         [this.#roll] = kind('roll');
+        // Using the feature makes it, so it has no button
+        this.uses = new Set(kind('use').map(({ feature }) => feature));
         this.keeps = this.#roll?.kept?.length > 0;
         this.sources = new Set([...this.#playsFrom.keys(), ...this.#swaps.flatMap((swap) => [keyOf(swap.from), keyOf(swap.with)]), ...(this.keeps ? [keyOf(this.#roll.pile)] : []), ...(this.#supplies.has(picked?.from) ? [picked.from] : [])]);
         this.lifts = new Set(takes.map(from).filter((pile, at, all) => all.indexOf(pile) !== at && !this.sources.has(pile)));

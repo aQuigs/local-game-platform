@@ -4,6 +4,7 @@ import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Feature
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -116,8 +117,13 @@ class WrittenLink(
 ) : SeatLink {
     override val snapshots = MutableStateFlow(Snapshot(version = 0, view, moves, offeredSince = 0, toAct, outcome, results = results))
     val played = mutableListOf<Move>()
+    val used = mutableListOf<Feature>()
 
     override fun play(move: Move, seen: Int) {
         played += move
+    }
+
+    override fun use(feature: Feature) {
+        if (Move.Use(feature) in snapshots.value.moves) used += feature
     }
 }

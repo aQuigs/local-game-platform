@@ -611,7 +611,13 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     // What is drawn whole, or a hand laid down in the middle, takes the height of another row
     const isCrowded = wholes.length || (shared.length === 1 && placeOf(shared[0]) === 'owned');
 
-    const header = h('header', {}, h('strong', {}, place.game), h('span', { style: style({ letters: factsOf().length }) }, factsOf()), chatButton(chat, act), view.notebook && h('button', { onclick: act.note }, 'Notebook'), place.guide && h('button', { onclick: () => act.read('guide') }, 'How to play'), h('button', { onclick: act.leave }, 'Leave'));
+    // Where reading it is part of the game, as in Mao, closing it is a move (main.js), which a key pressed on its button while it is open must not make, and it is not read while the line is down, when nothing is offered
+    const pays = showing.moves.some(({ type, feature }) => type === 'use' && feature === 'GUIDE');
+    const readGuide = () => {
+        if (reading || (pays && returning)) return;
+        act.read('guide');
+    };
+    const header = h('header', {}, h('strong', {}, place.game), h('span', { style: style({ letters: factsOf().length }) }, factsOf()), chatButton(chat, act), view.notebook && h('button', { onclick: act.note }, 'Notebook'), place.guide && h('button', { onclick: readGuide, disabled: pays && returning }, 'How to play'), h('button', { onclick: act.leave }, 'Leave'));
     const over = [
         showing.places && !isAside && result(),
         reading === 'told' && overAll('What happened', h('div', { class: 'guide' }, told.map((notice) => h('p', {}, spoken(notice)))), act.read),
