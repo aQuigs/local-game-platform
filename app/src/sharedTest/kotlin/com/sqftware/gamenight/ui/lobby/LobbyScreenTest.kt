@@ -16,7 +16,9 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -54,6 +56,7 @@ class LobbyScreenTest {
     private var dealt = 0
     private var left = 0
     private var cleared = 0
+    private var ruled = 0
 
     private val tonight = listOf(Standing("Bea", Tally(played = 3, won = 2)), Standing("Ann", Tally(played = 3, won = 1, lost = 2)))
 
@@ -85,6 +88,7 @@ class LobbyScreenTest {
                 WaysIn(reachable, typed, pages, code, invitation, onInvite = { invited += it?.text }),
                 paused = emptyList(),
                 onResume = {},
+                onRules = { ruled++ },
                 onChangeGame = {},
                 onVote = {},
                 onNight = {},
@@ -311,12 +315,32 @@ class LobbyScreenTest {
         compose.onNodeWithText("How to play").performClick()
         compose.onNodeWithText("Turn a card.").assertExists()
         compose.onNodeWithText("House rules at this table").assertExists()
-        compose.onNode(hasText("Jokers") and hasText("On")).assertExists()
-        compose.onNode(hasText("Rounds") and hasText("All")).assertExists()
+        compose.onNode(hasText("Jokers") and hasText("On") and hasAnyAncestor(isDialog())).assertExists()
+        compose.onNode(hasText("Rounds") and hasText("All") and hasAnyAncestor(isDialog())).assertExists()
 
         compose.onNodeWithText("Close").performClick()
         compose.onNodeWithText("Turn a card.").assertDoesNotExist()
         assertEquals(0, left)
+    }
+
+    @Test
+    fun aHostSeesEveryHouseRuleAndCanChangeThem() {
+        host("Ann")
+
+        compose.onNode(hasText("Jokers") and hasText("On")).assertExists()
+        compose.onNode(hasText("Rounds") and hasText("All")).assertExists()
+        compose.onNodeWithText("Change").performClick()
+
+        assertEquals(1, ruled)
+    }
+
+    @Test
+    fun aGuestSeesEveryHouseRuleWithNothingToChange() {
+        guest("Ann", "Bea")
+
+        compose.onNode(hasText("Jokers") and hasText("On")).assertExists()
+        compose.onNode(hasText("Rounds") and hasText("All")).assertExists()
+        compose.onNodeWithText("Change").assertDoesNotExist()
     }
 
     @Test
