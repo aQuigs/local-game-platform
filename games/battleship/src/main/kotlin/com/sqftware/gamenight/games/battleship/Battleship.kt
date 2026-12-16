@@ -19,6 +19,7 @@ import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
@@ -217,22 +218,27 @@ object Battleship : Game<BattleshipState> {
 
             model(tray(square, seat), square.called, if (isHit) Case.redAslant else Case.whiteAslant, Case.peg(square, isHit), glows = last?.seat == seat.other && square in last.at)
         }
-        val crosses = sunk(seat.other).map { model(PileId("sunk ${it.word}", seat), it.word, Case.cross, Case.chart(it)) }
+        val sank = if (last?.seat == seat) lastSunk else emptyList()
+        val crosses = sunk(seat.other).map { model(PileId("sunk ${it.word}", seat), it.word, Case.cross, Case.chart(it), glows = it in sank) }
         val shown = if (winners.isEmpty()) emptyList() else fleets[seat.other.index].map { (ship, lying) -> model(PileId("their ${ship.word}", seat), ship.word, Case.model(ship, lying.isDown, isAbove = true), Case.found(ship, lying)) }
         val bin = model(pegs(seat), "White pegs", Case.whiteAslant, Case.bin)
 
         return shown + holes + ships + pegs + crosses + bin
     }
 
+    /** The ships the last volley sank: no square is shot twice, so those it hit that are sunk. */
+    private val BattleshipState.lastSunk: List<Ship>
+        get() = volleys.lastOrNull()?.let { volley -> volley.at.mapNotNull(fleets[volley.seat.other.index].squares::get).let { hits -> sunk(volley.seat.other).filter { it in hits } } }.orEmpty()
+
     /** The answer to the last volley, which its caller hears in the other player's words, and that player as what befell their fleet. */
     private fun BattleshipState.answer(seat: Seat): Notice? {
         val volley = volleys.lastOrNull() ?: return null
         val foe = volley.seat.other
         val hits = volley.at.mapNotNull(fleets[foe.index].squares::get)
-        // No square is shot twice, so what it sank is what it hit that is sunk
-        val sank = sunk(foe).filter { it in hits }.joinToString(" and ") { it.word }
+        val sank = lastSunk.joinToString(" and ") { it.word }
         val isOne = volley.at.size == 1
         val count = if (hits.isEmpty()) "no hits" else "${hits.size} ${if (hits.size == 1) "hit" else "hits"}"
+        val sound = Sound.BLAST.takeIf { sank.isNotEmpty() }
 
         if (seat == volley.seat) {
             val told = when {
@@ -241,13 +247,13 @@ object Battleship : Game<BattleshipState> {
             }
             val said = if (sank.isEmpty()) told else if (isOne) "You sank my $sank!" else "$told. You sank my $sank!"
 
-            return Notice("says “$said”", foe)
+            return Notice("says “$said”", foe, sound)
         }
 
         val fires = if (isOne) "fires at ${volley.at.single().called}" else "fires ${volley.at.size} shots"
         val befell = if (isOne) (if (hits.isEmpty()) "a miss" else "a hit") else count
 
-        return Notice(if (sank.isEmpty()) "$fires: $befell" else "$fires: $befell, and sinks your $sank", volley.seat)
+        return Notice(if (sank.isEmpty()) "$fires: $befell" else "$fires: $befell, and sinks your $sank", volley.seat, sound)
     }
 
     private fun BattleshipState.placing(seat: Seat): List<Choice<BattleshipState>> {
