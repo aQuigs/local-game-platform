@@ -47,6 +47,7 @@ import com.sqftware.gamenight.games.dicejiujitsu.DiceJiuJitsu
 import com.sqftware.gamenight.games.dominoes.Dominoes
 import com.sqftware.gamenight.games.dontwakedaddy.DontWakeDaddy
 import com.sqftware.gamenight.games.doodlebluff.DoodleBluff
+import com.sqftware.gamenight.games.dotsandboxes.DotsAndBoxes
 import com.sqftware.gamenight.games.euchre.Euchre
 import com.sqftware.gamenight.games.farkle.Farkle
 import com.sqftware.gamenight.games.fourinarow.FourInARow
@@ -103,6 +104,8 @@ import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Initial
+import com.sqftware.gamenight.table.Line
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -841,6 +844,28 @@ class TableShots {
         }
         showSetup(DoodleBluff)
         compose.shoot("doodlebluff-setup")
+    }
+
+    @Test
+    fun aSheetOfDotsAndBoxes() {
+        fun Snapshot.lines() = view.piles.count { it.pieces.singleOrNull() is Line }
+        fun Snapshot.taken() = view.piles.count { it.pieces.singleOrNull() is Initial }
+
+        for ((players, boxes) in listOf(2 to 3, 4 to 6)) {
+            val rules = Rules.DEFAULT.with(DotsAndBoxes.boxesOption, boxes)
+
+            DotsAndBoxes.shoot(HandTable(players), "dots-$players-first", rules) { it.lines() == 0 }
+            DotsAndBoxes.shoot(HandTable(players), "dots-$players-late", rules) { it.taken() >= boxes }
+        }
+        DotsAndBoxes.shoot(HandTable(3), "dots-3-late") { it.taken() > 6 }
+        shootTurned("dots-3-late")
+        window = DpSize(360.dp, 640.dp)
+        DotsAndBoxes.shoot(HandTable(4), "dots-4-small") { it.taken() > 6 }
+        window = null
+        DotsAndBoxes.shootWon("dots")
+
+        showSetup(DotsAndBoxes)
+        compose.shoot("dots-setup")
     }
 
     @Test
