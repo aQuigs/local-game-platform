@@ -89,12 +89,13 @@ private fun checkers(count: Int) = shown().copy(view = TableView(listOf(PileView
 /** A set on which a [prop] has been set going so many [times]. */
 private fun set(prop: Prop, times: Int) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(prop), kind = PieceKind.PROP, rolls = listOf(times)))))
 
-/** A board with a pawn on it, under a [tower] if that is out, once it has done so many [things], while a seat has so many [keys]. */
+/** A board with a pawn and a [tower] on it, or if that is out with its keypad, once it has done so many [things], while a seat has so many [keys]. */
 private fun towered(tower: Tower, things: Int, keys: Int = 1): Snapshot {
     fun tokens(id: PileId, count: Int, place: PilePlace = PilePlace.AtSeat) = PileView(id, "", PileLayout.SPREAD, List(count) { Token(it, "$it") }, place, kind = PieceKind.TOKEN)
-    val standing = PileView(PileId("tower"), "", PileLayout.STACK, listOf(tower), bare(5, 5, if (tower.isOut) 9 else 1, 1), kind = PieceKind.PROP, rolls = listOf(things))
+    val standing = PileView(PileId("tower"), "", PileLayout.STACK, listOf(tower), if (tower.isOut) PilePlace.Looming else bare(5, 5, 1, 1), kind = PieceKind.PROP, rolls = listOf(things))
+    val board = if (tower.isOut) tokens(PileId("keypad"), 0, bare(0, 0, 1, 1)) else tokens(PileId("space"), 1, bare(6, 5, 1, 1))
 
-    return shown().copy(view = TableView(listOf(standing, tokens(PileId("keys", me), keys), tokens(PileId("space"), 1, bare(6, 5, 1, 1)))))
+    return shown().copy(view = TableView(listOf(standing, tokens(PileId("keys", me), keys), board)))
 }
 
 /** A board with a checker on each square named, or a king where it is in capitals, and so many more that have been [taken] off it. */
@@ -670,6 +671,9 @@ class TableCuesTest {
 
         show(link, towered(Tower(3, tune = TowerTune.DOOR_OPENS, isOut = true), things = 4, keys = 2))
         assertEquals("as it comes out", listOf<Heard>(Tune(TowerTune.DOOR_OPENS)), heard())
+
+        show(link, towered(Tower(3, tune = TowerTune.FRONTIER), things = 5, keys = 2))
+        assertEquals("and as it lies down", listOf<Heard>(Tune(TowerTune.FRONTIER)), heard())
     }
 
     @Test

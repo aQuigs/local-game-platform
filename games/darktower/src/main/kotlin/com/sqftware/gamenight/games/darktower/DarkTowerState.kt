@@ -8,7 +8,10 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.wonBy
 
 /** What goes on at the board. [bands] has those of the seats that have taken a Citadel, [hoard] is what the Dragon has, and [dragon] where it lies, once it does. */
-data class World(val bands: Map<Seat, Band> = emptyMap(), val hoard: Purse = Purse(warriors = 2, gold = 6), val dragon: Space? = null)
+data class World(val bands: Map<Seat, Band> = emptyMap(), val hoard: Purse = Purse(warriors = 2, gold = 6), val dragon: Space? = null) {
+    /** Where each thing is that moves on the board. */
+    val standing get() = bands.values.map { it.at } + dragon
+}
 
 /** How far a turn has come. */
 sealed interface Phase {

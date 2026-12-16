@@ -5,13 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.height
-import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.pixels
 import com.sqftware.gamenight.show
@@ -19,6 +14,7 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Seat
@@ -50,10 +46,10 @@ class TowerTest {
         this.tower = tower
         compose.mainClock.autoAdvance = !animated
         compose.show {
-            val (piece, cell) = this.tower?.let { it.copy(isOut = true) to bare(0, 0, 200, 212) } ?: (Tower() to bare(100, 112, 1, 1))
-            val pile = PileView(id, "Tower", PileLayout.STACK, listOf(piece), cell, kind = PieceKind.PROP, rolls = listOf(shown))
+            val (piece, place) = this.tower?.let { it.copy(isOut = true) to PilePlace.Looming } ?: (Tower() to bare(100, 112, 1, 1))
+            val pile = PileView(id, "Tower", PileLayout.STACK, listOf(piece), place, kind = PieceKind.PROP, rolls = listOf(shown))
 
-            GameTable(TableUi(TableView(listOf(pile, space), Notice(said), board = PrintedBoard.DARKTOWER), listOf(SeatUi(Seat(0), "Ann", toAct = true, here = true)), emptyMap()), onMove = { _, _ -> }, animated = animated)
+            GameTable(TableUi(TableView(listOf(pile, space), Notice(said), board = if (this.tower == null) PrintedBoard.DARKTOWER else PrintedBoard.TOWERPAD), listOf(SeatUi(Seat(0), "Ann", toAct = true, here = true)), emptyMap()), onMove = { _, _ -> }, animated = animated)
         }
         wait()
     }
@@ -77,19 +73,6 @@ class TowerTest {
         val pixels = compose.pixels()
 
         return (2..97).map { y -> (-10..10).map { x -> pixels[(box.center.x + box.height * x / 200).toInt(), (box.top + box.height * y / 100).toInt()] } }
-    }
-
-    @Test
-    fun aTowerThatIsOutCoversItsBoardAndMovesNothingElse() {
-        show(null)
-        val said = compose.onNodeWithText("What was said").getUnclippedBoundsInRoot()
-
-        turnTo(Tower(1))
-        assertEquals(said, compose.onNodeWithText("What was said").getUnclippedBoundsInRoot())
-
-        val place = compose.onNodeWithTag(pileTag(id)).getUnclippedBoundsInRoot()
-        assertTrue("$place ends over $said", said.top - place.bottom >= 0.dp)
-        assertEquals("of the board", 212f / 200, place.height / place.width, 0.01f)
     }
 
     @Test

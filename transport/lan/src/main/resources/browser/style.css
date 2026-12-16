@@ -161,7 +161,7 @@ a { color: var(--gold); }
 .sought div.triangle_down { clip-path: polygon(0 0, 100% 0, 50% 100%); }
 /* The last play is seen before the result covers it */
 .late { animation: appear .3s 1s both; }
-.table:has(.board, .paper, .pad, .peg-board, .live) > .late { animation-delay: 2.5s; }
+:is(.table:has(.board, .paper, .pad, .peg-board, .live), .loom) > .late { animation-delay: 2.5s; }
 /* And most of the table after that */
 .ending { display: flex; background: #0006; }
 .ending .sheet { gap: 8px; margin: auto auto 12px; padding: 18px 28px; }
@@ -191,7 +191,7 @@ a { color: var(--gold); }
 .table { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-height: 100vh; min-height: 100dvh; padding: 10px 16px 0; }
 .table header { display: flex; align-items: center; gap: 10px; }
 .table header span { flex: 1; color: var(--soft); text-align: center; }
-:is(.table, .chat) header button, .sort { padding: 4px 14px; font-size: .9rem; white-space: nowrap; }
+:is(.table, .loom, .chat) header button, .sort { padding: 4px 14px; font-size: .9rem; white-space: nowrap; }
 /* On a phone, what is said of the game has a line of its own */
 @media (max-width: 480px) {
     .table header { flex-wrap: wrap; gap: 2px 8px; }
@@ -856,9 +856,12 @@ div.cell.fan { pointer-events: none; }
 .prop.roulette .ball { width: 4.6%; border-radius: 50%; background: radial-gradient(circle at 33% 33%, #fff, #e9e6dc 50%, #9c978a); box-shadow: 1px 1px 2px #0009; }
 .prop.popDie .cube { width: 53.85%; background: url(popdie.webp) 0 0 / 600% 600%; }
 .prop.popDie .dome { inset: 0; width: 100%; translate: none; background-image: url(popdome.webp); }
-/* As the app's TowerFace has it: with a large picture before more of the tower comes into sight over it */
-.card.prop.tower { container-type: size; overflow: hidden; }
-.tower .standing { --pixel: clamp(100cqh / var(--bottom), 160px / var(--picture), 100cqh / (var(--bottom) - var(--top))); position: absolute; bottom: calc((var(--bottom) - var(--height)) * var(--pixel)); left: 50%; width: calc(var(--width) * var(--pixel)); height: calc(var(--height) * var(--pixel)); translate: -50%; }
+/* As the app's TowerFace has it: down to its base, filling its place where it stands on that, and otherwise with a large picture before more of the tower comes into sight over it */
+.card.prop.tower { container-type: size; }
+.tower .standing { --pixel: calc(100cqh / (var(--base) - var(--top))); position: absolute; bottom: calc((var(--base) - var(--height)) * var(--pixel)); left: 50%; width: calc(var(--width) * var(--pixel)); height: calc(var(--height) * var(--pixel)); translate: -50%; }
+@media (orientation: landscape) {
+    .tower .standing { --pixel: clamp(100cqh / var(--bottom), 137px / var(--picture), 100cqh / (var(--bottom) - var(--top))); bottom: calc((var(--bottom) - var(--height)) * var(--pixel)); }
+}
 .standing > *, .glazed > * { position: absolute; inset: 0; }
 .prop.tower i { aspect-ratio: auto; translate: none; background: url(towerdrum.webp) 0 0 / 300% 700%; }
 .standing .glazed { background: #000; }
@@ -871,7 +874,7 @@ div.cell.fan { pointer-events: none; }
 @keyframes blink { 50% { opacity: 0; } }
 .card.prop.sleeper { overflow: visible; }
 .cell.can .sleeper { filter: drop-shadow(2px 0 var(--gold)) drop-shadow(-2px 0 var(--gold)) drop-shadow(0 2px var(--gold)) drop-shadow(0 -2px var(--gold)); }
-.cell:has(> .slot > :is(.sleeper.AWAKE, .roulette, .tower)) { z-index: 2; pointer-events: none; }
+.cell:has(> .slot > :is(.sleeper.AWAKE, .roulette)) { z-index: 2; pointer-events: none; }
 /* As the app's SleeperFace has them */
 .prop.sleeper i { aspect-ratio: auto; translate: none; transform-origin: bottom; background-image: url(sleeper.webp); }
 .prop.sleeper .bed { inset: 0; width: 100%; height: 100%; }
@@ -1069,10 +1072,12 @@ div.cell.fan { pointer-events: none; }
     /* With no cards and one row of players */
     &:has(.chutes, .candyland) { --rest: 282px; }
     &:has(.darktower) {
+        /* As tall as a key, for nothing to move as that comes and goes */
+        .buttons { min-height: 48px; }
         /* Four tokens across each */
         .far .group { --gap: 3px; --card: min(34px, (100vw - 40px) / var(--seats) / 4.4); }
         @media (orientation: portrait) {
-            --rest: calc(282px + var(--across, 0px) + var(--own, 0px));
+            --rest: calc(288px + var(--across, 0px) + var(--own, 0px));
 
             &:has(.far .pile) { --across: 40px; }
             &:has(.near .pile) { --own: 34px; }
@@ -1128,6 +1133,54 @@ div.cell.fan { pointer-events: none; }
         }
     }
 }
+
+/* A key that is lit, in the place of one that is dark or by itself. What it does now hangs over its edge, and is part of it there too */
+.key.key { position: relative; padding: 0; border: 0; border-radius: 0; }
+.key b { position: absolute; z-index: 1; top: 100%; left: 50%; translate: -50% -50%; padding: 0 6px; border: 1px solid #fff3; border-radius: 8px; background: #101214; color: #fff; font: 700 max(11px, var(--space) * var(--wide) * .17)/1.36 system-ui, sans-serif; white-space: nowrap; }
+.buttons .key { width: 54px; height: 48px; border: 1.5px solid #0a0a0b; border-radius: 3px; }
+
+/* A table with nothing in sight but what looms over it, standing on the stone that its board is let into, or on a wide screen with the board beside it, as the app's Looming.kt has it. `--aside` is how far off the middle of its foot the board is */
+.loom { --beside: 80px; --aside: 0px; position: fixed; inset: 0; display: grid; grid: minmax(0, 1fr) auto / 100%; -webkit-user-select: none; user-select: none; }
+.loom header { position: absolute; z-index: 2; inset: 10px 10px auto; display: grid; grid-template-columns: 1fr auto; gap: 6px; justify-items: end; }
+.loom header :is(strong, span) { display: none; }
+.loom header button { background: #101214b3; }
+.loom .door { grid-row: 1 / 4; place-self: start; }
+/* Its last is in the corner, as on the table */
+@media (orientation: portrait) { .loom header > :last-child { order: -1; } }
+.looms, .foot { position: relative; }
+.looms { overflow: hidden; }
+/* Its board is let into its stone, which fills its height, and is cut at its sides. Beside what looms, the board is no wider than what is left, and what that leaves bare is dark */
+.foot { height: calc(100dvh * var(--under)); container-type: size; transform-origin: 0 0; }
+.foot > * { --pixel: calc(100cqh / var(--down)); --card: calc(var(--pixel) * var(--hollow) / var(--columns)); --room: var(--card); }
+.foot > .board { position: absolute; top: calc(50% + (var(--y) - var(--down) / 2) * var(--pixel)); left: calc(50% - var(--aside)); translate: -50% -50%; border: 0; border-radius: 0; box-shadow: none; }
+.stone {
+    position: absolute; top: calc(50% - var(--down) * var(--pixel) / 2); left: calc(50% - var(--aside) - var(--x) * var(--pixel)); width: calc(var(--across) * var(--pixel)); height: calc(var(--down) * var(--pixel));
+    background: var(--picture) 0 0 / 100% 100%; clip-path: inset(0 max(0px, (var(--across) - var(--x)) * var(--pixel) - var(--aside) - 50cqw) 0 max(0px, var(--x) * var(--pixel) + var(--aside) - 50cqw));
+}
+/* Only for a screen reader */
+.foot .notice { position: absolute; min-height: 0; clip-path: inset(50%); }
+.words { position: absolute; top: 50%; right: 8px; display: grid; gap: 8px; width: var(--beside); translate: 0 -50%; text-align: center; }
+.words .hint { overflow: visible; padding: 4px; border-radius: 12px; background: #17181be6; color: #fff; font-size: 12px; overflow-wrap: anywhere; }
+.words .hint:empty { display: none; }
+.words button { display: grid; align-content: center; height: 48px; padding: 0 6px; border: 1px solid #ffffff59; border-radius: 12px; background: #17181be6; line-height: 1.2; }
+.words button small { font-size: 11px; }
+.words button span { overflow: hidden; font-size: clamp(9px, 125px / var(--letters), 14px); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.words button span:only-child { font-size: 14px; white-space: normal; }
+@media (orientation: landscape) {
+    .loom { --aside: calc(var(--beside) / 2 + 4px); grid: 100% / 1fr 1fr; }
+    .foot { height: auto; }
+    .foot::before { content: ""; position: absolute; inset: 0; background: #1b1c1e; }
+    .foot > * { --pixel: min(100cqh / var(--down), (100cqw - 2 * (var(--beside) + 16px - var(--aside))) / var(--hollow)); }
+    .loom header { display: flex; justify-content: flex-end; }
+}
+/* On its way up from the table, or down, behind what is seen now */
+.rising { position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+.rising > * { position: absolute; }
+.rising .table header button { visibility: hidden; }
+.rising .loom header { display: none; }
+.rising .turning { inset: 0; isolation: isolate; }
+.rising .views { position: absolute; top: 0; left: 0; transform-origin: 0 0; background: url(towerrise.webp); }
+.rising .views + .views { mix-blend-mode: plus-lighter; }
 
 /* What is drawn from is beside what was last said, to leave the board the height */
 .table:has(.letters, .triangular, .laid):has(.hand) {

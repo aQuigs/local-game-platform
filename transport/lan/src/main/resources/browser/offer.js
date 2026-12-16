@@ -97,7 +97,9 @@ export class Offer {
         }
         this.#swaps = kind('swap');
         this.keys = new Map(kind('say').filter(({ word }) => view.hasKeyboard && word.length === 1 && isKey(view, word)).map((say) => [say.word, say]));
-        this.says = kind('say').filter((say) => !say.bid && !this.keys.has(say.word));
+        const words = kind('say').filter((say) => !say.bid && !this.keys.has(say.word));
+        this.inPlace = new Map(words.filter(({ token }) => token).flatMap((say) => (say.at ?? []).map((pile) => [keyOf(pile), say])));
+        this.says = words.filter((say) => ![...this.inPlace.values()].includes(say));
         [this.write] = kind('write');
         [this.flick] = kind('flick');
         const typed = this.write && isOf(this.write, chosen) ? chosen : this.write;
@@ -139,7 +141,7 @@ export class Offer {
 
         const cells = new Set(view.piles.filter(({ place }) => place?.type === 'cell').map(({ id }) => keyOf(id)));
         const taken = whole.filter((take) => (!this.pick || cells.has(from(take)) && !this.staysPicked) && !(this.pressed.includes(take) && this.#plays.some(({ to }) => keyOf(to) === from(take))));
-        const said = this.says.flatMap((say) => (say.at ?? []).map((pile) => [keyOf(pile), say]));
+        const said = words.flatMap((say) => (say.at ?? []).map((pile) => [keyOf(pile), say]));
         const pointed = view.piles.filter(({ id, secret }) => !secret && this.points.has(id.seat)).map(({ id }) => [keyOf(id), this.points.get(id.seat)]);
         const touches = [...[...flips, ...taken].map((move) => [from(move), move]), ...said, ...(typed ? touched(this.typed) : []), ...pointed];
         const once = touches.filter(([pile]) => !this.sources.has(pile) && touches.filter(([other]) => other === pile).length === 1);

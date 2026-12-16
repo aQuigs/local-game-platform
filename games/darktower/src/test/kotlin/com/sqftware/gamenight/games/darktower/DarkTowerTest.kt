@@ -167,9 +167,7 @@ class DarkTowerTest : GameContract<DarkTowerState>(DarkTower) {
         val said = now.now.said?.takeIf { it != was.now.said }?.text.orEmpty().substringBefore(", ")
         assertTrue("$told: $said with $shown", Regex("(?<!\\{)\\b\\d+").findAll(said).all { it.value.toInt() == shown.digits.toIntOrNull() })
 
-        // It would fly over the tower, and be heard with it
-        if (now.isTowerOut) assertEquals("$told: what stands on the board", was.standing, now.standing)
+        // Nobody would see it go
+        if (was.isTowerOut || now.isTowerOut) assertEquals("$told: what stands on the board", was.world.standing, now.world.standing)
     }
-
-    private val DarkTowerState.standing get() = world.bands.values.map { it.at } + world.dragon
 }

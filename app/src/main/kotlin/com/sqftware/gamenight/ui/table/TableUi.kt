@@ -58,8 +58,10 @@ sealed interface Touch {
 fun Touch?.mover(pile: PileView): Int? =
     if (pile.layout == PileLayout.SUPPLY) null else (this as? Touch.Pieces)?.run { pile.pieces.indices.lastOrNull { offer.canPlay(pile.id, it) } } ?: pile.pieces.lastIndex
 
-/** What each seat played on this device is offered, how that has the piles answer a touch, and how a seat chooses a bid or a score or what to write, touches a key, or makes a move. */
-class Touches(val offers: Map<Seat, Offer>, val piles: Map<PileId, Touch>, val onChoose: (Seat, Move?) -> Unit, val onKey: (Seat, Char) -> Unit, val onMove: (Seat, Move) -> Unit)
+/** What each seat played on this device is offered, how that has the piles answer a touch, which keys it lights [inPlace] of them, and how a seat chooses a bid or a score or what to write, touches a key, or makes a move. */
+class Touches(val offers: Map<Seat, Offer>, val piles: Map<PileId, Touch>, val onChoose: (Seat, Move?) -> Unit, val onKey: (Seat, Char) -> Unit, val onMove: (Seat, Move) -> Unit) {
+    val inPlace: Map<PileId, Move.Say> = offers.values.flatMap { it.inPlace.toList() }.toMap()
+}
 
 @Composable
 fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {

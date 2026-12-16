@@ -172,6 +172,12 @@ fun lobby(vararg players: String, seat: Int = 0, guide: Guide = Guide(), standin
 /** Shows [screen] as the app does. */
 fun ComposeContentTestRule.show(screen: @Composable () -> Unit) = setContent { GameNightTheme(content = screen) }
 
+/** Changes what the screen is drawn from, and waits for it to be. */
+fun ComposeTestRule.change(to: () -> Unit) {
+    runOnUiThread(to)
+    waitForIdle()
+}
+
 fun ComposeTestRule.shows(what: SemanticsMatcher) = onAllNodes(what).fetchSemanticsNodes().isNotEmpty()
 
 fun ComposeTestRule.shows(text: String) = shows(hasText(text))

@@ -5,6 +5,7 @@ import { flying } from './fly.js';
 import { toApp } from './launch.js';
 import { goalText, nightScores } from './night.js';
 import { drawPiece } from './pieces.js';
+import { rising } from './rise.js';
 import { invite, player } from './seal.js';
 import { laySets } from './sets.js';
 import { table } from './table.js';
@@ -19,11 +20,14 @@ const VOTED = 'VOTED';
 export function draw(page, state, offer, { chatting, medium, ...mine }, act) {
     const fresh = h('main', { id: page.id }, screen(state, offer, mine, medium, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, act)], mine.reading === 'guide' && state.place && overAll(state.place.game, guide(state.place), act.read));
 
+    const rise = rising(page, fresh);
+
     flying(page, () => {
         update(page, fresh);
         fitTable();
         laySets();
     }, mine);
+    rise();
 }
 
 function screen(state, offer, mine, medium, act) {

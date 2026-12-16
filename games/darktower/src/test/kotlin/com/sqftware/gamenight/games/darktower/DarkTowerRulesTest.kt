@@ -13,6 +13,10 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Piece
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Token
@@ -25,6 +29,7 @@ import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -370,15 +375,15 @@ class DarkTowerRulesTest {
     fun aCurseMovesAQuarterButItsVictimSeesThatOnlyInTheirOwnTurn() {
         val victim = Band(BRYNTHIA).copy(warriors = 14, gold = 50)
         val wizard = turnOf(band(Realm.space(Place.TOMB, ARISILON)), victim, Band(DURNIN)).rolling(12, 0, 15).says("Tomb").settled()
-        assertEquals(listOf("{1}", "{2}"), wizard.words())
+        assertEquals(listOf("Curse {1}", "Curse {2}"), wizard.words())
 
-        val cursing = wizard.says("{1}")
+        val cursing = wizard.says("Curse {1}")
         assertEquals(Notice("curses {1}", ann), cursing.now.said)
         assertEquals(listOf("WARRIOR 13", "GOLD 55", "TURN_OVER"), cursing.lit())
 
         val bobs = cursing.settled()
         assertEquals("nothing is seen of it yet", listOf("14", "50"), DarkTower.view(bobs, bob).facts.filter { it.label in setOf("Warriors", "Gold") }.map { it.value })
-        assertEquals(listOf<Move>(Move.Say("Move")), DarkTower.legalMoves(bobs, bob))
+        assertEquals(listOf<Move>(Keypad.of(Place.PLAIN)), DarkTower.legalMoves(bobs, bob))
 
         val cursed = bobs.says("Move")
         assertEquals(listOf("CURSED", "WARRIOR 11", "GOLD 38", "TURN_OVER"), cursed.lit())
@@ -388,7 +393,7 @@ class DarkTowerRulesTest {
 
     @Test
     fun aSecondCurseTakesAQuarterOfWhatTheFirstHasLeft() {
-        val twice = turnOf(band(), Band(BRYNTHIA, warriors = 14, gold = 50, curse = Purse(11, 38)), phase = Phase.Cursing).says("{1}")
+        val twice = turnOf(band(), Band(BRYNTHIA, warriors = 14, gold = 50, curse = Purse(11, 38)), phase = Phase.Cursing).says("Curse {1}")
 
         assertEquals("2 of 11 warriors and 9 of 38 gold", listOf("WARRIOR 12", "GOLD 39", "TURN_OVER"), twice.lit())
         assertEquals(Purse(9, 29), twice.settled().world.bands[bob]?.curse)
@@ -444,6 +449,60 @@ class DarkTowerRulesTest {
         assertEquals("no gold for a fifth", listOf("Pay 28", "Back"), four.words())
         assertFalse("no room for a hundredth", "Buy" in bazaar(band().copy(warriors = 99)).words())
         assertEquals(listOf("Pay 1", "Back"), bazaar(band().copy(food = 98), Goods.FOOD).says("Buy").words())
+    }
+
+    @Test
+    fun fiveMoreAreAskedForAtOnceWhereThereIsGoldAndRoomForThem() {
+        val food = bazaar(goods = Goods.FOOD).says("Buy").settled()
+
+        assertEquals(listOf("+1", "+5", "Pay 1", "Back"), food.words())
+        assertEquals("FOOD 06", food.says("+5").lit().last())
+        assertBand(food.says("+5").says("+1").says("Pay 7").settled(), warriors = 10, gold = 23, food = food.annsBand().food + 7)
+
+        fun isOffered(gold: Int, held: Int) = "+5" in bazaar(band().copy(gold = gold, food = held), Goods.FOOD).says("Buy").words()
+        assertEquals(listOf(false, true), listOf(5, 6).map { isOffered(gold = it, held = 0) })
+        assertEquals(listOf(true, false), listOf(93, 94).map { isOffered(gold = 30, held = it) })
+    }
+
+    @Test
+    fun theTowerThatIsOutHasItsKeysUnderItAndLightsThoseThatItsPlayerCanPress() {
+        val open = DarkTower.view(bazaar(), bob)
+        val keys = open.piles.filter { it.place is PilePlace.Cell }
+
+        assertEquals(PrintedBoard.TOWERPAD to tower, open.board to open.looming?.id)
+        assertEquals(12 to emptyList<Piece?>(), keys.size to keys.flatMap { it.pieces })
+        assertEquals(open.piles.filterNot { it.id == tower }, DarkTower.view(battle(8, 3), ann).piles.filterNot { it.id == tower })
+
+        fun lit(state: DarkTowerState, seat: Seat = ann) = DarkTower.legalMoves(state, seat).map { it as Move.Say }.associate { it.word to (it.at.singleOrNull()?.name to it.token?.name) }
+        assertEquals(mapOf("Buy" to "Yes/Buy", "Haggle" to "Haggle", "Next" to "No/End", "Leave" to "Clear").mapValues { it.value to it.value }, lit(bazaar()))
+        assertEquals(emptyMap<String, Any>(), lit(bazaar(), bob))
+        assertEquals("a name has no key", mapOf("Curse {1}" to (null to null)), lit(turnOf(band(), phase = Phase.Cursing)))
+    }
+
+    @Test
+    fun onTheBoardTheOneKeyIsThatOfThePlace() {
+        fun DarkTowerState.key() = DarkTower.legalMoves(this, ann).filterIsInstance<Move.Say>().single().run { Triple(word, at, token?.name) }
+        fun at(place: Place) = turnOf(band(Realm.space(place, ARISILON), stage = if (place == Place.DARKTOWER) Band.BACK else 0)).key().third
+
+        assertEquals(Triple("Move", emptyList<PileId>(), "Move"), turnOf(band()).key())
+        assertEquals(listOf("Move", "Tomb/Ruin", "Tomb/Ruin", "Bazaar", "Sanctuary/Citadel", "Sanctuary/Citadel", "Dark Tower"), (Place.entries - Place.FRONTIER).map(::at))
+        assertEquals("Frontier", turnOf(band(Realm.space("a3"))).goes("F1").key().third)
+    }
+
+    @Test
+    fun whatMovesOnTheBoardWaitsForTheTowerToLieDown() {
+        val lost = turnOf(band()).goes("a11").rolling(0).says("Move").shows()
+        val (lies, back) = lost.dropWhile { !it.isTowerOut }.filterNot { it.isTowerOut }
+
+        assertEquals(Tower.LIES_DOWN.milliseconds to null, lies.now.run { lasts to tower.tune })
+        assertEquals(listOf("a11", "a12"), listOf(lies, back).map { it.annsBand().at.pile.name })
+    }
+
+    @Test
+    fun nothingElseIsSeenBeforeTheTowerHasLainDown() {
+        val shown = bazaar().says("Leave").shows()
+
+        assertEquals(listOf(Tower.LIES_DOWN.milliseconds), shown.filter { !it.isTowerOut && it.phase is Phase.Showing }.map { it.now.lasts })
     }
 
     @Test
@@ -572,7 +631,7 @@ class DarkTowerRulesTest {
 
         assertEquals(Tower(3, picture = TowerPicture.GOLD_KEY, digits = "1", isFlashing = true, tune = TowerTune.BEEP, isOut = true), anns.piles.first().pieces.single())
         assertEquals(Tower(3, isFlashing = true, tune = TowerTune.BEEP, isOut = true), bobs.piles.first().pieces.single())
-        assertEquals(listOf("Does this key go first?", ""), listOf(anns.ask, bobs.ask))
+        assertEquals(listOf(listOf("First", "Next"), emptyList()), listOf(ann, bob).map { seat -> DarkTower.legalMoves(state, seat).map { (it as Move.Say).word } })
         assertEquals(List(2) { Notice("faces the riddle", ann) }, listOf(anns.notice, bobs.notice))
     }
 
@@ -627,14 +686,14 @@ class DarkTowerRulesTest {
         val (battle, plague) = intArrayOf(8, 0, 0) to intArrayOf(5)
         assertEquals(listOf(1_450L, 2_640L, 1_590L, 1_600L), lasts(isFast = false, *battle))
         assertEquals(listOf(1_450L, 1_320L, 795L, 800L), lasts(isFast = true, *battle))
-        assertEquals(listOf(3_080L, 3_230L, 880L, 1_590L, 360L), lasts(isFast = false, *plague))
-        assertEquals(listOf(1_540L, 3_230L, 440L, 795L, 360L), lasts(isFast = true, *plague))
+        assertEquals(listOf(3_080L, 3_230L, 880L, 1_590L, 520L), lasts(isFast = false, *plague))
+        assertEquals(listOf(1_540L, 3_230L, 440L, 795L, 520L), lasts(isFast = true, *plague))
     }
 
     @Test
     fun aGameIsToldInNumbers() {
         val tomb = alone(band(Realm.space(Place.TOMB, ARISILON)).copy(warriors = 1, food = 1)).rolling(12, 0, 0)
-        val starved = DarkTower.results(tomb, players = 1, ann to Move.Say("Tomb"), ann to Move.Say("Tomb"))
+        val starved = DarkTower.results(tomb, players = 1, ann to Keypad.of(Place.TOMB), ann to Keypad.of(Place.TOMB))
         assertEquals(listOf(listOf(1), listOf(1), listOf(1), null), listOf("Treasures found", "Warriors lost", "Most warriors at once", "Battles won").map(starved::line))
 
         val won = generateSequence(Match.start(starting(battle(8, 1, besiegers = 10, stage = 7)), 2, Rules.DEFAULT, seed = 0)) { it.next() }.last().results()

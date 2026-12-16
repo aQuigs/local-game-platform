@@ -1,6 +1,8 @@
 package com.sqftware.gamenight.ui.table
 
 import android.icu.text.ListFormatter
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,8 +15,10 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
 import androidx.compose.material3.Button
@@ -32,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -43,6 +48,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -316,9 +322,11 @@ private fun Modifier.keepingHeight(kept: Boolean, during: Any): Modifier {
     }
 }
 
-/** A button that does something, which may be the [lesser] choice. One that names a [color] is in it. */
-private class Press(val words: String, val lesser: Boolean, val tag: String = "", val live: Boolean = true, val color: CardColor? = null, val onClick: () -> Unit) {
-    constructor(words: String, offer: Offer, move: Move, onMove: (Move) -> Unit, lesser: Boolean = false) : this(words, lesser, buttonTag(move), offer.isLive(move), (move as? Move.Say)?.color, { onMove(move) })
+/** A button that does something, which may be the [lesser] choice. One that is to [say] a word may have a color, or look like a key. */
+private class Press(val words: String, val lesser: Boolean, val tag: String = "", val live: Boolean = true, val say: Move.Say? = null, val onClick: () -> Unit) {
+    constructor(words: String, offer: Offer, move: Move, onMove: (Move) -> Unit, lesser: Boolean = false) : this(words, lesser, buttonTag(move), offer.isLive(move), move as? Move.Say, { onMove(move) })
+
+    val key = say?.takeIf { it.token != null }
 }
 
 private fun ButtonColors.of(color: CardColor?): ButtonColors =
@@ -351,7 +359,7 @@ private fun widths(presses: List<Press>): List<Dp> {
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelLarge
 
-    return with(LocalDensity.current) { presses.map { measurer.measure(it.words, style).size.width.toDp() } }
+    return with(LocalDensity.current) { presses.map { if (it.key != null) KeySize.width - ButtonMargin.start * 2 else measurer.measure(it.words, style).size.width.toDp() } }
 }
 
 private fun between(presses: List<Press>): Dp = Gap * (presses.size - 1)
@@ -373,13 +381,62 @@ private fun Buttons(presses: List<Press>, room: Dp, modifier: Modifier = Modifie
     // From the right, so that the last stay put as others come and go
     Row(modifier.widthIn(max = room), Arrangement.spacedBy(Gap, Alignment.End), Alignment.CenterVertically) {
         presses.zip(widths) { press, words ->
+            if (press.key != null) {
+                LitKey(press.key, press.onClick.takeIf { press.live }, Modifier.size(KeySize).alone())
+                return@zip
+            }
+
             // As much of the line as its words need of it, so that all of them shrink alike
             val fit = Modifier.testTag(press.tag).weight((words + margin * 2).value, fill = false).widthIn(min = ButtonWidth)
             val margins = PaddingValues(horizontal = margin)
             val label: @Composable RowScope.() -> Unit = { Text(press.words, softWrap = false, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = largest)) }
 
-            if (press.lesser) OutlinedButton(press.onClick, fit, press.live, contentPadding = margins, content = label) else Button(press.onClick, fit, press.live, colors = ButtonDefaults.buttonColors().of(press.color), contentPadding = margins, content = label)
+            if (press.lesser) OutlinedButton(press.onClick, fit, press.live, contentPadding = margins, content = label) else Button(press.onClick, fit, press.live, colors = ButtonDefaults.buttonColors().of(press.say?.color), contentPadding = margins, content = label)
         }
+    }
+}
+
+/** All that the seats here can do beside a board that has nothing else of the table around it, one under another. */
+@Composable
+internal fun WordsBeside(ui: TableUi, touches: Touches, modifier: Modifier) {
+    val watching = if (ui.watching == null) "" else stringResource(R.string.table_watching)
+    val waiting = ui.holdup?.words ?: waitingWords(ui.seats.filter { it.toAct && it.away }).ifEmpty { watching }
+
+    Column(modifier, Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+        if (waiting.isNotEmpty()) Fitted(waiting, MaterialTheme.typography.labelMedium, lines = waiting.count { it == ' ' } + 1, Modifier.semantics { liveRegion = LiveRegionMode.Polite }.background(WordGround, WordShape).padding(horizontal = 6.dp, vertical = 4.dp))
+        for (seat in ui.seats.filter { it.here }) {
+            val offer = touches.offers.getValue(seat.seat)
+            val onMove = { move: Move -> touches.onMove(seat.seat, move) }
+
+            for (press in offer.says.map { Press(LocalWording.current.of(it.word), offer, it, onMove) } + presses(seat, ui, offer, onMove)) WordButton(press)
+        }
+        // Which a seat that is here has among its own
+        if (ui.watching != null) ui.holdup?.let { WordButton(Press(it.wayOut, lesser = true, onClick = it.onWayOut)) }
+        ui.peek?.let { key(it.presses) { PeekButton(it) } }
+    }
+}
+
+private val WordShape = RoundedCornerShape(12.dp)
+private val WordGround = Color(0xE617181B)
+private val WordEdge = Color.White.copy(alpha = 0.35f)
+
+/** Words no larger than they have the width for. */
+@Composable
+private fun Fitted(words: String, style: TextStyle, lines: Int, modifier: Modifier = Modifier) =
+    Text(words, modifier, style = style, textAlign = TextAlign.Center, softWrap = lines > 1, maxLines = lines, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize))
+
+/** As large as any other, with the first of several words over what may be a name. */
+@Composable
+private fun WordButton(press: Press) {
+    val (over, words) = press.words.split(' ', limit = 2).let { if (press.say == null || it.size == 1) "" to press.words else it.first() to it.last() }
+
+    Column(
+        Modifier.fillMaxWidth().height(48.dp).testTag(press.tag).clip(WordShape).background(WordGround).border(1.dp, WordEdge, WordShape).clickable(enabled = press.live, role = Role.Button, onClick = press.onClick).padding(horizontal = 6.dp),
+        Arrangement.Center,
+        Alignment.CenterHorizontally,
+    ) {
+        if (over.isNotEmpty()) Text(over, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Fitted(words, MaterialTheme.typography.titleSmall, lines = if (over.isEmpty()) 2 else 1)
     }
 }
 

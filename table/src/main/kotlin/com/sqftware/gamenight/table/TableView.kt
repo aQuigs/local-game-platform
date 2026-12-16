@@ -86,6 +86,11 @@ sealed interface PilePlace {
     @SerialName("around")
     data class Around(val pile: PileId, val direction: Direction) : PilePlace
 
+    /** Over the table, with all the room that its board leaves, which then lies at its foot or beside it. Nothing else of the table is seen, nor any words but those of what can be done. */
+    @Serializable
+    @SerialName("looming")
+    data object Looming : PilePlace
+
     /**
      * On the table's board, which is as large as its cells make it: so many across and so many down, as it lies in front of the
      * seat whose view it is. One that takes up several [columns] or [rows] of those is at the first of each, and a [PileLayout.ROW]
@@ -223,6 +228,9 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
 
     /** A round board of 200 cells across with a [Tower] in the middle, and bare table above it for the heads of the pawns at its far side. */
     DARKTOWER(200, 212, isFramed = false, abreast = 7),
+
+    /** The twelve keys on the foot of a [Tower], all dark. */
+    TOWERPAD(156, 200, isFramed = false),
 
     /** The set of a game show, where a [Panel] takes up all of its place. */
     STUDIO(84, 92),
@@ -399,6 +407,9 @@ data class TableView(
     val gained: Int = 0,
     val bankrolls: List<Int> = emptyList(),
 ) {
+    /** The pile that is all there is to see beside the board, if one is. */
+    val looming: PileView? get() = piles.firstOrNull { it.place == PilePlace.Looming }
+
     /** The piles in which there is more to see by peeking. */
     val secrets: List<PileId> get() = piles.filter { it.secret.isNotEmpty() }.map { it.id }
 

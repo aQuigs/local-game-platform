@@ -1,14 +1,15 @@
 import { PRINTED } from './boards.js';
 import { REACH, chained } from './chain.js';
 import { chatButton } from './chat.js';
-import { h, overAll } from './dom.js';
+import { h, overAll, style } from './dom.js';
 import { keyboard, line as lineOf, typedLine } from './keyboard.js';
+import { loom, wordButton } from './loom.js';
 import { nightScores } from './night.js';
 import { bidOn, isHand, isNamed, keyOf, pieceAt } from './offer.js';
 import { paper } from './paper.js';
 import { TIMED } from './panels.js';
 import { pegBoard } from './pegs.js';
-import { LOOKS, ORDERS, SUITS, deckOf, drawBets, drawCard, drawChips, drawDie, drawPiece, drawStacks, haveOrders, isToBetOn, lookOf, orderWords, spokenBets } from './pieces.js';
+import { LOOKS, ORDERS, SUITS, deckOf, drawBets, drawCard, drawChips, drawDie, drawPiece, drawStacks, haveOrders, isToBetOn, lookOf, orderWords, spokenBets, tokenAt } from './pieces.js';
 import { pond } from './pond.js';
 import { PRINTS } from './prints.js';
 import { onRack } from './rack.js';
@@ -132,8 +133,6 @@ function inRows({ layout, pieces, gaps = [] }, { isCard, isBuiltIn, isThick, asp
 
 const isSet = (pile) => pile.layout === 'JOINED' && pile.id.seat === undefined;
 
-const style = (values) => Object.entries(values).map(([name, value]) => `--${name}: ${value}`).join('; ');
-
 /** Any game's table, with this seat nearest and the others across from it, its hand sorted by `order`, its notebook open if there are `notes`, and what it has `told` to look back on. */
 export function table({ place, showing, returning, chat }, offer, { order, isAside, notes, reading, told, played: sent }, act) {
     /** What the game says, with players' names for the seats it speaks of. */
@@ -150,6 +149,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     const far = [...seats.slice(near.seat + 1), ...seats.slice(0, near.seat)];
     const watching = place.seat === undefined && (place.watching < place.free ? "You're in the next game" : 'No free seat in this game');
     const covers = new Map(view.piles.filter((pile) => placeOf(pile) === 'over').map((pile) => [keyOf(pile.place.pile), pile]));
+    const looming = view.piles.find((pile) => placeOf(pile) === 'looming');
     const hand = view.piles.find((pile) => isHand(pile) && pile.id.seat === place.seat);
 
     // Chains with nothing to go out from, each in a row with the seat that owns it
@@ -259,6 +259,9 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         return h('div', { class: 'wheel chains dominoes', style: style(room) }, h('div', { style: style({ x: 0, y: 0, turn: 0 }) }, spot(pile)), tiles.map(tile));
     }
 
+    /** What is said by a token, with its word for a screen reader, and on a `tab` where that is not what is printed there. */
+    const litKey = (say, lies = '', tab = null) => h('button', { class: 'key', style: lies + tokenAt(say.token.picture), onclick: () => act.play(say), 'aria-label': named(say.word) }, tab);
+
     /** The board, if there is one, with each pile in its cell. All of a cell is clicked for the only piece that moves. */
     function board() {
         const upright = view.piles.filter((pile) => placeOf(pile) === 'cell').map((pile) => ({ ...pile, place: { shade: 'PLAIN', rows: 1, columns: 1, part: 0, ...pile.place } }));
@@ -285,6 +288,9 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
 
         function cell(pile) {
             const { row, column, shade, rows: tall, columns: wide, part } = pile.place;
+            const say = offer.inPlace.get(keyOf(pile.id));
+            if (say) return litKey(say, `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}; --wide: ${wide}; `, say.word !== say.token.name && h('b', {}, named(say.word)));
+
             const long = tall * (tallest || (sort === 'laid' ? aspect : 1));
             if (pile.layout === 'ROW') return h('div', { class: 'cell lined', style: `grid-area: ${row + 1} / 1 / auto / -1` }, spot(pile));
 
@@ -411,8 +417,10 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             h('span', {}, name), away && h('small', {}, 'Offline'), partner && h('small', {}, 'Partner'), facts && h('small', { class: `facts ${isSecret ? 'secret' : ''}` }, facts));
     }
 
+    const away = seats.filter((seat) => seat.toAct && seat.away).map((seat) => seat.name);
+    const offline = away.length > 0 && `${listed(away)} ${away.length > 1 ? 'are' : 'is'} offline`;
+
     function hint() {
-        const away = seats.filter((seat) => seat.toAct && seat.away).map((seat) => seat.name);
         const slow = seats.filter((seat) => seat.toAct && !seat.away).map((seat) => seat.name);
 
         const touchesPiles = offer.touchesPiles && !offer.pick;
@@ -438,7 +446,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         const choice = view.piles.find((pile) => isCell(keyOf(pile.id)) && offer.touches.get(keyOf(pile.id))?.type === 'take');
         if (near.toAct && choice) return lookOf(choice).pick;
         if (near.toAct) return touchesPiles ? 'Click a pile' : 'Your turn';
-        return [away.length && `${listed(away)} ${away.length > 1 ? 'are' : 'is'} offline`, slow.length && `Waiting on ${listed(slow)}`].filter(Boolean).join('. ');
+        return [offline, slow.length && `Waiting on ${listed(slow)}`].filter(Boolean).join('. ');
     }
 
     /** A choice of one of the bids there are, by its count and by its face. */
@@ -490,7 +498,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
 
     function buttons() {
         const lesser = offer.sources.size || offer.bid || offer.write || view.hasKeyboard ? '' : 'main';
-        const button = (words, move, looks = 'main') => h('button', { class: looks, onclick: () => act.play(move) }, words);
+        const pressed = (words, onclick, looks, isSaid) => (looming ? wordButton(words, onclick, isSaid) : h('button', { class: looks, onclick }, words));
+        const button = (words, move, looks = 'main') => pressed(words, () => act.play(move), looks, move.type === 'say');
         const called = (id) => pileAt(id)?.label.toLowerCase() ?? '';
 
         function playing({ from, to, word }) {
@@ -506,11 +515,11 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         const [play, ...others] = offer.ready.values();
 
         return [
-            isAside && h('button', { onclick: () => act.setAside(false) }, 'Show the result'),
+            isAside && pressed('Show the result', () => act.setAside(false)),
             // Ahead of the rest, which stay where they are as it comes and goes
             offer.turn && button(named(offer.turn.word), offer.turn),
             offer.pressed.map((take) => button(named(take.word) ?? `${take.to.seat === undefined ? 'Move' : 'Take'} ${called(take.from)}`, take, lesser)),
-            offer.says.map((say) => button(named(say.word), say, say.color ? `dyed ${say.color}` : lesser)),
+            offer.says.map((say) => (say.token ? litKey(say) : button(named(say.word), say, say.color ? `dyed ${say.color}` : lesser))),
             offer.bid && button(named(offer.bid.word), offer.bid),
             offer.write && h('button', { class: 'main', disabled: !offer.written, onclick: () => act.play(offer.written) }, `${named(offer.write.word)}${offer.write.at ? ` ${lineOf(offer.typed)}` : ''}`),
             play?.type === 'play' && !others.length && (play.word || !isCell(keyOf(play.to))) && button(playing(play), play),
@@ -572,8 +581,18 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     // What is drawn whole, or a hand laid down in the middle, takes the height of another row
     const isCrowded = wholes.length || (shared.length === 1 && placeOf(shared[0]) === 'owned');
 
+    const header = h('header', {}, h('strong', {}, place.game), h('span', { style: style({ letters: factsOf().length }) }, factsOf()), chatButton(chat, act), view.notebook && h('button', { onclick: act.note }, 'Notebook'), place.guide && h('button', { onclick: () => act.read('guide') }, 'How to play'), h('button', { onclick: act.leave }, 'Leave'));
+    const over = [
+        showing.places && !isAside && result(),
+        reading === 'told' && overAll('What happened', h('div', { class: 'guide' }, told.map((notice) => h('p', {}, spoken(notice)))), act.read),
+        reading === 'stats' && showing.results && overAll(place.game, stats(showing.results, place.players), act.read),
+        notes && view.notebook && h('div', { class: 'over' }, h('section', { class: 'sheet notebook' }, scoreSheet(view.notebook, notes), h('button', { class: 'main', onclick: act.note }, 'Close'))),
+    ];
+
+    if (looming) return h('div', { class: 'loom' }, header, loom(looming, view.board, { drawn: board(), told: said, buttons: buttons(), hint: returning ? 'Reconnecting…' : offline || watching && 'Watching' }), over);
+
     return h('div', { class: `table ${isCrowded ? 'crowded' : ''} ${view.board ? 'pictured' : ''}`, 'data-match': showing.match, style: Boolean(view.ticks) && style({ ticks: `${view.ticks}ms` }) },
-        h('header', {}, h('strong', {}, place.game), h('span', { style: style({ letters: factsOf().length }) }, factsOf()), chatButton(chat, act), view.notebook && h('button', { onclick: act.note }, 'Notebook'), place.guide && h('button', { onclick: () => act.read('guide') }, 'How to play'), h('button', { onclick: act.leave }, 'Leave')),
+        header,
         view.sheet ? scoreSheet(view.sheet) : lanes.length ? h('section', { class: 'lanes', style: `--lanes: ${lanes.length}` }, inLanes()) : h('section', { class: 'far', style: `--seats: ${far.length}` }, far.map((seat) =>
             h('div', { class: 'seat' }, seatName(seat), group(pilesOf(seat.seat, ['seat'])), group(pilesOf(seat.seat, ['middle']), 'middle')))),
         h('section', { class: 'shared', style: style({ length: Math.max(length, 1), strips: stripCount }) }, board(), sets.length > 0 && h('div', { class: 'sets' }, sets.map((set) => h('div', { 'data-set': keyOf(set.id) }, spot(set)))), wholes.map((pile) => whole[pile.kind](pile)), inMiddle(beside), group(amid, 'middle'), watching && !showing.places && !view.piles.length && h('p', { class: 'status' }, 'Everyone is looking at their own screen'), h('p', { class: `notice ${view.notice?.sound === 'CHEER' ? 'cheered' : ''}`, style: `--letters: ${said?.length}`, 'aria-live': 'polite' }, looksBack ? h('button', { title: 'What happened', onclick: () => act.read('told') }, said) : said), h('small', {}, aside.join(' · '))),
@@ -593,9 +612,6 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             hand && h('div', { class: 'hand' }, spot(hand)),
         ),
         watching && h('p', { class: 'watching' }, h('strong', {}, 'Watching'), h('span', {}, watching)),
-        showing.places && !isAside && result(),
-        reading === 'told' && overAll('What happened', h('div', { class: 'guide' }, told.map((notice) => h('p', {}, spoken(notice)))), act.read),
-        reading === 'stats' && showing.results && overAll(place.game, stats(showing.results, place.players), act.read),
-        notes && view.notebook && h('div', { class: 'over' }, h('section', { class: 'sheet notebook' }, scoreSheet(view.notebook, notes), h('button', { class: 'main', onclick: act.note }, 'Close'))),
+        over,
     );
 }

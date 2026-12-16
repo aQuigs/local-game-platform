@@ -30,6 +30,12 @@ SEGMENTS = {
 # How far it is from each stop of the film to the next
 BESIDE = 480
 
+# So many cells of the app's board are as wide as the real one
+COLUMNS = 200
+
+# Its base is drawn so many times as large as in the picture of it that is out
+LESS = .7
+
 # It is always in sight from so far over the numerals to so far under the lowest picture
 OVER, UNDER = 45, 32
 
@@ -42,11 +48,18 @@ def box(corners):
     return dict(zip(("left", "top", "right", "bottom"), map(round, corners)))
 
 
-def standing(tower):
-    """Where things are in its picture."""
+def point(at):
+    return dict(zip(("x", "y"), map(round, at)))
+
+
+def standing(tower, cell):
+    """Where things are in its picture, and in those of it getting up from a board with so many millimeters to a [cell]."""
     start, top, end, bottom = tower["digits"]
     size = (end - start) / DISPLAY[0]
     over = (bottom - top - DISPLAY[1] * size) / 2
+    rise = tower["rise"]
+    base = tower["base"]
+    corner = [out - each for out, each in zip(tower["at"], base["at"])]
 
     def numeral(segments):
         return " ".join(f"M{written((start + (x + 4 - y * LEAN) * size, top + over + y * size) for x, y in SEGMENTS[each])}Z" for each in segments)
@@ -60,23 +73,38 @@ def standing(tower):
         "beside": BESIDE,
         "numerals": [*map(numeral, NUMERALS)],
         "apart": round(APART * size),
+        "anchor": point(tower["at"]),
+        "rise": {
+            "views": rise["views"],
+            **dict(zip(("width", "height"), rise["size"])),
+            "anchor": point(rise["at"]),
+            "over": tower["over"] * rise["scale"],
+            "cell": round(cell * rise["scale"], 2),
+            "larger": tower["scale"] / rise["scale"],
+        },
+        "base": {
+            "width": round(base["size"][0] * LESS),
+            "height": round(base["size"][1] * LESS),
+            "keypad": box(each * LESS for each in base["keypad"]),
+            "under": box([*corner, *(at + side for at, side in zip(corner, base["size"]))]),
+        },
     }
 
 
 def space(of, scale):
-    def point(at):
+    def scaled(at):
         return " ".join(f"{round(each * scale)}" for each in at)
 
-    flag = [point(of["emblem"])] if "emblem" in of else []
+    flag = [scaled(of["emblem"])] if "emblem" in of else []
 
-    return "|".join([of["id"], of["kind"].upper(), of.get("between", [of["kingdom"]])[0].upper(), point(of["center"]), " ".join(of["touches"]), *flag])
+    return "|".join([of["id"], of["kind"].upper(), of.get("between", [of["kingdom"]])[0].upper(), scaled(of["center"]), " ".join(of["touches"]), *flag])
 
 
 def main(board, tower):
     with open(MAP, "w") as file:
         file.writelines(f"{space(each, 1000 / board['size'][0])}\n" for each in board["spaces"])
     with open(TOWER, "w") as file:
-        file.write(json.dumps(standing(tower), indent=4) + "\n")
+        file.write(json.dumps(standing(tower, board["size"][0] / board["pxPerMm"] / COLUMNS), indent=4) + "\n")
 
 
 if __name__ == "__main__":

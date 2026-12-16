@@ -39,7 +39,7 @@ object DarkTower : Game<DarkTowerState> {
     override val options = listOf(level, isFast)
     override val category = GameCategory.BOARD
     override val hasHands = true
-    override val wire = 107
+    override val wire = 108
 
     override fun howToPlay(rules: Rules) = listOf(
         if (rules[level] == SHORT) "You're home with all three keys, and a Scout, a Healer, a Beast and a Sword. Be the first to solve the Riddle of the Keys and defeat the 16 Brigands in the Dark Tower."

@@ -43,7 +43,7 @@ class PageTest {
     /** The scripts that are written out here, as any name in them could break. */
     @Test
     fun whatTheScriptsAreToldCanBeRead() = hosting(browsers) { address ->
-        val files = listOf("versions", "boards", "deeds", "prints", "app").map { name -> "$name.mjs".also { folder.newFile(it).writeText(get("$address/$name.js").text()) } }
+        val files = listOf("versions", "boards", "deeds", "prints", "tower", "app").map { name -> "$name.mjs".also { folder.newFile(it).writeText(get("$address/$name.js").text()) } }
 
         assertEquals(0, folder.node(emptyMap(), "--input-type=module", "--eval", files.joinToString(";") { "import './$it'" }).waitFor())
     }

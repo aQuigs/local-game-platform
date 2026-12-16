@@ -28,8 +28,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,19 +63,18 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.CardColor
+import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Offer
-import com.sqftware.gamenight.table.ColorCard
-import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.SideScore
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.pieces
-import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Mark
 import com.sqftware.gamenight.ui.Wording
@@ -82,9 +83,13 @@ import com.sqftware.gamenight.ui.chat.LocalChat
 import com.sqftware.gamenight.ui.pieces.ColorsMark
 import com.sqftware.gamenight.ui.pieces.LocalDeck
 import com.sqftware.gamenight.ui.pieces.LocalTicks
+import com.sqftware.gamenight.ui.pieces.RisingTower
 import com.sqftware.gamenight.ui.pieces.SuitMark
 import com.sqftware.gamenight.ui.pieces.ink
+import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.LocalTableColors
+import com.sqftware.gamenight.ui.theme.cutByRail
+import com.sqftware.gamenight.ui.theme.toRail
 import kotlin.math.min
 
 /** A card in a hand that has room for it is this much wider than one on the table may be, and one at another player's seat as much narrower. */
@@ -121,7 +126,7 @@ private val Out = 8.dp
 
 private val Margin = 12.dp
 
-/** Any game's table, in strips from the far side of it to the near one, with the hand in [order]. Its [menu] may have a [heading]. */
+/** Any game's table, with the hand in [order], or what looms over it. Its [menu] may have a [heading]. */
 @Composable
 fun GameTable(
     ui: TableUi,
@@ -135,6 +140,48 @@ fun GameTable(
     onNotebook: (() -> Unit)? = null,
     animated: Boolean = ValueAnimator.areAnimatorsEnabled(),
 ) = CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated, own = ui.seats.singleOrNull { it.here }?.seat), LocalDeck provides ui.view.deck, LocalTicks provides ui.view.ticks) {
+    val rising = rememberRising(ui, animated)
+    val past = toRail()
+    val tables = listOfNotNull(rising.before, ui)
+    val looms = tables.any { it.view.looming != null }
+    val items by rememberUpdatedState(menu)
+    val title by rememberUpdatedState(heading)
+    // One for either table, or an open one would close as a tower gets up or lies down
+    val menuMark = remember { movableContentOf { place: Modifier -> if (items.isNotEmpty()) TableMenu(items, place, title) } }
+
+    Box(modifier.fillMaxSize().then(if (looms) Modifier.cutByRail(past) else Modifier)) {
+        tables.firstOrNull { it.view.looming == null }?.let { table ->
+            Seen(table === ui) { OpenTable(table, onMove, it.beneath(rising), { place -> if (!looms) menuMark(place) }, order, onOrder, racks, onNotebook) }
+        }
+        if (rising.before != null) RisingTower({ rising.part }, { rising.now?.run { copy(at = at - rising.corner) } }, Modifier.matchParentSize())
+        tables.firstOrNull { it.view.looming != null && (it === ui || rising.isUpright) }?.let { table ->
+            Seen(table === ui) { LoomingTable(table, onMove, rising, it) }
+        }
+        if (looms) MarksOver(menuMark)
+    }
+}
+
+/** One of the tables that are drawn, which is read out and on which things move only if it [isNow], rather than how it was. */
+@Composable
+private fun Seen(isNow: Boolean, table: @Composable (Modifier) -> Unit) {
+    val flight = LocalFlight.current
+    val still = remember { Flight(Drawn(), emptyList()) }
+
+    CompositionLocalProvider(LocalFlight provides if (isNow) flight else still) { table(if (isNow) Modifier else Modifier.clearAndSetSemantics {}) }
+}
+
+/** The table itself, in strips from the far side of it to the near one. */
+@Composable
+private fun OpenTable(
+    ui: TableUi,
+    onMove: (Seat, Move) -> Unit,
+    modifier: Modifier,
+    menu: @Composable (Modifier) -> Unit,
+    order: HandOrder,
+    onOrder: ((HandOrder) -> Unit)?,
+    racks: Racks,
+    onNotebook: (() -> Unit)?,
+) {
     val drawn = LocalFlight.current.drawn
     val plan = TablePlan(ui.view, ui.seats, order, racks, drawn.played)
     val touches = rememberTouches(ui) { seat, move ->
@@ -256,7 +303,7 @@ fun GameTable(
                     } else if (plan.board == null) {
                         BoxWithConstraints(Modifier.weight(1f).fillMaxHeight(), Alignment.Center) { Wholes(plan.wholes, maxWidth, maxHeight).Draw(ui, touches) }
                     } else {
-                        BoardCells(plan.board.lengthwise(), ui.seats, touches.piles, ui.timer, Modifier.weight(1f).fillMaxHeight())
+                        BoardCells(plan.board.lengthwise(), ui.seats, touches, ui.timer, Modifier.weight(1f).fillMaxHeight())
                     }
                     Column(Modifier.width(side), Arrangement.spacedBy(Gap)) {
                         AmongTheCards {
@@ -285,7 +332,7 @@ fun GameTable(
                 }
             }
 
-            if (menu.isNotEmpty()) TableMenu(menu, Modifier.align(Alignment.TopEnd).offset(Out, -Out), heading)
+            menu(Modifier.align(Alignment.TopEnd).offset(Out, -Out))
         }
 
         Flying(LocalFlight.current, ui.view)
@@ -386,7 +433,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
             }
             Across(plan.farMiddle, Alignment.BottomCenter)
             if (whole.isNotEmpty()) wholes.Draw(ui, touches, Modifier.align(Alignment.CenterHorizontally))
-            board?.let { BoardCells(it, ui.seats, touches.piles, ui.timer, Modifier.fillMaxWidth().height(boarded - Gap)) }
+            board?.let { BoardCells(it, ui.seats, touches, ui.timer, Modifier.fillMaxWidth().height(boarded - Gap)) }
             Across(plan.shared, Alignment.Center, ours, theirs)
             if (ui.apart) {
                 Text(stringResource(R.string.table_apart), Modifier.fillMaxWidth(), MaterialTheme.colorScheme.onSurfaceVariant, style = type.titleMedium, textAlign = TextAlign.Center)

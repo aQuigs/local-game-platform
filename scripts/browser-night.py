@@ -303,7 +303,7 @@ def pile(name, label, cards, layout="STACK", seat=None, **more):
 
 
 def scripted(browser):
-    """A table made up here, for what no game of them has: a vote, many words to say, facts, several places to go, a pile moved whole, a column of two piles, a map."""
+    """A table made up here, for what no game of them has: a vote, many words to say, facts, several places to go, a pile moved whole, a column of two piles, a map, a tower over it all."""
     ranks = "TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE TEN JACK QUEEN KING ACE".split()
     hand = [{"rank": rank, "suit": suit} for rank, suit in zip(ranks, ["HEARTS", "SPADES", "DIAMONDS", "CLUBS"] * 4)]
     piles = [pile("hand", "Hand", hand, "SPREAD", 1)]
@@ -335,6 +335,10 @@ def scripted(browser):
     cells = {"mine": (8, 12), "theirs": (8, 7), "apart": (4, 4)}
     country = [pile(name, name, [{"type": "token", "picture": 22, "name": "Red"}], "SPREAD", place={"type": "cell", "column": column, "row": row, "shade": "BARE", "columns": 4, "rows": 4}, kind="TOKEN") for name, (column, row) in cells.items()]
     attack = {"type": "play", "from": {"name": "mine"}, "positions": [0], "to": {"name": "theirs"}}
+
+    tower = [pile("tower", "Tower", [{"type": "tower", "isOut": True}], place={"type": "looming"}, kind="PROP")]
+    keys = [pile(f"key{at}", "", [], place={"type": "cell", "column": at % 3 * 52, "row": at // 3 * 50, "shade": "BARE", "columns": 52, "rows": 50}, kind="PANEL") for at in range(12)]
+    buy = {"type": "say", "word": "Buy", "at": [{"name": "key0"}], "token": {"picture": 7000, "name": "Yes/Buy"}}
 
     with hosting("war", 1) as (address, _):
         for size, viewport in {"laptop": LAPTOP, "phone": PHONE}.items():
@@ -466,6 +470,19 @@ def scripted(browser):
                 page.mouse.click(x, y)
             page.wait_for_timeout(50)
             assert [message["move"] for message in sent[made:] if "move" in message] == [take] * 4, sent[made:]
+
+            # Of what is under a tower that is out, only a key that is lit can be clicked, and nothing else of the table is in sight
+            line.send(json.dumps(showing(7.8, [buy, says[0]]) | {"view": view | {"piles": tower + keys, "board": "TOWERPAD"}}))
+            settle(page)
+            expect(page.get_by_text("Ann", exact=True)).to_have_count(0)
+            expect(page.get_by_role("button", name="Nil")).to_be_visible()
+            shot(page, f"tower-{size}")
+            lit = page.get_by_role("button", name="Buy").bounding_box()
+            made = len(sent)
+            for down in (1.5, .5):
+                page.mouse.click(lit["x"] + lit["width"] / 2, lit["y"] + lit["height"] * down)
+                page.wait_for_timeout(50)
+            assert [message["move"] for message in sent[made:] if "move" in message] == [buy], sent[made:]
 
             # A slap is timed from the version that prompted it, and a call is answered once the page is past its moment
             for version in (7, 8):

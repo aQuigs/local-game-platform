@@ -158,7 +158,7 @@ const percent = (length, all) => `${length / all * 100}%`;
 
 /** A tower that is out, or else in the board's own picture, as the app's TowerFace has it: what is behind its window, then its picture, and last the light on that. */
 function tower({ from = 0, to = from, picture, digits = '', isFlashing }) {
-    const { width, height, top, bottom, window: hole, pictures, beside, numerals, apart } = TOWER;
+    const { width, height, top, bottom, window: hole, pictures, beside, numerals, apart, base: { under } } = TOWER;
     const place = (box, aside = 0) => ({ left: percent(box.left + aside, width), top: percent(box.top, height), width: percent(box.right - box.left, width), height: percent(box.bottom - box.top, height) });
     const onFilm = (at, aside) => h('i', { style: written({ ...place(pictures[at % 3], aside), 'background-position': pictureAt(at, 3, 7) }) });
 
@@ -167,7 +167,7 @@ function tower({ from = 0, to = from, picture, digits = '', isFlashing }) {
     const lit = pictures[at % 3];
     const light = lit && { '--lit': `${percent((lit.left + lit.right) / 2, width)} ${percent((lit.top + lit.bottom) / 2, height)}` };
 
-    return h('div', { class: 'standing', style: written({ '--width': width, '--height': height, '--top': top, '--bottom': bottom, '--picture': pictures[1].right - pictures[1].left, ...light }) },
+    return h('div', { class: 'standing', style: written({ '--width': width, '--height': height, '--top': top, '--bottom': bottom, '--base': under.top, '--picture': pictures[1].right - pictures[1].left, ...light }) },
         h('div', { class: 'glazed', style: `clip-path: inset(${percent(hole.top, height)} ${percent(width - hole.right, width)} ${percent(height - hole.bottom, height)} ${percent(hole.left, width)})` },
             lit && h('i', { class: 'light' }),
             stops.length > 1 && h('div', { class: 'film' }, stops.filter(([stop]) => stop).flatMap(([stop, aside]) => [0, 1, 2].map((row) => onFilm(stop * 3 - 3 + row, aside)))),

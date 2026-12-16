@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.transport.lan.answers
 import java.lang.reflect.Modifier
@@ -115,7 +116,7 @@ class OfferedAlikeTest {
             6 -> Move.Write("Lock in", 1, 2, signs = "A7", letters = false, at = listOf(from, to))
             7 -> Move.Flick(from)
             8 -> Move.Arrange(listOf(some, other).sorted().map { PiecePlace(from, it) } + PiecePlace(to, some), piles)
-            else -> Move.Say("Pass", listOf(from).filter { nextBoolean() })
+            else -> Move.Say("Pass", listOf(from).filter { nextBoolean() }, token = Token(0, "Key").takeIf { nextBoolean() })
         }
     }
 
@@ -182,6 +183,7 @@ class OfferedAlikeTest {
             "sources" to sources.map { it.key }.sorted(),
             "lifts" to lifts.map { it.key }.sorted(),
             "says" to says,
+            "inPlace" to inPlace,
             "keys" to keys.values,
             "write" to write,
             "typed" to typed,

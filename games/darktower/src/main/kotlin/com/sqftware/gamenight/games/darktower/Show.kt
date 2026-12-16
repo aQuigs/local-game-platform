@@ -21,16 +21,22 @@ private val quiet = setOf(TowerTune.BEEP, TowerTune.FRONTIER, TowerTune.TURN_OVE
 
 /**
  * One thing that the [tower] does, with what is [said] of it, if that is new, and the [world] from then on. It is held for so many milliseconds once the drum is
- * still. While a battle is seen to be [isFought], its player may call a retreat.
+ * still. While a battle is seen to be [isFought], its player may call a retreat. The tower [isOut] for all but what is only heard of it.
  */
-data class Beat(val tower: Tower = Tower(), val world: World, val said: Notice? = null, val hold: Int = 0, val isFought: Boolean = false) {
+data class Beat(
+    val tower: Tower = Tower(),
+    val world: World,
+    val said: Notice? = null,
+    val hold: Int = 0,
+    val isFought: Boolean = false,
+    val isOut: Boolean = tower.picture != null || tower.tune !in quiet,
+) {
     val lasts: Duration get() = (tower.millis + hold).milliseconds
-    val isOut get() = tower.picture != null || tower.tune !in quiet
 }
 
 /**
  * Writes what the tower is to do next, beat by beat. A change to the [world], or to whether a battle [isFought], is seen with the beat that is written after it,
- * and the state has nothing of it before. So what moves on the board is written last, for the tower to be out of its way.
+ * and the state has nothing of it before. What moves on the board waits for the tower to lie down there.
  */
 internal class Show(val state: DarkTowerState) {
     private val random = Random(state.seed)
@@ -100,7 +106,12 @@ internal class Show(val state: DarkTowerState) {
     fun digits(number: Int) = "$number".padStart(2, '0')
 
     private fun add(tower: Tower, said: Notice?, hold: Int) {
-        last = Beat(tower, world, said, hold, isFought)
+        val next = Beat(tower, world, said, hold, isFought)
+        val isLyingDown = last.isOut && !next.isOut
+        val isMoving = world.standing != last.world.standing
+
+        if (isLyingDown && isMoving) beats += Beat(Tower(last.tower.to), last.world, hold = Tower.LIES_DOWN, isOut = false)
+        last = if (isLyingDown && !isMoving) next.copy(hold = maxOf(hold, Tower.LIES_DOWN)) else next
         beats += last
     }
 

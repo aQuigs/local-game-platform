@@ -49,12 +49,14 @@ const isHollow = (pile) => isOnBoard(pile) && pile.layout === 'HEAP';
 
 const placesOf = (piles) => piles.flatMap((pile, index) => pile.pieces.map((piece, at) => ({ pile, index, at, id: write(pile.id), face: piece && write(piece) })));
 
-/** Two views without what lies on their boards, where one has taken the other's place, as another player's may, or what there is to choose from: none of that has moved. As the app's `comparable`. */
+/** Two views without what lies on their boards, where one has taken the other's place, as another player's may, or what there is to choose from: none of that has moved, but for what one of them has off the board. As the app's `comparable`. */
 export function comparable(before, now) {
     const [these, those] = [before, now].map(({ piles }) => piles.filter(isOnBoard).map(({ id }) => write(id)));
     if (these.some((id) => those.includes(id)) || !these.length && !those.length) return [before, now];
 
-    return [before, now].map((view) => ({ ...view, piles: view.piles.filter((pile) => !isOnBoard(pile)) }));
+    const isIn = ({ piles }, { id }) => piles.some((pile) => write(pile.id) === write(id));
+
+    return [[before, now], [now, before]].map(([view, other]) => ({ ...view, piles: view.piles.filter((pile) => !isOnBoard(pile) || isIn(other, pile)) }));
 }
 
 /** Each piece that has come to another pile, with where it lay, as the app's `travels`. */

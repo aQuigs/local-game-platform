@@ -35,8 +35,8 @@ const DIGITS = [15.1, 215.3, 203.5], PICTURES = [[35.5, 183.8, 157.6], [35.8, 15
 // The camera looks at a point of the tower's axis, in the middle of the window. Level with it, the lens is so far away and so high
 const ANCHOR = 139.4, LENS = 6000, LEVEL = 160;
 
-/** How many pictures show it getting up. */
-const STEPS = 16;
+/** How many degrees the camera is over the table in each picture of it getting up, next to each other. */
+const RISE = [84, 72, 60, 48, 36, 24, 12, 0];
 
 /** How many times as large it is drawn at first. */
 const LARGER = 2;
@@ -59,11 +59,13 @@ function seenFrom({ size, at, scale, stands, ...looks }) {
 const FRONT = { size: [1500, 2100], at: [750, 1277.5], scale: 12.5, stands: 1 };
 const ABOVE = { size: [2400, 2400], at: [656, 656], scale: 8, stands: 0 };
 
-// What the first does not show of it, down to the table, whose keypad is drawn over it
-const BELOW = { ...FRONT, size: [1500, 1024], at: [750, 1277.5 - 2040], isPlain: true };
+// Its base, from its top down to the table, with nothing around it
+const BELOW = { ...FRONT, size: [1900, 1113], at: [950, (ZB - ANCHOR) * FRONT.scale] };
+// On its way, so small that all of them take little memory
+const RISING = { size: [380, 800], at: [190, 400], scale: 2.5 };
 const VIEWS = {
     towerout: [{ ...FRONT, isClear: true }], towerbase: [BELOW], towertop: [ABOVE], towershadow: [{ ...ABOVE, isShadow: true }],
-    towerrise: Array.from({ length: STEPS }, (_, step) => ({ size: [700, 1300], at: [350, 652], scale: 4, stands: step / (STEPS - 1) })),
+    towerrise: RISE.map((degrees) => ({ ...RISING, stands: 1 - degrees / 90 })),
 };
 
 const float = (n) => n.toFixed(4);
@@ -73,7 +75,7 @@ precision highp sampler2D;
 uniform sampler2D keypad, flag;
 uniform vec2 size, middle;
 uniform float scale, turn, converge, stands;
-uniform bool isClear, isPlain, isShadow;
+uniform bool isClear, isShadow;
 out vec4 color;
 
 const float ${Object.entries(SHAPE).map(([name, value]) => `${name} = ${float(value)}`).join(', ')};
@@ -198,7 +200,7 @@ vec2 base(vec3 p) {
     float tooth = bent.x / 9.5, turned = smoothstep(.38, .62, fract(tooth));
     float rim = ZB - 8.6 + 2.8 * mix(hash1(floor(tooth) * 3.3 + 8.), hash1(floor(tooth) * 3.3 + 11.3), turned);
     float foot = 9.4 + 3.2 * mix(hash1(floor(tooth) * 4.1 + 2.), hash1(floor(tooth) * 4.1 + 6.1), turned);
-    bool isKeyed = p.y < 0. && !isPlain;
+    bool isKeyed = p.y < 0.;
     // Under the keypad the foot comes up to it as a sill
     if (isKeyed) foot = mix(foot, KZ0 - 1.2, smoothstep(KW / 2. + 3.4, KW / 2. + 1.4, abs(p.x)));
     rough = mix(rough, 2.3, smoothstep(rim - .7, rim + .7, p.z));
@@ -231,7 +233,12 @@ vec3 facing(vec3 p, float e) {
 vec3 film(vec3 light) { return pow(1. - exp(-light * EXPOSED), vec3(1. / 2.2)); }
 vec3 unfilm(vec3 shown) { return -log(1. - min(pow(shown, vec3(2.2)), .985)) / EXPOSED; }
 
-vec3 printed(vec3 p) { return unfilm(textureLod(keypad, clamp(vec2(p.x / KW + .5, (KZ1 - p.z) / (KZ1 - KZ0)), 0., 1.), log2(max(1000. / KW / scale / float(LOOKS), 1.))).rgb); }
+/** The keypad's label, whose keys go dark as the tower stands, as the app's unlit keys are, until it shows which of them light. */
+vec3 printed(vec3 p) {
+    vec3 label = textureLod(keypad, clamp(vec2(p.x / KW + .5, (KZ1 - p.z) / (KZ1 - KZ0)), 0., 1.), log2(max(1000. / KW / scale / float(LOOKS), 1.))).rgb;
+
+    return unfilm(mix(label, vec3(8., 9., 11.) / 255., .78 * stands));
+}
 
 /** Molded plastic has a fine, even grain. */
 float grain(vec3 p) { return 1. + .07 * (noise(vec2(p.x + p.y * .7, p.z + p.y * .3) * 6.) - .5); }
@@ -478,7 +485,7 @@ for (const [unit, [uniform, file]] of Object.entries({ keypad: 'keypad', flag: '
     gl.uniform1i(told(uniform), unit);
 }
 
-function render({ size, at, scale, isClear = false, isPlain = false, isShadow = false, ...view }) {
+function render({ size, at, scale, isClear = false, isShadow = false, ...view }) {
     const [width, height] = size.map((side) => side * LARGER);
     Object.assign(gl.canvas, { width, height });
     gl.viewport(0, 0, width, height);
@@ -486,12 +493,12 @@ function render({ size, at, scale, isClear = false, isPlain = false, isShadow = 
     gl.uniform2f(told('size'), width, height);
     gl.uniform2f(told('middle'), ...at.map((each) => each * LARGER));
     gl.uniform1f(told('scale'), scale * LARGER);
-    for (const [name, value] of Object.entries({ isClear, isPlain, isShadow })) gl.uniform1i(told(name), value);
+    for (const [name, value] of Object.entries({ isClear, isShadow })) gl.uniform1i(told(name), value);
     for (const name of ['turn', 'converge', 'stands']) gl.uniform1f(told(name), view[name]);
     // A little at a time, for the graphics card to bear it
-    for (let y = 0; y < height; y += 64) {
-        for (let x = 0; x < width; x += 64) {
-            gl.scissor(x, y, 64, 64);
+    for (let y = 0; y < height; y += 16) {
+        for (let x = 0; x < width; x += 16) {
+            gl.scissor(x, y, 16, 16);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
             gl.finish();
         }
@@ -501,24 +508,27 @@ function render({ size, at, scale, isClear = false, isPlain = false, isShadow = 
     return gl.canvas.transferToImageBitmap();
 }
 
+/** The corners of the keypad as it is seen. */
+const keypad = (view) => [...view.shows([-SHAPE.KW / 2, -70, SHAPE.KZ1]), ...view.shows([SHAPE.KW / 2, -70, SHAPE.KZ0])];
+
 const name = location.hash.slice(1) || 'towerout';
 const views = VIEWS[name].map(seenFrom), [first] = views;
 const canvas = document.querySelector('canvas');
-const across = Math.ceil(Math.sqrt(views.length)), [width, height] = first.size;
-Object.assign(canvas, { width: width * across, height: height * views.length / across });
+const [width, height] = first.size;
+Object.assign(canvas, { width: width * views.length, height });
 
 const context = canvas.getContext('2d');
 context.imageSmoothingQuality = 'high';
 // Its lamp was looked for along few rays
 if (first.isShadow) context.filter = 'blur(5px)';
-views.forEach((view, at) => context.drawImage(render(view), at % across * width, Math.floor(at / across) * height, width, height));
+views.forEach((view, at) => context.drawImage(render(view), at * width, 0, width, height));
 
 if (name === 'towerout') {
     const glass = (z) => -WALL * (1 + (TOPK - 1) * (z - ZB) / (ZW - ZB)) - GLASS;
     const place = ([wide, from, to]) => [...first.shows([-wide / 2, glass(from), from]), ...first.shows([wide / 2, glass(to), to])];
     const tip = ZS + Math.sqrt((AW + ARC) ** 2 - ARC ** 2);
 
-    document.querySelector('pre').textContent = JSON.stringify({ size: first.size, window: place([2 * AWB, tip, ZB]), digits: place(DIGITS), pictures: PICTURES.map(place) });
+    document.querySelector('pre').textContent = JSON.stringify({ size: first.size, window: place([2 * AWB, tip, ZB]), digits: place(DIGITS), pictures: PICTURES.map(place), at: FRONT.at, scale: FRONT.scale, over: ANCHOR, rise: { ...RISING, views: RISE.length }, base: { size: BELOW.size, at: BELOW.at, keypad: keypad(seenFrom(BELOW)) } });
 }
 document.title = 'done';
 </script>

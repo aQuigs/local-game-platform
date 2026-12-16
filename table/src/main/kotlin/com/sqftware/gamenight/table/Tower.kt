@@ -40,6 +40,13 @@ data class Tower(
 
         /** How long the drum turns, always the same way, from one to the next. */
         const val TURNS = 440
+
+        /** How long it takes to get up from its board, and to lie down there again. */
+        const val GETS_UP = 640
+        const val LIES_DOWN = 520
+
+        /** How much larger the table grows, as the eye comes down to it, before all on it but its board is out of sight. */
+        const val AWAY = 0.1f
     }
 }
 
