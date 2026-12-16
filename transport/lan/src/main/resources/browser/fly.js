@@ -79,6 +79,8 @@ function fly({ node, box, cell }, { box: from, cell: left }, isTaking) {
     node.animate(way, { duration: FLIGHT, easing: 'ease-in-out' });
     // Until what it takes is out from under it
     node.parentElement.animate([{ zIndex: 3 }, { zIndex: 3 }], FLIGHT * 2);
+    // The glow of where it lands is drawn under it, and alone would look like a piece already there
+    if (cell.matches('.moved')) for (const pseudoElement of ['::before', '::after']) cell.animate({ opacity: [0, 0] }, { duration: FLIGHT, pseudoElement });
 }
 
 /** Lets a piece fall from above its column, so far, and bounce. */

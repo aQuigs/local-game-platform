@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Orb
@@ -41,12 +42,12 @@ private val colors = listOf(Dye.RED, Dye.BLUE, Dye.YELLOW, Dye.GREEN, Dye.BLACK,
 
 data class ChineseCheckersState(
     val players: Int,
-    val marbles: Map<Hole, Seat>,
+    val marbles: Map<Hex, Seat>,
     val turn: Seat,
     /** The way of the last marble to move, from where it was to where it is so far. */
-    val way: List<Hole> = emptyList(),
+    val way: List<Hex> = emptyList(),
     /** And the holes it has still to hop to. */
-    val ahead: List<Hole> = emptyList(),
+    val ahead: List<Hex> = emptyList(),
     val winner: Seat? = null,
     val said: Notice? = Notice("goes first", turn),
 ) {
@@ -126,7 +127,7 @@ object ChineseCheckers : Game<ChineseCheckersState> {
     override fun view(state: ChineseCheckersState, seat: Seat): TableView =
         TableView(star.map { state.seen(it, seat) }, state.said, seats(state.players).map { Fact(colors[it.index].title, seats = setOf(it)) }, ask = if (state.ahead.isEmpty()) "Choose a marble, then a hole for it" else "")
 
-    private fun ChineseCheckersState.seen(hole: Hole, seat: Seat): PileView {
+    private fun ChineseCheckersState.seen(hole: Hex, seat: Seat): PileView {
         val at = hole.turned(home(seat))
         val glow = if (winner == null) Glow.MOVED.takeIf { hole in way } else Glow.WON.takeIf { marbles[hole] == winner }
         val marble = marbles[hole]?.let { Orb(colors[it.index]) }
@@ -135,7 +136,7 @@ object ChineseCheckers : Game<ChineseCheckersState> {
     }
 
     /** Every way there is for a marble of [seat]'s to go: the shortest to each hole. It takes another's place only where that is in its way. */
-    private fun ChineseCheckersState.ways(seat: Seat): List<List<Hole>> {
+    private fun ChineseCheckersState.ways(seat: Seat): List<List<Hex>> {
         val goal = goal(seat)
         val (swaps, moves) = marbles.filterValues { it == seat }.keys.flatMap { from ->
             val steps = from.beside.filter { it in star }.map { listOf(from, it) }
@@ -147,7 +148,7 @@ object ChineseCheckers : Game<ChineseCheckersState> {
         return if (isBlocked) moves + swaps else moves
     }
 
-    private fun ChineseCheckersState.hops(from: Hole): List<List<Hole>> {
+    private fun ChineseCheckersState.hops(from: Hex): List<List<Hex>> {
         val found = linkedMapOf(from to listOf(from))
         val next = ArrayDeque(found.values)
 
@@ -167,7 +168,7 @@ object ChineseCheckers : Game<ChineseCheckersState> {
         return found.values.drop(1)
     }
 
-    private fun ChineseCheckersState.mayEnd(seat: Seat, from: Hole, to: Hole): Boolean {
+    private fun ChineseCheckersState.mayEnd(seat: Seat, from: Hex, to: Hex): Boolean {
         val goal = goal(seat)
 
         return when (marbles[to]) {
@@ -178,7 +179,7 @@ object ChineseCheckers : Game<ChineseCheckersState> {
         }
     }
 
-    private fun ChineseCheckersState.moving(way: List<Hole>) = copy(way = way.take(1), ahead = way.drop(1)).hopped()
+    private fun ChineseCheckersState.moving(way: List<Hex>) = copy(way = way.take(1), ahead = way.drop(1)).hopped()
 
     private fun ChineseCheckersState.hopped(): ChineseCheckersState {
         val to = ahead.first()

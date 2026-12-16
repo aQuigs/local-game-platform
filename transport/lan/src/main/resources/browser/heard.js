@@ -13,7 +13,7 @@ const MOVED = {
     GEM_MOVED: ['GEM'],
     PIN_MOVED: ['PIN', 'MODEL'],
     STONE_MOVED: ['STONE'],
-    MARBLE_MOVED: ['MARBLE'],
+    MARBLE_MOVED: ['MARBLE', 'OPAQUE_MARBLE'],
     CHIPS_MOVED: ['CHIP'],
     PEN_USED: ['PAPER', 'INK'],
 };

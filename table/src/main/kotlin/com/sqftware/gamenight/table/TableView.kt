@@ -255,6 +255,9 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
 
     /** The tray of the same, from nearly straight above, with bare table under it for ships that are yet to be put in. */
     OCEAN_GRID(111, 139, isFramed = false),
+
+    /** The molded hexagon of a game of marbles, 61 holes through it and a gutter along each side, with bare table around it. */
+    ABALONE(103, 89, isFramed = false, abreast = 14),
 }
 
 /** Where something lies on a picture of a board, which shows through. */

@@ -301,3 +301,5 @@
 114 initial seat:Seat
 114 line isAcross:Boolean
 114 type initial line pen
+115 PieceKind OPAQUE_MARBLE
+115 PrintedBoard ABALONE

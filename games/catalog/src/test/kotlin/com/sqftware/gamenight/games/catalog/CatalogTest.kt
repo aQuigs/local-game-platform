@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.catalog
 
+import com.sqftware.gamenight.games.abalone.Abalone
 import com.sqftware.gamenight.games.baccarat.Baccarat
 import com.sqftware.gamenight.games.backgammon.Backgammon
 import com.sqftware.gamenight.games.bananagrams.Bananagrams
@@ -111,10 +112,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CatalogTest {
-    /** Players run from a computer choose so, and have to come to the end of whatever game they are dealt, but for those that take more sense than that: in Whosit, they would have to work out who everybody is, in Monopoly, what to trade and build on, in Risk, where to mass their armies, and in Dark Tower, which way to go. */
+    /** Players run from a computer choose so, and have to come to the end of whatever game they are dealt, but for those that take more sense than that: in Whosit, they would have to work out who everybody is, in Monopoly, what to trade and build on, in Risk, where to mass their armies, in Dark Tower, which way to go, and in Abalone, which marbles to push. */
     @Test
     fun playersWithSomeSenseFinishEveryGame() {
-        for (game in Catalog - setOf(DarkTower, Monopoly, Risk, Whosit)) {
+        for (game in Catalog - setOf(Abalone, DarkTower, Monopoly, Risk, Whosit)) {
             for (players in game.players) {
                 for (seed in 1L..2L) {
                     assertTrue("${game.name}, $players players, seed $seed", game.ends(players, seed))
@@ -142,7 +143,7 @@ class CatalogTest {
     fun aGameOfTurnsIsPlayedOnOnePhonePassedAroundWhereSeatsHaveSecretsOrASheetToWriteOn() {
         val (passed, open) = Catalog.filter { it.takesTurns }.partition { it.isPassedAround }
 
-        assertEquals(listOf(Backgammon, Blackjack, CandyLand, Checkers, Chess, ChineseCheckers, ChutesAndLadders, DontWakeDaddy, DotsAndBoxes, FourInARow, Go, Golf, KerPlunk, Mancala, NoccaNocca, PaperFootball, Reversi, Sorry, Spanish21, PopParade, UltimateTicTacToe, War), open)
+        assertEquals(listOf(Abalone, Backgammon, Blackjack, CandyLand, Checkers, Chess, ChineseCheckers, ChutesAndLadders, DontWakeDaddy, DotsAndBoxes, FourInARow, Go, Golf, KerPlunk, Mancala, NoccaNocca, PaperFootball, Reversi, Sorry, Spanish21, PopParade, UltimateTicTacToe, War), open)
         assertEquals(listOf(Battleship, Bridge, Bunco, CatchPhrase, Clue, Cribbage, DarkTower, DealOrNoDeal, DiceJiuJitsu, Dominoes, Euchre, Farkle, Flip7, GinRummy, GoFish, GuessWho, Hangman, Hearts, IndianPoker, Kings, Whist, LiarsDice, Life, Mastermind, MexicanTrain, Monopoly, OldMaid, PassThePigs, Phase10, Pig, PsychologicalJiuJitsu, Risk, Rummikub, Rummy, Scrabble, Sequence, Shithead, ShutTheBox, SkipBo, Spades, Stratego, PriceIsRight, Triominoes, WheelOfFortune, Whosit, Yahtzee), passed)
     }
 
