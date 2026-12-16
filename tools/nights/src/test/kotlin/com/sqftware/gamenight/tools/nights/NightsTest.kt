@@ -5,6 +5,7 @@ import com.sqftware.gamenight.platform.TestNeighborhood
 import com.sqftware.gamenight.transport.lan.thisMachine
 import java.util.stream.LongStream
 import kotlin.random.Random
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -29,6 +30,16 @@ class NightsTest {
 
         // Only of the nights played every time, which are known to be calm enough
         if (asked == null) assertTrue("$tally", tally.finished >= Catalog.size)
+    }
+
+    @Test
+    fun aNightPlaysTheSameEveryTime() {
+        // One that is over in a moment
+        val night = 116_495L
+
+        val (once, again) = List(2) { Night(night, Shuffled(Random(night))).play() }
+
+        assertEquals(once, again)
     }
 
     @Test

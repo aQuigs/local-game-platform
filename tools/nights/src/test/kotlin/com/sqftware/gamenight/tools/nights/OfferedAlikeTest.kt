@@ -45,6 +45,9 @@ private const val SHOWN = """{"told":"""
 /** As long as a game is followed, since some take more sense than this to end. */
 private const val WHOLE = 4_000
 
+/** How seldom a move is asked about past the first [STEPS], as every move of a long game on a big board would be gigabytes of questions. */
+private const val ASKED_EVERY = 10
+
 /** What an offer tells that follows from the rest of it or is in its view, or that only makes a touch. */
 private val FOLLOWS = setOf("bids", "bidKinds", "picks", "played", "isEmpty", "isLive", "onlyTurns", "picking", "lifting", "touch", "lift", "type", "showsMoves")
 
@@ -120,13 +123,16 @@ class OfferedAlikeTest {
         val random = Random(seed)
         val rules = game.options.fold(Rules.DEFAULT) { rules, option -> rules.withAny(option, random) }.fitted(game.options, players)
         var last: Seat? = null
+        var played = 0
 
         val matches = generateSequence(Match.start(game, players, rules, seed)) { match ->
             match.onward ?: match.able.randomOrNull(random)?.let { seat ->
-                val (shown, fresh) = match.snapshot(seat) to (seat != last)
-                last = seat
+                val shown = match.snapshot(seat)
 
-                ask("${game.name}, $players players, seed $seed, version ${match.version}", shown.view, shown.moves, fresh, random)
+                val asks = ++played <= STEPS || played % ASKED_EVERY == 0
+                if (asks) ask("${game.name}, $players players, seed $seed, version ${match.version}", shown.view, shown.moves, fresh = seat != last, random)
+                // Or nobody, so that whoever is asked next has picked nothing, as what they picked was of a table long gone
+                last = seat.takeIf { asks }
                 match.play(seat, checkNotNull(shown.sensibleMove(random)), match.version)
             } ?: match.takeIf { it.timer != null }?.timeUp()
         }

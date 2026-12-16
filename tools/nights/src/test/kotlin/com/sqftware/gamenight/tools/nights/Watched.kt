@@ -24,7 +24,7 @@ internal class Step<S>(val deal: Deal<S>, val version: Int, val state: S, val se
 /** One game dealt, and every state the table has been in since, for a test to hold what the phones are told against. */
 internal class Deal<S>(private val game: Game<S>, players: Int) {
     private val steps = ConcurrentHashMap<Int, Step<S>>()
-    // The latest two hundred and every hundredth before, to work any other out from, as all of a long game on a big board would not fit
+    // The latest two hundred and every hundredth before (once put away, only those), to work any other out from, as all of a long game on a big board would not fit
     private val watchedAt = TreeMap<Int, TableView>()
 
     // What the latest few versions' watchers are told
@@ -35,7 +35,13 @@ internal class Deal<S>(private val game: Game<S>, players: Int) {
     val seats = seats(players)
     val hasHands get() = game.hasHands
 
-    /** Only a state the table has really been in is ever looked at: a move that lost a race leads to one that never is. */
+    /** Lets go of what can be worked out again once the next is dealt, as every deal of a night on a big board would not fit. */
+    @Synchronized
+    fun putAway() {
+        told.clear()
+        watchedAt.keys.retainAll(::isKept)
+    }
+
     @Synchronized
     fun reached(step: Step<S>) {
         var new: Step<S>? = step
@@ -77,11 +83,13 @@ internal class Deal<S>(private val game: Game<S>, players: Int) {
         for (each in (from?.key ?: -1) + 1..version) {
             view = watched(seats.map { seen(each, it) }, view)
             watchedAt[each] = view
-            (each - 200).takeIf { it % 100 != 0 }?.let(watchedAt::remove)
+            (each - 200).takeIf { !isKept(it) }?.let(watchedAt::remove)
         }
 
         return view!!
     }
+
+    private fun isKept(version: Int) = version % 100 == 0
 
     private fun bankrolls(state: S) = if (game.category == GameCategory.GAMBLING) game.takings(state)!!.each else emptyList()
 
@@ -120,9 +128,10 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
     override fun howToPlay(rules: Rules) = game.howToPlay(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long): Step<S> {
+        deal?.putAway()
         val deal = Deal(game, players).also { this.deal = it }
 
-        return Step(deal, version = 0, game.start(players, rules, seed), seat = null, move = null, before = null).also(deal::reached)
+        return Step(deal, version = 0, game.start(players, rules, seed), seat = null, move = null, before = null)
     }
 
     override fun choices(state: Step<S>, seat: Seat) = game.choices(state.state, seat).map { choice ->
@@ -131,7 +140,9 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
 
     override fun isContested(state: Step<S>) = game.isContested(state.state)
 
-    override fun waitingOn(state: Step<S>, able: Set<Seat>) = game.waitingOn(state.state, able)
+    // Asked once of each match as it is made, so of every state the table is in and of no other: not of what a move makes before its time is
+    // counted, nor of one that lost a race, while a view is not made where those watching are shown none
+    override fun waitingOn(state: Step<S>, able: Set<Seat>) = game.waitingOn(state.state, able).also { state.deal.reached(state) }
 
     override fun clocked(state: Step<S>, seat: Seat, took: Duration) =
         Step(state.deal, state.version, game.clocked(state.state, seat, took), state.seat, state.move, state.before)
@@ -148,11 +159,7 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
 
     override fun timeUp(state: Step<S>) = Step(state.deal, state.version + 1, game.timeUp(state.state), seat = null, move = null, before = state)
 
-    override fun view(state: Step<S>, seat: Seat): TableView {
-        state.deal.reached(state)
-
-        return game.view(state.state, seat)
-    }
+    override fun view(state: Step<S>, seat: Seat): TableView = game.view(state.state, seat)
 
     override fun outcome(state: Step<S>) = game.outcome(state.state)
 
