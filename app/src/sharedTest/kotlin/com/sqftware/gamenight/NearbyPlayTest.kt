@@ -447,6 +447,7 @@ class NearbyPlayTest : PhonesNearby() {
                 show(phone("Bea", seat = seat))
                 killed.viewModelScope.cancel()
                 awaitText("Rejoin Ann's table")
+                compose.onNodeWithText("Join Ann's table?").assertDoesNotExist()
                 shoot("home-rejoin")
             },
             found = { tap("Rejoin Ann's table") },
@@ -573,6 +574,24 @@ class NearbyPlayTest : PhonesNearby() {
         awaitDescribed("Bea: Deck, 26 cards")
         compose.openAtTable("How to play")
         compose.onNode(chosen).assertExists()
+    }
+
+    @Test
+    fun aTableOpenedNearbyIsOfferedAtHomeUntilThePlayerHasBeenThere() {
+        val ann = phone("Ann")
+        show(phone("Bea"))
+
+        ann.hostsWar()
+        awaitText("Join Ann's table?")
+        shoot("home-table-opened")
+        compose.inDialog("Join").performClick()
+        awaitText("Waiting for Ann to deal")
+
+        tap("Leave")
+        compose.inDialog("Leave").performClick()
+        awaitText("Join a table nearby")
+        compose.waitForIdle()
+        compose.onNodeWithText("Join Ann's table?").assertDoesNotExist()
     }
 
     @Test

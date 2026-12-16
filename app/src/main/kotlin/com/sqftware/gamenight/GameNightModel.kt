@@ -51,9 +51,12 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -236,6 +239,20 @@ class GameNightModel(
     val reachable: Flow<Boolean> = neighborhood.reachable
 
     val rejoinable: Flow<OpenTable?> = visits.rejoinable
+
+    // The tables found nearby that home offers no more: put off there, or been to. By id, which a table is announced under
+    // anew for each game, to be offered again.
+    private val settled = MutableStateFlow(emptySet<String>())
+
+    /**
+     * The first table found nearby that the player has neither put off nor been to, and that holds no seat of theirs, which home
+     * offers already. Looked for only while this is collected.
+     */
+    val opened: Flow<OpenTable?> = combine(neighborhood.search(), settled, rejoinable) { found, settled, held ->
+        found.firstOrNull { it.id !in settled && it.at != held?.at }
+    }
+
+    fun putOff(table: OpenTable) = settled.update { it + table.id }
 
     // Once each time the app runs, until they choose one
     private var asksName = !player.isChosen
@@ -483,6 +500,7 @@ class GameNightModel(
         val visited = visits.to(table)
         val route = if (table.far) internet else neighborhood
 
+        putOff(table)
         show(Screen.Visiting(visited, from))
         leaveTable = viewModelScope.launch {
             stats.during(visited.visit.map { it.place }) { visited.stay(player.name, patience, route, presence) }

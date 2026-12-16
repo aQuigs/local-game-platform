@@ -33,6 +33,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - Every phone with the app plays music at a table, if its player wants it, and its music gives way to anything else that phone plays. Only the phone that hosts ticks with a timer, so that a room of phones does not tick over itself.
 - Players are friends on Android 14 or newer. No accounts: a player is a name kept on the device.
 - Play nearby is over a shared Wi-Fi or a hotspot, which a browser can join too. Nearby Connections, for Android alone, could be a second transport.
+- A phone hears of a table opening nearby only while its app is open, and is offered it at home: Android wakes no closed app for what is on the Wi-Fi, and there is no server to push from.
 - Anything without the app plays in its browser. The lobby's QR code opens the app, or the page without it.
 - Friends elsewhere come straight to the host's home by an invite: one link, to open in a browser or paste in the app. Where the host's router cannot let them in, they come through a public relay, Pinggy, which cannot read what the app sends. An invite is remade whenever the host's phone changes networks.
 - A player may turn on premoves, off by default: while others play, they set aside their next move, and their phone makes it when their turn comes if it still can. Only where that is nearly always still right, as the card for a trick or the roll that starts a turn. The page has no settings, so it offers none.
