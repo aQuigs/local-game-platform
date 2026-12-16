@@ -53,7 +53,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         ::aGamePlayedForMoneyTellsWhatEachSeatIsLeftWith,
         ::theGameWaitsOnSomebodyWhoCanMoveUntilItIsOver,
         ::everySeatSeesTheSameCardsInAGameWithoutHands,
-        ::aGameWithNoChoicesNeverOffersASeatTwoMoves,
+        ::aGameWithNoChoicesNeverOffersASeatTwoMovesNorHoldsOneBack,
         ::nobodyPutsAResultAwayForTheOthers,
         ::seatsReachForOnePileAtOnceOnlyInAGameOfHandsOrWithoutTurns,
         ::aPileOverAnotherLiesAloneOnOneThatLiesAtTheSameSeat,
@@ -237,10 +237,14 @@ abstract class GameContract<S>(private val game: Game<S>) {
         return views.any { it.hasSecrets } || seen.any { (id, each) -> each.distinct().size > 1 || id.seat != null && each.size < views.size && each.any { it.isNotEmpty() } }
     }
 
-    fun aGameWithNoChoicesNeverOffersASeatTwoMoves(match: Match<S>, told: String) {
+    fun aGameWithNoChoicesNeverOffersASeatTwoMovesNorHoldsOneBack(match: Match<S>, told: String) {
         if (game.hasChoices) return
 
-        match.seats.forEach { assertTrue("$told, $it", match.snapshot(it).moves.size <= 1) }
+        for (seat in match.seats) {
+            val now = match.snapshot(seat)
+            assertTrue("$told, $seat", now.moves.size <= 1)
+            assertFalse("$told, $seat holds a tap back", now.view.holdsTaps)
+        }
     }
 
     fun nobodyPutsAResultAwayForTheOthers(match: Match<S>, told: String) = listOf(nextHand, nextRound).forEach { next ->
