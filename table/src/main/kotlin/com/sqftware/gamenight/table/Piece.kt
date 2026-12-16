@@ -99,6 +99,9 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     SOLDIER,
     MARBLE,
 
+    /** A marble of glass that light does not pass, glossy and one color all through. */
+    OPAQUE_MARBLE,
+
     /** Of wood, on a rack or a board. */
     LETTER_TILE,
 

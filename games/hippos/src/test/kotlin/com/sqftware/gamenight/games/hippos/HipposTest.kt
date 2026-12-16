@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Pond
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.making
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

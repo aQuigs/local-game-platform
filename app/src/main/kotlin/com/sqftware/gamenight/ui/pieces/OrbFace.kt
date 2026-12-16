@@ -22,7 +22,7 @@ import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Orb
 import com.sqftware.gamenight.table.Piece
 
-internal val OrbSheet = PictureSheet(R.drawable.orbs, columns = Dye.IVORY.ordinal, rows = 4, room = 1.3f)
+internal val OrbSheet = PictureSheet(R.drawable.orbs, columns = Dye.IVORY.ordinal, rows = 5, room = 1.3f)
 
 /** The lid over pegs that are not seen, and how wide it is over each, for the width of that. */
 private val Lid = arrayOf(0.02f to Color(0xFFD09A80), 0.08f to Color(0xFFA5654A), 0.88f to Color(0xFF8F5138), 1f to Color(0xFF4E241A))

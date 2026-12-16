@@ -137,7 +137,7 @@ private fun PieceKind.heard(dice: Int): Cue? = when (this) {
     PieceKind.PIN, PieceKind.MODEL -> Cue.PIN_MOVED
     PieceKind.PAPER, PieceKind.PAD, PieceKind.INK -> Cue.PEN_USED
     PieceKind.STONE -> Cue.STONE_MOVED
-    PieceKind.MARBLE -> Cue.MARBLE_MOVED
+    PieceKind.MARBLE, PieceKind.OPAQUE_MARBLE -> Cue.MARBLE_MOVED
     PieceKind.CHIP, PieceKind.CASINO_CHIP -> Cue.CHIPS_MOVED
     PieceKind.DIE -> if (dice <= A_FEW) Cue.DIE_ROLLED else Cue.DICE_ROLLED
     PieceKind.PIG -> Cue.PIGS_ROLLED

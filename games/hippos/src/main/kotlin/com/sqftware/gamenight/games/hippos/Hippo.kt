@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.hippos
 
+import com.sqftware.gamenight.table.Vector
 import kotlin.math.abs
 import kotlin.random.Random
 

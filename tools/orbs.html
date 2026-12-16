@@ -123,6 +123,24 @@ const MAKES = {
         shade: .7,
         glow: 0,
     },
+    // Glass that light does not pass, as jet-black and milk-white marbles are, with one soft window that it shines back
+    OPAQUE_MARBLE: {
+        seen(dye, n) {
+            const lit = Math.max(dot(n, LIGHT), 0);
+            const edge = (1 - n[2]) ** 3;
+            const isBlack = dye[0] < .1;
+            const body = isBlack
+                // Only what it shines back is seen, more of it toward the edge
+                ? dye.map((each) => each * .5 + .002 + .035 * edge)
+                // Milky, it lets light a little way in, so even its far side is not dark
+                : dye.map((each) => each * (.58 + .42 * lit) * (1 - .12 * edge));
+            const facing = Math.max(dot(n, HALF), 0);
+
+            return mix(body, [1, 1, 1], Math.min(facing ** 140 * .95 + facing ** 20 * (isBlack ? .05 : .06), 1));
+        },
+        shade: .55,
+        glow: 0,
+    },
 };
 
 function seen({ seen: facing, shade, glow }, dye, x, y) {

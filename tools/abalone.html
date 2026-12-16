@@ -1,0 +1,227 @@
+<!doctype html>
+<!--
+Models the board of Abalone in black molded plastic, top down, after photos of it (Abalone_game_board.jpg, Abalone_Boardgame.jpg and
+Abalone_marbles.jpg on commons.wikimedia.org): the 61 holes that go right through it, the small pyramids between them, the six slots
+that marbles pushed off lie in, and the frame around those. Open this and save the canvas, whose background is clear, as
+app/src/main/res/drawable-nodpi/abalone.webp. All is measured in the cells of `PrintedBoard.ABALONE`.
+-->
+<meta charset="utf-8">
+<style>body { margin: 0; background: #b98a5a; } canvas { display: block; max-width: 100%; }</style>
+<canvas></canvas>
+<script type="module">
+const COLUMNS = 103, ROWS = 89, PIXELS = 20;
+const MIDDLE = [51.5, 44.5];
+// Of the hexagon through the centers of the outer holes, clockwise from its right corner
+const CORNERS = [[32, 0], [16, 28], [-16, 28], [-32, 0], [-16, -28], [16, -28]];
+// How far out from that hexagon each edge lies
+const SLOT = 10.3, SLOT_WIDE = 5.6, SLOT_LONG = 35, PLATE = SLOT - SLOT_WIDE / 2, FRAME = 16;
+const HOLE = 2.45, NUB = 0.95;
+const LIGHT = unit([-0.45, -0.6, 1]);
+
+function unit(vector) {
+    const length = Math.hypot(...vector);
+
+    return vector.map((it) => it / length);
+}
+
+const plus = ([ax, ay], [bx, by], times = 1) => [ax + bx * times, ay + by * times];
+const lit = (normal) => Math.max(0, normal.reduce((sum, it, at) => sum + it * LIGHT[at], 0));
+
+/** The plastic, from its darkest to where the light falls full on it. */
+const plastic = (light, alpha = 1) => {
+    const [dark, bright] = [[16, 17, 19], [122, 125, 131]];
+    const mix = Math.min(1, Math.max(0, light));
+
+    return `rgba(${dark.map((it, at) => Math.round(it + (bright[at] - it) * mix ** 1.6)).join()},${alpha})`;
+};
+const FLAT = lit([0, 0, 1]) * 0.68;
+
+const sides = CORNERS.map((corner, at) => {
+    const next = CORNERS[(at + 1) % 6];
+    const along = unit([next[0] - corner[0], next[1] - corner[1]]);
+
+    const out = [along[1], -along[0]];
+
+    return { corner, along, out, slot: plus(plus(MIDDLE, [(corner[0] + next[0]) / 2, (corner[1] + next[1]) / 2]), out, SLOT) };
+});
+
+/** The corners of the hexagon so far out from the holes, from the middle of the board. */
+const ring = (out) => sides.map(({ corner }, at) => {
+    const [a, b] = [sides[(at + 5) % 6].out, sides[at].out];
+    const miter = out / (1 + a[0] * b[0] + a[1] * b[1]);
+
+    return plus(plus(MIDDLE, corner), [a[0] + b[0], a[1] + b[1]], miter);
+});
+
+const isHole = (right, down) => Math.max(Math.abs(right), Math.abs(down), Math.abs(right + down)) <= 4;
+const at = (right, down) => [MIDDLE[0] + 4 * (2 * right + down), MIDDLE[1] + 7 * down];
+const holes = [];
+for (let down = -4; down <= 4; down++) for (let right = -4; right <= 4; right++) if (isHole(right, down)) holes.push(at(right, down));
+
+const canvas = document.querySelector('canvas');
+canvas.width = COLUMNS * PIXELS;
+canvas.height = ROWS * PIXELS;
+const g = canvas.getContext('2d');
+g.scale(PIXELS, PIXELS);
+
+function polygon(points, radius = 0) {
+    g.beginPath();
+    points.forEach((point, index) => {
+        const [before, after] = [points[(index + points.length - 1) % points.length], points[(index + 1) % points.length]];
+        const start = radius ? plus(point, unit([before[0] - point[0], before[1] - point[1]]), radius) : point;
+
+        if (index === 0) g.moveTo(...start);
+        else g.lineTo(...start);
+        if (radius) g.arcTo(...point, ...after, radius);
+    });
+    g.closePath();
+}
+
+function circle([x, y], radius) {
+    g.moveTo(x + radius, y);
+    g.arc(x, y, radius, 0, Math.PI * 2);
+}
+
+function slot({ along, out, slot: middle }) {
+    const reach = (SLOT_LONG - SLOT_WIDE) / 2;
+    const [from, to] = [plus(middle, along, -reach), plus(middle, along, reach)];
+    const turn = Math.atan2(along[1], along[0]);
+
+    g.moveTo(...plus(from, out, -SLOT_WIDE / 2));
+    g.arc(...from, SLOT_WIDE / 2, turn + Math.PI / 2, turn + Math.PI * 1.5);
+    g.arc(...to, SLOT_WIDE / 2, turn - Math.PI / 2, turn + Math.PI / 2);
+    g.closePath();
+}
+
+/** A band along each edge between two rings, shaded as a bevel that slopes so steeply toward the outside, or toward the inside. */
+function bevels(outer, inner, slope, alpha = 1) {
+    const [far, near] = [ring(outer), ring(inner)];
+
+    sides.forEach(({ out }, index) => {
+        const tilt = Math.sin(slope);
+        g.fillStyle = plastic(lit([out[0] * tilt, out[1] * tilt, Math.cos(slope)]), alpha);
+        polygon([far[index], far[(index + 1) % 6], near[(index + 1) % 6], near[index]]);
+        g.fill();
+    });
+}
+
+/** Shades the rim of a hollow, which faces the light on the side away from it. */
+function rim(path, [x, y], reach, width) {
+    const shade = g.createLinearGradient(x + LIGHT[0] * reach, y + LIGHT[1] * reach, x - LIGHT[0] * reach, y - LIGHT[1] * reach);
+    shade.addColorStop(0, plastic(0.15));
+    shade.addColorStop(0.5, plastic(FLAT * 0.8));
+    shade.addColorStop(1, plastic(0.95));
+    g.strokeStyle = shade;
+    g.lineWidth = width;
+    g.beginPath();
+    path();
+    g.stroke();
+}
+
+/** A small pyramid in the middle of three holes, with a rounded corner toward each. */
+function nub(around) {
+    const middle = [0, 1].map((axis) => around.reduce((sum, hole) => sum + hole[axis], 0) / 3);
+    const corners = around.map((hole) => plus(middle, unit([hole[0] - middle[0], hole[1] - middle[1]]), NUB * 2));
+    // Past the rounded corners, which clip it
+    const beyond = (corner) => plus(middle, [corner[0] - middle[0], corner[1] - middle[1]], 1.5);
+    const slope = 0.7;
+
+    g.save();
+    g.filter = `blur(${0.1 * PIXELS}px)`;
+    g.fillStyle = 'rgba(0,0,0,.45)';
+    polygon(corners.map((corner) => plus(corner, [0.12, 0.16])), 0.45);
+    g.fill();
+    g.restore();
+
+    g.save();
+    polygon(corners, 0.45);
+    g.clip();
+    corners.forEach((corner, index) => {
+        const next = corners[(index + 1) % 3];
+        const out = unit([(corner[0] + next[0]) / 2 - middle[0], (corner[1] + next[1]) / 2 - middle[1]]);
+        g.fillStyle = plastic(lit([out[0] * Math.sin(slope), out[1] * Math.sin(slope), Math.cos(slope)]) * 0.85);
+        polygon([middle, beyond(corner), beyond(next)]);
+        g.fill();
+    });
+    g.restore();
+
+    g.strokeStyle = plastic(0.05, 0.6);
+    g.lineWidth = 0.08;
+    polygon(corners, 0.45);
+    g.stroke();
+}
+
+g.save();
+g.filter = `blur(${0.45 * PIXELS}px)`;
+g.fillStyle = 'rgba(0,0,0,.55)';
+polygon(ring(FRAME).map((point) => plus(point, [0.25, 0.35])), 0.8);
+g.fill();
+g.restore();
+
+polygon(ring(FRAME), 0.8);
+g.fillStyle = plastic(FLAT);
+g.fill();
+
+// Molded plastic is finely grained, which catches the light here and there
+const grain = g.getImageData(0, 0, canvas.width, canvas.height);
+for (let index = 0; index < grain.data.length; index += 4) {
+    if (grain.data[index + 3] < 255) continue;
+    const by = (Math.random() - 0.5) * 6;
+    for (let channel = 0; channel < 3; channel++) grain.data[index + channel] += by;
+}
+g.putImageData(grain, 0, 0);
+
+g.save();
+g.globalCompositeOperation = 'source-atop';
+const sheen = g.createRadialGradient(...plus(MIDDLE, [-14, -12]), 2, ...MIDDLE, 62);
+sheen.addColorStop(0, 'rgba(255,255,255,.09)');
+sheen.addColorStop(0.6, 'rgba(255,255,255,.02)');
+sheen.addColorStop(1, 'rgba(0,0,0,.18)');
+g.fillStyle = sheen;
+g.fillRect(0, 0, COLUMNS, ROWS);
+g.restore();
+
+// The frame's rounded outer edge, the step down from it toward the slots, and the plate of holes, raised over the corners between them
+bevels(FRAME, FRAME - 0.45, 0.9);
+bevels(SLOT + SLOT_WIDE / 2 + 0.55, SLOT + SLOT_WIDE / 2 + 0.3, -0.8);
+bevels(PLATE + 0.4, PLATE, -0.9, 0.5);
+bevels(PLATE, PLATE - 0.35, 0.85);
+
+for (let down = -5; down <= 4; down++) {
+    for (let right = -5; right <= 5; right++) {
+        for (const three of [[[right, down], [right + 1, down], [right, down + 1]], [[right + 1, down], [right, down + 1], [right + 1, down + 1]]]) {
+            if (three.filter(([r, d]) => isHole(r, d)).length >= 2) nub(three.map(([r, d]) => at(r, d)));
+        }
+    }
+}
+
+holes.forEach((hole) => rim(() => circle(hole, HOLE + 0.17), hole, HOLE, 0.36));
+sides.forEach((side) => rim(() => slot(side), side.slot, SLOT_LONG / 2, 0.4));
+
+g.globalCompositeOperation = 'destination-out';
+g.beginPath();
+holes.forEach((hole) => circle(hole, HOLE));
+sides.forEach(slot);
+g.fill();
+g.globalCompositeOperation = 'source-over';
+
+// The walls of the holes and slots shade the table under them on the side of the light
+function shaded(path) {
+    g.save();
+    g.beginPath();
+    path();
+    g.clip();
+    g.filter = `blur(${0.35 * PIXELS}px)`;
+    g.fillStyle = 'rgba(0,0,0,.42)';
+    g.beginPath();
+    g.rect(0, 0, COLUMNS, ROWS);
+    g.translate(-LIGHT[0] * 1.1, -LIGHT[1] * 1.1);
+    path();
+    g.fill('evenodd');
+    g.restore();
+}
+holes.forEach((hole) => shaded(() => circle(hole, HOLE)));
+sides.forEach((side) => shaded(() => slot(side)));
+
+window.drawn = true;
+</script>

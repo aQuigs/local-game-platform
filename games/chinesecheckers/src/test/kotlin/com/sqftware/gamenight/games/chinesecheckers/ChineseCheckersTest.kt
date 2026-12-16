@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.chinesecheckers
 
 import com.sqftware.gamenight.table.GameContract
+import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PilePlace
@@ -27,12 +28,12 @@ class ChineseCheckersTest : GameContract<ChineseCheckersState>(ChineseCheckers) 
     /** Marbles that wander never all arrive. */
     override fun choose(snapshot: Snapshot, random: Random): Move = checkNotNull(snapshot.sensibleMove(random))
 
-    private fun turn(hers: List<Hole>, his: List<Hole> = emptyList()) = ChineseCheckersState(2, hers.associateWith { ann } + his.associateWith { bob }, ann, said = null)
+    private fun turn(hers: List<Hex>, his: List<Hex> = emptyList()) = ChineseCheckersState(2, hers.associateWith { ann } + his.associateWith { bob }, ann, said = null)
 
-    private fun ChineseCheckersState.goes(from: Hole): Set<Hole> =
+    private fun ChineseCheckersState.goes(from: Hex): Set<Hex> =
         ChineseCheckers.legalMoves(this, turn).filterIsInstance<Move.Play>().filter { it.from == from.pile }.mapTo(mutableSetOf()) { move -> star.single { it.pile == move.to } }
 
-    private fun move(from: Hole, to: Hole) = Move.Play(from.pile, listOf(0), to.pile)
+    private fun move(from: Hex, to: Hex) = Move.Play(from.pile, listOf(0), to.pile)
 
     @Test
     fun theStarHasSixPointsOfTenHolesAndEverySeatSeesItsOwnNearest() {
@@ -51,79 +52,79 @@ class ChineseCheckersTest : GameContract<ChineseCheckersState>(ChineseCheckers) 
 
     @Test
     fun aMarbleStepsToAnyEmptyHoleBesideIt() {
-        val at = Hole(0, 0)
+        val at = Hex(0, 0)
 
         assertEquals(at.beside.toSet(), turn(listOf(at)).goes(at))
-        assertEquals(at.beside.drop(1).toSet(), turn(listOf(at), listOf(Hole(1, 0), Hole(2, 0))).goes(at))
+        assertEquals(at.beside.drop(1).toSet(), turn(listOf(at), listOf(Hex(1, 0), Hex(2, 0))).goes(at))
     }
 
     @Test
     fun itHopsOverAnyonesAgainAndAgainAndIsSeenToAtEach() {
-        val at = Hole(0, 0)
-        val before = turn(listOf(at, Hole(1, 0)), listOf(Hole(2, 1)))
-        assertEquals(at.beside.toSet() - Hole(1, 0) + Hole(2, 0) + Hole(2, 2), before.goes(at))
+        val at = Hex(0, 0)
+        val before = turn(listOf(at, Hex(1, 0)), listOf(Hex(2, 1)))
+        assertEquals(at.beside.toSet() - Hex(1, 0) + Hex(2, 0) + Hex(2, 2), before.goes(at))
 
-        val first = ChineseCheckers.play(before, ann, move(at, Hole(2, 2)))
-        assertEquals(ann, first.marbles[Hole(2, 0)])
+        val first = ChineseCheckers.play(before, ann, move(at, Hex(2, 2)))
+        assertEquals(ann, first.marbles[Hex(2, 0)])
 
         val then = checkNotNull(ChineseCheckers.onward(first))
-        assertEquals(setOf(Hole(1, 0), Hole(2, 1), Hole(2, 2)), then.marbles.keys)
+        assertEquals(setOf(Hex(1, 0), Hex(2, 1), Hex(2, 2)), then.marbles.keys)
         assertEquals(bob, then.turn)
         assertNull(ChineseCheckers.onward(then))
     }
 
     @Test
     fun itMayHopThroughAPointOfNoneOfItsOwnButNotStopThere() {
-        assertTrue(Hole(-5, 4) !in turn(listOf(Hole(-4, 4))).goes(Hole(-4, 4)))
+        assertTrue(Hex(-5, 4) !in turn(listOf(Hex(-4, 4))).goes(Hex(-4, 4)))
 
-        val goes = turn(listOf(Hole(-4, 2)), listOf(Hole(-5, 3), Hole(-5, 4))).goes(Hole(-4, 2))
-        assertTrue(Hole(-4, 4) in goes)
-        assertTrue(Hole(-6, 4) !in goes)
+        val goes = turn(listOf(Hex(-4, 2)), listOf(Hex(-5, 3), Hex(-5, 4))).goes(Hex(-4, 2))
+        assertTrue(Hex(-4, 4) in goes)
+        assertTrue(Hex(-6, 4) !in goes)
     }
 
     @Test
     fun itStaysInThePointItWasGoingTo() {
-        val at = Hole(1, -5)
+        val at = Hex(1, -5)
 
-        assertEquals(setOf(Hole(2, -5), Hole(2, -6)), turn(listOf(at)).goes(at))
+        assertEquals(setOf(Hex(2, -5), Hex(2, -6)), turn(listOf(at)).goes(at))
     }
 
     @Test
     fun theFirstToFillThePointAcrossWins() {
         val goal = point(3)
-        val won = ChineseCheckers.making(turn(goal - Hole(1, -5) + Hole(1, -4), listOf(Hole(0, 0))), ann, move(Hole(1, -4), Hole(1, -5)))
+        val won = ChineseCheckers.making(turn(goal - Hex(1, -5) + Hex(1, -4), listOf(Hex(0, 0))), ann, move(Hex(1, -4), Hex(1, -5)))
 
         assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), ChineseCheckers.outcome(won))
     }
 
     @Test
     fun nobodyCanBlockAPointByStayingInItSinceAMarbleMaySwapPlacesWithThem() {
-        val (from, stays) = Hole(1, -4) to Hole(1, -5)
+        val (from, stays) = Hex(1, -4) to Hex(1, -5)
         val swapped = ChineseCheckers.making(turn(point(3) - stays + from, listOf(stays)), ann, move(from, stays))
         assertEquals(bob, swapped.marbles[from])
         assertEquals(ann, swapped.winner)
 
-        val far = Hole(1, -3)
+        val far = Hex(1, -3)
         val hopped = ChineseCheckers.making(turn(listOf(far, from), point(3)), ann, move(far, stays))
         assertEquals(listOf(bob, ann, ann), listOf(far, from, stays).map(hopped.marbles::get))
     }
 
     @Test
     fun aMarbleSwapsOnlyOnceItsSideHasLeftHomeAndCanReachNoEmptyHole() {
-        val (from, stays) = Hole(1, -4) to Hole(1, -5)
+        val (from, stays) = Hex(1, -4) to Hex(1, -5)
 
         assertTrue(stays in turn(listOf(from), point(3)).goes(from))
         assertTrue("with one still at home", stays !in turn(listOf(from, point(0).first()), point(3)).goes(from))
-        assertTrue("with an empty hole beside it", stays !in turn(listOf(from), point(3) - Hole(2, -5)).goes(from))
+        assertTrue("with an empty hole beside it", stays !in turn(listOf(from), point(3) - Hex(2, -5)).goes(from))
     }
 
     @Test
     fun oneThatStaysDeepInAPointIsSwappedOutOfItRowByRow() {
-        val inward = listOf(Hole(4, -7) to Hole(4, -8), Hole(3, -6) to Hole(4, -7), Hole(2, -5) to Hole(3, -6), Hole(1, -4) to Hole(2, -5))
+        val inward = listOf(Hex(4, -7) to Hex(4, -8), Hex(3, -6) to Hex(4, -7), Hex(2, -5) to Hex(3, -6), Hex(1, -4) to Hex(2, -5))
 
         for (row in 0..2) {
             val stays = inward[row].second
-            val end = inward.drop(row).fold(turn(point(3) - stays + Hole(1, -4), listOf(stays))) { state, (from, to) ->
+            val end = inward.drop(row).fold(turn(point(3) - stays + Hex(1, -4), listOf(stays))) { state, (from, to) ->
                 assertTrue("only farther in", state.goes(to).none { it in state.marbles })
                 // His never moves by itself
                 ChineseCheckers.making(state, ann, move(from, to)).copy(turn = ann)
@@ -132,14 +133,23 @@ class ChineseCheckersTest : GameContract<ChineseCheckersState>(ChineseCheckers) 
             assertEquals("from $stays", ann, end.winner)
         }
 
-        val open = turn(point(3) - Hole(4, -8) - Hole(1, -5) + Hole(1, -4), listOf(Hole(4, -8)))
-        assertTrue("with an empty hole to go to", Hole(4, -8) !in open.goes(Hole(4, -7)))
+        val open = turn(point(3) - Hex(4, -8) - Hex(1, -5) + Hex(1, -4), listOf(Hex(4, -8)))
+        assertTrue("with an empty hole to go to", Hex(4, -8) !in open.goes(Hex(4, -7)))
     }
 
     @Test
     fun noMarbleTakesThePlaceOfAnotherAnywhereElse() {
-        assertTrue(Hole(1, 0) !in turn(listOf(Hole(0, 0)), listOf(Hole(1, 0))).goes(Hole(0, 0)))
-        assertTrue("nor of its own side", Hole(1, -5) !in turn(listOf(Hole(1, -4), Hole(1, -5))).goes(Hole(1, -4)))
-        assertTrue("nor beside it once it is there", Hole(2, -5) !in turn(listOf(Hole(1, -5)), listOf(Hole(2, -5))).goes(Hole(1, -5)))
+        assertTrue(Hex(1, 0) !in turn(listOf(Hex(0, 0)), listOf(Hex(1, 0))).goes(Hex(0, 0)))
+        assertTrue("nor of its own side", Hex(1, -5) !in turn(listOf(Hex(1, -4), Hex(1, -5))).goes(Hex(1, -4)))
+        assertTrue("nor beside it once it is there", Hex(2, -5) !in turn(listOf(Hex(1, -5)), listOf(Hex(2, -5))).goes(Hex(1, -5)))
+    }
+
+    /** A saved game resumes only where its state reads as it did when saved, from before its holes were a shared [Hex]. */
+    @Test
+    fun aStateReadsAsItAlwaysHasSoSavedGamesResume() {
+        assertEquals(
+            "ChineseCheckersState(players=2, marbles={Hole(right=0, down=-8)=Seat(index=0)}, turn=Seat(index=0), way=[], ahead=[], winner=null, said=null)",
+            turn(listOf(Hex(0, -8))).toString(),
+        )
     }
 }

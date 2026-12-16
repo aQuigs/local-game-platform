@@ -1737,10 +1737,11 @@ button.strewn .card { pointer-events: auto; }
 
 /* Seen from above, with room in its picture for a shadow */
 .card.orb { flex: none; width: var(--card); height: var(--card); border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }
-.card.orb::before { content: ""; position: absolute; inset: -15%; background: url(orbs.webp) calc(var(--dye) * 100% / 7) 0 / 800% 400%; }
-.card.orb.PIN::before { background-position-y: calc(100% / 3); }
-.card.orb.STONE::before { background-position-y: calc(200% / 3); }
-.card.orb.CHIP::before { background-position-y: 100%; }
+.card.orb::before { content: ""; position: absolute; inset: -15%; background: url(orbs.webp) calc(var(--dye) * 100% / 7) 0 / 800% 500%; }
+.card.orb.PIN::before { background-position-y: 25%; }
+.card.orb.STONE::before { background-position-y: 50%; }
+.card.orb.CHIP::before { background-position-y: 75%; }
+.card.orb.OPAQUE_MARBLE::before { background-position-y: 100%; }
 .card.orb.mark { scale: .4; }
 .painted .card.orb.lid { width: calc(var(--card) + 1px); height: calc(var(--card) * .7); border-radius: 0; background: linear-gradient(#d09a80 2%, #a5654a 8%, #8f5138 88%, #4e241a); }
 .card.orb.lid::before { content: none; }
