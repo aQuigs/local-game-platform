@@ -5,12 +5,14 @@ import com.sqftware.gamenight.games.perfection.Perfection.hole
 import com.sqftware.gamenight.games.perfection.Perfection.spot
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.inHand
 import com.sqftware.gamenight.table.legalMoves
@@ -18,6 +20,8 @@ import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.results
+import com.sqftware.gamenight.table.seats
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -41,7 +45,10 @@ class PerfectionTest {
 
     private fun PerfectionState.inHoles(seat: Seat) = seen(seat).let { seen -> Shape.entries.filter { seen[hole(it)] != null } }
 
-    private val PerfectionState.dial get() = (seen(ann).values.first() as Panel).words
+    private fun PerfectionState.dial(seat: Seat = ann) = (seen(seat).values.first() as Panel).words
+
+    /** With every shape that [seat] has left in its hole, which [took] them so long. */
+    private fun PerfectionState.done(seat: Seat, took: Duration) = Perfection.clocked(fitting(seat, count = left(seat).size), seat, took)
 
     @Test
     fun theTimerStartsOnceEveryoneIsReady() {
@@ -88,21 +95,34 @@ class PerfectionTest {
     }
 
     @Test
-    fun theFirstToFitThemAllWinsAtOnceAndTheDialStopsAtTheirTime() {
+    fun theFirstToFitThemAllWinsAndTheOthersPlayOnForThePlaces() {
         val last = racing().fitting(bea, count = 3).fitting(ann, count = Shape.entries.size - 1)
-        val won = Perfection.clocked(last.fitting(ann), ann, took = 41.7.seconds)
+        val annDone = last.done(ann, took = 41.7.seconds)
+        val allDone = annDone.done(bea, took = 52.seconds)
 
-        assertNull(Perfection.outcome(last))
         assertTrue(Perfection.isContested(last))
         assertFalse(Perfection.isContested(racing()))
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bea))), Perfection.outcome(won))
-        assertEquals("fits them all in 41 seconds!", Perfection.view(won, bea).notice?.text)
-        assertEquals("41", won.dial)
+        assertNull(Perfection.outcome(annDone))
+        assertEquals(emptyList<Move>(), Perfection.legalMoves(annDone, ann))
+        assertEquals(Shape.entries.size - 3, Perfection.legalMoves(annDone, bea).size)
+        assertEquals(Notice("fits them all in 41 seconds!", ann, Sound.CHEER), Perfection.view(annDone, bea).notice)
+        assertEquals(Outcome(listOf(setOf(ann), setOf(bea)), mapOf(0 to "less time")), Perfection.outcome(allDone))
+        assertEquals("${ann.named} wins in 41 seconds", Perfection.view(allDone, bea).notice?.text)
+    }
+
+    @Test
+    fun theDialOfWhoeverIsDoneStopsAtTheirTimeWhileTheOthersRunOn() {
+        val annDone = racing().done(ann, took = 41.7.seconds)
+
+        assertEquals(listOf(false, true), listOf(ann, bea).map { Perfection.showsTimerTo(annDone, it) })
+        assertEquals(60.seconds, Perfection.timer(annDone))
+        assertEquals(listOf("41", "0"), listOf(ann, bea).map { annDone.dial(it) })
+        assertEquals(listOf("41", "60"), listOf(ann, bea).map { Perfection.timeUp(annDone).dial(it) })
     }
 
     @Test
     fun onlyThoseWithARivalAreToldHowManyTheyFittedFirst() {
-        fun firsts(players: Int) = Perfection.results(racing(players), players, *Shape.entries.map { ann to fit(it) }.toTypedArray()).line("Fitted first")
+        fun firsts(players: Int) = Perfection.results(racing(players), players, *seats(players).flatMap { seat -> Shape.entries.map { seat to fit(it) } }.toTypedArray()).line("Fitted first")
 
         assertNull(firsts(players = 1))
         assertEquals(listOf(Shape.entries.size, 0), firsts(players = 2))
@@ -116,7 +136,17 @@ class PerfectionTest {
         assertEquals(emptyList<Shape>(), popped.inHoles(bea))
         assertEquals("4", Perfection.view(popped, ann).facts.single { it.seats == setOf(bea) }.value)
         assertEquals("Pop! ${bea.named} wins with 4 fitted", Perfection.view(popped, ann).notice?.text)
-        assertEquals("60", popped.dial)
+        assertEquals("60", popped.dial())
+    }
+
+    @Test
+    fun theTrayOfWhoeverIsDoneDoesNotPopAndTheyPlaceAheadOfTheRest() {
+        val popped = Perfection.timeUp(racing(players = 3).fitting(bea, count = 4).done(ann, took = 50.seconds))
+
+        assertEquals(Outcome(listOf(setOf(ann), setOf(bea), setOf(Seat(2)))), Perfection.outcome(popped))
+        assertEquals(Shape.entries, popped.inHoles(ann))
+        assertEquals(emptyList<Shape>(), popped.inHoles(bea))
+        assertEquals("Pop! ${ann.named} wins in 50 seconds", Perfection.view(popped, bea).notice?.text)
     }
 
     @Test

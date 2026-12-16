@@ -172,6 +172,9 @@ interface Game<S> {
     /** Whether seats see how much of that they have left. */
     fun showsTimer(state: S): Boolean = true
 
+    /** Whether [seat] sees it too, where [showsTimer] says seats do: one done before the others may not. */
+    fun showsTimerTo(state: S, seat: Seat): Boolean = true
+
     /** [state] once the time of a [timer] is up. */
     fun timeUp(state: S): S = state
 
