@@ -656,6 +656,8 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .tray .cell::before { inset: 4px; border-radius: 4px; background: #0005; }
 /* Any of them can be flipped, so that a ring around each would say nothing */
 :is(.tray, .poster) .cell.can::after { content: none; }
+/* Playing cards dealt out each in a cell of their own lie too close for a ring around each */
+.dealt .cell.can::after { content: none; }
 .tray .portrait.picked { z-index: 1; }
 .tray .cell.won .portrait { box-shadow: 0 0 0 4px var(--gold), 0 0 14px 6px var(--gold); }
 .card.portrait {

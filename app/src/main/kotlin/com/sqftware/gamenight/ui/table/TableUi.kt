@@ -8,11 +8,14 @@ import androidx.compose.runtime.remember
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.table.Pick
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Timer
@@ -62,6 +65,9 @@ sealed interface Touch {
 /** The piece of [pile] that moves, where the whole of its cell is touched for it: its top one, unless it is spread out. Each of a supply is only touched by itself. */
 fun Touch?.mover(pile: PileView): Int? =
     if (pile.layout == PileLayout.SUPPLY) null else (this as? Touch.Pieces)?.run { pile.pieces.indices.lastOrNull { offer.canPlay(pile.id, it) } } ?: pile.pieces.lastIndex
+
+/** Whether all on its board is playing cards dealt out each alone in a bare cell, too close for a ring around each, as a tray's portraits are. */
+private val TableView.isDealtOut get() = piles.any { it.place is PilePlace.Cell } && piles.all { pile -> (pile.place as? PilePlace.Cell)?.run { shade == Shade.BARE && columns * rows == 1 && pile.kind == PieceKind.CARD } ?: true }
 
 /** What each seat played on this device is offered, how that has the piles answer a touch, which keys it lights [inPlace] of them, and how a seat chooses a bid or a score or what to write, touches a key, or makes a move. */
 class Touches(val offers: Map<Seat, Offer>, val piles: Map<PileId, Touch>, val onChoose: (Seat, Move?) -> Unit, val onKey: (Seat, Char) -> Unit, val onMove: (Seat, Move) -> Unit) {
@@ -132,7 +138,7 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
             pile to Touch.Whole(lifted = move.text.length < offer.typed?.text.orEmpty().length) { offer(seat).typed?.touched?.get(pile)?.let { chosen[seat] = it } }
         }
         // Whichever seat here turns it, it is turned
-        val wholes = offer.touches.filterValues { it !is Move.Write && (it !is Move.Flip || turns.add(it)) }.map { (pile, move) -> pile to Touch.Whole(lifted = move !is Move.Play && move == ui.premoves.queued?.first, isRinged = move !is Move.Point && offer.shows(move), takesPick = pile in offer.ready) { make(seat, move) } }
+        val wholes = offer.touches.filterValues { it !is Move.Write && (it !is Move.Flip || turns.add(it)) }.map { (pile, move) -> pile to Touch.Whole(lifted = move !is Move.Play && move == ui.premoves.queued?.first, isRinged = move !is Move.Point && offer.shows(move) && !ui.view.isDealtOut, takesPick = pile in offer.ready) { make(seat, move) } }
 
         (picks + lifts + typed + wholes).toMap()
     }
