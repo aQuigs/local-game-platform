@@ -17,6 +17,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -163,6 +164,13 @@ object Backgammon : Game<BackgammonState> {
         Stage.Doubled -> if (seat == state.turn) emptyList() else listOf(giveUp.then { state.wonBy(state.turn) }, accept.then { state.accepted() })
         Stage.Rolling -> if (seat != state.turn) emptyList() else listOfNotNull(double.then { state.offered() }.takeIf { state.canDouble }, Move.Roll(dice).then { state.rolled() })
         is Stage.Moving -> if (seat != state.turn) emptyList() else state.moves(stage)
+    }
+
+    /** The roll that starts its next turn, unless it may double the stakes then instead. */
+    override fun premoves(state: BackgammonState, seat: Seat): List<Premove> {
+        val waits = seat != state.turn && (state.stage == Stage.Rolling || state.stage is Stage.Moving)
+
+        return if (waits && (state.cube == null || state.cube.owner == state.turn)) listOf(Premove(Move.Roll(dice))) else emptyList()
     }
 
     /** As far as the dice take a checker, whatever is in its way. */

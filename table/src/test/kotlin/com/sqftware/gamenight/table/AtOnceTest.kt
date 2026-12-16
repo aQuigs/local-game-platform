@@ -120,4 +120,12 @@ class AtOnceTest {
         assertNull("offered afresh since, as once the host has taken it", snapshot.ahead(play, seen = 2))
         assertNull("against a version yet to come, which the host turns away", snapshot.ahead(play, seen = 5))
     }
+
+    @Test
+    fun aSnapshotShownAheadListsNothingToSetAside() {
+        val play = Move.Play(hand, listOf(0), heap)
+        val waiting = Snapshot(version = 4, view, moves = listOf(play), offeredSince = 3, toAct = emptySet(), outcome = null, atOnce = listOf(0), premoves = listOf(Premove(Move.Play(hand, listOf(1), heap))))
+
+        assertEquals("which names a card by where it was in the hand", emptyList<Premove>(), checkNotNull(waiting.ahead(play, seen = 4)).premoves)
+    }
 }

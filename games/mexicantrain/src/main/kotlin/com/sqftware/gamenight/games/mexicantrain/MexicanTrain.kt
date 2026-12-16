@@ -12,6 +12,7 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -143,6 +144,15 @@ object MexicanTrain : Game<MexicanTrainState> {
         return state.trains.keys.map { train -> tryAny(hand(seat), held.size, train, word = held.goingOut ?: "Play") { refusal(train) } } + Try(state.givingUp(seat).move) { "You have a tile that fits" }
     }
 
+    /** A tile for its own train: one that fits it where moves are shown, and any where they are not, so as not to tell. */
+    override fun premoves(state: MexicanTrainState, seat: Seat): List<Premove> {
+        val held = state.hands.getValue(seat)
+        val own = train(seat)
+        val fitting = held.indices.filter { !state.rules[showMoves] || held[it].from(state.end(own)) != null }
+
+        return if (state.turn == null || seat == state.turn) emptyList() else fitting.map { Premove(state.playing(seat, it, own)) }
+    }
+
     override fun outcome(state: MexicanTrainState): Outcome? =
         if (state.turn == null && state.round >= state.rules[roundsOption]) state.scores.outcome(lowestWins = true) else null
 
@@ -204,10 +214,12 @@ object MexicanTrain : Game<MexicanTrainState> {
 
         return held.flatMapIndexed { position, tile ->
             allowed(seat).mapNotNull { train ->
-                tile.from(end(train))?.let { turned -> Move.Play(hand(seat), listOf(position), train, word = held.goingOut ?: "Play").then { played(seat, position, train, turned) } }
+                tile.from(end(train))?.let { turned -> playing(seat, position, train).then { played(seat, position, train, turned) } }
             }
         }
     }
+
+    private fun MexicanTrainState.playing(seat: Seat, position: Int, train: PileId) = Move.Play(hand(seat), listOf(position), train, word = hands.getValue(seat).goingOut ?: "Play")
 
     /** The trains that [seat] may play on. */
     private fun MexicanTrainState.allowed(seat: Seat): List<PileId> = uncovered?.let(::listOf) ?: trains.keys.filter { it.seat == null || it.seat == seat || it.seat in open }

@@ -290,3 +290,9 @@
 109 TableView closely:cell?= turned:Int=
 110 FromHost.showing atOnce:list<Int>=
 111 tower faces:Int=
+112 FromHost.showing premoves:list<Premove>=
+112 Premove moves:list<Move>
+112 type Premove
+113 Strike at:Int before:Int high:Int=
+113 roulette strikes:list<Strike>=
+113 type Strike

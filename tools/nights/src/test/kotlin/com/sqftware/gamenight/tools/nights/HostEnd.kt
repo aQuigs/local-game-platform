@@ -2,6 +2,7 @@ package com.sqftware.gamenight.tools.nights
 
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
@@ -9,6 +10,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -115,6 +117,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
             "offeredSince" to Json.parseToJsonElement("${real.offeredSince}"),
             "promptedSince" to (real.promptedSince.ifEmpty { null }?.let { Json.parseToJsonElement("$it") } ?: JsonNull),
             "atOnce" to (real.atOnce.ifEmpty { null }?.let { Json.parseToJsonElement("$it") } ?: JsonNull),
+            "premoves" to (real.premoves.ifEmpty { null }?.let { Json.encodeToJsonElement(ListSerializer(Premove.serializer()), it) } ?: JsonNull),
             "toAct" to Json.parseToJsonElement(real.toAct.map { it.index }.toString()),
             "places" to (real.outcome?.let { Json.parseToJsonElement(it.places.map { tied -> tied.map(Seat::index) }.toString()) } ?: JsonNull),
         )

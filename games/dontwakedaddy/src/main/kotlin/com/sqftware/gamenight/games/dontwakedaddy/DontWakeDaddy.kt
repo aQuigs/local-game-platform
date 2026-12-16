@@ -14,6 +14,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.PrintedCard
@@ -109,6 +110,8 @@ object DontWakeDaddy : Game<DontWakeDaddyState> {
         state.presses == 0 -> listOf(spin.then { state.spun() })
         else -> listOf(press.then { state.pressed() })
     }
+
+    override fun premoves(state: DontWakeDaddyState, seat: Seat): List<Premove> = if (seat == state.turn) emptyList() else listOf(Premove(spin))
 
     override fun waitingOn(state: DontWakeDaddyState, able: Set<Seat>) = if (onward(state) == null) able else setOf(state.turn)
 

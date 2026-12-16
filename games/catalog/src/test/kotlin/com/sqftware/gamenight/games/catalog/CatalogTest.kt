@@ -156,6 +156,24 @@ class CatalogTest {
     }
 
     @Test
+    fun theGamesThatOfferPremovesAreNamedHere() {
+        val premoved = setOf(
+            Backgammon, Battleship, Blackjack, Bridge, CandyLand, ChutesAndLadders, Clue, Cribbage, DontWakeDaddy, Euchre, Farkle, Hearts, Life, MexicanTrain,
+            Monopoly, PassThePigs, Pig, PopParade, ShutTheBox, Sorry, Spades, Spanish21, Whist, Yahtzee,
+        )
+
+        assertEquals(premoved, Catalog.filter { it.offersPremoves() }.toSet())
+    }
+
+    private fun <S> Game<S>.offersPremoves(): Boolean {
+        val random = Random(1)
+        val matches = generateSequence(Match.start(this, players.last, movesShown, seed = 1)) { it.next(random) }
+
+        // Each lists its first long before this
+        return matches.take(1_000).any { match -> match.seats.any { match.snapshot(it).premoves.isNotEmpty() } }
+    }
+
+    @Test
     fun theGamesThatAreRacesSaySo() {
         assertEquals(listOf(Pickup, Bs, Coup, RatScrew, Fs, FamilyFeud, Jeopardy, Mahjong, Perfection, Pictionary, Shithead, Slapjack, Snap, Speed, Spoons, TheMole, Uno, Millionaire), Catalog.filter { it.comesToARace() })
     }

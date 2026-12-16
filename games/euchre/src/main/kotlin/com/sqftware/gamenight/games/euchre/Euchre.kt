@@ -18,6 +18,7 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
@@ -143,6 +144,9 @@ object Euchre : CardGame<EuchreState> {
 
     // The dealer's discard goes face down, and of cards played together all but the first wait for their tricks
     override fun showsAtOnce(move: Move, view: TableView) = !(move is Move.Play && (move.positions.size > 1 || move.to == Tricks.undealt))
+
+    override fun premoves(state: EuchreState, seat: Seat): List<Premove> =
+        if (state.maker?.alone == null || state.discarding || state.handOver) emptyList() else state.tricks.premoves(seat, order(state.trump))
 
     /** Anyone may call off a hand that is settled, but it is still one seat's turn. */
     override fun waitingOn(state: EuchreState, able: Set<Seat>): Set<Seat> = if (state.settled) able intersect setOfNotNull(state.tricks.turn) else able

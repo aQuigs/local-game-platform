@@ -136,6 +136,16 @@ class BridgeTest {
     }
 
     @Test
+    fun theDeclarerSetsACardAsideOnlyWhileTheSeatBeforeItPlaysSinceOtherwiseItPlaysFromTheDummyFirst() {
+        val state = dealt().calling("7S P P P")
+        val laid = Bridge.making(Bridge.making(state, b, Bridge.legalMoves(state, b).first()), c, Bridge.layDown)
+        val fromDummy = Bridge.making(laid, a, Bridge.legalMoves(laid, a).first())
+
+        assertEquals(listOf(d), fromDummy.movers())
+        assertEquals(listOf(true, true, false), listOf(state, laid, fromDummy).map { Bridge.premoves(it, a).isEmpty() })
+    }
+
+    @Test
     fun aHandEveryonePassesIsDealtAgainByTheNextDealerOrInFourHandsByTheSameOne() {
         for ((rules, dealer) in mapOf(Rules.DEFAULT to b, Rules.DEFAULT.with(Bridge.isRubber, false) to a)) {
             val passed = dealt(rules).calling("P P P P")

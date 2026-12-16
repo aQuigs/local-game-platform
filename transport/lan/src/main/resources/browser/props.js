@@ -37,16 +37,20 @@ const SHAKE = .7;
 const RESTS = { ASLEEP: 300, STIRRED: 260, AWAKE: 900 };
 
 // How long a roulette wheel takes, when it has come out and goes back, and how far it and its ball turn and lie, as the app's RouletteFace has it
-const SPINNING = 4700;
+const SPINNING = 5100;
 const COMES = 350;
-const GOES = 4300;
+const GOES = 4700;
 const FIT = .86;
 const TURN = 540;
-const LAPS = 4;
-const EVEN = .3;
+const LAPS = 5;
 const TRACK = 1.065;
 const POCKET = .67;
-const LEAVES = 2450;
+const LEAVES = 2000;
+const LIFT = .1;
+const GROWS = .35;
+const TOP = 3;
+// In pockets a second, as the app's RouletteWheel has it
+const LANDING = 50;
 
 // How long a die takes to pop in its bubble, and how both move, as the app's PopDieFace has it
 const POPPING = 700;
@@ -99,35 +103,42 @@ function climbed(from, to, millis) {
     ];
 }
 
-/** Where the ball of a roulette wheel is after so many `millis`: how many pockets ahead of its own, of which so many are a turn, and how far out. */
-function bounced(millis, around) {
-    const [[first, pockets]] = STRIKES;
-    if (millis < first) {
-        const left = 1 - millis / first;
-        const fallen = Math.max((millis - LEAVES) / (first - LEAVES), 0);
+/** Where the ball of a roulette wheel is after so many `millis`, as its `strikes` have it: how many pockets ahead of its own, how far out, and how many pockets off the wheel. */
+function bounced(millis, around, strikes) {
+    const [first] = strikes;
+    if (millis < first.at) {
+        const left = first.at - millis;
+        const landing = LANDING / 1000;
+        const landed = first.before / 100;
+        const slowing = Math.max((LAPS * around - landed - landing * first.at) / first.at ** 2, 0);
+        const fallen = Math.max((millis - LEAVES) / (first.at - LEAVES), 0);
 
-        return [pockets + (LAPS * around - pockets) * left * (EVEN + (1 - EVEN) * left), TRACK - (TRACK - POCKET) * fallen ** 2];
+        return [landed + (landing + slowing * left) * left, TRACK - (TRACK - POCKET) * fallen ** 2, 0];
     }
 
-    const next = STRIKES.findIndex(([at]) => millis < at);
-    if (next < 0) return [0, POCKET];
+    const next = strikes.findIndex(({ at }) => millis < at);
+    if (next < 0) return [strikes.at(-1).before / 100, POCKET, 0];
 
-    const [[from, ahead, hops], [to, then]] = STRIKES.slice(next - 1);
+    const { at: from, before, high = 0 } = strikes[next - 1];
+    const { at: to, before: then } = strikes[next];
     const by = (millis - from) / (to - from);
 
-    return [ahead + (then - ahead) * by, POCKET + hops * 4 * by * (1 - by)];
+    return [(before + (then - before) * by) / 100, POCKET, high / 100 * 4 * by * (1 - by)];
 }
 
-/** How a roulette wheel is after so many `millis`: how far it has turned, and where its ball is on it. */
-function spun({ stop = 0, hasDoubleZero = true }, millis) {
+/** How a roulette wheel is after so many `millis`: how far it has turned, and where its ball's shadow is on it, with the ball up the screen and bigger the higher it is. */
+function spun({ stop = 0, hasDoubleZero = true, strikes = STRIKES }, millis) {
     const turned = -TURN * (1 - millis / SPINNING) ** 2;
     const around = hasDoubleZero ? 38 : 37;
-    const [ahead, out] = bounced(millis, around);
+    const [ahead, out, high] = bounced(millis, around, strikes);
     const angle = (180 + turned + ahead * 360 / around) * Math.PI / 180;
+    const [left, top] = [50 + 50 * out * Math.cos(angle), 50 + 50 * out * Math.sin(angle)];
+    const lift = Math.sqrt(high / TOP);
 
     return {
         wheel: { rotate: `${turned - stop * 360 / around}deg` },
-        ball: { left: `${50 + 50 * out * Math.cos(angle)}%`, top: `${50 + 50 * out * Math.sin(angle)}%` },
+        shade: { left: `${left}%`, top: `${top}%` },
+        ball: { left: `${left}%`, top: `${top - 50 * LIFT * lift}%`, scale: 1 + GROWS * lift },
     };
 }
 
@@ -185,9 +196,9 @@ export function drawProp(pile, position, looks, die) {
     if (prop.type === 'sleeper') return set(['bed', 'button', 'up'].map((part) => h('i', { class: part })));
 
     if (prop.type === 'roulette') {
-        const { wheel, ball } = spun(prop, SPINNING);
+        const { wheel, shade, ball } = spun(prop, SPINNING);
 
-        return set(h('div', { class: `bowl ${prop.hasDoubleZero === false ? 'single' : ''}` }, h('i', { class: 'rim' }), h('i', { class: 'wheel', style: written(wheel) }), h('i', { class: 'ball', style: written(ball) })));
+        return set(h('div', { class: `bowl ${prop.hasDoubleZero === false ? 'single' : ''}` }, h('i', { class: 'rim' }), h('i', { class: 'wheel', style: written(wheel) }), h('i', { class: 'shade', style: written(shade) }), h('i', { class: 'ball', style: written(ball) })));
     }
 
     if (prop.type === 'popDie') {
@@ -225,7 +236,7 @@ export function act(drawn) {
         const out = { translate: `${100 * (drawn.clientWidth / drawn.clientHeight - 1)}%`, scale: FIT, easing: 'ease-in-out' };
         drawn.firstChild.animate([aside, { ...out, offset: COMES / SPINNING }, { ...out, offset: GOES / SPINNING }, aside], { duration: SPINNING });
 
-        return ['wheel', 'ball'].forEach((part) => go(drawn.querySelector(`.${part}`), SPINNING, (millis) => spun(prop, millis)[part]));
+        return ['wheel', 'shade', 'ball'].forEach((part) => go(drawn.querySelector(`.${part}`), SPINNING, (millis) => spun(prop, millis)[part]));
     }
 
     if (prop.type === 'popDie') {

@@ -54,7 +54,7 @@ internal class Layout(val hasDoubleZero: Boolean) {
 
     val board = if (hasDoubleZero) PrintedBoard.ROULETTE else PrintedBoard.ROULETTE_SINGLE
 
-    fun wheelAt(pocket: Int) = RouletteWheel(around.indexOf(pocket), name(pocket), hasDoubleZero)
+    fun wheelAt(pocket: Int, strikes: List<RouletteWheel.Strike>) = RouletteWheel(around.indexOf(pocket), name(pocket), hasDoubleZero, strikes)
 
     private val lines = List(NUMBERS / ACROSS) { down -> List(ACROSS) { across -> down * ACROSS + across + 1 } }
 

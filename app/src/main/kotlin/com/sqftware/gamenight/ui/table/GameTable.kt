@@ -139,7 +139,7 @@ fun GameTable(
     racks: Racks = remember { Racks() },
     onNotebook: (() -> Unit)? = null,
     animated: Boolean = ValueAnimator.areAnimatorsEnabled(),
-) = CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated, own = ui.seats.singleOrNull { it.here }?.seat), LocalUnsure provides rememberUnsure(ui.unsure), LocalDeck provides ui.view.deck, LocalTicks provides ui.view.ticks) {
+) = CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated, own = ui.seats.singleOrNull { it.here }?.seat), LocalUnsure provides rememberUnsure(ui.unsure), LocalDeck provides ui.view.deck, LocalTicks provides ui.view.ticks, LocalPremoves provides ui.premoves) {
     val rising = rememberRising(ui, animated)
     val past = toRail()
     val tables = listOfNotNull(rising.before, ui)
@@ -186,8 +186,8 @@ private fun OpenTable(
     val drawn = LocalFlight.current.drawn
     val plan = TablePlan(ui.view, ui.seats, order, racks, drawn.played, seesWhole)
     val touches = rememberTouches(ui) { seat, move ->
-        // Not what is picked once the move is answered, which may be the next already
-        drawn.played = move.pieces
+        // Not what is picked once the move is answered, which may be the next already. One only set aside has yet to leave
+        if (!ui.premoves.offers(move)) drawn.played = move.pieces
         onMove(seat, move)
     }
     val rack = plan.hand?.takeIf { it.look.rack != null }

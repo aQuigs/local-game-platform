@@ -22,6 +22,20 @@ class MatchTest {
     }
 
     @Test
+    fun onlyASeatThatWaitsAtAScreenOfItsOwnIsToldWhatItMaySetAside() {
+        val ahead = object : Game<Countdown.State> by Countdown {
+            override fun premoves(state: Countdown.State, seat: Seat) = listOf(Premove(taking(1)))
+        }
+        val dealt = Match.start(ahead, players = 2, Rules.DEFAULT.with(Countdown.startOption, 5), seed = 0)
+        val none = List(3) { emptyList<Premove>() }
+        fun Match<Countdown.State>.listed() = (seats.map(::snapshot) + watching).map { it.premoves }
+
+        assertEquals(listOf(emptyList(), listOf(Premove(taking(1))), emptyList()), dealt.listed())
+        assertEquals("where the next to play may be looking on", none, dealt.onOnePhone().listed())
+        assertEquals("once it is over", none, dealt.afterPlaying(0, 2).afterPlaying(1, 2).afterPlaying(0, 1).listed())
+    }
+
+    @Test
     fun anAcceptedMoveGivesTheNextMatchAndLeavesThisOneAsItWas() {
         val next = start.afterPlaying(seat = 0, take = 2)
 

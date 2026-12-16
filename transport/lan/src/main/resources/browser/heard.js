@@ -38,8 +38,11 @@ const TURNING = 440;
 // When the chips that bets are paid go on to whoever bet them, in milliseconds
 export const GOES_ON = 1430;
 
-// Of the ball on the pockets of a roulette wheel: after how long, how many before its own, and how high it then hops
-export const STRIKES = [[2900, 8, .13], [3330, 3, .07], [3640, 1, .03], [3840, 0, 0]];
+// Of the ball on the pockets of a roulette wheel from a host that sends none, as the app's RouletteWheel has them
+export const STRIKES = [{ at: 3500, before: 0 }];
+
+// How high a flight rises at least, in hundredths of a pocket, for the strike at its end to be heard as a hop's
+const HOP = 40;
 
 const write = JSON.stringify;
 const isOnBoard = ({ place }) => place?.type === 'cell';
@@ -144,7 +147,6 @@ export const turning = (tower) => stopsOf(tower) * (tower.isFast ? TURNING / 2 :
 function hits(prop) {
     const { type, path = [], from = 0, to = from, turned = 0, isOnEdge } = prop;
     if (type === 'prizeWheel') return passed(turned * (isOnEdge ? 1 : PINS));
-    if (type === 'roulette') return STRIKES.map(([at]) => at);
     if (type === 'popDie') return [0];
     if (type === 'tower') return Array.from({ length: Math.ceil(turning(prop) / TURNING) }, (_, stop) => stop * TURNING);
     if (type === 'climb') return Array.from({ length: to - from }, (_, step) => step * STEPPING);
@@ -154,13 +156,18 @@ function hits(prop) {
 }
 
 // What is heard of one each time, unless it is a click
-const STRUCK = { roulette: 'BALL_STRUCK', prizeWheel: 'PIN_PASSED', popDie: 'DIE_POPPED' };
+const STRUCK = { prizeWheel: 'PIN_PASSED', popDie: 'DIE_POPPED' };
 
 // A drum that has so long to turn, and is not heard after that
 const motor = (left) => (left > TURNING ? 'MOTOR_TURNED' : left === TURNING ? 'MOTOR_STOPPED' : 'MOTOR_STOPPED_SOON');
 
-/** What is heard of a prop, each with when, as the app's `Prop.beats`. */
-export const beats = (prop) => [...(prop.type === 'roulette' ? [['BALL_ROLLED', 0]] : []), ...hits(prop).map((at) => [prop.type === 'tower' ? motor(turning(prop) - at) : STRUCK[prop.type] ?? 'PROP_HIT', at]), ...(prop.tune ? [[prop.tune, 0]] : [])];
+/** What is heard of a prop, each with when, as the app's `Prop.beats`. A ball that comes down from low rattles. */
+export function beats(prop) {
+    const { type, strikes = STRIKES } = prop;
+    if (type === 'roulette') return [['BALL_ROLLED', 0], ['BALL_STRUCK', strikes[0].at], ...strikes.slice(1).map(({ at }, after) => [(strikes[after].high ?? 0) < HOP ? 'BALL_RATTLED' : 'BALL_STRUCK', at])];
+
+    return [...hits(prop).map((at) => [type === 'tower' ? motor(turning(prop) - at) : STRUCK[type] ?? 'PROP_HIT', at]), ...(prop.tune ? [[prop.tune, 0]] : [])];
+}
 
 /** What is heard of the marbles of a tube and of chips that bets were paid, each with when, as the app's `later`. */
 export function later(was, shown) {

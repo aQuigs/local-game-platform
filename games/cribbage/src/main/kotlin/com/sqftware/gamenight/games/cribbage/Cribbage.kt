@@ -19,6 +19,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
@@ -187,6 +188,10 @@ object Cribbage : CardGame<CribbageState> {
         state.step == Step.STARTER -> listOf(Move.Flip(deck, starter, "Cut").then { state.started() })
         else -> state.plays(seat)
     }
+
+    /** Any card of its hand for the count, which is dropped if by then it would take that past 31. The turn is the next seat's while the last one pegs. */
+    override fun premoves(state: CribbageState, seat: Seat): List<Premove> =
+        if (state.step != Step.PLAY || seat == (state.due?.seat ?: state.turn)) emptyList() else state.table[hand(seat)].indices.map { Premove(Move.Play(hand(seat), listOf(it), played)) }
 
     /** Those who cut alike cut again. */
     override fun onward(state: CribbageState): CribbageState? = if (state.step == Step.CUT && state.haveAllCut) state.shuffled().copy(said = null) else null

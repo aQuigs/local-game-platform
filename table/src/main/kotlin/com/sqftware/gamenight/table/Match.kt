@@ -23,6 +23,10 @@ data class Snapshot(
     val atOnce: List<Int> = emptyList(),
     /** Where it is shown ahead of the host, the places of the pieces that its seat has moved, which the host has yet to confirm. Null for one the host sent. */
     val unsure: Set<PiecePlace>? = null,
+    /** What this seat may set aside for its next turn while it waits, as [Game.premoves]. */
+    val premoves: List<Premove> = emptyList(),
+    /** The one of them that its player has set aside, which no device but their own is told. */
+    val queued: Premove? = null,
 ) {
     val raced: Set<Move> get() = moves.filterIndexedTo(mutableSetOf()) { index, _ -> promptedSince.getOrNull(index) != null }
 
@@ -30,15 +34,16 @@ data class Snapshot(
 
     /**
      * What its seat's screen shows on making [move] against the version numbered [seen], until the host answers: the table as the gesture
-     * leaves it, and of what to do only what names no piece, which is not to be made yet. Null where the move is not shown at once, or where
-     * the host would not take it against [seen], as once it has: its seat is then offered moves afresh.
+     * leaves it, and of what to do only what names no piece, which is not to be made yet, with nothing to set aside, as what [premoves] name
+     * may have moved. Null where the move is not shown at once, or where the host would not take it against [seen], as once it has: its seat
+     * is then offered moves afresh.
      */
     fun ahead(move: Move, seen: Int): Snapshot? {
         if (seen !in offeredSince..version || moves.indexOfFirst { it.covers(move) } !in atOnce) return null
 
         val made = view.atOnce(move) ?: return null
 
-        return copy(view = made.view, moves = moves.filter { it.pieces.isEmpty() && it !is Move.Arrange }, atOnce = emptyList(), unsure = made.unsure)
+        return copy(view = made.view, moves = moves.filter { it.pieces.isEmpty() && it !is Move.Arrange }, atOnce = emptyList(), unsure = made.unsure, premoves = emptyList())
     }
 
     /** The version from which the time taken over [move] is counted, or null when no seat has a move to race for. */
@@ -104,6 +109,9 @@ class Match<S> private constructor(
 
         tried.map { it.move } + offered.map { it.move }.filterNot { legal -> tried.any { it.move == legal || it.move.covers(legal) } }
     }
+
+    // Never where the next seat to play may be looking on, at one phone
+    private val premoves: List<List<Premove>> by lazy { seats.map { if (isApart && outcome == null && it !in toAct) game.premoves(state, it) else emptyList() } }
 
     private val offeredSince: Map<Seat, Int> = seats.associateWith { seat ->
         // The mover is offered its moves afresh even when they read the same, since its own move changed what they would do
@@ -180,7 +188,7 @@ class Match<S> private constructor(
         val offered = moves.getValue(seat)
         val promptedSince = if (isPrompted) offered.map { prompts.getValue(seat)[it]?.since } else emptyList()
 
-        return Snapshot(version, views[seat.index], offered, offeredSince.getValue(seat), toAct, outcome, promptedSince, atOnce = atOnce[seat.index])
+        return Snapshot(version, views[seat.index], offered, offeredSince.getValue(seat), toAct, outcome, promptedSince, atOnce = atOnce[seat.index], premoves = premoves[seat.index])
     }
 
     /**

@@ -12,6 +12,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -89,6 +90,8 @@ object ChutesAndLadders : Game<ChutesAndLaddersState> {
     }
 
     override fun choices(state: ChutesAndLaddersState, seat: Seat): List<Choice<ChutesAndLaddersState>> = if (seat == state.turn) listOf(spin.then { state.spun() }) else emptyList()
+
+    override fun premoves(state: ChutesAndLaddersState, seat: Seat): List<Premove> = if (seat == state.turn) emptyList() else listOf(Premove(spin))
 
     override fun waitingOn(state: ChutesAndLaddersState, able: Set<Seat>) = if (onward(state) == null) able else setOf(state.turn)
 
