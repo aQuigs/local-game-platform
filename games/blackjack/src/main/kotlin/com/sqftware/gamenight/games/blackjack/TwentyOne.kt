@@ -17,6 +17,7 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
@@ -275,6 +276,13 @@ abstract class TwentyOne : CardGame<TwentyOneState> {
             stage == Stage.OVER && seat in brought.keys + stillIn -> listOf(nextHand.together { cleared() })
             else -> emptyList()
         }
+    }
+
+    /** How a seat whose hand comes after another's will play its first, which nothing before it changes. Not a bet, nor insurance. */
+    override fun premoves(state: TwentyOneState, seat: Seat): List<Premove> {
+        val hand = state.toPlay.firstOrNull { it.owner == seat }
+
+        return if (state.stage != Stage.PLAYING || hand == null || seat == state.playing.owner) emptyList() else state.copy(isDoubled = false).plays(hand).map { Premove(it.move) }
     }
 
     // One who plays alone is waited on whatever the dealer does, or it would be their turn again after each card

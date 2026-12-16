@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -120,6 +121,8 @@ object Yahtzee : Game<YahtzeeState> {
             else -> state.scorings()
         }
     }
+
+    override fun premoves(state: YahtzeeState, seat: Seat): List<Premove> = if (seat == state.turn) emptyList() else listOf(Premove(Move.Roll(dice)))
 
     override fun outcome(state: YahtzeeState): Outcome? =
         if (state.scored.values.any { it.open.isNotEmpty() }) null else placedByHighest(state.scored.size) { state.scored.getValue(it).total }

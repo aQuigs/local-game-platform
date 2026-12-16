@@ -31,6 +31,7 @@ import com.sqftware.gamenight.platform.SavedCueSettings
 import com.sqftware.gamenight.platform.SavedFavorites
 import com.sqftware.gamenight.platform.SavedGames
 import com.sqftware.gamenight.platform.SavedPlayerName
+import com.sqftware.gamenight.platform.SavedPremoves
 import com.sqftware.gamenight.platform.Stock
 import com.sqftware.gamenight.platform.Visits
 import com.sqftware.gamenight.table.BoardPictures
@@ -66,6 +67,7 @@ class MainActivity : ComponentActivity() {
                     SavedLook(Preferences(applicationContext, "look")),
                     SavedWording(Preferences(applicationContext, "wording")),
                     SavedCueSettings(Preferences(applicationContext, "cues")),
+                    SavedPremoves(Preferences(applicationContext, "play")),
                     Visits(Preferences(applicationContext, "seat")),
                     ServicePresence(applicationContext, applicationContext::tableNotice),
                     PlayUpdates(applicationContext),

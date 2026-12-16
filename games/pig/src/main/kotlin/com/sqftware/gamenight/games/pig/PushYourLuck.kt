@@ -13,6 +13,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -98,6 +99,8 @@ abstract class PushYourLuck(key: String, private val kind: PieceKind, hold: Stri
             else -> listOf(held, roll)
         }
     }
+
+    override fun premoves(state: LuckState, seat: Seat): List<Premove> = if (seat == state.turn) emptyList() else listOf(Premove(Move.Roll(dice)))
 
     /** What a roll comes to, which nobody is to be told before the dice are still. */
     override fun onward(state: LuckState): LuckState? = if (state.isRolling) state.counted() else null

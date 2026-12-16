@@ -6,6 +6,7 @@ import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.SavedCueSettings
 import com.sqftware.gamenight.platform.SavedFavorites
 import com.sqftware.gamenight.platform.SavedPlayerName
+import com.sqftware.gamenight.platform.SavedPremoves
 import com.sqftware.gamenight.platform.TestPresence
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.TestUpdates
@@ -28,6 +29,7 @@ internal fun testModel(playerName: TestStore = TestStore(), pace: Pace = Pace.UN
     SavedLook(TestStore()),
     SavedWording(TestStore()),
     SavedCueSettings(TestStore()),
+    SavedPremoves(TestStore()),
     Visits(TestStore()),
     TestPresence(),
     TestUpdates(),

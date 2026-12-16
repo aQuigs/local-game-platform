@@ -61,8 +61,11 @@ internal class Deal<S>(private val game: Game<S>, players: Int) {
         val offered = offered(version, seat)
         val promptedSince = promptedSince(version, seat)
         val atOnce = if (promptedSince.isEmpty()) offered.indices.filter { game.showsAtOnce(offered[it], seen) } else emptyList()
+        val toAct = toAct(version)
+        val outcome = game.outcome(step.state)
+        val premoves = if (outcome == null && seat !in toAct) game.premoves(step.state, seat) else emptyList()
 
-        Snapshot(version, seen, offered, offeredSince(version, seat), toAct(version), game.outcome(step.state), promptedSince, atOnce = atOnce)
+        Snapshot(version, seen, offered, offeredSince(version, seat), toAct, outcome, promptedSince, atOnce = atOnce, premoves = premoves)
     }
 
     private fun seen(version: Int, seat: Seat) = steps.getValue(version).state.let { game.view(it, seat).copy(bankrolls = bankrolls(it)) }
@@ -144,6 +147,8 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
     }
 
     override fun isContested(state: Step<S>) = game.isContested(state.state)
+
+    override fun premoves(state: Step<S>, seat: Seat) = game.premoves(state.state, seat)
 
     override fun showsAtOnce(move: Move, view: TableView) = game.showsAtOnce(move, view)
 

@@ -17,6 +17,7 @@ import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.SavedCueSettings
 import com.sqftware.gamenight.platform.SavedFavorites
 import com.sqftware.gamenight.platform.SavedGames
+import com.sqftware.gamenight.platform.SavedPremoves
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.TestCues
@@ -92,6 +93,7 @@ abstract class PhonesNearby {
         SavedLook(TestStore()),
         SavedWording(TestStore()),
         SavedCueSettings(TestStore()),
+        SavedPremoves(TestStore()),
         Visits(seat),
         TestPresence(),
         updates,

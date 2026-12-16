@@ -17,6 +17,7 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
@@ -128,6 +129,8 @@ object Hearts : CardGame<HeartsState> {
         state.passing -> if (state.mayPass(seat)) state.passes(seat) else emptyList()
         else -> state.tricks.choices(seat, order, { state.isBarred(seat, it) }) { state.after(it) }
     }
+
+    override fun premoves(state: HeartsState, seat: Seat): List<Premove> = if (state.passing) emptyList() else state.tricks.premoves(seat, order) { state.tricks.firstTrick && points(it) > 0 }
 
     override fun outcome(state: HeartsState): Outcome? =
         if (state.scores.values.any { it >= state.rules[targetOption] }) state.scores.outcome(lowestWins = true) else null

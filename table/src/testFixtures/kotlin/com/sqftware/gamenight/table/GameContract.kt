@@ -64,6 +64,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         ::whereMovesAreHiddenEveryLegalOneThatMovesAPieceIsAmongThoseToTry,
         aWatcherIsShownOnlyWhatEverySeatIs(),
         aWatcherCannotTellWhatASeatCannot(playthrough),
+        aSeatSetsAsideOnlyWhatItSeesAndOnlyWhileItWaits(),
     )
 
     @Test
@@ -81,6 +82,54 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
         everyNumberTheGameTellsComesToSomethingInSomeGame(results)
         assertEquals("${game.name}: shown only by the host, though each was as its gesture left it", emptyList<String>(), heldBack.filterValues { it }.keys.sorted())
+        assertTrue("${game.name}: no premove it lists is ever made", premoveMade || !premoveListed)
+    }
+
+    // Over every game played, as a game may list premoves that come to nothing in one of them
+    private var premoveListed = false
+    private var premoveMade = false
+
+    /**
+     * What a seat sets aside while it waits starts by naming only pieces it sees face up, so nothing about the list tells it more, and none is
+     * listed for a seat that is waited on. What one listed last before its turn is covered by what it is offered then in some game, or the list
+     * is of no use, and whichever is has each move after its first offered as soon as the one before is made, or it would be left half made.
+     */
+    private fun aSeatSetsAsideOnlyWhatItSeesAndOnlyWhileItWaits(): MatchCheck<S> {
+        val listed = mutableMapOf<Seat, List<Premove>>()
+
+        return check@{ match, told ->
+            if (match.outcome != null || match.goesOnward) return@check
+
+            for (seat in match.seats) {
+                val listing = game.premoves(match.state, seat)
+
+                if (seat in match.toAct) {
+                    assertEquals("$told: premoves for $seat, who is waited on", emptyList<Premove>(), listing)
+                    val offered = match.snapshot(seat).moves
+                    val made = listed.remove(seat).orEmpty().filter { premove -> offered.any { it.covers(premove.first) } }
+
+                    if (made.isNotEmpty()) {
+                        premoveMade = true
+                        // One of them each time, which over a game comes to many: a seat may list a hundred
+                        made[match.version % made.size].moves.zipWithNext().fold(match) { before, (move, next) ->
+                            val after = checkNotNull(before.play(seat, move, before.version)) { "$told: $move of a premove is refused" }
+
+                            assertTrue("$told: $seat is not offered $next once $move of a premove is made", after.snapshot(seat).moves.any { it.covers(next) })
+                            after
+                        }
+                    }
+                    continue
+                }
+
+                listed[seat] = listing
+                if (listing.isEmpty()) continue
+                premoveListed = true
+
+                val view = match.snapshot(seat).view
+                val unseen = listing.filterNot { premove -> premove.first.pieces.all { view[it] != null } }
+                assertEquals("$told: $seat sets aside what it cannot see", emptyList<Premove>(), unseen)
+            }
+        }
     }
 
     private fun theSameSeedAndMovesGiveTheSameGame(playthrough: Playthrough<S>): MatchCheck<S> {

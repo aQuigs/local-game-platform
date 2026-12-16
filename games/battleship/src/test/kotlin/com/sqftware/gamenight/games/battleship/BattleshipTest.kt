@@ -21,6 +21,7 @@ import com.sqftware.gamenight.table.MatchCheck
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -85,6 +86,28 @@ class BattleshipTest : GameContract<BattleshipState>(Battleship) {
     }
 
     private fun BattleshipState.heard(seat: Seat) = Battleship.view(this, seat).notice
+
+    @Test
+    fun theSeatWaitingSetsAsideAShotAtAnyHoleItHasYetToShootAtWhichIsAimedAndThenFired() {
+        fun shot(square: String) = Premove(listOf(Move.Play(pegs(bob), listOf(0), hole(at(square), bob)), Move.Say("Fire at $square")))
+        val bobs = playing().copy(turn = bob)
+        val fired = bobs.fire("B2")
+
+        assertEquals(emptyList<Premove>(), Battleship.premoves(placing(), bob))
+        assertEquals(emptyList<Premove>(), Battleship.premoves(playing(), ann))
+        assertEquals(Battleship.legalMoves(bobs, bob).filterIsInstance<Move.Play>(), Battleship.premoves(playing(), bob).map { it.first })
+        assertEquals(ann, fired.turn)
+        assertEquals(listOf(false, true), listOf("B2", "C3").map { shot(it) in Battleship.premoves(fired, bob) })
+        assertEquals("as the turn offers them", shot("C3").moves, shot("C3").moves.filter { it in Battleship.legalMoves(bobs, bob) + Battleship.legalMoves(bobs.aim("C3"), bob) })
+    }
+
+    @Test
+    fun ofAVolleyOfSeveralOnlyAPegIsSetAside() {
+        val salvo = playing(Rules.DEFAULT.with(shotsOption, SALVO))
+
+        assertEquals(setOf(1), Battleship.premoves(salvo, bob).map { it.moves.size }.toSet())
+        assertEquals(Battleship.legalMoves(salvo.copy(turn = bob), bob).filterIsInstance<Move.Play>(), Battleship.premoves(salvo, bob).map { it.first })
+    }
 
     @Test
     fun aShipPutDownTooNearTheEdgeGoesWhereItFits() {

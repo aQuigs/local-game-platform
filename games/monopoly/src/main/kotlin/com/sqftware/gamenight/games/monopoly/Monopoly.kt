@@ -5,7 +5,9 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Measure
+import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Property
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
@@ -62,6 +64,10 @@ object Monopoly : Game<MonopolyState> {
     }
 
     override fun choices(state: MonopolyState, seat: Seat): List<Choice<MonopolyState>> = if (seat == state.actor) state.choices() else state.withdrawing(seat)
+
+    /** The roll that starts its next turn, but not out of jail, where paying or a card could get it out instead. */
+    override fun premoves(state: MonopolyState, seat: Seat): List<Premove> =
+        if (seat == state.turn || seat == state.actor || seat !in state.stillIn || state.player(seat).jailed != null) emptyList() else listOf(Premove(Move.Roll(Piles.dice)))
 
     override fun onward(state: MonopolyState): MonopolyState? = state.step()
 

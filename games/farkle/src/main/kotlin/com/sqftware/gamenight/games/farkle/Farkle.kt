@@ -14,6 +14,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -118,6 +119,8 @@ object Farkle : Game<FarkleState> {
         state.stage == Stage.KEEPING -> state.keepings()
         else -> listOf(roll.then { state.rolled(ALL, "is rolling") })
     }
+
+    override fun premoves(state: FarkleState, seat: Seat): List<Premove> = if (seat == state.turn) emptyList() else listOf(Premove(roll))
 
     /** What a roll comes to, which nobody is to be told before the dice are still, and who has won, which comes after how the last turn ended. */
     override fun onward(state: FarkleState): FarkleState? = when {

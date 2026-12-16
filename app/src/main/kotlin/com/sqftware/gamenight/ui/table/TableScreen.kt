@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Guide
+import com.sqftware.gamenight.platform.Premoving
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -105,6 +106,7 @@ private const val BOARD_MILLIS = 2_500L
  * A game in progress, for the seats with [links] here, whether the match runs on this phone or another. A hand can be
  * sorted if [orders] keep how, what the game has [told] read again, and a notebook written in with the [pencil] of its seat. Cards that [onlookers] may not see lie face down until their player peeks at them.
  * The result says the [scores] of the night, if there are any. Its menu names any [watchers], who are at the table without a seat.
+ * A seat with a screen of its own sets a move aside for its next turn while it waits, if its player wants [premoves].
  */
 @Composable
 fun TableScreen(
@@ -118,18 +120,29 @@ fun TableScreen(
     told: List<Notice> = emptyList(),
     scores: @Composable () -> Unit = {},
     watchers: List<String> = emptyList(),
+    premoves: Boolean = false,
     pencil: ((Seat) -> Pencil)? = null,
 ) {
     // A new game brings new links, and what follows one game's links must not outlive them
     key(links) {
         CompositionLocalProvider(LocalWording provides LocalWording.current.copy(names = players.map { it.name })) {
-            LinkedTable(players, links, role, game, guide, orders, onlookers, told, scores, watchers, pencil)
+            val setsAside = premoves && role !is Role.OnePhone
+
+            LinkedTable(players, if (setsAside) premoving(links) else links, role, game, guide, orders, onlookers, told, scores, watchers, setsAside, pencil)
         }
     }
 }
 
+/** [links] that each keep the move its player sets aside, for as long as they are followed. */
 @Composable
-private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role, game: String, guide: Guide, orders: HandOrders?, onlookers: List<SeatLink>, told: List<Notice>, scores: @Composable () -> Unit, watchers: List<String>, pencil: ((Seat) -> Pencil)?) {
+private fun premoving(links: List<SeatLink>): List<SeatLink> {
+    val scope = rememberCoroutineScope()
+
+    return remember(links) { links.map { Premoving(it, scope) } }
+}
+
+@Composable
+private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role, game: String, guide: Guide, orders: HandOrders?, onlookers: List<SeatLink>, told: List<Notice>, scores: @Composable () -> Unit, watchers: List<String>, setsAside: Boolean, pencil: ((Seat) -> Pencil)?) {
     // None for a link that only watches, from the host's seat
     val own = links.first().seat
     val newest = links.associate { it.seat to it.snapshots.collectAsState(initial = null) }
@@ -191,6 +204,11 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
         KeepScreenOn()
 
         Box(Modifier.fillMaxSize()) {
+            // Whatever the host lists, for a player who wants none
+            val listed = if (setsAside && !returning) shown.premoves.filter { openly(listOf(it.first)).isNotEmpty() } else emptyList()
+            val premoves = remember(listed, shown.queued, links) { Premoves(listed, shown.queued) { links.first().premove(null) } }
+            // Each is touched as the move it starts with
+            val first = listed.map { it.first }
             val drawings = links.first().drawings.collectAsState(emptyMap())
             // Counted, for the table to be drawn again without what has faded
             var fades by remember { mutableIntStateOf(0) }
@@ -208,13 +226,13 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                 TableUi(
                     view = (if (hidden) checkNotNull(open) else checkNotNull(peeked).keptFrom(onlookers.mapNotNull { it.seat }.zip(others).toMap().filterKeys { it in shown.toAct })).marking(newlyCome, own),
                     seats = players.map { SeatUi(it.seat, it.name, toAct = it.seat in shown.toAct, here = it.seat in settled, it.away) },
-                    moves = settled.mapValues { openly(it.value.moves) },
+                    moves = settled.mapValues { openly(it.value.moves) + first },
                     holdup = when {
                         !over -> holdup(role, players, shown.toAct, here = settled.keys, onWayOut = { leaving = true })
                         isResultAside -> Holdup(words = null, stringResource(R.string.over_result), onWayOut = { isResultAside = false })
                         else -> null
                     },
-                    live = settled.mapValues { openly(it.value.live) },
+                    live = settled.mapValues { openly(it.value.live) + first },
                     peek = peek,
                     timer = shown.timer,
                     drawings = remember { Drawings(drawings, links.first()::draw) },
@@ -227,14 +245,22 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     // Where every seat has a table of its own, one that watches is shown none
                     apart = own == null && !over && shown.view.piles.isEmpty(),
                     unsure = shown.unsure.orEmpty(),
+                    premoves = premoves,
                 ),
                 onMove = { seat, move ->
-                    settled.getValue(seat).onMove(move)
-                    hasSpoken = move is Move.Say
-                    fresh.moved(seat)
-                    // A seat's look at its own secrets is over with the move it was for
-                    if (onlookers.isEmpty()) peek?.end()
-                    snapshots[seat]?.let { seen -> links.first { it.seat == seat }.play(move, seen.version) }
+                    val link = links.first { it.seat == seat }
+                    val aside = premoves.startedBy(move)
+
+                    if (aside != null) {
+                        link.premove(aside)
+                    } else {
+                        settled.getValue(seat).onMove(move)
+                        hasSpoken = move is Move.Say
+                        fresh.moved(seat)
+                        // A seat's look at its own secrets is over with the move it was for
+                        if (onlookers.isEmpty()) peek?.end()
+                        snapshots[seat]?.let { seen -> link.play(move, seen.version) }
+                    }
                 },
                 Modifier.insideRail(),
                 menu = listOfNotNull(MenuItem(R.string.how_to_play) { reading = true }.takeUnless { guide.isEmpty }, (role as? Role.Host)?.let { MenuItem(R.string.invite_back, it.onInvite) }) + LocalSettings.current +
@@ -347,8 +373,12 @@ private fun settled(snapshot: Snapshot?): Settled {
     var seen by remember(snapshot == null) { mutableIntStateOf(Offered.NONE) }
     var glimpsed by remember(snapshot == null) { mutableIntStateOf(Offered.NONE) }
     val now = if (snapshot == null || snapshot.isAhead) offered else offered.then(snapshot.offeredSince, snapshot.moves, snapshot.raced)
+    // What the phone makes of a premove is made as a tap makes it, so a tap that lands as it goes cannot make it again
+    val premoved = snapshot?.queued?.moves?.lastOrNull { move -> snapshot.raced.isEmpty() && snapshot.moves.any { it.covers(move) } }
 
     SideEffect { offered = now }
+
+    LaunchedEffect(now.offer, premoved) { if (premoved != null) offered = offered.making(premoved) }
 
     LaunchedEffect(snapshot == null, now.offer) {
         // Not cut short by the next offer, or moves in a game of quick ones would never settle

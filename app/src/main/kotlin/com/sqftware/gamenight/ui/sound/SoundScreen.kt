@@ -10,15 +10,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.CueSettings
+import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.Choices
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageTitle
 import com.sqftware.gamenight.ui.SwitchRow
 import com.sqftware.gamenight.ui.VolumeRow
 
-/** What this phone's player wants to hear and feel of a game. */
+/** What this phone's player wants to hear and feel of a game, and whether they set [premoves] aside in one. */
 @Composable
-fun SoundScreen(settings: CueSettings, onChange: (CueSettings) -> Unit, onBack: () -> Unit) {
+fun SoundScreen(settings: CueSettings, premoves: Boolean, onChange: (CueSettings) -> Unit, onPremoves: (Boolean) -> Unit, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
 
     Page(footer = { TextButton(onClick = onBack) { Text(stringResource(R.string.back)) } }) {
@@ -30,6 +31,8 @@ fun SoundScreen(settings: CueSettings, onChange: (CueSettings) -> Unit, onBack: 
         SwitchRow(stringResource(R.string.sound_music), settings.music, tag = "music") { onChange(settings.copy(music = it)) }
         VolumeRow(stringResource(R.string.sound_music_volume), settings.musicVolume, tag = "musicVolume", enabled = settings.music) { onChange(settings.copy(musicVolume = it)) }
         SwitchRow(stringResource(R.string.sound_vibration), settings.vibration, tag = "vibration") { onChange(settings.copy(vibration = it)) }
+        SwitchRow(stringResource(R.string.premoves), premoves, tag = "premoves", onSwitch = onPremoves)
+        Caption(stringResource(R.string.premoves_caption))
 
         Text(stringResource(R.string.sound_reminder), style = MaterialTheme.typography.titleMedium)
         Choices(

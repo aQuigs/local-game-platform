@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -201,6 +202,17 @@ object Bridge : CardGame<BridgeState> {
             contract == null -> state.auction.legal().map { call -> call.then { state.calling(it) } }
             state.tricks.turn == contract.dummy && state.tricks.exposed == null -> listOf(layDown.then { state.laidDown(contract) })
             else -> state.tricks.choices(checkNotNull(state.tricks.turn), CardOrder(contract.trump)) { state.after(it) }
+        }
+    }
+
+    /** Never for the dummy, who only lays its hand down, nor for the declarer but while the seat before it plays, since otherwise it plays from the dummy first. */
+    override fun premoves(state: BridgeState, seat: Seat): List<Premove> {
+        val contract = state.contract
+
+        return when {
+            contract == null || seat == state.actor || seat == contract.dummy -> emptyList()
+            seat == contract.declarer && state.tricks.turn != contract.dummy.left -> emptyList()
+            else -> state.tricks.premoves(seat, CardOrder(contract.trump))
         }
     }
 

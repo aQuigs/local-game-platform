@@ -24,6 +24,7 @@ import com.sqftware.gamenight.platform.SavedCueSettings
 import com.sqftware.gamenight.platform.SavedFavorites
 import com.sqftware.gamenight.platform.SavedGames
 import com.sqftware.gamenight.platform.SavedPlayerName
+import com.sqftware.gamenight.platform.SavedPremoves
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Stock
 import com.sqftware.gamenight.platform.Tally
@@ -163,6 +164,7 @@ class GameNightModel(
     private val looks: SavedLook,
     private val wordings: SavedWording,
     private val savedCues: SavedCueSettings,
+    private val savedPremoves: SavedPremoves,
     private val visits: Visits,
     private val presence: Presence,
     private val updates: Updates,
@@ -202,6 +204,10 @@ class GameNightModel(
         private set
 
     val tableCues = TableCues { cues }
+
+    /** Whether the player sets moves aside for their next turn while others play. */
+    var premoves: Boolean by mutableStateOf(savedPremoves.current)
+        private set
 
     /** The games dealt on this phone that were paused or cut short, the last one played first, for home and the lobby to offer. */
     var paused: List<KeptGame> by mutableStateOf(emptyList())
@@ -323,6 +329,11 @@ class GameNightModel(
     fun change(chosen: CueSettings) {
         savedCues.current = chosen
         cues = chosen
+    }
+
+    fun allowPremoves(allowed: Boolean) {
+        savedPremoves.current = allowed
+        premoves = allowed
     }
 
     /** Back to the list of games, closing a table hosted here or leaving one being visited. */

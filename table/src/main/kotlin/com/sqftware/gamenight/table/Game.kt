@@ -126,6 +126,13 @@ interface Game<S> {
     fun tries(state: S, seat: Seat): List<Try> = emptyList()
 
     /**
+     * What [seat] may set aside to make on its next turn while it waits, where that is nearly always still what it would do then, as the
+     * card it will play to a trick or the roll that starts its turn. The first move of each names only pieces that [seat] sees, so the list tells it nothing.
+     * Asked of every seat that is not waited on, and so also while something happens by itself, when the seat whose turn it is lists none.
+     */
+    fun premoves(state: S, seat: Seat): List<Premove> = emptyList()
+
+    /**
      * The seats that play stops without, of those [able] to move. The others may still move, as to slap a pile out of turn.
      * While something happens by itself nobody is able, but it may be part of a seat's turn, as dice that are yet to lie still are.
      */
