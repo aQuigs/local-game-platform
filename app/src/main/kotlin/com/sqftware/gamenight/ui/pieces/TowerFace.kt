@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
@@ -89,6 +90,9 @@ internal val PixelBox.rect get() = Rect(left.toFloat(), top.toFloat(), right.toF
 /** Whether a tower that is out stands on its own base, which is then under its place, rather than over a stone of its own. */
 internal val LocalOnItsBase = staticCompositionLocalOf { false }
 
+/** How many quarters clockwise the board that a piece lies on is turned, as what is printed on it is. */
+internal val LocalBoardTurned = staticCompositionLocalOf { 0 }
+
 /**
  * A [tower], which is seen from above unless it is out, and then down to its base, from as high as leaves its window in sight, and as large as fills this if it
  * stands on that, while the rest of it reaches past this, with so much of the time [left] that its drum turns.
@@ -97,8 +101,9 @@ internal val LocalOnItsBase = staticCompositionLocalOf { false }
 internal fun TowerFace(tower: Tower, left: () -> Float, modifier: Modifier) {
     if (!tower.isOut) {
         val top = Lain.read(LocalResources.current)
+        val turned = (tower.faces + LocalBoardTurned.current) * 90f
 
-        return Box(modifier.drawBehind { put(Lain, top, Rect(Offset.Zero, size * SHADOWED)) })
+        return Box(modifier.drawBehind { rotate(turned) { put(Lain, top, Rect(Offset.Zero, size * SHADOWED)) } })
     }
 
     val (body, film) = listOf(Body, Film).map { it.read(LocalResources.current) }
@@ -201,7 +206,7 @@ internal fun RisingTower(part: () -> Float, stand: () -> Stand?, modifier: Modif
 
 private val PixelPoint.offset get() = Offset(x.toFloat(), y.toFloat())
 
-/** Where each picture of the film is that can be seen, with so much of its way [left]. */
+/** Where each picture of the film is that can be seen, with so much of its way [left]. The drum turns counterclockwise as seen from above, so the next comes from the left. */
 private fun Tower.film(left: Float, draw: (TowerPicture, Rect) -> Unit) {
     val at = to - (to - from).mod(Tower.STOPS) * left
     val half = Tower.STOPS / 2f
@@ -209,7 +214,7 @@ private fun Tower.film(left: Float, draw: (TowerPicture, Rect) -> Unit) {
     for (picture in if (left == 0f) listOfNotNull(picture) else TowerPicture.entries) {
         val ahead = (picture.stop - at + half).mod(Tower.STOPS.toFloat()) - half
 
-        if (abs(ahead) < 1) draw(picture, Place.pictures[picture.ordinal % 3].rect.translate(ahead * Place.beside, 0f))
+        if (abs(ahead) < 1) draw(picture, Place.pictures[picture.ordinal % 3].rect.translate(-ahead * Place.beside, 0f))
     }
 }
 

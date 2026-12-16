@@ -5,7 +5,8 @@ import kotlinx.serialization.Serializable
 
 /**
  * An electronic tower, whose smoked window is dark while its drum turns [from] one of its [STOPS] [to] another. Once it is there, one [picture]
- * of that stop may be lit, and up to two [digits] over it, while it plays a [tune]. It lies on its board, unless it [isOut].
+ * of that stop may be lit, and up to two [digits] over it, while it plays a [tune]. It lies on its board, unless it [isOut], with its keys to the side that it
+ * [faces]: so many quarters clockwise from the foot of the board as printed, which it is turned with.
  */
 @Serializable
 @SerialName("tower")
@@ -18,14 +19,15 @@ data class Tower(
     val tune: TowerTune? = null,
     val isFast: Boolean = false,
     override val isOut: Boolean = false,
+    val faces: Int = 0,
 ) : Prop {
     init {
-        require(from in 0 until STOPS && to in 0 until STOPS && digits.length <= 2 && digits.all { it in '0'..'9' }) { "No tower shows $digits from $from to $to" }
+        require(from in 0 until STOPS && to in 0 until STOPS && digits.length <= 2 && digits.all { it in '0'..'9' } && faces in 0..3) { "No tower shows $digits from $from to $to facing $faces" }
         require(picture == null || from == to && picture.stop == to) { "$picture cannot be lit from $from to $to" }
     }
 
-    /** As it looks to whoever may not see what is lit. */
-    val unlit: Tower get() = copy(picture = null, digits = "")
+    /** As it looks to whoever may not see what is lit: dark, and on its board. */
+    val unlit: Tower get() = copy(picture = null, digits = "", isFlashing = false, isOut = false)
 
     override val millis get() = (to - from).mod(STOPS) * if (isFast) TURNS / 2 else TURNS
 

@@ -39,20 +39,19 @@ internal fun DarkTowerState.entered(next: Phase): DarkTowerState = when (next) {
     else -> copy(phase = next)
 }
 
-/** With the turn of whoever is next begun. */
+/** With the turn of whoever is next begun, who has heard only what everyone else has of the last. */
 internal fun DarkTowerState.passed(): DarkTowerState {
     val order = seats.sortedBy { world.bands.getValue(it).home }
     val next = order[(order.indexOf(turn) + 1) % players]
 
-    return copy(turn = next, round = if (next == first) minOf(round + 1, MOST) else round, phase = Phase.Stepping(world.bands.getValue(next).at))
+    return copy(now = now.copy(said = now.heard), turn = next, round = if (next == first) minOf(round + 1, MOST) else round, phase = Phase.Stepping(world.bands.getValue(next).at))
 }
 
 /** The round that is on still counts. */
 internal fun DarkTowerState.retreating(): DarkTowerState {
     val (beats, next) = phase as Phase.Showing
 
-    return copy(
-        now = now.copy(said = Notice("retreats", turn), isFought = false),
-        phase = Phase.Showing(beats.map { it.copy(isFought = false) }, (next as Phase.Battle).copy(isRetreating = true)),
-    )
+    return with(said = Notice("retreats", turn)).run {
+        copy(now = now.copy(isFought = false), phase = Phase.Showing(beats.map { it.copy(isFought = false) }, (next as Phase.Battle).copy(isRetreating = true)))
+    }
 }

@@ -20,13 +20,15 @@ private const val LAST = 3_000
 private val quiet = setOf(TowerTune.BEEP, TowerTune.FRONTIER, TowerTune.TURN_OVER)
 
 /**
- * One thing that the [tower] does, with what is [said] of it, if that is new, and the [world] from then on. It is held for so many milliseconds once the drum is
- * still. While a battle is seen to be [isFought], its player may call a retreat. The tower [isOut] for all but what is only heard of it.
+ * One thing that the [tower] does, with what is [said] of it to its player, if that is new, and the [world] from then on. Everyone else has [heard] only what
+ * it plays: no number, nor a picture lit to a plain beep. It is held for so many milliseconds once the drum is still. While a battle is seen to be [isFought],
+ * its player may call a retreat. The tower [isOut] for all but what is only heard of it.
  */
 data class Beat(
     val tower: Tower = Tower(),
     val world: World,
     val said: Notice? = null,
+    val heard: Notice? = said.takeIf { tower.digits.isEmpty() && (tower.picture == null || tower.tune != TowerTune.BEEP) },
     val hold: Int = 0,
     val isFought: Boolean = false,
     val isOut: Boolean = tower.picture != null || tower.tune !in quiet,
@@ -106,7 +108,7 @@ internal class Show(val state: DarkTowerState) {
     fun digits(number: Int) = "$number".padStart(2, '0')
 
     private fun add(tower: Tower, said: Notice?, hold: Int) {
-        val next = Beat(tower, world, said, hold, isFought)
+        val next = Beat(tower, world, said, hold = hold, isFought = isFought)
         val isLyingDown = last.isOut && !next.isOut
         val isMoving = world.standing != last.world.standing
 
@@ -131,5 +133,5 @@ internal fun DarkTowerState.goingOn(): DarkTowerState {
     val beat = beats.firstOrNull() ?: return entered(next)
     val rest = beats.drop(1)
 
-    return copy(now = beat.copy(said = beat.said ?: now.said), shown = shown + 1, phase = if (rest.isEmpty() && beat.lasts == Duration.ZERO) next else Phase.Showing(rest, next))
+    return copy(now = beat.copy(said = beat.said ?: now.said, heard = beat.heard ?: now.heard), shown = shown + 1, phase = if (rest.isEmpty() && beat.lasts == Duration.ZERO) next else Phase.Showing(rest, next))
 }

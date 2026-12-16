@@ -41,11 +41,13 @@ private val Key.token get() = token(2 * Kingdom.entries.size + ordinal, "$title 
 private val pegasus = token(11, "Pegasus")
 private val dragon = token(12, "Dragon")
 
-/** All see the same, but for the numbers of what they carry and the keys of the riddle. */
+/** The real tower is turned to face whoever's turn it is, for them alone to see what it shows. Everyone else sees the board, hears the tower and is told only what they hear. */
 internal fun DarkTowerState.seenBy(viewer: Seat): TableView {
-    val (board, piles) = if (isTowerOut) PrintedBoard.TOWERPAD to Keypad.entries.map { it.pile } else PrintedBoard.DARKTOWER to board(viewer)
+    val isOut = isTowerOut && viewer == turn
+    val (board, piles) = if (isOut) PrintedBoard.TOWERPAD to Keypad.entries.map { it.pile } else PrintedBoard.DARKTOWER to board(viewer)
+    val said = if (viewer == turn) now.said else now.heard
 
-    return TableView(listOf(standing(viewer)) + piles + held(), now.said, facts(viewer), board = board, ask = ask(viewer), turned = facing(viewer), closely = closely(viewer))
+    return TableView(listOf(standing(isOut)) + piles + held(), said, facts(viewer), board = board, ask = ask(viewer), turned = facing(viewer), closely = closely(viewer))
 }
 
 /** For the kingdom that its pawn is in to be the nearest. */
@@ -61,14 +63,13 @@ private fun DarkTowerState.closely(viewer: Seat): PilePlace.Cell? = when (phase)
     else -> null
 }
 
-/** The tower, which is all there is to see beside its keys while it is out, or else dark in its place on the board. */
-private fun DarkTowerState.standing(viewer: Seat): PileView {
-    val isLit = isTowerOut && (phase !is Phase.Riddle || viewer == turn)
+/** The tower, which is all there is to see beside its keys while it [isOut], or else dark in its place on the board, turned to the foot of its player's. */
+private fun DarkTowerState.standing(isOut: Boolean): PileView {
     // Once it is at rest, whoever comes back is not to hear what it last played
     val tune = now.tower.tune.takeIf { isTowerOut || phase is Phase.Showing }
-    val seen = (if (isLit) now.tower else now.tower.unlit).copy(tune = tune, isOut = isTowerOut)
+    val seen = (if (isOut) now.tower else now.tower.unlit).copy(tune = tune, isOut = isOut, faces = (-facing(turn)).mod(4))
 
-    return PileView(tower, "Tower", PileLayout.STACK, listOf(seen), if (isTowerOut) PilePlace.Looming else middle, kind = PieceKind.PROP, rolls = listOf(shown))
+    return PileView(tower, "Tower", PileLayout.STACK, listOf(seen), if (isOut) PilePlace.Looming else middle, kind = PieceKind.PROP, rolls = listOf(shown))
 }
 
 /** The tokens that each seat has, for all to see. */
@@ -113,7 +114,7 @@ private fun DarkTowerState.facts(viewer: Seat): List<Fact> {
     return listOf(round) + seats.flatMap { seat -> told(seat, isOwn = seat == viewer).map { it.copy(seats = setOf(seat)) } }
 }
 
-/** Only its own player is told all that a band carries. */
+/** Only its own player is told what a band carries. */
 private fun DarkTowerState.told(seat: Seat, isOwn: Boolean): List<Fact> {
     val band = world.bands[seat] ?: return listOf(Fact("choosing"))
 
@@ -122,7 +123,7 @@ private fun DarkTowerState.told(seat: Seat, isOwn: Boolean): List<Fact> {
         phase == Phase.Choosing -> listOf(Fact(band.home.title))
         isOwn -> listOf("Warriors" to band.warriors, "Gold" to band.gold, "Food" to band.food).map { (what, count) -> Fact(what, "$count") } +
             (band.items - Item.PEGASUS).sorted().map { Fact(it.picture.word) }
-        else -> listOf(Fact(band.army))
+        else -> emptyList()
     }
 }
 

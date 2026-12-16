@@ -63,7 +63,7 @@ object Realm {
 
     /**
      * Where a pawn of [band] may be when its key is pressed, if it was on the space [from] when its turn began. The space that the Dragon is on
-     * is closed to it, and so is most of what is not in the kingdom that it is in.
+     * is closed to it, and so is most of what is not in the kingdom that it is in. Pegasus lands in the next kingdom only on a building.
      */
     fun reach(band: Band, from: Space, dragon: Space?, pegasus: PegasusMode): Set<Space> {
         fun isOpen(space: Space) = space != dragon && when (space.place) {
@@ -74,7 +74,9 @@ object Realm {
         }
 
         val stepped = from.touching.filter { it.kingdom == band.kingdom }
-        val landed = (listOf(from) + spaces.filter { it.kingdom in band.skies(pegasus) }).filter { it.place != Place.FRONTIER }
+        val skies = band.skies(pegasus)
+        val flown = spaces.filter { it.kingdom in skies && (it.kingdom == band.kingdom || it.place != Place.PLAIN) }
+        val landed = (listOf(from) + flown).filter { it.place != Place.FRONTIER }
 
         return (stepped + landed).filterTo(mutableSetOf(), ::isOpen)
     }

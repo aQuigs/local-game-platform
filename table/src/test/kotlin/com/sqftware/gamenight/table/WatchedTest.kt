@@ -51,6 +51,15 @@ class WatchedTest {
     }
 
     @Test
+    fun aPileThatLoomsForSomeSeatsLiesWhereTheOthersSeeIt() {
+        val lit = Tower(3, picture = TowerPicture.GOLD_KEY, isOut = true)
+        val out = PileView(pile, "Tower", PileLayout.STACK, listOf(lit), PilePlace.Looming, kind = PieceKind.PROP)
+        val dark = out.copy(pieces = listOf(lit.unlit), place = PilePlace.Cell(0, 0))
+
+        assertEquals(dark, watched(listOf(table(out), table(dark)), before = null).piles.single())
+    }
+
+    @Test
     fun aBoardLiesAsTheFirstSeatSeesItWithNothingToLookAtClosely() {
         val (seven) = cards("7H")
         val views = List(2) { seat -> TableView(listOf(PileView(pile, "", PileLayout.ROW, listOf(seven), PilePlace.Cell(seat, 0))), turned = seat + 1, closely = PilePlace.Cell(0, 0)) }

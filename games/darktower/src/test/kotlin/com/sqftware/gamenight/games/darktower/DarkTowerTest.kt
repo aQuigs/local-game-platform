@@ -18,7 +18,7 @@ import com.sqftware.gamenight.table.contains
 import com.sqftware.gamenight.table.legalMoves
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 
 class DarkTowerTest : GameContract<DarkTowerState>(DarkTower) {
@@ -104,7 +104,7 @@ class DarkTowerTest : GameContract<DarkTowerState>(DarkTower) {
         }
     }
 
-    override fun checks(playthrough: Playthrough<DarkTowerState>) = super.checks(playthrough) + listOf(::nothingIsSeenBeforeTheTowerShowsIt, ::onlyTheRiddleIsSecret, ::whoeverWatchesSeesWhatStandsOnTheBoard, ::onlyWhoeverStepsLooksCloselyAndAtAllInReach, everyNumberChangesInStepWithTheLight())
+    override fun checks(playthrough: Playthrough<DarkTowerState>) = super.checks(playthrough) + listOf(::nothingIsSeenBeforeTheTowerShowsIt, ::whoeverWatchesSeesWhatStandsOnTheBoard, ::onlyWhoeverStepsLooksCloselyAndAtAllInReach, everyNumberChangesInStepWithTheLight())
 
     /** What is to come is in the state, but nothing that anyone sees or may do turns on it. */
     private fun nothingIsSeenBeforeTheTowerShowsIt(match: Match<DarkTowerState>, told: String) {
@@ -125,15 +125,15 @@ class DarkTowerTest : GameContract<DarkTowerState>(DarkTower) {
         assertAlikeWithoutAPeek(match, blind, told)
     }
 
-    /** So that nobody at a shared phone has to open a look for anything else. */
-    private fun onlyTheRiddleIsSecret(match: Match<DarkTowerState>, told: String) {
-        if (match.state.phase !is Phase.Riddle) assertFalse(told, seatsSeeDifferentCards(match))
-    }
-
+    /** As the first seat sees it while every seat has the board in sight, and never the tower out. */
     private fun whoeverWatchesSeesWhatStandsOnTheBoard(match: Match<DarkTowerState>, told: String) {
+        if (match.seats.size == 1) return
         fun standing(view: TableView) = view.piles.filter { it.kind == PieceKind.TOKEN }.associate { it.id to (it.pieces to it.place) } to view.turned
 
-        if (match.seats.size > 1) assertEquals(told, standing(match.snapshot(match.seats.first()).view), standing(match.watching.view))
+        val views = match.seats.map { match.snapshot(it).view }
+        val watched = match.watching.view
+        assertNull(told, watched.looming)
+        if (views.all { it.looming == null }) assertEquals(told, standing(views.first()), standing(watched))
     }
 
     private fun onlyWhoeverStepsLooksCloselyAndAtAllInReach(match: Match<DarkTowerState>, told: String) {

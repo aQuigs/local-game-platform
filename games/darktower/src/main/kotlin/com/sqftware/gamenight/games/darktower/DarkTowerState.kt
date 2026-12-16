@@ -84,8 +84,8 @@ data class DarkTowerState(
 
     val outcome: Outcome? get() = (phase as? Phase.Over)?.let { wonBy(setOf(turn), players) }
 
-    /** As its seat has changed the board itself, or only with something else [said]. */
-    fun with(world: World = this.world, said: Notice? = now.said) = copy(now = now.copy(world = world, said = said))
+    /** As its seat has changed the board itself, or with something else [said] for all to hear. */
+    fun with(world: World = this.world, said: Notice? = null) = copy(now = now.copy(world = world, said = said ?: now.said, heard = said ?: now.heard))
 }
 
 internal fun World.with(seat: Seat, band: Band) = copy(bands = bands + (seat to band))

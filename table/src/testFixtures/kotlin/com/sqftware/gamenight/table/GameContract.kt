@@ -556,9 +556,12 @@ private fun PileView.isShownIn(each: List<PileView?>): Boolean {
         // Most often all of it is as the seat sees it, which needs no closer look
         seat != null && (this == seat.copy(place = place, layout = layout, secret = emptyList()) || sent(seat).let { its -> fields.all { (field, value) -> its[field] == value } } &&
             (theirs.isEmpty() || theirs.sum() == seat.chips.sum() + seat.theirs.sum()) &&
-            faces.withIndex().all { (position, face) -> face == null || seat.pieces.getOrNull(position)?.let { face partOf wire(it) } == true })
+            faces.withIndex().all { (position, face) -> face == null || seat.pieces.getOrNull(position)?.let { face partOf wire(it) || face == it.hidden } == true })
     }
 }
+
+/** As a piece looks to whoever sees nothing of it, as a tower lying dark does where one stands lit, if it shows at all. */
+private val Piece.hidden: JsonElement? get() = seenAlsoAs(null)?.let(::wire)
 
 /** Whether this is [other] with no more than some of what that has left unknown or unsaid, as a soldier seen from behind is of one whose rank shows. */
 private infix fun JsonElement.partOf(other: JsonElement): Boolean = when {
