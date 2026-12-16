@@ -46,7 +46,7 @@ class TowerTest {
         this.tower = tower
         compose.mainClock.autoAdvance = !animated
         compose.show {
-            val (piece, place) = this.tower?.let { it.copy(isOut = true) to PilePlace.Looming } ?: (Tower() to bare(100, 112, 1, 1))
+            val (piece, place) = this.tower?.let { it.copy(isOut = true) to PilePlace.Looming } ?: (Tower() to bare(75, 87, 50, 50))
             val pile = PileView(id, "Tower", PileLayout.STACK, listOf(piece), place, kind = PieceKind.PROP, rolls = listOf(shown))
 
             GameTable(TableUi(TableView(listOf(pile, space), Notice(said), board = if (this.tower == null) PrintedBoard.DARKTOWER else PrintedBoard.TOWERPAD), listOf(SeatUi(Seat(0), "Ann", toAct = true, here = true)), emptyMap()), onMove = { _, _ -> }, animated = animated)

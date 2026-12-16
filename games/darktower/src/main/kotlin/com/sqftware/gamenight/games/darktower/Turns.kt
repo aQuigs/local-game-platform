@@ -38,7 +38,8 @@ internal fun DarkTowerState.entered(next: Phase): DarkTowerState = when (next) {
     else -> copy(phase = next)
 }
 
-private fun DarkTowerState.passed(): DarkTowerState {
+/** With the turn of whoever is next begun. */
+internal fun DarkTowerState.passed(): DarkTowerState {
     val order = seats.sortedBy { world.bands.getValue(it).home }
     val next = order[(order.indexOf(turn) + 1) % players]
 

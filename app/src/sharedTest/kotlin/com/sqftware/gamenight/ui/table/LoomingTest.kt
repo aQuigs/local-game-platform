@@ -83,7 +83,7 @@ class LoomingTest {
 
     @Composable
     private fun Table(animated: Boolean) {
-        val pile = PileView(tower, "Tower", PileLayout.STACK, listOf(Tower(isOut = looms)), if (looms) PilePlace.Looming else bare(100, 112, 1, 1), kind = PieceKind.PROP)
+        val pile = PileView(tower, "Tower", PileLayout.STACK, listOf(Tower(isOut = looms)), if (looms) PilePlace.Looming else bare(75, 87, 50, 50), kind = PieceKind.PROP)
         val view = TableView(if (looms) keys + pile else listOf(pile), Notice("What was said"), facts = listOf(Fact("Round", "3")), board = if (looms) PrintedBoard.TOWERPAD else PrintedBoard.DARKTOWER)
         val seats = listOf(SeatUi(ann, "Ann", toAct = true, here = !isWatching), SeatUi(Seat(1), "Bea", toAct = isBeaAway, here = false, away = isBeaAway))
 

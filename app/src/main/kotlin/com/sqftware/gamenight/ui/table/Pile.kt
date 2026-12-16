@@ -260,8 +260,8 @@ internal fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Mod
             .wrapContentSize()
             .size(card, card * pile.kind.look.aspect)
     } else {
-        // Not for what it lies over
-        (pile.cut?.takeIf { pile.place is PilePlace.Cell }?.let { Modifier.clip(it) } ?: Modifier).clickable(onClick = whole.onTouch)
+        // Not for what it lies over, and what is touched as it is printed is so by its board
+        if (pile.isOutlined) Modifier.semantics { onClick { whole.onTouch().let { true } } } else (pile.cut?.takeIf { pile.place is PilePlace.Cell }?.let { Modifier.clip(it) } ?: Modifier).clickable(onClick = whole.onTouch)
     }
 
     return offset(y = if (whole.lifted && !pile.kind.look.isFilling) -Lift else 0.dp)
@@ -312,8 +312,10 @@ private val PileView.outline: Shape? get() = when (val piece = pieces.singleOrNu
 /** The card that is ringed for the whole of its pile. A heap lies every which way and a chain turns back, and no ring goes around it. */
 private val PileView.ringedCard: Int? get() = pieces.indices.lastOrNull().takeIf { isThrown || isAmongOthers }
 
-/** Whether nothing around it shows that it can be touched: the front of an upright board does, in a tray, along a printed edge, on a board of lines, in an empty hole of a grid or among cards to choose from so can all the others, a felt says where one can bet, and a peg in its hole is only taken back. */
-private val PileView.isUnringed get() = isToBetOn || (place as? PilePlace.Cell)?.run { isUpright || shade.plastic != null || shade.print != null || shade == Shade.PRINTED || shade == Shade.CHOICE || shade == Shade.CROSSING || shade == Shade.GRID && pieces.isEmpty() || shade == Shade.PEGHOLE && pieces.isNotEmpty() } == true
+/** Whether nothing around it shows that it can be touched: the front of an upright board does, in a tray, along a printed edge, on a board of lines, in an empty hole of a grid or among cards to choose from so can all the others, a felt says where one can bet, a peg in its hole is only taken back, and a space is lit as it is printed. */
+private val PileView.isUnringed get() = isToBetOn || isOutlined || (place as? PilePlace.Cell)?.run { isUpright || shade.plastic != null || shade.print != null || shade == Shade.PRINTED || shade == Shade.CHOICE || shade == Shade.CROSSING || shade == Shade.GRID && pieces.isEmpty() || shade == Shade.PEGHOLE && pieces.isNotEmpty() } == true
+
+private val PileView.isOutlined get() = (place as? PilePlace.Cell)?.shade == Shade.OUTLINED
 
 /** Whether all of it shows that it can be touched: a ring would fill so small a space. */
 private val PileView.isWashed get() = (place as? PilePlace.Cell)?.run { shade == Shade.BARE && columns * rows == 1 } == true && !kind.isCard
@@ -394,7 +396,7 @@ private fun Modifier.tinted(glow: Glow?, shape: Shape, shade: Color?): Modifier 
 internal fun Modifier.picking(pieces: Touch.Pieces, pile: PileView, position: Int, width: Dp): Modifier {
     val picked = pieces.offer.isPicked(pile.id, position)
 
-    return (if (picked || pieces.offer.showsMoves && pile.kind.look.rack == null && pile.layout != PileLayout.SUPPLY) ringed(if (picked) Ring * 2 else Ring, LocalTableColors.current.playable, width * pile.kind.look.corner, shape = (pile.pieces[position] as? Block)?.outline ?: pile.outline) else this).toPick(pieces, pile, position)
+    return (if (!pile.isOutlined && (picked || pieces.offer.showsMoves && pile.kind.look.rack == null && pile.layout != PileLayout.SUPPLY)) ringed(if (picked) Ring * 2 else Ring, LocalTableColors.current.playable, width * pile.kind.look.corner, shape = (pile.pieces[position] as? Block)?.outline ?: pile.outline) else this).toPick(pieces, pile, position)
 }
 
 /** Touched to pick the piece at [position], or to put it back. */

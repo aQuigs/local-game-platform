@@ -125,6 +125,9 @@ class Drawn(var view: TableView? = null) {
     /** What the last move was made with, until it is seen. */
     var played: Set<PiecePlace> = emptySet()
 
+    /** How its board is seen. */
+    internal var look = Look.Whole
+
     /** The way to rest of all that was last rolled on it. */
     var tumbles: Map<Pair<PiecePlace, Piece>, Tumble> = emptyMap()
 

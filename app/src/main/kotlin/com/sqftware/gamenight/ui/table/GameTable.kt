@@ -151,7 +151,7 @@ fun GameTable(
 
     Box(modifier.fillMaxSize().then(if (looms) Modifier.cutByRail(past) else Modifier)) {
         tables.firstOrNull { it.view.looming == null }?.let { table ->
-            Seen(table === ui) { OpenTable(table, onMove, it.beneath(rising), { place -> if (!looms) menuMark(place) }, order, onOrder, racks, onNotebook) }
+            Seen(table === ui) { OpenTable(table, onMove, it.beneath(rising), { place -> if (!looms) menuMark(place) }, order, onOrder, racks, onNotebook, seesWhole = rising.before != null) }
         }
         if (rising.before != null) RisingTower({ rising.part }, { rising.now?.run { copy(at = at - rising.corner) } }, Modifier.matchParentSize())
         tables.firstOrNull { it.view.looming != null && (it === ui || rising.isUpright) }?.let { table ->
@@ -181,9 +181,10 @@ private fun OpenTable(
     onOrder: ((HandOrder) -> Unit)?,
     racks: Racks,
     onNotebook: (() -> Unit)?,
+    seesWhole: Boolean,
 ) {
     val drawn = LocalFlight.current.drawn
-    val plan = TablePlan(ui.view, ui.seats, order, racks, drawn.played)
+    val plan = TablePlan(ui.view, ui.seats, order, racks, drawn.played, seesWhole)
     val touches = rememberTouches(ui) { seat, move ->
         // Not what is picked once the move is answered, which may be the next already
         drawn.played = move.pieces

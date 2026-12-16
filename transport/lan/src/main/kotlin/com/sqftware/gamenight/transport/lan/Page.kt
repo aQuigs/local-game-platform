@@ -5,6 +5,7 @@ import com.sqftware.gamenight.platform.PROTOCOL
 import com.sqftware.gamenight.platform.TABLE_WIRE
 import com.sqftware.gamenight.platform.WEB_ADDRESS
 import com.sqftware.gamenight.table.Deck
+import com.sqftware.gamenight.table.Outline
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Property
@@ -13,6 +14,7 @@ import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.TowerPicture
 import com.sqftware.gamenight.table.TowerTune
+import com.sqftware.gamenight.table.outlines
 import com.sqftware.gamenight.transport.socket.hostOverSocket
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -39,6 +41,7 @@ private val FILES = mapOf(
     "seal.js" to ContentType.Text.JavaScript,
     "sjcl.js" to ContentType.Text.JavaScript,
     "offer.js" to ContentType.Text.JavaScript,
+    "outlined.js" to ContentType.Text.JavaScript,
     "chain.js" to ContentType.Text.JavaScript,
     "chat.js" to ContentType.Text.JavaScript,
     "closeup.js" to ContentType.Text.JavaScript,
@@ -64,6 +67,7 @@ private val FILES = mapOf(
     "pieces.js" to ContentType.Text.JavaScript,
     "rack.js" to ContentType.Text.JavaScript,
     "rise.js" to ContentType.Text.JavaScript,
+    "zoom.js" to ContentType.Text.JavaScript,
     "sets.js" to ContentType.Text.JavaScript,
     "roll.js" to ContentType.Text.JavaScript,
     "sketch.js" to ContentType.Text.JavaScript,
@@ -75,7 +79,7 @@ private val FILES = mapOf(
     "table.js" to ContentType.Text.JavaScript,
 )
 
-private val PICTURES = listOf("agents", "arrow", "baccaratadded", "blocks", "cars", "catseyes", "cliff", "climber", "crapsadded", "crossings9", "crossings13", "crossings19", "desk", "deskfinger", "deskgoal", "deskhands", "dial", "dimples", "field", "goldballs", "headshots", "hippos", "kerplunk", "mahjong", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "plinko", "plinkochip", "pond", "popdie", "popdome", "pouch", "roulettebowl", "roulettewheel", "roulettewheelsingle", "sleeper", "sleeperbutton", "sleeperup", "soldiers", "tallblocks", "thumbprint", "towerbase", "towerdrum", "towerout", "towerrise", "tubebase", "tubeblue", "tubepurple", "tubeyellow", "wheel") + (PrintedBoard.entries - PrintedBoard.STUDIO + Print.sheets.keys + TokenSheet.entries).map { it.name.lowercase() }
+private val PICTURES = listOf("agents", "arrow", "baccaratadded", "blocks", "cars", "catseyes", "cliff", "climber", "crapsadded", "crossings9", "crossings13", "crossings19", "desk", "deskfinger", "deskgoal", "deskhands", "dial", "dimples", "field", "goldballs", "headshots", "hippos", "kerplunk", "mahjong", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "plinko", "plinkochip", "pond", "popdie", "popdome", "pouch", "roulettebowl", "roulettewheel", "roulettewheelsingle", "sleeper", "sleeperbutton", "sleeperup", "soldiers", "tallblocks", "thumbprint", "towerbase", "towerdrum", "towerout", "towerrise", "towertop", "tubebase", "tubeblue", "tubepurple", "tubeyellow", "wheel") + (PrintedBoard.entries - PrintedBoard.STUDIO + Print.sheets.keys + TokenSheet.entries).map { it.name.lowercase() }
 
 private val FONTS = listOf("jost.ttf", "chonburi.ttf")
 
@@ -122,6 +126,7 @@ fun Route.page(browsers: Browsers) {
     send("/pictures.svg", ContentType.Image.SVG) { browsers.pictures.toByteArray() }
     serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n" }
     serve("/links.js", ContentType.Text.JavaScript) { "export const WEB_ADDRESS = /(${WEB_ADDRESS.pattern})/gi;\n" }
+    send("/outlines.js", ContentType.Text.JavaScript) { PrintedBoard.entries.filter { it.outlines.isNotEmpty() }.joinToString(prefix = "export const OUTLINES = { ", postfix = " };\n") { "$it: { ${it.outlines.written} }" }.encodeToByteArray() }
     serve("/boards.js", ContentType.Text.JavaScript) { PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, abreast: ${it.abreast}, chipsAbreast: ${it.chipsAbreast}, rows: ${it.rows}, isFramed: ${it.isFramed} }" } }
     send("/deeds.js", ContentType.Text.JavaScript) { deeds.toByteArray() }
     serve("/prints.js", ContentType.Text.JavaScript) { prints }
@@ -143,6 +148,8 @@ private val prints = """
     export const ALL_FACE = [${Deck.entries.filter { it.isAllFace }.joinToString { "'$it'" }}];
     export const TOKENS = { room: ${TokenSheet.ROOM}, sheets: [${TokenSheet.entries.joinToString { "['${it.name.lowercase()}', ${it.columns}, ${it.rows}]" }}] };
 """.trimIndent()
+
+private val Map<String, Outline>.written get() = entries.joinToString { (name, outline) -> "'$name': [${outline.corners.joinToString { (x, y) -> "[$x, $y]" }}]" }
 
 /** Every property, in the order a hand is sorted by, and what is on its deed. */
 private val deeds get() = Property.entries.joinToString("\n", "export const DEEDS = {\n", "\n};\n") { property ->

@@ -2,6 +2,7 @@
 // the tower once it stands
 import { h } from './dom.js';
 import { AWAY, GETS_UP, LIES_DOWN, TOWER } from './tower.js';
+import { ZOOM, zoom } from './zoom.js';
 
 const { anchor: ANCHOR, rise: VIEWS, base: { under: UNDER } } = TOWER;
 
@@ -11,6 +12,9 @@ const ABOVE_BASE = `inset(0 0 ${VIEWS.height - VIEWS.anchor.y - (UNDER.top - ANC
 
 // Where each of its views is all there is of it, one turning into the next in between
 const TURNS = Array.from({ length: VIEWS.views }, (_, view) => UPRIGHT * view / (VIEWS.views - 1));
+
+// How far on its way from its first view to the next one that gets up has come over the picture of it lying on its board, which is not quite the same
+const COMES = TURNS[1] / 2;
 
 const IN_AND_OUT = 'cubic-bezier(.65, 0, .35, 1)';
 
@@ -70,15 +74,19 @@ function turning(isGoing) {
     return [...frames, { ...frames.at(-1), clipPath: ABOVE_BASE }, { ...frames.at(-1), clipPath: ABOVE_BASE, offset: 1 }];
 }
 
-/** A copy of a table as it is seen, where that is. */
+/** A copy of a table, where that is, with all of its board, and where the part of that was that was looked at closely, if any. */
 function copyOf(table) {
     const { x, y, width } = table.getBoundingClientRect();
     const copy = table.cloneNode(true);
+    const part = copy.querySelector('.part.cut');
 
     copy.querySelectorAll('.over').forEach((over) => over.remove());
     Object.assign(copy.style, { left: `${x}px`, top: `${y}px`, width: `${width}px` });
+    part?.classList.remove('cut');
+    part?.querySelector('.board').style.removeProperty('--near');
+    part?.querySelector('.board').style.removeProperty('--past');
 
-    return { copy, x, y };
+    return { copy, x, y, closely: part && table.querySelector('.part > .board').getBoundingClientRect() };
 }
 
 /** What is to be done once `page` is as `fresh` is, for its tower to be seen on its way if it has got up or lain down. */
@@ -95,25 +103,31 @@ export function rising(page, fresh) {
         const to = table && standOf(table);
         if (!to) return;
 
-        if (isUp) go({ millis: GETS_UP, lies: from, stands: to, open: was, loom: table });
-        else go({ millis: LIES_DOWN, lies: to, stands: from, open: copyOf(table), loom: was.copy, table });
+        if (isUp) go({ millis: GETS_UP, stands: to, open: was, loom: table });
+        else go({ millis: LIES_DOWN, stands: from, open: copyOf(table), loom: was.copy, table });
     };
 }
 
 /**
- * Has the tower go from where it `lies` to where it `stands`, with a copy of the `open` table under it, or if there is a `table` to lie on, the other way, with that hidden and
- * a copy of the `loom` gone once it is not upright. Its keys are dark and cannot be clicked until it stands.
+ * Has the tower go from where it lies on a copy of the `open` table, which shows all of its board, to where it `stands`, or if there is a `table` to lie on, the other way, with
+ * that hidden and a copy of the `loom` gone once it is not upright. A board looked at closely zooms out first, or back in after. Its keys are dark and cannot be clicked until
+ * it stands.
  */
-function go({ millis, lies, stands, open, loom, table }) {
+function go({ millis, stands, open, loom, table }) {
     hidden.forEach((each) => each.cancel());
     document.querySelector('.rising')?.remove();
 
     const views = [0, 1].map(() => h('i', { class: 'views', style: `width: ${VIEWS.width}px; height: ${VIEWS.height}px; background-size: ${VIEWS.views * 100}%` }));
-    const layers = h('div', { class: 'rising', 'aria-hidden': 'true', inert: '' }, open.copy, h('div', { class: 'turning' }, views), table && loom);
+    const turns = h('div', { class: 'turning' }, views);
+    const layers = h('div', { class: 'rising', 'aria-hidden': 'true', inert: '' }, open.copy, turns, table && loom);
     document.body.append(layers);
     if (table) loom.querySelectorAll('.foot > :is(.board, .words)').forEach((keys) => keys.remove());
 
-    const timing = { duration: millis, easing: IN_AND_OUT, direction: table ? 'reverse' : 'normal' };
+    const [lies, board] = [standOf(open.copy), open.copy.querySelector('.board')];
+    const wait = open.closely && !table ? ZOOM : 0;
+    const timing = { duration: millis, delay: wait, fill: 'backwards', easing: IN_AND_OUT, direction: table ? 'reverse' : 'normal' };
+    const zooms = !open.closely ? [] : table ? zoom(table.querySelector('.part > .board'), board.getBoundingClientRect(), millis) : [...zoom(board, open.closely), turns.animate({ visibility: ['hidden', 'hidden'] }, wait)];
+    const marks = [open.copy.querySelector('.nearness')?.animate({ opacity: [1, 0] }, { duration: ZOOM, fill: 'forwards' }), table?.querySelector('.nearness')?.animate({ opacity: [0, 1] }, { duration: ZOOM, delay: millis, fill: 'backwards' })];
     const onWay = (node, look) => node.animate(Array.from({ length: FRAMES + 1 }, (_, frame) => look(between(lies, stands, frame / FRAMES))), timing);
     const about = (node, { x, y }, box) => Object.assign(node.style, { transformOrigin: `${x - box.x}px ${y - box.y}px` });
 
@@ -122,9 +136,10 @@ function go({ millis, lies, stands, open, loom, table }) {
         transform: `translate(${x - lies.x}px, ${foot - lies.y}px) scale(${scale / lies.scale}, ${scale / lies.scale * Math.max(Math.cos(part * Math.PI / 2), FLAT)})`,
     }));
     // All on it but its board fades before it can leave the screen
-    for (let kept = open.copy.querySelector('.board'); kept && kept !== open.copy; kept = kept.parentElement) {
-        for (const other of kept.parentElement.children) if (other !== kept) onWay(other, ({ scale }) => ({ opacity: Math.max(1 - (scale / lies.scale - 1) / AWAY, 0) }));
+    for (let kept = board; kept && kept !== open.copy; kept = kept.parentElement) {
+        for (const other of kept.parentElement.children) if (other !== kept && !other.matches('.nearness')) onWay(other, ({ scale }) => ({ opacity: Math.max(1 - (scale / lies.scale - 1) / AWAY, 0) }));
     }
+    turns.animate([{ opacity: 0 }, { opacity: 1, offset: COMES }, { opacity: 1 }], timing);
     views.forEach((view, at) => {
         onWay(view, ({ x, y, scale }) => ({ transform: `translate(${x - VIEWS.anchor.x * scale}px, ${y - VIEWS.anchor.y * scale}px) scale(${scale})` }));
         view.animate(turning(at === 0), timing);
@@ -139,6 +154,8 @@ function go({ millis, lies, stands, open, loom, table }) {
     const under = baseOf(stands);
     const upright = [{ opacity: 0, easing: 'step-end' }, { opacity: 1, offset: UPRIGHT }, { opacity: 1 }];
     hidden = [
+        ...zooms,
+        ...marks.filter(Boolean),
         onWay(looms.firstChild, ({ x, y, scale }) => ({ transform: `translate(${x - stands.x}px, ${y - stands.y}px) scale(${scale / stands.scale})` })),
         // As far from the tower's base as it is to lie once that stands, and growing with the tower, so that a stone that is that base never leaves it
         onWay(foot, (way) => {
@@ -153,7 +170,7 @@ function go({ millis, lies, stands, open, loom, table }) {
         looms.animate([{ opacity: 0 }, { opacity: 0, offset: UPRIGHT }, { opacity: 1 }], timing),
         (table ? loom : foot).animate(upright, timing),
     ];
-    if (!table) hidden.push(...[...loom.querySelectorAll('.foot > :is(.board, .words)')].map((keys) => keys.animate({ visibility: ['hidden', 'hidden'] }, millis)));
+    if (!table) hidden.push(...[...loom.querySelectorAll('.foot > :is(.board, .words)')].map((keys) => keys.animate({ visibility: ['hidden', 'hidden'] }, wait + millis)));
     if (table) hidden.push(...[...table.querySelectorAll(':scope > :not(header, .over), header > :not(button)')].map((node) => node.animate({ opacity: [0, 0] }, millis)));
     Promise.all(layers.getAnimations({ subtree: true }).map(({ finished }) => finished)).then(() => layers.remove(), () => {});
 }

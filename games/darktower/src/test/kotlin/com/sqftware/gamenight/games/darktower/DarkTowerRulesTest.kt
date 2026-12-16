@@ -25,6 +25,7 @@ import com.sqftware.gamenight.table.TowerPicture
 import com.sqftware.gamenight.table.TowerTune
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
+import com.sqftware.gamenight.table.outlines
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
@@ -688,6 +689,40 @@ class DarkTowerRulesTest {
         assertEquals(listOf(1_450L, 1_320L, 795L, 800L), lasts(isFast = true, *battle))
         assertEquals(listOf(3_080L, 3_230L, 880L, 1_590L, 520L), lasts(isFast = false, *plague))
         assertEquals(listOf(1_540L, 3_230L, 440L, 795L, 520L), lasts(isFast = true, *plague))
+    }
+
+    @Test
+    fun whatIsSeenCloselyStaysWhileThePawnSteps() {
+        val (from, to) = listOf("a12", "a11").map(Realm::space)
+        val stepped = turnOf(band(to), phase = Phase.Stepping(from))
+
+        assertEquals(DarkTower.view(turnOf(band(from)), ann).closely, DarkTower.view(stepped, ann).closely)
+    }
+
+    @Test
+    fun aPlayerAloneSeesTheNextTurnCloselyAsSoonAsTheTowerIsDown() {
+        fun looks(state: DarkTowerState) = state.goes("a11").rolling(11).says("Move").shows().map { DarkTower.view(it, ann).closely }
+        val next = DarkTower.view(alone(band(Realm.space("a11"))), ann).closely
+
+        assertEquals(listOf(next), looks(alone(band())).distinct())
+        assertEquals("of others first", null, looks(turnOf(band())).first())
+    }
+
+    @Test
+    fun theKingdomThatAPawnIsInIsTheNearestToItsPlayer() {
+        for ((stage, citadel) in listOf(ARISILON, BRYNTHIA, DURNIN, ZENON).map { Realm.space(Place.CITADEL, it) }.withIndex()) {
+            val view = DarkTower.view(turnOf(band(citadel, stage = 2 * stage)), ann)
+            val pawn = view.piles.first { it.id == citadel.pile }.place as PilePlace.Cell
+
+            assertEquals("$citadel", stage, view.turned)
+            assertTrue("$citadel at $pawn", pawn.row + pawn.rows > PrintedBoard.DARKTOWER.rows - 20 && pawn.column in 60..120)
+        }
+        assertEquals("another's", 1, DarkTower.view(turnOf(band()), bob).turned)
+    }
+
+    @Test
+    fun everySpaceHasItsOutline() {
+        for (space in Realm.spaces) assertEquals("$space", 0f, PrintedBoard.DARKTOWER.outlines[space.pile.name]?.run { space.center.let { (x, y) -> far(x.toFloat(), y.toFloat()) } })
     }
 
     @Test

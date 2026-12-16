@@ -51,6 +51,14 @@ class WatchedTest {
     }
 
     @Test
+    fun aBoardLiesAsTheFirstSeatSeesItWithNothingToLookAtClosely() {
+        val (seven) = cards("7H")
+        val views = List(2) { seat -> TableView(listOf(PileView(pile, "", PileLayout.ROW, listOf(seven), PilePlace.Cell(seat, 0))), turned = seat + 1, closely = PilePlace.Cell(0, 0)) }
+
+        assertEquals(views.first().copy(closely = null), watched(views, before = null))
+    }
+
+    @Test
     fun aPileMissingFromSomeViewStaysAsItWasAndOneInNoneIsGone() {
         val (seven) = cards("7H")
         val before = table(pile(seven))

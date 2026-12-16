@@ -2,8 +2,8 @@
 <!--
 Lays out the pictures of Dark Tower from scans of the real board and film, photos of its pieces, what was measured on both (board.json and
 pieces/pieces.json), and the towertop and towershadow of tools/tower.html, which are all in the folder named by ?art=. Open this from a server at
-the root of the repo, with #darktower, #darktowerpawns or #towerdrum, and save it, with a clear background, as the file of that name in
-app/src/main/res/drawable-nodpi. The fourth picture there is the towerout of tools/tower.html.
+the root of the repo, with #darktower, #towertop, #darktowerpawns or #towerdrum, and save it, with a clear background, as the file of that name in
+app/src/main/res/drawable-nodpi. The others there are made by tools/tower.html.
 All is measured in the cells of PrintedBoard.DARKTOWER.
 -->
 <meta charset="utf-8">
@@ -24,9 +24,10 @@ const FOOT = 22;
 const FLAT = 25;
 const FLAG = { wide: 17.6, tall: 12.5, pole: 5 };
 
-// The board is so many millimeters wide, and so is the picture of the tower from above, whose middle is so far in from its left and its top
+// The board is so many millimeters wide, and so is the picture of the tower from above, whose middle is so far in from its left and its top. On the board it takes up so
+// many cells, and its picture begins where it does and is twice as large, for its shadow
 const BOARD = 593;
-const TOWER = { wide: 300, middle: 82 };
+const TOWER = { wide: 300, middle: 82, cells: 50 };
 
 // The film of the tower, as it lies on the drum: three pictures to a stop, one over another
 const FILM = ['warrior', 'food', 'beast', 'scout', 'healer', 'gold', 'goldkey', 'silverkey', 'brasskey', 'dragon', 'sword', 'pegasus', 'wizard', 'bazaar', 'keymissing', 'victory', 'warriors', 'brigands', 'cursed', 'lost', 'plague'];
@@ -64,18 +65,19 @@ function standing(name) {
     return image(`pieces/${name}`, { x: (EACH - width) / 2, y: FOOT - width * foot[1], width });
 }
 
-/** The tower in the middle of the board, at its true size and with its shadow under it. */
+/** The tower at its true size, with its shadow under it. */
 function tower() {
-    const scale = 200 / BOARD, place = { x: 100 - TOWER.middle * scale, y: BARE + 100 - TOWER.middle * scale, width: TOWER.wide * scale };
+    const scale = 200 / BOARD, start = TOWER.cells / 2 - TOWER.middle * scale;
 
-    return image('towershadow', place) + image('towertop', place);
+    return ['towershadow', 'towertop'].map((file) => image(file, { x: start, y: start, width: TOWER.wide * scale }));
 }
 
 const flat = (file) => image(file, { x: (EACH - FLAT) / 2, y: 0, width: FLAT, height: EACH });
 const flag = (kingdom) => image(`flag-${kingdom}`, { x: FLAG.pole, y: FOOT - FLAG.tall, width: FLAG.wide, height: FLAG.tall });
 
 const PICTURES = {
-    darktower: () => drawn(200, 212, 1440, [image('board', { x: 0, y: BARE, width: 200 }), ...board.spaces.filter((space) => space.building).map(building), tower()]),
+    darktower: () => drawn(200, 212, 2048, [image('board', { x: 0, y: BARE, width: 200 }), ...board.spaces.filter((space) => space.building).map(building)]),
+    towertop: () => drawn(TOWER.cells * 2, TOWER.cells * 2, 1200, tower()),
     darktowerpawns: () => drawn(EACH * 5, EACH * 3, 1200, [
         ...KINGDOMS.map((kingdom) => standing(`warrior-${kingdom}`)), ...KINGDOMS.map(flag),
         ...['brass', 'silver', 'gold'].map((key) => flat(`key-${key}`)), flat('pegasus-token'), standing('dragon'),

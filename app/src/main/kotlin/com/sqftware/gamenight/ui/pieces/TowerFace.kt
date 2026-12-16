@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -69,6 +70,13 @@ private const val HAZE = 0.05f
 
 private const val BLINK_MILLIS = 550
 
+/** How many times as large as its foot the picture of one that lies on its board is, for its shadow. */
+private const val SHADOWED = 2f
+
+/** How far on its way from its first view to the next one that gets up has come over that picture, which is not quite the same. */
+private const val COMES = 0.5f
+
+private val Lain = PictureSheet(R.drawable.towertop)
 private val Body = PictureSheet(R.drawable.towerout)
 private val Film = PictureSheet(R.drawable.towerdrum, columns = 3, rows = 7)
 
@@ -82,12 +90,16 @@ internal val PixelBox.rect get() = Rect(left.toFloat(), top.toFloat(), right.toF
 internal val LocalOnItsBase = staticCompositionLocalOf { false }
 
 /**
- * A [tower], which is in the board's own picture unless it is out, and then down to its base, from as high as leaves its window in sight, and as large as fills this if it
+ * A [tower], which is seen from above unless it is out, and then down to its base, from as high as leaves its window in sight, and as large as fills this if it
  * stands on that, while the rest of it reaches past this, with so much of the time [left] that its drum turns.
  */
 @Composable
 internal fun TowerFace(tower: Tower, left: () -> Float, modifier: Modifier) {
-    if (!tower.isOut) return Box(modifier)
+    if (!tower.isOut) {
+        val top = Lain.read(LocalResources.current)
+
+        return Box(modifier.drawBehind { put(Lain, top, Rect(Offset.Zero, size * SHADOWED)) })
+    }
 
     val (body, film) = listOf(Body, Film).map { it.read(LocalResources.current) }
     val isDark by if (tower.isFlashing) blinking() else remember { derivedStateOf { false } }
@@ -165,7 +177,7 @@ internal fun lying(at: Offset, cell: Float) = Stand(at, cell / Place.rise.cell)
 /** From here on its way up it stands: its own pictures come over the last of its views, which has the top of it as well, and its base is what looms stands on. */
 internal val Upright = 1 - 1f / Place.rise.views
 
-/** It so far on its way up, as one of its views that turns into the next, until it is upright. */
+/** It so far on its way up, as one of its views that turns into the next, until it is upright. Lying, it is as its board draws it. */
 @Composable
 internal fun RisingTower(part: () -> Float, stand: () -> Stand?, modifier: Modifier) {
     val views = Views.read(LocalResources.current)
@@ -173,13 +185,14 @@ internal fun RisingTower(part: () -> Float, stand: () -> Stand?, modifier: Modif
     Canvas(modifier) {
         val now = stand() ?: return@Canvas
         val way = part() / Upright * (Place.rise.views - 1)
+        if (way <= 0) return@Canvas
         val view = with(Place.rise) { Rect(now.at - anchor.offset * now.scale, Size(width.toFloat(), height.toFloat()) * now.scale) }
         val (first, on) = way.toInt() to way % 1
 
         if (way >= Place.rise.views - 1) return@Canvas clipRect(bottom = now.base.top) { put(Views, views, view, column = Place.rise.views - 1) }
 
         // Added rather than one over the other, for it to be as solid as either where both have it
-        drawContext.canvas.withSaveLayer(size.toRect(), Paint()) {
+        drawContext.canvas.withSaveLayer(size.toRect(), Paint().apply { alpha = (way / COMES).coerceAtMost(1f) }) {
             put(Views, views, view, column = first, alpha = 1 - on)
             put(Views, views, view, column = first + 1, alpha = on, blendMode = BlendMode.Plus)
         }

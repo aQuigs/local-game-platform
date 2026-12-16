@@ -1,3 +1,5 @@
+import { farFromSpace } from './outlined.js';
+
 // How far the pointer goes, in pixels, before it is no longer a click
 export const SLOP = 6;
 
@@ -17,7 +19,7 @@ const NEAR = .37;
 const moverOf = (cell) => cell.querySelector('.card.picked') ?? cell.querySelector('.card:is(.can, .untold)') ?? cell.querySelector('.slot:last-child > .card');
 
 /** What a click or a drop on is never for a cell beside it, even where they are small, as in the app. */
-const SOLID = '.printed .cell:not(.small) .slot:not(:has(.die))';
+const SOLID = '.printed:not(.outlined) .cell:not(.small) .slot:not(:has(.die))';
 
 function lay(piece, x, y, size = '') {
     if (!piece) return;
@@ -27,8 +29,16 @@ function lay(piece, x, y, size = '') {
     (piece.closest('.cell') ?? piece).style.zIndex = x || y ? 2 : '';
 }
 
-/** How far a point of the window is from a node. */
+/** What a cell is clicked by in place of all of it, where it has an outline. */
+const spaceOf = (cell) => cell.querySelector(':scope > .space');
+
+/** Whether a pointer is in the outline of a cell, whatever stands before that. */
+const isOn = (cell, { clientX, clientY }) => document.elementsFromPoint(clientX, clientY).includes(spaceOf(cell));
+
+/** How far a point of the window is from a node, if it is not in its outline. */
 function farFrom(node, x, y) {
+    if (spaceOf(node)) return farFromSpace(spaceOf(node), x, y);
+
     const { left, right, top, bottom } = node.getBoundingClientRect();
 
     return Math.hypot(Math.max(left - x, x - right, 0), Math.max(top - y, y - bottom, 0));
@@ -56,7 +66,7 @@ function nearTo(board, x, y, spaces = 'button.goal') {
     // Each triangle's box lies over half of the next one's
     const isTriangular = board?.matches('.triangular');
     const far = (cell) => (isTriangular ? Math.hypot(middleOf(cell)[0] - x, middleOf(cell)[1] - y) : farFrom(cell, x, y));
-    const isNear = (cell) => far(cell) < (TOUCHABLE - (isTriangular ? 0 : Math.min(cell.offsetWidth, cell.offsetHeight))) / 2;
+    const isNear = (cell) => far(cell) < (TOUCHABLE - (isTriangular || spaceOf(cell) ? 0 : Math.min(cell.offsetWidth, cell.offsetHeight))) / 2;
 
     return [...board?.querySelectorAll(spaces) ?? []].filter(isNear).sort((a, b) => far(a) - far(b))[0];
 }
@@ -87,14 +97,18 @@ function onBoard(cell) {
         own: cell,
         piece: () => moverOf(cell),
 
-        drop(up, by) {
+        drop(up, down, farthest) {
             const mover = moverOf(cell);
             if (mover?.matches('.model')) return { to: cornered(cell.closest('.board'), mover.getBoundingClientRect()), stays: true };
 
             const cells = cellsAt(up.clientX, up.clientY);
             const isSolid = document.elementsFromPoint(up.clientX, up.clientY).some((node) => node.matches(SOLID));
+            const by = Math.hypot(up.clientX - down.clientX, up.clientY - down.clientY);
             // A slip over a tower is no drag to what is behind it
-            const to = !farFrom(cell, up.clientX, up.clientY) && by < cell.offsetWidth / 2 ? cell : cells.find(isGoal) ?? (isSolid ? null : nearTo(document.querySelector(SCANT), up.clientX, up.clientY)) ?? cells[0];
+            const isSlip = spaceOf(cell) ? by < TOUCHABLE / 2 || isOn(cell, up) : !farFrom(cell, up.clientX, up.clientY) && by < cell.offsetWidth / 2;
+            // A click that slid in the outline of where it can go is for that, though a pawn stands before it
+            const space = farthest < TOUCHABLE / 2 && spaceOf(cell) && cells.find((each) => isGoal(each) && isOn(each, down) && isOn(each, up));
+            const to = space || (isSlip ? cell : cells.find(isGoal) ?? (isSolid ? null : nearTo(document.querySelector(SCANT), up.clientX, up.clientY)) ?? cells[0]);
 
             return { to: (isGoal(to) || to !== cell && to && moverOf(to)?.matches('.swap')) && to, stays: to === cell };
         },
@@ -208,7 +222,9 @@ export function follow(down, drag, drop) {
  * not picked yet, and one on where it is dropped.
  */
 addEventListener('pointerdown', (down) => {
-    const cell = down.target.closest?.('button.cell');
+    // By all of it, even where it stands over the outline of somewhere else
+    const standing = down.target.closest?.('.space') && cellsAt(down.clientX, down.clientY).find((each) => moverOf(each)?.matches(LIVE));
+    const cell = standing ?? down.target.closest?.('button.cell');
     const tile = down.target.closest?.(':is(.hand, .sets) .racked .card:not(.empty), .table:has(.hand .racked) .cell .card');
     const apart = down.target.closest?.('div.cell button.card');
     const held = tile ? onRack(tile, down.pointerType === 'touch') : apart ? onItsOwn(apart) : cell && onBoard(cell);
@@ -219,11 +235,13 @@ addEventListener('pointerdown', (down) => {
     let isTouched = false;
     let hasPicked = false;
     let last;
+    let farthest = 0;
 
     function drag(move) {
         last = move;
         const [x, y] = [move.clientX - down.clientX, move.clientY - down.clientY];
-        if (!isDragged && Math.hypot(x, y) < SLOP) return;
+        farthest = Math.max(farthest, Math.hypot(x, y));
+        if (!isDragged && farthest < SLOP) return;
 
         isDragged = true;
         // Where what else is picked could go, this can only be picked without it
@@ -254,7 +272,7 @@ addEventListener('pointerdown', (down) => {
         // It is not one of the two
         swallowClick();
 
-        const { to, stays, places } = up.type === 'pointerup' ? held.drop(up, Math.hypot(up.clientX - down.clientX, up.clientY - down.clientY)) : {};
+        const { to, stays, places } = up.type === 'pointerup' ? held.drop(up, down, farthest) : {};
         // What else is picked is not what was dragged
         const goes = isTouched && to;
         const laid = piecesOf(held);

@@ -61,6 +61,9 @@ interface DragGround {
     /** Where a piece [from] its place is dropped, having been dragged so far [by]. */
     fun pileAt(at: Offset, from: PiecePlace, by: Offset): PileId?
 
+    /** What a tap was on that slid from [start] to [end] and no farther, if that is not for the piece there. */
+    fun slidOn(start: Offset, end: Offset): PileId? = null
+
     /** These positions of a pile, as they lie. */
     fun inOrder(pile: PileId, positions: Set<Int>): List<Int> = positions.sorted()
 
@@ -112,6 +115,8 @@ fun Modifier.dragging(drag: Drag, ground: DragGround, touches: Map<PileId, Touch
             var last = awaitTouchSlopOrCancellation(down.id) { change, _ -> if (canArrange || touch() != null) change.consume() } ?: return@awaitEachGesture
             var isTouched = false
             var hasPicked = false
+            fun off() = (last.position - down.position).getDistance()
+            var farthest = off()
 
             fun pick() {
                 if (isTouched) return
@@ -132,6 +137,7 @@ fun Modifier.dragging(drag: Drag, ground: DragGround, touches: Map<PileId, Touch
                     pick()
                     drag.by += change.positionChange()
                     last = change
+                    farthest = maxOf(farthest, off())
                     drag.over = lies.pileAt(last.position, from, drag.by)?.takeIf { isTouched && (now[it] as? Touch.Whole)?.takesPick == true }
                     change.consume()
                 }
@@ -141,7 +147,8 @@ fun Modifier.dragging(drag: Drag, ground: DragGround, touches: Map<PileId, Touch
             }
             // Where a finger is lifted may be well past where it was last seen to move
             val end = currentEvent.changes.firstOrNull { it.id == last.id }?.position ?: last.position
-            val on = if (isDropped) lies.pileAt(end, from, drag.by) else null
+            val hasSlid = farthest < viewConfiguration.minimumTouchTargetSize.width.toPx() / 2
+            val on = if (isDropped) lies.slidOn(down.position, end).takeIf { hasSlid } ?: lies.pileAt(end, from, drag.by) else null
             val onto = lies.pieceAt(end)?.takeIf { it.pile == on }?.position
             // What else is picked is not what was dragged
             val to: (() -> Unit)? = when (val found = now[on].takeIf { isTouched }) {

@@ -222,7 +222,7 @@ a { color: var(--gold); }
 /* As large as its line has room for, at about half as wide as tall to a letter */
 .notice.cheered { color: var(--gold); font-size: clamp(1.15rem, calc((100vw - 16px) * 1.7 / var(--letters)), 1.6rem); }
 /* Beside the rest, it wraps under the board rather than widen its column and push the rest off the screen */
-@media (orientation: landscape) { .shared:has(> .board) > .notice { width: 0; min-width: 100%; } }
+@media (orientation: landscape) { .shared:has(> .board, > .part) > .notice { width: 0; min-width: 100%; } }
 @media (prefers-reduced-motion: no-preference) { .notice.cheered { animation: cheer .4s ease-out; } }
 @keyframes cheer { from { scale: .5; } }
 
@@ -573,7 +573,25 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .pegholes .cell.can:has(.orb)::after { content: none; }
 .pegholes .cell.spread { --fill: .3; display: grid; grid: repeat(2, calc(var(--card) * var(--fill))) / repeat(2, calc(var(--card) * var(--fill))); place-content: center; gap: calc(var(--card) * .03); }
 .board.field { --tall: 1; --fill: .98; border-color: #4a5878; background: url(field.webp) 0 0 / 100% 100%; }
-.darktower .cell.can::after { z-index: 1; border-radius: 50%; box-shadow: 0 0 0 1px #0007, inset 0 0 0 1px #0007; }
+/* A board whose spaces are lit and clicked as they are printed, as the app's Outlined.kt has it, each by what lies over all pieces for that */
+.board.board.outlined { position: relative; isolation: isolate; background: none; }
+.ground, .ground svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ground { background: var(--picture) 0 0 / 100% 100%; }
+.ground .unlit { fill: #06140d57; fill-rule: evenodd; mask: var(--picture) 0 0 / 100% 100%; }
+.ground .wash { fill: #ffd54a26; stroke: #ffe9a8; stroke-width: max(var(--card) * .4, 1px); stroke-linejoin: round; }
+.ground .wash path { vector-effect: non-scaling-stroke; }
+.outlined .cell { pointer-events: none; }
+.outlined .cell.can::after { content: none; }
+.outlined button.cell .card { pointer-events: auto; }
+.outlined .cell .card.man { --ring: none; }
+.outlined .space { position: absolute; z-index: 3; pointer-events: auto; touch-action: none; }
+@media (hover: hover) { .outlined .goal .space:hover { background: #ffd54a40; } }
+/* What a part of it to look at closely is seen through, which is as large as all of it is */
+.part { --past: 0; position: relative; display: grid; margin-inline: -10px; }
+.part.cut { overflow: clip; border-radius: 6px; }
+.nearness { position: absolute; z-index: 1; right: 4px; bottom: 4px; width: 32px; height: 32px; padding: 3px; border: 1px solid #fff; border-radius: 50%; background: #101214b3; }
+.nearness::before { content: ""; position: absolute; inset: -8px -4px -4px -8px; }
+.nearness svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .field .cell, .painted.field .cell.can::after { border-radius: 16%; }
 .board.dimples { --room: calc((100dvh - 220px) / var(--rows)); --least: 10px; --tall: 1.732; --fill: 1.56; border-color: #b8894e; background: url(dimples.webp) 0 0 / 100% 100%; }
 .dimples .cell::before { inset-inline: 6.7%; }
@@ -858,6 +876,8 @@ div.cell.fan { pointer-events: none; }
 .prop.popDie .dome { inset: 0; width: 100%; translate: none; background-image: url(popdome.webp); }
 /* As the app's TowerFace has it: down to its base, filling its place where it stands on that, and otherwise with a large picture before more of the tower comes into sight over it */
 .card.prop.tower { container-type: size; }
+.card.prop.tower:empty { overflow: visible; }
+.card.prop.tower:empty::before { content: ""; position: absolute; inset: 0 -100% -100% 0; background: url(towertop.webp) 0 0 / 100% 100%; }
 .tower .standing { --pixel: calc(100cqh / (var(--base) - var(--top))); position: absolute; bottom: calc((var(--base) - var(--height)) * var(--pixel)); left: 50%; width: calc(var(--width) * var(--pixel)); height: calc(var(--height) * var(--pixel)); translate: -50%; }
 @media (orientation: landscape) {
     .tower .standing { --pixel: clamp(100cqh / var(--bottom), 137px / var(--picture), 100cqh / (var(--bottom) - var(--top))); bottom: calc((var(--bottom) - var(--height)) * var(--pixel)); }
@@ -1042,7 +1062,7 @@ div.cell.fan { pointer-events: none; }
 }
 
 /* As large as the height left to it allows, which is all that nothing else needs */
-.table:has(.board.unframed) .board.board.printed { --card: min(calc((100vw - 12px) / var(--columns)), calc((100dvh - var(--rest)) / var(--rows))); --room: var(--card); margin-inline: -10px; border: 0; border-radius: 0; box-shadow: none; }
+.table:has(.board.unframed) .board.board.printed { --card: calc(var(--near, 1) * min((100vw - 12px) / var(--columns), (100dvh - var(--rest)) / var(--rows))); --room: var(--card); margin: var(--past, 0 -10px); border: 0; border-radius: 0; box-shadow: none; }
 .table:has(.board.unframed) {
     .controls { flex-wrap: nowrap; }
     .buttons { flex: none; }
