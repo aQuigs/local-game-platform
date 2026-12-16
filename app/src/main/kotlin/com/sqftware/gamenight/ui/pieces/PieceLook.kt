@@ -96,6 +96,7 @@ val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.FLAP -> FlapLook
     PieceKind.PIG -> PigLook
     PieceKind.MARK -> MarkLook
+    PieceKind.INK -> InkLook
     PieceKind.CHESSMAN -> ChessmanLook
     PieceKind.BLOCK -> BlockLook
     PieceKind.PORTRAIT -> PortraitLook
@@ -224,6 +225,14 @@ private object MarkLook : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.pieces
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
         (piece as? Mark)?.let { MarkFace(it, width, modifier, it.sign.name.takeIf { speaks }, dimmed) }
     }
+}
+
+private object InkLook : PieceLook(aspect = 1f, corner = 0f, R.plurals.pieces_described) {
+    override val isFilling get() = true
+    override val isCounted get() = false
+
+    @Composable
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = InkFace(piece, { 0f }, modifier.size(width))
 }
 
 private object ChessmanLook : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {

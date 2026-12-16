@@ -307,7 +307,7 @@ private fun Modifier.washed() = background(Wash).border(1.5.dp, WashEdge)
 private fun Modifier.dotted() = drawBehind { drawCircle(Color.White, size.width * 0.12f, alpha = 0.35f) }
 
 /** As its look has it, where it lies. */
-internal val PileView.cut: Shape? get() = kind.look.cut(isTurned = (place as? PilePlace.Cell)?.shade == Shade.TRIANGLE_DOWN)
+internal val PileView.cut: Shape? get() = if ((place as? PilePlace.Cell)?.shade == Shade.BETWEEN_DOTS) Diamond else kind.look.cut(isTurned = (place as? PilePlace.Cell)?.shade == Shade.TRIANGLE_DOWN)
 
 /** What a ring goes around. */
 private val PileView.outline: Shape? get() = when (val piece = pieces.singleOrNull()) {
@@ -320,7 +320,7 @@ private val PileView.outline: Shape? get() = when (val piece = pieces.singleOrNu
 private val PileView.ringedCard: Int? get() = pieces.indices.lastOrNull().takeIf { isThrown || isAmongOthers }
 
 /** Whether nothing around it shows that it can be touched: the front of an upright board does, in a tray, along a printed edge, on a board of lines, in an empty hole of a grid or among cards to choose from so can all the others, a felt says where one can bet, a peg in its hole is only taken back, and a space is lit as it is printed. */
-private val PileView.isUnringed get() = isToBetOn || isOutlined || (place as? PilePlace.Cell)?.run { isUpright || shade.plastic != null || shade.print != null || shade == Shade.PRINTED || shade == Shade.CHOICE || shade == Shade.CROSSING || shade == Shade.GRID && pieces.isEmpty() || shade == Shade.PEGHOLE && pieces.isNotEmpty() } == true
+private val PileView.isUnringed get() = isToBetOn || isOutlined || (place as? PilePlace.Cell)?.run { isUpright || shade.plastic != null || shade.print != null || shade == Shade.PRINTED || shade == Shade.CHOICE || shade == Shade.CROSSING || shade == Shade.BETWEEN_DOTS || shade == Shade.GRID && pieces.isEmpty() || shade == Shade.PEGHOLE && pieces.isNotEmpty() } == true
 
 private val PileView.isOutlined get() = (place as? PilePlace.Cell)?.shade == Shade.OUTLINED
 

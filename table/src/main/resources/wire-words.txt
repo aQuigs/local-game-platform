@@ -296,3 +296,8 @@
 113 Strike at:Int before:Int high:Int=
 113 roulette strikes:list<Strike>=
 113 type Strike
+114 PieceKind INK
+114 Shade BETWEEN_DOTS DOTTED
+114 initial seat:Seat
+114 line isAcross:Boolean
+114 type initial line pen

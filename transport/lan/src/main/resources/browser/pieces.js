@@ -4,6 +4,7 @@ import { PRINTS, TOKENS } from './prints.js';
 import { h } from './dom.js';
 import { keyOf } from './offer.js';
 import { drawPanel, spokenPanel } from './panels.js';
+import { centered } from './paper.js';
 import { drawPrizeWheel } from './prizewheel.js';
 import { drawProp, spokenProp } from './props.js';
 
@@ -567,6 +568,29 @@ const drawBag = (pile, position, looks = '', onclick = undefined) =>
 const drawPouch = (pile, position, looks = '', onclick = undefined) =>
     h(onclick ? 'button' : 'div', { class: `card pouch ${looks}`, onclick, 'aria-label': 'pouch of tiles', ...followed(pile) });
 
+// How tall an initial's letters are, in cells of a dotted sheet
+const INITIAL = .8;
+
+// What a pen is, and what it draws on a dotted sheet over two cells each way: a line from dot to dot, or an initial in the middle of a box
+const INKED = {
+    pen: () => h('svg', { viewBox: '0 0 100 100' }, h('g', { transform: 'rotate(-45 50 50)' },
+        h('path', { d: 'M8 50L22 44.5L22 55.5Z', fill: '#c9a14a', stroke: '#6b5523', 'stroke-width': 1.5, 'stroke-linejoin': 'round' }),
+        h('circle', { cx: 8, cy: 50, r: 1.8, fill: '#1e1e26' }),
+        h('rect', { x: 22, y: 44, width: 58, height: 12, rx: 2, fill: '#eef1f5', stroke: '#9aa3b2', 'stroke-width': 1.5 }),
+        h('path', { d: 'M24 50L78 50', stroke: '#1e1e26', 'stroke-width': 2.5, 'stroke-linecap': 'round' }),
+        h('rect', { x: 78, y: 43, width: 14, height: 14, rx: 3, fill: '#1e1e26' }))),
+    line: ({ isAcross }) => h('svg', { viewBox: '0 0 2 2' }, h('path', { class: 'stroke', pathLength: 1, d: isAcross ? 'M0 1H2' : 'M1 0V2', 'stroke-width': .1 })),
+    initial: ({ letters = '' }) => h('svg', { viewBox: '0 0 2 2' }, centered(letters, 1, 1, INITIAL)),
+};
+
+/** As the app's InkLook. Its `letters` are an initial's, which the table works out from the names at it. */
+function drawInk(pile, position, looks = '', onclick = undefined) {
+    const piece = pile.pieces[position];
+    const face = LOOKS.INK.spoken(piece);
+
+    return h(onclick ? 'button' : 'div', { class: `card ink ${piece.type} ${looks}`, onclick, 'aria-label': face, ...followed(pile, face) }, INKED[piece.type](piece));
+}
+
 // How each kind of piece is shown, as the app's `PieceLook` has it, and how style.css knows a pile of them
 export const LOOKS = {
     CARD: { draw: drawCard, pile: '', isCard: true, aspect: 1.4, pick: 'Pick cards', isSorted: true, spoken: (card) => spokenPrint(card) ?? 'card' },
@@ -605,6 +629,7 @@ export const LOOKS = {
     PANEL: { draw: drawPanel, pile: '', pick: 'Click one', spoken: spokenPanel },
     WHEEL: { draw: (pile, position, looks) => drawPrizeWheel(pile, position, looks, dieAt(pile, position)), pile: '', spoken: ({ wedges, stop = 0 }) => `at ${wedges[stop].words}` },
     PROP: { draw: (pile, position, looks) => drawProp(pile, position, looks, dieAt(pile, position)), pile: '', isBuiltIn: true, spoken: spokenProp },
+    INK: { draw: drawInk, pile: '', spoken: ({ type, letters }) => (type === 'initial' ? letters : type) },
     // Drawn by its board
     PEG: { pile: '' },
     POND: { pile: '' },
