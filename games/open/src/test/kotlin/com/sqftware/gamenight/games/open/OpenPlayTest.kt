@@ -7,12 +7,12 @@ import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -116,7 +116,7 @@ class OpenPlayTest {
         assertEquals(dealt, asked.saying(b, "Keep playing"))
 
         val over = asked.saying(c, "End game").saying(b, "Yes, end it")
-        assertEquals(Outcome(listOf(setOf(a, b, c))), OpenPlay.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(a, b, c))), OpenPlay.outcome(over))
         assertEquals("nobody is still asked", setOf(Notice("ends the game", b)), listOf(a, b, c).map { OpenPlay.view(over, it).notice }.toSet())
     }
 

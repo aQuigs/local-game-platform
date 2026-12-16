@@ -7,11 +7,11 @@ import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.results
 import kotlin.time.Duration.Companion.milliseconds
 import org.junit.Assert.assertEquals
@@ -179,7 +179,7 @@ class RatScrewTest : SlapGameTests<RatScrewState>(RatScrew) {
     fun theSeatThatTakesEveryCardWins() {
         val over = game("2C KC", "", "").flipping(a).slapping(a)
 
-        assertEquals(Outcome(listOf(setOf(a), setOf(b, c))), RatScrew.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(a), setOf(b, c))), RatScrew.outcome(over))
         assertEquals(Notice("wins the game", a), RatScrew.notice(over, b))
         assertEquals(emptyList<Move>(), RatScrew.legalMoves(over, a))
     }
@@ -192,7 +192,7 @@ class RatScrewTest : SlapGameTests<RatScrewState>(RatScrew) {
 
         for (spent in listOf(game("3C", "", pile = "8C 9C").flipping(a), game("3C", "", pile = "8C 9C").slapping(a))) {
             spent.assertPile("")
-            assertEquals(Outcome(listOf(setOf(a), setOf(b))), RatScrew.outcome(spent))
+            assertEquals(outcomeOf(listOf(setOf(a), setOf(b))), RatScrew.outcome(spent))
         }
     }
 

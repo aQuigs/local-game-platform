@@ -433,7 +433,7 @@ private fun GameOver(outcome: Outcome, players: List<Player>, mine: Set<Seat>, v
                     if (outcome.places.size > 1 || said == null && players.size > 1) outcome.places.forEachIndexed { place, seats ->
                         val names = players.filter { it.seat in seats }.joinToString { it.name }
                         // A place past the last one there is a word for is given as its number
-                        val ordinal = ordinals.getOrElse(place) { (place + 1).toString() }
+                        val ordinal = ordinals.getOrElse(place) { (place + 1).toString() }.let { if (place in outcome.tied) stringResource(R.string.over_tied, it) else it }
 
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(

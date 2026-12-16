@@ -10,12 +10,12 @@ import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
@@ -218,7 +218,7 @@ class HeartsTest {
         val last = dealt("2C", "3C", "4H", rules = Rules.DEFAULT.with(Hearts.targetOption, 50)).scoring(20, 49, 30)
         val over = last.playing("2C 3C 4H")
 
-        assertEquals(Outcome(listOf(setOf(a), setOf(c), setOf(b))), Hearts.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(a), setOf(c), setOf(b))), Hearts.outcome(over))
         assertEquals(Notice("wins the game", a), Hearts.notice(over, b))
         assertEquals(emptyList<Move>(), Hearts.legalMoves(over, a))
         assertNull(Hearts.outcome(last.copy(rules = Rules.DEFAULT).playing("2C 3C 4H")))
@@ -228,7 +228,7 @@ class HeartsTest {
     fun seatsTiedForLowestShareTheWin() {
         val over = dealt("2C", "3C", "4H").scoring(20, 99, 20).playing("2C 3C 4H")
 
-        assertEquals(Outcome(listOf(setOf(a, c), setOf(b))), Hearts.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(a, c), setOf(b))), Hearts.outcome(over))
     }
 
     @Test

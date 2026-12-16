@@ -12,10 +12,10 @@ import com.sqftware.gamenight.table.Chart
 import com.sqftware.gamenight.table.Count
 import com.sqftware.gamenight.table.Course
 import com.sqftware.gamenight.table.Measure
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.ResultLine
 import com.sqftware.gamenight.table.Results
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -32,7 +32,7 @@ class GameStatsTest {
 
     private fun show(results: Results?, players: Int = 2) {
         val seats = List(players, ::Seat)
-        val link = stillTable(seats[0], seats, Outcome(seats.map { setOf(it) }), results = results)
+        val link = stillTable(seats[0], seats, placedByLowest(players) { it.index }, results = results)
 
         compose.setContent { GameNightTheme { TableScreen(seats.map { Player(it, names[it.index]) }, listOf(link), Role.OnePhone({}, {}, {}), game = "Hearts") } }
         compose.mainClock.advanceTimeBy(1_500)

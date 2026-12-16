@@ -5,7 +5,6 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
@@ -15,6 +14,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import org.junit.Assert.assertEquals
@@ -205,7 +205,7 @@ class BackgammonTest : GameContract<BackgammonState>(Backgammon) {
     fun theFirstToBearOffAllOfItsCheckersWins() {
         val won = turn(3, 5, anns = mapOf(1 to 1)).move(1, OFF)
 
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), Backgammon.outcome(won))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bob))), Backgammon.outcome(won))
         assertEquals(Notice("wins", ann), won.said)
     }
 

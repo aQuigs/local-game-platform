@@ -3,7 +3,6 @@ package com.sqftware.gamenight.games.fourinarow
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -11,6 +10,7 @@ import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.results
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -30,7 +30,7 @@ class FourInARowTest : GameContract<FourInARowState>(FourInARow) {
 
     private fun FourInARowState.marked(glow: Glow) = FourInARow.view(this, ann).piles.flatMap { pile -> pile.glow.filterValues { it == glow }.keys.map { "${pile.id.name.last()}${it + 1}" } }.toSet()
 
-    private fun wonBy(seat: Seat) = Outcome(listOf(setOf(seat), setOf(seat.other)))
+    private fun wonBy(seat: Seat) = outcomeOf(listOf(setOf(seat), setOf(seat.other)))
 
     @Test
     fun eitherSeatMayGoFirst() {
@@ -83,7 +83,7 @@ class FourInARowTest : GameContract<FourInARowState>(FourInARow) {
     fun aFullBoardWithNoLineIsATie() {
         val full = start.drop("121212 212121 343434 434343 565656 656565 777777")
 
-        assertEquals(Outcome(listOf(setOf(ann, bob))), FourInARow.outcome(full))
+        assertEquals(outcomeOf(listOf(setOf(ann, bob))), FourInARow.outcome(full))
     }
 
     @Test

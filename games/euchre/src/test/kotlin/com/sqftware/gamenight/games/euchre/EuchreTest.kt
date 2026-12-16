@@ -10,7 +10,6 @@ import com.sqftware.gamenight.cards.sayable
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.SideScore
@@ -18,6 +17,7 @@ import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
@@ -222,7 +222,7 @@ class EuchreTest {
     fun theFirstSideToTenWins() {
         val over = marched(a, before = dealt().scoring(8, 9))
 
-        assertEquals(Outcome(listOf(setOf(a, c), setOf(b, d))), Euchre.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(a, c), setOf(b, d)), tied = emptySet()), Euchre.outcome(over))
         assertEquals(Notice("and partner win the game", a), Euchre.notice(over, b))
         assertEquals(emptyList<Move>(), Euchre.legalMoves(over, a))
         assertNull(Euchre.outcome(marched(a, before = dealt().scoring(7, 9))))
@@ -257,7 +257,7 @@ class EuchreTest {
     fun theTableSaysHowManyPointsWin() {
         val five = dealt(rules = Rules.DEFAULT.with(Euchre.targetOption, 5)).scoring(5, 0)
 
-        assertEquals(Outcome(partners), Euchre.outcome(five))
+        assertEquals(outcomeOf(partners, tied = emptySet()), Euchre.outcome(five))
         assertNull(Euchre.outcome(five.copy(rules = Rules.DEFAULT)))
     }
 
@@ -372,6 +372,6 @@ class EuchreTest {
 
         val settled = settling(three, ours = 9)
         assertEquals(seats(4), settled.enders())
-        assertEquals(Outcome(partners), Euchre.outcome(Euchre.making(settled, a, quickEnd)))
+        assertEquals(outcomeOf(partners, tied = emptySet()), Euchre.outcome(Euchre.making(settled, a, quickEnd)))
     }
 }

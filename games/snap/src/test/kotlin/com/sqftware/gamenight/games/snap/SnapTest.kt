@@ -5,13 +5,13 @@ import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.prompt
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
@@ -155,7 +155,7 @@ class SnapTest {
         assertNull(Snap.outcome(one))
 
         val over = game("| 9C", "| 9D", "6C | 8C").snapping(c)
-        assertEquals(Outcome(listOf(setOf(c), setOf(a, b))), Snap.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(c), setOf(a, b))), Snap.outcome(over))
         assertEquals(Notice("wins the game", c), Snap.notice(over, a))
         assertEquals(emptySet<Seat>(), Snap.waitingOn(over, able = emptySet()))
     }
@@ -163,10 +163,10 @@ class SnapTest {
     @Test
     fun onceNoTwoSeatsHoldARankInCommonNothingCanMatchAndTheMostCardsWin() {
         val over = game("| 2C", "KC | KD", "QC QD | 3C").flipping(a)
-        assertEquals(Outcome(listOf(setOf(c), setOf(b), setOf(a))), Snap.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(c), setOf(b), setOf(a))), Snap.outcome(over))
         assertEquals(emptyList<Move>(), seats(3).flatMap { Snap.legalMoves(over, it) })
 
-        assertEquals(Outcome(listOf(setOf(a, b), setOf(c))), Snap.outcome(game("| 2C 2D", "KC KD", "QC").flipping(a)))
+        assertEquals(outcomeOf(listOf(setOf(a, b), setOf(c))), Snap.outcome(game("| 2C 2D", "KC KD", "QC").flipping(a)))
         assertNull(Snap.outcome(game("| 2C", "2D | KD", "QC | 3C").flipping(a)))
     }
 

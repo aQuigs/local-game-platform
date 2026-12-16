@@ -22,6 +22,7 @@ import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -278,7 +279,7 @@ object FamilyFeud : Stocked<FeudState> {
     }
 
     override fun outcome(state: FeudState): Outcome? = with(state) {
-        if (phase != Phase.DONE) null else Outcome(ahead?.let { listOf(it, it.other).map { family -> lines.getValue(family).toSet() } } ?: listOf(lines.values.flatten().toSet()))
+        if (phase != Phase.DONE) null else lines.values.wonBy(ahead?.let(lines::getValue) ?: lines.values.flatten())
     }
 
     override fun takings(state: FeudState) = with(state) {

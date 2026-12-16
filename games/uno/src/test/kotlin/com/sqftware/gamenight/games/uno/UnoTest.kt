@@ -11,7 +11,6 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -21,6 +20,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.prompt
 import com.sqftware.gamenight.table.results
@@ -376,10 +376,10 @@ class UnoTest {
         assertEquals(emptySet<Seat>(), Uno.waitingOn(out, emptySet()))
 
         val won = checkNotNull(Uno.onward(out))
-        assertEquals(Outcome(listOf(setOf(a), setOf(c), setOf(b))), Uno.outcome(won))
+        assertEquals(outcomeOf(listOf(setOf(a), setOf(c), setOf(b))), Uno.outcome(won))
         won.assertTold("wins the game", a)
 
-        assertEquals("even from one who holds nothing that counts", Outcome(listOf(setOf(a), setOf(b))), Uno.outcome(game("R1", "B0").playing("R1")))
+        assertEquals("even from one who holds nothing that counts", outcomeOf(listOf(setOf(a), setOf(b))), Uno.outcome(game("R1", "B0").playing("R1")))
     }
 
     @Test
@@ -405,7 +405,7 @@ class UnoTest {
         assertEquals(emptyList<Piece>(), again.seen(by = a, of = c))
 
         val enough = start.copy(scores = mapOf(setOf(a) to 60, setOf(b) to 70, setOf(c) to 0)).playing("R1")
-        assertEquals(Outcome(listOf(setOf(a), setOf(b), setOf(c))), Uno.outcome(enough))
+        assertEquals(outcomeOf(listOf(setOf(a), setOf(b), setOf(c))), Uno.outcome(enough))
     }
 
     @Test

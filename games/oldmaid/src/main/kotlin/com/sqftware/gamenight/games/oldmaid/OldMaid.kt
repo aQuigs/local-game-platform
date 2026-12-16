@@ -29,6 +29,7 @@ import com.sqftware.gamenight.table.dealtOut
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.wonByGoingOut
 import kotlin.random.Random
 
 data class OldMaidState(
@@ -138,7 +139,7 @@ object OldMaid : CardGame<OldMaidState> {
     override fun outcome(state: OldMaidState): Outcome? {
         val holding = state.holding
 
-        return if (holding.size > 1 || state.hasPair) null else Outcome(state.out + listOf(holding))
+        return if (holding.size > 1 || state.hasPair) null else wonByGoingOut(state.players, state.out)
     }
 
     override val stats: Stats<OldMaidState> = Stats(

@@ -30,11 +30,24 @@ fun Seat.after(players: Int, clockwise: Boolean = true, steps: Int = 1): Seat = 
 fun <T> List<T>.with(seat: Seat, theirs: T): List<T> = mapIndexed { index, each -> if (index == seat.index) theirs else each }
 
 /**
- * How a game ended: [places] runs from the winners down to last place, and seats that share a place tied. [tiebreaks] has the name of the
- * [Tiebreaker] that put a place ahead of the next, by the index of that place, where the two scored alike.
+ * How a game ended: [places] runs from the winners down to last place, by index. The seats of a place are one side, or sides that [tied].
+ * [tiebreaks] has the name of the [Tiebreaker] that put a place ahead of the next, where the two came to the same.
+ *
+ * Only the ways of placing seats in this module make one, such as [placedByHighest] and [wonBy], so none breaks a tie in silence.
  */
 @Serializable
-data class Outcome(val places: List<Set<Seat>>, val tiebreaks: Map<Int, String> = emptyMap())
+@ConsistentCopyVisibility
+data class Outcome internal constructor(val places: List<Set<Seat>>, val tiebreaks: Map<Int, String> = emptyMap(), val tied: Set<Int> = emptySet()) {
+    companion object {
+        /** As another device worked it out, to be shown here. */
+        @Relayed
+        fun relayed(places: List<Set<Seat>>, tiebreaks: Map<Int, String>, tied: Set<Int>) = Outcome(places, tiebreaks, tied)
+    }
+}
+
+/** Marks what takes a result that another device worked out, which a game never does. */
+@RequiresOptIn("A game makes its result by a way of placing seats, such as wonBy", RequiresOptIn.Level.ERROR)
+annotation class Relayed
 
 /** What each seat comes away with from a game that is played for money: dollars, or chips where everyone [startedWith] so many. */
 @Serializable

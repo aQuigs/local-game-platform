@@ -6,7 +6,6 @@ import com.sqftware.gamenight.games.popparade.PopParade.steps
 import com.sqftware.gamenight.games.popparade.PopParadeState.Stage
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PopDie
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Rules
@@ -14,6 +13,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.sensibleMove
@@ -133,7 +133,7 @@ class PopParadeTest : GameContract<PopParadeState>(PopParade) {
         val won = before.copy(spots = listOf(FINISH.toList(), at(FINISH.first), at(FINISH.first, 20)))
 
         assertNull(PopParade.outcome(before))
-        assertEquals(Outcome(listOf(setOf(ann), setOf(Seat(2)), setOf(bea)), mapOf(1 to "pegs farther along")), PopParade.outcome(won))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(Seat(2)), setOf(bea)), mapOf(1 to "pegs farther along")), PopParade.outcome(won))
     }
 
     @Test

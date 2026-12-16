@@ -30,6 +30,7 @@ import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.wonByGoingOut
 import kotlin.random.Random
 
 internal data class Dealt(val blind: List<Card>, val faceUp: List<Card>, val hand: List<Card>)
@@ -172,7 +173,7 @@ object Shithead : CardGame<ShitheadState> {
     override fun outcome(state: ShitheadState): Outcome? {
         val holding = seats(state.players) - state.out
 
-        return if (holding.size > 1) null else Outcome((state.out + holding).map { setOf(it) })
+        return if (holding.size > 1) null else wonByGoingOut(state.players, state.out.map(::setOf))
     }
 
     override val stats: Stats<ShitheadState> = Stats(

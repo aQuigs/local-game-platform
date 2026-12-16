@@ -23,6 +23,7 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.isHand
+import com.sqftware.gamenight.table.wonBy
 import com.sqftware.gamenight.ui.chat.ChatState
 import com.sqftware.gamenight.ui.chat.Chatting
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -71,7 +72,7 @@ class WatchingTest {
 
     @Test
     fun aWatcherIsToldAtTheEndWhetherTheyAreInTheNextGameAndCanPutTheResultAside() {
-        watch(watched(table.view(hand = "3C"), outcome = Outcome(listOf(setOf(Seat(1)), setOf(Seat(0), Seat(2), Seat(3))))))
+        watch(watched(table.view(hand = "3C"), outcome = wonBy(setOf(Seat(1)), players = 4)))
         compose.mainClock.advanceTimeBy(1_500)
 
         val next = compose.onNodeWithText("You're in the next game").fetchSemanticsNode().boundsInRoot

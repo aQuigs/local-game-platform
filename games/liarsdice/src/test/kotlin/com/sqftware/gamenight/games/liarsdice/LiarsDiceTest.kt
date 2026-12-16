@@ -10,12 +10,12 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.results
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -170,7 +170,7 @@ class LiarsDiceTest : GameContract<LiarsDiceState>(LiarsDice) {
     fun theLastSeatWithDiceWinsAtOnce() {
         val over = round("3", "44").bid(ann, 1, 5).say(bob, liar)
 
-        assertEquals(Outcome(listOf(setOf(bob), setOf(ann))), LiarsDice.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(bob), setOf(ann))), LiarsDice.outcome(over))
         assertEquals(Notice("is out: there are no 5s", ann), over.notice)
         assertEquals("the dice that settled it are seen", listOf(3), over.seen(by = bob, of = ann))
         assertEquals(emptyList<Move>(), LiarsDice.legalMoves(over, bob))
@@ -190,7 +190,7 @@ class LiarsDiceTest : GameContract<LiarsDiceState>(LiarsDice) {
     fun aBidCalledSpotOnCanPutSeveralOutAtOnceAndSoEndTheGame() {
         val over = round("5", "56", "5", rules = exact).bid(ann, 3, 5).say(bob, spotOn)
 
-        assertEquals(Outcome(listOf(setOf(bob), setOf(ann, cat))), LiarsDice.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(bob), setOf(ann, cat))), LiarsDice.outcome(over))
     }
 
     @Test

@@ -121,7 +121,7 @@ object Spades : CardGame<SpadesState> {
 
     override fun table(state: SpadesState) = state.tricks.table
 
-    override fun notice(state: SpadesState, seat: Seat): Notice? = outcome(state)?.lastWord(side = 2) ?: when {
+    override fun notice(state: SpadesState, seat: Seat): Notice? = outcome(state)?.lastWord() ?: when {
         state.tricks.over -> state.scores.tieAt(state.rules[targetOption], "hand") ?: state.handWord()
         seat == state.bidder -> Notice("How many tricks will you take?")
         else -> state.tricks.winner?.let { Notice(if (state.brokeNil(it) && state.tricks.taken(it) == 1) "breaks their nil!" else "wins the trick", it) }

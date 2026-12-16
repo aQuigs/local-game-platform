@@ -3,7 +3,6 @@ package com.sqftware.gamenight.games.craps
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -14,6 +13,7 @@ import com.sqftware.gamenight.table.goingHome
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.mostlyStaying
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.rack
 import com.sqftware.gamenight.table.seats
 import kotlin.random.Random
@@ -307,7 +307,7 @@ class CrapsTest : GameContract<CrapsState>(Craps) {
         assertTrue(cashOut in Craps.legalMoves(Craps.making(left, ann, buyIn), ann))
 
         val richer = left.copy(stakes = left.stakes.copy(chips = mapOf(ann to 1000, bob to 1100)))
-        assertEquals(Outcome(listOf(setOf(bob), setOf(ann))), Craps.outcome(Craps.making(richer, bob, cashOut)))
+        assertEquals(outcomeOf(listOf(setOf(bob), setOf(ann))), Craps.outcome(Craps.making(richer, bob, cashOut)))
     }
 
     @Test
@@ -327,7 +327,7 @@ class CrapsTest : GameContract<CrapsState>(Craps) {
 
         val out = left(come = 10)
         assertEquals(20, out.stakes.chips[ann])
-        assertEquals(Outcome(listOf(setOf(ann))), Craps.outcome(out))
+        assertEquals(outcomeOf(listOf(setOf(ann))), Craps.outcome(out))
     }
 
     @Test

@@ -8,7 +8,6 @@ import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -16,6 +15,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.nextRound
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
@@ -172,7 +172,7 @@ class SpoonsTest {
     fun theLastSeatInWins() {
         val won = game(b = "7C 7D 7H 7S").copy(contenders = Contenders(players = 3, out = listOf(setOf(a)))).grabbing(b)
 
-        assertEquals(Outcome(listOf(setOf(b), setOf(c), setOf(a))), Spoons.outcome(won))
+        assertEquals(outcomeOf(listOf(setOf(b), setOf(c), setOf(a))), Spoons.outcome(won))
         assertEquals(List(3) { emptyList<Move>() }, won.offered())
         won.assertTold("wins the game", b)
     }

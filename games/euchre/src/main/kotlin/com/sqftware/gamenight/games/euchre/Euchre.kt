@@ -115,7 +115,7 @@ object Euchre : CardGame<EuchreState> {
 
     override fun table(state: EuchreState) = state.tricks.table
 
-    override fun notice(state: EuchreState, seat: Seat): Notice? = outcome(state)?.lastWord(side = 2) ?: when {
+    override fun notice(state: EuchreState, seat: Seat): Notice? = outcome(state)?.lastWord() ?: when {
         state.handOver -> state.handWord()
         state.passedOut -> Notice("Everyone passes")
         state.discarding && seat == state.dealer -> Notice("Pick a card to discard")

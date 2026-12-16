@@ -166,8 +166,7 @@ object CatchPhrase : Game<CatchPhraseState> {
         )
     }
 
-    override fun outcome(state: CatchPhraseState) =
-        wonBy(seats(state.players).filterTo(mutableSetOf()) { state.spaces[state.teamOf(it)] == FINISH }, state.players)
+    override fun outcome(state: CatchPhraseState) = Team.entries.map(state::membersOf).wonBy(Team.entries.filter { state.spaces[it] == FINISH }.flatMap(state::membersOf))
 
     override val stats: Stats<CatchPhraseState> = Stats(
         count("Words got across") { seat -> moveOf(seat) == gotIt },

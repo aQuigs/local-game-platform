@@ -581,11 +581,11 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     const looksBack = !isRaced && told.some((notice) => JSON.stringify(notice) !== JSON.stringify(view.notice));
 
     /** What seats that share a place came to, as the app's `scoreOf`. */
-    function scoreOf(tied) {
+    function scoreOf(seats) {
         const last = view.sheet?.lines.at(-1);
         const total = last?.sum ? last.marks.map((value, seat) => ({ label: last.label, value, seats: [seat] })) : [];
         const kept = [...(view.scores ?? []).map(({ side, points }) => ({ label: 'Score', value: `${points}`, seats: side })), ...(view.facts ?? []).filter(({ isSecret }) => !isSecret), ...total];
-        const amounts = tied.filter((seat) => !view.partners?.includes(seat)).map((seat) => kept.find(({ label, value, seats: whose }) => whose?.includes(seat) && /^-?\$?\d/.test(value || label)));
+        const amounts = seats.filter((seat) => !view.partners?.includes(seat)).map((seat) => kept.find(({ label, value, seats: whose }) => whose?.includes(seat) && /^-?\$?\d/.test(value || label)));
         const [score, ...others] = new Set(amounts.map((fact) => fact && wordsOf(fact)));
 
         return score && !others.length && h('small', {}, score);
@@ -595,8 +595,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         return h('div', { class: `over ending ${isAside === undefined ? 'late' : ''}` }, h('section', { class: 'sheet' },
             h('h1', {}, 'Game over'),
             said && h('h2', {}, said),
-            (showing.places.length > 1 || !said && place.players.length > 1) && h('ol', { class: 'places' }, showing.places.map((tied, index) =>
-                h('li', { class: tied.includes(place.seat) ? 'you' : '' }, h('span', {}, PLACES[index] ?? `${index + 1}th`), h('span', {}, listed(tied.map((seat) => place.players[seat])), scoreOf(tied),
+            (showing.places.length > 1 || !said && place.players.length > 1) && h('ol', { class: 'places' }, showing.places.map((seats, index) =>
+                h('li', { class: seats.includes(place.seat) ? 'you' : '' }, h('span', {}, (showing.tied?.includes(index) ? 'Tied for ' : '') + (PLACES[index] ?? `${index + 1}th`)), h('span', {}, listed(seats.map((seat) => place.players[seat])), scoreOf(seats),
                     showing.tiebreaks?.[index] && h('small', {}, `Tiebreaker: ${named(showing.tiebreaks[index])}`))))),
             nightScores(place),
             watching && h('p', {}, watching),

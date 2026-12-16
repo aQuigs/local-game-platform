@@ -10,13 +10,13 @@ import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -104,12 +104,12 @@ class WhistTest {
     fun theLastSeatInWinsAndSeatsKnockedOutTogetherShareAPlace() {
         val over = dealt("AC", "2C", "3C").playing("AC 2C 3C")
 
-        assertEquals(Outcome(listOf(setOf(a), setOf(b, c))), Whist.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(a), setOf(b, c))), Whist.outcome(over))
         assertEquals(Notice("wins the game", a), Whist.notice(over, b))
         assertEquals(emptyList<Move>(), Whist.legalMoves(over, a))
 
         val inTurn = this.over.copy(tricks = dealt("AD", "2D", "").tricks.copy(playing = listOf(a, b))).playing("AD 2D")
-        assertEquals(Outcome(listOf(setOf(a), setOf(b), setOf(c))), Whist.outcome(inTurn))
+        assertEquals(outcomeOf(listOf(setOf(a), setOf(b), setOf(c))), Whist.outcome(inTurn))
     }
 
     @Test

@@ -8,7 +8,6 @@ import com.sqftware.gamenight.games.coup.Coup.purse
 import com.sqftware.gamenight.table.Coin
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedCard
@@ -17,6 +16,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
@@ -250,7 +250,7 @@ class CoupTest {
     @Test
     fun theLastWithACardWinsAndShowsIt() = game(b = "CO", c = "", coins = listOf(7, 2)).saying(a, "Coup").run {
         assertEquals(Faces.UP, table.faces(hand(a)))
-        assertEquals(Outcome(listOf(setOf(a), setOf(b))), Coup.outcome(this))
+        assertEquals(outcomeOf(listOf(setOf(a), setOf(b))), Coup.outcome(this))
     }
 
     private fun turningUp(seat: Seat, position: Int) = seat to Move.Play(hand(seat), listOf(position), lost(seat), word = "Turn up")

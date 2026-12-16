@@ -138,6 +138,7 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.square
+import com.sqftware.gamenight.table.wonByGoingOut
 import com.sqftware.gamenight.ui.home.HomeScreen
 import com.sqftware.gamenight.ui.setup.SetupScreen
 import com.sqftware.gamenight.ui.table.HandOrders
@@ -254,9 +255,8 @@ class TableShots {
             compose.shoot("table-$players-take")
 
             val last = table.seats.last { it != table.me }
-            val places = (table.seats - last + last).map { setOf(it) }
             val left = table.view(hand = "", up = "", down = 0, others = { if (it == last) Holding(hand = 4, up = "", down = 0) else Holding(0, "", 0) }, deck = 0, pile = "", burned = 31, notice = Notice("is left holding cards", last))
-            show(table, left, toAct = emptySet(), outcome = Outcome(places))
+            show(table, left, toAct = emptySet(), outcome = wonByGoingOut(players, (table.seats - last).map(::setOf)))
             compose.shoot("table-$players-end")
         }
     }

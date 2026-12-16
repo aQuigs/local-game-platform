@@ -26,7 +26,6 @@ import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Orb
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Phrase
 import com.sqftware.gamenight.table.PictureCard
 import com.sqftware.gamenight.table.PieceColor
@@ -55,6 +54,7 @@ import com.sqftware.gamenight.table.atOnce
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.wonBy
 import com.sqftware.gamenight.ui.table.GOES_ON
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -83,7 +83,7 @@ private fun shown(cards: String = "", mine: Boolean = false, bothMayAct: Boolean
     moves = if (mine) listOf<Move>(Move.Take(pile, PileId("hand", me))) else emptyList(),
     offeredSince,
     toAct = setOfNotNull(me.takeIf { mine }, other.takeIf { bothMayAct || !mine && !over }),
-    outcome = if (over) Outcome(listOf(setOf(me))) else null,
+    outcome = if (over) wonBy(setOf(me)) else null,
 )
 
 /** A table of dice that show [faces], once they have been rolled so many [times]. */

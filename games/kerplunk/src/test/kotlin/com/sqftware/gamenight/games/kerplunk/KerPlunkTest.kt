@@ -2,7 +2,6 @@ package com.sqftware.gamenight.games.kerplunk
 
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.GameContract
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stick
@@ -13,6 +12,7 @@ import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.settled
+import com.sqftware.gamenight.table.wonBy
 import kotlin.math.hypot
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -83,8 +83,8 @@ class KerPlunkTest : GameContract<KerPlunkState>(KerPlunk) {
         fun ended(trays: List<Seat?>) = KerPlunk.outcome(tube(rails).copy(marbles = trays.map { Marble(over, tray = it) }))
 
         assertEquals(null, ended(listOf(ann, bob, null)))
-        assertEquals(Outcome(listOf(setOf(bob), setOf(ann))), ended(listOf(ann, bob, ann)))
-        assertEquals(Outcome(listOf(setOf(ann, bob))), ended(listOf(ann, bob)))
+        assertEquals(wonBy(setOf(bob)), ended(listOf(ann, bob, ann)))
+        assertEquals(wonBy(setOf(ann, bob)), ended(listOf(ann, bob)))
     }
 
     @Test

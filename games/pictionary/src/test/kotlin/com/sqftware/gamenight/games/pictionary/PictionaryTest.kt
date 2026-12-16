@@ -12,6 +12,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.WordCard
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
@@ -182,7 +183,7 @@ class PictionaryTest : GameContract<PictionaryState>(Pictionary) {
     fun aTeamOnTheLastSquareWinsWithAWordOnItsOwnTurn() {
         val won = dealt(red = last).allDrawing().say(ann, Pictionary.gotIt).next
 
-        assertEquals(listOf(setOf(ann, cat), setOf(bea, dee)), Pictionary.outcome(won)?.places)
+        assertEquals(outcomeOf(listOf(setOf(ann, cat), setOf(bea, dee)), tied = emptySet()), Pictionary.outcome(won))
         assertEquals(1, won.view(ann).piles.single { it.id == Pictionary.square(last) }.pieces.size)
     }
 

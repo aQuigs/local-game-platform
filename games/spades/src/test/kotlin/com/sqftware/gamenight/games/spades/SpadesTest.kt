@@ -11,7 +11,6 @@ import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
@@ -19,6 +18,7 @@ import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
@@ -185,10 +185,10 @@ class SpadesTest {
 
         assertNull(Spades.outcome(over(380, 380)))
         assertNull(Spades.outcome(over(400, 400)))
-        assertEquals(Outcome(listOf(setOf(b, d), setOf(a, c))), Spades.outcome(over(400, 420)))
+        assertEquals(outcomeOf(listOf(setOf(b, d), setOf(a, c)), tied = emptySet()), Spades.outcome(over(400, 420)))
         assertEquals(Notice("and partner win the game", b), Spades.notice(over(400, 420), a))
         assertEquals("It's a tie at", Spades.notice(over(490, 490), a)?.text?.take(13))
-        assertEquals(Outcome(listOf(setOf(a, c), setOf(b, d))), Spades.outcome(over(200, 0, target = 300)))
+        assertEquals(outcomeOf(listOf(setOf(a, c), setOf(b, d)), tied = emptySet()), Spades.outcome(over(200, 0, target = 300)))
         assertEquals(emptyList<Move>(), Spades.legalMoves(over(400, 420), a))
     }
 

@@ -149,7 +149,7 @@ object Bridge : CardGame<BridgeState> {
     /** As it is written down. */
     private val Move.Say.mark: String get() = bid?.let { "${it.count}${it.suit?.symbol ?: "NT"}" } ?: word
 
-    override fun notice(state: BridgeState, seat: Seat): Notice? = outcome(state)?.lastWord(side = 2) ?: when {
+    override fun notice(state: BridgeState, seat: Seat): Notice? = outcome(state)?.lastWord() ?: when {
         state.isPassedOut -> Notice("Everyone passes")
         state.tricks.over -> state.handWord()
         state.tricks.winner != null -> Notice("wins the trick", state.tricks.winner)

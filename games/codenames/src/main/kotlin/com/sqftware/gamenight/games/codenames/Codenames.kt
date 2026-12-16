@@ -10,7 +10,6 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PictureCard
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
@@ -30,6 +29,7 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 
@@ -179,7 +179,7 @@ object Codenames : Game<CodenamesState> {
 
     override fun pause(state: CodenamesState) = 2.seconds
 
-    override fun outcome(state: CodenamesState) = with(state) { (stage as? Stage.Won)?.takeIf { it.isKeyShown }?.run { Outcome(listOf(by, by.other).map { teams.getValue(it).toSet() }) } }
+    override fun outcome(state: CodenamesState) = with(state) { (stage as? Stage.Won)?.takeIf { it.isKeyShown }?.run { teams.values.wonBy(teams.getValue(by)) } }
 
     override val stats: Stats<CodenamesState> = Stats(
         count("Words found") { seat -> touched(seat) == before.turn.agent },

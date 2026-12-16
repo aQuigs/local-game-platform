@@ -14,7 +14,6 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.Rules
@@ -26,6 +25,7 @@ import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.settled
@@ -290,7 +290,7 @@ class GinRummyTest {
     fun theFirstToEnoughPointsWins() {
         val over = game("2H").copy(scores = mapOf(setOf(a) to 99, setOf(b) to 100))
 
-        assertEquals(Outcome(listOf(setOf(b), setOf(a))), GinRummy.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(b), setOf(a))), GinRummy.outcome(over))
         assertNull(GinRummy.outcome(over.copy(scores = mapOf(setOf(a) to 99, setOf(b) to 99))))
     }
 

@@ -8,29 +8,46 @@ class Tiebreaker(val name: String, val of: (Seat) -> Int) {
 }
 
 /** The lowest [score] wins. Seats that score alike share a place, unless one of the [tiebreakers] sets them apart, the first that does. */
-fun placedByLowest(players: Int, vararg tiebreakers: Tiebreaker, score: (Seat) -> Int): Outcome = seats(players).placed(tiebreakers) { -score(it) }
+fun placedByLowest(players: Int, vararg tiebreakers: Tiebreaker, score: (Seat) -> Int): Outcome = alone(players).placed(compareBy(score), tiebreakers)
 
 /** As [placedByLowest], where the highest [score] wins. */
-fun placedByHighest(players: Int, vararg tiebreakers: Tiebreaker, score: (Seat) -> Int): Outcome = seats(players).placed(tiebreakers, score)
+fun placedByHighest(players: Int, vararg tiebreakers: Tiebreaker, score: (Seat) -> Int): Outcome = alone(players).placed(compareByDescending(score), tiebreakers)
 
-internal fun Collection<Seat>.placed(tiebreakers: Array<out Tiebreaker>, score: (Seat) -> Int): Outcome {
-    val order = tiebreakers.fold(compareByDescending(score)) { order, next -> order.thenByDescending(next.of) }
-    val places = groupByTo(sortedMapOf(order)) { it }
+/** How a game ends that only has [winners], or all of its [players] in a draw, once there are any. */
+fun wonBy(winners: Collection<Seat>, players: Int = 2): Outcome? = alone(players).wonBy(winners)
+
+/** As the other, of these sides, partners or seats alone. */
+fun Collection<Collection<Seat>>.wonBy(winners: Collection<Seat>): Outcome? = if (winners.isEmpty()) null else placed(compareByDescending { it in winners })
+
+/** How a game ends in which all of its [players] draw. */
+fun drawn(players: Int): Outcome = alone(players).placed(compareBy { 0 })
+
+/** How a game ends that is won by going out: the seats that went [out] first first, sharing a place where they went together, ahead of the rest of the [players]. */
+fun wonByGoingOut(players: Int, out: List<Set<Seat>>): Outcome = placedByLowest(players) { seat -> out.indexOfFirst { seat in it }.takeIf { it >= 0 } ?: out.size }
+
+internal fun alone(seats: Collection<Seat>): List<Set<Seat>> = seats.map(::setOf)
+
+private fun alone(players: Int) = alone(seats(players))
+
+/** These sides by [order], best first. Those that come alike share a place, as [Outcome.tied], unless one of the [tiebreakers] sets them apart, the first that does. */
+internal fun Collection<Collection<Seat>>.placed(order: Comparator<Seat>, tiebreakers: Array<out Tiebreaker> = emptyArray()): Outcome {
+    val ranked = tiebreakers.fold(order) { by, next -> by.thenByDescending(next.of) }
+    val places = filter { it.isNotEmpty() }.groupByTo(sortedMapOf(ranked)) { it.first() }
 
     val tiebreaks = buildMap {
         places.keys.zipWithNext().forEachIndexed { place, (ahead, behind) ->
-            if (score(ahead) == score(behind)) put(place, tiebreakers.first { it.of(ahead) != it.of(behind) }.name)
+            if (order.compare(ahead, behind) == 0) put(place, tiebreakers.first { it.of(ahead) != it.of(behind) }.name)
         }
     }
 
-    return Outcome(places.values.map { it.toSet() }, tiebreaks)
+    val sides = places.values.toList()
+    val seats = sides.map { side -> side.flatten().sortedBy { it.index }.toSet() }
+
+    return Outcome(seats, tiebreaks, sides.indices.filterTo(mutableSetOf()) { sides[it].size > 1 })
 }
 
 /** How places are told, from the first on. */
 val ORDINALS: List<String> = listOf("first", "second", "third", "fourth", "fifth", "sixth", "seventh")
-
-/** How a game ends that only has [winners], or all of its [players] in a draw, once there are any. */
-fun wonBy(winners: Set<Seat>, players: Int = 2): Outcome? = if (winners.isEmpty()) null else Outcome(listOf(winners, seats(players).toSet() - winners).filter { it.isNotEmpty() })
 
 /** Which of two seats has the highest [count], or both of them in a tie, and the last word on that. */
 fun wonByCount(count: (Seat) -> Int): Pair<Set<Seat>, Notice> {
@@ -59,14 +76,14 @@ data class Repeats<P>(private val times: Map<P, Int> = emptyMap()) {
 /** As the other, or where a player alone had nobody to beat, what they end [with]. */
 fun Outcome.lastWord(with: String): Notice = if (places.sumOf { it.size } == 1) Notice("You end with $with") else lastWord()
 
-/** The last word of a game, in which the seats of a [side] win together. */
-fun Outcome.lastWord(side: Int = 1): Notice {
+/** The last word of a game. */
+fun Outcome.lastWord(): Notice {
     val winners = places.first()
     val how = if (0 in tiebreaks) "on a tiebreaker" else "the game"
 
     return when {
-        winners.size > side -> Notice("It's a tie for first place")
-        side > 1 -> Notice("and partner win $how", winners.first())
+        0 in tied -> Notice("It's a tie for first place")
+        winners.size > 1 -> Notice("and partner win $how", winners.first())
         else -> Notice("wins $how", winners.single())
     }
 }

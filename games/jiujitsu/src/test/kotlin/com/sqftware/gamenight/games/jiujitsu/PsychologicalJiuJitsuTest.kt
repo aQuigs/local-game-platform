@@ -11,13 +11,13 @@ import com.sqftware.gamenight.games.jiujitsu.PsychologicalJiuJitsu.spent
 import com.sqftware.gamenight.games.jiujitsu.PsychologicalJiuJitsu.won
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
@@ -111,7 +111,7 @@ class PsychologicalJiuJitsuTest {
 
         val over = next.allBid().collects(b)
         over.assertPile("KD 2D", won(b))
-        assertEquals(Outcome(listOf(setOf(b), setOf(a))), PsychologicalJiuJitsu.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(b), setOf(a))), PsychologicalJiuJitsu.outcome(over))
     }
 
     @Test
@@ -120,7 +120,7 @@ class PsychologicalJiuJitsuTest {
         tied.assertTold("A tie! Nobody wins")
         assertNull(PsychologicalJiuJitsu.outcome(tied))
 
-        assertEquals(Outcome(listOf(setOf(a, b))), PsychologicalJiuJitsu.outcome(tied.onward()))
+        assertEquals(outcomeOf(listOf(setOf(a, b))), PsychologicalJiuJitsu.outcome(tied.onward()))
     }
 
     @Test

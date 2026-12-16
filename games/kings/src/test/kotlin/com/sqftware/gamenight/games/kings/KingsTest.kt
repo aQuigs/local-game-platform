@@ -11,7 +11,6 @@ import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rank
@@ -20,6 +19,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.movesShown
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -160,7 +160,7 @@ class KingsTest {
         val hands = listOf("6H", "2C 2D", "3C 3D", "AC").map(::cards)
         val won = Kings.deal(hands, cards("7S 8D 9C JC")).playing("6H", sides[0])
 
-        assertEquals(Outcome(listOf(setOf(a), setOf(Seat(3)), setOf(b, c))), Kings.outcome(won))
+        assertEquals(outcomeOf(listOf(setOf(a), setOf(Seat(3)), setOf(b, c))), Kings.outcome(won))
         assertEquals(Notice("wins the game", a), Kings.notice(won, b))
         assertEquals(emptyList<Move>(), Kings.legalMoves(won, a))
     }
@@ -170,7 +170,7 @@ class KingsTest {
         val onePassed = game(a = "6H 4S KD", around = "7S 8D 9C JC", b = "2C").playing("6H", sides[0]).making(done).making(done)
 
         assertNull(Kings.outcome(onePassed))
-        assertEquals(Outcome(listOf(setOf(b), setOf(a))), Kings.outcome(onePassed.making(done)))
+        assertEquals(outcomeOf(listOf(setOf(b), setOf(a))), Kings.outcome(onePassed.making(done)))
     }
 
     @Test
@@ -180,7 +180,7 @@ class KingsTest {
         assertEquals(0, lastDrawn.table[Kings.deck].size)
         assertNull(Kings.outcome(lastDrawn))
         assertNull(Kings.outcome(lastDrawn.making(done)))
-        assertEquals(Outcome(listOf(setOf(a, b))), Kings.outcome(lastDrawn.making(done).making(done)))
+        assertEquals(outcomeOf(listOf(setOf(a, b))), Kings.outcome(lastDrawn.making(done).making(done)))
     }
 
     @Test
@@ -209,6 +209,6 @@ class KingsTest {
         val dry = idle.making(done).making(done)
 
         assertEquals(Notice("passes", a), Kings.notice(dry, b))
-        assertEquals("nobody can draw or play any more", Outcome(listOf(setOf(a, b))), Kings.outcome(dry.making(done)))
+        assertEquals("nobody can draw or play any more", outcomeOf(listOf(setOf(a, b))), Kings.outcome(dry.making(done)))
     }
 }

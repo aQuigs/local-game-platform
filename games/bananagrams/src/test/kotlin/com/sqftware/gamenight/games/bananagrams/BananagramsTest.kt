@@ -5,7 +5,6 @@ import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
@@ -16,6 +15,7 @@ import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.letterGrid
 import com.sqftware.gamenight.table.letterTilesOf
 import com.sqftware.gamenight.table.line
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
@@ -136,7 +136,7 @@ class BananagramsTest : GameContract<BananagramsState>(Bananagrams) {
         assertEquals("before their words are read", null, Bananagrams.outcome(called))
 
         val ended = called.ended()
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bea, cal))), Bananagrams.outcome(ended))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bea, cal))), Bananagrams.outcome(ended))
         assertTrue("everyone sees them", Bananagrams.view(ended, bea).piles.any { it.id == Bananagrams.pile(Square(2, -2), ann) && it.pieces == letterTilesOf("C") })
     }
 
@@ -157,10 +157,10 @@ class BananagramsTest : GameContract<BananagramsState>(Bananagrams) {
     @Test
     fun theLastOneLeftWins() {
         val rotten = dealt("CTA", "DOG").lay(3).make(Bananagrams.bananas).ended()
-        assertEquals(Outcome(listOf(setOf(bea), setOf(ann))), Bananagrams.outcome(rotten))
+        assertEquals(outcomeOf(listOf(setOf(bea), setOf(ann))), Bananagrams.outcome(rotten))
 
         val resigned = dealt("CAT", "DOG").make(EarlyEnd.RESIGNING.ask).make(EarlyEnd.RESIGNING.yes)
-        assertEquals(Outcome(listOf(setOf(bea), setOf(ann))), Bananagrams.outcome(resigned))
+        assertEquals(outcomeOf(listOf(setOf(bea), setOf(ann))), Bananagrams.outcome(resigned))
     }
 
     @Test
@@ -192,7 +192,7 @@ class BananagramsTest : GameContract<BananagramsState>(Bananagrams) {
         assertEquals(listOf(Bananagrams.bananas), dealt("CAT", "DOG", bunch = "XYZ", rules = cafe).lay(3).says())
 
         val alone = dealt("CAT", bunch = "XYZ").lay(3).make(Bananagrams.bananas).ended()
-        assertEquals(Outcome(listOf(setOf(ann))), Bananagrams.outcome(alone))
+        assertEquals(outcomeOf(listOf(setOf(ann))), Bananagrams.outcome(alone))
     }
 
     @Test

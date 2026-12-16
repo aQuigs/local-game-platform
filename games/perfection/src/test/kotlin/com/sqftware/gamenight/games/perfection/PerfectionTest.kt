@@ -5,7 +5,6 @@ import com.sqftware.gamenight.games.perfection.Perfection.hole
 import com.sqftware.gamenight.games.perfection.Perfection.spot
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PrintedBoard
@@ -17,6 +16,7 @@ import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.results
 import kotlin.time.Duration.Companion.seconds
 import org.junit.Assert.assertEquals
@@ -95,7 +95,7 @@ class PerfectionTest {
         assertNull(Perfection.outcome(last))
         assertTrue(Perfection.isContested(last))
         assertFalse(Perfection.isContested(racing()))
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bea))), Perfection.outcome(won))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bea))), Perfection.outcome(won))
         assertEquals("fits them all in 41 seconds!", Perfection.view(won, bea).notice?.text)
         assertEquals("41", won.dial)
     }
@@ -112,7 +112,7 @@ class PerfectionTest {
     fun whenTimeRunsOutEveryShapePopsOutAndTheMostFittedWins() {
         val popped = Perfection.timeUp(racing(players = 3).fitting(bea, count = 4).fitting(ann, count = 2))
 
-        assertEquals(Outcome(listOf(setOf(bea), setOf(ann), setOf(Seat(2)))), Perfection.outcome(popped))
+        assertEquals(outcomeOf(listOf(setOf(bea), setOf(ann), setOf(Seat(2)))), Perfection.outcome(popped))
         assertEquals(emptyList<Shape>(), popped.inHoles(bea))
         assertEquals("4", Perfection.view(popped, ann).facts.single { it.seats == setOf(bea) }.value)
         assertEquals("Pop! ${bea.named} wins with 4 fitted", Perfection.view(popped, ann).notice?.text)

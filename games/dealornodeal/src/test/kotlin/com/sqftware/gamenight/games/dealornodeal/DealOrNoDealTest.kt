@@ -2,13 +2,13 @@ package com.sqftware.gamenight.games.dealornodeal
 
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PanelMake
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.table.with
@@ -178,6 +178,6 @@ class DealOrNoDealTest : GameContract<DealState>(DealOrNoDeal) {
         val over = start().run { copy(turn = bob, stages = listOf(500, 700).map { stage.copy(won = it) }, phase = Phase.OPENED) }
         assertNull(DealOrNoDeal.outcome(over))
 
-        assertEquals(Outcome(listOf(setOf(bob), setOf(ann))), DealOrNoDeal.outcome(checkNotNull(DealOrNoDeal.onward(over))))
+        assertEquals(outcomeOf(listOf(setOf(bob), setOf(ann))), DealOrNoDeal.outcome(checkNotNull(DealOrNoDeal.onward(over))))
     }
 }

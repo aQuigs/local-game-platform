@@ -29,7 +29,7 @@ object Countdown : Game<Countdown.State> {
 
     override fun view(state: State, seat: Seat) = TableView(emptyList(), Notice("${state.left}"))
 
-    override fun outcome(state: State) = state.winner?.let { Outcome(listOf(setOf(it), (seats(state.players) - it).toSet())) }
+    override fun outcome(state: State) = state.winner?.let { wonBy(setOf(it), state.players) }
 
     override val stats: Stats<State> = Stats(sum("Taken") { seat -> if (this.seat == seat) before.left - after.left else 0 })
 }
@@ -49,7 +49,7 @@ object Dwindling : Game<Countdown.State> by Countdown {
 
     override fun timeUp(state: Countdown.State) = state.copy(left = state.left - 1)
 
-    override fun outcome(state: Countdown.State) = if (state.left > 0) null else Outcome(listOf(seats(state.players).toSet()))
+    override fun outcome(state: Countdown.State) = if (state.left > 0) null else drawn(state.players)
 }
 
 fun taking(count: Int): Move = Move.Say("$count")

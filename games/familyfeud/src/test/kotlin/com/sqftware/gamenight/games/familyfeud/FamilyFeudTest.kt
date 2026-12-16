@@ -15,7 +15,6 @@ import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.MatchCheck
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PanelMake
 import com.sqftware.gamenight.table.Rules
@@ -23,6 +22,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.sensibleMove
@@ -208,7 +208,7 @@ class FamilyFeudTest : GameContract<FeudState>(FamilyFeud) {
         val tied = playing.copy(number = 3, scores = mapOf(RED to 0, BLUE to 170)).said(cat, "CAT").said(ann, "FISH")
 
         assertEquals(170 to 170, tied.scored())
-        assertEquals(Outcome(listOf(setOf(ann, bob, cat, dan))), FamilyFeud.outcome(tied))
+        assertEquals(outcomeOf(listOf(setOf(ann, bob, cat, dan))), FamilyFeud.outcome(tied))
     }
 
     private val pairing = playing.copy(scores = mapOf(RED to 210, BLUE to 0)).said(cat, "CAT").said(ann, "FISH")
@@ -253,7 +253,7 @@ class FamilyFeudTest : GameContract<FeudState>(FamilyFeud) {
         val short = halfway.played(ann, goes[1]).rushed(ann, "HORSE", "HORSE", "HORSE", "CAT", "BIRD")
         assertEquals(listOf(180, Phase.ASKED, emptyList<Move>()), listOf(short.total, short.phase, short.moves(ann)))
         assertEquals(listOf("Red wins the game!", "Red wins the game, and Fast Money too!"), short.moves(bob).map { short.played(bob, it).notice.text })
-        assertEquals(Outcome(listOf(setOf(ann, cat), setOf(bob, dan))), FamilyFeud.outcome(short.played(bob, FamilyFeud.short)))
+        assertEquals(outcomeOf(listOf(setOf(ann, cat), setOf(bob, dan)), tied = emptySet()), FamilyFeud.outcome(short.played(bob, FamilyFeud.short)))
         assertEquals("a family shares its prize", listOf(listOf(10_000, 0, 10_000, 0), listOf(450, 0, 450, 0)), listOf(won, short.played(bob, FamilyFeud.short)).map { FamilyFeud.takings(it).each })
 
         val far = pairing.played(cat, goes[0]).rushed(cat, "COW", "DOG", "DOG", "PIG", "BIRD").played(ann, goes[1]).rushed(ann, "HORSE", "HORSE", "HORSE", "BIRD", "EMU")

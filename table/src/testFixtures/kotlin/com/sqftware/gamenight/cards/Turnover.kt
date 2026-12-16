@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.drawn
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
@@ -51,7 +52,7 @@ object Turnover : CardGame<Turnover.State> {
     override fun outcome(state: State): Outcome? {
         val everyone = seats(state.players)
 
-        return if (everyone.all { state.table[hand(it)].isEmpty() }) Outcome(listOf(everyone.toSet())) else null
+        return if (everyone.all { state.table[hand(it)].isEmpty() }) drawn(state.players) else null
     }
 
     override val stats: Stats<State> = Stats(count("Cards turned") { seat -> this.seat == seat })

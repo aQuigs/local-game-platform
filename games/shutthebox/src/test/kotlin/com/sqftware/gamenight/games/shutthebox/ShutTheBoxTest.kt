@@ -5,12 +5,12 @@ import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -140,7 +140,7 @@ class ShutTheBoxTest : GameContract<ShutTheBoxState>(ShutTheBox) {
 
         val over = checkNotNull(ShutTheBox.onward(stuck))
         assertEquals(Notice("wins the game", bob), ShutTheBox.view(over, ann).notice)
-        assertEquals(Outcome(listOf(setOf(bob), setOf(ann))), ShutTheBox.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(bob), setOf(ann))), ShutTheBox.outcome(over))
         assertEquals(setOf(2, 3), over.up)
     }
 
@@ -149,7 +149,7 @@ class ShutTheBoxTest : GameContract<ShutTheBoxState>(ShutTheBox) {
         val shut = turn(3, 5).rolling(2, 6).touching(3, 5)
 
         assertEquals(Notice("shuts the box!", ann), ShutTheBox.view(shut, bob).notice)
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), ShutTheBox.outcome(checkNotNull(ShutTheBox.onward(shut))))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bob))), ShutTheBox.outcome(checkNotNull(ShutTheBox.onward(shut))))
     }
 
     @Test
@@ -190,7 +190,7 @@ class ShutTheBoxTest : GameContract<ShutTheBoxState>(ShutTheBox) {
         val bobs = ShutTheBox.play(three.copy(up = setOf(1, 9)).rolling(2, 6), bob, ShutTheBox.setUp)
         val shut = bobs.copy(up = setOf(3, 5)).rolling(2, 6).touching(3, 5, seat = bob)
 
-        assertEquals(Outcome(listOf(setOf(bob), setOf(ann), setOf(Seat(2)))), ShutTheBox.outcome(checkNotNull(ShutTheBox.onward(shut))))
+        assertEquals(outcomeOf(listOf(setOf(bob), setOf(ann), setOf(Seat(2)))), ShutTheBox.outcome(checkNotNull(ShutTheBox.onward(shut))))
     }
 
     @Test
@@ -221,6 +221,6 @@ class ShutTheBoxTest : GameContract<ShutTheBoxState>(ShutTheBox) {
         fun ended(vararg up: Int) = checkNotNull(ShutTheBox.onward(ShutTheBox.start(1, Rules.DEFAULT, seed = 1).copy(up = up.toSet()).rolling(2, 6).run { if (stage == Stage.SHUTTING) touching(*up) else this }))
 
         assertEquals(listOf("You end with a score of 10", "You shut the box!"), listOf(ended(1, 9), ended(3, 5)).map { ShutTheBox.view(it, ann).notice?.text })
-        assertEquals(Outcome(listOf(setOf(ann))), ShutTheBox.outcome(ended(1, 9)))
+        assertEquals(outcomeOf(listOf(setOf(ann))), ShutTheBox.outcome(ended(1, 9)))
     }
 }

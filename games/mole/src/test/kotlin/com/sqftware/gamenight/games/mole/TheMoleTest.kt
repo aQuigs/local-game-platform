@@ -3,7 +3,6 @@ package com.sqftware.gamenight.games.mole
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -11,6 +10,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
@@ -279,11 +279,11 @@ class TheMoleTest : GameContract<MoleState>(TheMole) {
     @Test
     fun thePotWinsOnlyIfItIsMoreThanTheMoleHas() {
         val even = start().copy(mole = ann, out = listOf(cat, bob), phase = Phase.DONE, challenges = listOf(TheOffer(all, cost = 10_000, safe = ann)))
-        assertEquals(Outcome(listOf(setOf(ann), setOf(dan), setOf(bob), setOf(cat))), TheMole.outcome(even))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(dan), setOf(bob), setOf(cat))), TheMole.outcome(even))
 
         val found = even.copy(quizzes = listOf(quiz(ann to listOf(1), bob to listOf(0), dan to listOf(1), cat to listOf(0))))
         assertEquals(BONUS, found.bonus)
-        assertEquals(Outcome(listOf(setOf(dan), setOf(bob), setOf(cat), setOf(ann))), TheMole.outcome(found))
+        assertEquals(outcomeOf(listOf(setOf(dan), setOf(bob), setOf(cat), setOf(ann))), TheMole.outcome(found))
     }
 
     @Test

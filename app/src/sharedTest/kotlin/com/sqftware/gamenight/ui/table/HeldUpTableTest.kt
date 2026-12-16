@@ -28,6 +28,7 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.wonBy
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -165,7 +166,7 @@ class HeldUpTableTest {
 
     @Test
     fun aGuestWithNoLineToItsHostIsToldSoOfAFinishedGameToo() {
-        show(guest(returning = true), players = 2, toAct = emptySet(), outcome = Outcome(listOf(setOf(Seat(0)), setOf(Seat(1)))))
+        show(guest(returning = true), players = 2, toAct = emptySet(), outcome = wonBy(setOf(Seat(0))))
         compose.mainClock.advanceTimeBy(2_000)
 
         compose.onNodeWithText("Game over").assertExists()

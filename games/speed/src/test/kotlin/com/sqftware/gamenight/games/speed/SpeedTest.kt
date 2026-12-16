@@ -7,12 +7,12 @@ import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.prompt
 import org.junit.Assert.assertEquals
@@ -158,7 +158,7 @@ class SpeedTest {
 
         val over = game("8C", "6C").making(b, play(b, 0, Speed.right))
 
-        assertEquals(Outcome(listOf(setOf(b), setOf(a))), Speed.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(b), setOf(a))), Speed.outcome(over))
         assertEquals(Notice("wins the game", b), Speed.notice(over, a))
         assertEquals(emptyList<Move>(), over.offered(a))
     }

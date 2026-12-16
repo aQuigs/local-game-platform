@@ -3,13 +3,13 @@ package com.sqftware.gamenight.games.paperfootball
 import com.sqftware.gamenight.table.Desk
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.sensibleMove
+import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -116,8 +116,8 @@ class PaperFootballTest : GameContract<PaperFootballState>(PaperFootball) {
         fun ended(vararg points: Int) = PaperFootball.outcome(lying().copy(taken = 10, points = points.toList()))
 
         assertEquals(null, PaperFootball.outcome(lying().copy(taken = 9)))
-        assertEquals(Outcome(listOf(setOf(bob), setOf(ann))), ended(6, 7))
-        assertEquals(Outcome(listOf(setOf(ann, bob))), ended(3, 3))
+        assertEquals(wonBy(setOf(bob)), ended(6, 7))
+        assertEquals(wonBy(setOf(ann, bob)), ended(3, 3))
     }
 
     @Test

@@ -212,7 +212,7 @@ object Cribbage : CardGame<CribbageState> {
     private fun Change<CribbageState>.scored(seat: Seat, isFor: (CribbageState) -> Boolean): Int? = before.due?.points?.takeIf { this.seat == seat && isFor(before) }
 
     private fun CribbageState.lastWord(outcome: Outcome): Notice {
-        val word = outcome.lastWord(pegs.keys.first().size)
+        val word = outcome.lastWord()
         val isSkunk = scores.values.sortedDescending()[1] < rules[targetOption] - SKUNK
 
         return if (isSkunk) word.copy(text = "${word.text} with a skunk") else word

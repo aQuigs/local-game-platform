@@ -43,6 +43,10 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.Tiebreaker
+import com.sqftware.gamenight.table.placedByHighest
+import com.sqftware.gamenight.table.placedByLowest
+import com.sqftware.gamenight.table.wonBy
 import com.sqftware.gamenight.ui.NightScores
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import org.junit.Assert.assertEquals
@@ -65,7 +69,7 @@ class TableScreenTest {
     private val host = Role.Host(onInvite = { done += "invite" }, onPlayAgain = { done += "again" }, onPause = { done += "pause" }, onEnd = { done += "end" }, onVote = { done += "vote" })
     private val guest = Role.Guest("Ann", onLeave = { done += "leave" })
 
-    private fun show(role: Role, over: Boolean, ending: Outcome = Outcome(listOf(setOf(bea), setOf(ann))), scores: @Composable () -> Unit = {}) {
+    private fun show(role: Role, over: Boolean, ending: Outcome = wonBy(setOf(bea))!!, scores: @Composable () -> Unit = {}) {
         val link = stillTable(if (role is Role.Guest) bea else ann, players.map { it.seat }, ending.takeIf { over })
 
         compose.setContent {
@@ -87,7 +91,7 @@ class TableScreenTest {
         val link = WrittenLink(ann, HandTable(2).view(hand = "3C"))
         compose.setContent { GameNightTheme { TableScreen(players, listOf(link), host) } }
 
-        link.snapshots.value = link.snapshots.value.copy(version = 1, outcome = Outcome(listOf(setOf(ann), setOf(bea))))
+        link.snapshots.value = link.snapshots.value.copy(version = 1, outcome = wonBy(setOf(ann)))
         compose.mainClock.advanceTimeBy(500)
         compose.onNodeWithText("Game over").assertDoesNotExist()
 
@@ -105,9 +109,16 @@ class TableScreenTest {
 
     @Test
     fun aPlaceWonOnATiebreakerSaysWhichOne() {
-        show(onePhone, over = true, ending = Outcome(listOf(setOf(bea), setOf(ann)), mapOf(0 to "fewer moves")))
+        show(onePhone, over = true, ending = placedByHighest(2, Tiebreaker("fewer moves") { if (it == bea) 1 else 0 }) { 0 })
 
         compose.onNodeWithText("Tiebreaker: fewer moves").assertExists()
+    }
+
+    @Test
+    fun aSharedPlaceSaysItIsATie() {
+        show(onePhone, over = true, ending = wonBy(setOf(ann, bea))!!)
+
+        compose.onNodeWithText("Tied for 1st Ann, Bea").assertExists()
     }
 
     @Test
@@ -144,7 +155,7 @@ class TableScreenTest {
 
     @Test
     fun theResultIsBroughtBackByOneButtonOnAPhoneWithEverySeat() {
-        val won = Outcome(listOf(setOf(ann), setOf(bea)))
+        val won = wonBy(setOf(ann))
         val links = listOf(ann, bea).map { stillTable(it, players.map { player -> player.seat }, won) }
         compose.setContent { GameNightTheme { TableScreen(players, links, onePhone) } }
         awaitTheResult()
@@ -156,7 +167,7 @@ class TableScreenTest {
 
     @Test
     fun aFinishedGameSaysWhatTheGameSaidOfItsEnd() {
-        val link = stillTable(bea, players.map { it.seat }, Outcome(listOf(setOf(bea), setOf(ann))), Notice("is left holding cards", ann))
+        val link = stillTable(bea, players.map { it.seat }, wonBy(setOf(bea)), Notice("is left holding cards", ann))
 
         compose.setContent {
             GameNightTheme {
@@ -340,9 +351,7 @@ class TableScreenTest {
 
     @Test
     fun aPlaceTheAppHasNoWordForIsGivenAsItsNumber() {
-        val ninePlaces = List(7) { emptySet<Seat>() } + listOf(setOf(bea), setOf(ann))
-
-        show(onePhone, over = true, ending = Outcome(ninePlaces))
+        show(onePhone, over = true, ending = placedByHighest(9) { it.index })
 
         compose.onNodeWithText("8th Bea").assertExists()
         compose.onNodeWithText("9 Ann").assertExists()
@@ -351,7 +360,7 @@ class TableScreenTest {
     @Test
     fun aFullTablesResultScrollsOverWhatToDoNextOnAPhoneHeldSideways() {
         val four = List(4) { Player(Seat(it), "Player ${it + 1}") }
-        val link = stillTable(bea, four.map { it.seat }, Outcome(four.map { setOf(it.seat) }))
+        val link = stillTable(bea, four.map { it.seat }, placedByLowest(4) { it.index })
 
         compose.setContent {
             GameNightTheme {

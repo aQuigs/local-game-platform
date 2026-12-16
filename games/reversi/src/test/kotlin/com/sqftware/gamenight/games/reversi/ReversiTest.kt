@@ -4,12 +4,12 @@ import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.square
@@ -92,13 +92,13 @@ class ReversiTest : GameContract<ReversiState>(Reversi) {
     @Test
     fun whenNeitherCanMoveTheMostDiscsWin() {
         val over = turn("a1", "b1").place("c1").flip("b1")
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), Reversi.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bob))), Reversi.outcome(over))
         assertEquals(Notice("wins, 3 to 0", ann), over.said)
         assertEquals(setOf("a1", "b1", "c1"), Reversi.view(over, bob).piles.filter { it.glow[0] == Glow.WON }.mapTo(mutableSetOf()) { it.id.name })
 
         val tied = turn("a1", "b1 g8 h6 h8").place("c1").flip("b1")
         assertNotNull(Reversi.outcome(tied))
-        assertEquals(Outcome(listOf(setOf(ann, bob))), Reversi.outcome(tied))
+        assertEquals(outcomeOf(listOf(setOf(ann, bob))), Reversi.outcome(tied))
     }
 
     @Test

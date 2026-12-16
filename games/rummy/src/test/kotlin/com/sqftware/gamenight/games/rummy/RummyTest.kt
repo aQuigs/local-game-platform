@@ -12,7 +12,6 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -22,6 +21,7 @@ import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
@@ -350,7 +350,7 @@ class RummyTest {
         val last = game("4C 4H", b = "KS").drawing()
 
         val over = last.scoring(90, 95).playing("4C 4H 4D", melds[0])
-        assertEquals(Outcome(listOf(setOf(a), setOf(b))), Rummy.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(a), setOf(b))), Rummy.outcome(over))
         assertEquals(emptyList<Move>(), Rummy.legalMoves(over, a))
         over.assertTold("wins the game", a)
 
@@ -414,7 +414,7 @@ class RummyTest {
     fun theTableSaysHowManyPointsWin() {
         val fifty = game("KH", rules = Rules.DEFAULT.with(Rummy.targetOption, 50)).scoring(50, 0)
 
-        assertEquals(Outcome(listOf(setOf(a), setOf(b))), Rummy.outcome(fifty))
+        assertEquals(outcomeOf(listOf(setOf(a), setOf(b))), Rummy.outcome(fifty))
         assertNull(Rummy.outcome(fifty.copy(rules = Rules.DEFAULT)))
     }
 

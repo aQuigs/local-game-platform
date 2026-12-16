@@ -12,13 +12,13 @@ import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.table.settled
@@ -207,6 +207,6 @@ class SkipBoTest {
         val uneven = dealt.copy(table = dealt.table.moveTop(stock(b), 2, discards(b)[0]).moveTop(stock(Seat(3)), 1, discards(b)[1]))
         assertNull(SkipBo.outcome(uneven))
 
-        assertEquals(Outcome(listOf(setOf(a), setOf(b), setOf(Seat(3)), setOf(Seat(2)))), SkipBo.outcome(uneven.playing(stock(a), builds[0])))
+        assertEquals(outcomeOf(listOf(setOf(a), setOf(b), setOf(Seat(3)), setOf(Seat(2)))), SkipBo.outcome(uneven.playing(stock(a), builds[0])))
     }
 }

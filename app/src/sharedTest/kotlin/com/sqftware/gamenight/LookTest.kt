@@ -18,8 +18,8 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.wonBy
 import com.sqftware.gamenight.ui.Wording
 import com.sqftware.gamenight.ui.table.Player
 import com.sqftware.gamenight.ui.table.Role
@@ -187,7 +187,7 @@ class LookTest : PhonesNearby() {
     fun aCensoredPhoneNamesAPoopheadAtTheEnd() {
         val seats = listOf(Seat(0), Seat(1))
         val players = listOf(Player(seats[0], "Ann"), Player(seats[1], "Bea"))
-        val over = stillTable(seats[0], seats, Outcome(seats.map { setOf(it) }), Notice("is the Shithead", seats[1]))
+        val over = stillTable(seats[0], seats, wonBy(setOf(seats[0])), Notice("is the Shithead", seats[1]))
 
         compose.runOnUiThread {
             compose.activity.setContent {

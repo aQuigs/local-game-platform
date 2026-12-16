@@ -20,7 +20,6 @@ import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.MatchCheck
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Rules
@@ -32,6 +31,7 @@ import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
@@ -258,7 +258,7 @@ class BattleshipTest : GameContract<BattleshipState>(Battleship) {
         val nearly = grid.squares.filter { it in bobsFleet.squares } - at("A1")
         val won = playing().copy(volleys = listOf(Volley(ann, nearly))).fire("A1")
 
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), Battleship.outcome(won))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bob))), Battleship.outcome(won))
         assertEquals(Notice("wins: the whole fleet is sunk", ann), won.heard(bob))
         assertEquals(5, Battleship.view(won, bob).piles.count { it.id.name.startsWith("their ") })
     }

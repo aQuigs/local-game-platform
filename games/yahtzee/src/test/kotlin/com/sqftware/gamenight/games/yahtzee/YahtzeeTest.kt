@@ -4,13 +4,13 @@ import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
@@ -175,7 +175,7 @@ class YahtzeeTest : GameContract<YahtzeeState>(Yahtzee) {
         val last = turn("12346", anns = allBut(Box.CHANCE), bobs = allBut().adding(5, Box.ONES))
         val over = last.make(ann, Move.Score("Chance", 16))
 
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), Yahtzee.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bob))), Yahtzee.outcome(over))
         assertEquals(Notice("wins the game", ann), Yahtzee.view(over, bob).notice)
     }
 

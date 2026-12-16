@@ -9,12 +9,12 @@ import com.sqftware.gamenight.games.pickup.Pickup.toss
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -60,7 +60,7 @@ class PickupTest {
         val last = Pickup.making(Pickup.making(thrown(), a, grab(a, 1)), b, grab(b, 0))
 
         assertNull(Pickup.outcome(last))
-        assertEquals(Outcome(listOf(setOf(b), setOf(a))), Pickup.outcome(Pickup.making(last, b, grab(b, 2))))
+        assertEquals(outcomeOf(listOf(setOf(b), setOf(a))), Pickup.outcome(Pickup.making(last, b, grab(b, 2))))
     }
 
     @Test

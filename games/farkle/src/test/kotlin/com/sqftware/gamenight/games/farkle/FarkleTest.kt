@@ -4,7 +4,6 @@ import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.OddDie
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -12,6 +11,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import kotlin.random.Random
@@ -150,7 +150,7 @@ class FarkleTest : GameContract<FarkleState>(Farkle) {
         assertEquals("banks 1,100", last.said.text)
 
         val over = checkNotNull(Farkle.onward(last))
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), Farkle.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bob))), Farkle.outcome(over))
         assertEquals(Notice("wins the game", ann), over.said)
     }
 

@@ -22,13 +22,13 @@ import com.sqftware.gamenight.games.dicejiujitsu.Sort.TWELVE
 import com.sqftware.gamenight.games.dicejiujitsu.Sort.TWENTY
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -228,7 +228,7 @@ class DiceJiuJitsuTest {
         assertEquals(emptyList<Sort>(), thrown.side(b).hat)
 
         val won = thrown.copy(sides = mapOf(a to thrown.side(a).copy(thrown = listOf(TWENTY at 9)), b to thrown.side(b).copy(thrown = listOf(FOUR at 1)))).onward().plays(a, collect)
-        assertEquals(Outcome(listOf(setOf(a), setOf(b))), DiceJiuJitsu.outcome(won))
+        assertEquals(outcomeOf(listOf(setOf(a), setOf(b))), DiceJiuJitsu.outcome(won))
     }
 
     @Test

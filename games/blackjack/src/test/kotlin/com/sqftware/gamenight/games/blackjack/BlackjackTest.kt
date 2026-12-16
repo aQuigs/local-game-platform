@@ -14,7 +14,6 @@ import com.sqftware.gamenight.games.blackjack.Blackjack.surrender
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -25,6 +24,7 @@ import com.sqftware.gamenight.table.cashOut
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
@@ -302,7 +302,7 @@ class BlackjackTest {
 
         val over = left.saying(b, cashOut)
 
-        assertEquals(Outcome(listOf(setOf(a), setOf(b))), Blackjack.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(a), setOf(b))), Blackjack.outcome(over))
         assertEquals(Notice("wins the game", a), Blackjack.notice(over, b))
     }
 
@@ -327,7 +327,7 @@ class BlackjackTest {
     fun theGameIsOverOnceNobodyHasAChip() {
         val over = hand("10C 9C KS 6D 9D 9H").having(a to 0, b to 0).saying(a, stand).saying(b, stand)
 
-        assertEquals(Outcome(listOf(seats(2).toSet())), Blackjack.outcome(over))
+        assertEquals(outcomeOf(listOf(seats(2).toSet())), Blackjack.outcome(over))
         assertEquals("It's a tie for first place", over.said())
     }
 

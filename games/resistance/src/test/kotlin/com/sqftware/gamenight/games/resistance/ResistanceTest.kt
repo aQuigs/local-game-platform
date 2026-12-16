@@ -5,7 +5,6 @@ import com.sqftware.gamenight.games.resistance.Resistance.reject
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Print
@@ -14,6 +13,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import kotlin.random.Random
@@ -116,7 +116,7 @@ class ResistanceTest {
 
         assertNull(Resistance.outcome(four))
         assertEquals(0, four.sent(0, 1).rejections)
-        assertEquals(Outcome(listOf(setOf(Seat(3), Seat(4)), setOf(Seat(0), Seat(1), Seat(2)))), Resistance.outcome(four.picking(0, 1).voting(ayes = 0)))
+        assertEquals(outcomeOf(listOf(setOf(Seat(3), Seat(4)), setOf(Seat(0), Seat(1), Seat(2))), tied = emptySet()), Resistance.outcome(four.picking(0, 1).voting(ayes = 0)))
     }
 
     @Test
@@ -156,7 +156,7 @@ class ResistanceTest {
     fun threeSuccessesWinForTheResistanceAndEveryoneIsSeen() {
         val won = start.sent(0, 1).sent(0, 1, 2).sent(0, 1)
 
-        assertEquals(Outcome(listOf(setOf(Seat(0), Seat(1), Seat(2)), setOf(Seat(3), Seat(4)))), Resistance.outcome(won))
+        assertEquals(outcomeOf(listOf(setOf(Seat(0), Seat(1), Seat(2)), setOf(Seat(3), Seat(4))), tied = emptySet()), Resistance.outcome(won))
         assertEquals(won.roles.map { PrintedCard(it) }, seats(5).map { won.pile(Resistance.role(it)).pieces.single() })
     }
 

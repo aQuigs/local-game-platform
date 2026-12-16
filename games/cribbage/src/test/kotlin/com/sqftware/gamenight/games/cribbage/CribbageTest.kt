@@ -15,13 +15,13 @@ import com.sqftware.gamenight.games.cribbage.Cribbage.starter
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
@@ -174,7 +174,7 @@ class CribbageTest {
         fun won(loser: Int) = dealt("2C 3C 4C 5C", "6D 7D 8D 9D", top = "JS", scores = listOf(120, loser)).turningUp().pegging()
 
         assertEquals(listOf(121, 91), won(91).score)
-        assertEquals(Outcome(listOf(setOf(a), setOf(b))), Cribbage.outcome(won(91)))
+        assertEquals(outcomeOf(listOf(setOf(a), setOf(b))), Cribbage.outcome(won(91)))
         assertEquals(listOf(true, false), listOf(90, 91).map { "skunk" in Cribbage.notice(won(it), a)!!.text })
     }
 

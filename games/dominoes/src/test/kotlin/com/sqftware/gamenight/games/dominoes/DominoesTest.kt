@@ -10,7 +10,6 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -20,6 +19,7 @@ import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.outcomeOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -198,7 +198,7 @@ class DominoesTest : GameContract<DominoesState>(Dominoes) {
         val state = turn("6-4", "4-1", "5-5 6-5").let { it.copy(scores = mapOf(setOf(ann) to 79, setOf(bob) to 90)) }
         val won = state.make(ann, goingOut(ann, right))
 
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), Dominoes.outcome(won))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bob))), Dominoes.outcome(won))
         assertEquals(Notice("wins the game", ann), Dominoes.view(won, bob).notice)
         assertEquals(null, Dominoes.outcome(state.copy(scores = mapOf(setOf(ann) to 78, setOf(bob) to 90)).make(ann, goingOut(ann, right))))
     }

@@ -6,13 +6,13 @@ import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Orb
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import org.junit.Assert.assertEquals
@@ -132,7 +132,7 @@ class MancalaTest : GameContract<MancalaState>(Mancala) {
 
         val over = last.store()
         over.assertCounts("0 0 0 0 0 0 25", "0 0 0 0 0 0 23")
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), Mancala.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bob))), Mancala.outcome(over))
         assertEquals(Notice("wins, 25 to 23", ann), over.said)
     }
 
@@ -140,7 +140,7 @@ class MancalaTest : GameContract<MancalaState>(Mancala) {
     fun asManyStonesEachIsATie() {
         val over = turn("0 0 0 0 0 1 23", "0 0 0 0 0 0 24").scoop(6)
 
-        assertEquals(Outcome(listOf(setOf(ann, bob))), Mancala.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(ann, bob))), Mancala.outcome(over))
     }
 
     @Test
