@@ -157,8 +157,8 @@ class Match<S> private constructor(
         else -> game.timer(state)
     }
 
-    /** As [Game.showsTimer]. */
-    val showsTimer: Boolean get() = ready.isEmpty() && game.showsTimer(state)
+    /** As [Game.showsTimer], and [Game.showsTimerTo] where it is shown to a [seat]. */
+    fun showsTimer(seat: Seat? = null): Boolean = ready.isEmpty() && game.showsTimer(state) && (seat == null || game.showsTimerTo(state, seat))
 
     /** The version it runs from. */
     val timerSince: Int = if (previous != null && previous.timer == timer && previous.ready.isEmpty() == ready.isEmpty() && !isTimeUp) previous.timerSince else version

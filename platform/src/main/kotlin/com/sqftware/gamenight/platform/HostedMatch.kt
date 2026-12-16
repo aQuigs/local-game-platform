@@ -82,7 +82,7 @@ internal class HostedMatch(
 
     private fun link(seat: Seat?, snapshot: (Match<*>) -> Snapshot) = object : SeatLink {
         override val seat = seat
-        override val snapshots = current.map { match -> match.isRace to snapshot(match).copy(timer = match.timer?.takeIf { match.showsTimer }?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) }, results = results.takeIf { match.outcome != null }) }
+        override val snapshots = current.map { match -> match.isRace to snapshot(match).copy(timer = match.timer?.takeIf { match.showsTimer(seat) }?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) }, results = results.takeIf { match.outcome != null }) }
             .distinctUntilChanged { (_, old), (isRace, new) -> isNoNews(old, new, isRace) }.map { it.second }
 
         override val drawings = current.map { snapshot(it).view.sketches }.distinctUntilChanged().combine(drawn) { seen, all -> all.filterKeys { it in seen } }.distinctUntilChanged()

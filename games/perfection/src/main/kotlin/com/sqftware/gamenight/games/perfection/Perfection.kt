@@ -20,6 +20,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Tiebreaker
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.at
@@ -44,9 +45,9 @@ enum class Phase {
     POPPED,
 }
 
-/** Everyone has the same shapes [lying] around the same tray, each where it is until it is fitted and turned so many degrees, and [landing] where it does if the tray throws it out. [ready] are the seats that wait for the others to be, [fitted] the shapes that each has in their holes, and [took] is how long the winner needed. */
-data class PerfectionState(val lying: Map<Shape, Int>, val landing: Map<Shape, PilePlace.Cell>, val fitted: List<Set<Shape>>, val ready: Set<Seat> = emptySet(), val phase: Phase = Phase.READY, val took: Duration? = null) {
-    val winner get() = seats(fitted.size).firstOrNull { fitted[it.index].size == lying.size }
+/** Everyone has the same shapes [lying] around the same tray, each where it is until it is fitted and turned so many degrees, and [landing] where it does if the tray throws it out. [ready] are the seats that wait for the others to be, [fitted] the shapes that each has in their holes, and [took] is how long each that fitted them all needed. */
+data class PerfectionState(val lying: Map<Shape, Int>, val landing: Map<Shape, PilePlace.Cell>, val fitted: List<Set<Shape>>, val ready: Set<Seat> = emptySet(), val phase: Phase = Phase.READY, val took: Map<Seat, Duration> = emptyMap()) {
+    val isEveryoneDone get() = fitted.all { it.size == lying.size }
 
     /** Those that [seat] has still to fit. */
     fun left(seat: Seat) = lying.keys - fitted[seat.index]
@@ -83,8 +84,8 @@ object Perfection : Game<PerfectionState> {
         "Everyone has the same tray and races at once. When you're all ready, the timer starts.",
         "Tap a shape and then its hole, or drag it there. Each shape fits only one hole.",
         "The shapes are thrown down any way around, and tipped over. One that you pick lies flat, and it turns to fit its hole by itself.",
-        "The first to fit them all wins. You can also play alone, against the timer.",
-        "You have ${time.inWholeSeconds} seconds. If nobody makes it, the trays pop up and throw out every shape in them, and whoever had fitted the most wins.",
+        "The first to fit them all wins, and the rest play on for the other places. You can also play alone, against the timer.",
+        "You have ${time.inWholeSeconds} seconds. Then the trays of anyone not done pop up and throw out every shape in them, and they place by how many they had fitted.",
     )
 
     override fun start(players: Int, rules: Rules, seed: Long): PerfectionState {
@@ -113,13 +114,17 @@ object Perfection : Game<PerfectionState> {
     /** Only a last shape can come before another's. */
     override fun isContested(state: PerfectionState) = state.fitted.any { it.size == state.lying.size - 1 }
 
-    override fun clocked(state: PerfectionState, seat: Seat, took: Duration) = if (state.winner == seat) state.copy(took = took) else state
+    override fun clocked(state: PerfectionState, seat: Seat, took: Duration) = if (state.left(seat).isEmpty()) state.copy(took = state.took + (seat to took)) else state
 
     override fun timer(state: PerfectionState) = time.takeIf { state.phase == Phase.RACING }
 
+    // Their dial stopped when they fitted the last shape
+    override fun showsTimerTo(state: PerfectionState, seat: Seat) = state.left(seat).isNotEmpty()
+
     override fun timeUp(state: PerfectionState) = state.copy(phase = Phase.POPPED)
 
-    override fun outcome(state: PerfectionState) = if (state.winner == null && state.phase != Phase.POPPED) null else placedByHighest(state.fitted.size) { state.fitted[it.index].size }
+    override fun outcome(state: PerfectionState) =
+        if (state.phase == Phase.POPPED || state.isEveryoneDone) placedByHighest(state.fitted.size, Tiebreaker("less time") { -(state.took[it] ?: time).inWholeMilliseconds.toInt() }) { state.fitted[it.index].size } else null
 
     override val stats: Stats<PerfectionState> = Stats(
         atTheEnd("Shapes fitted") { seat -> fitted[seat.index].size },
@@ -129,7 +134,7 @@ object Perfection : Game<PerfectionState> {
 
     override fun view(state: PerfectionState, seat: Seat): TableView {
         val left = state.left(seat)
-        val isPopped = state.phase == Phase.POPPED
+        val isPopped = state.phase == Phase.POPPED && left.isNotEmpty()
 
         val loose = state.lying.toList().zip(SPOTS) { (shape, turn), place ->
             when {
@@ -141,35 +146,41 @@ object Perfection : Game<PerfectionState> {
         }
 
         return TableView(
-            listOf(Panel(PanelMake.DIAL, "${state.read}").at(DIAL, PileId("dial"), "Timer")) +
+            listOf(Panel(PanelMake.DIAL, "${state.read(seat)}").at(DIAL, PileId("dial"), "Timer")) +
                 Shape.entries.map { pile(hole(it), "${it.word} hole", if (isPopped || it in left) null else it.token, it.hole) } +
                 loose,
             state.said(),
             seats(state.fitted.size).map { Fact("Fitted", "${state.fitted[it.index].size}", setOf(it)) },
             holdsTaps = false,
             board = PrintedBoard.PERFECTION,
-            ticks = 1_000.takeIf { state.phase == Phase.RACING && state.winner == null },
+            ticks = 1_000.takeIf { state.phase == Phase.RACING && !state.isEveryoneDone },
         )
     }
 
-    /** How many seconds the dial stands at while it doesn't turn. */
-    private val PerfectionState.read get() = if (phase == Phase.POPPED) time.inWholeSeconds else took?.inWholeSeconds ?: 0
+    /** How many seconds [seat]'s dial stands at while it doesn't turn. */
+    private fun PerfectionState.read(seat: Seat) = took[seat]?.inWholeSeconds ?: if (phase == Phase.POPPED) time.inWholeSeconds else 0
 
     private fun pile(id: PileId, label: String, token: Token?, place: PilePlace) = PileView(id, label, PileLayout.STACK, listOfNotNull(token), place, kind = PieceKind.TOKEN)
 
     private fun PerfectionState.said(): Notice? {
-        val isAlone = fitted.size == 1
-        val best = outcome(this)?.places?.first() ?: return null
-        val inTime = took?.let { " in ${it.inWholeSeconds} seconds" }.orEmpty()
-        val most = fitted[best.first().index].size
-
-        return when {
-            winner != null -> if (isAlone) Notice("Perfection$inTime!", sound = Sound.CHEER) else Notice("fits them all$inTime!", winner, Sound.CHEER)
-            isAlone -> Notice("Pop! You fitted $most", sound = Sound.TWANG)
-            best.size > 1 -> Notice("Pop! It's a tie at $most", sound = Sound.TWANG)
-            else -> Notice("Pop! ${best.single().named} wins with $most fitted", sound = Sound.TWANG)
+        val best = outcome(this)?.places?.first() ?: return lastDone()
+        val first = best.first()
+        val most = fitted[first.index].size
+        val how = took[first]?.let { "in ${it.inWholeSeconds} seconds" } ?: "with $most fitted"
+        val isPopped = phase == Phase.POPPED
+        val (pop, sound) = if (isPopped) "Pop! " to Sound.TWANG else "" to Sound.CHEER
+        val text = when {
+            fitted.size == 1 && isPopped -> "${pop}You fitted $most"
+            fitted.size == 1 -> "Perfection $how!"
+            best.size > 1 -> "${pop}It's a tie at $most"
+            else -> "$pop${first.named} wins $how"
         }
+
+        return Notice(text, sound = sound)
     }
+
+    /** The last to have fitted them all, while others play on. */
+    private fun PerfectionState.lastDone() = took.entries.maxByOrNull { it.value }?.let { Notice("fits them all in ${it.value.inWholeSeconds} seconds!", it.key, Sound.CHEER) }
 
     private val DIAL = bare(17, 3, 15, 15)
 }

@@ -195,7 +195,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     fun theGameWaitsOnSomebodyWhoCanMoveUntilItIsOver(match: Match<S>, told: String) {
         if (match.onward == null) {
             // Where nobody can until a time is up that none of them is shown, that may be part of a seat's turn, as what happens by itself may
-            if (match.timer == null || match.showsTimer || match.able.isNotEmpty()) assertEquals("$told: waits on seats that cannot move", emptySet<Seat>(), match.toAct - match.able)
+            if (match.timer == null || match.showsTimer() || match.able.isNotEmpty()) assertEquals("$told: waits on seats that cannot move", emptySet<Seat>(), match.toAct - match.able)
             assertTrue("$told: waits on ${match.toAct}", match.timer != null || (match.outcome == null) == match.toAct.isNotEmpty())
         }
     }
