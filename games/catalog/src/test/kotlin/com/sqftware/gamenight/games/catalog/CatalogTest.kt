@@ -158,7 +158,7 @@ class CatalogTest {
     @Test
     fun theGamesThatOfferPremovesAreNamedHere() {
         val premoved = setOf(
-            Backgammon, Battleship, Blackjack, Bridge, CandyLand, ChutesAndLadders, Clue, Cribbage, DontWakeDaddy, Euchre, Farkle, Hearts, Life, MexicanTrain,
+            Backgammon, Battleship, Blackjack, Bridge, Bunco, CandyLand, ChutesAndLadders, Clue, Cribbage, DontWakeDaddy, Euchre, Farkle, Hearts, Life, MexicanTrain,
             Monopoly, PassThePigs, Pig, PopParade, ShutTheBox, Sorry, Spades, Spanish21, Whist, Yahtzee,
         )
 

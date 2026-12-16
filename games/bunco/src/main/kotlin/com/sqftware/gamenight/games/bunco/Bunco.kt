@@ -12,6 +12,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -108,6 +109,9 @@ object Bunco : Game<BuncoState> {
         state.isWon -> listOf(bell.then { state.rung() })
         else -> listOf(roll.then { state.rolled() })
     }
+
+    /** A turn always starts with a roll, as no turn ends at 21 before its bell. */
+    override fun premoves(state: BuncoState, seat: Seat): List<Premove> = if (seat == state.turn) emptyList() else listOf(Premove(roll))
 
     /** What a roll comes to, which nobody is to be told before the dice are still. */
     override fun onward(state: BuncoState): BuncoState? = if (state.isRolling) state.counted() else null
