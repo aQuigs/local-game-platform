@@ -19,13 +19,18 @@ const VOTED = 'VOTED';
 
 /** Shows `state` on the page: how this browser stands with the table, with what it is offered there. */
 export function draw(page, state, offer, { chatting, medium, ...mine }, act) {
-    const fresh = h('main', { id: page.id }, screen(state, offer, mine, medium, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, act)], mine.reading === 'guide' && state.place && overAll(state.place.game, guide(state.place), act.read));
+    const drawn = () => h('main', { id: page.id }, screen(state, offer, mine, medium, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, act)], mine.reading === 'guide' && state.place && overAll(state.place.game, guide(state.place), act.read));
+    const fresh = drawn();
 
     const [rise, zoom] = [rising, zooming].map((motion) => motion(page, fresh));
 
     flying(page, () => {
         update(page, fresh);
-        fitTable();
+        // Words to say newly found to need pages are drawn in them before anything else is fitted, or anyone sees them otherwise
+        if (fitTable()) {
+            update(page, drawn());
+            fitTable();
+        }
         laySets();
     }, mine);
     rise();

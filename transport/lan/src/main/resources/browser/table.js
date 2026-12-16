@@ -1,6 +1,7 @@
 import { PRINTED } from './boards.js';
 import { REACH, chained } from './chain.js';
 import { chatButton } from './chat.js';
+import { wordPages } from './fit.js';
 import { isToBetOn } from './chips.js';
 import { h, overAll, style } from './dom.js';
 import { keyboard, line as lineOf, typedLine } from './keyboard.js';
@@ -528,8 +529,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
 
     function buttons() {
         const lesser = offer.sources.size || offer.bid || offer.write || view.hasKeyboard ? '' : 'main';
-        const pressed = (words, onclick, looks, isSaid) => (looming ? wordButton(words, onclick, isSaid) : h('button', { class: looks, onclick }, words));
-        const button = (words, move, looks = 'main') => pressed(words, () => act.play(move), looks, move.type === 'say');
+        const pressed = (words, onclick, looks, isSaid, marks) => (looming ? wordButton(words, onclick, isSaid) : h('button', { class: looks, onclick, ...marks }, words));
+        const button = (words, move, looks = 'main', marks = {}) => pressed(words, () => act.play(move), looks, move.type === 'say', marks);
         const called = (id) => pileAt(id)?.label.toLowerCase() ?? '';
 
         function playing({ from, to, word }) {
@@ -549,7 +550,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             // Ahead of the rest, which stay where they are as it comes and goes
             offer.turn && button(named(offer.turn.word), offer.turn),
             offer.pressed.map((take) => button(named(take.word) ?? `${take.to.seat === undefined ? 'Move' : 'Take'} ${called(take.from)}`, take, lesser)),
-            offer.says.map((say) => (say.token ? litKey(say) : button(named(say.word), say, say.color ? `dyed ${say.color}` : lesser))),
+            // Which fit.js may lay out in pages
+            offer.says.map((say) => (say.token ? litKey(say) : button(named(say.word), say, say.color ? `dyed ${say.color}` : lesser, { 'data-say': '' }))),
             offer.bid && button(named(offer.bid.word), offer.bid),
             offer.write && h('button', { class: 'main', disabled: !offer.written, onclick: () => act.play(offer.written) }, `${named(offer.write.word)}${offer.write.at ? ` ${lineOf(offer.typed)}` : ''}`),
             play?.type === 'play' && !others.length && (play.word || !isCell(keyOf(play.to))) && button(playing(play), play),
@@ -557,6 +559,19 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             offer.score && button(`Score ${offer.score.points}`, offer.score),
             offer.onlyTurn && button(named(offer.onlyTurn.word) ?? (pileAt(offer.onlyTurn.to).layout === 'SPREAD' ? 'Draw a card' : 'Turn a card'), offer.onlyTurn),
         ].flat();
+    }
+
+    /** The buttons, with the words to say first, in pages, where fit.js found that they need them. */
+    function controls() {
+        const all = buttons().filter(Boolean);
+        const said = all.filter((button) => button.hasAttribute('data-say'));
+        const paging = wordPages(said.map((button) => button.textContent));
+        if (!paging) return all;
+
+        const pages = h('div', { class: 'pages', style: style({ high: `${paging.high}px` }) }, paging.pages.map((page) => h('div', { class: 'page' }, page.map((at) => said[at]))));
+        const dots = h('div', { class: 'dots' }, paging.pages.map((_, at) => h('i', { class: at === paging.at ? 'at' : '' })));
+
+        return [pages, dots, ...all.filter((button) => !said.includes(button))];
     }
 
     const spoken = ({ seat, text }) => [place.players[seat], plain(named(text))].filter(Boolean).join(' ');
@@ -640,10 +655,10 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
                 isHidden !== undefined && h('button', { class: 'sort', onclick: act.peek }, isHidden ? 'Peek' : 'Hide'),
                 hand?.pieces.length > 1 && lookOf(hand).isSorted && !PRINTS[deckOf(hand)] && haveOrders(hand) && h('button', { class: 'sort order', onclick: act.sort }, `Sort by ${orderWords(hand)[order === 'suit' ? 'rank' : 'suit']}`),
                 hand && lookOf(hand).isShuffled && h('button', { class: 'sort', onclick: act.shuffle }, 'Shuffle'),
-                h('span', { class: `hint ${secrets ? 'secret' : ''}`, 'aria-live': secrets ? 'off' : 'polite' }, hint()),
+                h('span', { class: `hint ${secrets ? 'secret' : ''} ${near.toAct && view.ask ? 'asked' : ''}`, 'aria-live': secrets ? 'off' : 'polite' }, hint()),
                 offer.bid && bidder(),
                 view.hasKeyboard ? keyboard(offer, view.signs ?? '', act) : wholes.some(({ kind }) => kind === 'LETTER_DIE') && typedLine(offer.typed),
-                h('div', { class: 'buttons' }, buttons()),
+                h('div', { class: 'buttons' }, controls()),
             ),
             hand && h('div', { class: 'hand' }, spot(hand)),
         ),

@@ -471,6 +471,8 @@ addEventListener('hashchange', () => location.reload());
 
 // Some of it is laid out by that
 isWide.addEventListener('change', () => show());
+// The words to say are laid out again, in pages or not, for the room there now is
+addEventListener('resize', () => show());
 
 // A page loaded again goes back to the table it was at
 if (sessionStorage.getItem('joined')) act.rejoin();

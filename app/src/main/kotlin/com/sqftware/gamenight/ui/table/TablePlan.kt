@@ -36,6 +36,12 @@ internal val Gap = 6.dp
 /** How much of a card shows from under another, at the least, in card widths: its rank. */
 internal const val PEEK = 0.36f
 
+/** How much of a card in the near hand shows above the table's foot, at the least, in card widths: its corner, with rank and suit. */
+internal const val CORNER = 0.6f
+
+/** Cards in the middle narrower than this are hard to make out, so words to say take no more lines than leave them so wide, and the near hand lies lower first. */
+internal val LeastMiddle = 32.dp
+
 /** As much of a squared-up pile, which is touched as one thing: enough for a finger. */
 private const val STACK_PEEK = 0.7f
 
@@ -370,13 +376,16 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
 
     /** The widest that cards in the middle can be if [strips] are to fit [height], all told. Dice alone can be wider than any card, if what they come to fits over them. */
     fun middleCard(width: Dp, height: Dp, name: Dp, strips: List<Strip> = this.strips): Dp {
-        fun widest(most: Dp, room: Dp) = generateSequence(most) { it - 1.dp }.first { card -> card <= 1.dp || strips.fold(0.dp) { sum, strip -> sum + strip.height(width, name, card) } <= room }
+        fun widest(most: Dp, room: Dp) = generateSequence(most) { it - 1.dp }.first { card -> card <= 1.dp || height(width, name, card, strips) <= room }
 
         val most = widest(TableCard, height)
 
         // They lie in the middle of their strip, so there is as much room under them
         return if (isOnlyDice) max(most, widest(TableCard * 1.9f, height - TallyRoom * 2)) else most
     }
+
+    /** The height [strips] take with cards in the middle [card] wide. */
+    fun height(width: Dp, name: Dp, card: Dp, strips: List<Strip> = this.strips): Dp = strips.fold(0.dp) { sum, strip -> sum + strip.height(width, name, card) }
 
     private fun isFanned(seat: SeatUi?, pile: PileView) = seat?.here == false && pile.isHand && pile.pieces.all { it == null }
 
