@@ -198,7 +198,7 @@ private fun Joining(ways: WaysIn) {
 
         Addresses(stringResource(R.string.lobby_typed), ways.typed)
         Addresses(stringResource(R.string.lobby_pages), ways.pages)
-        ways.code?.let { JoiningCode(it) }
+        ways.code?.let { JoiningLink(it) }
     } else {
         Caption(stringResource(R.string.lobby_no_wifi), error = true)
     }
@@ -220,13 +220,17 @@ private fun Addresses(words: String, addresses: List<String>) {
     }
 }
 
-/** A way to show [address] as a code for a phone's camera. It covers the lobby, which has no room for one large enough to scan across a table. */
+/** Ways to pass on [address]. Its code for a phone's camera covers the lobby, which has no room for one large enough to scan across a table. */
 @Composable
-private fun JoiningCode(address: String) {
+private fun JoiningLink(address: String) {
+    val context = LocalContext.current
     var showing by rememberSaveable { mutableStateOf(false) }
     val close = { showing = false }
 
-    OutlinedButton(onClick = { showing = true }) { Text(stringResource(R.string.lobby_code)) }
+    Buttons {
+        OutlinedButton(onClick = { showing = true }) { Text(stringResource(R.string.lobby_code)) }
+        OutlinedButton(onClick = { context.share(address) }) { Text(stringResource(R.string.lobby_share)) }
+    }
 
     if (showing) {
         AlertDialog(

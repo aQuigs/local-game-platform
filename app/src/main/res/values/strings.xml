@@ -168,6 +168,7 @@
     <string name="lobby_typed">Table not showing up? Enter:</string>
     <string name="lobby_pages">No app? Open:</string>
     <string name="lobby_code">Show code</string>
+    <string name="lobby_share">Share link</string>
     <string name="lobby_code_title">Scan to join, with or without the app</string>
     <string name="lobby_code_described">QR code for %1$s</string>
 
