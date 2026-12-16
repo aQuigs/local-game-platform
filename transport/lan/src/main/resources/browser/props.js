@@ -180,8 +180,8 @@ function tower({ from = 0, to = from, picture, digits = '', isFlashing }) {
 /** With what moves in it where that comes to rest. */
 export function drawProp(pile, position, looks, die) {
     const prop = pile.pieces[position];
-    const set = (inside) => h('div', { class: `card filling prop ${prop.type} ${prop.rest ?? ''} ${looks}`, role: 'img', 'data-die': die, 'data-prop': JSON.stringify(prop) }, inside);
-    if (prop.type === 'tower') return set(prop.isOut && tower(prop));
+    const set = (inside, look) => h('div', { class: `card filling prop ${prop.type} ${prop.rest ?? ''} ${looks}`, role: 'img', style: look, 'data-die': die, 'data-prop': JSON.stringify(prop) }, inside);
+    if (prop.type === 'tower') return set(prop.isOut && tower(prop), `--faces: ${prop.faces ?? 0}`);
     if (prop.type === 'sleeper') return set(['bed', 'button', 'up'].map((part) => h('i', { class: part })));
 
     if (prop.type === 'roulette') {

@@ -98,6 +98,7 @@ import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.outlines
 import com.sqftware.gamenight.ui.Mark
 import com.sqftware.gamenight.ui.pieces.FillingFace
+import com.sqftware.gamenight.ui.pieces.LocalBoardTurned
 import com.sqftware.gamenight.ui.pieces.PrintedLine
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.pieces.pictured
@@ -462,7 +463,7 @@ private class BoardGround(private val piles: List<Lying>, private val touches: M
 @Composable
 fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer?, modifier: Modifier = Modifier) {
     // In any language, for a piece to be dragged the way the finger goes
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr, LocalBoardTurned provides board.turned) {
         // Until what there is to look at closely is another
         var isWhole by remember(board.closely) { mutableStateOf(false) }
         val part = board.closely?.takeUnless { isWhole }

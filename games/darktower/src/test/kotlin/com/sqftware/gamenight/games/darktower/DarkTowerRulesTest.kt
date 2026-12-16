@@ -672,6 +672,16 @@ class DarkTowerRulesTest {
     }
 
     @Test
+    fun theTowerFacesItsPlayerOnEveryScreen() {
+        val anns = turnOf(band())
+        // So many quarters clockwise from the foot of each screen, where Ann is in Arisilon and Bob in Brynthia
+        fun facing(state: DarkTowerState) = listOf(ann, bob).map { seat -> DarkTower.view(state, seat).run { ((piles.first().pieces.single() as Tower).faces + turned).mod(4) } }
+
+        assertEquals(listOf(0, 1), facing(anns))
+        assertEquals(listOf(3, 0), facing(anns.passed()))
+    }
+
+    @Test
     fun everyoneElseIsToldOnlyWhatTheyHearAndNothingOfWhatABandCarries() {
         val entered = turnOf(band(Realm.space(Place.BAZAAR, ARISILON))).rolling(0, 0, 7, 3).says("Bazaar")
         val shown = entered.shows() + entered.settled().says("Buy").settled().says("Pay 5").shows()

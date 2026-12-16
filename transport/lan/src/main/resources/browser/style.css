@@ -876,7 +876,7 @@ div.cell.fan { pointer-events: none; }
 .prop.popDie .dome { inset: 0; width: 100%; translate: none; background-image: url(popdome.webp); }
 /* As the app's TowerFace has it: down to its base, filling its place where it stands on that, and otherwise with a large picture before more of the tower comes into sight over it */
 .card.prop.tower { container-type: size; }
-.card.prop.tower:empty { overflow: visible; }
+.card.prop.tower:empty { overflow: visible; rotate: calc((var(--turned, 0) + var(--faces, 0)) * 90deg); }
 .card.prop.tower:empty::before { content: ""; position: absolute; inset: 0 -100% -100% 0; background: url(towertop.webp) 0 0 / 100% 100%; }
 .tower .standing { --pixel: calc(100cqh / (var(--base) - var(--top))); position: absolute; bottom: calc((var(--base) - var(--height)) * var(--pixel)); left: 50%; width: calc(var(--width) * var(--pixel)); height: calc(var(--height) * var(--pixel)); translate: -50%; }
 @media (orientation: landscape) {

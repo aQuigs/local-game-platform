@@ -42,7 +42,7 @@ object DarkTower : Game<DarkTowerState> {
     override val hasHands = true
     // The tower is turned to face whoever's turn it is, as one phone is handed to them
     override val isPeeked = false
-    override val wire = 109
+    override val wire = 111
 
     override fun howToPlay(rules: Rules) = listOf(
         if (rules[level] == SHORT) "You're home with all three keys, and a Scout, a Healer, a Beast and a Sword. Be the first to solve the Riddle of the Keys and defeat the 16 Brigands in the Dark Tower."

@@ -63,11 +63,11 @@ private fun DarkTowerState.closely(viewer: Seat): PilePlace.Cell? = when (phase)
     else -> null
 }
 
-/** The tower, which is all there is to see beside its keys while it [isOut], or else dark in its place on the board. */
+/** The tower, which is all there is to see beside its keys while it [isOut], or else dark in its place on the board, turned to the foot of its player's. */
 private fun DarkTowerState.standing(isOut: Boolean): PileView {
     // Once it is at rest, whoever comes back is not to hear what it last played
     val tune = now.tower.tune.takeIf { isTowerOut || phase is Phase.Showing }
-    val seen = (if (isOut) now.tower else now.tower.unlit).copy(tune = tune, isOut = isOut)
+    val seen = (if (isOut) now.tower else now.tower.unlit).copy(tune = tune, isOut = isOut, faces = (-facing(turn)).mod(4))
 
     return PileView(tower, "Tower", PileLayout.STACK, listOf(seen), if (isOut) PilePlace.Looming else middle, kind = PieceKind.PROP, rolls = listOf(shown))
 }
