@@ -31,6 +31,10 @@ class Stat<S> internal constructor(val label: String, internal val measure: Meas
 /** How many changes [are] one for a seat, which null is not. */
 fun <S> count(label: String, are: Change<S>.(Seat) -> Boolean?): Stat<S> = sum(label) { if (are(it) == true) 1 else 0 }
 
+/** As [count], where whether a change is one may turn on those [earlier], as a card found where it was seen before. */
+fun <S> countRemembering(label: String, are: Change<S>.(seat: Seat, earlier: List<Change<S>>) -> Boolean): Stat<S> =
+    Stat(label, Measure.COUNT) { changes, seat -> changes.indices.count { changes[it].are(seat, changes.subList(0, it)) } }
+
 fun <S> sum(label: String, measure: Measure = Measure.COUNT, of: Change<S>.(Seat) -> Int?): Stat<S> = Stat(label, measure) { changes, seat -> changes.sumOf { it.of(seat) ?: 0 } }
 
 /** The most that any change comes to. A seat for which it is always null has none. */

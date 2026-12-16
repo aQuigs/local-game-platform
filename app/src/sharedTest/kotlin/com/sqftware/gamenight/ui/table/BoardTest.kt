@@ -40,6 +40,7 @@ import com.sqftware.gamenight.games.clue.ClueState
 import com.sqftware.gamenight.games.clue.Deck
 import com.sqftware.gamenight.games.clue.Mansion
 import com.sqftware.gamenight.games.clue.Room
+import com.sqftware.gamenight.games.concentration.Concentration
 import com.sqftware.gamenight.games.life.Career
 import com.sqftware.gamenight.games.life.Home
 import com.sqftware.gamenight.games.life.Life
@@ -430,6 +431,24 @@ class BoardTest {
                     val (top, bottom) = listOf(0, 7).map { onCell(it, it).fetchSemanticsNode().boundsInRoot }
                     assertTrue("$told: $far and $near, beside $top to $bottom", held.width > held.height || far.bottom <= top.top && near.top >= bottom.bottom)
                 }
+            }
+        }
+    }
+
+    @Test
+    fun thePackOfConcentrationFitsAFullTableAndIsLargeEnoughToTouchOnAPhoneOfTheUsualSize() {
+        val match = Match.start(Concentration, 6, Rules.DEFAULT, seed = 1)
+        showMatch({ match })
+
+        // A small phone has room for the pack, but only as narrow cards
+        for ((held, least) in listOf(DpSize(360.dp, 570.dp) to 12.dp, DpSize(411.dp, 820.dp) to 36.dp)) {
+            for (scale in listOf(1f, 1.3f)) {
+                phone = held
+                fontScale = scale
+                compose.waitForIdle()
+
+                val cards = (0 until 52).map { compose.onNodeWithTag(pieceTag(Concentration.spot(it), 0), useUnmergedTree = true).getUnclippedBoundsInRoot() }
+                assertTrue("$held, text at $scale: ${cards.minOf { it.width }} wide, ${cards.first()} to ${cards.last()}", cards.all { it.width >= least && it.right <= held.width && it.bottom <= held.height })
             }
         }
     }
