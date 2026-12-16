@@ -98,6 +98,7 @@ import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.outlines
 import com.sqftware.gamenight.ui.Mark
 import com.sqftware.gamenight.ui.pieces.FillingFace
+import com.sqftware.gamenight.ui.pieces.InkFace
 import com.sqftware.gamenight.ui.pieces.LocalBoardTurned
 import com.sqftware.gamenight.ui.pieces.PrintedLine
 import com.sqftware.gamenight.ui.pieces.look
@@ -192,6 +193,15 @@ private val Beside = 40.dp
 
 /** The circle that fits in the middle of a cell, however long that is. */
 private val Around = GenericShape { size, _ -> addOval(Rect(size.center, size.minDimension / 2)) }
+
+/** With a corner in the middle of each side. */
+internal val Diamond = GenericShape { size, _ ->
+    moveTo(size.width / 2, 0f)
+    lineTo(size.width, size.height / 2)
+    lineTo(size.width / 2, size.height)
+    lineTo(0f, size.height / 2)
+    close()
+}
 
 /** How long the pieces that won hop for, how often and how high, for their height, and how much later each column of them starts. */
 private const val HOP_MILLIS = 900
@@ -560,7 +570,8 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
                             BoardRow(pile, owner, touches.piles[pile.id], min(size.height * THROWN, TableCard), at(spread.all))
                         } else if (pile.kind.look.isFilling) {
                             val isOut = (pile.pieces.singleOrNull() as? Prop)?.isOut == true
-                            val glowing = glow(cell, pile)?.let { Modifier.ringed(Ring, it.color, Gap) } ?: Modifier
+                            // A picture's cells glow themselves
+                            val glowing = glow(cell, pile)?.takeIf { board.pictured == null }?.let { Modifier.ringed(Ring, it.color, Gap) } ?: Modifier
 
                             FilledCell(pile, owner, touches.piles[pile.id], timer, drag.takeIf { isDragged }, at(spread.all).zIndex(if (isDragged) 2f else if (isOut) 1f else 0f).then(glowing))
                         } else {
@@ -673,12 +684,18 @@ private fun FilledCell(pile: PileView, owner: SeatUi?, touch: Touch?, timer: Tim
     }
 }
 
-/** The one piece of a pile, which fills the place of that, and may tumble there. */
+/** The one piece of a pile, which fills the place of that, and may tumble there, or as ink be drawn there. */
 @Composable
 internal fun Filling(pile: PileView, timer: Timer?, modifier: Modifier = Modifier) {
-    val tumble = if (pile.pieces.isEmpty()) null else rememberTumble(pile, 0)
+    if (pile.kind == PieceKind.INK) {
+        val flight = LocalFlight.current
 
-    FillingFace(pile.pieces.singleOrNull(), timer, { tumble?.left?.value ?: 0f }, modifier.fillMaxSize())
+        InkFace(pile.pieces.singleOrNull(), { flight.unInked(PiecePlace(pile.id, 0)) }, modifier.fillMaxSize())
+    } else {
+        val tumble = if (pile.pieces.isEmpty()) null else rememberTumble(pile, 0)
+
+        FillingFace(pile.pieces.singleOrNull(), timer, { tumble?.left?.value ?: 0f }, modifier.fillMaxSize())
+    }
 }
 
 /** A pile that has the rest of the board to itself, in the middle of it. */
@@ -806,7 +823,8 @@ private fun Modifier.painted(shade: Shade, layout: PileLayout, far: Boolean): Mo
         Shade.FELT -> Felt
         Shade.HOLES -> return background(Behind)
         // Which are printed, or not there
-        Shade.SHEET, Shade.PRINTED, Shade.MARQUEE, Shade.BARE, Shade.ADDED, Shade.GRID, Shade.OUTLINED, Shade.CHOICE, Shade.FIELD, Shade.TRIANGLE_UP, Shade.TRIANGLE_DOWN -> return this
+        Shade.SHEET, Shade.PRINTED, Shade.MARQUEE, Shade.BARE, Shade.ADDED, Shade.GRID, Shade.OUTLINED, Shade.CHOICE, Shade.FIELD, Shade.TRIANGLE_UP, Shade.TRIANGLE_DOWN, Shade.DOTTED -> return this
+        Shade.BETWEEN_DOTS -> return clip(Diamond)
         Shade.DIMPLE -> return wrapContentWidth().aspectRatio(1f, matchHeightConstraintsFirst = true).border(Ring, Ridge, CircleShape).clip(CircleShape)
         Shade.PIT, Shade.PEGHOLE, Shade.CROSSING -> return clip(CircleShape)
         Shade.LETTERS, Shade.DOUBLE_LETTER, Shade.TRIPLE_LETTER, Shade.DOUBLE_WORD, Shade.TRIPLE_WORD, Shade.STAR -> return printedSquare(checkNotNull(shade.print))

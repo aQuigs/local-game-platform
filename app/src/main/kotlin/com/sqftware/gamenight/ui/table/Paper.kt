@@ -16,9 +16,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Matrix
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -28,13 +25,21 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.platform.shown
-import com.sqftware.gamenight.table.BoardPictures
 import com.sqftware.gamenight.table.Gallows
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Written
-import com.sqftware.gamenight.ui.picturesIn
+import com.sqftware.gamenight.ui.pieces.Inked
+import com.sqftware.gamenight.ui.pieces.LETTER_BOX
+import com.sqftware.gamenight.ui.pieces.PEN
+import com.sqftware.gamenight.ui.pieces.PITCH
+import com.sqftware.gamenight.ui.pieces.PenInk
+import com.sqftware.gamenight.ui.pieces.WritingPaper
+import com.sqftware.gamenight.ui.pieces.inked
+import com.sqftware.gamenight.ui.pieces.letters
+import com.sqftware.gamenight.ui.pieces.penned
+import com.sqftware.gamenight.ui.pieces.upTo
 import kotlin.math.abs
 
 /** How wide and tall a sheet is, and in the same measure all that is on it. The page's paper.js has the same. */
@@ -60,10 +65,8 @@ private const val WORD_LETTER = 7f
 /** The most letters that are as large on one line as on two. */
 private const val LONGEST = 13
 
-/** How far apart letters are, and lines of them, in their widths. */
-private const val PITCH = 1.5f
+/** How far apart lines of letters are, in their widths. */
 private const val LINE = 2.3f
-private const val LETTER_BOX = 10f
 
 /** A list, which starts below the top and right of the margin. */
 private const val LIST_TOP = 4f
@@ -73,47 +76,19 @@ private const val FIRST_RULE = 13f
 private const val RULE = 7.5f
 private const val MARGIN = 9f
 
-private const val PEN = 0.8f
 private const val PEN_MILLIS = 500
 
-private val Paper = Color(0xFFF6F4EE)
-private val Ink = Color(0xFF1E1E26)
 private val Rule = Color(0xFFB9CBE0)
 private val Margin = Color(0xFFE58AA8)
-
-private val symbols: Map<String, Path> by lazy { picturesIn(BoardPictures.pen).mapValues { it.value.path } }
 
 /** A [sign] off the sheet, in a box ten wide and fourteen tall. */
 @Composable
 internal fun Penned(sign: Char, ink: Color, modifier: Modifier) = Canvas(modifier) {
-    scale(size.width / LETTER_BOX, Offset.Zero) { drawPath(symbols.getValue("PEN_$sign"), ink, style = Stroke(PEN, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
+    scale(size.width / LETTER_BOX, Offset.Zero) { drawPath(penned.getValue("PEN_$sign"), ink, style = Stroke(PEN, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
 }
-
-/** A line on a sheet, by what it is of, and how thick it is. */
-private class Inked(val key: String, val line: Path, val thick: Float)
 
 /** All that is on a sheet, whose rules are from [firstRule] on down. */
 private class Page(val inked: List<Inked>, val firstRule: Float = FIRST_RULE, val rule: Float = RULE)
-
-/** Null for what nobody could write, which another device may send. */
-private fun inked(symbol: String, key: String, at: Offset, width: Float, box: Float = LETTER_BOX): Inked? = symbols[symbol]?.let { line ->
-    val placed = Path().apply {
-        addPath(line)
-        transform(Matrix().apply {
-            translate(at.x, at.y)
-            scale(width / box, width / box)
-        })
-    }
-
-    Inked("$key $symbol", placed, minOf(PEN, width * 0.14f))
-}
-
-/** Each with its [mark], if any, which is a blank under it or a line through it. */
-private fun letters(text: String, key: String, at: Offset, width: Float, mark: String?): List<Inked> = text.flatMapIndexed { index, letter ->
-    val left = at + Offset(index * width * PITCH, 0f)
-
-    if (letter == ' ') emptyList() else listOfNotNull(mark, "$letter").mapNotNull { inked("PEN_$it", "$key $index", left, width) }
-}
 
 private fun word(text: String): List<Inked> {
     val lines = broken(text)
@@ -220,7 +195,7 @@ private fun Sheet(pile: PileView, page: Page, touch: Touch?, modifier: Modifier)
             .semantics { contentDescription = read }
             .then(if (touch is Touch.Whole) Modifier.touched(touch, pile, card = 0.dp) else Modifier)
             .shadow(4.dp)
-            .background(Paper, RoundedCornerShape(3.dp))
+            .background(WritingPaper, RoundedCornerShape(3.dp))
             .drawBehind {
                 val high = WIDE * size.height / size.width
 
@@ -233,16 +208,9 @@ private fun Sheet(pile: PileView, page: Page, touch: Touch?, modifier: Modifier)
                     for (each in inked) {
                         val effect = if (each.key in drawn) null else each.line.upTo(progress.value)
 
-                        drawPath(each.line, Ink, style = Stroke(each.thick, cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = effect))
+                        drawPath(each.line, PenInk, style = Stroke(each.thick, cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = effect))
                     }
                 }
             },
     )
-}
-
-/** Draws so much of it. */
-private fun Path.upTo(progress: Float): PathEffect {
-    val longest = getBounds().run { width + height } * 2
-
-    return PathEffect.dashPathEffect(floatArrayOf(longest * progress + 0.01f, longest))
 }

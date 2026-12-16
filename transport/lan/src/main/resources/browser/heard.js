@@ -15,7 +15,7 @@ const MOVED = {
     STONE_MOVED: ['STONE'],
     MARBLE_MOVED: ['MARBLE'],
     CHIPS_MOVED: ['CHIP'],
-    PEN_USED: ['PAPER'],
+    PEN_USED: ['PAPER', 'INK'],
 };
 
 // What can be taken off a board
@@ -109,11 +109,12 @@ function isHandful(before, now) {
     return before.piles.some((pile) => isHollow(pile) && pile.pieces.length > 1 + (left.get(write(pile.id)) ?? 0));
 }
 
-/** Where every piece lies, to tell whether one has moved, but for any only to be looked past. A space in reach may be listed only for that. */
-const lying = ({ piles }) => write(piles.map(({ glow, chips, theirs, secret, faded, paid, ...pile }) => ({ ...pile, pieces: pile.pieces.filter((_, at) => !faded?.includes(at)) })).filter(({ pieces }) => pieces.length));
+/** Where every piece lies, to tell whether one has moved, but for any only to be looked past, or how one would lie if played there. A space in reach may be listed only for that. */
+const lying = ({ piles }) => write(piles.map(({ glow, chips, theirs, secret, faded, paid, turned, ...pile }) => ({ ...pile, pieces: pile.pieces.filter((_, at) => !faded?.includes(at)) })).filter(({ pieces }) => pieces.length));
 
 function hasMoved(of, before, now) {
-    const [were, are] = [before, now].map((view) => ({ ...view, piles: view.piles.filter(({ kind }) => kind === of) }));
+    // A pen passed on makes no sound, only what it draws
+    const [were, are] = [before, now].map((view) => ({ ...view, piles: view.piles.filter((pile) => pile.kind === of && (of !== 'INK' || isOnBoard(pile))) }));
     if (lying(were) === lying(are)) return false;
 
     const traveled = travels(were, are);

@@ -1,6 +1,8 @@
 package com.sqftware.gamenight
 
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.games.dotsandboxes.DotsAndBoxes
+import com.sqftware.gamenight.games.dotsandboxes.DotsState
 import com.sqftware.gamenight.games.whosit.Asked
 import com.sqftware.gamenight.games.whosit.Phase
 import com.sqftware.gamenight.games.whosit.Question
@@ -47,7 +49,10 @@ import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.TowerPicture
 import com.sqftware.gamenight.table.TowerTune
 import com.sqftware.gamenight.table.Tube
+import com.sqftware.gamenight.table.atOnce
 import com.sqftware.gamenight.table.bare
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.ui.table.GOES_ON
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -121,6 +126,17 @@ class CueTest {
 
     @Test
     fun aCheckerSoundsLikeOneAndNotLikeACard() = assertCues(checkers(2), checkers(1), Cue.CHECKER_MOVED)
+
+    @Test
+    fun aMoveShownAtOnceIsNotHeardAgainAsTheHostAgreesAndPassesThePenOn() {
+        val state = DotsState(1, 2, me, said = null)
+        val line = DotsAndBoxes.legalMoves(state, me).first()
+        val before = DotsAndBoxes.view(state, me)
+        val atOnce = checkNotNull(before.atOnce(line)).view
+
+        assertEquals(listOf(Cue.PEN_USED), moves(before, atOnce))
+        assertEquals(emptyList<Cue>(), moves(atOnce, DotsAndBoxes.view(DotsAndBoxes.play(state, me, line), me)))
+    }
 
     @Test
     fun aPondIsHeardAsAHeadSetsOffAMarbleIsEatenOrTwoStrikeEachOther() {

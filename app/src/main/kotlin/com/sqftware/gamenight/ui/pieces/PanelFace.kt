@@ -199,7 +199,7 @@ private fun DrawScope.plate(left: Float, top: Float, right: Float, bottom: Float
 /** Springs up out of where its halves meet. */
 private val OpeningBall = fadeIn() + scaleIn(spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow), 0.6f, TransformOrigin(0.5f, 0.7f))
 
-/** What takes up all of its place on a board. One that has been rolled has so much of its way to rest [left], from 1 to 0. */
+/** What takes up all of its place on a board. One that has been rolled has so much of its way to rest [left], from 1 to 0 */
 @Composable
 internal fun FillingFace(piece: Piece?, timer: Timer?, left: () -> Float, modifier: Modifier) = when (piece) {
     is Prop -> PropFace(piece, left, modifier)

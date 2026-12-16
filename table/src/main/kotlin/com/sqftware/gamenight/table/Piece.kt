@@ -21,7 +21,7 @@ sealed interface Piece {
             is Card, is ColorCard, is PrintedCard, is PictureCard, is Deed, is Badge, is Phrase, is Headshot, is WordCard -> true
             is Die, is LetterDie, is Pig, is Domino, is NumberTile, is MahjongTile, is Triomino -> true
             is Checker, is Chessman, is Block, is Mark, is Token, is Coin, is CasinoChip, is Spoon, is Car, is Peg, is Spinner, is Arrow -> true
-            is Written, is Gallows, is Sketch, is Pond, is Tube, is Stick, is Desk, is Panel, is Prop -> true
+            is Written, is Gallows, is Sketch, is Pen, is Line, is Initial, is Pond, is Tube, is Stick, is Desk, is Panel, is Prop -> true
         }
 }
 
@@ -81,6 +81,9 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
 
     /** To draw on. */
     PAD,
+
+    /** Drawn in pen on a sheet of paper that is the board, where it lies, which it is never seen to fly to, and the pen, which goes from seat to seat without a sound. */
+    INK,
 
     /** In a square tray, under a lid until their faces are seen. */
     LETTER_DIE(isRolled = true),
@@ -579,6 +582,21 @@ data class Gallows(val strokes: Int) : Piece {
         const val STROKES = 10
     }
 }
+
+/** What a player draws with on a sheet of paper that is the board. */
+@Serializable
+@SerialName("pen")
+data object Pen : Piece
+
+/** A line in pen from one dot to the next of a dotted sheet, across it or else up it. */
+@Serializable
+@SerialName("line")
+data class Line(val isAcross: Boolean) : Piece
+
+/** The initial of a [seat]'s player, in what they have taken: a table writes the first letter of their name, or as many as tell it from the others' there. */
+@Serializable
+@SerialName("initial")
+data class Initial(val seat: Seat) : Piece
 
 /** A sheet of a pad that is bound in a [color], by its [number] among all that the game has used. What is on it is a [Drawing], which is sent apart from the view. */
 @Serializable

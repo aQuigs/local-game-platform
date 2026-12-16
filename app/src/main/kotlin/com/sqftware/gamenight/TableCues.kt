@@ -8,6 +8,7 @@ import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Pond
 import com.sqftware.gamenight.table.PopDie
 import com.sqftware.gamenight.table.PrizeWheel
@@ -110,8 +111,8 @@ internal fun moves(was: TableView, shown: TableView): List<Cue> {
 private val TableView.ponds get() = piles.flatMap { it.pieces }.filterIsInstance<Pond>()
 
 private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolean {
-    // What glows makes no sound, nor does what only one seat sees or a space that is listed only to be in reach, and chips make their own
-    val (were, are) = listOf(before, now).map { view -> view.copy(piles = view.piles.filter { it.kind == kind && it.pieces.isNotEmpty() }.map { it.copy(glow = emptyMap(), chips = emptyList(), theirs = emptyList(), secret = emptyList(), paid = 0) }) }
+    // What glows makes no sound, nor does what only one seat sees, how a piece would lie if played there, a space that is listed only to be in reach or a pen passed on, and chips make their own
+    val (were, are) = listOf(before, now).map { view -> view.copy(piles = view.piles.filter { it.kind == kind && it.pieces.isNotEmpty() && (kind != PieceKind.INK || it.place is PilePlace.Cell) }.map { it.copy(glow = emptyMap(), chips = emptyList(), theirs = emptyList(), secret = emptyList(), paid = 0, turned = emptyMap()) }) }
 
     return if (kind.isRolled) rolled(were, are).isNotEmpty() else were.solid != are.solid && !isHeardOtherwise(were, are)
 }
@@ -134,7 +135,7 @@ private fun PieceKind.heard(dice: Int): Cue? = when (this) {
     PieceKind.COIN, PieceKind.SPOON -> Cue.COIN_MOVED
     PieceKind.GEM -> Cue.GEM_MOVED
     PieceKind.PIN, PieceKind.MODEL -> Cue.PIN_MOVED
-    PieceKind.PAPER, PieceKind.PAD -> Cue.PEN_USED
+    PieceKind.PAPER, PieceKind.PAD, PieceKind.INK -> Cue.PEN_USED
     PieceKind.STONE -> Cue.STONE_MOVED
     PieceKind.MARBLE -> Cue.MARBLE_MOVED
     PieceKind.CHIP, PieceKind.CASINO_CHIP -> Cue.CHIPS_MOVED

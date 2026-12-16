@@ -442,12 +442,12 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 }
 /* On a phone on its side, beside all the rest */
 @media (orientation: landscape) and (max-height: 520px) {
-    .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .paper, .desk, .live) { display: grid; grid: auto auto 1fr / auto minmax(0, 1fr); gap: 6px 16px; }
-    .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .paper, .desk, .live) .shared { grid-area: 1 / 1 / 4; }
-    .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .paper, .desk, .live) .near { justify-content: flex-end; }
+    .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .dot-paper, .paper, .desk, .live) { display: grid; grid: auto auto 1fr / auto minmax(0, 1fr); gap: 6px 16px; }
+    .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .dot-paper, .paper, .desk, .live) .shared { grid-area: 1 / 1 / 4; }
+    .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .dot-paper, .paper, .desk, .live) .near { justify-content: flex-end; }
     .board:is(.squares, .slanted) { --card: calc((100dvh - 64px) / var(--rows)); }
     .table .board.laid { --room: calc((100dvh - 120px) / var(--rows)); --most: 11vw; }
-    .table .board:is(.tray, .cardboard, .painted:not(.pits)) { --least: 0px; --room: calc((100dvh - 64px) / var(--rows)); }
+    .table .board:is(.tray, .cardboard, .painted:not(.pits), .dot-paper) { --least: 0px; --room: calc((100dvh - 64px) / var(--rows)); }
     .shared .paper { --rest: 80px; --more: 0px; max-width: 46vw; }
     .table:has(.shared .desk, .live) { grid-template-columns: 56% minmax(0, 1fr); }
     .table:has(.shared .desk):has(.keyboard) { grid-template-columns: 42% minmax(0, 1fr); }
@@ -607,6 +607,21 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 :is(.field, .crossings) .cell:is(.won, .threatened):has(.card)::after { border-width: 4px; }
 :is(.field, .crossings, .squares:has(.letters)) .cell.moved:has(.card)::after { border-color: #fff; }
 :is(.field, .crossings) .cell.threatened:has(.card)::after { border-color: #d8342b; }
+/* A sheet of paper with a dot at every other corner of its cells from one cell in. A line between two dots is clicked anywhere in its place, a diamond, as those leave no gap between them, and a box is clicked for nothing */
+.board.dot-paper { border: 0; border-radius: 3px; background: radial-gradient(circle, #1e1e26 calc(var(--card) * .09), #0000 calc(var(--card) * .09 + .5px)) 0 0 / calc(var(--card) * 2) calc(var(--card) * 2), #f6f4ee; box-shadow: 0 3px 10px #0008; }
+.dot-paper .cell { border-radius: 0; }
+.dot-paper .cell::before, .dot-paper .cell.can::after { content: none; }
+.dot-paper .between_dots { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.dot-paper .cell.moved::before { content: ""; background: #e6b95c66; }
+.dot-paper div.cell { pointer-events: none; }
+/* An initial over the gold of the line beside it */
+.dot-paper .cell .slot { position: absolute; inset: 0; z-index: 1; }
+.dot-paper .preview { opacity: .4; }
+.card.ink { border: 0; border-radius: 0; background: none; box-shadow: none; }
+.card.pen { height: var(--card); border-radius: 50%; }
+.cell .card.ink { width: 100%; height: 100%; }
+.ink svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.cell .ink svg { fill: none; stroke: #1e1e26; stroke-linecap: round; stroke-linejoin: round; }
 /* A box whose tiles stand along its far side, and fold down at their feet */
 .board.box { --tall: 2.2; --longest: 2.2; --room: calc((100dvh - 215px) / var(--rows)); --tile: calc(var(--card) * var(--tall)); grid-template-rows: var(--tile) clamp(var(--tile), 100dvh - 215px - var(--tile), var(--tile) * 2); border-width: 8px; box-shadow: inset 0 0 20px #0008, 0 6px 14px #0008; }
 .cell.lined { --die: min(56px, calc(var(--card) * 1.4)); display: grid; place-items: center; margin: 3px; border-radius: 8px; background: radial-gradient(var(--felt-highest), var(--felt)); box-shadow: inset 0 0 12px #000a; }
@@ -1259,7 +1274,7 @@ div.cell.fan { pointer-events: none; }
     font: 600 calc(var(--card) * .27)/1 ui-serif, "Times New Roman", serif;
     transition: transform .12s;
 }
-button.card:not(.back, .empty, .die, .odd, .domino, .tile, .letter-tile, .bag, .pouch, .spoon):hover { background: #fff; }
+button.card:not(.back, .empty, .die, .odd, .domino, .tile, .letter-tile, .bag, .pouch, .spoon, .ink):hover { background: #fff; }
 .card.red { color: var(--red); }
 .card.back { border: calc(var(--card) * .05) solid var(--cream); background: var(--pattern), var(--back); }
 .card.empty { border: 2px dashed #fff3; background: none; box-shadow: none; }
