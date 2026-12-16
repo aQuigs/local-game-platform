@@ -150,6 +150,9 @@ object Scrabble : Game<ScrabbleState> {
         else -> state.laying() + state.moving() + takeBack.then { state.back(state.laid.keys) } + listOfNotNull(state.words()?.let { words -> playFor(state.points(words)).then { state.playing(words) } })
     }
 
+    // Tiles exchanged go into the bag
+    override fun showsAtOnce(move: Move, view: TableView) = (move as? Move.Play)?.to != bag
+
     override fun view(state: ScrabbleState, seat: Seat): TableView {
         val glowing = state.laid.keys.ifEmpty { state.last }
         val squares = GRID.squares.map { square ->

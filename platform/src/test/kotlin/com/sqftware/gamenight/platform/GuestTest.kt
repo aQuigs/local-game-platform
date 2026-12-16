@@ -1,19 +1,32 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.taking
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** A guest against a host that says whatever a test has it say. */
@@ -22,6 +35,10 @@ class GuestTest {
     private val host = lines.first
     private val guest = Guest()
     private val seated = FromHost.Seated("Countdown", listOf("Ann", "Bea"), Seat(1), key = "k", match = 1)
+    private val hand = PileId("hand", Seat(1))
+    private val heap = PileId("heap")
+    private val seven = Card(Rank.SEVEN, Suit.HEARTS)
+    private val laying = Move.Play(hand, listOf(0), heap)
 
     private fun place(players: List<String>, seat: Seat, match: String? = "k 1") =
         Place("Countdown", players, seat, link = null, away = emptySet(), Guide(), match = match)
@@ -173,5 +190,58 @@ class GuestTest {
         visiting.join()
 
         assertEquals(Visit(place(listOf("Ann", "Bea"), Seat(1)), key = "k", parted = Parting.LOST), guest.visit.value)
+    }
+
+    /** Bea's seven, which she may lay on the heap, and which the host says her screen may show laid at once. */
+    private fun dealt(version: Int = 0, inHand: List<Card> = listOf(seven), onHeap: List<Card> = emptyList()) =
+        FromHost.Showing(match = 1, version, offeredSince = version, setOf(Seat(1)), places = null, TableView(listOf(PileView(hand, "Hand", PileLayout.SPREAD, inHand), PileView(heap, "Heap", PileLayout.STACK, onHeap))), listOf(laying), atOnce = listOf(0))
+
+    /** Everything a guest's screen is shown, from just after it lays the seven. */
+    private suspend fun TestScope.laid(): List<Snapshot> {
+        val guest = Guest(testScheduler.timeSource)
+        val shown = mutableListOf<Snapshot>()
+
+        backgroundScope.launch { guest.join(lines.second, "Bea") }
+        host.send(seated.written())
+        host.send(dealt().written())
+        val link = guest.link()
+        backgroundScope.launch { link.snapshots.toList(shown) }
+        runCurrent()
+
+        link.play(laying, seen = 0)
+        runCurrent()
+        return shown
+    }
+
+    @Test
+    fun aMoveShowsAtOnceUntilTheHostAnswersIt() = runTest {
+        val shown = laid()
+
+        assertEquals(listOf(seven), shown.last().view.piles.last().pieces)
+        assertEquals("nothing more is to be done meanwhile", emptyList<Move>(), shown.last().moves)
+
+        host.send(dealt(version = 1, inHand = emptyList(), onHeap = listOf(seven)).written())
+        runCurrent()
+        assertEquals(dealt(version = 1, inHand = emptyList(), onHeap = listOf(seven)).snapshot(), shown.last())
+    }
+
+    @Test
+    fun aMoveTheHostRefusesGoesBack() = runTest {
+        val shown = laid()
+
+        host.send(dealt(version = 1).written())
+        runCurrent()
+        assertEquals(dealt(version = 1).snapshot(), shown.last())
+    }
+
+    @Test
+    fun aMoveTheHostNeverAnswersGoesBackAfterAWhile() = runTest {
+        val shown = laid()
+
+        advanceTimeBy(4.seconds)
+        assertTrue(shown.last().isAhead)
+
+        advanceTimeBy(2.seconds)
+        assertEquals(dealt().snapshot(), shown.last())
     }
 }

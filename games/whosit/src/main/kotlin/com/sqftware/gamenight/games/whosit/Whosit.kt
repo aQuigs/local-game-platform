@@ -178,6 +178,9 @@ object Whosit : Game<WhositState> {
     /** How many of the others [seat] guesses right with this, if it does. */
     private fun Change<WhositState>.guessed(seat: Seat): Int? = if (after.turn == seat && starts { it.phase is Phase.Guessed }) after.right else null
 
+    // What a character is guessed to be is for the host to show
+    override fun showsAtOnce(move: Move, view: TableView) = !(move is Move.Play && move.to.seat?.let(::character) == move.to)
+
     override fun view(state: WhositState, seat: Seat): TableView = with(state) {
         val isChoosing = phase is Phase.Choosing && seat == turn
         val around = if (isChoosing) Questions.map { pile(choice(it), "", PieceKind.PHRASE, listOf(it.phrase)) } else Role.entries.map { pile(face(it), it.word, PieceKind.HEADSHOT, listOf(it.space)) }

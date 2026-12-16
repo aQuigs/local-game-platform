@@ -100,6 +100,9 @@ object GoFish : CardGame<GoFishState> {
 
     override fun facts(state: GoFishState, seat: Seat) = seats(state.players).map { Fact("Books", state.bookCount(it).toString(), setOf(it)) }
 
+    // Asking for a card brings whatever the other hand gives, which only the host knows
+    override fun showsAtOnce(move: Move, view: TableView) = false
+
     override fun view(state: GoFishState, seat: Seat): TableView {
         val ask = when {
             seat != state.turn || state.toAsk.isEmpty() -> ""

@@ -22,10 +22,7 @@ import com.sqftware.gamenight.transport.lan.answers
 import java.lang.reflect.Modifier
 import kotlin.random.Random
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -213,19 +210,6 @@ class OfferedAlikeTest {
             "touches" to touches,
             "shows" to touches.mapValues { (_, move) -> shows(move) },
         )
-    }
-
-    private val PileId.key get() = seat?.let { "$name:${it.index}" } ?: name
-
-    private fun json(value: Any?): JsonElement = when (value) {
-        is JsonElement -> value
-        is Move -> Json.encodeToJsonElement(Move.serializer(), value)
-        is PileId -> JsonPrimitive(value.key)
-        is Map<*, *> -> JsonObject(value.entries.associate { (key, each) -> ((key as? PileId)?.key ?: "$key") to json(each) })
-        is Iterable<*> -> JsonArray(value.map(::json))
-        is Boolean -> JsonPrimitive(value)
-        is Number -> JsonPrimitive(value)
-        else -> JsonPrimitive(value as String?)
     }
 
     private fun assertAlike() {

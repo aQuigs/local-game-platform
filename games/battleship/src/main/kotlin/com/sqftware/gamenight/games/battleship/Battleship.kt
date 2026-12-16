@@ -149,6 +149,9 @@ object Battleship : Game<BattleshipState> {
         atTheEnd("Ships lost") { seat -> sunk(seat).size },
     )
 
+    // A peg stands upright in a hole, and a ship that would hang over the edge of the tray is put where it fits
+    override fun showsAtOnce(move: Move, view: TableView) = false
+
     override fun view(state: BattleshipState, seat: Seat): TableView {
         val facts = seats(2).map {
             val said = when {

@@ -230,6 +230,9 @@ object GoldenBalls : Game<GoldenState> {
         return if (stealing.isEmpty() && seat in left) total / 2 else if (stealing == setOf(seat)) total else 0
     }
 
+    // A ball is opened as it is taken or played
+    override fun showsAtOnce(move: Move, view: TableView) = false
+
     override fun view(state: GoldenState, seat: Seat): TableView = state.view(seat)
 
     private fun saying(ball: Int) = if (ball == KILLER) "a killer" else ball.dollars

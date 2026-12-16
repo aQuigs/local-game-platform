@@ -213,6 +213,9 @@ object Mahjong : Game<MahjongState> {
     /** Who wins a hand by this. */
     private val Change<MahjongState>.winner: Seat? get() = if (before.stage is Stage.Over) null else (after.stage as? Stage.Over)?.winner
 
+    // A discard lies apart from the others until nobody claims it
+    override fun showsAtOnce(move: Move, view: TableView) = (move as? Move.Play)?.to != middlePile
+
     override fun view(state: MahjongState, seat: Seat): TableView = with(state) {
         val table = TableLayout(side, seat)
         val won = (stage as? Stage.Over)?.sets.orEmpty()

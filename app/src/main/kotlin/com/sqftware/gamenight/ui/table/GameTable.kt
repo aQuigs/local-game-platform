@@ -139,7 +139,7 @@ fun GameTable(
     racks: Racks = remember { Racks() },
     onNotebook: (() -> Unit)? = null,
     animated: Boolean = ValueAnimator.areAnimatorsEnabled(),
-) = CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated, own = ui.seats.singleOrNull { it.here }?.seat), LocalDeck provides ui.view.deck, LocalTicks provides ui.view.ticks) {
+) = CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated, own = ui.seats.singleOrNull { it.here }?.seat), LocalUnsure provides rememberUnsure(ui.unsure), LocalDeck provides ui.view.deck, LocalTicks provides ui.view.ticks) {
     val rising = rememberRising(ui, animated)
     val past = toRail()
     val tables = listOfNotNull(rising.before, ui)

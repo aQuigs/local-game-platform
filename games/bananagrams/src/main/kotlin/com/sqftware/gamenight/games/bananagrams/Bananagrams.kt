@@ -174,6 +174,9 @@ object Bananagrams : Game<BananagramsState> {
         atTheEnd("Longest word") { seat -> hands[seat.index].grid.right.maxOfOrNull { it.size } ?: 0 },
     )
 
+    // Tiles are arranged as one move, of which a dump goes face down into the bunch
+    override fun showsAtOnce(move: Move, view: TableView) = move !is Move.Arrange
+
     override fun view(state: BananagramsState, seat: Seat): TableView {
         val hand = state.hands[seat.index]
         val shown = state.winner ?: state.caller ?: hand.watched ?: seat

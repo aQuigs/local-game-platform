@@ -161,6 +161,9 @@ object MexicanTrain : Game<MexicanTrainState> {
     /** The train that [seat] has just played on, if it has. */
     private fun Change<MexicanTrainState>.playedOn(seat: Seat): PileId? = (moveOf(seat) as? Move.Play)?.to
 
+    // A tile is turned to match where it goes, which the table does not say
+    override fun showsAtOnce(move: Move, view: TableView) = false
+
     override fun view(state: MexicanTrainState, seat: Seat): TableView {
         val isOver = state.turn == null
         val trains = state.trains.map { (id, tiles) -> dominoPile(id, if (id == mexicanTrain) name else "Train", PileLayout.CHAIN, tiles).copy(chips = if (id.seat in state.open) marker else emptyList()) }

@@ -143,6 +143,9 @@ object Triominoes : Game<TriominoesState> {
     private fun Change<TriominoesState>.bonus(seat: Seat): Bonus? =
         if (moveOf(seat) is Move.Play) before.laid.bonus(after.laid.keys.last(), extending = before.rules[extendOption]) else null
 
+    // A tile is turned to fit where it goes, which the table says only where it shows possible moves
+    override fun showsAtOnce(move: Move, view: TableView) = move !is Move.Play || move.positions.all { it in view.pile(move.to)?.turned.orEmpty() }
+
     override fun view(state: TriominoesState, seat: Seat): TableView {
         // All that could be next, for the table to lie still from turn to turn
         val places = state.laid.keys + state.laid.around + START + Place(-REACH.across, -REACH.down) + REACH

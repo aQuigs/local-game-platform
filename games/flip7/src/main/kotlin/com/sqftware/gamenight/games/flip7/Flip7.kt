@@ -165,6 +165,13 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
         listOfNotNull(Fact("Score", score.shown, side), Fact(word, seats = side).takeIf { word.isNotEmpty() })
     }
 
+    // A card goes to the line or the side of whoever gets it, as it is a number or not, and an action does what it says
+    override fun showsAtOnce(move: Move, view: TableView) = when (move) {
+        is Move.Play -> move.word == "Discard" || move.from.name == move.to.name
+        is Move.Swap -> move.from.name == move.with.name
+        else -> false
+    }
+
     /** A seat has either its cards in front of it or those it lost. Only its numbers have a place even without any. */
     override fun view(state: Flip7State, seat: Seat): TableView = with(state) {
         val absent = everyone.flatMap { listOf(above(it), if (it in bust) line(it) else lost(it)) }.filter { table[it].isEmpty() }

@@ -143,6 +143,9 @@ object DoodleBluff : Stocked<DoodleState> {
 
     override fun pause(state: DoodleState) = if (state.read == 0) 2.seconds else 5.seconds
 
+    // Who made up a title that is picked, only the host knows
+    override fun showsAtOnce(move: Move, view: TableView) = false
+
     override fun view(state: DoodleState, seat: Seat): TableView = with(state) {
         val isDrawing = stage <= Stage.DRAW
         val number = if (isDrawing) at + seat.index else at

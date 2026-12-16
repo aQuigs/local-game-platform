@@ -1,3 +1,4 @@
+import { sum } from './chips.js';
 import { DEEDS } from './deeds.js';
 import { PRINTS, TOKENS } from './prints.js';
 import { h } from './dom.js';
@@ -178,11 +179,6 @@ const THICK = .12;
 const OF_OTHERS = .75;
 const BEHIND = .6;
 const CLEAR = .76;
-
-export const sum = (chips = []) => chips.reduce((all, each) => all + each, 0);
-
-/** Whether it is a place to bet that is printed on a board. */
-export const isToBetOn = ({ kind, pieces }) => kind === 'CASINO_CHIP' && !pieces.length;
 
 export const spokenBets = ({ chips, theirs }) => [chips?.length && `${sum(chips)} bet`, theirs?.length && `${sum(theirs)} bet by others`].filter(Boolean).join(', ');
 

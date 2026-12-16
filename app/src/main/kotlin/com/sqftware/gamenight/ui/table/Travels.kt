@@ -178,8 +178,6 @@ private fun TableView.sortOf(place: PiecePlace) = piles.first { it.id == place.p
 
 private fun TableView.kindOf(place: PiecePlace): PieceKind? = piles.firstOrNull { it.id == place.pile }?.kind
 
-operator fun TableView.get(place: PiecePlace): Piece? = piles.firstOrNull { it.id == place.pile }?.pieces?.getOrNull(place.position)
-
 /** What anyone could see at [place], even while its player peeked. */
 fun TableView.inSight(place: PiecePlace): Piece? = this[place].takeIf { piles.none { it.id == place.pile && it.secret.isNotEmpty() } }
 

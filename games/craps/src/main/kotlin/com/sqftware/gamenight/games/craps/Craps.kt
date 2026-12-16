@@ -185,6 +185,9 @@ object Craps : Game<CrapsState> {
     /** Who threw what this settles, if it settles a throw. */
     private val Change<CrapsState>.settledFor: Seat? get() = before.shooter.takeIf { before.isRolling }
 
+    // A chip goes on the first bet of its spot that can take it, which may lie elsewhere
+    override fun showsAtOnce(move: Move, view: TableView) = move !is Move.Arrange
+
     override fun view(state: CrapsState, seat: Seat): TableView = with(state) {
         val places = Felt.spots(rules).map { stakes.spot(seat, it.pile, it.label, Felt.cellOf(it, point), it.shows) }
         val thrown = listOf(dice.first, dice.second).map { OddDie(DieShape.LARGE, Dye.RED, "$it") }

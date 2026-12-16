@@ -146,6 +146,9 @@ object Stratego : Game<StrategoState> {
     /** The attack that has just been settled, if one has. */
     private val Change<StrategoState>.fight: Step? get() = before.fight?.takeIf { it.to in before.men }
 
+    // An attacker moves up to whom it attacks, and the two fight
+    override fun showsAtOnce(move: Move, view: TableView) = move !is Move.Play || view.pile(move.to)?.pieces.isNullOrEmpty()
+
     override fun view(state: StrategoState, seat: Seat): TableView {
         val squares = board.squares.filterNot { it in lakes }.map { state.seen(it, seat) }
         val lost = seats(2).map { owner ->

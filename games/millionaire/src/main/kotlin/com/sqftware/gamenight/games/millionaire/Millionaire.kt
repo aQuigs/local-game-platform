@@ -247,6 +247,9 @@ object Millionaire : Stocked<MillionaireState> {
 
     private val Change<MillionaireState>.isJudged get() = starts { it.phase == Phase.JUDGED }
 
+    // Whether an answer is right, or what a lifeline leaves, only the host knows
+    override fun showsAtOnce(move: Move, view: TableView) = false
+
     override fun view(state: MillionaireState, seat: Seat): TableView = state.view(seat)
 
     internal fun sumOf(rights: Int): Int = if (rights == 0) 0 else sums[rights - 1]

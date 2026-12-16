@@ -116,6 +116,9 @@ object GuessWho : Game<GuessWhoState> {
         rounds = Rounds("turn") { after.turn != before.turn || outcome(after) != null },
     )
 
+    // Whether a guess is right, only the host knows
+    override fun showsAtOnce(move: Move, view: TableView) = false
+
     override fun view(state: GuessWhoState, seat: Seat): TableView {
         val sought = state.secretOf(seat.other).takeIf { state.winner != null }
 

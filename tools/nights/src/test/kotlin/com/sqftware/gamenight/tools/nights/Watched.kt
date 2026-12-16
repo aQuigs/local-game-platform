@@ -57,7 +57,12 @@ internal class Deal<S>(private val game: Game<S>, players: Int) {
     fun offered(version: Int, seat: Seat): List<Move> = game.legalMoves(steps.getValue(version).state, seat)
 
     fun snapshot(version: Int, seat: Seat): Snapshot? = steps[version]?.let { step ->
-        Snapshot(version, seen(version, seat), offered(version, seat), offeredSince(version, seat), toAct(version), game.outcome(step.state), promptedSince(version, seat))
+        val seen = seen(version, seat)
+        val offered = offered(version, seat)
+        val promptedSince = promptedSince(version, seat)
+        val atOnce = if (promptedSince.isEmpty()) offered.indices.filter { game.showsAtOnce(offered[it], seen) } else emptyList()
+
+        Snapshot(version, seen, offered, offeredSince(version, seat), toAct(version), game.outcome(step.state), promptedSince, atOnce = atOnce)
     }
 
     private fun seen(version: Int, seat: Seat) = steps.getValue(version).state.let { game.view(it, seat).copy(bankrolls = bankrolls(it)) }
@@ -139,6 +144,8 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
     }
 
     override fun isContested(state: Step<S>) = game.isContested(state.state)
+
+    override fun showsAtOnce(move: Move, view: TableView) = game.showsAtOnce(move, view)
 
     // Asked once of each match as it is made, so of every state the table is in and of no other: not of what a move makes before its time is
     // counted, nor of one that lost a race, while a view is not made where those watching are shown none

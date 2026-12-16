@@ -80,6 +80,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         }
 
         everyNumberTheGameTellsComesToSomethingInSomeGame(results)
+        assertEquals("${game.name}: shown only by the host, though each was as its gesture left it", emptyList<String>(), heldBack.filterValues { it }.keys.sorted())
     }
 
     private fun theSameSeedAndMovesGiveTheSameGame(playthrough: Playthrough<S>): MatchCheck<S> {
@@ -372,6 +373,30 @@ abstract class GameContract<S>(private val game: Game<S>) {
         }
     }
 
+    /** Of the ways a game shows a move only from the host, whether each time one was made it was as the gesture alone would have shown it. */
+    private val heldBack = mutableMapOf<String, Boolean>()
+
+    /**
+     * What a guest's screen shows at once of the [move] that [seat] makes is what the host shows it next, but for a piece that it no longer sees the
+     * face of, and one it holds back would not have been. A try that the host turns away goes back, as it should, and while seats race nothing shows.
+     */
+    private fun shownAtOnce(description: String, before: Match<S>, seat: Seat, move: Move, after: Match<S>) {
+        val offered = before.snapshot(seat)
+        val made = offered.view.atOnce(move)
+        if (made == null || after.state == before.state || offered.promptedSince.isNotEmpty()) return
+
+        val isBorneOut = made.isBorneOutBy(offered.view, after.snapshot(seat).view)
+
+        if (offered.ahead(move, before.version) != null) {
+            assertTrue("$description: a guest that makes $move sees at once what the host then does not show: make it what happens first, or have Game.showsAtOnce leave it to the host", isBorneOut)
+        } else {
+            // By the piles it is made between, where any cell of a board is one, as what comes of a move on one may not show in a few. An
+            // arrangement is shown at once or not as a whole
+            val way = if (offered.moves.first { it.covers(move) } is Move.Arrange) "Arrange" else "${move::class.simpleName} ${move.piles.joinToString(" to ") { if (offered.view.pile(it)?.place is PilePlace.Cell) "a cell" else it.name }}"
+            heldBack[way] = heldBack[way] != false && isBorneOut
+        }
+    }
+
     /** The numbers of [Game.stats] that no game played at random comes to. The game's own tests show that they are right. */
     protected open val statsBeyondRandomPlay: Set<String> = emptySet()
 
@@ -476,9 +501,26 @@ abstract class GameContract<S>(private val game: Game<S>) {
             if (before.state.hashCode() != unchanged) {
                 throw AssertionError("$description: the move to version ${match.version} changed the state it was played on")
             }
+            shownAtOnce(description, before, seat, move, match)
             yield(match)
         }
     }
+}
+
+/** The piles a move that [TableView.atOnce] shows is made from and to. */
+private val Move.piles: List<PileId> get() = when (this) {
+    is Move.Play -> listOf(from, to)
+    is Move.Take -> listOf(from, to)
+    is Move.Swap -> listOf(from, with)
+    else -> emptyList()
+}
+
+/** Whether [next] has each piece that this moved, from [before], face up in the pile it put it on, and every bet as large. */
+private fun AtOnce.isBorneOutBy(before: TableView, next: TableView): Boolean {
+    val pieces = unsure.all { next.pile(it.pile)?.pieces?.contains(view[it]) == true }
+    val bets = view.piles.filter { it.chips != before.pile(it.id)?.chips }.all { next.pile(it.id)?.chips?.sum() == it.chips.sum() }
+
+    return pieces && bets
 }
 
 // As on the line, where what is as usual is left out

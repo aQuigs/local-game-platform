@@ -1784,6 +1784,9 @@ button.card.can:hover { transform: translateY(-4px); }
 .dragged.pile .cards .card.picked { transform: none; }
 .cards .card.picked { transform: translateY(-12px); box-shadow: 0 0 0 4px var(--gold), 0 6px 12px #0008; }
 .card.dim { filter: brightness(.6); }
+/* Where a move here has put it, once the host is slow to confirm that, as in the app's Unsure.kt */
+.unsure { animation: unsure .2s forwards; }
+@keyframes unsure { to { opacity: .65; } }
 
 @media (max-width: 600px) {
     .table { padding: 8px 8px 0; }

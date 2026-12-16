@@ -1,0 +1,76 @@
+// What a guest's own move shows at once, worked out as the app's `TableView.atOnce` and `Snapshot.ahead` do: a change to one is a change to both
+
+import { WORTHS, fewest, isToBetOn, sum } from './chips.js';
+import { covers, keyOf, piecesOf } from './offer.js';
+
+const pileOf = (view, id) => view.piles.find((pile) => keyOf(pile.id) === keyOf(id) && !pile.secret?.length);
+
+/** The places along a row of the pieces of `pile`, as the app's `PileView.places`. */
+const placesOf = ({ pieces, gaps = [] }) => [...Array(pieces.length + gaps.length).keys()].filter((place) => !gaps.includes(place));
+
+/** Without the pieces at `positions`, of which a row with places left empty leaves those places empty too. */
+function without(pile, positions) {
+    const kept = (list) => list?.filter((_, at) => !positions.includes(at));
+    const { glow, turned, ...rest } = pile;
+
+    return {
+        ...rest,
+        pieces: kept(pile.pieces),
+        gaps: pile.gaps?.length ? [...pile.gaps, ...positions.map((at) => placesOf(pile)[at])] : pile.gaps,
+        faded: pile.faded?.filter((at) => !positions.includes(at)).map((at) => at - positions.filter((each) => each < at).length),
+        rolls: kept(pile.rolls),
+        counts: kept(pile.counts),
+    };
+}
+
+function moved(view, from, positions, to) {
+    const [source, target] = [pileOf(view, from), pileOf(view, to)];
+    if (!source || !target) return undefined;
+
+    // As the view says each would lie there, where that is not as it is held
+    const moving = positions.map((at) => source.pieces[at] && (target.turned?.[at] ?? source.pieces[at]));
+    // How many of those alike go, only the rules can tell
+    if (moving.some((piece) => !piece) || keyOf(from) === keyOf(to) || !moving.length || positions.some((at) => (source.counts?.[at] ?? 1) > 1)) return undefined;
+
+    const left = source.layout === 'SUPPLY' ? source : without(source, positions);
+    const isBet = isToBetOn(target) && moving.every(({ type }) => type === 'casinoChip');
+    const landed = isBet ? { ...target, chips: fewest(sum(target.chips) + sum(moving.map(({ worth }) => worth)), WORTHS) } : {
+        ...target,
+        pieces: [...target.pieces, ...moving],
+        rolls: target.rolls?.length ? [...target.rolls, ...positions.map((at) => source.rolls?.[at] ?? 0)] : target.rolls,
+        counts: target.counts?.length ? [...target.counts, ...moving.map(() => 1)] : target.counts,
+    };
+    const unsure = landed.pieces.slice(target.pieces.length).map((_, at) => ({ pile: to, position: target.pieces.length + at }));
+
+    return { view: { ...view, piles: view.piles.map((pile) => (pile === source ? left : pile === target ? landed : pile)) }, unsure };
+}
+
+function swapped(view, { from, position, with: beside, other }) {
+    const [one, two] = [pileOf(view, from)?.pieces[position], pileOf(view, beside)?.pieces[other]];
+    if (!one || !two) return undefined;
+
+    const put = (pile, at, piece) => ({ ...pile, pieces: pile.pieces.map((each, index) => (index === at ? piece : each)) });
+    const piles = view.piles.map((pile) => (keyOf(pile.id) === keyOf(from) ? put(pile, position, two) : pile)).map((pile) => (keyOf(pile.id) === keyOf(beside) ? put(pile, other, one) : pile));
+
+    return { view: { ...view, piles }, unsure: [{ pile: from, position }, { pile: beside, position: other }] };
+}
+
+/** The table as `move` leaves it at once, with the places of the pieces it moved, or undefined where only the rules can tell what it does. */
+export function atOnce(view, move) {
+    if (move.type === 'play') return moved(view, move.from, move.positions, move.to);
+    if (move.type === 'take') return moved(view, move.from, [...(pileOf(view, move.from)?.pieces.keys() ?? [])], move.to);
+    if (move.type === 'swap') return swapped(view, move);
+
+    return undefined;
+}
+
+/** What `showing` shows on making `move` against the version numbered `seen`, until the host answers, or undefined where that is not shown at once, or the host would not take it against `seen`. */
+export function ahead(showing, move, seen) {
+    const { version, moves, offeredSince, atOnce: shown = [] } = showing;
+    if (seen < offeredSince || seen > version || !shown.includes(moves.findIndex((offer) => covers(offer, move)))) return undefined;
+
+    const made = atOnce(showing.view, move);
+    if (!made) return undefined;
+
+    return { ...showing, view: made.view, moves: moves.filter((each) => !piecesOf(each).length && each.type !== 'arrange'), atOnce: [], unsure: made.unsure };
+}

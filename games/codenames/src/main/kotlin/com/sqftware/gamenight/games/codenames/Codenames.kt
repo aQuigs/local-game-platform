@@ -196,6 +196,9 @@ object Codenames : Game<CodenamesState> {
     /** Whose the word is that [seat] guesses with this, if it does. */
     private fun Change<CodenamesState>.touched(seat: Seat): Agent? = (after.stage as? Stage.Touched)?.takeIf { this.seat == seat }?.let { after.key[it.at] }
 
+    // What a guess turns up, only the host knows
+    override fun showsAtOnce(move: Move, view: TableView) = false
+
     override fun view(state: CodenamesState, seat: Seat): TableView = with(state) {
         val isOver = stage is Stage.Won && stage.isKeyShown
         val canPeek = !isOver && stage != Stage.Teaming && seat == spymaster(teamOf(seat))

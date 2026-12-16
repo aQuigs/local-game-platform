@@ -51,8 +51,6 @@ class FreshTest {
                 console.log(Object.keys(marking(views.at(-1), fresh, 0).piles[0].glow ?? {}).join(' '));
             });
         """
-        // Or what that imports would be taken for no module
-        folder.newFile("package.json").writeText("""{ "type": "module" }""")
         val onThePage = folder.node(mapOf("fresh.mjs" to "/browser/fresh.js", "offer.js" to "/browser/offer.js"), "--input-type=module", "--eval", script).inputStream.reader().readLines()
 
         assertEquals(cases.map { it.first }, inTheApp)
