@@ -3,6 +3,7 @@ package com.sqftware.gamenight.tools.nights
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Prompt
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -11,6 +12,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.offered
+import com.sqftware.gamenight.table.prompted
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.watched
@@ -24,8 +26,25 @@ internal class Step<S>(val deal: Deal<S>, val version: Int, val state: S, val se
 /** One game dealt, and every state the table has been in since, for a test to hold what the phones are told against. */
 internal class Deal<S>(private val game: Game<S>, players: Int) {
     private val steps = ConcurrentHashMap<Int, Step<S>>()
-    // The latest two hundred and every hundredth before (once put away, only those), to work any other out from, as all of a long game on a big board would not fit
-    private val watchedAt = TreeMap<Int, TableView>()
+    private val watchedAt = Checkpointed<TableView> { version, before -> watched(seats.map { seen(version, it) }, before) }
+
+    // Each worked out from the version before, as a match does: walking back from each version would take as long as the game so far, for a seat offered the same for long
+    private val offeredAt = Checkpointed<Map<Seat, Offered>> { version, before ->
+        val step = steps.getValue(version)
+        // Its mover is offered its moves afresh even where they read the same, unless it wrote
+        val mover = step.seat.takeUnless { step.move is Move.Write }
+
+        seats.associateWith { seat ->
+            val choices = game.offered(step.state, seat)
+            val moves = choices.map { it.move }
+            val was = before?.get(seat)
+
+            Offered(moves, if (was != null && seat != mover && was.moves == moves) was.since else version, prompted(choices, was?.prompts, version))
+        }
+    }
+
+    /** What a seat is offered, since when, and what each move answers. */
+    private class Offered(val moves: List<Move>, val since: Int, val prompts: Map<Move, Prompt?>)
 
     // What the latest few versions' watchers are told
     private val told = object : LinkedHashMap<Int, Any>() {
@@ -39,7 +58,8 @@ internal class Deal<S>(private val game: Game<S>, players: Int) {
     @Synchronized
     fun putAway() {
         told.clear()
-        watchedAt.keys.retainAll(::isKept)
+        watchedAt.putAway()
+        offeredAt.putAway()
     }
 
     @Synchronized
@@ -65,7 +85,7 @@ internal class Deal<S>(private val game: Game<S>, players: Int) {
         val outcome = game.outcome(step.state)
         val premoves = if (outcome == null && seat !in toAct) game.premoves(step.state, seat) else emptyList()
 
-        Snapshot(version, seen, offered, offeredSince(version, seat), toAct, outcome, promptedSince, atOnce = atOnce, premoves = premoves)
+        Snapshot(version, seen, offered, offeredAt.at(version).getValue(seat).since, toAct, outcome, promptedSince, atOnce = atOnce, premoves = premoves)
     }
 
     private fun seen(version: Int, seat: Seat) = steps.getValue(version).state.let { game.view(it, seat).copy(bankrolls = bankrolls(it)) }
@@ -83,41 +103,44 @@ internal class Deal<S>(private val game: Game<S>, players: Int) {
     @Suppress("UNCHECKED_CAST")
     fun <T : Any> toWatchers(version: Int, make: (Snapshot) -> T): T? = told[version] as T? ?: watching(version)?.let(make)?.also { told[version] = it }
 
-    private fun watchedView(version: Int): TableView {
-        if (seats.size < 2 || !game.isWatched) return TableView(emptyList())
-
-        val from = watchedAt.floorEntry(version)
-        var view = from?.value
-        for (each in (from?.key ?: -1) + 1..version) {
-            view = watched(seats.map { seen(each, it) }, view)
-            watchedAt[each] = view
-            (each - 200).takeIf { !isKept(it) }?.let(watchedAt::remove)
-        }
-
-        return view!!
-    }
-
-    private fun isKept(version: Int) = version % 100 == 0
+    private fun watchedView(version: Int): TableView = if (seats.size < 2 || !game.isWatched) TableView(emptyList()) else watchedAt.at(version)
 
     private fun bankrolls(state: S) = if (game.category == GameCategory.GAMBLING) game.takings(state)!!.each else emptyList()
 
     private fun promptedSince(version: Int, seat: Seat): List<Int?> {
-        fun prompts(version: Int, seat: Seat) = game.offered(steps.getValue(version).state, seat).associate { it.move to it.prompt }
+        val offered = offeredAt.at(version)
+        if (offered.values.all { each -> each.prompts.values.all { it == null } }) return emptyList()
 
-        if (seats.all { other -> prompts(version, other).values.all { it == null } }) {
-            return emptyList()
+        return offered.getValue(seat).run { moves.map { prompts[it]?.since } }
+    }
+}
+
+/**
+ * What [next] makes of each version from what it made of the one before, of which the latest two hundred and every hundredth before
+ * (once put away, only those) are kept to work any other out from, as all of a long game on a big board would not fit.
+ */
+private class Checkpointed<T : Any>(private val next: (version: Int, before: T?) -> T) {
+    private val kept = TreeMap<Int, T>()
+
+    @Synchronized
+    fun at(version: Int): T {
+        val from = kept.floorEntry(version)
+        var made = from?.value
+        for (each in (from?.key ?: -1) + 1..version) {
+            made = next(each, made)
+            kept[each] = made
+            (each - 200).takeIf { !isKept(it) }?.let(kept::remove)
         }
 
-        return prompts(version, seat).map { (move, by) -> by?.let { (version downTo 1).firstOrNull { prompts(it - 1, seat)[move] != by } ?: 0 } }
+        return made!!
     }
 
-    private fun offeredSince(version: Int, seat: Seat): Int {
-        val now = offered(version, seat)
-        var since = version
-        while (since > 0 && steps.getValue(since).run { this.seat != seat || move is Move.Write } && offered(since - 1, seat) == now) since--
-
-        return since
+    @Synchronized
+    fun putAway() {
+        kept.keys.retainAll(::isKept)
     }
+
+    private fun isKept(version: Int) = version % 100 == 0
 }
 
 /** A game played as it is, with every state it passes through kept. */
@@ -132,6 +155,12 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
     override val category: GameCategory get() = game.category
     override val hasHands: Boolean get() = game.hasHands
     override val isWatched: Boolean get() = game.isWatched
+    override val movesStandAlone: Boolean get() = game.movesStandAlone
+    override val takesTurns: Boolean get() = game.takesTurns
+    override val isPassedAround: Boolean get() = game.isPassedAround
+    override val isPeeked: Boolean get() = game.isPeeked
+    override val hasChoices: Boolean get() = game.hasChoices
+    override val wire: Int get() = game.wire
 
     override fun howToPlay(rules: Rules) = game.howToPlay(rules)
 

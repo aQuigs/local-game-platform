@@ -332,6 +332,9 @@ internal fun filledPlaces(pieces: Int, gaps: Set<Int>): List<Int> = (0 until pie
 @Serializable
 data class Notice(val text: String, val seat: Seat? = null, val sound: Sound? = null, val isPassing: Boolean = false)
 
+/** What is told until the second or tick numbered [until], when a game's clock drops it. */
+data class Said(val notice: Notice, val until: Int)
+
 /** What is heard at a table besides its pieces. */
 enum class Sound {
     /** Of knuckles on the table. */

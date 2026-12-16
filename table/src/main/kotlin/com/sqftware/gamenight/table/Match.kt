@@ -125,13 +125,7 @@ class Match<S> private constructor(
 
     private val lastMoved: Map<Seat, Int> = previous?.lastMoved.orEmpty() + listOfNotNull(mover).associateWith { version }
 
-    private class Prompt(val by: Any, val since: Int)
-
-    private val prompts: Map<Seat, Map<Move, Prompt?>> = choices.mapValues { (seat, offered) ->
-        offered.associate { choice ->
-            choice.move to choice.prompt?.let { by -> previous?.prompts?.get(seat)?.get(choice.move)?.takeIf { it.by == by } ?: Prompt(by, version) }
-        }
-    }
+    private val prompts: Map<Seat, Map<Move, Prompt?>> = choices.mapValues { (seat, offered) -> prompted(offered, previous?.prompts?.get(seat), version) }
 
     private val isPrompted: Boolean get() = prompts.values.any { offered -> offered.values.any { it != null } }
 
@@ -277,3 +271,10 @@ class Match<S> private constructor(
         }
     }
 }
+
+/** What a move offered answers, unchanged since the version numbered [since], so that one made off what was seen since then still means what it meant. */
+class Prompt internal constructor(val by: Any, val since: Int)
+
+/** What each of [offered] answers at [version], and since when: since the version before where it answered the same [before]. */
+fun <S> prompted(offered: List<Choice<S>>, before: Map<Move, Prompt?>?, version: Int): Map<Move, Prompt?> =
+    offered.associate { choice -> choice.move to choice.prompt?.let { by -> before?.get(choice.move)?.takeIf { it.by == by } ?: Prompt(by, version) } }

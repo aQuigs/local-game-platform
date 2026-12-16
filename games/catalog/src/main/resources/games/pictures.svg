@@ -578,6 +578,14 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#c8402c" stroke="#1e1b16" stroke-width="0.8" d="M8.4 33C8.4 31.8 9.3 30.9 10.5 30.9C11.7 30.9 12.6 31.8 12.6 33C12.6 34.2 11.7 35.1 10.5 35.1C9.3 35.1 8.4 34.2 8.4 33Z"/>
     </symbol>
 
+    <symbol id="Mao" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#c8402c" stroke="#1e1b16" d="M8.3 14.5L31.6 8.7Q34.5 8.0 35.2 10.9L43.9 45.8Q44.6 48.7 41.7 49.5L18.4 55.3Q15.5 56.0 14.8 53.1L6.1 18.2Q5.4 15.3 8.3 14.5Z"/>
+        <path fill="none" stroke="#ffffff" stroke-width="1.4" d="M10.9 17.0L30.3 12.1Q32.3 11.6 32.8 13.6L40.5 44.6Q41.0 46.6 39.1 47.0L19.7 51.9Q17.7 52.4 17.2 50.4L9.5 19.4Q9.0 17.4 10.9 17.0Z"/>
+        <path fill="#ffffff" stroke="#1e1b16" d="M30.4 10.4L54.1 14.1Q57.1 14.6 56.6 17.6L51.0 53.1Q50.5 56.1 47.6 55.6L23.9 51.9Q20.9 51.4 21.4 48.4L27.0 12.9Q27.5 9.9 30.4 10.4Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="4" d="M34.0 26.1 C35.3 18.2 48.1 20.3 45.9 28.0 C44.1 32.8 39.0 33.0 38.2 37.9"/>
+        <path fill="#1e1b16" stroke="none" d="M34.9 43.9C34.9 40.7 39.7 40.7 39.7 43.9C39.7 47.1 34.9 47.1 34.9 43.9Z"/>
+    </symbol>
+
     <symbol id="Mastermind" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#94705f" stroke="#1e1b16" d="M14 4L50 4Q54 4 54 8L54 56Q54 60 50 60L14 60Q10 60 10 56L10 8Q10 4 14 4Z"/>
         <path fill="#2fae8c" stroke="#1e1b16" stroke-width="1.4" d="M14 9L40 9L40 18L14 18Z"/>

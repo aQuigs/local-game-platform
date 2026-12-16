@@ -56,6 +56,7 @@ import com.sqftware.gamenight.games.kings.Kings
 import com.sqftware.gamenight.games.liarsdice.LiarsDice
 import com.sqftware.gamenight.games.life.Life
 import com.sqftware.gamenight.games.mahjong.Mahjong
+import com.sqftware.gamenight.games.mao.Mao
 import com.sqftware.gamenight.games.mancala.Mancala
 import com.sqftware.gamenight.games.mastermind.Mastermind
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
@@ -115,10 +116,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CatalogTest {
-    /** Players run from a computer choose so, and have to come to the end of whatever game they are dealt, but for those that take more sense than that: in Whosit, they would have to work out who everybody is, in Monopoly, what to trade and build on, in Risk, where to mass their armies, in Dark Tower, which way to go, and in Abalone, which marbles to push. */
+    /** Players run from a computer choose so, and have to come to the end of whatever game they are dealt, but for those that take more sense than that: in Whosit, they would have to work out who everybody is, in Monopoly, what to trade and build on, in Risk, where to mass their armies, in Dark Tower, which way to go, in Abalone, which marbles to push, and in Mao, what rules nobody tells them. */
     @Test
     fun playersWithSomeSenseFinishEveryGame() {
-        for (game in Catalog - setOf(Abalone, DarkTower, Monopoly, Risk, Whosit)) {
+        for (game in Catalog - setOf(Abalone, DarkTower, Mao, Monopoly, Risk, Whosit)) {
             for (players in game.players) {
                 for (seed in 1L..2L) {
                     assertTrue("${game.name}, $players players, seed $seed", game.ends(players, seed))
@@ -152,7 +153,7 @@ class CatalogTest {
 
     @Test
     fun theGamesPlayedWithoutTurnsSaySo() {
-        assertEquals(listOf(Pickup, Bs, Baccarat, Bananagrams, Boggle, CasinoWar, Codenames, Coup, Craps, DoodleBluff, RatScrew, Fs, FamilyFeud, GoldenBalls, Hippos, Jeopardy, Mahjong, Perfection, Pictionary, Roulette, Slapjack, Snap, Solitaire, Speed, Spoons, TheMole, Resistance, Uno, Werewolf, Millionaire, OpenPlay), Catalog.filterNot { it.takesTurns })
+        assertEquals(listOf(Pickup, Bs, Baccarat, Bananagrams, Boggle, CasinoWar, Codenames, Coup, Craps, DoodleBluff, RatScrew, Fs, FamilyFeud, GoldenBalls, Hippos, Jeopardy, Mahjong, Mao, Perfection, Pictionary, Roulette, Slapjack, Snap, Solitaire, Speed, Spoons, TheMole, Resistance, Uno, Werewolf, Millionaire, OpenPlay), Catalog.filterNot { it.takesTurns })
     }
 
     @Test

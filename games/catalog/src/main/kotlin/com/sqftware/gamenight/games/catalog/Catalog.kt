@@ -57,6 +57,7 @@ import com.sqftware.gamenight.games.liarsdice.LiarsDice
 import com.sqftware.gamenight.games.life.Life
 import com.sqftware.gamenight.games.mahjong.Mahjong
 import com.sqftware.gamenight.games.mancala.Mancala
+import com.sqftware.gamenight.games.mao.Mao
 import com.sqftware.gamenight.games.mastermind.Mastermind
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
 import com.sqftware.gamenight.games.millionaire.Millionaire
@@ -165,6 +166,7 @@ val Catalog: List<Game<*>> = listOf(
     Life,
     Mahjong,
     Mancala,
+    Mao,
     Mastermind,
     MexicanTrain,
     Millionaire,

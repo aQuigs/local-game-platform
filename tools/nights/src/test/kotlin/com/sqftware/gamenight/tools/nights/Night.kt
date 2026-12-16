@@ -23,6 +23,8 @@ import com.sqftware.gamenight.table.hasGoneHome
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
 import java.io.IOException
+import java.util.Collections
+import java.util.IdentityHashMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CopyOnWriteArrayList
@@ -102,7 +104,7 @@ internal class Night(private val seed: Long, private val world: World, private v
 
     /** By the number that guests are told each has, in the order dealt. */
     private val deals = mutableMapOf<Int, Deal<*>>()
-    private val hostAsked = mutableSetOf<Pair<Move, Int>>()
+    private val hostAsked = mutableListOf<Pair<Move, Int>>()
     private val oldLinks = mutableListOf<SeatLink>()
 
     /** The name at the table of whoever was given each key. */
@@ -330,20 +332,25 @@ internal class Night(private val seed: Long, private val world: World, private v
 
     /** A move that was made though nobody asked for it, or that was made twice. */
     private fun unasked(): String? {
-        val guests = ends.flatMap { end -> end.asked().map { end to it } }
+        val byHost = hostAsked.groupBy { (move, _) -> move }
+        val byGuests = ends.flatMap { end -> end.asked().map { end to it } }.groupBy { (_, it) -> it.match to it.move }
 
+        // Each asking accounts for one move
+        val used = Collections.newSetFromMap(IdentityHashMap<Any, Boolean>())
         for ((match, deal) in deals) {
             val lastMoved = mutableMapOf<Seat, Int>()
 
             for (version in 1..deal.latest) {
                 // What happened by itself was nobody's move
                 val (seat, move) = deal.moveTo(version) ?: continue
-                // A move answers what its seat saw since it last moved, so no one asking can account for two moves, unless it writes. One who watches asks for none
-                val answers = lastMoved.getOrDefault(seat, 0) until version
-                val asked = (seat == Seat(0) && hostAsked.any { (asked, seen) -> asked == move && seen in answers }) ||
-                    guests.any { (end, it) -> it.match == match && it.move == move && it.seen in answers && end.seats.getOrDefault(match, seat) == seat }
+                // A move answers what its seat saw since it last moved, unless it writes, or where moves stand alone, anything since the deal. One who watches asks for none
+                val answers = (if (game.movesStandAlone) 0 else lastMoved.getOrDefault(seat, 0)) until version
+                val asked = (byHost[move].orEmpty().asSequence().filter { (_, seen) -> seat == Seat(0) && seen in answers } +
+                    byGuests[match to move].orEmpty().asSequence().filter { (end, it) -> it.seen in answers && end.seats.getOrDefault(match, seat) == seat })
+                    .firstOrNull { it !in used }
 
-                if (!asked) return "match $match: nobody in $seat asked for $move, made to $version"
+                if (asked == null) return "match $match: nobody in $seat asked for $move, made to $version"
+                used += asked
                 if (deal.offered(version - 1, seat).none { it.covers(move) }) return "match $match: $seat was not offered $move, made to $version"
                 if (move !is Move.Write) lastMoved[seat] = version
             }

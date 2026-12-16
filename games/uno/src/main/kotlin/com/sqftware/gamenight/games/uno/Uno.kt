@@ -25,6 +25,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.after
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.lastWord
@@ -207,7 +208,7 @@ object Uno : DeckGame<UnoState, ColorCard> {
 
     private val UnoState.toAct get() = debt?.seat ?: turn
 
-    private fun UnoState.after(seat: Seat, steps: Int = 1) = Seat((seat.index + if (clockwise) steps else -steps).mod(scores.size))
+    private fun UnoState.after(seat: Seat, steps: Int = 1) = seat.after(scores.size, clockwise, steps)
 
     private val UnoState.isOut get() = table[hand(turn)].isEmpty()
 
@@ -236,18 +237,10 @@ object Uno : DeckGame<UnoState, ColorCard> {
     }
 
     /** With the discards under the last of them at the bottom of the deck. */
-    private fun UnoState.reshuffled(): UnoState {
-        val random = Random(seed)
-
-        return copy(table = table.moveUnder(discard, (0 until table[discard].lastIndex).shuffled(random), deck), seed = random.nextLong())
-    }
+    private fun UnoState.reshuffled(): UnoState = table.restocked(deck, discard, seed).let { (table, seed) -> copy(table = table, seed = seed) }
 
     /** As many cards as there are. */
-    private fun UnoState.drawing(seat: Seat, count: Int): UnoState {
-        val stocked = if (table[deck].size < count) reshuffled() else this
-
-        return stocked.copy(table = stocked.table.moveTop(deck, minOf(count, stocked.table[deck].size), hand(seat)))
-    }
+    private fun UnoState.drawing(seat: Seat, count: Int): UnoState = table.drawn(count, deck, discard, hand(seat), seed).let { (table, seed) -> copy(table = table, seed = seed) }
 
     private fun UnoState.inTurn(): List<Choice<UnoState>> = when (stage) {
         Stage.NAME_COLOR -> CardColor.entries.map { color -> Move.Say(color.word, color = color).then { naming(color) } }

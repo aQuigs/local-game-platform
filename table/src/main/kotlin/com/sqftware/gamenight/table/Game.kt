@@ -23,6 +23,9 @@ fun Seat.quarter(players: Int): Int = if (players == 2) index * 2 else index
 /** These seats in turn from the one after [seat], around to [seat] itself where it is one of them. */
 fun Collection<Seat>.inTurnAfter(seat: Seat): List<Seat> = sortedBy { it.index }.partition { it.index > seat.index }.let { (after, before) -> after + before }
 
+/** The seat [steps] on from this one of [players], the other way around where play no longer goes [clockwise]. */
+fun Seat.after(players: Int, clockwise: Boolean = true, steps: Int = 1): Seat = Seat((index + if (clockwise) steps else -steps).mod(players))
+
 /** One entry for each seat, with [theirs] for [seat]. */
 fun <T> List<T>.with(seat: Seat, theirs: T): List<T> = mapIndexed { index, each -> if (index == seat.index) theirs else each }
 

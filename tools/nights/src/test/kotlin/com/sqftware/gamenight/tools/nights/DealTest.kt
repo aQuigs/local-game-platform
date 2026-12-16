@@ -1,6 +1,8 @@
 package com.sqftware.gamenight.tools.nights
 
+import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.shutthebox.ShutTheBox
+import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.next
@@ -31,5 +33,15 @@ class DealTest {
 
         assertNotSame(told, again)
         assertEquals(told, again)
+    }
+
+    @Test
+    fun aGameIsWatchedAsItIsButForItsStatsWhichTheContractPlaysFor() {
+        val said = Game::class.java.methods.filter { it.parameterCount == 0 && it.name != "getStats" }
+
+        for (game in Catalog) {
+            val watched = Watched(game)
+            for (property in said) assertEquals("${game.name}: ${property.name}", property.invoke(game), property.invoke(watched))
+        }
     }
 }
