@@ -24,6 +24,7 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.Tiebreaker
 import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.inReds
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
@@ -65,7 +66,6 @@ object IndianPoker : CardGame<IndianPokerState> {
 
     private const val SMALLEST_RAISE = 1
     private const val USUAL_RAISE = 5
-    private const val RED = 5
 
     val handsOption = RuleOption.Pick("indianpoker.hands", "Hands", choices = listOf(10, 20, ENDLESS), default = 10, words = mapOf(ENDLESS to "No limit"))
     val chipsOption = RuleOption.Pick("indianpoker.chips", "Chips to start with", choices = listOf(10, 20, 50), default = 20)
@@ -147,13 +147,6 @@ object IndianPoker : CardGame<IndianPokerState> {
     }
 
     override fun stakes(state: IndianPokerState): Map<PileId, List<Int>> = (state.chips.mapKeys { stack(it.key) } + (pot to state.inPot)).mapValues { inReds(it.value) }
-
-    /** In reds and some white ones for small bets, so that whoever has more chips has taller stacks of them. */
-    private fun inReds(amount: Int): List<Int> {
-        val reds = (amount / RED - 1).coerceAtLeast(0)
-
-        return List(reds) { RED } + List(amount - reds * RED) { 1 }
-    }
 
     override fun choices(state: IndianPokerState, seat: Seat): List<Choice<IndianPokerState>> = when (seat) {
         in state.won -> listOf(take(state.won.getValue(seat)).then { state.taken(seat) })

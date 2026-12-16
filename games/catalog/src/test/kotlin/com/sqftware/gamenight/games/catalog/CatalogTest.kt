@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.catalog
 
 import com.sqftware.gamenight.games.abalone.Abalone
+import com.sqftware.gamenight.games.aceydeucey.AceyDeucey
 import com.sqftware.gamenight.games.baccarat.Baccarat
 import com.sqftware.gamenight.games.backgammon.Backgammon
 import com.sqftware.gamenight.games.bananagrams.Bananagrams
@@ -145,7 +146,7 @@ class CatalogTest {
     fun aGameOfTurnsIsPlayedOnOnePhonePassedAroundWhereSeatsHaveSecretsOrASheetToWriteOn() {
         val (passed, open) = Catalog.filter { it.takesTurns }.partition { it.isPassedAround }
 
-        assertEquals(listOf(Abalone, Backgammon, Blackjack, BoobyTrap, CandyLand, Checkers, Chess, ChineseCheckers, ChutesAndLadders, Concentration, DontWakeDaddy, DotsAndBoxes, FourInARow, Go, Golf, KerPlunk, Mancala, NoccaNocca, PaperFootball, Reversi, Sorry, Spanish21, PopParade, UltimateTicTacToe, War), open)
+        assertEquals(listOf(Abalone, AceyDeucey, Backgammon, Blackjack, BoobyTrap, CandyLand, Checkers, Chess, ChineseCheckers, ChutesAndLadders, Concentration, DontWakeDaddy, DotsAndBoxes, FourInARow, Go, Golf, KerPlunk, Mancala, NoccaNocca, PaperFootball, Reversi, Sorry, Spanish21, PopParade, UltimateTicTacToe, War), open)
         assertEquals(listOf(Battleship, Bridge, Bunco, CatchPhrase, Clue, Cribbage, DarkTower, DealOrNoDeal, DiceJiuJitsu, Dominoes, Euchre, Farkle, Flip7, GinRummy, GoFish, GuessWho, Hangman, Hearts, IndianPoker, Kings, Whist, LiarsDice, Life, Mastermind, MexicanTrain, Monopoly, OldMaid, PassThePigs, Phase10, Pig, PsychologicalJiuJitsu, Risk, Rummikub, Rummy, Scrabble, Sequence, Shithead, ShutTheBox, SkipBo, Spades, Stratego, PriceIsRight, Triominoes, WheelOfFortune, Whosit, Yahtzee), passed)
     }
 
