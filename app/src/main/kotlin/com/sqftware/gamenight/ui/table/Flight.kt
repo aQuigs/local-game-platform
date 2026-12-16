@@ -201,6 +201,9 @@ class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> 
     val isUnderWay: Boolean by derivedStateOf { legs.isNotEmpty() && progress.value < 1f }
 
     /** Whether what a move has come to can be told, since all of it has been seen. */
+    /** How much of what is at [place] is yet to be drawn. */
+    fun unInked(place: PiecePlace): Float = if (place in inked) 1 - progress.value else 0f
+
     val isSeen: Boolean by derivedStateOf { (legs.isEmpty() && dropped.isEmpty() && inked.isEmpty() || progress.value >= 1f) && turnings.values.all { it.isDone } }
 
     /** How much of the way that [place] is dropped from is still ahead of it. */
@@ -257,7 +260,7 @@ fun rememberFlight(view: TableView, animated: Boolean, own: Seat? = null): Fligh
 }
 
 private fun flight(drawn: Drawn, before: TableView, now: TableView, own: Seat?): Flight {
-    val inked = inked(before, now)
+    val inked = newInk(before, now)
     val travels = travels(before, now, drawn.played) - inked
     val faces = facesOnTheWay(before, now, travels)
     val dropped = travels.keys.filterTo(mutableSetOf()) { now.isUpright(it.pile) }

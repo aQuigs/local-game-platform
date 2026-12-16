@@ -82,12 +82,7 @@ function initials(names) {
     const letters = names.map((name) => name.normalize('NFD').replace(/\p{Mn}/gu, '').toUpperCase().replace(/[^A-Z]/g, ''));
     const isOwn = (seat, start) => letters.every((other, at) => at === seat || !other.startsWith(start));
 
-    return letters.map((each, seat) => {
-        if (!each) return `${seat + 1}`;
-        if (isOwn(seat, each[0])) return each[0];
-
-        return each.length > 1 && isOwn(seat, each.slice(0, 2)) ? each.slice(0, 2) : `${each[0]}${seat + 1}`;
-    });
+    return letters.map((each, seat) => [each.slice(0, 1), each.slice(0, 2)].find((start) => start && isOwn(seat, start)) ?? `${each.slice(0, 1)}${seat + 1}`);
 }
 
 const placeOf = (pile) => pile.place?.type ?? 'seat';

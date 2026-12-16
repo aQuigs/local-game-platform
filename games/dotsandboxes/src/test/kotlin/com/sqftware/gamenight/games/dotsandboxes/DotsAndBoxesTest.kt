@@ -34,6 +34,8 @@ class DotsAndBoxesTest : GameContract<DotsState>(DotsAndBoxes) {
         Square((from.column + to.column) / 2, (from.row + to.row) / 2)
     }
 
+    private fun line(ends: String) = lines(ends).single()
+
     /** The box whose bottom left corner is [corner]. */
     private fun box(corner: String) = dot(corner).toward(1, 1)
 
@@ -41,8 +43,8 @@ class DotsAndBoxesTest : GameContract<DotsState>(DotsAndBoxes) {
     private fun sheet(drawn: String = "", players: Int = 2, taken: Map<String, Seat> = emptyMap()) =
         DotsState(2, players, ann, lines(drawn), taken.mapKeys { box(it.key) }, said = null)
 
-    private fun DotsState.draw(line: String): DotsState =
-        DotsAndBoxes.play(this, turn, DotsAndBoxes.legalMoves(this, turn).single { (it as Move.Play).to == lines(line).single().pile })
+    private fun DotsState.draw(ends: String): DotsState =
+        DotsAndBoxes.play(this, turn, DotsAndBoxes.legalMoves(this, turn).single { (it as Move.Play).to == line(ends).pile })
 
     /** The sides of the bottom left box but its top. */
     private val threeSides = "a1-b1 a1-a2 b1-b2"
@@ -76,9 +78,7 @@ class DotsAndBoxesTest : GameContract<DotsState>(DotsAndBoxes) {
         assertEquals(mapOf(box("a1") to ann), written.taken)
         assertEquals(listOf(Initial(ann)), DotsAndBoxes.view(written, bob).piles.single { it.id == box("a1").pile }.pieces)
         assertNull(DotsAndBoxes.onward(written))
-
-        val again = written.draw("b2-c2")
-        assertEquals(bob, again.turn)
+        assertEquals(bob, written.draw("b2-c2").turn)
     }
 
     @Test
@@ -100,7 +100,7 @@ class DotsAndBoxesTest : GameContract<DotsState>(DotsAndBoxes) {
 
     @Test
     fun theLastLineEndsTheGameOnceItsBoxIsWrittenIn() {
-        val last = sheet(everyLine, taken = mapOf("a1" to ann, "b1" to bob, "a2" to bob)).copy(lines = lines(everyLine) - lines("b3-c3")).draw("b3-c3")
+        val last = sheet(everyLine.replace("b3-c3", ""), taken = mapOf("a1" to ann, "b1" to bob, "a2" to bob)).draw("b3-c3")
 
         assertEquals(Notice("takes the last box", ann), last.said)
         assertNull(DotsAndBoxes.outcome(last))
@@ -122,15 +122,15 @@ class DotsAndBoxesTest : GameContract<DotsState>(DotsAndBoxes) {
         val drawn = sheet().draw("a1-b1")
         val view = DotsAndBoxes.view(drawn, ann)
         fun pile(at: Square) = view.piles.single { it.id == at.pile }
-        val across = pile(lines("a1-b1").single())
+        val across = pile(line("a1-b1"))
 
         assertEquals(listOf(Line(isAcross = true)), across.pieces)
         assertEquals(mapOf(0 to Glow.MOVED), across.glow)
         // Two boxes each way are six cells, with dots at the corners of the second, fourth and sixth
         assertEquals(PilePlace.Cell(1, 4, Shade.BETWEEN_DOTS, columns = 2, rows = 2), across.place)
-        assertEquals(PilePlace.Cell(0, 3, Shade.BETWEEN_DOTS, columns = 2, rows = 2), pile(lines("a1-a2").single()).place)
+        assertEquals(PilePlace.Cell(0, 3, Shade.BETWEEN_DOTS, columns = 2, rows = 2), pile(line("a1-a2")).place)
         assertEquals(PilePlace.Cell(1, 3, Shade.DOTTED, columns = 2, rows = 2), pile(box("a1")).place)
-        assertEquals(mapOf(0 to Line(isAcross = false)), pile(lines("a1-a2").single()).turned)
+        assertEquals(mapOf(0 to Line(isAcross = false)), pile(line("a1-a2")).turned)
     }
 
     @Test

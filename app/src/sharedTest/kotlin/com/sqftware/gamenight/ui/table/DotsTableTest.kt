@@ -1,10 +1,9 @@
 package com.sqftware.gamenight.ui.table
 
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.dotsandboxes.DotsAndBoxes
@@ -29,33 +28,23 @@ class DotsTableTest {
     private val ann = Seat(0)
     private val played = mutableListOf<Move>()
 
-    private fun touch(across: Float, down: Float) {
+    /** A touch so far [across] and [down] the box. */
+    private fun draws(across: Float, down: Float, line: Square) {
         val state = DotsState(1, 2, ann)
         val seats = listOf(SeatUi(ann, "Ann", toAct = true, here = true), SeatUi(Seat(1), "Bea", toAct = false, here = false))
 
         compose.show { GameTable(TableUi(DotsAndBoxes.view(state, ann), seats, mapOf(ann to DotsAndBoxes.legalMoves(state, ann))), onMove = { _, move -> played += move }) }
+        compose.onNodeWithTag(pileTag(Square(1, 1).pile)).performTouchInput { click(percentOffset(across, down)) }
 
-        val box = compose.onNodeWithTag(pileTag(Square(1, 1).pile)).fetchSemanticsNode().boundsInRoot
-        compose.onRoot().performTouchInput { click(Offset(box.left + box.width * across, box.top + box.height * down)) }
-    }
-
-    private fun drew(line: Square) = assertEquals(listOf(Move.Play(PileId("pen", ann), listOf(0), line.pile)), played)
-
-    @Test
-    fun aTouchNearTheTopOfABoxDrawsItsTop() {
-        touch(0.5f, 0.15f)
-        drew(Square(1, 2))
+        assertEquals(listOf(Move.Play(PileId("pen", ann), listOf(0), line.pile)), played)
     }
 
     @Test
-    fun aTouchNearTheLeftOfABoxDrawsItsLeftSide() {
-        touch(0.15f, 0.4f)
-        drew(Square(0, 1))
-    }
+    fun aTouchNearTheTopOfABoxDrawsItsTop() = draws(0.5f, 0.15f, Square(1, 2))
 
     @Test
-    fun aTouchNearADotDrawsTheLineItIsNearest() {
-        touch(0.3f, 0.05f)
-        drew(Square(1, 2))
-    }
+    fun aTouchNearTheLeftOfABoxDrawsItsLeftSide() = draws(0.15f, 0.4f, Square(0, 1))
+
+    @Test
+    fun aTouchNearADotDrawsTheLineItIsNearest() = draws(0.3f, 0.05f, Square(1, 2))
 }

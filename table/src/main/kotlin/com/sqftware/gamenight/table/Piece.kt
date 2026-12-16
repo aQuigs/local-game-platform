@@ -82,7 +82,7 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     /** To draw on. */
     PAD,
 
-    /** Drawn in pen on a sheet of paper that is the board, where it lies, which it is never seen to fly to. */
+    /** Drawn in pen on a sheet of paper that is the board, where it lies, which it is never seen to fly to, and the pen, which goes from seat to seat without a sound. */
     INK,
 
     /** In a square tray, under a lid until their faces are seen. */

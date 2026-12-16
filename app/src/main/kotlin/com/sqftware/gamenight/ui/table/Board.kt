@@ -98,6 +98,7 @@ import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.outlines
 import com.sqftware.gamenight.ui.Mark
 import com.sqftware.gamenight.ui.pieces.FillingFace
+import com.sqftware.gamenight.ui.pieces.InkFace
 import com.sqftware.gamenight.ui.pieces.LocalBoardTurned
 import com.sqftware.gamenight.ui.pieces.PrintedLine
 import com.sqftware.gamenight.ui.pieces.look
@@ -686,11 +687,15 @@ private fun FilledCell(pile: PileView, owner: SeatUi?, touch: Touch?, timer: Tim
 /** The one piece of a pile, which fills the place of that, and may tumble there, or as ink be drawn there. */
 @Composable
 internal fun Filling(pile: PileView, timer: Timer?, modifier: Modifier = Modifier) {
-    val tumble = if (pile.pieces.isEmpty()) null else rememberTumble(pile, 0)
-    val flight = LocalFlight.current
-    val isInked = PiecePlace(pile.id, 0) in flight.inked
+    if (pile.kind == PieceKind.INK) {
+        val flight = LocalFlight.current
 
-    FillingFace(pile.pieces.singleOrNull(), timer, { tumble?.left?.value ?: if (isInked) 1 - flight.progress.value else 0f }, modifier.fillMaxSize())
+        InkFace(pile.pieces.singleOrNull(), { flight.unInked(PiecePlace(pile.id, 0)) }, modifier.fillMaxSize())
+    } else {
+        val tumble = if (pile.pieces.isEmpty()) null else rememberTumble(pile, 0)
+
+        FillingFace(pile.pieces.singleOrNull(), timer, { tumble?.left?.value ?: 0f }, modifier.fillMaxSize())
+    }
 }
 
 /** A pile that has the rest of the board to itself, in the middle of it. */

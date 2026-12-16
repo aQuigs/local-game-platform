@@ -32,14 +32,8 @@ data class Wording(val censored: Boolean = false, private val names: List<String
         fun letters(name: String) = Normalizer.normalize(name, Normalizer.Form.NFD).replace(Accents, "").uppercase().filter { it in 'A'..'Z' }
         val own = letters(names.getOrElse(seat.index) { "" })
         val others = names.filterIndexed { index, _ -> index != seat.index }.map(::letters)
-        fun isOwn(start: String) = others.none { it.startsWith(start) }
 
-        return when {
-            own.isEmpty() -> "${seat.index + 1}"
-            isOwn(own.take(1)) -> own.take(1)
-            own.length > 1 && isOwn(own.take(2)) -> own.take(2)
-            else -> "${own.first()}${seat.index + 1}"
-        }
+        return listOf(own.take(1), own.take(2)).firstOrNull { start -> start.isNotEmpty() && others.none { it.startsWith(start) } } ?: "${own.take(1)}${seat.index + 1}"
     }
 }
 

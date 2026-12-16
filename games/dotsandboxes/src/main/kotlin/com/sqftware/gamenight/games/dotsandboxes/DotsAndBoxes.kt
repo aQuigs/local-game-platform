@@ -15,7 +15,6 @@ import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
-import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -40,6 +39,7 @@ import kotlin.time.Duration.Companion.milliseconds
  */
 private val Square.isBox get() = column % 2 == 1 && row % 2 == 1
 private val Square.isLine get() = (column + row) % 2 == 1
+private val Square.isAcross get() = column % 2 == 1
 
 /** A dot as a player names it, from a1 at the bottom left. */
 private fun dot(column: Int, row: Int) = Square(column / 2, row / 2).name
@@ -47,7 +47,7 @@ private fun dot(column: Int, row: Int) = Square(column / 2, row / 2).name
 /** Each line between the dots at its ends, and each box by its bottom left corner. */
 private val Square.label get() = when {
     isBox -> "Box ${dot(column - 1, row - 1)}"
-    column % 2 == 1 -> "Line ${dot(column - 1, row)} to ${dot(column + 1, row)}"
+    isAcross -> "Line ${dot(column - 1, row)} to ${dot(column + 1, row)}"
     else -> "Line ${dot(column, row - 1)} to ${dot(column, row + 1)}"
 }
 
@@ -64,8 +64,8 @@ data class DotsState(
 ) {
     val lattice = SquareBoard(boxes * 2 + 1)
 
-    /** The boxes that the last line closed, until they are written in. */
-    val closed: List<Square> get() = last?.beside.orEmpty().filter { it.isBox && it in lattice && it !in taken && it.beside.all(lines::contains) }
+    /** The boxes that are closed, until the initial of whoever closed them is written in. */
+    val closed: List<Square> get() = lattice.squares.filter { it.isBox && it !in taken && it.beside.all(lines::contains) }
 
     val open: List<Square> get() = lattice.squares.filter { it.isLine && it !in lines }
 
@@ -96,7 +96,7 @@ object DotsAndBoxes : Game<DotsState> {
     override fun choices(state: DotsState, seat: Seat): List<Choice<DotsState>> {
         if (seat != state.turn) return emptyList()
 
-        return state.open.map { line -> Move.Play(pen(seat), listOf(0), line.pile).then { _ -> state.drawn(line) } }
+        return state.open.map { line -> Move.Play(pen(seat), listOf(0), line.pile).then { state.drawn(line) } }
     }
 
     /** The initial of whoever closed a box goes in it once the line has been seen. */
@@ -119,25 +119,24 @@ object DotsAndBoxes : Game<DotsState> {
     override fun view(state: DotsState, seat: Seat): TableView {
         val isOver = outcome(state) != null
         // First, for the pen that goes from seat to seat to be seen to, rather than to the line it draws
-        val pens = seats(state.players).map { PileView(pen(it), "", PileLayout.STACK, listOfNotNull(Pen.takeIf { _ -> it == state.turn && !isOver }), kind = PieceKind.INK) }
+        val pens = seats(state.players).map { each -> PileView(pen(each), "", PileLayout.STACK, listOfNotNull(Pen.takeIf { each == state.turn && !isOver }), kind = PieceKind.INK) }
         val lines = state.lattice.squares.filter { it.isLine }.map { line ->
-            val drawn = Line(isAcross = line.column % 2 == 1)
-            val pile = state.pile(line, drawn.takeIf { line in state.lines }, Shade.BETWEEN_DOTS, Glow.MOVED.takeIf { line == state.last })
+            val drawn = Line(line.isAcross)
 
             // What the pen leaves there
-            if (line in state.lines) pile else pile.copy(turned = mapOf(0 to drawn))
+            if (line in state.lines) state.pile(line, drawn) else state.pile(line, null).copy(turned = mapOf(0 to drawn))
         }
-        val boxes = state.lattice.squares.filter { it.isBox }.map { box -> state.pile(box, state.taken[box]?.let(::Initial), Shade.DOTTED, null) }
+        val boxes = state.lattice.squares.filter { it.isBox }.map { state.pile(it, state.taken[it]?.let(::Initial)) }
         val counts = seats(state.players).map { Fact("Boxes", "${state.count(it)}", setOf(it)) }
 
         return TableView(pens + lines + boxes, state.said, counts, ask = if (isOver) "" else "Tap between two dots")
     }
 
     /** Two cells each way around its middle, where a dot is at every other corner of them from the first. */
-    private fun DotsState.pile(square: Square, piece: Piece?, shade: Shade, glow: Glow?): PileView {
-        val place = PilePlace.Cell(square.column, boxes * 2 - square.row, shade, columns = 2, rows = 2)
+    private fun DotsState.pile(square: Square, piece: Piece?): PileView {
+        val place = lattice.cell(square, isTurned = false, if (square.isBox) Shade.DOTTED else Shade.BETWEEN_DOTS).copy(columns = 2, rows = 2)
 
-        return PileView(square.pile, square.label, PileLayout.STACK, listOfNotNull(piece), place, kind = PieceKind.INK, glow = listOfNotNull(glow).associateBy { 0 })
+        return square.holding(piece, PieceKind.INK, place, Glow.MOVED.takeIf { square == last }).copy(label = square.label)
     }
 
     private fun DotsState.drawn(line: Square): DotsState {
