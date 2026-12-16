@@ -29,6 +29,9 @@ const OPENING = 400;
 // How long a piece takes to drop into an upright board
 const DROP = 480;
 
+// How long ink takes to be drawn where it lies, which it is never seen to fly to
+const INKING = 300;
+
 // How long pieces take that are thrown up, and how they go, as in the app's Flight.kt
 const THROWN = 1100;
 const FIRST_LANDS = .6;
@@ -92,6 +95,11 @@ function throwUp({ node, box }, { box: from }, lands, way) {
 
     node.animate([{ translate: `${x}px ${y}px`, rotate: `${-SPIN * lands * way}deg` }, {}], { duration, easing: 'cubic-bezier(.4, 0, .2, 1)' });
     node.animate([{ scale: 1, easing: 'ease-out' }, { scale: 1 + THROWN_UP, easing: 'ease-in' }, { scale: 1 }], duration);
+}
+
+/** Draws in pen what is new on a sheet, from the start of each stroke, as paper.js has it seen written. */
+function inkIn({ node }) {
+    for (const stroke of node.querySelectorAll('.stroke')) stroke.animate({ strokeDasharray: ['1', '1'], strokeDashoffset: ['1', '0'] }, { duration: INKING, easing: 'ease-in-out' });
 }
 
 /** How many pieces of a line are turned before one, which starts from where the last move went. */
@@ -303,6 +311,12 @@ export function flying(page, change, { played, won }) {
 
         // Where every face was there before, what has come lies under them, unless the deck has two of a face
         for (const card of fresh.length || !gained ? fresh : cards.slice(-gained).filter(({ face }) => !face || of || source?.face === face)) {
+            // Ink is drawn in where it lies, though not all of a sheet that has only now been shown
+            if (card.cell && card.node.matches('.ink')) {
+                if (before.size) inkIn(card);
+                continue;
+            }
+
             // On a square, one that came from nowhere in place of another is that one, turned over, unless it is from a rack
             const [turned] = card.cell?.matches('.table:not(:has(.hand .racked)) .squares .cell') && !gained && !come.get(card.node) ? was.cards : [];
             if (turned) {

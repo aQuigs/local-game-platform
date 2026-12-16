@@ -59,8 +59,8 @@ const plain = (text) => text?.replace(/[♣♦♥♠]/g, '$&\uFE0E');
 
 export const isWide = matchMedia('(orientation: landscape)');
 
-// The boards that are pictures or triangles, by the shade of their cells
-const PICTURED = { PIT: 'painted pits', PEGHOLE: 'painted pegholes', FIELD: 'painted field', DIMPLE: 'painted dimples', CROSSING: 'painted crossings', TRIANGLE_UP: 'triangular', TRIANGLE_DOWN: 'triangular' };
+// The boards that are pictures, triangles or dotted paper, by the shade of their cells
+const PICTURED = { PIT: 'painted pits', PEGHOLE: 'painted pegholes', FIELD: 'painted field', DIMPLE: 'painted dimples', CROSSING: 'painted crossings', TRIANGLE_UP: 'triangular', TRIANGLE_DOWN: 'triangular', DOTTED: 'dot-paper', BETWEEN_DOTS: 'dot-paper' };
 
 // What is printed on the squares of a board for letter tiles, where there is no room for all of it
 const PRINT = { DOUBLE_LETTER: 'DL', TRIPLE_LETTER: 'TL', DOUBLE_WORD: 'DW', TRIPLE_WORD: 'TW', STAR: '★' };
@@ -76,6 +76,19 @@ function strewn(index, { column, row, columns, rows }) {
 
 /** What goes from all of a board to the part of it to look at closely and back, as the app's Nearness. */
 const nearness = (isWhole, onclick) => h('button', { class: 'nearness', onclick, 'aria-label': isWhole ? 'Look closely' : 'See all of the board' }, h('svg', { viewBox: '0 0 24 24' }, h('path', { d: `M15 15 20 20M16 9.5a6.5 6.5 0 1 1-13 0a6.5 6.5 0 1 1 13 0M7 9.5h5${isWhole ? 'M9.5 7v5' : ''}` })));
+
+/** What each seat's player writes in what they take, as the app's Wording has it: the first letter of their name, or its first two, or the first and their seat number, whichever tells it from the others' first. */
+function initials(names) {
+    const letters = names.map((name) => name.normalize('NFD').replace(/\p{Mn}/gu, '').toUpperCase().replace(/[^A-Z]/g, ''));
+    const isOwn = (seat, start) => letters.every((other, at) => at === seat || !other.startsWith(start));
+
+    return letters.map((each, seat) => {
+        if (!each) return `${seat + 1}`;
+        if (isOwn(seat, each[0])) return each[0];
+
+        return each.length > 1 && isOwn(seat, each.slice(0, 2)) ? each.slice(0, 2) : `${each[0]}${seat + 1}`;
+    });
+}
 
 const placeOf = (pile) => pile.place?.type ?? 'seat';
 export const listed = (names, type) => new Intl.ListFormat('en', { type }).format(names);
@@ -143,8 +156,11 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     /** What the game says, with players' names for the seats it speaks of. */
     const named = (words) => words?.replace(/\{(\d+)\}/g, (_, seat) => place.players[seat] ?? '');
 
-    /** What is printed on a piece, likewise. */
-    const worded = (piece) => (['phrase', 'panel'].includes(piece?.type) ? { ...piece, words: named(piece.words), lead: named(piece.lead), timer: TIMED.includes(piece.make) ? showing.timer : undefined } : piece);
+    const lettered = initials(place.players);
+
+    /** What is printed on a piece, likewise, or written there in a seat's initial. */
+    const worded = (piece) => (['phrase', 'panel'].includes(piece?.type) ? { ...piece, words: named(piece.words), lead: named(piece.lead), timer: TIMED.includes(piece.make) ? showing.timer : undefined }
+        : piece?.type === 'initial' ? { ...piece, letters: lettered[piece.seat] } : piece);
 
     const { isHidden } = showing;
     const view = { ...showing.view, piles: showing.view.piles.map((pile) => ({ ...pile, pieces: pile.pieces.map(worded) })) };

@@ -30,6 +30,13 @@ const letters = (text, x, y, size, mark) => [...text].map((each, at) => {
     return each !== ' ' && h('g', {}, mark && put(mark), each !== '_' && put(each));
 });
 
+/** In letters so `tall`, around a middle at `x` and `y`. */
+export function centered(text, x, y, tall) {
+    const size = tall / TALL;
+
+    return letters(text, x - ((text.length - 1) * PITCH + 1) * size / 2, y - tall / 2, size);
+}
+
 /** The word in two lines if it is long, though never broken in the middle of one, whose end would look like another. */
 function broken(text) {
     const spaces = [...text].map((letter, at) => (letter === ' ' ? at : -1)).filter((at) => at > 0);
