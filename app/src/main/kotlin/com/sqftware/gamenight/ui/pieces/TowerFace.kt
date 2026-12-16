@@ -201,7 +201,7 @@ internal fun RisingTower(part: () -> Float, stand: () -> Stand?, modifier: Modif
 
 private val PixelPoint.offset get() = Offset(x.toFloat(), y.toFloat())
 
-/** Where each picture of the film is that can be seen, with so much of its way [left]. */
+/** Where each picture of the film is that can be seen, with so much of its way [left]. The drum turns counterclockwise as seen from above, so the next comes from the left. */
 private fun Tower.film(left: Float, draw: (TowerPicture, Rect) -> Unit) {
     val at = to - (to - from).mod(Tower.STOPS) * left
     val half = Tower.STOPS / 2f
@@ -209,7 +209,7 @@ private fun Tower.film(left: Float, draw: (TowerPicture, Rect) -> Unit) {
     for (picture in if (left == 0f) listOfNotNull(picture) else TowerPicture.entries) {
         val ahead = (picture.stop - at + half).mod(Tower.STOPS.toFloat()) - half
 
-        if (abs(ahead) < 1) draw(picture, Place.pictures[picture.ordinal % 3].rect.translate(ahead * Place.beside, 0f))
+        if (abs(ahead) < 1) draw(picture, Place.pictures[picture.ordinal % 3].rect.translate(-ahead * Place.beside, 0f))
     }
 }
 

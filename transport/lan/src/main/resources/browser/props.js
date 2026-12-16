@@ -162,7 +162,7 @@ function tower({ from = 0, to = from, picture, digits = '', isFlashing }) {
     const place = (box, aside = 0) => ({ left: percent(box.left + aside, width), top: percent(box.top, height), width: percent(box.right - box.left, width), height: percent(box.bottom - box.top, height) });
     const onFilm = (at, aside) => h('i', { style: written({ ...place(pictures[at % 3], aside), 'background-position': pictureAt(at, 3, 7) }) });
 
-    const stops = Array.from({ length: stopsOf({ from, to }) + 1 }, (_, back) => [(to - back + STOPS) % STOPS, -back * beside]);
+    const stops = Array.from({ length: stopsOf({ from, to }) + 1 }, (_, back) => [(to - back + STOPS) % STOPS, back * beside]);
     const at = Object.keys(LIT).indexOf(picture);
     const lit = pictures[at % 3];
     const light = lit && { '--lit': `${percent((lit.left + lit.right) / 2, width)} ${percent((lit.top + lit.bottom) / 2, height)}` };
@@ -212,7 +212,7 @@ function go(element, millis, look) {
 /** Has what moves in the `drawn` prop go its way to there. */
 export function act(drawn) {
     const prop = JSON.parse(drawn.dataset.prop);
-    if (prop.type === 'tower') return drawn.querySelector('.film')?.animate({ opacity: [UNLIT, UNLIT], translate: [percent(stopsOf(prop) * TOWER.beside, TOWER.width), '0%'] }, { duration: turning(prop) });
+    if (prop.type === 'tower') return drawn.querySelector('.film')?.animate({ opacity: [UNLIT, UNLIT], translate: [percent(-stopsOf(prop) * TOWER.beside, TOWER.width), '0%'] }, { duration: turning(prop) });
     if (prop.type === 'sleeper') return sleep(prop.rest, [...drawn.children]);
     if (prop.type === 'prizeWheel') {
         const turn = (prop.turned ?? 0) * 360 / prop.wedges.length;

@@ -62,8 +62,9 @@ private fun alike(each: List<PileView>): PileView? {
     // As most are, such as every square of a board, with nothing that is the business of one seat alone, nor anything below left out
     each.first().let { first -> if (first.secret.isEmpty() && first.paid == 0 && !first.isToBetOn && each.all { it == first }) return first }
 
-    // Laid out as a seat that does not own it sees it, as a watcher owns nothing
-    val pile = each.filterIndexed { seat, it -> it.id.seat != Seat(seat) }.firstOrNull() ?: each.first()
+    // Laid out as a seat that does not own it sees it, as a watcher owns nothing, and on the table where only some have it loom over theirs
+    val unowned = each.filterIndexed { seat, it -> it.id.seat != Seat(seat) }
+    val pile = unowned.firstOrNull { it.place != PilePlace.Looming } ?: unowned.firstOrNull() ?: each.first()
     val pieces = spots(each.map { it.pieces }) ?: return null
     val bet = each.map { it.chips.sum() + it.theirs.sum() }.distinct().singleOrNull()
     if (each.any { it.kind != pile.kind || it.deck != pile.deck } || pile.isToBetOn && bet == null) return null

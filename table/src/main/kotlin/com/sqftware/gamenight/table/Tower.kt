@@ -24,8 +24,8 @@ data class Tower(
         require(picture == null || from == to && picture.stop == to) { "$picture cannot be lit from $from to $to" }
     }
 
-    /** As it looks to whoever may not see what is lit. */
-    val unlit: Tower get() = copy(picture = null, digits = "")
+    /** As it looks to whoever may not see what is lit: dark, and on its board. */
+    val unlit: Tower get() = copy(picture = null, digits = "", isFlashing = false, isOut = false)
 
     override val millis get() = (to - from).mod(STOPS) * if (isFast) TURNS / 2 else TURNS
 

@@ -467,7 +467,7 @@ class DarkTowerRulesTest {
 
     @Test
     fun theTowerThatIsOutHasItsKeysUnderItAndLightsThoseThatItsPlayerCanPress() {
-        val open = DarkTower.view(bazaar(), bob)
+        val open = DarkTower.view(bazaar(), ann)
         val keys = open.piles.filter { it.place is PilePlace.Cell }
 
         assertEquals(PrintedBoard.TOWERPAD to tower, open.board to open.looming?.id)
@@ -615,6 +615,13 @@ class DarkTowerRulesTest {
     }
 
     @Test
+    fun pegasusLandsInTheNextKingdomOnlyOnABuilding() {
+        val places = reach(band(items = arrayOf(PEGASUS))).filter { it.kingdom == BRYNTHIA }.map { it.place }.toSet()
+
+        assertEquals(setOf(Place.TOMB, Place.RUIN, Place.BAZAAR, Place.SANCTUARY), places)
+    }
+
+    @Test
     fun inPegasusModeEveryBandAlwaysHasPegasus() {
         for (level in listOf(1, DarkTower.SHORT)) {
             val start = DarkTower.start(1, pegasusMode(PegasusMode.ON).with(DarkTower.level, level), seed = 3)
@@ -652,14 +659,28 @@ class DarkTowerRulesTest {
     }
 
     @Test
-    fun onlyItsPlayerSeesTheRiddle() {
+    fun onlyItsPlayerSeesTheTowerGetUpAndEveryoneElseHearsItOnTheBoard() {
         val state = siege().rolling(0).says("Dark Tower").settled()
         val (anns, bobs) = listOf(ann, bob).map { DarkTower.view(state, it) }
 
         assertEquals(Tower(3, picture = TowerPicture.GOLD_KEY, digits = "1", isFlashing = true, tune = TowerTune.BEEP, isOut = true), anns.piles.first().pieces.single())
-        assertEquals(Tower(3, isFlashing = true, tune = TowerTune.BEEP, isOut = true), bobs.piles.first().pieces.single())
+        assertEquals(Tower(3, tune = TowerTune.BEEP), bobs.piles.first().pieces.single())
+        assertEquals(listOf(PrintedBoard.TOWERPAD, PrintedBoard.DARKTOWER), listOf(anns.board, bobs.board))
+        assertNull(bobs.looming)
         assertEquals(listOf(listOf("First", "Next"), emptyList()), listOf(ann, bob).map { seat -> DarkTower.legalMoves(state, seat).map { (it as Move.Say).word } })
-        assertEquals(List(2) { Notice("faces the riddle", ann) }, listOf(anns.notice, bobs.notice))
+        assertEquals(listOf(Notice("faces the riddle", ann), Notice("storms the tower", ann)), listOf(anns.notice, bobs.notice))
+    }
+
+    @Test
+    fun everyoneElseIsToldOnlyWhatTheyHearAndNothingOfWhatABandCarries() {
+        val entered = turnOf(band(Realm.space(Place.BAZAAR, ARISILON))).rolling(0, 0, 7, 3).says("Bazaar")
+        val shown = entered.shows() + entered.settled().says("Buy").settled().says("Pay 5").shows()
+        fun told(seat: Seat) = shown.map { DarkTower.view(it, seat).notice?.text }.distinct()
+
+        assertEquals(listOf("enters the Bazaar", "A warrior for 5 gold", "1 warrior, 5 gold each", "has 25 gold"), told(ann))
+        assertEquals(listOf("enters the Bazaar"), told(bob))
+        assertEquals("nor its next player", bob to Notice("enters the Bazaar", ann), shown.last().run { turn to DarkTower.view(this, turn).notice })
+        assertEquals(emptyList<String>(), DarkTower.view(entered.settled(), bob).facts.filter { it.seats == setOf(ann) }.map { it.words })
     }
 
     @Test
