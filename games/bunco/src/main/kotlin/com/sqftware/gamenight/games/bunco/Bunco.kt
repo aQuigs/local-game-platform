@@ -143,7 +143,7 @@ object Bunco : Game<BuncoState> {
         val facts = state.wins.facts("Wins") + (if (outcome == null) round else emptyList()) + fuzzy
 
         // The last bell rings with the last word
-        return TableView(listOf(pile), outcome?.lastWord()?.copy(sound = Sound.TIME_UP) ?: state.said, facts)
+        return TableView(listOf(pile), outcome?.lastWord()?.copy(sound = Sound.TIME_UP) ?: state.said, facts, holdsTaps = false)
     }
 
     private fun BuncoState.rolled(): BuncoState {
