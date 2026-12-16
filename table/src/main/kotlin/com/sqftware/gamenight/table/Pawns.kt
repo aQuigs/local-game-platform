@@ -3,10 +3,10 @@ package com.sqftware.gamenight.table
 import kotlin.math.roundToInt
 
 /** In the order of the seats, and of their pictures. */
-private val DYES = listOf(Dye.RED, Dye.BLUE, Dye.YELLOW, Dye.GREEN)
+private val DYES = listOf(Dye.RED, Dye.BLUE, Dye.YELLOW, Dye.GREEN, Dye.ORANGE, Dye.BLACK)
 
 /**
- * A pawn for each of up to four seats on a [board] that is a picture, [size] of its cells large, with its pictures
+ * A pawn for each of up to six seats on a [board] that is a picture, [size] of its cells large, with its pictures
  * on [sheet]. Any number can be in one place there, as each stands a little aside: by its [spots], so many cells to the right and down.
  */
 class Pawns(private val board: PrintedBoard, sheet: TokenSheet, private val size: Int, private val spots: List<Pair<Int, Int>>) {

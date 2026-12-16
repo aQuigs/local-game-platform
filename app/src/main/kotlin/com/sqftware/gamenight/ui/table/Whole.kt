@@ -33,7 +33,7 @@ import kotlin.math.sin
 /** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. One that [isAsWide] takes all the width, however little its height. */
 internal class Whole(val aspect: Float, val share: Float = 1f, val isAsWide: Boolean = false, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
 
-internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.TRAY)
+internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.TRAY)
 
 /** Whether what is in a pile of these moves many times a second, so that it is drawn by itself from the newest snapshot, in all the height there is. */
 internal val PieceKind.isLive: Boolean get() = this == PieceKind.POND || this == PieceKind.TUBE || this == PieceKind.DESK
@@ -89,6 +89,7 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp) {
         PieceKind.SPRING_TRAY -> SpringTrayBoard
         PieceKind.DESK -> DeskBoard
         PieceKind.PAD -> pads
+        PieceKind.WORD_CARD -> WordCardWhole
         PieceKind.STRIP -> paperStrips(pieces.size)
         PieceKind.TRAY -> TrayBehind
         else -> if (pieces.any { it is Gallows }) GallowsSheet else WordSheet
@@ -96,7 +97,8 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp) {
 
     private val PileView.tall: Dp get() = whole.run { min(width * aspect, if (kind == PieceKind.PAD) room - underPads else room * share) }
 
-    private val heights = if (areAbreast) listOf(min(width * 0.6f * piles.first().whole.aspect, room)) else piles.map { it.tall }
+    // Each one's share may be more than what the others leave, so all of them give way alike
+    private val heights = if (areAbreast) listOf(min(width * 0.6f * piles.first().whole.aspect, room)) else piles.map { it.tall }.let { talls -> talls.map { it * minOf(1f, room / talls.fold(0.dp, Dp::plus)) } }
 
     /** With a gap after each. */
     val height: Dp = heights.fold(0.dp) { sum, each -> sum + each + Gap }

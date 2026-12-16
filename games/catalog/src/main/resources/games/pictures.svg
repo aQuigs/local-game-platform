@@ -76,6 +76,11 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#9c8b66" stroke-width="1" d="M47.8 47C47.8 45.8 48.8 44.8 50 44.8C51.2 44.8 52.2 45.8 52.2 47C52.2 48.2 51.2 49.2 50 49.2C48.8 49.2 47.8 48.2 47.8 47Z"/>
     </symbol>
 
+    <symbol id="Balderdash" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#f7a23a" stroke="#e0522a" stroke-width="3" d="M4 28C4 16 17 9 32 9C47 9 60 16 60 28C60 40 47 46 35 46L41 57L26 46C14 45 4 39 4 28Z"/>
+        <path fill="#fbd24c" stroke="none" d="M10 26C10 18 20 14 32 14C44 14 54 18 54 26C54 29 52 31 49 32C44 25 20 25 15 32C12 31 10 29 10 26Z"/>
+        <path fill="#2e2a86" stroke="#fffdf6" stroke-width="2.4" d="M23 15L34.500 15C41 15 44 18.500 44 22.500C44 25.500 42.500 27 40 27.800C43.500 28.500 45.500 31 45.500 34.500C45.500 39 42 42 35.500 42L23 42ZM30 20.500L30 25.800L33.500 25.800C35.800 25.800 37 24.700 37 23.150C37 21.600 35.800 20.500 33.500 20.500ZM30 30.500L30 36.500L34.200 36.500C37 36.500 38.300 35.200 38.300 33.500C38.300 31.800 37 30.500 34.200 30.500Z"/>
+    </symbol>
     <symbol id="Bananagrams" viewBox="0 0 64 64" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#ffd23f" stroke="#1e1b16" d="M50 5L56 7Q56 11 54.500 14C60 34 46 56 20 58Q10 58.500 6 53Q5 50 8 49C28 48 42 36 48.500 13Q48 9 50 5Z"/>
         <path fill="none" stroke="#c98f12" d="M52 17C53 34 40 50 16 53.500"/>

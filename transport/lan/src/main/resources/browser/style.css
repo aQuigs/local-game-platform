@@ -1991,6 +1991,19 @@ button.card.can:hover { transform: translateY(-4px); }
 .word-card b { width: 26px; font-family: Georgia, serif; }
 .word-card.back, .word-card.back:hover { place-content: center; border: calc(var(--side) * .04) solid #fbf5e2; background: #23395f; color: var(--cream); font: inherit; font-weight: 700; }
 .word-card .chosen { opacity: 1; outline: 3px solid var(--ink); font-size: 1.2rem; font-weight: 700; }
+.clues-card { --w: min(100cqw - 16px, 400px, (100cqh - 3.2rem) * .38 / 1.4); display: flex; flex-direction: column; align-items: center; width: var(--w); aspect-ratio: 1 / 1.4; padding: calc(var(--w) * .05); border-radius: calc(var(--w) * .06); background: #97a8d9; box-shadow: 0 4px 12px #0008; font-size: calc(var(--w) * .05); }
+.clues-card img { width: 72%; height: 17%; object-fit: contain; }
+.clues-card > div { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; width: 100%; padding: 2% 0; border-radius: calc(var(--w) * .04); background: #fbfaf4; }
+.clues-card > div > div { display: grid; gap: .15em; background: linear-gradient(var(--rim), var(--rim)) no-repeat right .7em / 50% calc(var(--w) * .006); }
+.clues-card b { width: 50%; padding: .1em 0; border: calc(var(--w) * .008) solid var(--rim); border-radius: 50%; background: var(--fill); color: #3b2b8c; font-size: .95em; font-style: italic; font-weight: 900; text-align: center; white-space: nowrap; }
+.clues-card span { padding: 0 4% 0 7%; color: #4b4a48; text-transform: uppercase; line-height: 1.1; }
+.clues-card:has(.faded) > div > div:not(.faded) span { font-size: 1.3em; }
+.clues-card .faded { opacity: .35; }
+.clues-card .YELLOW { --fill: #f6ea2c; --rim: #f0b12c; }
+.clues-card .GREEN { --fill: #b6d93c; --rim: #66ac2f; }
+.clues-card .BLUE { --fill: #c3e3ee; --rim: #1e9bd6; }
+.clues-card .PURPLE { --fill: #eac3e5; --rim: #883a93; }
+.clues-card .ORANGE { --fill: #f8b44c; --rim: #ec6a2d; }
 
 /* Strips of paper under what is drawn, which has the room that they leave, or beside it where there is the width, as the app's PaperStrips */
 .shared:has(.strips) > * { --row: min(2.75rem, (100cqh - 3.2rem) * .62 / var(--strips)); }
