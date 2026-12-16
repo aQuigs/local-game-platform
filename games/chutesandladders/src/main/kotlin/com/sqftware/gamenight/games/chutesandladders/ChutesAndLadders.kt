@@ -90,6 +90,8 @@ object ChutesAndLadders : Game<ChutesAndLaddersState> {
 
     override fun choices(state: ChutesAndLaddersState, seat: Seat): List<Choice<ChutesAndLaddersState>> = if (seat == state.turn) listOf(spin.then { state.spun() }) else emptyList()
 
+    override fun premoves(state: ChutesAndLaddersState, seat: Seat): List<Move> = if (seat == state.turn) emptyList() else listOf(spin)
+
     override fun waitingOn(state: ChutesAndLaddersState, able: Set<Seat>) = if (onward(state) == null) able else setOf(state.turn)
 
     override fun onward(state: ChutesAndLaddersState) = when {

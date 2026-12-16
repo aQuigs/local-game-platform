@@ -95,6 +95,8 @@ object Whist : CardGame<WhistState> {
         else -> state.tricks.choices(seat, CardOrder(state.trump)) { state.after(it) }
     }
 
+    override fun premoves(state: WhistState, seat: Seat): List<Move> = if (state.trump == null) emptyList() else state.tricks.premoves(seat, CardOrder(state.trump))
+
     override fun outcome(state: WhistState): Outcome? = state.contenders.outcome
 
     override val stats: Stats<WhistState> = Stats(

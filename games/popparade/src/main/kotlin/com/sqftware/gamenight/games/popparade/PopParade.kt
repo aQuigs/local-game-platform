@@ -101,6 +101,8 @@ object PopParade : Game<PopParadeState> {
         else -> state.steps().map { step -> state.moving(step).then { state.landed(step) } }
     }
 
+    override fun premoves(state: PopParadeState, seat: Seat): List<Move> = if (seat == state.turn) emptyList() else listOf(pop)
+
     override fun waitingOn(state: PopParadeState, able: Set<Seat>) = if (state.stage == Stage.POPPING) setOf(state.turn) else able
 
     override fun onward(state: PopParadeState): PopParadeState? = with(state) {

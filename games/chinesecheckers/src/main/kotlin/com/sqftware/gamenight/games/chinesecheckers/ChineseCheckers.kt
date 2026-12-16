@@ -96,6 +96,9 @@ object ChineseCheckers : Game<ChineseCheckersState> {
         }
     }
 
+    /** With three or more, any move it could try, so that the list tells nothing of which are legal. */
+    override fun premoves(state: ChineseCheckersState, seat: Seat): List<Move> = if (state.players < 3 || seat == state.turn) emptyList() else tries(state, seat).map { it.move }
+
     override fun waitingOn(state: ChineseCheckersState, able: Set<Seat>): Set<Seat> = if (state.ahead.isEmpty()) able else setOf(state.turn)
 
     override fun onward(state: ChineseCheckersState): ChineseCheckersState? = if (state.ahead.isEmpty()) null else state.hopped()

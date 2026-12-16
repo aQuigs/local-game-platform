@@ -143,6 +143,15 @@ object MexicanTrain : Game<MexicanTrainState> {
         return state.trains.keys.map { train -> tryAny(hand(seat), held.size, train, word = held.goingOut ?: "Play") { refusal(train) } } + Try(state.givingUp(seat).move) { "You have a tile that fits" }
     }
 
+    /** A tile for its own train: one that fits it where moves are shown, and any where they are not, so as not to tell. */
+    override fun premoves(state: MexicanTrainState, seat: Seat): List<Move> {
+        val held = state.hands.getValue(seat)
+        val own = train(seat)
+        val fitting = held.indices.filter { !state.rules[showMoves] || held[it].from(state.end(own)) != null }
+
+        return if (state.turn == null || seat == state.turn) emptyList() else fitting.map { Move.Play(hand(seat), listOf(it), own, word = held.goingOut ?: "Play") }
+    }
+
     override fun outcome(state: MexicanTrainState): Outcome? =
         if (state.turn == null && state.round >= state.rules[roundsOption]) state.scores.outcome(lowestWins = true) else null
 

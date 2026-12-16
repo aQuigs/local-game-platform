@@ -151,6 +151,8 @@ object Spades : CardGame<SpadesState> {
         else -> state.tricks.choices(seat, order, { state.isBarred(it) }) { state.after(it) }
     }
 
+    override fun premoves(state: SpadesState, seat: Seat): List<Move> = if (state.bidder != null) emptyList() else state.tricks.premoves(seat, order)
+
     override fun outcome(state: SpadesState): Outcome? = state.scores.outcomeAt(state.rules[targetOption])
 
     override val stats: Stats<SpadesState> = Stats(

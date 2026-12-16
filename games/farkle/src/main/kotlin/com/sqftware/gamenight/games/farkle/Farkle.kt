@@ -119,6 +119,8 @@ object Farkle : Game<FarkleState> {
         else -> listOf(roll.then { state.rolled(ALL, "is rolling") })
     }
 
+    override fun premoves(state: FarkleState, seat: Seat): List<Move> = if (seat == state.turn) emptyList() else listOf(roll)
+
     /** What a roll comes to, which nobody is to be told before the dice are still, and who has won, which comes after how the last turn ended. */
     override fun onward(state: FarkleState): FarkleState? = when {
         state.stage == Stage.THROWN -> state.counted()

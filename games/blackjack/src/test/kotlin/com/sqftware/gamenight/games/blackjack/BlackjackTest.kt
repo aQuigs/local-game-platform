@@ -143,6 +143,15 @@ class BlackjackTest {
     }
 
     @Test
+    fun aSeatSetsAsideHowItWillPlayItsHandWhileTheOneBeforeItPlaysButNotWhatItBets() {
+        val playing = hand("2C 9C KS 3D 8D 8H 4S")
+
+        assertEquals(emptyList<Move>(), Blackjack.premoves(playing, a))
+        assertEquals(listOf(double, stand, hit), Blackjack.premoves(playing.saying(a, hit), b))
+        assertEquals(emptyList<Move>(), Blackjack.premoves(game("2C").saying(a, bet(10)), b))
+    }
+
+    @Test
     fun aSeatThatCannotCoverItsBetAgainMayNotDouble() {
         val dealt = hand("2C 9C KS 3D 9D 8H")
 

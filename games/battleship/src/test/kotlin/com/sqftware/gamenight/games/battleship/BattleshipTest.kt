@@ -86,6 +86,18 @@ class BattleshipTest : GameContract<BattleshipState>(Battleship) {
     private fun BattleshipState.heard(seat: Seat) = Battleship.view(this, seat).notice
 
     @Test
+    fun theSeatWaitingSetsAsideAPegInAnyHoleItHasYetToShootAtButNotTheFiring() {
+        fun aim(square: String) = Move.Play(pegs(bob), listOf(0), hole(at(square), bob))
+        val fired = playing().copy(turn = bob).fire("B2")
+
+        assertEquals(emptyList<Move>(), Battleship.premoves(placing(), bob))
+        assertEquals(emptyList<Move>(), Battleship.premoves(playing(), ann))
+        assertEquals(Battleship.legalMoves(playing().copy(turn = bob), bob).filterIsInstance<Move.Play>(), Battleship.premoves(playing(), bob))
+        assertEquals(ann, fired.turn)
+        assertEquals(listOf(false, true), listOf("B2", "C3").map { aim(it) in Battleship.premoves(fired, bob) })
+    }
+
+    @Test
     fun aShipPutDownTooNearTheEdgeGoesWhereItFits() {
         assertEquals(Lying(at("A6")), placing().put(CARRIER, "A9").fleets[0][CARRIER])
         assertEquals(Lying(at("F3"), isDown = true), placing().put(CARRIER, "A3").turned(CARRIER).put(CARRIER, "H3").fleets[0][CARRIER])

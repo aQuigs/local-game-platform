@@ -182,6 +182,14 @@ object Clue : Game<ClueState> {
         }
     }
 
+    /** The roll that starts its next turn, unless it could take a secret passage then instead, or suggest where it was brought. */
+    override fun premoves(state: ClueState, seat: Seat): List<Move> = with(state) {
+        val room = Room.entries.firstOrNull { it.pile == where.getValue(suspectOf(seat)) }
+        val waits = seat != turn && seat !in out && phase != Phase.Showing(seat)
+
+        if (waits && room?.passage == null && seat !in summoned) listOf(Move.Roll(Clue.dice)) else emptyList()
+    }
+
     /** Whoever comes into a room is to suggest something, what is suggested is brought there, and each seat is asked in turn until one has a card to show. */
     override fun onward(state: ClueState): ClueState? = with(state) {
         when (phase) {

@@ -99,6 +99,8 @@ abstract class PushYourLuck(key: String, private val kind: PieceKind, hold: Stri
         }
     }
 
+    override fun premoves(state: LuckState, seat: Seat): List<Move> = if (seat == state.turn) emptyList() else listOf(Move.Roll(dice))
+
     /** What a roll comes to, which nobody is to be told before the dice are still. */
     override fun onward(state: LuckState): LuckState? = if (state.isRolling) state.counted() else null
 

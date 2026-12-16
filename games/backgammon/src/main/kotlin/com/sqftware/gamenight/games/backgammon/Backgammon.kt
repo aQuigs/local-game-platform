@@ -165,6 +165,13 @@ object Backgammon : Game<BackgammonState> {
         is Stage.Moving -> if (seat != state.turn) emptyList() else state.moves(stage)
     }
 
+    /** The roll that starts its next turn, unless it may double the stakes then instead. */
+    override fun premoves(state: BackgammonState, seat: Seat): List<Move> {
+        val waits = seat != state.turn && (state.stage == Stage.Rolling || state.stage is Stage.Moving)
+
+        return if (waits && (state.cube == null || state.cube.owner == state.turn)) listOf(Move.Roll(dice)) else emptyList()
+    }
+
     /** As far as the dice take a checker, whatever is in its way. */
     override fun tries(state: BackgammonState, seat: Seat): List<Try> {
         val stage = state.stage

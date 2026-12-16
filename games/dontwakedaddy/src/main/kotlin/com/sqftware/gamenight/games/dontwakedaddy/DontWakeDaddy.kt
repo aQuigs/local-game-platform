@@ -110,6 +110,8 @@ object DontWakeDaddy : Game<DontWakeDaddyState> {
         else -> listOf(press.then { state.pressed() })
     }
 
+    override fun premoves(state: DontWakeDaddyState, seat: Seat): List<Move> = if (seat == state.turn) emptyList() else listOf(spin)
+
     override fun waitingOn(state: DontWakeDaddyState, able: Set<Seat>) = if (onward(state) == null) able else setOf(state.turn)
 
     override fun onward(state: DontWakeDaddyState) = when {

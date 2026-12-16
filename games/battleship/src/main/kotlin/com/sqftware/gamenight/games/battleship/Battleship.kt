@@ -134,6 +134,10 @@ object Battleship : Game<BattleshipState> {
         }
     }
 
+    /** A peg in a hole it has yet to shoot at, but not the firing, which is a move of its own. */
+    override fun premoves(state: BattleshipState, seat: Seat): List<Move> =
+        if (!state.isReady || seat == state.turn) emptyList() else (grid.squares - state.shots(seat).toSet()).map { Move.Play(pegs(seat), listOf(0), hole(it, seat)) }
+
     override fun onward(state: BattleshipState): BattleshipState? = if (state.isFiring) state.answered() else null
 
     /** The same for a miss, a hit and a sinking, so that how long it takes tells nothing. */

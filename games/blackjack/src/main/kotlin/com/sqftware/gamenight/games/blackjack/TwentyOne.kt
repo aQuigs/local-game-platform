@@ -277,6 +277,13 @@ abstract class TwentyOne : CardGame<TwentyOneState> {
         }
     }
 
+    /** How a seat whose hand comes after another's will play its first, which nothing before it changes. Not a bet, nor insurance. */
+    override fun premoves(state: TwentyOneState, seat: Seat): List<Move> {
+        val hand = state.toPlay.firstOrNull { it.owner == seat }
+
+        return if (state.stage != Stage.PLAYING || hand == null || seat == state.playing.owner) emptyList() else state.copy(isDoubled = false).plays(hand).map { it.move }
+    }
+
     // One who plays alone is waited on whatever the dealer does, or it would be their turn again after each card
     override fun waitingOn(state: TwentyOneState, able: Set<Seat>) = when {
         able.isNotEmpty() -> able - state.stakes.left

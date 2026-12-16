@@ -256,6 +256,18 @@ class BackgammonTest : GameContract<BackgammonState>(Backgammon) {
     }
 
     @Test
+    fun theSeatWaitingSetsAsideTheRollThatStartsItsTurnUnlessItCouldDoubleThenInstead() {
+        val roll = listOf(Move.Roll(Backgammon.dice))
+        val moving = turn(3, 1, anns = mapOf(6 to 2))
+
+        assertEquals(listOf(emptyList(), roll), listOf(ann, bob).map { Backgammon.premoves(moving, it) })
+        assertTrue(roll.single() in Backgammon.legalMoves(moving.copy(turn = bob, stage = Stage.Rolling), bob))
+        assertEquals(emptyList<Move>(), Backgammon.premoves(moving.copy(cube = Cube()), bob))
+        assertEquals(roll, Backgammon.premoves(moving.copy(cube = Cube(2, ann)), bob))
+        assertEquals(emptyList<Move>(), Backgammon.premoves(rolling.make(ann, Backgammon.double), bob))
+    }
+
+    @Test
     fun theCubeIsLeftOutOfOneGameOnceASeatIsAPointShort() {
         val won = turn(3, 5, anns = mapOf(1 to 1), bobs = mapOf(18 to 15), rules = withCube).move(1, OFF)
         val short = won.make(ann, Backgammon.nextGame)

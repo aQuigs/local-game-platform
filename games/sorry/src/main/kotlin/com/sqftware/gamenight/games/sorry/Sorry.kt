@@ -127,6 +127,8 @@ object Sorry : Game<SorryState> {
         steps.map { step -> moving(step).then { landed(step) } } + listOfNotNull(pass.then { ended(Notice("passes", turn)) }.takeIf { steps.all { it.swaps } && drawn == Print.PACE_11 })
     }
 
+    override fun premoves(state: SorryState, seat: Seat): List<Move> = if (seat == state.turn) emptyList() else listOf(draw)
+
     override fun waitingOn(state: SorryState, able: Set<Seat>) = if (state.hasWinner) able else setOf(state.turn)
 
     override fun onward(state: SorryState): SorryState? = with(state) {

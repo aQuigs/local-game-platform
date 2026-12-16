@@ -120,6 +120,16 @@ class CribbageTest {
     }
 
     @Test
+    fun whileTheOtherPlaysToTheCountASeatSetsAsideAnyCardOfItsHand() {
+        val dealt = dealt("KC KD 9C 8C", "QC QD 10D 2D")
+        val playing = dealt.turningUp()
+
+        assertEquals(emptyList<Move>(), Cribbage.premoves(dealt, a))
+        assertEquals(emptyList<Move>(), Cribbage.premoves(playing, b))
+        assertEquals(playing.playing(b, "QC").offered(a), Cribbage.premoves(playing, a))
+    }
+
+    @Test
     fun whyASeatScoredIsSaidUntilTheNextCard() {
         val pegged = dealt("KC KD 9C 8C", "5C QD 10D 2D").turningUp().playing(b, "5C").playing(a, "KC").pegging()
 

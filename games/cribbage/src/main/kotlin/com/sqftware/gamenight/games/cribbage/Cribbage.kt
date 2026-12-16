@@ -185,6 +185,10 @@ object Cribbage : CardGame<CribbageState> {
         else -> state.plays(seat)
     }
 
+    /** Any card of its hand for the count, which is dropped if by then it would take that past 31. */
+    override fun premoves(state: CribbageState, seat: Seat): List<Move> =
+        if (state.step != Step.PLAY || seat == state.turn || seat == state.due?.seat) emptyList() else state.table[hand(seat)].indices.map { Move.Play(hand(seat), listOf(it), played) }
+
     /** Those who cut alike cut again. */
     override fun onward(state: CribbageState): CribbageState? = if (state.step == Step.CUT && state.haveAllCut) state.shuffled().copy(said = null) else null
 

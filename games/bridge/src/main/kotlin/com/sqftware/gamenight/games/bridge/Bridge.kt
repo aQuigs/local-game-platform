@@ -204,6 +204,13 @@ object Bridge : CardGame<BridgeState> {
         }
     }
 
+    /** Never for the dummy, who only lays its hand down, nor for the declarer while it plays from that. */
+    override fun premoves(state: BridgeState, seat: Seat): List<Move> {
+        val contract = state.contract
+
+        return if (contract == null || seat == state.actor || seat == contract.dummy) emptyList() else state.tricks.premoves(seat, CardOrder(contract.trump))
+    }
+
     override fun outcome(state: BridgeState): Outcome? {
         val isOver = if (state.rules[isRubber]) state.games.values.any { it == 2 } else state.hands == HANDS
 

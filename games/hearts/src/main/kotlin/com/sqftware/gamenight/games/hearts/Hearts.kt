@@ -126,6 +126,8 @@ object Hearts : CardGame<HeartsState> {
         else -> state.tricks.choices(seat, order, { state.isBarred(seat, it) }) { state.after(it) }
     }
 
+    override fun premoves(state: HeartsState, seat: Seat): List<Move> = if (state.passing) emptyList() else state.tricks.premoves(seat, order)
+
     override fun outcome(state: HeartsState): Outcome? =
         if (state.scores.values.any { it >= state.rules[targetOption] }) state.scores.outcome(lowestWins = true) else null
 

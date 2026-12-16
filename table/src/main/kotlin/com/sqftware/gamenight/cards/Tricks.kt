@@ -61,8 +61,14 @@ data class Tricks(val table: Table, val playing: List<Seat>, val leader: Seat, v
         val held = table[held(seat)]
         val following = following(seat, order)
 
-        return following.filterNot { barred(held[it]) }.ifEmpty { following }.map { Move.Play(held(seat), listOf(it), played(seat)).then { play -> after(played(play, order)) } }
+        return plays(seat, following.filterNot { barred(held[it]) }.ifEmpty { following }).map { it.then { play -> after(played(play, order)) } }
     }
+
+    /** The cards [seat] may set aside for its turn in this trick while others play to it first: those that follow the suit led, once it is. Never the [exposed] hand. */
+    fun premoves(seat: Seat, order: CardOrder): List<Move> =
+        if (winner != null || seat == turn || seat == exposed || seat !in playing || table[played(seat)].isNotEmpty()) emptyList() else plays(seat, following(seat, order))
+
+    private fun plays(seat: Seat, positions: List<Int>) = positions.map { Move.Play(held(seat), listOf(it), played(seat)) }
 
     /** Whether [seat] is to play, and holds a card that it could but for its being [barred]. */
     fun holdsBack(seat: Seat, order: CardOrder, barred: (Card) -> Boolean): Boolean =

@@ -121,6 +121,8 @@ object Yahtzee : Game<YahtzeeState> {
         }
     }
 
+    override fun premoves(state: YahtzeeState, seat: Seat): List<Move> = if (seat == state.turn) emptyList() else listOf(Move.Roll(dice))
+
     override fun outcome(state: YahtzeeState): Outcome? =
         if (state.scored.values.any { it.open.isNotEmpty() }) null else placedByHighest(state.scored.size) { state.scored.getValue(it).total }
 

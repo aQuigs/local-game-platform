@@ -18,6 +18,7 @@ import com.sqftware.gamenight.table.dominoes
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.showMoves
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -68,6 +69,16 @@ class MexicanTrainTest : GameContract<MexicanTrainState>(MexicanTrain) {
         assertEquals(listOf(playing(ann, 0, train(ann)), playing(ann, 0, mexicanTrain)), state.moves(ann))
 
         assertEquals(listOf(playing(ann, 0, train(ann)), playing(ann, 0, mexicanTrain), playing(ann, 2, train(cat))), state.copy(open = setOf(cat)).moves(ann))
+    }
+
+    @Test
+    fun aSeatWaitingItsTurnSetsAsideATileForItsOwnTrainOfThoseThatFitWhereMovesAreShownAndOfAnyWhereNot() {
+        val hands = arrayOf("12-1", "0-0 12-3 5-12", "1-1")
+        val shown = turn(*hands, rules = Rules.DEFAULT.with(showMoves, true))
+
+        assertEquals(emptyList<Move>(), MexicanTrain.premoves(shown, ann))
+        assertEquals(listOf(playing(bob, 1, train(bob)), playing(bob, 2, train(bob))), MexicanTrain.premoves(shown, bob))
+        assertEquals(List(3) { playing(bob, it, train(bob)) }, MexicanTrain.premoves(turn(*hands), bob))
     }
 
     @Test

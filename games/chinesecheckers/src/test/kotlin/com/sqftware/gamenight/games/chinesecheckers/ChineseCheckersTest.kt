@@ -50,6 +50,17 @@ class ChineseCheckersTest : GameContract<ChineseCheckersState>(ChineseCheckers) 
     }
 
     @Test
+    fun withThreeOrMoreAWaitingSeatSetsAsideAnyMoveItCouldTryWhichHasEveryLegalOneAmongThem() {
+        val two = ChineseCheckers.start(2, Rules.DEFAULT, seed = 1)
+        val three = ChineseCheckers.start(3, Rules.DEFAULT, seed = 1)
+        val waiting = seats(3).first { it != three.turn }
+
+        assertEquals(emptyList<Move>(), ChineseCheckers.premoves(two, seats(2).first { it != two.turn }))
+        assertEquals(emptyList<Move>(), ChineseCheckers.premoves(three, three.turn))
+        assertTrue(ChineseCheckers.premoves(three, waiting).containsAll(ChineseCheckers.legalMoves(three.copy(turn = waiting), waiting)))
+    }
+
+    @Test
     fun aMarbleStepsToAnyEmptyHoleBesideIt() {
         val at = Hole(0, 0)
 

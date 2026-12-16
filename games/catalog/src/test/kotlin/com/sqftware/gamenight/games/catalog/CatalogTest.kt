@@ -154,6 +154,24 @@ class CatalogTest {
         assertEquals(setOf(Bananagrams, Boggle, CasinoWar, Fs, Millionaire, Monopoly, Perfection, Solitaire, TheMole), Catalog.filterNot { it.isWatched }.toSet())
     }
 
+    /** At the most seats, as in Chinese Checkers a seat sets nothing aside for its turn when only one other moves before it. */
+    @Test
+    fun theGamesThatOfferPremovesAreNamedHere() {
+        val premoved = setOf(
+            Backgammon, Battleship, Blackjack, Bridge, CandyLand, ChineseCheckers, ChutesAndLadders, Clue, Cribbage, DontWakeDaddy, Euchre, Farkle, Hearts, Life, MexicanTrain,
+            Monopoly, PassThePigs, Pig, PopParade, ShutTheBox, Sorry, Spades, Spanish21, Whist, Yahtzee,
+        )
+
+        assertEquals(premoved, Catalog.filter { it.offersPremoves() }.toSet())
+    }
+
+    private fun <S> Game<S>.offersPremoves(): Boolean {
+        val random = Random(1)
+        val matches = generateSequence(Match.start(this, players.last, movesShown, seed = 1)) { it.next(random) }
+
+        return matches.take(LONGEST).any { match -> match.outcome == null && !match.goesOnward && match.seats.any { it !in match.toAct && premoves(match.state, it).isNotEmpty() } }
+    }
+
     @Test
     fun theGamesThatAreRacesSaySo() {
         assertEquals(listOf(Pickup, Bs, Coup, RatScrew, Fs, FamilyFeud, Jeopardy, Mahjong, Perfection, Pictionary, Shithead, Slapjack, Snap, Speed, Spoons, TheMole, Uno, Millionaire), Catalog.filter { it.comesToARace() })

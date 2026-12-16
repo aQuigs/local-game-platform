@@ -128,6 +128,18 @@ class HeartsTest {
     }
 
     @Test
+    fun aSeatWaitingToPlayToATrickSetsAsideAnyCardOfItsHandUntilASuitIsLedAndThenOnlyThoseThatFollow() {
+        fun HeartsState.premoved(seat: Seat) = Hearts.premoves(this, seat).map { held(seat)[(it as Move.Play).positions.single()] }.toSet()
+        val dealt = dealt("2C 3D", "KH 5C 4D", "AH JH 6C")
+        val led = dealt.playing("2C")
+
+        assertEquals(listOf(emptySet(), cards("KH 5C 4D").toSet(), cards("AH JH 6C").toSet()), seats(3).map { dealt.premoved(it) })
+        assertEquals(listOf(emptySet(), emptySet(), cards("6C").toSet()), seats(3).map { led.premoved(it) })
+        assertTrue(Hearts.premoves(led, c).single() in Hearts.legalMoves(led.playing("5C"), c))
+        assertTrue(seats(4).all { Hearts.premoves(hand(count = 4, number = 1), it).isEmpty() })
+    }
+
+    @Test
     fun aHeartLeadsOnlyOnceOneIsPlayedOrForWantOfAnythingElse() {
         val dealt = dealt("2C 3D 9H", "AC 5H KD", "3C 6H 7D").playing("2C AC 3C")
         assertEquals(cards("KD").toSet(), Hearts.playable(dealt, b))

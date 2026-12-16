@@ -107,6 +107,8 @@ object CandyLand : Game<CandyLandState> {
 
     override fun choices(state: CandyLandState, seat: Seat): List<Choice<CandyLandState>> = if (seat == state.turn) listOf(draw.then { state.drew() }) else emptyList()
 
+    override fun premoves(state: CandyLandState, seat: Seat): List<Move> = if (seat == state.turn) emptyList() else listOf(draw)
+
     override fun waitingOn(state: CandyLandState, able: Set<Seat>) = if (onward(state) == null) able else setOf(state.turn)
 
     override fun onward(state: CandyLandState) = when {

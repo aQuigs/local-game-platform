@@ -140,6 +140,9 @@ object Euchre : CardGame<EuchreState> {
         else -> state.leadsAtOnce(seat) + state.tricks.choices(seat, order(state.trump)) { state.after(it) } + state.quickEnds()
     }
 
+    override fun premoves(state: EuchreState, seat: Seat): List<Move> =
+        if (state.maker?.alone == null || state.discarding || state.handOver) emptyList() else state.tricks.premoves(seat, order(state.trump))
+
     /** Anyone may call off a hand that is settled, but it is still one seat's turn. */
     override fun waitingOn(state: EuchreState, able: Set<Seat>): Set<Seat> = if (state.settled) able intersect setOfNotNull(state.tricks.turn) else able
 

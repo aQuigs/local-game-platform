@@ -156,6 +156,9 @@ object ShutTheBox : Game<ShutTheBoxState> {
         else -> state.raisings() + state.shuttings()
     }
 
+    /** What starts the next turn of another seat is putting up the tiles, before it rolls. */
+    override fun premoves(state: ShutTheBoxState, seat: Seat): List<Move> = if (seat == state.turn) emptyList() else listOf(if (state.isCumulative) setUp else raise)
+
     /** What a roll comes to, which nobody is to be told before the dice are still, and who has won, which comes after how the last turn ended. */
     override fun onward(state: ShutTheBoxState): ShutTheBoxState? = when {
         state.stage == Stage.OVER -> ending(state)?.let { state.copy(stage = Stage.DONE, said = state.lastWord(it)) }
