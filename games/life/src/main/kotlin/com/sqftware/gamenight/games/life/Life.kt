@@ -4,7 +4,9 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Measure
+import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -55,6 +57,10 @@ object Life : Game<LifeState> {
     }
 
     override fun choices(state: LifeState, seat: Seat): List<Choice<LifeState>> = state.choices(seat)
+
+    /** The spin that starts the next turn of a seat on the road. */
+    override fun premoves(state: LifeState, seat: Seat): List<Premove> =
+        if (seat == state.turn || state.isRetired(seat) || state.player(seat).spot == null) emptyList() else listOf(Premove(Say.spin))
 
     override fun onward(state: LifeState): LifeState? = state.step()
 

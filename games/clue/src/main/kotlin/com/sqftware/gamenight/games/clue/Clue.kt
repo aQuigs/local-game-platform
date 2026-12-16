@@ -14,6 +14,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
@@ -180,6 +181,14 @@ object Clue : Game<ClueState> {
             is Phase.Looking -> listOf(putBack.then { mistaken() })
             Phase.Suggested, is Phase.Passed -> emptyList()
         }
+    }
+
+    /** The roll that starts its next turn, unless it could take a secret passage then instead, or suggest where it was brought. */
+    override fun premoves(state: ClueState, seat: Seat): List<Premove> = with(state) {
+        val room = Room.entries.firstOrNull { it.pile == where.getValue(suspectOf(seat)) }
+        val waits = seat != turn && seat !in out && phase != Phase.Showing(seat)
+
+        if (waits && room?.passage == null && seat !in summoned) listOf(Premove(Move.Roll(Clue.dice))) else emptyList()
     }
 
     /** Whoever comes into a room is to suggest something, what is suggested is brought there, and each seat is asked in turn until one has a card to show. */

@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
@@ -243,5 +244,28 @@ class GuestTest {
 
         advanceTimeBy(2.seconds)
         assertEquals(dealt().snapshot(), shown.last())
+    }
+
+    @Test
+    fun aMoveSetAsideShowsAtOnceLikeAnyOtherWhenItIsMade() = runTest {
+        val guest = Guest(testScheduler.timeSource)
+        val shown = mutableListOf<Snapshot>()
+
+        backgroundScope.launch { guest.join(lines.second, "Bea") }
+        host.send(seated.written())
+        host.send(dealt().copy(toAct = setOf(Seat(0)), moves = emptyList(), atOnce = emptyList(), premoves = listOf(Premove(laying))).written())
+        val link = Premoving(guest.link(), backgroundScope)
+        backgroundScope.launch { link.snapshots.toList(shown) }
+        runCurrent()
+
+        link.premove(Premove(laying))
+        host.send(dealt(version = 1).written())
+        runCurrent()
+        assertEquals("until its player has seen their turn come", Premove(laying), shown.last().queued)
+
+        advanceTimeBy(1.seconds)
+        assertTrue(shown.last().isAhead)
+        assertEquals(listOf(seven), shown.last().view.piles.last().pieces)
+        assertNull(shown.last().queued)
     }
 }

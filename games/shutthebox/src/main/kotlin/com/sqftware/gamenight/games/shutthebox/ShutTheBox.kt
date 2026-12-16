@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -155,6 +156,9 @@ object ShutTheBox : Game<ShutTheBoxState> {
         state.left == 0 -> state.raisings() + state.rollings()
         else -> state.raisings() + state.shuttings()
     }
+
+    /** What starts the next turn of another seat is putting up the tiles, before it rolls. */
+    override fun premoves(state: ShutTheBoxState, seat: Seat): List<Premove> = if (seat == state.turn) emptyList() else listOf(Premove(if (state.isCumulative) setUp else raise))
 
     /** What a roll comes to, which nobody is to be told before the dice are still, and who has won, which comes after how the last turn ended. */
     override fun onward(state: ShutTheBoxState): ShutTheBoxState? = when {

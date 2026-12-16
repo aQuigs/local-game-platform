@@ -30,6 +30,7 @@ data class SeatUi(val seat: Seat, val name: String, val toAct: Boolean, val here
  * be newer than [view], for a pile that changes too often for the whole table to be drawn again. A touch on what the game says is an [onNotice].
  * A device with no seat here is [watching], which says what next, and is told when the seats are [apart], each at a table of its own that it is shown none of.
  * Pieces that a move here has put where the host has yet to confirm are [unsure].
+ * The [moves] of a seat that waits are those it may set aside for its next turn, as its [premoves] say.
  */
 data class TableUi(
     val view: TableView,
@@ -46,6 +47,7 @@ data class TableUi(
     val watching: String? = null,
     val apart: Boolean = false,
     val unsure: Set<PiecePlace> = emptySet(),
+    val premoves: Premoves = Premoves(),
 )
 
 /** How a pile answers a touch. */
@@ -105,9 +107,19 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
     val bySeat = offers.map { (seat, offer) ->
         val picks = offer.picking.map { pile ->
             pile to Touch.Pieces(offer) { position ->
-                offer(seat).run {
-                    val made = swap(pile, position) ?: turning(pile, position)
-                    if (made == null) pick(seat) { touch(pile, position) } else if (isLive(made)) onMove(seat, made)
+                val aside = ui.premoves.queued?.first?.takeIf { ui.premoves.holds(PiecePlace(pile, position)) }
+
+                when {
+                    aside == null -> offer(seat).run {
+                        val made = swap(pile, position) ?: turning(pile, position)
+                        if (made == null) pick(seat) { touch(pile, position) } else if (isLive(made)) onMove(seat, made)
+                    }
+                    // Touched again, a piece that is set aside is put back, until its turn has come: then that makes its move, as the button for it does
+                    ui.premoves.offers(aside) -> {
+                        picked.remove(seat)
+                        ui.premoves.onTakeBack()
+                    }
+                    offer(seat).isLive(aside) -> make(seat, aside)
                 }
             }
         }
@@ -120,7 +132,7 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
             pile to Touch.Whole(lifted = move.text.length < offer.typed?.text.orEmpty().length) { offer(seat).typed?.touched?.get(pile)?.let { chosen[seat] = it } }
         }
         // Whichever seat here turns it, it is turned
-        val wholes = offer.touches.filterValues { it !is Move.Write && (it !is Move.Flip || turns.add(it)) }.map { (pile, move) -> pile to Touch.Whole(isRinged = move !is Move.Point && offer.shows(move), takesPick = pile in offer.ready) { make(seat, move) } }
+        val wholes = offer.touches.filterValues { it !is Move.Write && (it !is Move.Flip || turns.add(it)) }.map { (pile, move) -> pile to Touch.Whole(lifted = move !is Move.Play && move == ui.premoves.queued?.first, isRinged = move !is Move.Point && offer.shows(move), takesPick = pile in offer.ready) { make(seat, move) } }
 
         (picks + lifts + typed + wholes).toMap()
     }

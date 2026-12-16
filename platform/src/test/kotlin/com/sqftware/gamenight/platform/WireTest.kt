@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
@@ -92,14 +93,17 @@ class WireTest {
             """{"type":"showing","match":2,"version":4,"offeredSince":3,"toAct":[0],"places":null,"view":{"piles":[]},"moves":[{"type":"say","word":"1"},{"type":"say","word":"2"}]}""",
             playing.showing(match = 2).written(),
         )
-        for (snapshot in listOf(playing, over)) {
+        val waiting = playing.copy(moves = emptyList(), premoves = listOf(Premove(Move.Say("1")), Premove(listOf(Move.Say("1"), Move.Say("2")))))
+
+        for (snapshot in listOf(playing, over, waiting)) {
             assertEquals(snapshot, (readFromHost(snapshot.showing(match = 2).written()) as FromHost.Showing).snapshot())
         }
+        assertEquals("but for what its own player has set aside", waiting, (readFromHost(waiting.copy(queued = Premove(Move.Say("1"))).showing(match = 2).written()) as FromHost.Showing).snapshot())
     }
 
     @Test
     fun aGuestAsksAndPlaysLikeThis() {
-        assertEquals("""{"type":"join","protocol":4,"wire":111,"name":"Bea"}""", FromGuest.Join(PROTOCOL, TABLE_WIRE, "Bea").written())
+        assertEquals("""{"type":"join","protocol":4,"wire":112,"name":"Bea"}""", FromGuest.Join(PROTOCOL, TABLE_WIRE, "Bea").written())
         assertEquals("""{"type":"play","match":2,"seen":4,"move":{"type":"say","word":"1"}}""", FromGuest.Play(match = 2, seen = 4, Move.Say("1")).written())
     }
 

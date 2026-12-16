@@ -158,6 +158,25 @@ sealed interface Move {
     }
 }
 
+/** What a seat sets aside for its next turn: a move, or a few that are made one after another, each as it is offered, as a shot aimed and then fired. */
+@Serializable
+data class Premove(val moves: List<Move>) {
+    constructor(move: Move) : this(listOf(move))
+
+    init {
+        require(moves.isNotEmpty()) { "A premove of nothing" }
+    }
+
+    /** What is touched to set it aside, and what a turn has to offer for any of it to be made. */
+    val first: Move get() = moves.first()
+
+    /** With [move] first, as a seat makes that of what [first] offers. */
+    fun startingWith(move: Move): Premove = Premove(listOf(move) + moves.drop(1))
+
+    /** Whether a seat that is listed this may set [other] aside. */
+    fun covers(other: Premove): Boolean = first.covers(other.first) && startingWith(other.first) == other
+}
+
 /** That at least [count] dice show [face], or that so many tricks will be taken, with any [suit] it names as trump. */
 @Serializable
 data class Bid(val count: Int, val face: Int? = null, val suit: Suit? = null) {

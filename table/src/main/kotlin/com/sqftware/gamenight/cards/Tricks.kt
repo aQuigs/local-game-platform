@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.inTurnAfter
@@ -58,10 +59,21 @@ data class Tricks(val table: Table, val playing: List<Seat>, val leader: Seat, v
             return listOf(collecting.then { after(collected()) })
         }
 
+        return plays(seat, order, barred).map { it.then { play -> after(played(play, order)) } }
+    }
+
+    /**
+     * The cards [seat] may set aside for its turn in this trick while others play to it first: those that follow the suit led, once it is, and
+     * are not [barred] to a seat that follows. Never the [exposed] hand.
+     */
+    fun premoves(seat: Seat, order: CardOrder, barred: (Card) -> Boolean = { false }): List<Premove> =
+        if (winner != null || seat == turn || seat == exposed || seat !in playing || table[played(seat)].isNotEmpty()) emptyList() else plays(seat, order, barred).map { Premove(it) }
+
+    private fun plays(seat: Seat, order: CardOrder, barred: (Card) -> Boolean): List<Move.Play> {
         val held = table[held(seat)]
         val following = following(seat, order)
 
-        return following.filterNot { barred(held[it]) }.ifEmpty { following }.map { Move.Play(held(seat), listOf(it), played(seat)).then { play -> after(played(play, order)) } }
+        return following.filterNot { barred(held[it]) }.ifEmpty { following }.map { Move.Play(held(seat), listOf(it), played(seat)) }
     }
 
     /** Whether [seat] is to play, and holds a card that it could but for its being [barred]. */

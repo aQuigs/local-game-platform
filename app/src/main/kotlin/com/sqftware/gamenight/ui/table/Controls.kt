@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
@@ -67,8 +68,12 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.CardColor
+import com.sqftware.gamenight.table.ColorCard
+import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.table.PieceKind
@@ -78,6 +83,7 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.isNamed
+import com.sqftware.gamenight.table.pieces
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.pieces.ink
 import com.sqftware.gamenight.ui.pieces.look
@@ -192,7 +198,8 @@ fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, 
     // One only watched has nothing to do
     val controlled = seat.here && (!shared || !offer.onlyTurns || ui.view.hasBoard && !offer.isEmpty || ui.wayOut(seat) != null)
 
-    BoxWithConstraints(modifier.fillMaxWidth()) {
+    // What names a move set aside is taller than the hint's line, so it is drawn over the card that the move lifts from the hand below
+    BoxWithConstraints(modifier.fillMaxWidth().zIndex(if (ui.premoves.queued == null) 0f else 1f)) {
         val width = maxWidth
         val narrow = width < Narrow
         val onlyNamed = width < OnlyNamed && ui.view.hasBoard
@@ -230,7 +237,14 @@ fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, 
                             Box(Modifier.ringed(isPointedAt = onPoint != null)) { SeatName(seat, lines = if (onlyNamed) 2 else 1) }
                         }
                         if (controlled && !onlyNamed) {
-                            Hint(hint(seat, ui, offer), isSecret = ui.view.secretFacts.isNotEmpty())
+                            val aside = ui.premoves.queued
+
+                            // Over the hint, whose lines hold everything where it is
+                            Box {
+                                Hint(hint(seat, ui, offer), isSecret = ui.view.secretFacts.isNotEmpty(), Modifier.alpha(if (aside == null) 1f else 0f))
+                                // By its last move, which is what it comes to
+                                if (aside != null) PremoveChip(ui.naming(aside.moves.last(), seat.seat), ui.premoves.onTakeBack, Modifier.matchParentSize().wrapContentHeight(Alignment.Top, unbounded = true).wrapContentWidth(Alignment.Start))
+                            }
                         }
                     }
                     if (controlled) {
@@ -252,7 +266,9 @@ private fun Words(offer: Offer, onMove: (Move) -> Unit) {
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
         FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap, Alignment.CenterHorizontally), Arrangement.spacedBy(Gap)) {
             for (say in offer.says) {
-                FilledTonalButton(onClick = { onMove(say) }, Modifier.widthIn(min = 42.dp).testTag(buttonTag(say)), offer.isLive(say), colors = ButtonDefaults.filledTonalButtonColors().of(say.color), contentPadding = PaddingValues(horizontal = 10.dp)) { Text(LocalWording.current.of(say.word)) }
+                val ahead = LocalPremoves.current.look(say)
+
+                FilledTonalButton(onClick = { onMove(say) }, Modifier.widthIn(min = 42.dp).testTag(buttonTag(say)), offer.isLive(say), colors = ahead?.first ?: ButtonDefaults.filledTonalButtonColors().of(say.color), border = ahead?.second, contentPadding = PaddingValues(horizontal = 10.dp)) { Text(LocalWording.current.of(say.word)) }
             }
         }
     }
@@ -260,12 +276,12 @@ private fun Words(offer: Offer, onMove: (Move) -> Unit) {
 
 /** It shrinks before it takes more than its row has left for it. One that [isSecret] is not read out to the room by itself. */
 @Composable
-private fun Hint(words: String, isSecret: Boolean) {
+private fun Hint(words: String, isSecret: Boolean, modifier: Modifier = Modifier) {
     val style = MaterialTheme.typography.hint
 
     Text(
         words,
-        Modifier.fillMaxWidth().then(if (isSecret) Modifier else Modifier.semantics { liveRegion = LiveRegionMode.Polite }),
+        modifier.fillMaxWidth().then(if (isSecret) Modifier else Modifier.semantics { liveRegion = LiveRegionMode.Polite }),
         style = style.copy(lineHeight = 1.2.em),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize),
@@ -286,6 +302,8 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
     return when {
         ui.holdup?.words != null -> ui.holdup.words
         ui.view.secretFacts.isNotEmpty() -> LocalWording.current.of(ui.view.secretFacts.joinToString(" · "))
+        // Its turn has yet to come, whatever it may pick for it, unless only a touch on the table says where that goes
+        ui.premoves.areOffered && (offer.ready.isEmpty() || offer.played != null) -> waitingWords(waitingOn)
         seat.toAct && ui.peek?.isOpen == false && moves.isEmpty() -> stringResource(R.string.table_peek)
         offer.turn != null -> stringResource(R.string.table_turn_picked)
         seat.toAct && ui.view.ask.isNotEmpty() -> LocalWording.current.of(ui.view.ask)
@@ -323,9 +341,10 @@ private fun Modifier.keepingHeight(kept: Boolean, during: Any): Modifier {
 }
 
 /** A button that does something, which may be the [lesser] choice. One that is to [say] a word may have a color, or look like a key. */
-private class Press(val words: String, val lesser: Boolean, val tag: String = "", val live: Boolean = true, val say: Move.Say? = null, val onClick: () -> Unit) {
-    constructor(words: String, offer: Offer, move: Move, onMove: (Move) -> Unit, lesser: Boolean = false) : this(words, lesser, buttonTag(move), offer.isLive(move), move as? Move.Say, { onMove(move) })
+private class Press(val words: String, val lesser: Boolean, val tag: String = "", val live: Boolean = true, val move: Move? = null, val onClick: () -> Unit) {
+    constructor(words: String, offer: Offer, move: Move, onMove: (Move) -> Unit, lesser: Boolean = false) : this(words, lesser, buttonTag(move), offer.isLive(move), move, { onMove(move) })
 
+    val say = move as? Move.Say
     val key = say?.takeIf { it.token != null }
 }
 
@@ -391,7 +410,9 @@ private fun Buttons(presses: List<Press>, room: Dp, modifier: Modifier = Modifie
             val margins = PaddingValues(horizontal = margin)
             val label: @Composable RowScope.() -> Unit = { Text(press.words, softWrap = false, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = largest)) }
 
-            if (press.lesser) OutlinedButton(press.onClick, fit, press.live, contentPadding = margins, content = label) else Button(press.onClick, fit, press.live, colors = ButtonDefaults.buttonColors().of(press.say?.color), contentPadding = margins, content = label)
+            val ahead = LocalPremoves.current.look(press.move)
+
+            if (ahead != null) Button(press.onClick, fit, press.live, colors = ahead.first, border = ahead.second, contentPadding = margins, content = label) else if (press.lesser) OutlinedButton(press.onClick, fit, press.live, contentPadding = margins, content = label) else Button(press.onClick, fit, press.live, colors = ButtonDefaults.buttonColors().of(press.say?.color), contentPadding = margins, content = label)
         }
     }
 }
@@ -460,6 +481,26 @@ fun TableUi.destination(play: Move.Play, by: Seat): String? {
 
     // Every seat's pile goes by the same name, so another seat's is told by whose it is
     return pile?.let { seats.firstOrNull { it.seat == play.to.seat && it.seat != by }?.name ?: view.named(play.to).takeIf { pile.isNamed } }
+}
+
+/** What the move a seat has set aside is called: by what it plays where that has a short name, then by its word, by the space of a board it goes to, or as its button would. */
+@Composable
+private fun TableUi.naming(move: Move, by: Seat): String = when (move) {
+    is Move.Say -> LocalWording.current.of(move.word)
+    is Move.Roll -> stringResource(R.string.table_roll)
+    is Move.Flip -> view.turning(move)
+    is Move.Take -> view.taking(move)
+    is Move.Play -> {
+        val played = move.pieces.mapNotNull { view[it] }
+        val space = view.pile(move.to)?.takeIf { it.place is PilePlace.Cell && move.word == null }
+
+        when {
+            played.isNotEmpty() && played.all { it is Card || it is ColorCard || it is Domino } -> played.joinToString(" ").withPlainSuits()
+            space != null -> LocalWording.current.of(space.label).ifEmpty { stringResource(R.string.table_move, "").trim() }
+            else -> playing(move, by)
+        }
+    }
+    else -> ""
 }
 
 /** A card turned into a hand is drawn. */

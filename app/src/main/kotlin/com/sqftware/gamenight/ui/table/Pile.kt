@@ -242,9 +242,16 @@ fun Modifier.pile(pile: PileView, owner: SeatUi?, touch: Touch?, card: Dp): Modi
     val drawn = testTag(pileTag(pile.id)).drawnAs(pile.id)
     if (pile.isAmongOthers) return drawn
 
+    val aimedAt = if (LocalPremoves.current.aims(pile.id)) stringResource(R.string.premove_goes_here) else null
+
     return drawn
         // Read out as one thing, with the faces it shows, unless its cards are to be picked one by one
-        .semantics(mergeDescendants = touch !is Touch.Pieces) { contentDescription = described }
+        .semantics(mergeDescendants = touch !is Touch.Pieces) {
+            contentDescription = described
+            aimedAt?.let { stateDescription = it }
+        }
+        // Even where nothing around a pile shows that it can be touched: this one is unlike the others
+        .then(if (aimedAt != null && pile.ringedCard == null) Modifier.ringed(pile, card, Ahead, bold = true) else Modifier)
         .then(if (touch is Touch.Whole) Modifier.touched(touch, pile, card) else Modifier)
 }
 
@@ -271,11 +278,11 @@ internal fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Mod
 }
 
 @Composable
-private fun Modifier.ringed(whole: Touch.Whole, pile: PileView, card: Dp): Modifier {
-    if (!whole.isRinged) return this
+private fun Modifier.ringed(whole: Touch.Whole, pile: PileView, card: Dp): Modifier = if (whole.isRinged) ringed(pile, card, touchable, whole.lifted) else this
 
-    val gold = LocalTableColors.current.playable
-    if (pile.kind.look.isMarker) return background(gold.copy(alpha = 0.32f)).ringed(Ring * 1.5f, gold, corner = 0.dp, inset = Ring * 0.75f)
+/** Around all of [pile], or the card that stands for it: [bold] around one that is lifted, and in [Ahead] around where a move set aside goes. */
+private fun Modifier.ringed(pile: PileView, card: Dp, color: Color, bold: Boolean): Modifier {
+    if (pile.kind.look.isMarker) return background(color.copy(alpha = 0.32f)).ringed(Ring * 1.5f, color, corner = 0.dp, inset = Ring * 0.75f)
 
     val inset = when {
         (pile.place as? PilePlace.Cell)?.isTriangle == true -> Ring * 2
@@ -285,7 +292,7 @@ private fun Modifier.ringed(whole: Touch.Whole, pile: PileView, card: Dp): Modif
     // A hollow is as round as can be
     val corner = if (pile.isHollow) 3f else pile.kind.look.corner
 
-    return ringed(if (whole.lifted || pile.isFilled) Ring * 2 else Ring, gold, card * corner, inset, pile.outline)
+    return ringed(if (bold || pile.isFilled) Ring * 2 else Ring, color, card * corner, inset, pile.outline)
 }
 
 /** Whether its piece fills all of its square, and what is done to that has to leave those beside it in sight. */
@@ -338,8 +345,9 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     val offer = (touch as? Touch.Pieces)?.offer
     val playable = offer?.canPlay(pile.id, position) == true
     val isCarried = offer?.pick?.let { it.from == pile.id && position in pile.carried(it.positions) } == true
+    val isAside = LocalPremoves.current.holds(PiecePlace(pile.id, position))
     // One that takes up all of its place would cover what is above it
-    val lift = if (!isCarried || pile.kind.look.isFilling) 0.dp else if (pile.isFilled) Ring else Lift
+    val lift = if (!isCarried && !isAside || pile.kind.look.isFilling) 0.dp else if (pile.isFilled) Ring else Lift
     val lean = pile.lean(position)
     val tumble = rememberTumble(pile, position)
     val turning = rememberTurning(pile, position)
@@ -361,13 +369,14 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
             .offset(width * lean, width * lean * -0.8f - lift)
             .drawnAs(PiecePlace(pile.id, position))
             .testTag(pieceTag(pile.id, position))
-            .then(if (isCarried && !offer.isPicked(pile.id, position)) Modifier.ringed(Ring * 2, LocalTableColors.current.playable, width * pile.kind.look.corner) else Modifier)
+            .then(if (isAside || isCarried && !offer.isPicked(pile.id, position)) Modifier.ringed(Ring * 2, if (isAside) Ahead else touchable, width * pile.kind.look.corner) else Modifier)
             .then(if (offer?.canTouch(pile.id, position) == true) Modifier.picking(touch, pile, position, width) else Modifier)
             .then(if (touch is Touch.Whole && pile.isAmongOthers) Modifier.clickable(onClick = touch.onTouch) else Modifier)
             .rotate(lean * 60)
             .then(tumble?.motion ?: turning?.motion ?: Modifier)
             .then(if ((pile.place as? PilePlace.Cell)?.isTriangle == false && !pile.isLoose) Modifier else Modifier.tinted(pile.glow[position], pile.cut ?: RoundedCornerShape(width * pile.kind.look.corner), LocalTableColors.current.dimmed.takeIf { dimmed }))
-            .then(if (touch is Touch.Whole && position == pile.ringedCard) Modifier.ringed(touch, pile, width) else Modifier),
+            .then(if (touch is Touch.Whole && position == pile.ringedCard) Modifier.ringed(touch, pile, width) else Modifier)
+            .then(if (position == pile.ringedCard && LocalPremoves.current.aims(pile.id)) Modifier.ringed(pile, width, Ahead, bold = true) else Modifier),
         // A back says nothing its pile's count does not, unless it is to be picked
         speaks = step == 0 && face == piece && (piece != null || playable) && !under,
         dimmed,
@@ -393,7 +402,7 @@ private fun Modifier.tinted(glow: Glow?, shape: Shape, shade: Color?): Modifier 
 internal fun Modifier.picking(pieces: Touch.Pieces, pile: PileView, position: Int, width: Dp): Modifier {
     val picked = pieces.offer.isPicked(pile.id, position)
 
-    return (if (!pile.isOutlined && (picked || pieces.offer.showsMoves && pile.kind.look.rack == null && pile.layout != PileLayout.SUPPLY)) ringed(if (picked) Ring * 2 else Ring, LocalTableColors.current.playable, width * pile.kind.look.corner, shape = (pile.pieces[position] as? Block)?.outline ?: pile.outline) else this).toPick(pieces, pile, position)
+    return (if (!pile.isOutlined && (picked || pieces.offer.showsMoves && pile.kind.look.rack == null && pile.layout != PileLayout.SUPPLY)) ringed(if (picked) Ring * 2 else Ring, touchable, width * pile.kind.look.corner, shape = (pile.pieces[position] as? Block)?.outline ?: pile.outline) else this).toPick(pieces, pile, position)
 }
 
 /** Touched to pick the piece at [position], or to put it back. */

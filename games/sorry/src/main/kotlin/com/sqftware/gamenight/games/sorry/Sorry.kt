@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.PrintedCard
@@ -126,6 +127,8 @@ object Sorry : Game<SorryState> {
 
         steps.map { step -> moving(step).then { landed(step) } } + listOfNotNull(pass.then { ended(Notice("passes", turn)) }.takeIf { steps.all { it.swaps } && drawn == Print.PACE_11 })
     }
+
+    override fun premoves(state: SorryState, seat: Seat): List<Premove> = if (seat == state.turn) emptyList() else listOf(Premove(draw))
 
     override fun waitingOn(state: SorryState, able: Set<Seat>) = if (state.hasWinner) able else setOf(state.turn)
 

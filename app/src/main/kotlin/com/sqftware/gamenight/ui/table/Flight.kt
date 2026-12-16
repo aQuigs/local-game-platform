@@ -48,7 +48,6 @@ import com.sqftware.gamenight.ui.pieces.Bill
 import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
 import com.sqftware.gamenight.ui.pieces.ChipStack
 import com.sqftware.gamenight.ui.pieces.look
-import com.sqftware.gamenight.ui.theme.LocalTableColors
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
@@ -380,7 +379,7 @@ private fun Dragged(drawn: Drawn, view: TableView) {
         pile.kind.look.Face(
             over?.turned?.get(position) ?: pile.pieces.getOrNull(position),
             with(LocalDensity.current) { ((cell?.high ?: high) / pile.kind.look.aspect).toDp() },
-            Modifier.graphicsLayer { (cell ?: drawn.dragged(place))?.let { centerOn(it.middle - drawn.corner) } }.then(if (cell == null) Modifier else Modifier.ringed(Ring, LocalTableColors.current.playable, corner = 0.dp, shape = over.cut)),
+            Modifier.graphicsLayer { (cell ?: drawn.dragged(place))?.let { centerOn(it.middle - drawn.corner) } }.then(if (cell == null) Modifier else Modifier.ringed(Ring, touchable, corner = 0.dp, shape = over.cut)),
             speaks = false,
             dimmed = false,
             step = 0,

@@ -13,6 +13,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PopDie
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -100,6 +101,8 @@ object PopParade : Game<PopParadeState> {
         state.stage == Stage.POP -> listOf(pop.then { state.popped() })
         else -> state.steps().map { step -> state.moving(step).then { state.landed(step) } }
     }
+
+    override fun premoves(state: PopParadeState, seat: Seat): List<Premove> = if (seat == state.turn) emptyList() else listOf(Premove(pop))
 
     override fun waitingOn(state: PopParadeState, able: Set<Seat>) = if (state.stage == Stage.POPPING) setOf(state.turn) else able
 

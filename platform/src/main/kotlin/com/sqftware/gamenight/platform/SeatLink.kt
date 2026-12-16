@@ -2,6 +2,7 @@ package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.Drawing
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import kotlinx.coroutines.flow.Flow
@@ -17,6 +18,9 @@ interface SeatLink {
 
     /** Asks to make [move] against the snapshot numbered [seen]. A move that is refused changes nothing. */
     fun play(move: Move, seen: Int)
+
+    /** Sets [premove] aside for this seat's next turn, or with null takes back the one that was. Only a line that is [Premoving] keeps any. */
+    fun premove(premove: Premove?) = Unit
 
     /** What is drawn on each sketch that this seat sees, by its number, as it is drawn. */
     val drawings: Flow<Map<Int, Drawing>> get() = flowOf(emptyMap())

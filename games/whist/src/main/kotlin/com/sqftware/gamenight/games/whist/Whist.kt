@@ -13,6 +13,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -94,6 +95,8 @@ object Whist : CardGame<WhistState> {
         state.trump == null -> if (seat == state.tricks.leader) state.trumps() else emptyList()
         else -> state.tricks.choices(seat, CardOrder(state.trump)) { state.after(it) }
     }
+
+    override fun premoves(state: WhistState, seat: Seat): List<Premove> = if (state.trump == null) emptyList() else state.tricks.premoves(seat, CardOrder(state.trump))
 
     override fun outcome(state: WhistState): Outcome? = state.contenders.outcome
 

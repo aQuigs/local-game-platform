@@ -14,6 +14,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
@@ -150,6 +151,8 @@ object Spades : CardGame<SpadesState> {
         state.bidder != null -> if (seat == state.bidder) state.bidding(seat) else emptyList()
         else -> state.tricks.choices(seat, order, { state.isBarred(it) }) { state.after(it) }
     }
+
+    override fun premoves(state: SpadesState, seat: Seat): List<Premove> = if (state.bidder != null) emptyList() else state.tricks.premoves(seat, order)
 
     override fun outcome(state: SpadesState): Outcome? = state.scores.outcomeAt(state.rules[targetOption])
 

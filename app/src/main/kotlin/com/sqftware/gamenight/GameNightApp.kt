@@ -222,7 +222,7 @@ private enum class Setting(@get:StringRes val title: Int) { SOUND(R.string.sound
 
 @Composable
 private fun SettingScreen(setting: Setting, model: GameNightModel, onBack: () -> Unit) = when (setting) {
-    Setting.SOUND -> SoundScreen(model.cues, onChange = model::change, onBack)
+    Setting.SOUND -> SoundScreen(model.cues, model.premoves, onChange = model::change, onPremoves = model::allowPremoves, onBack)
     Setting.LOOK -> LookScreen(model.look, model.wording, onChange = model::wear, onReword = model::reword, onBack)
 }
 
@@ -285,7 +285,7 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             val role = Role.Host(onInvite = { isInviting = true }, onPlayAgain = table::deal, onPause = table::pause, onEnd = table::gather, onVote = takeVote, next = place.nextForWatchers())
 
             WithSettings(model) {
-                TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }, watchers = place.watchers) { model.notebooks[place.match, it] }
+                TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }, watchers = place.watchers, premoves = model.premoves) { model.notebooks[place.match, it] }
             }
             if (isInviting) {
                 val ways = waysIn(screen, model)
@@ -396,7 +396,7 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel) {
                         val watching = place.watching?.let { stringResource(if (place.isNext) R.string.table_next else R.string.table_no_seat) }
                         val role = Role.Guest(place.host, visit.returning, watching, onLeave = model::home)
 
-                        TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }, watchers = place.watchers) { model.notebooks[place.match, it] }
+                        TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }, watchers = place.watchers, premoves = model.premoves) { model.notebooks[place.match, it] }
                     }
                 }
             }

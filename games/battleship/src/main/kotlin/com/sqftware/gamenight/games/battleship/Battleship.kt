@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -73,8 +74,10 @@ data class BattleshipState(
     /** Whether each of [seat]'s shots was a hit, in the order they were fired. */
     fun hits(seat: Seat): List<Boolean> = shots(seat).map(fleets[seat.other.index].squares::containsKey)
 
-    /** How many shots [turn] fires at once: in a salvo, one for each of its ships still afloat. */
-    val volley: Int get() = if (rules[Battleship.shotsOption] == Battleship.SALVO) minOf(afloat(turn), SIZE * SIZE - shots(turn).size) else 1
+    /** How many shots [seat] fires at once: in a salvo, one for each of its ships still afloat. */
+    fun volley(seat: Seat): Int = if (rules[Battleship.shotsOption] == Battleship.SALVO) minOf(afloat(seat), SIZE * SIZE - shots(seat).size) else 1
+
+    val volley: Int get() = volley(turn)
 }
 
 /** Battleship: two seats hide five ships each on a grid, and take turns calling squares to find and sink the other's. */
@@ -134,6 +137,10 @@ object Battleship : Game<BattleshipState> {
             if (seat != state.turn || state.talk.asked != null) talk else state.aiming() + talk
         }
     }
+
+    /** A shot at a hole it has yet to shoot at: the peg and then the firing. Of a volley of several, only a peg, since the rest are still to choose. */
+    override fun premoves(state: BattleshipState, seat: Seat): List<Premove> =
+        if (!state.isReady || seat == state.turn) emptyList() else (grid.squares - state.shots(seat).toSet()).map { Premove(listOfNotNull(aim(it, seat), fire(listOf(it)).takeIf { state.volley(seat) == 1 })) }
 
     override fun onward(state: BattleshipState): BattleshipState? = if (state.isFiring) state.answered() else null
 
@@ -285,12 +292,20 @@ object Battleship : Game<BattleshipState> {
 
     private fun BattleshipState.aiming(): List<Choice<BattleshipState>> {
         val open = grid.squares - shots(turn).toSet() - aimed.toSet()
-        val puts = open.map { square -> Move.Play(pegs(turn), listOf(0), hole(square, turn)).then { copy(aimed = (if (aimed.size < volley) aimed else aimed.dropLast(1)) + square) } }
+        val puts = open.map { square -> aim(square, turn).then { copy(aimed = (if (aimed.size < volley) aimed else aimed.dropLast(1)) + square) } }
         val takes = aimed.map { square -> Move.Take(hole(square, turn), pegs(turn)).then { copy(aimed = aimed - square) } }
-        val fire = if (aimed.size < volley) null else if (volley == 1) "at ${aimed.single().called}" else "$volley shots"
+        val fired = called(aimed)
 
-        return puts + takes + listOfNotNull(fire?.let { Move.Say("Fire $it").then { copy(isFiring = true, said = Notice("fires $fire", turn)) } })
+        return puts + takes + listOfNotNull(fire(aimed).takeIf { aimed.size >= volley }?.then { copy(isFiring = true, said = Notice("fires $fired", turn)) })
     }
+
+    private fun aim(square: Square, seat: Seat) = Move.Play(pegs(seat), listOf(0), hole(square, seat))
+
+    /** What fires at all of [aimed], which a seat may set aside before it has put a peg in any. */
+    private fun fire(aimed: List<Square>) = Move.Say("Fire ${called(aimed)}")
+
+    /** What a volley at these holes is called, after "Fire" or "fires". */
+    private fun called(aimed: List<Square>) = aimed.singleOrNull()?.let { "at ${it.called}" } ?: "${aimed.size} shots"
 
     private fun BattleshipState.answered(): BattleshipState {
         val foe = turn.other

@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.PrintedCard
@@ -106,6 +107,8 @@ object CandyLand : Game<CandyLandState> {
     }
 
     override fun choices(state: CandyLandState, seat: Seat): List<Choice<CandyLandState>> = if (seat == state.turn) listOf(draw.then { state.drew() }) else emptyList()
+
+    override fun premoves(state: CandyLandState, seat: Seat): List<Premove> = if (seat == state.turn) emptyList() else listOf(Premove(draw))
 
     override fun waitingOn(state: CandyLandState, able: Set<Seat>) = if (onward(state) == null) able else setOf(state.turn)
 
