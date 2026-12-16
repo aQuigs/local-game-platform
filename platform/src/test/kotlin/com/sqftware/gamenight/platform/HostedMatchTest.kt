@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -185,6 +186,18 @@ class HostedMatchTest {
         assertEquals(2, last.snapshots.first().left)
         due.removeFirst()()
         assertEquals("the time of a result that is gone", 2, last.snapshots.first().version)
+    }
+
+    @Test
+    fun aSeatDoneBeforeTheOthersIsNotShownTheirTimer() = runBlocking {
+        val timed = object : Game<Countdown.State> by Countdown {
+            override fun timer(state: Countdown.State) = 3.minutes
+            override fun showsTimerTo(state: Countdown.State, seat: Seat) = seat.index == 1
+        }
+        val (done, playing) = Match.start(timed, players = 2, Rules.DEFAULT, seed = 0).hosted()
+
+        assertNull(done.snapshots.first().timer)
+        assertNotNull(playing.snapshots.first().timer)
     }
 
     @Test

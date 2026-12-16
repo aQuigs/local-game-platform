@@ -54,7 +54,7 @@ private const val MANY = 6
 /**
  * Where a night starts: who this phone's player is, a table to join, and the [games] to host one of, those of one [category] at
  * a time, and only those for as many as are [playing] if that is said. A [rejoinable] table may be holding a seat for them, and games of
- * their own may be [paused].
+ * their own may be [paused]. A table [opened] nearby is offered to them.
  */
 @Composable
 fun HomeScreen(
@@ -79,6 +79,8 @@ fun HomeScreen(
     considered: OpenTable?,
     onAccept: (OpenTable) -> Unit,
     onConsidered: () -> Unit,
+    opened: OpenTable?,
+    onPutOff: (OpenTable) -> Unit,
     onStats: () -> Unit,
     onLook: () -> Unit,
     onSound: () -> Unit,
@@ -176,18 +178,22 @@ fun HomeScreen(
         NameDialog(stringResource(R.string.name_ask), "", stringResource(R.string.name_help), stringResource(R.string.name_skip), onSave = onRename, onDismiss = { onRename("") })
     }
 
-    if (considered != null) {
-        OfferDialog(
-            stringResource(R.string.invite_consider, LocalResources.current.wordsFor(considered).table),
-            LocalWording.current.of(considered.sign?.game.orEmpty()),
-            stringResource(R.string.address_join),
-            onAccept = { onAccept(considered) },
-            onDismiss = onConsidered,
-        )
-    }
+    // Offers come a moment after the app opens, when the player may be typing already
+    val isFree = !renaming && !pasting && !asksName
 
-    // Found a moment after the app opens, when the player may be typing already
-    if (offersUpdate && !renaming && !pasting && !asksName && considered == null) {
-        OfferDialog(stringResource(R.string.update_title), stringResource(R.string.update_text), stringResource(R.string.update), onUpdate, onPutOffUpdate)
+    when {
+        considered != null -> JoinOffer(considered, onAccept, onDismiss = onConsidered)
+        !isFree -> {}
+        opened != null -> JoinOffer(opened, onAccept, onDismiss = { onPutOff(opened) })
+        offersUpdate -> OfferDialog(stringResource(R.string.update_title), stringResource(R.string.update_text), stringResource(R.string.update), onUpdate, onPutOffUpdate)
     }
 }
+
+@Composable
+private fun JoinOffer(table: OpenTable, onAccept: (OpenTable) -> Unit, onDismiss: () -> Unit) = OfferDialog(
+    stringResource(R.string.invite_consider, LocalResources.current.wordsFor(table).table),
+    LocalWording.current.of(table.sign?.game.orEmpty()),
+    stringResource(R.string.address_join),
+    onAccept = { onAccept(table) },
+    onDismiss = onDismiss,
+)

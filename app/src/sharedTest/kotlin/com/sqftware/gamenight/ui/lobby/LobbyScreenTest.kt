@@ -68,6 +68,8 @@ class LobbyScreenTest {
         }
     }
 
+    private fun sharedText() = IntentCompat.getParcelableExtra(opened.single(), Intent.EXTRA_INTENT, Intent::class.java)?.getStringExtra(Intent.EXTRA_TEXT)
+
     private fun host(
         vararg players: String,
         typed: List<String> = emptyList(),
@@ -146,6 +148,16 @@ class LobbyScreenTest {
         host("Ann", typed = listOf("192.168.1.23"))
 
         compose.onNodeWithText("Show code").assertDoesNotExist()
+        compose.onNodeWithText("Share link").assertDoesNotExist()
+    }
+
+    @Test
+    fun aHostSharesTheLinkTheirCodeShows() {
+        host("Ann", pages = listOf("http://192.168.1.23:29452"), code = "http://192.168.1.23:29452/join")
+
+        compose.onNodeWithText("Share link").performClick()
+
+        assertEquals("http://192.168.1.23:29452/join", sharedText())
     }
 
     @Test
@@ -204,8 +216,7 @@ class LobbyScreenTest {
 
         compose.onNodeWithText("Share invite").performClick()
 
-        val sent = IntentCompat.getParcelableExtra(opened.single(), Intent.EXTRA_INTENT, Intent::class.java)
-        assertEquals("gamenight:AbC", sent?.getStringExtra(Intent.EXTRA_TEXT))
+        assertEquals("gamenight:AbC", sharedText())
     }
 
     @Test

@@ -37,7 +37,10 @@ class HomeScreenTest {
     private var looks = 0
     private var sounds = 0
     private val anns = OpenTable("gamenight:ann", Sign("Ann", "War"), far = true)
+    private val bobs = OpenTable("found:bob", Sign("Bob", "Hearts"))
     private var considered by mutableStateOf<OpenTable?>(null)
+    private var opened by mutableStateOf<OpenTable?>(null)
+    private val putOff = mutableListOf<OpenTable>()
     private var rejoinable by mutableStateOf<OpenTable?>(null)
     private var offersUpdate by mutableStateOf(false)
     private var playing by mutableStateOf<Int?>(null)
@@ -66,6 +69,11 @@ class HomeScreenTest {
             considered = considered,
             onAccept = { accepted += it },
             onConsidered = { considered = null },
+            opened = opened,
+            onPutOff = {
+                putOff += it
+                opened = null
+            },
             onStats = { stats++ },
             onLook = { looks++ },
             onSound = { sounds++ },
@@ -114,6 +122,22 @@ class HomeScreenTest {
         compose.onNodeWithText("Join").performClick()
         assertEquals(listOf(anns), accepted)
         assertEquals(null, considered)
+    }
+
+    @Test
+    fun aPlayerIsOfferedATableOpenedNearbyUntilTheyPutItOff() {
+        show()
+
+        opened = bobs
+        compose.onNodeWithText("Join Bob's table?").assertExists()
+        compose.onNodeWithText("Hearts").assertExists()
+        compose.onNodeWithText("Not now").performClick()
+        assertEquals(listOf(bobs), putOff)
+        compose.onNodeWithText("Join Bob's table?").assertDoesNotExist()
+
+        opened = bobs
+        compose.onNodeWithText("Join").performClick()
+        assertEquals(listOf(bobs), accepted)
     }
 
     @Test

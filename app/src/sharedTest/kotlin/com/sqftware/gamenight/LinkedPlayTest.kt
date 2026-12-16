@@ -2,6 +2,7 @@ package com.sqftware.gamenight
 
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -51,6 +52,8 @@ class LinkedPlayTest : PhonesNearby() {
         val link = linkToAnns()
         val bea = phone("Bea")
         show(bea)
+        awaitText("Join Ann's table?")
+        compose.inDialog("Not now").performClick()
         hostByTouch()
         val table = bea.screen
 

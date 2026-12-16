@@ -65,6 +65,7 @@ import com.sqftware.gamenight.ui.visit.FindScreen
 import com.sqftware.gamenight.ui.visit.JoiningScreen
 import com.sqftware.gamenight.ui.visit.PartedScreen
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 
 /**
@@ -126,6 +127,8 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
 
             // Collected anew each time the app is opened, since no seat is held for days
             val rejoinable by model.rejoinable.collectAsStateWithLifecycle(initialValue = null)
+            // Looked for only once the player has let the app onto the network, which only a touch of theirs asks for
+            val opened by remember(model, network) { if (network.missing() == null) model.opened else emptyFlow() }.collectAsStateWithLifecycle(initialValue = null)
 
             LaunchedEffect(model) { model.lookForPaused() }
 
@@ -153,6 +156,8 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
                 considered = model.considered,
                 onAccept = { model.begin(Errand.Accept(it))?.let(go) },
                 onConsidered = { model.considered = null },
+                opened = opened,
+                onPutOff = model::putOff,
                 onStats = model::stats,
                 onLook = model::changeLook,
                 onSound = model::changeSound,
