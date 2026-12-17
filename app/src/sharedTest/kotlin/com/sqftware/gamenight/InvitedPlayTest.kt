@@ -9,7 +9,7 @@ import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.copiedText
-import com.sqftware.gamenight.ui.home.INVITE_TAG
+import com.sqftware.gamenight.ui.visit.INVITE_TAG
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,7 +58,8 @@ class InvitedPlayTest : PhonesNearby() {
         show(bea)
         shoot("invite-home")
 
-        tap("Join with an invite")
+        tap("Join a table")
+        tap("Paste an invite")
         compose.onNodeWithTag(INVITE_TAG).performTextInput(invite)
         shoot("invite-pasted")
         tap("Join")
@@ -130,12 +131,13 @@ class InvitedPlayTest : PhonesNearby() {
         // Anyone else would watch
         show(phone("Cy"))
 
-        tap("Join with an invite")
+        tap("Join a table")
+        tap("Paste an invite")
         compose.onNodeWithTag(INVITE_TAG).performTextInput(invite)
         tap("Join")
         awaitText("OK")
         tap("OK")
 
-        awaitText("Join with an invite")
+        awaitText("Paste an invite")
     }
 }

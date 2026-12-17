@@ -14,6 +14,8 @@ internal const val JOIN = "/join"
 // The digits a keyboard types for an address, spelled out: on Android "\d" also takes the digits of every other script
 private val TYPED = Regex("""([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})(?:[.:]([0-9]{1,5}))?""")
 
+private val CODE = Regex("""http://([0-9.]+:[0-9]+)$JOIN""")
+
 /** Where on the local network a table is reached: its host's IPv4 address, and the port the table opened on. */
 data class LanAddress(val host: String, val port: Int = DEFAULT_PORT) {
     /**
@@ -29,11 +31,15 @@ data class LanAddress(val host: String, val port: Int = DEFAULT_PORT) {
     val code: String get() = page + JOIN
 
     companion object {
-        /** Where [typed] says a table is, or null when that is nowhere on a local network. No name is looked up. */
+        /**
+         * Where [typed] says a table is, as its [code] does too when the app scans it, or null when that is nowhere on a local network. No
+         * name is looked up.
+         */
         fun read(typed: String): LanAddress? {
+            val address = CODE.matchEntire(typed.trim())?.groupValues?.get(1) ?: typed
             // A keypad of numbers has a comma for its dot where numbers are written with one, so a comma is read as
             // the dot it was typed for
-            val parts = TYPED.matchEntire(typed.trim().replace(',', '.'))?.groupValues?.drop(1) ?: return null
+            val parts = TYPED.matchEntire(address.trim().replace(',', '.'))?.groupValues?.drop(1) ?: return null
             val numbers = parts.take(4).map(String::toInt)
             val port = parts[4].ifEmpty { "$DEFAULT_PORT" }.toInt()
 

@@ -20,16 +20,23 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Card
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -52,6 +59,8 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -70,7 +79,9 @@ import kotlin.math.absoluteValue
 import kotlin.math.sign
 import kotlinx.coroutines.launch
 
-/** The [games] to pick from, under [CategoryTabs]. One for which [canPick] is false is grayed out. */
+const val SEARCH_TAG = "search"
+
+/** The [games] to pick from, under [CategoryTabs], or those whose names hold what is searched for. One for which [canPick] is false is grayed out. */
 @Composable
 fun GameList(
     games: List<Game<*>>,
@@ -81,12 +92,51 @@ fun GameList(
     onFavorite: (Game<*>, Boolean) -> Unit,
     canPick: (Game<*>) -> Boolean = { true },
 ) {
-    CategoryTabs(games, favorites, { it.name }, { it.category }, category, onCategory) { game, modifier ->
+    val query = rememberTextFieldState()
+    val wording = LocalWording.current
+    val tile: @Composable (Game<*>, Modifier) -> Unit = { game, modifier ->
         Card(onClick = { onPick(game) }, modifier, enabled = canPick(game)) {
             GameFace(game.name, playersOf(game.players)) {
-                Star(LocalWording.current.of(game.name), game.name in favorites, Modifier.align(Alignment.TopEnd)) { onFavorite(game, it) }
+                Star(wording.of(game.name), game.name in favorites, Modifier.align(Alignment.TopEnd)) { onFavorite(game, it) }
             }
         }
+    }
+
+    val words by remember { derivedStateOf { query.text.trim().toString() } }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        GameSearch(query)
+
+        if (words.isEmpty()) {
+            CategoryTabs(games, favorites, { it.name }, { it.category }, category, onCategory, tile = tile)
+        } else {
+            val found = remember(games, words, wording) { games.filter { wording.of(it.name).contains(words, ignoreCase = true) } }
+
+            if (found.isEmpty()) Caption(stringResource(R.string.search_none)) else Grid(found, { it.name }, tile)
+        }
+    }
+}
+
+/** A search bar for the [query], which puts the keyboard away once the player says to search. */
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+private fun GameSearch(query: TextFieldState) {
+    val focus = LocalFocusManager.current
+
+    Surface(shape = SearchBarDefaults.inputFieldShape, color = SearchBarDefaults.colors().containerColor) {
+        SearchBarDefaults.InputField(
+            query,
+            rememberSearchBarState(),
+            onSearch = { focus.clearFocus() },
+            Modifier.fillMaxWidth().testTag(SEARCH_TAG),
+            placeholder = { Text(stringResource(R.string.search_games)) },
+            leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
+            trailingIcon = {
+                if (query.text.isNotEmpty()) {
+                    IconButton(onClick = query::clearText) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.search_clear)) }
+                }
+            },
+        )
     }
 }
 
@@ -101,13 +151,13 @@ private val GameCategory.title get() = when (this) {
     GameCategory.GAMBLING -> R.string.gambling
 }
 
-/** A tab [called] so, of a [category] unless it has games of any. Its [starred] games come first, over a line, each on a [tile]. With no games at all, it says [none]. */
-class ListTab<T>(val called: String, val games: List<T>, val starred: List<T> = emptyList(), val none: String = "", val category: GameCategory? = null, val tile: @Composable (T, Modifier) -> Unit)
+/** A tab [called] so, of a [category] unless it has games of any, with each of its [games] on a [tile]. With none, it says [none]. */
+class ListTab<T>(val called: String, val games: List<T>, val none: String = "", val category: GameCategory? = null, val tile: @Composable (T, Modifier) -> Unit)
 
 /**
- * A tab for each category there are [games] of, after the [front] one if any, to tap or to swipe between, and a grid with a [tile] for each game
- * of the one that is open. That is first [category], if there are any, and [onCategory] is told of each one opened after it. Those named in [favorites]
- * come first in a category.
+ * A tab for each category there are [games] of, after the [front] one if any and one of those named in [favorites] if any are, to tap or to swipe
+ * between, and a grid with a [tile] for each game of the one that is open. That is first [category], if there are any, and [onCategory] is told of
+ * each one opened after it.
  */
 @Composable
 fun <T> CategoryTabs(
@@ -120,12 +170,9 @@ fun <T> CategoryTabs(
     front: ListTab<T>? = null,
     tile: @Composable (T, Modifier) -> Unit,
 ) {
-    val categories = games.groupBy(categoryOf).toSortedMap().map { (each, all) ->
-        val (starred, others) = all.partition { nameOf(it) in favorites }
-
-        ListTab(stringResource(each.title), others, starred, category = each, tile = tile)
-    }
-    val tabs = if (categories.size > 1) listOfNotNull(front) + categories else categories
+    val categories = games.groupBy(categoryOf).toSortedMap().map { (each, all) -> ListTab(stringResource(each.title), all, category = each, tile = tile) }
+    val starred = games.filter { nameOf(it) in favorites }.takeIf { it.isNotEmpty() }?.let { ListTab(stringResource(R.string.favorites), it, tile = tile) }
+    val tabs = if (categories.size > 1) listOfNotNull(front, starred) + categories else categories
     val pager = rememberPagerState(tabs.indexOfFirst { it.category == category }.takeIf { it >= 0 } ?: (tabs.size - categories.size)) { tabs.size }
     val current by rememberUpdatedState(tabs)
     var opened by remember { mutableStateOf(tabs.getOrNull(pager.currentPage)?.called) }
@@ -161,7 +208,7 @@ fun <T> CategoryTabs(
 
             // Where the tabs are out of view, it comes in from the side where it will be under them once it is open
             Box(Modifier.offset { IntOffset(0, if (tab.called == opened) 0 else view.past(top)) }.onSizeChanged { heights[page] = it.height }) {
-                if (tab.starred.isEmpty() && tab.games.isEmpty()) Caption(tab.none) else Grid(tab.starred, tab.games, nameOf, tab.tile)
+                if (tab.games.isEmpty()) Caption(tab.none) else Grid(tab.games, nameOf, tab.tile)
             }
         }
     }
@@ -228,10 +275,10 @@ private fun Modifier.keepingPlace(pager: PagerState, heights: Map<Int, Int>): Mo
 
 private val Gap = 8.dp
 
-/** As many [tile]s side by side as leave each wide enough for the longest word in a game's name, with a line between the [first] and the [others]. */
+/** As many [tile]s side by side as leave each wide enough for the longest word in a game's name. */
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
-private fun <T> Grid(first: List<T>, others: List<T>, nameOf: (T) -> String, tile: @Composable (T, Modifier) -> Unit) {
+private fun <T> Grid(games: List<T>, nameOf: (T) -> String, tile: @Composable (T, Modifier) -> Unit) {
     BoxWithConstraints {
         val density = LocalDensity.current
         val narrowest = with(density) { MaterialTheme.typography.titleSmall.fontSize.toDp() * 7 }.coerceAtLeast(96.dp)
@@ -240,11 +287,7 @@ private fun <T> Grid(first: List<T>, others: List<T>, nameOf: (T) -> String, til
         val width = with(density) { ((constraints.maxWidth - Gap.roundToPx() * (columns - 1)) / columns).toDp() }
 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Gap), verticalArrangement = Arrangement.spacedBy(Gap), maxItemsInEachRow = columns) {
-            // In one loop, so that a game starred or not any more keeps the focus as it moves
-            (first + others).forEachIndexed { position, game ->
-                if (position == first.size && position > 0) {
-                    HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                }
+            for (game in games) {
                 key(nameOf(game)) { tile(game, Modifier.width(width).fillMaxRowHeight()) }
             }
         }

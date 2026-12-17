@@ -30,6 +30,9 @@ private const val GOODBYE_MILLIS = 1_000L
 // A table here is reached by typing this and its number, and nothing else that is typed could name one
 private const val TYPED = "10.0.0."
 
+// What is typed, or the code a host's lobby shows for it on a local network
+private val PLACE = Regex("""(?:http://)?(${TYPED.replace(".", "\\.")}[0-9]+)(?::[0-9]+/join)?""")
+
 /**
  * A neighborhood with no network under it: whatever shares one instance is nearby. A table opened on it is found and
  * reached by anything else holding it, over lines a test can cut, and a test can have it fail the ways a network does.
@@ -97,9 +100,7 @@ class TestNeighborhood : Neighborhood {
     }
 
     // As on a network: what is typed need only read as a place a table could be, and nothing is known of the table there
-    override fun tableAt(typed: String): OpenTable? =
-        typed.trim().takeIf { it.startsWith(TYPED) && it.length > TYPED.length && it.drop(TYPED.length).all { digit -> digit in '0'..'9' } }
-            ?.let { OpenTable(it, sign = null) }
+    override fun tableAt(typed: String): OpenTable? = PLACE.matchEntire(typed.trim())?.let { OpenTable(it.groupValues[1], sign = null) }
 
     override suspend fun <T> visit(table: OpenTable, visit: suspend (Connection) -> T): T {
         // Nor is a table reached at once

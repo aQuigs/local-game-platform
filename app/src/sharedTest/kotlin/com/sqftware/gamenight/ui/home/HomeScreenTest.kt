@@ -18,6 +18,7 @@ import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.show
+import com.sqftware.gamenight.tap
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import org.junit.Assert.assertEquals
@@ -65,7 +66,6 @@ class HomeScreenTest {
             onResume = {},
             onDelete = {},
             onJoin = { joins++ },
-            invitedTo = { text -> anns.takeIf { it.id in text } },
             considered = considered,
             onAccept = { accepted += it },
             onConsidered = { considered = null },
@@ -80,22 +80,6 @@ class HomeScreenTest {
             onUpdate = {},
             onPutOffUpdate = {},
         )
-    }
-
-    @Test
-    fun anInviteIsTakenUpFromTheMessageItCameIn() {
-        show()
-
-        compose.onNodeWithText("Join with an invite").performClick()
-        compose.onNodeWithTag(INVITE_TAG).performTextInput("Come play!")
-        compose.onNodeWithText("Join").performClick()
-        compose.onNodeWithText("There is no invite in that.", substring = true).assertExists()
-        assertEquals(emptyList<OpenTable>(), accepted)
-
-        compose.onNodeWithTag(INVITE_TAG).performTextReplacement("Come play! gamenight:ann")
-        compose.onNodeWithText("Join").performClick()
-
-        assertEquals(listOf(anns), accepted)
     }
 
     @Test
@@ -172,10 +156,10 @@ class HomeScreenTest {
         show()
 
         compose.onNodeWithText("War").performClick()
-        compose.onNodeWithText("Join a table nearby").performClick()
-        compose.onNodeWithText("Your stats").performClick()
-        compose.onNodeWithText("Look").performClick()
-        compose.onNodeWithText("Settings").performClick()
+        compose.onNodeWithText("Join a table").performClick()
+        compose.tap("Your stats")
+        compose.tap("Look")
+        compose.tap("Settings")
 
         assertEquals(listOf<Game<*>>(War), picked)
         assertEquals(1, joins)
@@ -261,15 +245,12 @@ class HomeScreenTest {
     fun anUpdateIsOfferedOnlyOnceThePlayerIsDoneTyping() {
         show()
 
-        for (typing in listOf("Change", "Join with an invite")) {
-            compose.onNodeWithText(typing).performClick()
-            offersUpdate = true
-            compose.onNodeWithText("Update available").assertDoesNotExist()
+        compose.onNodeWithText("Change").performClick()
+        offersUpdate = true
+        compose.onNodeWithText("Update available").assertDoesNotExist()
 
-            compose.onNodeWithText("Cancel").performClick()
-            compose.onNodeWithText("Update available").assertExists()
-            offersUpdate = false
-        }
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithText("Update available").assertExists()
     }
 
     @Test

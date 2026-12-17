@@ -15,6 +15,7 @@ class LanAddressTest {
     fun whatAHostShowsIsReadBackAsWhereItsTableIs() {
         listOf(LanAddress("192.168.1.20"), LanAddress("10.0.2.2", 4000), LanAddress("172.20.10.1", 65535)).forEach {
             assertEquals(it, LanAddress.read(it.typed))
+            assertEquals("its code, as the app scans it", it, LanAddress.read(it.code))
         }
     }
 

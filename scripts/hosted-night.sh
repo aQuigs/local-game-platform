@@ -459,7 +459,7 @@ visit() {
   host_here || return
   [[ $OPENED == $USUAL_PORT ]] || address+=.$OPENED
 
-  open_app && tap 'Join a table nearby' && give_name && tap 'Enter an address' && await_screen Join || return
+  open_app && tap 'Join a table' && give_name && tap 'Enter an address' && await_screen Join || return
   adb shell input text $address
   await_screen $address && tap Join || return
 

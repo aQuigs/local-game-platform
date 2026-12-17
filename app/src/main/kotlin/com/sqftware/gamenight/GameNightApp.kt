@@ -25,9 +25,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.sqftware.gamenight.device.Access
 import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.platform.CodeScanner
 import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Cues
 import com.sqftware.gamenight.platform.Music
+import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.guide
@@ -70,11 +72,12 @@ import kotlinx.coroutines.flow.first
 
 /**
  * The screen the model says the app is on. [network] is asked for before anything that reaches phones nearby, and [notices]
- * before sitting at a table, where [cues] tell of what happens and there may be [music].
+ * before sitting at a table, where [cues] tell of what happens and there may be [music]. A host's code is read with [scanner].
  */
 @Composable
-fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: Cues, music: Music) {
+fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: Cues, music: Music, scanner: CodeScanner) {
     val nearby = network.required()
+    val looking = network.optional()
     val noticed = notices.optional()
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -111,16 +114,19 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
 
     val tell = { words: String -> Toast.makeText(context, words, Toast.LENGTH_LONG).show() }
 
+    val join = { table: OpenTable ->
+        val visit = { noticed { model.visit(table) } }
+        if (table.far) visit() else nearby(visit)
+    }
+
     when (val screen = model.screen) {
         Screen.Home -> {
             val go = { errand: Errand ->
                 when (errand) {
                     is Errand.SetUp -> model.setUp(errand.game)
-                    is Errand.Join -> nearby { model.find(errand.linked) }
-                    is Errand.Accept -> {
-                        val visit = { noticed { model.visit(errand.table) } }
-                        if (errand.table.far) visit() else nearby(visit)
-                    }
+                    // A table elsewhere is joined without the local network, so a player who refuses it still goes on to find one
+                    is Errand.Join -> looking { model.find(errand.linked) }
+                    is Errand.Accept -> join(errand.table)
                     is Errand.Consider -> model.considered = errand.table
                 }
             }
@@ -152,7 +158,6 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
                 onResume = { kept -> if (kept.host == null) model.resume(kept) else nearby { noticed { model.resume(kept) } } },
                 onDelete = model::delete,
                 onJoin = { model.begin(Errand.Join())?.let(go) },
-                invitedTo = model::tableAt,
                 considered = model.considered,
                 onAccept = { model.begin(Errand.Accept(it))?.let(go) },
                 onConsidered = { model.considered = null },
@@ -187,22 +192,23 @@ fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: 
         is Screen.Hosting -> key(screen) { Hosted(screen, model, onTell = tell) }
 
         is Screen.Finding -> key(screen) {
+            val looks = remember(network) { network.missing() == null }
             // Looking keeps the radio busy, so it stops while the app is out of sight
-            val tables by screen.tables.collectAsStateWithLifecycle(initialValue = emptyList())
+            val tables by (if (looks) screen.tables else emptyFlow()).collectAsStateWithLifecycle(initialValue = emptyList())
             val reachable by model.reachable.collectAsStateWithLifecycle(initialValue = true)
 
             FindScreen(
                 tables,
+                looks,
                 reachable,
                 screen.typed,
                 screen.isLinked,
-                tableAt = {
-                    screen.typed = it
-                    model.tableAt(it)
-                },
+                tableAt = model::tableAt,
+                scan = scanner::scan,
+                onTyped = { screen.typed = it },
                 onJoin = { table ->
                     screen.isLinked = false
-                    noticed { model.visit(table) }
+                    join(table)
                 },
                 onBack = model::home,
             )

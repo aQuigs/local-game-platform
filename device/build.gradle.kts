@@ -14,4 +14,5 @@ dependencies {
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.play.app.update)
+    implementation(libs.play.code.scanner)
 }

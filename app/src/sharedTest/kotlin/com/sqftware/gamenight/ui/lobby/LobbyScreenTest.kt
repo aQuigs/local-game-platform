@@ -116,7 +116,7 @@ class LobbyScreenTest {
         host("Ann")
 
         compose.onNodeWithText("Your table").assertExists()
-        compose.onNodeWithText("Join a table nearby", substring = true).assertExists()
+        compose.onNodeWithText("“Join a table”", substring = true).assertExists()
         compose.onNodeWithText("War needs at least 2 players.").assertExists()
         compose.onNodeWithText("War takes 2 to 4 players.").assertDoesNotExist()
         compose.onNodeWithText("Table not showing up", substring = true).assertDoesNotExist()
@@ -171,7 +171,7 @@ class LobbyScreenTest {
 
         compose.onNodeWithText("War needs at least 2 players.").assertDoesNotExist()
         compose.onNodeWithText("War takes 2 to 4 players.").assertExists()
-        compose.onNodeWithText("Join a table nearby", substring = true).assertExists()
+        compose.onNodeWithText("“Join a table”", substring = true).assertExists()
         compose.onNodeWithText("Deal").assertIsEnabled().performClick()
 
         assertEquals(1, dealt)
@@ -182,7 +182,7 @@ class LobbyScreenTest {
         host("Ann", "Bea", "Cy", "Dee", typed = listOf("192.168.1.23"))
 
         compose.onNodeWithText("The table is full.").assertExists()
-        compose.onNodeWithText("Join a table nearby", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("“Join a table”", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Table not showing up", substring = true).assertDoesNotExist()
         compose.onNodeWithText("War takes 2 to 4 players.").assertDoesNotExist()
         compose.onNodeWithText("Deal").assertIsEnabled()
@@ -194,7 +194,7 @@ class LobbyScreenTest {
 
         compose.onNodeWithText("This phone is not on Wi-Fi, so nobody nearby can join. Connect it to Wi-Fi or turn on its hotspot.").assertExists()
         compose.onNodeWithText("Invite friends elsewhere").assertExists()
-        compose.onNodeWithText("Join a table nearby", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("“Join a table”", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Table not showing up", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Deal").assertIsEnabled()
     }

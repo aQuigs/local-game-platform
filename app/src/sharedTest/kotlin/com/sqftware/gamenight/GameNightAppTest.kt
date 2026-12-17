@@ -5,7 +5,6 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -72,9 +71,9 @@ class GameNightAppTest : PhonesNearby() {
     fun aPlayerWhoGivesNoNameGoesOnByThePhonesAndIsNotAskedAgain() {
         show(phone("Pixel 8", isNameChosen = false))
 
-        tap("Join a table nearby")
+        tap("Join a table")
         tap("Skip")
-        compose.onNodeWithText("Join a table").assertExists()
+        compose.onNodeWithText("Scan the host's code").assertExists()
 
         tap("Back")
         compose.onNodeWithText("Playing as Pixel 8").assertExists()
@@ -150,27 +149,23 @@ class GameNightAppTest : PhonesNearby() {
     }
 
     @Test
-    fun aFavoriteGameIsListedFirstEvenTheNextTimeTheAppRunsUntilItIsNoLongerOne() {
-        val games = listOf("Cribbage", "Hearts", "War")
+    fun aFavoriteGameIsOnATabOfItsOwnEvenTheNextTimeTheAppRunsUntilItIsNoLongerOne() {
         val favorites = SavedFavorites(TestStore())
         fun star(game: String) = compose.onNodeWithContentDescription("Favorite $game").scrollIntoView().performClick()
-        fun place(game: String) = compose.onNodeWithText(game).getUnclippedBoundsInRoot()
-        fun assertListed(vararg names: String) = assertEquals(names.toList(), games.sortedWith(compareBy({ place(it).top }, { place(it).left })))
         show(phone("Ann", favorites = favorites))
-        assertListed("Cribbage", "Hearts", "War")
 
         star("War")
-        assertListed("War", "Cribbage", "Hearts")
-        assertTrue("only favorites are over the line", place("War").bottom < place("Cribbage").top)
         star("Hearts")
-        assertListed("Hearts", "War", "Cribbage")
-
         show(phone("Ann", favorites = favorites))
-        assertListed("Hearts", "War", "Cribbage")
+        tap("Favorites")
+        compose.onNodeWithText("Hearts").assertExists()
+        compose.onNodeWithText("War").assertExists()
+        compose.onNodeWithText("Cribbage").assertDoesNotExist()
         shoot("home-favorites")
 
         star("War")
-        assertListed("Hearts", "Cribbage", "War")
+        star("Hearts")
+        compose.onNodeWithText("Favorites").assertDoesNotExist()
     }
 
     @Test

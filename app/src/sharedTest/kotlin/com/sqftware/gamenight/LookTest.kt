@@ -175,7 +175,7 @@ class LookTest : PhonesNearby() {
 
         ann.hosts(Shithead)
         assertEquals("Shithead", theTable().sign?.game)
-        tap("Join a table nearby")
+        tap("Join a table")
         awaitText("Poophead")
         assertNoSwearing()
         tap("Ann's table")
