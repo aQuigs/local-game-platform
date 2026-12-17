@@ -18,6 +18,7 @@ import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
+import com.sqftware.gamenight.transport.lan.LanAddress
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -31,13 +32,32 @@ class FindScreenTest {
     private val anns = OpenTable("a", Sign("Ann", "War"))
     private val cys = OpenTable("c", Sign("Cy", "Shithead"))
     private val typed = OpenTable("10.0.0.7", sign = null)
+    private val invited = OpenTable("gamenight:ann", Sign("Ann", "War"), far = true)
     private val unread = "That is not an address a table can be at. Check it against the host's screen."
     private val joined = mutableListOf<OpenTable>()
+    private val typedIn = mutableListOf<String>()
+    private var code: String? = null
     private var back = 0
+    private var found by mutableStateOf(emptyList<OpenTable>())
 
-    /** Only one thing typed is where a table could be. */
-    private fun show(vararg tables: OpenTable, reachable: Boolean = true, linked: String = "") =
-        compose.show { FindScreen(tables.toList(), reachable, linked, isLinked = linked.isNotEmpty(), tableAt = { at -> typed.takeIf { at == typed.id } }, onJoin = { joined += it }, onBack = { back++ }) }
+    /** An address is read as the local network reads one, and only one message holds an invite. */
+    private fun show(vararg tables: OpenTable, looks: Boolean = true, reachable: Boolean = true, linked: String = "") {
+        found = tables.toList()
+        compose.show {
+            FindScreen(
+                found,
+                looks,
+                reachable,
+                linked,
+                isLinked = linked.isNotEmpty(),
+                tableAt = { text -> LanAddress.read(text)?.let { OpenTable(it.typed, sign = null) } ?: invited.takeIf { invited.id in text } },
+                scan = { code },
+                onTyped = { typedIn += it },
+                onJoin = { joined += it },
+                onBack = { back++ },
+            )
+        }
+    }
 
     private fun enter(address: String) {
         compose.onNodeWithText("Enter an address").performClick()
@@ -70,14 +90,30 @@ class FindScreenTest {
     }
 
     @Test
+    fun withoutLookingNearbyItSaysSoInsteadAndATableCanStillBeJoinedOtherwise() {
+        show(looks = false)
+
+        compose.mainClock.advanceTimeBy(10_500)
+        compose.onNodeWithText("Game Night may not look for phones nearby", substring = true).assertExists()
+        compose.onNodeWithText("same Wi-Fi", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Looking for tables nearby…").assertDoesNotExist()
+        compose.onNodeWithText("hotspot instead", substring = true).assertDoesNotExist()
+
+        enter("10.0.0.7")
+        compose.onNodeWithText("Join").performClick()
+
+        assertEquals(listOf(typed), joined)
+    }
+
+    @Test
     fun afterLookingAWhileWithNothingFoundItSaysWhatToTryUntilATableShowsUp() {
-        var found by mutableStateOf(emptyList<OpenTable>())
-        compose.show { FindScreen(found, reachable = true, typed = "", isLinked = false, tableAt = { null }, onJoin = {}, onBack = {}) }
+        show()
 
         compose.mainClock.advanceTimeBy(9_000)
         compose.onNodeWithText("hotspot instead", substring = true).assertDoesNotExist()
 
         compose.mainClock.advanceTimeBy(1_500)
+        compose.onNodeWithText("tap “Scan the host's code”", substring = true).assertExists()
         compose.onNodeWithText("tap “Enter an address”", substring = true).assertExists()
         compose.onNodeWithText("guest networks in hotels and cafés", substring = true).assertExists()
         compose.onNodeWithText("same Wi-Fi", substring = true).assertExists()
@@ -112,6 +148,7 @@ class FindScreenTest {
         compose.onNodeWithText("Join").performClick()
 
         assertEquals(listOf(typed), joined)
+        assertEquals(listOf("10.0.0.7"), typedIn)
         compose.onNodeWithTag(ADDRESS_TAG).assertDoesNotExist()
     }
 
@@ -153,6 +190,46 @@ class FindScreenTest {
 
         compose.onNodeWithTag(ADDRESS_TAG).assertDoesNotExist()
         assertEquals(emptyList<OpenTable>(), joined)
+    }
+
+    @Test
+    fun anInviteIsTakenUpFromTheMessageItCameIn() {
+        show(anns)
+
+        compose.onNodeWithText("Paste an invite").performClick()
+        compose.onNodeWithTag(INVITE_TAG).performTextInput("Come play!")
+        compose.onNodeWithText("Join").performClick()
+        compose.onNodeWithText("There is no invite in that.", substring = true).assertExists()
+        assertEquals(emptyList<OpenTable>(), joined)
+
+        compose.onNodeWithTag(INVITE_TAG).performTextReplacement("Come play! gamenight:ann")
+        compose.onNodeWithText("Join").performClick()
+
+        assertEquals(listOf(invited), joined)
+    }
+
+    @Test
+    fun theCodeOfATableNearbyJoinsItAtOnce() {
+        code = LanAddress("10.0.0.7").code
+        show()
+
+        compose.onNodeWithText("Scan the host's code").performClick()
+        compose.waitForIdle()
+
+        assertEquals(listOf(typed), joined)
+    }
+
+    @Test
+    fun anyOtherCodeIsThereToBeJoinedOnlyWhenThePlayerSaysSo() {
+        code = "Come play! gamenight:ann"
+        show()
+
+        compose.onNodeWithText("Scan the host's code").performClick()
+        compose.onNodeWithTag(INVITE_TAG).assertTextContains(code!!)
+        assertEquals(emptyList<OpenTable>(), joined)
+
+        compose.onNodeWithText("Join").performClick()
+        assertEquals(listOf(invited), joined)
     }
 
     @Test

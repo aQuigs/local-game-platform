@@ -20,6 +20,7 @@ import com.sqftware.gamenight.platform.SavedGames
 import com.sqftware.gamenight.platform.SavedPremoves
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Sign
+import com.sqftware.gamenight.platform.TestCodeScanner
 import com.sqftware.gamenight.platform.TestCues
 import com.sqftware.gamenight.platform.TestInternet
 import com.sqftware.gamenight.platform.TestJournals
@@ -67,6 +68,7 @@ abstract class PhonesNearby {
     protected val updates = TestUpdates()
     protected val music = TestMusic()
     protected val given = TestCues()
+    protected val scanner = TestCodeScanner()
     private val phones = mutableListOf<GameNightModel>()
     private val strangers = CoroutineScope(Dispatchers.Default)
 
@@ -124,7 +126,7 @@ abstract class PhonesNearby {
     protected fun show(phone: GameNightModel) = compose.runOnUiThread {
         compose.activity.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides Refusals) {
-                GameNightTheme(phone.look, phone.wording) { GameNightApp(phone, network, notices, given, music) }
+                GameNightTheme(phone.look, phone.wording) { GameNightApp(phone, network, notices, given, music, scanner) }
             }
         }
     }
@@ -153,7 +155,7 @@ abstract class PhonesNearby {
 
     /** Finds [host]'s table from the phone that is drawn, and asks for a seat at it. */
     protected fun joinByTouch(host: String) {
-        tap("Join a table nearby")
+        tap("Join a table")
         awaitText("$host's table")
         tap("$host's table")
     }

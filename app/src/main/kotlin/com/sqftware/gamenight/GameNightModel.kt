@@ -191,8 +191,8 @@ class GameNightModel(
     var favorites: Set<String> by mutableStateOf(savedFavorites.current)
         private set
 
-    /** Which games the player last looked through, to go on from there after a look at one of them. */
-    var category: GameCategory = GameCategory.CARDS
+    /** Which games the player last looked through, to go on from there after a look at one of them, or a search. */
+    var category: GameCategory by mutableStateOf(GameCategory.CARDS)
 
     /** How many are playing, to be shown only the games for so many, or null for every game. */
     var playing: Int? by mutableStateOf(null)

@@ -18,6 +18,7 @@ import com.sqftware.gamenight.device.DeviceMusic
 import com.sqftware.gamenight.device.DeviceNetwork
 import com.sqftware.gamenight.device.JournalFolder
 import com.sqftware.gamenight.device.NsdDirectory
+import com.sqftware.gamenight.device.PlayCodeScanner
 import com.sqftware.gamenight.device.PlayUpdates
 import com.sqftware.gamenight.device.Preferences
 import com.sqftware.gamenight.device.ServicePresence
@@ -92,9 +93,10 @@ class MainActivity : ComponentActivity() {
         cues = DeviceCues(window.decorView, applicationContext::turnNotice)
 
         val music = DeviceMusic(applicationContext)
+        val scanner = PlayCodeScanner(this)
 
         setContent {
-            GameNightTheme(model.look, model.wording) { GameNightApp(model, localNetworkAccess(), noticeAccess(), cues, music) }
+            GameNightTheme(model.look, model.wording) { GameNightApp(model, localNetworkAccess(), noticeAccess(), cues, music, scanner) }
         }
 
         // A link already followed is still the activity's when it is rebuilt, or opened again from the recent apps

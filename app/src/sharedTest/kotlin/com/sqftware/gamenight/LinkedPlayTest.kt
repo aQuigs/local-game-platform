@@ -6,6 +6,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.transport.lan.LanAddress
 import com.sqftware.gamenight.ui.visit.ADDRESS_TAG
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -18,6 +19,17 @@ class LinkedPlayTest : PhonesNearby() {
     private fun linkToAnns() = phone("Ann").run {
         hostsWar()
         "gamenight://${typed()}"
+    }
+
+    @Test
+    fun aPlayerWhoScansTheCodeInAHostsLobbyGoesToTheirTable() {
+        scanner.code = LanAddress(phone("Ann").run { hostsWar(); typed() }).code
+        show(phone("Bea"))
+
+        tap("Join a table")
+        tap("Scan the host's code")
+
+        awaitText("Waiting for Ann to deal")
     }
 
     @Test
@@ -41,7 +53,7 @@ class LinkedPlayTest : PhonesNearby() {
         val bea = phone("Bea")
         show(bea)
 
-        tap("Join a table nearby")
+        tap("Join a table")
         bea.does { follow(link) }
 
         awaitText("Waiting for Ann to deal")
@@ -87,7 +99,7 @@ class LinkedPlayTest : PhonesNearby() {
         awaitText("Could not reach the table at 10.0.0.9.")
         tap("OK")
 
-        awaitText("Join a table")
+        awaitText("Scan the host's code")
         compose.onNodeWithTag(ADDRESS_TAG).assertDoesNotExist()
     }
 }

@@ -32,6 +32,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.lobby.playerTag
 import com.sqftware.gamenight.ui.visit.ADDRESS_TAG
+import com.sqftware.gamenight.ui.visit.INVITE_TAG
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -142,7 +143,7 @@ class NearbyPlayTest : PhonesNearby() {
         val bea = phone("Bea")
         show(bea)
 
-        tap("Join a table nearby")
+        tap("Join a table")
         compose.onNodeWithText("Looking for tables nearby…").assertExists()
         shoot("find-looking")
         compose.mainClock.advanceTimeBy(10_000)
@@ -277,7 +278,7 @@ class NearbyPlayTest : PhonesNearby() {
         neighborhood.reachable.value = false
         show(phone("Ann"))
 
-        tap("Join a table nearby")
+        tap("Join a table")
         awaitText("This phone is not on Wi-Fi.")
         neighborhood.reachable.value = true
         awaitText("Looking for tables nearby…")
@@ -288,7 +289,7 @@ class NearbyPlayTest : PhonesNearby() {
         await("word that nobody nearby can join") { compose.shows(hasText("nobody nearby can join", substring = true)) }
         assertEquals("the table stays open", "War", theTable().sign?.game)
         neighborhood.reachable.value = true
-        await("how to join again") { compose.shows(hasText("Join a table nearby", substring = true)) }
+        await("how to join again") { compose.shows(hasText("“Join a table”", substring = true)) }
     }
 
     @Test
@@ -297,7 +298,7 @@ class NearbyPlayTest : PhonesNearby() {
         val address = compose.onNodeWithTag(ADDRESS_TAG)
         show(phone("Bea"))
 
-        tap("Join a table nearby")
+        tap("Join a table")
         tap("Enter an address")
         address.performTextInput("192.168.1")
         shoot("find-address", KEYBOARD)
@@ -326,7 +327,7 @@ class NearbyPlayTest : PhonesNearby() {
         // Not for the next search, which may be for another table
         tap("Leave")
         compose.inDialog("Leave").performClick()
-        tap("Join a table nearby")
+        tap("Join a table")
         tap("Enter an address")
         compose.onNodeWithText(typed).assertDoesNotExist()
     }
@@ -365,10 +366,10 @@ class NearbyPlayTest : PhonesNearby() {
             awaitText(why)
             shoot(picture)
             tap("OK")
-            compose.onNodeWithText("Join a table").assertExists()
+            compose.onNodeWithText("Scan the host's code").assertExists()
         }
 
-        tap("Join a table nearby")
+        tap("Join a table")
         assertTurnedAway("Ann", "Ann's table is full.", "parted-full")
         ann.deals()
         assertTurnedAway("Ann", "A game is under way at Ann's table.", "parted-under-way")
@@ -592,7 +593,7 @@ class NearbyPlayTest : PhonesNearby() {
 
         tap("Leave")
         compose.inDialog("Leave").performClick()
-        awaitText("Join a table nearby")
+        awaitText("Host a game")
         compose.waitForIdle()
         compose.onNodeWithText("Join Ann's table?").assertDoesNotExist()
     }
@@ -613,7 +614,7 @@ class NearbyPlayTest : PhonesNearby() {
         }
         show(phone("Bea", neighborhood = watched))
 
-        tap("Join a table nearby")
+        tap("Join a table")
         await("the search to start") { looking.get() == 1 }
 
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
@@ -673,10 +674,26 @@ class NearbyPlayTest : PhonesNearby() {
         compose.onNodeWithText("Allow nearby devices").assertDoesNotExist()
         assertEquals(emptyList<OpenTable>(), tables())
 
+        val bea = phone("Bea")
+        bea.hostsWar()
+        val invite = bea.invites()
         tap("Back")
-        tap("Join a table nearby")
+        tap("Join a table")
+        awaitText("Game Night may not look for phones nearby, so tables nearby don't show up here.")
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        compose.onNodeWithText("Bea's table").assertDoesNotExist()
+
+        tap("Enter an address")
+        compose.onNodeWithTag(ADDRESS_TAG).performTextInput(bea.typed())
+        tap("Join")
         awaitText("Allow nearby devices")
-        assertEquals(Screen.Home, ann.screen)
+        tap("Not now")
+
+        tap("Paste an invite")
+        compose.onNodeWithTag(INVITE_TAG).performTextInput(invite)
+        tap("Join")
+        awaitText("Waiting for Bea to deal")
     }
 
     @Test

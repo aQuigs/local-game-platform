@@ -29,6 +29,7 @@ import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasTestTag
@@ -184,9 +185,12 @@ fun ComposeTestRule.shows(text: String) = shows(hasText(text))
 
 private val isOpenTab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab) and isSelected()
 
-/** Touches what reads [text], scrolled to first where it is on a page that scrolls. A tab already open is passed over, since a game may be named as its tab is. */
-fun ComposeTestRule.tap(text: String) = onNode(hasText(text) and !isOpenTab).run {
-    if (shows(hasText(text) and hasAnyAncestor(hasScrollAction()))) {
+/**
+ * Touches what reads [text], or is described so where it shows no more than an icon, scrolled to first where it is on a page that scrolls. A tab
+ * already open is passed over, since a game may be named as its tab is.
+ */
+fun ComposeTestRule.tap(text: String) = onNode((hasText(text) or hasContentDescription(text)) and !isOpenTab).run {
+    if (shows((hasText(text) or hasContentDescription(text)) and hasAnyAncestor(hasScrollAction()))) {
         scrollIntoView()
     }
     performClick()

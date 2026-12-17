@@ -296,7 +296,7 @@ private fun FriendsElsewhere(invitation: Invitation?, onInvite: (PublicAddress?)
     }
 }
 
-/** While [returning], the guest has no line to its host. In a vote on the next game, it is shown those in [favorites] first. */
+/** While [returning], the guest has no line to its host. In a vote on the next game, those in [favorites] have a tab of their own. */
 @Composable
 fun GuestLobby(place: Place, returning: Boolean, favorites: Set<String>, onVote: (String, Boolean) -> Unit, onLeave: () -> Unit) {
     val host = place.host

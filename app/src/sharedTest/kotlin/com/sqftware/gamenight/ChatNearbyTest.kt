@@ -32,8 +32,6 @@ class ChatNearbyTest : PhonesNearby() {
 
     private fun type(text: String) = compose.onNodeWithTag(REMARK_TAG).performTextInput(text)
 
-    private fun touch(described: String) = compose.onNodeWithContentDescription(described).performClick()
-
     /** What pops up goes again by itself. */
     private fun awaitGone(text: String) {
         compose.mainClock.advanceTimeBy(4_000)
@@ -64,7 +62,7 @@ class ChatNearbyTest : PhonesNearby() {
         compose.onNodeWithContentDescription("Send").assertIsNotEnabled()
         type("Ready when you are")
         shoot("chat-typing", KEYBOARD)
-        touch("Send")
+        tap("Send")
         bea.hears("Ready when you are")
         bea.says("Rules are at www.pagat.com/war/war.html. Deal!")
         awaitText("Rules are at www.pagat.com/war/war.html. Deal!")
@@ -79,7 +77,7 @@ class ChatNearbyTest : PhonesNearby() {
         shoot("chat-arrives-table")
         awaitGone("Good luck")
         shoot("chat-unread-table")
-        touch("Chat, 1 unread")
+        tap("Chat, 1 unread")
         awaitText("Good luck")
         close()
         awaitDescribed("Chat")
@@ -99,7 +97,7 @@ class ChatNearbyTest : PhonesNearby() {
         awaitText("Waiting for Ann to deal")
         ann.deals()
         awaitDescribed("Chat")
-        touch("Chat")
+        tap("Chat")
         type("Hello")
 
         goOutOfRange()
@@ -108,7 +106,7 @@ class ChatNearbyTest : PhonesNearby() {
 
         neighborhood.cannotReach = false
         await("a way to send") { compose.shows(hasContentDescription("Send") and isEnabled()) }
-        touch("Send")
+        tap("Send")
         ann.hears("Hello")
     }
 

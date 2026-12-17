@@ -1,14 +1,15 @@
 package com.sqftware.gamenight.ui.home
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -21,14 +22,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.KeptGame
 import com.sqftware.gamenight.platform.OpenTable
@@ -37,16 +36,13 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.ui.GameList
 import com.sqftware.gamenight.ui.LocalWording
+import com.sqftware.gamenight.ui.Named
 import com.sqftware.gamenight.ui.NameDialog
 import com.sqftware.gamenight.ui.OfferDialog
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageTitle
 import com.sqftware.gamenight.ui.PausedGames
-import com.sqftware.gamenight.ui.ReadingDialog
-import com.sqftware.gamenight.ui.copiedText
 import com.sqftware.gamenight.wordsFor
-
-const val INVITE_TAG = "invite"
 
 // So many or more are one choice, since every game for more takes six as well
 private const val MANY = 6
@@ -75,7 +71,6 @@ fun HomeScreen(
     onResume: (KeptGame) -> Unit,
     onDelete: (KeptGame) -> Unit,
     onJoin: () -> Unit,
-    invitedTo: (String) -> OpenTable?,
     considered: OpenTable?,
     onAccept: (OpenTable) -> Unit,
     onConsidered: () -> Unit,
@@ -88,10 +83,15 @@ fun HomeScreen(
     onPutOffUpdate: () -> Unit,
 ) {
     var renaming by rememberSaveable { mutableStateOf(false) }
-    var pasting by rememberSaveable { mutableStateOf(false) }
 
     Page {
-        PageTitle(stringResource(R.string.app_name))
+        PageTitle(stringResource(R.string.app_name)) {
+            Row {
+                PageButton(R.string.stats_title, R.drawable.ic_stats, onStats)
+                PageButton(R.string.look_title, R.drawable.ic_palette, onLook)
+                PageButton(R.string.sound_title, R.drawable.ic_settings, onSound)
+            }
+        }
 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
@@ -113,15 +113,6 @@ fun HomeScreen(
             }
             OutlinedButton(onClick = onJoin, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_join)) }
         }
-        OutlinedButton(onClick = { pasting = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_invite)) }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((title, onOpen) in listOf(R.string.stats_title to onStats, R.string.look_title to onLook, R.string.sound_title to onSound)) {
-                OutlinedButton(onClick = onOpen, Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)) {
-                    Text(stringResource(title), maxLines = 1, autoSize = TextAutoSize.StepBased(8.sp, MaterialTheme.typography.labelLarge.fontSize))
-                }
-            }
-        }
 
         Text(stringResource(R.string.home_heading), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
@@ -134,7 +125,7 @@ fun HomeScreen(
             }
         }
 
-        GameList(games.filter { playing == null || playing in it.players }, favorites, category, onCategory, onPick, onFavorite)
+        GameList(remember(games, playing) { games.filter { playing == null || playing in it.players } }, favorites, category, onCategory, onPick, onFavorite)
     }
 
     if (renaming) {
@@ -152,34 +143,12 @@ fun HomeScreen(
         )
     }
 
-    if (pasting) {
-        val context = LocalContext.current
-        // An invite the player has just copied is already in hand
-        val copied = remember { context.copiedText().takeIf { invitedTo(it) != null }.orEmpty() }
-
-        ReadingDialog(
-            stringResource(R.string.home_invite),
-            copied,
-            stringResource(R.string.invite_help),
-            stringResource(R.string.invite_unread),
-            stringResource(R.string.address_join),
-            KeyboardOptions(imeAction = ImeAction.Go),
-            INVITE_TAG,
-            read = invitedTo,
-            onRead = {
-                pasting = false
-                onAccept(it)
-            },
-            onDismiss = { pasting = false },
-        )
-    }
-
     if (asksName) {
         NameDialog(stringResource(R.string.name_ask), "", stringResource(R.string.name_help), stringResource(R.string.name_skip), onSave = onRename, onDismiss = { onRename("") })
     }
 
     // Offers come a moment after the app opens, when the player may be typing already
-    val isFree = !renaming && !pasting && !asksName
+    val isFree = !renaming && !asksName
 
     when {
         considered != null -> JoinOffer(considered, onAccept, onDismiss = onConsidered)
@@ -197,3 +166,11 @@ private fun JoinOffer(table: OpenTable, onAccept: (OpenTable) -> Unit, onDismiss
     onAccept = { onAccept(table) },
     onDismiss = onDismiss,
 )
+
+/** Opens the page called [title] by its [icon] alone. */
+@Composable
+private fun PageButton(@StringRes title: Int, @DrawableRes icon: Int, onOpen: () -> Unit) {
+    val name = stringResource(title)
+
+    Named(name) { IconButton(onClick = onOpen) { Icon(painterResource(icon), name) } }
+}

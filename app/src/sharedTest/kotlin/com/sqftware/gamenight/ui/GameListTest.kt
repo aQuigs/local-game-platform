@@ -4,15 +4,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Dp
@@ -35,15 +41,33 @@ class GameListTest {
     val compose = createComposeRule()
 
     private val opened = mutableListOf<GameCategory>()
+    private var category by mutableStateOf(GameCategory.CARDS)
+    private var favorites by mutableStateOf(emptySet<String>())
 
-    private fun showFrom(category: GameCategory, width: Dp = Dp.Unspecified) = compose.show {
-        Box(Modifier.width(width)) {
-            Page {
-                Spacer(Modifier.height(200.dp))
-                GameList(Catalog, emptySet(), category, onCategory = { opened += it }, onPick = {}, onFavorite = { _, _ -> })
+    /** The category opened is kept, as the app keeps it. */
+    private fun showFrom(from: GameCategory, width: Dp = Dp.Unspecified) {
+        category = from
+        compose.show {
+            Box(Modifier.width(width)) {
+                Page {
+                    Spacer(Modifier.height(200.dp))
+                    GameList(
+                        Catalog,
+                        favorites,
+                        category,
+                        onCategory = {
+                            opened += it
+                            category = it
+                        },
+                        onPick = {},
+                        onFavorite = { game, starred -> favorites = if (starred) favorites + game.name else favorites - game.name },
+                    )
+                }
             }
         }
     }
+
+    private fun search(words: String) = compose.onNodeWithTag(SEARCH_TAG).performTextReplacement(words)
 
     private fun tab(category: GameCategory) = compose.onNodeWithText(category.name.lowercase().replaceFirstChar(Char::uppercase))
 
@@ -112,6 +136,41 @@ class GameListTest {
 
         tab(GameCategory.DICE).assertIsSelected()
         assertEquals(listOf(GameCategory.DICE, GameCategory.TILES, GameCategory.DICE), opened)
+    }
+
+    @Test
+    fun aSearchFindsGamesOfEveryCategoryUntilItIsClearedBackToTheTabThatWasOpen() {
+        showFrom(GameCategory.CARDS)
+        tab(GameCategory.DICE).performScrollTo().performClick()
+
+        search("war")
+        compose.onNodeWithText("War").assertIsDisplayed()
+        compose.onNodeWithText("Casino War").assertIsDisplayed()
+        compose.onNodeWithText("Hearts").assertDoesNotExist()
+        tab(GameCategory.DICE).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Favorite War").performClick()
+
+        search("zz")
+        compose.onNodeWithText("No games match.").assertExists()
+
+        compose.onNodeWithContentDescription("Clear search").performClick()
+        tab(GameCategory.DICE).assertIsSelected()
+        compose.onNodeWithText("Yahtzee").assertExists()
+        compose.onNodeWithText("Favorites").assertExists()
+    }
+
+    @Test
+    fun starredGamesHaveATabOfTheirOwnWhileThereAreAny() {
+        showFrom(GameCategory.CARDS)
+        compose.onNodeWithText("Favorites").assertDoesNotExist()
+
+        compose.onNodeWithContentDescription("Favorite War").scrollIntoView().performClick()
+        compose.onNodeWithText("Favorites").scrollIntoView().performClick().assertIsSelected()
+        compose.onNodeWithText("War").assertIsDisplayed()
+        compose.onNodeWithText("Hearts").assertDoesNotExist()
+
+        compose.onNodeWithContentDescription("Favorite War").scrollIntoView().performClick()
+        compose.onNodeWithText("Favorites").assertDoesNotExist()
     }
 
     private companion object {
