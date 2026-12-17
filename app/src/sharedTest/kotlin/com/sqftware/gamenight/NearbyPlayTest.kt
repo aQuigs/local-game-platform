@@ -5,8 +5,10 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -563,10 +565,11 @@ class NearbyPlayTest : PhonesNearby() {
         }
         joinByTouch("Ann")
         awaitText("Waiting for Ann to deal")
+        compose.onNode(chosen).assertExists()
 
         tap("How to play")
         compose.onNodeWithText("The tied players each lay a card face down", substring = true).assertExists()
-        compose.onNode(chosen).assertExists()
+        compose.onNode(chosen and hasAnyAncestor(isDialog())).assertExists()
         shoot("lobby-how-to-play")
         tap("Close")
 

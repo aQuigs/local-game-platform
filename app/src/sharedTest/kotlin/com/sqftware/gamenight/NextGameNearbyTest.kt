@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
@@ -12,6 +13,7 @@ import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Candidate
 import com.sqftware.gamenight.platform.Goal
+import com.sqftware.gamenight.platform.HouseRule
 import com.sqftware.gamenight.platform.Prize
 import com.sqftware.gamenight.table.Seat
 import org.junit.Assert.assertEquals
@@ -63,6 +65,28 @@ class NextGameNearbyTest : PhonesNearby() {
 
         tap("Deal")
         awaitText("Swap cards, then tap Ready")
+    }
+
+    @Test
+    fun aHostChangesTheHouseRulesFromTheLobbyWithoutPickingTheGameAgain() {
+        val bea = phone("Bea")
+        show(phone("Ann"))
+        hostByTouch()
+        bea.joins()
+        awaitText("Bea")
+
+        compose.onNode(hasText("Jokers") and hasText("Off")).performScrollTo()
+        tap("Change")
+        compose.onNodeWithTag("war.jokers").performScrollTo().assertIsOff()
+        tap("Jokers")
+        tap("Wait for more players")
+
+        awaitText("Your table")
+        compose.onNode(hasText("Jokers") and hasText("On")).performScrollTo()
+        await("Bea to hear of the jokers") { HouseRule.Switch("Jokers", on = true) in bea.visit().place?.guide?.rules.orEmpty() }
+
+        tap("Change")
+        compose.onNodeWithTag("war.jokers").performScrollTo().assertIsOn()
     }
 
     @Test

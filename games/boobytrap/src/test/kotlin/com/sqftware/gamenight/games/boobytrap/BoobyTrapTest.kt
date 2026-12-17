@@ -26,7 +26,7 @@ class BoobyTrapTest : GameContract<BoobyTrapState>(BoobyTrap) {
     private val loose = 25
     private val held = 0
 
-    /** Where taking disc 28, which is held, springs the trap and pops out three others. */
+    /** Where taking disc 28, which is held, springs the trap and pops out five others. */
     private val brink by lazy {
         generateSequence(listOf(0, 1, 2).fold(Pack.slammed(1)) { pack, disc -> pack.take(disc).pack }) { it.take(it.present.indexOf(true)).pack }.first { it.present.indexOf(true) == 28 }
     }
@@ -119,11 +119,11 @@ class BoobyTrapTest : GameContract<BoobyTrapState>(BoobyTrap) {
         val taken = brink.take(28)
         assertEquals(taken.pack.bar, sprung.tray.bar)
         assertEquals(taken.popped.sorted().map { brink.run { SpringTray.Spot(sizeOf(it), xs[it], ys[it]) } }, sprung.tray.popped)
-        assertEquals(listOf(DiscSize.MEDIUM, DiscSize.LARGE, DiscSize.LARGE, DiscSize.LARGE), sprung.discard)
+        assertEquals(listOf(DiscSize.MEDIUM, DiscSize.MEDIUM, DiscSize.MEDIUM, DiscSize.LARGE, DiscSize.LARGE, DiscSize.LARGE), sprung.discard)
         assertEquals(listOf(emptyList<DiscSize>(), emptyList()), sprung.kept)
         assertEquals(-3, sprung.score(ann))
         assertEquals("Score -3", BoobyTrap.view(sprung, ann).scoreOf(setOf(ann)))
-        assertEquals("springs the trap: -3, and 3 pop out" to ann, sprung.told)
+        assertEquals("springs the trap: -3, and 5 pop out" to ann, sprung.told)
         assertEquals(bob, sprung.turn)
     }
 
@@ -141,7 +141,7 @@ class BoobyTrapTest : GameContract<BoobyTrapState>(BoobyTrap) {
         val pull = { springs: Int -> BoobyTrap.settled(alone.copy(springs = listOf(springs)).touching(28).saying("Take")) }
 
         assertEquals(listOf(Move.Say("Take")), BoobyTrap.legalMoves(alone.touching(28), ann))
-        assertEquals("springs the trap: no springs left, and 3 pop out" to ann, pull(2).told)
+        assertEquals("springs the trap: no springs left, and 5 pop out" to ann, pull(2).told)
         assertNull(BoobyTrap.outcome(pull(2)))
         assertEquals("springs the trap a fourth time, and loses" to ann, pull(3).told)
         assertNotNull(BoobyTrap.outcome(pull(3)))

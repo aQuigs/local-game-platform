@@ -40,6 +40,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.platform.HouseRule
 import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.KeptGame
 import com.sqftware.gamenight.platform.Place
@@ -58,6 +59,7 @@ import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageTitle
 import com.sqftware.gamenight.ui.PausedGames
 import com.sqftware.gamenight.ui.ReadingDialog
+import com.sqftware.gamenight.ui.RuleRow
 import com.sqftware.gamenight.ui.Tallies
 import com.sqftware.gamenight.ui.chat.ChatButton
 import com.sqftware.gamenight.ui.copy
@@ -91,6 +93,7 @@ fun HostLobby(
     ways: WaysIn,
     paused: List<KeptGame>,
     onResume: (KeptGame) -> Unit,
+    onRules: () -> Unit,
     onChangeGame: () -> Unit,
     onVote: () -> Unit,
     onNight: () -> Unit,
@@ -133,6 +136,7 @@ fun HostLobby(
         instead = { PausedGames(paused, onResume, seated = place.players) },
     ) {
         Text(waitingFor, style = MaterialTheme.typography.bodyLarge)
+        HouseRules(place.guide.rules, onRules)
 
         // A table with no seat left stops inviting
         if (!full) Joining(ways)
@@ -315,6 +319,7 @@ fun GuestLobby(place: Place, returning: Boolean, favorites: Set<String>, onVote:
             if (place.watching != null) {
                 Text(pluralStringResource(R.plurals.lobby_will_watch, place.seats, LocalWording.current.of(place.game), place.seats), style = MaterialTheme.typography.bodyLarge)
             }
+            HouseRules(place.guide.rules)
         }
     } else {
         Vote(place, ballot, favorites, category, onCategory = { category = it }, onVote, onBack = leave) { Waiting(R.string.vote_waiting) }
@@ -370,10 +375,7 @@ private fun Lobby(
         val goal = place.goal
 
         if (goal != null || place.standings.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.lobby_tonight), style = MaterialTheme.typography.titleMedium)
-                onClear?.let { TextButton(onClick = it) { Text(stringResource(R.string.lobby_clear)) } }
-            }
+            Heading(stringResource(R.string.lobby_tonight), stringResource(R.string.lobby_clear), onClear)
             if (goal == null) {
                 Tallies(place.standings.map { it.player to it.tally })
             } else {
@@ -381,6 +383,26 @@ private fun Lobby(
                 NightScores(goal, place.standings)
             }
         }
+    }
+}
+
+/** The house [rules] a game is played by, with [onChange] for the host to change them. */
+@Composable
+private fun HouseRules(rules: List<HouseRule>, onChange: (() -> Unit)? = null) {
+    if (rules.isEmpty()) return
+
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Heading(stringResource(R.string.setup_house_rules), stringResource(R.string.lobby_rules_change), onChange)
+        rules.forEach { RuleRow(it) }
+    }
+}
+
+/** The head of a part of the lobby, with a [button] at its end for what can be done to all of it, if anything. */
+@Composable
+private fun Heading(text: String, button: String, onButton: (() -> Unit)?) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = MaterialTheme.typography.titleMedium)
+        onButton?.let { TextButton(onClick = it) { Text(button) } }
     }
 }
 

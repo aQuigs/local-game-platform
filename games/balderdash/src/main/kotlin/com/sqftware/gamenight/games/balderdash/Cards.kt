@@ -33,9 +33,9 @@ data class ClueCard(val clues: List<Clue>) {
 
 internal object Cards {
     /** Written for this game: a card is five lines of `clue | answer`, with a blank one after it. */
-    val ours: List<ClueCard> by lazy { read("ours") }
-
-    private fun read(name: String) = stock("balderdash/$name.txt").filter { it.isNotBlank() }.chunked(Category.entries.size) { lines ->
-        ClueCard(lines.map { line -> line.split(" | ").let { (asks, answer) -> Clue(asks, answer) } })
+    val all: List<ClueCard> by lazy {
+        stock("balderdash/cards.txt").filter { it.isNotBlank() }.chunked(Category.entries.size) { lines ->
+            ClueCard(lines.map { line -> line.split(" | ").let { (asks, answer) -> Clue(asks, answer) } })
+        }
     }
 }

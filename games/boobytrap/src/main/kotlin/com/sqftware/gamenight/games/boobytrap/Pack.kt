@@ -18,7 +18,6 @@ private const val DROP = 26000
 private const val TRIES = 100
 
 private const val MAX_NEIGHBORS = 24
-private const val MAX_POPS = 3
 
 // Tuned in a prototype against what a real tray does, which the golden test holds this to
 /** A force of 1 squeezes a contact by 2 radii. */
@@ -36,8 +35,12 @@ private const val GROOVE = 0.04
 /** A disc under less contact load than this is loose. */
 private const val LOOSE = 0.01
 
-/** After a spring, a disc squeezed by more than this share of the spring's push pops out. */
-private const val POP = 0.65
+/**
+ * How many pieces a spring throws out for each mark of the ruler the bar jumps, less one, so that a slip just past a mark throws one, and the
+ * most it can. Those squeezed hardest for their weight go first, as a lighter one takes less to lift.
+ */
+private const val POPS_A_MARK = 2.5
+private const val MAX_POPS = 8
 
 /** The most anything moves in one sweep, how much a disc's step is overdone, and when all counts as still, in radii. */
 private const val CAP = 0.05
@@ -79,10 +82,9 @@ data class Pack(val xs: List<Int>, val ys: List<Int>, val present: List<Boolean>
         val relaxed = without(listOf(disc)).relaxed(GRIP)
         if (bar - relaxed.bar < SpringTray.TICK) return Taken(relaxed, bar - relaxed.bar, emptyList())
 
-        // The bar's jump squeezes some so hard that they pop up and out
         val loads = DoubleArray(DISCS) { if (relaxed.present[it]) relaxed.load(it) else 0.0 }
-        val enough = POP * (S0 + S * (relaxed.bar / UNIT))
-        val popped = (0 until DISCS).filter { relaxed.present[it] && loads[it] > enough }.sortedByDescending { loads[it] }.take(MAX_POPS)
+        val pops = minOf(MAX_POPS, (POPS_A_MARK * (bar - relaxed.bar) / SpringTray.TICK).toInt() - 1)
+        val popped = relaxed.inTray.filter { loads[it] >= LOOSE }.sortedByDescending { loads[it] / (radiusOf(it) * radiusOf(it)) }.take(pops)
         val settled = if (popped.isEmpty()) relaxed else relaxed.without(popped).relaxed(GRIP)
 
         return Taken(settled, bar - settled.bar, popped)
@@ -202,7 +204,8 @@ data class Pack(val xs: List<Int>, val ys: List<Int>, val present: List<Boolean>
             val over = S0 + S * bar - held - if (barMoving) SLIDE * GROOVE else GROOVE
             barMoving = over > 0
             if (barMoving) {
-                val step = min(over / (K * touching + S), CAP)
+                // With every disc popped out, nothing but the far wall stops the bar
+                val step = min(min(over / (K * touching + S), CAP), bar)
                 bar -= step
                 if (step > most) most = step
             }
