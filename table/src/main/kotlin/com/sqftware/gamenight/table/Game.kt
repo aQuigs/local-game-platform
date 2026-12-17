@@ -227,4 +227,7 @@ interface Game<S> {
 
     /** What there is to know of a game of it once it is over, which every game says for itself, or that it has [Stats.none]. */
     val stats: Stats<S>
+
+    /** A game of it played once, for a newcomer to watch, or null where there is none, as in Mao, whose rules are never told. */
+    val recording: Recording? get() = null
 }

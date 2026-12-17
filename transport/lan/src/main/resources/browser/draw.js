@@ -1,5 +1,6 @@
 import { arrivals, chatButton, chatPanel } from './chat.js';
 import { h, overAll, row, update } from './dom.js';
+import { watch } from './replay.js';
 import { fitTable } from './fit.js';
 import { flying } from './fly.js';
 import { toApp } from './launch.js';
@@ -127,14 +128,18 @@ function standings({ goal, standings: tonight = [] }) {
 /** What a game is all for, which the first paragraph of its `guide` says, as the app's `Guide.goal`. */
 export const goalIn = ({ howToPlay = [] } = {}) => howToPlay[0];
 
-/** How to play the game at the table, which opens with the host's `example` of it, if it has one, as soon as it comes. */
-function guide({ place: { guide: { howToPlay = [], rules = [], worths = [] } = {} }, example }) {
+/** How to play the game at the table, which opens with the host's `example` of it, if it has one, as soon as it comes, and a way to watch it played where it has steps. */
+function guide({ place: { guide: { howToPlay = [], rules = [], worths = [] } = {}, look }, example }) {
     const choice = (rule) => rule.choice ?? (rule.on ? 'On' : 'Off');
     const paragraphs = (all) => all.map((paragraph) => h('p', {}, paragraph));
     const drawn = ({ kind, pieces }) => h('span', { class: 'pieces' }, pieces.map((_, position) => drawPiece({ id: { name: 'worth' }, kind, pieces }, position)));
 
     return h('div', { class: 'guide' },
-        howToPlay.length > 0 && [h('h3', {}, 'How to play'), example() && stillTable()],
+        howToPlay.length > 0 && [h('h3', {}, 'How to play'), example() && stillTable(), example()?.steps?.length > 0 && h('button', { class: 'watch', onclick: (event) => {
+            // Not to close the guide it is in, which is still there once the replay closes
+            event.stopPropagation();
+            watch(example(), look, rules);
+        } }, 'Watch an example')],
         paragraphs(howToPlay.slice(0, 1)),
         worths.length > 0 && h('div', { class: 'worths' }, worths.flatMap((worth) => [drawn(worth), h('span', {}, worth.name), h('span', {}, worth.worth)])),
         paragraphs(howToPlay.slice(1)),
@@ -143,25 +148,26 @@ function guide({ place: { guide: { howToPlay = [], rules = [], worths = [] } = {
     );
 }
 
-/** A phone's window held upright, which still.html draws an example of a table in where nothing moves, sounds or is clicked. */
-function stillTable() {
+/** A phone's window held upright, which still.html draws an example of a table in where nothing answers a click, described as `label`. */
+export function stillTable(label = 'The table just after the deal') {
     const frame = h('iframe', { src: 'still.html', sandbox: 'allow-scripts allow-same-origin', tabindex: '-1', 'aria-hidden': 'true' });
 
     // What it is to show is sent again once it is there to be told
     frame.onload = () => frame.contentWindow.postMessage(frame.shown, location.origin);
-    return h('div', { class: 'example', role: 'img', 'aria-label': 'The table just after the deal' }, frame);
+    return h('div', { class: 'example', role: 'img', 'aria-label': label }, frame);
 }
 
-/** Scales each window of an example of a table on the page to fit, and tells it the `example` to show with the host's `look` whenever that changes. */
-function showExamples(page, { place, example }) {
-    for (const frame of page.querySelectorAll('.example iframe')) {
-        const dealt = example();
+/** Scales the window of a still table to fit what it is in, and tells it the table `dealt` to show with the host's `look`, unless it shows that already. */
+export function showExample(frame, dealt, look) {
+    frame.parentElement.style.setProperty('--scale', frame.parentElement.clientWidth / frame.offsetWidth);
+    if (frame.shown?.dealt === dealt) return;
+    frame.shown = { dealt, look };
+    frame.contentWindow.postMessage(frame.shown, location.origin);
+}
 
-        frame.parentElement.style.setProperty('--scale', frame.parentElement.clientWidth / frame.offsetWidth);
-        if (frame.shown?.dealt === dealt) continue;
-        frame.shown = { dealt, look: place.look };
-        frame.contentWindow.postMessage(frame.shown, location.origin);
-    }
+/** Shows the host's `example` with its `look` in each still table on the page. */
+function showExamples(page, { place, example }) {
+    for (const frame of page.querySelectorAll('.example iframe')) showExample(frame, example(), place.look);
 }
 
 function parted({ place, parted: why }, act) {

@@ -52,10 +52,13 @@ const val PROTOCOL = 4
  * the one before, so that a device can sit with any other that knows all its game needs, [com.sqftware.gamenight.table.Game.wire]. A
  * change that an older device could not bear in any game raises [PROTOCOL] instead.
  */
-const val TABLE_WIRE = 121
+const val TABLE_WIRE = 122
 
 /** The first version whose app can watch a game it has no seat in. */
 const val WATCHING = 106
+
+/** The first version whose app can replay an [Example] of a game. */
+const val REPLAYING = 122
 
 @Serializable
 internal sealed interface FromGuest {
@@ -203,6 +206,11 @@ private val format = Json {
 internal fun FromGuest.written(): String = format.encodeToString(FromGuest.serializer(), this)
 
 internal fun FromHost.written(): String = format.encodeToString(FromHost.serializer(), this)
+
+internal fun Example.written(): String = format.encodeToString(Example.serializer(), this)
+
+/** A [FromHost.ExampleFor] that answers [asked] with an example already [written][Example.written], as [FromHost.written] would write it whole, so that one is written once however many guests ask. */
+internal fun exampleFor(asked: Int, written: String) = """{"type":"exampleFor","asked":$asked,"example":$written}"""
 
 /** Null for anything that is not one of the messages, which the other end may be sending by mistake or in bad faith. */
 internal fun readFromGuest(text: String): FromGuest? = runCatching { format.decodeFromString(FromGuest.serializer(), text) }.getOrNull()

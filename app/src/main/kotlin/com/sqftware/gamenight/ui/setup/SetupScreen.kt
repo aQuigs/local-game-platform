@@ -45,7 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.Screen
-import com.sqftware.gamenight.platform.example
+import com.sqftware.gamenight.platform.Examples
 import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -62,7 +62,6 @@ import com.sqftware.gamenight.ui.NameDialog
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.Panel
 import com.sqftware.gamenight.ui.SwitchRow
-import com.sqftware.gamenight.ui.dealtHere
 import com.sqftware.gamenight.ui.startOf
 
 /** A game's house rules, and where its players sit. [onTell] tells the player something in passing. */
@@ -144,7 +143,7 @@ private fun HouseRulesPage(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit
             TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
         },
     ) {
-        CompositionLocalProvider(LocalExample provides remember(game, setup.played) { dealtHere { game.example(setup.played) } }) {
+        CompositionLocalProvider(LocalExample provides remember(game, setup.played) { suspend { Examples.of(game, setup.played) } }) {
             GameTitle(game.name, game.guide(setup.played))
         }
 

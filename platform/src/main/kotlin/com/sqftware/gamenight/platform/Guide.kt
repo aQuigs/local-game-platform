@@ -51,12 +51,15 @@ fun Game<*>.guide(rules: Rules) = Guide(
 /** A guide sent by another device, made fit for a screen. */
 internal fun Guide.shown() = Guide(
     howToPlay.take(MOST_ENTRIES).map { it.shown(LONGEST_PARAGRAPH) },
-    rules.take(MOST_ENTRIES).map { rule ->
-        when (rule) {
-            is HouseRule.Switch -> rule.copy(label = rule.label.shown(LONGEST_LABEL))
-            is HouseRule.Pick -> HouseRule.Pick(rule.label.shown(LONGEST_LABEL), rule.choice.shown())
-        }
-    },
+    rules.shown(),
     worths.take(MOST_ENTRIES).map { it.copy(name = it.name.shown(LONGEST_LABEL), worth = it.worth.shown(LONGEST_LABEL), pieces = it.pieces.take(MOST_PIECES)) },
     hasExample,
 )
+
+/** House rules sent by another device, made fit for a screen. */
+internal fun List<HouseRule>.shown() = take(MOST_ENTRIES).map { rule ->
+    when (rule) {
+        is HouseRule.Switch -> rule.copy(label = rule.label.shown(LONGEST_LABEL))
+        is HouseRule.Pick -> HouseRule.Pick(rule.label.shown(LONGEST_LABEL), rule.choice.shown())
+    }
+}

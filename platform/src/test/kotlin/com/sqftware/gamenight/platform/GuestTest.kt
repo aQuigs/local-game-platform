@@ -3,6 +3,7 @@ package com.sqftware.gamenight.platform
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.LONGEST_SAID
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
@@ -138,9 +139,41 @@ class GuestTest {
         host.send(FromHost.ExampleFor(asked = 1, example(MOST_EXAMPLE_PILES)).written())
         assertEquals(listOf("You", "Bea"), fits.await()?.players)
 
+        host.send(seated.copy("War", guide = Guide(listOf("Play."), hasExample = true)).written())
+        guest.visit.first { it.place?.game == "War" }
         val tooLarge = async(start = CoroutineStart.UNDISPATCHED) { guest.example() }
         host.send(FromHost.ExampleFor(asked = 2, example(MOST_EXAMPLE_PILES + 1)).written())
         assertNull(tooLarge.await())
+    }
+
+    @Test
+    fun anExampleIsAskedForOnceForAsLongAsTheTableIsTheSame() = runTest {
+        val table = TableView(listOf(PileView(PileId("pile"), "", PileLayout.STACK, listOf(Card(Rank.ACE, Suit.SPADES)))))
+        visiting()
+        host.send(seated.copy(guide = Guide(listOf("Play."), hasExample = true)).written())
+        guest.visit.first { it.place != null }
+
+        val first = async(start = CoroutineStart.UNDISPATCHED) { guest.example() }
+        host.send(FromHost.ExampleFor(asked = 1, Example(table, listOf("Ann", "Bea"))).written())
+        first.await()
+
+        assertEquals(listOf("Ann", "Bea"), guest.example()?.players)
+        assertEquals(1, lines.second.sent.count { readFromGuest(it) is FromGuest.AskExample })
+    }
+
+    @Test
+    fun theStepsOfAnExampleAreCutToFitAScreen() = runTest {
+        val table = TableView(listOf(PileView(PileId("pile"), "", PileLayout.STACK, listOf(Card(Rank.ACE, Suit.SPADES)))))
+        visiting()
+        host.send(seated.copy(guide = Guide(listOf("Play."), hasExample = true)).written())
+        guest.visit.first { it.place != null }
+
+        val shown = async(start = CoroutineStart.UNDISPATCHED) { guest.example() }
+        host.send(FromHost.ExampleFor(asked = 1, Example(table, listOf("You"), List(400) { ExampleStep(table, after = 99_999, said = "x".repeat(200)) })).written())
+
+        val steps = checkNotNull(shown.await()).steps
+        assertEquals(300, steps.size)
+        assertEquals(setOf(10_000 to "x".repeat(LONGEST_SAID)), steps.map { it.after to it.said }.toSet())
     }
 
     @Test

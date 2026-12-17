@@ -142,6 +142,12 @@
     <string name="how_to_play">How to play</string>
     <string name="notebook">Notebook</string>
     <string name="how_to_play_example">The table just after the deal</string>
+    <string name="how_to_play_watch">Watch an example</string>
+    <string name="example_play">Play</string>
+    <string name="example_pause">Pause</string>
+    <string name="example_replay">Replay</string>
+    <string name="example_step">Step</string>
+    <string name="example_usual_rules">Played with the usual house rules</string>
     <string name="how_to_play_rules">House rules at this table</string>
     <string name="how_to_play_on">On</string>
     <string name="how_to_play_off">Off</string>

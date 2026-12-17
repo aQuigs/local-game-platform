@@ -84,6 +84,7 @@ scripts/screenshot.sh [name]         # → screenshots/<name>.png
 scripts/pr-media.sh <file> <caption>...  # upload shots, print the PR's media table
 ./gradlew -q :tools:guest:run --args="<host> <port> <name> [pause ms]"  # a player from the Mac
 ./gradlew -q :tools:host:run --args="<name> [players] [port] [seed] [game]"  # a host on the Mac: emulator types 10.0.2.2, browser opens http://localhost:29452 or the invite it prints
+./gradlew -q :tools:recorder:run --args="<game> <seats> <most moves> <first>..<last seed> [notice...]"  # a game to watch in How to play, as Kotlin for its module; write each line from what it prints
 <python with playwright> scripts/browser-night.py  # two browsers play; first :tools:host:installDist
 # The app and players on the Mac play a real night. First assembleDebug assembleDebugAndroidTest (or assembleRelease), :tools:guest:installDist :tools:host:installDist
 scripts/emulator-lock.sh scripts/hosted-night.sh [debug|release] [scenario...]  # night shithead hearts dominoes train uno phase10 flip7 (debug), smoke (release), silent away visit link killed invited; browser needs PYTHON=<python with playwright>
@@ -103,7 +104,7 @@ transport/internet/  # friends elsewhere: the router, the invite, the encryption
 device/              # the ports on Android; sounds/ holds its recordings (CC0 or public domain, from Kenney's packs, Freesound, Wikimedia Commons and the Internet Archive, but for the Dark Tower's, which are of the original appliance and credited on the Well of Souls site to "Death Lock"; the two chimes are synthesized)
 app/                 # MainActivity, GameNightModel (which screen shows) and ui/ (the pages in tools/ draw its pictures, each as its first lines say)
 app/src/sharedTest/  # screen tests, run on the JVM and on the emulator; androidTest/ has what needs a device
-tools/               # for development only: guest, host, nights (whole nights at random, with everything going wrong), and music (the scores of what the app plays)
+tools/               # for development only: guest, host, nights (whole nights at random, with everything going wrong), recorder (the games to watch in How to play), and music (the scores of what the app plays)
 build-logic/         # the Gradle setup modules share
 ```
 

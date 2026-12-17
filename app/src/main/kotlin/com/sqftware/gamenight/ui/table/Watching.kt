@@ -3,10 +3,16 @@ package com.sqftware.gamenight.ui.table
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,18 +41,24 @@ import com.sqftware.gamenight.ui.theme.LocalTableColors
 internal fun Watching(words: String, holdup: Holdup?, margin: Dp) {
     val said = if (holdup == null) words else holdup.words
 
-    Surface(Modifier.fillMaxWidth().outTo(margin), color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column {
-            HorizontalDivider()
-            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = margin), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.ic_show), contentDescription = null, Modifier.size(22.dp), LocalTableColors.current.playable)
-                Text(stringResource(R.string.table_watching), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                said?.let {
-                    Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(it, Modifier.weight(1f, fill = false), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                holdup?.let { OutlinedButton(it.onWayOut) { Text(it.wayOut) } }
-            }
+    TableBar(Modifier.outTo(margin), margin) {
+        Icon(painterResource(R.drawable.ic_show), contentDescription = null, Modifier.size(22.dp), LocalTableColors.current.playable)
+        Text(stringResource(R.string.table_watching), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        said?.let {
+            Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(it, Modifier.weight(1f, fill = false), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        holdup?.let { OutlinedButton(it.onWayOut) { Text(it.wayOut) } }
+    }
+}
+
+/** A bar across the foot of a table, as where a device that only watches would have its cards, with [top] over a row of its [content] kept [padding] in from its sides. */
+@Composable
+internal fun TableBar(modifier: Modifier, padding: Dp, top: @Composable () -> Unit = { HorizontalDivider() }, content: @Composable RowScope.() -> Unit) {
+    Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))) {
+            top()
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = padding), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically, content)
         }
     }
 }

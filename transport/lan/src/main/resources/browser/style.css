@@ -147,6 +147,8 @@ a { color: var(--gold); }
 /* A phone's window held upright, which draw.js scales down to fit, with a table only to look at in it */
 .example { width: min(100%, 30dvh); aspect-ratio: 1 / 2; margin: 0 auto; overflow: hidden; border-radius: 12px; pointer-events: none; }
 .example iframe { width: 400px; height: 800px; border: 0; transform: scale(var(--scale, 0)); transform-origin: 0 0; }
+.guide .watch { justify-self: center; }
+.guide .watch::before { width: 18px; height: 18px; margin: -2px 8px 0 0; }
 .worths { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 10px; color: var(--cream); overflow-wrap: normal; }
 .worths .pieces { display: flex; justify-content: center; --card: 36px; }
 .rule > :last-child, .worths > :nth-child(3n) { color: var(--gold); text-align: right; }
@@ -252,11 +254,30 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .near > .group:not(.middle) { --card: calc(var(--base) * .9); }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; width: min(100%, 760px); min-height: 48px; }
 .hint { color: var(--soft); }
-/* Across the foot of the page, where a seat's cards and buttons would be */
-.watching { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; margin: 0 -16px; padding: 0 16px; border-top: 1px solid #ffffff1f; background: var(--felt-raised); font-size: 1.1rem; }
+/* Across the foot of the page, where a seat's cards and buttons would be, and under a replay */
+.watching, .replay .bar { min-height: 56px; padding: 0 16px; border-top: 1px solid #ffffff1f; background: var(--felt-raised); font-size: 1.1rem; }
+.watching { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 -16px; }
 .watching::before { content: ""; flex: none; width: 22px; height: 22px; background: var(--gold); mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'/></svg>"); }
 .watching span { overflow: hidden; color: var(--soft); text-overflow: ellipsis; white-space: nowrap; }
 .watching span::before { content: "·"; margin-right: 10px; }
+/* An example's game played over the whole page, in a phone's window as tall as fits over its bar, which has room for its longest line under the one shown */
+.replay { position: fixed; inset: 0; z-index: 4; display: flex; flex-direction: column; background: var(--felt); }
+.replay .example { flex: 1; width: auto; height: 0; max-width: 100%; border-radius: 0; }
+.replay .bar { display: grid; grid-template-columns: 1fr repeat(3, 48px); align-items: center; column-gap: 10px; padding-bottom: env(safe-area-inset-bottom); border-top: 0; }
+.replay progress { grid-column: 1 / -1; width: calc(100% + 32px); height: 3px; margin: 0 -16px 8px; accent-color: var(--gold); }
+.replay .said { display: grid; grid-column: 1 / -1; color: var(--cream); }
+.replay .said > * { grid-area: 1 / 1; margin: 0; }
+.replay .said span { visibility: hidden; }
+.replay .bar small { color: var(--soft); font-size: .9rem; }
+.replay .bar button { width: 48px; height: 48px; border: 0; border-radius: 50%; background: none; color: var(--cream); }
+.replay .bar button:disabled { opacity: .4; }
+/* The app's icons, in the color of their words */
+.watch::before, .replay .bar button::before { content: ""; display: inline-block; width: 24px; height: 24px; background: currentColor; mask: var(--icon) center / contain no-repeat; vertical-align: middle; }
+.watch, .replay .play { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M8,5v14l11,-7z'/></svg>"); }
+.replay .pause { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6,19h4V5H6v14zM14,5v14h4V5h-4z'/></svg>"); }
+.replay .again { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12,5V1L7,6l5,5V7c3.31,0 6,2.69 6,6s-2.69,6 -6,6 -6,-2.69 -6,-6H4c0,4.42 3.58,8 8,8s8,-3.58 8,-8 -3.58,-8 -8,-8z'/></svg>"); }
+.replay .step { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6,18l8.5,-6L6,6v12zM16,6v12h2V6h-2z'/></svg>"); }
+.replay .close { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6,6L18,18M18,6L6,18' stroke='black' stroke-width='2' stroke-linecap='round'/></svg>"); }
 /* On a phone it has only what room the buttons leave, so that they stay on one line and the cards stay where they are */
 @media (max-width: 480px) {
     .controls { column-gap: 8px; }

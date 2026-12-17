@@ -151,6 +151,9 @@ class Match<S> private constructor(
     /** Whether a seat that cannot move now loses by it, as its time runs out or others race it. Not while a result waits, which goes on without whoever is gone. */
     val isRealTime: Boolean get() = isRace || ready.isEmpty() && timer != null
 
+    /** Whether the move that led here was only tried, and changed nothing but what its seat is told. */
+    val wasTried: Boolean get() = mover != null && mover in refusals
+
     /** Whether something happens next by itself. */
     val goesOnward: Boolean get() = next != null
 

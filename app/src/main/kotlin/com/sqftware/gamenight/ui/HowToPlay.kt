@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.ui
 
 import android.view.WindowManager
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,13 +55,12 @@ import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.HouseRule
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.ui.pieces.look
+import com.sqftware.gamenight.ui.table.Replay
 import com.sqftware.gamenight.ui.table.StillTable
 import com.sqftware.gamenight.ui.theme.Cloth
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** How long a tip shows, unless the player touches the screen first. */
@@ -175,20 +175,25 @@ fun OverAll(onClose: () -> Unit, content: @Composable (close: @Composable () -> 
 /** Where How to play gets the example of its table that it opens with, or null where there is none. */
 val LocalExample = staticCompositionLocalOf<suspend () -> Example?> { { null } }
 
-/** An example dealt on this phone, off the main thread. */
-fun dealtHere(example: () -> Example?): suspend () -> Example? = { withContext(Dispatchers.Default) { example() } }
-
 /** How [game] is played at this table, over the whole screen. */
 @Composable
 fun HowToPlay(game: String, guide: Guide, onClose: () -> Unit) {
     val wording = LocalWording.current
     val deal = LocalExample.current
     val example by produceState<Example?>(null, deal, guide) { value = deal() }
+    var watching by rememberSaveable { mutableStateOf(false) }
 
     OverAll(onClose) { close ->
+        // Not once the host has changed to a game without steps
+        val watched = example?.takeIf { watching && it.steps.isNotEmpty() }
+        if (watched != null) {
+            BackHandler { watching = false }
+            return@OverAll Replay(watched, byUsualRules = watched.rules != guide.rules) { watching = false }
+        }
+
         Page(footer = { close() }) {
             Text(wording.of(game), style = MaterialTheme.typography.displaySmall)
-            example?.let { StillTable(it) }
+            example?.let { StillTable(it) { watching = true } }
 
             // What to look up comes after what it is all for, but before the rest
             Goal(guide)

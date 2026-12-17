@@ -43,8 +43,8 @@ private const val PATH = "/table"
 // often whether it is still there, and takes it for gone after twice as long with no answer.
 private val ASK_EVERY = 3.seconds
 
-// Far more than a table of cards comes to, and little enough that a stranger on the network cannot fill the host's memory
-private const val LARGEST_MESSAGE = 256 * 1024L
+/** The most a guest takes in one message: far more than a table of cards comes to, and little enough that a stranger on the network cannot fill the host's memory. */
+const val LARGEST_MESSAGE = 256 * 1024L
 
 // A guest only asks for a seat, makes moves and chats
 private const val LARGEST_FROM_GUEST = 16 * 1024L
