@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.awaitGone
 import com.sqftware.gamenight.platform.Chat
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.show
@@ -112,7 +113,7 @@ class WatchingTest {
 
         watchers = listOf("Dan", "Eve", "Fay")
         compose.onNodeWithText("Eve is watching").assertIsDisplayed()
-        awaitGone("Eve is watching")
+        compose.awaitGone("Eve is watching")
         compose.onNodeWithText("Fay is watching").assertDoesNotExist()
 
         watchers = listOf("Dan")
@@ -120,10 +121,5 @@ class WatchingTest {
         watchers = listOf("Dan", "Eve")
         compose.waitForIdle()
         compose.onNodeWithText("Eve is watching").assertDoesNotExist()
-    }
-
-    private fun awaitGone(text: String) {
-        compose.mainClock.advanceTimeBy(4_000)
-        compose.waitUntil(5_000) { !compose.shows(text) }
     }
 }

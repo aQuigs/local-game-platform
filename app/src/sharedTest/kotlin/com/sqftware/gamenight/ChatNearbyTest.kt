@@ -32,12 +32,6 @@ class ChatNearbyTest : PhonesNearby() {
 
     private fun type(text: String) = compose.onNodeWithTag(REMARK_TAG).performTextInput(text)
 
-    /** What pops up goes again by itself. */
-    private fun awaitGone(text: String) {
-        compose.mainClock.advanceTimeBy(4_000)
-        await("\"$text\" to go") { !compose.shows(text) }
-    }
-
     /** On a device, the first press of back may only put the keyboard away. */
     private fun close() {
         while (compose.shows(hasTestTag(REMARK_TAG))) compose.back()
@@ -53,7 +47,7 @@ class ChatNearbyTest : PhonesNearby() {
         bea.says("Anyone there?")
         awaitText("Anyone there?")
         shoot("chat-arrives-lobby")
-        awaitGone("Anyone there?")
+        compose.awaitGone("Anyone there?")
         awaitText("1")
         shoot("chat-unread-lobby")
 
@@ -75,7 +69,7 @@ class ChatNearbyTest : PhonesNearby() {
         awaitDescribed("Chat, 1 unread")
         awaitText("Good luck")
         shoot("chat-arrives-table")
-        awaitGone("Good luck")
+        compose.awaitGone("Good luck")
         shoot("chat-unread-table")
         tap("Chat, 1 unread")
         awaitText("Good luck")

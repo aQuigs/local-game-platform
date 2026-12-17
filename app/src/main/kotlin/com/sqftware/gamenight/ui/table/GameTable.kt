@@ -79,6 +79,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.pieces
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Mark
+import com.sqftware.gamenight.ui.MarkSize
 import com.sqftware.gamenight.ui.Wording
 import com.sqftware.gamenight.ui.chat.ChatMark
 import com.sqftware.gamenight.ui.chat.LocalChat
@@ -97,8 +98,11 @@ import kotlin.math.min
 /** A card in a hand that has room for it is this much wider than one on the table may be, and one at another player's seat as much narrower. */
 internal const val NEARER = 1.4f
 
-/** The room that the way to read how to play takes of one of the table's far corners, and the way into the chat of the other. */
+/** The room that the menu takes of one of the table's far corners, and the way into the chat of the other. */
 private val Corner = 26.dp
+
+/** And beside the menu, the way to read how to play: a mark, and the gap between them. */
+private val Beside = MarkSize + Gap
 
 /** As much of a tablet as a table takes, in the middle of it: cards are no larger there, and would only lie farther apart. */
 private val Widest = 640.dp
@@ -136,7 +140,7 @@ private fun Modifier.lowered(least: Dp?, deepest: Dp): Modifier = if (least == n
     layout(placed.width, placed.height - depth) { placed.place(0, 0) }
 }
 
-/** Any game's table, with the hand in [order], or what looms over it. Its [menu] may have a [heading]. */
+/** Any game's table, with the hand in [order], or what looms over it. Its [menu] may have a [heading], and a mark beside it to read [how to play][onGuide]. */
 @Composable
 fun GameTable(
     ui: TableUi,
@@ -148,6 +152,7 @@ fun GameTable(
     onOrder: ((HandOrder) -> Unit)? = null,
     racks: Racks = remember { Racks() },
     onNotebook: (() -> Unit)? = null,
+    onGuide: (() -> Unit)? = null,
     animated: Boolean = ValueAnimator.areAnimatorsEnabled(),
 ) = CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated, own = ui.seats.singleOrNull { it.here }?.seat), LocalUnsure provides rememberUnsure(ui.unsure), LocalDeck provides ui.view.deck, LocalTicks provides ui.view.ticks, LocalPremoves provides ui.premoves) {
     val rising = rememberRising(ui, animated)
@@ -156,12 +161,20 @@ fun GameTable(
     val looms = tables.any { it.view.looming != null }
     val items by rememberUpdatedState(menu)
     val title by rememberUpdatedState(heading)
+    val guide by rememberUpdatedState(onGuide)
     // One for either table, or an open one would close as a tower gets up or lies down
-    val menuMark = remember { movableContentOf { place: Modifier -> if (items.isNotEmpty()) TableMenu(items, place, title) } }
+    val menuMark = remember {
+        movableContentOf { place: Modifier ->
+            Row(place, Arrangement.spacedBy(Gap)) {
+                guide?.let { Mark(stringResource(R.string.how_to_play), "?", it) }
+                if (items.isNotEmpty()) TableMenu(items, heading = title)
+            }
+        }
+    }
 
     Box(modifier.fillMaxSize().then(if (looms) Modifier.cutByRail(past) else Modifier)) {
         tables.firstOrNull { it.view.looming == null }?.let { table ->
-            Seen(table === ui) { OpenTable(table, onMove, it.beneath(rising), { place -> if (!looms) menuMark(place) }, order, onOrder, racks, onNotebook, seesWhole = rising.before != null) }
+            Seen(table === ui) { OpenTable(table, onMove, it.beneath(rising), { place -> if (!looms) menuMark(place) }, if (onGuide == null) Corner else Corner + Beside, order, onOrder, racks, onNotebook, seesWhole = rising.before != null) }
         }
         if (rising.before != null) RisingTower({ rising.part }, { rising.now?.run { copy(at = at - rising.corner) } }, Modifier.matchParentSize())
         tables.firstOrNull { it.view.looming != null && (it === ui || rising.isUpright) }?.let { table ->
@@ -180,13 +193,14 @@ private fun Seen(isNow: Boolean, table: @Composable (Modifier) -> Unit) {
     CompositionLocalProvider(LocalFlight provides if (isNow) flight else still) { table(if (isNow) Modifier else Modifier.clearAndSetSemantics {}) }
 }
 
-/** The table itself, in strips from the far side of it to the near one. */
+/** The table itself, in strips from the far side of it to the near one, with the [menu] in a far [corner] of that width. */
 @Composable
 private fun OpenTable(
     ui: TableUi,
     onMove: (Seat, Move) -> Unit,
     modifier: Modifier,
     menu: @Composable (Modifier) -> Unit,
+    corner: Dp,
     order: HandOrder,
     onOrder: ((HandOrder) -> Unit)?,
     racks: Racks,
@@ -214,7 +228,8 @@ private fun OpenTable(
     @Composable
     fun FarSeats(strip: Strip, end: Dp = 0.dp, most: Int = Int.MAX_VALUE, start: Dp = 0.dp) {
         if (strip.groups.isEmpty()) {
-            Spacer(Modifier.height(max(start, end)))
+            // As high as a mark in a corner, however wide those in it are
+            Spacer(Modifier.height(if (max(start, end) > 0.dp) Corner else 0.dp))
             return
         }
 
@@ -314,7 +329,7 @@ private fun OpenTable(
                         Column(Modifier.weight(1f), Arrangement.spacedBy(Gap)) {
                             AmongTheCards {
                                 FarthestSeats()
-                                Strips(plan, plan.strips - plan.nearTable, board = null, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
+                                Strips(plan, plan.strips - plan.nearTable, board = null, ui, touches, corner, Modifier.weight(1f)) { FarSeats(it) }
                             }
                         }
                     } else if (plan.board == null) {
@@ -332,8 +347,8 @@ private fun OpenTable(
                                 }
                             } else {
                                 // All but the board, which needs all the height there is
-                                FarthestSeats(Corner, most = if (plan.farTable.room(side) < Crowded) (Crowded / MaterialTheme.typography.smallPrint.height()).toInt() else 2)
-                                Strips(plan, plan.strips, board = null, ui, touches, Modifier.weight(1f), if (plan.board == null) emptyList() else plan.wholes) { FarSeats(it) }
+                                FarthestSeats(corner, most = if (plan.farTable.room(side) < Crowded) (Crowded / MaterialTheme.typography.smallPrint.height()).toInt() else 2)
+                                Strips(plan, plan.strips, board = null, ui, touches, corner, Modifier.weight(1f), if (plan.board == null) emptyList() else plan.wholes) { FarSeats(it) }
                             }
                         }
                         NearSeat(side, tallest = this@BoxWithConstraints.maxHeight / if (plan.board == null) 3f else 5 * min(LocalDensity.current.fontScale, 1.3f), isBesideBoard = plan.board != null, least = if (plan.isBoardBeside) null else plan.nearTableHeight(side))
@@ -342,8 +357,8 @@ private fun OpenTable(
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
                     AmongTheCards(tallyAbove = true) {
-                        FarthestSeats(Corner)
-                        Strips(plan, plan.strips, plan.board, ui, touches, Modifier.weight(1f)) { FarSeats(it) }
+                        FarthestSeats(corner)
+                        Strips(plan, plan.strips, plan.board, ui, touches, corner, Modifier.weight(1f)) { FarSeats(it) }
                     }
                     NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.run { if (!plan.isTight || plan.board?.isLaid == true) maxHeight / 5 else if (plan.hand?.look?.isAllFace == true) maxHeight / 7 else min(maxHeight / 5, maxHeight - maxWidth - AroundBoard - plan.besideBoard) }, least = leastStrips(plan, ui, this@BoxWithConstraints.maxWidth))
                 }
@@ -354,6 +369,7 @@ private fun OpenTable(
 
         Flying(LocalFlight.current, ui.view)
         PieceCloseup(closeup, ui)
+        HoldTip(ui, drawn, plan.hand)
     }
 }
 
@@ -428,9 +444,9 @@ private fun leastStrips(plan: TablePlan, ui: TableUi, width: Dp): Dp? {
     return said(plan, plan.strips, ui, density) + plan.height(width, with(density) { MaterialTheme.typography.pileName.lineHeight.toDp() }, LeastMiddle)
 }
 
-/** The cards in [strips], and any [board] or [whole] piles amid them, with what is said of them, and the [seats] of every row across the table but the first. Each strip has the height its cards need, and what is over is shared out. */
+/** The cards in [strips], and any [board] or [whole] piles amid them, with what is said of them, and the [seats] of every row across the table but the first. Each strip has the height its cards need, and what is over is shared out. The farthest keeps clear of a [corner] it shares. */
 @Composable
-private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: TableUi, touches: Touches, modifier: Modifier, whole: List<PileView> = plan.wholes, seats: @Composable (Strip) -> Unit) {
+private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: TableUi, touches: Touches, corner: Dp, modifier: Modifier, whole: List<PileView> = plan.wholes, seats: @Composable (Strip) -> Unit) {
     val type = MaterialTheme.typography
     val name = type.pileName.height()
     val hasFacts = ui.view.hasFactsAmid(plan)
@@ -452,7 +468,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
             fun Across(strip: Strip, alignment: Alignment, ours: List<SideScore> = emptyList(), theirs: List<SideScore> = emptyList()) {
                 // Beside a board there may be no room for any but cards, which are in play
                 if (strip in strips && (plan.board == null || strip.hasCards || middle >= Smallest)) {
-                    val end = if (strip == plan.farTable && plan.sharesCorners) Corner else 0.dp
+                    val end = if (strip == plan.farTable && plan.sharesCorners) corner else 0.dp
                     val start = if (LocalChat.current == null) 0.dp else end
 
                     Row(Modifier.weight(strip.height(this@BoxWithConstraints.maxWidth - start - end, name, middle).value).padding(start = start, end = end), verticalAlignment = Alignment.CenterVertically) {

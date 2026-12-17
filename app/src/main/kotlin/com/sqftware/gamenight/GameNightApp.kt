@@ -37,6 +37,8 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.NightScores
 import com.sqftware.gamenight.ui.OverAll
+import com.sqftware.gamenight.ui.PoppingUp
+import com.sqftware.gamenight.ui.ShowingOnce
 import com.sqftware.gamenight.ui.access.optional
 import com.sqftware.gamenight.ui.access.required
 import com.sqftware.gamenight.ui.chat.Chatting
@@ -75,7 +77,11 @@ import kotlinx.coroutines.flow.first
  * before sitting at a table, where [cues] tell of what happens and there may be [music]. A host's code is read with [scanner].
  */
 @Composable
-fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: Cues, music: Music, scanner: CodeScanner) {
+fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: Cues, music: Music, scanner: CodeScanner) =
+    ShowingOnce(model.shownOnce::first) { PoppingUp { Screens(model, network, notices, cues, music, scanner) } }
+
+@Composable
+private fun Screens(model: GameNightModel, network: Access, notices: Access, cues: Cues, music: Music, scanner: CodeScanner) {
     val nearby = network.required()
     val looking = network.optional()
     val noticed = notices.optional()
@@ -394,22 +400,25 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel) {
     val parted = visit.parted
 
     GameNightTheme(model.look.with(place?.look.orEmpty()::get)) {
-        when {
-            parted != null -> PartedScreen(table, parted, onRejoin = { model.visit(table) }, onLeave = { model.leave(screen) })
+        // Over the root's, for what pops up to be in the host's look too
+        PoppingUp {
+            when {
+                parted != null -> PartedScreen(table, parted, onRejoin = { model.visit(table) }, onLeave = { model.leave(screen) })
 
-            // Nor while a game that is dealt is yet to be shown, which is all there is to see of joining one under way
-            place == null || link == null && place.match != null -> JoiningScreen(table, onLeave = model::home)
+                // Nor while a game that is dealt is yet to be shown, which is all there is to see of joining one under way
+                place == null || link == null && place.match != null -> JoiningScreen(table, onLeave = model::home)
 
-            else -> Chatting(screen.chat, place.me, visit.returning, place.watchers) {
-                // Not their look, which is the host's here
-                WithSettings(model, listOf(Setting.SOUND)) {
-                    if (link == null) {
-                        GuestLobby(place, visit.returning, model.favorites, onVote = screen.visited::vote, onLeave = model::home)
-                    } else {
-                        val watching = place.watching?.let { stringResource(if (place.isNext) R.string.table_next else R.string.table_no_seat) }
-                        val role = Role.Guest(place.host, visit.returning, watching, onLeave = model::home)
+                else -> Chatting(screen.chat, place.me, visit.returning, place.watchers) {
+                    // Not their look, which is the host's here
+                    WithSettings(model, listOf(Setting.SOUND)) {
+                        if (link == null) {
+                            GuestLobby(place, visit.returning, model.favorites, onVote = screen.visited::vote, onLeave = model::home)
+                        } else {
+                            val watching = place.watching?.let { stringResource(if (place.isNext) R.string.table_next else R.string.table_no_seat) }
+                            val role = Role.Guest(place.host, visit.returning, watching, onLeave = model::home)
 
-                        TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }, watchers = place.watchers, premoves = model.premoves) { model.notebooks[place.match, it] }
+                            TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }, watchers = place.watchers, premoves = model.premoves) { model.notebooks[place.match, it] }
+                        }
                     }
                 }
             }

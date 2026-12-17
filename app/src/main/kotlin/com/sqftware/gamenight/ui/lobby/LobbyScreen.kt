@@ -50,6 +50,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.Buttons
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.GameTitle
+import com.sqftware.gamenight.ui.Goal
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
 import com.sqftware.gamenight.ui.LocalWording
@@ -319,6 +320,8 @@ fun GuestLobby(place: Place, returning: Boolean, favorites: Set<String>, onVote:
             if (place.watching != null) {
                 Text(pluralStringResource(R.plurals.lobby_will_watch, place.seats, LocalWording.current.of(place.game), place.seats), style = MaterialTheme.typography.bodyLarge)
             }
+            // For a newcomer to read up while the host gets ready
+            Goal(place.guide)
             HouseRules(place.guide.rules)
         }
     } else {
@@ -386,13 +389,13 @@ private fun Lobby(
     }
 }
 
-/** The house [rules] a game is played by, with [onChange] for the host to change them. */
+/** The house [rules] a game is played by, with [onChange] for the host to change them, or as they are at this table for a guest. */
 @Composable
 private fun HouseRules(rules: List<HouseRule>, onChange: (() -> Unit)? = null) {
     if (rules.isEmpty()) return
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Heading(stringResource(R.string.setup_house_rules), stringResource(R.string.lobby_rules_change), onChange)
+        Heading(stringResource(if (onChange == null) R.string.how_to_play_rules else R.string.setup_house_rules), stringResource(R.string.lobby_rules_change), onChange)
         rules.forEach { RuleRow(it) }
     }
 }

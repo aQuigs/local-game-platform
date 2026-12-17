@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -63,7 +64,10 @@ import com.sqftware.gamenight.ui.Buttons
 import com.sqftware.gamenight.ui.HowToPlay
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
+import com.sqftware.gamenight.ui.LocalFirstTime
+import com.sqftware.gamenight.ui.LocalPopUps
 import com.sqftware.gamenight.ui.LocalWording
+import com.sqftware.gamenight.ui.PopUp
 import com.sqftware.gamenight.ui.chat.ChatButton
 import com.sqftware.gamenight.ui.chat.LocalChat
 import com.sqftware.gamenight.ui.pieces.left
@@ -71,6 +75,7 @@ import com.sqftware.gamenight.ui.pieces.seconds
 import com.sqftware.gamenight.ui.share
 import com.sqftware.gamenight.ui.theme.insideRail
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 data class Player(val seat: Seat, val name: String, val away: Boolean = false)
@@ -183,6 +188,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     var isResultAside by rememberSaveable { mutableStateOf(false) }
     var leaving by rememberSaveable { mutableStateOf(false) }
     var reading by rememberSaveable { mutableStateOf(false) }
+    val read = { reading = true }.takeUnless { guide.isEmpty }
     var lookingBack by rememberSaveable { mutableStateOf(false) }
     var counting by rememberSaveable { mutableStateOf(false) }
     var noting by rememberSaveable(hidden) { mutableStateOf(false) }
@@ -208,6 +214,9 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
         chat?.closesIt = remarkIsAMove
         onDispose { chat?.closesIt = false }
     }
+
+    val readingIsAMove = readingIsAMove(shown?.moves?.takeIf { own != null })
+    if (readingIsAMove == false) guide.goal?.let { FirstGame(game, it) { reading = true } }
 
     val wayOut = when {
         role is Role.Runner && !over -> R.string.table_put_away
@@ -281,7 +290,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     }
                 },
                 Modifier.insideRail(),
-                menu = listOfNotNull(MenuItem(R.string.how_to_play) { reading = true }.takeUnless { guide.isEmpty }, (role as? Role.Host)?.let { MenuItem(R.string.invite_back, it.onInvite) }) + LocalSettings.current +
+                menu = listOfNotNull(read?.let { MenuItem(R.string.how_to_play, it) }, (role as? Role.Host)?.let { MenuItem(R.string.invite_back, it.onInvite) }) + LocalSettings.current +
                     listOfNotNull(links.first().log?.let { MenuItem(R.string.share_log) { scope.launch { context.share("game-log.txt", it) } } }, MenuItem(wayOut, leave)),
                 heading = if (watchers.isEmpty()) null else stringResource(R.string.table_watchers, allOf(watchers)),
                 order = order ?: if (shown.view.bySuit) HandOrder.SUIT else HandOrder.RANK,
@@ -293,6 +302,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                 },
                 racks = orders?.racks ?: remember { Racks() },
                 onNotebook = { noting = true }.takeIf { pencil != null && own != null && shown.view.notebook != null && !hidden },
+                onGuide = read.takeUnless { readingIsAMove == true },
             )
 
             shown.hold?.let { Held(it, players, onGoOn = (role as? Role.Host)?.onGoOn, onPause = { leaving = true }) }
@@ -325,6 +335,33 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     }
     if (lookingBack) {
         WhatHappened(told, players, onClose = { lookingBack = false })
+    }
+}
+
+/** Whether reading how to play is a move of the seat here, as in Mao, which the first [moves] it is offered tell, and null until then. */
+@Composable
+private fun readingIsAMove(moves: List<Move>?): Boolean? {
+    var known by remember { mutableStateOf<Boolean?>(null) }
+
+    if (known == null && !moves.isNullOrEmpty()) known = Move.Use(Feature.GUIDE) in moves
+
+    return known
+}
+
+/** Pops up what [game] is all for, its [goal], with a way to [read][onRead] how it is played, the first time this phone shows it. */
+@Composable
+private fun FirstGame(game: String, goal: String, onRead: () -> Unit) {
+    val popUps = LocalPopUps.current ?: return
+    val chat = LocalChat.current
+    val firstTime = LocalFirstTime.current
+    val wording = LocalWording.current
+    val title = stringResource(R.string.how_to_play_first, wording.of(game))
+    val action = stringResource(R.string.how_to_play)
+
+    LaunchedEffect(Unit) {
+        // Not under the chat, where it would go unseen
+        snapshotFlow { chat?.isOpen == true }.first { !it }
+        if (firstTime("goal.$game")) popUps.showSnackbar(PopUp(title, wording.of(goal), onRead, mostLines = 3, actionLabel = action))
     }
 }
 

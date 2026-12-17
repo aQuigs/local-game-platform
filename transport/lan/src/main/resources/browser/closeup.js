@@ -1,5 +1,6 @@
 import { h } from './dom.js';
 import { SLOP, follow, swallowClick } from './drag.js';
+import { lookOf } from './pieces.js';
 
 // How long the pointer is held still for, longer than a click takes
 const HOLD = 450;
@@ -12,7 +13,19 @@ const ZOOM = 2.5;
 const LIFT = 80;
 
 // As the app's `Piece.isFaceSeen`
-const FACE_UP = '.table :is(.card[data-face]:not(.orb, [data-face$=undefined]), .flap:not(.shut), .portrait:not(:has(> i)), .headshot:not(.faceless))';
+const FACE_SEEN = ':is(.card[data-face]:not(.orb, [data-face$=undefined]), .flap:not(.shut), .portrait:not(:has(> i)), .headshot:not(.faceless))';
+const FACE_UP = `.table ${FACE_SEEN}`;
+
+// Flagged once the tip on holding a piece has been shown, as the app's `HOLD_TIP`
+const HOLD_TIP = 'tip:hold';
+let isTipped = Boolean(localStorage.getItem(HOLD_TIP));
+
+// How far over what it points at, and how near the middle of the window, as wide as it may be, to stay in it
+const ABOVE = 8;
+const EDGE = 152;
+
+// How long it shows, unless the pointer goes down first, as in the app
+const TIP = 5_000;
 
 /** What is under that point of the page, even if clicks go through it. */
 function under(page, x, y) {
@@ -54,6 +67,31 @@ function enlarged({ clientX, clientY }) {
     document.body.append(node);
 
     return { aim, close: () => node.remove() };
+}
+
+/**
+ * Over the first piece that can be held to see it large, one in the hand if there is any, the first time this browser has one to show, says that it can be, for a
+ * while or until the next touch. `pileOf` finds a pile by its key.
+ */
+export function tipHold(pileOf) {
+    const held = !isTipped && (document.querySelector(`.table .hand ${FACE_SEEN}`) ?? document.querySelector(FACE_UP));
+    if (!held) return;
+
+    isTipped = true;
+    localStorage.setItem(HOLD_TIP, 'shown');
+    const { left, top, width } = held.getBoundingClientRect();
+    const at = `left: clamp(${EDGE}px, ${left + width / 2}px, calc(100vw - ${EDGE}px)); top: ${top - ABOVE}px`;
+    const isCard = lookOf(pileOf(held.closest('[data-pile]')?.dataset.pile) ?? {}).isCard;
+    const tip = h('div', { class: 'tip', role: 'status', style: at }, `Hold a ${isCard ? 'card' : 'piece'} to see it large`);
+    const gone = () => {
+        tip.remove();
+        removeEventListener('pointerdown', gone);
+    };
+
+    // Clicks go through it, and the first goes where it was meant
+    document.body.append(tip);
+    addEventListener('pointerdown', gone, { once: true });
+    setTimeout(gone, TIP);
 }
 
 /**

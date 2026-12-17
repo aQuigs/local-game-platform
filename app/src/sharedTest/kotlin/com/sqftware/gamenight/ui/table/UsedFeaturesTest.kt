@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.ui.table
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -74,5 +75,20 @@ class UsedFeaturesTest {
 
         compose.onNodeWithText("Close").performClick()
         compose.runOnIdle { assertEquals(listOf(Feature.GUIDE), link.used) }
+    }
+
+    @Test
+    fun aMarkBesideTheMenuOpensHowToPlay() {
+        show(listOf(Move.Use(Feature.CHAT)))
+
+        compose.onNodeWithContentDescription("How to play").performClick()
+        compose.onNodeWithText("The only rule I can tell you.").assertExists()
+    }
+
+    @Test
+    fun howToPlayIsOnlyInTheMenuWhereReadingItIsAMove() {
+        show(listOf(Move.Use(Feature.GUIDE)))
+
+        compose.onNodeWithContentDescription("How to play").assertDoesNotExist()
     }
 }
