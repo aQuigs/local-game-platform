@@ -217,6 +217,9 @@ class TableCues(private val settings: () -> CueSettings) {
         links.firstOrNull()?.let { follow(it, cues, own = it.seat.takeIf { links.size == 1 }, ticks, setsOff) } ?: cues.callOff()
     }
 
+    /** Gives what only this phone's player hears with [cues], as a touch that plays nothing. */
+    fun hear(heard: Heard, cues: Cues) = cues.give(heard)
+
     /** Has [cues] stand by through each game of [games], if they are to be heard. */
     suspend fun standBy(games: Flow<List<SeatLink>>, cues: Cues) = games.map { it.isNotEmpty() && settings().sound }.distinctUntilChanged().collectLatest { heard ->
         if (heard) {

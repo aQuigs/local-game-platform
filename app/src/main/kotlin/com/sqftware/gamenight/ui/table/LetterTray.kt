@@ -49,8 +49,6 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
 import com.sqftware.gamenight.table.LetterDie
 import com.sqftware.gamenight.words.LetterGrid
-import kotlin.math.PI
-import kotlin.math.sin
 import kotlin.random.Random
 
 /** The measures of a tray of so many dice a side, in how far apart they are. The page's tray.js has the same. */
@@ -117,7 +115,7 @@ internal val LetterTray = Whole(TRAY / (TRAY + TIMER), share = 0.7f) { pile, ui,
         val shake = remember(flight) { Animatable(if (flight.rolled.any { it.pile == pile.id }) 0f else 1f) }
         LaunchedEffect(shake) { shake.animateTo(1f, tween(SHAKE_MILLIS, easing = LinearEasing)) }
 
-        Box(Modifier.size(pitch * TRAY).graphicsLayer { translationX = sin(shake.value * SHAKES * PI.toFloat()) * (1 - shake.value) * size.width * 0.04f }.tray().spelling(typed != null, grid, { die, from -> spell(die, from) }, { write() }).testTag(pileTag(pile.id)).drawWithContent {
+        Box(Modifier.size(pitch * TRAY).graphicsLayer { translationX = shook(shake.value, SHAKES) * size.width * 0.04f }.tray().spelling(typed != null, grid, { die, from -> spell(die, from) }, { write() }).testTag(pileTag(pile.id)).drawWithContent {
             drawContent()
             trail(path)
             if (lifted < 1) lid(lifted)

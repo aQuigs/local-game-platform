@@ -52,6 +52,7 @@ import com.sqftware.gamenight.platform.HouseRule
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.Cloth
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -118,23 +119,32 @@ fun OnceTip(key: String, words: String, modifier: Modifier = Modifier, ready: Bo
         if (!seen || asked) return@LaunchedEffect
         asked = true
 
-        if (firstTime(key)) withTimeoutOrNull(TIP_MILLIS) {
-            val showing = launch { tip.show() }
-
-            touches.first()
-            showing.cancel()
-        }
+        if (firstTime(key)) tip.showAWhile(touches)
     }
 
-    // A box of its own, since the tooltip's keeps a modifier off its outermost layout, where an alignment in what it is in would be lost
-    Box(modifier) { Tip(words, tip, Modifier, isHeld = false, content) }
+    Tip(words, tip, modifier, isHeld = false, content)
+}
+
+/** Shows this tip for so many [millis], or until the screen is next [touched]. */
+@OptIn(ExperimentalMaterial3Api::class)
+internal suspend fun TooltipState.showAWhile(touched: Flow<Unit>, millis: Long = TIP_MILLIS) {
+    withTimeoutOrNull(millis) {
+        val showing = launch { show() }
+
+        touched.first()
+        showing.cancel()
+    }
 }
 
 /** [words] over [content] as [tip] says, or while it [isHeld]. A touch goes through them to what is under them. */
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-private fun Tip(words: String, tip: TooltipState, modifier: Modifier, isHeld: Boolean, content: @Composable () -> Unit) =
-    TooltipBox(TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above), { PlainTooltip { LetsTouchesThrough(); Text(words) } }, tip, modifier, enableUserInput = isHeld, content = content)
+internal fun Tip(words: String, tip: TooltipState, modifier: Modifier, isHeld: Boolean, content: @Composable () -> Unit) {
+    // A box of its own, since the tooltip's keeps a modifier off its outermost layout, where an alignment in what it is in would be lost, and points at all of it
+    Box(modifier, propagateMinConstraints = true) {
+        TooltipBox(TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above), { PlainTooltip { LetsTouchesThrough(); Text(words) } }, tip, enableUserInput = isHeld, content = content)
+    }
+}
 
 /** Lets every touch through the window this is drawn in, to what is under it. */
 @Composable

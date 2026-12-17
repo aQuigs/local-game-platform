@@ -338,12 +338,14 @@ internal val PileView.isAmongOthers get() = layout == PileLayout.CHAIN && place 
 internal fun PileView.Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) =
     CompositionLocalProvider(LocalDeck provides (deck ?: LocalDeck.current)) { kind.look.Face(piece, width, modifier, speaks, dimmed, step) }
 
-/** The piece at [position] in [pile]. Where pieces are picked, one that no play holds is dimmed. */
+/** The piece at [position] in [pile]. Where pieces are picked, one that no play holds is dimmed, and off a board shakes at a touch that does nothing else. */
 @Composable
 fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier: Modifier = Modifier) {
     val piece = pile.pieces[position]
     val offer = (touch as? Touch.Pieces)?.offer
     val playable = offer?.canPlay(pile.id, position) == true
+    val unplayable = offer != null && !playable
+    val canTouch = offer?.canTouch(pile.id, position) == true
     val isCarried = offer?.pick?.let { it.from == pile.id && position in pile.carried(it.positions) } == true
     val isAside = LocalPremoves.current.holds(PiecePlace(pile.id, position))
     // One that takes up all of its place would cover what is above it
@@ -360,17 +362,18 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     }
     val step = tumble?.step ?: 0
     // On a board a ring tells what can be picked, if any does, and the pieces under that one are its own
-    val dimmed = position in pile.faded || offer != null && !playable && (pile.place !is PilePlace.Cell || pile.layout == PileLayout.SUPPLY)
+    val dimmed = position in pile.faded || unplayable && (pile.place !is PilePlace.Cell || pile.layout == PileLayout.SUPPLY)
 
     pile.Face(
         if (offer?.isPicked(pile.id, position) == true) face?.inHand else face,
         width,
         modifier
             .offset(width * lean, width * lean * -0.8f - lift)
+            .then(if (unplayable && !canTouch && pile.place !is PilePlace.Cell) Modifier.refusing(PiecePlace(pile.id, position)) else Modifier)
             .drawnAs(PiecePlace(pile.id, position))
             .testTag(pieceTag(pile.id, position))
             .then(if (isAside || isCarried && !offer.isPicked(pile.id, position)) Modifier.ringed(Ring * 2, if (isAside) Ahead else touchable, width * pile.kind.look.corner) else Modifier)
-            .then(if (offer?.canTouch(pile.id, position) == true) Modifier.picking(touch, pile, position, width) else Modifier)
+            .then(if (canTouch) Modifier.picking(touch, pile, position, width) else Modifier)
             .then(if (touch is Touch.Whole && pile.isAmongOthers) Modifier.clickable(onClick = touch.onTouch) else Modifier)
             .rotate(lean * 60)
             .then(tumble?.motion ?: turning?.motion ?: Modifier)

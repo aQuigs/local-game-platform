@@ -7,3 +7,14 @@ export function hearing(told, before, { notice, hidesMoves }) {
 
     return !notice || said === was || isBack || (hidesMoves && notice.seat === undefined) ? told : [notice, ...told.slice(told[0]?.isPassing ? 1 : 0)].slice(0, MOST);
 }
+
+const wordless = (view) => JSON.stringify({ ...view, notice: undefined });
+
+/** Whether `now` is `before` but for what is said, as a try that was refused leaves it, which is no move. Only where moves are hidden can one be. As the app's `isRefused`. */
+export const isRefused = (now, before) => Boolean(before && now.hidesMoves) && wordless(now) === wordless(before);
+
+/** Whether the host answers with `now` a move its seat made on `tried`, and does not only tell it of someone else's, as the app's `answers` has it. */
+export const answers = (now, tried) => now.version > tried.version && now.offeredSince === now.version;
+
+/** The pile a try of `move` is made at: where it goes, or else what it moves, as the app's `Move.triedAt` has it. */
+export const triedAt = ({ type, to, with: other, pile }) => ({ play: to, take: to, flip: to, swap: other, roll: pile, flick: pile })[type];

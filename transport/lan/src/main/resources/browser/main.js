@@ -3,6 +3,7 @@ import './move.js';
 import { holdBack } from './back.js';
 import { lookClosely, tipHold } from './closeup.js';
 import { me } from './chat.js';
+import { tip } from './dom.js';
 import { draw, goalIn } from './draw.js';
 import { FRESH, marking, seeing } from './fresh.js';
 import { heard, later, wins } from './heard.js';
@@ -12,11 +13,11 @@ import { Offer, covers, isHand, keyOf, piecesOf } from './offer.js';
 import { deckOf, deckOfPrint } from './pieces.js';
 import { ALL_FACE, PRINTS } from './prints.js';
 import { arrange, shuffle } from './rack.js';
-import { roll, rolled } from './roll.js';
+import { roll, rolled, shake } from './roll.js';
 import { countLines, showDrawings } from './sketch.js';
 import { sound } from './sound.js';
-import { isWide, listed, paysToRead } from './table.js';
-import { hearing } from './told.js';
+import { isWide, listed, paysToRead, spoken } from './table.js';
+import { answers, hearing, isRefused, triedAt } from './told.js';
 import { typedOn } from './tray.js';
 
 // A move newly offered, or made again, can be clicked once it has been on screen a moment, so that a click already on its
@@ -31,6 +32,9 @@ const POP_UP = 4_000;
 
 // How long a move shown at once waits on the host before its pieces fade, as in the app's Unsure.kt
 const UNSURE_AFTER = 300;
+
+// How long why a try came back is said at its pile, as in the app
+const REFUSED = 3_000;
 
 // What a click on a place in a notebook writes there, after what is there now, as the app's Notebook has it
 const MARKS = ['', '✗', '✓'];
@@ -116,6 +120,9 @@ let told = [];
 // What has come to this seat's hand since its last move, and what waits to mark it no longer
 let fresh = {};
 let fading = null;
+// A try made here, by the key of the pile it was made at and what it was made on, until the host answers it, and what puts away why it came back
+let tried = null;
+let unsay = null;
 
 const act = {
     join(name) {
@@ -137,10 +144,10 @@ const act = {
     },
 
     play(move) {
-        const { moves, unsure } = line.state.showing;
-        const from = moves.find((offer) => covers(offer, move));
+        const { showing } = line.state;
+        const from = showing.moves.find((offer) => covers(offer, move));
         // Kept back here and not from the offer, where the moves left would mean other things: a pile with two places to go, one. None while a move shows ahead of the host
-        if (unsure || !(live.get(JSON.stringify(from)) <= performance.now())) return;
+        if (showing.unsure || !(live.get(JSON.stringify(from)) <= performance.now())) return;
 
         made = move;
         played = piecesOf(move);
@@ -149,6 +156,8 @@ const act = {
         if (['roll', 'write'].includes(move.type)) chosen = null;
         spent = !offer()?.staysPicked && (move.type === 'play' || (move.type === 'take' && picked?.from === keyOf(move.from)));
         fresh = { ...fresh, hasMoved: true };
+        const at = triedAt(move);
+        tried = at ? { at: keyOf(at), on: showing } : null;
         line.play(move);
     },
 
@@ -356,8 +365,24 @@ function changed() {
         if (JSON.stringify(fresh.pieces) !== were) fade();
     }
     show(won);
+    answered(showing);
     if (!made) played = [];
     roll(document.getElementById('page'), dice);
+}
+
+/** Says why the host refused the try made here, if `showing` is its answer and says so, for a while at the pile it was made at, as the app's `RefusalTip`. Its answer is the first version after the one it was made on. */
+function answered(showing) {
+    const isSameGame = showing?.match === tried?.on.match;
+    if (!tried || (isSameGame && !answers(showing, tried.on))) return;
+
+    const why = isSameGame && isRefused(showing.view, tried.on.view) && showing.view.notice;
+    const key = CSS.escape(tried.at);
+    const at = why && document.querySelector(`#page :is([data-at="${key}"], [data-pile="${key}"]):not(.preview *)`);
+
+    tried = null;
+    if (!at) return;
+    unsay?.();
+    unsay = tip(at, spoken(line.state.place.players, why), REFUSED);
 }
 
 /** Marks what has come to the hand no longer, once it has been seen for a while. */
@@ -531,6 +556,18 @@ addEventListener('keydown', (event) => {
 
     event.preventDefault();
     act.key(name);
+});
+
+// A piece that cannot be played now shakes at a click that does nothing else, with a knock heard here alone, though nothing is sent: but on a board. As the
+// app's `refusing`, with its swings, how far and for how long
+addEventListener('click', ({ target }) => {
+    const piece = target.closest('#page .card.dim[data-pile]:not(.cell *)');
+    const { pile, position } = piece?.dataset ?? {};
+    const now = piece && offer();
+    if (!now?.sources.has(pile) || now.canPlay(pile, Number(position)) || now.canTouch(pile, Number(position))) return;
+
+    shake(piece, 6, '4px', 300);
+    SAID.KNOCK();
 });
 
 addEventListener('arrange', ({ detail }) => {

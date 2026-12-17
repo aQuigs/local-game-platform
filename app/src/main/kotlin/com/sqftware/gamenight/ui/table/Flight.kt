@@ -127,6 +127,10 @@ class Drawn(var view: TableView? = null) {
     /** What the last move was made with, until it is seen. */
     var played: Set<PiecePlace> = emptySet()
 
+    /** The piece last shaken for a touch that could do nothing, and how far through that it is. */
+    var shaking: PiecePlace? by mutableStateOf(null)
+    val shaken = Animatable(1f)
+
     /** How its board is seen. */
     internal var look = Look.Whole
 

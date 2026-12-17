@@ -56,10 +56,17 @@ export function roll(page, places) {
     // Not once it is gone from the page, as when the game ends
     if (prop) beats(JSON.parse(going)).forEach(([cue, after]) => setTimeout(() => prop.isConnected && prop.dataset.prop === going && BEATS[cue](), after));
     else (tray ? rattle : isWheel ? ticking : dice.some((die) => die.matches('.pig')) ? patter : dice.length > A_FEW ? clatter : clack)();
+    shake(tray, SHAKES, '4%', SHAKING);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    tray?.animate(Array.from({ length: SHAKES + 1 }, (_, step) => ({ translate: `${(step % 2 ? 1 : -1) * (1 - step / SHAKES) * 4}%` })), { duration: SHAKING });
     dice.filter(({ dataset }) => dataset.face || dataset.prop).forEach(tumble);
+}
+
+/** Shakes `node` side to side so many `times`, `far` at first and less each time, for so many `ms`, unless motion is to be reduced. */
+export function shake(node, times, far, ms) {
+    if (!node || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    node.animate(Array.from({ length: times + 1 }, (_, step) => ({ translate: `calc(${(step % 2 ? 1 : -1) * (1 - step / times)} * ${far})` })), { duration: ms });
 }
 
 function tumble(die, position) {

@@ -1,10 +1,11 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.drag
@@ -66,7 +67,8 @@ class HiddenMovesTest {
             held().assertIsOn()
             touch(side)
 
-            compose.onNodeWithText("That can't go there").assertExists()
+            // Beside the player's name, and at the pile it was tried on
+            compose.onAllNodesWithText("That can't go there").assertCountEquals(2)
             held().assertIsOff()
         }
     }
@@ -116,7 +118,7 @@ class HiddenMovesTest {
         compose.drag(before.center, compose.onNodeWithTag(pileTag(square("a5").pile)).fetchSemanticsNode().boundsInRoot.center)
         compose.mainClock.advanceTimeBy(300)
 
-        compose.onNodeWithText("That can't move there").assertExists()
+        compose.onAllNodesWithText("That can't move there").assertCountEquals(2)
         assertEquals(before, place())
     }
 }
