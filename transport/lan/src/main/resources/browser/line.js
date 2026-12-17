@@ -1,5 +1,6 @@
 import { ahead } from './atonce.js';
 import { moveTo } from './move.js';
+import { isSame } from './offer.js';
 import { SealedSocket, invite, seat } from './seal.js';
 import { versions } from './versions.js';
 
@@ -60,7 +61,8 @@ export class Line {
 
     play(move) {
         const { match, version, moves, offeredSince, promptedSince } = this.state.showing;
-        const shown = promptedSince && this.#shownAt(promptedSince[moves.indexOf(move)] ?? offeredSince);
+        // A play made from a pick is a copy of the one offered
+        const shown = promptedSince && this.#shownAt(promptedSince[moves.findIndex((offered) => isSame(offered, move))] ?? offeredSince);
 
         this.#send({ type: 'play', match, seen: version, move, after: shown && Math.round(performance.now() - shown) });
 

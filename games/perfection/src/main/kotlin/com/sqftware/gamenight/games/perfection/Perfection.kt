@@ -157,8 +157,8 @@ object Perfection : Game<PerfectionState> {
         )
     }
 
-    /** How many seconds [seat]'s dial stands at while it doesn't turn. */
-    private fun PerfectionState.read(seat: Seat) = took[seat]?.inWholeSeconds ?: if (phase == Phase.POPPED) time.inWholeSeconds else 0
+    /** How many seconds [seat]'s dial stands at while it doesn't turn. A game cut short can leave [took] longer than the timer. */
+    private fun PerfectionState.read(seat: Seat) = (took[seat] ?: if (phase == Phase.POPPED) time else Duration.ZERO).coerceAtMost(time).inWholeSeconds
 
     private fun pile(id: PileId, label: String, token: Token?, place: PilePlace) = PileView(id, label, PileLayout.STACK, listOfNotNull(token), place, kind = PieceKind.TOKEN)
 

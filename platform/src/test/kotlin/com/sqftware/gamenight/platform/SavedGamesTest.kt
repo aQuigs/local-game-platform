@@ -99,6 +99,30 @@ class SavedGamesTest {
         assertEquals("alike for every seat", results, second.snapshots.first().results)
     }
 
+    /**
+     * The light goes on 10 s after the deal, seat 0 buzzes 50 s later and waves 5 s after that, the game is cut short 3 s later, which no log
+     * keeps, and seat 1 buzzes 1 s after it goes on.
+     */
+    @Test
+    fun aRaceIsTimedFromWhenItsMoveWasOfferedEvenWhereTheGameWasCutShortSince() = runBlocking {
+        val clock = TestTimeSource()
+        val (first) = saved(RaceTest.Timed).keep(Deal(RaceTest.Timed, players = 2, Rules.DEFAULT, seed = 0), names).hosted(clock = clock)
+        clock += 10.seconds
+        first.play(RaceTest.Buzz.light, seen = 0)
+        clock += 50.seconds
+        first.play(RaceTest.Buzz.buzz, seen = 1)
+        clock += 5.seconds
+        first.play(RaceTest.Buzz.wave, seen = 2)
+        clock += 3.seconds
+        clock += 8.hours
+
+        val (again, second) = checkNotNull(resumed(saved(RaceTest.Timed))).hosted(clock = clock)
+        clock += 1.seconds
+        second.play(RaceTest.Buzz.buzz, seen = 3)
+
+        assertEquals("milliseconds each took", listOf("50000", "56000"), again.snapshots.first().view.facts.map { it.label })
+    }
+
     @Test
     fun everyGameIsKeptUntilItIsOverOrEnded() {
         fun left() = saved().unfinished().map { saved().resume(it)?.hosted()?.left() }
