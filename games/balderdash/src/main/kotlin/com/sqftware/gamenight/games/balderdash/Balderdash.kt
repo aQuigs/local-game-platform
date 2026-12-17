@@ -135,7 +135,7 @@ object Balderdash : Stocked<BalderdashState> {
     override fun start(players: Int, rules: Rules, seed: Long, had: List<String>): BalderdashState {
         val random = Random(seed)
 
-        return BalderdashState(rules, random.nextLong(), Cards.ours.drawn(DEALT, random, had) { it.line }, List(players) { 0 }, seats(players).random(random))
+        return BalderdashState(rules, random.nextLong(), Cards.all.drawn(DEALT, random, had) { it.line }, List(players) { 0 }, seats(players).random(random))
     }
 
     override fun drew(dealt: BalderdashState) = dealt.cards.take(PLAYED).map { it.line }

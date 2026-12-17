@@ -55,7 +55,7 @@ class BalderdashTest : GameContract<BalderdashState>(Balderdash) {
 
     @Test
     fun everyAnswerIsWhatAPlayerCouldHaveTyped() {
-        for (answer in Cards.ours.flatMap { card -> card.clues.map { it.answer } }) {
+        for (answer in Cards.all.flatMap { card -> card.clues.map { it.answer } }) {
             assertTrue(answer, Balderdash.write.covers(Balderdash.write.copy(text = answer.uppercase())))
             assertEquals(answer.lowercase(), answer)
         }
@@ -63,10 +63,10 @@ class BalderdashTest : GameContract<BalderdashState>(Balderdash) {
 
     @Test
     fun noClueIsOnTwoCards() {
-        val clues = Cards.ours.flatMap { card -> card.clues.map { it.asks.lowercase() } }
+        val clues = Cards.all.flatMap { card -> card.clues.map { it.asks.lowercase() } }
 
         assertEquals(emptyList<String>(), clues.groupBy { it }.values.filter { it.size > 1 }.map { it.first() })
-        assertTrue(Cards.ours.size >= 100)
+        assertTrue(Cards.all.size >= 100)
     }
 
     @Test
@@ -188,7 +188,7 @@ class BalderdashTest : GameContract<BalderdashState>(Balderdash) {
 
     @Test
     fun aCardComesBackOnlyOnceAllTheOthersHave() {
-        val lines = Cards.ours.map { it.line }
+        val lines = Cards.all.map { it.line }
         val had = lines.drop(Balderdash.PLAYED)
 
         assertEquals(lines.take(Balderdash.PLAYED).toSet(), Balderdash.drew(Balderdash.start(players = 4, Rules.DEFAULT, seed = 1, had)).toSet())
