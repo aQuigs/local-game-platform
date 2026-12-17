@@ -31,7 +31,7 @@ export const bidOn = ({ face, suit }) => `${face ?? suit ?? 'no trump'}`;
 const SLOWEST = 120;
 export const FASTEST = 20000;
 
-const isSame = (one, other) => JSON.stringify(one) === JSON.stringify(other);
+export const isSame = (one, other) => JSON.stringify(one) === JSON.stringify(other);
 
 /** Whether a seat offered `offered` may make `move`, as the app's `Move.covers` has it. */
 export const covers = (offered, move) => ({ roll: coversRoll, write: coversWritten, flick: coversFlick, arrange: coversArranged }[offered.type] ?? coversOther)(offered, move);

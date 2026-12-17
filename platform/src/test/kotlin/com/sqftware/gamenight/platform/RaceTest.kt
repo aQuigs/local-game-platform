@@ -39,7 +39,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class RaceTest {
     /** Each seat buzzes once each time the light goes on, and all are shown the order they did it in. Anyone may wave, for no reason. */
-    private object Buzz : Game<Buzz.State> {
+    internal object Buzz : Game<Buzz.State> {
         data class State(val lit: Int = 0, val order: List<Seat> = emptyList(), val times: List<Duration> = emptyList())
 
         val light = Move.Say("Light")
@@ -74,7 +74,7 @@ class RaceTest {
     private val Snapshot.shown: List<Int> get() = view.facts.map { it.label.toInt() }
 
     /** As [Buzz], except that all are shown how many milliseconds each buzz took. */
-    private object Timed : Game<Buzz.State> by Buzz {
+    internal object Timed : Game<Buzz.State> by Buzz {
         override fun clocked(state: Buzz.State, seat: Seat, took: Duration) = state.copy(times = state.times + took)
 
         override fun view(state: Buzz.State, seat: Seat) = Buzz.showing(state.times.map { it.inWholeMilliseconds.toInt() })

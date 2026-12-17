@@ -120,6 +120,15 @@ class PerfectionTest {
         assertEquals(listOf("41", "60"), listOf(ann, bea).map { Perfection.timeUp(annDone).dial(it) })
     }
 
+    /** As in a game cut short, where the time from before counts as well as the minute after. */
+    @Test
+    fun aDialStopsAtTheEndOfItsScaleForLongerThanTheTimer() {
+        val annDone = racing().done(ann, took = 70.seconds)
+
+        assertEquals("60", annDone.dial())
+        assertEquals(Notice("fits them all in 70 seconds!", ann, Sound.CHEER), Perfection.view(annDone, bea).notice)
+    }
+
     @Test
     fun onlyThoseWithARivalAreToldHowManyTheyFittedFirst() {
         fun firsts(players: Int) = Perfection.results(racing(players), players, *seats(players).flatMap { seat -> Shape.entries.map { seat to fit(it) } }.toTypedArray()).line("Fitted first")

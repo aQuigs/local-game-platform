@@ -48,6 +48,7 @@ internal data class Moment(val since: Int, val after: Long)
  * [Moment]. A guest is taken at its word for when, since players are friends. Nothing happens by itself once it [isPutAway]. [onOver] is told once how the match ends, and what that leaves each seat with.
  *
  * One that was cut short goes on from its [changes], with all of any time that was running, and what was drawn up to the last of them.
+ * A move raced for there counts the time it was offered before, up to the last of them.
  *
  * Where it [isRealTime][Match.isRealTime], it holds while a seat it waits on is [away], with its time standing still, unless the host
  * [goes on without them][goOnWithout], and goes on a [COUNTDOWN] after.
@@ -74,8 +75,10 @@ internal class HostedMatch(
     private val drawn = MutableStateFlow(changes.drawn)
     private val lock = Any()
     private val time = MatchTime(clock)
+    // How long each version had lasted when the match was cut short, which a race counts
+    private val lastedBefore = changes.lasted
 
-    // All only under the lock: when each version was first shown, the moves of a race yet to be played, the seats it goes on without
+    // All only under the lock: when each version was first shown here, the moves of a race yet to be played, the seats it goes on without
     // while they are away, and how often it has held or gone on, which leaves undone all that was to happen before
     private val shown = time.markNow().let { now -> MutableList(match.version + 1) { now } }
     private val held = mutableListOf<Held>()
@@ -199,11 +202,13 @@ internal class HostedMatch(
         val now = time.markNow()
         val since = playing.timedFrom(seat, move)
         val made = if (after == null) now else (shown[since] + after.milliseconds).coerceIn(maxOf(now - LONGEST_WAIT, shown[since]), now)
-        val took = made - shown[since]
+        val shownFor = made - shown[since]
+        val took = shownFor + lastedBefore.drop(since).fold(Duration.ZERO, Duration::plus)
 
         val waiting = Held(seat, move, seen, made, took).also { held += it }
         val rivals = playing.able - held.map { it.seat }.toSet()
-        val upTo = Moment(since, took.inWholeMilliseconds)
+        // As each device times it, from when it was shown since the match went on
+        val upTo = Moment(since, shownFor.inWholeMilliseconds)
 
         // It belongs to no one line, and has nothing to do but wait for them
         CoroutineScope(Dispatchers.Unconfined).launch {
