@@ -36,6 +36,7 @@ import com.sqftware.gamenight.ui.ListTab
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageTitle
+import com.sqftware.gamenight.ui.PlayersFilter
 import com.sqftware.gamenight.ui.chat.ChatButton
 
 /** The [games] a host can have its table of so many [seated] play next, those of one [category] at a time. */
@@ -64,7 +65,7 @@ fun ChangeGameScreen(
     }
 }
 
-/** A vote on the next game, those of one [category] at a time. [onPlay] is told the winner's name, for the host to set up. */
+/** A vote on the next game, those of one [category] at a time, and for as many players as [onFilter] is told, if any. [onPlay] is told the winner's name, for the host to set up. */
 @Composable
 fun HostVote(
     place: Place,
@@ -73,6 +74,7 @@ fun HostVote(
     category: GameCategory,
     onCategory: (GameCategory) -> Unit,
     onVote: (String, Boolean) -> Unit,
+    onFilter: (Int?) -> Unit,
     onPlay: (String) -> Unit,
     onCancel: () -> Unit,
 ) {
@@ -83,7 +85,7 @@ fun HostVote(
         else -> stringResource(R.string.vote_break_tie)
     }
 
-    Vote(place, ballot, favorites, category, onCategory, onVote, onBack = onCancel) {
+    Vote(place, ballot, favorites, category, onCategory, onVote, onBack = onCancel, filter = { PlayersFilter(place.ballotFor, onFilter) }) {
         Buttons(Modifier.fillMaxWidth(), Alignment.End) {
             OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.vote_cancel)) }
             Button(onClick = { onPlay(leaders.random().game) }, enabled = leaders.isNotEmpty()) { Text(play) }
@@ -91,7 +93,7 @@ fun HostVote(
     }
 }
 
-/** The [ballot], with what else can be done about the vote under it. */
+/** The [ballot], under any [filter] of it, with what else can be done about the vote under it. */
 @Composable
 internal fun Vote(
     place: Place,
@@ -101,6 +103,7 @@ internal fun Vote(
     onCategory: (GameCategory) -> Unit,
     onVote: (String, Boolean) -> Unit,
     onBack: () -> Unit,
+    filter: @Composable () -> Unit = {},
     footer: @Composable ColumnScope.() -> Unit,
 ) {
     val voted = ballot.flatMap { it.votes }.distinct().size
@@ -124,6 +127,7 @@ internal fun Vote(
     ) {
         PageTitle(stringResource(R.string.vote)) { ChatButton() }
         Caption(stringResource(R.string.vote_text))
+        filter()
 
         CategoryTabs(ballot, favorites, { it.game }, { it.category }, category, onCategory, votedTab) { candidate, modifier -> Tile(candidate, namesAll = false, modifier) }
     }

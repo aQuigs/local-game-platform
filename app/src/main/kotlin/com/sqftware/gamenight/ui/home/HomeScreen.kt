@@ -3,11 +3,9 @@ package com.sqftware.gamenight.ui.home
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,10 +40,8 @@ import com.sqftware.gamenight.ui.OfferDialog
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PageTitle
 import com.sqftware.gamenight.ui.PausedGames
+import com.sqftware.gamenight.ui.PlayersFilter
 import com.sqftware.gamenight.wordsFor
-
-// So many or more are one choice, since every game for more takes six as well
-private const val MANY = 6
 
 /**
  * Where a night starts: who this phone's player is, a table to join, and the [games] to host one of, those of one [category] at
@@ -116,14 +112,7 @@ fun HomeScreen(
 
         Text(stringResource(R.string.home_heading), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.setup_players), style = MaterialTheme.typography.titleSmall)
-            for (many in 1..MANY) {
-                val isChosen = many == playing
-
-                FilterChip(isChosen, onClick = { onPlaying(many.takeUnless { isChosen }) }, label = { Text(if (many == MANY) stringResource(R.string.home_or_more, many) else "$many") })
-            }
-        }
+        PlayersFilter(playing, onPlaying)
 
         GameList(remember(games, playing) { games.filter { playing == null || playing in it.players } }, favorites, category, onCategory, onPick, onFavorite)
     }

@@ -6,7 +6,7 @@ import com.sqftware.gamenight.table.Seat
 import kotlinx.serialization.Serializable
 
 // Several times the games there are, and little enough to scroll through
-private const val MOST_CANDIDATES = 100
+private const val MOST_CANDIDATES = 500
 
 /** A game that a table may play next, the seats whose players voted for it, and the [medium] that its [category] goes by. */
 @Serializable
