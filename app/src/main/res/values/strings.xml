@@ -196,6 +196,7 @@
     <string name="invite_unread">There is no invite in that. Copy your friend\'s whole message.</string>
 
     <string name="lobby_full">The table is full.</string>
+    <string name="lobby_rules_change">Change</string>
     <plurals name="lobby_needs">
         <item quantity="one">%1$s needs at least %2$d player.</item>
         <item quantity="other">%1$s needs at least %2$d players.</item>

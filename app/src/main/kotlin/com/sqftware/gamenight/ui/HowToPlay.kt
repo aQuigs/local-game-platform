@@ -134,13 +134,14 @@ private fun WorthRow(worth: Worth) {
 }
 
 @Composable
-private fun RuleRow(rule: HouseRule) {
+internal fun RuleRow(rule: HouseRule) {
+    val wording = LocalWording.current
     val choice = when (rule) {
         is HouseRule.Switch -> stringResource(if (rule.on) R.string.how_to_play_on else R.string.how_to_play_off)
-        is HouseRule.Pick -> rule.choice
+        is HouseRule.Pick -> wording.of(rule.choice)
     }
 
-    LabelRow(rule.label, choice)
+    LabelRow(wording.of(rule.label), choice)
 }
 
 @Composable
