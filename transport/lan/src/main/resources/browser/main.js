@@ -1,9 +1,9 @@
 import './drag.js';
 import './move.js';
 import { holdBack } from './back.js';
-import { lookClosely } from './closeup.js';
+import { lookClosely, tipHold } from './closeup.js';
 import { me } from './chat.js';
-import { draw } from './draw.js';
+import { draw, goalIn } from './draw.js';
 import { FRESH, marking, seeing } from './fresh.js';
 import { heard, later, wins } from './heard.js';
 import { launch } from './launch.js';
@@ -15,7 +15,7 @@ import { arrange, shuffle } from './rack.js';
 import { roll, rolled } from './roll.js';
 import { countLines, showDrawings } from './sketch.js';
 import { sound } from './sound.js';
-import { isWide, listed } from './table.js';
+import { isWide, listed, paysToRead } from './table.js';
 import { hearing } from './told.js';
 import { typedOn } from './tray.js';
 
@@ -66,8 +66,11 @@ const CUES = {
 
 const OVER = sound('game_over');
 
+// Whether seats race to make a move
+const isRace = () => offered.raced?.size > 0;
+
 launch();
-lookClosely(() => offered.raced?.size > 0);
+lookClosely(isRace);
 
 const line = new Line(changed, drawn);
 let picked = null;
@@ -91,6 +94,9 @@ let watched;
 // What pops up, and the timer for as long as it does
 let popped = null;
 let popping = null;
+// The match the first moves offered here have said whether to pop up the goal of, and that pop-up while it waits for the chat to close
+let goalMatch = null;
+let goalDue = null;
 // Whether this seat looks at what it keeps from whoever else may see the screen
 let peeking = false;
 // Which games are looked through in a vote
@@ -336,6 +342,10 @@ function changed() {
     // Nobody has asked to see what is dealt next, or what another pile hides
     if (!showing || last?.match !== showing.match || secrets(last.view) !== secrets(showing.view)) peeking = false;
     if (showing && last?.match !== showing.match) fresh = {};
+    if (showing?.moves.length && goalMatch !== showing.match) {
+        goalMatch = showing.match;
+        goalDue = firstGame(showing.moves);
+    }
     if (showing?.unsure && !last?.unsure) aheadSince = performance.now();
     last = showing;
     // What shows ahead of the host is no news, and what was picked for it is spent
@@ -413,6 +423,12 @@ function chat() {
 
     if (arrival && newest !== undefined && newest !== last) popUp(arrival);
     if (comers.length) popUp({ text: `${listed(comers)} ${comers.length > 1 ? 'are' : 'is'} watching` });
+    // Not under the chat, where it would go unseen
+    if (goalDue && !chatting) {
+        localStorage.setItem(goalDue.key, 'shown');
+        popUp(goalDue);
+        goalDue = null;
+    }
     if (remarks) newest = last;
     watched = place && [...new Set([...watched ?? [], ...place.watchers ?? []])];
 
@@ -426,6 +442,21 @@ function popUp(what) {
         popped = null;
         show();
     }, POP_UP);
+}
+
+/** What the game is all for, to pop up with a way to read how to play the first time this browser has it to tell, unless reading that is among these `moves`, as in Mao. */
+function firstGame(moves) {
+    const { game, seat, guide } = line.state.place;
+    const goal = goalIn(guide);
+    const key = `goal:${game}`;
+    if (seat === undefined || !goal || paysToRead(moves) || localStorage.getItem(key)) return null;
+
+    const open = () => {
+        popped = null;
+        act.read('guide');
+    };
+
+    return { key, by: `First time playing ${game}?`, text: goal, lines: 3, action: 'How to play', open };
 }
 
 const order = () => localStorage.getItem(`order:${line.state.place?.game}`) ?? (line.state.showing?.view.bySuit ? 'suit' : 'rank');
@@ -457,6 +488,7 @@ function show(won = []) {
     for (const deck of [...decks, ...towers]) sheets[deck] ??= Object.assign(new Image(), { src: `${deck.toLowerCase()}.webp` });
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
     draw(document.getElementById('page'), { ...line.state, showing, chat: chat() }, now, { reading, chatting, order: order(), medium, isAside, isWhole, notes: noting && notes().marks, told, played, won }, act);
+    if (!isRace() && !popped && !reading) tipHold((key) => piles.find(({ id }) => keyOf(id) === key));
     // Faint once the host is slow to confirm them, from where the fade had got to before the page was drawn again
     for (const { pile, position } of showing?.unsure ?? []) {
         const piece = document.querySelector(`#page [data-pile="${CSS.escape(keyOf(pile))}"][data-position="${position}"]:not(.preview *)`);

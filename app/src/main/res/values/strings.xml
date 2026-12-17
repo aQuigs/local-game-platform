@@ -140,11 +140,14 @@
     <string name="table_told">What happened</string>
     <string name="how_to_play">How to play</string>
     <string name="notebook">Notebook</string>
-    <string name="how_to_play_closeup">Hold a card, a piece or a printed board to see it large.</string>
     <string name="how_to_play_rules">House rules at this table</string>
     <string name="how_to_play_on">On</string>
     <string name="how_to_play_off">Off</string>
     <string name="how_to_play_close">Close</string>
+    <string name="how_to_play_first">First time playing %1$s?</string>
+    <string name="tip_hold_card">Hold a card to see it large</string>
+    <string name="tip_hold_piece">Hold a piece to see it large</string>
+    <string name="tip_star">Star a game to add it to Favorites</string>
 
     <string name="access_title">Allow nearby devices</string>
     <string name="access_text">Game Night uses your Wi-Fi or hotspot to find the other phones at a table, and needs your OK to do that. You can allow it in the app\'s settings, under Permissions.</string>

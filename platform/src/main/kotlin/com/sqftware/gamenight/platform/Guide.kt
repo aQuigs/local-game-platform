@@ -18,6 +18,9 @@ private const val MOST_PIECES = 6
 data class Guide(val howToPlay: List<String> = emptyList(), val rules: List<HouseRule> = emptyList(), val worths: List<Worth> = emptyList()) {
     /** As it is at the table of a host whose app does not say. */
     val isEmpty get() = howToPlay.isEmpty() && rules.isEmpty()
+
+    /** What the game is all for, which its first paragraph says. */
+    val goal get() = howToPlay.firstOrNull()
 }
 
 @Serializable

@@ -325,13 +325,13 @@ class LobbyScreenTest {
 
     private fun readsHowToPlay() {
         compose.onNodeWithText("How to play").performClick()
-        compose.onNodeWithText("Turn a card.").assertExists()
-        compose.onNodeWithText("House rules at this table").assertExists()
+        compose.inDialog("Turn a card.").assertExists()
+        compose.inDialog("House rules at this table").assertExists()
         compose.onNode(hasText("Jokers") and hasText("On") and hasAnyAncestor(isDialog())).assertExists()
         compose.onNode(hasText("Rounds") and hasText("All") and hasAnyAncestor(isDialog())).assertExists()
 
         compose.onNodeWithText("Close").performClick()
-        compose.onNodeWithText("Turn a card.").assertDoesNotExist()
+        compose.inDialog("Turn a card.").assertDoesNotExist()
         assertEquals(0, left)
     }
 
@@ -347,9 +347,11 @@ class LobbyScreenTest {
     }
 
     @Test
-    fun aGuestSeesEveryHouseRuleWithNothingToChange() {
+    fun aGuestReadsWhatTheGameIsForAndEveryHouseRuleWithNothingToChange() {
         guest("Ann", "Bea")
 
+        compose.onNodeWithText("Turn a card.").assertExists()
+        compose.onNodeWithText("House rules at this table").assertExists()
         compose.onNode(hasText("Jokers") and hasText("On")).assertExists()
         compose.onNode(hasText("Rounds") and hasText("All")).assertExists()
         compose.onNodeWithText("Change").assertDoesNotExist()

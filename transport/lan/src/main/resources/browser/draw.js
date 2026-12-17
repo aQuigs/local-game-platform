@@ -122,6 +122,9 @@ function standings({ goal, standings: tonight = [] }) {
     );
 }
 
+/** What a game is all for, which the first paragraph of its `guide` says, as the app's `Guide.goal`. */
+export const goalIn = ({ howToPlay = [] } = {}) => howToPlay[0];
+
 function guide({ guide: { howToPlay = [], rules = [], worths = [] } = {} }) {
     const choice = (rule) => rule.choice ?? (rule.on ? 'On' : 'Off');
     const paragraphs = (all) => all.map((paragraph) => h('p', {}, paragraph));
@@ -132,7 +135,6 @@ function guide({ guide: { howToPlay = [], rules = [], worths = [] } = {} }) {
         paragraphs(howToPlay.slice(0, 1)),
         worths.length > 0 && h('div', { class: 'worths' }, worths.flatMap((worth) => [drawn(worth), h('span', {}, worth.name), h('span', {}, worth.worth)])),
         paragraphs(howToPlay.slice(1)),
-        howToPlay.length > 0 && h('p', {}, 'Hold a card, a piece or a printed board to see it large.'),
         rules.length > 0 && h('h3', {}, 'House rules at this table'),
         rules.map((rule) => h('p', { class: 'rule' }, h('span', {}, rule.label), h('span', {}, choice(rule)))),
     );

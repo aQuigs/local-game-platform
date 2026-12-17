@@ -1,17 +1,24 @@
 package com.sqftware.gamenight.ui.table
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
@@ -22,14 +29,20 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import androidx.compose.ui.unit.round
+import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.ui.LocalPopUps
+import com.sqftware.gamenight.ui.OnceTip
 import com.sqftware.gamenight.ui.pieces.look
 import kotlin.math.abs
 
@@ -44,6 +57,8 @@ private val Above = 80.dp
 private val Behind = Color.Black.copy(alpha = 0.67f)
 
 const val CLOSEUP_TAG = "closeup"
+
+private const val HOLD_TIP = "tip.hold"
 
 /** What a finger is held on, to see it large: the [piece] that lies there, or a printed board about that point [on] it. */
 class Closeup {
@@ -138,6 +153,34 @@ internal fun Modifier.lookingClosely(closeup: Closeup, ui: TableUi, plan: TableP
         translate(top = -Above.toPx()) {
             scale(ZOOM, on) { clipRect(board.left, board.top, board.right, board.bottom) { this@drawWithContent.drawContent() } }
         }
+    }
+}
+
+/**
+ * Over the first piece that can be held for a closeup, one in the [hand] if there is any, the first time this phone has one to show, says that it can
+ * be, once nothing pops up over it.
+ */
+@Composable
+internal fun BoxScope.HoldTip(ui: TableUi, drawn: Drawn, hand: Spot?) {
+    val ready = LocalPopUps.current?.currentSnackbarData == null
+    // Where the piece was and whether it is a card, which stay as they were while the tip shows
+    var held by remember { mutableStateOf<Pair<Rect, Boolean>?>(null) }
+
+    LaunchedEffect(ui.view, ready) {
+        if (held != null || !ready || ui.isRace) return@LaunchedEffect
+        // Once the pieces are laid out where they are shown
+        withFrameNanos {}
+
+        val place = drawn.cards.keys.filter { ui.view.faceAt(it) != null }.minByOrNull { if (it.pile == hand?.pile?.id) 0 else 1 } ?: return@LaunchedEffect
+
+        held = drawn.cards.getValue(place).box.translate(-drawn.corner) to (ui.view.pile(place.pile)?.kind?.isCard == true)
+    }
+
+    held?.let { (box, isCard) ->
+        val size = with(LocalDensity.current) { box.size.toDpSize() }
+        val words = stringResource(if (isCard) R.string.tip_hold_card else R.string.tip_hold_piece)
+
+        OnceTip(HOLD_TIP, words, Modifier.align(Alignment.TopStart).offset { box.topLeft.round() }.size(size), ready) {}
     }
 }
 

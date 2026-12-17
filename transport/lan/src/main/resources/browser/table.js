@@ -149,6 +149,9 @@ function inRows({ layout, pieces, gaps = [] }, { isCard, isBuiltIn, isThick, asp
 
 const isSet = (pile) => pile.layout === 'JOINED' && pile.id.seat === undefined;
 
+/** Whether reading how to play is a move among these, as in Mao. */
+export const paysToRead = (moves) => moves.some(({ type, feature }) => type === 'use' && feature === 'GUIDE');
+
 /** Any game's table, with this seat nearest and the others across from it, its hand sorted by `order`, its notebook open if there are `notes`, and what it has `told` to look back on. */
 export function table({ place, showing, returning, chat }, offer, { order, isAside, isWhole: seesWhole, notes, reading, told, played: sent }, act) {
     /** What the game says, with players' names for the seats it speaks of. */
@@ -637,7 +640,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     const isCrowded = wholes.length || (shared.length === 1 && placeOf(shared[0]) === 'owned');
 
     // Where reading it is part of the game, as in Mao, closing it is a move (main.js), which a key pressed on its button while it is open must not make, and it is not read while the line is down, when nothing is offered
-    const pays = showing.moves.some(({ type, feature }) => type === 'use' && feature === 'GUIDE');
+    const pays = paysToRead(showing.moves);
     const readGuide = () => {
         if (reading || (pays && returning)) return;
         act.read('guide');

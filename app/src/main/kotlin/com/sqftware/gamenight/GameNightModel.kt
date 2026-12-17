@@ -26,6 +26,7 @@ import com.sqftware.gamenight.platform.SavedGames
 import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.platform.SavedPremoves
 import com.sqftware.gamenight.platform.SeatLink
+import com.sqftware.gamenight.platform.ShownOnce
 import com.sqftware.gamenight.platform.Stock
 import com.sqftware.gamenight.platform.Tally
 import com.sqftware.gamenight.platform.Updates
@@ -177,6 +178,7 @@ class GameNightModel(
     private val pace: Pace = Pace.UNHURRIED,
     private val stock: Stock = Stock(),
     private val saved: SavedGames = SavedGames(),
+    val shownOnce: ShownOnce = ShownOnce(),
 ) : ViewModel() {
     var screen: Screen by mutableStateOf(Screen.Home)
         private set

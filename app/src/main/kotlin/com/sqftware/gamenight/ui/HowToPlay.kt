@@ -1,7 +1,9 @@
 package com.sqftware.gamenight.ui
 
+import android.view.WindowManager
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,15 +21,21 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.TooltipState
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -44,6 +52,12 @@ import com.sqftware.gamenight.platform.HouseRule
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.Cloth
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** How long a tip shows, unless the player touches the screen first. */
+private const val TIP_MILLIS = 5_000L
 
 /** Of the pieces shown with what they are worth, however many. */
 private val PiecesWidth = 88.dp
@@ -72,20 +86,69 @@ fun Mark(described: String, sign: String, onTouch: () -> Unit, modifier: Modifie
 fun Mark(described: String, @DrawableRes icon: Int, onTouch: () -> Unit, modifier: Modifier = Modifier) =
     Mark(described, onTouch, modifier) { Icon(painterResource(icon), contentDescription = null, Modifier.size(16.dp)) }
 
+/** How wide and high a [Mark] is drawn. */
+internal val MarkSize = 28.dp
+
 /** A control for a table, where there is no room for the words it is [described] by. */
 @Composable
 fun Mark(described: String, onTouch: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     // Drawn smaller than it can be touched, since every bit of width it takes is taken from what its player can do
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-        Named(described, modifier) { OutlinedIconButton(onClick = onTouch, Modifier.size(28.dp).semantics { contentDescription = described }, content = content) }
+        Named(described, modifier) { OutlinedIconButton(onClick = onTouch, Modifier.size(MarkSize).semantics { contentDescription = described }, content = content) }
     }
 }
 
 /** A control shown by no more than an icon, whose [name] shows over it while it is held. */
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-fun Named(name: String, modifier: Modifier = Modifier, control: @Composable () -> Unit) =
-    TooltipBox(TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above), tooltip = { PlainTooltip { Text(name) } }, rememberTooltipState(), modifier, content = control)
+fun Named(name: String, modifier: Modifier = Modifier, control: @Composable () -> Unit) = Tip(name, rememberTooltipState(), modifier, isHeld = true, control)
+
+/** [content], with [words] over it the first time this phone has shown what [key] names, once it is [ready]: for a while, or until the screen is touched. */
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+fun OnceTip(key: String, words: String, modifier: Modifier = Modifier, ready: Boolean = true, content: @Composable () -> Unit) {
+    val firstTime = LocalFirstTime.current
+    val touches = LocalTouches.current
+    val tip = rememberTooltipState(isPersistent = true)
+    var asked by remember { mutableStateOf(false) }
+    // Nor under a dialog or the chat, where it would go unseen
+    val seen = ready && LocalWindowInfo.current.isWindowFocused
+
+    LaunchedEffect(seen) {
+        if (!seen || asked) return@LaunchedEffect
+        asked = true
+
+        if (firstTime(key)) withTimeoutOrNull(TIP_MILLIS) {
+            val showing = launch { tip.show() }
+
+            touches.first()
+            showing.cancel()
+        }
+    }
+
+    // A box of its own, since the tooltip's keeps a modifier off its outermost layout, where an alignment in what it is in would be lost
+    Box(modifier) { Tip(words, tip, Modifier, isHeld = false, content) }
+}
+
+/** [words] over [content] as [tip] says, or while it [isHeld]. A touch goes through them to what is under them. */
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+private fun Tip(words: String, tip: TooltipState, modifier: Modifier, isHeld: Boolean, content: @Composable () -> Unit) =
+    TooltipBox(TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above), { PlainTooltip { LetsTouchesThrough(); Text(words) } }, tip, modifier, enableUserInput = isHeld, content = content)
+
+/** Lets every touch through the window this is drawn in, to what is under it. */
+@Composable
+private fun LetsTouchesThrough() {
+    val window = LocalView.current.rootView
+
+    DisposableEffect(window) {
+        val params = window.layoutParams as WindowManager.LayoutParams
+
+        params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        window.context.getSystemService(WindowManager::class.java).updateViewLayout(window, params)
+        onDispose {}
+    }
+}
 
 /** Over the whole screen, with a button to close it somewhere in its [content]. */
 @Composable
@@ -103,11 +166,11 @@ fun HowToPlay(game: String, guide: Guide, onClose: () -> Unit) {
             Text(wording.of(game), style = MaterialTheme.typography.displaySmall)
 
             // What to look up comes after what it is all for, but before the rest
-            Paragraphs(guide.howToPlay.take(1))
+            Goal(guide)
             for (worth in guide.worths) {
                 WorthRow(worth)
             }
-            Paragraphs(guide.howToPlay.drop(1) + stringResource(R.string.how_to_play_closeup))
+            Paragraphs(guide.howToPlay.drop(1))
 
             if (guide.rules.isNotEmpty()) {
                 Text(stringResource(R.string.how_to_play_rules), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
@@ -118,6 +181,10 @@ fun HowToPlay(game: String, guide: Guide, onClose: () -> Unit) {
         }
     }
 }
+
+/** What [guide]'s game is all for. */
+@Composable
+internal fun Goal(guide: Guide) = Paragraphs(listOfNotNull(guide.goal))
 
 @Composable
 private fun Paragraphs(paragraphs: List<String>) {

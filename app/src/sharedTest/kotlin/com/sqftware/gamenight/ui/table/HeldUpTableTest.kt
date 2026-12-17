@@ -229,7 +229,6 @@ class HeldUpTableTest {
         compose.openAtTable("How to play")
         compose.onNodeWithText("War").assertExists()
         compose.onNodeWithText("Turn a card.").assertExists()
-        compose.onNodeWithText("Hold a card, a piece or a printed board to see it large.").assertExists()
         compose.onNodeWithText("House rules at this table").assertDoesNotExist()
 
         compose.onNodeWithText("Close").performClick()

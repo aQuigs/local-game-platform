@@ -74,6 +74,7 @@ import com.sqftware.gamenight.table.Results
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.ui.PoppingUp
 import com.sqftware.gamenight.ui.table.bidTag
 import com.sqftware.gamenight.ui.table.buttonTag
 import com.sqftware.gamenight.ui.table.keyTag
@@ -170,8 +171,8 @@ fun stillTable(seat: Seat, seats: List<Seat>, outcome: Outcome? = null, notice: 
 fun lobby(vararg players: String, seat: Int = 0, guide: Guide = Guide(), standings: List<Standing> = emptyList()) =
     Place("War", players.toList(), Seat(seat), link = null, away = emptySet(), guide, standings)
 
-/** Shows [screen] as the app does. */
-fun ComposeContentTestRule.show(screen: @Composable () -> Unit) = setContent { GameNightTheme(content = screen) }
+/** Shows [screen] as the app does, with what pops up over it. */
+fun ComposeContentTestRule.show(screen: @Composable () -> Unit) = setContent { GameNightTheme { PoppingUp(screen) } }
 
 /** Changes what the screen is drawn from, and waits for it to be. */
 fun ComposeTestRule.change(to: () -> Unit) {
@@ -182,6 +183,12 @@ fun ComposeTestRule.change(to: () -> Unit) {
 fun ComposeTestRule.shows(what: SemanticsMatcher) = onAllNodes(what).fetchSemanticsNodes().isNotEmpty()
 
 fun ComposeTestRule.shows(text: String) = shows(hasText(text))
+
+/** Waits for what pops up and reads [text] to go by itself, as it does [after] so long. */
+fun ComposeTestRule.awaitGone(text: String, after: Long = 5_000) {
+    mainClock.advanceTimeBy(after)
+    waitUntil("\"$text\" to go", 5_000) { !shows(text) }
+}
 
 private val isOpenTab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab) and isSelected()
 

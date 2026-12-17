@@ -22,10 +22,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,7 +53,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Chat
@@ -66,9 +61,11 @@ import com.sqftware.gamenight.platform.Remark
 import com.sqftware.gamenight.platform.cutToShow
 import com.sqftware.gamenight.platform.webLinks
 import com.sqftware.gamenight.ui.Caption
+import com.sqftware.gamenight.ui.LocalPopUps
 import com.sqftware.gamenight.ui.Mark
+import com.sqftware.gamenight.ui.PopUp
+import com.sqftware.gamenight.ui.Words
 import com.sqftware.gamenight.ui.readable
-import com.sqftware.gamenight.ui.theme.insideRail
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -114,7 +111,7 @@ fun Chatting(state: ChatState, me: String, returning: Boolean = false, watchers:
 
     Box {
         CompositionLocalProvider(LocalChat provides state, content)
-        Arrivals(state, unread, last.takeIf { heard != null }, watchers - me, Modifier.align(Alignment.TopCenter))
+        Arrivals(state, unread, last.takeIf { heard != null }, watchers - me)
     }
 
     if (state.isOpen) {
@@ -122,20 +119,11 @@ fun Chatting(state: ChatState, me: String, returning: Boolean = false, watchers:
     }
 }
 
-/** What pops up, said [by] someone or by nobody. */
-private class Arrival(val by: String?, override val message: String) : SnackbarVisuals {
-    override val actionLabel = null
-    override val withDismissAction = false
-    override val duration = SnackbarDuration.Short
-}
-
-/**
- * Pops up the [last] remark for a moment as it comes, if it is [unread], and the name of anyone new among the [watchers], at the top, since a player's
- * own cards and buttons are at the foot.
- */
+/** Pops up the [last] remark for a moment as it comes, if it is [unread], and the name of anyone new among the [watchers], either of which a touch opens the chat at. */
 @Composable
-private fun Arrivals(state: ChatState, unread: List<Remark>, last: Int?, watchers: List<String>, modifier: Modifier) {
-    val host = remember { SnackbarHostState() }
+private fun Arrivals(state: ChatState, unread: List<Remark>, last: Int?, watchers: List<String>) {
+    val host = LocalPopUps.current
+    val open = { state.isOpen = true }
     val told = state.watching
     val watching = watchers.filter { told != null && it !in told }.map { stringResource(R.string.chat_watching, it) }
     // Not cut short as another comes, which waits its turn
@@ -145,21 +133,12 @@ private fun Arrivals(state: ChatState, unread: List<Remark>, last: Int?, watcher
         val isNews = state.announced.let { it != null && it != last }
 
         state.announced = last
-        unread.lastOrNull()?.takeIf { isNews && it.number == last }?.let { host.showSnackbar(Arrival(it.by, it.text)) }
+        unread.lastOrNull()?.takeIf { isNews && it.number == last }?.let { host?.showSnackbar(PopUp(it.by, it.text, open)) }
     }
 
     LaunchedEffect(watchers) {
         state.watching = told.orEmpty() + watchers
-        watching.forEach { scope.launch { host.showSnackbar(Arrival(by = null, it)) } }
-    }
-
-    SnackbarHost(host, modifier.insideRail().padding(4.dp)) {
-        val arrival = it.visuals as Arrival
-
-        Surface({ state.isOpen = true }, Modifier.widthIn(max = 400.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHighest, shadowElevation = 6.dp) {
-            // Without links, since a tap anywhere on it opens the chat
-            Words(arrival.by, AnnotatedString(arrival.message), mostLines = 2)
-        }
+        watching.forEach { scope.launch { host?.showSnackbar(PopUp(title = null, it, open)) } }
     }
 }
 
@@ -191,14 +170,6 @@ internal fun Said(remark: Remark, mine: Boolean) {
 
     Surface(side.widthIn(max = 280.dp).semantics(mergeDescendants = true) {}, MaterialTheme.shapes.large, MaterialTheme.colorScheme.run { if (mine) surfaceContainerHighest else surfaceContainer }) {
         Words(if (mine) stringResource(R.string.lobby_you) else remark.by, remark.text.linked())
-    }
-}
-
-@Composable
-private fun Words(by: String?, text: AnnotatedString, mostLines: Int = Int.MAX_VALUE) {
-    Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
-        by?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium) }
-        Text(text, style = MaterialTheme.typography.bodyLarge, maxLines = mostLines, overflow = TextOverflow.Ellipsis)
     }
 }
 

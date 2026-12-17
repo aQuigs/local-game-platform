@@ -33,6 +33,7 @@ import com.sqftware.gamenight.platform.SavedFavorites
 import com.sqftware.gamenight.platform.SavedGames
 import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.platform.SavedPremoves
+import com.sqftware.gamenight.platform.ShownOnce
 import com.sqftware.gamenight.platform.Stock
 import com.sqftware.gamenight.platform.Visits
 import com.sqftware.gamenight.table.BoardPictures
@@ -75,6 +76,7 @@ class MainActivity : ComponentActivity() {
                     HandOrders(Preferences(applicationContext, "hands")),
                     stock = Stock(Preferences(applicationContext, "stock")),
                     saved = SavedGames(applicationContext.filesDir.keptGames(), Catalog),
+                    shownOnce = ShownOnce(Preferences(applicationContext, "shown")),
                 )
             }
         }

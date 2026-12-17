@@ -111,10 +111,16 @@ fun GameList(
 ) {
     val query = rememberTextFieldState()
     val wording = LocalWording.current
+    // What a star is for is said over the first game the list opens on alone
+    val tipped = remember { games.firstOrNull { it.category == category }?.name }
     val tile: @Composable (Game<*>, Modifier) -> Unit = { game, modifier ->
         Card(onClick = { onPick(game) }, modifier, enabled = canPick(game)) {
             GameFace(game.name, playersOf(game.players)) {
-                Star(wording.of(game.name), game.name in favorites, Modifier.align(Alignment.TopEnd)) { onFavorite(game, it) }
+                // Nearer the corner than a button's margin leaves it, or it would lie over the picture
+                val corner = Modifier.align(Alignment.TopEnd).offset(8.dp, (-8).dp)
+                val star = @Composable { place: Modifier -> Star(wording.of(game.name), game.name in favorites, place) { onFavorite(game, it) } }
+
+                if (game.name == tipped) OnceTip(STAR_TIP, stringResource(R.string.tip_star), corner) { star(Modifier) } else star(corner)
             }
         }
     }
@@ -333,10 +339,11 @@ fun GameFace(game: String, detail: String, detailLines: Int = 1, over: @Composab
     }
 }
 
+private const val STAR_TIP = "tip.star"
+
 @Composable
 private fun Star(game: String, isFavorite: Boolean, modifier: Modifier, onFavorite: (Boolean) -> Unit) {
-    // Nearer the corner than a button's margin leaves it, or it would lie over the picture
-    IconToggleButton(isFavorite, onFavorite, modifier.offset(8.dp, (-8).dp)) {
+    IconToggleButton(isFavorite, onFavorite, modifier) {
         Icon(painterResource(if (isFavorite) R.drawable.ic_star else R.drawable.ic_star_outline), stringResource(R.string.home_favorite, game), Modifier.size(20.dp))
     }
 }
