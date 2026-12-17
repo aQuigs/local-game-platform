@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -142,6 +143,19 @@ class SecretsTest {
         compose.settle()
         compose.onNodeWithTag(pileTag(PileId("hand", bea))).performClick()
         assertEquals(listOf<Move>(point, point), link.played)
+    }
+
+    @Test
+    fun onOnePhoneASeatIsPointedAtByItsName() {
+        val point = Move.Point(ann)
+        val open = TableView(listOf(PileView(middle, "Middle", PileLayout.ROW, emptyList()), PileView(PileId("played", ann), "", PileLayout.ROW, emptyList()), PileView(PileId("played", bea), "", PileLayout.ROW, emptyList())))
+        val links = listOf(WrittenLink(ann, open, toAct = setOf(bea)), WrittenLink(bea, open, listOf(point), toAct = setOf(bea)))
+        compose.show { TableScreen(listOf(Player(ann, "Ann"), Player(bea, "Bea")), links, Role.OnePhone(onPlayAgain = {}, onPause = {}, onEnd = {})) }
+        compose.settle()
+
+        compose.onNodeWithText("Ann").performClick()
+        compose.settle()
+        assertEquals(listOf<Move>(point), links.flatMap { it.played })
     }
 
     @Test

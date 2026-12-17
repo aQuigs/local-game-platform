@@ -618,6 +618,21 @@ class GameTableTest {
         }
     }
 
+    @Test
+    fun aPlayTooLongForItsLineWithNoWordsToSayIsStillOfferedSideways() {
+        val two = HandTable(2)
+        val seats = listOf(SeatUi(ann, "Ann", toAct = true, here = true), SeatUi(bea, "Bartholomew Montgomery", toAct = false, here = false))
+        val play = two.play(0, to = two.hand(bea))
+        compose.show {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(640.dp, 360.dp)) then DeviceConfigurationOverride.FontScale(1.3f)) {
+                GameTable(TableUi(two.view(hand = "3C 4D 5H", up = "", down = 0, others = { Holding(hand = 3, up = "", down = 0) }), seats, mapOf(ann to listOf(play))), onMove = { _, _ -> })
+            }
+        }
+
+        compose.onNodeWithTag(pieceTag(two.hand(), 0), useUnmergedTree = true).performClick()
+        compose.onNodeWithTag(buttonTag(play)).assertExists()
+    }
+
     private fun place(pile: PileId, position: Int) = compose.onNodeWithTag(pieceTag(pile, position), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
 
     @Test

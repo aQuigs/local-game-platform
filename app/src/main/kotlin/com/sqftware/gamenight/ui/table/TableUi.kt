@@ -72,6 +72,10 @@ private val TableView.isDealtOut get() = piles.any { it.place is PilePlace.Cell 
 /** What each seat played on this device is offered, how that has the piles answer a touch, which keys it lights [inPlace] of them, and how a seat chooses a bid or a score or what to write, touches a key, or makes a move. */
 class Touches(val offers: Map<Seat, Offer>, val piles: Map<PileId, Touch>, val onChoose: (Seat, Move?) -> Unit, val onKey: (Seat, Char) -> Unit, val onMove: (Seat, Move) -> Unit) {
     val inPlace: Map<PileId, Move.Say> = offers.values.flatMap { it.inPlace.toList() }.toMap()
+
+    /** What a touch on [seat]'s name does, if one seat here can point at it: as with a pile, of several it would not say whose it was. */
+    fun pointing(seat: Seat): (() -> Unit)? =
+        offers.mapNotNull { (by, offer) -> offer.points[seat]?.takeIf(offer::isLive)?.let { by to it } }.singleOrNull()?.let { (by, point) -> { onMove(by, point) } }
 }
 
 @Composable

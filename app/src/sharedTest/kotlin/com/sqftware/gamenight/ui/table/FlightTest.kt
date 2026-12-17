@@ -4,21 +4,27 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.change
 import com.sqftware.gamenight.games.monopoly.Monopoly
 import com.sqftware.gamenight.games.roulette.Roulette
+import com.sqftware.gamenight.pixels
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
@@ -29,9 +35,11 @@ import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
+import com.sqftware.gamenight.table.atOnce
 import com.sqftware.gamenight.table.bare
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -100,6 +108,36 @@ class FlightTest {
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(50)
         assertTrue(compose.shows(flying))
+    }
+
+    @Test
+    fun aCardPlayedHereFliesOnAsTheHostSaysAndMarksMoreOfIt() {
+        show()
+        val atOnce = checkNotNull(view.atOnce(table.play(1))).view
+        compose.change { view = atOnce }
+        compose.mainClock.advanceTimeBy(30)
+
+        val marked = atOnce.piles.map { if (it.id == table.pile) it.copy(tally = "15 for 2", faded = setOf(0), paid = 5) else it }
+        compose.change { view = atOnce.copy(marked, Notice("played the 7")) }
+        compose.mainClock.advanceTimeBy(30)
+        assertTrue(compose.shows(flying))
+    }
+
+    @Test
+    fun whatIsSaidOverABoardIsSeenOnceAPieceFillingItsSpaceHasChangedThere() {
+        fun board(peg: Token, said: String? = null) = TableView(listOf(PileView(PileId("C-3"), "C-3", PileLayout.STACK, listOf(peg), bare(10, 10, 10, 10), kind = PieceKind.MODEL)), said?.let(::Notice), board = PrintedBoard.BATTLESHIP)
+        fun PixelMap.within(box: Rect) = (box.left.toInt() until box.right.toInt()).flatMap { x -> (box.top.toInt() until box.bottom.toInt()).map { y -> this[x, y] } }
+        val hit = Token(2, "Red peg")
+        view = board(Token(1, "White peg"))
+        show()
+        val unsaid = compose.pixels()
+        compose.change { view = board(hit, "A hit") }
+        compose.mainClock.advanceTimeBy(1_000)
+
+        compose.change { view = board(hit, "Bea fires at C-3") }
+        compose.mainClock.advanceTimeBy(100)
+        val said = compose.onNodeWithText("Bea fires at C-3").fetchSemanticsNode().boundsInRoot
+        assertNotEquals(unsaid.within(said), compose.pixels().within(said))
     }
 
     @Test

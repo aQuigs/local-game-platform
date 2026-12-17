@@ -661,9 +661,10 @@ private fun BoardCell(pile: PileView, owner: SeatUi?, touch: Touch?, spread: Spr
 
     PilePieces(pile, shown, owner, touch, spread.piece, touching, countedIn = spread.all.width.takeIf { pile.layout == PileLayout.HEAP }, turn = { spread.turn }, at = { index ->
         val at = spread.at(index)
-        val aloft = (at.y + spread.all.width) * flight.aloft(PiecePlace(pile.id, index))
+        val piece = PiecePlace(pile.id, shown[index])
+        val aloft = (at.y + spread.all.width) * flight.aloft(piece)
 
-        Offset(at.x.toPx(), (at.y - aloft).toPx()) + if (drag.holds(PiecePlace(pile.id, index))) drag.by else Offset.Zero
+        Offset(at.x.toPx(), (at.y - aloft).toPx()) + if (drag.holds(piece)) drag.by else Offset.Zero
     })
 }
 
