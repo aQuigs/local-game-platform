@@ -45,6 +45,7 @@ import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.KeptGame
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.PublicAddress
+import com.sqftware.gamenight.platform.Resumption
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.Buttons
@@ -92,7 +93,7 @@ fun HostLobby(
     place: Place,
     takes: IntRange,
     ways: WaysIn,
-    paused: List<KeptGame>,
+    paused: Map<KeptGame, Resumption>,
     onResume: (KeptGame) -> Unit,
     onRules: () -> Unit,
     onChangeGame: () -> Unit,
@@ -134,7 +135,7 @@ fun HostLobby(
                 Button(onClick = onDeal, enabled = dealable) { Text(stringResource(R.string.deal)) }
             }
         },
-        instead = { PausedGames(paused, onResume, seated = place.players) },
+        instead = { PausedGames(paused, onResume) },
     ) {
         Text(waitingFor, style = MaterialTheme.typography.bodyLarge)
         HouseRules(place.guide.rules, onRules)

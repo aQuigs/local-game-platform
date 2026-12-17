@@ -31,15 +31,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.KeptGame
+import com.sqftware.gamenight.platform.Resumption
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.ui.table.allOf
 
 /**
- * The first of these paused [games], to go on with in one tap, and a way to see them all if there are more. One without a seat for everyone
- * [seated] at a table cannot go on there. They can be deleted only where there is an [onDelete].
+ * The first of these paused [games], to go on with in one tap, and a way to see them all if there are more. Each goes on as its resumption
+ * says, which no one may be in the way of. They can be deleted only where there is an [onDelete].
  */
 @Composable
-fun PausedGames(games: List<KeptGame>, onResume: (KeptGame) -> Unit, seated: List<String> = emptyList(), onDelete: ((KeptGame) -> Unit)? = null) {
-    val first = games.firstOrNull() ?: return
+fun PausedGames(games: Map<KeptGame, Resumption>, onResume: (KeptGame) -> Unit, onDelete: ((KeptGame) -> Unit)? = null) {
+    val first = games.keys.firstOrNull() ?: return
     var isListed by rememberSaveable { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<KeptGame?>(null) }
 
@@ -56,7 +58,7 @@ fun PausedGames(games: List<KeptGame>, onResume: (KeptGame) -> Unit, seated: Lis
         TextButton(onClick = { isListed = true }) { Text(stringResource(R.string.paused_all, games.size), Modifier.semantics { contentDescription = described }) }
     }
 
-    PausedGame(first, stringResource(R.string.home_resume, LocalWording.current.of(first.game.name)), seated, onResume, beside = if (games.size > 1) all else delete)
+    PausedGame(first, stringResource(R.string.home_resume, LocalWording.current.of(first.game.name)), games.getValue(first), onResume, beside = if (games.size > 1) all else delete)
 
     if (isListed) {
         OverAll(onClose = { isListed = false }) { close ->
@@ -64,8 +66,8 @@ fun PausedGames(games: List<KeptGame>, onResume: (KeptGame) -> Unit, seated: Lis
                 PageTitle(stringResource(R.string.paused_title))
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (kept in games) {
-                        PausedGame(kept, LocalWording.current.of(kept.game.name), seated, onResume, lastPlayed(kept), delete)
+                    for ((kept, resumption) in games) {
+                        PausedGame(kept, LocalWording.current.of(kept.game.name), resumption, onResume, lastPlayed(kept), delete)
                     }
                 }
             }
@@ -88,10 +90,17 @@ fun PausedGames(games: List<KeptGame>, onResume: (KeptGame) -> Unit, seated: Lis
 }
 
 @Composable
-private fun PausedGame(kept: KeptGame, title: String, seated: List<String>, onResume: (KeptGame) -> Unit, played: String? = null, beside: (@Composable (KeptGame) -> Unit)? = null) {
-    val unseated = kept.unseated(seated)
+private fun PausedGame(
+    kept: KeptGame,
+    title: String,
+    resumption: Resumption,
+    onResume: (KeptGame) -> Unit,
+    played: String? = null,
+    beside: (@Composable (KeptGame) -> Unit)? = null,
+) {
+    val (_, watching, inTheWay) = resumption
 
-    Card(onClick = { onResume(kept) }, Modifier.fillMaxWidth(), enabled = unseated.isEmpty()) {
+    Card(onClick = { onResume(kept) }, Modifier.fillMaxWidth(), enabled = inTheWay.isEmpty()) {
         Row(
             Modifier.heightIn(min = 64.dp).padding(start = 12.dp, top = 8.dp, end = if (beside == null) 16.dp else 4.dp, bottom = 8.dp),
             Arrangement.spacedBy(12.dp),
@@ -104,7 +113,13 @@ private fun PausedGame(kept: KeptGame, title: String, seated: List<String>, onRe
                     Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     played?.let { Caption(it) }
                 }
-                Caption(if (unseated.isEmpty()) whoPlays(kept) else stringResource(R.string.paused_no_seat, unseated.joinToString()))
+                Caption(
+                    when {
+                        inTheWay.isNotEmpty() -> stringResource(R.string.paused_in_the_way, allOf(inTheWay))
+                        watching.isNotEmpty() -> stringResource(R.string.paused_watching, whoPlays(kept), allOf(watching))
+                        else -> whoPlays(kept)
+                    },
+                )
             }
 
             beside?.invoke(kept)
@@ -119,10 +134,10 @@ private fun whoPlays(kept: KeptGame): String {
     val names = seats(kept.players).mapNotNull(kept.names::get)
 
     return when {
-        kept.guests.isNotEmpty() -> stringResource(R.string.paused_with, kept.guests.joinToString())
+        kept.guests.isNotEmpty() -> stringResource(R.string.paused_with, allOf(kept.guests))
         kept.players == 1 -> players
         names.size < kept.players -> stringResource(R.string.paused_here, players)
-        else -> stringResource(R.string.paused_here, names.joinToString())
+        else -> stringResource(R.string.paused_here, allOf(names))
     }
 }
 

@@ -297,6 +297,25 @@ class SavedGamesTest {
     }
 
     @Test
+    fun aSeatInAResumedGameWaitsForItsGuestWhereTheyWatchedButAreGone() = runTest {
+        val room = Room(Countdown, host = "Ann", seeds = { 0 }, saved = saved())
+        backgroundScope.join(room, "Bea").place()
+        room.deal()
+        room.close()
+
+        val another = Room(Dwindling, host = "Ann", saved = saved())
+        another.deal()
+        backgroundScope.join(another, "Bea").run {
+            link()
+            guestEnd.close()
+        }
+        another.place.first { it.watchers.isEmpty() }
+        assertTrue(another.resume(checkNotNull(saved().run { resume(unfinished().first { it.guests == listOf("Bea") }) })))
+
+        assertEquals(Seat(1), backgroundScope.join(another, "Bea", key = "to another table").link().seat)
+    }
+
+    @Test
     fun aTableCutShortKeepsTheLastInviteToIt() = runTest {
         suspend fun inviteAfter(happens: Room.() -> Unit): String? {
             val room = Room(Countdown, host = "Ann", saved = saved())

@@ -946,6 +946,74 @@ class RoomTest {
         assertEquals(Parting.UNDER_WAY, join("Eve").parted())
     }
 
+    private fun pausedWith(game: Game<*> = Countdown, guest: String = "Bea") =
+        KeptGame("paused", game, players = 2, Rules.DEFAULT, emptyMap(), KeptTable("elsewhere", listOf(KeptMember("Ann", key = null, "pass"), KeptMember(guest, "key", "pass"))))
+
+    @Test
+    fun aPausedGameCannotGoOnWhereSomeoneHereHasAnAppThatCannotShowItOrWithNoSeatCannotWatch() = runTest {
+        val newer = object : Game<Countdown.State> by Countdown {
+            override val wire = WATCHING
+        }
+        joinWith(PROTOCOL, WATCHING - 1, name = "Bea")
+        joinWith(PROTOCOL, WATCHING - 1)
+        room.place.first { it.players.size == 3 }
+        seated("Cy")
+
+        assertEquals(listOf("Old"), room.resumption(pausedWith()).inTheWay)
+        assertEquals(listOf("Bea", "Old"), room.resumption(pausedWith(newer)).inTheWay)
+    }
+
+    @Test
+    fun aPausedGameCannotGoOnWhereMoreWouldWatchItThanMay() = runTest {
+        val here = List(2 + MOST_WATCHERS) { "G$it" }
+        here.forEach { seated(it) }
+
+        assertEquals(here.takeLast(1), room.resumption(pausedWith(guest = "G0")).inTheWay)
+        assertEquals(here.takeLast(2), room.resumption(pausedWith()).inTheWay)
+    }
+
+    @Test
+    fun aPausedGameWouldSeatItsGuestsHereAndEveryoneElseHereWouldWatchItThoseInLineToo() = runTest {
+        listOf("Bea", "Cy", "Dee").forEach { seated(it) }
+
+        assertEquals(Resumption(seated = listOf("Bea"), watching = listOf("Cy", "Dee")), room.resumption(pausedWith()))
+    }
+
+    @Test
+    fun watchersWhoseLinesAreGoneLeaveRoomForOthersAndOnlyTheLastOfThemKeepTheirPlaceInLine() = runTest {
+        seated("Bea")
+        room.deal()
+
+        val keys = List(MOST_WATCHERS + 1) {
+            join("Eve").run {
+                link()
+                val key = guest.visit.value.key
+                guestEnd.close()
+                room.place.first { it.watchers.isEmpty() }
+                key
+            }
+        }
+        assertNull(join("Dee").link().seat)
+
+        assertEquals("forgotten", 1, join("Eve", keys.first()).place().watching)
+        assertEquals(0, join("Eve", keys[1]).place().watching)
+    }
+
+    @Test
+    fun aWatcherComingBackFindsNoPlaceWhileAsManyWatchAsMay() = runTest {
+        seated("Bea")
+        room.deal()
+        val first = join("Eve").also { it.link() }
+        val key = first.guest.visit.value.key
+        repeat(MOST_WATCHERS - 1) { join("Eve").link() }
+
+        first.guestEnd.close()
+        room.place.first { it.watchers.size == MOST_WATCHERS - 1 }
+        join("Fay").link()
+
+        assertEquals(Parting.UNDER_WAY, join("Eve", key).parted())
+    }
+
     @Test
     fun aWatcherWhoseLineDropsKeepsTheirPlaceInLineUntilTheNextDeal() = runTest {
         val bea = seated("Bea")

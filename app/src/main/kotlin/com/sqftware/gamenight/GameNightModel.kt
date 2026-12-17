@@ -20,6 +20,7 @@ import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.Presence
 import com.sqftware.gamenight.platform.PublicAddress
+import com.sqftware.gamenight.platform.Resumption
 import com.sqftware.gamenight.platform.SavedCueSettings
 import com.sqftware.gamenight.platform.SavedFavorites
 import com.sqftware.gamenight.platform.SavedGames
@@ -285,12 +286,14 @@ class GameNightModel(
         paused = withContext(Dispatchers.IO) { saved.unfinished() }
     }
 
-    /** What can go on where these are [seated] at [hosting]'s table, and after that any game paused there that someone has since come to have no seat in. */
-    fun pausedFor(hosting: Screen.Hosting, seated: List<String>): List<KeptGame> {
-        val (blocked, able) = paused.filter { it.host != null }.partition { it.unseated(seated).isNotEmpty() }
+    /** What can go on at [hosting]'s table, and how, and after that any game paused there that someone who has come since is in the way of. */
+    fun pausedFor(hosting: Screen.Hosting): Map<KeptGame, Resumption> {
+        val table = hosting.table
 
-        // A host alone has just come from home, where each was offered
-        return able.filter { seated.size > 1 || hosting.table.played(it) } + blocked.filter(hosting.table::played)
+        // One played elsewhere is for its own guests: a host alone has just come from home, where each was offered
+        return paused.filter { it.host != null }.associateWith(table::resumption)
+            .filter { (kept, resumption) -> table.played(kept) || resumption.seated.isNotEmpty() && resumption.inTheWay.isEmpty() }
+            .toList().sortedBy { (_, resumption) -> resumption.inTheWay.isNotEmpty() }.toMap()
     }
 
     fun delete(kept: KeptGame) {
@@ -417,7 +420,7 @@ class GameNightModel(
 
     /**
      * Goes on with a game on this phone, if it was played on one, or else at [hosting]'s table or a new one, open to friends elsewhere too if
-     * they were invited. Answers false where someone who has sat down meanwhile has no seat in it.
+     * they were invited. Answers false where someone who has sat down meanwhile is in its way.
      */
     private fun goOn(live: LiveGame, hosting: Screen.Hosting?): Boolean {
         val kept = live.kept

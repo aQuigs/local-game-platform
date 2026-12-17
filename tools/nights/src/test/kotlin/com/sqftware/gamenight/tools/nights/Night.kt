@@ -377,21 +377,16 @@ internal class Night(private val seed: Long, private val world: World, private v
         val sitting = arrive(key)
         settled()
 
-        val turnedAway = if (before.link != null) Parting.UNDER_WAY else Parting.FULL
-        // Whoever is in line but away keeps a place in it that the host does not show, at most until the next deal
-        val awayInLine = ends.count { !it.served && it.mayBeInLine }
-        // A key to a place in line gets it back
-        val mayBeInLine = key != null && named[key] !in before.players
         val got = sitting.visit.run { parted ?: place?.seat ?: place?.watching?.let { IN_LINE } }
         val expected = when {
-            held >= 0 -> setOf(Seat(held))
-            before.link == null && before.players.size < game.players.last -> setOf(Seat(before.players.size))
-            key != null && named[key] in before.watchers -> setOf(IN_LINE)
-            before.watchers.size + awayInLine < MOST_WATCHERS -> setOf(IN_LINE)
-            before.watchers.size >= MOST_WATCHERS && !mayBeInLine -> setOf(turnedAway)
-            else -> setOf(IN_LINE, turnedAway)
+            held >= 0 -> Seat(held)
+            before.link == null && before.players.size < game.players.last -> Seat(before.players.size)
+            // Whoever is in line but away keeps a place in it that the host does not show, and needs room to watch to come back to it
+            key != null && named[key] in before.watchers || before.watchers.size < MOST_WATCHERS -> IN_LINE
+            before.link != null -> Parting.UNDER_WAY
+            else -> Parting.FULL
         }
-        if (got !in expected) throw AssertionError("$sitting should have got $expected, not ${sitting.visit}")
+        if (got != expected) throw AssertionError("$sitting should have got $expected, not ${sitting.visit}")
 
         // One that comes back by a key it was given before may be who it was
         val name = sitting.visit.place?.me ?: return
