@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ForcedSize
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -23,13 +24,18 @@ import com.sqftware.gamenight.openAtTable
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.shoot
+import com.sqftware.gamenight.table.Hold
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.wonBy
 import com.sqftware.gamenight.ui.theme.GameNightTheme
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -42,7 +48,7 @@ class HeldUpTableTest {
     val compose = createComposeRule()
 
     private val done = mutableListOf<String>()
-    private val host = Role.Host(onInvite = { done += "invite" }, onPlayAgain = { done += "again" }, onPause = { done += "pause" }, onEnd = { done += "end" }, onVote = { done += "vote" })
+    private val host = Role.Host(onInvite = { done += "invite" }, onPlayAgain = { done += "again" }, onPause = { done += "pause" }, onEnd = { done += "end" }, onVote = { done += "vote" }, onGoOn = { done += "go on" })
 
     private fun guest(returning: Boolean) = Role.Guest("Ann", returning, onLeave = { done += "leave" })
 
@@ -132,6 +138,47 @@ class HeldUpTableTest {
 
         compose.onNodeWithText("Offline").assertExists()
         compose.onNodeWithText("Pause or end game").assertDoesNotExist()
+    }
+
+    /** A table of three that holds for Bea, who is away, as [role] sees it. */
+    private fun held(role: Role): WrittenLink {
+        val table = HandTable(players = 3)
+        val link = WrittenLink(table.me, table.view(hand = "3C 7H 7S"))
+        link.snapshots.value = link.snapshots.value.copy(hold = Hold(setOf(Seat(1))))
+
+        compose.setContent { GameNightTheme { TableScreen(table.players.map { it.copy(away = it.seat == Seat(1)) }, listOf(link), role, "War", Guide()) } }
+        compose.mainClock.advanceTimeBy(1_000)
+
+        return link
+    }
+
+    @Test
+    fun aGameThatHoldsForASeatThatIsAwaySaysSoAndItsHostCanGoOnWithoutIt() {
+        held(host)
+
+        compose.onNodeWithText("The game goes on once they're back.").assertIsDisplayed()
+        compose.onNodeWithText("Go on without Bea").performClick()
+        assertEquals(listOf("go on"), done)
+
+        compose.onNodeWithText("Pause or end game").performClick()
+        compose.inDialog("Pause game").performClick()
+        assertEquals(listOf("go on", "pause"), done)
+    }
+
+    @Test
+    fun aGuestIsShownWhoTheGameHoldsForAndThenTheSecondsUntilItGoesOn() {
+        val link = held(guest(returning = false))
+        compose.onNodeWithText("The game goes on once they're back.").assertIsDisplayed()
+        compose.onNodeWithText("Go on without Bea").assertDoesNotExist()
+
+        link.snapshots.value = link.snapshots.value.copy(hold = Hold(emptySet(), Timer(3.seconds, TimeSource.Monotonic.markNow() + 2_900.milliseconds)))
+        compose.mainClock.advanceTimeBy(200)
+        compose.onNodeWithText("Going on in").assert(hasText("3"))
+        compose.onNodeWithText("The game goes on once they're back.").assertDoesNotExist()
+
+        link.snapshots.value = link.snapshots.value.copy(hold = null)
+        compose.mainClock.advanceTimeBy(200)
+        compose.onNodeWithText("Going on in").assertDoesNotExist()
     }
 
     @Test

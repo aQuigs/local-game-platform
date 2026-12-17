@@ -1,11 +1,13 @@
 package com.sqftware.gamenight.tools.nights
 
 import com.sqftware.gamenight.platform.Connection
+import com.sqftware.gamenight.table.Hold
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.held
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -101,8 +103,12 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         val version = showing.int("version")
         val told = "${seat ?: "a watcher"} in match ${showing.int("match")} at $version"
         val deal = deals[showing.int("match")] ?: return "$told: never was"
-        // Worked out once for everyone watching, as up to eight are told the same
-        val expected = (if (seat == null) deal.toWatchers(version) { expected(it, deal, seat = null) } else deal.snapshot(version, seat)?.let { expected(it, deal, seat) }) ?: return "$told: never was"
+        val hold = Hold(emptySet()).takeIf { "hold" in showing }
+        // Worked out once for everyone watching, as up to eight are told the same, but while it holds
+        val expected = when {
+            seat == null && hold == null -> deal.toWatchers(version) { expected(it, deal, seat = null) }
+            else -> (if (seat == null) deal.watching(version) else deal.snapshot(version, seat))?.let { expected(it.held(hold), deal, seat) }
+        } ?: return "$told: never was"
 
         expected.hidden?.let { return "$told is shown $it" }
         return expected.fields.firstOrNull { (key, value) -> (showing[key] ?: JsonNull) != value }?.let { "$told has the wrong ${it.first}, not ${it.second}" }

@@ -20,6 +20,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.hasGoneHome
+import com.sqftware.gamenight.table.held
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
 import java.io.IOException
@@ -319,14 +320,15 @@ internal class Night(private val seed: Long, private val world: World, private v
             val screen = hostScreen ?: return "the host shows no game"
             val real = deal.snapshot(deal.latest, Seat(0))!!
             if (!screen.now.saysWhat(real)) return "the host shows ${screen.now.version} when the table is at ${real.version}"
+            screen.now.hold?.awaiting?.takeUnless { place.away.containsAll(it) }?.let { return "the game holds for $it, when ${place.away} are away" }
             if (real.outcome == null && real.toAct.isEmpty() && timers.isEmpty()) return "it waits on nobody, and it is not over: $real"
         }
 
         return wrong()
     }
 
-    /** Nobody is told of a version that changed nothing for them. */
-    private fun Snapshot.saysWhat(real: Snapshot?) = real != null && copy(version = real.version) == real
+    /** Nobody is told of a version that changed nothing for them, and while the game holds, they are offered nothing. */
+    private fun Snapshot.saysWhat(real: Snapshot?) = real != null && copy(version = real.version) == real.held(hold)
 
     private fun wrong() = ends.firstNotNullOfOrNull { it.wrong(deals, named.keys) }
 
@@ -526,15 +528,23 @@ internal class Night(private val seed: Long, private val world: World, private v
         link.play(move, seen)
     }
 
-    /** The game waits on someone who is not here: they come back with their key, or the host gives them up, as it must where they left before they were told one. */
+    /**
+     * The game waits on someone who is not here, or holds for them: they come back with their key, or the host gives them up, as it must
+     * where they left before they were told one.
+     */
     private fun waitOnTheAway() {
         val screen = hostScreen ?: return
         val away = awayKeys()
-        val waiting = screen.now.toAct.any { seat -> screens().none { it.first == seat } }
+        val holds = screen.now.hold?.awaiting.orEmpty()
+        val waiting = holds.isNotEmpty() || screen.now.toAct.any { seat -> screens().none { it.first == seat } }
         if (!waiting || screen.now.outcome != null) return
 
         when {
             away.isNotEmpty() && random.nextInt(8) > 0 -> away.forEach { arriveAlone(it) }
+            holds.isNotEmpty() && random.nextBoolean() -> {
+                say("the host goes on without them")
+                room.goOnWithout(holds)
+            }
             random.nextBoolean() -> gather()
             else -> if (!deal()) gather()
         }

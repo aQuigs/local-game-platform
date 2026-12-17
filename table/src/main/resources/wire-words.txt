@@ -318,3 +318,6 @@
 118 PrintedBoard BALDERDASH
 118 token.picture 8000 8001 8002 8003 8004 8005
 119 FromHost.showing tied:list<Int>=
+120 FromHost.showing hold:Holding?=
+120 Holding awaiting:list<Seat>= goesOn:TimeLeft?=
+120 type Holding

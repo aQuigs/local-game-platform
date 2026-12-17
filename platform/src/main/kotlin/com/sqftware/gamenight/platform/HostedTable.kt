@@ -2,6 +2,7 @@ package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
 import java.io.IOException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
@@ -126,6 +127,9 @@ class HostedTable(
 
     /** Goes back to the lobby, with the game kept to be resumed. */
     fun pause() = room.pause()
+
+    /** As [Room.goOnWithout]. */
+    fun goOnWithout(seats: Set<Seat>) = room.goOnWithout(seats)
 
     /** As [Room.played]. */
     fun played(kept: KeptGame): Boolean = room.played(kept)

@@ -3,12 +3,14 @@ package com.sqftware.gamenight.platform
 import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.Dwindling
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Hold
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scramble
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.left
 import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.takes
@@ -17,6 +19,7 @@ import com.sqftware.gamenight.table.together
 import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TestTimeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
@@ -34,6 +37,12 @@ class HostedMatchTest {
     private val links = Match.start(Countdown, players = 2, Rules.DEFAULT, seed = 0).hosted()
     private val first = links[0]
     private val second = links[1]
+
+    // Seat 0 has three minutes for its first turn, after which only two are left of the count
+    private val onTheClock = object : Game<Countdown.State> by Countdown {
+        override fun timer(state: Countdown.State) = if (state.left > 2) 3.minutes else null
+        override fun timeUp(state: Countdown.State) = state.copy(left = 2)
+    }
 
     @Test
     fun eachSeatsLinkShowsThatSeatsOwnSnapshot() = runBlocking {
@@ -235,5 +244,77 @@ class HostedMatchTest {
         due.removeFirst()()
         assertEquals(0, first.snapshots.first().left)
         assertEquals(0, due.size)
+    }
+
+    @Test
+    fun aGameAgainstTheClockHoldsWithItsTimeStandingStillWhileASeatIsAway() = runBlocking {
+        val clock = TestTimeSource()
+        val due = ArrayDeque<() -> Unit>()
+        var away = emptySet<Seat>()
+        val match = HostedMatch(Match.start(onTheClock, players = 2, Rules.DEFAULT, seed = 1), clock, pace = { _, next -> due += next }, away = { away })
+        val onTurn = match.links[1]
+
+        clock += 1.minutes
+        away = setOf(Seat(1))
+        match.awayChanged()
+        clock += 10.minutes
+        due.removeFirst()()
+        onTurn.take(2, seen = 0)
+
+        val held = onTurn.snapshots.first()
+        assertEquals(Hold(setOf(Seat(1))), held.hold)
+        assertEquals(emptyList<Move>(), held.moves)
+        assertEquals("with no move taken, nor time up", 0, held.version)
+        assertEquals(2.minutes, -checkNotNull(held.timer).end.elapsedNow())
+
+        away = emptySet()
+        match.awayChanged()
+        assertEquals(Hold(emptySet(), Timer(COUNTDOWN, clock.markNow() + COUNTDOWN)), onTurn.snapshots.first().hold)
+
+        due.removeFirst()()
+        val going = onTurn.snapshots.first()
+        assertNull(going.hold)
+        assertEquals(listOf(1, 2), going.takes)
+        clock += 1.minutes
+        assertEquals("with the time it had left", 1.minutes, -checkNotNull(going.timer).end.elapsedNow())
+        due.removeFirst()()
+        assertEquals(2, onTurn.snapshots.first().left)
+    }
+
+    @Test
+    fun aGameThatWaitsForItsSeatsAnywayDoesNotHoldForOneThatIsAway() = runBlocking {
+        val match = HostedMatch(Match.start(Countdown, players = 2, Rules.DEFAULT, seed = 0), away = { setOf(Seat(1)) })
+
+        assertNull(match.links[0].snapshots.first().hold)
+    }
+
+    @Test
+    fun aGameAgainstTheClockHoldsOnlyOnceItWaitsOnASeatThatIsAway() = runBlocking {
+        val match = HostedMatch(Match.start(onTheClock, players = 2, Rules.DEFAULT, seed = 0), pace = { _, _ -> }, away = { setOf(Seat(1)) })
+        val first = match.links[0]
+        assertNull(first.snapshots.first().hold)
+
+        first.take(1, seen = 0)
+        assertEquals(Hold(setOf(Seat(1))), first.snapshots.first().hold)
+    }
+
+    @Test
+    fun theHostCanGoOnWithoutThoseAwayUntilTheyHaveComeBackAndGoneAgain() = runBlocking {
+        val due = ArrayDeque<() -> Unit>()
+        var away = setOf(Seat(1))
+        val match = HostedMatch(Match.start(onTheClock, players = 2, Rules.DEFAULT, seed = 1), pace = { _, next -> due += next }, away = { away })
+        val onTurn = match.links[1]
+        assertEquals("from the start, as a game resumed without them", Hold(setOf(Seat(1))), onTurn.snapshots.first().hold)
+
+        match.goOnWithout(setOf(Seat(1)))
+        due.removeFirst()()
+        match.awayChanged()
+        assertNull(onTurn.snapshots.first().hold)
+
+        away = emptySet()
+        match.awayChanged()
+        away = setOf(Seat(1))
+        match.awayChanged()
+        assertEquals(Hold(setOf(Seat(1))), onTurn.snapshots.first().hold)
     }
 }

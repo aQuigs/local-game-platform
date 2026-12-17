@@ -4,6 +4,7 @@ import com.sqftware.gamenight.cards.Turnover
 import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.Dwindling
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Hold
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -631,6 +632,24 @@ class RoomTest {
 
         assertEquals(Seat(1), new.seat)
         assertEquals(place(listOf("Ann", "Cy"), Seat(1), new, "${cy.guest.visit.value.key} ${dealt()}"), cy.guest.visit.value.place)
+    }
+
+    @Test
+    fun aGameAgainstTheClockHoldsWhileAGuestsLineIsDownAndGoesOnOnceItIsBack() = runTest {
+        val due = ArrayDeque<() -> Unit>()
+        val room = Room(Dwindling, host = "Ann", seeds = { 1 }, pace = { _, next -> due += next })
+        val bea = backgroundScope.join(room, "Bea").also { it.place() }
+        val key = bea.guest.visit.value.key
+        room.deal()
+        val ann = room.hostLink()
+
+        bea.guestEnd.close()
+        assertEquals(Hold(setOf(Seat(1))), ann.snapshots.first { it.hold != null }.hold)
+
+        val back = backgroundScope.join(room, "Bea", key)
+        assertEquals(emptySet<Seat>(), back.link().snapshots.first { it.hold?.goesOn != null }.hold?.awaiting)
+        due.removeLast()()
+        assertEquals(listOf(1, 2), back.link().snapshots.first { it.hold == null }.takes)
     }
 
     @Test

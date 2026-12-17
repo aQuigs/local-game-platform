@@ -23,6 +23,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -118,7 +119,7 @@ class RaceTest {
         override val incoming: Flow<String> = line.incoming.filterNot { "heard" in it }
     }
 
-    private fun TestScope.room() = Room(Buzz, host = "Ann", clock = testTimeSource)
+    private fun TestScope.room(pace: Pace = Pace.UNHURRIED) = Room(Buzz, host = "Ann", clock = testTimeSource, pace = pace)
 
     private suspend fun TestScope.seated(room: Room, name: String, through: (Connection) -> Connection) =
         backgroundScope.join(room, name, through = through, clock = testTimeSource).also { it.place() }
@@ -203,13 +204,15 @@ class RaceTest {
 
     @Test
     fun aGuestThatComesBackIsNotTakenToHaveBeenQuickAtWhatCameUpWhileItWasAway() = runTest {
-        val room = room()
+        val room = room(pace = { _, next -> next() })
         val bea = seated(room, "Bea") { it }
         room.deal()
         bea.link()
         val ann = room.hostLink()
         bea.guestEnd.close()
         bea.parted()
+        // Which only the host can have happen, by going on without them
+        room.goOnWithout(ann.snapshots.mapNotNull { it.hold }.first().awaiting)
         ann.play(Buzz.light, seen = 0)
         delay(1_000.milliseconds)
 
@@ -219,6 +222,35 @@ class RaceTest {
         back.buzz(after = 20.milliseconds)
 
         assertEquals(listOf(0, 1), ann.snapshots.first { it.shown.size == 2 }.shown)
+    }
+
+    @Test
+    fun aRaceThatHeldForASeatIsTimedFromWhenItWentOn() = runTest {
+        val room = room(pace = { pause, next -> backgroundScope.launch { delay(pause); next() } })
+        val bea = seated(room, "Bea") { Slow(it) { 100.milliseconds } }
+        val cy = seated(room, "Cy") { it }
+        room.deal()
+        val beas = bea.link()
+        cy.link()
+        val ann = room.hostLink()
+        delay(1_000.milliseconds)
+
+        cy.guestEnd.close()
+        cy.parted()
+        delay(5_000.milliseconds)
+        backgroundScope.join(room, "Cy", cy.guest.visit.value.key, clock = testTimeSource).link()
+        launch { ann.buzzOnceItGoesOn(320.milliseconds) }
+        launch { beas.buzzOnceItGoesOn(300.milliseconds) }
+
+        assertEquals(1, ann.snapshots.first { it.shown.isNotEmpty() }.shown.first())
+    }
+
+    /** Buzzes [after] the game goes on from a hold. */
+    private suspend fun SeatLink.buzzOnceItGoesOn(after: Duration) {
+        snapshots.first { it.hold?.goesOn != null }
+        snapshots.first { it.hold == null }
+        delay(after)
+        play(Buzz.buzz, snapshots.first().version)
     }
 
     @Test
