@@ -212,10 +212,10 @@ private val PageDot = 6.dp
 
 /**
  * A seat played here, by name after its [mark], with what it is told and what it can do through [onMove], once it has chosen any bid through [onChoose] or typed through [onKey].
- * Its facts are left out where its lane has them. [isBesideBoard], it moves no cards as it grows. Words to say over it take as many lines as the height left leaves room for once a [reserve] is kept.
+ * Its name is touched to point at it, if it can be. Its facts are left out where its lane has them. [isBesideBoard], it moves no cards as it grows. Words to say over it take as many lines as the height left leaves room for once a [reserve] is kept.
  */
 @Composable
-internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, onChoose: (Move) -> Unit, onKey: (Char) -> Unit, hasFacts: Boolean, isBesideBoard: Boolean, modifier: Modifier = Modifier, reserve: Dp? = null, mark: @Composable () -> Unit = {}) = AmongTheCards {
+internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit, onChoose: (Move) -> Unit, onKey: (Char) -> Unit, onPoint: (() -> Unit)?, hasFacts: Boolean, isBesideBoard: Boolean, modifier: Modifier = Modifier, reserve: Dp? = null, mark: @Composable () -> Unit = {}) = AmongTheCards {
     val shared = ui.seats.count { it.here } > 1
     // On a phone everyone plays around, a seat that only turns cards has its deck as near as any button, but one that has come to turn a piece on a board may not know to.
     // One only watched has nothing to do
@@ -236,7 +236,6 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
         // Seats side by side on one phone say their words over their names, and do so in every hand, as a seat that bids does in every round, and one with secrets in every turn
         val keepsHeight = shared || bidding != null || ui.view.hasSecrets
         val inline = !narrow && fits(turn + says + others, line, least = if (keepsHeight) LeastButton else 0.dp)
-        val onPoint = offer.points[seat.seat]?.takeIf(offer::isLive)?.let { { onMove(it) } }
         var paged by remember { mutableStateOf(false) }
         // Over words in pages, they would be as far from the name as those pages are high
         val byName = paged && reserve != null && !narrow && !inline
@@ -304,11 +303,16 @@ private fun Words(says: List<Press>, width: Dp, reserve: Dp?, modifier: Modifier
             // In whole pixels, as each line and the gap after it are drawn, with the dots under them
             val most = with(density) { maxOf(MOST_LINES, (constraints.maxHeight - (reserve + PageDot).roundToPx()) / (line.roundToPx() + Gap.roundToPx())) }
             val pages = (lines.size + most - 1) / most
-            // As many on each as leaves them as even as they can be
-            val rows = (lines.size + pages - 1) / pages
             SideEffect { onPaged(pages > 1) }
 
-            if (pages <= 1) Flowing(says) else WordPages(lines.chunked(rows).map { page -> page.flatten().map(says::get) }, line, rows)
+            if (pages <= 1) {
+                Flowing(says)
+            } else {
+                // As many on each as leaves them as even as they can be
+                val rows = (lines.size + pages - 1) / pages
+
+                WordPages(lines.chunked(rows).map { page -> page.flatten().map(says::get) }, line, rows)
+            }
         }
     }
 }

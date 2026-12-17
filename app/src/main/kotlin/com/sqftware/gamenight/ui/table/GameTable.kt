@@ -227,7 +227,7 @@ private fun OpenTable(
 
     @Composable
     fun Controls(seat: SeatUi, modifier: Modifier = Modifier, isBesideBoard: Boolean = false, reserve: Dp? = null, mark: @Composable () -> Unit = {}) =
-        ControlRow(seat, ui, touches.offers[seat.seat] ?: Offer(ui.view, emptyList()), { touches.onMove(seat.seat, it) }, { touches.onChoose(seat.seat, it) }, { touches.onKey(seat.seat, it) }, hasFacts = ui.view.facts.any { !plan.isTight || seat.seat in it.seats } && plan.lanes.isEmpty(), isBesideBoard, modifier, reserve, mark)
+        ControlRow(seat, ui, touches.offers[seat.seat] ?: Offer(ui.view, emptyList()), { touches.onMove(seat.seat, it) }, { touches.onChoose(seat.seat, it) }, { touches.onKey(seat.seat, it) }, touches.pointing(seat.seat), hasFacts = ui.view.facts.any { !plan.isTight || seat.seat in it.seats } && plan.lanes.isEmpty(), isBesideBoard, modifier, reserve, mark)
 
     @Composable
     fun FarSeats(strip: Strip, end: Dp = 0.dp, most: Int = Int.MAX_VALUE, start: Dp = 0.dp) {
@@ -253,9 +253,7 @@ private fun OpenTable(
                 val alone = max(startOfFirst, endOfLast).takeIf { groups.size == 1 && !seat.here }
                 val clear = Modifier.padding(start = alone ?: if (group == groups.first()) startOfFirst else 0.dp, end = alone ?: if (group == groups.last()) endOfLast else 0.dp)
 
-                val point = touches.offers[plan.near.seat]?.run { points[seat.seat]?.takeIf(::isLive) }
-
-                if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui, lines, share, plan.isCrowded, clear, point?.let { { touches.onMove(plan.near.seat, it) } }, Modifier.weight(1f))
+                if (seat.here) Controls(seat, Modifier.weight(1f).then(clear).turned(group.turned)) else FarSeat(seat, ui, lines, share, plan.isCrowded, clear, touches.pointing(seat.seat), Modifier.weight(1f))
             }
         }
     }
@@ -503,7 +501,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
             if (ui.apart) {
                 Text(stringResource(R.string.table_apart), Modifier.fillMaxWidth(), MaterialTheme.colorScheme.onSurfaceVariant, style = type.titleMedium, textAlign = TextAlign.Center)
             } else {
-                Words(ui.view.notice, ui.seats, plan.noticeLines, isShort = ui.view.board != null, ui.onNotice, Modifier.alpha(if (plan.board == null || LocalFlight.current.run { isSeen || !isNews }) 1f else 0f))
+                Words(ui.view.notice, ui.seats, plan.noticeLines, isShort = ui.view.board != null, ui.onNotice, Modifier.alpha(if (plan.board == null || LocalFlight.current.run { isSeen || !isNews(ui.view.notice) }) 1f else 0f))
             }
             if (hasFacts) {
                 SmallPrint(ui.view.factsOf(seat = null), Modifier.fillMaxWidth())

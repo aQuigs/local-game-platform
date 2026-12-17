@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.drag
 import com.sqftware.gamenight.games.clue.Clue
 import com.sqftware.gamenight.games.clue.ClueState
@@ -229,6 +230,35 @@ class BoardTest {
 
         drag(3 to 0, 9 to 1)
         compose.onNodeWithTag(pieceTag(cell(3, 0), 2)).assertIsOff()
+    }
+
+    @Test
+    fun aPieceDraggedWhileAnotherIsPickedSwapsWithWhereItIsDropped() {
+        val (a, b, c) = (0..2).map { pile(it, 0, checkers = 1) }
+        val swaps = listOf(a to b, a to c, b to c).map { (one, other) -> Move.Swap(one.id, 0, other.id, 0) }
+        compose.show { GameTable(TableUi(TableView(listOf(a, b, c)), listOf(SeatUi(Seat(0), "Ann", toAct = true, here = true)), mapOf(Seat(0) to swaps)), onMove = { _, made -> played += made }) }
+
+        onCell(0, 0).performClick()
+        drag(1 to 0, 2 to 0)
+        assertEquals(listOf<Move>(swaps.last()), played)
+    }
+
+    @Test
+    fun aCardDraggedOffASquaredUpPileOnABoardGoesWithTheFinger() {
+        val stack = PileView(cell(0, 0), "", PileLayout.STACK, cards("3C 4D 5H"), PilePlace.Cell(0, 0, Shade.BARE))
+        val space = PileView(cell(4, 4), "", PileLayout.STACK, emptyList(), PilePlace.Cell(4, 4, Shade.BARE))
+        compose.show { GameTable(TableUi(TableView(listOf(stack, space)), listOf(SeatUi(Seat(0), "Ann", toAct = true, here = true)), mapOf(Seat(0) to listOf(Move.Play(stack.id, listOf(2), space.id)))), onMove = { _, _ -> }) }
+        fun top() = compose.onNodeWithTag(pieceTag(stack.id, 2), useUnmergedTree = true).bounds().left
+        val start = onCell(0, 0).bounds().center
+        val before = top()
+
+        compose.onRoot().performTouchInput { down(start) }
+        for (step in 1..2) compose.onRoot().performTouchInput { moveTo(start + Offset(50f * step, 0f)) }
+        compose.waitForIdle()
+        val dragged = top()
+        compose.onRoot().performTouchInput { up() }
+
+        assertEquals(before + 100f, dragged, 2f)
     }
 
     @Test

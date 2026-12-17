@@ -27,11 +27,11 @@ private fun TableView.sharesBoardWith(other: TableView): Boolean {
     return these == those || these.any(those::contains)
 }
 
-/** Without what is only said meanwhile, as the time or how others get on, which neither cuts a card off on its way nor drops a pick. */
+/** Without what is only said meanwhile, as the time or how others get on, which drops no pick. */
 internal val TableView.withoutFacts: TableView get() = copy(facts = emptyList())
 
-/** Without any mark either, which may fade while something is on its way. */
-internal val TableView.unmarked: TableView get() = withoutFacts.copy(piles = piles.map { it.copy(glow = emptyMap()) })
+/** Without what is only marked on it, which may change while something is on its way, as when the host answers a move made here. */
+internal val PileView.unmarked: PileView get() = copy(glow = emptyMap(), tally = "", faded = emptySet(), paid = 0)
 
 private fun TableView.offBoard(other: TableView) = copy(piles = piles.filter { pile -> pile.place !is PilePlace.Cell || other.piles.any { it.id == pile.id } })
 
@@ -73,8 +73,8 @@ val PileView.isHollow: Boolean get() = place is PilePlace.Cell && layout == Pile
 /** Whether a piece that has come [to] a place [from] another was taken off a board, where a card is only drawn, what is in a hollow only picked up and what goes on a rack only taken back. */
 fun isTaken(before: TableView, from: PiecePlace, now: TableView, to: PiecePlace): Boolean = before.isOnBoard(from.pile) && !now.isOnBoard(to.pile) && before.kindOf(from)?.run { !isCard && look.rack == null } == true && before.piles.none { it.id == from.pile && it.isHollow }
 
-/** Whether one that changes where it lies is turned over, where dice tumble, what is hinged falls by itself, and a card is another, or what goes on a rack. */
-private val PieceKind.isTurnedOver get() = !isRolled && !isHinged && !isCard && look.rack == null
+/** Whether one that changes where it lies is turned over, where dice tumble, what is hinged falls by itself, and a card is another, or what goes on a rack or fills its place, which is drawn there anew. */
+private val PieceKind.isTurnedOver get() = !isRolled && !isHinged && !isCard && look.rack == null && !look.isFilling
 
 /** The pieces of a board that lie where others did [before] without having come from anywhere, with what each was. Those that are spread out close up as one leaves, and one that is hidden is so at once. */
 fun turnedOver(before: TableView, now: TableView, came: Set<PiecePlace> = travels(before, now).keys): Map<PiecePlace, Piece> =

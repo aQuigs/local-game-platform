@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.center
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.util.lerp
+import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
@@ -134,8 +135,8 @@ class Drawn(var view: TableView? = null) {
     /** How its board is seen. */
     internal var look = Look.Whole
 
-    /** The way to rest of all that was last rolled on it. */
-    var tumbles: Map<Pair<PiecePlace, Piece>, Tumble> = emptyMap()
+    /** What was last on its way, with the way to rest of all that was rolled. */
+    var flight: Flight? = null
 
     /** The pieces that are dragged about all of it. */
     val drag = Drag()
@@ -144,7 +145,7 @@ class Drawn(var view: TableView? = null) {
     val thrown = mutableStateListOf<Passing>()
 
     /** Each tower whose drum still turns. What is said may change by then, as when its player calls a retreat. */
-    fun turning(now: TableView): Map<Pair<PiecePlace, Piece>, Tumble> = tumbles.filter { (rolled, tumble) -> rolled.second is Tower && now[rolled.first] == rolled.second && tumble.left.value > 0 }
+    fun turning(now: TableView): Map<Pair<PiecePlace, Piece>, Tumble> = flight?.tumbles.orEmpty().filter { (rolled, tumble) -> rolled.second is Tower && now[rolled.first] == rolled.second && tumble.left.value > 0 }
 
     /** A card that is not drawn one by one is in the middle of its pile. One with no room left for it is nowhere, and one that was dropped is there. */
     operator fun get(place: PiecePlace): Lie? = (cards[place] ?: piles[place.pile])?.takeIf { it.high > 0 }?.let { if (drag.isDropped) dragged(place) ?: it else it }
@@ -195,10 +196,10 @@ class Throw(val payment: Payment, val from: Lie) : Passing {
 }
 
 /**
- * The cards on their way since the table last changed, what is [thrown] from where it was, the dice [rolled], the pieces [dropped] into an upright board, and those turned over. It [isNews] if something else is said than before. It is only a drawing: each card
+ * The cards on their way since the piles last changed, the dice [rolled], the pieces [dropped] into an upright board, and those turned over. What is said is news if it is not what was [told] as they set off. It is only a drawing: each card
  * lies already where it is going, and can be touched there, but is not seen there until it lands. What is [inked] is drawn where it lies meanwhile.
  */
-class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> = emptySet(), val dropped: Set<PiecePlace> = emptySet(), val turnings: Map<PiecePlace, Turning> = emptyMap(), val millis: Int = FLIGHT_MILLIS, val thrown: List<Passing> = emptyList(), val isNews: Boolean = true, val inked: Set<PiecePlace> = emptySet()) {
+class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> = emptySet(), val dropped: Set<PiecePlace> = emptySet(), val turnings: Map<PiecePlace, Turning> = emptyMap(), val millis: Int = FLIGHT_MILLIS, private val told: Notice? = null, val inked: Set<PiecePlace> = emptySet()) {
     private val arriving = legs.associateBy { it.to }
     val tumbles = mutableMapOf<Pair<PiecePlace, Piece>, Tumble>()
     val progress = Animatable(0f)
@@ -219,6 +220,8 @@ class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> 
 
     fun isArriving(place: PiecePlace): Boolean = isUnderWay && place in arriving
 
+    fun isNews(notice: Notice?): Boolean = notice != told
+
     /** One that was nowhere on screen fades in. */
     fun alphaAt(place: PiecePlace): Float = if (arriving[place]?.from == null) progress.value else 0f
 }
@@ -229,41 +232,38 @@ val LocalFlight = compositionLocalOf { Flight(Drawn(), emptyList()) }
 fun rememberFlight(view: TableView, animated: Boolean, own: Seat? = null): Flight {
     val drawn = remember { Drawn() }
     val throwing = rememberCoroutineScope()
-    val flight = remember(view.unmarked) {
-        val before = drawn.view
-
-        if (animated && before != null) {
-            val (was, now) = comparable(before, view)
-
-            flight(drawn, was, now, own)
-        } else {
-            Flight(drawn, emptyList())
-        }
-    }
+    val since = remember(view) { drawn.view?.takeIf { animated }?.let { comparable(it, view) } }
+    // Of the piles alone: what is said or marked meanwhile does not cut it short
+    val flight = remember(view.piles.map { it.unmarked }) { since?.let { (was, now) -> flight(drawn, was, now) } ?: Flight(drawn, emptyList()) }
+    val thrown = remember(since) { since?.let { (was, now) -> thrown(drawn, was, now, own) }.orEmpty() }
 
     SideEffect {
-        if (drawn.view?.unmarked?.piles != view.unmarked.piles) {
+        if (drawn.flight !== flight) {
             drawn.played = emptySet()
             if (drawn.drag.isDropped) drawn.drag.putBack()
         }
         drawn.view = view
-        drawn.tumbles = flight.tumbles
+        drawn.flight = flight
     }
-    LaunchedEffect(flight) {
-        for (each in flight.thrown) {
+    LaunchedEffect(thrown) {
+        for (each in thrown) {
             throwing.launch {
                 drawn.thrown += each
                 each.run()
                 drawn.thrown -= each
             }
         }
-        flight.progress.animateTo(1f, tween(flight.millis, easing = LinearEasing))
     }
+    LaunchedEffect(flight) { flight.progress.animateTo(1f, tween(flight.millis, easing = LinearEasing)) }
 
     return flight
 }
 
-private fun flight(drawn: Drawn, before: TableView, now: TableView, own: Seat?): Flight {
+/** What has been paid since [before], from where it was on screen. */
+private fun thrown(drawn: Drawn, before: TableView, now: TableView, own: Seat?): List<Passing> =
+    payments(before, now).mapNotNull { payment -> drawn.piles[payment.from]?.let { Throw(payment, it) } } + payouts(before, now, own)
+
+private fun flight(drawn: Drawn, before: TableView, now: TableView): Flight {
     val inked = newInk(before, now)
     val travels = travels(before, now, drawn.played) - inked
     val faces = facesOnTheWay(before, now, travels)
@@ -289,7 +289,6 @@ private fun flight(drawn: Drawn, before: TableView, now: TableView, own: Seat?):
     val legs = legs(taken, if (isTaking) TAKEN_FROM..1f else 0f..1f) + legs(others, if (isTaking) 0f..TAKEN_FROM else 0f..1f) + flung
 
     val turnings = turnedOver(before, now).mapValues { (place, was) -> Turning(was, ahead = (now.cellsFromMove(place.pile) - 1).coerceAtLeast(0)) }
-    val thrown = payments(before, now).mapNotNull { payment -> drawn.piles[payment.from]?.let { Throw(payment, it) } } + payouts(before, now, own)
     val millis = when {
         thrownUp.isNotEmpty() -> THROWN_MILLIS
         dropped.isNotEmpty() -> DROP_MILLIS
@@ -301,7 +300,7 @@ private fun flight(drawn: Drawn, before: TableView, now: TableView, own: Seat?):
     val rolled = rolled(before, now)
     val turning = drawn.turning(now).filterKeys { (place, _) -> place !in rolled }
 
-    return Flight(drawn, legs, rolled + turning.keys.map { (place, _) -> place }, dropped, turnings, millis, thrown, isNews = before.notice != now.notice, inked = inked).apply { tumbles += turning }
+    return Flight(drawn, legs, rolled + turning.keys.map { (place, _) -> place }, dropped, turnings, millis, before.notice, inked).apply { tumbles += turning }
 }
 
 /** Draws the cards on their way, over the whole table. */

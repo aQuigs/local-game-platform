@@ -77,9 +77,9 @@ interface DragGround {
 /** What is picked from any of these. */
 private val Map<PileId, Touch>.pick get() = values.firstNotNullOfOrNull { (it as? Touch.Pieces)?.offer?.pick }
 
-/** Lets go of what is picked, piece by piece, if it [canGoTo] a pile, which keeps those there from being picked. */
-private fun Map<PileId, Touch>.unpick(canGoTo: PileId) {
-    val pick = pick?.takeIf { this[canGoTo] is Touch.Whole } ?: return
+/** Lets go of what is picked, piece by piece, or where [canGoTo] is given, only if it can go to that pile, which keeps those there from being picked. */
+private fun Map<PileId, Touch>.unpick(canGoTo: PileId? = null) {
+    val pick = pick?.takeIf { canGoTo == null || this[canGoTo] is Touch.Whole } ?: return
 
     (this[pick.from] as? Touch.Pieces)?.onTouch?.invoke(pick.positions.first())
 }
@@ -123,6 +123,8 @@ fun Modifier.dragging(drag: Drag, ground: DragGround, touches: Map<PileId, Touch
                 val touch = touch() ?: return now.unpick(canGoTo = from.pile)
 
                 isTouched = true
+                // Picked alone, rather than swapped at once with what is picked: where it is dropped says what it swaps with
+                if (touch.offer.swap(from.pile, from.position) != null) now.unpick()
                 hasPicked = !touch.offer.isPicked(from.pile, from.position)
                 drag.positions = lies.inOrder(from.pile, setOf(from.position) + (if (hasPicked) touch.offer.touch(from.pile, from.position) else touch.offer.pick)?.positions.orEmpty())
                 if (hasPicked) touch.onTouch(from.position)
