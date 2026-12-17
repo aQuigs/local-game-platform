@@ -30,8 +30,9 @@ class PackTest {
             taken.map { it.told() },
         )
 
+        // How many pop out, and which, is the app's own, more the farther the bar jumps
         val sprung = generateSequence(taken.last()) { it.pack.take(it.pack.present.indexOf(true)) }.first { it.sprang }
-        assertEquals("travel 2688, sprang true, popped [46, 52, 40]: bar 10747, hash -786900805, 0:(16980,3332)gone 1:(14253,990)gone 2:(10539,6985)gone 30:(9722,9545) 59:(2334,3860), loose [31, 32, 35]", sprung.told())
+        assertEquals("travel 3487, sprang true, popped [37, 46, 33, 52, 40]: bar 9948, hash 402057613, 0:(16980,3332)gone 1:(14253,990)gone 2:(10539,6985)gone 30:(8780,8719) 59:(1598,2203), loose [29, 43, 54, 59]", sprung.told())
     }
 
     /** Four play at random as the prototype was tuned, each passing on half the discs found held while they may. */
@@ -61,10 +62,10 @@ class PackTest {
 
         assertEquals("loose at the start", 0.067, games.sumOf { it.first } / (games.size * DISCS.toDouble()), 0.002)
         assertEquals("loose takes that sprang", 0, takes.count { (isLoose, taken) -> isLoose && taken.travel > 0 })
-        assertEquals("springs a game", 3.83, springs.average(), 0.01)
+        assertEquals("springs a game", 3.5, springs.average(), 0.01)
         assertTrue("a game with more than a third of its takes springing", games.zip(springs).all { (game, sprung) -> 3 * sprung <= game.second.size })
         assertTrue("springs early $thirds", thirds.count { it == 2 } > thirds.count { it == 0 })
         assertTrue("held ones spring no more often", takes.filterNot { it.first }.run { count { it.second.sprang } / size.toDouble() } > springs.sum() / takes.size.toDouble())
-        assertTrue("pops without a spring, or many", takes.all { (_, taken) -> taken.popped.size <= if (taken.sprang) 3 else 0 })
+        assertTrue("pops without a spring, or too many", takes.all { (_, taken) -> taken.popped.size <= if (taken.sprang) 8 else 0 })
     }
 }

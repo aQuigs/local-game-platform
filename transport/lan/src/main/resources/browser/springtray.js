@@ -22,11 +22,13 @@ const RADII = [.31, .3875, .496];
 const VARIANTS = 6;
 
 const SLAM = 250;
-const FLIGHT = 500;
-const FADE = 300;
-const PEAK = 2.2;
-const CLOSER = .12;
+const GRAVITY = 386;
+const RISE = 2;
+const RISES = [4, 16];
+const EYE = 30;
+const SIDEWAYS = [.8, 1.8];
 const SPIN = 5.2;
+const FADE = 300;
 const REACH = .12;
 const DIM = .7;
 
@@ -41,6 +43,31 @@ const { picture, redraw } = live('.springtray canvas', draw, (from, to) => to);
 
 // What is shown and what it was on its way from since when, what flies out since when, how a disc looks and what touches it, and which is held
 let shown;
+
+const luck = (spot, a, b) => (spot.x * a + spot.y * b) % 1000 / 1000;
+
+// How far from `from` the way `heading` leaves `bounds`
+function out([x, y], [across, along], [left, top, wide, high]) {
+    const to = (at, way, low, end) => (way > 0 ? (end - at) / way : way < 0 ? (low - at) / way : Infinity);
+
+    return Math.min(to(x, across, left, left + wide), to(y, along, top, top + high));
+}
+
+// How each piece flies
+function thrown(spots) {
+    const rise = Math.min(Math.max(RISE * spots.length, RISES[0]), RISES[1]);
+
+    return spots.map((spot) => {
+        const { size, at } = placed(spot);
+        const high = rise * (.7 + .6 * luck(spot, 37, 101));
+        const way = 2 * Math.PI * luck(spot, 59, 23);
+        const heading = [Math.cos(way), Math.sin(way)];
+        const sideways = SIDEWAYS[0] + (SIDEWAYS[1] - SIDEWAYS[0]) * luck(spot, 11, 7);
+        const r = RADII[size];
+
+        return { spot, size, at, high, heading, time: 2000 * Math.sqrt(2 * high / GRAVITY), far: Math.max(sideways * high, out(at, heading, [TRAY[0] - r, TRAY[1] - r, TRAY[2] + 2 * r, TRAY[3] + 2 * r])) };
+    });
+}
 
 const easeOut = (by) => 1 - (1 - by) ** 3;
 const placed = (spot) => spot && { size: SIZES.indexOf(spot.size), at: [WALL + spot.x * INCH, WALL + spot.y * INCH] };
@@ -83,24 +110,21 @@ function draw(pen) {
     discs.forEach((each, index) => each && looks(index)[0] === 'picked' && ring(each, .06, PICKED));
     put('springtray', TRAY, 2, 1, 1);
 
-    for (const spot of flying) {
-        const { size, at: [x, y] } = placed(spot);
-        const side = x < W / 2 ? -1 : 1;
-        const t = Math.min((now - flown) / FLIGHT, 1);
-        // It rises before it goes over the wall
-        const z = 4 * PEAK * t * (1 - t);
-        const near = 1 + z * CLOSER;
+    for (const { spot, size, at: [x, y], high, heading, time, far } of flying) {
+        const t = Math.min((now - flown) / time, 1);
+        const z = 4 * high * t * (1 - t);
+        const near = EYE / (EYE - z);
 
         pen.save();
-        pen.globalAlpha = Math.min(Math.max(1 - (now - flown - FLIGHT) / FADE, 0), 1);
-        pen.translate(x + ((side < 0 ? -RADII[size] - .05 : W + RADII[size] + .05) - x) * t * t, y - z * K);
-        pen.rotate(side * t * SPIN);
+        pen.globalAlpha = Math.min(Math.max(1 - (now - flown - time) / FADE, 0), 1);
+        pen.translate(x + heading[0] * far * t, y + heading[1] * far * t - z * K);
+        pen.rotate((heading[0] < 0 ? -1 : 1) * t * SPIN);
         pen.scale(near, near * (.55 + .45 * Math.abs(Math.cos(t * 2 * Math.PI))));
         disc(size, (spot.x + spot.y) % VARIANTS, [0, 0]);
         pen.restore();
     }
 
-    if (slammed() < 1 || now - flown < FLIGHT + FADE) redraw();
+    if (slammed() < 1 || flying.some(({ time }) => now - flown < time + FADE)) redraw();
 }
 
 /** The disc whose top a click at `point` is on, if any. */
@@ -112,7 +136,7 @@ function discAt([x, y]) {
 
 /**
  * A tray of pieces held tight by a spring-loaded bar, with its logo above it. What moves between one view and the next gets there quickly,
- * and those that pop fly out over the nearest wall. A click on a piece touches it.
+ * and those that pop are thrown up and out every way, higher the more there are. A click on a piece touches it.
  */
 export function springTray({ label, pieces: [tray] }, touch) {
     const to = { discs: tray.discs.map(placed), bar: tray.bar * INCH };
@@ -121,9 +145,10 @@ export function springTray({ label, pieces: [tray] }, touch) {
     const looks = (index) => touch(places.indexOf(index) + 1);
     const now = performance.now();
 
-    if (!shown) shown = { from: to, to, since: 0, flying: popped, flown: -Infinity };
+    if (!shown) shown = { from: to, to, since: 0, flying: thrown(popped), flown: -Infinity };
     else if (JSON.stringify(to) !== JSON.stringify(shown.to)) shown = { ...shown, from: between(shown.from, shown.to, slammed()), to, since: now };
-    if (JSON.stringify(popped) !== JSON.stringify(shown.flying)) shown = { ...shown, flying: popped, flown: now };
+    // The next move clears what popped, which must not cut a throw short
+    if (popped.length && JSON.stringify(popped) !== JSON.stringify(shown.flying.map(({ spot }) => spot))) shown = { ...shown, flying: thrown(popped), flown: now };
     shown = { ...shown, looks, held: tray.held };
     redraw();
 
