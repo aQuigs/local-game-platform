@@ -86,6 +86,7 @@ object Rummikub : Game<RummikubState> {
     override val options = listOf(handsOption, showMoves)
     override val category = GameCategory.TILES
     override val hasHands = true
+    override val deals = true
 
     private const val DEALT = 14
     private const val TO_OPEN = 30

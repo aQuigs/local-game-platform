@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.lobby
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Sign
@@ -53,7 +54,7 @@ class KeepScreenOnTest {
 
     @Test
     fun aHostsLobbyKeepsTheScreenOn() = staysOnOnlyWhileShown {
-        HostLobby(lobby("Ann"), takes = 2..4, WaysIn(reachable = true, typed = emptyList(), pages = emptyList(), code = null, invitation = null, onInvite = {}), paused = emptyMap(), onResume = {}, onRules = {}, onChangeGame = {}, onVote = {}, onNight = {}, onDeal = {}, onClear = {}, onClose = {})
+        HostLobby(lobby("Ann"), War, WaysIn(reachable = true, typed = emptyList(), pages = emptyList(), code = null, invitation = null, onInvite = {}), paused = emptyMap(), onResume = {}, onRules = {}, onChangeGame = {}, onVote = {}, onNight = {}, onDeal = {}, onClear = {}, onClose = {})
     }
 
     @Test

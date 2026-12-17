@@ -29,7 +29,7 @@ class LinkedPlayTest : PhonesNearby() {
         tap("Join a table")
         tap("Scan the host's code")
 
-        awaitText("Waiting for Ann to deal")
+        awaitText("Waiting for Ann to start")
     }
 
     @Test
@@ -42,7 +42,7 @@ class LinkedPlayTest : PhonesNearby() {
         compose.nameField().performTextInput("Bea")
         tap("Save")
 
-        awaitText("Waiting for Ann to deal")
+        awaitText("Waiting for Ann to start")
         assertEquals(listOf("Ann", "Bea"), bea.visit().place?.players)
         shoot("link-joined")
     }
@@ -56,7 +56,7 @@ class LinkedPlayTest : PhonesNearby() {
         tap("Join a table")
         bea.does { follow(link) }
 
-        awaitText("Waiting for Ann to deal")
+        awaitText("Waiting for Ann to start")
     }
 
     @Test

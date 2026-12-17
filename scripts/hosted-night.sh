@@ -251,9 +251,10 @@ give_name() {
   tap Save
 }
 
-# The app hosting War for two guests who have sat down, unless told otherwise as seat_guests has them
+# The app hosting War for two guests who have sat down, unless told otherwise as seat_guests has them. Home is headed
+# "Host a game" too, so its setup is waited for first.
 host_by_touch() {
-  open_app && tap_below War && give_name && tap 'Open a table' && ${1:-seat_guests} && await_screen Bea && await_screen Cy
+  open_app && tap_below War && give_name && await_screen 'Pass this phone' && tap 'Host a game' && ${1:-seat_guests} && await_screen Bea && await_screen Cy
 }
 
 # Collects along the way the cards the app wins

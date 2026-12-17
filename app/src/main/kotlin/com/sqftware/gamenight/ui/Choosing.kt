@@ -2,6 +2,7 @@ package com.sqftware.gamenight.ui
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,8 +16,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -25,9 +30,14 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -58,6 +68,37 @@ fun SwitchRow(label: String, on: Boolean, tag: String, enabled: Boolean = true, 
     ) {
         Text(label, Modifier.weight(1f).alpha(if (enabled) 1f else GRAY), style = MaterialTheme.typography.titleMedium)
         Switch(on, onCheckedChange = null, enabled = enabled)
+    }
+}
+
+/** One of a few [choices] to pick from a menu, which shows beside its [label] the one [chosen]. One that [isGray] can still be touched, to be told why. */
+@Composable
+fun <T> MenuRow(label: String, tag: String, choices: List<T>, chosen: T, title: (T) -> String, isGray: (T) -> Boolean = { false }, onChoose: (T) -> Unit) {
+    var isOpen by rememberSaveable { mutableStateOf(false) }
+    val gray = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.onSurface.copy(alpha = GRAY))
+
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+
+        Box {
+            TextButton(onClick = { isOpen = true }, Modifier.testTag(tag)) {
+                Text(title(chosen))
+                ExposedDropdownMenuDefaults.TrailingIcon(expanded = isOpen)
+            }
+            DropdownMenu(isOpen, onDismissRequest = { isOpen = false }) {
+                for (choice in choices) {
+                    DropdownMenuItem(
+                        text = { Text(title(choice)) },
+                        onClick = {
+                            isOpen = false
+                            onChoose(choice)
+                        },
+                        Modifier.testTag("$tag:$choice"),
+                        colors = if (isGray(choice)) gray else MenuDefaults.itemColors(),
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -92,7 +133,7 @@ private const val MOST_IN_A_ROW = 7
 /** With more than this many, three digits and a check mark are wider than one of them on a small phone. */
 private const val MOST_WITH_CHECK = 4
 
-/** A few short [choices] side by side, in as many rows as they need, of which one is [chosen]. One that [isGray] can still be touched, to be told why. */
+/** A few short [choices] side by side, in as many rows as they need, of which one is [chosen]. */
 @Composable
 fun <T> Choices(
     tag: String,
@@ -100,11 +141,8 @@ fun <T> Choices(
     chosen: T,
     modifier: Modifier = Modifier,
     title: @Composable (T) -> String = { it.toString() },
-    isGray: (T) -> Boolean = { false },
     onChoose: (T) -> Unit,
 ) {
-    val plain = SegmentedButtonDefaults.colors()
-    val gray = plain.copy(inactiveContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = GRAY))
     val rows = choices.chunked(MOST_IN_A_ROW)
     val isCrowded = choices.size > MOST_WITH_CHECK
 
@@ -119,7 +157,6 @@ fun <T> Choices(
                             onClick = { onChoose(choice) },
                             shape = SegmentedButtonDefaults.itemShape(position, row.size),
                             modifier = Modifier.fillMaxHeight().testTag("$tag:$choice"),
-                            colors = if (isGray(choice)) gray else plain,
                             contentPadding = if (isCrowded) PaddingValues(horizontal = 4.dp, vertical = 8.dp) else SegmentedButtonDefaults.ContentPadding,
                             icon = { if (!isCrowded) SegmentedButtonDefaults.Icon(choice == chosen) },
                         ) {

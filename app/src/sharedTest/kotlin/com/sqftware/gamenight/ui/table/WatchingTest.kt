@@ -77,7 +77,7 @@ class WatchingTest {
         compose.mainClock.advanceTimeBy(1_500)
 
         val next = compose.onNodeWithText("You're in the next game").fetchSemanticsNode().boundsInRoot
-        val waiting = compose.onNodeWithText("Waiting for Ann to deal").fetchSemanticsNode().boundsInRoot
+        val waiting = compose.onNodeWithText("Waiting for Ann to start").fetchSemanticsNode().boundsInRoot
         assertTrue("told above whom they wait for", next.bottom <= waiting.top)
 
         compose.onNodeWithText("See the table").performClick()

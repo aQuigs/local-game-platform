@@ -228,7 +228,7 @@ class HeldUpTableTest {
         compose.onNodeWithText("Game over").assertExists()
         compose.onNodeWithText("Reconnecting…").assertExists()
         compose.onNodeWithText("Leave").assertExists()
-        compose.onNodeWithText("Waiting for Ann to deal").assertDoesNotExist()
+        compose.onNodeWithText("Waiting for Ann to start").assertDoesNotExist()
     }
 
     @Test

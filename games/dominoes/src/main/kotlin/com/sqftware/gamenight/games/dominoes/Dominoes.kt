@@ -69,6 +69,7 @@ object Dominoes : Game<DominoesState> {
     override val options = listOf(drawOption, targetOption, showMoves)
     override val category = GameCategory.TILES
     override val hasHands = true
+    override val deals = true
 
     /** How many tiles are never drawn, so that nobody can work out what the others hold. */
     private const val LEFT_LYING = 2

@@ -84,6 +84,7 @@ object Bananagrams : Game<BananagramsState> {
     override val options = listOf(peelOption, rottenOption)
     override val category = GameCategory.WORDS
     override val hasHands = true
+    override val deals = true
     override val takesTurns = false
     // Each builds words on a table of their own, and is asked to resign or join their words in a notice of their own
     override val isWatched = false

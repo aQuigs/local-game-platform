@@ -1,12 +1,15 @@
 package com.sqftware.gamenight.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -16,9 +19,12 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.nonInteractiveScrollbar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -37,6 +43,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.ui.theme.insideRail
@@ -177,10 +186,52 @@ fun Pick(title: String, detail: String, onPick: () -> Unit, modifier: Modifier =
     }
 }
 
-/** A line about something else on the page, or an [error] with it. */
+/** A part of a page set apart on a raised card, under its [title] and a [button] at its end for what can be done to all of it, if anything. */
 @Composable
-fun Caption(text: String, modifier: Modifier = Modifier, error: Boolean = false) {
+fun Panel(title: String, modifier: Modifier = Modifier, button: String? = null, onButton: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    Card(modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Heading(title, button, onButton)
+            content()
+        }
+    }
+}
+
+/** The head of a part of a page, with a [button] at its end for what can be done to all of it, if anything. */
+@Composable
+fun Heading(text: String, button: String? = null, onButton: (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = MaterialTheme.typography.titleMedium)
+
+        if (button != null && onButton != null) {
+            TextButton(onClick = onButton) { Text(button) }
+        }
+    }
+}
+
+/** A part of a page under its [title], which a touch anywhere on the title folds away to that one line, and back. */
+@Composable
+fun Folding(title: String, isOpen: Boolean, onOpen: (Boolean) -> Unit, content: @Composable () -> Unit) {
+    Column {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clickable { onOpen(!isOpen) }
+                .semantics { if (isOpen) collapse { onOpen(false); true } else expand { onOpen(true); true } },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            ExposedDropdownMenuDefaults.TrailingIcon(expanded = isOpen)
+        }
+        AnimatedVisibility(isOpen) { content() }
+    }
+}
+
+/** A line about something else on the page, or an [error] with it, [small] where room is short. */
+@Composable
+fun Caption(text: String, modifier: Modifier = Modifier, error: Boolean = false, small: Boolean = false) {
     val color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
 
-    Text(text, modifier, color, style = MaterialTheme.typography.bodyMedium)
+    Text(text, modifier, color, style = if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium)
 }

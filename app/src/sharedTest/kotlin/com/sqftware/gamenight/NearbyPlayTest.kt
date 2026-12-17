@@ -66,7 +66,7 @@ class NearbyPlayTest : PhonesNearby() {
 
         hostByTouch()
         compose.onNodeWithText("Deal").assertIsNotEnabled()
-        awaitText(ann.typed())
+        awaitText("Not found? ${ann.typed()}")
         assertEquals("War", theTable().sign?.game)
         shoot("host-lobby-alone")
 
@@ -159,7 +159,7 @@ class NearbyPlayTest : PhonesNearby() {
         tap("Cancel")
 
         joinByTouch("Ann")
-        awaitText("Waiting for Ann to deal")
+        awaitText("Waiting for Ann to start")
         compose.onNodeWithTag(playerTag(Seat(0))).assertTextEquals("Ann")
         compose.onNodeWithTag(playerTag(Seat(1))).assertTextContains("Bea").assertTextContains("You")
         compose.onNodeWithText("Deal").assertDoesNotExist()
@@ -172,7 +172,7 @@ class NearbyPlayTest : PhonesNearby() {
         awaitText("Reconnecting…")
         shoot("guest-lobby-reconnecting")
         neighborhood.cannotReach = false
-        awaitText("Waiting for Ann to deal")
+        awaitText("Waiting for Ann to start")
 
         ann.deals()
         awaitDescribed("Bea: Deck, 26 cards")
@@ -189,7 +189,7 @@ class NearbyPlayTest : PhonesNearby() {
         shoot("guest-game-over")
 
         ann.gathers()
-        await("the lobby again") { !compose.shows("Game over") && compose.shows("Waiting for Ann to deal") }
+        await("the lobby again") { !compose.shows("Game over") && compose.shows("Waiting for Ann to start") }
 
         ann.does { home() }
         awaitText("Ann closed the table.")
@@ -222,7 +222,7 @@ class NearbyPlayTest : PhonesNearby() {
 
         show(bea)
         joinByTouch("Ann")
-        awaitText("Waiting for Ann to deal")
+        awaitText("Waiting for Ann to start")
         await("music on a guest's phone") { music.isPlaying }
         bea.does { change(cues.copy(music = false)) }
         await("the guest's music off") { !music.isPlaying }
@@ -320,7 +320,7 @@ class NearbyPlayTest : PhonesNearby() {
         tap("Join")
 
         // What nothing but the host's answer could have told it: whose table this is, and the game played there
-        awaitText("Waiting for Ann to deal")
+        awaitText("Waiting for Ann to start")
         compose.onNodeWithText("War").assertExists()
         compose.onNodeWithText("Ann's table").assertExists()
 
@@ -384,7 +384,7 @@ class NearbyPlayTest : PhonesNearby() {
         show(bea)
         ann.hostsWar()
         joinByTouch("Ann")
-        awaitText("Waiting for Ann to deal")
+        awaitText("Waiting for Ann to start")
         ann.deals()
         awaitDescribed("Bea: Deck, 26 cards")
         assertTrue(compose.turnACard(Seat(1)))
@@ -577,7 +577,7 @@ class NearbyPlayTest : PhonesNearby() {
             host(screen as Screen.Setup)
         }
         joinByTouch("Ann")
-        awaitText("Waiting for Ann to deal")
+        awaitText("Waiting for Ann to start")
         compose.onNode(chosen).assertExists()
 
         tap("How to play")
@@ -601,7 +601,7 @@ class NearbyPlayTest : PhonesNearby() {
         awaitText("Join Ann's table?")
         shoot("home-table-opened")
         compose.inDialog("Join").performClick()
-        awaitText("Waiting for Ann to deal")
+        awaitText("Waiting for Ann to start")
 
         tap("Leave")
         compose.inDialog("Leave").performClick()
@@ -668,7 +668,7 @@ class NearbyPlayTest : PhonesNearby() {
         compose.waitForIdle()
 
         compose.onNodeWithText("Host a game").assertExists()
-        compose.onNodeWithText("Open a table").assertDoesNotExist()
+        compose.onNodeWithText("Pass this phone").assertDoesNotExist()
     }
 
     @Test
@@ -678,13 +678,13 @@ class NearbyPlayTest : PhonesNearby() {
         neighborhood.cannotOpen = true
 
         tap("War")
-        tap("Open a table")
+        tap("Host a game")
 
         awaitText("Could not open a table. Try again, or close Game Night and open it again.")
         shoot("setup-could-not-open")
 
         neighborhood.cannotOpen = false
-        tap("Open a table")
+        tap("Host a game")
         awaitText("Your table")
     }
 
@@ -695,7 +695,7 @@ class NearbyPlayTest : PhonesNearby() {
         show(ann)
 
         tap("War")
-        tap("Open a table")
+        tap("Host a game")
         awaitText("Allow nearby devices")
         compose.onNodeWithText("Open settings").assertExists()
         shoot("permission-refused")
@@ -722,7 +722,7 @@ class NearbyPlayTest : PhonesNearby() {
         tap("Paste an invite")
         compose.onNodeWithTag(INVITE_TAG).performTextInput(invite)
         tap("Join")
-        awaitText("Waiting for Bea to deal")
+        awaitText("Waiting for Bea to start")
     }
 
     @Test
@@ -746,7 +746,7 @@ class NearbyPlayTest : PhonesNearby() {
 
         joinByTouch("Ann")
 
-        awaitText("Waiting for Ann to deal")
+        awaitText("Waiting for Ann to start")
         assertEquals(1, notices.asked)
     }
 }

@@ -117,6 +117,7 @@ object Mahjong : Game<MahjongState> {
     override val options = listOf(leastOption, roundsOption, flowersOption, staysOption)
     override val category = GameCategory.TILES
     override val hasHands = true
+    override val deals = true
     override val takesTurns = false
 
     private const val DEALT = 13

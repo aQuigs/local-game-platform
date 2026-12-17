@@ -5,8 +5,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.ForcedSize
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
@@ -24,20 +28,28 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.then
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.Screen
 import com.sqftware.gamenight.back
+import com.sqftware.gamenight.breaksBetweenWords
+import com.sqftware.gamenight.choose
 import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.games.clue.Clue
 import com.sqftware.gamenight.games.dealornodeal.DealOrNoDeal
+import com.sqftware.gamenight.games.dominoes.Dominoes
 import com.sqftware.gamenight.games.pig.Pig
+import com.sqftware.gamenight.games.solitaire.Solitaire
 import com.sqftware.gamenight.games.speed.Speed
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.war.WarState
+import com.sqftware.gamenight.games.yahtzee.Yahtzee
 import com.sqftware.gamenight.layout
 import com.sqftware.gamenight.nameField
 import com.sqftware.gamenight.show
+import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -75,6 +87,8 @@ class SetupScreenTest {
     private val dealt = mutableListOf<Screen.Setup>()
     private var left = 0
 
+    private val ways = listOf("Host a game", "Pass this phone", "Just me")
+
     private fun show(setup: Screen.Setup = plain, phone: DeviceConfigurationOverride = DeviceConfigurationOverride { it() }) = compose.show {
         DeviceConfigurationOverride(phone) {
             SetupScreen(setup, onChange = { changes += it }, onInvite = { invited++ }, onDeal = { dealt += it }, onBack = {}, onTell = { told += it })
@@ -82,11 +96,48 @@ class SetupScreenTest {
     }
 
     @Test
-    fun aGameThatCannotShareOnePhoneIsOfferedOnlyToPhonesNearby() {
-        show(Screen.Setup(Speed, players = 2, Rules.DEFAULT))
+    fun onlyTheWaysTheGameCanBePlayedAreOffered() {
+        var setup by mutableStateOf(Screen.Setup(Yahtzee, players = 2, Rules.DEFAULT))
+        compose.show { SetupScreen(setup, onChange = {}, onInvite = {}, onDeal = {}, onBack = {}, onTell = {}) }
 
-        compose.onNodeWithText("Open a table").assertExists()
-        compose.onNodeWithText("Share this phone").assertDoesNotExist()
+        fun offered() = ways.filter { compose.shows(it) }
+
+        assertEquals(ways, offered())
+
+        setup = setup.copy(game = War)
+        assertEquals(listOf("Host a game", "Pass this phone"), offered())
+
+        setup = setup.copy(game = Solitaire)
+        assertEquals(listOf("Host a game", "Just me"), offered())
+
+        setup = setup.copy(game = Speed)
+        assertEquals(listOf("Host a game"), offered())
+    }
+
+    @Test
+    fun eachWayToPlayIsReadWholeInTwoLinesAtMostOnASmallPhoneInLargeText() {
+        show(Screen.Setup(Yahtzee, players = 2, Rules.DEFAULT), phone = DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 640.dp)) then DeviceConfigurationOverride.FontScale(1.3f))
+
+        for (way in ways) {
+            val words = compose.onNodeWithText(way, useUnmergedTree = true).fetchSemanticsNode().layout
+
+            assertTrue("$way takes ${words.lineCount} lines", words.lineCount <= 2)
+            assertTrue("$way is broken within a word", words.breaksBetweenWords)
+        }
+    }
+
+    @Test
+    fun aGameThatDealsHandsIsDealtAndAnyOtherStarted() {
+        var setup by mutableStateOf(Screen.Setup(Yahtzee, players = 2, Rules.DEFAULT, sharing = true))
+        compose.show { SetupScreen(setup, onChange = {}, onInvite = {}, onDeal = {}, onBack = {}, onTell = {}) }
+
+        compose.onNodeWithText("Start").assertExists()
+        compose.onNodeWithText("Deal").assertDoesNotExist()
+
+        for (game in listOf(War, Dominoes, Solitaire, Clue)) {
+            setup = setup.copy(game = game)
+            compose.onNodeWithText("Deal").assertExists()
+        }
     }
 
     @Test
@@ -98,10 +149,10 @@ class SetupScreenTest {
             setup = plain.copy(game = game)
 
             if (1 in game.players) {
-                compose.onNodeWithText("Play alone").performClick()
+                compose.onNodeWithText("Just me").performClick()
                 assertEquals(setup.copy(players = 1), dealt.last())
             } else {
-                compose.onNodeWithText("Play alone").assertDoesNotExist()
+                compose.onNodeWithText("Just me").assertDoesNotExist()
             }
         }
     }
@@ -156,8 +207,10 @@ class SetupScreenTest {
         }
         compose.onNodeWithText("Pace").assertExists()
         compose.onNodeWithText("Lives").assertExists()
-        compose.onNodeWithTag("snap.pace:2").assertExists()
-        compose.onNodeWithTag("snap.lives:5").assertExists()
+        compose.onNodeWithTag("snap.lives").performClick()
+        for (lives in Snap.lives.choices) {
+            compose.onNodeWithTag("snap.lives:$lives").assertExists()
+        }
     }
 
     @Test
@@ -186,8 +239,9 @@ class SetupScreenTest {
 
         compose.onNodeWithTag("players:4").assertIsSelected()
         compose.onNodeWithTag("players:2").assertIsNotSelected()
-        compose.onNodeWithTag("snap.pace:2").assertIsSelected()
-        compose.onNodeWithTag("snap.lives:3").assertIsSelected()
+        compose.onNodeWithTag("snap.pace").assertTextEquals("2")
+        compose.onNodeWithTag("snap.lives").assertTextEquals("3")
+        compose.onNodeWithTag("snap.goal").assertTextEquals("One hand")
     }
 
     @Test
@@ -201,31 +255,13 @@ class SetupScreenTest {
 
     @Test
     fun theGameCanBeStartedWithoutScrollingPastItsRules() {
-        show(phone = DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 480.dp)))
+        show(phone = DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 400.dp)))
 
         compose.onNodeWithTag("snap.jokers").assertIsNotDisplayed()
-        compose.onNodeWithText("Open a table").assertIsDisplayed()
-        compose.onNodeWithText("Share this phone").assertIsDisplayed()
+        compose.onNodeWithText("Host a game").assertIsDisplayed()
+        compose.onNodeWithText("Pass this phone").assertIsDisplayed()
 
         compose.onNodeWithTag("snap.jokers").performScrollTo().assertIsDisplayed()
-    }
-
-    private fun height(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().size.height
-
-    private fun goalHeights() = Snap.goal.choices.map { height("snap.goal:$it") }.toSet()
-
-    @Test
-    fun choicesKeepToOneLine() {
-        show(phone = DeviceConfigurationOverride.ForcedSize(DpSize(411.dp, 640.dp)))
-
-        assertEquals(setOf(height("snap.lives:3")), goalHeights())
-    }
-
-    @Test
-    fun choicesWithNoRoomForOneLineAreAllAsTall() {
-        show(phone = DeviceConfigurationOverride.ForcedSize(DpSize(200.dp, 640.dp)))
-
-        assertTrue(goalHeights().single() > height("snap.lives:3"))
     }
 
     @Test
@@ -237,12 +273,15 @@ class SetupScreenTest {
             }
         }
 
-        // The chosen one has a check mark beside it, so it needs the most room
+        // The chosen one has a check mark beside it, so it needs the most room. Of a house rule, only the chosen one shows until its menu opens
         val broken = Catalog.flatMap { game ->
+            val keys = game.options.filterIsInstance<RuleOption.Pick>().map { it.key }
+            val menus = SemanticsMatcher("a house rule's menu") { it.config.getOrNull(SemanticsProperties.TestTag) in keys }
+
             listOf(game.players.first.coerceAtLeast(2), game.players.last).distinct().flatMap { players ->
                 setup = Screen.Setup(game, players, Rules.DEFAULT, sharing = game.takesTurns)
 
-                compose.onAllNodes(hasAnyAncestor(isSelectable()) and hasText("", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
+                compose.onAllNodes(hasAnyAncestor(isSelectable() or menus) and hasText("", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
                     .filterNot { it.isReadWhole }
                     .map { "${game.name} for $players: ${it.layout.layoutInput.text}" }
             }
@@ -257,7 +296,7 @@ class SetupScreenTest {
             val button = checkNotNull(parent)
             val left = positionInRoot.x - button.positionInRoot.x
 
-            return left >= 0 && left + size.width <= button.size.width && (0 until layout.lineCount - 1).all { layout.layoutInput.text[layout.getLineEnd(it) - 1].isWhitespace() }
+            return left >= 0 && left + size.width <= button.size.width && layout.breaksBetweenWords
         }
 
     @Test
@@ -277,11 +316,11 @@ class SetupScreenTest {
     }
 
     @Test
-    fun choosingARuleKeepsTheOtherRulesAsTheyWere() {
+    fun aRuleOfSeveralChoicesIsChosenFromItsMenuKeepingTheOtherRulesAsTheyWere() {
         val fast = Rules.DEFAULT.with(Snap.pace, 2)
         show(plain.copy(rules = fast))
 
-        compose.onNodeWithTag("snap.lives:1").performClick()
+        compose.choose("snap.lives", 1)
 
         assertEquals(listOf(plain.copy(rules = fast.with(Snap.lives, 1))), changes)
     }
@@ -290,8 +329,8 @@ class SetupScreenTest {
     fun aChoiceNotEnoughForThePlayersGivesWayToOneThatIsAndTouchingItSaysWhatToChange() {
         show(sharing.copy(players = 5))
 
-        compose.onNodeWithTag("snap.pace:2").assertIsSelected()
-        compose.onNodeWithTag("snap.pace:1").assertIsNotSelected().performClick()
+        compose.onNodeWithTag("snap.pace").assertTextEquals("2")
+        compose.choose("snap.pace", 1)
 
         assertEquals(listOf("To set Pace to 1, choose 4 or fewer players."), told)
         assertEquals(emptyList<Screen.Setup>(), changes)
@@ -301,7 +340,7 @@ class SetupScreenTest {
     fun playersChosenToShareThisPhoneDoNotLimitATableForOthers() {
         show(plain.copy(players = 5))
 
-        compose.onNodeWithTag("snap.pace:1").assertIsSelected()
+        compose.onNodeWithTag("snap.pace").assertTextEquals("1")
     }
 
     @Test
@@ -309,7 +348,7 @@ class SetupScreenTest {
         val five = sharing.copy(players = 5)
         show(five)
 
-        compose.onNodeWithTag("snap.lives:1").performClick()
+        compose.choose("snap.lives", 1)
 
         assertEquals(listOf(five.copy(rules = Rules.DEFAULT.with(Snap.lives, 1))), changes)
         assertEquals(1, changes.single().copy(players = 4).played[Snap.pace])
@@ -330,10 +369,10 @@ class SetupScreenTest {
         var setup by mutableStateOf(plain)
         compose.show { SetupScreen(setup, onChange = { setup = it }, onInvite = {}, onDeal = {}, onBack = { left++ }, onTell = {}) }
 
-        compose.onNodeWithText("Share this phone").performClick()
+        compose.onNodeWithText("Pass this phone").performClick()
         compose.onNodeWithText("Deal").assertExists()
         compose.onNodeWithText("Back").performClick()
-        compose.onNodeWithText("Share this phone").performClick()
+        compose.onNodeWithText("Pass this phone").performClick()
         compose.back()
         compose.onNodeWithText("Deal").assertDoesNotExist()
         assertEquals(0, left)
@@ -346,7 +385,7 @@ class SetupScreenTest {
     fun invitingOpensTheGameToPhonesNearby() {
         show()
 
-        compose.onNodeWithText("Open a table").performClick()
+        compose.onNodeWithText("Host a game").performClick()
 
         assertEquals(1, invited)
         assertEquals(emptyList<Screen.Setup>(), dealt)

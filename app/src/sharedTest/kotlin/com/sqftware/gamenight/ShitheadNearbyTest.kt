@@ -92,7 +92,7 @@ class ShitheadNearbyTest : PhonesNearby() {
         tap("How to play")
         shoot("setup-how-to-play")
         tap("Close")
-        tap("Open a table")
+        tap("Host a game")
         awaitText("Your table")
         assertEquals("Shithead", theTable().sign?.game)
         bea.joins()
@@ -110,7 +110,7 @@ class ShitheadNearbyTest : PhonesNearby() {
 
         ann.hosts(Shithead)
         joinByTouch("Ann")
-        awaitText("Waiting for Ann to deal")
+        awaitText("Waiting for Ann to start")
         ann.deals()
 
         playedThrough(Seat(1), here = bea, other = ann)

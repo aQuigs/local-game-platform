@@ -26,7 +26,7 @@ class InvitedPlayTest : PhonesNearby() {
 
         hostByTouch()
         shoot("invite-none")
-        tap("Invite friends elsewhere")
+        tap("Send an invite")
         awaitText("Share invite")
         shoot("invite-open")
         bea.joins()
@@ -43,7 +43,7 @@ class InvitedPlayTest : PhonesNearby() {
         show(phone("Ann"))
 
         hostByTouch()
-        tap("Invite friends elsewhere")
+        tap("Send an invite")
 
         awaitText("Enter public address")
         shoot("invite-router-shut")
@@ -63,7 +63,7 @@ class InvitedPlayTest : PhonesNearby() {
         compose.onNodeWithTag(INVITE_TAG).performTextInput(invite)
         shoot("invite-pasted")
         tap("Join")
-        awaitText("Waiting for Ann to deal")
+        awaitText("Waiting for Ann to start")
 
         ann.does { home() }
         awaitText("Ann closed the table.")
@@ -85,7 +85,7 @@ class InvitedPlayTest : PhonesNearby() {
         shoot("invite-tapped")
         tap("Join")
 
-        awaitText("Waiting for Ann to deal")
+        awaitText("Waiting for Ann to start")
     }
 
     @Test
@@ -100,7 +100,7 @@ class InvitedPlayTest : PhonesNearby() {
 
         awaitDescribed("Menu")
         compose.openAtTable("Invite players back")
-        tap("Invite friends elsewhere")
+        tap("Send an invite")
         awaitText("Share invite")
         shoot("invite-back")
         tap("Copy everyone's links")

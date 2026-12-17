@@ -101,6 +101,7 @@ object Scrabble : Game<ScrabbleState> {
     override val options = listOf(wrongOption)
     override val category = GameCategory.WORDS
     override val hasHands = true
+    override val deals = true
 
     override fun howToPlay(rules: Rules) = listOf(
         "Score the most points by laying letter tiles on the board to make words.",

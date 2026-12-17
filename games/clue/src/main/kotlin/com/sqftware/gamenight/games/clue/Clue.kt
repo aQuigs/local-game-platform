@@ -115,6 +115,7 @@ object Clue : Game<ClueState> {
     override val options = listOf(diceOption)
     override val category = GameCategory.BOARD
     override val hasHands = true
+    override val deals = true
 
     internal val passage = Move.Say("Secret passage")
     internal val suggest = Move.Say("Suggest")

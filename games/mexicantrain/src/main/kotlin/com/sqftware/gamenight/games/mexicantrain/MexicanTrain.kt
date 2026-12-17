@@ -81,6 +81,7 @@ object MexicanTrain : Game<MexicanTrainState> {
     override val players = 2..8
     override val options = listOf(roundsOption, doublesOption, showMoves)
     override val hasHands = true
+    override val deals = true
 
     override fun howToPlay(rules: Rules) = listOfNotNull(
         "Get rid of your tiles. When someone has played their last, everyone else adds up the dots they still hold. Whoever has the fewest after ${rules[roundsOption]} rounds wins.",

@@ -123,7 +123,7 @@ def war(browser):
         bea.goto(address)
         shot(bea, "name")
         join(bea, address, "Bea")
-        expect(bea.get_by_text("Waiting for Mac to deal")).to_be_visible()
+        expect(bea.get_by_text("Waiting for Mac to start")).to_be_visible()
         shot(bea, "lobby")
         join(cy, address, "Cy")
 

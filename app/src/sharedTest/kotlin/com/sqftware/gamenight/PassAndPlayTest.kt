@@ -42,7 +42,7 @@ class PassAndPlayTest : PhonesNearby() {
     private fun deal(phone: GameNightModel = this.phone) {
         show(phone)
         tap("Shithead")
-        tap("Share this phone")
+        tap("Pass this phone")
         tap("Player 1")
         compose.nameField().performTextInput("Ann")
         tap("Save")
@@ -101,8 +101,8 @@ class PassAndPlayTest : PhonesNearby() {
         show(phone)
         tap("Dice")
         tap("Yahtzee")
-        tap("Share this phone")
-        tap("Deal")
+        tap("Pass this phone")
+        tap("Start")
         compose.waitForIdle()
 
         val first = snapshot(Seat(0)).toAct.single()
@@ -125,7 +125,7 @@ class PassAndPlayTest : PhonesNearby() {
         show(phone)
         tap("Tiles")
         tap("Dominoes")
-        tap("Share this phone")
+        tap("Pass this phone")
         tap("Deal")
 
         while (nextHand !in snapshot(Seat(0)).moves) {
@@ -152,8 +152,8 @@ class PassAndPlayTest : PhonesNearby() {
         show(phone)
         tap("Dice")
         tap("Liar's Dice")
-        tap("Share this phone")
-        tap("Deal")
+        tap("Pass this phone")
+        tap("Start")
 
         await("the dice to be rolled and the table to turn") { playing.looker in snapshot(Seat(0)).toAct }
         assertTrue(compose.shows(hasContentDescription("Show hand")))

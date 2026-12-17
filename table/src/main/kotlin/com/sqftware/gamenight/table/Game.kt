@@ -105,6 +105,9 @@ interface Game<S> {
     /** Whether a seat ever holds what the others may not see, which one screen could not show to everyone. */
     val hasHands: Boolean
 
+    /** Whether the game starts by dealing each seat a hand of pieces of its own, which its host is said to deal rather than start. */
+    val deals: Boolean get() = false
+
     /**
      * Whether seats act in turn, or all at once a round at a time. Where they act whenever they like, two of them at one
      * phone cannot be told apart, and no moment is one seat's alone to look at its hand.

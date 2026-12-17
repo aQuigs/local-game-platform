@@ -22,6 +22,7 @@ interface CardGame<S> : DeckGame<S, Card>
 /** A game of any kind of card [C]. */
 interface DeckGame<S, C : Piece> : Game<S> {
     override val category: GameCategory get() = GameCategory.CARDS
+    override val deals: Boolean get() = true
 
     val playedWith: Deck get() = Deck.PLAYING
 
