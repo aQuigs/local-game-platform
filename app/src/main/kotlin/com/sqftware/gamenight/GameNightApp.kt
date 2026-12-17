@@ -34,13 +34,16 @@ import com.sqftware.gamenight.platform.Music
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.SeatLink
+import com.sqftware.gamenight.platform.example
 import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.ui.LocalExample
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.NightScores
 import com.sqftware.gamenight.ui.OverAll
 import com.sqftware.gamenight.ui.PoppingUp
 import com.sqftware.gamenight.ui.ShowingOnce
+import com.sqftware.gamenight.ui.dealtHere
 import com.sqftware.gamenight.ui.access.optional
 import com.sqftware.gamenight.ui.access.required
 import com.sqftware.gamenight.ui.chat.Chatting
@@ -197,9 +200,9 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
         )
 
         // What each of these last collected belongs to its own table, and must not show for a moment at the next one
-        is Screen.Playing -> key(screen) { OnThisPhone(screen, model, cues) }
+        is Screen.Playing -> key(screen) { CompositionLocalProvider(LocalExample provides remember { screen.setup.run { dealtHere { game.example(played, players) } } }) { OnThisPhone(screen, model, cues) } }
 
-        is Screen.Hosting -> key(screen) { Hosted(screen, model, cues, onTell = tell) }
+        is Screen.Hosting -> key(screen) { CompositionLocalProvider(LocalExample provides screen.table::example) { Hosted(screen, model, cues, onTell = tell) } }
 
         is Screen.Finding -> key(screen) {
             val looks = remember(network) { network.missing() == null }
@@ -224,7 +227,7 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
             )
         }
 
-        is Screen.Visiting -> key(screen) { Visited(screen, model, cues) }
+        is Screen.Visiting -> key(screen) { CompositionLocalProvider(LocalExample provides screen.visited::example) { Visited(screen, model, cues) } }
     }
 
     model.lost?.let { lost ->

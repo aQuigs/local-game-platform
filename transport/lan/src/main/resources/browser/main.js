@@ -9,9 +9,9 @@ import { FRESH, marking, seeing } from './fresh.js';
 import { heard, later, wins } from './heard.js';
 import { launch } from './launch.js';
 import { Line } from './line.js';
-import { Offer, covers, isHand, keyOf, piecesOf } from './offer.js';
-import { deckOf, deckOfPrint } from './pieces.js';
-import { ALL_FACE, PRINTS } from './prints.js';
+import { Offer, covers, keyOf, piecesOf } from './offer.js';
+import { deckOf, deckOfPrint, keepPictures, pageLooks, usualOrder } from './pieces.js';
+import { PRINTS } from './prints.js';
 import { arrange, shuffle } from './rack.js';
 import { roll, rolled, shake } from './roll.js';
 import { countLines, showDrawings } from './sketch.js';
@@ -484,7 +484,7 @@ function firstGame(moves) {
     return { key, by: `First time playing ${game}?`, text: goal, lines: 3, action: 'How to play', open };
 }
 
-const order = () => localStorage.getItem(`order:${line.state.place?.game}`) ?? (line.state.showing?.view.bySuit ? 'suit' : 'rank');
+const order = () => localStorage.getItem(`order:${line.state.place?.game}`) ?? usualOrder(line.state.showing?.view);
 
 /** What this seat has marked in its notebook in this game. */
 function notes() {
@@ -503,16 +503,14 @@ function show(won = []) {
 
     picked = now?.pick ?? null;
     chosen = now?.score ?? now?.bid ?? now?.typed ?? null;
-    Object.assign(document.documentElement.dataset, place?.look, { deck: showing?.view.deck ?? '', allFace: ALL_FACE.includes(showing?.view.deck) });
+    Object.assign(document.documentElement.dataset, pageLooks(place?.look, showing?.view, place?.seat));
     const piles = showing?.view.piles ?? [];
-    const hand = piles.find((pile) => isHand(pile) && pile.id.seat === place.seat);
-    document.documentElement.dataset.besideHand = Boolean(hand) && !showing.view.board && deckOf(hand) in PRINTS;
     // Fetched before the first card of a deck is in play
     const decks = piles.flatMap((pile) => [deckOf(pile), ...pile.pieces.map(deckOfPrint)]).filter((deck) => deck in PRINTS);
     const towers = piles.some(({ pieces }) => pieces[0]?.type === 'tower') ? TOWERS : [];
     for (const deck of [...decks, ...towers]) sheets[deck] ??= Object.assign(new Image(), { src: `${deck.toLowerCase()}.webp` });
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
-    draw(document.getElementById('page'), { ...line.state, showing, chat: chat() }, now, { reading, chatting, order: order(), medium, isAside, isWhole, notes: noting && notes().marks, told, played, won }, act);
+    draw(document.getElementById('page'), { ...line.state, showing, chat: chat(), example: () => line.example() }, now, { reading, chatting, order: order(), medium, isAside, isWhole, notes: noting && notes().marks, told, played, won }, act);
     if (!isRace() && !popped && !reading) tipHold((key) => piles.find(({ id }) => keyOf(id) === key));
     // Faint once the host is slow to confirm them, from where the fade had got to before the page was drawn again
     for (const { pile, position } of showing?.unsure ?? []) {
@@ -524,8 +522,7 @@ function show(won = []) {
     dispatchEvent(new Event('drawn'));
 }
 
-// Kept in the page, since a card that fetched its own would be blank until it came, and for good if it did not
-document.body.insertAdjacentHTML('beforeend', await (await fetch('pictures.svg')).text());
+await keepPictures();
 
 // Another invite to the same home is to another table
 addEventListener('hashchange', () => location.reload());

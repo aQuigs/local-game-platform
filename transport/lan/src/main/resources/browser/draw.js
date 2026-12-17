@@ -19,13 +19,14 @@ const VOTED = 'VOTED';
 
 /** Shows `state` on the page: how this browser stands with the table, with what it is offered there. */
 export function draw(page, state, offer, { chatting, medium, ...mine }, act) {
-    const drawn = () => h('main', { id: page.id }, screen(state, offer, mine, medium, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, act)], mine.reading === 'guide' && state.place && overAll(state.place.game, guide(state.place), act.read));
+    const drawn = () => h('main', { id: page.id }, screen(state, offer, mine, medium, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, act)], mine.reading === 'guide' && state.place && overAll(state.place.game, guide(state), act.read));
     const fresh = drawn();
 
     const [rise, zoom] = [rising, zooming].map((motion) => motion(page, fresh));
 
     flying(page, () => {
         update(page, fresh);
+        showExamples(page, state);
         // Words to say newly found to need pages are drawn in them before anything else is fitted, or anyone sees them otherwise
         if (fitTable()) {
             update(page, drawn());
@@ -63,7 +64,8 @@ function welcome(act) {
     );
 }
 
-function lobby({ place, returning, chat }, act) {
+function lobby(state, act) {
+    const { place, returning, chat } = state;
     const { game, players, seat, watchers = [], watching, free = 0 } = place;
     const roster = (names, own, looks = '') => h('ol', { class: `players ${looks}` }, names.map((name, at) => h('li', {}, h('span', {}, name), at === own && h('small', {}, 'You'))));
     const seats = players.length + free;
@@ -77,7 +79,7 @@ function lobby({ place, returning, chat }, act) {
         chatButton(chat, act),
         h('button', { onclick: act.leave }, 'Leave'),
         standings(place),
-        guide(place),
+        guide(state),
     );
 }
 
@@ -125,19 +127,41 @@ function standings({ goal, standings: tonight = [] }) {
 /** What a game is all for, which the first paragraph of its `guide` says, as the app's `Guide.goal`. */
 export const goalIn = ({ howToPlay = [] } = {}) => howToPlay[0];
 
-function guide({ guide: { howToPlay = [], rules = [], worths = [] } = {} }) {
+/** How to play the game at the table, which opens with the host's `example` of it, if it has one, as soon as it comes. */
+function guide({ place: { guide: { howToPlay = [], rules = [], worths = [] } = {} }, example }) {
     const choice = (rule) => rule.choice ?? (rule.on ? 'On' : 'Off');
     const paragraphs = (all) => all.map((paragraph) => h('p', {}, paragraph));
     const drawn = ({ kind, pieces }) => h('span', { class: 'pieces' }, pieces.map((_, position) => drawPiece({ id: { name: 'worth' }, kind, pieces }, position)));
 
     return h('div', { class: 'guide' },
-        howToPlay.length > 0 && h('h3', {}, 'How to play'),
+        howToPlay.length > 0 && [h('h3', {}, 'How to play'), example() && stillTable()],
         paragraphs(howToPlay.slice(0, 1)),
         worths.length > 0 && h('div', { class: 'worths' }, worths.flatMap((worth) => [drawn(worth), h('span', {}, worth.name), h('span', {}, worth.worth)])),
         paragraphs(howToPlay.slice(1)),
         rules.length > 0 && h('h3', {}, 'House rules at this table'),
         rules.map((rule) => h('p', { class: 'rule' }, h('span', {}, rule.label), h('span', {}, choice(rule)))),
     );
+}
+
+/** A phone's window held upright, which still.html draws an example of a table in where nothing moves, sounds or is clicked. */
+function stillTable() {
+    const frame = h('iframe', { src: 'still.html', sandbox: 'allow-scripts allow-same-origin', tabindex: '-1', 'aria-hidden': 'true' });
+
+    // What it is to show is sent again once it is there to be told
+    frame.onload = () => frame.contentWindow.postMessage(frame.shown, location.origin);
+    return h('div', { class: 'example', role: 'img', 'aria-label': 'The table just after the deal' }, frame);
+}
+
+/** Scales each window of an example of a table on the page to fit, and tells it the `example` to show with the host's `look` whenever that changes. */
+function showExamples(page, { place, example }) {
+    for (const frame of page.querySelectorAll('.example iframe')) {
+        const dealt = example();
+
+        frame.parentElement.style.setProperty('--scale', frame.parentElement.clientWidth / frame.offsetWidth);
+        if (frame.shown?.dealt === dealt) continue;
+        frame.shown = { dealt, look: place.look };
+        frame.contentWindow.postMessage(frame.shown, location.origin);
+    }
 }
 
 function parted({ place, parted: why }, act) {

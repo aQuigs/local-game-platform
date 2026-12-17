@@ -1,8 +1,8 @@
 import { sum } from './chips.js';
 import { DEEDS } from './deeds.js';
-import { PRINTS, TOKENS } from './prints.js';
+import { ALL_FACE, PRINTS, TOKENS } from './prints.js';
 import { h } from './dom.js';
-import { keyOf } from './offer.js';
+import { isHand, keyOf } from './offer.js';
 import { drawPanel, spokenPanel } from './panels.js';
 import { centered } from './paper.js';
 import { drawPrizeWheel } from './prizewheel.js';
@@ -82,6 +82,9 @@ export const ORDERS = {
     rank: (card, acesLow) => (isMahjong(card) ? card.number * 10 + mahjongRow(card) : isNumbered(card) ? (card.number ?? 99) * 4 + TILES.indexOf(card.color) : isColored(card) ? signed(card) * 5 + colorOf(card) : height(card, acesLow) * 4 + suit(card)),
     suit: (card, acesLow) => (isMahjong(card) ? mahjongRow(card) * 10 + card.number : isNumbered(card) ? tileColor(card) * 100 + (card.number ?? 0) : isColored(card) ? colorOf(card) * 10000 + signed(card) : (isJoker(card) ? 52 : 0) + suit(card) * 13 + height(card, acesLow)),
 };
+
+/** Which of the `ORDERS` a hand at a table of `view` is sorted by, unless its player picked the other. */
+export const usualOrder = (view) => (view?.bySuit ? 'suit' : 'rank');
 
 /** Whether the orders of a hand differ, as they do not where no card of a deck has a color. */
 export const haveOrders = (hand) => hand.pieces.some((piece) => !isColored(piece) || piece.color);
@@ -215,6 +218,16 @@ const followed = (pile, face) => ({ 'data-pile': keyOf(pile.id), 'data-count': p
 
 /** What the cards of a pile are of, if not playing cards. */
 export const deckOf = (pile) => pile.deck ?? document.documentElement.dataset.deck;
+
+/** Puts the pictures on pieces in the page, since a card that fetched its own would be blank until it came, and for good if it did not. */
+export const keepPictures = async () => document.body.insertAdjacentHTML('beforeend', await (await fetch('pictures.svg')).text());
+
+/** What a page is marked with, for its pieces to be drawn by, at a table of `view` as `seat` sees it where the host likes this `look`. */
+export function pageLooks(look, view, seat) {
+    const hand = view?.piles.find((pile) => isHand(pile) && pile.id.seat === seat);
+
+    return { ...look, deck: view?.deck ?? '', allFace: ALL_FACE.includes(view?.deck), besideHand: Boolean(hand) && !view.board && (hand.deck ?? view.deck) in PRINTS };
+}
 
 /** What a card with a picture is of, whatever else is in its pile. */
 export const deckOfPrint = (card) => card?.print && Object.keys(PRINTS).find((deck) => card.print in PRINTS[deck]);

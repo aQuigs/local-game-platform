@@ -157,6 +157,12 @@ class Match<S> private constructor(
     /** The match after that, if so. */
     val onward: Match<S>? get() = next?.let { then(it) }
 
+    /** This, then each match that follows it by itself, the last of them [settled]. */
+    val onwards: Sequence<Match<S>> get() = generateSequence(this) { it.onward }
+
+    /** As it is once all that happens by itself has, or after [most] steps of it. */
+    fun settled(most: Int = Int.MAX_VALUE): Match<S> = onwards.take(most).last()
+
     /** How long everyone has to see this before that happens. */
     val pause: Duration get() = game.pause(state)
 

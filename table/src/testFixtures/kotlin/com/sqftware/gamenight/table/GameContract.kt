@@ -186,7 +186,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         val (shown, instead) = listOf(match.state, other).map { state ->
             val view = game.view(state, seat)
 
-            view.copy(piles = view.piles.map { it.copy(secret = emptyList()) }, facts = view.facts.filterNot { it.isSecret }) to game.legalMoves(state, seat).filterNot(view::isSecret)
+            view.unpeeked to game.legalMoves(state, seat).filterNot(view::isSecret)
         }
 
         assertEquals("$told, $seat", shown, instead)

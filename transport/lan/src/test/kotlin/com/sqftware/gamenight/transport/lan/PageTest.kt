@@ -60,10 +60,12 @@ class PageTest {
             Regex("""(?:src="|href="|from './)([a-z]+\.[a-z]+)["']""").findAll(answer.text()).map { it.groupValues[1] }.filter { it !in types }.forEach(::follow)
         }
         follow("")
+        follow("still.html")
 
         assertEquals("text/html", types[""])
+        assertEquals("text/html", types["still.html"])
         assertEquals("text/css", types["style.css"])
-        assertTrue("$types", types.keys.containsAll(listOf("main.js", "line.js", "offer.js", "versions.js", "deeds.js", "prints.js", "app.js", "seal.js", "sjcl.js")))
+        assertTrue("$types", types.keys.containsAll(listOf("main.js", "line.js", "offer.js", "versions.js", "deeds.js", "prints.js", "app.js", "seal.js", "sjcl.js", "still.js")))
         assertEquals(setOf("text/javascript"), types.filterKeys { it.endsWith(".js") }.values.toSet())
     }
 

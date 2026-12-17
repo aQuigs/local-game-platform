@@ -24,6 +24,9 @@ class VisitedTable internal constructor(asked: OpenTable, private val held: Stri
 
     fun vote(game: String, isFor: Boolean) = guest.vote(game, isFor)
 
+    /** As [Guest.example]. */
+    suspend fun example(): Example? = guest.example()
+
     /** Sits at the table as [name] until parted from it, asking for a seat whose line drops for as long as [patience]. */
     suspend fun stay(name: String, patience: Duration, route: Route, presence: Presence) =
         presence.during(Stay.Visiting(asked)) {

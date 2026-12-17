@@ -321,3 +321,8 @@
 120 FromHost.showing hold:Holding?=
 120 Holding awaiting:list<Seat>= goesOn:TimeLeft?=
 120 type Holding
+121 Example players:list<String> view:TableView
+121 FromGuest.askExample asked:Int
+121 FromHost.exampleFor asked:Int example:Example?
+121 Guide hasExample:Boolean=
+121 type Example FromGuest.askExample FromHost.exampleFor

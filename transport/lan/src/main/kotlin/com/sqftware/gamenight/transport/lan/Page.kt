@@ -31,6 +31,7 @@ import java.util.zip.GZIPOutputStream
 
 private val FILES = mapOf(
     "index.html" to ContentType.Text.Html,
+    "still.html" to ContentType.Text.Html,
     "style.css" to ContentType.Text.CSS,
     "main.js" to ContentType.Text.JavaScript,
     "keyboard.js" to ContentType.Text.JavaScript,
@@ -81,6 +82,7 @@ private val FILES = mapOf(
     "strips.js" to ContentType.Text.JavaScript,
     "sound.js" to ContentType.Text.JavaScript,
     "table.js" to ContentType.Text.JavaScript,
+    "still.js" to ContentType.Text.JavaScript,
 )
 
 private val PICTURES = listOf("agents", "arrow", "baccaratadded", "balderdashlogo", "blocks", "boobytrap", "cars", "catseyes", "cliff", "climber", "crapsadded", "crossings13", "crossings19", "crossings9", "desk", "deskfinger", "deskgoal", "deskhands", "dial", "dimples", "field", "goldballs", "headshots", "hippos", "kerplunk", "mahjong", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "plinko", "plinkochip", "pond", "popdie", "popdome", "pouch", "roulettebowl", "roulettewheel", "roulettewheelsingle", "sleeper", "sleeperbutton", "sleeperup", "soldiers", "springbar", "springcoil", "springdiscs", "springtray", "tallblocks", "thumbprint", "towerbase", "towerdrum", "towerout", "towerrise", "towertop", "tubebase", "tubeblue", "tubepurple", "tubeyellow", "wheel") + (PrintedBoard.entries - PrintedBoard.STUDIO + Print.sheets.keys + TokenSheet.entries).map { it.name.lowercase() }

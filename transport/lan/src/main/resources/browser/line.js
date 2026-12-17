@@ -46,6 +46,8 @@ export class Line {
     // What the host last showed, which `state.showing` is but for a move made here that shows at once until the host answers it
     #showing;
     #made;
+    // The example of the table last asked for, by the number it was asked under and what it was of
+    #example = { asked: 0 };
 
     constructor(onChange, onDrawn) {
         this.#onChange = onChange;
@@ -97,6 +99,18 @@ export class Line {
         return isAhead ? { ...this.#heard, [sketch]: done } : this.#heard;
     }
 
+    /** The host's example of its table as it now is, for How to play: asked for the first time it is wanted, and undefined until it comes and where there is none. */
+    example() {
+        const { game, players, guide } = this.state.place;
+        const of = JSON.stringify([game, players.length, guide?.rules]);
+
+        if (this.#example.of !== of && this.#socket?.readyState === WebSocket.OPEN) {
+            this.#example = { of, asked: this.#example.asked + 1 };
+            this.#send({ type: 'askExample', asked: this.#example.asked });
+        }
+        return this.#example.of === of ? this.#example.dealt : undefined;
+    }
+
     vote(game, isFor) {
         this.#send({ type: 'vote', game, isFor });
     }
@@ -119,6 +133,8 @@ export class Line {
         this.#shown = [];
         this.#heldAt = undefined;
         this.#own.sent = 0;
+        // As an answer lost with the line
+        this.#example = { asked: this.#example.asked };
         // What was made here before the line dropped goes back, as in the app's Guest
         this.#takeBack();
 
@@ -167,6 +183,9 @@ export class Line {
             this.#answer(message);
         } else if (message.type === 'parted') {
             this.#part(message.why);
+        } else if (message.type === 'exampleFor' && message.asked === this.#example.asked) {
+            this.#example.dealt = message.example;
+            this.#onChange();
         }
     }
 

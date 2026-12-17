@@ -29,9 +29,11 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
@@ -47,14 +49,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.platform.Example
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.HouseRule
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.ui.pieces.look
+import com.sqftware.gamenight.ui.table.StillTable
 import com.sqftware.gamenight.ui.theme.Cloth
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** How long a tip shows, unless the player touches the screen first. */
@@ -166,14 +172,23 @@ fun OverAll(onClose: () -> Unit, content: @Composable (close: @Composable () -> 
     Cloth { content { Button(onClick = onClose, Modifier.fillMaxWidth()) { Text(stringResource(R.string.how_to_play_close)) } } }
 }
 
+/** Where How to play gets the example of its table that it opens with, or null where there is none. */
+val LocalExample = staticCompositionLocalOf<suspend () -> Example?> { { null } }
+
+/** An example dealt on this phone, off the main thread. */
+fun dealtHere(example: () -> Example?): suspend () -> Example? = { withContext(Dispatchers.Default) { example() } }
+
 /** How [game] is played at this table, over the whole screen. */
 @Composable
 fun HowToPlay(game: String, guide: Guide, onClose: () -> Unit) {
     val wording = LocalWording.current
+    val deal = LocalExample.current
+    val example by produceState<Example?>(null, deal, guide) { value = deal() }
 
     OverAll(onClose) { close ->
         Page(footer = { close() }) {
             Text(wording.of(game), style = MaterialTheme.typography.displaySmall)
+            example?.let { StillTable(it) }
 
             // What to look up comes after what it is all for, but before the rest
             Goal(guide)
