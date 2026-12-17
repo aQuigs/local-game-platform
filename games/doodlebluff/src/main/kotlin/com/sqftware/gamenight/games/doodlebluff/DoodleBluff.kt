@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.doodlebluff
 
+import com.sqftware.gamenight.table.Answer
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
@@ -23,6 +24,7 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Stocked
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.alike
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.isAnswer
@@ -39,9 +41,6 @@ import kotlin.time.Duration.Companion.seconds
 /** Everyone reads their title and draws it at once, and then each drawing in turn has titles made up for it, one of them picked by each, and all of them read. */
 enum class Stage { TITLE, DRAW, WRITE, PICK, READ, SCORED, OVER }
 
-/** A title that a drawing might have, by its [writers], of whom the app's own has none. */
-data class Title(val words: String, val writers: Set<Seat> = emptySet(), val isReal: Boolean = false)
-
 data class DoodleState(
     val rules: Rules,
     val seed: Long,
@@ -57,7 +56,7 @@ data class DoodleState(
     /** Who made up the real title, and has to think again. */
     val tooClose: Set<Seat> = emptySet(),
     /** All there are to pick from. */
-    val titles: List<Title> = emptyList(),
+    val titles: List<Answer> = emptyList(),
     /** Which of the [titles] each has picked. */
     val picks: Map<Seat, Int> = emptyMap(),
     /** How many of those to read have been. */
@@ -211,13 +210,10 @@ object DoodleBluff : Stocked<DoodleState> {
     /** With all the titles to pick from, where players who thought of the same one share it. */
     private fun DoodleState.mixed(): DoodleState {
         val (_, real, others) = prompts[at]
-        val made = written.entries.fold(emptyList<Title>()) { made, (seat, words) ->
-            val same = made.firstOrNull { isAnswer(words, listOf(it.words)) } ?: Title(words)
-            made - same + same.copy(writers = same.writers + seat)
-        }
-        val added = others.filterNot { other -> isAnswer(other, made.map { it.words }) }.take(maxOf(ENOUGH - 1 - made.size, 1)).map(::Title)
+        val made = written.entries.map { it.toPair() }.alike()
+        val added = others.filterNot { other -> isAnswer(other, made.map { it.words }) }.take(maxOf(ENOUGH - 1 - made.size, 1)).map(::Answer)
 
-        return copy(stage = Stage.PICK, titles = (made + added + Title(real, isReal = true)).shuffled(Random(seed + at)))
+        return copy(stage = Stage.PICK, titles = (made + added + Answer(real, isReal = true)).shuffled(Random(seed + at)))
     }
 
     private fun DoodleState.picking(seat: Seat, index: Int) = copy(picks = picks + (seat to index)).run { if (picks.size < guessers.size) this else copy(stage = Stage.READ) }
@@ -244,8 +240,8 @@ object DoodleBluff : Stocked<DoodleState> {
             else -> Notice("drew this", artist)
         }
         Stage.PICK -> Notice(if (seat == artist) "Can they find your title?" else "Find the real title")
-        Stage.READ -> if (read == 0) Notice("Let's see who fooled whom") else toRead[read - 1].let { Notice("${pickers(it).names} fell for ${if (titles[it].writers.isEmpty()) "one that the app added" else "a title by ${titles[it].writers.names}"}", sound = Sound.BUST) }
-        Stage.SCORED -> if (finders.isEmpty()) Notice("Nobody found the real title!", sound = Sound.BUST) else Notice("${finders.names} found the real title!", sound = Sound.CHEER)
+        Stage.READ -> if (read == 0) Notice("Let's see who fooled whom") else toRead[read - 1].let { Notice("${pickers(it).named} fell for ${if (titles[it].writers.isEmpty()) "one that the app added" else "a title by ${titles[it].writers.named}"}", sound = Sound.BUST) }
+        Stage.SCORED -> if (finders.isEmpty()) Notice("Nobody found the real title!", sound = Sound.BUST) else Notice("${finders.named} found the real title!", sound = Sound.CHEER)
         Stage.OVER -> scores.outcome().lastWord()
     }
 
@@ -254,20 +250,13 @@ object DoodleBluff : Stocked<DoodleState> {
         val (words, writers, isReal) = titles[index]
         val by = pickers(index)
         val isRead = stage >= Stage.SCORED || index in toRead.take(read)
-        val whose = if (isReal) "The real title" else if (writers.isEmpty()) "Added by the app" else "By ${writers.names}"
+        val whose = if (isReal) "The real title" else if (writers.isEmpty()) "Added by the app" else "By ${writers.named}"
 
         return when {
-            isRead -> Phrase(words, if (by.isEmpty()) whose else "$whose, picked by ${by.names}", if (isReal) Paper.GREEN else if (by.isEmpty()) Paper.WHITE else Paper.RED)
+            isRead -> Phrase(words, if (by.isEmpty()) whose else "$whose, picked by ${by.named}", if (isReal) Paper.GREEN else if (by.isEmpty()) Paper.WHITE else Paper.RED)
             seat in writers -> Phrase(words, "Yours", Paper.WHITE)
             picks[seat] == index -> Phrase(words, "Your pick", Paper.YELLOW)
             else -> Phrase(words, paper = Paper.WHITE)
         }
-    }
-
-    /** Two of them by name, or three, and how many others. */
-    private val Collection<Seat>.names: String get() {
-        val told = if (size > 3) take(2).map { it.named } + "${size - 2} others" else map { it.named }
-
-        return if (told.size < 3) told.joinToString(" and ") else "${told[0]}, ${told[1]}, and ${told[2]}"
     }
 }

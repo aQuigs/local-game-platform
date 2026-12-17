@@ -16,7 +16,7 @@ object CardPictures {
     val traditional: String by lazy { svg("cards/traditional") }
 
     /** Of whole cards, as [symbolsOf] calls them, for each deck of [ColorCard]s. */
-    val decks: Map<Deck, String> by lazy { (Deck.entries - Deck.PLAYING - Print.sheets.keys).associateWith { svg("cards/${it.name.lowercase()}") } }
+    val decks: Map<Deck, String> by lazy { (Deck.entries - Deck.PLAYING - Deck.CLUES - Print.sheets.keys).associateWith { svg("cards/${it.name.lowercase()}") } }
 
     /** Of what is on a [Deed], by what its property calls it, and of a `DEED` for its back. */
     val deeds: String by lazy { svg("cards/deeds") }

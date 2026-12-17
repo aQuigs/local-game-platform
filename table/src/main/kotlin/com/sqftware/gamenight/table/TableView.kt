@@ -258,6 +258,9 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
 
     /** The molded hexagon of a game of marbles, 61 holes through it and a gutter along each side, with bare table around it. */
     ABALONE(103, 89, isFramed = false, abreast = 14),
+
+    /** A track of colored spaces from Start to Finish, with bare table under it for the die. */
+    BALDERDASH(120, 60, isFramed = false, abreast = 8),
 }
 
 /** Where something lies on a picture of a board, which shows through. */

@@ -12,6 +12,13 @@ value class Seat(val index: Int)
 /** Whoever sits there, in anything a game says: a table puts the player's name in its place. */
 val Seat.named: String get() = "{$index}"
 
+/** Two of them by name, or three, and how many others. */
+val Collection<Seat>.named: String get() {
+    val told = if (size > 3) take(2).map { it.named } + "${size - 2} others" else map { it.named }
+
+    return if (told.size < 3) told.joinToString(" and ") else "${told[0]}, ${told[1]}, and ${told[2]}"
+}
+
 /** The one across from it, in a game for two. */
 val Seat.other: Seat get() = Seat(1 - index)
 

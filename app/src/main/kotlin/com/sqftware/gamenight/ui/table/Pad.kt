@@ -180,7 +180,7 @@ private fun WordCardBack(onPeek: (() -> Unit)?, modifier: Modifier) = BoxWithCon
 }
 
 @Composable
-private fun WordCardFace(card: WordCard, modifier: Modifier) = BoxWithConstraints(modifier, Alignment.Center) {
+internal fun WordCardFace(card: WordCard, modifier: Modifier) = BoxWithConstraints(modifier, Alignment.Center) {
     val width = minOf(maxWidth, maxHeight) * 0.8f
 
     Column(Modifier.shadow(6.dp, RoundedCornerShape(10.dp)).background(CardStock).padding(width * 0.06f), Arrangement.spacedBy(width * 0.025f)) {

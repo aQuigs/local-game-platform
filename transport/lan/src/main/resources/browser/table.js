@@ -16,7 +16,7 @@ import { LOOKS, ORDERS, SUITS, deckOf, drawBets, drawCard, drawChips, drawDie, d
 import { pond } from './pond.js';
 import { PRINTS } from './prints.js';
 import { onRack } from './rack.js';
-import { pads } from './sketch.js';
+import { pads, wordCard } from './sketch.js';
 import { levels, slanted } from './slant.js';
 import { stats } from './stats.js';
 import { springTray } from './springtray.js';
@@ -609,10 +609,10 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     }
 
     // How a pile that is drawn as one thing is
-    const whole = { PEG: (pile) => pegBoard(pile, touch(pile)[1]), PAPER: (pile) => paper(pile, touch(pile)[1]), PAD: (pile) => pile === sheets[0] && pads(sheets, showing, act), STRIP: (pile) => strips(pile, (position) => touch(pile, position)), LETTER_DIE: (pile) => letterTray(pile, offer.typed, showing.timer, act), POND: (pile) => pond(pile, near.seat, touch(pile)[1]), TUBE: (pile) => tubeBoard(pile, near.seat, (position) => touch(pile, position)), SPRING_TRAY: (pile) => springTray(pile, (position) => touch(pile, position)), DESK: (pile) => deskBoard(pile, near.seat, offer.flick && ((aside, ahead) => act.play({ ...offer.flick, aside, ahead }))) };
+    const whole = { PEG: (pile) => pegBoard(pile, touch(pile)[1]), PAPER: (pile) => paper(pile, touch(pile)[1]), PAD: (pile) => pile === sheets[0] && pads(sheets, showing, act), WORD_CARD: ({ pieces: [top] }) => wordCard(top, view.deck), STRIP: (pile) => strips(pile, (position) => touch(pile, position)), LETTER_DIE: (pile) => letterTray(pile, offer.typed, showing.timer, act), POND: (pile) => pond(pile, near.seat, touch(pile)[1]), TUBE: (pile) => tubeBoard(pile, near.seat, (position) => touch(pile, position)), SPRING_TRAY: (pile) => springTray(pile, (position) => touch(pile, position)), DESK: (pile) => deskBoard(pile, near.seat, offer.flick && ((aside, ahead) => act.play({ ...offer.flick, aside, ahead }))) };
     const wholes = view.piles.filter(({ kind, layout }) => kind in whole && layout !== 'ASIDE');
     const sheets = wholes.filter(({ kind }) => kind === 'PAD');
-    const stripCount = wholes.find(({ kind }) => kind === 'STRIP')?.pieces.length ?? 0;
+    const stripCount = wholes.filter(({ kind }) => kind === 'STRIP').reduce((sum, { pieces }) => sum + pieces.length, 0);
     const shared = pilesOf(undefined, ['seat', 'middle', 'owned']);
     const across = ({ layout, pieces }) => (layout === 'STACK' ? 1 : layout === 'HEAP' ? HEAP : 1 + CLOSE * Math.max(pieces.length - 1, 0));
     // What everyone plays to has a line of its own, under what only lies there

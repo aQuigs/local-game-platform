@@ -82,6 +82,9 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     /** To draw on. */
     PAD,
 
+    /** A [WordCard] lying on its own, as wide as there is room for, to read from. */
+    WORD_CARD,
+
     /** Drawn in pen on a sheet of paper that is the board, where it lies, which it is never seen to fly to, and the pen, which goes from seat to seat without a sound. */
     INK,
 
@@ -449,6 +452,9 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1) {
 
     /** The keys of a [PrintedBoard.TOWERPAD], each lit. */
     TOWERKEYS(3, 4),
+
+    /** A pawn in each color of a [PrintedBoard.BALDERDASH]. */
+    BALDERDASHPAWNS(6),
     ;
 
     /** The [Token.picture] at [index] of this sheet. */
@@ -610,7 +616,7 @@ data class Initial(val seat: Seat) : Piece
 @SerialName("sketch")
 data class Sketch(val number: Int, val color: PieceColor? = null) : Piece
 
-/** A card of words to choose from, each on a line of its own, of which the one to use is [at] that place. */
+/** A card of words to choose from, each on a line of its own, of which the one to use is [at] that place, if any is yet. */
 @Serializable
 @SerialName("wordCard")
 data class WordCard(val lines: List<WordLine>, val at: Int) : Piece
