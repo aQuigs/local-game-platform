@@ -30,6 +30,7 @@ import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -358,7 +359,10 @@ class RoomTest {
         val beaSees = bea.link().snapshots.first().view.piles.associate { it.id to it.pieces }
 
         fun written(piece: Piece) = Json.encodeToString(Piece.serializer(), piece)
-        val sentToBea = bea.hostEnd.sent.joinToString("\n")
+        assertNotNull(bea.guest.example())
+        // But for the guide's example, which is a deal of its own, the same at every table
+        val sent = bea.hostEnd.sent.filterNot { readFromHost(it) is FromHost.ExampleFor }
+        val sentToBea = sent.joinToString("\n")
         val annsHand = annSees.getValue(Turnover.hand(Seat(0))).filterNotNull()
         val beasHand = beaSees.getValue(Turnover.hand(Seat(1))).filterNotNull()
 
@@ -367,7 +371,22 @@ class RoomTest {
         assertEquals(emptyList<Piece>(), annsHand.filter { written(it) in sentToBea })
         assertEquals("a guest is sent its own hand", beasHand, beasHand.filter { written(it) in sentToBea })
         assertEquals(2, beasHand.size)
-        assertEquals("the deal names two cards to a guest, and they are its own hand", 2, Regex(""""rank":""").findAll(bea.hostEnd.sent.last()).count())
+        assertEquals("the deal names two cards to a guest, and they are its own hand", 2, Regex(""""rank":""").findAll(sent.last()).count())
+    }
+
+    @Test
+    fun aGuestIsShownTheSameExampleAtTablesDealtFromDifferentSeeds() = runTest {
+        val (dealt, examples) = listOf(1L, 2L).map { seed ->
+            val room = Room(Turnover, host = "Ann", seeds = { seed })
+            val bea = backgroundScope.join(room, "Bea").also { it.place() }
+            room.deal()
+
+            room.hostLink().snapshots.first().view to bea.guest.example()
+        }.unzip()
+
+        assertNotEquals(dealt[0], dealt[1])
+        assertNotNull(examples[0])
+        assertEquals(examples[0], examples[1])
     }
 
     @Test

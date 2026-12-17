@@ -8,14 +8,14 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 // Several times what any game has to say, and little enough to scroll through
-private const val MOST_ENTRIES = 60
+internal const val MOST_ENTRIES = 60
 private const val LONGEST_PARAGRAPH = 1_000
 private const val LONGEST_LABEL = 80
 private const val MOST_PIECES = 6
 
-/** How a game is played at one table, for its players to read. */
+/** How a game is played at one table, for its players to read. Its host can be asked for an [Example] of its table where it [hasExample]. */
 @Serializable
-data class Guide(val howToPlay: List<String> = emptyList(), val rules: List<HouseRule> = emptyList(), val worths: List<Worth> = emptyList()) {
+data class Guide(val howToPlay: List<String> = emptyList(), val rules: List<HouseRule> = emptyList(), val worths: List<Worth> = emptyList(), val hasExample: Boolean = false) {
     /** As it is at the table of a host whose app does not say. */
     val isEmpty get() = howToPlay.isEmpty() && rules.isEmpty()
 
@@ -45,6 +45,7 @@ fun Game<*>.guide(rules: Rules) = Guide(
         }
     },
     worths(rules),
+    hasExample = true,
 )
 
 /** A guide sent by another device, made fit for a screen. */
@@ -57,4 +58,5 @@ internal fun Guide.shown() = Guide(
         }
     },
     worths.take(MOST_ENTRIES).map { it.copy(name = it.name.shown(LONGEST_LABEL), worth = it.worth.shown(LONGEST_LABEL), pieces = it.pieces.take(MOST_PIECES)) },
+    hasExample,
 )

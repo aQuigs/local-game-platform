@@ -29,8 +29,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.Screen
+import com.sqftware.gamenight.platform.example
 import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -52,12 +55,14 @@ import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.Choices
 import com.sqftware.gamenight.ui.GameTitle
 import com.sqftware.gamenight.ui.KeepScreenOn
+import com.sqftware.gamenight.ui.LocalExample
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.MenuRow
 import com.sqftware.gamenight.ui.NameDialog
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.Panel
 import com.sqftware.gamenight.ui.SwitchRow
+import com.sqftware.gamenight.ui.dealtHere
 import com.sqftware.gamenight.ui.startOf
 
 /** A game's house rules, and where its players sit. [onTell] tells the player something in passing. */
@@ -139,7 +144,9 @@ private fun HouseRulesPage(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit
             TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
         },
     ) {
-        GameTitle(game.name, game.guide(setup.played))
+        CompositionLocalProvider(LocalExample provides remember(game, setup.played) { dealtHere { game.example(setup.played) } }) {
+            GameTitle(game.name, game.guide(setup.played))
+        }
 
         if (game.options.isNotEmpty()) {
             Panel(stringResource(R.string.setup_house_rules)) {

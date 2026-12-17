@@ -34,8 +34,6 @@ fun <S> Game<S>.results(state: S, players: Int, vararg moves: Pair<Seat, Move>?,
         override fun start(players: Int, rules: Rules, seed: Long) = state
     }
 
-    fun Match<S>.settled(): Match<S> = generateSequence(this) { it.onward }.last()
-
     val over = moves.fold(Match.start(game, players, rules, seed = 0).settled()) { match, step ->
         val (seat, move) = step ?: return@fold match.timeUp().settled()
 

@@ -80,7 +80,7 @@ class HipposTest : GameContract<HipposState>(Hippos) {
 
     @Test
     fun nobodyChompsUntilTheCountIsDownToGo() {
-        val matches = generateSequence(Match.start(Hippos, 2, Rules.DEFAULT, seed = 1)) { it.onward }.toList()
+        val matches = Match.start(Hippos, 2, Rules.DEFAULT, seed = 1).onwards.toList()
 
         assertEquals(listOf("3", "2", "1", "Go!"), matches.map { it.snapshot(ann).view.notice?.text }.distinct())
         assertEquals(setOf(ann, bob), matches.single { it.able.isNotEmpty() }.able)

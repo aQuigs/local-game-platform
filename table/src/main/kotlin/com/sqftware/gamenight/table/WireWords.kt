@@ -29,7 +29,9 @@ val WIRE_WORDS: Map<String, WireWord> by lazy {
 }
 
 /** What is in this that a device which knows no version after [wire] cannot read. */
-fun Snapshot.wordsAfter(wire: Int): Set<String> = (wordsOf(TableView.serializer(), view) + wordsOf(ListSerializer(Move.serializer()), moves)).after(wire)
+fun Snapshot.wordsAfter(wire: Int): Set<String> = view.wordsAfter(wire) + wordsOf(ListSerializer(Move.serializer()), moves).after(wire)
+
+fun TableView.wordsAfter(wire: Int): Set<String> = wordsOf(TableView.serializer(), this).after(wire)
 
 fun List<Worth>.wordsAfter(wire: Int): Set<String> = wordsOf(ListSerializer(Worth.serializer()), this).after(wire)
 

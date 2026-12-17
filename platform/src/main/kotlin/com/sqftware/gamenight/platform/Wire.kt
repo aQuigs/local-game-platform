@@ -52,7 +52,7 @@ const val PROTOCOL = 4
  * the one before, so that a device can sit with any other that knows all its game needs, [com.sqftware.gamenight.table.Game.wire]. A
  * change that an older device could not bear in any game raises [PROTOCOL] instead.
  */
-const val TABLE_WIRE = 120
+const val TABLE_WIRE = 121
 
 /** The first version whose app can watch a game it has no seat in. */
 const val WATCHING = 106
@@ -93,6 +93,11 @@ internal sealed interface FromGuest {
     @Serializable
     @SerialName("heard")
     data class Heard(val call: Int) : FromGuest
+
+    /** Asks for an [Example] of the table as it now is, which comes in a [FromHost.ExampleFor] that says it was [asked] under this number. */
+    @Serializable
+    @SerialName("askExample")
+    data class AskExample(val asked: Int) : FromGuest
 }
 
 /** As much as is [left] of the time that seats have, in milliseconds of so many in all. */
@@ -182,6 +187,11 @@ internal sealed interface FromHost {
     @Serializable
     @SerialName("parted")
     data class Parted(val why: Parting) : FromHost
+
+    /** Answers a [FromGuest.AskExample], with no [example] where the game has none or the guest could not read it. */
+    @Serializable
+    @SerialName("exampleFor")
+    data class ExampleFor(val asked: Int, val example: Example?) : FromHost
 }
 
 // Unknown keys are let through, and unknown cases read as the default where there is one, so that a later version can add to a message without leaving this one behind

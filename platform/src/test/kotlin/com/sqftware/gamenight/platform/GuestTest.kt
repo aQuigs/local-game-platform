@@ -17,7 +17,9 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.taking
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -123,6 +125,31 @@ class GuestTest {
         assertEquals(60, guide.rules.size)
         assertEquals(listOf(HouseRule.Switch("A" + "x".repeat(79), on = true), HouseRule.Pick("B", "y".repeat(24))), guide.rules.take(2))
         assertEquals(List(60) { Worth("C" + "x".repeat(79), "D", PieceKind.DIE, List(6) { Die(1) }) }, guide.worths)
+    }
+
+    @Test
+    fun anExampleOfTheTableTooLargeForAScreenIsLeftOut() = runTest {
+        fun example(piles: Int) = Example(TableView(List(piles) { PileView(PileId("$it"), "", PileLayout.STACK, listOf(Card(Rank.ACE, Suit.SPADES))) }), listOf(" You\u0000", "Bea"))
+        visiting()
+        host.send(seated.copy(guide = Guide(listOf("Play."), hasExample = true)).written())
+        guest.visit.first { it.place != null }
+
+        val fits = async(start = CoroutineStart.UNDISPATCHED) { guest.example() }
+        host.send(FromHost.ExampleFor(asked = 1, example(MOST_EXAMPLE_PILES)).written())
+        assertEquals(listOf("You", "Bea"), fits.await()?.players)
+
+        val tooLarge = async(start = CoroutineStart.UNDISPATCHED) { guest.example() }
+        host.send(FromHost.ExampleFor(asked = 2, example(MOST_EXAMPLE_PILES + 1)).written())
+        assertNull(tooLarge.await())
+    }
+
+    @Test
+    fun aHostWhoseGuideSaysNothingOfAnExampleIsNotAskedForOne() = runTest {
+        visiting()
+        host.send(seated.written())
+        guest.visit.first { it.place != null }
+
+        assertNull(guest.example())
     }
 
     @Test

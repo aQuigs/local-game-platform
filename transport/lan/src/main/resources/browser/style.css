@@ -144,6 +144,9 @@ a { color: var(--gold); }
 .numbers tr + tr th { color: var(--soft); font-weight: 400; }
 .numbers svg { display: block; width: 20px; height: 4px; margin: 0 0 4px auto; }
 .guide { display: grid; gap: 8px; color: var(--soft); }
+/* A phone's window held upright, which draw.js scales down to fit, with a table only to look at in it */
+.example { width: min(100%, 30dvh); aspect-ratio: 1 / 2; margin: 0 auto; overflow: hidden; border-radius: 12px; pointer-events: none; }
+.example iframe { width: 400px; height: 800px; border: 0; transform: scale(var(--scale, 0)); transform-origin: 0 0; }
 .worths { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 10px; color: var(--cream); overflow-wrap: normal; }
 .worths .pieces { display: flex; justify-content: center; --card: 36px; }
 .rule > :last-child, .worths > :nth-child(3n) { color: var(--gold); text-align: right; }

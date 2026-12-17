@@ -453,6 +453,9 @@ data class TableView(
         facts = facts.filter { fact -> fact.isSecret || facts.none { it.isSecret && it.seats.any(fact.seats::contains) } },
     )
 
+    /** As its seat sees it without a peek, which tells nothing of what is secret. */
+    val unpeeked: TableView get() = copy(piles = piles.map { it.copy(secret = emptyList()) }, facts = facts.filterNot { it.isSecret })
+
     /** Its [facts] as told to [seat], with those said of [seat] said of its partners too, as a seat that looks alone knows who they are. */
     fun factsWithPartners(seat: Seat): List<Fact> = facts.map { if (seat in it.seats) it.copy(seats = it.seats + partners) else it }
 

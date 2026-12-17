@@ -48,7 +48,7 @@ fun <S> Game<S>.playedOut(seed: Long, players: List<SensiblePlayer>, atMost: Int
             val move = players[seat.index].answer(match.snapshot(seat)) ?: continue
 
             val played = checkNotNull(match.play(seat, move, match.version))
-            val steps = generateSequence(played) { it.onward }.toList()
+            val steps = played.onwards.toList()
             match = steps.last()
             moves += seat to move
             said += steps.mapNotNull { it.snapshot(seat).view.notice?.text }

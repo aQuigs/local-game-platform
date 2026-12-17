@@ -43,6 +43,9 @@ class HostedTable(
 
     val chat: Chat get() = room.chat
 
+    /** As [Room.example]. */
+    suspend fun example(): Example? = room.example()
+
     /** As [Room.passes]. */
     val passes: List<Pair<String, String>> get() = room.passes
 

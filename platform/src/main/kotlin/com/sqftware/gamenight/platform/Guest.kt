@@ -6,12 +6,15 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentSkipListMap
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -183,6 +186,10 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
     // The invite to where the table last moved
     private val moved = MutableStateFlow<String?>(null)
 
+    // Examples the host is yet to send, by the number each was asked for under
+    private val asked = AtomicInteger()
+    private val examples = ConcurrentHashMap<Int, CompletableDeferred<Example?>>()
+
     val chat = Chat(said) { outbox.trySend(FromGuest.Say(it).written()) }
 
     val visit: StateFlow<Visit> = standing.asStateFlow()
@@ -253,6 +260,21 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
 
         attempting.join()
         waiting.cancel()
+    }
+
+    /** The host's example of its table as it now is, or null where there is none, or its app has none to give. */
+    suspend fun example(): Example? {
+        if (standing.value.place?.guide?.hasExample != true) return null
+
+        val number = asked.incrementAndGet()
+        val answer = CompletableDeferred<Example?>().also { examples[number] = it }
+
+        return try {
+            outbox.trySend(FromGuest.AskExample(number).written())
+            answer.await()
+        } finally {
+            examples -= number
+        }
     }
 
     /** Votes for [game] to be played next, or no longer does. */
@@ -337,6 +359,8 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
             }
 
             is FromHost.Parted -> return parted(message.why)
+
+            is FromHost.ExampleFor -> examples[message.asked]?.complete(message.example?.shown())
 
             is FromHost.Call -> {
                 val wait = link?.takeIf { it.match == message.match }?.until(message.upTo) ?: Duration.ZERO
