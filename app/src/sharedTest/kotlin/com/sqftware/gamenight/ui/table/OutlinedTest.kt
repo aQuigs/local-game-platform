@@ -51,6 +51,7 @@ class OutlinedTest {
     private val plays = goals.map { Move.Play(pawn, listOf(0), it) }
 
     private var turned by mutableStateOf(0)
+    private var pawns by mutableStateOf(1)
     private var closely by mutableStateOf<PilePlace.Cell?>(null)
     private var moves by mutableStateOf<List<Move>>(plays)
     private val played = mutableListOf<Move>()
@@ -60,17 +61,18 @@ class OutlinedTest {
     /** Somewhere in the middle of it, in thousandths. */
     private fun middle(space: PileId) = outline(space).corners.run { Offset(map { it.x }.average().toFloat(), map { it.y }.average().toFloat()) }
 
-    private fun cell(space: PileId, size: Int, up: Int): PilePlace.Cell {
+    private fun cell(space: PileId, size: Int, up: Int, wide: Int = size): PilePlace.Cell {
         val (x, y) = middle(space) / 5f
 
-        return PilePlace.Cell(x.toInt() - size / 2, board.rows - board.columns + y.toInt() - up, Shade.OUTLINED, size, size)
+        return PilePlace.Cell(x.toInt() - wide / 2, board.rows - board.columns + y.toInt() - up, Shade.OUTLINED, wide, size)
     }
 
     private val part get() = board.closeTo(goals.map { cell(it, size = 26, up = 22) })
 
     private fun show() = compose.show {
         val token = Token(TokenSheet.DARKTOWERPAWNS.picture(0), "Pawn")
-        val piles = listOf(PileView(pawn, "", PileLayout.SPREAD, listOf(token), cell(pawn, size = 26, up = 22), kind = PieceKind.TOKEN)) + goals.map { PileView(it, "", PileLayout.SPREAD, emptyList(), cell(it, size = 10, up = 5), kind = PieceKind.TOKEN) }
+        val wide = (26 * TokenSheet.DARKTOWERPAWNS.wide(pawns)).toInt()
+        val piles = listOf(PileView(pawn, "", PileLayout.SPREAD, List(pawns) { token }, cell(pawn, size = 26, up = 22, wide = wide), kind = PieceKind.TOKEN)) + goals.map { PileView(it, "", PileLayout.SPREAD, emptyList(), cell(it, size = 10, up = 5), kind = PieceKind.TOKEN) }
 
         GameTable(TableUi(TableView(piles, board = board, turned = turned, closely = closely), listOf(SeatUi(ann, "Ann", toAct = true, here = true)), mapOf(ann to moves)), { _, move -> played += move })
     }
@@ -210,6 +212,18 @@ class OutlinedTest {
         compose.onNodeWithContentDescription("See all of the board").performClick()
         compose.change { closely = part.copy(column = part.column + 1) }
         assertTrue("another", scale() > 2 * whole)
+    }
+
+    @Test
+    fun pawnsThatShareASpaceStandTogetherAsLargeAsOneAlone() {
+        show()
+        fun bounds(position: Int) = compose.onNodeWithTag(pieceTag(pawn, position), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val alone = bounds(0).width
+
+        compose.change { pawns = 2 }
+        val (left, right) = bounds(0) to bounds(1)
+        assertEquals(alone, right.width, 1f)
+        assertTrue("${right.left - left.left} apart", right.left - left.left in alone * 0.6f..alone * 0.8f)
     }
 
     @Test

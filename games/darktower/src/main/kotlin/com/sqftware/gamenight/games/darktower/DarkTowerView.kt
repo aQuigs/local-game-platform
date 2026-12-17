@@ -96,8 +96,8 @@ private fun DarkTowerState.board(viewer: Seat): List<PileView> {
 
 private fun pile(id: PileId, label: String, pieces: List<Token>, place: PilePlace.Cell) = PileView(id, label, PileLayout.SPREAD, pieces, place.copy(shade = Shade.OUTLINED), kind = PieceKind.TOKEN)
 
-/** So many side by side, with their feet on this point. */
-private fun Point.standing(count: Int = 1) = cell(TALL * count, TALL, up = HEAD)
+/** So many side by side, with their feet on this point, as close as they stand. */
+private fun Point.standing(count: Int = 1) = cell((TALL * TokenSheet.DARKTOWERPAWNS.wide(count)).toInt(), TALL, up = HEAD)
 
 private fun Point.around() = cell(SPACE, SPACE, up = SPACE / 2)
 
