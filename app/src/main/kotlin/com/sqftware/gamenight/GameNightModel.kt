@@ -51,7 +51,6 @@ import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -222,7 +221,7 @@ class GameNightModel(
     /** The last one that could not go on, as after an update that changed its rules, until the player has been told. */
     var lost: KeptGame? by mutableStateOf(null)
 
-    private var resuming: Job? = null
+    private var resumingAt: Screen? = null
 
     /** What the player was about to do when they were asked for a name, until they answer. */
     var interrupted: Errand? by mutableStateOf(null)
@@ -247,15 +246,20 @@ class GameNightModel(
     // anew for each game, to be offered again.
     private val settled = MutableStateFlow(emptySet<String>())
 
+    // Those whose offer was only closed, which home offers again once the player has been elsewhere
+    private val closed = MutableStateFlow(emptySet<String>())
+
     /**
-     * The first table found nearby that the player has neither put off nor been to, and that holds no seat of theirs, which home
-     * offers already. Looked for only while this is collected.
+     * The first table found nearby that the player has neither put off, closed the offer of, nor been to, and that holds no seat
+     * of theirs, which home offers already. Looked for only while this is collected.
      */
-    val opened: Flow<OpenTable?> = combine(neighborhood.search(), settled, rejoinable) { found, settled, held ->
-        found.firstOrNull { it.id !in settled && it.at != held?.at }
+    val opened: Flow<OpenTable?> = combine(neighborhood.search(), settled, closed, rejoinable) { found, settled, closed, held ->
+        found.firstOrNull { it.id !in settled && it.id !in closed && it.at != held?.at }
     }
 
     fun putOff(table: OpenTable) = settled.update { it + table.id }
+
+    fun closeOffer(table: OpenTable) = closed.update { it + table.id }
 
     // Once each time the app runs, until they choose one
     private var asksName = !player.isChosen
@@ -272,6 +276,7 @@ class GameNightModel(
     private fun show(next: Screen) {
         leaveTable()
         leaveTable = {}
+        if (next != Screen.Home) closed.value = emptySet()
         screen = next
     }
 
@@ -407,16 +412,21 @@ class GameNightModel(
     /** Goes on with [kept] where it was left, unless the player leaves this screen first. A long one takes a moment to play again. */
     fun resume(kept: KeptGame) {
         // A second tap
-        if (resuming?.isActive == true) return
+        if (resumingAt != null) return
         val from = screen
+        resumingAt = from
 
-        resuming = viewModelScope.launch {
+        viewModelScope.launch {
             val live = withContext(Dispatchers.Default) { saved.resume(kept) }
+            resumingAt = null
 
             if (live == null) lost = kept else if (screen !== from || !goOn(live, from as? Screen.Hosting)) return@launch
             paused = paused.without(kept)
         }
     }
+
+    /** [action], which does nothing while a game is loading to go on from this screen, since that would be dealt over whatever it started. */
+    fun unlessResuming(action: () -> Unit): () -> Unit = { if (screen !== resumingAt) action() }
 
     /**
      * Goes on with a game on this phone, if it was played on one, or else at [hosting]'s table or a new one, open to friends elsewhere too if

@@ -182,6 +182,15 @@ class HeldUpTableTest {
     }
 
     @Test
+    fun aGuestWhoseOwnLineDropsWhileTheGameHoldsIsToldItIsReconnecting() {
+        held(guest(returning = true))
+
+        compose.onNodeWithText("Reconnecting…").assertExists()
+        compose.onNodeWithText("Leave").assertExists()
+        compose.onNodeWithText("is offline", substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun aGuestWithNoLineToItsHostHasNoMovesAndCanLeave() {
         val table = show(guest(returning = true), toAct = setOf(0), moves = { listOf(play(0)) })
 

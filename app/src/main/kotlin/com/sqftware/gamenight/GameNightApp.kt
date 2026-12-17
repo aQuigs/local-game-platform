@@ -8,6 +8,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -171,6 +172,7 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
                 onConsidered = { model.considered = null },
                 opened = opened,
                 onPutOff = model::putOff,
+                onCloseOffer = model::closeOffer,
                 onStats = model::stats,
                 onLook = model::changeLook,
                 onSound = model::changeSound,
@@ -367,11 +369,11 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             waysIn(screen, model),
             paused = model.pausedFor(screen),
             onResume = model::resume,
-            onRules = { screen.next = screen.setup },
-            onChangeGame = { screen.changing = true },
-            onVote = takeVote,
-            onNight = { screen.isPickingGoal = true },
-            onDeal = table::deal,
+            onRules = model.unlessResuming { screen.next = screen.setup },
+            onChangeGame = model.unlessResuming { screen.changing = true },
+            onVote = model.unlessResuming(takeVote),
+            onNight = model.unlessResuming { screen.isPickingGoal = true },
+            onDeal = model.unlessResuming(table::deal),
             onClear = table::clearBoard,
             onClose = model::home,
         )
@@ -401,6 +403,8 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel, cues: Cues) 
     val place = visit.place
     val link = place?.link
     val parted = visit.parted
+    // Once at the table, a game dealt there is waited for rather than joined
+    var isSeated by rememberSaveable { mutableStateOf(false) }
 
     GameNightTheme(model.look.with(place?.look.orEmpty()::get)) {
         // Over the root's, for what pops up to be in the host's look too
@@ -409,9 +413,10 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel, cues: Cues) 
                 parted != null -> PartedScreen(table, parted, onRejoin = { model.visit(table) }, onLeave = { model.leave(screen) })
 
                 // Nor while a game that is dealt is yet to be shown, which is all there is to see of joining one under way
-                place == null || link == null && place.match != null -> JoiningScreen(table, onLeave = model::home)
+                place == null || link == null && place.match != null && !isSeated -> JoiningScreen(table, onLeave = model::home)
 
                 else -> Chatting(screen.chat, place.me, visit.returning, place.watchers) {
+                    SideEffect { isSeated = true }
                     // Not their look, which is the host's here
                     WithSettings(model, cues, listOf(Setting.SOUND)) {
                         if (link == null) {
