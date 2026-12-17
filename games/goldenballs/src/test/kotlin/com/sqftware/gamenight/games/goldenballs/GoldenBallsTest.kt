@@ -2,12 +2,12 @@ package com.sqftware.gamenight.games.goldenballs
 
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PanelMake
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
@@ -197,6 +197,6 @@ class GoldenBallsTest : GameContract<GoldenState>(GoldenBalls) {
     fun twoSplitsShareAWinOneStealTakesItAndTwoStealsLeaveNoWinner() {
         val ends = listOf(booleanArrayOf(false, false), booleanArrayOf(false, true), booleanArrayOf(true, true)).map { GoldenBalls.outcome(splitting(*it).onward(Phase.DONE)) }
 
-        assertEquals(listOf(listOf(setOf(ann, bob), setOf(cat)), listOf(setOf(bob), setOf(ann), setOf(cat)), listOf(setOf(ann, bob, cat))).map(::Outcome), ends)
+        assertEquals(listOf(listOf(setOf(ann, bob), setOf(cat)), listOf(setOf(bob), setOf(ann), setOf(cat)), listOf(setOf(ann, bob, cat))).map { outcomeOf(it) }, ends)
     }
 }

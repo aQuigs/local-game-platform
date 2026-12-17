@@ -4,13 +4,13 @@ import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import org.junit.Assert.assertEquals
@@ -102,7 +102,7 @@ class PigTest : GameContract<LuckState>(Pig) {
         val enough = turn(points = 25, anns = 80, bobs = 90)
         assertEquals(listOf(Pig.hold), Pig.legalMoves(enough, ann))
 
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), Pig.outcome(Pig.making(enough, ann, Pig.hold)))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bob))), Pig.outcome(Pig.making(enough, ann, Pig.hold)))
     }
 
     @Test

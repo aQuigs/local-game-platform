@@ -427,6 +427,7 @@
     <string name="over_title">Game over</string>
     <string name="over_place">%1$s  %2$s</string>
     <string name="over_tiebreak">Tiebreaker: %1$s</string>
+    <string name="over_tied">Tied for %1$s</string>
     <string name="over_done">Done</string>
     <string name="over_lobby">Back to the lobby</string>
     <string name="over_again">Play again</string>

@@ -6,7 +6,6 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.table.Orb
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Pick
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -14,6 +13,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import org.junit.Assert.assertEquals
@@ -138,7 +138,7 @@ class MastermindTest : GameContract<MastermindState>(Mastermind) {
         assertEquals(bob, second.maker)
 
         val over = second.hide("WWWW").guess("WWWW")
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), Mastermind.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bob))), Mastermind.outcome(over))
         assertEquals(Notice("needed fewer guesses, 1 to 2", ann, Sound.CHEER), Mastermind.view(over, bob).notice)
     }
 
@@ -149,7 +149,7 @@ class MastermindTest : GameContract<MastermindState>(Mastermind) {
         assertEquals(listOf(0, 11), first.needed)
 
         val tied = (1..GUESSES).fold(first.make(bob, Mastermind.next).hide("RGBY")) { state, _ -> state.guess("RRRR") }
-        assertEquals(Outcome(listOf(setOf(ann, bob))), Mastermind.outcome(tied))
+        assertEquals(outcomeOf(listOf(setOf(ann, bob))), Mastermind.outcome(tied))
     }
 
     @Test

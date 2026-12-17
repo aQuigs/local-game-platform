@@ -59,12 +59,12 @@ enum class Prize(val start: Int = 0) {
 
 /**
  * What [seat] gets of [points], which go to those in first place, in second and so on, but never to whoever comes in last. Those who tie each get
- * the points of their place, and the places they fill after it go to nobody. Where everyone ties, all are in last place.
+ * the points of their place, and the places they fill after it go to nobody, where partners fill one. Where everyone ties, all are in last place.
  */
 private fun Outcome.pointsTo(seat: Seat, points: List<Int>): Int {
-    val ahead = places.takeWhile { seat !in it }
+    val filled = places.takeWhile { seat !in it }.withIndex().sumOf { (place, seats) -> if (place in tied) seats.size else 1 }
 
-    return if (seat in places.last()) 0 else points.getOrElse(ahead.sumOf { it.size }) { 0 }
+    return if (seat in places.last()) 0 else points.getOrElse(filled) { 0 }
 }
 
 /** What a night is played for, and how much of it wins. Without a [target] it goes on for as long as its players like. */

@@ -6,7 +6,6 @@ import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Orb
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -14,6 +13,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
@@ -158,7 +158,7 @@ class GoTest : GameContract<GoState>(Go) {
         assertEquals(setOf(bob), Go.waitingOn(half, setOf(ann, bob)))
         assertEquals("what was agreed on has changed", emptySet<Seat>() to marked.said, half.mark(bob, "a9").run { agreed to said })
         assertNotEquals(Go.legalMoves(over, ann), Go.legalMoves(marked, ann))
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), Go.outcome(half.agree(bob)))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bob))), Go.outcome(half.agree(bob)))
     }
 
     @Test
@@ -178,7 +178,7 @@ class GoTest : GameContract<GoState>(Go) {
         assertFalse(Go.playOn in Go.legalMoves(again, bob))
 
         val end = again.agree(ann).say(bob, Go.allAlive)
-        assertEquals(Outcome(listOf(setOf(bob), setOf(ann))), Go.outcome(end))
+        assertEquals(outcomeOf(listOf(setOf(bob), setOf(ann))), Go.outcome(end))
         assertEquals("wins, 53½ to 9", end.said?.text)
     }
 
@@ -210,7 +210,7 @@ class GoTest : GameContract<GoState>(Go) {
         val moves = Go.legalMoves(turn("X"), ann)
 
         assertTrue(EarlyEnd.RESIGNING.ask in moves && EarlyEnd.DRAW.ask !in moves)
-        assertEquals(Outcome(listOf(setOf(bob), setOf(ann))), Go.outcome(turn("X").say(ann, EarlyEnd.RESIGNING.ask).say(ann, EarlyEnd.RESIGNING.yes)))
+        assertEquals(outcomeOf(listOf(setOf(bob), setOf(ann))), Go.outcome(turn("X").say(ann, EarlyEnd.RESIGNING.ask).say(ann, EarlyEnd.RESIGNING.yes)))
     }
 
     @Test

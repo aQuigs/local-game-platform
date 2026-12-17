@@ -159,7 +159,7 @@ object Werewolf : Game<WerewolfState> {
 
     override fun pause(state: WerewolfState) = if (state.isWhoSeen || state.stage is Stage.Voting) 4.seconds else 2.seconds
 
-    override fun outcome(state: WerewolfState) = with(state) { if (stage == Stage.Ending.OVER) wonBy(everyone.filter { isWolf(it) != villageWon }.toSet(), roles.size) else null }
+    override fun outcome(state: WerewolfState) = with(state) { if (stage == Stage.Ending.OVER) everyone.groupBy { isWolf(it) }.values.wonBy(everyone.filter { isWolf(it) != villageWon }) else null }
 
     override val stats: Stats<WerewolfState> = Stats(
         count("Wolves voted on") { seat -> votedOn(seat)?.let { before.isWolf(it) } },

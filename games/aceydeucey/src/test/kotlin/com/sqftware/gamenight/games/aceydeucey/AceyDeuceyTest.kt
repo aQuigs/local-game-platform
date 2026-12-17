@@ -17,11 +17,11 @@ import com.sqftware.gamenight.games.aceydeucey.AceyDeucey.right
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
@@ -227,7 +227,7 @@ class AceyDeuceyTest {
         // The odd chip stays in the pot, so it puts nobody ahead
         assertEquals(mapOf(a to 22, b to 22, c to 20), over.chips)
         assertEquals(1, over.pot)
-        assertEquals(Outcome(listOf(setOf(a, b), setOf(c))), AceyDeucey.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(a, b), setOf(c))), AceyDeucey.outcome(over))
     }
 
     @Test

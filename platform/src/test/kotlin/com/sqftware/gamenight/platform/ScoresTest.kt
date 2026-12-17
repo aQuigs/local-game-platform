@@ -1,8 +1,8 @@
 package com.sqftware.gamenight.platform
 
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Takings
+import com.sqftware.gamenight.table.outcomeOf
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -13,7 +13,7 @@ class ScoresTest {
 
     @Test
     fun firstPlaceIsAWinAndLastPlaceALossAndAnyBetweenIsNeither() {
-        val outcome = Outcome(listOf(setOf(b), setOf(a), setOf(c)))
+        val outcome = outcomeOf(listOf(setOf(b), setOf(a), setOf(c)))
 
         assertEquals(Tally(played = 1, won = 1), Tally().with(outcome, b))
         assertEquals(Tally(played = 1), Tally().with(outcome, a))
@@ -22,21 +22,21 @@ class ScoresTest {
 
     @Test
     fun aSharedPlaceCountsForEachAndNobodyWinsOrLosesAGameAllTied() {
-        val shared = Outcome(listOf(setOf(a, b), setOf(c)))
+        val shared = outcomeOf(listOf(setOf(a, b), setOf(c)))
 
         assertEquals(listOf(1, 1, 0), listOf(a, b, c).map { Tally().with(shared, it).won })
-        assertEquals(Tally(played = 1), Tally().with(Outcome(listOf(setOf(a, b))), a))
+        assertEquals(Tally(played = 1), Tally().with(outcomeOf(listOf(setOf(a, b))), a))
     }
 
     @Test
-    fun anOutcomeThatPlacesNobodyIsOnlyAGamePlayed() = assertEquals(Tally(played = 1), Tally().with(Outcome(emptyList()), a))
+    fun anOutcomeThatPlacesNobodyIsOnlyAGamePlayed() = assertEquals(Tally(played = 1), Tally().with(outcomeOf(emptyList()), a))
 
     private val night = Night(
         listOf(
-            Played(listOf("Ann", "Bea", "Cy"), Outcome(listOf(setOf(b), setOf(c), setOf(a)))),
+            Played(listOf("Ann", "Bea", "Cy"), outcomeOf(listOf(setOf(b), setOf(c), setOf(a)))),
             // Ann has left, so the others have moved up
-            Played(listOf("Bea", "Cy"), Outcome(listOf(setOf(a), setOf(b)))),
-            Played(listOf("Bea", "Cy", "Dee"), Outcome(listOf(setOf(c), setOf(a), setOf(b)))),
+            Played(listOf("Bea", "Cy"), outcomeOf(listOf(setOf(a), setOf(b)))),
+            Played(listOf("Bea", "Cy", "Dee"), outcomeOf(listOf(setOf(c), setOf(a), setOf(b)))),
         ),
     )
 
@@ -54,9 +54,10 @@ class ScoresTest {
     }
 
     /** What each seat is given where so many share each place. */
-    private fun Prize.given(vararg places: Int): List<Int> {
+    private fun Prize.given(vararg places: Int, partners: Boolean = false): List<Int> {
         val seats = List(places.sum(), ::Seat).iterator()
-        val outcome = Outcome(places.map { count -> List(count) { seats.next() }.toSet() })
+        val placed = places.map { count -> List(count) { seats.next() }.toSet() }
+        val outcome = if (partners) outcomeOf(placed, tied = emptySet()) else outcomeOf(placed)
 
         return outcome.places.flatten().map { given(Played(List(places.sum()) { "$it" }, outcome), it) }
     }
@@ -67,6 +68,7 @@ class ScoresTest {
         assertEquals(listOf(5, 3, 0), Prize.PLACES.given(1, 1, 1))
         assertEquals("one side against the other", listOf(5, 5, 0, 0), Prize.PLACES.given(2, 2))
         assertEquals("behind a tie for first", listOf(5, 5, 1, 0), Prize.PLACES.given(2, 1, 1))
+        assertEquals("partners fill one place", listOf(5, 5, 3, 3, 0, 0), Prize.PLACES.given(2, 2, 2, partners = true))
         assertEquals("where nobody won", listOf(0, 0, 0), Prize.PLACES.given(3))
     }
 
@@ -78,7 +80,7 @@ class ScoresTest {
     }
 
     /** What each of three seats is given by a game that left them with [takings]. */
-    private fun money(takings: Takings) = Played(listOf("Ann", "Bea", "Cy"), Outcome(listOf(setOf(a), setOf(b), setOf(c))), takings).run { listOf(a, b, c).map { Prize.MONEY.given(this, it) } }
+    private fun money(takings: Takings) = Played(listOf("Ann", "Bea", "Cy"), outcomeOf(listOf(setOf(a), setOf(b), setOf(c))), takings).run { listOf(a, b, c).map { Prize.MONEY.given(this, it) } }
 
     @Test
     fun theWinnersOfAGameForMoneySplitThePot() {

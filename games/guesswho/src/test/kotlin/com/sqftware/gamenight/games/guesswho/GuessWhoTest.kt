@@ -2,7 +2,6 @@ package com.sqftware.gamenight.games.guesswho
 
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Person
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Portrait
@@ -11,6 +10,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
@@ -106,10 +106,10 @@ class GuessWhoTest : GameContract<GuessWhoState>(GuessWho) {
     }
 
     @Test
-    fun aRightGuessWins() = assertEquals(Outcome(listOf(setOf(ann), setOf(bea))), GuessWho.outcome(start.guessing(Person.SUSAN)))
+    fun aRightGuessWins() = assertEquals(outcomeOf(listOf(setOf(ann), setOf(bea))), GuessWho.outcome(start.guessing(Person.SUSAN)))
 
     @Test
-    fun aWrongGuessLoses() = assertEquals(Outcome(listOf(setOf(bea), setOf(ann))), GuessWho.outcome(start.guessing(Person.TOM)))
+    fun aWrongGuessLoses() = assertEquals(outcomeOf(listOf(setOf(bea), setOf(ann))), GuessWho.outcome(start.guessing(Person.TOM)))
 
     @Test
     fun aWrongGuessCanCostOnlyTheTurn() {

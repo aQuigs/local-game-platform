@@ -3,7 +3,6 @@ package com.sqftware.gamenight.games.whosit
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Headshot
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Phrase
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PileId
@@ -13,6 +12,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -163,7 +163,7 @@ class WhositTest : GameContract<WhositState>(Whosit) {
     fun namingEverybodyRightWins() {
         val end = start.naming(Role.JUDGE, Role.WAITER).onward()
 
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bea, cy))), Whosit.outcome(end))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bea, cy))), Whosit.outcome(end))
     }
 
     @Test

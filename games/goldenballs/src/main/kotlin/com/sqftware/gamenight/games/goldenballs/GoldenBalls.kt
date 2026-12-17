@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.goldenballs
 
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Measure
@@ -21,6 +22,7 @@ import com.sqftware.gamenight.table.Total
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dollars
+import com.sqftware.gamenight.table.drawn
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.seats
@@ -204,8 +206,8 @@ object GoldenBalls : Game<GoldenState> {
 
         when {
             phase != Phase.DONE -> null
-            splitting.isEmpty() -> Outcome(listOf(seats(players).toSet()))
-            else -> Outcome((listOf(stealing, splitting) + out.reversed().map(::listOf)).filter { it.isNotEmpty() }.map { it.toSet() })
+            splitting.isEmpty() -> drawn(players)
+            else -> Contenders(players, out.map(::setOf)).placed { if (it in stealing) 1 else 0 }
         }
     }
 

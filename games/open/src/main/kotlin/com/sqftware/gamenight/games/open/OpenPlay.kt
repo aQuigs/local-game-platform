@@ -20,6 +20,7 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Total
 import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.drawn
 import com.sqftware.gamenight.table.drawsFrom
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -143,7 +144,7 @@ object OpenPlay : CardGame<OpenState> {
         add(Move.Say("End game").then { state.copy(ending = state.ending + seat) })
     }
 
-    override fun outcome(state: OpenState): Outcome? = if (state.ended) Outcome(listOf(seats(state.players).toSet())) else null
+    override fun outcome(state: OpenState): Outcome? = if (state.ended) drawn(state.players) else null
 
     override val stats: Stats<OpenState> = Stats(
         drawsFrom(deck, "Cards drawn"),

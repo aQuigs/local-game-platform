@@ -6,7 +6,6 @@ import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -15,6 +14,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -190,7 +190,7 @@ class AbaloneTest : GameContract<AbaloneState>(Abalone) {
     fun theSixthMarblePushedOffWins() {
         val won = turn(listOf(Hex(1, 1), Hex(2, 1)), listOf(Hex(3, 1)), off = 5).make(play(Hex(1, 1), Hex(3, 1)))
 
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), Abalone.outcome(won))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bob))), Abalone.outcome(won))
         assertEquals(Notice("wins", ann, Sound.CHEER), won.said)
         assertEquals(6, won.gutters.sumOf { it.size })
     }
@@ -199,7 +199,7 @@ class AbaloneTest : GameContract<AbaloneState>(Abalone) {
     fun aSeatThatCannotMoveLoses() {
         val hemmed = turn(listOf(Hex(3, 0), Hex(4, -1), Hex(3, 1), Hex(-4, 0)), listOf(Hex(4, 0)))
 
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), Abalone.outcome(hemmed.make(play(Hex(-4, 0), Hex(-3, 0)))))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bob))), Abalone.outcome(hemmed.make(play(Hex(-4, 0), Hex(-3, 0)))))
     }
 
     @Test
@@ -207,11 +207,11 @@ class AbaloneTest : GameContract<AbaloneState>(Abalone) {
         val start = turn(row(-2), row(2))
         val asked = start.make(EarlyEnd.DRAW.ask)
         assertEquals(Notice("offers a draw", ann), asked.said)
-        assertEquals(Outcome(listOf(setOf(ann, bob))), Abalone.outcome(asked.make(EarlyEnd.DRAW.yes, bob)))
+        assertEquals(outcomeOf(listOf(setOf(ann, bob))), Abalone.outcome(asked.make(EarlyEnd.DRAW.yes, bob)))
         assertTrue(EarlyEnd.DRAW.ask !in Abalone.legalMoves(asked.make(EarlyEnd.DRAW.no, bob), ann))
 
         val resigning = start.make(EarlyEnd.RESIGNING.ask)
         assertNull(Abalone.outcome(resigning))
-        assertEquals(Outcome(listOf(setOf(bob), setOf(ann))), Abalone.outcome(resigning.make(EarlyEnd.RESIGNING.yes)))
+        assertEquals(outcomeOf(listOf(setOf(bob), setOf(ann))), Abalone.outcome(resigning.make(EarlyEnd.RESIGNING.yes)))
     }
 }

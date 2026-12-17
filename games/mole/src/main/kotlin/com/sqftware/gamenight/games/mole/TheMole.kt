@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.mole
 
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Measure
 import com.sqftware.gamenight.table.Move
@@ -196,9 +197,7 @@ object TheMole : Stocked<MoleState> {
     }
 
     override fun outcome(state: MoleState): Outcome? = with(state) {
-        val others = listOf(last) + out.reversed()
-
-        if (phase != Phase.DONE) null else Outcome((if (isWon) others + mole else listOf(mole) + others).map { setOf(it) })
+        if (phase != Phase.DONE) null else Contenders(players, (if (isWon) listOf(mole) + out else out + last).map(::setOf)).outcome
     }
 
     /** Only the last one standing or the Mole goes home with anything. */

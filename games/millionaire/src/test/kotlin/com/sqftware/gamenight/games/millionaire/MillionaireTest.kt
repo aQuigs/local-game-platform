@@ -9,7 +9,6 @@ import com.sqftware.gamenight.games.millionaire.Millionaire.walkForSure
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PanelMake
 import com.sqftware.gamenight.table.Rules
@@ -17,6 +16,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
@@ -182,7 +182,7 @@ class MillionaireTest : GameContract<MillionaireState>(Millionaire) {
     fun theGameIsOverOnceNobodyIsStillInAndTheMostMoneyWins() {
         val over = asking(asked = 3, out = mapOf(bob to 0)).played(ann, walk, walkForSure).played(cat, final(1)).settled()
 
-        assertEquals("lower places may be shared", Outcome(listOf(setOf(ann), setOf(bob, cat))), Millionaire.outcome(over))
+        assertEquals("lower places may be shared", outcomeOf(listOf(setOf(ann), setOf(bob, cat))), Millionaire.outcome(over))
         assertTrue("for the result to tell", Fact("$300", seats = setOf(ann)) in Millionaire.view(over, ann).facts)
     }
 
@@ -192,7 +192,7 @@ class MillionaireTest : GameContract<MillionaireState>(Millionaire) {
         assertEquals("You're a millionaire!", judged.said(ann))
         assertEquals(listOf(1_000_000, 32_000, 500_000), judged.seats.map(judged::money))
 
-        assertEquals(Outcome(listOf(setOf(ann), setOf(cat), setOf(bob))), Millionaire.outcome(judged.settled()))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(cat), setOf(bob))), Millionaire.outcome(judged.settled()))
     }
 
     @Test
@@ -203,7 +203,7 @@ class MillionaireTest : GameContract<MillionaireState>(Millionaire) {
         assertEquals("the others watch", emptyList<Move>(), tied.moves(Seat(3)))
 
         val over = tied.locking(ann, "ABCD", 2.seconds).locking(bob, "BADC", 9.seconds).locking(cat, "BADC", 4.seconds).settled()
-        assertEquals(Outcome(listOf(setOf(cat), setOf(ann, bob), setOf(Seat(3))), mapOf(0 to "fastest finger")), Millionaire.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(cat), setOf(ann, bob), setOf(Seat(3))), mapOf(0 to "fastest finger")), Millionaire.outcome(over))
     }
 
     @Test
@@ -211,7 +211,7 @@ class MillionaireTest : GameContract<MillionaireState>(Millionaire) {
         val races = generateSequence(asking(players = 2).replying(1, 2).settled()) { race -> Millionaire.timeUp(race).settled().takeUnless { it.isOver } }.toList()
         assertEquals(listOf(4, 3, 2, 1), races.map { it.orders.size })
 
-        assertEquals("and then they share the place", Outcome(listOf(setOf(ann, bob))), Millionaire.outcome(Millionaire.timeUp(races.last()).settled()))
+        assertEquals("and then they share the place", outcomeOf(listOf(setOf(ann, bob))), Millionaire.outcome(Millionaire.timeUp(races.last()).settled()))
     }
 
     @Test

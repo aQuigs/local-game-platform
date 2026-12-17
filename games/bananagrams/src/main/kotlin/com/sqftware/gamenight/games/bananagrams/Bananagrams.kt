@@ -28,6 +28,7 @@ import com.sqftware.gamenight.table.clock
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.letterTiles
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.thenPlayed
@@ -161,9 +162,8 @@ object Bananagrams : Game<BananagramsState> {
 
     override fun outcome(state: BananagramsState): Outcome? {
         val winner = state.winner ?: return null
-        val (playing, out) = (state.seats - winner).partition { it in state.playing }
 
-        return Outcome(listOf(listOf(winner), playing, out).filter { it.isNotEmpty() }.map { it.toSet() })
+        return placedByHighest(state.seats.size) { if (it == winner) 2 else if (it in state.playing) 1 else 0 }
     }
 
     override val stats: Stats<BananagramsState> = Stats(

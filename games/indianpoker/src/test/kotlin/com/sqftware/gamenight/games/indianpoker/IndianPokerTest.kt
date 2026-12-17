@@ -10,12 +10,12 @@ import com.sqftware.gamenight.games.indianpoker.IndianPoker.shuffle
 import com.sqftware.gamenight.games.indianpoker.IndianPoker.take
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
@@ -197,10 +197,10 @@ class IndianPokerTest {
         assertEquals(listOf(listOf(shuffle), emptyList(), emptyList()), seats(3).map { over.offered(it) })
         assertEquals(listOf(listOf(ante(a)), listOf(ante(b)), emptyList()), over.making(a, shuffle).run { seats(3).map { offered(it) } })
         assertNull(IndianPoker.outcome(over))
-        assertEquals(Outcome(listOf(setOf(b), setOf(a), setOf(c))), IndianPoker.outcome(over.copy(hand = 11)))
+        assertEquals(outcomeOf(listOf(setOf(b), setOf(a), setOf(c))), IndianPoker.outcome(over.copy(hand = 11)))
 
         val alone = over.copy(chips = mapOf(a to 0, b to 30, c to 0), contenders = over.contenders.without(setOf(a)))
-        assertEquals(Outcome(listOf(setOf(b), setOf(a), setOf(c)), mapOf(1 to "lasted longer")), IndianPoker.outcome(alone))
+        assertEquals(outcomeOf(listOf(setOf(b), setOf(a), setOf(c)), mapOf(1 to "lasted longer")), IndianPoker.outcome(alone))
     }
 
     @Test

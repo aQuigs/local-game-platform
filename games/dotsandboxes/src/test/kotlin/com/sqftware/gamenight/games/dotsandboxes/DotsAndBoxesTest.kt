@@ -6,7 +6,6 @@ import com.sqftware.gamenight.table.Initial
 import com.sqftware.gamenight.table.Line
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Pen
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rules
@@ -14,6 +13,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -106,7 +106,7 @@ class DotsAndBoxesTest : GameContract<DotsState>(DotsAndBoxes) {
         assertNull(DotsAndBoxes.outcome(last))
 
         val over = checkNotNull(DotsAndBoxes.onward(last))
-        assertEquals(Outcome(listOf(setOf(ann, bob))), DotsAndBoxes.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(ann, bob))), DotsAndBoxes.outcome(over))
         assertEquals(Notice("It's a tie, with 2 boxes each"), over.said)
     }
 
@@ -114,7 +114,7 @@ class DotsAndBoxesTest : GameContract<DotsState>(DotsAndBoxes) {
     fun mostBoxesWins() {
         val over = sheet(everyLine, taken = mapOf("a1" to ann, "b1" to ann, "a2" to bob, "b2" to ann))
 
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), DotsAndBoxes.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bob))), DotsAndBoxes.outcome(over))
     }
 
     @Test

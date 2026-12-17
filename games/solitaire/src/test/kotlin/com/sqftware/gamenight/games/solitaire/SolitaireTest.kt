@@ -18,7 +18,6 @@ import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.MatchCheck
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -27,6 +26,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.movesShown
+import com.sqftware.gamenight.table.outcomeOf
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -204,9 +204,9 @@ class SolitaireTest {
         val longer = start.playing(home(a, 0), 11, column(a, 1)).playing(column(a, 1), 1, home(a, 0))
 
         assertNull(Solitaire.outcome(longer.making(finish)))
-        assertEquals(Outcome(listOf(setOf(b), setOf(a)), mapOf(0 to "fewer moves")), Solitaire.outcome(longer.making(finish).after(9).making(finish, b)))
-        assertEquals(Outcome(listOf(setOf(a), setOf(b)), mapOf(0 to "less time")), Solitaire.outcome(start.making(finish).after(1).making(finish, b)))
-        assertEquals(Outcome(listOf(setOf(a, b))), Solitaire.outcome(start.making(finish).making(finish, b)))
+        assertEquals(outcomeOf(listOf(setOf(b), setOf(a)), mapOf(0 to "fewer moves")), Solitaire.outcome(longer.making(finish).after(9).making(finish, b)))
+        assertEquals(outcomeOf(listOf(setOf(a), setOf(b)), mapOf(0 to "less time")), Solitaire.outcome(start.making(finish).after(1).making(finish, b)))
+        assertEquals(outcomeOf(listOf(setOf(a, b))), Solitaire.outcome(start.making(finish).making(finish, b)))
     }
 
     @Test
@@ -214,8 +214,8 @@ class SolitaireTest {
         val start = game(nearlyDone, players = 2)
         val stuck = start.playing(column(a, 0), 0, home(a, 0)).resigned().resigned(b)
 
-        assertEquals(Outcome(listOf(setOf(b), setOf(a))), Solitaire.outcome(start.resigned().making(finish, b)))
-        assertEquals(Outcome(listOf(setOf(a), setOf(b))), Solitaire.outcome(stuck))
+        assertEquals(outcomeOf(listOf(setOf(b), setOf(a))), Solitaire.outcome(start.resigned().making(finish, b)))
+        assertEquals(outcomeOf(listOf(setOf(a), setOf(b))), Solitaire.outcome(stuck))
         assertEquals(Notice("wins with 49 of 52 cards home", a), Solitaire.view(stuck, b).notice)
     }
 

@@ -7,7 +7,6 @@ import com.sqftware.gamenight.games.werewolf.Werewolf.sleep
 import com.sqftware.gamenight.games.werewolf.Werewolf.yes
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Rules
@@ -15,6 +14,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
 import kotlin.random.Random
@@ -254,7 +254,7 @@ class WerewolfTest {
     fun theVillageWinsOnceEveryWerewolfIsDead() {
         val won = start.slept().votedOut(wolf).slept().votedOut(mate)
 
-        assertEquals(Outcome(listOf(seats(8).drop(2).toSet(), dead(wolf, mate))), Werewolf.outcome(won))
+        assertEquals(outcomeOf(listOf(seats(8).drop(2).toSet(), dead(wolf, mate)), tied = emptySet()), Werewolf.outcome(won))
     }
 
     @Test
@@ -262,7 +262,7 @@ class WerewolfTest {
         val before = start.copy(dead = dead(seer, doctor, hunter))
 
         assertNull(Werewolf.outcome(before))
-        assertEquals(Outcome(listOf(dead(wolf, mate), seats(8).drop(2).toSet())), Werewolf.outcome(before.slept(wolf to villager, mate to villager)))
+        assertEquals(outcomeOf(listOf(dead(wolf, mate), seats(8).drop(2).toSet()), tied = emptySet()), Werewolf.outcome(before.slept(wolf to villager, mate to villager)))
     }
 
     @Test

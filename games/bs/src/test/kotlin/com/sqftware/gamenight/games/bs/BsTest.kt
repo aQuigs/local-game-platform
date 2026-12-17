@@ -6,7 +6,6 @@ import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rules
@@ -16,6 +15,7 @@ import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.sensibleMove
@@ -168,7 +168,7 @@ class BsTest {
     fun theLastCardsOfAHandAreTurnedOverAndWinIfTheyAreReal() {
         val won = game("AS AC", "7C 8C", "9C 10C JC").playing(a, "AS AC")
 
-        assertEquals(Outcome(listOf(setOf(a), setOf(b), setOf(c))), Bs.outcome(won))
+        assertEquals(outcomeOf(listOf(setOf(a), setOf(b), setOf(c))), Bs.outcome(won))
         won.assertTold("wins the game", a)
         assertEquals(emptyList<Move>(), everyone.flatMap { Bs.legalMoves(won, it) })
     }

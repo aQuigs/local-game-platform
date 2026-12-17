@@ -19,9 +19,9 @@ class ScoresTest {
     }
 
     @Test
-    fun seatsOnTheSameScoreShareAPlaceAndPartnersAlwaysDo() {
-        assertEquals(Outcome(listOf(setOf(b), setOf(a, c))), alone.outcome())
-        assertEquals(Outcome(listOf(setOf(a, c), setOf(b))), alone.outcome(lowestWins = true))
+    fun seatsOnTheSameScoreTieForAPlaceAndPartnersShareOneWithoutATie() {
+        assertEquals(Outcome(listOf(setOf(b), setOf(a, c)), tied = setOf(1)), alone.outcome())
+        assertEquals(Outcome(listOf(setOf(a, c), setOf(b)), tied = setOf(0)), alone.outcome(lowestWins = true))
         assertEquals(Outcome(listOf(setOf(b, Seat(3)), setOf(a, c))), sides.outcome())
     }
 }

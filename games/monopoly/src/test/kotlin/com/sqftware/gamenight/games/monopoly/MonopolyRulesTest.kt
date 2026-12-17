@@ -4,7 +4,6 @@ import com.sqftware.gamenight.table.Deed
 import com.sqftware.gamenight.table.DeedGroup
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Property
 import com.sqftware.gamenight.table.Property.ATLANTIC
@@ -25,6 +24,7 @@ import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.results
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -583,7 +583,7 @@ class MonopolyRulesTest {
     fun theLastOneInWins() {
         val end = owing.withoutCy().landing(BOARDWALK).after(Say.bankrupt)
 
-        assertEquals(Outcome(listOf(setOf(bea), setOf(ann), setOf(cy))), Monopoly.outcome(end))
+        assertEquals(outcomeOf(listOf(setOf(bea), setOf(ann), setOf(cy))), Monopoly.outcome(end))
     }
 
     private val short = Rules.DEFAULT.with(Monopoly.shortGame, true)
@@ -595,7 +595,7 @@ class MonopolyRulesTest {
 
         val end = owing.copy(rules = short).owning(bea, READING, isMortgaged = true).rich(cy, 2300).landing(BOARDWALK).after(Say.bankrupt)
         assertEquals(1510 + 750 + 100, end.worth(bea))
-        assertEquals(Outcome(listOf(setOf(bea), setOf(cy), setOf(ann))), Monopoly.outcome(end))
+        assertEquals(outcomeOf(listOf(setOf(bea), setOf(cy), setOf(ann))), Monopoly.outcome(end))
     }
 
     @Test

@@ -7,7 +7,6 @@ import com.sqftware.gamenight.table.DeedGroup
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Property
@@ -18,6 +17,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
@@ -302,7 +302,7 @@ class FsTest {
         val over = game("7C 7S 7D 7H KC", "KD").saying(a, "kings").giving(b, "KD").saying(a, "Keep")
 
         assertEquals(listOf("0", "0"), over.points())
-        assertEquals(Outcome(listOf(setOf(a, b))), Fs.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(a, b))), Fs.outcome(over))
     }
 
     private fun FsState.assertOnlyLayingSevensIsLeft(seat: Seat) {
@@ -390,7 +390,7 @@ class FsTest {
     fun theMostPointsWin() {
         val won = game("7C 7S 7D", "7H 9C").saying(a, "7s").giving(b, "7H").saying(a, "Keep").laying(a, "7C 7S 7D 7H")
 
-        assertEquals(Outcome(listOf(setOf(a), setOf(b))), Fs.outcome(won))
+        assertEquals(outcomeOf(listOf(setOf(a), setOf(b))), Fs.outcome(won))
         assertEquals(emptyList<Move>(), seats(2).flatMap { Fs.legalMoves(won, it) })
     }
 

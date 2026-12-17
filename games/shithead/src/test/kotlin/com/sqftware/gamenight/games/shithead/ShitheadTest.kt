@@ -18,6 +18,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
@@ -818,7 +819,7 @@ class ShitheadTest {
 
         val over = oneOut.taking(c).playing(a, "KC")
 
-        assertEquals(Outcome(listOf(setOf(b), setOf(a), setOf(c))), Shithead.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(b), setOf(a), setOf(c))), Shithead.outcome(over))
         assertEquals(Notice("is the Shithead", c), Shithead.notice(over, a))
         for (seat in listOf(a, b, c)) {
             assertEquals(emptyList<Move>(), Shithead.legalMoves(over, seat))

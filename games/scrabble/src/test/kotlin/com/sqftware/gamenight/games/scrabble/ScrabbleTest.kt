@@ -3,7 +3,6 @@ package com.sqftware.gamenight.games.scrabble
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.LetterTile
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -11,6 +10,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.sensibleMove
@@ -223,7 +223,7 @@ class ScrabbleTest : GameContract<ScrabbleState>(Scrabble) {
 
         val out = last.ended()
         assertEquals(mapOf(ann to 10 + 18, bea to -18), out.points)
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bea))), Scrabble.outcome(out))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bea))), Scrabble.outcome(out))
     }
 
     @Test
@@ -232,8 +232,8 @@ class ScrabbleTest : GameContract<ScrabbleState>(Scrabble) {
 
         val tied = ended(anns = 113, beas = 100)
         assertEquals(mapOf(ann to 95, bea to 95), tied.points)
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bea)), mapOf(0 to "more points before leftover tiles")), Scrabble.outcome(tied))
-        assertEquals(Outcome(listOf(setOf(ann, bea))), Scrabble.outcome(dealt("CAT", beas = "CAT").copy(end = End.PLAYED).ended()))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bea)), mapOf(0 to "more points before leftover tiles")), Scrabble.outcome(tied))
+        assertEquals(outcomeOf(listOf(setOf(ann, bea))), Scrabble.outcome(dealt("CAT", beas = "CAT").copy(end = End.PLAYED).ended()))
     }
 
     @Test

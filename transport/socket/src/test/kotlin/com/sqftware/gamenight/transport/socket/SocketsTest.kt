@@ -12,10 +12,10 @@ import com.sqftware.gamenight.platform.link
 import com.sqftware.gamenight.platform.parted
 import com.sqftware.gamenight.platform.take
 import com.sqftware.gamenight.table.Countdown
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.left
+import com.sqftware.gamenight.table.outcomeOf
 import java.io.DataInputStream
 import java.io.IOException
 import java.net.ServerSocket
@@ -84,7 +84,7 @@ class SocketsTest {
         beas.take(2, seen = beas.showing(3).version)
         ann.take(1, seen = ann.showing(1).version)
 
-        val over = Outcome(listOf(setOf(Seat(0)), setOf(Seat(1))))
+        val over = outcomeOf(listOf(setOf(Seat(0)), setOf(Seat(1))))
         assertEquals(over, beas.snapshots.first { it.outcome != null }.outcome)
 
         room.close()

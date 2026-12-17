@@ -5,7 +5,6 @@ import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
@@ -17,6 +16,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
@@ -143,7 +143,7 @@ class OldMaidTest {
         // Seat a takes d's last card and pairs it with its own, so d is out first
         val over = game("7C", "QD", "", "7D").also { assertNull(OldMaid.outcome(it)) }.taking(a, from = d)
 
-        assertEquals(Outcome(listOf(setOf(c), setOf(d), setOf(a), setOf(b))), OldMaid.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(c), setOf(d), setOf(a), setOf(b))), OldMaid.outcome(over))
         seats(4).forEach { assertEquals(emptyList<Move>(), OldMaid.legalMoves(over, it)) }
         over.assertTold("is the Old Maid", b)
     }

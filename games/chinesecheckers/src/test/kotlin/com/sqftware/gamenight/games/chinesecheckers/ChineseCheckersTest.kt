@@ -3,13 +3,13 @@ package com.sqftware.gamenight.games.chinesecheckers
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
@@ -94,7 +94,7 @@ class ChineseCheckersTest : GameContract<ChineseCheckersState>(ChineseCheckers) 
         val goal = point(3)
         val won = ChineseCheckers.making(turn(goal - Hex(1, -5) + Hex(1, -4), listOf(Hex(0, 0))), ann, move(Hex(1, -4), Hex(1, -5)))
 
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), ChineseCheckers.outcome(won))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bob))), ChineseCheckers.outcome(won))
     }
 
     @Test

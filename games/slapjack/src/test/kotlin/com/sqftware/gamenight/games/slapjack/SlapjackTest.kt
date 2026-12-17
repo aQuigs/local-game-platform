@@ -10,12 +10,12 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.prompt
 import com.sqftware.gamenight.table.seats
 import kotlin.time.Duration.Companion.milliseconds
@@ -137,7 +137,7 @@ class SlapjackTest : SlapGameTests<SlapTable>(Slapjack) {
     fun theSeatLeftWithEveryCardWins() {
         val over = game("2C JC", "", "").flipping(a).slapping(a)
 
-        assertEquals(Outcome(listOf(setOf(a), setOf(b, c))), Slapjack.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(a), setOf(b, c))), Slapjack.outcome(over))
         assertEquals(Notice("wins the game", a), Slapjack.notice(over, b))
         assertEquals(emptyList<Move>(), seats(3).flatMap { Slapjack.legalMoves(over, it) })
         assertEquals(emptySet<Seat>(), over.waitingOn())
@@ -148,11 +148,11 @@ class SlapjackTest : SlapGameTests<SlapTable>(Slapjack) {
         val jack = game("JC", "", pile = "9C").flipping(a)
         assertNull(jack.turn)
         assertEquals("anyone may slap it", setOf(a, b), jack.waitingOn())
-        assertEquals(Outcome(listOf(setOf(b), setOf(a))), Slapjack.outcome(jack.slapping(b)))
+        assertEquals(outcomeOf(listOf(setOf(b), setOf(a))), Slapjack.outcome(jack.slapping(b)))
 
         for (spent in listOf(game("3C", "", pile = "JC 9C").flipping(a), game("3C", "", pile = "9C JC 4C").slapping(a))) {
             spent.assertPile("")
-            assertEquals(Outcome(listOf(setOf(a), setOf(b))), Slapjack.outcome(spent))
+            assertEquals(outcomeOf(listOf(setOf(a), setOf(b))), Slapjack.outcome(spent))
         }
     }
 

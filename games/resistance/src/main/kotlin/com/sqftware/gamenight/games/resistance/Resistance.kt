@@ -159,7 +159,7 @@ object Resistance : Game<ResistanceState> {
 
     override fun pause(state: ResistanceState) = if (state.isWhoSeen) 4.seconds else 1.5.seconds
 
-    override fun outcome(state: ResistanceState) = with(state) { if (stage == Stage.Ending.OVER) wonBy(everyone.filter { isSpy(it) == spiesWon }.toSet(), roles.size) else null }
+    override fun outcome(state: ResistanceState) = with(state) { if (stage == Stage.Ending.OVER) everyone.groupBy { isSpy(it) }.values.wonBy(everyone.filter { isSpy(it) == spiesWon }) else null }
 
     override val stats: Stats<ResistanceState> = Stats(
         count("Went on missions") { seat -> finished?.team.orEmpty().contains(seat) },

@@ -23,7 +23,6 @@ import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.OddDie
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -31,6 +30,7 @@ import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import org.junit.Assert.assertEquals
@@ -499,7 +499,7 @@ class RiskRulesTest {
     fun theLastOneLeftWins() {
         val won = start.copy(armies = start.armies.mapValues { Army(ann, 9) } + (ICELAND to Army(cy)), contenders = start.contenders.without(setOf(bea))).attacking(GREENLAND, ICELAND)
 
-        assertEquals(Outcome(listOf(setOf(ann), setOf(cy), setOf(bea))), Risk.outcome(won))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(cy), setOf(bea))), Risk.outcome(won))
         assertEquals(emptyList<Move>(), won.moves())
     }
 
@@ -507,7 +507,7 @@ class RiskRulesTest {
     fun nobodysArmyNeedNotBeBeaten() {
         val two = start.copy(armies = Territory.entries.associateWith { Army(null, 3) } + (ICELAND to Army(bea)) + (GREENLAND to Army(ann, 9)), reserves = List(2) { Reserve() }, hands = List(2) { emptyList() }, contenders = Contenders(2))
 
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bea))), Risk.outcome(two.attacking(GREENLAND, ICELAND)))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bea))), Risk.outcome(two.attacking(GREENLAND, ICELAND)))
         assertEquals(null, Risk.outcome(two.with(Territory.GREAT_BRITAIN to 1, owner = bea).attacking(GREENLAND, ICELAND)))
     }
 
@@ -519,7 +519,7 @@ class RiskRulesTest {
         assertEquals(null, Risk.outcome(state.attacking(ALASKA, ALBERTA)))
 
         val won = state.with(Risk.thirty, true).attacking(ALASKA, ALBERTA)
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bea), setOf(cy))), Risk.outcome(won))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bea), setOf(cy))), Risk.outcome(won))
         assertEquals(emptyList<Set<Seat>>(), won.outs())
     }
 

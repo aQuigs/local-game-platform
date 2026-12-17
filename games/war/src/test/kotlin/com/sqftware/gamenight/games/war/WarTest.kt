@@ -8,13 +8,13 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.offered
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -195,7 +195,7 @@ class WarTest {
         val over = War.deal(listOf(cards("7H"), cards("2S 7S"))).flip(a, b)
 
         assertEquals(b, over.winner)
-        assertEquals(Outcome(listOf(setOf(b), setOf(a))), War.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(b), setOf(a))), War.outcome(over))
         assertEquals(emptyList<Move>(), War.legalMoves(over, b))
     }
 
@@ -206,7 +206,7 @@ class WarTest {
         assertEquals(Ended.Abandoned, over.ended)
         over.assertPile("7H", War.played(a))
         over.assertPile("7S", War.played(b))
-        assertEquals(Outcome(listOf(setOf(a, b))), War.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(a, b))), War.outcome(over))
     }
 
     @Test
@@ -214,7 +214,7 @@ class WarTest {
         val over = War.deal(listOf(cards("7H"), cards("7S"), cards("2C 3C"))).flip(a, b, c)
 
         assertEquals(Ended.Abandoned, over.ended)
-        assertEquals(Outcome(listOf(setOf(c), setOf(a, b))), War.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(c), setOf(a, b))), War.outcome(over))
     }
 
     @Test
@@ -328,7 +328,7 @@ class WarTest {
         val over = warWon.flip(a, b)
 
         assertEquals(cards("7H AD 3D 7S KC 3S 2C").toSet(), over.held(a))
-        assertEquals(Outcome(listOf(setOf(a), setOf(b), setOf(c))), War.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(a), setOf(b), setOf(c))), War.outcome(over))
     }
 
     @Test

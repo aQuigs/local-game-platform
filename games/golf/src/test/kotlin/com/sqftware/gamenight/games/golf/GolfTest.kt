@@ -9,12 +9,12 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -197,7 +197,7 @@ class GolfTest {
         val last = over.copy(hole = 3, rules = Rules.DEFAULT.with(Golf.holesOption, 3))
 
         assertNull(Golf.outcome(over))
-        assertEquals(Outcome(listOf(setOf(a), setOf(b))), Golf.outcome(last))
+        assertEquals(outcomeOf(listOf(setOf(a), setOf(b))), Golf.outcome(last))
         assertEquals(Notice("wins the game", a), Golf.notice(last, b))
         assertEquals(emptyList<Move>(), last.offered(a))
     }

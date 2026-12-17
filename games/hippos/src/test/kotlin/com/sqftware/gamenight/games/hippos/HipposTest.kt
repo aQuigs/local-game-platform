@@ -2,12 +2,12 @@ package com.sqftware.gamenight.games.hippos
 
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Match
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Pond
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.wonBy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -91,8 +91,8 @@ class HipposTest : GameContract<HipposState>(Hippos) {
     fun whoeverEatsMostWinsAndTheGoldenOneIsWorthTwo() {
         fun ended(rules: Rules, vararg trays: List<Int>) = pond(rules = rules).run { Hippos.outcome(copy(hippos = hippos.zip(trays) { hippo, tray -> hippo.copy(tray = tray) })) }
 
-        assertEquals(Outcome(listOf(setOf(bob), setOf(ann))), ended(Rules.DEFAULT, listOf(0, 1), listOf(2, 3, 4)))
-        assertEquals(Outcome(listOf(setOf(ann, bob))), ended(golden, listOf(0, 1), listOf(2, 3, 4)))
+        assertEquals(wonBy(setOf(bob)), ended(Rules.DEFAULT, listOf(0, 1), listOf(2, 3, 4)))
+        assertEquals(wonBy(setOf(ann, bob)), ended(golden, listOf(0, 1), listOf(2, 3, 4)))
     }
 
     @Test

@@ -34,7 +34,7 @@ import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.count
-import com.sqftware.gamenight.table.placedByHighest
+import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
@@ -208,7 +208,7 @@ object Sequence : Game<SequenceState> {
     }
 
     override fun outcome(state: SequenceState): Outcome? = with(state) {
-        if (Side.entries.any { fivesOf(it).size >= needed } || chips.size == spaces.size) placedByHighest(players) { fivesOf(sideOf(it)).size } else null
+        if (Side.entries.any { fivesOf(it).size >= needed } || chips.size == spaces.size) Side.entries.take(sides).associate { seatsOf(it).toSet() to fivesOf(it).size }.outcome() else null
     }
 
     override val stats: Stats<SequenceState> = Stats(

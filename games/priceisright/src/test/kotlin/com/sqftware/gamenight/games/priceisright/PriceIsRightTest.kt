@@ -3,7 +3,6 @@ package com.sqftware.gamenight.games.priceisright
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PanelMake
 import com.sqftware.gamenight.table.PileId
@@ -11,6 +10,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.seats
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -277,7 +277,7 @@ class PriceIsRightTest : GameContract<PriceState>(PriceIsRight) {
     fun theMostWinningsWin() {
         val over = PriceIsRight.start(3, Rules.DEFAULT, seed = 1).copy(won = listOf(5, 9, 7), isDone = true)
 
-        assertEquals(Outcome(listOf(setOf(bob), setOf(cat), setOf(ann))), PriceIsRight.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(bob), setOf(cat), setOf(ann))), PriceIsRight.outcome(over))
     }
 
     @Test

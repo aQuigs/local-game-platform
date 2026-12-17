@@ -4,13 +4,13 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.results
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -99,7 +99,7 @@ class BuncoTest : GameContract<BuncoState>(Bunco) {
         val last = turn(anns = 21).copy(won = listOf(ann, bob, bob, cat, cat), buncos = listOf(0, 1, 0), total = listOf(100, 80, 90))
         val over = Bunco.making(last, ann, Bunco.bell)
 
-        assertEquals(Outcome(listOf(setOf(bob), setOf(ann), setOf(cat)), mapOf(0 to "more Buncos", 1 to "more points")), Bunco.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(bob), setOf(ann), setOf(cat)), mapOf(0 to "more Buncos", 1 to "more points")), Bunco.outcome(over))
         assertEquals(Notice("wins on a tiebreaker", bob, Sound.TIME_UP), over.view().notice)
         assertEquals(listOf("2", "2", "2"), listOf(ann, bob, cat).map { over.fact("Wins", it) })
     }

@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Feature
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Premove
+import com.sqftware.gamenight.table.Relayed
 import com.sqftware.gamenight.table.Results
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
@@ -50,7 +51,7 @@ const val PROTOCOL = 4
  * the one before, so that a device can sit with any other that knows all its game needs, [com.sqftware.gamenight.table.Game.wire]. A
  * change that an older device could not bear in any game raises [PROTOCOL] instead.
  */
-const val TABLE_WIRE = 118
+const val TABLE_WIRE = 119
 
 /** The first version whose app can watch a game it has no seat in. */
 const val WATCHING = 106
@@ -143,9 +144,11 @@ internal sealed interface FromHost {
         val tiebreaks: Map<Int, String> = emptyMap(),
         val atOnce: List<Int> = emptyList(),
         val premoves: List<Premove> = emptyList(),
+        val tied: Set<Int> = emptySet(),
     ) : FromHost {
         /** Read as soon as it gets here, which is when the time that is left is counted from. */
-        fun snapshot() = Snapshot(version, view, moves, offeredSince, toAct, places?.let { Outcome(it, tiebreaks.mapValues { (_, name) -> name.shown(Results.LONGEST_LABEL) }) }, promptedSince, timer?.timer(), results?.shown(), atOnce, premoves = premoves)
+        @OptIn(Relayed::class)
+        fun snapshot() = Snapshot(version, view, moves, offeredSince, toAct, places?.let { Outcome.relayed(it, tiebreaks.mapValues { (_, name) -> name.shown(Results.LONGEST_LABEL) }, tied) }, promptedSince, timer?.timer(), results?.shown(), atOnce, premoves = premoves)
     }
 
     /** There is [more] of the drawing on a [sketch], after the first [from] of what was done. */
@@ -186,4 +189,4 @@ internal fun readFromHost(text: String): FromHost? = runCatching { format.decode
 /** Whether [text] shows a game, even to an app that cannot read it. */
 internal fun isShowing(text: String): Boolean = runCatching { format.parseToJsonElement(text).jsonObject["type"] == JsonPrimitive("showing") }.getOrDefault(false)
 
-internal fun Snapshot.showing(match: Int) = FromHost.Showing(match, version, offeredSince, toAct, outcome?.places, view, moves, promptedSince, timer?.let { TimeLeft(it.lasts.inWholeMilliseconds, -it.end.elapsedNow().inWholeMilliseconds) }, results, outcome?.tiebreaks.orEmpty(), atOnce, premoves)
+internal fun Snapshot.showing(match: Int) = FromHost.Showing(match, version, offeredSince, toAct, outcome?.places, view, moves, promptedSince, timer?.let { TimeLeft(it.lasts.inWholeMilliseconds, -it.end.elapsedNow().inWholeMilliseconds) }, results, outcome?.tiebreaks.orEmpty(), atOnce, premoves, outcome?.tied.orEmpty())

@@ -7,12 +7,12 @@ import com.sqftware.gamenight.games.concentration.Concentration.spot
 import com.sqftware.gamenight.games.concentration.Concentration.taken
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.settled
@@ -107,12 +107,12 @@ class ConcentrationTest {
     fun theLastPairEndsItAndTheMostPairsWinWithATieShared() {
         val swept = laid("7H 7S KD KC").turning(0, 1).taking(0).turning(2, 3).taking(3)
 
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), Concentration.outcome(swept))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bob))), Concentration.outcome(swept))
         assertEquals("wins the game" to ann, swept.told)
 
         val shared = laid("7H 7S KD KC", rules = Rules.DEFAULT.with(Concentration.goAgain, false)).turning(0, 1).taking(0).turning(2, 3).taking(2)
 
-        assertEquals(Outcome(listOf(setOf(ann, bob))), Concentration.outcome(shared))
+        assertEquals(outcomeOf(listOf(setOf(ann, bob))), Concentration.outcome(shared))
         assertEquals("It's a tie for first place" to null, shared.told)
     }
 
@@ -129,7 +129,7 @@ class ConcentrationTest {
 
         val done = missed.turning(0, 2).taking(0).turning(1, 3).taking(1)
 
-        assertEquals(Outcome(listOf(setOf(ann))), Concentration.outcome(done))
+        assertEquals(outcomeOf(listOf(setOf(ann))), Concentration.outcome(done))
         assertEquals("You end with 1 miss" to null, done.told)
     }
 

@@ -2,7 +2,6 @@ package com.sqftware.gamenight.games.clue
 
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PictureCard
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PileId
@@ -13,6 +12,7 @@ import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import kotlin.random.Random
@@ -227,7 +227,7 @@ class ClueTest : GameContract<ClueState>(Clue) {
     fun aRightAccusationWinsAndShowsEverybodyTheSolution() {
         val end = start.accusing(Room.HALL, Weapon.ROPE, Suspect.PLUM)
 
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bea, cy))), Clue.outcome(end))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bea, cy))), Clue.outcome(end))
         for (seat in end.seats) assertEquals(crime.map { it.card }, end.shows(seat, Clue.solution))
     }
 
@@ -260,10 +260,10 @@ class ClueTest : GameContract<ClueState>(Clue) {
         val last = start.copy(out = setOf(bea)).accusing(Suspect.GREEN, Weapon.ROPE, Room.HALL).after(Clue.putBack)
         assertNull(Clue.outcome(last))
         assertEquals(cy, last.copy(phase = Phase.Answered).after(endTurn).turn)
-        assertEquals(Outcome(listOf(setOf(cy), setOf(ann, bea))), Clue.outcome(last.accusing(Suspect.PLUM, Weapon.ROPE, Room.HALL)))
+        assertEquals(outcomeOf(listOf(setOf(cy), setOf(ann, bea))), Clue.outcome(last.accusing(Suspect.PLUM, Weapon.ROPE, Room.HALL)))
 
         val end = last.accusing(Suspect.GREEN, Weapon.ROPE, Room.HALL).after(Clue.putBack)
-        assertEquals(Outcome(listOf(setOf(ann, bea, cy))), Clue.outcome(end))
+        assertEquals(outcomeOf(listOf(setOf(ann, bea, cy))), Clue.outcome(end))
         assertEquals("Nobody solved it", end.notice(ann))
         for (seat in end.seats) assertEquals(crime.map { it.card }, end.shows(seat, Clue.solution))
     }

@@ -13,7 +13,6 @@ import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.NumberTile
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.Rules
@@ -24,6 +23,7 @@ import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.sensibleMove
@@ -240,7 +240,7 @@ class RummikubTest : GameContract<RummikubState>(Rummikub) {
         val out = turn("r4", "r1 r2 r3", others = "j k7").lay("r4", set(1)).make(goOut)
 
         assertEquals(mapOf(setOf(ann) to 37, setOf(bob) to -37), out.scores)
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), Rummikub.outcome(out))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bob))), Rummikub.outcome(out))
     }
 
     @Test
@@ -260,8 +260,8 @@ class RummikubTest : GameContract<RummikubState>(Rummikub) {
         assertEquals(listOf(nextHand), won.moves(bob))
 
         val end = won.copy(handsPlayed = 3, won = mapOf(setOf(ann) to 1, setOf(bob) to 2))
-        assertEquals(Outcome(listOf(setOf(bob), setOf(ann))), Rummikub.outcome(end))
-        assertEquals("points break a tie", Outcome(listOf(setOf(ann), setOf(bob)), mapOf(0 to "more points")), Rummikub.outcome(end.copy(won = mapOf(setOf(ann) to 1, setOf(bob) to 1))))
+        assertEquals(outcomeOf(listOf(setOf(bob), setOf(ann))), Rummikub.outcome(end))
+        assertEquals("points break a tie", outcomeOf(listOf(setOf(ann), setOf(bob)), mapOf(0 to "more points")), Rummikub.outcome(end.copy(won = mapOf(setOf(ann) to 1, setOf(bob) to 1))))
     }
 
     @Test

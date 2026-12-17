@@ -9,7 +9,6 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -18,6 +17,7 @@ import com.sqftware.gamenight.table.dominoes
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.showMoves
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -206,6 +206,6 @@ class MexicanTrainTest : GameContract<MexicanTrainState>(MexicanTrain) {
         fun over(engine: Int) = turn("12-4", "4-1 0-0").let { it.copy(engine = Domino(engine, engine), trains = it.trains + (train(ann) to dominoes("$engine-12"))) }.make(ann, goingOut(ann, train(ann)))
 
         assertEquals(null, MexicanTrain.outcome(over(engine = 9)))
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), MexicanTrain.outcome(over(engine = 8)))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bob))), MexicanTrain.outcome(over(engine = 8)))
     }
 }

@@ -12,7 +12,6 @@ import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -22,6 +21,7 @@ import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
@@ -438,13 +438,13 @@ class Phase10Test {
         laid.assertTold("makes phase 10!", a, Sound.CHEER)
 
         val out = laid.playing("R1")
-        assertEquals(Outcome(listOf(setOf(a), setOf(b), setOf(c))), Phase10.outcome(out))
+        assertEquals(outcomeOf(listOf(setOf(a), setOf(b), setOf(c))), Phase10.outcome(out))
         out.assertTold("wins the game", a)
     }
 
     @Test
     fun ofSeveralWhoMakeTheLastPhaseTheFewestPointsWin() {
-        assertEquals(Outcome(listOf(setOf(b), setOf(a), setOf(c)), mapOf(0 to "fewer points")), Phase10.outcome(finished.scoring(20, 10, 5)))
+        assertEquals(outcomeOf(listOf(setOf(b), setOf(a), setOf(c)), mapOf(0 to "fewer points")), Phase10.outcome(finished.scoring(20, 10, 5)))
     }
 
     @Test
@@ -460,7 +460,7 @@ class Phase10Test {
         assertEquals(a, next.copy(turn = b, drawn = true).run { making(moves().last { (it as Move.Play).to == discard }) }.turn)
 
         val off = game("R7 B7 G7 Y7 R7 R9 B9 G9 R1", "B1", "", phases = listOf(10, 10, 10)).copy(contenders = Contenders(3, out = listOf(setOf(c))))
-        assertEquals(Outcome(listOf(setOf(a), setOf(b), setOf(c))), Phase10.outcome(off.laying("R7 B7 G7 Y7 R7 | R9 B9 G9").playing("R1")))
+        assertEquals(outcomeOf(listOf(setOf(a), setOf(b), setOf(c))), Phase10.outcome(off.laying("R7 B7 G7 Y7 R7 | R9 B9 G9").playing("R1")))
     }
 
     @Test
@@ -468,6 +468,6 @@ class Phase10Test {
         val rules = Rules.DEFAULT.with(Phase10.phasesOption, 5)
         val out = game("R1 R2 R3 R4 R5 R6 R7 R8 B1", "B1", phases = listOf(5, 5), rules = rules).laying("R1 R2 R3 R4 R5 R6 R7 R8").playing("B1")
 
-        assertEquals(Outcome(listOf(setOf(a), setOf(b))), Phase10.outcome(out))
+        assertEquals(outcomeOf(listOf(setOf(a), setOf(b))), Phase10.outcome(out))
     }
 }

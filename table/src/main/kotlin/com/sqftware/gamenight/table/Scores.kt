@@ -24,8 +24,7 @@ private val Scores.isTied get() = values.count { it == values.max() } > 1
 
 /** How the game ends on these scores, where a higher one is better unless [lowestWins]. */
 fun Scores.outcome(lowestWins: Boolean = false): Outcome {
-    val players = keys.sumOf { it.size }
     val bySeat = flatMap { (side, score) -> side.map { it to score } }.toMap()
 
-    return if (lowestWins) placedByLowest(players, score = bySeat::getValue) else placedByHighest(players, score = bySeat::getValue)
+    return keys.placed(if (lowestWins) compareBy(bySeat::getValue) else compareByDescending(bySeat::getValue))
 }

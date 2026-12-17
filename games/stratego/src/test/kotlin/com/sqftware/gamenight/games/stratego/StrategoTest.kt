@@ -4,7 +4,6 @@ import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.EarlyEnd
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -24,6 +23,7 @@ import com.sqftware.gamenight.table.SoldierRole.SPY
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
@@ -181,7 +181,7 @@ class StrategoTest : GameContract<StrategoState>(Stratego) {
     fun capturingTheFlagWinsAndShowsEverything() {
         val won = turn(mapOf("j9" to SCOUT), mapOf("a10" to MARSHAL)).attack("j9", "j10")
 
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), Stratego.outcome(won))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bob))), Stratego.outcome(won))
         assertEquals(Soldier(Dye.BLUE, MARSHAL), won.shown("a10", to = ann))
     }
 
@@ -189,8 +189,8 @@ class StrategoTest : GameContract<StrategoState>(Stratego) {
     fun aSeatThatCannotMoveLoses() {
         val won = turn(mapOf("e5" to CAPTAIN), mapOf("e6" to MINER)).attack("e5", "e6")
 
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), Stratego.outcome(won))
-        assertEquals(Outcome(listOf(setOf(ann, bob))), Stratego.outcome(turn(mapOf("e5" to MINER), mapOf("e6" to MINER)).attack("e5", "e6")))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bob))), Stratego.outcome(won))
+        assertEquals(outcomeOf(listOf(setOf(ann, bob))), Stratego.outcome(turn(mapOf("e5" to MINER), mapOf("e6" to MINER)).attack("e5", "e6")))
     }
 
     @Test
@@ -208,13 +208,13 @@ class StrategoTest : GameContract<StrategoState>(Stratego) {
     fun manyTurnsWithoutAnAttackAreADraw() {
         val quiet = turn(mapOf("e1" to CAPTAIN), mapOf("j9" to CAPTAIN)).copy(quiet = Stratego.QUIET - 1)
 
-        assertEquals(Outcome(listOf(setOf(ann, bob))), Stratego.outcome(quiet.step("e1", "e2")))
+        assertEquals(outcomeOf(listOf(setOf(ann, bob))), Stratego.outcome(quiet.step("e1", "e2")))
     }
 
     @Test
     fun aDrawMayBeOfferedAndASeatMayResign() {
         val state = turn(mapOf("e1" to CAPTAIN), mapOf("j9" to CAPTAIN))
-        assertEquals(Outcome(listOf(setOf(ann, bob))), Stratego.outcome(Stratego.play(Stratego.play(state, ann, EarlyEnd.DRAW.ask), bob, EarlyEnd.DRAW.yes)))
+        assertEquals(outcomeOf(listOf(setOf(ann, bob))), Stratego.outcome(Stratego.play(Stratego.play(state, ann, EarlyEnd.DRAW.ask), bob, EarlyEnd.DRAW.yes)))
         assertNull(Stratego.outcome(Stratego.play(state, ann, EarlyEnd.RESIGNING.ask)))
     }
 

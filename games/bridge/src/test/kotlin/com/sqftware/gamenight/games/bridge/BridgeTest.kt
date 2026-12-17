@@ -7,13 +7,13 @@ import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.table.Bid
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
@@ -188,7 +188,7 @@ class BridgeTest {
         val won = dealt().copy(games = mapOf(ours to 1, theirs to 0)).calling("7S P P P").playedOut()
 
         assertEquals(mapOf(ours to 210 + 1500 + 700, theirs to 0), won.scores)
-        assertEquals(Outcome(listOf(ours, theirs)), Bridge.outcome(won))
+        assertEquals(outcomeOf(listOf(ours, theirs), tied = emptySet()), Bridge.outcome(won))
     }
 
     @Test
@@ -197,6 +197,6 @@ class BridgeTest {
 
         assertEquals(60 + 5 * 30 + 50, dealt(four).calling("2S P P P").playedOut().scores[ours])
         assertEquals("vulnerable in the last", 120 + 3 * 30 + 500, dealt(four).copy(hands = 3).calling("4S P P P").playedOut().scores[ours])
-        assertEquals(Outcome(listOf(ours, theirs)), Bridge.outcome(dealt(four).copy(hands = 3).calling("4S P P P").playedOut()))
+        assertEquals(outcomeOf(listOf(ours, theirs), tied = emptySet()), Bridge.outcome(dealt(four).copy(hands = 3).calling("4S P P P").playedOut()))
     }
 }

@@ -5,12 +5,12 @@ import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Mark
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sign
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -78,7 +78,7 @@ class UltimateTicTacToeTest : GameContract<UltimateState>(UltimateTicTacToe) {
         assertNull(UltimateTicTacToe.outcome(last))
 
         val over = checkNotNull(UltimateTicTacToe.onward(last))
-        assertEquals(Outcome(listOf(setOf(ann), setOf(bob))), UltimateTicTacToe.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(ann), setOf(bob))), UltimateTicTacToe.outcome(over))
         assertEquals(3, UltimateTicTacToe.view(over, ann).piles.count { it.glow[0] == Glow.WON })
     }
 
@@ -87,6 +87,6 @@ class UltimateTicTacToeTest : GameContract<UltimateState>(UltimateTicTacToe) {
         val won = mapOf(1 to ann, 2 to bob, 3 to ann, 4 to ann, 5 to bob, 6 to bob, 7 to bob, 8 to ann)
         val tied = turn(x = "91 92 96 97", o = "93 94 95 98", won = won).mark("99")
 
-        assertEquals(Outcome(listOf(setOf(ann, bob))), UltimateTicTacToe.outcome(tied))
+        assertEquals(outcomeOf(listOf(setOf(ann, bob))), UltimateTicTacToe.outcome(tied))
     }
 }

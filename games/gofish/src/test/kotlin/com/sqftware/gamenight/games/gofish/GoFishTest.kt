@@ -6,12 +6,12 @@ import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
@@ -188,7 +188,7 @@ class GoFishTest {
 
         val over = won.asking(a, b, with = "7C")
 
-        assertEquals(Outcome(listOf(setOf(a), setOf(b, c))), GoFish.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(a), setOf(b, c))), GoFish.outcome(over))
         assertEquals(emptyList<Move>(), GoFish.legalMoves(over, a))
         over.assertTold("wins the game", a)
 

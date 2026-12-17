@@ -164,7 +164,7 @@ object Pictionary : Game<PictionaryState> {
         draws = if (state.stage == Stage.DRAW && seat in state.artists) state.sketch(seat.team).number else null,
     )
 
-    override fun outcome(state: PictionaryState) = wonBy(if (state.stage == Stage.OVER) state.members(state.turn).toSet() else emptySet(), state.players)
+    override fun outcome(state: PictionaryState) = if (state.stage == Stage.OVER) TEAMS.indices.map { state.members(it) }.wonBy(state.members(state.turn)) else null
 
     override val stats: Stats<PictionaryState> = Stats(
         count("Drawings guessed") { seat -> isDrawn && seat in before.artists && after.got == seat.team },

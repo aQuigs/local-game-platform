@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.outcomeOf
 import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -24,7 +25,7 @@ class PlayerStatsTest {
     private val stats = PlayerStats(store)
     private val places = MutableStateFlow<Place?>(null)
 
-    private val won = Outcome(listOf(setOf(Seat(1)), setOf(Seat(0))))
+    private val won = outcomeOf(listOf(setOf(Seat(1)), setOf(Seat(0))))
 
     private fun link(outcome: Outcome?) = object : SeatLink {
         override val seat = Seat(1)
@@ -74,7 +75,7 @@ class PlayerStatsTest {
     @Test
     fun gamesAreCountedApartAndAreStillThereTheNextTimeTheAppRuns() = atATable {
         sitAt("k 1")
-        sitAt("k 2", Outcome(won.places.reversed()), game = "Golf")
+        sitAt("k 2", outcomeOf(won.places.reversed()), game = "Golf")
 
         assertEquals(mapOf("War" to Tally(played = 1, won = 1), "Golf" to Tally(played = 1, lost = 1)), PlayerStats(store).tallies)
     }

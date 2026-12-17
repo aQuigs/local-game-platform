@@ -25,7 +25,7 @@ class ContendersTest {
     fun theLastSeatsToGoOutTogetherShareFirstPlace() {
         val over = four.without(setOf(c)).without(setOf(a, b, d))
 
-        assertEquals(Outcome(listOf(setOf(a, b, d), setOf(c))), over.outcome)
+        assertEquals(Outcome(listOf(setOf(a, b, d), setOf(c)), tied = setOf(0)), over.outcome)
     }
 
     @Test
@@ -33,5 +33,6 @@ class ContendersTest {
         val luck = Tiebreaker("more luck") { if (it == a) 1 else 0 }
 
         assertEquals(Outcome(listOf(setOf(a), setOf(b), setOf(d), setOf(c)), mapOf(0 to "more luck")), four.without(setOf(c)).placed(luck) { if (it == d) 1 else 5 })
+        assertEquals(Outcome(listOf(setOf(a, d), setOf(b, c)), tied = setOf(0, 1)), four.without(setOf(b, c)).placed { 0 })
     }
 }

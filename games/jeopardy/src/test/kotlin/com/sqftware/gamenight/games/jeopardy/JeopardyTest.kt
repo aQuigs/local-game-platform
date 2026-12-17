@@ -11,7 +11,6 @@ import com.sqftware.gamenight.games.jeopardy.Jeopardy.wagerAll
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PanelMake
 import com.sqftware.gamenight.table.Rules
@@ -19,6 +18,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.isAnswer
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
@@ -170,7 +170,7 @@ class JeopardyTest : GameContract<JeopardyState>(Jeopardy) {
         assertEquals(emptyList<Move>(), played.moves(cat))
 
         val broke = Jeopardy.timeUp(board.copy(before = listOf(0, -400, 0)).settled()).settled()
-        assertEquals(Outcome(listOf(setOf(ann, cat), setOf(bob))), Jeopardy.outcome(broke))
+        assertEquals(outcomeOf(listOf(setOf(ann, cat), setOf(bob))), Jeopardy.outcome(broke))
     }
 
     @Test
@@ -185,7 +185,7 @@ class JeopardyTest : GameContract<JeopardyState>(Jeopardy) {
         assertEquals(listOf(700, 800, 0), sealed.settled().scores)
 
         val over = sealed.settled().seen().played(cat, finish)
-        assertEquals(Outcome(listOf(setOf(bob), setOf(ann), setOf(cat))), Jeopardy.outcome(over))
+        assertEquals(outcomeOf(listOf(setOf(bob), setOf(ann), setOf(cat))), Jeopardy.outcome(over))
     }
 
     @Test

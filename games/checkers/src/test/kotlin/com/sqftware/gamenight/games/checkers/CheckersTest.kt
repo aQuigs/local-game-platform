@@ -6,7 +6,6 @@ import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rules
@@ -18,9 +17,11 @@ import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.playingOn
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.square
+import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -54,9 +55,9 @@ class CheckersTest : GameContract<CheckersState>(Checkers) {
 
     private fun CheckersState.glowing(glow: Glow) = Checkers.view(this, bob).piles.filter { it.glow[0] == glow }.mapTo(mutableSetOf()) { it.id.name }
 
-    private fun wonBy(seat: Seat) = Outcome(listOf(setOf(seat), setOf(seat.other)))
+    private fun wonBy(seat: Seat) = outcomeOf(listOf(setOf(seat), setOf(seat.other)))
 
-    private val draw = Outcome(listOf(setOf(ann, bob)))
+    private val draw = wonBy(setOf(ann, bob))
 
     @Test
     fun eachSeatHasTwelveMenNearestItOnTheDarkSquaresWithALightOneAtItsRight() {

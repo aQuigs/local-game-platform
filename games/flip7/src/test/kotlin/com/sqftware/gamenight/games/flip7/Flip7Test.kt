@@ -14,13 +14,13 @@ import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.wonBy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -332,10 +332,10 @@ class Flip7Test : Flip7Tests(Rules.DEFAULT) {
         fun over(target: Int, vararg points: Int) = game("5", "8", "9", rules = Rules.DEFAULT.with(Flip7.targetOption, target)).scoring(*points).stays(a).stays(b).stays(c)
         fun ended(target: Int, vararg points: Int) = Flip7.outcome(over(target, *points))
 
-        assertEquals(Outcome(listOf(setOf(b), setOf(a), setOf(c))), ended(200, 190, 198, 10))
+        assertEquals(listOf(setOf(b), setOf(a), setOf(c)), ended(200, 190, 198, 10)?.places)
         assertNull(ended(200, 190, 190, 190))
         assertNull(ended(200, 198, 195, 10))
         assertEquals(Notice("It's a tie at 203, so play another round"), Flip7.notice(over(200, 198, 195, 10), a))
-        assertEquals(Outcome(listOf(setOf(a), setOf(b, c))), ended(100, 96, 1, 0))
+        assertEquals(wonBy(setOf(a), players = 3), ended(100, 96, 1, 0))
     }
 }
