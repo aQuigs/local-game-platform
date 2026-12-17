@@ -348,6 +348,10 @@ private fun Star(game: String, isFavorite: Boolean, modifier: Modifier, onFavori
     }
 }
 
+/** What the button that begins [game] says. */
+@Composable
+fun startOf(game: Game<*>) = stringResource(if (game.deals) R.string.deal else R.string.start)
+
 @Composable
 fun playersOf(range: IntRange) =
     if (range.first == range.last) pluralStringResource(R.plurals.home_players_just, range.last, range.last) else pluralStringResource(R.plurals.home_players, range.last, range.first, range.last)

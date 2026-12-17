@@ -365,7 +365,7 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
 
         else -> HostLobby(
             place,
-            takes = screen.setup.game.players,
+            screen.setup.game,
             waysIn(screen, model),
             paused = model.pausedFor(screen),
             onResume = model::resume,

@@ -3,8 +3,8 @@ package com.sqftware.gamenight
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -83,11 +83,12 @@ class GameNightAppTest : PhonesNearby() {
 
     @Test
     fun aGameIsPlayedByTheRulesChosenForItAndSetUpWithThemTheNextTime() {
-        fun stake(cards: Int) = compose.onNodeWithTag("war.stake:$cards")
+        val stake = War.stakeOption.key
+        fun staked() = compose.onNodeWithTag(stake)
         show(phone("Ann"))
 
         tap("War")
-        stake(1).performClick()
+        compose.choose(stake, 1)
         compose.dealHere()
         compose.openAtTable("How to play")
         compose.onNode(hasText("Cards face down in a war") and hasText("1")).assertExists()
@@ -95,20 +96,20 @@ class GameNightAppTest : PhonesNearby() {
         compose.back()
         tap("End game")
         tap("War")
-        stake(1).assertIsSelected()
+        staked().assertTextEquals("1")
 
         // Only looked at, and so not what the table plays by
-        stake(2).performClick()
+        compose.choose(stake, 2)
         compose.back()
         tap("War")
-        stake(1).assertIsSelected()
+        staked().assertTextEquals("1")
 
-        stake(2).performClick()
-        tap("Open a table")
+        compose.choose(stake, 2)
+        tap("Host a game")
         awaitText("Your table")
         tap("Close table")
         tap("War")
-        stake(2).assertIsSelected()
+        staked().assertTextEquals("2")
     }
 
     @Test

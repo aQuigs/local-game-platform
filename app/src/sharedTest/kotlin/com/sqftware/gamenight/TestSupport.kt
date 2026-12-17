@@ -225,8 +225,14 @@ fun ComposeTestRule.openAtTable(title: String) {
 
 /** Deals the game being set up to players sharing this phone. */
 fun ComposeTestRule.dealHere() {
-    tap("Share this phone")
+    tap("Pass this phone")
     tap("Deal")
+}
+
+/** Chooses [choice] for the house rule [key] from its menu. */
+fun ComposeTestRule.choose(key: String, choice: Int) {
+    onNodeWithTag(key).scrollIntoView().performClick()
+    onNodeWithTag("$key:$choice").performClick()
 }
 
 /** A button of a dialog, told apart from one with the same words on the screen under it. */
@@ -461,3 +467,6 @@ fun ComposeTestRule.shoot(name: String, moment: Long = 500, taken: () -> Bitmap 
 }
 
 val SemanticsNode.layout: TextLayoutResult get() = mutableListOf<TextLayoutResult>().also { config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.single()
+
+/** Whether each line but the last ends where a word does, so that no word is broken across two. */
+val TextLayoutResult.breaksBetweenWords: Boolean get() = (0 until lineCount - 1).all { layoutInput.text[getLineEnd(it) - 1].isWhitespace() }

@@ -3,7 +3,7 @@
 Game Night collects no personal data.
 
 - The app talks only to the devices that join the same game and to your Wi-Fi router, except as the next point says.
-- A game stays on your local network unless its host taps “Invite friends elsewhere”. Then the host's router is asked to
+- A game stays on your local network unless its host taps “Send an invite”. Then the host's router is asked to
   let friends in over the internet, a Cloudflare server is asked for the host's internet address, and the game is
   encrypted between their devices. If friends cannot get in that way, the game goes through a public relay, pinggy.io,
   which sees the players' internet addresses. The invite contains the host's or the relay's internet address, the host's

@@ -95,6 +95,7 @@ object Whosit : Game<WhositState> {
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD
     override val hasHands = true
+    override val deals = true
 
     internal val yes = Move.Say("Yes")
     internal val no = Move.Say("No")

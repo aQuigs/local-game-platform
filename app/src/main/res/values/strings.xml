@@ -8,6 +8,7 @@
     <string name="cards">Cards</string>
     <string name="copy">Copy</string>
     <string name="deal">Deal</string>
+    <string name="start">Start</string>
     <string name="dice">Dice</string>
     <string name="tiles">Tiles</string>
     <string name="words">Words</string>
@@ -119,11 +120,10 @@
     <string name="sound_reminder_seconds">%1$d sec</string>
 
     <string name="setup_house_rules">House rules</string>
-    <string name="setup_nearby_text">Everyone plays on their own phone.</string>
-    <string name="setup_invite">Open a table</string>
+    <string name="setup_invite">Host a game</string>
     <string name="setup_unopened">Could not open a table. Try again, or close Game Night and open it again.</string>
-    <string name="setup_share">Share this phone</string>
-    <string name="setup_alone">Play alone</string>
+    <string name="setup_share">Pass this phone</string>
+    <string name="setup_alone">Just me</string>
     <string name="setup_here_text">Everyone shares this phone.</string>
     <string name="setup_pass_text">Everyone shares this phone, passing it around.</string>
     <string name="setup_players">Players</string>
@@ -170,20 +170,23 @@
 
     <string name="lobby_yours">Your table</string>
     <string name="lobby_you">You</string>
+    <string name="lobby_empty_seat">Empty seat</string>
+    <string name="lobby_ways_in">How friends join</string>
+    <string name="lobby_in_room">In the room</string>
+    <string name="lobby_scan">On this Wi-Fi or hotspot: scan, or tap “Join a table”.</string>
     <string name="lobby_how_to_join">To join, friends connect to the same Wi-Fi as this phone, or to its hotspot, then tap “Join a table”.</string>
     <string name="lobby_no_wifi">This phone is not on Wi-Fi, so nobody nearby can join. Connect it to Wi-Fi or turn on its hotspot.</string>
-    <string name="lobby_typed">Table not showing up? Enter:</string>
-    <string name="lobby_pages">No app? Open:</string>
-    <string name="lobby_code">Show code</string>
-    <string name="lobby_share">Share link</string>
-    <string name="lobby_code_title">Scan to join, with or without the app</string>
+    <string name="lobby_typed">Not found? %1$s</string>
+    <string name="lobby_pages">On a computer: %1$s</string>
     <string name="lobby_code_described">QR code for %1$s</string>
+    <string name="lobby_elsewhere">Elsewhere</string>
+    <string name="lobby_elsewhere_text">Send friends a link.</string>
 
-    <string name="invite">Invite friends elsewhere</string>
+    <string name="invite">Send an invite</string>
     <string name="invite_back">Invite players back</string>
     <string name="invite_back_text">Players who dropped out of this game get their seats back, on any network.</string>
     <string name="invite_own">A player\'s own link opens their seat, in the app or a browser. Tap to copy:</string>
-    <string name="invite_own_how">To get a link for each player, tap “Invite friends elsewhere”.</string>
+    <string name="invite_own_how">To get a link for each player, tap “Send an invite”.</string>
     <string name="invite_own_all">Copy everyone\'s links</string>
     <string name="invite_own_message">Tap your own link to get back to the game:</string>
     <string name="invite_opening">Getting an invite ready…</string>
@@ -204,23 +207,16 @@
 
     <string name="lobby_full">The table is full.</string>
     <string name="lobby_rules_change">Change</string>
-    <plurals name="lobby_needs">
-        <item quantity="one">%1$s needs at least %2$d player.</item>
-        <item quantity="other">%1$s needs at least %2$d players.</item>
-    </plurals>
-    <plurals name="lobby_takes">
-        <item quantity="one">%1$s takes %2$d to %3$d player.</item>
-        <item quantity="other">%1$s takes %2$d to %3$d players.</item>
-    </plurals>
-    <string name="lobby_waiting">Waiting for %1$s to deal</string>
+    <string name="lobby_for">%1$s is for %2$s. Friends join on their own phones.</string>
+    <string name="lobby_waiting">Waiting for %1$s to start</string>
     <string name="lobby_watchers">Waiting for a seat</string>
     <plurals name="lobby_will_watch">
         <item quantity="one">%1$s takes %2$d player, so you will watch.</item>
         <item quantity="other">%1$s takes %2$d players, so you will watch.</item>
     </plurals>
-    <plurals name="lobby_deal_in">
-        <item quantity="one">%1$s takes %2$d player. Change game to deal %3$s in.</item>
-        <item quantity="other">%1$s takes %2$d players. Change game to deal %3$s in.</item>
+    <plurals name="lobby_change_to_seat">
+        <item quantity="one">%1$s takes %2$d player. Change game to seat %3$s.</item>
+        <item quantity="other">%1$s takes %2$d players. Change game to seat %3$s.</item>
     </plurals>
     <string name="lobby_tonight">Tonight</string>
     <string name="night">Game night</string>
@@ -254,6 +250,10 @@
     <plurals name="next_deal">
         <item quantity="one">Deal to %1$d player</item>
         <item quantity="other">Deal to %1$d players</item>
+    </plurals>
+    <plurals name="next_start">
+        <item quantity="one">Start with %1$d player</item>
+        <item quantity="other">Start with %1$d players</item>
     </plurals>
     <plurals name="next_too_many">
         <item quantity="one">%1$s takes fewer than %2$d player.</item>

@@ -91,7 +91,7 @@ class ChatNearbyTest : PhonesNearby() {
         ann.hostsWar()
         show(phone("Bea"))
         joinByTouch("Ann")
-        awaitText("Waiting for Ann to deal")
+        awaitText("Waiting for Ann to start")
         ann.deals()
         awaitDescribed("Chat")
         tap("Chat")
@@ -120,7 +120,7 @@ class ChatNearbyTest : PhonesNearby() {
         val bea = phone("Bea")
         show(bea)
         joinByTouch("Flo")
-        awaitText("Waiting for Flo to deal")
+        awaitText("Waiting for Flo to start")
         tap("Chat")
         await("the chat") { compose.shows(hasTestTag(REMARK_TAG)) }
 

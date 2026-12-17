@@ -150,7 +150,7 @@ abstract class PhonesNearby {
     /** Opens a table of [game] on the phone that is drawn, as far as its lobby. */
     protected fun hostByTouch(game: String = "War") {
         tap(game)
-        tap("Open a table")
+        tap("Host a game")
         awaitText("Your table")
     }
 

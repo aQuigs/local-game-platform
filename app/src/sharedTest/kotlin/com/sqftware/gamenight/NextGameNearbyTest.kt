@@ -237,7 +237,7 @@ class NextGameNearbyTest : PhonesNearby() {
         ann.hostsWar()
         show(bea)
         joinByTouch("Ann")
-        awaitText("Waiting for Ann to deal")
+        awaitText("Waiting for Ann to start")
 
         ann.does { hosted.takeVote(Catalog) }
         awaitText("Waiting for Ann to end the vote")
@@ -264,6 +264,6 @@ class NextGameNearbyTest : PhonesNearby() {
         awaitText("No votes yet.")
 
         ann.does { change(screen as Screen.Hosting, next(War)) }
-        awaitText("Waiting for Ann to deal")
+        awaitText("Waiting for Ann to start")
     }
 }

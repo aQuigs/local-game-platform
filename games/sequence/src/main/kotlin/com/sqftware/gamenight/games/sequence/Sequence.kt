@@ -97,6 +97,7 @@ object Sequence : Game<SequenceState> {
     override val options = listOf(threeSides)
     override val category = GameCategory.BOARD
     override val hasHands = true
+    override val deals = true
     // The first with chips on a printed board of cards
     override val wire = 74
 

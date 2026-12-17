@@ -105,12 +105,12 @@ class LookTest : PhonesNearby() {
         show(bea)
 
         joinByTouch("Ann")
-        awaitText("Waiting for Ann to deal")
+        awaitText("Waiting for Ann to start")
         assertOn(Felt.BLUE)
         shoot("look-hosts-lobby")
 
         ann.deals()
-        await("the table") { bea.link() != null && !compose.shows("Waiting for Ann to deal") }
+        await("the table") { bea.link() != null && !compose.shows("Waiting for Ann to start") }
         assertOn(Felt.BLUE)
         shoot("look-hosts-table")
 
@@ -179,7 +179,7 @@ class LookTest : PhonesNearby() {
         awaitText("Poophead")
         assertNoSwearing()
         tap("Ann's table")
-        awaitText("Waiting for Ann to deal")
+        awaitText("Waiting for Ann to start")
         assertNoSwearing()
     }
 

@@ -8,7 +8,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.ForcedSize
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertContentDescriptionContains
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -20,6 +26,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -27,12 +34,20 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.back
+import com.sqftware.gamenight.breaksBetweenWords
+import com.sqftware.gamenight.games.clue.Clue
+import com.sqftware.gamenight.games.bridge.Bridge
+import com.sqftware.gamenight.games.hearts.Hearts
+import com.sqftware.gamenight.games.war.War
+import com.sqftware.gamenight.games.yahtzee.Yahtzee
 import com.sqftware.gamenight.inDialog
+import com.sqftware.gamenight.layout
 import com.sqftware.gamenight.lobby
 import com.sqftware.gamenight.platform.Candidate
 import com.sqftware.gamenight.platform.Guide
@@ -40,8 +55,11 @@ import com.sqftware.gamenight.platform.HouseRule
 import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.Standing
 import com.sqftware.gamenight.platform.Tally
+import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.shoot
 import com.sqftware.gamenight.show
+import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.copiedText
 import org.junit.Assert.assertEquals
@@ -64,6 +82,7 @@ class LobbyScreenTest {
     private val guide = Guide(listOf("Turn a card."), listOf(HouseRule.Switch("Jokers", on = true), HouseRule.Pick("Rounds", "All")))
 
     private val invited = mutableListOf<String?>()
+    private var shown: Game<*> by mutableStateOf(War)
     private val opened = mutableListOf<Intent>()
 
     private fun opening(context: Context) = object : ContextWrapper(context) {
@@ -83,94 +102,168 @@ class LobbyScreenTest {
         invitation: Invitation? = null,
         standings: List<Standing> = emptyList(),
         watchers: List<String> = emptyList(),
-    ) = compose.show {
-        CompositionLocalProvider(LocalContext provides opening(LocalContext.current)) {
-            HostLobby(
-                lobby(*players, guide = guide, standings = standings).copy(watchers = watchers),
-                takes = 2..4,
-                WaysIn(reachable, typed, pages, code, invitation, onInvite = { invited += it?.text }),
-                paused = emptyMap(),
-                onResume = {},
-                onRules = { ruled++ },
-                onChangeGame = {},
-                onVote = {},
-                onNight = {},
-                onDeal = { dealt++ },
-                onClear = { cleared++ },
-                onClose = { left++ },
-            )
+        game: Game<*> = War,
+        guide: Guide = this.guide,
+        phone: DeviceConfigurationOverride = DeviceConfigurationOverride { it() },
+    ) {
+        shown = game
+        compose.show {
+            DeviceConfigurationOverride(phone) {
+                CompositionLocalProvider(LocalContext provides opening(LocalContext.current)) {
+                    HostLobby(
+                        lobby(*players, guide = guide, standings = standings).copy(game = shown.name, watchers = watchers),
+                        shown,
+                        WaysIn(reachable, typed, pages, code, invitation, onInvite = { invited += it?.text }),
+                        paused = emptyMap(),
+                        onResume = {},
+                        onRules = { ruled++ },
+                        onChangeGame = {},
+                        onVote = {},
+                        onNight = {},
+                        onDeal = { dealt++ },
+                        onClear = { cleared++ },
+                        onClose = { left++ },
+                    )
+                }
+            }
         }
     }
 
     private fun guest(vararg players: String, seat: Int = 1, guide: Guide = this.guide, returning: Boolean = false, ballot: List<Candidate>? = null) =
         compose.show { GuestLobby(lobby(*players, seat = seat, guide = guide).copy(ballot = ballot), returning, favorites = emptySet(), onVote = { _, _ -> }, onLeave = { left++ }) }
 
-    private fun assertCopies(address: String) {
-        compose.onNodeWithText(address).assertContentDescriptionContains("Copy").performClick()
+    private fun assertCopies(shown: String, address: String = shown) {
+        compose.onNodeWithText(shown).performScrollTo().assertContentDescriptionContains("Copy").performClick()
 
         assertEquals(address, compose.runOnIdle { ApplicationProvider.getApplicationContext<Context>().copiedText() })
     }
 
     @Test
-    fun aHostAloneIsToldHowOthersJoinAndHowManyTheGameNeeds() {
+    fun aHostAloneIsToldHowOthersJoinAndHowManyTheGameIsFor() {
         host("Ann")
 
         compose.onNodeWithText("Your table").assertExists()
+        compose.onNodeWithText("In the room").assertExists()
+        compose.onNodeWithText("Elsewhere").assertExists()
         compose.onNodeWithText("“Join a table”", substring = true).assertExists()
-        compose.onNodeWithText("War needs at least 2 players.").assertExists()
-        compose.onNodeWithText("War takes 2 to 4 players.").assertDoesNotExist()
-        compose.onNodeWithText("Table not showing up", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("War is for 2 to 4 players. Friends join on their own phones.").assertExists()
+        compose.onAllNodesWithText("Empty seat").assertCountEquals(1)
+        compose.onNodeWithText("Not found?", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Deal").assertIsNotEnabled()
+    }
+
+    @Test
+    fun aHostIsShownASeatForEachPlayerTheGameStillNeeds() {
+        host("Ann", game = Hearts)
+
+        compose.onAllNodesWithText("Empty seat").assertCountEquals(2)
+        compose.onNodeWithText("Hearts is for 3 to 5 players. Friends join on their own phones.").assertExists()
+    }
+
+    @Test
+    fun aGameForOneNumberOfPlayersSaysSo() {
+        host("Ann", game = Bridge)
+
+        compose.onNodeWithText("Bridge is for 4 players. Friends join on their own phones.").assertExists()
+    }
+
+    @Test
+    fun aHostDealsAGameThatDealsHandsAndStartsAnyOther() {
+        host("Ann", "Bea", "Cy", game = Yahtzee)
+
+        compose.onNodeWithText("Start").assertIsEnabled()
+        compose.onNodeWithText("Deal").assertDoesNotExist()
+
+        for (game in listOf(War, Clue)) {
+            shown = game
+            compose.onNodeWithText("Deal").assertIsEnabled()
+        }
     }
 
     @Test
     fun aHostCanCopyAnythingAFriendCanTypeWhosePhoneDoesNotFindTheTable() {
         host("Ann", typed = listOf("192.168.1.23", "10.0.0.5:4000"))
 
-        compose.onNodeWithText("Table not showing up", substring = true).assertExists()
-        assertCopies("192.168.1.23")
+        assertCopies("Not found? 192.168.1.23", "192.168.1.23")
         assertCopies("10.0.0.5:4000")
     }
 
     @Test
-    fun aHostCanCopyWhatAFriendWithoutTheAppOpensOrShowACodeToScan() {
+    fun aHostAlwaysShowsACodeToScanAndCanCopyWhatAComputerOpens() {
         host("Ann", pages = listOf("http://192.168.1.23:29452", "http://10.0.0.5:29452"), code = "http://192.168.1.23:29452/join")
 
-        compose.onNodeWithText("No app?", substring = true).assertExists()
-        compose.onNodeWithText("Show code").performClick()
-        compose.onNodeWithContentDescription("QR code for http://192.168.1.23:29452/join").assertIsDisplayed().assertWidthIsAtLeast(200.dp).assertHeightIsAtLeast(200.dp)
+        compose.onNodeWithText("On this Wi-Fi or hotspot: scan, or tap “Join a table”.").assertExists()
+        compose.onNodeWithContentDescription("QR code for http://192.168.1.23:29452/join").performScrollTo().assertIsDisplayed().assertWidthIsAtLeast(120.dp).assertHeightIsAtLeast(120.dp)
         compose.shoot("host-lobby-code")
 
-        compose.onNodeWithText("Close").performClick()
-        compose.onNodeWithContentDescription("QR code", substring = true).assertDoesNotExist()
-
-        assertCopies("http://192.168.1.23:29452")
-        assertCopies("http://10.0.0.5:29452")
+        assertCopies("On a computer: 192.168.1.23:29452", "http://192.168.1.23:29452")
+        assertCopies("10.0.0.5:29452", "http://10.0.0.5:29452")
     }
 
     @Test
     fun aHostWithNoPageToOpenHasNoCodeToShow() {
         host("Ann", typed = listOf("192.168.1.23"))
 
-        compose.onNodeWithText("Show code").assertDoesNotExist()
-        compose.onNodeWithText("Share link").assertDoesNotExist()
+        compose.onNodeWithContentDescription("QR code", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("scan, or tap", substring = true).assertDoesNotExist()
     }
 
     @Test
-    fun aHostSharesTheLinkTheirCodeShows() {
-        host("Ann", pages = listOf("http://192.168.1.23:29452"), code = "http://192.168.1.23:29452/join")
+    fun howFriendsJoinIsShownUntilTheHostFoldsItAwayAndBack() {
+        host("Ann", typed = listOf("192.168.1.23"))
 
-        compose.onNodeWithText("Share link").performClick()
+        compose.onNodeWithText("In the room").assertIsDisplayed()
+        compose.onNodeWithText("How friends join").performClick()
+        compose.onNodeWithText("In the room").assertDoesNotExist()
+        compose.onNodeWithText("Elsewhere").assertDoesNotExist()
 
-        assertEquals("http://192.168.1.23:29452/join", sharedText())
+        compose.onNodeWithText("How friends join").performClick()
+        compose.onNodeWithText("In the room").assertIsDisplayed()
+        compose.onNodeWithText("Elsewhere").assertIsDisplayed()
     }
 
     @Test
-    fun aHostWithEnoughPlayersCanDealAndIsToldHowManyMoreTheGameTakes() {
+    fun aHostAloneWithHowFriendsJoinFoldedSeesTheirWholeLobbyOnAPhoneWithoutScrolling() {
+        hostOnAPhone("Ann")
+
+        assertFitsFoldedWithoutScrolling()
+    }
+
+    @Test
+    fun aHostWithAGuestAndHowFriendsJoinFoldedSeesTheirWholeLobbyOnAPhoneWithoutScrolling() {
+        hostOnAPhone("Ann", "Bea")
+
+        assertFitsFoldedWithoutScrolling()
+    }
+
+    private val hearts = Hearts.guide(Rules.DEFAULT)
+
+    private fun hostOnAPhone(vararg players: String) = host(
+        *players,
+        typed = listOf("192.168.1.23"),
+        pages = listOf("http://192.168.1.23:29452"),
+        code = "http://192.168.1.23:29452/join",
+        game = Hearts,
+        guide = hearts,
+        phone = DeviceConfigurationOverride.ForcedSize(DpSize(411.dp, 891.dp)),
+    )
+
+    private fun assertFitsFoldedWithoutScrolling() {
+        compose.onNodeWithText("How friends join").performClick()
+        val scrolls = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).fetchSemanticsNodes()
+
+        assertEquals(listOf(0f), scrolls.map { it.config[SemanticsProperties.VerticalScrollAxisRange].maxValue() }.distinct())
+        compose.onNodeWithText("Change").assertIsDisplayed()
+        compose.onNode(hasText(hearts.rules.last().label)).assertIsDisplayed()
+        compose.onNodeWithText("Deal").assertIsDisplayed()
+    }
+
+    @Test
+    fun aHostWithEnoughPlayersCanDealAndIsStillToldHowFriendsJoin() {
         host("Ann", "Bea")
 
-        compose.onNodeWithText("War needs at least 2 players.").assertDoesNotExist()
-        compose.onNodeWithText("War takes 2 to 4 players.").assertExists()
+        compose.onNodeWithText("War is for 2 to 4 players. Friends join on their own phones.").assertExists()
+        compose.onNodeWithText("Empty seat").assertDoesNotExist()
         compose.onNodeWithText("“Join a table”", substring = true).assertExists()
         compose.onNodeWithText("Deal").assertIsEnabled().performClick()
 
@@ -183,8 +276,8 @@ class LobbyScreenTest {
 
         compose.onNodeWithText("The table is full.").assertExists()
         compose.onNodeWithText("“Join a table”", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("Table not showing up", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("War takes 2 to 4 players.").assertDoesNotExist()
+        compose.onNodeWithText("Not found?", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("War is for", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Deal").assertIsEnabled()
     }
 
@@ -193,9 +286,10 @@ class LobbyScreenTest {
         host("Ann", "Bea", typed = listOf("192.168.1.23"), reachable = false)
 
         compose.onNodeWithText("This phone is not on Wi-Fi, so nobody nearby can join. Connect it to Wi-Fi or turn on its hotspot.").assertExists()
-        compose.onNodeWithText("Invite friends elsewhere").assertExists()
+        compose.onNodeWithText("Send an invite").assertExists()
         compose.onNodeWithText("“Join a table”", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("Table not showing up", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Not found?", substring = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("QR code", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Deal").assertIsEnabled()
     }
 
@@ -210,7 +304,7 @@ class LobbyScreenTest {
     fun aHostCanInviteFriendsElsewhere() {
         host("Ann")
 
-        compose.onNodeWithText("Invite friends elsewhere").performClick()
+        compose.onNodeWithText("Send an invite").performScrollTo().performClick()
 
         assertEquals(listOf<String?>(null), invited)
     }
@@ -219,7 +313,7 @@ class LobbyScreenTest {
     fun aHostSharesAnInviteAsNothingButItsCode() {
         host("Ann", invitation = Invitation.Open("gamenight:AbC"))
 
-        compose.onNodeWithText("Share invite").performClick()
+        compose.onNodeWithText("Share invite").performScrollTo().performClick()
 
         assertEquals("gamenight:AbC", sharedText())
     }
@@ -229,7 +323,7 @@ class LobbyScreenTest {
         host("Ann", invitation = Invitation.RouterShut(29453, "192.168.1.23"))
 
         compose.onNodeWithText("forward TCP port 29453 to 192.168.1.23", substring = true).assertExists()
-        compose.onNodeWithText("Enter public address").performClick()
+        compose.onNodeWithText("Enter public address").performScrollTo().performClick()
         compose.onNodeWithTag(PUBLIC_ADDRESS_TAG).performTextInput("192.168.1.1")
         compose.onNodeWithText("Done").performClick()
         compose.onNodeWithText("That is not a public address.").assertExists()
@@ -238,6 +332,21 @@ class LobbyScreenTest {
         compose.onNodeWithText("Done").performClick()
 
         assertEquals(listOf<String?>("203.0.113.7"), invited)
+    }
+
+    @Test
+    fun whyARouterIsShutIsReadWholeBesideTheWaysToJoinInTheRoom() {
+        val invitation = Invitation.RouterShut(29453, "192.168.1.23", relayDown = "free.pinggy.io: timeout")
+        host("Ann", typed = listOf("192.168.1.23"), pages = listOf("http://192.168.1.23:29452"), code = "http://192.168.1.23:29452/join", invitation = invitation, phone = DeviceConfigurationOverride.ForcedSize(DpSize(411.dp, 891.dp)))
+
+        val top = { heading: String -> compose.onNodeWithText(heading).fetchSemanticsNode().positionInRoot.y }
+        assertEquals(top("In the room"), top("Elsewhere"))
+
+        val broken = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes()
+            .map { it.layout }
+            .filterNot { it.breaksBetweenWords }
+            .map { it.layoutInput.text.text }
+        assertEquals(emptyList<String>(), broken)
     }
 
     @Test
@@ -252,7 +361,7 @@ class LobbyScreenTest {
         host("Ann", invitation = Invitation.RouterShut(29453, "192.168.1.23", relayDown = "free.pinggy.io: timeout"))
 
         compose.onNodeWithText("did not work either: free.pinggy.io: timeout", substring = true).assertExists()
-        compose.onNodeWithText("Try again").performClick()
+        compose.onNodeWithText("Try again").performScrollTo().performClick()
 
         assertEquals(listOf<String?>(null), invited)
     }
@@ -275,7 +384,7 @@ class LobbyScreenTest {
         compose.onNodeWithText("Waiting for a seat").assertExists()
         compose.onNode(hasText("Eve") and hasText("You")).assertExists()
         compose.onNodeWithText("War takes 2 players, so you will watch.").assertExists()
-        compose.onNodeWithText("Waiting for Ann to deal").assertExists()
+        compose.onNodeWithText("Waiting for Ann to start").assertExists()
     }
 
     @Test
@@ -284,7 +393,7 @@ class LobbyScreenTest {
 
         compose.onNodeWithText("Waiting for a seat").assertExists()
         compose.onNodeWithText("Fay").assertExists()
-        compose.onNodeWithText("War takes 4 players. Change game to deal Eve and Fay in.").assertExists()
+        compose.onNodeWithText("War takes 4 players. Change game to seat Eve and Fay.").assertExists()
         compose.onNodeWithText("The table is full.").assertDoesNotExist()
     }
 
@@ -293,7 +402,7 @@ class LobbyScreenTest {
         guest("Ann", "Bea")
 
         compose.onNodeWithText("Ann's table").assertExists()
-        compose.onNodeWithText("Waiting for Ann to deal").assertExists()
+        compose.onNodeWithText("Waiting for Ann to start").assertExists()
         compose.onNodeWithText("Deal").assertDoesNotExist()
     }
 
@@ -302,7 +411,7 @@ class LobbyScreenTest {
         guest("Ann", "Bea", returning = true)
 
         compose.onNodeWithText("Reconnecting…").assertExists()
-        compose.onNodeWithText("Waiting for Ann to deal").assertDoesNotExist()
+        compose.onNodeWithText("Waiting for Ann to start").assertDoesNotExist()
         compose.onNodeWithText("Leave").performClick()
         compose.inDialog("Leave").performClick()
 
@@ -341,7 +450,7 @@ class LobbyScreenTest {
 
         compose.onNode(hasText("Jokers") and hasText("On")).assertExists()
         compose.onNode(hasText("Rounds") and hasText("All")).assertExists()
-        compose.onNodeWithText("Change").performClick()
+        compose.onNodeWithText("Change").performScrollTo().performClick()
 
         assertEquals(1, ruled)
     }

@@ -67,6 +67,7 @@ object Triominoes : Game<TriominoesState> {
     override val options = listOf(targetOption, extendOption, showMoves)
     override val category = GameCategory.TILES
     override val hasHands = true
+    override val deals = true
 
     private const val MOST_DRAWN = 3
     private const val DRAWN = 5

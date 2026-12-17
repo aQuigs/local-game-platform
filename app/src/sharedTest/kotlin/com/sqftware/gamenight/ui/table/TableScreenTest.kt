@@ -448,7 +448,7 @@ class TableScreenTest {
     fun aGuestCannotDealAndWaitsForTheHost() {
         show(guest, over = true)
 
-        compose.onNodeWithText("Waiting for Ann to deal").assertExists()
+        compose.onNodeWithText("Waiting for Ann to start").assertExists()
         compose.onNodeWithText("Play again").assertDoesNotExist()
         compose.onNodeWithText("Back to the lobby").assertDoesNotExist()
     }

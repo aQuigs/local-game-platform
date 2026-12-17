@@ -12,6 +12,12 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sqftware.gamenight.device.Preferences
+import com.sqftware.gamenight.games.dominoes.Dominoes
+import com.sqftware.gamenight.games.flip7.Flip7
+import com.sqftware.gamenight.games.hearts.Hearts
+import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
+import com.sqftware.gamenight.games.phase10.Phase10
+import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.showMoves
@@ -104,12 +110,16 @@ class HostedNightTest {
         }
     }
 
-    /** Opens a table of [game] by the house [rules] tapped and waits for two guests to sit down at it. It answers who is at the table. */
-    private fun opensATableOf(game: String, vararg rules: String): List<String> {
+    /**
+     * Opens a table of [game] by the house rules chosen, a [choice] and the [switches] turned on, and waits for two guests to sit down
+     * at it. It answers who is at the table.
+     */
+    private fun opensATableOf(game: String, choice: Pair<RuleOption.Pick, Int>? = null, vararg switches: String): List<String> {
         tap(game)
+        choice?.let { (option, chosen) -> compose.choose(option.key, chosen) }
         // A switch may be on already, from the game before
-        rules.filterNot { compose.shows(hasText(it) and isOn()) }.forEach(::tap)
-        tap("Open a table")
+        switches.filterNot { compose.shows(hasText(it) and isOn()) }.forEach(::tap)
+        tap("Host a game")
         await("the lobby of a table that opened", OPEN_MILLIS) { shows("Your table") }
         await("two guests to sit down", JOIN_MILLIS) { compose.shows(hasTestTag(playerTag(Seat(2)))) }
 
@@ -124,8 +134,8 @@ class HostedNightTest {
         await("home, once the table has closed", DEAL_MILLIS) { shows("Host a game") }
     }
 
-    private fun playsToItsEnd(game: String, vararg rules: String) {
-        val players = opensATableOf(game, *rules)
+    private fun playsToItsEnd(game: String, choice: Pair<RuleOption.Pick, Int>? = null, vararg switches: String) {
+        val players = opensATableOf(game, choice, *switches)
 
         playsByTouch()
         assertTheResultNames(players)
@@ -165,19 +175,19 @@ class HostedNightTest {
 
     /** A long hand, passes of three cards and one hand after another. */
     @Test
-    fun aHostPlaysAGameOfHeartsToItsEndWithItsGuests() = playsToItsEnd("Hearts", "50")
+    fun aHostPlaysAGameOfHeartsToItsEndWithItsGuests() = playsToItsEnd("Hearts", Hearts.targetOption to 50)
 
     /** Pieces that are no cards, and piles that are touched by any of theirs. */
     @Test
     fun aHostPlaysAGameOfDominoesToItsEndWithItsGuests() {
         tap("Tiles")
-        playsToItsEnd("Dominoes", "50", showMoves.label)
+        playsToItsEnd("Dominoes", Dominoes.targetOption to 50, showMoves.label)
     }
 
     @Test
     fun aHostPlaysAGameOfMexicanTrainToItsEndWithItsGuests() {
         tap("Tiles")
-        playsToItsEnd("Mexican Train", "3", showMoves.label)
+        playsToItsEnd("Mexican Train", MexicanTrain.roundsOption to 3, showMoves.label)
     }
 
     /** Calls that race each other. */
@@ -186,11 +196,11 @@ class HostedNightTest {
 
     /** Rows of everyone's in the middle of the table, which any hand adds to. */
     @Test
-    fun aHostPlaysAGameOfPhase10ToItsEndWithItsGuests() = playsToItsEnd("Phase 10", "5", showMoves.label)
+    fun aHostPlaysAGameOfPhase10ToItsEndWithItsGuests() = playsToItsEnd("Phase 10", Phase10.phasesOption to 5, showMoves.label)
 
     /** Cards given to others by touching theirs. */
     @Test
-    fun aHostPlaysAGameOfFlip7ToItsEndWithItsGuests() = playsToItsEnd("Flip 7", "100", "With a Vengeance")
+    fun aHostPlaysAGameOfFlip7ToItsEndWithItsGuests() = playsToItsEnd("Flip 7", Flip7.targetOption to 100, "With a Vengeance")
 
     private companion object {
         const val OPEN_MILLIS = 15_000L
