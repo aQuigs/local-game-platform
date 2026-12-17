@@ -1,5 +1,6 @@
 import './drag.js';
 import './move.js';
+import { holdBack } from './back.js';
 import { lookClosely } from './closeup.js';
 import { me } from './chat.js';
 import { draw } from './draw.js';
@@ -120,10 +121,10 @@ const act = {
     rejoin: () => act.join(sessionStorage.getItem('joined')),
 
     leave() {
-        const { place, showing, parted } = line.state;
+        const { place, showing } = line.state;
         const kept = showing && !showing.places && place.seat !== undefined ? '\n\nYour seat is kept until this game ends. To come back, join again.' : '';
 
-        if (parted || !place || confirm(`Leave ${place.players[0]}'s table?${kept}`)) {
+        if (!isAtTable() || confirm(`Leave ${place.players[0]}'s table?${kept}`)) {
             sessionStorage.removeItem('joined');
             line.leave();
         }
@@ -393,6 +394,8 @@ function offer() {
     return showing && new Offer(showing.view, returning ? [] : showing.moves, picked, chosen, !returning && showing.toAct.includes(place.seat));
 }
 
+const isAtTable = () => line.state.place && !line.state.parted;
+
 const isTyped = () => line.state.showing?.view.hasKeyboard || offer()?.typed;
 
 function chat() {
@@ -468,6 +471,8 @@ document.body.insertAdjacentHTML('beforeend', await (await fetch('pictures.svg')
 
 // Another invite to the same home is to another table
 addEventListener('hashchange', () => location.reload());
+
+holdBack(isAtTable, act.leave);
 
 // Some of it is laid out by that
 isWide.addEventListener('change', () => show());

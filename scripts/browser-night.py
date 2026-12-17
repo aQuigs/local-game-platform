@@ -66,6 +66,15 @@ def join(page, address, name):
     page.get_by_role("button", name="Join the table").click()
 
 
+def stays_on_back(page):
+    """Goes back, as a swipe does by mistake, which asks first, as Leave does, and stays."""
+    page.once("dialog", lambda dialog: dialog.dismiss())
+    with page.expect_event("dialog") as asked:
+        page.go_back(wait_until="commit")
+    assert asked.value.message.startswith("Leave "), asked.value.message
+    page.wait_for_function("history.state === 'at table'")
+
+
 def settle(page):
     # What is newly offered takes no click for a moment
     page.wait_for_timeout(500)
@@ -372,10 +381,13 @@ def scripted(browser):
             page.get_by_role("checkbox", name="War").click()
             page.wait_for_timeout(50)
             assert sent.pop() == {"type": "vote", "game": "War", "isFor": True}, sent
+            stays_on_back(page)
+            expect(page.get_by_role("checkbox", name="Kings")).to_be_checked()
 
             for message in (seated, showing(1, says)):
                 line.send(json.dumps(message))
             settle(page)
+            stays_on_back(page)
             assert page.evaluate("getComputedStyle(document.body).getPropertyValue('--felt')") == "#14304f", "the felt is not the host's"
             page.get_by_role("button", name="13", exact=True).click()
             shot(page, f"bid-{size}")
