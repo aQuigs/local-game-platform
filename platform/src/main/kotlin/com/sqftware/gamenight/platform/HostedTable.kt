@@ -134,6 +134,9 @@ class HostedTable(
     /** As [Room.played]. */
     fun played(kept: KeptGame): Boolean = room.played(kept)
 
+    /** As [Room.resumption]. */
+    fun resumption(kept: KeptGame): Resumption = room.resumption(kept)
+
     /** Ends the game, finished or not, and goes back to the lobby. */
     fun gather() = room.gather()
 

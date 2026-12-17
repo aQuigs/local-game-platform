@@ -488,7 +488,7 @@ class NearbyPlayTest : PhonesNearby() {
     }
 
     @Test
-    fun aPausedGameWaitsInTheLobbyUntilEveryoneThereHasASeatInIt() {
+    fun aPausedGameGoesOnFromTheLobbyWithAnyoneThereWithoutASeatInItWatching() {
         val ann = phone("Ann")
         val bea = phone("Bea")
         val cy = phone("Cy")
@@ -506,19 +506,31 @@ class NearbyPlayTest : PhonesNearby() {
         await("the cards put away on Bea's phone") { bea.link() == null }
 
         cy.joins()
-        awaitText("No seat for Cy")
-        shoot("lobby-paused-no-seat")
-        compose.onNodeWithText("Resume War").assertIsNotEnabled()
-        tap("Deal")
-        awaitDescribed("Cy: Deck, 17 cards")
-        compose.back()
-        tap("End game")
-
-        cy.does { home() }
-        awaitText("With Bea")
+        awaitText("With Bea · Cy will watch")
+        shoot("lobby-paused-watching")
         tap("Resume War")
         awaitDescribed("Ann: Deck, 25 cards")
         await("the cards back on Bea's phone") { bea.turnsACard() }
+        await("Cy watching") { cy.link()?.let { it.seat == null } == true }
+    }
+
+    @Test
+    fun aLobbyOffersAGamePausedElsewhereOnlyOnceSomeoneWithASeatInItIsThere() {
+        val ann = phone("Ann")
+        show(ann)
+        ann.hostsWar()
+        phone("Dan").joins()
+        ann.deals()
+        ann.does { home() }
+        awaitText("Resume War")
+
+        hostByTouch()
+        phone("Bea").joins()
+        awaitText("Bea")
+        compose.onNodeWithText("Resume War").assertDoesNotExist()
+
+        phone("Dan").joins()
+        awaitText("With Dan · Bea will watch")
     }
 
     @Test

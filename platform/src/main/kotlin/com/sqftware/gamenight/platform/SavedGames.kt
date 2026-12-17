@@ -44,9 +44,6 @@ class KeptGame internal constructor(
 
     /** The last invite to its table, if friends elsewhere were let in there. */
     val invite: String? get() = table?.invite
-
-    /** Those [seated] at a table of this device, its host first, who have no seat in it. */
-    fun unseated(seated: List<String>): List<String> = seated.drop(1) - guests.toSet()
 }
 
 /** A [kept] game as it goes on: from its deal, or from where it was left. */

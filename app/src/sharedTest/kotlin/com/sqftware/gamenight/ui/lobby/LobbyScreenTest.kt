@@ -89,7 +89,7 @@ class LobbyScreenTest {
                 lobby(*players, guide = guide, standings = standings).copy(watchers = watchers),
                 takes = 2..4,
                 WaysIn(reachable, typed, pages, code, invitation, onInvite = { invited += it?.text }),
-                paused = emptyList(),
+                paused = emptyMap(),
                 onResume = {},
                 onRules = { ruled++ },
                 onChangeGame = {},

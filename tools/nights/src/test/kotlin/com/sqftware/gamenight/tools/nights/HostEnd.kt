@@ -32,16 +32,12 @@ internal class HostEnd(private val line: Connection, private val world: World) :
     private val said = ConcurrentLinkedQueue<String>()
     private val heard = ConcurrentLinkedQueue<String>()
     private var isSeated = false
-    private var isParted = false
 
     // Null while it watches
     private var seat: Seat? = null
 
     /** The seat this line was told it has in each match, and none where it watches. */
     val seats = mutableMapOf<Int, Seat?>()
-
-    /** Whether the host may keep a place in line for whoever was on the line: it last told them they watch, or never told them anything. */
-    val mayBeInLine get() = isSeated && seat == null || !isSeated && !isParted
 
     /** Whether the host is still looking after the line. */
     @Volatile
@@ -92,8 +88,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
                 }
 
                 "showing" -> if (isSeated) untrue(message, seat, deals)?.let { return "$it: $text" } else return "shown a game before a seat: $text"
-                "parted" -> isParted = true
-                "call", "said", "drawn" -> Unit
+                "parted", "call", "said", "drawn" -> Unit
                 else -> return "said something unheard of: $text"
             }
         }

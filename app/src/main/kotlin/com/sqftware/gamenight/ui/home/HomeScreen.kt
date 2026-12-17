@@ -30,6 +30,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.KeptGame
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.PlayerName
+import com.sqftware.gamenight.platform.Resumption
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.ui.GameList
@@ -100,7 +101,7 @@ fun HomeScreen(
             TextButton(onClick = { renaming = true }) { Text(stringResource(R.string.home_rename)) }
         }
 
-        PausedGames(paused, onResume, onDelete = onDelete)
+        PausedGames(paused.associateWith { Resumption() }, onResume, onDelete = onDelete)
         if (rejoinable == null) {
             Button(onClick = onJoin, Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_join)) }
         } else {

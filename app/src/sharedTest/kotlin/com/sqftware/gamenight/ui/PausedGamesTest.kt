@@ -18,6 +18,7 @@ import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.inDialog
 import com.sqftware.gamenight.platform.Deal
 import com.sqftware.gamenight.platform.KeptGame
+import com.sqftware.gamenight.platform.Resumption
 import com.sqftware.gamenight.platform.SavedGames
 import com.sqftware.gamenight.platform.TestJournals
 import com.sqftware.gamenight.show
@@ -43,8 +44,8 @@ class PausedGamesTest {
         games = saved.unfinished()
     }
 
-    private fun show(seated: List<String> = emptyList()) = compose.show {
-        PausedGames(games, onResume = { resumed += it.game }, seated, onDelete = { deleted -> games -= deleted })
+    private fun show(resumption: Resumption = Resumption()) = compose.show {
+        PausedGames(games.associateWith { resumption }, onResume = { resumed += it.game }, onDelete = { deleted -> games -= deleted })
     }
 
     @Test
@@ -53,7 +54,7 @@ class PausedGamesTest {
         compose.onNodeWithText("Resume", substring = true).assertDoesNotExist()
 
         pause(War, 2, "Ann", "Bea", "Cy")
-        compose.onNodeWithText("Ann, Bea on this phone").assertExists()
+        compose.onNodeWithText("Ann and Bea on this phone").assertExists()
         compose.onNodeWithText("Resume War").performClick()
 
         assertEquals(listOf(War), resumed)
@@ -95,11 +96,22 @@ class PausedGamesTest {
     }
 
     @Test
-    fun aGameWithNoSeatForSomeoneAtTheTableCannotGoOnThere() {
+    fun anyoneAtTheTableWithNoSeatInAGameWatchesIt() {
         pause(War, 2)
-        show(seated = listOf("Ann", "Cy", "Dee"))
+        show(Resumption(watching = listOf("Dee", "Eve")))
 
-        compose.onNodeWithText("No seat for Cy, Dee").assertExists()
+        compose.onNodeWithText("2 players on this phone · Dee and Eve will watch").assertExists()
+        compose.onNodeWithText("Resume War").performClick()
+
+        assertEquals(listOf(War), resumed)
+    }
+
+    @Test
+    fun aGameCannotGoOnWithAnyoneInItsWay() {
+        pause(War, 2)
+        show(Resumption(inTheWay = listOf("Cy", "Dee")))
+
+        compose.onNodeWithText("Can't go on with Cy and Dee here").assertExists()
         compose.onNodeWithText("Resume War").assertIsNotEnabled()
     }
 }

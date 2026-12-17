@@ -33,7 +33,8 @@
     <string name="paused_all_described">All %1$d paused games</string>
     <string name="paused_with">With %1$s</string>
     <string name="paused_here">%1$s on this phone</string>
-    <string name="paused_no_seat">No seat for %1$s</string>
+    <string name="paused_in_the_way">Can\'t go on with %1$s here</string>
+    <string name="paused_watching">%1$s · %2$s will watch</string>
     <string name="paused_delete">Delete %1$s</string>
     <string name="paused_delete_title">Delete this game?</string>
     <string name="paused_delete_it">Delete</string>
