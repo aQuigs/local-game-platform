@@ -68,6 +68,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
         private val shown = ConcurrentSkipListMap<Int, TimeMark>().apply { put(first.version, clock.markNow()) }
         private val own = MutableStateFlow(Own())
         private val made = MutableStateFlow<Made?>(null)
+        private var heldSince: TimeMark? = null
 
         // What this seat made shows at once, until what the host shows answers it. Only the latest is of use to a screen that falls behind
         override val snapshots: Flow<Snapshot> = channelFlow {
@@ -123,14 +124,29 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
         private fun heard(sketch: Int) = drawn.value[sketch] ?: Drawing()
 
         fun show(snapshot: Snapshot) {
+            holdTime(isHeld = snapshot.hold != null)
             shown.putIfAbsent(snapshot.version, clock.markNow())
             latest.value = snapshot
             sendDrawing()
         }
 
+        /** Time stands still while the game holds, as it does for the host, so a version shown before then is as if shown that much later. */
+        private fun holdTime(isHeld: Boolean) {
+            val since = heldSince
+
+            if (isHeld) {
+                heldSince = since ?: clock.markNow()
+            } else if (since != null) {
+                val held = since.elapsedNow()
+                shown.replaceAll { _, at -> if (at.elapsedNow() > held) at + held else clock.markNow() }
+                heldSince = null
+            }
+        }
+
         /** Has what is shown next timed afresh, on a new line, and what was drawn sent again. */
         fun comeBack() {
             shown.clear()
+            heldSince = null
             own.update { it.copy(sent = 0) }
             made.value = null
         }

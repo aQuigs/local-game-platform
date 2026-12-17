@@ -27,6 +27,7 @@ data class Snapshot(
     val premoves: List<Premove> = emptyList(),
     /** The one of them that its player has set aside, which no device but their own is told. */
     val queued: Premove? = null,
+    val hold: Hold? = null,
 ) {
     val raced: Set<Move> get() = moves.filterIndexedTo(mutableSetOf()) { index, _ -> promptedSince.getOrNull(index) != null }
 
@@ -52,6 +53,12 @@ data class Snapshot(
 
 /** Time that seats have, which is so much in all, and up at [end]. */
 data class Timer(val lasts: Duration, val end: ComparableTimeMark)
+
+/** A match that stands still, with nothing offered: [awaiting] seats whose lines are down, or once none is, until [goesOn] runs out. */
+data class Hold(val awaiting: Set<Seat>, val goesOn: Timer? = null)
+
+/** As shown while [hold], if any, stands the match still: nothing is offered, drawn or ticking. */
+fun Snapshot.held(hold: Hold?) = if (hold == null) this else copy(view = view.copy(draws = null, ticks = null), moves = emptyList(), promptedSince = emptyList(), atOnce = emptyList(), hold = hold)
 
 /** One game being played, as a value. This is the only place a move is checked and applied, whoever sends it. */
 class Match<S> private constructor(
@@ -140,6 +147,9 @@ class Match<S> private constructor(
 
     /** Whether seats now race to make a move, so that the order of all their moves matters. */
     val isRace: Boolean get() = isPrompted && game.isContested(state)
+
+    /** Whether a seat that cannot move now loses by it, as its time runs out or others race it. Not while a result waits, which goes on without whoever is gone. */
+    val isRealTime: Boolean get() = isRace || ready.isEmpty() && timer != null
 
     /** Whether something happens next by itself. */
     val goesOnward: Boolean get() = next != null

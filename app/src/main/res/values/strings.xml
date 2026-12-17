@@ -313,6 +313,12 @@
         <item quantity="other">%1$s are offline</item>
     </plurals>
     <string name="table_away">Offline</string>
+    <string name="held_going_on">Going on in</string>
+    <string name="held_until_back">The game goes on once they\'re back.</string>
+    <plurals name="held_go_on">
+        <item quantity="one">Go on without %1$s</item>
+        <item quantity="other">Go on without them</item>
+    </plurals>
     <string name="table_partner">Partner</string>
     <string name="score_us">Us %1$d</string>
     <string name="score_them">Them %1$d</string>

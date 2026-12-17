@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -37,8 +38,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -47,6 +50,7 @@ import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.Premoving
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.table.Feature
+import com.sqftware.gamenight.table.Hold
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -62,6 +66,8 @@ import com.sqftware.gamenight.ui.LeaveDialog
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.chat.ChatButton
 import com.sqftware.gamenight.ui.chat.LocalChat
+import com.sqftware.gamenight.ui.pieces.left
+import com.sqftware.gamenight.ui.pieces.seconds
 import com.sqftware.gamenight.ui.share
 import com.sqftware.gamenight.ui.theme.insideRail
 import kotlinx.coroutines.delay
@@ -84,10 +90,10 @@ sealed interface Role {
     class OnePhone(override val onPlayAgain: () -> Unit, override val onPause: () -> Unit, override val onEnd: () -> Unit) : Runner
 
     /**
-     * The table outlasts the game, with [onVote] for a vote on the next. [onInvite] shows how those who dropped out come back. The result
-     * says what the [next] game holds for anyone watching.
+     * The table outlasts the game, with [onVote] for a vote on the next. [onInvite] shows how those who dropped out come back, and [onGoOn]
+     * has a game that holds for them go on without them. The result says what the [next] game holds for anyone watching.
      */
-    class Host(val onInvite: () -> Unit, override val onPlayAgain: () -> Unit, override val onPause: () -> Unit, override val onEnd: () -> Unit, val onVote: () -> Unit, override val next: List<String> = emptyList()) : Runner
+    class Host(val onInvite: () -> Unit, override val onPlayAgain: () -> Unit, override val onPause: () -> Unit, override val onEnd: () -> Unit, val onVote: () -> Unit, val onGoOn: (Set<Seat>) -> Unit, override val next: List<String> = emptyList()) : Runner
 
     /** While [returning], it has no line to its [host]. One with no seat is [watching], which says whether it has one in the next game. */
     class Guest(val host: String, val returning: Boolean = false, val watching: String? = null, val onLeave: () -> Unit) : Role {
@@ -151,8 +157,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     val newest = links.associate { it.seat to it.snapshots.collectAsState(initial = null) }
     val snapshots = newest.mapValues { (_, now) -> remember(now) { derivedStateOf(AlikeButForMarbles) { now.value } }.value }
     val returning = role is Role.Guest && role.returning
-    // With no line there is nothing to offer, and what is offered once it is back is offered afresh
-    val settled = snapshots.mapNotNull { (seat, snapshot) -> seat?.to(settled(snapshot.takeUnless { returning })) }.toMap()
+    // With no line, or while the game holds, there is nothing to offer, and what is offered after is offered afresh
+    val settled = snapshots.mapNotNull { (seat, snapshot) -> seat?.to(settled(snapshot.takeUnless { returning || it?.hold != null })) }.toMap()
     // The table is drawn as the first seat here sees it. Several seats are here only for a game that shows every seat the same
     val shown = snapshots[own]
     val others = onlookers.map { it.snapshots.collectAsState(initial = null).value?.view ?: return }
@@ -239,7 +245,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     seats = players.map { SeatUi(it.seat, it.name, toAct = it.seat in shown.toAct, here = it.seat in settled, it.away) },
                     moves = settled.mapValues { openly(it.value.moves) + first },
                     holdup = when {
-                        !over -> holdup(role, players, shown.toAct, here = settled.keys, onWayOut = { leaving = true })
+                        // The card over the table says what holds it, and how to go on
+                        !over && shown.hold == null -> holdup(role, players, shown.toAct, here = settled.keys, onWayOut = { leaving = true })
                         isResultAside -> Holdup(words = null, stringResource(R.string.over_result), onWayOut = { isResultAside = false })
                         else -> null
                     },
@@ -287,6 +294,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                 racks = orders?.racks ?: remember { Racks() },
                 onNotebook = { noting = true }.takeIf { pencil != null && own != null && shown.view.notebook != null && !hidden },
             )
+
+            shown.hold?.let { Held(it, players, onGoOn = (role as? Role.Host)?.onGoOn, onPause = { leaving = true }) }
 
             // Below the way out of the game, which it comes before
             BackHandler(enabled = isResultAside) { isResultAside = false }
@@ -418,41 +427,73 @@ private fun GameOver(outcome: Outcome, players: List<Player>, mine: Set<Seat>, v
     val ordinals = stringArrayResource(R.array.places)
     val said = view.notice
 
+    OverTable {
+        // What to do next stays in view under it, however long it is
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+            Text(stringResource(R.string.over_title), style = MaterialTheme.typography.headlineSmall)
+
+            if (said != null) {
+                Text(said.about(players.firstOrNull { it.seat == said.seat }?.name, LocalWording.current), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            }
+
+            // One place for all is a draw, which the game has mostly said
+            if (outcome.places.size > 1 || said == null && players.size > 1) outcome.places.forEachIndexed { place, seats ->
+                val names = players.filter { it.seat in seats }.joinToString { it.name }
+                // A place past the last one there is a word for is given as its number
+                val ordinal = ordinals.getOrElse(place) { (place + 1).toString() }.let { if (place in outcome.tied) stringResource(R.string.over_tied, it) else it }
+
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        stringResource(R.string.over_place, ordinal, names),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = if (seats.any { it in mine }) FontWeight.Bold else FontWeight.Normal,
+                        textAlign = TextAlign.Center,
+                    )
+                    view.scoreOf(seats)?.let { SmallPrint(listOf(it)) }
+                    outcome.tiebreaks[place]?.let { SmallPrint(listOf(stringResource(R.string.over_tiebreak, it))) }
+                }
+            }
+
+            scores()
+        }
+
+        Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+            next()
+        }
+    }
+}
+
+/** A card over the table, which is still seen, and touched, around it. */
+@Composable
+private fun OverTable(content: @Composable ColumnScope.() -> Unit) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.4f)).safeDrawingPadding().padding(24.dp), contentAlignment = Alignment.BottomCenter) {
         Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-            Column(Modifier.padding(24.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
-                // What to do next stays in view under it, however long it is
-                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
-                    Text(stringResource(R.string.over_title), style = MaterialTheme.typography.headlineSmall)
+            Column(Modifier.padding(24.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally, content = content)
+        }
+    }
+}
 
-                    if (said != null) {
-                        Text(said.about(players.firstOrNull { it.seat == said.seat }?.name, LocalWording.current), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-                    }
+/** Who a game that [holds][Hold] is waiting for, which the host can [go on][onGoOn] without or [pause][onPause], or the seconds left until it goes on. */
+@Composable
+private fun Held(hold: Hold, players: List<Player>, onGoOn: ((Set<Seat>) -> Unit)?, onPause: () -> Unit) = OverTable {
+    val goesOn = hold.goesOn
 
-                    // One place for all is a draw, which the game has mostly said
-                    if (outcome.places.size > 1 || said == null && players.size > 1) outcome.places.forEachIndexed { place, seats ->
-                        val names = players.filter { it.seat in seats }.joinToString { it.name }
-                        // A place past the last one there is a word for is given as its number
-                        val ordinal = ordinals.getOrElse(place) { (place + 1).toString() }.let { if (place in outcome.tied) stringResource(R.string.over_tied, it) else it }
+    if (goesOn != null) {
+        val left by goesOn.left()
 
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                stringResource(R.string.over_place, ordinal, names),
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = if (seats.any { it in mine }) FontWeight.Bold else FontWeight.Normal,
-                                textAlign = TextAlign.Center,
-                            )
-                            view.scoreOf(seats)?.let { SmallPrint(listOf(it)) }
-                            outcome.tiebreaks[place]?.let { SmallPrint(listOf(stringResource(R.string.over_tiebreak, it))) }
-                        }
-                    }
+        Column(Modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(stringResource(R.string.held_going_on), style = MaterialTheme.typography.titleMedium)
+            Text("${goesOn.seconds(left).coerceAtLeast(1)}", style = MaterialTheme.typography.displayMedium)
+        }
+    } else {
+        val names = players.filter { it.seat in hold.awaiting }.map { it.name }
 
-                    scores()
-                }
-
-                Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
-                    next()
-                }
+        Text(pluralStringResource(R.plurals.table_offline, names.size, allOf(names)), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        Text(stringResource(R.string.held_until_back), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        if (onGoOn != null) {
+            Buttons(alignment = Alignment.CenterHorizontally) {
+                OutlinedButton(onClick = onPause) { Text(stringResource(R.string.table_put_away)) }
+                Button(onClick = { onGoOn(hold.awaiting) }) { Text(pluralStringResource(R.plurals.held_go_on, names.size, allOf(names))) }
             }
         }
     }

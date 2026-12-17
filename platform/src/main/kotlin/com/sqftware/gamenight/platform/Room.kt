@@ -138,7 +138,7 @@ class Room(
         val number get() = live.kept.id.hashCode()
 
         val match by lazy {
-            HostedMatch(this.live.match, clock, hearOut = { rivals, upTo -> hearOut(number, rivals, upTo) }, pace, isPutAway = { seating.value.dealt !== this }, onOver = { outcome, takings -> over(this, outcome, takings) }, this.live.log)
+            HostedMatch(this.live.match, clock, hearOut = { rivals, upTo -> hearOut(number, rivals, upTo) }, pace, isPutAway = { seating.value.dealt !== this }, onOver = { outcome, takings -> over(this, outcome, takings) }, this.live.log, away = { seating.value.away })
         }
     }
 
@@ -329,6 +329,9 @@ class Room(
     /** Puts the game away, to be resumed, so that the table can change: guests may join again, and those whose lines dropped have gone. */
     fun pause() = seating.update { it.gathered().settled() }
 
+    /** Has a game that holds for those whose lines have dropped go on without them. */
+    fun goOnWithout(seats: Set<Seat>) = seating.value.dealt?.match?.goOnWithout(seats)
+
     /** Whether [kept] was last played at this table. */
     fun played(kept: KeptGame): Boolean = kept.table?.id == id
 
@@ -429,6 +432,7 @@ class Room(
         if (refusal == null) {
             (before.members.getOrNull(before.seatKeptFor(join)) ?: before.inLineFor(join))?.line?.hangUp()
             keepTable()
+            heedAway()
         }
 
         return refusal
@@ -526,17 +530,22 @@ class Room(
     }
 
     /** A guest whose line drops gives up its seat, unless a game is dealt: then the seat is kept for it to come back to. One who watches keeps their place in line. */
-    private fun gone(line: Line) = seating.update { now ->
-        val seat = now.seatOf(line)
-        val watcher = now.watchers.firstOrNull { it.line === line }
+    private fun gone(line: Line) {
+        seating.update { now ->
+            val seat = now.seatOf(line)
+            val watcher = now.watchers.firstOrNull { it.line === line }
 
-        when {
-            watcher != null -> now.watching(watcher) { copy(line = null) }
-            seat < 0 -> now
-            now.dealt == null -> now.copy(members = now.members - now.members[seat]).settled()
-            else -> now.with(seat) { copy(line = null) }
+            when {
+                watcher != null -> now.watching(watcher) { copy(line = null) }
+                seat < 0 -> now
+                now.dealt == null -> now.copy(members = now.members - now.members[seat]).settled()
+                else -> now.with(seat) { copy(line = null) }
+            }
         }
+        heedAway()
     }
+
+    private fun heedAway() = seating.value.dealt?.match?.awayChanged()
 
     private suspend fun Connection.part(why: Parting) {
         send(FromHost.Parted(why).written())

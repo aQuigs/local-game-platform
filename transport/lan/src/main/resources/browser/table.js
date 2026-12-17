@@ -21,7 +21,7 @@ import { levels, slanted } from './slant.js';
 import { stats } from './stats.js';
 import { springTray } from './springtray.js';
 import { strips } from './strips.js';
-import { letterTray } from './tray.js';
+import { letterTray, timed } from './tray.js';
 import { tubeBoard } from './tube.js';
 import { deskBoard } from './desk.js';
 
@@ -450,7 +450,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     }
 
     const away = seats.filter((seat) => seat.toAct && seat.away).map((seat) => seat.name);
-    const offline = away.length > 0 && `${listed(away)} ${away.length > 1 ? 'are' : 'is'} offline`;
+    const offlineOf = (names) => names.length > 0 && `${listed(names)} ${names.length > 1 ? 'are' : 'is'} offline`;
+    const offline = offlineOf(away);
 
     function hint() {
         const slow = seats.filter((seat) => seat.toAct && !seat.away).map((seat) => seat.name);
@@ -592,6 +593,14 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         return score && !others.length && h('small', {}, score);
     }
 
+    /** Who a game that holds is waiting for, or the seconds until it goes on, over a table that is still touched around it. */
+    function held() {
+        const { awaiting = [], goesOn } = showing.hold ?? {};
+        const said = goesOn ? [h('p', {}, 'Going on in'), h('p', { class: 'countdown', ...timed(goesOn) })] : awaiting.length && [h('h1', {}, offlineOf(awaiting.map((seat) => place.players[seat]))), h('p', {}, 'The game goes on once they’re back.')];
+
+        return said && h('div', { class: 'over ending holding' }, h('section', { class: 'sheet' }, said));
+    }
+
     function result() {
         return h('div', { class: `over ending ${isAside === undefined ? 'late' : ''}` }, h('section', { class: 'sheet' },
             h('h1', {}, 'Game over'),
@@ -635,6 +644,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     };
     const header = h('header', {}, h('strong', {}, place.game), h('span', { style: style({ letters: factsOf().length }) }, factsOf()), chatButton(chat, act), view.notebook && h('button', { onclick: act.note }, 'Notebook'), place.guide && h('button', { onclick: readGuide, disabled: pays && returning }, 'How to play'), h('button', { onclick: act.leave }, 'Leave'));
     const over = [
+        held(),
         showing.places && !isAside && result(),
         reading === 'told' && overAll('What happened', h('div', { class: 'guide' }, told.map((notice) => h('p', {}, spoken(notice)))), act.read),
         reading === 'stats' && showing.results && overAll(place.game, stats(showing.results, place.players), act.read),

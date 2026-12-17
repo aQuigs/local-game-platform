@@ -281,7 +281,7 @@ class TableCues(private val settings: () -> CueSettings) {
 
     private suspend fun remind(link: SeatLink, seat: Seat, cues: Cues) {
         // The wait starts again when the seat is offered moves afresh or a prop does more, which its player watches, and not whenever another seat moves
-        val waitedOnSince = link.snapshots.map { now -> (now.offeredSince to now.view.goings).takeIf { now.isTurnOf(seat) } }.distinctUntilChanged()
+        val waitedOnSince = link.snapshots.map { now -> (now.offeredSince to now.view.goings).takeIf { now.isTurnOf(seat) && now.hold == null } }.distinctUntilChanged()
 
         waitedOnSince.collectLatest { since ->
             val interval = settings().reminder

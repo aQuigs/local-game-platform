@@ -282,7 +282,8 @@ function putDown() {
 
 function changed() {
     const { showing, returning } = line.state;
-    const { match, offeredSince, moves, promptedSince = [], view } = showing && !returning ? showing : { moves: [] };
+    // While the game holds, as with no line, nothing is offered, and what is offered after is offered afresh
+    const { match, offeredSince, moves, promptedSince = [], view } = showing && !returning && !showing.hold ? showing : { moves: [] };
 
     if (match !== offered.match || offeredSince !== offered.offeredSince) {
         const before = match === offered.match ? live : new Map();

@@ -57,7 +57,7 @@ class Premoving(private val link: SeatLink, scope: CoroutineScope, private val s
     init {
         scope.launch {
             // Each thing the host says, once: what is shown ahead of it is this phone's guess, which may go back to what was there
-            newest.filterNotNull().filterNot { it.isAhead }.distinctUntilChanged().collectLatest { snapshot ->
+            newest.filterNotNull().filterNot { it.isAhead || it.hold != null }.distinctUntilChanged().collectLatest { snapshot ->
                 val set = aside.value ?: return@collectLatest
                 val isOffered = snapshot.raced.isEmpty() && snapshot.offers(set.next)
                 val mayYetBe = when {

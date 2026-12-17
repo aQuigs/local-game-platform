@@ -40,6 +40,8 @@ export class Line {
     #nextCall;
     // When each version of the game being played was shown on this socket, oldest first
     #shown = [];
+    // Since when the game has held, while it does, which time stands still for
+    #heldAt;
     // What the host last showed, which `state.showing` is but for a move made here that shows at once until the host answers it
     #showing;
     #made;
@@ -113,6 +115,7 @@ export class Line {
         let isAnswered = false;
         this.#socket = socket;
         this.#shown = [];
+        this.#heldAt = undefined;
         this.#own.sent = 0;
         // What was made here before the line dropped goes back, as in the app's Guest
         this.#takeBack();
@@ -142,9 +145,14 @@ export class Line {
             this.#become({ place: message.watching == null ? message : { ...message, seat: undefined }, showing: sameGame ? showing : undefined });
             if (message.moved) moveTo(message.moved);
         } else if (message.type === 'showing') {
+            const { timer, hold } = message;
+            const now = performance.now();
             if (showing?.match !== message.match) this.#shown = [];
-            this.#shown.push({ version: message.version, at: performance.now() });
-            if (message.timer) message.timer.end = performance.now() + message.timer.left;
+            this.#holdTime(hold !== undefined, now);
+            this.#shown.push({ version: message.version, at: now });
+            // A timer stands still while the game holds
+            if (timer && !hold) timer.end = now + timer.left;
+            if (hold?.goesOn) hold.goesOn.end = now + hold.goesOn.left;
             this.#showing = message;
             this.#become({ place, showing: this.#ahead() });
             this.#sendDrawing();
@@ -185,6 +193,16 @@ export class Line {
 
             this.#own.sent = from + more.length;
             this.#send({ type: 'draw', match: this.state.showing?.match, sketch, from, more });
+        }
+    }
+
+    /** Time stands still while the game holds, as it does for the host, so a version shown before then is as if shown that much later. */
+    #holdTime(isHeld, now) {
+        if (isHeld) {
+            this.#heldAt ??= now;
+        } else if (this.#heldAt !== undefined) {
+            for (const shown of this.#shown) shown.at = shown.at < this.#heldAt ? shown.at + now - this.#heldAt : now;
+            this.#heldAt = undefined;
         }
     }
 

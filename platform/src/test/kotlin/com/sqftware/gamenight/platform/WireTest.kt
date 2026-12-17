@@ -1,15 +1,21 @@
 package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Hold
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.outcomeOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import org.junit.Test
 
 /** The messages as they cross a line. A change here is a change every app already out there has to follow. */
@@ -102,8 +108,25 @@ class WireTest {
     }
 
     @Test
+    fun aGameThatHoldsCrossesWithItsTimeStandingStill() {
+        val held = playing.copy(moves = emptyList(), timer = Timer(3.minutes, TimeSource.Monotonic.markNow() + 2.minutes), hold = Hold(setOf(Seat(1))))
+        val counting = playing.copy(moves = emptyList(), hold = Hold(emptySet(), Timer(3.seconds, TimeSource.Monotonic.markNow() + 3.seconds)))
+
+        val written = held.showing(match = 2).written()
+        assertTrue(written, written.endsWith(""","hold":{"awaiting":[1]}}"""))
+        val shown = (readFromHost(written) as FromHost.Showing).snapshot()
+        val end = checkNotNull(shown.timer).end
+        val left = -end.elapsedNow()
+        assertEquals(held.hold, shown.hold)
+        assertTrue("$left", left in 1.minutes..2.minutes && left == -end.elapsedNow())
+
+        val goesOn = checkNotNull((readFromHost(counting.showing(match = 2).written()) as FromHost.Showing).snapshot().hold?.goesOn)
+        assertTrue(-goesOn.end.elapsedNow() in 2.seconds..3.seconds)
+    }
+
+    @Test
     fun aGuestAsksAndPlaysLikeThis() {
-        assertEquals("""{"type":"join","protocol":4,"wire":119,"name":"Bea"}""", FromGuest.Join(PROTOCOL, TABLE_WIRE, "Bea").written())
+        assertEquals("""{"type":"join","protocol":4,"wire":120,"name":"Bea"}""", FromGuest.Join(PROTOCOL, TABLE_WIRE, "Bea").written())
         assertEquals("""{"type":"play","match":2,"seen":4,"move":{"type":"say","word":"1"}}""", FromGuest.Play(match = 2, seen = 4, Move.Say("1")).written())
     }
 
