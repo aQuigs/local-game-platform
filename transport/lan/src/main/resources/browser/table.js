@@ -651,7 +651,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     };
     const header = h('header', {}, h('strong', {}, place.game), h('span', { style: style({ letters: factsOf().length }) }, factsOf()), chatButton(chat, act), view.notebook && h('button', { onclick: act.note }, 'Notebook'), place.guide && h('button', { onclick: readGuide, disabled: pays && returning }, 'How to play'), h('button', { onclick: act.leave }, 'Leave'));
     const over = [
-        held(),
+        // As in the app, a seat's own lost line comes before a hold it knows of only as it was then
+        !returning && held(),
         showing.places && !isAside && result(),
         reading === 'told' && overAll('What happened', h('div', { class: 'guide' }, told.map((notice) => h('p', {}, spoken(place.players, notice)))), act.read),
         reading === 'stats' && showing.results && overAll(place.game, stats(showing.results, place.players), act.read),

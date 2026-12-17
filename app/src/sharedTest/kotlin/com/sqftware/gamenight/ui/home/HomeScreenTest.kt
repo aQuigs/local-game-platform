@@ -10,6 +10,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.action.ViewActions.pressBack
+import androidx.test.espresso.matcher.RootMatchers.isDialog
+import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.solitaire.Solitaire
 import com.sqftware.gamenight.games.war.War
@@ -42,6 +46,7 @@ class HomeScreenTest {
     private var considered by mutableStateOf<OpenTable?>(null)
     private var opened by mutableStateOf<OpenTable?>(null)
     private val putOff = mutableListOf<OpenTable>()
+    private val closed = mutableListOf<OpenTable>()
     private var rejoinable by mutableStateOf<OpenTable?>(null)
     private var offersUpdate by mutableStateOf(false)
     private var playing by mutableStateOf<Int?>(null)
@@ -72,6 +77,10 @@ class HomeScreenTest {
             opened = opened,
             onPutOff = {
                 putOff += it
+                opened = null
+            },
+            onCloseOffer = {
+                closed += it
                 opened = null
             },
             onStats = { stats++ },
@@ -122,6 +131,18 @@ class HomeScreenTest {
         opened = bobs
         compose.onNodeWithText("Join").performClick()
         assertEquals(listOf(bobs), accepted)
+    }
+
+    @Test
+    fun aTableOpenedNearbyIsNotPutOffByBack() {
+        show()
+        opened = bobs
+        compose.waitForIdle()
+        // The dialog gets the focus a moment after it shows, and back would go to the screen under it until then
+        onView(isRoot()).inRoot(isDialog()).perform(pressBack())
+
+        assertEquals(listOf(bobs), closed)
+        assertEquals(emptyList<OpenTable>(), putOff)
     }
 
     @Test

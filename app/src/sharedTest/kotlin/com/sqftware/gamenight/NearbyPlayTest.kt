@@ -611,6 +611,23 @@ class NearbyPlayTest : PhonesNearby() {
     }
 
     @Test
+    fun aTableWhoseOfferIsOnlyClosedGivesWayToAnotherAndIsOfferedAgainOnceThePlayerComesHome() {
+        val bea = phone("Bea")
+        show(bea)
+        phone("Ann").hostsWar()
+        awaitText("Join Ann's table?")
+        compose.back()
+
+        phone("Cy").hostsWar()
+        awaitText("Join Cy's table?")
+        bea.does {
+            stats()
+            home()
+        }
+        awaitText("Join Ann's table?")
+    }
+
+    @Test
     fun aSearchStopsWhileTheAppIsOutOfSight() {
         val looking = AtomicInteger()
         val watched = object : Neighborhood by neighborhood {

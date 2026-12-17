@@ -11,6 +11,7 @@ import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.Invitation
+import com.sqftware.gamenight.platform.Journals
 import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.PlayerStats
@@ -84,7 +85,7 @@ abstract class PhonesNearby {
         neighborhood: Neighborhood = this.neighborhood,
         favorites: SavedFavorites = SavedFavorites(TestStore()),
         seat: TestStore = TestStore(),
-        journals: TestJournals = TestJournals(),
+        journals: Journals = TestJournals(),
     ) = GameNightModel(
         neighborhood,
         internet,

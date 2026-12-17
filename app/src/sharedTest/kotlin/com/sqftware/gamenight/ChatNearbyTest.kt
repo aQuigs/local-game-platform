@@ -8,11 +8,14 @@ import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.platform.Chat
 import com.sqftware.gamenight.ui.chat.REMARK_TAG
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -102,6 +105,29 @@ class ChatNearbyTest : PhonesNearby() {
         await("a way to send") { compose.shows(hasContentDescription("Send") and isEnabled()) }
         tap("Send")
         ann.hears("Hello")
+    }
+
+    @Test
+    fun aGuestKeepsTheChatOpenWhileTheGameDealtIsYetToBeShown() {
+        val dealt = CompletableDeferred<Unit>()
+        // What a host says between a deal and its first view, which a real one sends at once
+        openTable("Flo") { line ->
+            line.send("""{"type":"seated","game":"War","players":["Flo","Bea"],"seat":1,"key":"k","match":null}""")
+            dealt.await()
+            line.send("""{"type":"seated","game":"War","players":["Flo","Bea"],"seat":1,"key":"k","match":1}""")
+            awaitCancellation()
+        }
+        val bea = phone("Bea")
+        show(bea)
+        joinByTouch("Flo")
+        awaitText("Waiting for Flo to deal")
+        tap("Chat")
+        await("the chat") { compose.shows(hasTestTag(REMARK_TAG)) }
+
+        dealt.complete(Unit)
+        await("the deal") { bea.visit().place?.match != null }
+        compose.onNodeWithTag(REMARK_TAG).assertExists()
+        compose.onNodeWithText("Joining", substring = true).assertDoesNotExist()
     }
 
     @Test

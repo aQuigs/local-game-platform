@@ -73,6 +73,7 @@ fun HomeScreen(
     onConsidered: () -> Unit,
     opened: OpenTable?,
     onPutOff: (OpenTable) -> Unit,
+    onCloseOffer: (OpenTable) -> Unit,
     onStats: () -> Unit,
     onLook: () -> Unit,
     onSound: () -> Unit,
@@ -143,18 +144,19 @@ fun HomeScreen(
     when {
         considered != null -> JoinOffer(considered, onAccept, onDismiss = onConsidered)
         !isFree -> {}
-        opened != null -> JoinOffer(opened, onAccept, onDismiss = { onPutOff(opened) })
+        opened != null -> JoinOffer(opened, onAccept, onDismiss = { onPutOff(opened) }, onClose = { onCloseOffer(opened) })
         offersUpdate -> OfferDialog(stringResource(R.string.update_title), stringResource(R.string.update_text), stringResource(R.string.update), onUpdate, onPutOffUpdate)
     }
 }
 
 @Composable
-private fun JoinOffer(table: OpenTable, onAccept: (OpenTable) -> Unit, onDismiss: () -> Unit) = OfferDialog(
+private fun JoinOffer(table: OpenTable, onAccept: (OpenTable) -> Unit, onDismiss: () -> Unit, onClose: () -> Unit = onDismiss) = OfferDialog(
     stringResource(R.string.invite_consider, LocalResources.current.wordsFor(table).table),
     LocalWording.current.of(table.sign?.game.orEmpty()),
     stringResource(R.string.address_join),
     onAccept = { onAccept(table) },
     onDismiss = onDismiss,
+    onClose = onClose,
 )
 
 /** Opens the page called [title] by its [icon] alone. */

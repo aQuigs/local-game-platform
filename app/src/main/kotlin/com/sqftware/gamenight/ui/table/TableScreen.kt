@@ -166,6 +166,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     val settled = snapshots.mapNotNull { (seat, snapshot) -> seat?.to(settled(snapshot.takeUnless { returning || it?.hold != null })) }.toMap()
     // The table is drawn as the first seat here sees it. Several seats are here only for a game that shows every seat the same
     val shown = snapshots[own]
+    // A guest's own lost line comes before a hold, which it knows of only as it was when the line dropped
+    val hold = shown?.hold.takeUnless { returning }
     val others = onlookers.map { it.snapshots.collectAsState(initial = null).value?.view ?: return }
     val open = shown?.view?.seenAlsoBy(others)
     val peeked = shown?.view?.peeked
@@ -255,7 +257,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     moves = settled.mapValues { openly(it.value.moves) + first },
                     holdup = when {
                         // The card over the table says what holds it, and how to go on
-                        !over && shown.hold == null -> holdup(role, players, shown.toAct, here = settled.keys, onWayOut = { leaving = true })
+                        !over && hold == null -> holdup(role, players, shown.toAct, here = settled.keys, onWayOut = { leaving = true })
                         isResultAside -> Holdup(words = null, stringResource(R.string.over_result), onWayOut = { isResultAside = false })
                         else -> null
                     },
@@ -305,7 +307,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                 onGuide = read.takeUnless { readingIsAMove == true },
             )
 
-            shown.hold?.let { Held(it, players, onGoOn = (role as? Role.Host)?.onGoOn, onPause = { leaving = true }) }
+            hold?.let { Held(it, players, onGoOn = (role as? Role.Host)?.onGoOn, onPause = { leaving = true }) }
 
             // Below the way out of the game, which it comes before
             BackHandler(enabled = isResultAside) { isResultAside = false }
