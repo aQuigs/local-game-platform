@@ -41,6 +41,13 @@ export const countLines = (now) => Object.values(now).flatMap(linesOf).length;
 
 const card = ({ lines, at }) => h('div', { class: 'word-card' }, lines.map(({ mark, color, word }, index) => h('div', { class: `printed-${color} ${index === at ? 'chosen' : ''}` }, h('b', {}, mark), word)));
 
+/** Each clue under its heading, on white, under the name of the game; any but the one that is read faded. */
+const clues = ({ lines, at }) =>
+    h('div', { class: 'clues-card' }, h('img', { src: 'balderdashlogo.webp', alt: '' }), h('div', {}, lines.map(({ mark, color, word }, index) => h('div', { class: `${color} ${at >= 0 && index !== at ? 'faded' : ''}` }, h('b', {}, mark), h('span', {}, word)))));
+
+/** A card of words that lies on its own, as its [deck] prints it. */
+export const wordCard = (piece, deck) => (deck === 'CLUES' ? clues : card)(piece);
+
 /** Pads, of which the first is the one to look at, with the sand timer by it. Its owner draws on it while that is their sketch, and has their card on it while they peek. */
 export function pads(piles, { timer, view: { draws } }, act) {
     drawings = act.drawings();

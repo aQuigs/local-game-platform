@@ -54,6 +54,9 @@ enum class Deck(
 
     /** A square of a color, or two, or a piece of candy. */
     CANDY(isAllFace = true),
+
+    /** Not printed but words to choose from, on white, each under a heading in an oval of its own color, with the name of the game in a speech balloon over them. */
+    CLUES,
 }
 
 enum class CardColor {

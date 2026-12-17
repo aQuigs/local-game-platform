@@ -313,4 +313,8 @@
 117 FromGuest.use feature:Feature match:Int
 117 use feature:Feature
 117 type FromGuest.use use
-118 FromHost.showing tied:list<Int>=
+118 Deck CLUES
+118 PieceKind WORD_CARD
+118 PrintedBoard BALDERDASH
+118 token.picture 8000 8001 8002 8003 8004 8005
+119 FromHost.showing tied:list<Int>=

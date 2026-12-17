@@ -15,6 +15,18 @@ private val Exact = Regex(".{0,5}|[IVXLCDM]+|.*\\d.*")
 /** How many letters there are in any other to each that may be wrong. */
 private const val PER_SLIP = 5
 
+/** One of those that players choose among, by its [writers], of whom the real one has none. */
+data class Answer(val words: String, val writers: Set<Seat> = emptySet(), val isReal: Boolean = false) {
+    // A saved game is checked against its state's text, and Doodle Bluff's games were saved while this was its Title
+    override fun toString() = "Title(words=$words, writers=$writers, isReal=$isReal)"
+}
+
+/** What each wrote, where those that are much the same are one, shared by all who wrote it. */
+fun Iterable<Pair<Seat, String>>.alike(): List<Answer> = fold(emptyList()) { made, (seat, words) ->
+    val same = made.firstOrNull { isAnswer(words, listOf(it.words)) } ?: Answer(words)
+    made - same + same.copy(writers = same.writers + seat)
+}
+
 /** Whether what a player [typed] is any of [answers], give or take an article, its spacing or a slip in a long word. */
 fun isAnswer(typed: String, answers: List<String>): Boolean {
     val said = typed.plain()

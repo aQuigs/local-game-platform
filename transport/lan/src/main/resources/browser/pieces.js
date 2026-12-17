@@ -649,6 +649,7 @@ export const LOOKS = {
     DESK: { pile: '' },
     PAPER: { pile: '' },
     PAD: { pile: '' },
+    WORD_CARD: { pile: '' },
     STRIP: { pile: '', pick: 'Pick one' },
     LETTER_DIE: { pile: '' },
     LETTER_TILE: { draw: drawLetterTile, pile: 'racked wooden', pick: 'Pick a tile', isRacked: true, isShuffled: true, spoken: (tile) => (!tile ? 'hidden tile' : tile.letter ? `${tile.letter} for ${tile.points}` : 'blank tile') },

@@ -32,6 +32,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.back
 import com.sqftware.gamenight.inDialog
 import com.sqftware.gamenight.lobby
+import com.sqftware.gamenight.platform.Candidate
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.HouseRule
 import com.sqftware.gamenight.platform.Invitation
@@ -97,8 +98,8 @@ class LobbyScreenTest {
         }
     }
 
-    private fun guest(vararg players: String, seat: Int = 1, guide: Guide = this.guide, returning: Boolean = false) =
-        compose.show { GuestLobby(lobby(*players, seat = seat, guide = guide), returning, favorites = emptySet(), onVote = { _, _ -> }, onLeave = { left++ }) }
+    private fun guest(vararg players: String, seat: Int = 1, guide: Guide = this.guide, returning: Boolean = false, ballot: List<Candidate>? = null) =
+        compose.show { GuestLobby(lobby(*players, seat = seat, guide = guide).copy(ballot = ballot), returning, favorites = emptySet(), onVote = { _, _ -> }, onLeave = { left++ }) }
 
     private fun assertCopies(address: String) {
         compose.onNodeWithText(address).assertContentDescriptionContains("Copy").performClick()
@@ -376,6 +377,19 @@ class LobbyScreenTest {
         compose.inDialog("Leave").performClick()
 
         assertEquals(1, left)
+    }
+
+    @Test
+    fun aGuestVotingOnTheNextGameIsAskedBeforeLeaving() {
+        guest("Ann", "Bea", ballot = listOf(Candidate("Hearts")))
+        compose.onNodeWithText("0 of 2 have voted").assertExists()
+
+        compose.back()
+        compose.onNodeWithText("Leave Ann's table?").assertExists()
+        compose.onNodeWithText("Stay").performClick()
+        compose.onNodeWithText("Leave Ann's table?").assertDoesNotExist()
+
+        assertEquals(0, left)
     }
 
     @Test
