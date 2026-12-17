@@ -215,6 +215,29 @@ class RoomTest {
     }
 
     @Test
+    fun aVoteIsOnGamesForAsManyAsAreSeatedUntilTheHostSaysOtherwise() = runTest {
+        val larger = object : Game<Countdown.State> by Countdown {
+            override val name = "Larger"
+            override val players = 4..8
+        }
+        val smaller = object : Game<Countdown.State> by Countdown {
+            override val name = "Smaller"
+            override val players = 1..1
+        }
+        seated("Bea")
+
+        room.takeVote(listOf(Countdown, larger, smaller))
+        assertEquals(listOf(Countdown.name), room.place.first { it.ballot != null }.ballot?.map { it.game })
+        seated("Cy")
+        assertEquals(3, room.place.first { it.players.size == 3 }.ballotFor)
+
+        room.filterBallot(4)
+        assertEquals(listOf(larger.name), room.place.first { it.ballotFor == 4 }.ballot?.map { it.game })
+        room.filterBallot(null)
+        assertEquals(listOf(Countdown.name, larger.name, smaller.name), room.place.first { it.ballotFor == null }.ballot?.map { it.game })
+    }
+
+    @Test
     fun aGuestIsSentNothingItsAppCannotReadEvenFromAGameThatSaysItCan() = runTest {
         val mistaken = object : Game<Countdown.State> by Countdown {
             override fun view(state: Countdown.State, seat: Seat) = Countdown.view(state, seat).copy(signs = "!")

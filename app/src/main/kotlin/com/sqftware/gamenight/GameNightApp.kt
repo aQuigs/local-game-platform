@@ -327,6 +327,7 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             model.category,
             onCategory = { model.category = it },
             onVote = table::vote,
+            onFilter = table::filterBallot,
             onPlay = { winner -> screen.next = model.next(Catalog.first { it.name == winner }) },
             onCancel = table::callOffVote,
         )

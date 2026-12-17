@@ -25,6 +25,7 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
@@ -78,6 +79,22 @@ import com.sqftware.gamenight.table.GameCategory
 import kotlin.math.absoluteValue
 import kotlin.math.sign
 import kotlinx.coroutines.launch
+
+// So many or more are one choice, since every game for more takes six as well
+private const val MANY = 6
+
+/** A chip for each number of players, of which [playing] is chosen, as the last where it is more. Tapping the chosen one again chooses none. */
+@Composable
+fun PlayersFilter(playing: Int?, onPlaying: (Int?) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.setup_players), style = MaterialTheme.typography.titleSmall)
+        for (many in 1..MANY) {
+            val isChosen = many == playing?.coerceAtMost(MANY)
+
+            FilterChip(isChosen, onClick = { onPlaying(many.takeUnless { isChosen }) }, label = { Text(if (many == MANY) stringResource(R.string.home_or_more, many) else "$many") })
+        }
+    }
+}
 
 const val SEARCH_TAG = "search"
 
