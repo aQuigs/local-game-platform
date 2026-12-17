@@ -65,6 +65,7 @@ object Hearts : CardGame<HeartsState> {
     override val options = listOf(targetOption, passingOption, jackOption, queenBreaks, moonTakesOff)
     override val hasHands = true
     override val isSortedBySuit = true
+    override val recording = recorded
 
     /** How many cards a seat passes. */
     private const val PASS = 3

@@ -17,6 +17,7 @@ import com.sqftware.gamenight.table.taking
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.takeWhile
@@ -273,6 +274,18 @@ class RoomTest {
         serving.join()
 
         assertEquals(listOf("Ann"), room.place.first().players)
+    }
+
+    @Test
+    fun aLineIsSentAnExampleOnlyOnceItHasJoined() = runTest {
+        val (hostEnd, guestEnd) = connectedLines()
+        backgroundScope.launch { room.serve(hostEnd) }
+
+        guestEnd.send(FromGuest.AskExample(1).written())
+        guestEnd.send(FromGuest.Join(PROTOCOL, TABLE_WIRE, "Bea").written())
+        guestEnd.send(FromGuest.AskExample(2).written())
+
+        assertEquals(2, guestEnd.incoming.map(::readFromHost).filterIsInstance<FromHost.ExampleFor>().first().asked)
     }
 
     @Test

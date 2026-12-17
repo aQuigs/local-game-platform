@@ -106,13 +106,16 @@ import com.sqftware.gamenight.games.whist.Whist
 import com.sqftware.gamenight.games.whosit.Whosit
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.LONGEST_SAID
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.isTimeUp
 import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.next
+import com.sqftware.gamenight.table.replayed
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -128,6 +131,23 @@ class CatalogTest {
             }
         }
     }
+
+    /** Each move made at its version and not only tried, as a rule or the shuffle may have changed since it was made, and nothing said of one too long to read under the table. */
+    @Test
+    fun everyRecordedGameStillPlaysAndIsToldInShortLines() {
+        val recorded = Catalog.filter { it.recording != null }
+
+        assertTrue("Mao's rules are never told", Mao !in recorded)
+        for (game in recorded) {
+            val recording = checkNotNull(game.recording)
+
+            assertNotNull("${game.name} no longer plays as recorded: make it again with ${remakeRecording(game)}, then write its lines", game.replayed(recording))
+            assertEquals(game.name, emptyList<String>(), (listOf(recording.said) + recording.moves.map { it.said }).filter { it.isBlank() || it.length > LONGEST_SAID })
+        }
+    }
+
+    /** How to make the recording of [game] again once it no longer plays, with the notices it has to show in place of the dots. */
+    private fun remakeRecording(game: Game<*>) = "./gradlew -q :tools:recorder:run --args='${game.name.lowercase()} ${game.recording?.seats} ${game.recording?.moves?.size} 1..100000 ...'"
 
     @Test
     fun everyGameHasAPicture() {

@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Prompt
+import com.sqftware.gamenight.table.Recording
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -162,6 +163,7 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
     override val isPeeked: Boolean get() = game.isPeeked
     override val hasChoices: Boolean get() = game.hasChoices
     override val wire: Int get() = game.wire
+    override val recording: Recording? get() = game.recording
 
     override fun howToPlay(rules: Rules) = game.howToPlay(rules)
 

@@ -3,6 +3,7 @@ package com.sqftware.gamenight.table
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -103,6 +104,14 @@ class MatchTest {
         assertEquals("as a clock ticks", listOf("That's too many", "10"), seats(2).map { tried.timeUp().snapshot(it).view.notice?.text })
         assertNull("a second tap", tried.play(Seat(0), taking(3), seen = 0))
         assertEquals(listOf("8", "8"), tried.afterPlaying(seat = 0, take = 2).let { next -> seats(2).map { next.snapshot(it).view.notice?.text } })
+    }
+
+    @Test
+    fun aRecordingNoLongerPlaysOnceOneOfItsMovesIsOnlyTried() {
+        fun recording(take: Int) = Recording(seats = 2, seed = 0, "", listOf(Recorded(Seat(0), taking(take), "")))
+
+        assertNotNull(Guessing(hasHands = true).replayed(recording(2)))
+        assertNull(Guessing(hasHands = true).replayed(recording(3)))
     }
 
     @Test

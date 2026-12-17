@@ -6,7 +6,6 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
-import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.wordsAfter
 import java.util.UUID
@@ -107,7 +106,13 @@ class Room(
         /** A game may come to show what is newer than it says, where no test has played it that far. */
         fun canShow(snapshot: Snapshot) = wire >= TABLE_WIRE || snapshot.wordsAfter(wire).isEmpty()
 
-        fun canShow(view: TableView) = wire >= TABLE_WIRE || view.wordsAfter(wire).isEmpty()
+        /** What answers [asked] with [answer], which is its still table alone in an app that cannot replay it, and nothing where the app cannot show it at all. */
+        fun answering(asked: Int, answer: Answer?): String {
+            if (answer != null && wire >= TABLE_WIRE) return exampleFor(asked, answer.written)
+
+            val example = answer?.example?.let { if (wire < REPLAYING) Example(it.view, it.players) else it }
+            return FromHost.ExampleFor(asked, example?.takeIf { shown -> shown.views.all { it.wordsAfter(wire).isEmpty() } }).written()
+        }
 
         /** Hears the guest out on what it did in a race, as a job that is over when it has answered or is waited for no longer. */
         fun hearOut(match: Int, upTo: Moment): Job = serving.launch {
@@ -260,10 +265,10 @@ class Room(
         Place(now.game.name, now.names, Seat(0), now.dealt?.match?.links?.first(), now.away, now.guide, now.tonight.standings, now.dealt?.live?.kept?.id, now.look, now.ballot, now.night.goal, now.inLine.map { it.name }, now.free, ballotFor = now.ballotFor.takeIf { now.voting != null })
     }.distinctUntilChanged()
 
-    private val examples = Examples()
-
     /** An example of the table as it now is, for the guide to its game. */
-    suspend fun example(): Example? = seating.value.run { examples.of(game, played, members.size) }
+    suspend fun example(): Example? = answer()?.example
+
+    private suspend fun answer() = seating.value.run { Examples.answer(game, played, members.size) }
 
     /** Each guest's name, and what opens their seat on any device while a game is on. */
     val passes: List<Pair<String, String>> get() = seating.value.members.filter { it.key != null }.map { it.name to it.pass }
@@ -454,7 +459,8 @@ class Room(
                     is FromGuest.Vote -> seating.update { it.voted(it.seatOf(line), message.game, message.isFor) }
                     is FromGuest.Say -> seating.value.run { memberOn(line)?.let { say(it.name, message.text, seatOf(line)) } }
                     is FromGuest.Heard -> line.heard(message.call)
-                    is FromGuest.AskExample -> launch { connection.send(FromHost.ExampleFor(message.asked, example()?.takeIf { line.canShow(it.view) }).written()) }
+                    // Not for a stranger, for whom the host would replay a game
+                    is FromGuest.AskExample -> if (seating.value.memberOn(line) != null) launch { connection.send(line.answering(message.asked, answer())) }
                     else -> Unit
                 }
 

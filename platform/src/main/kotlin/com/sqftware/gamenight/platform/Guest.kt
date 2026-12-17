@@ -9,6 +9,7 @@ import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentSkipListMap
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -190,6 +191,9 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
     private val asked = AtomicInteger()
     private val examples = ConcurrentHashMap<Int, CompletableDeferred<Example?>>()
 
+    // The last example that came, with what it was of
+    private val kept = AtomicReference<Pair<Any, Example?>?>()
+
     val chat = Chat(said) { outbox.trySend(FromGuest.Say(it).written()) }
 
     val visit: StateFlow<Visit> = standing.asStateFlow()
@@ -262,16 +266,20 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
         waiting.cancel()
     }
 
-    /** The host's example of its table as it now is, or null where there is none, or its app has none to give. */
+    /** The host's example of its table as it now is, or null where there is none, or its app has none to give. Asked for once for what it is of, as the page does. */
     suspend fun example(): Example? {
-        if (standing.value.place?.guide?.hasExample != true) return null
+        val place = standing.value.place ?: return null
+        val guide = place.guide?.takeIf { it.hasExample } ?: return null
+
+        val of = Triple(place.game, place.players.size, guide.rules)
+        kept.get()?.let { (was, example) -> if (was == of) return example }
 
         val number = asked.incrementAndGet()
         val answer = CompletableDeferred<Example?>().also { examples[number] = it }
 
         return try {
             outbox.trySend(FromGuest.AskExample(number).written())
-            answer.await()
+            answer.await().also { kept.set(of to it) }
         } finally {
             examples -= number
         }

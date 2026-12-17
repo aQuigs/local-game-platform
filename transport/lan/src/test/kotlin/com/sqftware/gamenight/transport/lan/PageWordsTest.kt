@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.transport.lan
 
+import com.sqftware.gamenight.platform.Example
+import com.sqftware.gamenight.platform.ExampleStep
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.Deck
@@ -11,6 +13,7 @@ import com.sqftware.gamenight.table.PilePlace
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.elementDescriptors
+import kotlinx.serialization.descriptors.elementNames
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -29,6 +32,10 @@ class PageWordsTest {
 
     @Test
     fun everyMove() = assertNamed("offer.js", Move.serializer().names()) { "kind('$it')" }
+
+    @OptIn(ExperimentalSerializationApi::class)
+    @Test
+    fun everyPartOfAnExampleAndItsSteps() = assertNamed("replay.js", (Example.serializer().descriptor.elementNames + ExampleStep.serializer().descriptor.elementNames).distinct()) { ".$it" }
 
     @Test
     fun everyKindOfPiece() = assertNamed("pieces.js", PieceKind.entries.map { it.name }) { " $it: {" }
