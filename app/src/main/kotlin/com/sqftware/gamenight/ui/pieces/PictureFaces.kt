@@ -114,7 +114,7 @@ internal object ModelLook : PieceLook(aspect = 1f, corner = 0f, R.plurals.pieces
 /** The picture of [token], over all of [modifier]'s box. */
 @Composable
 internal fun TokenFace(token: Token, modifier: Modifier, speaks: Boolean = true) {
-    val sheet = tokens.getOrNull(token.picture / TokenSheet.ROOM) ?: return
+    val sheet = token.sheet?.let { tokens[it.ordinal] } ?: return
     val said = token.name.shown().takeIf { speaks }
 
     Box(modifier.clearAndSetSemantics { if (said != null) contentDescription = said }.pictured(sheet, token.picture % TokenSheet.ROOM))

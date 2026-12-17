@@ -431,9 +431,9 @@ data class Headshot(val picture: Int, val name: String, val aside: String = "", 
 
 /**
  * The files of the pictures of [Token]s, each called as its sheet is, with so many pictures across and down. The first has what games
- * share, and any other is one game's own, so that its look is easy to replace.
+ * share, and any other is one game's own, so that its look is easy to replace. Each piece is so much of the [breadth] of its picture, which is how far apart those side by side on a board stand.
  */
-enum class TokenSheet(val columns: Int, val rows: Int = 1) {
+enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 1f) {
     TOKENS(6, 15),
     CHUTESPAWNS(4),
     CANDYPAWNS(4),
@@ -447,8 +447,8 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1) {
     /** Ships, each lying across and then down, from nearly straight above and then from the side, then pegs and the cross over a ship that is sunk. */
     FLEET(5, 5),
 
-    /** A pawn and then a flag for each kingdom, the three keys, Pegasus and the Dragon. */
-    DARKTOWERPAWNS(5, 3),
+    /** A pawn and then a flag for each kingdom, the three keys, Pegasus and the Dragon. The base of a pawn is two thirds as wide as its picture. */
+    DARKTOWERPAWNS(5, 3, breadth = 0.66f),
 
     /** The keys of a [PrintedBoard.TOWERPAD], each lit. */
     TOWERKEYS(3, 4),
@@ -456,6 +456,9 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1) {
     /** A pawn in each color of a [PrintedBoard.BALDERDASH]. */
     BALDERDASHPAWNS(6),
     ;
+
+    /** How many pictures wide so many are, side by side. */
+    fun wide(count: Int) = 1 + (count - 1) * breadth
 
     /** The [Token.picture] at [index] of this sheet. */
     fun picture(index: Int) = ordinal * ROOM + index
@@ -472,7 +475,10 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1) {
  */
 @Serializable
 @SerialName("token")
-data class Token(val picture: Int, val name: String, val turn: Int = 0, val held: Int? = null) : Piece
+data class Token(val picture: Int, val name: String, val turn: Int = 0, val held: Int? = null) : Piece {
+    /** Unless it is one that this device does not know of. */
+    val sheet: TokenSheet? get() = TokenSheet.entries.getOrNull(picture / TokenSheet.ROOM)
+}
 
 /** As it is seen while its player has picked it. */
 val Piece.inHand: Piece get() = if (this is Token && held != null) copy(picture = held, held = null) else this

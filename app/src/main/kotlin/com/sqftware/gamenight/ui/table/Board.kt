@@ -95,6 +95,7 @@ import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Timer
+import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.outlines
 import com.sqftware.gamenight.ui.Mark
 import com.sqftware.gamenight.ui.pieces.FillingFace
@@ -344,7 +345,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     /** Whether it has all the height there is. */
     private fun PileView.isFannedToEnd(cell: PilePlace.Cell) = layout == PileLayout.FAN && cell.row + cell.rows == rows
 
-    /** Its pieces side by side in the middle of its [box], in as many rows as leave them widest, or if they are only moved about a board two cells or what a printed one has for them, with so much of it left [above] them. */
+    /** Its pieces side by side in the middle of its [box], as close as the breadth of the [Token]s of their sheet lets them, in as many rows as leave them widest, or if they are only moved about a board two cells or what a printed one has for them, with so much of it left [above] them. */
     private fun inRows(pile: PileView, size: DpSize, box: DpRect, above: Float = 0f): Spread {
         val room = box.height * (1 - above)
         val aspect = pile.kind.look.aspect
@@ -354,17 +355,19 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         val isSpread = pile.layout == PileLayout.SPREAD || pile.layout == PileLayout.SUPPLY
         val places = if (isSpread) pile.places else emptyList()
         val count = (pile.pieces.size + pile.gaps.size).takeIf { isSpread && it > 0 } ?: 1
+        val breadth = (pile.pieces.firstOrNull() as? Token)?.sheet?.breadth ?: 1f
 
         fun rows(across: Int) = (count + across - 1) / across
-        fun widest(across: Int) = minOf(box.width / across, room / (rows(across) * aspect), if (pile.kind.isCard || pile.kind.look.run { isBuiltIn || rise > 0 }) Dp.Infinity else print?.run { size.width * columns / abreast } ?: (size.width * 2))
+        fun widest(across: Int) = minOf(box.width / (1 + (across - 1) * breadth), room / (rows(across) * aspect), if (pile.kind.isCard || pile.kind.look.run { isBuiltIn || rise > 0 }) Dp.Infinity else print?.run { size.width * columns / abreast } ?: (size.width * 2))
 
         val across = (count downTo 1).maxBy(::widest)
         val each = widest(across)
+        val step = each * breadth
         val piece = each * IN_ROW
-        val left = (box.width - each * across + each - piece) / 2
+        val left = (box.width - step * (across - 1) - piece) / 2
         val top = box.height - room + (room - each * aspect * rows(across) + (each - piece) * aspect) / 2
 
-        return Spread(box, box, piece, at = { (places.getOrNull(it) ?: 0).let { index -> DpOffset(left + each * (index % across), top + each * aspect * (index / across)) } })
+        return Spread(box, box, piece, at = { (places.getOrNull(it) ?: 0).let { index -> DpOffset(left + step * (index % across), top + each * aspect * (index / across)) } })
     }
 
     /** Tiles one on another, on their sides where they are larger so. */

@@ -493,9 +493,14 @@ function drawToken(pile, position, looks = '') {
     return drawOnBoard(pile, position, looks, 'token', h('i', { style: `${tokenAt(looks.includes('picked') ? held : picture)}; rotate: ${turn}deg` }));
 }
 
+const sheetOf = (picture) => TOKENS.sheets[Math.floor(picture / TOKENS.room)];
+
+/** How much of the width of its picture a piece is, which is how far apart those side by side stand. */
+export const breadthOf = (piece) => (piece?.type === 'token' && sheetOf(piece.picture)?.[3]) || 1;
+
 /** Where the picture of a token is on its sheet. */
 export function tokenAt(picture) {
-    const [sheet, across, down] = TOKENS.sheets[Math.floor(picture / TOKENS.room)];
+    const [sheet, across, down] = sheetOf(picture);
 
     return sheetAt(sheet, picture % TOKENS.room, across, down);
 }
