@@ -28,6 +28,7 @@ import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.platform.CodeScanner
 import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Cues
+import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.Music
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Place
@@ -56,6 +57,7 @@ import com.sqftware.gamenight.ui.setup.SetupScreen
 import com.sqftware.gamenight.ui.setup.nameOf
 import com.sqftware.gamenight.ui.sound.SoundScreen
 import com.sqftware.gamenight.ui.stats.StatsScreen
+import com.sqftware.gamenight.ui.table.LocalHeard
 import com.sqftware.gamenight.ui.table.LocalSettings
 import com.sqftware.gamenight.ui.table.MenuItem
 import com.sqftware.gamenight.ui.table.PassedAround
@@ -193,9 +195,9 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
         )
 
         // What each of these last collected belongs to its own table, and must not show for a moment at the next one
-        is Screen.Playing -> key(screen) { OnThisPhone(screen, model) }
+        is Screen.Playing -> key(screen) { OnThisPhone(screen, model, cues) }
 
-        is Screen.Hosting -> key(screen) { Hosted(screen, model, onTell = tell) }
+        is Screen.Hosting -> key(screen) { Hosted(screen, model, cues, onTell = tell) }
 
         is Screen.Finding -> key(screen) {
             val looks = remember(network) { network.missing() == null }
@@ -220,7 +222,7 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
             )
         }
 
-        is Screen.Visiting -> key(screen) { Visited(screen, model) }
+        is Screen.Visiting -> key(screen) { Visited(screen, model, cues) }
     }
 
     model.lost?.let { lost ->
@@ -243,19 +245,20 @@ private fun SettingScreen(setting: Setting, model: GameNightModel, onBack: () ->
     Setting.LOOK -> LookScreen(model.look, model.wording, onChange = model::wear, onReword = model::reword, onBack)
 }
 
-/** A [table] whose menu opens those [offered] over it. They are kept out of it, to stay open as it turns to another player or game. */
+/** A [table] whose menu opens those [offered] over it, where what its player alone hears is given by [cues]. They are kept out of it, to stay open as it turns to another player or game. */
 @Composable
-private fun WithSettings(model: GameNightModel, offered: List<Setting> = Setting.entries, table: @Composable () -> Unit) {
+private fun WithSettings(model: GameNightModel, cues: Cues, offered: List<Setting> = Setting.entries, table: @Composable () -> Unit) {
     var opened by rememberSaveable { mutableStateOf<Setting?>(null) }
     val close = { opened = null }
+    val heard = remember(model, cues) { { cue: Heard -> model.tableCues.hear(cue, cues) } }
 
-    CompositionLocalProvider(LocalSettings provides remember(offered) { offered.map { MenuItem(it.title) { opened = it } } }, table)
+    CompositionLocalProvider(LocalSettings provides remember(offered) { offered.map { MenuItem(it.title) { opened = it } } }, LocalHeard provides heard, content = table)
 
     opened?.let { OverAll(close) { _ -> SettingScreen(it, model, onBack = close) } }
 }
 
 @Composable
-private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel) {
+private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel, cues: Cues) {
     val setup = screen.setup
     val game = setup.game
     val players = screen.links.mapNotNull { it.seat }.map { Player(it, if (setup.players == 1) model.player.name else setup.nameOf(it)) }
@@ -264,7 +267,7 @@ private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel) {
         TableScreen(players, links, role, game.name, game.guide(setup.played), model.handOrders, onlookers, model.told.notices) { model.notebooks[screen.game.id, it] }
     }
 
-    WithSettings(model) {
+    WithSettings(model, cues) {
         if (game.isPassedAround) {
             PassedAround(players, screen.links, role, screen.looker, onLook = { screen.looker = it }) { link, onlookers -> table(listOf(link), if (game.isPeeked) onlookers else emptyList()) }
         } else {
@@ -274,7 +277,7 @@ private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel) {
 }
 
 @Composable
-private fun Hosted(screen: Screen.Hosting, model: GameNightModel, onTell: (String) -> Unit) {
+private fun Hosted(screen: Screen.Hosting, model: GameNightModel, cues: Cues, onTell: (String) -> Unit) {
     val needNewLink = stringResource(R.string.invite_moved)
     LaunchedEffect(Unit) {
         // The lobby has no menu, and its invite is in plain sight
@@ -283,11 +286,11 @@ private fun Hosted(screen: Screen.Hosting, model: GameNightModel, onTell: (Strin
 
     val place = screen.table.place.collectAsState(initial = null).value ?: return
 
-    Chatting(screen.chat, place.me, watchers = place.watchers) { Hosted(screen, place, model, onTell) }
+    Chatting(screen.chat, place.me, watchers = place.watchers) { Hosted(screen, place, model, cues, onTell) }
 }
 
 @Composable
-private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, onTell: (String) -> Unit) {
+private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, cues: Cues, onTell: (String) -> Unit) {
     val table = screen.table
     val link = place.link
     val ballot = place.ballot
@@ -301,7 +304,7 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
         link != null -> {
             val role = Role.Host(onInvite = { isInviting = true }, onPlayAgain = table::deal, onPause = table::pause, onEnd = table::gather, onVote = takeVote, onGoOn = table::goOnWithout, next = place.nextForWatchers())
 
-            WithSettings(model) {
+            WithSettings(model, cues) {
                 TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }, watchers = place.watchers, premoves = model.premoves) { model.notebooks[place.match, it] }
             }
             if (isInviting) {
@@ -392,7 +395,7 @@ private fun waysIn(screen: Screen.Hosting, model: GameNightModel): WaysIn {
 }
 
 @Composable
-private fun Visited(screen: Screen.Visiting, model: GameNightModel) {
+private fun Visited(screen: Screen.Visiting, model: GameNightModel, cues: Cues) {
     val visit by screen.visited.visit.collectAsState()
     val table = screen.visited.table
     val place = visit.place
@@ -410,7 +413,7 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel) {
 
                 else -> Chatting(screen.chat, place.me, visit.returning, place.watchers) {
                     // Not their look, which is the host's here
-                    WithSettings(model, listOf(Setting.SOUND)) {
+                    WithSettings(model, cues, listOf(Setting.SOUND)) {
                         if (link == null) {
                             GuestLobby(place, visit.returning, model.favorites, onVote = screen.visited::vote, onLeave = model::home)
                         } else {

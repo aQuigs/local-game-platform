@@ -1,4 +1,4 @@
-import { h } from './dom.js';
+import { h, tip } from './dom.js';
 import { SLOP, follow, swallowClick } from './drag.js';
 import { lookOf } from './pieces.js';
 
@@ -19,10 +19,6 @@ const FACE_UP = `.table ${FACE_SEEN}`;
 // Flagged once the tip on holding a piece has been shown, as the app's `HOLD_TIP`
 const HOLD_TIP = 'tip:hold';
 let isTipped = Boolean(localStorage.getItem(HOLD_TIP));
-
-// How far over what it points at, and how near the middle of the window, as wide as it may be, to stay in it
-const ABOVE = 8;
-const EDGE = 152;
 
 // How long it shows, unless the pointer goes down first, as in the app
 const TIP = 5_000;
@@ -79,19 +75,8 @@ export function tipHold(pileOf) {
 
     isTipped = true;
     localStorage.setItem(HOLD_TIP, 'shown');
-    const { left, top, width } = held.getBoundingClientRect();
-    const at = `left: clamp(${EDGE}px, ${left + width / 2}px, calc(100vw - ${EDGE}px)); top: ${top - ABOVE}px`;
     const isCard = lookOf(pileOf(held.closest('[data-pile]')?.dataset.pile) ?? {}).isCard;
-    const tip = h('div', { class: 'tip', role: 'status', style: at }, `Hold a ${isCard ? 'card' : 'piece'} to see it large`);
-    const gone = () => {
-        tip.remove();
-        removeEventListener('pointerdown', gone);
-    };
-
-    // Clicks go through it, and the first goes where it was meant
-    document.body.append(tip);
-    addEventListener('pointerdown', gone, { once: true });
-    setTimeout(gone, TIP);
+    tip(held, `Hold a ${isCard ? 'card' : 'piece'} to see it large`, TIP);
 }
 
 /**

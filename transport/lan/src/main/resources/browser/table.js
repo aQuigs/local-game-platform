@@ -61,6 +61,12 @@ const plain = (text) => text?.replace(/[♣♦♥♠]/g, '$&\uFE0E');
 
 export const isWide = matchMedia('(orientation: landscape)');
 
+/** What the game says, with the names of the `players` it speaks of. */
+const namedAmong = (players, words) => words?.replace(/\{(\d+)\}/g, (_, seat) => players[seat] ?? '');
+
+/** What a notice says, of the one of the `players` it is about, if any. */
+export const spoken = (players, { seat, text }) => [players[seat], plain(namedAmong(players, text))].filter(Boolean).join(' ');
+
 // The boards that are pictures, triangles or dotted paper, by the shade of their cells
 const PICTURED = { PIT: 'painted pits', PEGHOLE: 'painted pegholes', FIELD: 'painted field', DIMPLE: 'painted dimples', CROSSING: 'painted crossings', TRIANGLE_UP: 'triangular', TRIANGLE_DOWN: 'triangular', DOTTED: 'dot-paper', BETWEEN_DOTS: 'dot-paper' };
 
@@ -154,12 +160,11 @@ export const paysToRead = (moves) => moves.some(({ type, feature }) => type === 
 
 /** Any game's table, with this seat nearest and the others across from it, its hand sorted by `order`, its notebook open if there are `notes`, and what it has `told` to look back on. */
 export function table({ place, showing, returning, chat }, offer, { order, isAside, isWhole: seesWhole, notes, reading, told, played: sent }, act) {
-    /** What the game says, with players' names for the seats it speaks of. */
-    const named = (words) => words?.replace(/\{(\d+)\}/g, (_, seat) => place.players[seat] ?? '');
+    const named = (words) => namedAmong(place.players, words);
 
     const lettered = initials(place.players);
 
-    /** What is printed on a piece, likewise, or written there in a seat's initial. */
+    /** What is printed on a piece, with players' names for the seats it speaks of, or written there in a seat's initial. */
     const worded = (piece) => (['phrase', 'panel'].includes(piece?.type) ? { ...piece, words: named(piece.words), lead: named(piece.lead), timer: TIMED.includes(piece.make) ? showing.timer : undefined }
         : piece?.type === 'initial' ? { ...piece, letters: lettered[piece.seat] } : piece);
 
@@ -240,7 +245,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         // As of a bid
         const isCountedBeside = pile.pieces[0]?.type === 'die';
 
-        return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''} ${isForChips ? 'for-chips' : ''}`, ...(isForChips && { 'data-purse': keyOf(pile.id), 'data-chips': pile.chips?.join(' ') ?? '' }), ...won(pile), style: style({ count: slots.length }), ...(isOne && { role: 'img', 'aria-label': pile.label }) },
+        return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''} ${isForChips ? 'for-chips' : ''}`, 'data-at': keyOf(pile.id), ...(isForChips && { 'data-purse': keyOf(pile.id), 'data-chips': pile.chips?.join(' ') ?? '' }), ...won(pile), style: style({ count: slots.length }), ...(isOne && { role: 'img', 'aria-label': pile.label }) },
             h('div', { class: `cards ${pile.pieces.length > 1 && !isCountedBeside ? 'deep' : ''}`, onclick: pressed && (({ target }) => target.closest('button') || pressed()), 'data-tally': isLoose && !isNamed(pile) && pile.pieces.length ? `${pile.pieces.length}` : pile.tally }, isCountedBeside && stacked && pile.pieces.length > 0 && h('strong', {}, `${pile.pieces.length} ×`), slots),
             (isNamed(pile) || (fanned && pile.label)) && h('small', {}, isCountedBeside ? pile.label : `${pile.label} ${pile.pieces.length > (fanned ? 0 : 1) ? pile.pieces.length : ''}`),
             isForChips ? drawStacks(pile.chips) : drawChips(pile.chips),
@@ -369,7 +374,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             // Clear of the frame around the middle
             const clear = isMarquee ? `; padding: ${[row === 1, column + wide === columns - 1, row + tall === rows - 1, column === 1].map((isAtEdge) => `calc(var(--card) * ${isAtEdge ? .27 : 0})`).join(' ')}` : '';
 
-            return h(onclick && !isApart ? 'button' : 'div', { class: marked, style: lies + own + clear, onclick: isApart ? undefined : onclick, 'aria-label': [whose + pile.label, held].filter(Boolean).join(', '), ...won(pile) },
+            return h(onclick && !isApart ? 'button' : 'div', { class: marked, style: lies + own + clear, onclick: isApart ? undefined : onclick, 'aria-label': [whose + pile.label, held].filter(Boolean).join(', '), 'data-at': keyOf(pile.id), ...won(pile) },
                 isDotted && h('i', { class: 'dot' }),
                 isBet && drawBets(pile, wide, long, columns / print.chipsAbreast),
                 isColored && h('em', { style: `--letters: ${pile.label.length}` }, pile.label),
@@ -579,8 +584,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         return [pages, dots, ...all.filter((button) => !said.includes(button))];
     }
 
-    const spoken = ({ seat, text }) => [place.players[seat], plain(named(text))].filter(Boolean).join(' ');
-    const said = view.notice && spoken(view.notice);
+    const said = view.notice && spoken(place.players, view.notice);
     // Not while a slap that lands low could open it, where a button is clear of it
     const isRaced = showing.moves.some(({ type, at }, index) => showing.promptedSince?.[index] != null && (type !== 'say' || at?.length));
     const looksBack = !isRaced && told.some((notice) => JSON.stringify(notice) !== JSON.stringify(view.notice));
@@ -649,7 +653,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     const over = [
         held(),
         showing.places && !isAside && result(),
-        reading === 'told' && overAll('What happened', h('div', { class: 'guide' }, told.map((notice) => h('p', {}, spoken(notice)))), act.read),
+        reading === 'told' && overAll('What happened', h('div', { class: 'guide' }, told.map((notice) => h('p', {}, spoken(place.players, notice)))), act.read),
         reading === 'stats' && showing.results && overAll(place.game, stats(showing.results, place.players), act.read),
         notes && view.notebook && h('div', { class: 'over' }, h('section', { class: 'sheet notebook' }, scoreSheet(view.notebook, notes), h('button', { class: 'main', onclick: act.note }, 'Close'))),
     ];

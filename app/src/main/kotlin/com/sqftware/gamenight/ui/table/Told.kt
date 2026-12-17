@@ -9,7 +9,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.SeatLink
+import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.OverAll
@@ -60,6 +63,23 @@ internal fun List<Notice>.hearing(before: Notice?, now: TableView): List<Notice>
     val isBack = before != null && said == firstOrNull()
 
     return if (said == null || said == before || isBack || now.hidesMoves && said.seat == null) this else (listOf(said) + dropWhile { it.isPassing }).take(MOST_TOLD)
+}
+
+/** Whether this is [before] but for what is said, as a try that was refused leaves it, which is no move. Only where moves are hidden can one be. The page's `isRefused` has it the same. */
+internal fun TableView.isRefused(before: TableView?): Boolean = hidesMoves && copy(notice = before?.notice) == before
+
+/** Whether the host answers with this a move its seat made on [tried], and does not only tell it of someone else's. The page's `answers` has it the same. */
+internal fun Snapshot.answers(tried: Snapshot): Boolean = version > tried.version && offeredSince == version
+
+/** The pile a try of it is made at: where it goes, or else what it moves. The page's `triedAt` has it the same. */
+internal val Move.triedAt: PileId? get() = when (this) {
+    is Move.Play -> to
+    is Move.Take -> to
+    is Move.Flip -> to
+    is Move.Swap -> with
+    is Move.Roll -> pile
+    is Move.Flick -> pile
+    else -> null
 }
 
 /** All that was [told], over the whole screen. */

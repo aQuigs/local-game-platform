@@ -1,5 +1,9 @@
 const SVG = ['svg', 'g', 'image', 'use', 'circle', 'rect', 'path', 'text'];
 
+// How far over what it points at a tip is, and how near the middle of the window, as wide as it may be, to stay in it
+const ABOVE = 8;
+const EDGE = 152;
+
 /** An element. Its children are elements or text, never markup: much of the text is what another player typed. */
 export function h(tag, { onclick = null, onsubmit = null, ...attributes } = {}, ...children) {
     const space = SVG.includes(tag) ? 'http://www.w3.org/2000/svg' : 'http://www.w3.org/1999/xhtml';
@@ -18,6 +22,23 @@ export const style = (values) => Object.entries(values).map(([name, value]) => `
 
 /** A row of a table, with each of `columns` in a `cell`. */
 export const row = (cell, ...columns) => h('tr', {}, columns.map((words) => h(cell, {}, `${words}`)));
+
+/** Says `words` over `node` for so many milliseconds, or until the pointer goes down first, and gives what puts it away sooner. Clicks go through it, and the first goes where it was meant. */
+export function tip(node, words, lasts) {
+    const { left, top, width } = node.getBoundingClientRect();
+    const said = h('div', { class: 'tip', role: 'status', style: `left: clamp(${EDGE}px, ${left + width / 2}px, calc(100vw - ${EDGE}px)); top: ${top - ABOVE}px` }, words);
+    const gone = () => {
+        said.remove();
+        removeEventListener('pointerdown', gone);
+        clearTimeout(going);
+    };
+    const going = setTimeout(gone, lasts);
+
+    document.body.append(said);
+    addEventListener('pointerdown', gone, { once: true });
+
+    return gone;
+}
 
 /** Something to read over the whole page, which a click anywhere on it closes. */
 export const overAll = (title, content, onclick) => h('div', { class: 'over', onclick }, h('section', { class: 'sheet' }, h('h1', {}, title), content, h('button', { class: 'main' }, 'Close')));

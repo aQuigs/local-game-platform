@@ -1,9 +1,15 @@
 package com.sqftware.gamenight.ui.table
 
+import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.stillTable
+import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.transport.lan.node
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,17 +32,70 @@ class ToldTest {
     private fun shown(said: String?, about: Seat? = null, hidesMoves: Boolean = true) =
         TableView(emptyList(), said?.let { Notice(it, about) }, hidesMoves = hidesMoves)
 
+    /** The lines that [script] prints, which imports from `told.mjs`. */
+    private fun onThePage(script: String) = folder.node(mapOf("told.mjs" to "/browser/told.js"), "--input-type=module", "--eval", script).inputStream.reader().readLines()
+
     private fun assertTold(expected: List<String>, views: List<TableView>) {
         val inTheApp = views.foldIndexed(emptyList<Notice>()) { at, told, now -> told.hearing(views.getOrNull(at - 1)?.notice, now) }
-        val script = """
+        val onThePage = onThePage(
+            """
             import { hearing } from './told.mjs';
             const views = ${Json.encodeToString(views)};
             console.log(views.reduce((told, now, at) => hearing(told, views[at - 1]?.notice, now), []).map(({ text }) => text).join('\n'));
-        """
-        val onThePage = folder.node(mapOf("told.mjs" to "/browser/told.js"), "--input-type=module", "--eval", script).inputStream.reader().readLines()
+            """,
+        )
 
         assertEquals(expected, inTheApp.map { it.text })
         assertEquals(expected, onThePage)
+    }
+
+    @Test
+    fun aTryCameBackWhereItsAnswerLeavesTheTableAsItWasButForWhatIsSaid() {
+        fun table(held: String, said: Notice? = null, hidesMoves: Boolean = true) = TableView(listOf(PileView(PileId("pile"), "Pile", PileLayout.HEAP, cards(held))), said, hidesMoves = hidesMoves)
+        val tried = table("9C 5H")
+        val answers = listOf(
+            table("9C 5H", Notice("That can't go there")),
+            // Played after all, or where nothing is only a try
+            table("9C 5H 6C", Notice("The discards are shuffled into a new deck")),
+            table("9C 5H", Notice("That can't go there"), hidesMoves = false),
+        )
+        val expected = listOf(true, false, false)
+
+        assertEquals(expected, answers.map { it.isRefused(tried) })
+        assertEquals(
+            expected.map { "$it" },
+            onThePage(
+                """
+                import { isRefused } from './told.mjs';
+                const tried = ${Json.encodeToString(tried)};
+                console.log(${Json.encodeToString(answers)}.map((now) => isRefused(now, tried)).join('\n'));
+                """,
+            ),
+        )
+    }
+
+    @Test
+    fun aSnapshotAnswersAMoveOnlyWhereItsSeatIsOfferedMovesAnewSinceThen() {
+        val tried = Snapshot(version = 4, TableView(emptyList()), emptyList(), offeredSince = 2, emptySet(), outcome = null)
+        val nows = listOf(tried.copy(version = 5, offeredSince = 5), tried.copy(version = 5), tried.copy(offeredSince = 4))
+        val expected = listOf(true, false, false)
+        fun written(snapshot: Snapshot) = """{"version":${snapshot.version},"offeredSince":${snapshot.offeredSince}}"""
+
+        assertEquals(expected, nows.map { it.answers(tried) })
+        assertEquals(
+            expected.map { "$it" },
+            onThePage("import { answers } from './told.mjs'; console.log([${nows.joinToString { written(it) }}].map((now) => answers(now, ${written(tried)})).join('\\n'));"),
+        )
+    }
+
+    @Test
+    fun aTryIsMadeWhereItGoesOrElseAtWhatItMoves() {
+        val (hand, pile, dice) = listOf("hand", "pile", "dice").map(::PileId)
+        val moves = listOf(Move.Play(hand, listOf(0), pile), Move.Take(pile, hand), Move.Flip(pile, hand), Move.Swap(hand, 0, pile, 1), Move.Roll(dice), Move.Say("pass"))
+        val expected = listOf("pile", "hand", "hand", "pile", "dice", "")
+
+        assertEquals(expected, moves.map { it.triedAt?.name.orEmpty() })
+        assertEquals(expected, onThePage("import { triedAt } from './told.mjs'; console.log(${Json.encodeToString(moves)}.map((move) => triedAt(move)?.name ?? '').join('\\n'));"))
     }
 
     @Test

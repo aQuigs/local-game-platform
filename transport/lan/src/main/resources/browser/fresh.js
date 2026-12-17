@@ -2,13 +2,13 @@
 // both, as FreshTest makes sure
 
 import { isHand } from './offer.js';
+import { isRefused } from './told.js';
 
 /** How long it is marked, in milliseconds. */
 export const FRESH = 4000;
 
 const write = JSON.stringify;
 const handOf = ({ piles }, seat) => piles.find((pile) => pile.id.seat === seat && isHand(pile) && pile.kind !== 'DIE');
-const wordless = (view) => write({ ...view, notice: undefined });
 
 /** Where in `pieces` one like each of `others` is, from the last. */
 function placesOf(pieces, others) {
@@ -30,7 +30,7 @@ function without(pieces, others) {
 export function seeing(fresh, now, seat) {
     const { view, held = [], away = [], pieces = [], hasMoved } = fresh;
     if (write(now) === write(view)) return fresh;
-    if (view && now.hidesMoves && wordless(now) === wordless(view)) return { ...fresh, view: now, hasMoved: false };
+    if (isRefused(now, view)) return { ...fresh, view: now, hasMoved: false };
 
     const { pieces: hand = [], gaps = [] } = handOf(now, seat) ?? {};
     const gained = without(hand, held).filter((piece) => !piece?.property || !held.some((old) => old?.property === piece.property));

@@ -51,7 +51,7 @@ class FreshTest {
                 console.log(Object.keys(marking(views.at(-1), fresh, 0).piles[0].glow ?? {}).join(' '));
             });
         """
-        val onThePage = folder.node(mapOf("fresh.mjs" to "/browser/fresh.js", "offer.js" to "/browser/offer.js"), "--input-type=module", "--eval", script).inputStream.reader().readLines()
+        val onThePage = folder.node(mapOf("fresh.mjs" to "/browser/fresh.js", "offer.js" to "/browser/offer.js", "told.js" to "/browser/told.js"), "--input-type=module", "--eval", script).inputStream.reader().readLines()
 
         assertEquals(cases.map { it.first }, inTheApp)
         assertEquals(cases.map { it.first }, onThePage)

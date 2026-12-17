@@ -173,15 +173,22 @@ internal fun BoxScope.HoldTip(ui: TableUi, drawn: Drawn, hand: Spot?) {
 
         val place = drawn.cards.keys.filter { ui.view.faceAt(it) != null }.minByOrNull { if (it.pile == hand?.pile?.id) 0 else 1 } ?: return@LaunchedEffect
 
-        held = drawn.cards.getValue(place).box.translate(-drawn.corner) to (ui.view.pile(place.pile)?.kind?.isCard == true)
+        held = drawn.cards.getValue(place).box to (ui.view.pile(place.pile)?.kind?.isCard == true)
     }
 
     held?.let { (box, isCard) ->
-        val size = with(LocalDensity.current) { box.size.toDpSize() }
         val words = stringResource(if (isCard) R.string.tip_hold_card else R.string.tip_hold_piece)
 
-        OnceTip(HOLD_TIP, words, Modifier.align(Alignment.TopStart).offset { box.topLeft.round() }.size(size), ready) {}
+        OnceTip(HOLD_TIP, words, over(box, drawn), ready) {}
     }
+}
+
+/** Where a tip lies over a [box] of the screen, on the table [drawn] there. */
+@Composable
+internal fun BoxScope.over(box: Rect, drawn: Drawn): Modifier {
+    val size = with(LocalDensity.current) { box.size.toDpSize() }
+
+    return Modifier.align(Alignment.TopStart).offset { box.translate(-drawn.corner).topLeft.round() }.size(size)
 }
 
 /** Draws the piece that is looked at, as it can be seen now, over the whole table. */

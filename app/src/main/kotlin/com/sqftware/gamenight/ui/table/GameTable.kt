@@ -209,9 +209,13 @@ private fun OpenTable(
 ) {
     val drawn = LocalFlight.current.drawn
     val plan = TablePlan(ui.view, ui.seats, order, racks, drawn.played, seesWhole)
+    var tried by remember { mutableStateOf<Tried?>(null) }
     val touches = rememberTouches(ui) { seat, move ->
         // Not what is picked once the move is answered, which may be the next already. One only set aside has yet to leave
-        if (!ui.premoves.offers(move)) drawn.played = move.pieces
+        if (!ui.premoves.offers(move)) {
+            drawn.played = move.pieces
+            tried = Tried.of(move, ui.newest?.value)
+        }
         onMove(seat, move)
     }
     val rack = plan.hand?.takeIf { it.look.rack != null }
@@ -370,6 +374,7 @@ private fun OpenTable(
         Flying(LocalFlight.current, ui.view)
         PieceCloseup(closeup, ui)
         HoldTip(ui, drawn, plan.hand)
+        RefusalTip(tried, ui.newest, drawn)
     }
 }
 

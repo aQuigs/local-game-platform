@@ -50,7 +50,7 @@ internal data class Fresh(val view: TableView? = null, val held: List<Piece?> = 
     fun seeing(now: TableView, seat: Seat): Fresh {
         if (now == view) return this
         // A try that was refused is no move
-        if (now.hidesMoves && now.copy(notice = view?.notice) == view) return copy(view = now, hasMoved = false)
+        if (now.isRefused(view)) return copy(view = now, hasMoved = false)
 
         val pile = now.handOf(seat)
         val hand = pile?.pieces.orEmpty()
