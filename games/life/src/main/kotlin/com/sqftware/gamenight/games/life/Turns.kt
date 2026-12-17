@@ -101,13 +101,9 @@ internal fun LifeState.tookTile(from: Seat): LifeState {
 }
 
 internal fun LifeState.retired(to: Estate): LifeState {
-    val retired = changed(turn) { copy(estate = to, spot = null) }
+    val retired = changed(turn) { copy(estate = to, spot = null) }.telling("retires to ${to.title}")
 
-    return when {
-        to == Estate.MILLIONAIRE -> retired.done().telling("retires to ${to.title}")
-        tiles.isEmpty() -> retired.done().telling("retires to ${to.title}, with no LIFE tiles left")
-        else -> retired.done(Task.DrawTile).telling("retires to ${to.title}")
-    }
+    return if (to == Estate.MILLIONAIRE) retired.done() else retired.done(Task.DrawTile)
 }
 
 internal fun LifeState.changed(seat: Seat, change: Player.() -> Player) = copy(players = players.with(seat, player(seat).change()))

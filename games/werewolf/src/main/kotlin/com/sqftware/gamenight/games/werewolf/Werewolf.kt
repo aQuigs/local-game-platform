@@ -184,7 +184,7 @@ object Werewolf : Game<WerewolfState> {
         }
 
     override fun view(state: WerewolfState, seat: Seat): TableView = with(state) {
-        TableView(everyone.map { card(it, seenBy = seat) }, notice, if (stage is Stage.Ending) emptyList() else known(seat) + secrets(seat), deck = Deck.VILLAGE, ask = ask(seat))
+        TableView(everyone.map { card(it, seenBy = seat) }, notice, if (stage is Stage.Ending) emptyList() else known + secrets(seat), deck = Deck.VILLAGE, ask = ask(seat))
     }
 
     private val WerewolfState.everyone get() = seats(roles.size)
@@ -232,8 +232,8 @@ object Werewolf : Game<WerewolfState> {
         )
     }
 
-    /** What everyone knows, but for what [seat] did itself. */
-    private fun WerewolfState.known(seat: Seat): List<Fact> {
+    /** What everyone knows. */
+    private val WerewolfState.known: List<Fact> get() {
         val said: Map<Seat, String> = when (stage) {
             is Stage.Voting if votes.size < living.size -> listOfNotNull(stage.accused).associateWith { "Accused" }
             is Stage.Dark -> emptyMap()
@@ -247,7 +247,7 @@ object Werewolf : Game<WerewolfState> {
         }
 
         return listOfNotNull(Fact("Wolves", "${wolves.size}"), news) +
-            (said - seat).map { (of, word) -> Fact(word, seats = setOf(of)) }
+            said.map { (of, word) -> Fact(word, seats = setOf(of)) }
     }
 
     /** What [seat] sees only while it peeks. */

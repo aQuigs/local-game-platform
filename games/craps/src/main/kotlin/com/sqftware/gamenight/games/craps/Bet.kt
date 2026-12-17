@@ -96,11 +96,15 @@ sealed interface Bet {
         override fun after(thrown: Throw, point: Int?, since: Set<Int>) = if (point == null) Verdict.Stands else later(thrown.total, number, wins = Verdict.Wins(pays))
     }
 
-    /** On a pair, before any other way to come to its [number]. */
+    /** On a pair, before any other way to come to its [number]. Off on a come-out. */
     data class Hard(val number: Int) : Bet {
         val pays = Pays(if (number == 4 || number == 10) 7 else 9)
 
-        override fun after(thrown: Throw, point: Int?, since: Set<Int>) = if (thrown.total == number && !thrown.isPair) Verdict.Loses else later(thrown.total, number, wins = Verdict.Wins(pays))
+        override fun after(thrown: Throw, point: Int?, since: Set<Int>) = when {
+            point == null -> Verdict.Stands
+            thrown.total == number && !thrown.isPair -> Verdict.Loses
+            else -> later(thrown.total, number, wins = Verdict.Wins(pays))
+        }
     }
 
     /** As a [Place], for less, but never off. */

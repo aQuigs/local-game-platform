@@ -138,12 +138,12 @@ class CrapsTest : GameContract<CrapsState>(Craps) {
     }
 
     @Test
-    fun onAComeOutPlaceBetsAndTheOddsOfAComeBetAreOff() {
+    fun onAComeOutPlaceBetsHardwaysAndTheOddsOfAComeBetAreOff() {
         val come = Bet.ComeOn(6, isDont = false)
-        val state = shooting(Bet.Place(8) to 6, come to 5, Bet.Odds(isDont = false, 6) to 10)
+        val state = shooting(Bet.Place(8) to 6, Bet.Hard(8) to 5, come to 5, Bet.Odds(isDont = false, 6) to 10)
 
         assertEquals(listOf(0, -5, 5), listOf(state.won(4, 4), state.won(3, 4), state.won(2, 4)))
-        assertEquals(mapOf<Bet, Int>(Bet.Place(8) to 6), state.throwing(3, 4).up())
+        assertEquals(mapOf<Bet, Int>(Bet.Place(8) to 6, Bet.Hard(8) to 5), state.throwing(3, 4).up())
         assertEquals(-12, shooting(Bet.ComeOn(6, isDont = true) to 2, Bet.Odds(isDont = true, 6) to 10).won(2, 4))
     }
 

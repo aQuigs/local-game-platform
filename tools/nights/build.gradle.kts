@@ -16,5 +16,9 @@ tasks.withType<Test>().configureEach {
     maxHeapSize = "1g"
     // So that a run is a fresh one whenever what it is asked to play changes
     listOf("NIGHTS", "FIRST_NIGHT").forEach { inputs.property(it, providers.environmentVariable(it).orElse("")) }
-    testLogging.showStandardStreams = providers.environmentVariable("NIGHTS").isPresent
+    // As many nights as were asked for take as long as they take
+    if (providers.environmentVariable("NIGHTS").isPresent) {
+        testLogging.showStandardStreams = true
+        timeout.unset()
+    }
 }

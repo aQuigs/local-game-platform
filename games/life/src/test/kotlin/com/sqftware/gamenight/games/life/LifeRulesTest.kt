@@ -395,11 +395,13 @@ class LifeRulesTest {
     }
 
     @Test
-    fun countrysideAcresHasOneMoreTile() {
+    fun countrysideAcresHasOneMoreTileEvenOnceTheyRunOut() {
         val retiring = midway().landedOn("RETIRE")
+        val runOut = midway().changed(bea) { copy(tiles = listOf(Tile.DANCE)) }.copy(tiles = emptyList()).landedOn("RETIRE")
 
         assertEquals(1, retiring.making(Say.retire(Estate.COUNTRYSIDE)).player(ann).tiles.size)
         assertEquals(0, retiring.making(Say.retire(Estate.MILLIONAIRE)).player(ann).tiles.size)
+        assertEquals(listOf(1, 0), runOut.making(Say.retire(Estate.COUNTRYSIDE)).players.map { it.tiles.size })
     }
 
     @Test
