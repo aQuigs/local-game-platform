@@ -54,9 +54,10 @@ class ScoresTest {
     }
 
     /** What each seat is given where so many share each place. */
-    private fun Prize.given(vararg places: Int): List<Int> {
+    private fun Prize.given(vararg places: Int, partners: Boolean = false): List<Int> {
         val seats = List(places.sum(), ::Seat).iterator()
-        val outcome = outcomeOf(places.map { count -> List(count) { seats.next() }.toSet() })
+        val placed = places.map { count -> List(count) { seats.next() }.toSet() }
+        val outcome = if (partners) outcomeOf(placed, tied = emptySet()) else outcomeOf(placed)
 
         return outcome.places.flatten().map { given(Played(List(places.sum()) { "$it" }, outcome), it) }
     }
@@ -67,6 +68,7 @@ class ScoresTest {
         assertEquals(listOf(5, 3, 0), Prize.PLACES.given(1, 1, 1))
         assertEquals("one side against the other", listOf(5, 5, 0, 0), Prize.PLACES.given(2, 2))
         assertEquals("behind a tie for first", listOf(5, 5, 1, 0), Prize.PLACES.given(2, 1, 1))
+        assertEquals("partners fill one place", listOf(5, 5, 3, 3, 0, 0), Prize.PLACES.given(2, 2, 2, partners = true))
         assertEquals("where nobody won", listOf(0, 0, 0), Prize.PLACES.given(3))
     }
 
