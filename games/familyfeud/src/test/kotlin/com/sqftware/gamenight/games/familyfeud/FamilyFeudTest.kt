@@ -292,6 +292,13 @@ class FamilyFeudTest : GameContract<FeudState>(FamilyFeud) {
     }
 
     @Test
+    fun oneThingIsOneAnswerInEitherForm() {
+        val survey = Survey.all.first { it.ask == "Name something you see at a baseball game besides players" }
+
+        assertEquals(listOf(1, 1), listOf("SECURITY GUARD", "SECURITY GUARDS").map(survey::find))
+    }
+
+    @Test
     fun everySurveyCanBeAsked() {
         for ((ask, answers) in Survey.all) {
             assertTrue(ask, ask.startsWith("Name ") && ask.length <= 90 && answers.size in 4..8 && answers.sumOf { it.points } in 85..99)

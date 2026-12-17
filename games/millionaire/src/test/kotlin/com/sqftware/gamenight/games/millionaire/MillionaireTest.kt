@@ -16,8 +16,10 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
@@ -193,6 +195,13 @@ class MillionaireTest : GameContract<MillionaireState>(Millionaire) {
         assertEquals(listOf(1_000_000, 32_000, 500_000), judged.seats.map(judged::money))
 
         assertEquals(outcomeOf(listOf(setOf(ann), setOf(cat), setOf(bob))), Millionaire.outcome(judged.settled()))
+    }
+
+    @Test
+    fun theAudienceCountsNoRightAnswers() {
+        val results = Millionaire.results(asking(asked = 14, players = 2, out = mapOf(ann to 0)), players = 2, ann to final(0), bob to final(0))
+
+        assertEquals(listOf(0, 1), results.line("Right answers"))
     }
 
     @Test

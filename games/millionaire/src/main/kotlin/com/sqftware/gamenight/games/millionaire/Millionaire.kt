@@ -238,14 +238,17 @@ object Millionaire : Stocked<MillionaireState> {
     override fun takings(state: MillionaireState) = Takings(state.seats.map(state::money))
 
     override val stats: Stats<MillionaireState> = Stats(
-        count("Right answers") { seat -> isJudged && after.replies[seat] == after.question.right },
+        count("Right answers") { seat -> isJudgedFor(seat) && after.replies[seat] == after.question.right },
         count("Lifelines used") { seat -> (after.used - before.used.keys).keys.any { (user) -> user == seat } },
         sum("Phoned as a friend") { seat -> (after.seats - seat).count { after.friend(it) == seat && before.friend(it) != seat } },
-        sum("Money lost", Measure.DOLLARS) { seat -> if (isJudged && after.won[seat.index] == null) sumOf(after.asked) - (after.leftWith(seat) ?: sumOf(after.asked)) else 0 },
+        sum("Money lost", Measure.DOLLARS) { seat -> if (isJudgedFor(seat)) sumOf(after.asked) - (after.leftWith(seat) ?: sumOf(after.asked)) else 0 },
         rounds = Rounds("question", label = "Money after each question", measure = Measure.DOLLARS, points = { state -> state.seats.associate { setOf(it) to state.money(it) } }) { isJudged },
     )
 
     private val Change<MillionaireState>.isJudged get() = starts { it.phase == Phase.JUDGED }
+
+    /** Whether this judged what [seat] answered while still in, and not as the audience. */
+    private fun Change<MillionaireState>.isJudgedFor(seat: Seat) = isJudged && after.won[seat.index] == null
 
     // Whether an answer is right, or what a lifeline leaves, only the host knows
     override fun showsAtOnce(move: Move, view: TableView) = false

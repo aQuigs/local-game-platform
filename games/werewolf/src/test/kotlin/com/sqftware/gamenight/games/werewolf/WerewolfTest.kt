@@ -17,6 +17,7 @@ import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.watched
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -177,6 +178,16 @@ class WerewolfTest {
 
         assertEquals("{0} and {1} accuse {6}. Vote out {6}?", day.accused(villager).notice?.text)
         assertEquals("{0} and {2} want to sleep. Go to sleep?", day.making(wolf, sleep).making(seer, sleep).notice?.text)
+    }
+
+    @Test
+    fun aWatcherSeesEveryAccusationVoteAndWhoIsSafe() {
+        fun WerewolfState.watchedOf(seat: Int) = watched(seats(roles.size).map { Werewolf.view(this, it) }, null).facts.filter { Seat(seat) in it.seats }.map { it.label }
+        val day = start.slept()
+        val kept = day.accused(villager).voting(ayes = 4)
+
+        assertEquals(listOf("→ {0}"), day.pointing(villager, wolf).watchedOf(villager))
+        assertEquals(listOf(listOf("Yes"), listOf("Safe")), listOf(wolf, villager).map { kept.watchedOf(it) })
     }
 
     @Test
