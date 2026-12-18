@@ -3,6 +3,7 @@ package com.sqftware.gamenight
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isOn
@@ -92,6 +93,8 @@ class HostedNightTest {
         var before = table()
 
         compose.playUntil(stall = STALL) {
+            // What a newcomer is told of a game stays over the table until it is put away
+            if (compose.shows(hasContentDescription("Dismiss"))) tap("Dismiss")
             host.answer(showing())?.let { compose.makeByTouch(it) }
             val now = table()
 

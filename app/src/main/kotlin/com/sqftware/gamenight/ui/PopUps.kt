@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -19,15 +21,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.sqftware.gamenight.R
 import com.sqftware.gamenight.ui.theme.insideRail
 
-/** What pops up at a table for a moment: [message] in at most [mostLines], under its [title] if any, which a touch anywhere on it [onTouch]es, as its [actionLabel] may say. */
-class PopUp(val title: String?, override val message: String, val onTouch: () -> Unit, val mostLines: Int = 2, override val actionLabel: String? = null) : SnackbarVisuals {
-    override val withDismissAction = false
-    override val duration = SnackbarDuration.Short
+/**
+ * What pops up at a table for its [duration]: [message] in at most [mostLines], under its [title] if any, which a touch anywhere on it [onTouch]es, as
+ * its [actionLabel] may say, and puts away, as its close button does.
+ */
+class PopUp(
+    val title: String?,
+    override val message: String,
+    val onTouch: () -> Unit,
+    val mostLines: Int = 2,
+    override val actionLabel: String? = null,
+    override val duration: SnackbarDuration = SnackbarDuration.Short,
+) : SnackbarVisuals {
+    override val withDismissAction = true
 }
 
 /** Where what pops up shows, one at a time, whatever pops each up. */
@@ -40,14 +54,19 @@ fun PoppingUp(content: @Composable () -> Unit) {
 
     Box(propagateMinConstraints = true) {
         CompositionLocalProvider(LocalPopUps provides host, content)
-        SnackbarHost(host, Modifier.wrapContentSize(Alignment.TopCenter).insideRail().padding(4.dp)) {
-            val popUp = it.visuals as PopUp
+        SnackbarHost(host, Modifier.wrapContentSize(Alignment.TopCenter).insideRail().padding(4.dp)) { data ->
+            val popUp = data.visuals as PopUp
+            val touched = {
+                data.dismiss()
+                popUp.onTouch()
+            }
 
-            Surface(popUp.onTouch, Modifier.widthIn(max = 400.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHighest, shadowElevation = 6.dp) {
+            Surface(touched, Modifier.widthIn(max = 400.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHighest, shadowElevation = 6.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // Without links, since a tap anywhere on it does what it is for
                     Words(popUp.title, AnnotatedString(popUp.message), Modifier.weight(1f, fill = false), popUp.mostLines)
-                    popUp.actionLabel?.let { Text(it, Modifier.padding(end = 14.dp), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge) }
+                    popUp.actionLabel?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge) }
+                    IconButton(data::dismiss) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.pop_up_dismiss)) }
                 }
             }
         }

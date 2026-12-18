@@ -268,6 +268,11 @@ const act = {
         show();
     },
 
+    putAway() {
+        popped = null;
+        show();
+    },
+
     // Where saying anything is part of the game, as in Mao, a remark closes the chat, so that what comes of it shows
     say(text) {
         line.say(text);
@@ -345,6 +350,8 @@ function changed() {
     if (!before) {
         told = [];
         if (reading !== 'guide') reading = null;
+        // What stays up of a game goes with it, as the app's goes with its table
+        if (popped?.stays) popped = null;
     }
     if (showing) told = hearing(told, before?.view.notice, showing.view);
     // Nobody has asked to see what is dealt next, or what another pile hides
@@ -459,13 +466,12 @@ function chat() {
     return { remarks: remarks ?? [], unread: unread.length, arrival: !chatting && popped };
 }
 
+/** Pops up `what` for a moment, or until it is put away if it `stays`. Nothing takes the place of that, and what is said meanwhile is left to the chat's count of what is unread, where the app's waits its turn. */
 function popUp(what) {
+    if (popped?.stays) return;
     popped = what;
     clearTimeout(popping);
-    popping = setTimeout(() => {
-        popped = null;
-        show();
-    }, POP_UP);
+    if (!what.stays) popping = setTimeout(act.putAway, POP_UP);
 }
 
 /** What the game is all for, to pop up with a way to read how to play the first time this browser has it to tell, unless reading that is among these `moves`, as in Mao. */
@@ -480,7 +486,7 @@ function firstGame(moves) {
         act.read('guide');
     };
 
-    return { key, by: `First time playing ${game}?`, text: goal, lines: 3, action: 'How to play', open };
+    return { key, by: `First time playing ${game}?`, text: goal, lines: 3, action: 'How to play', open, stays: true };
 }
 
 const order = () => localStorage.getItem(`order:${line.state.place?.game}`) ?? usualOrder(line.state.showing?.view);
