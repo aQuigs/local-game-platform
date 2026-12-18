@@ -68,10 +68,10 @@ internal class Show(val state: DarkTowerState) {
         last = last.copy(world = world)
     }
 
-    /** Plays [tune] in the dark. */
-    fun play(tune: TowerTune, said: Notice? = null) = add(Tower(last.tower.to, tune = tune), said, tune.millis)
+    /** Plays [tune] in the dark. A [hold] shorter than the tune lets the next beat come while it is still heard. */
+    fun play(tune: TowerTune, said: Notice? = null, hold: Int = tune.millis) = add(Tower(last.tower.to, tune = tune), said, hold)
 
-    fun pause() = add(Tower(last.tower.to), said = null, paced(DARK))
+    fun pause(said: Notice? = null, hold: Int = paced(DARK)) = add(Tower(last.tower.to), said, hold)
 
     /** Turns the drum to [picture] and lights it. */
     fun light(

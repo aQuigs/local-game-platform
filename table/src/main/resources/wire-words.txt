@@ -329,3 +329,4 @@
 122 Example rules:list<HouseRule>= said:String?= steps:list<ExampleStep>=
 122 ExampleStep after:Int gone:list<PileId>= said:String?= view:TableView
 122 type ExampleStep
+123 TowerTune DOOR_OPENS_AND_SHUTS
