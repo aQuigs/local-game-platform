@@ -290,7 +290,7 @@ enum class Glow {
  * of its positions, where an empty cell of a board has the first. [secret] is what its seat sees in place of [pieces] while it
  * peeks, where there is more to see: on the device's screen those lie as anyone nearby may see them. [deck] is what its cards are of, where
  * that is not the table's. [turned] is how pieces of the seat's hand would lie on it, by their positions there, where that is not as they are held.
- * [paid] is what the bet on it has just won, for which a table celebrates.
+ * [paid] is what the bet on it has just won, for which a table celebrates. Where it [playsAtTouch], a touch on a piece that can go only one way, alone, sends it there, with no button to press.
  */
 @Serializable
 data class PileView(
@@ -312,6 +312,7 @@ data class PileView(
     val turned: Map<Int, Piece> = emptyMap(),
     val theirs: List<Int> = emptyList(),
     val paid: Int = 0,
+    val playsAtTouch: Boolean = false,
 ) {
     /** The place along a row of each piece in turn. */
     val places: List<Int> get() = filledPlaces(pieces.size, gaps)

@@ -34,6 +34,7 @@ import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.settled
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -375,12 +376,13 @@ class DiceJiuJitsuTest {
     }
 
     @Test
-    fun tapsAreHeldOnlyWhereAChoiceTakesThePlaceOfTheButtonToCollect() {
+    fun tapsAreHeldWhereTheyChooseForGoodButNotOnTheButtonToCollect() {
         fun DiceJiuJitsuState.holdsTaps() = DiceJiuJitsu.view(this, a).holdsTaps
         val ace = won("A", over = CARDS at "10")
+        val ordinary = bout(side(TWENTY at 7), side(FOUR at 1)).onward()
 
-        assertEquals(listOf(true, true), listOf(ace, won("K", over = CARDS at "Q")).map { it.holdsTaps() })
-        assertEquals(listOf(false, false, false), listOf(bout(side(TWENTY at 7), side(FOUR at 1)).onward(), won("K"), ace.plays(a, swapHats)).map { it.holdsTaps() })
+        assertEquals(List(4) { true }, listOf(ace, won("K", over = CARDS at "Q"), ordinary.plays(a, collect), ace.plays(a, swapHats)).map { it.holdsTaps() })
+        assertFalse(ordinary.holdsTaps())
     }
 
     @Test

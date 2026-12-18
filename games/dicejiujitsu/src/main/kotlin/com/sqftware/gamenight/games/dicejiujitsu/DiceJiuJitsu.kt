@@ -101,6 +101,7 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
     override val options = listOf(diceOption, cardsOption, executionOption)
     override val category = GameCategory.DICE
     override val hasHands = true
+    override val wire = 124
 
     override fun howToPlay(rules: Rules) = listOf(
         "Win all the dice. You each start with the same ${rules[diceOption]} odd dice in a hat.",
@@ -194,9 +195,10 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
             piles + listOfNotNull(taking, out),
             outcome(state)?.lastWord() ?: state.said,
             both.map { Fact("Dice", "${state.side(it).size}", setOf(it)) },
-            // Their buttons come up where the one to collect was, or beside it, and a second tap there would choose for good
+            // Their buttons come up where the one to collect was, or beside it, and a second tap there would choose for good. So would a tap on
+            // a die, which throws it from a hat that may have just changed, as by a swap or a queen
             holdsTaps = when (state.step) {
-                Step.Ordering, Step.Swapping -> true
+                Step.Ordering, Step.Swapping, is Step.Picking -> true
                 is Step.Won -> choices(state, seat).size > 1
                 else -> false
             },
@@ -212,7 +214,7 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
         val sorts = hat.distinct().sorted()
 
         return if (die == null) {
-            pile(hand(seat), "Hat", PileLayout.SPREAD, sorts.map { it.unthrown }).copy(counts = sorts.map { sort -> hat.count { it == sort } })
+            pile(hand(seat), "Hat", PileLayout.SPREAD, sorts.map { it.unthrown }).copy(counts = sorts.map { sort -> hat.count { it == sort } }, playsAtTouch = true)
         } else {
             pile(hand(seat), "", PileLayout.SPREAD, die.faces.map(die::showing))
         }

@@ -121,8 +121,8 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
 
                 when {
                     aside == null -> offer(seat).run {
-                        val made = swap(pile, position) ?: turning(pile, position)
-                        if (made == null) pick(seat) { touch(pile, position) } else if (isLive(made)) onMove(seat, made)
+                        val made = swap(pile, position) ?: turning(pile, position) ?: playing(pile, position)
+                        if (made == null) pick(seat) { touch(pile, position) } else if (isLive(made)) make(seat, made)
                     }
                     // Touched again, a piece that is set aside is put back, until its turn has come: then that makes its move, as the button for it does
                     ui.premoves.offers(aside) -> {
