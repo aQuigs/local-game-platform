@@ -1,7 +1,9 @@
 package com.sqftware.gamenight.table
 
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -125,6 +127,9 @@ sealed interface Move {
     data class Shoot(val pile: PileId, val toward: Int = 0, val fast: Int = 0, val from: Int? = null) : Move {
         override fun covers(move: Move): Boolean = move is Shoot && pile == move.pile && (from == null) == (move.from == null) &&
             move.toward in 0 until AROUND && move.fast in Flick.SLOWEST..Flick.FASTEST && (move.from ?: 0) in 0 until ALONG
+
+        /** Which way it goes, as long as one, across the pile to the right and up it. */
+        val way: Vector get() = radians(toward).let { Vector(sin(it), cos(it)) }
 
         companion object {
             const val AROUND = 3600

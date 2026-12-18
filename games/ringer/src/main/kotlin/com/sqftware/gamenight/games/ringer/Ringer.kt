@@ -29,9 +29,7 @@ import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.roundToInt
-import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -177,9 +175,8 @@ object Ringer : Game<RingerState> {
 
     private fun RingerState.rolling(shots: Map<Seat, Move.Shoot>): RingerState {
         fun Marble.shot(toward: Int) = Ring.Shot(fine(at.x), fine(at.y), toward)
-        val way = { toward: Int -> Move.Shoot.radians(toward).let { Vector(sin(it), cos(it)) } }
 
-        return shots.entries.fold(this) { state, (seat, shot) -> state.copy(marbles = state.withShooter(seat, state.shooter(seat)!!.copy(speed = way(shot.toward) * sent(shot.fast)))) }.copy(
+        return shots.entries.fold(this) { state, (seat, shot) -> state.copy(marbles = state.withShooter(seat, state.shooter(seat)!!.copy(speed = shot.way * sent(shot.fast)))) }.copy(
             step = Step.ROLL,
             shots = seats(players).map { seat -> shots[seat]?.let { shooter(seat)!!.shot(it.toward) } },
             touched = emptySet(),

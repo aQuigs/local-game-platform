@@ -669,6 +669,7 @@ export const LOOKS = {
     YARD: { pile: '' },
     RING: { pile: '' },
     MAZE: { pile: '' },
+    ALLEY: { pile: '' },
     PAPER: { pile: '' },
     PAD: { pile: '' },
     WORD_CARD: { pile: '' },

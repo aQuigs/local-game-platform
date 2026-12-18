@@ -42,10 +42,12 @@ import kotlin.math.sin
 /** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. One that [isAsWide] takes all the width, however little its height. */
 internal class Whole(val aspect: Float, val share: Float = 1f, val isAsWide: Boolean = false, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
 
-internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.TRAY)
+internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.TRAY)
 
 /** Whether what is in a pile of these moves many times a second, so that it is drawn by itself from the newest snapshot, in all the height there is. */
-internal val PieceKind.isLive: Boolean get() = this == PieceKind.POND || this == PieceKind.TUBE || this == PieceKind.DESK || this == PieceKind.YARD || this == PieceKind.RING || this == PieceKind.MAZE
+internal val PieceKind.isLive: Boolean get() = this in Live
+
+private val Live = setOf(PieceKind.POND, PieceKind.TUBE, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY)
 
 /** How long what is in one takes to get to where it is now, which is as long as until it is somewhere else. */
 internal const val GLIDE_MILLIS = 66
@@ -79,6 +81,9 @@ internal class Tilt(degrees: Int) {
     fun seen(at: Aloft) = Offset(at.x, -at.z * cos - at.y * sin)
 
     fun nearness(at: Aloft) = at.z * sin - at.y * cos
+
+    /** Where a point [seen] lies on the level the board is measured up from, to the right and away. */
+    fun onFloor(seen: Offset) = Offset(seen.x, -seen.y / sin)
 }
 
 /** Draws in the units of a [picture] as wide as this, from its corner. */
@@ -95,6 +100,17 @@ internal fun DrawScope.inPicture(picture: Rect, draw: DrawScope.() -> Unit) = (s
  */
 internal fun Modifier.onEachDown(action: (Offset) -> Unit) = pointerInput(Unit) {
     awaitPointerEventScope { while (true) awaitPointerEvent().changes.firstOrNull { it.changedToDown() }?.let { action(it.position / size.width.toFloat()) } }
+}
+
+/** How long the end of a flick is, in milliseconds, which is as fast as the whole of it. */
+internal const val FLICK_END = 90
+
+/** How fast a finger went over the end of a flick, from the times and places on its [trail], in what those are measured in each second. */
+internal fun flicked(trail: List<Pair<Long, Offset>>): Offset {
+    val (until, end) = trail.last()
+    val (since, start) = trail.first { (time) -> until - time < FLICK_END }
+
+    return (end - start) * (1000f / maxOf(until - since, 12))
 }
 
 /** What is on its way [to] where it is now from wherever it was, as [between] has it, in so many [millis]. */
@@ -141,6 +157,7 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here
         PieceKind.YARD -> YardBoard
         PieceKind.RING -> RingBoard
         PieceKind.MAZE -> mazes
+        PieceKind.ALLEY -> AlleyBoard
         PieceKind.PAD -> pads
         PieceKind.WORD_CARD -> WordCardWhole
         PieceKind.STRIP -> paperStrips(pieces.size)

@@ -4,7 +4,10 @@ package com.sqftware.gamenight.table
 typealias Scores = Map<Set<Seat>, Int>
 
 /** Four seats as two sides, with partners across the table from each other. */
-val partners: List<Set<Seat>> = listOf(setOf(Seat(0), Seat(2)), setOf(Seat(1), Seat(3)))
+val partners: List<Set<Seat>> = sides(4)
+
+/** So many seats as two sides, every other seat on each, so that partners sit across from each other. */
+fun sides(players: Int): List<Set<Seat>> = List(2) { side -> (side until players step 2).mapTo(mutableSetOf(), ::Seat) }
 
 val nextHand = Move.Say("Next hand")
 val nextRound = Move.Say("Next round")

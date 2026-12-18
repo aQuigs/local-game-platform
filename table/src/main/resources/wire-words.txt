@@ -352,3 +352,7 @@
 128 maze hole:Int?= knocks:Int= round:Int= x:Int y:Int
 128 tilt ahead:Int= aside:Int= pile:PileId
 128 type maze tilt
+129 AlleyPuck dye:Dye x:Int y:Int
+129 PieceKind ALLEY
+129 alley bumps:Int= clacks:Int= drops:Int= inHand:list<Dye>= knocks:Int= pucks:list<AlleyPuck> slides:list<Int>=
+129 type AlleyPuck alley

@@ -201,6 +201,24 @@ export function swallowClick() {
     addEventListener('pointerdown', () => over.abort(), { capture: true, signal: over.signal });
 }
 
+/** Each pointer event that a browser tells of at once in `move`, in order. */
+export function coalesced(move) {
+    const all = move.getCoalescedEvents?.() ?? [];
+    return all.length ? all : [move];
+}
+
+// How long the end of a flick is, in milliseconds, which is as fast as the whole of it, as in the app's Whole.kt
+export const FLICK_END = 90;
+
+/** How fast a pointer went over the end of a flick, from the `[time, x, y]` on its `trail`, in what those are measured in each second, as the app's `flicked`. */
+export function flicked(trail) {
+    const [until, endX, endY] = trail.at(-1);
+    const [since, startX, startY] = trail.find(([time]) => until - time < FLICK_END);
+    const by = 1000 / Math.max(until - since, 12);
+
+    return [(endX - startX) * by, (endY - startY) * by];
+}
+
 /** Tells `drag` of each move of the pointer that went `down`, and `drop` of its end, up to which what it returns is not aborted. */
 export function follow(down, drag, drop) {
     const over = new AbortController();

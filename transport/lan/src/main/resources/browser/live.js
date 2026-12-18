@@ -3,11 +3,11 @@ const GLIDE = 66;
 
 export const mix = (a, b, by) => a.map((each, at) => each + (b[at] - each) * by);
 
-/** A board seen from so many `degrees` down from level: where a point of it is seen, and how near it is, the nearest the most, as the app's `Tilt`. */
+/** A board seen from so many `degrees` down from level: where a point of it is seen, how near it is, the nearest the most, and where a point seen lies on its level, as the app's `Tilt`. */
 export function tilt(degrees) {
     const [sin, cos] = [Math.sin(degrees * Math.PI / 180), Math.cos(degrees * Math.PI / 180)];
 
-    return { cos, seen: ([x, y, z]) => [x, -z * cos - y * sin], nearness: ([, y, z]) => z * sin - y * cos };
+    return { cos, seen: ([x, y, z]) => [x, -z * cos - y * sin], nearness: ([, y, z]) => z * sin - y * cos, onFloor: ([x, y]) => [x, -y / sin] };
 }
 
 /** What `paint` draws by itself on the canvas at `selector`, and if `between` is given, on its way to where it is now from wherever it was, as that has it. */

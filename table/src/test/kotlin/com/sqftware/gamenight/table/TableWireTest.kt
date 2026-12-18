@@ -331,6 +331,16 @@ class TableWireTest {
     }
 
     @Test
+    fun anAlleyIsWrittenLikeThis() {
+        val alley = Alley(listOf(Alley.Puck(Dye.RED, -470, 1_460)), listOf(Dye.BLUE), listOf(120, 0), clacks = 1, bumps = 2)
+
+        assertEquals(
+            """{"type":"alley","pucks":[{"dye":"RED","x":-470,"y":1460}],"inHand":["BLUE"],"slides":[120,0],"clacks":1,"bumps":2}""",
+            written(alley),
+        )
+    }
+
+    @Test
     fun aDeskIsWrittenLikeThis() {
         assertEquals("""{"type":"desk","near":1,"ball":{"x":-30,"y":700,"z":32,"turned":45}}""", written(Desk(Seat(1), Desk.Football(-30, 700, 32, turned = 45))))
         assertEquals("""{"type":"desk","near":0,"ball":{"x":0,"y":4000,"z":385,"tipped":57,"rolled":-9},"isGoal":true}""", written(Desk(Seat(0), Desk.Football(0, 4000, 385, tipped = 57, rolled = -9), isGoal = true)))

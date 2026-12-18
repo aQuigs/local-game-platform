@@ -52,9 +52,6 @@ private const val ACROSS = 1000f
 private const val HIGH = 1180f
 private const val REACH = 260f
 
-/** How long the end of a flick is, in milliseconds, which is as fast as the whole of it. */
-private const val LAST = 90
-
 private const val WIDE = Desk.WIDE.toFloat()
 private const val LONG = Desk.LONG.toFloat()
 private const val LEG = Desk.LEG.toFloat()
@@ -169,9 +166,7 @@ private fun Flicked(table: PileView, ui: TableUi, touches: Touches, modifier: Mo
                     if (!isLifted) return@awaitEachGesture
 
                     currentEvent.changes.firstOrNull { it.id == down.id }?.let { trail += it.uptimeMillis to it.at() }
-                    val (until, end) = trail.last()
-                    val (since, start) = trail.first { (time) -> until - time < LAST }
-                    onFlick((end - start) * (1000f / maxOf(until - since, 12)))
+                    onFlick(flicked(trail))
                 }
             }
             .graphicsLayer { clip = true }
