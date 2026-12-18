@@ -2110,3 +2110,22 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
 .desk-board canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.18); }
 /* As tall to its width as the canvas in ring.js */
 .ring-board canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.4); }
+.table:has(.maze) .shared { justify-content: flex-start; }
+/* Every seat's maze, as wide to its height as maze.webp, over how far it got: one's own as large as fits under the row of the others', each at most a third of the width */
+.maze { --aspect: calc(1216 / 1036); --line: 1.3rem; --caption: var(--line); --row: 0px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.maze:has(.others) { --small: min((100cqw - 20px) / 3, (100cqw - (var(--others) - 1) * 10px) / var(--others)); --row: calc(var(--small) / var(--aspect) + var(--caption) + 10px); }
+.maze figure { margin: 0; }
+.maze canvas { display: block; width: 100%; border-radius: 4px; box-shadow: 0 3px 8px #0007; background: url(maze.webp) 0 0 / 100% 100%; }
+.maze figcaption { overflow: hidden; height: var(--caption); color: var(--soft); font-size: .8rem; line-height: var(--caption); text-align: center; white-space: nowrap; text-overflow: ellipsis; }
+.maze figcaption span + span::before { content: " · "; }
+/* Too narrow for how far it got on one line */
+.maze:has(.others > :nth-child(4)) { --caption: 2.2rem; }
+.maze:has(.others > :nth-child(4)) .others figcaption { line-height: 1.1rem; white-space: normal; }
+.maze .others { display: flex; justify-content: center; gap: 10px; }
+.maze .others figure { width: var(--small); }
+/* With room around it for its lean, which looks as deep however large it is */
+.maze .own { container-type: inline-size; width: min(94cqw, (100cqh - 2.4rem - var(--row) - var(--line)) * var(--aspect) * .94); touch-action: none; -webkit-tap-highlight-color: transparent; }
+.maze .own canvas { transform: perspective(200cqw) rotateX(var(--ahead)) rotateY(var(--aside)); transition: transform 50ms linear; }
+.maze .own figcaption { height: var(--line); line-height: var(--line); }
+.maze.watched { display: grid; grid-template-columns: repeat(var(--across), auto); justify-content: center; }
+.maze.watched figure { width: min((100cqw - (var(--across) - 1) * 10px) / var(--across), ((100cqh - 2.4rem + 10px) / var(--down) - var(--caption) - 10px) * var(--aspect)); }

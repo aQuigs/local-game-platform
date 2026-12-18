@@ -23,6 +23,7 @@ import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.DiscSize
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Flap
+import com.sqftware.gamenight.table.Maze
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Orb
@@ -195,6 +196,23 @@ class CueTest {
         assertCues(ring(), ring(isWon = true), Cue.MARBLES_PICKED_UP)
         // As the page has it: the chime's recording starts with a moment of silence, for the last pickup to be heard first
         assertCues(ring(), ring(isWon = true).copy(outcome = wonBy(setOf(me))), Cue.MARBLES_PICKED_UP, Cue.GAME_OVER)
+    }
+
+    @Test
+    fun aMazeIsHeardAsItsBallRollsHitsAWallOrDropsIntoAHoleAndANewRoundStartsSilent() {
+        fun maze(x: Int = 0, hole: Int? = null, knocks: Int = 0, round: Int = 0) = shown().copy(
+            view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Maze(x, 0, hole, knocks, round)), kind = PieceKind.MAZE))),
+        )
+
+        assertCues(maze(), maze(x = 5))
+        assertCues(maze(), maze(x = 50), Cue.ROLLING)
+        assertCues(maze(), maze(x = -50, knocks = 1), Cue.WALL_HIT, Cue.ROLLING)
+        assertCues(maze(), maze(x = 50, hole = 3), Cue.HOLE_DROP)
+
+        // Set back at the start, from a hole or from wherever time ran out
+        assertCues(maze(x = 900, hole = 3, knocks = 2), maze(round = 1))
+        assertCues(maze(x = 900), maze(round = 1))
+        assertCues(maze(round = 1), maze(x = 50, round = 1), Cue.ROLLING)
     }
 
     @Test

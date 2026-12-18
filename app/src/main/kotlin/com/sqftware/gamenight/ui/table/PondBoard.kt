@@ -52,7 +52,7 @@ private val boards = PictureSheet(R.drawable.pond)
 private val hippos = PictureSheet(R.drawable.hippos, columns = 4, rows = 2)
 
 internal val PondBoard = Whole(aspect = 1f) { pile, ui, touches, modifier ->
-    Ponded(pile, ui.newest, ui.seats.firstOrNull { it.here }?.seat, touches.piles[pile.id] as? Touch.Whole, modifier)
+    Ponded(pile, ui.newest, ui.here, touches.piles[pile.id] as? Touch.Whole, modifier)
 }
 
 /** A pond as [seat] sits at it, as the [newest] snapshot has it, all of which is touched to chomp, as the finger comes down. */

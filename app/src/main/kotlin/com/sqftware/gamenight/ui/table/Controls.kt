@@ -408,6 +408,8 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
         seat.toAct && ui.peek?.isOpen == false && moves.isEmpty() -> stringResource(R.string.table_peek)
         offer.turn != null -> stringResource(R.string.table_turn_picked)
         seat.toAct && ui.view.ask.isNotEmpty() -> LocalWording.current.of(ui.view.ask)
+        // As the board is tilted on this phone, which a phone that cannot tell how it is held leaves to a finger
+        offer.tilt != null -> stringResource(if (LocalGravity.current?.up != null) R.string.table_tilt_phone else R.string.table_tilt_press)
         offer.points.isNotEmpty() && !offer.picks -> stringResource(R.string.table_point)
         offer.ready.isNotEmpty() && offer.played == null -> stringResource(R.string.table_tap)
         offer.score != null -> ""
@@ -453,7 +455,7 @@ private fun ButtonColors.of(color: CardColor?): ButtonColors =
     if (color == null) this else copy(containerColor = color.ink, contentColor = if (color == CardColor.YELLOW) Color.Black else Color.White)
 
 /** One way out is enough for all the seats here. */
-private fun TableUi.wayOut(seat: SeatUi): Holdup? = holdup?.takeIf { seat.seat == seats.firstOrNull { it.here }?.seat }
+private fun TableUi.wayOut(seat: SeatUi): Holdup? = holdup?.takeIf { seat.seat == here }
 
 /** What a seat can do besides saying a word. Beside cards to pick, taking a pile is the lesser choice. With none, it is all there is to do, and says so. */
 @Composable

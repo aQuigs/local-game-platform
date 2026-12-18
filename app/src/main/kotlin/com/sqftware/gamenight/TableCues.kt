@@ -6,6 +6,7 @@ import com.sqftware.gamenight.platform.Cues
 import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Tune
+import com.sqftware.gamenight.table.Maze
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PanelMake
 import com.sqftware.gamenight.table.Piece
@@ -36,7 +37,9 @@ import com.sqftware.gamenight.ui.table.paid
 import com.sqftware.gamenight.ui.table.rolled
 import com.sqftware.gamenight.ui.table.travels
 import com.sqftware.gamenight.ui.table.turnedOver
+import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -49,6 +52,12 @@ import kotlinx.coroutines.launch
 
 /** So many dice sound like one that is rolled, and more like a handful. */
 private const val A_FEW = 2
+
+/** How far a ball goes from one view to the next of the same round, in tenths of a millimeter either way, for it to be heard rolling, as in `heard.js`. */
+private const val ROLLED = 10
+
+/** How long the recording of a ball that rolls lasts, which is not started again until it is over, as in the page's `main.js`. */
+private val ROLLS = 770.milliseconds
 
 /**
  * What a player should know of, now that they are shown [now] and were last shown [before], if anything yet. It may be that it is
@@ -108,6 +117,7 @@ internal fun moves(was: TableView, shown: TableView, seat: Seat? = null): List<C
     val travels = travels(before, now)
     val dice = rolled(before, now).size
     val ponds = wholes<Pond>(before, now)
+    val mazes = wholes<Maze>(before, now)
 
     return PieceKind.entries.mapNotNull { kind -> kind.heard(dice)?.takeIf { hasMoved(kind, before, now) } } + listOfNotNull(
         Cue.CHIPS_MOVED.takeIf { before.stakes != now.stakes || paid(before, now).isNotEmpty() },
@@ -118,6 +128,9 @@ internal fun moves(was: TableView, shown: TableView, seat: Seat? = null): List<C
         Cue.HEAD_SENT.takeIf { ponds.any { (then, pond) -> then.heads.zip(pond.heads).any { (old, new) -> new.isUp && !old.isUp } } },
         Cue.DROP.takeIf { ponds.any { (then, pond) -> pond.eaten > then.eaten } },
         Cue.MARBLES_MET.takeIf { ponds.any { (then, pond) -> pond.strikes > then.strikes } },
+        Cue.WALL_HIT.takeIf { mazes.any { (then, maze) -> maze.knocks > then.knocks } },
+        Cue.HOLE_DROP.takeIf { mazes.any { (then, maze) -> maze.hole != null && then.hole == null } },
+        Cue.ROLLING.takeIf { mazes.any { (then, maze) -> maze.hole == null && maze.round == then.round && maxOf(abs(maze.x - then.x), abs(maze.y - then.y)) > ROLLED } },
         wholes<SpringTray>(before, now).firstNotNullOfOrNull { (then, tray) -> tray.heard(then) },
     ) + wholes<Yard>(before, now).flatMap { (then, yard) -> yard.heard(then, seat) } + wholes<Ring>(before, now).flatMap { (then, ring) -> ring.heard(then) }
 }
@@ -190,7 +203,7 @@ private fun PieceKind.heard(dice: Int): Cue? = when (this) {
     PieceKind.PIG -> Cue.PIGS_ROLLED
     PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN
     PieceKind.SPINNER -> Cue.WHEEL_SPUN
-    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.PROP, PieceKind.WHEEL -> null
+    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.PROP, PieceKind.WHEEL -> null
 }
 
 private val Sound.cue: Cue get() = when (this) {
@@ -265,6 +278,8 @@ class TableCues(private val settings: () -> CueSettings) {
         }
 
         launch {
+            var rolled = TimeSource.Monotonic.markNow() - ROLLS
+
             link.snapshots.collect { now ->
                 val before = lastShown(link)
                 last = link to now
@@ -272,7 +287,13 @@ class TableCues(private val settings: () -> CueSettings) {
                 if (link.seat !in now.toAct) {
                     cues.callOff()
                 }
-                cues(before, now, own).forEach { cues.give(it) }
+                for (cue in cues(before, now, own)) {
+                    if (cue == Cue.ROLLING) {
+                        if (rolled.elapsedNow() < ROLLS) continue
+                        rolled = TimeSource.Monotonic.markNow()
+                    }
+                    cues.give(cue)
+                }
 
                 fun hear(beats: List<Pair<Heard, Int>>, isStillSo: () -> Boolean = { true }) = beats.forEach { (heard, after) ->
                     launch {

@@ -92,6 +92,11 @@ enum class Cue : Heard {
     BORDER_KNOCKED,
     MARBLES_PICKED_UP,
 
+    /** A steel ball rolls along a board that is tilted, heard again each time its recording is over while it does, has hit one of the board's walls, or has fallen through one of its holes. */
+    ROLLING,
+    WALL_HIT,
+    HOLE_DROP,
+
     /** A disc has been lifted out of a spring tray, which was loose or held tight, or the tray's bar has jumped a mark or more, as it slams or springs. */
     LOOSE_ONE_TAKEN,
     HELD_ONE_TAKEN,

@@ -348,3 +348,7 @@
 127 Sound SHOT
 127 shoot fast:Int= from:Int?= pile:PileId toward:Int=
 127 type RingMarble RingShot ring shoot
+128 PieceKind MAZE
+128 maze hole:Int?= knocks:Int= round:Int= x:Int y:Int
+128 tilt ahead:Int= aside:Int= pile:PileId
+128 type maze tilt

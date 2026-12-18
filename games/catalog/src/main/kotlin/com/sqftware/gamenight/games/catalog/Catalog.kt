@@ -54,6 +54,7 @@ import com.sqftware.gamenight.games.jeopardy.Jeopardy
 import com.sqftware.gamenight.games.jiujitsu.PsychologicalJiuJitsu
 import com.sqftware.gamenight.games.kerplunk.KerPlunk
 import com.sqftware.gamenight.games.kings.Kings
+import com.sqftware.gamenight.games.labyrinth.Labyrinth
 import com.sqftware.gamenight.games.liarsdice.LiarsDice
 import com.sqftware.gamenight.games.life.Life
 import com.sqftware.gamenight.games.mahjong.Mahjong
@@ -167,6 +168,7 @@ val Catalog: List<Game<*>> = listOf(
     Jeopardy,
     KerPlunk,
     Kings,
+    Labyrinth,
     LiarsDice,
     Life,
     Mahjong,

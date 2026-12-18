@@ -203,6 +203,11 @@ function yardHeard(then, yard, seat) {
     return Object.keys(heard).filter((cue) => heard[cue]);
 }
 
+// How far a ball goes from one view to the next of the same round, in tenths of a millimeter either way, for it to be heard rolling, as in the app's TableCues
+const ROLLED = 10;
+
+const mazesOf = ({ piles }) => piles.map(({ pieces }) => pieces[0]).filter((piece) => piece?.type === 'maze');
+
 // A mark of the ruler, as SpringTray.TICK
 const TICK = 806;
 
@@ -235,6 +240,8 @@ export function heard(was, shown, seat) {
     const traveled = travels(before, now);
     const [then, pond] = [before, now].map(wholeOf('pond'));
     const tray = trayHeard(...[before, now].map(wholeOf('springTray')));
+    const [were, are] = [before, now].map(mazesOf);
+    const mazes = are.flatMap((maze, at) => (were[at] ? [[were[at], maze]] : []));
     const others = {
         CHIPS_MOVED: staked(before) !== staked(now) || paid(before, now).length > 0,
         HANDFUL_TAKEN: isHandful(before, now),
@@ -244,6 +251,9 @@ export function heard(was, shown, seat) {
         HEAD_SENT: pond?.heads.some(({ isUp }, at) => isUp && !then.heads[at].isUp),
         DROP: pond?.eaten > (then?.eaten ?? 0),
         MARBLES_MET: pond?.strikes > (then?.strikes ?? 0),
+        WALL_HIT: mazes.some(([was, maze]) => (maze.knocks ?? 0) > (was.knocks ?? 0)),
+        HOLE_DROP: mazes.some(([was, maze]) => maze.hole !== undefined && was.hole === undefined),
+        ROLLING: mazes.some(([was, maze]) => maze.hole === undefined && maze.round === was.round && Math.max(Math.abs(maze.x - was.x), Math.abs(maze.y - was.y)) > ROLLED),
         ...(tray && { [tray]: true }),
     };
     const moved = Object.keys(MOVED).filter((cue) => MOVED[cue].some((kind) => hasMoved(kind, before, now)));

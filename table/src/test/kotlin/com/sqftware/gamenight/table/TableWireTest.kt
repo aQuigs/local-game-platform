@@ -3,6 +3,7 @@ package com.sqftware.gamenight.table
 import com.sqftware.gamenight.cards.cards
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -38,6 +39,8 @@ class TableWireTest {
             Move.Flick(PileId("desk"), aside = -40, ahead = 1900) to """{"type":"flick","pile":{"name":"desk"},"aside":-40,"ahead":1900}""",
             Move.Shoot(PileId("ring"), from = 0) to """{"type":"shoot","pile":{"name":"ring"},"from":0}""",
             Move.Shoot(PileId("ring"), toward = 3415, fast = 2600) to """{"type":"shoot","pile":{"name":"ring"},"toward":3415,"fast":2600}""",
+            Move.Tilt(PileId("board", Seat(1))) to """{"type":"tilt","pile":{"name":"board","seat":1}}""",
+            Move.Tilt(PileId("board", Seat(1)), aside = 250, ahead = -1000) to """{"type":"tilt","pile":{"name":"board","seat":1},"aside":250,"ahead":-1000}""",
             Move.Point(Seat(1)) to """{"type":"point","seat":1}""",
             Move.Write("Guess", 2, 5) to """{"type":"write","word":"Guess","least":2,"most":5}""",
             Move.Write("Guess", 2, 5, spaced = true, text = "A B") to """{"type":"write","word":"Guess","least":2,"most":5,"spaced":true,"text":"A B"}""",
@@ -334,6 +337,12 @@ class TableWireTest {
     }
 
     @Test
+    fun aMazeIsWrittenLikeThis() {
+        assertEquals("""{"type":"maze","x":1520,"y":2180}""", written(Maze(1520, 2180)))
+        assertEquals("""{"type":"maze","x":810,"y":1850,"hole":3,"knocks":4,"round":2}""", written(Maze(810, 1850, hole = 3, knocks = 4, round = 2)))
+    }
+
+    @Test
     fun aPortraitIsWrittenLikeThis() {
         val pile = PileView(PileId("ANNE", Seat(0)), "Anne", PileLayout.STACK, listOf(Portrait(Person.ANNE), Portrait(Person.TOM, Frame.BLUE, isUp = false)), PilePlace.Cell(3, 0, Shade.RED_TRAY), kind = PieceKind.PORTRAIT)
         val written = """{"id":{"name":"ANNE","seat":0},"label":"Anne","layout":"STACK","pieces":[{"type":"portrait","person":"ANNE"},{"type":"portrait","person":"TOM","frame":"BLUE","isUp":false}],""" +
@@ -498,6 +507,14 @@ class TableWireTest {
 
         assertEquals(listOf(true, true, false, false, false), listOf(0 to 999, 3599 to 0, 3600 to 0, 0 to 1000, 0 to null).map { (toward, from) -> anywhere.covers(Move.Shoot(PileId("ring"), toward, 2000, from)) })
         assertEquals(listOf(true, false, false, false), listOf(2000 to null, 2000 to 0, 50 to null, 20_001 to null).map { (fast, from) -> fromThere.covers(Move.Shoot(PileId("ring"), 900, fast, from)) })
+    }
+
+    @Test
+    fun aTiltIsOfAnyWayAsFarAsItGoes() {
+        val offered = Move.Tilt(PileId("board", Seat(0)))
+
+        assertEquals(listOf(true, true, false, false), listOf(-1000 to 1000, 0 to -300, 1001 to 0, 0 to -1001).map { (aside, ahead) -> offered.covers(Move.Tilt(PileId("board", Seat(0)), aside, ahead)) })
+        assertFalse(offered.covers(Move.Tilt(PileId("board", Seat(1)), 100, 0)))
     }
 
     @Test

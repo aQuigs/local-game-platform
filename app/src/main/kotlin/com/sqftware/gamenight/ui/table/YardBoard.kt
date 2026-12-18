@@ -92,7 +92,7 @@ private val yards = PictureSheet(R.drawable.yard)
 private val parts = PictureSheet(R.drawable.yardparts, columns = 7, rows = 6)
 
 internal val YardBoard = Whole(Picture.height / Picture.width) { pile, ui, touches, modifier ->
-    val seat = ui.seats.firstOrNull { it.here }?.seat
+    val seat = ui.here
     val press = seat?.let(touches.offers::get)?.run { press?.takeIf(::isLive) }
 
     Raced(pile, ui.newest, seat, press, { made -> seat?.let { touches.onMove(it, made) } }, modifier)

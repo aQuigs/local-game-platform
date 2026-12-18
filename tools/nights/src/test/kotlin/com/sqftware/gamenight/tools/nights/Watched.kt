@@ -32,8 +32,8 @@ internal class Deal<S>(private val game: Game<S>, players: Int) {
     // Each worked out from the version before, as a match does: walking back from each version would take as long as the game so far, for a seat offered the same for long
     private val offeredAt = Checkpointed<Map<Seat, Offered>> { version, before ->
         val step = steps.getValue(version)
-        // Its mover is offered its moves afresh even where they read the same, unless it wrote
-        val mover = step.seat.takeUnless { step.move is Move.Write }
+        // Its mover is offered its moves afresh even where they read the same, unless more of its move may be on its way
+        val mover = step.seat.takeUnless { step.move?.isOngoing == true }
 
         seats.associateWith { seat ->
             val choices = game.offered(step.state, seat)
