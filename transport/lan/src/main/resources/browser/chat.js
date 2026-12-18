@@ -19,10 +19,12 @@ export function chatButton({ unread }, act) {
     return h('button', { class: 'door', onclick: act.chat, 'data-unread': unread || undefined, 'aria-label': unread ? `Chat, ${unread} unread` : 'Chat' }, 'Chat');
 }
 
-/** What someone else has just said, who has come to watch, or anything else that pops up while the chat is closed, which a click opens the chat at unless it `open`s something else. Always on the page, for what comes into it to be read out. */
+/** What someone else has just said, who has come to watch, or anything else that pops up while the chat is closed, which a click opens the chat at unless it `open`s something else, and its close button puts away. Always on the page, for what comes into it to be read out. */
 export function arrivals({ arrival }, act) {
-    return h('div', { class: 'arrivals', role: 'status' }, arrival && h('button', { onclick: arrival.open ?? act.chat, style: arrival.lines && style({ lines: arrival.lines }) },
-        arrival.by && h('small', {}, arrival.by), h('span', {}, arrival.text), arrival.action && h('b', {}, arrival.action)));
+    return h('div', { class: 'arrivals', role: 'status' }, arrival && h('div', {},
+        h('button', { onclick: arrival.open ?? act.chat, style: arrival.lines && style({ lines: arrival.lines }) },
+            arrival.by && h('small', {}, arrival.by), h('span', {}, arrival.text), arrival.action && h('b', {}, arrival.action)),
+        h('button', { class: 'close', 'aria-label': 'Dismiss', onclick: act.putAway })));
 }
 
 /** Empties a field that has been sent, and again if the keyboard puts back what it had of it, as the app's `isEchoOf`. */

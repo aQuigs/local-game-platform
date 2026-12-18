@@ -284,6 +284,7 @@
     <string name="chat_hint">Message everyone</string>
     <string name="chat_send">Send</string>
     <string name="chat_watching">%1$s is watching</string>
+    <string name="pop_up_dismiss">Dismiss</string>
 
     <string name="find_title">Join a table</string>
     <string name="find_looking">Looking for tables nearby…</string>

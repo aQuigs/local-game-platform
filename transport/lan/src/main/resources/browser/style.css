@@ -84,7 +84,7 @@ button.main { border-color: var(--gold); background: var(--gold); color: var(--i
 button.main:hover { background: #f1cd80; }
 button.dyed { border-color: var(--dye); background: var(--dye); color: #fff; font-weight: 600; }
 button.dyed.YELLOW { color: var(--ink); }
-:is(button.dyed, .arrivals button):hover { filter: brightness(1.15); }
+button.dyed:hover { filter: brightness(1.15); }
 a { color: var(--gold); }
 :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
@@ -186,7 +186,9 @@ a { color: var(--gold); }
 
 /* Over the end of a game too, when there is most to say */
 .arrivals { position: fixed; inset: 10px 12px auto; z-index: 4; width: fit-content; max-width: 340px; margin: auto; }
-.arrivals button { display: flex; flex-direction: column; padding: 8px 16px; border: 0; border-radius: 14px; background: var(--felt-highest); box-shadow: 0 6px 24px #000a; text-align: left; overflow-wrap: anywhere; animation: appear .2s; }
+.arrivals div { display: flex; align-items: center; border-radius: 14px; background: var(--felt-highest); box-shadow: 0 6px 24px #000a; animation: appear .2s; }
+.arrivals button:not(.close) { display: flex; flex-direction: column; min-width: 0; padding: 8px 0 8px 16px; border: 0; border-radius: 14px; text-align: left; overflow-wrap: anywhere; }
+.arrivals .close { flex: none; width: 48px; height: 48px; padding: 0; border: 0; }
 .arrivals span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 2); }
 .arrivals b { align-self: flex-end; color: var(--gold); }
 .tip { position: fixed; z-index: 4; max-width: min(280px, calc(100vw - 24px)); padding: 6px 10px; border-radius: 6px; background: var(--cream); color: var(--ink); font-size: .9rem; translate: -50% -100%; pointer-events: none; animation: appear .2s; }
@@ -276,12 +278,12 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .replay .bar button { width: 48px; height: 48px; border: 0; border-radius: 50%; background: none; color: var(--cream); }
 .replay .bar button:disabled { opacity: .4; }
 /* The app's icons, in the color of their words */
-.watch::before, .replay .bar button::before { content: ""; display: inline-block; width: 24px; height: 24px; background: currentColor; mask: var(--icon) center / contain no-repeat; vertical-align: middle; }
+.watch::before, .replay .bar button::before, .arrivals .close::before { content: ""; display: inline-block; width: 24px; height: 24px; background: currentColor; mask: var(--icon) center / contain no-repeat; vertical-align: middle; }
 .watch, .replay .play { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M8,5v14l11,-7z'/></svg>"); }
 .replay .pause { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6,19h4V5H6v14zM14,5v14h4V5h-4z'/></svg>"); }
 .replay .again { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12,5V1L7,6l5,5V7c3.31,0 6,2.69 6,6s-2.69,6 -6,6 -6,-2.69 -6,-6H4c0,4.42 3.58,8 8,8s8,-3.58 8,-8 -3.58,-8 -8,-8z'/></svg>"); }
 .replay .step { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6,18l8.5,-6L6,6v12zM16,6v12h2V6h-2z'/></svg>"); }
-.replay .close { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6,6L18,18M18,6L6,18' stroke='black' stroke-width='2' stroke-linecap='round'/></svg>"); }
+:is(.replay, .arrivals) .close { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6,6L18,18M18,6L6,18' stroke='black' stroke-width='2' stroke-linecap='round'/></svg>"); }
 /* On a phone it has only what room the buttons leave, so that they stay on one line and the cards stay where they are */
 @media (max-width: 480px) {
     .controls { column-gap: 8px; }

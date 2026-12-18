@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -81,10 +82,21 @@ class FirstTimeTest {
         compose.onNodeWithText("How to play").performClick()
         compose.onNodeWithText("Follow suit.").assertIsDisplayed()
         compose.onNodeWithText("Close").performClick()
-        compose.awaitGone("First time playing Hearts?")
+        compose.onNodeWithText("First time playing Hearts?").assertDoesNotExist()
 
         compose.change { link = deal() }
         compose.onNodeWithText("First time playing Hearts?").assertDoesNotExist()
+    }
+
+    @Test
+    fun aGamesGoalStaysUntilItIsDismissed() {
+        sit()
+
+        compose.mainClock.advanceTimeBy(10_000)
+        compose.onNodeWithText("First time playing Hearts?").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Dismiss").performClick()
+        compose.onNodeWithText("First time playing Hearts?").assertDoesNotExist()
+        compose.onNodeWithText("Follow suit.").assertDoesNotExist()
     }
 
     @Test
@@ -123,7 +135,7 @@ class FirstTimeTest {
         compose.settle()
 
         compose.onNodeWithText("Hold a card to see it large").assertDoesNotExist()
-        compose.awaitGone("First time playing Hearts?")
+        compose.onNodeWithContentDescription("Dismiss").performClick()
         compose.onNodeWithText("Hold a card to see it large").assertIsDisplayed()
         assertTrue(letsTouchesThrough("Hold a card to see it large"))
 

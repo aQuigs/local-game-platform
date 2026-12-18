@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -350,7 +351,7 @@ private fun readingIsAMove(moves: List<Move>?): Boolean? {
     return known
 }
 
-/** Pops up what [game] is all for, its [goal], with a way to [read][onRead] how it is played, the first time this phone shows it. */
+/** Pops up what [game] is all for, its [goal], with a way to [read][onRead] how it is played, the first time this phone shows it, until it is put away. */
 @Composable
 private fun FirstGame(game: String, goal: String, onRead: () -> Unit) {
     val popUps = LocalPopUps.current ?: return
@@ -363,7 +364,7 @@ private fun FirstGame(game: String, goal: String, onRead: () -> Unit) {
     LaunchedEffect(Unit) {
         // Not under the chat, where it would go unseen
         snapshotFlow { chat?.isOpen == true }.first { !it }
-        if (firstTime("goal.$game")) popUps.showSnackbar(PopUp(title, wording.of(goal), onRead, mostLines = 3, actionLabel = action))
+        if (firstTime("goal.$game")) popUps.showSnackbar(PopUp(title, wording.of(goal), onRead, mostLines = 3, actionLabel = action, duration = SnackbarDuration.Indefinite))
     }
 }
 

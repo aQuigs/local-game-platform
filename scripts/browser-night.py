@@ -86,20 +86,27 @@ def shot(page, name):
     page.screenshot(path=SHOTS / f"browser-{name}.png")
 
 
-def move(page, *ways):
-    """Clicks something the page offers, trying the `ways` in order, and tells whether there was one."""
-    for way in ways:
-        offered = page.locator(way)
-        # The table may change under the pointer, as it may under a player's
-        with contextlib.suppress(Error):
-            if offered.count():
-                # The one that no other lies on
-                offered.last.click(timeout=1_000)
-                return True
+def clicked(page, way):
+    """Clicks what is found `way`, if anything is, and tells whether it was."""
+    offered = page.locator(way)
+    # The table may change under the pointer, as it may under a player's
+    with contextlib.suppress(Error):
+        if offered.count():
+            # The one that no other lies on
+            offered.last.click(timeout=1_000)
+            return True
     return False
 
 
+def move(page, *ways):
+    """Clicks something the page offers, trying the `ways` in order, and tells whether there was one."""
+    clicked(page, DISMISS)
+    return any(clicked(page, way) for way in ways)
+
+
 BUTTON, CARD, PILE, LINE = ".buttons button", "button.card.can:not(.whole)", "button.card.whole", ".scores .can"
+# What pops up, as what a newcomer is told of a game, which stays over the table until it is put away
+DISMISS = ".arrivals .close"
 
 
 def play(pages, done, seconds):
@@ -173,6 +180,9 @@ def shithead(browser):
         join(cy, address, "Cy")
 
         expect(bea.locator(".hand .card")).to_have_count(3)
+        # What a newcomer is told of the game, which would keep what is said from popping up
+        for page in (bea, cy):
+            page.locator(DISMISS).click()
         settle(bea)
         held, laid = bea.locator(".hand .card").first, bea.locator(".near .slot .card + .card").first
         swapped = [held.get_attribute("aria-label"), laid.get_attribute("aria-label")]
@@ -236,7 +246,7 @@ def chat(bea, cy):
     expect(draft).to_have_value("")
     expect(bea.locator(".chat .mine")).to_contain_text("<b>Good luck</b>")
 
-    arrival = cy.get_by_role("status").get_by_role("button")
+    arrival = cy.get_by_role("status").get_by_role("button").first
     expect(arrival).to_contain_text("<b>Good luck</b>")
     shot(cy, "chat-arrives-phone")
     expect(arrival).to_be_hidden()
@@ -279,6 +289,7 @@ def yahtzee(browser):
 
         roll = bea.get_by_role("button", name="Roll", exact=True)
         play([cy], roll.count, 60)
+        bea.locator(DISMISS).click()
         settle(bea)
         roll.click()
         settle(bea)
