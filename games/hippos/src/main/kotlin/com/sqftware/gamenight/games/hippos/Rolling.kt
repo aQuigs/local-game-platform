@@ -1,6 +1,8 @@
 package com.sqftware.gamenight.games.hippos
 
+import com.sqftware.gamenight.table.Marble
 import com.sqftware.gamenight.table.Vector
+import com.sqftware.gamenight.table.strike
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -27,26 +29,19 @@ private const val SLOPE = 0.25
 
 internal fun Random.push(most: Double) = Vector(nextDouble(-most, most), nextDouble(-most, most))
 
-/** A marble, where it is and how far it rolls in a tick. */
-data class Marble(val at: Vector, val roll: Vector) {
-    fun turned(quarters: Int) = Marble(at.turned(quarters), roll.turned(quarters))
+internal fun Marble.turned(quarters: Int) = Marble(at.turned(quarters), roll.turned(quarters))
 
-    fun pushed(by: Vector) = copy(roll = roll + by)
+/** As fast as has it stop there, if nothing is in its way. */
+internal fun Marble.rollingTo(there: Vector) = copy(roll = (there - at) * (1 - DRAG))
 
-    /** As fast as has it stop there, if nothing is in its way. */
-    fun rollingTo(there: Vector) = copy(roll = (there - at) * (1 - DRAG))
+/** Off something that is to [that] way of it and [deep] into it. */
+private fun Marble.bounced(that: Vector, deep: Double) = bounced(that, deep, BOUNCE)
 
-    /** Off something that is to [that] way of it and [deep] into it. */
-    fun bounced(that: Vector, deep: Double) = Marble(at - that * deep, roll - that * ((1 + BOUNCE) * maxOf(roll dot that, 0.0)))
+/** On its way in from the rim. */
+internal fun fromRim(quarter: Int, degrees: Int, random: Random): Marble {
+    val from = (degrees * PI / 180).let { Vector(cos(it), sin(it)).turned(quarter) }
 
-    companion object {
-        /** On its way in from the rim. */
-        fun fromRim(quarter: Int, degrees: Int, random: Random): Marble {
-            val from = (degrees * PI / 180).let { Vector(cos(it), sin(it)).turned(quarter) }
-
-            return Marble(from * (RIM - RADIUS), from * -random.nextDouble(8.0, 20.0) + random.push(6.0))
-        }
-    }
+    return Marble(from * (RIM - RADIUS), from * -random.nextDouble(8.0, 20.0) + random.push(6.0))
 }
 
 /**
@@ -60,18 +55,7 @@ internal fun Map<Int, Marble>.rolled(resting: List<Int>, onStrike: () -> Unit): 
         for (i in marbles.indices) {
             marbles[i] = resting.fold(marbles[i].run { copy(at = at + roll * (1.0 / STEPS)) }.offRim()) { marble, side -> marble.turned(-side).offHead().turned(side) }
             for (j in 0 until i) {
-                val (one, other) = marbles[i] to marbles[j]
-                val between = other.at - one.at
-                val deep = 2 * RADIUS - between.length
-                if (deep <= 0) continue
-
-                val way = between.to(1.0)
-                val speed = maxOf((one.roll - other.roll) dot way, 0.0)
-                val passed = way * ((1 + BOUNCE) / 2 * speed)
-                if (speed >= LOUD) onStrike()
-
-                marbles[i] = Marble(one.at - way * (deep / 2), one.roll - passed)
-                marbles[j] = Marble(other.at + way * (deep / 2), other.roll + passed)
+                if (marbles.strike(i, j, 2 * RADIUS, BOUNCE) >= LOUD) onStrike()
             }
         }
     }

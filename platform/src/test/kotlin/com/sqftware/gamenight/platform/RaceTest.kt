@@ -438,6 +438,29 @@ class RaceTest {
         assertEquals(listOf(1, 0), runBlocking { brief.links[0].snapshots.first().shown })
     }
 
+    /** How long a race waits as a timer that leaves the race as it was runs out, and then until the next, where that is [isDeadline]. */
+    private fun waitsWhere(isDeadline: Boolean): List<Duration> {
+        val ticking = object : Game<Buzz.State> by Buzz {
+            override fun timer(state: Buzz.State) = 100.milliseconds
+            override fun timeUp(state: Buzz.State) = state.copy(times = state.times + 100.milliseconds)
+            override fun isDeadline(state: Buzz.State) = isDeadline
+        }
+        val pauses = mutableListOf<Duration>()
+        hosted(ticking) { pause, next -> pauses += pause; due += next }
+        due.removeFirst()()
+        due.clear()
+
+        return pauses
+    }
+
+    @Test
+    fun aMoveStillOnItsWayIsWaitedForAtADeadlineEvenOneThatChangesNothingItAnswers() =
+        assertEquals(listOf(100.milliseconds, LONGEST_WAIT * 2), waitsWhere(isDeadline = true))
+
+    @Test
+    fun timeThatOnlyGoesByGoesOnWithoutWaitingForMovesOnTheirWay() =
+        assertEquals(listOf(100.milliseconds, 100.milliseconds), waitsWhere(isDeadline = false))
+
     @Test
     fun theTimeOfARaceThatNobodyEntersRunsOut() {
         val brief = brief()

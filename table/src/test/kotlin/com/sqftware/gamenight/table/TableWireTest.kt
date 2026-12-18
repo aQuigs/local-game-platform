@@ -288,8 +288,8 @@ class TableWireTest {
 
     @Test
     fun aYardIsWrittenLikeThis() = assertEquals(
-        """{"type":"yard","racers":[{"step":18,"isComingBack":true,"presses":30},{}],"balls":[{"dye":"RED","track":0},{"dye":"BLUE","track":1,"home":0},{"dye":"PURPLE"}]}""",
-        written(Yard(listOf(Yard.Racer(18, isComingBack = true, presses = 30), Yard.Racer()), listOf(Yard.Ball(Dye.RED, track = 0), Yard.Ball(Dye.BLUE, track = 1, home = 0), Yard.Ball(Dye.PURPLE)))),
+        """{"type":"yard","racers":[{"step":18,"isComingBack":true,"presses":30},{}],"balls":[{"dye":"RED","x":-38,"y":325,"z":28},{"dye":"BLUE","x":73,"y":176,"z":29,"isHome":true}]}""",
+        written(Yard(listOf(Yard.Racer(18, isComingBack = true, presses = 30), Yard.Racer()), listOf(Yard.Ball(Dye.RED, -38, 325, 28), Yard.Ball(Dye.BLUE, 73, 176, 29, isHome = true)))),
     )
 
     @Test

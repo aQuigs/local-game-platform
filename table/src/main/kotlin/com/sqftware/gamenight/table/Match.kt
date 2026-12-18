@@ -169,6 +169,9 @@ class Match<S> private constructor(
     /** How long everyone has to see this before that happens. */
     val pause: Duration get() = game.pause(state)
 
+    /** As [Game.isDeadline]. */
+    val isDeadline: Boolean get() = game.isDeadline(state)
+
     /** As [Game.timer]. */
     val timer: Duration? = when {
         outcome != null -> null

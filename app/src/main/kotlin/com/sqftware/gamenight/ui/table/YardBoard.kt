@@ -33,10 +33,18 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Yard
+import com.sqftware.gamenight.table.Yard.Companion.BALL
+import com.sqftware.gamenight.table.Yard.Companion.GATE
+import com.sqftware.gamenight.table.Yard.Companion.HALF
+import com.sqftware.gamenight.table.Yard.Companion.LANE
+import com.sqftware.gamenight.table.Yard.Companion.NOSE
+import com.sqftware.gamenight.table.Yard.Companion.TAIL
+import com.sqftware.gamenight.table.Yard.Companion.TRACK
 import com.sqftware.gamenight.ui.pieces.PictureSheet
 import com.sqftware.gamenight.ui.pieces.pictured
 import com.sqftware.gamenight.ui.pieces.put
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.delay
@@ -53,23 +61,9 @@ private const val CELL = 10f
 /** A point on the left of the yard and its twin on the right, given the right. */
 private fun sides(right: Aloft) = listOf(right.copy(x = -right.x), right)
 
-/** Where each racer starts, and how far it goes. */
-private const val START = 10f
-private val Starts = sides(Aloft(3.8f, START, 0.7f))
-private const val LENGTH = 26f
-
-/** Where each ball lies in the bowl, where one pushed is from its racer, and where the first in each side yard is and how far apart they are. */
-private val Bowl = listOf(Aloft(-6.9f, 34.6f, 3f), Aloft(-3.9f, 40.6f, 3.4f), Aloft(0f, 41f, 3.4f), Aloft(3.9f, 40.6f, 3.4f), Aloft(6.9f, 34.6f, 3f))
-private val Pushed = Aloft(0f, -5.4f, 3.1f)
-private val Homes = sides(Aloft(7.3f, 25.4f, 2.85f))
-private const val APART = 3.9f
-
-/** How far up the yard the gates are, their hinges, how far a racer reaches back to its tail and ahead to its nose, and a ball either way. */
-private const val GATE = 29.6f
-private val Hinges = sides(Aloft(5.75f, GATE, 2.1f))
-private const val TAIL = 2.5f
-private const val NOSE = 3.6f
-private const val BALL_REACH = 1.85f
+/** Where each racer is across the yard and up from the table, and the hinge of each gate. */
+private val Racers = sides(Aloft(TRACK.toFloat(), 0f, 0.7f))
+private val Hinges = sides(Aloft(5.75f, GATE.toFloat(), 2.1f))
 
 /** Where each button is, and how near the middle of its cap as drawn a press is hard, which alone flips a racer over. */
 private val Caps = sides(Aloft(5.6f, 4.6f, 2.6f))
@@ -84,9 +78,8 @@ private const val BALLS = 2
 private const val GATES = 3
 private const val BUTTONS = 5
 
-/** In milliseconds: a head flipping over, a ball rolling to its place, a gate swinging, a button down, and a press shown before its host says so. */
+/** In milliseconds: a head flipping over, a gate swinging, a button down, and a press shown before its host says so. */
 private const val FLIP = 240
-private const val ROLL = 300
 private const val SWING = 120
 private const val DOWN = 90L
 private const val AHEAD = 1000L
@@ -110,34 +103,34 @@ internal fun buttonAt(track: Int) = (Pitch.seen(Caps[track]) - Picture.topLeft) 
 
 private fun isHard(at: Offset, track: Int) = (at - buttonAt(track)).getDistance() * Picture.width <= HARD
 
-/** Where a ball lies: from its racer on its [track] where that pushes it, to go along with it, or else on the yard. */
-private data class BallPlace(val at: Aloft, val track: Int? = null) {
-    private fun up(ys: List<Float>) = track?.let(ys::get) ?: 0f
-
-    /** Where it is, with each racer so far up the yard as [ys] has it. */
-    fun where(ys: List<Float>) = at.copy(y = at.y + up(ys))
-
-    /** On its way here from where it [was], so far [by]. */
-    fun from(was: BallPlace, ys: List<Float>, by: Float) = copy(at = between(was.where(ys).run { copy(y = y - up(ys)) }, at, by))
-}
-
-private fun place(index: Int, track: Int?, home: Int?) = when {
-    track == null -> BallPlace(Bowl[index])
-    home == null -> BallPlace(Pushed.copy(x = Starts[track].x), track)
-    else -> Homes[track].run { BallPlace(copy(y = y - home * APART)) }
-}
-
-private val Yard.Racer.y get() = START + step * LENGTH / Yard.STEPS
+private val Yard.Ball.at get() = Aloft(x / 10f, y / 10f, z / 10f)
 
 /** This racer as drawn: as it will be [ahead] once its host has the presses made here, which depends on those alone, until it has. */
 private fun Yard.Racer.drawn(ahead: Yard.Racer?) = ahead?.takeIf { it.presses > presses } ?: this
 
-/** How far its gate is swung: shut, unless it is in it from its tail to its nose, or to the far side of the ball it [pushes], which swings it the way it faces. */
-private fun Yard.Racer.gate(pushes: Boolean): Float {
-    val front = if (pushes) BALL_REACH - Pushed.y else NOSE
-    val reach = if (isComingBack) y - front..y + TAIL else y - TAIL..y + front
+/**
+ * Where a [ball] is drawn with this racer drawn on [track]: coming back, just ahead of its front where it is in the way, which its host may
+ * not have pushed yet, but held at the gate unless near enough the track to go through. Going up, its host glances a ball aside, which is
+ * not foretold, and one through the gate already is on its way home.
+ */
+private fun Yard.Racer.clearing(ball: Aloft, track: Int): Aloft {
+    val aside = abs(ball.x - Racers[track].x)
+    // From its tail, as a press or two made here may have carried it past where its host has it
+    val isInWay = isComingBack && ball.y >= GATE && aside < HALF && y - ball.y in -TAIL..NOSE + BALL
+    val ahead = y - NOSE - BALL
 
-    return if (GATE !in reach) SHUT else if (isComingBack) 0f else LAST
+    return if (isInWay) ball.copy(y = (if (aside < LANE) ahead else maxOf(ahead, GATE + BALL)).toFloat()) else ball
+}
+
+/** How far the gate of [track] is swung: shut, unless its racer is in it, which swings it the way it faces, or one of [balls], which only go out through it. */
+private fun Yard.Racer.gate(track: Int, balls: List<Aloft>): Float {
+    val isIn = GATE in span
+
+    return when {
+        isIn && !isComingBack -> LAST
+        isIn || balls.any { abs(it.x - Racers[track].x) < HALF + BALL && abs(it.y - GATE) < BALL } -> 0f
+        else -> SHUT
+    }
 }
 
 private fun mixed(from: List<Float>, to: List<Float>, by: Float) = from.zip(to) { a, b -> lerp(a, b, by) }
@@ -200,14 +193,12 @@ private fun Raced(table: PileView, newest: State<Snapshot?>?, seat: Seat?, press
     }
 
     val racers = yard.racers.mapIndexed { at, racer -> if (at == own) racer.drawn(ahead) else racer }
-    val ys = gliding(racers.map { it.y }, between = ::mixed)
+    val spots = yard.balls.map { ball -> racers.getOrNull(own)?.clearing(ball.at, own) ?: ball.at }
+    val ys = gliding(racers.map { it.y.toFloat() }, between = ::mixed)
     val heads = gliding(racers.map { if (it.isComingBack) LAST else 0f }, FLIP, between = ::mixed)
     val nods = racers.map { nodding(it) }
-    val gates = gliding(racers.mapIndexed { track, racer -> racer.gate(pushes = yard.balls.any { it.track == track && it.isPushed }) }, SWING, between = ::mixed)
-    val balls = gliding(yard.balls.mapIndexed { index, (_, track, home) -> place(index, track, home) }, ROLL) { from, to, by ->
-        val up = ys()
-        from.zip(to) { was, place -> place.from(was, up, by) }
-    }
+    val gates = gliding(racers.mapIndexed { track, racer -> racer.gate(track, spots) }, SWING, between = ::mixed)
+    val balls = gliding(spots) { from, to, by -> from.zip(to) { was, now -> between(was, now, by) } }
     val sheet = parts.read(LocalResources.current)
 
     Box(
@@ -232,9 +223,9 @@ private fun Raced(table: PileView, newest: State<Snapshot?>?, seat: Seat?, press
                 inPicture(Picture) {
                     fun put(at: Aloft, column: Int, row: Int) = put(parts, sheet, Rect(Pitch.seen(at), CELL / 2), column, row)
                     val (up, swung, faced) = listOf(ys(), gates(), heads())
-                    val far = Hinges.mapIndexed { track, hinge -> GATE to { put(hinge, swung[track].roundToInt(), GATES + track) } } +
-                        balls().zip(yard.balls) { place, ball -> place.where(up).let { at -> at.y to { put(at, ball.dye.ordinal, BALLS) } } } +
-                        up.mapIndexed { track, y -> y to { put(Starts[track].copy(y = y), (faced[track] + nods[track]()).roundToInt().coerceIn(0, LAST.toInt()), track) } }
+                    val far = Hinges.mapIndexed { track, hinge -> hinge.y to { put(hinge, swung[track].roundToInt(), GATES + track) } } +
+                        balls().zip(yard.balls) { at, ball -> at.y to { put(at, ball.dye.ordinal, BALLS) } } +
+                        up.mapIndexed { track, y -> y to { put(Racers[track].copy(y = y), (faced[track] + nods[track]()).roundToInt().coerceIn(0, LAST.toInt()), track) } }
 
                     far.sortedByDescending { it.first }.forEach { it.second() }
                     Caps.forEachIndexed { track, cap -> put(cap, 2 * track + if (track == own && isDown) 1 else 0, BUTTONS) }

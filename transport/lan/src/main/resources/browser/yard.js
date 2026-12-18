@@ -1,5 +1,4 @@
 import { h } from './dom.js';
-import { isPushed } from './heard.js';
 import { live, mix, tilt } from './live.js';
 import { DYES } from './pieces.js';
 
@@ -13,21 +12,14 @@ const CELL = 10;
 
 const sides = ([x, ...rest]) => [[-x, ...rest], [x, ...rest]];
 
-// How many presses take a racer from its start to the bowl, as Yard.STEPS, where it starts, and how far it goes
-const STEPS = 24;
-const START = 10;
-const STARTS = sides([3.8, START, .7]);
-const LENGTH = 26;
+// As the app's `Yard`: how many presses take a racer from its start to the bowl, where it starts, how far it goes, how far each track is from the
+// middle and where the gates are, how far a racer reaches ahead to its nose, back to its tail and to either side, and a ball from its middle
+const [STEPS, START, LENGTH, TRACK, GATE, LANE] = [24, 10, 28.7, 3.8, 29.6, 1];
+const [NOSE, TAIL, HALF, BALL] = [3.6, 2.5, 1.4, 1.85];
 
-const BOWL = [[-6.9, 34.6, 3], [-3.9, 40.6, 3.4], [0, 41, 3.4], [3.9, 40.6, 3.4], [6.9, 34.6, 3]];
-const PUSHED = [0, -5.4, 3.1];
-const HOMES = sides([7.3, 25.4, 2.85]);
-const APART = 3.9;
-
-const GATE = 29.6;
+// Where each racer is across the yard and up from the table, and the hinge of each gate
+const RACERS = sides([TRACK, 0, .7]);
 const HINGES = sides([5.75, GATE, 2.1]);
-const [TAIL, NOSE] = [2.5, 3.6];
-const BALL_REACH = 1.85;
 
 // Where each button is, and how near the middle of its cap as drawn a press is hard, which alone flips a racer over
 const CAPS = sides([5.6, 4.6, 2.6]);
@@ -40,7 +32,7 @@ const SHUT = 3;
 const [BALLS, GATES, BUTTONS] = [2, 3, 5];
 const [COLUMNS, ROWS] = [7, 6];
 
-const [FLIP, ROLL, SWING, DOWN, AHEAD] = [240, 300, 120, 90, 1000];
+const [FLIP, SWING, DOWN, AHEAD] = [240, 120, 90, 1000];
 
 // How many pictures a head lifts, and in how many milliseconds it is back: as it nods a step, and as a press at an end fails to flip it over
 const [NOD, FALL_BACK] = [[1, 120], [3, 200]];
@@ -61,31 +53,10 @@ let downUntil = 0;
 let lapse;
 let nods = [];
 
-const up = ({ track }, ys) => ys[track] ?? 0;
-const where = (place, ys) => [place.at[0], place.at[1] + up(place, ys), place.at[2]];
-
 const ys = gliding(mix);
 const heads = gliding(mix, FLIP);
 const gates = gliding(mix, SWING);
-// One pushed goes along with its racer as it rolls to it
-const balls = gliding((from, to, by) => {
-    const now = ys.now();
-
-    return to.map((place, at) => {
-        const [x, y, z] = where(from[at], now);
-
-        return { ...place, at: mix([x, y - up(place, now), z], place.at, by) };
-    });
-}, ROLL);
-
-function place(ball, index) {
-    const { track, home } = ball;
-    if (track === undefined) return { at: BOWL[index] };
-    if (isPushed(ball)) return { at: [STARTS[track][0], ...PUSHED.slice(1)], track };
-
-    const [x, y, z] = HOMES[track];
-    return { at: [x, y - home * APART, z] };
-}
+const balls = gliding((from, to, by) => to.map((at, index) => mix(from[index], at, by)));
 
 // A racer as the app's `Yard.Racer`, with what the wire leaves out as it is by default
 const racerOf = ({ step = 0, isComingBack = false, presses = 0 }) => ({ step, isComingBack, presses });
@@ -100,6 +71,29 @@ function pressed({ step, isComingBack, presses }, isHard) {
 
 // A racer as drawn: as it will be `ahead` once its host has the presses made here, which depends on those alone, until it has
 const drawn = (racer) => (ahead?.presses > racer.presses ? ahead : racer);
+
+const yOf = ({ step }) => START + step * LENGTH / STEPS;
+
+/** Where a ball `at` is drawn with `racer` drawn on `track`, as the app's `clearing`: coming back, just ahead of its front where it is in the way, held at the gate unless near enough the track. */
+function clearing(at, racer, track) {
+    const [x, y, z] = at;
+    const middle = yOf(racer);
+    const along = middle - y;
+    const aside = Math.abs(x - RACERS[track][0]);
+    const ahead = middle - NOSE - BALL;
+    const isInWay = racer.isComingBack && y >= GATE && aside < HALF && along >= -TAIL && along <= NOSE + BALL;
+
+    return isInWay ? [x, aside < LANE ? ahead : Math.max(ahead, GATE + BALL), z] : at;
+}
+
+/** How far the gate of `track` is swung, as the app's `gate`: the way its racer faces if it is in it, toward the start if a ball is, or else shut. */
+function gate({ isComingBack }, y, track, spots) {
+    const [near, far] = isComingBack ? [y - NOSE, y + TAIL] : [y - TAIL, y + NOSE];
+    const isIn = near <= GATE && GATE <= far;
+    if (isIn && !isComingBack) return LAST;
+
+    return isIn || spots.some(([x, at]) => Math.abs(x - RACERS[track][0]) < HALF + BALL && Math.abs(at - GATE) < BALL) ? 0 : SHUT;
+}
 
 /** Whether a touch at `[x, y]` as seen is near enough the middle of `track`'s cap to press it hard. */
 function isHard([x, y], track) {
@@ -127,21 +121,14 @@ const lifted = ({ lift = 0, since = 0, millis = 1, until = Infinity }) => lift *
 
 function show() {
     const racers = said.racers.map(racerOf).map((racer, at) => (at === mine ? drawn(racer) : racer));
-    const targets = racers.map(({ step }) => START + step * LENGTH / STEPS);
-    const swung = racers.map(({ isComingBack }, track) => {
-        const y = targets[track];
-        const front = said.balls.some((ball) => ball.track === track && isPushed(ball)) ? BALL_REACH - PUSHED[1] : NOSE;
-        const [near, far] = isComingBack ? [y - front, y + TAIL] : [y - TAIL, y + front];
-        if (GATE < near || GATE > far) return SHUT;
-
-        return isComingBack ? 0 : LAST;
-    });
+    const targets = racers.map(yOf);
+    const spots = said.balls.map(({ x, y, z }) => [x / 10, y / 10, z / 10]).map((at) => (racers[mine] ? clearing(at, racers[mine], mine) : at));
 
     nodded(racers);
     ys.glide(targets);
     heads.glide(racers.map(({ isComingBack }) => (isComingBack ? LAST : 0)));
-    gates.glide(swung);
-    balls.glide(said.balls.map(place));
+    gates.glide(racers.map((racer, track) => gate(racer, targets[track], track, spots)));
+    balls.glide(spots);
     redraw();
 }
 
@@ -154,8 +141,8 @@ function draw(pen) {
     };
     const far = [
         ...HINGES.map((hinge, track) => [GATE, () => part(hinge, Math.round(swung[track]), GATES + track)]),
-        ...balls.now().map((place) => where(place, now)).map((at, index) => [at[1], () => part(at, DYES.indexOf(said.balls[index].dye), BALLS)]),
-        ...now.map((y, track) => [y, () => part([STARTS[track][0], y, STARTS[track][2]], Math.min(Math.max(Math.round(faced[track] + lifted(nods[track])), 0), LAST), track)]),
+        ...balls.now().map((at, index) => [at[1], () => part(at, DYES.indexOf(said.balls[index].dye), BALLS)]),
+        ...now.map((y, track) => [y, () => part([RACERS[track][0], y, RACERS[track][2]], Math.min(Math.max(Math.round(faced[track] + lifted(nods[track])), 0), LAST), track)]),
     ];
 
     pen.setTransform(FINE, 0, 0, FINE, -left * FINE, -top * FINE);

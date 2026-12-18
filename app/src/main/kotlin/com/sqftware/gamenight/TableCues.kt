@@ -137,14 +137,14 @@ private fun SpringTray.heard(then: SpringTray): Cue? {
     }
 }
 
-/** A racer pressed a step along, its head flipped over at an end, or the ball it pushed dropped into its side yard. [seat]'s own racer is heard as it is pressed. */
+/** A racer pressed a step along, its head flipped over at an end, or a ball landed in a side yard. [seat]'s own racer is heard as it is pressed. */
 private fun Yard.heard(then: Yard, seat: Seat?): List<Cue> {
     val racers = then.racers.zip(racers).filterIndexed { at, _ -> at != seat?.index }
 
     return listOfNotNull(
         Cue.PRESS.takeIf { racers.any { (old, new) -> new.presses > old.presses } },
         Cue.FLIP.takeIf { racers.any { (old, new) -> new.isComingBack != old.isComingBack } },
-        Cue.PIECE_DROPPED.takeIf { then.balls.zip(balls).any { (old, new) -> old.isPushed && new.home != null } },
+        Cue.PIECE_DROPPED.takeIf { then.balls.zip(balls).any { (old, new) -> new.isHome && !old.isHome } },
     )
 }
 

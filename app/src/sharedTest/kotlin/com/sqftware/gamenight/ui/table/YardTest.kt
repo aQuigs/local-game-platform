@@ -37,7 +37,7 @@ class YardTest {
     private val hard = Move.Press(id)
     private val soft = hard.copy(isHard = false)
     private fun view(racer: Yard.Racer) = TableView(
-        listOf(PileView(id, "4 balls in the yard", PileLayout.STACK, listOf(Yard(listOf(racer, Yard.Racer(6, isComingBack = true, presses = 42)), listOf(Yard.Ball(Dye.RED, track = 0), Yard.Ball(Dye.ORANGE), Yard.Ball(Dye.YELLOW), Yard.Ball(Dye.BLUE), Yard.Ball(Dye.PURPLE, track = 1)))), kind = PieceKind.YARD)),
+        listOf(PileView(id, "4 balls in the yard", PileLayout.STACK, listOf(Yard(listOf(racer, Yard.Racer(6, isComingBack = true, presses = 42)), listOf(Dye.RED, Dye.ORANGE, Dye.YELLOW, Dye.BLUE, Dye.PURPLE).mapIndexed { at, dye -> Yard.Ball(dye, at * 35 - 70, 380, 30) })), kind = PieceKind.YARD)),
         holdsTaps = false,
     )
     private val played = mutableListOf<Move>()

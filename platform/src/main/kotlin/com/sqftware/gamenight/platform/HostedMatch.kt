@@ -255,7 +255,7 @@ internal class HostedMatch(
             when {
                 playing.timerSince != match.timerSince -> Unit
                 // What was made in time may be as long on its way, and then as long held
-                playing.isRace && !isLate -> goOnAfter(LONGEST_WAIT * 2) { end(isLate = true) }
+                playing.isRace && playing.isDeadline && !isLate -> goOnAfter(LONGEST_WAIT * 2) { end(isLate = true) }
                 else -> take(Step.TimeUp)
             }
         }

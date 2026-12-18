@@ -17,6 +17,12 @@ data class Yard(val racers: List<Racer>, val balls: List<Ball>) : Piece {
      */
     @Serializable
     data class Racer(val step: Int = 0, val isComingBack: Boolean = false, val presses: Int = 0) {
+        /** How far up the yard its middle is. */
+        val y: Double get() = START + step * LENGTH / STEPS
+
+        /** How far up the yard it reaches, from its back to its front. */
+        val span: ClosedFloatingPointRange<Double> get() = if (isComingBack) y - NOSE..y + TAIL else y - TAIL..y + NOSE
+
         fun pressed(isHard: Boolean): Racer {
             val moved = copy(step = (if (isComingBack) step - 1 else step + 1).coerceIn(0, STEPS), presses = presses + 1)
             val isAtEnd = moved.step == if (isComingBack) 0 else STEPS
@@ -25,17 +31,31 @@ data class Yard(val racers: List<Racer>, val balls: List<Ball>) : Piece {
         }
     }
 
-    /** One of [dye], in the bowl until a racer fetches it on its [track], and then pushed ahead of that racer until it is [home] in that track's side yard, as the so manyth there. */
+    /** One of [dye] whose middle is [x], [y] and [z] millimeters across, up and above the yard as the rest of it is measured, until it [isHome] in a side yard. */
     @Serializable
     @SerialName("YardBall")
-    data class Ball(val dye: Dye, val track: Int? = null, val home: Int? = null) {
-        val isInBowl: Boolean get() = track == null
+    data class Ball(val dye: Dye, val x: Int, val y: Int, val z: Int, val isHome: Boolean = false)
 
-        val isPushed: Boolean get() = track != null && home == null
-    }
-
+    // In centimeters across the yard from its middle and up it from the near edge of its buttons
     companion object {
         /** How many presses a racer takes to get from its start to the bowl. */
         const val STEPS = 24
+
+        /** How far each track is from the middle, how far up a racer starts, how much further it goes to turn in the bowl, and where the gates are. */
+        const val TRACK = 3.8
+        private const val START = 10.0
+        private const val LENGTH = 28.7
+        const val GATE = 29.6
+
+        /** How near the middle of its track a ball goes through the gate. */
+        const val LANE = 1.0
+
+        /** How far a racer reaches ahead to its nose and back to its tail, and half how wide it is. */
+        const val NOSE = 3.6
+        const val TAIL = 2.5
+        const val HALF = 1.4
+
+        /** How far a ball reaches from its middle. */
+        const val BALL = 1.85
     }
 }

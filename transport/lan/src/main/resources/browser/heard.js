@@ -190,17 +190,14 @@ export function ticking({ piles, ticks }) {
 /** The piece of `type` that a pile of a view is drawn as a whole of. */
 const wholeOf = (type) => ({ piles }) => piles.map(({ pieces }) => pieces[0]).find((piece) => piece?.type === type);
 
-/** Whether a ball of a yard is pushed by its racer, as the app's `Yard.Ball`. */
-export const isPushed = ({ track, home }) => track !== undefined && home === undefined;
-
-/** What is heard of a yard, as the app's `heard` of one: a racer pressed a step along, its head flipped over at an end, or the ball it pushed dropped into its side yard. `seat`'s own racer is heard as it is pressed. */
+/** What is heard of a yard, as the app's `heard` of one: a racer pressed a step along, its head flipped over at an end, or a ball landed in a side yard. `seat`'s own racer is heard as it is pressed. */
 function yardHeard(then, yard, seat) {
     if (!then || !yard) return [];
     const racers = yard.racers.map((racer, at) => [then.racers[at], racer]).filter((_, at) => at !== seat);
     const heard = {
         PRESS: racers.some(([old, racer]) => (racer.presses ?? 0) > (old.presses ?? 0)),
         FLIP: racers.some(([old, racer]) => !old.isComingBack !== !racer.isComingBack),
-        PIECE_DROPPED: yard.balls.some((ball, at) => isPushed(then.balls[at]) && ball.home !== undefined),
+        PIECE_DROPPED: yard.balls.some((ball, at) => ball.isHome && !then.balls[at].isHome),
     };
 
     return Object.keys(heard).filter((cue) => heard[cue]);
