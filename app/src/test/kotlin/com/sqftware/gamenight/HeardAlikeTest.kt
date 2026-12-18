@@ -31,7 +31,7 @@ private val UNHEARD = setOf(Cue.CARD_MOVED, Cue.DIE_ROLLED, Cue.DICE_ROLLED, Cue
 /** One that is dropped is heard only as it lands. */
 private val LATE = WAITS.keys - Cue.PIECE_DROPPED
 
-/** What is heard of the pieces is worked out by `moves` for the app and by `heard.js` for the page, which must come to the same, and to nothing late. So is who has won, by `wins`. */
+/** What is heard of the pieces is worked out by `moves` for the app and by `heard.js` for the page, which must come to the same, and to nothing late. So is who has won, by `wins`, and how a timer ticks, by `ticking`. */
 class HeardAlikeTest {
     @get:Rule
     val folder = TemporaryFolder()
@@ -77,7 +77,8 @@ class HeardAlikeTest {
 
         val beats = (shown.piles.flatMap { it.pieces }.filterIsInstance<Prop>().flatMap { it.beats } + later(was, shown)).map { (heard, after) -> "${(heard as? Tune)?.tune ?: heard} $after" }
         val won = wins(was, shown, own = seat).map { win -> "${win.seat.index} wins ${win.ahead} by ${win.bets.map { (bet, paid) -> "${bet.name}${bet.seat?.index ?: ""} $paid" }}" }
-        val app = ((heard - UNHEARD).map { it.name }.sorted() + beats + won).joinToString(",")
+        val ticking = listOfNotNull(shown.ticking?.let { (cue, every) -> "$cue every $every" })
+        val app = ((heard - UNHEARD).map { it.name }.sorted() + beats + won + ticking).joinToString(",")
         asking.appendLine("${buildJsonArray { add(asked); add(seat.index); add(app); listOf(was, shown).forEach { add(Json.encodeToJsonElement(TableView.serializer(), it)) } }}")
     }
 

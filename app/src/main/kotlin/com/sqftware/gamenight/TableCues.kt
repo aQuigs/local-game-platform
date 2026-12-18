@@ -6,6 +6,8 @@ import com.sqftware.gamenight.platform.Cues
 import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Tune
+import com.sqftware.gamenight.table.Panel
+import com.sqftware.gamenight.table.PanelMake
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PilePlace
@@ -88,6 +90,13 @@ internal fun later(was: TableView, shown: TableView): List<Pair<Cue, Int>> {
     val goOn = paid(before, now).isNotEmpty()
 
     return (are - were.toSet()).flatMap { it.hits }.map { Cue.MARBLE_STRUCK to it } + listOfNotNull((Cue.CHIPS_MOVED to GOES_ON).takeIf { goOn })
+}
+
+/** What the table's timer is heard to tick with, and every so many milliseconds, if it ticks, as `ticking` in `heard.js` has it. One wound up by hand sounds like clockwork. */
+internal val TableView.ticking: Pair<Cue, Int>? get() = ticks?.let { every ->
+    val isWound = piles.flatMap { it.pieces }.any { it is Panel && it.make == PanelMake.DIAL }
+
+    (if (isWound) Cue.CLOCKWORK else Cue.TICK) to every
 }
 
 /** What is heard of what has become of the pieces. The browser's page works out the same in `heard.js`. */
@@ -211,10 +220,10 @@ class TableCues(private val settings: () -> CueSettings) {
     // Kept between one follow and the next, since a line that is back or a screen that is rebuilt goes on with the same game
     private var last: Pair<SeatLink, Snapshot>? = null
 
-    /** Follows the latest game of [games], each the links to its seats played here and empty between games, and gives its [cues], with those of its timer if it [ticks] here. What goes its own way is heard from when it is seen to set off, which is waited for with [setsOff]. */
-    suspend fun follow(games: Flow<List<SeatLink>>, cues: Cues, ticks: Boolean, setsOff: suspend () -> Unit = {}) = games.distinctUntilChanged().collectLatest { links ->
+    /** Follows the latest game of [games], each the links to its seats played here and empty between games, and gives its [cues], with those of its timer. What goes its own way is heard from when it is seen to set off, which is waited for with [setsOff]. */
+    suspend fun follow(games: Flow<List<SeatLink>>, cues: Cues, setsOff: suspend () -> Unit = {}) = games.distinctUntilChanged().collectLatest { links ->
         // Any of several seats will do: what the others do shows in its view too. Nobody's turn is told on a phone they share, nor to one that watches
-        links.firstOrNull()?.let { follow(it, cues, own = it.seat.takeIf { links.size == 1 }, ticks, setsOff) } ?: cues.callOff()
+        links.firstOrNull()?.let { follow(it, cues, own = it.seat.takeIf { links.size == 1 }, setsOff) } ?: cues.callOff()
     }
 
     /** Gives what only this phone's player hears with [cues], as a touch that plays nothing. */
@@ -227,7 +236,7 @@ class TableCues(private val settings: () -> CueSettings) {
         }
     }
 
-    private suspend fun follow(link: SeatLink, cues: Cues, own: Seat?, ticks: Boolean, setsOff: suspend () -> Unit) = coroutineScope {
+    private suspend fun follow(link: SeatLink, cues: Cues, own: Seat?, setsOff: suspend () -> Unit) = coroutineScope {
         // The call was taken down with the line, and a turn already told of is not told again
         if (own != null && lastShown(link)?.isTurnOf(own) == true) {
             cues.call()
@@ -268,14 +277,14 @@ class TableCues(private val settings: () -> CueSettings) {
             launch { remind(link, own, cues) }
         }
 
-        if (ticks) {
-            launch { tick(link, cues) }
-        }
+        launch { tick(link, cues) }
     }
 
-    private suspend fun tick(link: SeatLink, cues: Cues) = link.snapshots.map { it.view.ticks }.distinctUntilChanged().collectLatest { every ->
-        while (every != null) {
-            cues.give(Cue.TICK)
+    private suspend fun tick(link: SeatLink, cues: Cues) = link.snapshots.map { it.view.ticking }.distinctUntilChanged().collectLatest { ticking ->
+        val (cue, every) = ticking ?: return@collectLatest
+
+        while (true) {
+            cues.give(cue)
             delay(every.milliseconds)
         }
     }

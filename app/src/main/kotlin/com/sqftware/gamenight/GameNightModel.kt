@@ -137,9 +137,6 @@ val Screen.hasMusic: Flow<Boolean> get() = when (this) {
     Screen.Home, is Screen.Stats, Screen.Look, is Screen.Setup, is Screen.Finding -> flowOf(false)
 }
 
-/** Only the phone that hosts a table ticks with its timer, or several would at once. */
-val Screen.hasTicks: Boolean get() = this is Screen.Playing || this is Screen.Hosting
-
 // One who has lost the line to a table may be following a new link to it
 private val Screen.isTable get() = this is Screen.Playing || this is Screen.Hosting || (this is Screen.Visiting && visited.visit.value.run { parted == null && !returning })
 

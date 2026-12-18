@@ -179,6 +179,14 @@ export function later(was, shown) {
     return [...struck.map((at) => ['MARBLE_STRUCK', at]), ...(paid(before, now).length > 0 ? [['CHIPS_MOVED', GOES_ON]] : [])];
 }
 
+/** What the table's timer is heard to tick with, and every so many milliseconds, if it ticks, as the app's `ticking`. One wound up by hand sounds like clockwork. */
+export function ticking({ piles, ticks }) {
+    if (!ticks) return null;
+    const isWound = piles.some(({ pieces }) => pieces.some((piece) => piece?.make === 'DIAL'));
+
+    return [isWound ? 'CLOCKWORK' : 'TICK', ticks];
+}
+
 const pondOf = ({ piles }) => piles.map(({ pieces }) => pieces[0]).find((piece) => piece?.type === 'pond');
 const trayOf = ({ piles }) => piles.map(({ pieces }) => pieces[0]).find((piece) => piece?.type === 'springTray');
 

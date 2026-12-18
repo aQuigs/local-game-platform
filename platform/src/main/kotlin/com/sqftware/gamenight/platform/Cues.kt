@@ -110,6 +110,9 @@ enum class Cue : Heard {
 
     TICK,
 
+    /** A second of the ticking of a timer wound up by hand. */
+    CLOCKWORK,
+
     YOUR_TURN,
     GAME_OVER,
 }
