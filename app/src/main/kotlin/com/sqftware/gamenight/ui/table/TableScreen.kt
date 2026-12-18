@@ -304,7 +304,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                 },
                 racks = orders?.racks ?: remember { Racks() },
                 onNotebook = { noting = true }.takeIf { pencil != null && own != null && shown.view.notebook != null && !hidden },
-                onGuide = read.takeUnless { readingIsAMove == true },
+                onGuide = read,
             )
 
             hold?.let { Held(it, players, onGoOn = (role as? Role.Host)?.onGoOn, onPause = { leaving = true }) }
