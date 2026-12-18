@@ -261,7 +261,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     val pictured = cells.keys.firstNotNullOfOrNull { it.shade.pictured(columns) }
 
     /** Whether there is no board to see, only what is laid out in rows. */
-    val isLaid = printed == null && cells.keys.all { it.shade == Shade.BARE && it.dye == null }
+    val isLaid = printed == null && cells.keys.all { (it.shade == Shade.BARE || it.shade == Shade.SPACE) && it.dye == null }
 
     val ground = when {
         outlines.isNotEmpty() -> Ground(Color.Transparent, frame = 0.dp, aspect = 1f)
@@ -317,7 +317,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         if (pile.layout == PileLayout.FAN) return fanned(pile, size, box)
         if (marquee != null) return marquee.spread(cell, pile, size, box)
         if (cell.dye != null) return inRows(pile, size, box, above = PRINT)
-        if (cell.shade in listOf(Shade.BARE, Shade.ADDED, Shade.GRID, Shade.OUTLINED, Shade.CHOICE)) return inRows(pile, size, box)
+        if (cell.shade in listOf(Shade.BARE, Shade.SPACE, Shade.ADDED, Shade.GRID, Shade.OUTLINED, Shade.CHOICE)) return inRows(pile, size, box, isLarge = cell.shade == Shade.SPACE)
         if (pictured != null) return pile.spreadOver(box, cell, if (pictured.hides) 0.98f else 0.9f)
 
         val piece = if (across == long || cell.isUpright) across * IN_SQUARE else across
@@ -345,8 +345,8 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     /** Whether it has all the height there is. */
     private fun PileView.isFannedToEnd(cell: PilePlace.Cell) = layout == PileLayout.FAN && cell.row + cell.rows == rows
 
-    /** Its pieces side by side in the middle of its [box], as close as the breadth of the [Token]s of their sheet lets them, in as many rows as leave them widest, or if they are only moved about a board two cells or what a printed one has for them, with so much of it left [above] them. */
-    private fun inRows(pile: PileView, size: DpSize, box: DpRect, above: Float = 0f): Spread {
+    /** Its pieces side by side in the middle of its [box], as close as the breadth of the [Token]s of their sheet lets them, in as many rows as leave them widest, or if they are only moved about a board and not [isLarge] two cells or what a printed one has for them, with so much of it left [above] them. */
+    private fun inRows(pile: PileView, size: DpSize, box: DpRect, above: Float = 0f, isLarge: Boolean = false): Spread {
         val room = box.height * (1 - above)
         val aspect = pile.kind.look.aspect
         if (print != null && pile.isToBetOn) return Spread(box, box, size.width * columns / print.chipsAbreast, at = { DpOffset.Zero })
@@ -358,7 +358,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         val breadth = (pile.pieces.firstOrNull() as? Token)?.sheet?.breadth ?: 1f
 
         fun rows(across: Int) = (count + across - 1) / across
-        fun widest(across: Int) = minOf(box.width / (1 + (across - 1) * breadth), room / (rows(across) * aspect), if (pile.kind.isCard || pile.kind.look.run { isBuiltIn || rise > 0 }) Dp.Infinity else print?.run { size.width * columns / abreast } ?: (size.width * 2))
+        fun widest(across: Int) = minOf(box.width / (1 + (across - 1) * breadth), room / (rows(across) * aspect), if (isLarge || pile.kind.isCard || pile.kind.look.run { isBuiltIn || rise > 0 }) Dp.Infinity else print?.run { size.width * columns / abreast } ?: (size.width * 2))
 
         val across = (count downTo 1).maxBy(::widest)
         val each = widest(across)
@@ -827,7 +827,7 @@ private fun Modifier.painted(shade: Shade, layout: PileLayout, far: Boolean): Mo
         Shade.FELT -> Felt
         Shade.HOLES -> return background(Behind)
         // Which are printed, or not there
-        Shade.SHEET, Shade.PRINTED, Shade.MARQUEE, Shade.BARE, Shade.ADDED, Shade.GRID, Shade.OUTLINED, Shade.CHOICE, Shade.FIELD, Shade.TRIANGLE_UP, Shade.TRIANGLE_DOWN, Shade.DOTTED -> return this
+        Shade.SHEET, Shade.PRINTED, Shade.MARQUEE, Shade.BARE, Shade.SPACE, Shade.ADDED, Shade.GRID, Shade.OUTLINED, Shade.CHOICE, Shade.FIELD, Shade.TRIANGLE_UP, Shade.TRIANGLE_DOWN, Shade.DOTTED -> return this
         Shade.BETWEEN_DOTS -> return clip(Diamond)
         Shade.DIMPLE -> return wrapContentWidth().aspectRatio(1f, matchHeightConstraintsFirst = true).border(Ring, Ridge, CircleShape).clip(CircleShape)
         Shade.PIT, Shade.PEGHOLE, Shade.CROSSING -> return clip(CircleShape)

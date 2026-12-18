@@ -142,6 +142,9 @@ enum class Shade {
     /** As a [BARE] one, but on a [PrintedBoard] whose outlines are known: a space is lit and touched as it is printed, in place of a ring around anything there. */
     OUTLINED,
 
+    /** As a [BARE] one, but what lies there is as large as its place lets it, as on a space printed on a [PieceKind.SECTION]. */
+    SPACE,
+
     /** Where cards to choose from are laid out, in place of the board and all that is on it. */
     CHOICE,
 

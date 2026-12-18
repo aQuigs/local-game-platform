@@ -47,7 +47,13 @@ private const val CLOSEST = 2.5f
 private const val PAST = 4
 
 /** The part of this board that shows all of [cells] as large as it can, with them in the middle where the edge allows. It has the board's own shape, to fill the same place. */
-fun PrintedBoard.closeTo(cells: Collection<PilePlace.Cell>): PilePlace.Cell {
+fun PrintedBoard.closeTo(cells: Collection<PilePlace.Cell>): PilePlace.Cell = closeTo(cells, columns, rows)
+
+/** As a printed board's, of a bare one of the cells of [board], as far across and down as they reach. */
+fun closeTo(cells: Collection<PilePlace.Cell>, board: Collection<PilePlace.Cell>): PilePlace.Cell =
+    closeTo(cells, board.maxOf { it.column + it.columns }, board.maxOf { it.row + it.rows })
+
+private fun closeTo(cells: Collection<PilePlace.Cell>, columns: Int, rows: Int): PilePlace.Cell {
     val (left, right) = cells.minOf { it.column } to cells.maxOf { it.column + it.columns }
     val (top, bottom) = cells.minOf { it.row } to cells.maxOf { it.row + it.rows }
     val part = maxOf(1 / CLOSEST, (right - left) / columns.toFloat(), (bottom - top) / rows.toFloat()).coerceAtMost(1f)

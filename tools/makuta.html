@@ -1,0 +1,118 @@
+<!doctype html>
+<!--
+Lays out the pictures of Quest for Makuta from flat scans of the real board sections and tokens, photos of its pawns and temple, and its
+rulebook's chart of the temple's colors, all in the folder named by ?art=: sections/<id>.png and tokens/<id>.png, named as in the lists below,
+pawns/pawn1.png to pawn6.png, temple.jpg and colors.png. Open this from a server at the root of the repo, with #makutasections,
+#makutatokens or #makutapawns, and save the canvas, with a clear background, as the file of that name in app/src/main/res/drawable-nodpi.
+Each section is drawn around the middle of its cut, as measured, with room for the farthest of it from there to turn.
+-->
+<meta charset="utf-8">
+<style>
+body { margin: 0; }
+canvas { display: block; }
+</style>
+<script type="module">
+const art = new URLSearchParams(location.search).get('art') ?? 'art';
+
+// Each scan's id, and the middle of its cut in its pixels; the start and Makuta's own last
+const SECTIONS = [
+    ['62485', 1076, 1014], ['62716', 1075, 1016], ['62857', 1075, 1019], ['62981', 1089, 1013], ['63088', 1083, 1013], ['63193', 1076, 1014],
+    ['63291', 1079, 1017], ['63391', 1099, 1019], ['63619', 1103, 1018], ['63727', 1077, 1014], ['63815', 1078, 1016], ['63936', 1081, 1018],
+    ['64036', 1080, 1014], ['64157', 1075, 1016], ['64263', 1100, 1014], ['64359', 1074, 1019], ['64459', 1076, 1017], ['64548', 1078, 1012],
+    ['63505', 1076, 1017], ['64647', 1079, 1019],
+];
+
+// Half of what a section's picture spans: 36 cells of the game's board, at the 936 / 30 pixels of a scan its spaces are laid out by, past the tips of its tabs
+const REACH = 36 * 936 / 30;
+
+// Muaka, Nui-Rama, Nui-Jaga, keys, Turaga and Kanohi, each kind's faces and then its back, then the locks and theirs
+const TOKENS = [
+    '855178', '855209', '855234', '855260', '855286', '855313', '855338',
+    '875893', '875927', '875959', '875985', '876010', '876034', '876068',
+    '888391', '888424', '888454', '888490', '888517', '888549', '888583',
+    '911537', '911568', '911600', '911624', '911652', '911684', '911708',
+    '943247', '943278', '943308', '943337', '943378', '943409', '943216',
+    '955109', '955151', '955175', '955208', '955233', '955264', '955293',
+    '929441', '929477', '929508', '929533', '929558', '929582', '929615', '929637', '929668', '929699',
+];
+
+// The clear stand in each pawn photo, left, right, top and bottom, in Tahu, Gali, Lewa, Pohatu, Onua and Kopaka's order
+const PAWNS = [[6, 78, 220, 12, 265], [1, 99, 241, 15, 264], [3, 99, 242, 7, 258], [5, 98, 229, 7, 263], [4, 102, 253, 10, 287], [2, 85, 225, 11, 257]];
+
+// The temple's dome in its photo, middle and radius, and its sticker's colors in the order they go round it, by their place in the chart
+const DOME = { x: 132, y: 152, r: 108 };
+const BAND = [5, 3, 4, 2, 1, 0];
+
+const load = (src) => new Promise((done, fail) => Object.assign(new Image(), { onload() { done(this); }, onerror: fail, src }));
+
+function sheet(columns, rows, each) {
+    const canvas = Object.assign(document.createElement('canvas'), { width: columns * each, height: rows * each });
+    document.body.append(canvas);
+    return canvas.getContext('2d');
+}
+
+async function sections() {
+    const each = 480, scale = each / (2 * REACH), g = sheet(5, 4, each);
+    for (const [index, [id, x, y]] of SECTIONS.entries()) {
+        const scan = await load(`${art}/sections/${id}.png`);
+        g.drawImage(scan, (index % 5) * each + each / 2 - x * scale, Math.floor(index / 5) * each + each / 2 - y * scale, scan.width * scale, scan.height * scale);
+    }
+}
+
+async function temple(g, left, top, each) {
+    const [photo, chart] = await Promise.all([load(`${art}/temple.jpg`), load(`${art}/colors.png`)]);
+    const middle = [left + each / 2, top + each / 2], outer = each * .49, inner = each * .4;
+
+    // Each of the sticker's colors, a sixth of the ring with its mark in the middle, the first facing down and the rest clockwise from there
+    const across = Math.PI * (outer + inner) / 6 * 1.05;
+    BAND.forEach((square, at) => {
+        const facing = Math.PI / 2 + at * Math.PI / 3;
+        g.save();
+        g.beginPath();
+        g.arc(...middle, outer, facing - Math.PI / 6, facing + Math.PI / 6);
+        g.arc(...middle, inner, facing + Math.PI / 6, facing - Math.PI / 6, true);
+        g.clip();
+        g.translate(...middle);
+        g.rotate(facing + Math.PI / 2);
+        g.drawImage(chart, 12 + square * 133, 66, 104, 104, -across / 2, -(outer + inner) / 2 - across / 2, across, across);
+        g.restore();
+    });
+
+    g.save();
+    g.beginPath();
+    g.arc(...middle, inner, 0, 2 * Math.PI);
+    g.clip();
+    g.drawImage(photo, DOME.x - DOME.r, DOME.y - DOME.r, DOME.r * 2, DOME.r * 2, middle[0] - inner, middle[1] - inner, inner * 2, inner * 2);
+    g.restore();
+}
+
+async function tokens() {
+    const each = 192, g = sheet(8, 7, each);
+    for (const [index, id] of TOKENS.entries()) {
+        g.drawImage(await load(`${art}/tokens/${id}.png`), (index % 8) * each, Math.floor(index / 8) * each, each, each);
+    }
+    await temple(g, (TOKENS.length % 8) * each, Math.floor(TOKENS.length / 8) * each, each);
+}
+
+async function pawns() {
+    const each = 320, g = sheet(6, 1, each);
+    for (const [index, [photo, x0, x1, y0, y1]] of PAWNS.entries()) {
+        const picture = await load(`${art}/pawns/pawn${photo}.png`);
+        // Its arched top and straight sides, standing on the bottom of its square
+        const scale = each * .96 / (y1 - y0), [bw, bh] = [(x1 - x0) * scale, (y1 - y0) * scale], left = index * each + (each - bw) / 2, top = each - bh;
+        g.save();
+        g.beginPath();
+        g.moveTo(left, top + bh);
+        g.lineTo(left, top + bw / 2);
+        g.arc(left + bw / 2, top + bw / 2, bw / 2, Math.PI, 0);
+        g.lineTo(left + bw, top + bh);
+        g.closePath();
+        g.clip();
+        g.drawImage(picture, x0, y0, x1 - x0, y1 - y0, left, top, bw, bh);
+        g.restore();
+    }
+}
+
+await { '#makutasections': sections, '#makutatokens': tokens, '#makutapawns': pawns }[location.hash]?.();
+document.body.dataset.done = 'true';
+</script>

@@ -495,9 +495,9 @@ function drawSlip(pile, position, looks = '', onclick = undefined) {
 
 /** A token stretched to whatever shape its place is, as the app's ModelLook draws it. */
 function drawModel(pile, position, looks = '') {
-    const { picture, name } = pile.pieces[position];
+    const { picture, name, turn } = pile.pieces[position];
 
-    return h('div', { class: `card filling model ${looks}`, role: 'img', 'aria-label': name, style: tokenAt(picture) });
+    return h('div', { class: `card filling model ${looks}`, role: 'img', 'aria-label': name, style: turn ? `${tokenAt(picture)}; rotate: ${turn}deg` : tokenAt(picture) });
 }
 
 function drawToken(pile, position, looks = '') {
@@ -658,6 +658,7 @@ export const LOOKS = {
     PANEL: { draw: drawPanel, pile: '', pick: 'Click one', spoken: spokenPanel },
     WHEEL: { draw: (pile, position, looks) => drawPrizeWheel(pile, position, looks, dieAt(pile, position)), pile: '', spoken: ({ wedges, stop = 0 }) => `at ${wedges[stop].words}` },
     PROP: { draw: (pile, position, looks) => drawProp(pile, position, looks, dieAt(pile, position)), pile: '', isBuiltIn: true, spoken: spokenProp },
+    SECTION: { draw: drawModel, pile: '', aspect: 1, isBuiltIn: true, spoken: ({ name }) => name },
     INK: { draw: drawInk, pile: '', spoken: ({ type, letters }) => (type === 'initial' ? letters : type) },
     // Drawn by its board
     PEG: { pile: '' },

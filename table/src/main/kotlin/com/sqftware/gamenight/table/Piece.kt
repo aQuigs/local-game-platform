@@ -142,6 +142,9 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
 
     /** Part of it in which something moves. */
     PROP(isRolled = true),
+
+    /** A section of a board, laid beside those already down as play goes on: a [Token] as large as its place, turned as it says, under all that lies on it. */
+    SECTION,
 }
 
 @Serializable
@@ -455,6 +458,15 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
 
     /** A pawn in each color of a [PrintedBoard.BALDERDASH]. */
     BALDERDASHPAWNS(6),
+
+    /** The sections of the island in Quest for Makuta, each around its middle with room to turn, Makuta's own and the start last. */
+    MAKUTASECTIONS(5, 4),
+
+    /** Its tokens, each kind's faces and then their back, the locks and theirs, and the temple seen from above. */
+    MAKUTATOKENS(8, 7),
+
+    /** A Toa on each of its pawns, whose stand is three fifths as wide as its picture. */
+    MAKUTAPAWNS(6, breadth = 0.6f),
     ;
 
     /** How many pictures wide so many are, side by side. */

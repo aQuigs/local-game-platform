@@ -47,6 +47,9 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.DARKTOWERPAWNS -> R.drawable.darktowerpawns
         TokenSheet.TOWERKEYS -> R.drawable.towerkeys
         TokenSheet.BALDERDASHPAWNS -> R.drawable.balderdashpawns
+        TokenSheet.MAKUTASECTIONS -> R.drawable.makutasections
+        TokenSheet.MAKUTATOKENS -> R.drawable.makutatokens
+        TokenSheet.MAKUTAPAWNS -> R.drawable.makutapawns
     }
 
     PictureSheet(file, sheet.columns, sheet.rows)
@@ -96,12 +99,12 @@ internal object TokenLook : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.piec
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
         val token = piece as? Token ?: return
 
-        TokenFace(token, modifier.size(width).rotate(token.turn.toFloat()), speaks)
+        TokenFace(token, modifier.size(width), speaks)
     }
 }
 
-/** A token stretched to whatever shape its place is. */
-internal object ModelLook : PieceLook(aspect = 1f, corner = 0f, R.plurals.pieces_described) {
+/** A token stretched to whatever shape its place is, under all that lies there where it [isBuiltIn], as a section of a board. */
+internal open class FillingLook(override val isBuiltIn: Boolean = false) : PieceLook(aspect = 1f, corner = 0f, R.plurals.pieces_described) {
     override val isFilling get() = true
     override val isCounted get() = false
 
@@ -111,13 +114,17 @@ internal object ModelLook : PieceLook(aspect = 1f, corner = 0f, R.plurals.pieces
     }
 }
 
-/** The picture of [token], over all of [modifier]'s box. */
+internal object ModelLook : FillingLook()
+
+internal object SectionLook : FillingLook(isBuiltIn = true)
+
+/** The picture of [token], over all of [modifier]'s box, turned as it says. */
 @Composable
 internal fun TokenFace(token: Token, modifier: Modifier, speaks: Boolean = true) {
     val sheet = token.sheet?.let { tokens[it.ordinal] } ?: return
     val said = token.name.shown().takeIf { speaks }
 
-    Box(modifier.clearAndSetSemantics { if (said != null) contentDescription = said }.pictured(sheet, token.picture % TokenSheet.ROOM))
+    Box(modifier.rotate(token.turn.toFloat()).clearAndSetSemantics { if (said != null) contentDescription = said }.pictured(sheet, token.picture % TokenSheet.ROOM))
 }
 
 internal object PouchLook : PieceLook(aspect = 0.4875f, corner = 0.2f, R.plurals.tiles_described) {
