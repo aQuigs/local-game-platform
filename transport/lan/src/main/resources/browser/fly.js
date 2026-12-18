@@ -29,6 +29,10 @@ const OPENING = 400;
 // How long a piece takes to drop into an upright board
 const DROP = 480;
 
+// How long a piece takes on each of its cell's heights that it glides, as in the table's TableView.kt, and how many points of the curve it is drawn at between two places
+const GLIDE = 200;
+const BENDS = 12;
+
 // How long ink takes to be drawn where it lies, which it is never seen to fly to
 const INKING = 300;
 
@@ -73,14 +77,42 @@ function fly({ node, box, cell }, { box: from, cell: left }, isTaking) {
         return;
     }
 
-    // Raised by the hand that moves it, over the rest, unless one has already put it down here. One that takes up where it was and more grows from its middle
-    if (Math.hypot(x, y) > box.width) way.splice(1, 0, { translate: `${x / 2}px ${y / 2}px`, scale: (scale + 1) / 2 + .3, zIndex: 2 });
+    // Raised by the hand that moves it, over the rest, unless one has already put it down here or it glides along the board. One that takes up where it was and more grows from its middle
+    const glide = cell.dataset.via && glided(JSON.parse(cell.dataset.via), x, y, cell.getBoundingClientRect());
+    if (glide) way.splice(0, 2, ...glide.way);
+    else if (Math.hypot(x, y) > box.width) way.splice(1, 0, { translate: `${x / 2}px ${y / 2}px`, scale: (scale + 1) / 2 + .3, zIndex: 2 });
     else if (scale < .5) way[0].translate = '0 0';
-    node.animate(way, { duration: FLIGHT, easing: 'ease-in-out' });
+    const duration = glide?.duration ?? FLIGHT;
+    node.animate(way, { duration, easing: 'ease-in-out' });
     // Until what it takes is out from under it
-    node.parentElement.animate([{ zIndex: 3 }, { zIndex: 3 }], FLIGHT * 2);
+    node.parentElement.animate([{ zIndex: 3 }, { zIndex: 3 }], duration * 2);
     // The glow of where it lands is drawn under it, and alone would look like a piece already there
-    if (cell.matches('.moved')) for (const pseudoElement of ['::before', '::after']) cell.animate({ opacity: [0, 0] }, { duration: FLIGHT, pseudoElement });
+    if (cell.matches('.moved')) for (const pseudoElement of ['::before', '::after']) cell.animate({ opacity: [0, 0] }, { duration, pseudoElement });
+}
+
+/** The way from `x` and `y` along a curve through the places `via`, each so many of the `width` and `height` of the cell it goes to from there, as in the app's Flight.kt, and how long that takes. */
+function glided(via, x, y, { width, height }) {
+    const points = [[x, y], ...via.map(([across, down]) => [across * width, down * height]), [0, 0]];
+    const at = (index) => points[Math.max(0, Math.min(points.length - 1, index))];
+    const along = [points[0]];
+    for (let index = 0; index < points.length - 1; index++) {
+        const [start, end] = [at(index), at(index + 1)];
+        const leaving = start.map((value, axis) => value + (end[axis] - at(index - 1)[axis]) / 6);
+        const coming = end.map((value, axis) => value - (at(index + 2)[axis] - start[axis]) / 6);
+        for (let step = 1; step <= BENDS; step++) {
+            const t = step / BENDS;
+            along.push(start.map((value, axis) => (1 - t) ** 3 * value + 3 * (1 - t) ** 2 * t * leaving[axis] + 3 * (1 - t) * t ** 2 * coming[axis] + t ** 3 * end[axis]));
+        }
+    }
+
+    const far = (some) => some.map((point, index) => (index ? Math.hypot(point[0] - some[index - 1][0], point[1] - some[index - 1][1]) : 0));
+    const steps = far(along);
+    const total = sum(steps) || 1;
+    let gone = 0;
+    // Each point as far into the time as it is along the way
+    const way = along.map(([across, down], index) => ({ translate: `${across}px ${down}px`, offset: (gone += steps[index]) / total, zIndex: 2 }));
+
+    return { way, duration: GLIDE * sum(far(points)) / height };
 }
 
 /** Lets a piece fall from above its column, so far, and bounce. */

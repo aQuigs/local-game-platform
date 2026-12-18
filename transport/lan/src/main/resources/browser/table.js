@@ -370,6 +370,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
 
             const glow = (position) => pile.glow?.[position]?.toLowerCase() ?? '';
             const marked = `cell ${isGrid ? 'grid' : ''} ${pile.place.turn ? 'strewn' : ''} ${pile.layout.toLowerCase()} ${isAcross ? 'across' : ''} ${slant ? '' : isBare ? 'bare' : shade.toLowerCase()} ${isUpright ? '' : glow(0)} ${row + tall <= rows / 2 ? '' : 'near-edge'} ${lines} ${isBare && !isColored && !look.isCard && wide * tall === 1 ? (look.isRacked ? 'loose' : 'small') : ''} ${isColored ? `printed-${pile.place.dye}` : ''} ${isWhole ? looks : ''} ${wide > long ? 'along' : ''} ${isBet ? 'to-bet-on' : ''} ${printed && (isBet || look.isCard) ? 'framed' : ''}`;
+            // Each as so many of its widths and heights from it, for the page to glide its piece along
+            const via = pile.via?.map(({ column: across, row: down, columns = 1, rows = 1 }) => [(across + columns / 2 - column - wide / 2) / wide, (down + rows / 2 - row - tall / 2) / tall]);
             const held = isBet ? spokenBets(pile) : !pile.pieces.length ? 'empty' : isHeap ? `${last + 1}` : ['SPREAD', 'SUPPLY', 'FAN'].includes(pile.layout) ? listed(pile.pieces.map(spoken)) : `${last ? `${last + 1} ` : ''}${spoken(pile.pieces[last])}`.toLowerCase();
             const whose = pile.id.seat === undefined ? '' : pile.id.seat === place.seat ? 'your ' : `${seats[pile.id.seat].name}'s `;
             const lies = `--column: ${column}; --wide: ${wide}; ${isBare ? `--each: ${isAcross ? across : upright}; --breadth: ${breadthOf(pile.pieces[0])}; ` : ''}${slant ? style(slant.lies(pile.place, pile.pieces)) : `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`}; --turn: ${pile.place.turn ?? 0}deg`;
@@ -378,7 +380,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             // Clear of the frame around the middle
             const clear = isMarquee ? `; padding: ${[row === 1, column + wide === columns - 1, row + tall === rows - 1, column === 1].map((isAtEdge) => `calc(var(--card) * ${isAtEdge ? .27 : 0})`).join(' ')}` : '';
 
-            return h(onclick && !isApart ? 'button' : 'div', { class: marked, style: lies + own + clear, onclick: isApart ? undefined : onclick, 'aria-label': [whose + pile.label, held].filter(Boolean).join(', '), 'data-at': keyOf(pile.id), ...won(pile) },
+            return h(onclick && !isApart ? 'button' : 'div', { class: marked, style: lies + own + clear, onclick: isApart ? undefined : onclick, 'aria-label': [whose + pile.label, held].filter(Boolean).join(', '), 'data-at': keyOf(pile.id), 'data-via': via?.length ? JSON.stringify(via) : undefined, ...won(pile) },
                 isDotted && h('i', { class: 'dot' }),
                 isBet && drawBets(pile, wide, long, columns / print.chipsAbreast),
                 isColored && h('em', { style: `--letters: ${pile.label.length}` }, pile.label),

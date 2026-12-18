@@ -27,6 +27,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -42,9 +44,11 @@ import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tower
+import com.sqftware.gamenight.table.glide
 import com.sqftware.gamenight.ui.pieces.Bill
 import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
 import com.sqftware.gamenight.ui.pieces.ChipStack
@@ -163,8 +167,11 @@ class Drawn(var view: TableView? = null) {
 /** How much of this span of a flight is behind it at so much [progress] of the whole. */
 internal fun ClosedFloatingPointRange<Float>.part(progress: Float): Float = ((progress - start) / (endInclusive - start)).coerceIn(0f, 1f)
 
-/** A [piece] on its way [from] where it was on screen, if it was, as it is seen at either end. It is so only in the [span] of the flight, and looks [raised] by so much on the way, which it [spin]s so many degrees on. */
-class Leg(val piece: Piece?, val from: Lie?, val to: PiecePlace, private val span: ClosedFloatingPointRange<Float> = 0f..1f, private val raised: Float = 0f, val spin: Float = 0f) {
+/**
+ * A [piece] on its way [from] where it was on screen, if it was, as it is seen at either end. It is so only in the [span] of the flight, and looks [raised] by so much on the way, which it [spin]s so many degrees on.
+ * One that glides goes [via] other places, each so many of its cell's widths and heights from where it goes.
+ */
+class Leg(val piece: Piece?, val from: Lie?, val to: PiecePlace, private val span: ClosedFloatingPointRange<Float> = 0f..1f, private val raised: Float = 0f, val spin: Float = 0f, val via: List<Offset> = emptyList()) {
     /** How much of its way is behind it at so much [progress] of the flight. */
     fun part(progress: Float): Float = span.part(progress)
 
@@ -273,9 +280,14 @@ private fun flight(drawn: Drawn, before: TableView, now: TableView): Flight {
     val onBoard = travels.keys.any { now.isOnBoard(it.pile) }
     // Where nothing took them, as when all are put away, they need not wait
     val isTaking = taken.isNotEmpty() && onBoard
+    val glides = travels.mapNotNull { (to, from) -> gliding(before.pile(from.pile), now.pile(to.pile))?.let { to to it } }.toMap()
+    val longest = glides.values.maxOfOrNull { it.millis }
 
+    // One that glides, as down a chute, goes along the board, and any other as quickly as ever meanwhile
     fun legs(some: List<Map.Entry<PiecePlace, PiecePlace>>, span: ClosedFloatingPointRange<Float>) = some.map { (to, from) ->
-        Leg(faces[to], drawn[from], to, span, raised = if (now.isOnBoard(to.pile)) RAISED else 0f)
+        val quickly = if (longest == null || to in glides) span else 0f..(FLIGHT_MILLIS.toFloat() / longest).coerceAtMost(1f)
+
+        Leg(faces[to], drawn[from], to, quickly, raised = if (now.isOnBoard(to.pile) && to !in glides) RAISED else 0f, via = glides[to]?.via.orEmpty())
     }
 
     // Each lands a little after the one before, spinning the other way
@@ -292,6 +304,7 @@ private fun flight(drawn: Drawn, before: TableView, now: TableView): Flight {
     val millis = when {
         thrownUp.isNotEmpty() -> THROWN_MILLIS
         dropped.isNotEmpty() -> DROP_MILLIS
+        longest != null -> longest
         isTaking -> TAKING_MILLIS
         inked.isNotEmpty() -> INK_MILLIS
         else -> FLIGHT_MILLIS
@@ -301,6 +314,40 @@ private fun flight(drawn: Drawn, before: TableView, now: TableView): Flight {
     val turning = drawn.turning(now).filterKeys { (place, _) -> place !in rolled }
 
     return Flight(drawn, legs, rolled + turning.keys.map { (place, _) -> place }, dropped, turnings, millis, before.notice, inked).apply { tumbles += turning }
+}
+
+/** How a piece glides to a cell of a board: [via] others, each as so many of that one's widths and heights from it, for so many [millis]. */
+private class Glide(val via: List<Offset>, val millis: Int)
+
+/** How a piece glides [from] a cell of a board [to] another by way of those it came by, if it does. */
+private fun gliding(from: PileView?, to: PileView?): Glide? {
+    val start = from?.place as? PilePlace.Cell ?: return null
+    val end = to?.place as? PilePlace.Cell ?: return null
+    val via = to?.via.orEmpty().ifEmpty { return null }
+    val (across, down) = end.middle
+
+    return Glide(via.map { it.middle.let { (x, y) -> Offset((x - across).toFloat() / end.columns, (y - down).toFloat() / end.rows) } }, glide(start, via, end).inWholeMilliseconds.toInt())
+}
+
+/** Where a piece is so far along its way [from] one place [to] another by others [via], each so many of the width and height of the [cell] it goes to from there: on a curve through them all. */
+private fun glided(from: Lie, to: Lie, cell: Lie, via: List<Offset>, part: Float): Lie {
+    val points = listOf(from.middle) + via.map { to.middle + Offset(it.x * cell.wide, it.y * cell.high) } + to.middle
+    val way = PathMeasure().apply { setPath(through(points), forceClosed = false) }
+
+    return from.toward(to, part).copy(middle = way.getPosition(way.length * part))
+}
+
+/** A curve through each of [points] in turn, which bends at none of them. */
+private fun through(points: List<Offset>) = Path().apply {
+    fun at(index: Int) = points[index.coerceIn(points.indices)]
+
+    moveTo(points[0].x, points[0].y)
+    for (index in 0 until points.lastIndex) {
+        val leaving = at(index) + (at(index + 1) - at(index - 1)) / 6f
+        val coming = at(index + 1) - (at(index + 2) - at(index)) / 6f
+
+        cubicTo(leaving.x, leaving.y, coming.x, coming.y, at(index + 1).x, at(index + 1).y)
+    }
 }
 
 /** Draws the cards on their way, over the whole table. */
@@ -329,7 +376,8 @@ fun Flying(flight: Flight, view: TableView) {
                             // One that takes up where it was and more grows from its middle
                             val grows = to != null && to.high > from.high * 2 && (to.middle - from.middle).getDistance() < to.high
                             val start = if (grows) from.copy(middle = to.middle) else from
-                            val at = start.toward(to ?: start, part)
+                            val cell = drawn.piles[leg.to.pile]
+                            val at = if (to != null && cell != null && leg.via.isNotEmpty()) glided(start, to, cell, leg.via, part) else start.toward(to ?: start, part)
 
                             centerOn(at.middle - drawn.corner)
                             // Not one that a hand has already put down here

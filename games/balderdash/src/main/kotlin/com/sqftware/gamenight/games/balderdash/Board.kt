@@ -1,8 +1,8 @@
 package com.sqftware.gamenight.games.balderdash
 
+import com.sqftware.gamenight.table.Foot
 import com.sqftware.gamenight.table.Pawns
 import com.sqftware.gamenight.table.PrintedBoard
-import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.bare
 
@@ -21,6 +21,6 @@ private val SPACES = listOf(
 internal val FINISH = SPACES.lastIndex
 
 /** With the mover's foot a little below the middle, for it to stand on the space. */
-internal fun placeOf(seat: Seat, space: Int) = SPACES[space].let { (x, y) -> PAWNS.place(seat, x / CELL, y / CELL + 3) }
+internal fun footOf(space: Int): Foot = SPACES[space].let { (x, y) -> x / CELL to y / CELL + 3 }
 
 internal val DIE_PLACE = bare(53, 42, 14, 14)

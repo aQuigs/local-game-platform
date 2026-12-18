@@ -269,7 +269,7 @@ object Balderdash : Stocked<BalderdashState> {
     private fun BalderdashState.nextRound() = BalderdashState(rules, seed, cards, spaces, if (isVoid) dasher else dasher.after(players), drawn = drawn)
 
     private fun BalderdashState.boardPiles(): List<PileView> =
-        seats(players).map { PAWNS.pile(it, placeOf(it, spaces[it.index]), if (spaces[it.index] == 0) "start" else "space ${spaces[it.index]}") } +
+        PAWNS.piles(spaces.map(::footOf)) { if (spaces[it.index] == 0) "start" else "space ${spaces[it.index]}" } +
             PileView(die, "Die", PileLayout.SPREAD, listOf(Die(if (drawn == 0) 1 else face)), DIE_PLACE, kind = PieceKind.DIE, rolls = listOf(drawn))
 
     private fun BalderdashState.cardPiles(seat: Seat): List<PileView> {
