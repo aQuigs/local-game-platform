@@ -13,6 +13,12 @@ import kotlin.random.Random
 /** On the [nth] territory of the 14 that nobody's 40 armies have. */
 internal fun neutral(nth: Int) = Army(owner = null, count = if (nth < 12) 3 else 2)
 
+internal fun RiskState.dealtOn(): RiskState? = when {
+    deal.isEmpty() -> null
+    armies.size == deal.size -> copy(deal = emptyList())
+    else -> copy(armies = armies + deal[armies.size])
+}
+
 /** Once both of two players have claimed one, another goes to nobody. */
 internal fun RiskState.claimed(territory: Territory): RiskState {
     val random = Random(seed)

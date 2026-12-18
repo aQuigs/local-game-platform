@@ -12,6 +12,9 @@ internal const val FULL_HAND = 5
 /** The most dice for an attack. One more army than that has to stay behind. */
 internal const val MOST_DICE = 3
 
+/** How many of the armies last dealt are lit, for each to be seen landing. */
+internal const val LIT = 3
+
 /** One with no [owner] fills the board where two play. */
 data class Army(val owner: Seat?, val count: Int = 1)
 
@@ -69,13 +72,15 @@ data class RiskState(
     val hasTaken: Boolean = false,
     val contenders: Contenders = Contenders(reserves.size),
     val notice: Notice? = Notice("goes first", turn),
+    /** The territories dealt out at the start, in the order their armies go down one at a time, until a moment after the last. */
+    val deal: List<Pair<Territory, Army>> = emptyList(),
 ) {
     val unclaimed get() = Territory.entries - armies.keys
 
     /** The territories that armies can leave. */
     val armed get() = ownedBy(turn).filter { count(it) > 1 }
 
-    val canAttack get() = phase is Phase.Attacking && armed.any { from -> from.neighbors.any { owner(it) != turn } }
+    val canAttack get() = phase is Phase.Attacking && armed.any { from -> borders(from).any { owner(it) != turn } }
 
     /** Whoever picks how many dice to defend with, where that makes a difference. */
     val defender get() = (phase as? Phase.Rolled)?.route?.to?.takeIf { rules[Risk.defense] && attack.size > 1 && count(it) > 1 }?.let(::owner)
@@ -99,6 +104,8 @@ data class RiskState(
     val nextSet get() = if (sets < 5) 4 + 2 * sets else 5 * sets - 10
 
     fun owner(territory: Territory) = armies[territory]?.owner
+
+    fun borders(territory: Territory) = if (territory in misprinted && rules[Risk.fortieth]) territory.neighbors - misprinted else territory.neighbors
 
     fun count(territory: Territory) = armies[territory]?.count ?: 0
 
@@ -124,7 +131,7 @@ data class RiskState(
     /** Where armies on [from] can move to. */
     fun reach(from: Territory): Set<Territory> {
         val owned = ownedBy(turn).toSet()
-        val steps = generateSequence(setOf(from)) { seen -> (seen + seen.flatMap { it.neighbors } intersect owned).takeIf { it.size > seen.size } }
+        val steps = generateSequence(setOf(from)) { seen -> (seen + seen.flatMap(::borders) intersect owned).takeIf { it.size > seen.size } }
 
         return steps.take(if (rules[Risk.anywhere]) owned.size else 2).last() - from
     }

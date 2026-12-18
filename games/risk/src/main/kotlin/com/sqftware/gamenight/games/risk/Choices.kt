@@ -65,7 +65,7 @@ private fun RiskState.trading(): List<Choice<RiskState>> {
 
 private fun RiskState.attacking(route: Route?): List<Choice<RiskState>> = buildList {
     for (from in armed) {
-        for (to in from.neighbors.filter { owner(it) != turn }) add(going(from, to) { attacked(it) })
+        for (to in borders(from).filter { owner(it) != turn }) add(going(from, to) { attacked(it) })
     }
 
     if (route != null) {

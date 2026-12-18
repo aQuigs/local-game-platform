@@ -85,3 +85,6 @@ enum class Territory(val continent: Continent, val arm: Arm, column: Int, row: I
 
     val neighbors: Set<Territory> by lazy { entries.filterTo(mutableSetOf()) { it in onward() || this in it.onward() } }
 }
+
+/** The border that the 40th Anniversary Collector's Edition left off its map by mistake. */
+internal val misprinted = setOf(Territory.EAST_AFRICA, Territory.MIDDLE_EAST)

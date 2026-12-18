@@ -77,11 +77,12 @@ private val RiskCard.face get() = PictureCard(CARDS + (territory?.arm?.ordinal ?
 
 private fun RiskState.glows(viewer: Seat): Map<Territory, Glow> {
     fun battle(route: Route) = mapOf(route.from to Glow.MOVED, route.to to Glow.THREATENED)
-    fun last(seat: Seat) = reserve(seat).placed.takeLast(1).associateWith { Glow.MOVED }
+    fun lit(placed: List<Territory>, count: Int = 1) = placed.takeLast(count).associateWith { Glow.MOVED }
 
     return when (phase) {
-        is Phase.Setup -> last(viewer)
-        is Phase.Placing -> last(turn)
+        is Phase.Setup if deal.isNotEmpty() -> lit(deal.take(armies.size).map { it.first }, LIT)
+        is Phase.Setup -> lit(reserve(viewer).placed)
+        is Phase.Placing -> lit(reserve(turn).placed)
         is Phase.Attacking -> phase.route?.let(::battle).orEmpty()
         is Phase.Rolled -> battle(phase.route)
         is Phase.Moving -> listOf(phase.route.from, phase.route.to).associateWith { Glow.MOVED }
@@ -100,6 +101,7 @@ private fun RiskState.facts(): List<Fact> {
 }
 
 private fun RiskState.ask(seat: Seat): String = when (phase) {
+    is Phase.Setup if deal.isNotEmpty() -> ""
     is Phase.Setup if unclaimed.isNotEmpty() -> "Claim a territory"
     is Phase.Placing if mustTrade -> "Trade in three cards"
     is Phase.Setup, is Phase.Placing -> "Place ${armies(reserve(seat).left)}"
