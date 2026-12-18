@@ -56,20 +56,26 @@ class YardTest {
     }
 
     @Test
-    fun eachFingerPressesAsItComesDownAnywhereOnTheYard() {
+    fun aFingerPressesItsOwnButtonAloneAndOnlyOnceEveryFingerBeforeIsUp() {
         show(hard)
 
+        tap(Offset(0.5f, 0.3f))
+        tap(buttonAt(1))
+        assertEquals(emptyList<Move>(), played)
+
         val yard = compose.onNodeWithTag(pileTag(id))
-        yard.performTouchInput { down(0, Offset(2f, 2f)) }
-        assertEquals(listOf<Move>(soft), played)
+        yard.performTouchInput { down(0, buttonAt(0) * width.toFloat()) }
+        yard.performTouchInput { down(1, (buttonAt(0) + Offset(0.05f, 0f)) * width.toFloat()) }
+        yard.performTouchInput { up(0) }
+        yard.performTouchInput { down(0, buttonAt(0) * width.toFloat()) }
+        assertEquals("the button held down all along", listOf<Move>(hard), played)
 
         yard.performTouchInput {
-            moveBy(0, Offset(40f, 40f))
-            down(1, bottomRight)
             up(0)
             up(1)
         }
-        assertEquals(listOf<Move>(soft, soft), played)
+        tap(buttonAt(0))
+        assertEquals(listOf<Move>(hard, hard), played)
     }
 
     @Test
@@ -79,16 +85,16 @@ class YardTest {
         tap(buttonAt(0))
         tap(buttonAt(0) + Offset(0.07f, 0f))
         tap(buttonAt(0) + Offset(0.09f, 0f))
-        tap(buttonAt(1))
+        tap(buttonAt(0) + Offset(0.14f, 0f))
 
-        assertEquals(listOf<Move>(hard, hard, soft, soft), played)
+        assertEquals(listOf<Move>(hard, hard, soft), played)
     }
 
     @Test
     fun aPressIsHeardAsItIsMadeButFlipsItsRacerOverAtTheBowlOnlyIfHard() {
         show(hard, racer = Yard.Racer(Yard.STEPS - 1, presses = Yard.STEPS - 1))
 
-        repeat(2) { tap(Offset(0.5f, 0.3f)) }
+        repeat(2) { tap(buttonAt(0) + Offset(0.09f, 0f)) }
         assertEquals("soft up to the bowl and at it", listOf<Heard>(Cue.PRESS, Cue.PRESS), heard)
 
         tap(buttonAt(0))

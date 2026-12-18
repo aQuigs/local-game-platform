@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 /**
  * A yard of molded plastic with a track for each of its [racers], whose it is by its place in the list, from its button at the near end up
  * into a bowl of [balls] at the far end, through a gate that swings shut behind whatever pushes through it, and a side yard beside each
- * track for the balls brought back. Each ball is always in the same place in its list.
+ * track for the balls brought back, walled off from it but at its near end. Each ball is always in the same place in its list.
  */
 @Serializable
 @SerialName("yard")
@@ -46,6 +46,9 @@ data class Yard(val racers: List<Racer>, val balls: List<Ball>) : Piece {
         private const val START = 10.0
         private const val LENGTH = 28.7
         const val GATE = 29.6
+
+        /** Where the wall between each track and its side yard ends nearest the buttons, past which a ball pushed down the track rolls out into the side yard. */
+        const val WALL = 17.3
 
         /** How near the middle of its track a ball goes through the gate. */
         const val LANE = 1.0

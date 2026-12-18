@@ -1,7 +1,7 @@
 <!doctype html>
 <!--
 Models the toy of Puppy Racers (Parker Brothers, 1997) in molded plastic, after photos of it: the green yard with its two ratchet tracks, gates,
-pond, side yards and bowl, the picket fence, the two purple buttons, the yellow puppy and the Dalmatian, whose heads flip over their bodies,
+pond, side yards, the walls between those and the tracks, and bowl, the picket fence, the two purple buttons, the yellow puppy and the Dalmatian, whose heads flip over their bodies,
 and the five balls. The doghouse with the game's logo is the real printed sign, cut out of a photo of it served beside this as doghouse.jpg.
 Serve this folder, open this with #yard or #yardparts and save the canvas, whose background is clear, for app/src/main/res/drawable-nodpi,
 or with #mockup to see it all. Lengths are in centimeters: x across, y up the yard from the near edge of the buttons, z up, all seen from
@@ -16,7 +16,7 @@ const PITCH = 52 * Math.PI / 180;
 /** Where each piece is in the mockup: puppies by how far up their track and how far their head has flipped, balls by where they lie. */
 const SCENE = {
     puppies: [[-3.8, 15, 0], [3.8, 31.5, 1]],
-    balls: [[-5.67, 32.14, 2.44, 0], [-3.81, 35.35, 2.51, 1], [-1.98, 32.13, 2.44, 2], [3.8, 26, 3, 3], [-7.3, 17.6, 2.85, 4]],
+    balls: [[-5.67, 32.14, 2.44, 0], [-3.81, 35.35, 2.51, 1], [-1.98, 32.13, 2.44, 2], [3.8, 26, 3, 3], [-7.95, 27.1, 2.85, 4]],
     gates: [0, 0.9],
     pressed: [1, 0],
 };
@@ -48,7 +48,13 @@ float outline(vec2 p) {
     return smin(smin(lobes, middle, 2.), head, 3.);
 }
 
-float sideYard(vec2 p) { return box2(vec2(abs(p.x) - 7.3, p.y - 20.5), vec2(2.1, 6.6), 2.); }
+// Each side yard from beside its gate nearly to the start, and its mouth onto the track past the near end of the wall between them
+float sideYard(vec2 p) {
+    vec2 q = vec2(abs(p.x), p.y);
+    return smin(box2(q - vec2(7.95, 19.6), vec2(1.65, 9.4), 1.55), box2(q - vec2(6.4, 13.75), vec2(1.4, 3.55), 1.2), .6);
+}
+// The wall between each track and its side yard, from the gate to Yard.WALL
+float wall(vec2 p) { return box2(vec2(abs(p.x) - 5.85, p.y - 23.35), vec2(.55, 6.05), .55); }
 // Each track a groove up to its gate, and on through the bowl a slot that its puppy rides along to the far rim
 float groove(vec2 p) { return max(abs(abs(p.x) - 3.8) - (p.y < 29.6 ? 1.55 : .35), max(7.2 - p.y, p.y - 42.6)); }
 float island(vec2 p) { return box2(p - vec2(0., 20.5), vec2(2.25, 8.6), 2.2); }
@@ -78,6 +84,8 @@ vec2 ground(vec2 p) {
 
     float yard = sideYard(p);
     if (yard < .4) { h = mix(h, 1., smoothstep(.4, -.4, yard)); hue = yard < 0. ? 1. : hue; }
+    float w = wall(p);
+    if (w < .3) { h = mix(h, 2.55, smoothstep(.3, -.45, w)); hue = w < .1 ? 0. : hue; }
 
     float isl = island(p);
     if (isl < .5) h = mix(h, 2.7, smoothstep(.5, -.3, isl));

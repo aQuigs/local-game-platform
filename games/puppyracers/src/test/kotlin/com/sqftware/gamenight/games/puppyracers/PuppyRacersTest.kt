@@ -78,6 +78,22 @@ class PuppyRacersTest : GameContract<RacersState>(PuppyRacers) {
     }
 
     @Test
+    fun aBallThroughTheGateIsHomeOnlyOncePushedPastTheWallAndThenRollsToTheFarEndOfTheSideYard() {
+        val through = generateSequence(turnedWith(inFrontOfAnn)) { it.pressed(ann, 1) }.first { it.fetched(ann) == 1 }
+        val left = through.ticked(60)
+        val pushed = generateSequence(left) { it.pressed(ann, 1) }.takeWhile { it.balls.single().isBehindWall }.toList()
+        val out = pushed.last().pressed(ann, 1)
+        val home = out.ticked(20).balls.single()
+
+        assertEquals(0, left.home(ann))
+        assertEquals(-TRACK, left.balls.single().marble.at.x, 0.0)
+        assertTrue(pushed.zipWithNext().all { (was, now) -> now.balls.single().marble.at.y < was.balls.single().marble.at.y })
+        assertTrue("out with the puppy at step ${out.racers.first().step}", out.racers.first().step in 6..12)
+        assertTrue(home.isHome)
+        assertTrue("home at ${home.marble.at}", home.marble.at.x < -TRACK - 3 && home.marble.at.y > 25)
+    }
+
+    @Test
     fun aPuppyWithNoBallInFrontOfItRunsAllTheWayBackForNothing() {
         val back = turnedWith(*bobsLobe.toTypedArray()).pressed(ann, STEPS)
 
@@ -109,7 +125,7 @@ class PuppyRacersTest : GameContract<RacersState>(PuppyRacers) {
             val next = PuppyRacers.making(state, seat, PuppyRacers.press).let(PuppyRacers::timeUp)
             each(state, seat, next)
             state = next
-            assertTrue("seed $seed has gone on for $presses presses", ++presses < 3_000)
+            assertTrue("seed $seed has gone on for $presses presses", ++presses < 6_000)
         }
 
         return state
@@ -146,16 +162,29 @@ class PuppyRacersTest : GameContract<RacersState>(PuppyRacers) {
     }
 
     @Test
-    fun aPlayerLeftAloneStillFetchesThreeInTheEndThoughTheBallsHaveRolledToTheOtherSide() {
-        for (seed in 1L..12L) raced(seed, whose = { Seat(seed.toInt() % 2) })
+    fun aPlayerLeftAloneStillFetchesEveryBallInTheEndThoughTheBallsHaveRolledToTheOtherSide() {
+        for (seed in 1L..12L) assertEquals(5, raced(seed, whose = { Seat(seed.toInt() % 2) }).home(Seat(seed.toInt() % 2)))
     }
 
     @Test
-    fun theFirstToFetchThreeWins() {
-        val won = generateSequence(go()) { it.pressed(ann, 1) }.first { PuppyRacers.outcome(it) != null }
+    fun aBallLeftBehindTheWallOfAPlayerWhoStoppedPressingRollsHomeOnceTheOtherHasPressedLongEnoughAlone() {
+        val home = (0..3).map { Ball(Marble(Vector(-7.95, 27.1 - it * 3.75), Vector.NONE), side = ann.index, place = it, isHome = true) }
+        val stranded = Ball(Marble(Vector(TRACK, 22.0), Vector.NONE), side = bob.index)
+        val left = go().copy(racers = listOf(Yard.Racer(), Yard.Racer(step = 15, isComingBack = true, presses = 40)), balls = home + stranded)
+        val won = generateSequence(left) { it.pressed(ann, 1) }.take(1_000).first { PuppyRacers.outcome(it) != null }
 
-        assertEquals(3, won.home(ann))
+        assertEquals(4 to 1, won.home(ann) to won.home(bob))
         assertEquals(wonBy(listOf(ann)), PuppyRacers.outcome(won))
-        assertEquals("fetches 3!" to ann, PuppyRacers.view(won, bob).notice?.run { text to seat })
+    }
+
+    @Test
+    fun theRaceGoesOnUntilEveryBallIsHomeAndTheMostWins() {
+        val states = generateSequence(go()) { it.pressed(ann, 1) }.takeWhile { PuppyRacers.outcome(it) == null }.toList()
+        val won = states.last().pressed(ann, 1)
+
+        assertTrue(states.any { it.home(ann) == 3 })
+        assertEquals(5, won.home(ann))
+        assertEquals(wonBy(listOf(ann)), PuppyRacers.outcome(won))
+        assertEquals("fetches 5!" to ann, PuppyRacers.view(won, bob).notice?.run { text to seat })
     }
 }
