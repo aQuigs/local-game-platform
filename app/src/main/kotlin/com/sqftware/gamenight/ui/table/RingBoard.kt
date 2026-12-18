@@ -63,10 +63,9 @@ private const val BORDER = 0.038f
 private const val WIDE = 0.089f
 private const val LINE = 0.012f
 
-/** How near to a shooter a finger starts to flick it or slide it, in widths of the court as drawn, how far it goes before that is told, and how long the end of a flick is. */
+/** How near to a shooter a finger starts to flick it or slide it, in widths of the court as drawn, and how far it goes before that is told. */
 private const val REACH = 0.12f
 private const val SLOP = 0.02f
-private const val LAST = 90
 
 /** What part of the width a slow drag turns the aim by, of all the camera sees across, and how much more each width a second faster. */
 private const val FINELY = 0.5f
@@ -315,8 +314,8 @@ private fun Court(table: PileView, ui: TableUi, touches: Touches, modifier: Modi
                             if (going?.let { abs(it.x) > abs(it.y) } == true) onSlide(moved.x / camera.scale(Aloft(at.x, at.y, 0f)))
                         } else {
                             // Over the last moment rather than one step, which may come all at once
-                            val from = trail.first { (time) -> change.uptimeMillis - time < LAST }.second
-                            val fast = abs(change.position.x - from.x) / size.width * 1000 / LAST
+                            val from = trail.first { (time) -> change.uptimeMillis - time < FLICK_END }.second
+                            val fast = abs(change.position.x - from.x) / size.width * 1000 / FLICK_END
                             onTurn(-moved.x / size.width * camera.across * (FINELY + FASTER * fast))
                         }
                     }
@@ -324,9 +323,7 @@ private fun Court(table: PileView, ui: TableUi, touches: Touches, modifier: Modi
                     if (!isLifted || going?.let { -it.y >= abs(it.x) } != true) return@awaitEachGesture
 
                     currentEvent.changes.firstOrNull { it.id == down.id }?.let { trail += it.uptimeMillis to it.position }
-                    val (until, end) = trail.last()
-                    val (from, start) = trail.first { (time) -> until - time < LAST }
-                    val fast = (start.y - end.y) / size.width * 1000 * 1000 / maxOf(until - from, 12)
+                    val fast = -flicked(trail).y / size.width * 1000
                     if (fast >= Flick.SLOWEST) onShoot(fast)
                 }
             }

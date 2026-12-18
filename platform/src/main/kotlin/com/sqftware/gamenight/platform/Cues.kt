@@ -97,6 +97,9 @@ enum class Cue : Heard {
     WALL_HIT,
     HOLE_DROP,
 
+    /** A puck rolls along an alley on its steel ball, heard again each time its recording is over while any does. */
+    PUCK_ROLLING,
+
     /** A disc has been lifted out of a spring tray, which was loose or held tight, or the tray's bar has jumped a mark or more, as it slams or springs. */
     LOOSE_ONE_TAKEN,
     HELD_ONE_TAKEN,

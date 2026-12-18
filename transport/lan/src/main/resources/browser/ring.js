@@ -1,7 +1,7 @@
 import { h } from './dom.js';
-import { follow } from './drag.js';
+import { FLICK_END, coalesced, flicked, follow } from './drag.js';
 import { live, mix } from './live.js';
-import { ALONG, AROUND, FASTEST, SLOWEST, isSame } from './offer.js';
+import { ALONG, FASTEST, SLOWEST, isSame, toward } from './offer.js';
 
 // All as in the app's RingBoard.kt, which says why, in meters east and north of the middle of the ring, and up
 
@@ -9,7 +9,6 @@ const ACROSS = 1000;
 const HIGH = 1400;
 const REACH = 120;
 const SLOP = 20;
-const LAST = 90;
 const FINELY = .5;
 const FASTER = 1;
 const SWING = 500;
@@ -289,9 +288,7 @@ addEventListener('pointerdown', (down) => {
 
     isFollowing = true;
     follow(down, (move) => {
-        // A browser tells of several at once
-        const all = move.getCoalescedEvents?.() ?? [];
-        for (const each of (all.length ? all : [move]).map(point)) {
+        for (const each of coalesced(move).map(point)) {
             const movedX = each[1] - trail.at(-1)[1];
             trail.push(each);
 
@@ -306,8 +303,8 @@ addEventListener('pointerdown', (down) => {
                 }
             } else {
                 // Over the last moment rather than one step, which a busy page may deliver all at once, as the app has it
-                const [, thenX] = trail.find(([time]) => each[0] - time < LAST);
-                const fast = Math.abs(each[1] - thenX) / ACROSS * 1000 / LAST;
+                const [, thenX] = trail.find(([time]) => each[0] - time < FLICK_END);
+                const fast = Math.abs(each[1] - thenX) / ACROSS * 1000 / FLICK_END;
                 aim = { ...aim, toward: aim.toward - movedX / ACROSS * view.across * (FINELY + FASTER * fast) };
             }
         }
@@ -318,11 +315,9 @@ addEventListener('pointerdown', (down) => {
         if (up.type !== 'pointerup' || !going || -going[1] < Math.abs(going[0]) || !shoot || !onshoot) return;
 
         trail.push(point(up));
-        const [until, , endY] = trail.at(-1);
-        const [from, , fromY] = trail.find(([time]) => until - time < LAST);
-        const fast = Math.round((fromY - endY) * 1000 / Math.max(until - from, 12));
+        const fast = Math.round(-flicked(trail)[1]);
         if (fast < SLOWEST) return;
 
-        onshoot({ ...shoot, toward: ((Math.round(aim.toward * 1800 / Math.PI) % AROUND) + AROUND) % AROUND, fast: Math.min(fast, FASTEST), ...(aim.from !== undefined && { from: Math.round(aim.from) % ALONG }) });
+        onshoot({ ...shoot, toward: toward(aim.toward), fast: Math.min(fast, FASTEST), ...(aim.from !== undefined && { from: Math.round(aim.from) % ALONG }) });
     });
 });

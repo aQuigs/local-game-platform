@@ -68,6 +68,7 @@ const CUES = {
     BORDER_KNOCKED: sound('border', 1),
     MARBLES_PICKED_UP: sound('pickup', 1),
     ROLLING: sound('steel_roll', 1),
+    PUCK_ROLLING: sound('puck_roll', 1),
     WALL_HIT: sound('wall_tick', 1),
     HOLE_DROP: sound('hole_drop', 1),
     LOOSE_ONE_TAKEN: sound('loose', 1),
@@ -79,7 +80,8 @@ const CUES = {
     FLIP: sound('flip', 1),
 };
 
-// How long the recording of a ball that rolls lasts, which is not started again until it is over, as in the app's TableCues
+// What is heard of something that rolls, and how long each recording of it lasts, which is not started again until it is over, as in the app's TableCues
+const ROLLING = ['ROLLING', 'PUCK_ROLLING'];
 const ROLLS = 770;
 let rolledAt = -Infinity;
 
@@ -365,7 +367,7 @@ function changed() {
     if (showing && last?.match === showing.match) {
         won = wins(last.view, showing.view, line.state.place.seat);
         for (const cue of heard(last.view, showing.view, line.state.place.seat)) {
-            if (cue === 'ROLLING') {
+            if (ROLLING.includes(cue)) {
                 if (performance.now() - rolledAt < ROLLS) continue;
                 rolledAt = performance.now();
             }

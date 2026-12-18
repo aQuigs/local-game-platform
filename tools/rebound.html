@@ -1,0 +1,324 @@
+<!doctype html>
+<!--
+Models Ideal's Two-Cushion Rebound of 1971 in molded plastic, after photos and a film of one (youtube.com/watch?v=Ak5kpCO8ayA): the yellow
+board with its two alleys, rib, pit, printed lines and the score scales along its walls, the two rubber bands doubled around posts as its
+cushions, and the red and blue pucks, each a plastic ring on a steel ball. Serve this folder with logo.png beside it, the raised REBOUND on
+the board, cut from the film at 0:53 with ffmpeg's perspective=x0=283:y0=476:x1=673:y1=66:x2=498:y2=774:x3=723:y3=136, scaled to 1000 by
+300 and cropped to 750 by 270 from 22 down. Open this with #alley or #alleyparts and save the canvas, whose background is clear, for
+app/src/main/res/drawable-nodpi, or with #mockup to see it all. Lengths are in millimeters: x across from the rib, y along from the near
+wall, z up from the floor of the alleys, as in Alley.kt, all seen from the near end PITCH down from level. Where the pictures are drawn is
+in AlleyBoard.kt and alley.js.
+-->
+<meta charset="utf-8">
+<style>body { margin: 0; background: #2b6b4a; } canvas { display: block; }</style>
+<canvas></canvas>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const PITCH = 55 * Math.PI / 180;
+
+// As in Alley.kt
+const WIDE = 245, LONG = 686, TIP = LONG + WIDE / 2, RIB = 3, PIT = 66, FOUL = 262, PUCK = 13.5;
+const LINES = [[103, '100'], [152, '50'], [203, '20'], [FOUL, '10']];
+
+/** The walls, as thick as their tops that carry the scales and as high, the board's base under the floor, the pit's depth, and the rib's height. */
+const WALL = 18, HIGH = 18, BASE = 15, DEEP = 8, RIDGE = 7;
+
+/** How far behind each cushion the raised plate with the logo starts, and where the board's point is. */
+const PLATE = 18, POINT = TIP + 78;
+
+/** A band, as thick and as high as it stands, and how far apart its two strands are around a post. */
+const BAND = 2.4, BAND_HIGH = 10, LOOP = 10;
+
+/** A puck: as high, and its steel ball, as large and how far it shows above. */
+const PUCK_HIGH = 10, BALL = 6;
+
+/** Where the pucks in hand lie, on the table in front of the near wall, and the picture, as seen. */
+const HAND = -46;
+const VIEW = { left: -150, right: 150, low: -66, high: 737 };
+const SCALE = 2.5;
+
+/** Around each picture of alleyparts, in millimeters, at so many pixels a millimeter. */
+const CELL = 36, CELL_SCALE = 5;
+
+const YELLOW = '#f0c400', INK = '#1d2f8c', RED = '#d0242b', BLUE = '#1f4fc0', RUBBER = '#ebe2b8';
+
+const seen = ([x, y, z]) => [x, y * Math.sin(PITCH) + z * Math.cos(PITCH)];
+
+/** Where the score slide of the left wall, then the right, points at [score]. */
+const slideAt = (side, score) => [side * (WIDE / 2 + WALL / 2), FOUL + score * (LONG - FOUL) / 500, HIGH];
+
+const plastic = (color, roughness = .35) => new THREE.MeshPhysicalMaterial({ color, roughness, clearcoat: .25, clearcoatRoughness: .3 });
+
+function polygon(points) {
+    const shape = new THREE.Shape();
+    points.forEach(([x, y], i) => (i ? shape.lineTo(x, y) : shape.moveTo(x, y)));
+    return shape;
+}
+
+const mesh = (geometry, material, at = [0, 0, 0]) => Object.assign(new THREE.Mesh(geometry, material), { castShadow: true, receiveShadow: true }).translateX(at[0]).translateY(at[1]).translateZ(at[2]);
+
+/** A canvas as wide and high in millimeters, at so many pixels a millimeter, drawn on in millimeters with y up from [y0]. */
+function paper(x0, y0, wide, high, perMm) {
+    const pen = Object.assign(document.createElement('canvas'), { width: wide * perMm, height: high * perMm }).getContext('2d');
+    pen.setTransform(perMm, 0, 0, -perMm, -x0 * perMm, (high + y0) * perMm);
+    return pen;
+}
+
+const texture = (canvas) => Object.assign(new THREE.CanvasTexture(canvas), { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 });
+
+// The floor of both alleys up to the plates, with the lines printed on it, and the pit cut out
+const inner = [[-WIDE / 2, 0], [WIDE / 2, 0], [WIDE / 2, TIP + PLATE * Math.SQRT2 - WIDE / 2], [0, TIP + PLATE * Math.SQRT2], [-WIDE / 2, TIP + PLATE * Math.SQRT2 - WIDE / 2]];
+
+function printed() {
+    const pen = paper(-WIDE / 2, 0, WIDE, POINT, 6);
+    pen.fillStyle = YELLOW;
+    pen.fillRect(-WIDE / 2, 0, WIDE, POINT);
+    Object.assign(pen, { strokeStyle: INK, fillStyle: INK, lineWidth: 1.3 });
+    const line = (from, to, y, text) => {
+        pen.save();
+        pen.translate((from + to) / 2, y);
+        pen.scale(1, -1);
+        pen.font = 'bold 9px "Arial Narrow", Helvetica, sans-serif';
+        const gap = pen.measureText(text).width / 2 + 3;
+        pen.beginPath();
+        pen.moveTo((from - to) / 2, 0);
+        pen.lineTo(-gap, 0);
+        pen.moveTo(gap, 0);
+        pen.lineTo((to - from) / 2, 0);
+        pen.stroke();
+        Object.assign(pen, { textAlign: 'center', textBaseline: 'middle' }).fillText(text, 0, .5);
+        pen.restore();
+    };
+    for (const [y, text] of LINES) line(-WIDE / 2 + 10, -RIB - 8, y, text);
+    line(RIB + 8, WIDE / 2 - 10, FOUL, 'FOUL');
+    return texture(pen.canvas);
+}
+
+function floor() {
+    const shape = polygon(inner);
+    shape.holes.push(polygon([[-WIDE / 2, 0], [-RIB, 0], [-RIB, PIT], [-WIDE / 2, PIT]]));
+    const geometry = new THREE.ShapeGeometry(shape);
+    const uv = geometry.attributes.uv, at = geometry.attributes.position;
+    for (let i = 0; i < at.count; i++) uv.setXY(i, (at.getX(i) + WIDE / 2) / WIDE, at.getY(i) / POINT);
+    const group = new THREE.Group();
+    group.add(mesh(geometry, new THREE.MeshPhysicalMaterial({ map: printed(), roughness: .35, clearcoat: .25, clearcoatRoughness: .3 })));
+    // The pit, sunk, and the step down into it
+    const sunk = plastic('#d9ae00', .5);
+    group.add(mesh(new THREE.BoxGeometry(WIDE / 2 - RIB, PIT, 1), sunk, [-(WIDE / 2 + RIB) / 2, PIT / 2, -DEEP - .5]));
+    group.add(mesh(new THREE.BoxGeometry(WIDE / 2 - RIB, 1, DEEP), sunk, [-(WIDE / 2 + RIB) / 2, PIT - .5, -DEEP / 2]));
+    group.add(mesh(new THREE.BoxGeometry(1, PIT, DEEP), sunk, [-RIB - .5, PIT / 2, -DEEP / 2]));
+    return group;
+}
+
+/** The score scale molded on top of a wall, from 0 by the foul line to 500 by the cushions, a dot every 10. */
+function scale(side) {
+    const pen = paper(-WALL / 2, 0, WALL, LONG, 8);
+    pen.fillStyle = YELLOW;
+    pen.fillRect(-WALL / 2, 0, WALL, LONG);
+    pen.fillStyle = '#a77f00';
+    for (let score = 0; score <= 500; score += 10) {
+        const y = FOUL + score * (LONG - FOUL) / 500;
+        if (score % 50) {
+            pen.beginPath();
+            pen.arc(side * 2, y, .9, 0, 2 * Math.PI);
+            pen.fill();
+            continue;
+        }
+        pen.save();
+        pen.translate(side * 2, y);
+        pen.rotate(side * Math.PI / 2);
+        pen.scale(1, -1);
+        pen.font = 'bold 5.5px Helvetica, sans-serif';
+        Object.assign(pen, { textAlign: 'center', textBaseline: 'middle' }).fillText(`${score}`, 0, 0);
+        pen.restore();
+    }
+    return texture(pen.canvas);
+}
+
+/** The walls and the plates at the far end in one molding, from the table up, with a scale along the top of each side wall. */
+function walls() {
+    const outer = polygon([[-WIDE / 2 - WALL, -WALL], [WIDE / 2 + WALL, -WALL], [WIDE / 2 + WALL, POINT - WIDE / 2 - WALL], [0, POINT], [-WIDE / 2 - WALL, POINT - WIDE / 2 - WALL]]);
+    outer.holes.push(polygon(inner));
+    const geometry = new THREE.ExtrudeGeometry(outer, { depth: HIGH + BASE, bevelEnabled: true, bevelThickness: 1.2, bevelSize: 1.2, bevelSegments: 3 });
+    const group = new THREE.Group();
+    group.add(mesh(geometry, plastic(YELLOW, .3), [0, 0, -BASE]));
+    for (const side of [-1, 1]) {
+        const top = mesh(new THREE.PlaneGeometry(WALL - 3, LONG - FOUL + 16), new THREE.MeshPhysicalMaterial({ map: scale(side), roughness: .35, clearcoat: .25 }), [side * (WIDE / 2 + WALL / 2), (FOUL + LONG) / 2, HIGH + 1.25]);
+        top.material.map.repeat.set(1, (LONG - FOUL + 16) / LONG);
+        top.material.map.offset.set(0, (FOUL - 8) / LONG);
+        group.add(top);
+    }
+    return group;
+}
+
+function rib() {
+    const group = new THREE.Group();
+    group.add(mesh(new THREE.BoxGeometry(2 * RIB, LONG, RIDGE), plastic(YELLOW, .3), [0, LONG / 2, RIDGE / 2]));
+    group.add(mesh(new THREE.CylinderGeometry(RIB, RIB, RIDGE, 24).rotateX(Math.PI / 2), plastic(YELLOW, .3), [0, LONG, RIDGE / 2]));
+    return group;
+}
+
+/** Natural rubber, flat and speckled, as the bands are. */
+function rubber() {
+    const pen = Object.assign(document.createElement('canvas'), { width: 512, height: 32 }).getContext('2d');
+    pen.fillStyle = RUBBER;
+    pen.fillRect(0, 0, 512, 32);
+    let seed = 7;
+    const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 500; i++) {
+        pen.fillStyle = `rgba(70,55,25,${.25 + random() * .4})`;
+        pen.fillRect(random() * 512, random() * 32, 1 + random() * 2, 1 + random() * 2);
+    }
+    // Its edges dark and its top catching the light, so it stands out from the board as the real ones do
+    pen.fillStyle = 'rgba(50,35,10,.8)';
+    pen.fillRect(0, 0, 512, 4);
+    pen.fillStyle = 'rgba(255,252,230,.5)';
+    pen.fillRect(0, 26, 512, 3);
+    pen.fillStyle = 'rgba(50,35,10,.6)';
+    pen.fillRect(0, 29, 512, 3);
+    const map = texture(pen.canvas);
+    map.wrapS = THREE.RepeatWrapping;
+    return new THREE.MeshStandardMaterial({ map, roughness: .85 });
+}
+
+/** Each cushion, a band doubled around a post at either end, whose inner strand lies along the line the pucks bounce off. */
+function cushions() {
+    const group = new THREE.Group();
+    const band = rubber();
+    const post = plastic(YELLOW, .3);
+    for (const side of [-1, 1]) {
+        const from = [side * WIDE / 2, LONG], to = [0, TIP];
+        const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+        const along = [(to[0] - from[0]) / length, (to[1] - from[1]) / length];
+        const out = [side * Math.SQRT1_2, Math.SQRT1_2];
+        const angle = Math.atan2(along[1], along[0]);
+        for (const behind of [BAND / 2, LOOP + BAND / 2]) {
+            const strand = mesh(new THREE.BoxGeometry(length - 4, BAND, BAND_HIGH), band, [(from[0] + to[0]) / 2 + out[0] * behind, (from[1] + to[1]) / 2 + out[1] * behind, 1.5 + BAND_HIGH / 2]);
+            strand.rotation.z = angle;
+            group.add(strand);
+        }
+        for (const end of [from, to]) {
+            const inward = end === from ? 1 : -1;
+            const at = [end[0] + along[0] * 3 * inward + out[0] * (LOOP + BAND) / 2, end[1] + along[1] * 3 * inward + out[1] * (LOOP + BAND) / 2];
+            group.add(mesh(new THREE.CylinderGeometry(LOOP / 2, LOOP / 2 + .5, 13, 32).rotateX(Math.PI / 2), post, [at[0], at[1], 6.5]));
+            group.add(mesh(new THREE.CylinderGeometry(LOOP / 2 + 1.2, LOOP / 2 + 1.2, 2, 32).rotateX(Math.PI / 2), post, [at[0], at[1], 13.5]));
+        }
+    }
+    return group;
+}
+
+/** The raised REBOUND on each plate, its blue alone, reading up along the left one and down along the right. */
+async function logos() {
+    const photo = new Image();
+    photo.src = 'logo.png';
+    await photo.decode();
+    const pen = Object.assign(document.createElement('canvas'), { width: photo.width, height: photo.height }).getContext('2d', { willReadFrequently: true });
+    // The film saw it from aside, so its letters lean
+    pen.setTransform(1, 0, -.1, 1, 14, 0);
+    pen.drawImage(photo, 0, 0);
+    const image = pen.getImageData(0, 0, photo.width, photo.height);
+    for (let i = 0; i < image.data.length; i += 4) {
+        const [r, g, b] = image.data.subarray(i, i + 3);
+        image.data[i + 3] = Math.max(0, Math.min(255, (b - Math.max(r, g) - 20) * 10));
+    }
+    pen.putImageData(image, 0, 0);
+    const map = texture(pen.canvas);
+    const group = new THREE.Group();
+    const high = 34, wide = high * photo.width / photo.height;
+    const across = (PLATE + (POINT - TIP) / Math.SQRT2) / 2;
+    for (const side of [-1, 1]) {
+        const label = new THREE.Mesh(new THREE.PlaneGeometry(wide, high), new THREE.MeshPhysicalMaterial({ map, transparent: true, roughness: .35, clearcoat: .25 }));
+        label.position.set(side * (WIDE / 4 + across * Math.SQRT1_2), LONG + WIDE / 4 + across * Math.SQRT1_2, HIGH + 1.3);
+        label.rotation.z = side < 0 ? Math.PI / 4 : -Math.PI / 4;
+        label.receiveShadow = true;
+        group.add(label);
+    }
+    return group;
+}
+
+/** A puck of [color] lying with its middle at [at]. */
+function puck(color, at) {
+    const group = new THREE.Group();
+    const ring = new THREE.LatheGeometry([[BALL / 2 + .8, PUCK_HIGH], [BALL / 2 + .8, 1], [PUCK - 1.5, 0], [PUCK, 1.5], [PUCK, PUCK_HIGH - 1.5], [PUCK - 1.5, PUCK_HIGH], [BALL / 2 + .8, PUCK_HIGH]].map(([r, z]) => new THREE.Vector2(r, z)), 64).rotateX(Math.PI / 2);
+    group.add(mesh(ring, plastic(color, .3)));
+    group.add(mesh(new THREE.SphereGeometry(BALL, 48, 24), new THREE.MeshPhysicalMaterial({ color: '#d8dde2', metalness: 1, roughness: .12, envMapIntensity: 14 }), [0, 0, PUCK_HIGH + 2 - BALL]));
+    group.position.set(...at);
+    return group;
+}
+
+/** The score slide of [color] on the wall at [side], pointing in at [score]. */
+function slide(color, side, score) {
+    const shape = polygon([[-6, -WALL / 2 + 1], [6, -WALL / 2 + 1], [6, WALL / 2 - 6], [0, WALL / 2], [-6, WALL / 2 - 6]]);
+    const geometry = new THREE.ExtrudeGeometry(shape, { depth: 2, bevelEnabled: true, bevelThickness: .5, bevelSize: .5, bevelSegments: 2 });
+    geometry.rotateZ(side * Math.PI / 2);
+    return mesh(geometry, plastic(color, .3), slideAt(side, score));
+}
+
+/** Draws [scene] as seen over [view] at [perMm] pixels a millimeter, with light and shadows falling as on the table. */
+function render(build, view, perMm) {
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(1);
+    renderer.setSize((view.right - view.left) * perMm, (view.high - view.low) * perMm, false);
+    Object.assign(renderer, { toneMapping: THREE.NoToneMapping });
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    const scene = new THREE.Scene();
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
+    scene.environmentIntensity = .06;
+    const sun = new THREE.DirectionalLight('#fff6e8', 2.6);
+    sun.position.set(-300, -260, 900);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(4096, 4096);
+    sun.shadow.bias = -.0004;
+    sun.shadow.radius = 3;
+    Object.assign(sun.shadow.camera, { left: -500, right: 500, top: 600, bottom: -600, near: 10, far: 2500 });
+    sun.target.position.set(0, 400, 0);
+    scene.add(sun, sun.target, new THREE.HemisphereLight('#fffbe8', '#8a7a40', .55));
+    build(scene);
+    const camera = new THREE.OrthographicCamera(view.left, view.right, view.high, view.low, 10, 5000);
+    camera.up.set(0, 0, 1);
+    camera.position.set(0, -2000 * Math.cos(PITCH), 2000 * Math.sin(PITCH));
+    camera.lookAt(0, 0, 0);
+    renderer.render(scene, camera);
+    return renderer.domElement;
+}
+
+/** What catches the shadow of a piece drawn alone, as the board or the table under it would. */
+const catcher = (z) => Object.assign(new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.ShadowMaterial({ opacity: .35 })), { receiveShadow: true }).translateZ(z);
+
+/** Around [at] as seen, a picture of what [build] puts there alone. */
+function cell(build, at) {
+    const [x, y] = seen(at);
+    return render(build, { left: x - CELL / 2, right: x + CELL / 2, low: y - CELL / 2, high: y + CELL / 2 }, CELL_SCALE);
+}
+
+const canvas = document.querySelector('canvas');
+const show = (picture) => Object.assign(canvas, { width: picture.width, height: picture.height }).getContext('2d').drawImage(picture, 0, 0);
+const plates = await logos();
+
+await ({
+    alley: () => show(render((scene) => scene.add(floor(), walls(), rib(), cushions(), plates.clone()), VIEW, SCALE)),
+    alleyparts() {
+        const parts = [
+            cell((scene) => scene.add(puck(RED, [0, 300, 0]), catcher(0)), [0, 300, PUCK_HIGH / 2]),
+            cell((scene) => scene.add(puck(BLUE, [0, 300, 0]), catcher(0)), [0, 300, PUCK_HIGH / 2]),
+            cell((scene) => scene.add(slide(RED, -1, 250), catcher(HIGH)), slideAt(-1, 250)),
+            cell((scene) => scene.add(slide(BLUE, 1, 250), catcher(HIGH)), slideAt(1, 250)),
+        ];
+        const size = CELL * CELL_SCALE;
+        Object.assign(canvas, { width: parts.length * size, height: size });
+        parts.forEach((part, i) => canvas.getContext('2d').drawImage(part, i * size, 0));
+    },
+    mockup: () => show(render((scene) => {
+        scene.add(floor(), walls(), rib(), cushions(), plates.clone());
+        [[-60, 128, RED], [-90, 175, BLUE], [-40, 240, RED], [64, 140, BLUE], [-50, 40, RED, -DEEP], [64, 40, RED]].forEach(([x, y, color, z = 0]) => scene.add(puck(color, [x, y, z])));
+        [RED, BLUE, RED, BLUE, RED].forEach((color, i) => scene.add(puck(color, [90 - i * 32, HAND, -BASE])));
+        scene.add(slide(RED, -1, 120), slide(BLUE, 1, 80));
+    }, VIEW, SCALE)),
+})[location.hash.slice(1) || 'mockup']();
+if (location.hash !== '#mockup') document.body.style.background = 'transparent';
+window.done = true;
+</script>

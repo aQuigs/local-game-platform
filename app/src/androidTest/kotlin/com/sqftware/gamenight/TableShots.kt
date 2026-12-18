@@ -68,6 +68,7 @@ import com.sqftware.gamenight.games.phase10.Phase10
 import com.sqftware.gamenight.games.pickup.Pickup
 import com.sqftware.gamenight.games.pig.PassThePigs
 import com.sqftware.gamenight.games.pig.Pig
+import com.sqftware.gamenight.games.rebound.Rebound
 import com.sqftware.gamenight.games.reversi.Reversi
 import com.sqftware.gamenight.games.rummy.Rummy
 import com.sqftware.gamenight.games.sequence.Sequence as SequenceGame
@@ -94,6 +95,7 @@ import com.sqftware.gamenight.platform.TestJournals
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.platform.hosted
+import com.sqftware.gamenight.table.Alley
 import com.sqftware.gamenight.table.Bid
 import com.sqftware.gamenight.table.Block
 import com.sqftware.gamenight.table.Card
@@ -634,6 +636,34 @@ class TableShots {
         window = null
 
         Sorry.shootWon("sorry")
+    }
+
+    @Test
+    fun aRoundOfRebound() {
+        fun Snapshot.alley() = view.piles.firstNotNullOf { it.pieces.singleOrNull() as? Alley }
+
+        for (table in listOf(HandTable(2), HandTable(4))) {
+            val name = "rebound-${table.players.size}"
+            val board = Rebound.shoot(table, "$name-aim") { it.alley().pucks.size >= 4 }.view.piles.single().id
+
+            compose.onNodeWithTag(pileTag(board)).performTouchInput {
+                down(Offset(width * 0.71f, height * 0.88f))
+                moveBy(Offset(0f, -height * 0.06f))
+            }
+            compose.shoot("$name-held")
+            compose.onNodeWithTag(pileTag(board)).performTouchInput { cancel() }
+            shootTurned("$name-aim")
+
+            val scored = Rebound.playedAt(table).first { it.view.notice?.text.orEmpty().startsWith("This round") }
+            show(table, listOf(WrittenLink(table.me, scored.view, scored.moves, scored.toAct)), host, game = Rebound)
+            compose.shoot("$name-scored")
+        }
+
+        window = DpSize(360.dp, 640.dp)
+        Rebound.shoot(HandTable(4), "rebound-4-small") { it.alley().pucks.size >= 5 }
+        window = null
+
+        Rebound.shootWon("rebound")
     }
 
     @Test

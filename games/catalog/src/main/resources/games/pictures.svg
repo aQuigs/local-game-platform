@@ -805,6 +805,19 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#1e1b16" stroke="none" d="M38 30A1 1 0 1 1 40 30A1 1 0 1 1 38 30ZM40.5 33.5A0.9 0.9 0 1 1 42.3 33.5A0.9 0.9 0 1 1 40.5 33.5Z"/>
         <path fill="#8a3fc0" stroke="#1e1b16" d="M13 52A5 5 0 1 1 23 52A5 5 0 1 1 13 52ZM41 52A5 5 0 1 1 51 52A5 5 0 1 1 41 52Z"/>
     </symbol>
+    <symbol id="Rebound" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#e8b800" stroke="#1e1b16" d="M15 61V18L32 2L49 18V61Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="5" d="M19 19L32 7L45 19"/>
+        <path fill="none" stroke="#2b56b8" stroke-width="3" d="M32 7L45 19"/>
+        <path fill="none" stroke="#c9a26a" stroke-width="3" d="M19 19L32 7"/>
+        <path fill="none" stroke="#b08a00" stroke-width="1.6" d="M32 22V60"/>
+        <path fill="#c9a412" stroke="#1e1b16" stroke-width="1.2" d="M17 52H31V59H17Z"/>
+        <path fill="none" stroke="#1a2e86" stroke-width="1.4" d="M18 45H30M18 39H30M18 33H30M34 33H46"/>
+        <path fill="#c4232b" stroke="#1e1b16" stroke-width="1.2" d="M20 42A4 4 0 1 1 28 42A4 4 0 1 1 20 42Z"/>
+        <path fill="#2048b0" stroke="#1e1b16" stroke-width="1.2" d="M36 44A4 4 0 1 1 44 44A4 4 0 1 1 36 44Z"/>
+        <path fill="#e9edf1" stroke="none" d="M22.4 42A1.6 1.6 0 1 1 25.6 42A1.6 1.6 0 1 1 22.4 42ZM38.4 44A1.6 1.6 0 1 1 41.6 44A1.6 1.6 0 1 1 38.4 44Z"/>
+    </symbol>
+
     <symbol id="Reversi" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#2c292b" stroke="#1e1b16" d="M9 4L55 4Q60 4 60 9L60 55Q60 60 55 60L9 60Q4 60 4 55L4 9Q4 4 9 4Z"/>
         <path fill="#2b7d4a" stroke="none" d="M8 8L56 8L56 56L8 56Z"/>

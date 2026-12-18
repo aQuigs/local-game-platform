@@ -1,5 +1,5 @@
 import { h } from './dom.js';
-import { follow } from './drag.js';
+import { coalesced, flicked, follow } from './drag.js';
 import { live, mix } from './live.js';
 import { FASTEST } from './offer.js';
 
@@ -8,7 +8,6 @@ import { FASTEST } from './offer.js';
 const ACROSS = 1000;
 const HIGH = 1180;
 const REACH = 260;
-const LAST = 90;
 
 // As in Desk.kt
 const WIDE = .5;
@@ -202,17 +201,14 @@ addEventListener('pointerdown', (down) => {
     const trail = [point(down)];
 
     follow(down, (move) => {
-        // A browser tells of several at once
-        const all = move.getCoalescedEvents?.() ?? [];
-        trail.push(...(all.length ? all : [move]).map(point));
+        trail.push(...coalesced(move).map(point));
     }, (up) => {
         if (up.type !== 'pointerup' || !onflick) return;
 
         trail.push(point(up));
-        const [last] = trail.slice(-1);
-        const first = trail.find(([time]) => last[0] - time < LAST);
-        const speed = (to, from) => Math.round(Math.min(Math.max((to - from) * 1000 / Math.max(last[0] - first[0], 12), -FASTEST), FASTEST));
+        const [x, y] = flicked(trail);
+        const speed = (fast) => Math.round(Math.min(Math.max(fast, -FASTEST), FASTEST));
 
-        onflick(speed(last[1], first[1]), speed(first[2], last[2]));
+        onflick(speed(x), speed(-y));
     });
 });

@@ -15,6 +15,7 @@ import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.TestCues
 import com.sqftware.gamenight.platform.Tune
+import com.sqftware.gamenight.table.Alley
 import com.sqftware.gamenight.table.Checker
 import com.sqftware.gamenight.table.ChipDrop
 import com.sqftware.gamenight.table.Climb
@@ -213,6 +214,22 @@ class CueTest {
         assertCues(maze(x = 900, hole = 3, knocks = 2), maze(round = 1))
         assertCues(maze(x = 900), maze(round = 1))
         assertCues(maze(round = 1), maze(x = 50, round = 1), Cue.ROLLING)
+    }
+
+    @Test
+    fun anAlleyIsHeardAsAPuckIsPushedRollsHitsSomethingOrDropsIntoThePitAndARoundIsTakenUpSilent() {
+        val puck = Alley.Puck(Dye.RED, 600, 2_620)
+        val rolled = puck.copy(y = 3_000)
+        fun alley(vararg pucks: Alley.Puck, clacks: Int = 0, bumps: Int = 0, knocks: Int = 0, drops: Int = 0) = shown().copy(
+            view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Alley(pucks.toList(), clacks = clacks, bumps = bumps, knocks = knocks, drops = drops)), kind = PieceKind.ALLEY))),
+        )
+
+        assertCues(alley(), alley(puck), Cue.PUCK_ROLLING)
+        assertCues(alley(puck), alley(puck.copy(y = 2_625)))
+        assertCues(alley(puck), alley(rolled), Cue.PUCK_ROLLING)
+        assertCues(alley(puck), alley(rolled, clacks = 1, bumps = 1, knocks = 1), Cue.BORDER_KNOCKED, Cue.STONE_MOVED, Cue.WALL_HIT, Cue.PUCK_ROLLING)
+        assertCues(alley(rolled), alley(rolled.copy(x = -600, y = 300), drops = 1), Cue.DROP, Cue.PUCK_ROLLING)
+        assertCues(alley(rolled), alley())
     }
 
     @Test
