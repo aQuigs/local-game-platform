@@ -82,6 +82,7 @@ import com.sqftware.gamenight.ui.table.lineTag
 import com.sqftware.gamenight.ui.table.pieceTag
 import com.sqftware.gamenight.ui.table.seatTag
 import com.sqftware.gamenight.ui.table.pileTag
+import com.sqftware.gamenight.ui.table.ShooterDown
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import java.io.File
 import kotlin.math.abs
@@ -328,6 +329,13 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
 
         // Using the feature makes it, which no screen test does
         is Move.Use -> error("$move is made by using its feature")
+
+        // From where a shooter is seen as its player aims, straight ahead whatever way the move has
+        is Move.Shoot -> onNodeWithTag(pileTag(move.pile)).performTouchInput {
+            val from = Offset(centerX, height * ShooterDown)
+
+            swipe(from, from - Offset(0f, move.fast * (width / 1000f) * 0.1f), durationMillis = 100)
+        }
 
         // From where a ball is at the start of a turn
         is Move.Flick -> onNodeWithTag(pileTag(move.pile)).performTouchInput {

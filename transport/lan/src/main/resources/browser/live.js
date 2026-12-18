@@ -37,19 +37,23 @@ export function live(selector, paint, between) {
         return pictures[name].complete && pictures[name].naturalWidth ? pictures[name] : undefined;
     }
 
-    /** What is on its way to where it is now from wherever it was, as `mixed` has it, in so many `millis`, as the app's `gliding`, drawn again until it is there. */
+    /**
+     * What is on its way to where it is now from wherever it was, as `mixed` has it, in so many `millis`, or as many as the glide there says, as
+     * the app's `gliding`, drawn again until it is there.
+     */
     function gliding(mixed, millis = GLIDE) {
         let from;
         let to;
         let since = 0;
-        const passed = () => Math.min((performance.now() - since) / millis, 1);
+        let lasts = millis;
+        const passed = () => Math.min((performance.now() - since) / Math.max(lasts, 1), 1);
         const now = () => mixed(from, to, passed());
         const one = {
             now,
             isMoving: () => passed() < 1,
 
-            glide(value) {
-                if (JSON.stringify(value) !== JSON.stringify(to)) [from, to, since] = [to ? now() : value, value, performance.now()];
+            glide(value, taking = millis) {
+                if (JSON.stringify(value) !== JSON.stringify(to)) [from, to, since, lasts] = [to ? now() : value, value, performance.now(), taking];
             },
         };
 

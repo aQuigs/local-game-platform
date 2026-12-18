@@ -62,7 +62,7 @@ object Hippos : Game<HipposState> {
     override val wire = 101
     override val players = 2..4
     override val options = listOf(golden)
-    override val category = GameCategory.BOARD
+    override val category = GameCategory.MARBLES
     override val hasHands = false
     override val takesTurns = false
     override val hasChoices = false

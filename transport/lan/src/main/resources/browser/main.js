@@ -40,7 +40,7 @@ const REFUSED = 3_000;
 const MARKS = ['', '✗', '✓'];
 
 // What is heard with what the game says
-const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), BLAST: sound('blast', 1), CHEER: sound('cheer', 1), TIME_UP: sound('time_up', 1), BUZZER: sound('buzzer', 1), CLICK: sound('click', 1), TWANG: sound('twang', 1), PULL: sound('pull', 1), DROP: sound('drop', 1), POUR: sound('pour', 1), FLICK: sound('flick', 1), SLIDE: sound('slide', 1), LAND: sound('land', 1), NIGHTFALL: sound('nightfall', 1), DAWN: sound('dawn', 1) };
+const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), BLAST: sound('blast', 1), CHEER: sound('cheer', 1), TIME_UP: sound('time_up', 1), BUZZER: sound('buzzer', 1), CLICK: sound('click', 1), TWANG: sound('twang', 1), PULL: sound('pull', 1), DROP: sound('drop', 1), POUR: sound('pour', 1), FLICK: sound('flick', 1), SLIDE: sound('slide', 1), LAND: sound('land', 1), SHOT: sound('shot', 1), NIGHTFALL: sound('nightfall', 1), DAWN: sound('dawn', 1) };
 
 // And with what becomes of the pieces
 const CUES = {
@@ -63,6 +63,10 @@ const CUES = {
     MARBLE_STRUCK: sound('clack', 6),
     HEAD_SENT: sound('chomp', 4),
     MARBLES_MET: sound('balls', 6),
+    MARBLE_ROLLED: sound('roll', 1),
+    GLASS_CLICKED: sound('glass', 1),
+    BORDER_KNOCKED: sound('border', 1),
+    MARBLES_PICKED_UP: sound('pickup', 1),
     LOOSE_ONE_TAKEN: sound('loose', 1),
     HELD_ONE_TAKEN: sound('held', 1),
     BAR_JUMPED: sound('sprung', 1),

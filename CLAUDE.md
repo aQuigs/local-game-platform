@@ -102,7 +102,7 @@ platform/            # sessions: Room (host), Guest, the messages between them, 
 transport/socket/    # a line over a WebSocket, for both below
 transport/lan/       # the local network, and the browser's page (in resources)
 transport/internet/  # friends elsewhere: the router, the invite, the encryption
-device/              # the ports on Android; sounds/ holds its recordings (CC0 or public domain, from Kenney's packs, Freesound, Wikimedia Commons and the Internet Archive, but for the Dark Tower's, which are of the original appliance and credited on the Well of Souls site to "Death Lock"; the two chimes are synthesized)
+device/              # the ports on Android; sounds/ holds its recordings (CC0 or public domain, from Kenney's packs, Freesound, Wikimedia Commons and the Internet Archive, but for the glass marbles' hit and pickup, CC BY 3.0 by "lsprice" on Freesound, and the Dark Tower's, which are of the original appliance and credited on the Well of Souls site to "Death Lock"; the two chimes are synthesized)
 app/                 # MainActivity, GameNightModel (which screen shows) and ui/ (the pages in tools/ draw its pictures, each as its first lines say)
 app/src/sharedTest/  # screen tests, run on the JVM and on the emulator; androidTest/ has what needs a device
 tools/               # for development only: guest, host, nights (whole nights at random, with everything going wrong), recorder (the games to watch in How to play), and music (the scores of what the app plays)

@@ -14,7 +14,7 @@ fun TableView.atOnce(move: Move): AtOnce? = when (move) {
     is Move.Swap -> swapped(move)
     // Made as one of its plays
     is Move.Arrange -> null
-    is Move.Flip, is Move.Say, is Move.Roll, is Move.Flick, is Move.Press, is Move.Score, is Move.Point, is Move.Write, is Move.Use -> null
+    is Move.Flip, is Move.Say, is Move.Roll, is Move.Flick, is Move.Press, is Move.Shoot, is Move.Score, is Move.Point, is Move.Write, is Move.Use -> null
 }
 
 private fun TableView.unhidden(id: PileId): PileView? = pile(id)?.takeIf { it.secret.isEmpty() }

@@ -81,6 +81,7 @@ import com.sqftware.gamenight.games.puppyracers.PuppyRacers
 import com.sqftware.gamenight.games.ratscrew.RatScrew
 import com.sqftware.gamenight.games.resistance.Resistance
 import com.sqftware.gamenight.games.reversi.Reversi
+import com.sqftware.gamenight.games.ringer.Ringer
 import com.sqftware.gamenight.games.risk.Risk
 import com.sqftware.gamenight.games.roulette.Roulette
 import com.sqftware.gamenight.games.rummikub.Rummikub
@@ -193,6 +194,7 @@ val Catalog: List<Game<*>> = listOf(
     RatScrew,
     Resistance,
     Reversi,
+    Ringer,
     Risk,
     Roulette,
     Rummikub,

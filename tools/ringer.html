@@ -1,0 +1,129 @@
+<!doctype html>
+<!--
+Draws the marbles of Ringer as they are seen from a little above, lit from the left. Save the canvas, whose background is clear, as
+app/src/main/res/drawable-nodpi/ringmarbles.webp: a column for each look, first the marbles that are no one's, which are all alike but lie
+every which way, so one turned each of TURNS ways at random under the same light, and then each seat's shooter in turn. The court and the
+shadows are drawn by RingBoard.kt and ring.js.
+-->
+<meta charset="utf-8">
+<style>body { margin: 0; background: #86c9e6; } canvas { display: block; }</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+// How wide each picture is, and how high the camera looks down from, in degrees, as it does over the court
+const SIZE = 128;
+const LOOKS_DOWN = 18;
+const TURNS = 6;
+
+// After photos of real ones: an opaque base with swirls of other colors, or clear glass of a tint with the vanes of a cat's eye inside
+const LOOKS = [
+    { base: '#2346b0', swirls: ['#9cc4ff', '#0d2163', '#e8f0ff'] },
+    { base: '#f3efe8', swirls: ['#e8501e', '#f08a2a', '#ffd44a'] },
+    { clear: '#7fa9a6', vanes: ['#e8400c', '#f29a0c'] },
+    { base: '#0d0d10', swirls: ['#24262b'] },
+    { base: '#d8361c', swirls: ['#ff6a3c', '#3a0c06'] },
+    { clear: '#2fb36a', vanes: ['#0f5c2c'] },
+    { base: '#c9d82a', swirls: ['#5fb8e8', '#7a3a10', '#5fb8e8'] },
+];
+
+function swirled({ base, swirls }, seed) {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 256;
+    const g = c.getContext('2d');
+    let s = seed;
+    const random = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+
+    g.fillStyle = base;
+    g.fillRect(0, 0, 512, 256);
+    g.filter = 'blur(1.5px)';
+    swirls.forEach((ink, k) => {
+        g.strokeStyle = ink;
+        g.lineCap = 'round';
+        const [from, high, wide] = [random() * 512, 50 + 40 * random(), 8 + random() * 18];
+        for (let ribbon = 0; ribbon < 3; ribbon++) {
+            g.lineWidth = wide * (1 - ribbon * .3);
+            g.beginPath();
+            for (let x = -16; x <= 528; x += 6) g.lineTo(x, 128 + ribbon * 7 + Math.sin((x + from) / 512 * Math.PI * 2 * (1 + k % 2)) * high * (k % 2 ? 1 : -1));
+            g.stroke();
+        }
+    });
+    const made = new THREE.CanvasTexture(c);
+    made.colorSpace = THREE.SRGBColorSpace;
+    return made;
+}
+
+/** Clear glass, and twisted vanes from pole to pole within it. */
+function catsEye({ clear, vanes }) {
+    const marble = new THREE.Group();
+    marble.add(new THREE.Mesh(new THREE.SphereGeometry(.5, 96, 64), new THREE.MeshPhysicalMaterial({ color: clear, transparent: true, opacity: .55, roughness: .02, clearcoat: 1, depthWrite: false })));
+    for (let k = 0; k < 4; k++) {
+        const leaf = new THREE.Shape();
+        leaf.moveTo(0, -.44);
+        leaf.quadraticCurveTo(.4, 0, 0, .44);
+        leaf.quadraticCurveTo(.12, 0, 0, -.44);
+        const blade = new THREE.Mesh(new THREE.ShapeGeometry(leaf, 24), new THREE.MeshBasicMaterial({ color: vanes[k % vanes.length], side: THREE.DoubleSide, transparent: true, opacity: .85 }));
+        blade.rotation.y = k * Math.PI / 2;
+        blade.rotation.z = .25;
+        blade.rotation.x = .5;
+        // Seen whole through the glass, which a picture this small would otherwise wash out
+        blade.renderOrder = 2;
+        blade.material.depthTest = false;
+        marble.add(blade);
+    }
+    marble.children[0].renderOrder = 1;
+    return marble;
+}
+
+const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(SIZE * (TURNS + LOOKS.length - 1), SIZE);
+renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.setScissorTest(true);
+
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
+const sun = new THREE.DirectionalLight('#fff6e8', 2.6);
+sun.position.set(-3, 6, 2);
+scene.add(sun, new THREE.HemisphereLight('#dff3ff', '#c8b48a', .6));
+
+// A marble a unit across, and a camera far enough away that it fills its picture
+const camera = new THREE.OrthographicCamera(-.5, .5, .5, -.5, .1, 10);
+const down = LOOKS_DOWN * Math.PI / 180;
+camera.position.set(0, 3 * Math.sin(down), 3 * Math.cos(down));
+camera.lookAt(0, 0, 0);
+
+let seed = 11;
+const random = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+
+/** Any way at all, each as likely as the others. */
+function anyWay() {
+    const [u, v, w] = [random(), random(), random()];
+    return new THREE.Quaternion(Math.sqrt(1 - u) * Math.sin(2 * Math.PI * v), Math.sqrt(1 - u) * Math.cos(2 * Math.PI * v), Math.sqrt(u) * Math.sin(2 * Math.PI * w), Math.sqrt(u) * Math.cos(2 * Math.PI * w));
+}
+
+const marbles = LOOKS.map((look, at) => {
+    const marble = look.clear ? catsEye(look) : new THREE.Mesh(new THREE.SphereGeometry(.5, 96, 64), new THREE.MeshPhysicalMaterial({ map: swirled(look, at + 3), roughness: .05, clearcoat: 1, clearcoatRoughness: .03 }));
+    marble.rotation.set(.4 + at, .7 * at, .3);
+    return marble;
+});
+const turned = (marble) => {
+    const copy = marble.clone();
+    copy.quaternion.copy(anyWay());
+    return copy;
+};
+const columns = [...Array.from({ length: TURNS }, () => turned(marbles[0])), ...marbles.slice(1)];
+
+columns.forEach((marble, column) => {
+    scene.add(marble);
+    renderer.setViewport(column * SIZE, 0, SIZE, SIZE);
+    renderer.setScissor(column * SIZE, 0, SIZE, SIZE);
+    renderer.render(scene, camera);
+    scene.remove(marble);
+});
+document.body.append(renderer.domElement);
+window.done = true;
+</script>

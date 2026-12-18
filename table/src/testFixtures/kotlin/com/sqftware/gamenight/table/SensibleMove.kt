@@ -3,6 +3,7 @@ package com.sqftware.gamenight.table
 import com.sqftware.gamenight.words.LetterGrid
 import com.sqftware.gamenight.words.WordList
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.random.Random
 
 /** This match a step on, with any move made by a seat that has some sense, or null once it is over. */
@@ -22,7 +23,8 @@ fun Match<*>.sensiblePlay(random: Random): Pair<Seat, Move>? = able.randomOrNull
  * swaps cards, or turns pieces on a board, about half as often as it could, so as to be done with it. It mostly rolls dice again while it can, and keeps
  * any but all of them. What it writes is a word in a tray of letter dice, or else any letters and signs. On a board it moves while it can, mostly as far forward as it can, and only now and then says anything, which is never to end the game early, but where it could also end its turn it soon does.
  * Where moves are hidden it now and then draws too, or it would never find out that nothing fits.
- * It flicks nearly straight ahead.
+ * It flicks nearly straight ahead. It shoots nearly at the nearest marble in the ring that is no one's, from where it chooses if it may, and
+ * nearly straight ahead where nobody's shot it is, as in a lag.
  * Pieces to arrange it lays beside others from its hand, and then mostly says what that lets it, but may say anything in the end, since it never finds words.
  * Late at a casino's table, it goes home.
  * It lays numbered tiles in sets, and then makes the last move there is, which is to be done. With those of Mahjong, it mostly says the first thing it can, or discards the one that goes least with the rest.
@@ -98,8 +100,19 @@ fun Snapshot.sensibleMove(random: Random): Move? {
         is Move.Write -> move.copy(text = view.piles.firstOrNull { it.kind == PieceKind.LETTER_DIE }?.let { wordIn(it.pieces, random) } ?: List(random.nextInt(move.least, move.most + 1)) { Move.Write.keys(move.signs).filter(move::takes).random(random) }.joinToString(""))
         is Move.Flick -> move.copy(aside = random.nextInt(-300, 300), ahead = random.nextInt(1_000, 4_000))
         is Move.Press -> move.copy(isHard = random.nextBoolean())
+        is Move.Shoot -> aiming(move, random)
         else -> move?.chosen()
     }
+}
+
+private fun Snapshot.aiming(shoot: Move.Shoot, random: Random): Move.Shoot {
+    val ring = view.pile(shoot.pile)?.pieces?.firstOrNull() as? Ring
+    val from = shoot.from?.let { random.nextInt(Move.Shoot.ALONG) }
+    val start = from?.let(Ring::onLine) ?: ring?.marbles?.firstOrNull { it.seat != null && it.seat == ring.shooting }?.at
+    val way = start?.let { ring?.nearestTo(it)?.at?.minus(it) }
+    val toward = way?.let { Move.Shoot.toward(atan2(it.x, it.y)) } ?: 0
+
+    return shoot.copy(toward = (toward + random.nextInt(-20, 21)).mod(Move.Shoot.AROUND), fast = random.nextInt(1_500, 4_000), from = from)
 }
 
 /** Mostly a piece of its hand, beside one that lies on the table if any does, and now and then one to a pile off the table. */

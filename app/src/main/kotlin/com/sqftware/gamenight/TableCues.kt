@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.Pond
 import com.sqftware.gamenight.table.PopDie
 import com.sqftware.gamenight.table.PrizeWheel
 import com.sqftware.gamenight.table.Prop
+import com.sqftware.gamenight.table.Ring
 import com.sqftware.gamenight.table.RouletteWheel
 import com.sqftware.gamenight.table.RouletteWheel.Companion.HOP
 import com.sqftware.gamenight.table.Seat
@@ -118,12 +119,20 @@ internal fun moves(was: TableView, shown: TableView, seat: Seat? = null): List<C
         Cue.DROP.takeIf { ponds.any { (then, pond) -> pond.eaten > then.eaten } },
         Cue.MARBLES_MET.takeIf { ponds.any { (then, pond) -> pond.strikes > then.strikes } },
         wholes<SpringTray>(before, now).firstNotNullOfOrNull { (then, tray) -> tray.heard(then) },
-    ) + wholes<Yard>(before, now).flatMap { (then, yard) -> yard.heard(then, seat) }
+    ) + wholes<Yard>(before, now).flatMap { (then, yard) -> yard.heard(then, seat) } + wholes<Ring>(before, now).flatMap { (then, ring) -> ring.heard(then) }
 }
 
 /** Each [T] that a pile is drawn as a whole of, as it was [before] and is [now]. */
 private inline fun <reified T : Piece> wholes(before: TableView, now: TableView) =
     listOf(before, now).map { view -> view.piles.mapNotNull { it.pieces.firstOrNull() as? T } }.let { (was, are) -> was.zip(are) }
+
+/** What is heard of a court, as `ringHeard` in `heard.js` has it: a shot or a lag set off, marbles that hit, and those won picked up. */
+private fun Ring.heard(then: Ring): List<Cue> = listOfNotNull(
+    Cue.MARBLE_ROLLED.takeIf { marbles.count { it.shot != null } > then.marbles.count { it.shot != null } },
+    Cue.GLASS_CLICKED.takeIf { strikes > then.strikes },
+    Cue.BORDER_KNOCKED.takeIf { knocks > then.knocks },
+    Cue.MARBLES_PICKED_UP.takeIf { marbles.count { it.seat == null } < then.marbles.count { it.seat == null } },
+)
 
 /** The bar's jump, or a disc lifted out that was held tight or was loose. */
 private fun SpringTray.heard(then: SpringTray): Cue? {
@@ -181,7 +190,7 @@ private fun PieceKind.heard(dice: Int): Cue? = when (this) {
     PieceKind.PIG -> Cue.PIGS_ROLLED
     PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN
     PieceKind.SPINNER -> Cue.WHEEL_SPUN
-    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.PROP, PieceKind.WHEEL -> null
+    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.PROP, PieceKind.WHEEL -> null
 }
 
 private val Sound.cue: Cue get() = when (this) {
@@ -201,6 +210,7 @@ private val Sound.cue: Cue get() = when (this) {
     Sound.FLICK -> Cue.FLICK
     Sound.SLIDE -> Cue.SLIDE
     Sound.LAND -> Cue.LAND
+    Sound.SHOT -> Cue.SHOT
 }
 
 private fun isHeardOtherwise(before: TableView, now: TableView): Boolean {

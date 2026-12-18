@@ -215,6 +215,20 @@ function trayHeard(then, tray) {
     return gone.length > 0 ? 'LOOSE_ONE_TAKEN' : null;
 }
 
+/** What is heard of a court, as the app's `heard` of one: a shot or a lag set off, marbles that hit, and those won picked up. */
+function ringHeard(then, ring) {
+    if (!then || !ring) return [];
+    const shot = ({ marbles }) => marbles.filter(({ shot }) => shot).length;
+    const nobodys = ({ marbles }) => marbles.filter(({ seat }) => seat == null).length;
+
+    return Object.entries({
+        MARBLE_ROLLED: shot(ring) > shot(then),
+        GLASS_CLICKED: (ring.strikes ?? 0) > (then.strikes ?? 0),
+        BORDER_KNOCKED: (ring.knocks ?? 0) > (then.knocks ?? 0),
+        MARBLES_PICKED_UP: nobodys(ring) < nobodys(then),
+    }).flatMap(([cue, isHeard]) => (isHeard ? [cue] : []));
+}
+
 /** What is heard as a table shown as one view comes to be shown as another, as the app's cues are called, but for what `seat` heard as it made it. */
 export function heard(was, shown, seat) {
     const [before, now] = comparable(was, shown);
@@ -234,5 +248,5 @@ export function heard(was, shown, seat) {
     };
     const moved = Object.keys(MOVED).filter((cue) => MOVED[cue].some((kind) => hasMoved(kind, before, now)));
 
-    return [...new Set([...moved, ...Object.keys(others).filter((cue) => others[cue]), ...yardHeard(...[before, now].map(wholeOf('yard')), seat)])];
+    return [...new Set([...moved, ...Object.keys(others).filter((cue) => others[cue]), ...yardHeard(...[before, now].map(wholeOf('yard')), seat), ...ringHeard(...[before, now].map(wholeOf('ring')))])];
 }

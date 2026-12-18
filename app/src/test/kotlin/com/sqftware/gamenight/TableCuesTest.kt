@@ -39,6 +39,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Pond
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Prop
+import com.sqftware.gamenight.table.Ring
 import com.sqftware.gamenight.table.RouletteWheel
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
@@ -178,6 +179,22 @@ class CueTest {
         assertCues(yard(going, ball = home), yard(going, ball = home))
         // This seat's own is heard as it is pressed
         assertCues(yard(going, mine = nearBowl), yard(going, mine = nearBowl.pressed(isHard = true)))
+    }
+
+    @Test
+    fun aCourtIsHeardAsAShotSetsOffMarblesHitAndThoseWonArePickedUp() {
+        val shooter = Ring.Marble(0, -15_000, me)
+        fun ring(x: Int = 0, isShot: Boolean = false, isWon: Boolean = false, strikes: Int = 0, knocks: Int = 0) = shown().copy(
+            view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Ring(listOfNotNull(Ring.Marble(x, 0).takeUnless { isWon }, shooter.copy(shot = Ring.Shot(0, -15_000, 0).takeIf { isShot })), strikes = strikes, knocks = knocks)), kind = PieceKind.RING))),
+        )
+
+        assertCues(ring(), ring(x = 9))
+        assertCues(ring(), ring(isShot = true), Cue.MARBLE_ROLLED)
+        assertCues(ring(isShot = true, strikes = 1), ring(x = 9, isShot = true, strikes = 2), Cue.GLASS_CLICKED)
+        assertCues(ring(isShot = true), ring(isShot = true, knocks = 1), Cue.BORDER_KNOCKED)
+        assertCues(ring(), ring(isWon = true), Cue.MARBLES_PICKED_UP)
+        // As the page has it: the chime's recording starts with a moment of silence, for the last pickup to be heard first
+        assertCues(ring(), ring(isWon = true).copy(outcome = wonBy(setOf(me))), Cue.MARBLES_PICKED_UP, Cue.GAME_OVER)
     }
 
     @Test

@@ -2108,3 +2108,5 @@ button.card.can:hover { transform: translateY(-4px); }
 .yard canvas { width: min(100cqw, (100cqh - 2.4rem) * 21.2 / 41); background: url(yard.webp) 0 0 / 100%; cursor: pointer; }
 button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius: 0; background: none; }
 .desk-board canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.18); }
+/* As tall to its width as the canvas in ring.js */
+.ring-board canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.4); }

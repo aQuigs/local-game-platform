@@ -86,6 +86,12 @@ enum class Cue : Heard {
     /** Two marbles that roll in a pond have hit each other. */
     MARBLES_MET,
 
+    /** On a court, a marble has been sent rolling, two have hit each other or one the border, and those won have been picked up. */
+    MARBLE_ROLLED,
+    GLASS_CLICKED,
+    BORDER_KNOCKED,
+    MARBLES_PICKED_UP,
+
     /** A disc has been lifted out of a spring tray, which was loose or held tight, or the tray's bar has jumped a mark or more, as it slams or springs. */
     LOOSE_ONE_TAKEN,
     HELD_ONE_TAKEN,
@@ -111,6 +117,7 @@ enum class Cue : Heard {
     FLICK,
     SLIDE,
     LAND,
+    SHOT,
 
     TICK,
 
