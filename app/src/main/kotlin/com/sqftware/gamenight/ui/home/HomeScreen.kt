@@ -47,7 +47,7 @@ import com.sqftware.gamenight.wordsFor
 /**
  * Where a night starts: who this phone's player is, a table to join, and the [games] to host one of, those of one [category] at
  * a time, and only those for as many as are [playing] if that is said. A [rejoinable] table may be holding a seat for them, and games of
- * their own may be [paused]. A table [opened] nearby is offered to them.
+ * their own may be [paused]. A table [opened] nearby is offered to them, but only after any update, so not while [offersUpdate] is unknown.
  */
 @Composable
 fun HomeScreen(
@@ -57,7 +57,7 @@ fun HomeScreen(
     playing: Int?,
     player: PlayerName,
     asksName: Boolean,
-    offersUpdate: Boolean,
+    offersUpdate: Boolean?,
     onRename: (String) -> Unit,
     onCategory: (GameCategory) -> Unit,
     onPlaying: (Int?) -> Unit,
@@ -142,10 +142,11 @@ fun HomeScreen(
     val isFree = !renaming && !asksName
 
     when {
+        offersUpdate == null -> {}
+        offersUpdate && isFree -> OfferDialog(stringResource(R.string.update_title), stringResource(R.string.update_text), stringResource(R.string.update), onUpdate, onPutOffUpdate)
         considered != null -> JoinOffer(considered, onAccept, onDismiss = onConsidered)
         !isFree -> {}
         opened != null -> JoinOffer(opened, onAccept, onDismiss = { onPutOff(opened) }, onClose = { onCloseOffer(opened) })
-        offersUpdate -> OfferDialog(stringResource(R.string.update_title), stringResource(R.string.update_text), stringResource(R.string.update), onUpdate, onPutOffUpdate)
     }
 }
 

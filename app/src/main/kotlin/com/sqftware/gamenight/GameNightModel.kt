@@ -60,6 +60,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 sealed interface Screen {
     data object Home : Screen
@@ -231,8 +232,8 @@ class GameNightModel(
     /** The table a link leads to that the player is being asked about. */
     var considered: OpenTable? by mutableStateOf(null)
 
-    /** Whether to tell the player of a newer version of the app. */
-    var offersUpdate: Boolean by mutableStateOf(false)
+    /** Whether to tell the player of a newer version of the app, or null while the app looks for one. */
+    var offersUpdate: Boolean? by mutableStateOf(null)
         private set
 
     val reachable: Flow<Boolean> = neighborhood.reachable
@@ -307,10 +308,13 @@ class GameNightModel(
     private fun List<KeptGame>.without(kept: KeptGame) = filter { it.id != kept.id }
 
     suspend fun lookForUpdate() {
-        if (looksForUpdate && updates.isAvailable()) {
-            looksForUpdate = false
-            offersUpdate = true
-        }
+        if (!looksForUpdate) return
+        offersUpdate = null
+
+        // No table is offered until this answers, so it is not waited for long
+        val isAvailable = withTimeoutOrNull(3.seconds) { updates.isAvailable() } == true
+        looksForUpdate = !isAvailable
+        offersUpdate = isAvailable
     }
 
     fun update() = updates.open()
