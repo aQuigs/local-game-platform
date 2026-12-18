@@ -43,6 +43,7 @@ private val FILES = mapOf(
     "seal.js" to ContentType.Text.JavaScript,
     "sjcl.js" to ContentType.Text.JavaScript,
     "offer.js" to ContentType.Text.JavaScript,
+    "opened.js" to ContentType.Text.JavaScript,
     "outlined.js" to ContentType.Text.JavaScript,
     "atonce.js" to ContentType.Text.JavaScript,
     "chain.js" to ContentType.Text.JavaScript,
@@ -127,7 +128,7 @@ fun Route.page(browsers: Browsers) {
     fun send(file: String, type: ContentType) = send(if (file == "index.html") "/" else "/$file", type) { resource("browser/$file").readBytes() }
 
     FILES.forEach { (file, type) -> send(file, type) }
-    RECORDINGS.forEach { send(it, ContentType.Audio.OGG) }
+    send("/recordings", ContentType.Application.OctetStream, ::recordings)
     PICTURES.forEach { send("$it.webp", ContentType.Image.WEBP) }
     FONTS.forEach { send(it, ContentType.Font.Ttf) }
     send("/pictures.svg", ContentType.Image.SVG) { browsers.pictures.toByteArray() }
@@ -147,6 +148,20 @@ fun Route.page(browsers: Browsers) {
     }
 
     answer(JOIN) { respondRedirect(linkToApp(browsers)?.takeIf { opensAppsUnasked } ?: "/") }
+}
+
+/**
+ * Every recording in one answer: a line of how long each is, by name, then each in turn. One at a time, they would take up every
+ * line a browser opens to a slow host for many seconds, and the pictures of what is dealt meanwhile would wait behind them.
+ */
+private fun recordings(): ByteArray {
+    val each = RECORDINGS.associateWith { resource("browser/$it").readBytes() }
+    val lengths = each.entries.joinToString(prefix = "{", postfix = "}\n") { (name, bytes) -> "\"$name\": ${bytes.size}" }
+
+    return ByteArrayOutputStream().apply {
+        write(lengths.encodeToByteArray())
+        each.values.forEach(::write)
+    }.toByteArray()
 }
 
 /** What each picture on a card is called, in the order they are on their deck's sheet, the decks with nothing in the corners of their cards, and how many pictures of tokens each sheet of them has room for, across and down. */

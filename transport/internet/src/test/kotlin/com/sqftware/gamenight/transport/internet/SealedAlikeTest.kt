@@ -46,7 +46,7 @@ class SealedAlikeTest {
     @Test
     fun thePageHearsAndIsHeard() = runBlocking<Unit> {
         val invite = Invite(Door("203.0.113.7", 29453), Invite.newSecret(), Sign("Ann", "War"))
-        val page = folder.node(mapOf("seal.mjs" to "/browser/seal.js", "sjcl.cjs" to "/browser/sjcl.js", "sealed.mjs" to "/sealed.mjs"), "sealed.mjs", invite.code)
+        val page = folder.node(mapOf("seal.mjs" to "/browser/seal.js", "opened.js" to "/browser/opened.js", "sjcl.cjs" to "/browser/sjcl.js", "sealed.mjs" to "/sealed.mjs"), "sealed.mjs", invite.code)
 
         Piped(page).sealed(invite.secret, End.HOST) { line ->
             try {

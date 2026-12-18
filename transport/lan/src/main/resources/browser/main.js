@@ -7,7 +7,6 @@ import { tip } from './dom.js';
 import { draw, goalIn } from './draw.js';
 import { FRESH, marking, seeing } from './fresh.js';
 import { heard, later, wins } from './heard.js';
-import { launch } from './launch.js';
 import { Line } from './line.js';
 import { Offer, covers, keyOf, piecesOf } from './offer.js';
 import { deckOf, deckOfPrint, keepPictures, pageLooks, usualOrder } from './pieces.js';
@@ -73,7 +72,6 @@ const OVER = sound('game_over');
 // Whether seats race to make a move
 const isRace = () => offered.raced?.size > 0;
 
-launch();
 lookClosely(isRace);
 
 const line = new Line(changed, drawn);

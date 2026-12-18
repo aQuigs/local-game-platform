@@ -102,6 +102,10 @@ a { color: var(--gold); }
     box-shadow: 0 12px 40px #0007;
     overflow-wrap: anywhere;
 }
+/* Until the page is first drawn. A browser's own <progress> stands still and faint in some */
+.loading i { height: 4px; border-radius: 2px; background: var(--felt-highest); overflow: hidden; }
+.loading i::after { content: ""; display: block; width: 40%; height: 100%; border-radius: inherit; background: var(--gold); animation: loading 1.2s ease-in-out infinite; }
+@keyframes loading { from { translate: -100%; } to { translate: 250%; } }
 :is(.sheet, .chat) input { padding: 12px 14px; border: 1px solid var(--outline); border-radius: 10px; background: var(--felt); color: inherit; font: inherit; font-size: 1.1rem; }
 .sheet li, .rule { display: flex; justify-content: space-between; gap: 12px; }
 .players { display: grid; gap: 8px; }

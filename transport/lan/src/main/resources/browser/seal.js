@@ -1,12 +1,6 @@
+import { invite } from './opened.js';
+
 const { bitArray, cipher, codec, hash, misc, mode } = sjcl;
-
-const sent = new URLSearchParams(location.hash.slice(1));
-
-/** The pass to a seat and the name of its player, where this page was opened with a player's own invite. */
-export const [seat, player] = [sent.get('seat') ?? undefined, sent.get('name')];
-
-/** The invite this page was opened with, where the table is not nearby. */
-export const invite = location.hash.match(/gamenight:([\w-]+)/)?.[1];
 
 /** As `Seal` in Seal.kt. Browsers have a cipher of their own only for pages sent over https, which a phone cannot send. */
 class Seal {
