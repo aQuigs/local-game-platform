@@ -21,7 +21,7 @@ sealed interface Piece {
             is Card, is ColorCard, is PrintedCard, is PictureCard, is Deed, is Badge, is Phrase, is Headshot, is WordCard -> true
             is Die, is LetterDie, is Pig, is Domino, is NumberTile, is MahjongTile, is Triomino -> true
             is Checker, is Chessman, is Block, is Mark, is Token, is Coin, is CasinoChip, is Spoon, is Car, is Peg, is Spinner, is Arrow -> true
-            is Written, is Gallows, is Sketch, is Pen, is Line, is Initial, is Pond, is Tube, is Stick, is SpringTray, is Disc, is Desk, is Yard, is Ring, is Panel, is Prop -> true
+            is Written, is Gallows, is Sketch, is Pen, is Line, is Initial, is Pond, is Tube, is Stick, is SpringTray, is Disc, is Desk, is Yard, is Ring, is Maze, is Panel, is Prop -> true
         }
 }
 
@@ -130,6 +130,8 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
 
     /** A court of its own, as a desk is. */
     RING,
+    /** A board that is tilted to roll a ball along it, drawn by itself. */
+    MAZE,
 
     /** Of plastic, with holes for pegs in its roof. */
     CAR,

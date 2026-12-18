@@ -527,6 +527,17 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#f0a79c" stroke-width="3" d="M40 12C47 12 51 16 52 21"/>
     </symbol>
 
+    <symbol id="Labyrinth" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#ecd3a0" stroke="#1e1b16" d="M7 9H57Q61 9 61 13V51Q61 55 57 55H7Q3 55 3 51V13Q3 9 7 9Z"/>
+        <path fill="#d9b98b" stroke="#1e1b16" stroke-width="1.6" d="M10 16H54V48H10Z"/>
+        <path fill="none" stroke="#a3454a" stroke-width="1.6" d="M49 21H31V28.5H15V43.5H25"/>
+        <path fill="#2b1a10" stroke="#1e1b16" stroke-width="1.4" d="M13.6 21.5A3.4 3.4 0 1 1 20.4 21.5A3.4 3.4 0 1 1 13.6 21.5ZM37.6 35A3.4 3.4 0 1 1 44.4 35A3.4 3.4 0 1 1 37.6 35ZM45.6 43A3.4 3.4 0 1 1 52.4 43A3.4 3.4 0 1 1 45.6 43Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="5.4" d="M24 18.5V24M35 24.5H48V37.5M12.5 34H20M32 41V45.5"/>
+        <path fill="none" stroke="#5a3424" stroke-width="3" d="M24 18.5V24M35 24.5H48V37.5M12.5 34H20M32 41V45.5"/>
+        <path fill="#cfd4db" stroke="#1e1b16" stroke-width="1.6" d="M22.4 39A3.6 3.6 0 1 1 29.6 39A3.6 3.6 0 1 1 22.4 39Z"/>
+        <path fill="#ffffff" stroke="none" d="M24.3 37.7A1.1 1.1 0 1 1 26.5 37.7A1.1 1.1 0 1 1 24.3 37.7Z"/>
+    </symbol>
+
     <symbol id="LiarsDice" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#9a5a30" stroke="#1e1b16" d="M10.4 14.7Q19.5 5.5 32.2 3.1L55.9 31.4Q43.6 50.8 20.6 50.1Z"/>
         <path fill="none" stroke="#d9a066" stroke-width="1.8" d="M12.2 20.1Q22.2 10.5 35.7 7.7"/>

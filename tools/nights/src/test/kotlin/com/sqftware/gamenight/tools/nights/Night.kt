@@ -345,7 +345,7 @@ internal class Night(private val seed: Long, private val world: World, private v
             for (version in 1..deal.latest) {
                 // What happened by itself was nobody's move
                 val (seat, move) = deal.moveTo(version) ?: continue
-                // A move answers what its seat saw since it last moved, unless it writes, or where moves stand alone, anything since the deal. One who watches asks for none
+                // A move answers what its seat saw since it last moved, unless more of that may be on its way, or where moves stand alone, anything since the deal. One who watches asks for none
                 val answers = (if (game.movesStandAlone) 0 else lastMoved.getOrDefault(seat, 0)) until version
                 val asked = (byHost[move].orEmpty().asSequence().filter { (_, seen) -> seat == Seat(0) && seen in answers } +
                     byGuests[match to move].orEmpty().asSequence().filter { (end, it) -> it.seen in answers && end.seats.getOrDefault(match, seat) == seat })
@@ -354,7 +354,7 @@ internal class Night(private val seed: Long, private val world: World, private v
                 if (asked == null) return "match $match: nobody in $seat asked for $move, made to $version"
                 used += asked
                 if (deal.offered(version - 1, seat).none { it.covers(move) }) return "match $match: $seat was not offered $move, made to $version"
-                if (move !is Move.Write) lastMoved[seat] = version
+                if (!move.isOngoing) lastMoved[seat] = version
             }
         }
 

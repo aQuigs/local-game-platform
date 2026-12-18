@@ -84,7 +84,7 @@ private val Barred = setOf("M", "W", "Z")
 
 /** A tray of letter dice, under a lid until they are seen, with a sand timer beside it. Words are spelled by dragging across the dice, or touching them one by one. */
 internal val LetterTray = Whole(TRAY / (TRAY + TIMER), share = 0.7f) { pile, ui, touches, modifier ->
-    val seat = ui.seats.firstOrNull { it.here }?.seat
+    val seat = ui.here
     val typed = touches.offers[seat]?.typed
     val grid = remember(pile.pieces) { LetterGrid(pile.pieces) }
     var path by remember(pile.pieces) { mutableStateOf(emptyList<Int>()) }

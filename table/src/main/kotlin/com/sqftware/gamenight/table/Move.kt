@@ -15,6 +15,12 @@ sealed interface Move {
     fun covers(move: Move): Boolean = this == move
 
     /**
+     * Whether its player goes on making it, as text still being typed or a board still being tilted: each says where they are now and
+     * is no slip of a finger, so it never makes its seat's next one stale, and more may be on its way before the host answers.
+     */
+    val isOngoing: Boolean get() = this is Write || this is Tilt
+
+    /**
      * Turns a piece from the top of [from] onto [to], or where the two are the same pile, turns it over where it lies. It
      * names no piece, since nobody sees the top of a face-down pile. [word] is as for [Take].
      */
@@ -128,6 +134,20 @@ sealed interface Move {
             fun radians(toward: Int): Double = toward * PI / (AROUND / 2)
 
             fun toward(radians: Double): Int = (radians / PI * (AROUND / 2)).roundToInt().mod(AROUND)
+        }
+    }
+
+    /**
+     * Tilts what lies on [pile] down to its player's right and away from them, in thousandths of as far as it goes, as a board is tilted to roll a ball
+     * about on it. It is offered level, and made with any tilt. It is where its player's hand is now, so it is made again each time that moves.
+     */
+    @Serializable
+    @SerialName("tilt")
+    data class Tilt(val pile: PileId, val aside: Int = 0, val ahead: Int = 0) : Move {
+        override fun covers(move: Move): Boolean = move is Tilt && pile == move.pile && move.aside in -MOST..MOST && move.ahead in -MOST..MOST
+
+        companion object {
+            const val MOST = 1000
         }
     }
 

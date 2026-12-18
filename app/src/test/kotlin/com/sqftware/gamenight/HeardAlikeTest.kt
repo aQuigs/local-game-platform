@@ -5,7 +5,12 @@ import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Match
+import com.sqftware.gamenight.table.Maze
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
@@ -45,8 +50,26 @@ class HeardAlikeTest {
         for (game in Catalog) {
             for (players in setOf(game.players.first, game.players.last)) for (seed in 1..GAMES) play(game, players, seed)
         }
-        asking.close()
 
+        assertAlike()
+    }
+
+    /** Which random play never gets to, as every seat may always tilt and so the timer that rolls the balls never runs out. */
+    @Test
+    fun ofAMazeAsItsBallRollsAndIsSetAtTheStartForTheNextRound() {
+        fun view(maze: Maze) = TableView(listOf(PileView(PileId("board", Seat(0)), "", PileLayout.STACK, listOf(maze), kind = PieceKind.MAZE)))
+        val rolling = Maze(1500, 2180, knocks = 1)
+        val next = Maze(400, 300, round = 1)
+
+        for ((was, shown) in listOf(rolling.copy(x = 1550), rolling.copy(knocks = 2), rolling.copy(hole = 3), next).map { rolling to it } + (rolling.copy(hole = 3) to next)) {
+            ask("$was, then $shown", null, Seat(0), view(was), view(shown))
+        }
+
+        assertAlike()
+    }
+
+    private fun assertAlike() {
+        asking.close()
         val answers = folder.answers(questions, mapOf("heard.mjs" to "/browser/heard.js", "heard-alike.mjs" to "/heard-alike.mjs"), "heard-alike.mjs")
 
         assertEquals(emptyList<String>(), late + answers.readLines().filter { it.isNotEmpty() })

@@ -1,0 +1,333 @@
+<!doctype html>
+<!--
+Draws BRIO's Labyrinth straight from above, after an overhead photo of it (docs/img/markers.jpg of github.com/thomasbi1/cyberrunner): its printed
+hardboard, the bars on it and the pine frame around, and its steel ball. Serve the repo's root, open this with #maze or #mazeballs and save the canvas as that webp for
+app/src/main/res/drawable-nodpi. maze is the 276 by 231 mm playing area and 14 mm of frame on every side, at 4 pixels a millimeter, without the ball.
+mazeballs is the ball on the board, then sunk in a hole to be laid over it, each 24 mm square around the ball at 5 pixels a millimeter, on a clear
+background. Where everything lies is read from the game's board.txt.
+-->
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700&display=block" rel="stylesheet">
+<style>body { margin: 0; background: #2b6b4a; } canvas { display: block; }</style>
+<canvas></canvas>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+
+// In millimeters: the playing area, the frame seen around it, a hole's radius, the ball's, a bar's half width, how wide the line is printed and half the start's arrow
+const [WIDE, HIGH, FRAME] = [276, 231, 14];
+const [HOLE, BALL, BAR, LINE, ARROW] = [7.5, 6, 3, .95, 4.7];
+const [FACE, PINE, INK] = ['#d4b98f', '#e8d4ad', '#8e4d46'];
+
+// Toward the light, over the board's top left, and how far a shadow falls for each millimeter of height
+const LIGHT = new THREE.Vector3(-1, 1, 2).normalize();
+const FALL = [-LIGHT.x / LIGHT.z, -LIGHT.y / LIGHT.z];
+
+let seed = 34000;
+const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+
+const board = { hole: [], wall: [], line: [], number: [], start: [], finish: [] };
+for (const row of (await (await fetch('../games/labyrinth/src/main/resources/labyrinth/board.txt')).text()).split('\n')) {
+    const [kind, ...values] = row.trim().split(/\s+/);
+    board[kind]?.push(values.map(Number));
+}
+await document.fonts.load('700 10px Nunito');
+
+/** A canvas drawn on in millimeters, right and up from (left, low), at so many pixels to the millimeter. */
+function paper(left, low, wide, high, scale) {
+    const g = Object.assign(document.createElement('canvas'), { width: wide * scale, height: high * scale }).getContext('2d');
+    g.setTransform(scale, 0, 0, -scale, -left * scale, (low + high) * scale);
+    return g;
+}
+
+const disc = (g, x, y, radius) => {
+    g.beginPath();
+    g.arc(x, y, radius, 0, 2 * Math.PI);
+};
+
+/** What `outline` fills darkens what lies under it: hard against it, and softly where its height throws a shadow. */
+function shade(g, height, outline) {
+    const scale = g.getTransform().a;
+    const shape = Object.assign(document.createElement('canvas'), { width: g.canvas.width, height: g.canvas.height }).getContext('2d');
+    shape.setTransform(g.getTransform());
+    shape.fillStyle = shape.strokeStyle = '#1e0f06';
+    outline(shape);
+    g.save();
+    g.resetTransform();
+    for (const [alpha, blur, fall] of [[.35, .6, .15], [.24, .3 * height, 1]]) {
+        Object.assign(g, { globalAlpha: alpha, filter: `blur(${blur * scale}px)` });
+        g.drawImage(shape.canvas, FALL[0] * height * fall * scale, -FALL[1] * height * fall * scale);
+    }
+    g.restore();
+}
+
+/** A hole through the board: the brown of its cut edge, lit across from the light, and the dark under the board. */
+function hole(g, x, y) {
+    const edge = g.createLinearGradient(x - HOLE, y + HOLE, x + HOLE, y - HOLE);
+    edge.addColorStop(0, '#5e3a1e');
+    edge.addColorStop(1, '#a9794b');
+    disc(g, x, y, HOLE);
+    Object.assign(g, { fillStyle: edge }).fill();
+    const dark = g.createRadialGradient(x + 2, y - 2, 0, x, y, HOLE);
+    dark.addColorStop(0, '#2e1d12');
+    dark.addColorStop(1, '#140b06');
+    disc(g, x, y, HOLE - .55);
+    Object.assign(g, { fillStyle: dark }).fill();
+}
+
+/** Text in the board's rounded type, with its middle at (x, y). */
+function print(g, text, x, y, size) {
+    const scale = g.getTransform().a;
+    g.save();
+    g.translate(x, y);
+    g.scale(1 / scale, -1 / scale);
+    g.font = `700 ${size * scale}px Nunito`;
+    const { actualBoundingBoxLeft: left, actualBoundingBoxRight: right, actualBoundingBoxAscent: up, actualBoundingBoxDescent: down } = g.measureText(text);
+    g.fillText(text, (left - right) / 2, (up - down) / 2);
+    g.restore();
+}
+
+/** The hardboard's fibers over the playing area: a slow mottle and a fine grain, both faint. */
+function fibers(g) {
+    const { a: scale, e: x0, f: low } = g.getTransform();
+    const y0 = low - HIGH * scale;
+    const picture = g.getImageData(x0, y0, WIDE * scale, HIGH * scale);
+    const GRID = 40;
+    const knots = Array.from({ length: (Math.ceil(picture.width / GRID) + 2) * (Math.ceil(picture.height / GRID) + 2) }, random);
+    const across = Math.ceil(picture.width / GRID) + 2;
+    const ease = (t) => t * t * (3 - 2 * t);
+    for (let y = 0; y < picture.height; y++) {
+        for (let x = 0; x < picture.width; x++) {
+            const [gx, gy] = [Math.floor(x / GRID), Math.floor(y / GRID)];
+            const [fx, fy] = [ease(x / GRID - gx), ease(y / GRID - gy)];
+            const knot = (dx, dy) => knots[(gy + dy) * across + gx + dx];
+            const mottle = (knot(0, 0) * (1 - fx) + knot(1, 0) * fx) * (1 - fy) + (knot(0, 1) * (1 - fx) + knot(1, 1) * fx) * fy;
+            const light = 1 + (mottle - .5) * .035 + (random() - .5) * .04;
+            for (let c = 0; c < 3; c++) picture.data[(y * picture.width + x) * 4 + c] *= light;
+        }
+    }
+    g.putImageData(picture, x0, y0);
+    for (let at = 0; at < WIDE * HIGH / 3; at++) {
+        const [x, y, turn, long] = [random() * WIDE, random() * HIGH, random() * Math.PI, .2 + random() * .8];
+        Object.assign(g, { strokeStyle: random() < .7 ? '#6b4524' : '#f3dcb8', globalAlpha: .05 + random() * .12, lineWidth: .08 + random() * .1 });
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x + Math.cos(turn) * long, y + Math.sin(turn) * long);
+        g.stroke();
+    }
+    g.globalAlpha = 1;
+}
+
+/** A piece of the pine frame, its grain running along it, its edges eased so the one toward the light is lit. */
+function pine(g, x, y, wide, high, inward) {
+    const along = wide > high;
+    g.save();
+    g.beginPath();
+    g.rect(x, y, wide, high);
+    g.clip();
+    Object.assign(g, { fillStyle: PINE }).fill();
+    const [length, depth] = along ? [wide, high] : [high, wide];
+    for (let at = 0; at < 45; at++) {
+        const [across, bend, wave, phase] = [random() * depth, .2 + random() * .9, 40 + random() * 120, random() * 7];
+        const late = random() < .2;
+        Object.assign(g, { strokeStyle: late ? '#d0aa76' : '#d9bd8f', globalAlpha: late ? .15 + random() * .15 : .06 + random() * .1, lineWidth: late ? .3 + random() * .4 : .1 + random() * .2 });
+        g.beginPath();
+        for (let t = -2; t <= length + 2; t += 2) {
+            const off = across + bend * Math.sin(t / wave + phase) + .3 * Math.sin(t / 9 + phase * 3);
+            g.lineTo(along ? x + t : x + off, along ? y + off : y + t);
+        }
+        g.stroke();
+    }
+    g.globalAlpha = 1;
+    // The inner edge, rounded over toward the board, and the seam against the piece beside it
+    const [ex, ey] = inward;
+    const facing = ex * LIGHT.x + ey * LIGHT.y > 0;
+    const [ix, iy] = [ex > 0 ? x + wide : x, ey > 0 ? y + high : y];
+    const edge = g.createLinearGradient(ix - ex * 1.4, iy - ey * 1.4, ix, iy);
+    edge.addColorStop(0, 'rgba(0,0,0,0)');
+    edge.addColorStop(1, facing ? 'rgba(255,248,230,.5)' : 'rgba(110,70,30,.45)');
+    Object.assign(g, { fillStyle: edge }).fillRect(x, y, wide, high);
+    g.restore();
+    Object.assign(g, { strokeStyle: '#8a6640', globalAlpha: .5, lineWidth: .25 });
+    g.strokeRect(x, y, wide, high);
+    g.globalAlpha = 1;
+}
+
+/** The printed line, which starts short of the arrow at the start and stops short of the last number, where the star marks the finish. */
+function printed(line) {
+    const [, nx, ny] = board.number.reduce((last, each) => each[0] > last[0] ? each : last);
+    const pull = ([x0, y0], [x1, y1], [px, py], gap) => {
+        const long = Math.hypot(x1 - x0, y1 - y0), [ux, uy] = [(x1 - x0) / long, (y1 - y0) / long];
+        const by = Math.max(0, (px - x0) * ux + (py - y0) * uy + gap);
+        return [x0 + ux * by, y0 + uy * by];
+    };
+    return [pull(line[0], line[1], board.start[0], ARROW + 2.5), ...line.slice(1, -1), pull(line.at(-1), line.at(-2), [nx, ny], 5.2)];
+}
+
+/** The board as printed, with its holes, the shadows of the bars, and the frame around. */
+function face() {
+    const g = paper(-FRAME, -FRAME, WIDE + 2 * FRAME, HIGH + 2 * FRAME, 8);
+    Object.assign(g, { fillStyle: FACE }).fillRect(0, 0, WIDE, HIGH);
+    fibers(g);
+
+    Object.assign(g, { strokeStyle: INK, fillStyle: INK, lineWidth: LINE, lineCap: 'round', lineJoin: 'round' });
+    const line = printed(board.line);
+    g.beginPath();
+    g.moveTo(...line[0]);
+    line.slice(1, -1).forEach((corner, at) => g.arcTo(...corner, ...line[at + 2], 2.5));
+    g.lineTo(...line.at(-1));
+    g.stroke();
+    for (const [number, x, y] of board.number) print(g, String(number), x, y, 6);
+    // The start, an arrow pointing back along the line, and the finish, a star of eight arms
+    const [[sx, sy]] = board.start;
+    g.beginPath();
+    for (const [x, y] of [[-ARROW, 0], [-.8, 2.95], [-.8, 1.1], [1.1, 1.1], [1.1, 2.95], [ARROW, 2.95], [3.4, 0], [ARROW, -2.95], [1.1, -2.95], [1.1, -1.1], [-.8, -1.1], [-.8, -2.95]]) g.lineTo(sx + x, sy + y);
+    g.closePath();
+    Object.assign(g, { lineWidth: .35 }).fill();
+    g.stroke();
+    const [[fx, fy]] = board.finish;
+    g.lineWidth = 1.2;
+    for (let arm = 0; arm < 4; arm++) {
+        const [dx, dy] = [4.2 * Math.cos(arm * Math.PI / 4), 4.2 * Math.sin(arm * Math.PI / 4)];
+        g.beginPath();
+        g.moveTo(fx - dx, fy - dy);
+        g.lineTo(fx + dx, fy + dy);
+        g.stroke();
+    }
+
+    for (const [x, y] of board.hole) hole(g, x, y);
+    shade(g, BAR, (s) => {
+        s.lineWidth = 2 * BAR;
+        s.lineCap = 'round';
+        for (const [x0, y0, x1, y1] of board.wall) {
+            const [ux, uy] = [(x1 - x0) / Math.hypot(x1 - x0, y1 - y0) * BAR, (y1 - y0) / Math.hypot(x1 - x0, y1 - y0) * BAR];
+            s.beginPath();
+            s.moveTo(x0 + ux, y0 + uy);
+            s.lineTo(x1 - ux, y1 - uy);
+            s.stroke();
+        }
+    });
+    // The frame stands over the board, darkest along the sides toward the light
+    for (const [x, y, ex, ey, reach] of [[0, 0, 1, 0, 6], [0, HIGH, 0, -1, 6], [WIDE, 0, -1, 0, 3.5], [0, 0, 0, 1, 3.5]]) {
+        const fade = g.createLinearGradient(x, y, x + ex * reach, y + ey * reach);
+        fade.addColorStop(0, 'rgba(70,40,15,.4)');
+        fade.addColorStop(1, 'rgba(70,40,15,0)');
+        Object.assign(g, { fillStyle: fade }).fillRect(0, 0, WIDE, HIGH);
+    }
+
+    pine(g, -FRAME, -FRAME, FRAME, HIGH + 2 * FRAME, [1, 0]);
+    pine(g, WIDE, -FRAME, FRAME, HIGH + 2 * FRAME, [-1, 0]);
+    pine(g, 0, -FRAME, WIDE, FRAME, [0, 1]);
+    pine(g, 0, HIGH, WIDE, FRAME, [0, -1]);
+    return g.canvas;
+}
+
+/**
+ * A scene lit as the room over the photo, for what is glossy to show: a lamp at the top left, a ceiling brightest toward it, and the tan board all
+ * around below, dark straight down where a ball's own shadow is. From down in a hole, all but the room straight above is the hole's dark side.
+ */
+function room(renderer, sunk = false) {
+    const around = new THREE.Scene();
+    const sky = new THREE.SphereGeometry(100, 96, 48);
+    const [walls, ceiling, ground, side] = [new THREE.Color(.3, .28, .26), new THREE.Color(.72, .7, .67), new THREE.Color(FACE).multiplyScalar(.6), new THREE.Color('#6e4626').multiplyScalar(.6)];
+    const colors = [];
+    for (let at = 0; at < sky.attributes.position.count; at++) {
+        const look = new THREE.Vector3().fromBufferAttribute(sky.attributes.position, at).normalize();
+        const color = sunk && look.z < .45 ? side
+            : look.z < 0 ? walls.clone().lerp(ground, Math.min(1, -look.z / .3)).multiplyScalar(1 - .85 * (-look.z) ** 3)
+                : walls.clone().lerp(ceiling, Math.min(1, look.z * 1.5)).multiplyScalar(.7 + .6 * Math.max(0, look.dot(LIGHT)) ** 2);
+        colors.push(color.r, color.g, color.b);
+    }
+    sky.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    around.add(new THREE.Mesh(sky, new THREE.MeshBasicMaterial({ side: THREE.BackSide, vertexColors: true })));
+    const lamp = new THREE.Mesh(new THREE.CircleGeometry(12, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .97, .92).multiplyScalar(5), side: THREE.DoubleSide }));
+    lamp.position.copy(LIGHT).multiplyScalar(70);
+    lamp.lookAt(0, 0, 0);
+    around.add(lamp);
+
+    const scene = new THREE.Scene();
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(around, .02).texture;
+    const sun = new THREE.DirectionalLight('#fff6ea', 1.6);
+    sun.position.copy(LIGHT).multiplyScalar(100);
+    scene.add(sun);
+    return scene;
+}
+
+/** Renders a scene seen from straight above, (left, low) to (right, high) in millimeters, at so many pixels to the millimeter, drawn finer and then made smaller. */
+function render(build, [left, low, right, high], scale, fine, sunk) {
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(fine);
+    renderer.setSize((right - left) * scale, (high - low) * scale, false);
+    renderer.setClearColor(0, 0);
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    const scene = room(renderer, sunk);
+    build(scene);
+    const camera = new THREE.OrthographicCamera(left, right, high, low, 1, 200);
+    camera.position.z = 100;
+    renderer.render(scene, camera);
+    const g = Object.assign(document.createElement('canvas'), { width: (right - left) * scale, height: (high - low) * scale }).getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(renderer.domElement, 0, 0, g.canvas.width, g.canvas.height);
+    return g.canvas;
+}
+
+function ball() {
+    const steel = new THREE.Mesh(new THREE.SphereGeometry(BALL, 96, 64), new THREE.MeshStandardMaterial({ color: '#e4e6ea', metalness: 1, roughness: .07 }));
+    steel.position.z = BALL;
+    return steel;
+}
+const canvas = document.querySelector('canvas');
+
+await ({
+    maze() {
+        const picture = render((scene) => {
+            const texture = new THREE.CanvasTexture(face());
+            Object.assign(texture, { colorSpace: THREE.SRGBColorSpace, minFilter: THREE.LinearFilter, generateMipmaps: false });
+            const top = new THREE.Mesh(new THREE.PlaneGeometry(WIDE + 2 * FRAME, HIGH + 2 * FRAME), new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }));
+            top.position.set(WIDE / 2, HIGH / 2, 0);
+            scene.add(top);
+            const bar = new THREE.MeshPhysicalMaterial({ color: '#3a2219', roughness: .4, clearcoat: 1, clearcoatRoughness: .12 });
+            for (const [x0, y0, x1, y1] of board.wall) {
+                const wall = new THREE.Mesh(new THREE.CapsuleGeometry(BAR, Math.hypot(x1 - x0, y1 - y0) - 2 * BAR, 16, 32), bar);
+                wall.position.set((x0 + x1) / 2, (y0 + y1) / 2, BAR);
+                wall.rotation.z = Math.atan2(y1 - y0, x1 - x0) - Math.PI / 2;
+                scene.add(wall);
+            }
+        }, [-FRAME, -FRAME, WIDE + FRAME, HIGH + FRAME], 4, 2);
+        Object.assign(canvas, { width: picture.width, height: picture.height }).getContext('2d').drawImage(picture, 0, 0);
+    },
+    mazeballs() {
+        const SIZE = 24;
+        const [steel, deep] = [false, true].map((sunk) => render((scene) => scene.add(ball()), [-SIZE / 2, -SIZE / 2, SIZE / 2, SIZE / 2], 5, 4, sunk));
+        Object.assign(canvas, { width: 2 * SIZE * 5, height: SIZE * 5 });
+        const on = paper(-SIZE / 2, -SIZE / 2, SIZE, SIZE, 5);
+        shade(on, BALL, (s) => {
+            disc(s, 0, 0, BALL * .8);
+            s.fill();
+        });
+        on.resetTransform();
+        on.drawImage(steel, 0, 0);
+        // Sunk, the ball is smaller with distance, darker, and in the shadow of the hole's near edge
+        const sunk = paper(-SIZE / 2, -SIZE / 2, SIZE, SIZE, 5);
+        hole(sunk, 0, 0);
+        sunk.save();
+        disc(sunk, 0, 0, HOLE - .55);
+        sunk.clip();
+        sunk.save();
+        sunk.resetTransform();
+        sunk.filter = 'brightness(.8)';
+        sunk.drawImage(deep, deep.width * .06, deep.height * .06, deep.width * .88, deep.height * .88);
+        sunk.restore();
+        sunk.filter = 'blur(2px)';
+        sunk.beginPath();
+        sunk.arc(0, 0, HOLE + 3, 0, 2 * Math.PI);
+        sunk.arc(FALL[0] * 3, FALL[1] * 3, HOLE, 0, 2 * Math.PI, true);
+        Object.assign(sunk, { fillStyle: 'rgba(10,5,2,.75)' }).fill();
+        sunk.restore();
+        const g = canvas.getContext('2d');
+        g.drawImage(on.canvas, 0, 0);
+        g.drawImage(sunk.canvas, SIZE * 5, 0);
+    },
+})[location.hash.slice(1) || 'maze']();
+window.done = true;
+</script>

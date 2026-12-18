@@ -335,7 +335,7 @@ private fun OpenTable(
                             }
                         }
                     } else if (plan.board == null) {
-                        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight(), Alignment.Center) { Wholes(plan.wholes, maxWidth, maxHeight).Draw(ui, touches) }
+                        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight(), Alignment.Center) { Wholes(plan.wholes, maxWidth, maxHeight, ui.here).Draw(ui, touches) }
                     } else {
                         BoardCells(plan.board.lengthwise(), ui.seats, touches, ui.timer, Modifier.weight(1f).fillMaxHeight())
                     }
@@ -460,7 +460,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
         val sheet = ui.view.sheet?.let { it.height(plan.seats.size, maxWidth, room) + Gap } ?: 0.dp
         // A board leaves what is drawn whole beside it enough to make out, and that takes no more than the board leaves
         val boarded = board?.let { it.height(maxWidth, room - plan.besideBoard - if (whole.isEmpty()) 0.dp else LeastWhole) + Gap } ?: 0.dp
-        val wholes = Wholes(whole, maxWidth, room - boarded - plan.besideBoard)
+        val wholes = Wholes(whole, maxWidth, room - boarded - plan.besideBoard, ui.here)
         val lanes = if (plan.lanes.isEmpty()) 0.dp else lanesHeight(plan.lanes.size, room) + Gap
         val sets = if (plan.sets.isEmpty()) 0.dp else room - BesideSets
         val middle = plan.middleCard(maxWidth, maxHeight - said - sheet - wholes.height - boarded - lanes - sets, name, strips)

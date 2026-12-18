@@ -53,6 +53,12 @@ data class TableUi(
     val premoves: Premoves = Premoves(),
 )
 
+/** The seat played on this device, or the first of them. */
+val TableUi.here: Seat? get() = seats.firstOrNull { it.here }?.seat
+
+/** These seats in turn from [near], which comes first. */
+internal fun List<SeatUi>.inTurnFrom(near: SeatUi): List<SeatUi> = dropWhile { it != near } + takeWhile { it != near }
+
 /** How a pile answers a touch. */
 sealed interface Touch {
     /** The whole pile is touched, to make the one move that can mean, or to lift it. One that [isRinged] shows that it can be, and what is picked goes to one that [takesPick]. */

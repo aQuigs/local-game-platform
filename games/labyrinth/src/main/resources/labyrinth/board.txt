@@ -1,0 +1,236 @@
+# BRIO's Labyrinth 34000, in millimeters to the right of and up from the bottom left inside corner of its 276 by 231 mm playing area.
+# Its holes and walls (each a bar with round ends, from end to end) are as CyberRunner measured them: github.com/thomasbi1/cyberrunner,
+# cyberrunner_dreamer/cyberrunner_layout.py at f148e4e, under the AGPL-3.0, but for the bar by 4, made as short as in the photo. The line
+# printed on it, the numbers along that, the start and the finish were read off an overhead photo of the board. The board design is BRIO's.
+hole 11 216
+hole 34 185
+hole 57 185
+hole 81 185
+hole 150 191
+hole 58 128
+hole 81 157
+hole 104 143
+hole 127 146
+hole 174 216
+hole 219 216
+hole 242 216
+hole 266 198
+hole 219 178
+hole 174 170
+hole 173 143
+hole 243 143
+hole 219 132
+hole 196 120
+hole 266 88
+hole 266 43
+hole 243 58
+hole 243 13
+hole 219 58
+hole 174 13
+hole 174 38
+hole 174 71
+hole 10 107
+hole 10 50
+hole 34 67
+hole 34 25
+hole 57 88
+hole 57 37
+hole 81 107
+hole 81 70
+hole 81 12
+hole 104 71
+hole 127 31
+hole 150 111
+hole 150 58
+wall 0 204.5 25 204.5
+wall 0 159 25 159
+wall 15 182 25 182
+wall 94.5 204.5 159.5 204.5
+wall 94.5 155.5 113.5 155.5
+wall 15 137 42.5 137
+wall 15 79.5 42.5 79.5
+wall 0 36.5 13.5 36.5
+wall 94.5 58 118.5 58
+wall 118.5 79.5 141.5 79.5
+wall 164.5 155.5 210.5 155.5
+wall 164.5 184.5 182.5 184.5
+wall 159.5 24 188.5 24
+wall 187.5 72.5 205.5 72.5
+wall 182.5 107.5 205.5 107.5
+wall 210.5 191.5 228.5 191.5
+wall 257.5 101.5 276 101.5
+wall 252.5 210 276 210
+wall 45 193 45 208
+wall 45 134.5 45 177
+wall 69 143 69 161
+wall 69 177 69 192
+wall 69 213 69 231
+wall 92 139 92 158
+wall 92 177 92 207
+wall 116 153 116 186
+wall 139 132 139 152
+wall 139 169 139 187
+wall 162 117 162 231
+wall 208 92 208 137
+wall 208 175 208 194
+wall 231 122 231 194
+wall 231 213 231 231
+wall 255 166 255 191
+wall 255 99 255 150
+wall 162 60 162 102
+wall 185 70 185 92
+wall 208 21 208 75
+wall 231 21 231 38
+wall 231 53 231 104
+wall 255 0 255 18
+wall 22 98 22 121
+wall 45 98 45 121
+wall 69 93 69 121
+wall 92 93 92 121
+wall 45 21 45 82
+wall 69 34 69 52
+wall 69 0 69 14
+wall 92 21 92 60
+wall 116 21 116 38
+wall 116 77 116 132
+wall 139 21 139 60
+wall 139 99 139 117
+line 150 216.3
+line 81.5 216.3
+line 81.5 201.5
+line 57.5 201.5
+line 57.5 216.3
+line 34.5 216.3
+line 34.5 197.3
+line 9.8 197.3
+line 9.8 169
+line 34.5 169
+line 34.5 148.3
+line 9.8 148.3
+line 9.8 127
+line 34.8 127
+line 34.8 90.3
+line 9.5 90.3
+line 9.5 67.5
+line 31.2 48.8
+line 18.3 21.8
+line 18.3 9
+line 47.5 9
+line 83.8 38
+line 83.8 59.3
+line 64.8 59.3
+line 64.8 73.2
+line 77.6 85
+line 106 85
+line 106 126.3
+line 82.8 126.3
+line 58.5 143.8
+line 58.5 170
+line 105.5 170
+line 105.5 192
+line 128.3 192
+line 128.3 160.5
+line 151.3 160.5
+line 151.3 124.3
+line 128.5 124.3
+line 128.5 90
+line 151.4 90
+line 151.4 70.3
+line 128.8 70.3
+line 128.8 50.3
+line 105.8 50.3
+line 105.8 10
+line 151.8 10
+line 151.8 38.9
+line 172.8 54
+line 197.8 54
+line 197.8 10
+line 221 10
+line 221 43
+line 247.8 43
+line 263.5 59.5
+line 263.5 74.5
+line 243.5 74.5
+line 243.5 113.3
+line 220.3 113.3
+line 220.3 83
+line 197.3 83
+line 197.3 96.3
+line 174 96.3
+line 174 121.2
+line 199.7 145
+line 220 145
+line 220 164.3
+line 196.8 164.3
+line 196.8 202
+line 246 202
+line 246 159
+line 264.3 159
+line 264.3 112
+number 1 80.4 196.3
+number 2 57.6 196.2
+number 3 24.6 214.9
+number 4 36.8 196.2
+number 5 36.6 172.4
+number 6 9.6 119.9
+number 7 46.6 129
+number 8 46.3 88.5
+number 9 9.3 94.4
+number 10 6.3 60.5
+number 11 21 67.4
+number 12 34.3 36.2
+number 13 56.2 25.1
+number 14 80.3 24.1
+number 15 69.8 70.1
+number 16 57.4 75.6
+number 16 57 48.9
+number 17 80.9 93.2
+number 18 106.7 81.2
+number 19 105.5 131.9
+number 20 81.7 146.5
+number 20 81.2 119.2
+number 21 53.7 140.2
+number 22 55.8 173.6
+number 23 82.2 173.7
+number 23 72 166.2
+number 24 138.6 194.3
+number 25 125.9 157.4
+number 26 151.1 179.3
+number 27 154.7 122.5
+number 28 127.7 134.5
+number 29 151.1 98
+number 30 155.2 68.7
+number 31 116.8 70.7
+number 32 128.1 44.1
+number 33 94.1 11.7
+number 34 128 19.1
+number 35 160.7 13
+number 36 151.4 46.2
+number 37 174.3 49
+number 38 174.5 59.2
+number 39 188.7 13.2
+number 40 231.4 11.7
+number 41 218.9 47.2
+number 42 238.1 48.2
+number 42 242 24.2
+number 43 268.3 54.7
+number 44 268.2 75.9
+number 45 243.3 129.9
+number 46 220.1 119.9
+number 47 219.4 70.9
+number 48 174.1 84.2
+number 49 163.2 110.3
+number 50 174.4 130.2
+number 50 197.6 132.8
+number 51 223.2 143.6
+number 52 208.3 169.5
+number 53 187.6 168.8
+number 54 173.8 202.1
+number 55 208.5 208.8
+number 56 248.1 206.1
+number 57 254 197.5
+number 58 243.9 154.8
+number 59 271.3 186.5
+number 60 264.8 122.5
+start 152.3 215.7
+finish 266 113.2

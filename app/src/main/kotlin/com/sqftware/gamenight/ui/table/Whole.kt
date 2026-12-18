@@ -33,6 +33,7 @@ import com.sqftware.gamenight.table.Gallows
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import kotlin.math.PI
 import kotlin.math.cos
@@ -41,10 +42,10 @@ import kotlin.math.sin
 /** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. One that [isAsWide] takes all the width, however little its height. */
 internal class Whole(val aspect: Float, val share: Float = 1f, val isAsWide: Boolean = false, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
 
-internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.TRAY)
+internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.TRAY)
 
 /** Whether what is in a pile of these moves many times a second, so that it is drawn by itself from the newest snapshot, in all the height there is. */
-internal val PieceKind.isLive: Boolean get() = this == PieceKind.POND || this == PieceKind.TUBE || this == PieceKind.DESK || this == PieceKind.YARD || this == PieceKind.RING
+internal val PieceKind.isLive: Boolean get() = this == PieceKind.POND || this == PieceKind.TUBE || this == PieceKind.DESK || this == PieceKind.YARD || this == PieceKind.RING || this == PieceKind.MAZE
 
 /** How long what is in one takes to get to where it is now, which is as long as until it is somewhere else. */
 internal const val GLIDE_MILLIS = 66
@@ -114,12 +115,17 @@ internal fun <T> gliding(to: T, millis: Int = GLIDE_MILLIS, easing: Easing = Lin
     return ::now
 }
 
-/** How [all] the piles that are drawn whole share a place so wide and at most so high: side by side where it is much wider than high, or else one over another. */
-internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp) {
+/**
+ * How [all] the piles that are drawn whole share a place so wide and at most so high: side by side where it is much wider than high, or else one over another.
+ * A seat played [here] has its own maze drawn larger.
+ */
+internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here: Seat?) {
     // The first of them has the others with it
-    private val piles = all.distinctBy { if (it.kind == PieceKind.PAD) it.kind else it.id }
+    private val piles = all.distinctBy { if (it.kind == PieceKind.PAD || it.kind == PieceKind.MAZE) it.kind else it.id }
     private val areAbreast = piles.size > 1 && width > high * 1.4f
     private val room = (high - Gap * piles.size).coerceAtLeast(0.dp)
+
+    private val mazes = all.filter { it.kind == PieceKind.MAZE }.let { mazes -> mazes(mazes.size, hasOwn = here != null && mazes.any { it.id.seat == here }) }
 
     // Pads have the height that the others leave
     private val underPads = if (areAbreast) 0.dp else piles.filter { it.kind != PieceKind.PAD }.fold(0.dp) { sum, each -> sum + each.tall }
@@ -134,6 +140,7 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp) {
         PieceKind.DESK -> DeskBoard
         PieceKind.YARD -> YardBoard
         PieceKind.RING -> RingBoard
+        PieceKind.MAZE -> mazes
         PieceKind.PAD -> pads
         PieceKind.WORD_CARD -> WordCardWhole
         PieceKind.STRIP -> paperStrips(pieces.size)

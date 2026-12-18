@@ -48,6 +48,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.core.app.ActivityOptionsCompat
@@ -83,6 +84,7 @@ import com.sqftware.gamenight.ui.table.pieceTag
 import com.sqftware.gamenight.ui.table.seatTag
 import com.sqftware.gamenight.ui.table.pileTag
 import com.sqftware.gamenight.ui.table.ShooterDown
+import com.sqftware.gamenight.ui.table.pressedFor
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import java.io.File
 import kotlin.math.abs
@@ -346,6 +348,12 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
 
         // Hard as for TalkBack, since a finger presses hard only on its seat's own button, which the move does not tell
         is Move.Press -> if (move.isHard) onNodeWithTag(pileTag(move.pile)).performSemanticsAction(SemanticsActions.OnClick) else touchPile(move.pile)
+        // Pressed and held until it is sent, as on a phone that cannot tell how it is held
+        is Move.Tilt -> onNodeWithTag(pileTag(move.pile)).run {
+            performTouchInput { down(pressedFor(move, visibleSize.toSize())) }
+            mainClock.advanceTimeBy(200)
+            performTouchInput { up() }
+        }
 
         is Move.Say -> {
             // A bid is chosen first: by what it is of, which starts a turn at the fewest that can be bid of it, and then by more

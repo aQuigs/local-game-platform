@@ -30,6 +30,7 @@ import com.sqftware.gamenight.platform.CodeScanner
 import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Cues
 import com.sqftware.gamenight.platform.Examples
+import com.sqftware.gamenight.platform.Gravity
 import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.Music
 import com.sqftware.gamenight.platform.OpenTable
@@ -60,6 +61,7 @@ import com.sqftware.gamenight.ui.setup.SetupScreen
 import com.sqftware.gamenight.ui.setup.nameOf
 import com.sqftware.gamenight.ui.sound.SoundScreen
 import com.sqftware.gamenight.ui.stats.StatsScreen
+import com.sqftware.gamenight.ui.table.LocalGravity
 import com.sqftware.gamenight.ui.table.LocalHeard
 import com.sqftware.gamenight.ui.table.LocalSettings
 import com.sqftware.gamenight.ui.table.MenuItem
@@ -79,11 +81,12 @@ import kotlinx.coroutines.flow.first
 
 /**
  * The screen the model says the app is on. [network] is asked for before anything that reaches phones nearby, and [notices]
- * before sitting at a table, where [cues] tell of what happens and there may be [music]. A host's code is read with [scanner].
+ * before sitting at a table, where [cues] tell of what happens and there may be [music]. A host's code is read with [scanner],
+ * and a board tilted by [gravity].
  */
 @Composable
-fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: Cues, music: Music, scanner: CodeScanner) =
-    ShowingOnce(model.shownOnce::first) { PoppingUp { Screens(model, network, notices, cues, music, scanner) } }
+fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: Cues, music: Music, scanner: CodeScanner, gravity: Gravity) =
+    CompositionLocalProvider(LocalGravity provides gravity) { ShowingOnce(model.shownOnce::first) { PoppingUp { Screens(model, network, notices, cues, music, scanner) } } }
 
 @Composable
 private fun Screens(model: GameNightModel, network: Access, notices: Access, cues: Cues, music: Music, scanner: CodeScanner) {

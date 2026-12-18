@@ -246,8 +246,8 @@ class Match<S> private constructor(
         val played = choice.effect(move)
         val clocked = if (took == null || choice.prompt == null) played else game.clocked(played, seat, took)
 
-        // What it writes is no slip of its finger, so more of it may be on its way
-        return then(clocked, mover = seat.takeUnless { move is Move.Write }, refusals = others, by = seat to move)
+        // More of it may be on its way, made against what was shown before this, as a tilt sent faster than a line answers is
+        return then(clocked, mover = seat.takeUnless { move.isOngoing }, refusals = others, by = seat to move)
     }
 
     /** How it went, once it is over, where each version [lasted] so long before the next. Without those nothing is timed. */

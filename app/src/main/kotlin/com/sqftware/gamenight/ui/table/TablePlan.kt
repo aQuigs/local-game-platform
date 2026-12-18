@@ -312,7 +312,7 @@ private val List<Group>.hasCards get() = any { group -> group.spots.any { it.pil
  */
 class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrder.RANK, racks: Racks = Racks(), played: Set<PiecePlace> = emptySet(), seesWhole: Boolean = false) {
     val near: SeatUi = seats.firstOrNull { it.here } ?: seats.first()
-    private val far = seats.dropWhile { it != near }.drop(1) + seats.takeWhile { it != near }
+    private val far = seats.inTurnFrom(near).drop(1)
 
     /** The far seats' in turn, then any that is nobody's, then the near one's. They lie apart from all the rest. */
     val lanes: List<Lane> = (far + null + near).mapNotNull { seat ->

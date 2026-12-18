@@ -86,7 +86,7 @@ private val HoleInk = Color(0x80262C3C)
 private val HoleEdge = Color(0x80FFFFFF)
 
 internal val TubeBoard = Whole(Picture.height / Picture.width) { pile, ui, touches, modifier ->
-    Standing(pile, ui.newest, ui.seats.firstOrNull { it.here }?.seat, touches.piles[pile.id] as? Touch.Pieces, modifier)
+    Standing(pile, ui.newest, ui.here, touches.piles[pile.id] as? Touch.Pieces, modifier)
 }
 
 /** Where it is seen, down from where the holes start. */
