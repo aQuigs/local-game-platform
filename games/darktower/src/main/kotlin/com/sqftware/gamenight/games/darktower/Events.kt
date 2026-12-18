@@ -139,17 +139,21 @@ private fun Show.plagued(): Phase {
     return over()
 }
 
+/** A door that opens and shuts again is one recording, as on the real tower, so that nothing comes between the two. It is found empty as it shuts. */
 private fun Show.opened(): Phase {
+    val found = roll()
+
+    if (found in 0..1) {
+        val opens = TowerTune.DOOR_OPENS.millis
+        play(TowerTune.DOOR_OPENS_AND_SHUTS, hold = opens)
+        pause(mine("finds nothing"), hold = TowerTune.DOOR_OPENS_AND_SHUTS.millis - opens)
+
+        return over()
+    }
+
     play(TowerTune.DOOR_OPENS)
 
-    return when (roll()) {
-        in 0..1 -> {
-            play(TowerTune.DOOR_SHUTS, mine("finds nothing"))
-            over()
-        }
-        in 2..11 -> ambushed()
-        else -> treasure()
-    }
+    return if (found in 2..11) ambushed() else treasure()
 }
 
 /** Gold, and then something else, which comes to nothing where it is of no use. */

@@ -352,7 +352,15 @@ class DarkTowerRulesTest {
     fun aTombOrARuinHoldsNothingOrBrigandsOrTreasure() = listOf(Place.TOMB, Place.RUIN).forEach { place ->
         val found = byRoll { roll -> turnOf(band(Realm.space(place, ARISILON))).rolling(roll).says(place.key).lit().take(2).joinToString { it.substringBefore(' ') } }
 
-        assertEquals(rolls("DOOR_OPENS, DOOR_SHUTS" to 0..1, "DOOR_OPENS, HORN" to 2..11, "DOOR_OPENS, GOLD" to 12..15), found)
+        assertEquals(rolls("DOOR_OPENS_AND_SHUTS, TURN_OVER" to 0..1, "DOOR_OPENS, HORN" to 2..11, "DOOR_OPENS, GOLD" to 12..15), found)
+    }
+
+    @Test
+    fun anEmptyTombIsHeardToTheEndAndFoundEmptyAsItsDoorShuts() {
+        val beats = turnOf(band(Realm.space(Place.TOMB, ARISILON))).rolling(0).says("Tomb").shows().map { it.now }.takeWhile { it.tower.tune != TowerTune.TURN_OVER }
+
+        assertEquals("before the tower lies down", TowerTune.DOOR_OPENS_AND_SHUTS.millis.toLong(), beats.sumOf { it.lasts.inWholeMilliseconds })
+        assertEquals(listOf(TowerTune.DOOR_OPENS.millis.toLong(), "finds nothing"), listOf(beats.first().lasts.inWholeMilliseconds, beats.last().said?.text))
     }
 
     /** What Ann finds in a Tomb with so much gold and then that [roll]. */

@@ -176,6 +176,7 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         TowerTune.TURN_OVER -> R.raw.tower_turn_over_1
         TowerTune.DOOR_OPENS -> R.raw.tower_door_opens_1
         TowerTune.DOOR_SHUTS -> R.raw.tower_door_shuts_1
+        TowerTune.DOOR_OPENS_AND_SHUTS -> R.raw.tower_door_opens_and_shuts_1
         TowerTune.HORN -> R.raw.tower_horn_1
         TowerTune.ROUND_WON -> R.raw.tower_round_won_1
         TowerTune.ROUND_LOST -> R.raw.tower_round_lost_1
