@@ -31,9 +31,6 @@ import kotlin.random.Random
 /** In the bowl as the box shows them, the first nearest the left track. */
 private val dyes = listOf(Dye.RED, Dye.ORANGE, Dye.YELLOW, Dye.BLUE, Dye.PURPLE)
 
-/** More than half of them, which nobody can catch up with. */
-private val WINS = dyes.size / 2 + 1
-
 private val puppies = listOf("Yellow puppy", "Dalmatian")
 
 private val COUNT = listOf("One", "Two", "THREE!")
@@ -62,7 +59,7 @@ data class RacersState(val racers: List<Yard.Racer>, val balls: List<Ball>, val 
     fun after(these: List<Ball>) = copy(balls = these, alone = alone.mapIndexed { at, presses -> if (these.count { it.side == at } > fetched(Seat(at))) 0 else presses })
 }
 
-/** Puppy Racers: both players mash their button to race their puppy up its track to fetch a ball from the yard and back, and the first to bring home three wins. */
+/** Puppy Racers: both players mash their button to race their puppy up its track to fetch a ball from the yard and back, and once every ball is home, whoever has the most wins. */
 object PuppyRacers : Game<RacersState> {
     override val name = "Puppy Racers"
     override val players = 2..2
@@ -82,9 +79,9 @@ object PuppyRacers : Game<RacersState> {
     override fun howToPlay(rules: Rules) = listOf(
         "Fetch the most balls. Your puppy is on your side: the yellow one on the left, the Dalmatian on the right.",
         "On THREE!, press your button as fast as you can. Each press moves your puppy up its track, through the gate and into the yard.",
-        "There it flips over and pushes back down any ball that has rolled in front of it, through the gate and into your side yard. Then it flips again at the bottom and races back up.",
-        "Your puppy flips over only if you press your button in the middle. Anywhere else, its head starts to flip and falls back.",
-        "The first to fetch $WINS of the ${dyes.size} balls wins.",
+        "There it flips over and pushes back down any ball that has rolled in front of it, through the gate and down past the wall, where the ball rolls into your side yard. Then it flips again at the bottom and races back up.",
+        "Your puppy flips over only if you press your button in the middle. Anywhere else on it, its head starts to flip and falls back. Your button has to come back up before it can be pressed again.",
+        "Once all ${dyes.size} balls are in the side yards, whoever fetched the most wins.",
     )
 
     override fun start(players: Int, rules: Rules, seed: Long) = RacersState(List(players) { Yard.Racer() }, startingBalls(Random(seed)), seed)
@@ -132,14 +129,13 @@ object PuppyRacers : Game<RacersState> {
         val first = outcome(this)?.places?.first()?.single()
 
         return when {
-            first != null -> Notice("fetches $WINS!", first, Sound.CHEER)
+            first != null -> Notice("fetches ${home(first)}!", first, Sound.CHEER)
             racers.all { it.presses < 3 } -> Notice(COUNT[minOf(ticks / SECOND, COUNT.size - 1)])
             else -> null
         }
     }
 
-    override fun outcome(state: RacersState): Outcome? =
-        if (seats(state.racers.size).none { state.home(it) >= WINS }) null else placedByHighest(state.racers.size, score = state::home)
+    override fun outcome(state: RacersState): Outcome? = if (state.balls.all { it.isHome }) placedByHighest(state.racers.size, score = state::home) else null
 
     override val stats: Stats<RacersState> = Stats(
         atTheEnd("Balls fetched") { seat -> home(seat) },

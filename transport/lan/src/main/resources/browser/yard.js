@@ -13,17 +13,17 @@ const CELL = 10;
 const sides = ([x, ...rest]) => [[-x, ...rest], [x, ...rest]];
 
 // As the app's `Yard`: how many presses take a racer from its start to the bowl, where it starts, how far it goes, how far each track is from the
-// middle and where the gates are, how far a racer reaches ahead to its nose, back to its tail and to either side, and a ball from its middle
-const [STEPS, START, LENGTH, TRACK, GATE, LANE] = [24, 10, 28.7, 3.8, 29.6, 1];
+// middle, where the gates are, where the walls beside the tracks end, how far a racer reaches ahead to its nose, back to its tail and to either side, and a ball from its middle
+const [STEPS, START, LENGTH, TRACK, GATE, WALL, LANE] = [24, 10, 28.7, 3.8, 29.6, 17.3, 1];
 const [NOSE, TAIL, HALF, BALL] = [3.6, 2.5, 1.4, 1.85];
 
 // Where each racer is across the yard and up from the table, and the hinge of each gate
 const RACERS = sides([TRACK, 0, .7]);
 const HINGES = sides([5.75, GATE, 2.1]);
 
-// Where each button is, and how near the middle of its cap as drawn a press is hard, which alone flips a racer over
+// Where each button is, how near the middle of its cap as drawn a finger presses it, and how near a press is hard, which alone flips a racer over
 const CAPS = sides([5.6, 4.6, 2.6]);
-const HARD = 1.65;
+const [CAP, HARD] = [2.75, 1.65];
 
 const LAST = 6;
 const SHUT = 3;
@@ -43,7 +43,8 @@ const FINE = 40;
 const { gliding, put, redraw } = live('.yard canvas', draw);
 
 // The yard as its host says it is, the racer of this seat if it has one, the press of its button if it is offered and what plays it here, the racer
-// as it will be once its host has the presses made here, until when its button is down, what ends that being shown, and each head's nod
+// as it will be once its host has the presses made here, until when its button is down, what ends that being shown, each head's nod, and the
+// pointers holding the button down
 let said;
 let mine;
 let offered;
@@ -52,6 +53,7 @@ let ahead;
 let downUntil = 0;
 let lapse;
 let nods = [];
+const holding = new Set();
 
 const ys = gliding(mix);
 const heads = gliding(mix, FLIP);
@@ -74,32 +76,44 @@ const drawn = (racer) => (ahead?.presses > racer.presses ? ahead : racer);
 
 const yOf = ({ step }) => START + step * LENGTH / STEPS;
 
-/** Where a ball `at` is drawn with `racer` drawn on `track`, as the app's `clearing`: coming back, just ahead of its front where it is in the way, held at the gate unless near enough the track. */
-function clearing(at, racer, track) {
-    const [x, y, z] = at;
-    const middle = yOf(racer);
-    const along = middle - y;
-    const aside = Math.abs(x - RACERS[track][0]);
-    const ahead = middle - NOSE - BALL;
-    const isInWay = racer.isComingBack && y >= GATE && aside < HALF && along >= -TAIL && along <= NOSE + BALL;
+/** How far up the yard a racer whose middle is `y` reaches, from its back to its front, as the app's `Yard.Racer.span`. */
+const span = ({ isComingBack }, y) => (isComingBack ? [y - NOSE, y + TAIL] : [y - TAIL, y + NOSE]);
 
-    return isInWay ? [x, aside < LANE ? ahead : Math.max(ahead, GATE + BALL), z] : at;
+/** Where `spots` are drawn with `racer` drawn on `track`, as the app's `clearing`: coming back, each in its way just ahead of its front or of the ball before it, held at the gate unless near enough the track, and at the end of the wall. */
+function clearing(spots, racer, track) {
+    if (!racer.isComingBack) return spots;
+
+    const drawn = [...spots];
+    let [front, back] = span(racer, yOf(racer));
+    for (const i of spots.map((_, i) => i).sort((a, b) => spots[b][1] - spots[a][1])) {
+        const [x, y, z] = spots[i];
+        const aside = Math.abs(x - RACERS[track][0]);
+        const ahead = front - BALL;
+        if (aside >= HALF || y > back || (aside >= LANE && (y < GATE || y < ahead))) continue;
+
+        const at = aside < LANE ? Math.min(y, Math.max(ahead, WALL - BALL)) : Math.max(ahead, GATE + BALL);
+        drawn[i] = [x, at, z];
+        if (aside < LANE) front = at - BALL;
+    }
+
+    return drawn;
 }
 
 /** How far the gate of `track` is swung, as the app's `gate`: the way its racer faces if it is in it, toward the start if a ball is, or else shut. */
-function gate({ isComingBack }, y, track, spots) {
-    const [near, far] = isComingBack ? [y - NOSE, y + TAIL] : [y - TAIL, y + NOSE];
+function gate(racer, y, track, spots) {
+    const [near, far] = span(racer, y);
+    const { isComingBack } = racer;
     const isIn = near <= GATE && GATE <= far;
     if (isIn && !isComingBack) return LAST;
 
     return isIn || spots.some(([x, at]) => Math.abs(x - RACERS[track][0]) < HALF + BALL && Math.abs(at - GATE) < BALL) ? 0 : SHUT;
 }
 
-/** Whether a touch at `[x, y]` as seen is near enough the middle of `track`'s cap to press it hard. */
-function isHard([x, y], track) {
+/** How far a touch at `[x, y]` as seen is from the middle of `track`'s cap. */
+function fromCap([x, y], track) {
     const [across, down] = seen(CAPS[track]);
 
-    return Math.hypot(x - across, y - down) <= HARD;
+    return Math.hypot(x - across, y - down);
 }
 
 /** Starts a head's nod where its racer has been pressed since, as the app's `nodding`: a step's, or at an end where it does not flip over, a lift. */
@@ -122,7 +136,8 @@ const lifted = ({ lift = 0, since = 0, millis = 1, until = Infinity }) => lift *
 function show() {
     const racers = said.racers.map(racerOf).map((racer, at) => (at === mine ? drawn(racer) : racer));
     const targets = racers.map(yOf);
-    const spots = said.balls.map(({ x, y, z }) => [x / 10, y / 10, z / 10]).map((at) => (racers[mine] ? clearing(at, racers[mine], mine) : at));
+    const at = said.balls.map(({ x, y, z }) => [x / 10, y / 10, z / 10]);
+    const spots = racers[mine] ? clearing(at, racers[mine], mine) : at;
 
     nodded(racers);
     ys.glide(targets);
@@ -177,9 +192,10 @@ function press(isHard) {
 }
 
 /**
- * A yard as `seat` sits at it, all of which is touched to make the `press` of its button with `act`: hard near the middle of its cap, and soft
- * anywhere else. That shows and is heard at once, as the app's YardBoard has it, which says why it does so itself rather than through atonce.js.
- * While it is offered, the yard is a button, which a key or a screen reader presses hard, as the app's yard is for TalkBack.
+ * A yard as `seat` sits at it, where a pointer coming down on its button makes its `press` with `act`: hard near the middle of its cap, and
+ * soft anywhere else on it, but only once every pointer that pressed it before is up. That shows and is heard at once, as the app's YardBoard
+ * has it, which says why it does so itself rather than through atonce.js. While it is offered, the yard is a button, which a key or a screen
+ * reader presses hard, as the app's yard is for TalkBack, but a key held down presses it only once.
  */
 export function yard({ label, pieces: [piece] }, seat, offer, act) {
     [said, mine, offered, here] = [piece, seat, offer, act];
@@ -193,10 +209,19 @@ export function yard({ label, pieces: [piece] }, seat, offer, act) {
 
 addEventListener('pointerdown', (down) => {
     const canvas = down.target.closest?.('.yard')?.querySelector('canvas');
-    if (!canvas || !offered) return;
+    if (!canvas || !CAPS[mine] || down.button) return;
 
     down.preventDefault();
     const { left, top, width } = canvas.getBoundingClientRect();
     const cm = PICTURE[2] / width;
-    press(isHard([PICTURE[0] + (down.clientX - left) * cm, PICTURE[1] + (down.clientY - top) * cm], mine));
+    const off = fromCap([PICTURE[0] + (down.clientX - left) * cm, PICTURE[1] + (down.clientY - top) * cm], mine);
+    if (off > CAP) return;
+
+    // A pointer coming down again was up, whether or not its going up was seen
+    holding.delete(down.pointerId);
+    if (!holding.size) press(off <= HARD);
+    holding.add(down.pointerId);
 });
+
+for (const up of ['pointerup', 'pointercancel']) addEventListener(up, ({ pointerId }) => holding.delete(pointerId));
+addEventListener('keydown', (key) => key.repeat && key.target.closest?.('.yard') && key.preventDefault());

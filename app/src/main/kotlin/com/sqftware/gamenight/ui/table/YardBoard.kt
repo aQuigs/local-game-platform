@@ -16,9 +16,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.changedToDown
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -37,9 +39,8 @@ import com.sqftware.gamenight.table.Yard.Companion.BALL
 import com.sqftware.gamenight.table.Yard.Companion.GATE
 import com.sqftware.gamenight.table.Yard.Companion.HALF
 import com.sqftware.gamenight.table.Yard.Companion.LANE
-import com.sqftware.gamenight.table.Yard.Companion.NOSE
-import com.sqftware.gamenight.table.Yard.Companion.TAIL
 import com.sqftware.gamenight.table.Yard.Companion.TRACK
+import com.sqftware.gamenight.table.Yard.Companion.WALL
 import com.sqftware.gamenight.ui.pieces.PictureSheet
 import com.sqftware.gamenight.ui.pieces.pictured
 import com.sqftware.gamenight.ui.pieces.put
@@ -65,8 +66,9 @@ private fun sides(right: Aloft) = listOf(right.copy(x = -right.x), right)
 private val Racers = sides(Aloft(TRACK.toFloat(), 0f, 0.7f))
 private val Hinges = sides(Aloft(5.75f, GATE.toFloat(), 2.1f))
 
-/** Where each button is, and how near the middle of its cap as drawn a press is hard, which alone flips a racer over. */
+/** Where each button is, how near the middle of its cap as drawn a finger presses it, and how near a press is hard, which alone flips a racer over. */
 private val Caps = sides(Aloft(5.6f, 4.6f, 2.6f))
+private const val CAP = 2.75f
 private const val HARD = 1.65f
 
 /** The pictures of a head flipping over end at its facing back, and of a gate swinging, toward the start at the first, shut and toward the bowl at the last. */
@@ -101,25 +103,38 @@ internal val YardBoard = Whole(Picture.height / Picture.width) { pile, ui, touch
 /** Where the middle of [track]'s button is drawn, in widths of the yard from its corner. */
 internal fun buttonAt(track: Int) = (Pitch.seen(Caps[track]) - Picture.topLeft) / Picture.width
 
-private fun isHard(at: Offset, track: Int) = (at - buttonAt(track)).getDistance() * Picture.width <= HARD
-
 private val Yard.Ball.at get() = Aloft(x / 10f, y / 10f, z / 10f)
 
 /** This racer as drawn: as it will be [ahead] once its host has the presses made here, which depends on those alone, until it has. */
 private fun Yard.Racer.drawn(ahead: Yard.Racer?) = ahead?.takeIf { it.presses > presses } ?: this
 
 /**
- * Where a [ball] is drawn with this racer drawn on [track]: coming back, just ahead of its front where it is in the way, which its host may
- * not have pushed yet, but held at the gate unless near enough the track to go through. Going up, its host glances a ball aside, which is
- * not foretold, and one through the gate already is on its way home.
+ * Where [balls] are drawn with this racer drawn on [track]: coming back, each in its way just ahead of its front or of the ball before it,
+ * which its host may not have pushed yet, but held at the gate unless near enough the track to go through, and at the end of the wall,
+ * where its host rolls it out. Going up, its host glances a ball aside, which is not foretold, and one in its side yard is on its way home.
  */
-private fun Yard.Racer.clearing(ball: Aloft, track: Int): Aloft {
-    val aside = abs(ball.x - Racers[track].x)
-    // From its tail, as a press or two made here may have carried it past where its host has it
-    val isInWay = isComingBack && ball.y >= GATE && aside < HALF && y - ball.y in -TAIL..NOSE + BALL
-    val ahead = y - NOSE - BALL
+private fun Yard.Racer.clearing(balls: List<Aloft>, track: Int): List<Aloft> {
+    if (!isComingBack) return balls
 
-    return if (isInWay) ball.copy(y = (if (aside < LANE) ahead else maxOf(ahead, GATE + BALL)).toFloat()) else ball
+    val drawn = balls.toMutableList()
+    var front = span.start
+    for (i in balls.indices.sortedByDescending { balls[it].y }) {
+        val ball = balls[i]
+        val aside = abs(ball.x - Racers[track].x)
+        val ahead = front - BALL
+        // From its tail, as a press or two made here may have carried it past where its host has it
+        if (aside >= HALF || ball.y > span.endInclusive) continue
+
+        val at = when {
+            aside < LANE -> minOf(ball.y.toDouble(), maxOf(ahead, WALL - BALL))
+            ball.y < GATE || ball.y < ahead -> continue
+            else -> maxOf(ahead, GATE + BALL)
+        }
+        drawn[i] = ball.copy(y = at.toFloat())
+        if (aside < LANE) front = at - BALL
+    }
+
+    return drawn
 }
 
 /** How far the gate of [track] is swung: shut, unless its racer is in it, which swings it the way it faces, or one of [balls], which only go out through it. */
@@ -158,9 +173,9 @@ private fun nodding(racer: Yard.Racer): () -> Float {
 }
 
 /**
- * A yard as the [newest] snapshot has it, all of which is touched to make the [press] of [seat]'s button as the finger comes down: hard near
- * the middle of its cap, and soft anywhere else. That shows and is heard at once: the button goes down, and the racer as it will be once its
- * host has the presses made here, until its host says otherwise. It does so itself rather than through AtOnce.kt since every press is a step
+ * A yard as the [newest] snapshot has it, where a finger coming down on [seat]'s button makes its [press]: hard near the middle of its cap,
+ * and soft anywhere else on it. That shows and is heard at once: the button goes down, and the racer as it will be once its host has the
+ * presses made here, until its host says otherwise. It does so itself rather than through AtOnce.kt since every press is a step
  * whatever the other seat does, and the game races its seats the whole time, which turns that off.
  */
 @Composable
@@ -171,10 +186,9 @@ private fun Raced(table: PileView, newest: State<Snapshot?>?, seat: Seat?, press
     var ahead by remember { mutableStateOf<Yard.Racer?>(null) }
     var isDown by remember { mutableStateOf(false) }
     val heard = LocalHeard.current
-    val onPress by rememberUpdatedState { at: Offset ->
+    val onPress by rememberUpdatedState { isHard: Boolean ->
         val host = yard.racers.getOrNull(own)
         if (host != null && press != null) {
-            val isHard = isHard(at, own)
             val drawn = host.drawn(ahead)
             val next = drawn.pressed(isHard)
             ahead = next
@@ -193,7 +207,7 @@ private fun Raced(table: PileView, newest: State<Snapshot?>?, seat: Seat?, press
     }
 
     val racers = yard.racers.mapIndexed { at, racer -> if (at == own) racer.drawn(ahead) else racer }
-    val spots = yard.balls.map { ball -> racers.getOrNull(own)?.clearing(ball.at, own) ?: ball.at }
+    val spots = yard.balls.map { it.at }.let { at -> racers.getOrNull(own)?.clearing(at, own) ?: at }
     val ys = gliding(racers.map { it.y.toFloat() }, between = ::mixed)
     val heads = gliding(racers.map { if (it.isComingBack) LAST else 0f }, FLIP, between = ::mixed)
     val nods = racers.map { nodding(it) }
@@ -209,13 +223,13 @@ private fun Raced(table: PileView, newest: State<Snapshot?>?, seat: Seat?, press
                 // As by TalkBack, which taps nowhere in particular
                 if (press != null) {
                     onClick {
-                        onPress(buttonAt(own))
+                        onPress(true)
                         true
                     }
                 }
             }
             .systemGestureExclusion()
-            .onEachDown { onPress(it) }
+            .then(if (seat == null) Modifier else Modifier.onButton(own) { onPress(it) })
             .pictured(yards)
             // A layer of their own, so that the yard is not drawn again as they move
             .graphicsLayer {}
@@ -232,4 +246,27 @@ private fun Raced(table: PileView, newest: State<Snapshot?>?, seat: Seat?, press
                 }
             },
     )
+}
+
+/**
+ * Does [press], hard or not, as a finger comes down on the button of [track], but only while no finger that pressed it before is still
+ * down, as the button has to come back up before it goes down again, so that a second finger cannot press it twice as fast. It is the
+ * first [press] given, so it reads what changes from state.
+ */
+private fun Modifier.onButton(track: Int, press: (isHard: Boolean) -> Unit) = pointerInput(track) {
+    val holding = mutableSetOf<PointerId>()
+
+    awaitPointerEventScope {
+        while (true) {
+            val changes = awaitPointerEvent().changes
+            holding.removeAll { id -> changes.none { it.id == id && it.pressed } }
+            for (down in changes) {
+                val off = (down.position / size.width.toFloat() - buttonAt(track)).getDistance() * Picture.width
+                if (!down.changedToDown() || off > CAP) continue
+
+                if (holding.isEmpty()) press(off <= HARD)
+                holding += down.id
+            }
+        }
+    }
 }
