@@ -48,11 +48,11 @@ object Makuta : Game<MakutaState> {
     override fun howToPlay(rules: Rules) = listOf(
         "Makuta has taken over the island of Mata Nui. Lead your Toa across it to his temple and defeat him. The first to do it wins.",
         "On your turn, roll your die and move that many spaces up, down, left or right, never onto the same space twice. You can stop early on a token, a portal or a gate, or at the start where tokens lie, but you can't pass a Rahi, or stop where another Toa stands.",
-        "Stop on a portal at the edge of the island to lay the next board, turned so that a portal of it meets yours. Toa cross from board to board only where two portals meet. A board that would leave the island no portal open goes under the pile, unless every board left would.",
-        "Stop on a Kanohi, Turaga or key to take it. You can carry 3 keys, 4 Kanohi and 2 Turaga. With one more, put one of them face down on the start, where anyone who stops may take one of a kind unseen.",
-        "Kanohi Hau adds 5 in a challenge and Pakari 10. Kakama gives you the red die and Kaukau the green one, but you can't carry both. Miru flies you to any space that a path joins to the start instead of rolling, and Akaku lets you stop on another Toa to take one of their tokens; each then goes to the start. Your own Turaga adds 10 in a challenge, and any other 5.",
-        "Stopping on a Rahi starts a challenge: roll, and the fewest Kanohi and Turaga it takes to beat it are shown. Beat its number, or carrying nothing roll the highest your die has, to clear it, take whatever lies under it and go again. Lose, and the player on your left puts one of your tokens under it. Lose or tie, and you step back.",
-        "On a gate of Makuta's lair, turn its lock over. With three keys that match its three symbols, where a yellow key matches any, you may challenge Makuta: roll the white die to turn his temple, and the color that faces you is his power, from 18 to 28. Then roll, and with all it takes, beat him to win. If you don't, the player on your left takes one of your tokens to the start and moves your Toa to any empty space that a path joins to the start.",
+        "Stop on a portal at the edge of the island to lay the next board, turned so that a portal of it meets yours. Toa cross from board to board only where two portals meet. A board that would leave no portal open goes to the bottom of the pile while another can be laid instead.",
+        "Stop on a Kanohi, Turaga or key to take it. You can carry 3 keys, 4 Kanohi and 2 Turaga. With one more, put one of them face down on the start, where anyone who stops there may pick a kind and take one of those at random.",
+        "Kanohi Hau adds 5 in a challenge and Pakari 10. Kakama gives you the red die, up to 8, and Kaukau the green one, up to 12, but you can't carry both. Miru flies you to any space that a path joins to the start instead of rolling, and Akaku lets you stop on another Toa to take one of their tokens and roll again; each then goes to the start. Your own Turaga adds 10 in a challenge, and any other 5.",
+        "Stopping on a Rahi starts a challenge. A Nui-Rama is 1 to 7 strong, a Nui-Jaga 7 to 13 and a Muaka 13 to 20. Roll, and the fewest Kanohi and Turaga it takes are added. Beat it, or roll the highest your die has while carrying nothing, to take whatever lies under it and go again. Lose, and the player on your left puts one of your tokens under it. Lose or tie, and you step back.",
+        "On a gate of Makuta's lair, turn its lock over. With three keys that match its three symbols, where a yellow key matches any, you may challenge Makuta: roll the white die to turn his temple, and the color that faces you is his power, from 18 to 28. Then roll and add your Kanohi and Turaga: beat his power to win. If you don't, the player on your left takes one of your tokens to the start and moves your Toa to any empty space that a path joins to the start.",
     )
 
     override fun start(players: Int, rules: Rules, seed: Long): MakutaState {
@@ -81,31 +81,31 @@ object Makuta : Game<MakutaState> {
         if (winner != null || seat != mover) return emptyList()
 
         when (phase) {
-            Phase.Choosing -> Toa.entries.filter { it !in toa }.map { pick -> Move.Say(pick.title, token = pick.pawn).then { chosen(pick) } }
+            Phase.Choosing -> Toa.entries.filter { it !in toa }.map { pick -> Move.Say(pick.title).then { chosen(pick) } }
             Phase.Starting -> listOfNotNull(
                 Move.Roll(Makuta.die).then { rolled() },
-                heldBy(turn).indexOf(Mask.MIRU).takeIf { it >= 0 }?.let { miru -> Move.Play(tokens(turn), listOf(miru), Makuta.returned).then { flying(miru) } },
+                heldBy(turn).indexOf(Mask.MIRU).takeIf { it >= 0 }?.let { miru -> Move.Play(tokens(turn), listOf(miru), Makuta.returned, word = "Fly").then { flying(miru) } },
                 challenge.takeIf { opens(turn, here) }?.then { challenging() },
             )
             is Phase.Moving -> phase.targets.keys.map { to -> moving(to).then { arrived(to, phase.targets.getValue(to)) } }
             is Phase.Taking -> listOf(Move.Take(pile(here), tokens(turn)).then { took(phase.again) })
-            is Phase.Forfeiting -> heldBy(turn).excess().map { at -> Move.Play(tokens(turn), listOf(at), Makuta.returned).then { forfeited(at).settled(phase.again) } }
-            Phase.Gleaning -> returned.indices.map { at -> Move.Play(Makuta.returned, listOf(at), tokens(turn)).then { gleaned(at) } } + endTurn.then { turnOver() }
-            Phase.Stealing -> victims().flatMap { victim -> heldBy(victim).indices.map { at -> Move.Play(tokens(victim), listOf(at), tokens(turn)).then { stole(victim, at) } } }
+            is Phase.Forfeiting -> heldBy(turn).excess().map { at -> Move.Play(tokens(turn), listOf(at), Makuta.returned, word = "Put it on the start").then { forfeited(at).settled(phase.again) } }
+            Phase.Gleaning -> returned.indices.map { at -> Move.Play(Makuta.returned, listOf(at), tokens(turn), word = TAKE).then { gleaned(at) } } + endTurn.then { turnOver() }
+            Phase.Stealing -> victims().flatMap { victim -> heldBy(victim).indices.map { at -> Move.Play(tokens(victim), listOf(at), tokens(turn), word = TAKE).then { stole(victim, at) } } }
             is Phase.Laying -> listOfNotNull(
                 Move.Say(TURN, listOf(pile(phase.section))).takeIf { phase.turns.size > 1 }?.then { copy(phase = phase.copy(turns = phase.turns.drop(1) + phase.turn)) },
                 lay.then { laid(phase) },
             )
             is Phase.Fighting -> listOf(Move.Roll(Makuta.die).then { fought(phase.back, rahi.strength) })
-            is Phase.Losing -> heldBy(turn).indices.map { at -> Move.Play(tokens(turn), listOf(at), pile(here)).then { lost(at, phase.back) } }
+            is Phase.Losing -> heldBy(turn).indices.map { at -> Move.Play(tokens(turn), listOf(at), pile(here), word = "Put it under the Rahi").then { lost(at, phase.back) } }
             Phase.AtGate -> if (here in opened) {
-                listOf(challenge.then { challenging() }, endTurn.then { turnOver() })
+                listOfNotNull(challenge.takeIf { opens(turn, here) }?.then { challenging() }, endTurn.then { turnOver() })
             } else {
-                listOf(Move.Flip(pile(here), pile(here)).then { copy(opened = opened + here).atGate() })
+                listOf(Move.Flip(pile(here), pile(here), "Turn it over").then { copy(opened = opened + here) })
             }
             Phase.Turning -> listOf(Move.Roll(Makuta.die).then { turned() })
             is Phase.Challenging -> listOf(Move.Roll(Makuta.die).then { fought(null, phase.power) })
-            Phase.Defeated -> heldBy(turn).indices.map { at -> Move.Play(tokens(turn), listOf(at), Makuta.returned).then { forfeited(at).copy(phase = Phase.Placing) } }
+            Phase.Defeated -> heldBy(turn).indices.map { at -> Move.Play(tokens(turn), listOf(at), Makuta.returned, word = "Take it to the start").then { forfeited(at).copy(phase = Phase.Placing) } }
             Phase.Placing -> free().map { to -> moving(to).then { movedTo(to).turnOver() } }
             is Phase.Fought -> emptyList()
         }
@@ -128,7 +128,7 @@ object Makuta : Game<MakutaState> {
         }
     }
 
-    override fun pause(state: MakutaState) = if (state.phase is Phase.Fought) 2.seconds else 1.seconds
+    override fun pause(state: MakutaState) = if (state.phase is Phase.Fought) 3.seconds else 1.seconds
 
     override fun waitingOn(state: MakutaState, able: Set<Seat>) = if (onward(state) == null) able else setOf(state.turn)
 
@@ -151,6 +151,7 @@ object Makuta : Game<MakutaState> {
     override fun view(state: MakutaState, seat: Seat): TableView = state.seenBy(seat)
 
     private const val TURN = "Turn"
+    private const val TAKE = "Take it"
 
     private fun MakutaState.moving(to: Spot) = Move.Play(pile(here), listOf(pawnsOn(here).indexOf(turn)), pile(to))
 
@@ -234,14 +235,12 @@ object Makuta : Game<MakutaState> {
             now.victims().isNotEmpty() -> now.copy(phase = Phase.Stealing)
             top is Rahi -> now.copy(phase = Phase.Fighting(back))
             top is Held -> now.copy(phase = Phase.Taking(again = false))
-            island.ground(spot) == Ground.GATE -> if (spot in opened) now.atGate() else now.copy(phase = Phase.AtGate)
+            island.ground(spot) == Ground.GATE -> now.copy(phase = Phase.AtGate)
             island.isOpen(spot) && pile.isNotEmpty() -> now.drawn()
             spot == landing && returned.isNotEmpty() -> now.copy(phase = Phase.Gleaning)
             else -> now.turnOver()
         }
     }
-
-    private fun MakutaState.atGate() = if (opens(turn, here)) copy(phase = Phase.AtGate) else turnOver()
 
     private fun MakutaState.challenging() = copy(phase = Phase.Turning, die = Dice.WHITE, face = null)
 
@@ -273,7 +272,7 @@ object Makuta : Game<MakutaState> {
     private fun MakutaState.stole(victim: Seat, at: Int): MakutaState {
         val taken = heldBy(victim)[at]
 
-        return forfeited(heldBy(turn).indexOf(Mask.AKAKU)).without(victim, at).gaining(listOf(taken)).settled(again = false)
+        return forfeited(heldBy(turn).indexOf(Mask.AKAKU)).without(victim, at).gaining(listOf(taken)).settled(again = true)
     }
 
     /**
@@ -284,7 +283,12 @@ object Makuta : Game<MakutaState> {
     private fun MakutaState.drawn(): MakutaState {
         val hex = island.beyond(here)
 
-        fun keepingOpen(section: Section) = island.turns(here, section).filter { pile.size == 1 || island.with(hex, Laid(section, it)).open.isNotEmpty() }
+        // Only a portal that a path reaches counts as open, and the turn that joins the most of the island comes first, as Le-Koro joins only a key by one of its portals
+        fun keepingOpen(section: Section): List<Int> {
+            val reached = island.turns(here, section).associateWith { turn -> island.with(hex, Laid(section, turn)).run { steps(landing).keys.let { spots -> spots.size to spots.any(this::isOpen) } } }
+
+            return reached.filterValues { (_, isOpen) -> pile.size == 1 || isOpen }.keys.sortedByDescending { reached.getValue(it).first }
+        }
 
         val next = pile.indexOfFirst { keepingOpen(it).isNotEmpty() }.takeIf { it >= 0 } ?: pile.indexOf(Section.MAKUTA).coerceAtLeast(0)
         val section = pile[next]
@@ -330,7 +334,8 @@ object Makuta : Game<MakutaState> {
         val (now, face) = thrown(Dice.WHITE)
         val turned = now.copy(temple = (temple + face) % 6)
 
-        return turned.copy(phase = Phase.Challenging(turned.powerAt(here))).holding(dieOf(turn))
+        // The white die keeps its roll in sight until the Toa rolls its own
+        return turned.copy(phase = Phase.Challenging(turned.powerAt(here)))
     }
 
     private fun MakutaState.after(fought: Phase.Fought): MakutaState {

@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.makuta
 
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PieceKind
@@ -47,13 +48,13 @@ private class Frame(hexes: Collection<Hex>) {
 
 private val MakutaState.laying get() = (phase as? Phase.Laying)?.let { island.beyond(here) to Laid(it.section, it.turn) }
 
-/** Each section laid, and the one being turned about to be laid, which is faded until it is. */
+/** Each section laid, and the one being turned about to be laid. */
 private fun MakutaState.sections(frame: Frame) = (island.laid.toList() + listOfNotNull(laying)).map { (hex, laid) ->
     val section = laid.section
     val token = Token(TokenSheet.MAKUTASECTIONS.picture(section.ordinal), section.title, turn = 60 * laid.turn)
     val place = frame.cell(Island.middle(hex), SECTION, shade = Shade.BARE)
 
-    PileView(Makuta.pile(section), section.title, PileLayout.STACK, listOf(token), place, kind = PieceKind.SECTION, faded = if (hex in island.laid) emptySet() else setOf(0))
+    PileView(Makuta.pile(section), section.title, PileLayout.STACK, listOf(token), place, kind = PieceKind.SECTION)
 }
 
 private fun MakutaState.templeOf(frame: Frame) = lair?.let { hex ->
@@ -71,8 +72,9 @@ private fun MakutaState.spaces(frame: Frame, viewer: Seat): List<PileView> {
 
     return shown.map { spot ->
         val pieces = pawnsOn(spot).map { toaOf(it).pawn } + on[spot].orEmpty().map { seen(it, spot, viewer) }
+        val isWon = spot == here && (phase as? Phase.Fought)?.isWon == true
 
-        PileView(Makuta.pile(spot), island.ground(spot).word, PileLayout.SPREAD, pieces, frame.cell(island.middle(spot), SPACE), kind = PieceKind.TOKEN)
+        PileView(Makuta.pile(spot), island.ground(spot).word, PileLayout.SPREAD, pieces, frame.cell(island.middle(spot), SPACE), kind = PieceKind.TOKEN, glow = if (isWon) pieces.indices.associateWith { Glow.WON } else emptyMap())
     }
 }
 
@@ -118,7 +120,7 @@ private fun MakutaState.closely(board: List<PileView>): PilePlace.Cell? {
     }.toSet()
     val cells = board.map { it.place as PilePlace.Cell }
 
-    return board.filter { it.id in near }.map { it.place as PilePlace.Cell }.takeIf { it.isNotEmpty() }?.let { closeTo(it, cells) }
+    return board.filter { it.id in near }.map { it.place as PilePlace.Cell }.takeIf { it.isNotEmpty() }?.let { closeTo(it, cells, least = SECTION * 3 / 2) }
 }
 
 private fun MakutaState.notice(): Notice? = if (winner != null) Notice("defeats Makuta!", winner) else when (phase) {
@@ -140,12 +142,14 @@ private fun MakutaState.notice(): Notice? = if (winner != null) Notice("defeats 
 }
 
 private fun MakutaState.facts(viewer: Seat): List<Fact> {
-    fun dieWord(seat: Seat) = dieOf(seat).takeIf { it != Dice.WHITE }?.word
+    // While a Toa puts back what it took, the others go by the die it held before, which would else tell them that a Kakama or Kaukau went to the start
+    fun dieWord(seat: Seat) = (if (seat != viewer && seat == turn && phase is Phase.Forfeiting) die else dieOf(seat)).takeIf { it != Dice.WHITE }?.word
     val others = (chosen - viewer).flatMap { seat -> listOfNotNull(toaOf(seat).title, dieWord(seat)).map { Fact(it, seats = setOf(seat)) } }
-    val own = toa[viewer.index]?.let { listOfNotNull(Fact("You are", it.title), dieWord(viewer)?.let { die -> Fact("You roll", die) }) }.orEmpty()
+    val own = toa[viewer.index]?.let { listOfNotNull(Fact("You are", it.title), dieWord(viewer)?.let { die -> Fact("You roll", "the ${die.lowercase()}") }) }.orEmpty()
     val challenge = (phase as? Phase.Fought)?.let { fought ->
-        val shown = fought.shown.joinToString("") { " + ${it.title} ${it.bonus(toaOf(turn))}" }
-        Fact("Challenge", if (fought.isTop && fought.back != null) "${fought.roll}, the highest" else "${fought.roll}$shown = ${fought.total} against ${fought.against}")
+        val added = fought.shown.joinToString("") { " + ${it.title} ${it.bonus(toaOf(turn))}" }
+        val sum = if (added.isEmpty()) "${fought.roll}" else "${fought.roll}$added = ${fought.total}"
+        Fact("Challenge", if (fought.isTop && fought.back != null) "${fought.roll}, the highest" else "$sum against ${fought.against}")
     }
     val atGate = phase == Phase.AtGate || phase == Phase.Turning || phase is Phase.Challenging
     val lock = here.takeIf { atGate && it in opened }?.let { Fact("Lock", (on.getValue(it).single() as Lock).spokes.joinToString()) }
@@ -165,10 +169,10 @@ private fun MakutaState.ask(viewer: Seat): String {
         is Phase.Forfeiting -> "That's too many: put one on the start"
         Phase.Gleaning -> "Take a token from the start, or end your turn"
         Phase.Stealing -> "Take one of their tokens"
-        is Phase.Laying -> if (phase.turns.size > 1) "Turn the board until it fits, and lay it" else "Lay the board"
+        is Phase.Laying -> if (phase.turns.size > 1) "Turn the board as you like, then lay it" else "Lay the board"
         is Phase.Fighting -> "Roll to challenge the Rahi"
         is Phase.Losing -> "Put one of $whose's tokens under the Rahi"
-        Phase.AtGate -> if (here in opened) "Challenge Makuta, or end your turn" else "Turn the lock over"
+        Phase.AtGate -> if (here !in opened) "Turn the lock over" else if (opens(turn, here)) "Challenge Makuta, or end your turn" else "Your keys don't open this lock"
         Phase.Turning -> "Roll the white die to turn the temple"
         is Phase.Challenging -> "Roll to challenge Makuta"
         Phase.Defeated -> "Take one of $whose's tokens to the start"

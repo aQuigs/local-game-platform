@@ -98,8 +98,6 @@ data class Island(val laid: Map<Hex, Laid> = mapOf(Hex(0, 0) to Laid(Section.STA
     /** A portal with nothing laid beyond it yet. */
     fun isOpen(spot: Spot): Boolean = ground(spot) == Ground.PORTAL && laid[beyond(spot)] == null
 
-    val open: List<Spot> get() = spots.filter(::isOpen)
-
     /** The spaces one step away: up, down, left or right on its own section, or through a portal to the one that meets it. */
     fun beside(spot: Spot): List<Spot> {
         val (column, row) = spot.place

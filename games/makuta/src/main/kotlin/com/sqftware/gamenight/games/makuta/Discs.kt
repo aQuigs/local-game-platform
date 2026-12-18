@@ -16,7 +16,7 @@ sealed interface Disc {
     val front: Int
     val behind: Int
 
-    val face get() = Token(TokenSheet.MAKUTATOKENS.picture(front), title)
+    val face get() = Token(TokenSheet.MAKUTATOKENS.picture(front), title, back = back)
     val back get() = Token(TokenSheet.MAKUTATOKENS.picture(behind), kind)
     val kind: String
 }
@@ -121,7 +121,7 @@ enum class Lock(val spokes: List<Int>) : Disc {
 val Temple = Token(TokenSheet.MAKUTATOKENS.picture(52), "Makuta's temple")
 
 /** How strong Makuta is by each color, in the order they go clockwise around the temple: black, blue, orange, green, red and gray. */
-val powers = listOf(28, 24, 26, 22, 20, 18)
+val powers = listOf(28, 26, 24, 22, 20, 18)
 
 /** A Toa of the island, whose [elder] helps them the most. */
 enum class Toa(val title: String, val elder: Elder) {

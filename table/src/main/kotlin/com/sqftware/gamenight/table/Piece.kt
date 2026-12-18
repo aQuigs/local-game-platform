@@ -483,13 +483,15 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
 
 /**
  * A small thing that stands on a board, as its [picture] by its place among those there are, turned so many degrees clockwise. One that
- * was thrown down there has another picture for while it is [held].
+ * was thrown down there has another picture for while it is [held]. One that only some may look at is the [back] it shows the rest.
  */
 @Serializable
 @SerialName("token")
-data class Token(val picture: Int, val name: String, val turn: Int = 0, val held: Int? = null) : Piece {
+data class Token(val picture: Int, val name: String, val turn: Int = 0, val held: Int? = null, val back: Token? = null) : Piece {
     /** Unless it is one that this device does not know of. */
     val sheet: TokenSheet? get() = TokenSheet.entries.getOrNull(picture / TokenSheet.ROOM)
+
+    override fun seenAlsoAs(other: Piece?): Piece? = if (other == this) this else back ?: super.seenAlsoAs(other)
 }
 
 /** As it is seen while its player has picked it. */

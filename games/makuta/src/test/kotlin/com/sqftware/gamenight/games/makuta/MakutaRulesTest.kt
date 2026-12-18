@@ -79,7 +79,7 @@ class MakutaRulesTest {
         val (pocket, rest) = Section.LE_KORO.spots.map { Spot(hex, it) }.partition { it.place in setOf(Place(-2, 1), Place(-1, 1)) }
         val stranded = if (laid.island.across(portal) in pocket) rest else pocket
 
-        val flown = (Makuta.play(laid, ann, Move.Play(Makuta.tokens(ann), listOf(0), Makuta.returned)).phase as Phase.Moving).targets.keys
+        val flown = (Makuta.play(laid, ann, Move.Play(Makuta.tokens(ann), listOf(0), Makuta.returned, word = "Fly")).phase as Phase.Moving).targets.keys
 
         assertTrue(stranded.none { it in flown || it in laid.free() })
         assertTrue((Section.LE_KORO.spots.map { Spot(hex, it) } - stranded).any { it in flown })

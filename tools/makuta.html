@@ -11,6 +11,10 @@ Each section is drawn around the middle of its cut, as measured, with room for t
 body { margin: 0; }
 canvas { display: block; }
 </style>
+<!-- The pawn photos are underexposed: this lifts their dark cards to the light tan of the real ones, and leaves the clear stands as they are -->
+<svg width="0" height="0" style="position: absolute">
+    <filter id="lift"><feComponentTransfer><feFuncR type="gamma" exponent=".5"/><feFuncG type="gamma" exponent=".5"/><feFuncB type="gamma" exponent=".55"/></feComponentTransfer></filter>
+</svg>
 <script type="module">
 const art = new URLSearchParams(location.search).get('art') ?? 'art';
 
@@ -108,6 +112,7 @@ async function pawns() {
         g.lineTo(left + bw, top + bh);
         g.closePath();
         g.clip();
+        g.filter = 'url(#lift) saturate(1.15)';
         g.drawImage(picture, x0, y0, x1 - x0, y1 - y0, left, top, bw, bh);
         g.restore();
     }

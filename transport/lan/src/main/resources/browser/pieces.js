@@ -376,11 +376,11 @@ function drawTriomino(pile, position, looks = '', onclick = undefined) {
             tile && h('circle', { r: 4.500 })));
 }
 
-/** A piece of a board game, which its cell is clicked for. */
-function drawOnBoard(pile, position, looks, made, picture) {
+/** A piece of a board game, which its cell is clicked for, or itself where it lies in a row. */
+function drawOnBoard(pile, position, looks, made, picture, onclick = undefined) {
     const face = LOOKS[pile.kind].spoken(pile.pieces[position]);
 
-    return h('div', { class: `card man ${made} ${face} ${looks}`, ...followed(pile, face) }, picture);
+    return h(onclick ? 'button' : 'div', { class: `card man ${made} ${face} ${looks}`, onclick, ...followed(pile, face) }, picture);
 }
 
 const carved = (name) => h('svg', { viewBox: '0 0 100 100' }, h('use', { href: `#${name}` }));
@@ -497,13 +497,13 @@ function drawSlip(pile, position, looks = '', onclick = undefined) {
 function drawModel(pile, position, looks = '') {
     const { picture, name, turn } = pile.pieces[position];
 
-    return h('div', { class: `card filling model ${looks}`, role: 'img', 'aria-label': name, style: turn ? `${tokenAt(picture)}; rotate: ${turn}deg` : tokenAt(picture) });
+    return h('div', { class: `card filling model ${pile.kind.toLowerCase()} ${looks}`, role: 'img', 'aria-label': name, style: turn ? `${tokenAt(picture)}; rotate: ${turn}deg` : tokenAt(picture) });
 }
 
-function drawToken(pile, position, looks = '') {
+function drawToken(pile, position, looks = '', onclick = undefined) {
     const { picture, held = picture, turn = 0 } = pile.pieces[position];
 
-    return drawOnBoard(pile, position, looks, 'token', h('i', { style: `${tokenAt(looks.includes('picked') ? held : picture)}; rotate: ${turn}deg` }));
+    return drawOnBoard(pile, position, looks, 'token', h('i', { style: `${tokenAt(looks.includes('picked') ? held : picture)}; rotate: ${turn}deg` }), onclick);
 }
 
 const sheetOf = (picture) => TOKENS.sheets[Math.floor(picture / TOKENS.room)];
