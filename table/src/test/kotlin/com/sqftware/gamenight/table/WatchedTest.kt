@@ -32,6 +32,17 @@ class WatchedTest {
     }
 
     @Test
+    fun aTokenOnlyOneSeatMayLookAtShowsItsBack() {
+        val back = Token(1, "Kanohi")
+        val hau = Token(2, "Kanohi Hau", back = back)
+
+        val watched = watched(listOf(table(pile(hau, id = hand)), table(pile(back, id = hand))), before = null)
+
+        assertEquals(listOf(back), watched.piles.single().pieces)
+        assertEquals(listOf(hau), watched(listOf(table(pile(hau)), table(pile(hau))), before = null).piles.single().pieces)
+    }
+
+    @Test
     fun aPileThatSeatsSeeWithDifferentFacesStaysAsItWasUntilTheyAgree() {
         val (seven, king) = cards("7H KS")
         val before = table(pile(seven))

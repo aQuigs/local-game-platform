@@ -376,11 +376,11 @@ function drawTriomino(pile, position, looks = '', onclick = undefined) {
             tile && h('circle', { r: 4.500 })));
 }
 
-/** A piece of a board game, which its cell is clicked for. */
-function drawOnBoard(pile, position, looks, made, picture) {
+/** A piece of a board game, which its cell is clicked for, or itself where it lies in a row. */
+function drawOnBoard(pile, position, looks, made, picture, onclick = undefined) {
     const face = LOOKS[pile.kind].spoken(pile.pieces[position]);
 
-    return h('div', { class: `card man ${made} ${face} ${looks}`, ...followed(pile, face) }, picture);
+    return h(onclick ? 'button' : 'div', { class: `card man ${made} ${face} ${looks}`, onclick, ...followed(pile, face) }, picture);
 }
 
 const carved = (name) => h('svg', { viewBox: '0 0 100 100' }, h('use', { href: `#${name}` }));
@@ -495,15 +495,15 @@ function drawSlip(pile, position, looks = '', onclick = undefined) {
 
 /** A token stretched to whatever shape its place is, as the app's ModelLook draws it. */
 function drawModel(pile, position, looks = '') {
-    const { picture, name } = pile.pieces[position];
+    const { picture, name, turn } = pile.pieces[position];
 
-    return h('div', { class: `card filling model ${looks}`, role: 'img', 'aria-label': name, style: tokenAt(picture) });
+    return h('div', { class: `card filling model ${pile.kind.toLowerCase()} ${looks}`, role: 'img', 'aria-label': name, style: turn ? `${tokenAt(picture)}; rotate: ${turn}deg` : tokenAt(picture) });
 }
 
-function drawToken(pile, position, looks = '') {
+function drawToken(pile, position, looks = '', onclick = undefined) {
     const { picture, held = picture, turn = 0 } = pile.pieces[position];
 
-    return drawOnBoard(pile, position, looks, 'token', h('i', { style: `${tokenAt(looks.includes('picked') ? held : picture)}; rotate: ${turn}deg` }));
+    return drawOnBoard(pile, position, looks, 'token', h('i', { style: `${tokenAt(looks.includes('picked') ? held : picture)}; rotate: ${turn}deg` }), onclick);
 }
 
 const sheetOf = (picture) => TOKENS.sheets[Math.floor(picture / TOKENS.room)];
@@ -658,6 +658,7 @@ export const LOOKS = {
     PANEL: { draw: drawPanel, pile: '', pick: 'Click one', spoken: spokenPanel },
     WHEEL: { draw: (pile, position, looks) => drawPrizeWheel(pile, position, looks, dieAt(pile, position)), pile: '', spoken: ({ wedges, stop = 0 }) => `at ${wedges[stop].words}` },
     PROP: { draw: (pile, position, looks) => drawProp(pile, position, looks, dieAt(pile, position)), pile: '', isBuiltIn: true, spoken: spokenProp },
+    SECTION: { draw: drawModel, pile: '', aspect: 1, isBuiltIn: true, spoken: ({ name }) => name },
     INK: { draw: drawInk, pile: '', spoken: ({ type, letters }) => (type === 'initial' ? letters : type) },
     // Drawn by its board
     PEG: { pile: '' },

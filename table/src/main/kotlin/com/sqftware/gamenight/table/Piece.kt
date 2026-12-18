@@ -145,6 +145,9 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
 
     /** Drawn by itself, with all that is in it, as a pond is. */
     YARD,
+
+    /** A section of a board, laid beside those already down as play goes on: a [Token] as large as its place, turned as it says, under all that lies on it. */
+    SECTION,
 }
 
 @Serializable
@@ -458,6 +461,15 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
 
     /** A pawn in each color of a [PrintedBoard.BALDERDASH]. */
     BALDERDASHPAWNS(6),
+
+    /** The sections of the island in Quest for Makuta, each around its middle with room to turn, Makuta's own and the start last. */
+    MAKUTASECTIONS(5, 4),
+
+    /** Its tokens, each kind's faces and then their back, the locks and theirs, and the temple seen from above. */
+    MAKUTATOKENS(8, 7),
+
+    /** A Toa on each of its pawns, whose stand is three fifths as wide as its picture. */
+    MAKUTAPAWNS(6, breadth = 0.6f),
     ;
 
     /** How many pictures wide so many are, side by side. */
@@ -474,13 +486,15 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
 
 /**
  * A small thing that stands on a board, as its [picture] by its place among those there are, turned so many degrees clockwise. One that
- * was thrown down there has another picture for while it is [held].
+ * was thrown down there has another picture for while it is [held]. One that only some may look at is the [back] it shows the rest.
  */
 @Serializable
 @SerialName("token")
-data class Token(val picture: Int, val name: String, val turn: Int = 0, val held: Int? = null) : Piece {
+data class Token(val picture: Int, val name: String, val turn: Int = 0, val held: Int? = null, val back: Token? = null) : Piece {
     /** Unless it is one that this device does not know of. */
     val sheet: TokenSheet? get() = TokenSheet.entries.getOrNull(picture / TokenSheet.ROOM)
+
+    override fun seenAlsoAs(other: Piece?): Piece? = if (other == this) this else back ?: super.seenAlsoAs(other)
 }
 
 /** As it is seen while its player has picked it. */

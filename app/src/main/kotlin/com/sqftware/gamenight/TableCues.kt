@@ -168,7 +168,7 @@ private fun PieceKind.heard(dice: Int): Cue? = when (this) {
     PieceKind.CARD, PieceKind.DEED, PieceKind.HEADSHOT, PieceKind.PHRASE, PieceKind.SLIP, PieceKind.STRIP, PieceKind.WORD_CARD, PieceKind.PICTURE_CARD, PieceKind.BADGE -> Cue.CARD_MOVED
     PieceKind.CHECKER, PieceKind.MARK, PieceKind.CHESSMAN, PieceKind.BLOCK, PieceKind.PEG, PieceKind.SOLDIER, PieceKind.TOKEN, PieceKind.CAR -> Cue.CHECKER_MOVED
     PieceKind.FLAP, PieceKind.PORTRAIT, PieceKind.TRAY -> Cue.FLAP_MOVED
-    PieceKind.DOMINO, PieceKind.NUMBER_TILE, PieceKind.MAHJONG_TILE, PieceKind.LETTER_TILE, PieceKind.IVORY_TILE, PieceKind.TRIOMINO, PieceKind.PANEL -> Cue.TILE_MOVED
+    PieceKind.DOMINO, PieceKind.NUMBER_TILE, PieceKind.MAHJONG_TILE, PieceKind.LETTER_TILE, PieceKind.IVORY_TILE, PieceKind.TRIOMINO, PieceKind.PANEL, PieceKind.SECTION -> Cue.TILE_MOVED
     PieceKind.BAG, PieceKind.POUCH -> Cue.BAG_USED
     PieceKind.COIN, PieceKind.SPOON -> Cue.COIN_MOVED
     PieceKind.GEM -> Cue.GEM_MOVED

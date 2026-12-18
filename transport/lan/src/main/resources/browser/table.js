@@ -338,12 +338,12 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             const isColored = Boolean(pile.place.dye);
             const isAdded = shade === 'ADDED';
             const isGrid = shade === 'GRID';
-            const isBare = isChoosing || ['BARE', 'OUTLINED'].includes(shade) || isAdded || isGrid || isColored;
+            const isBare = isChoosing || ['BARE', 'OUTLINED', 'SPACE'].includes(shade) || isAdded || isGrid || isColored;
             const corners = onclick && outlineOf(pile, view.turned);
             const look = lookOf(pile);
             const spoken = (piece) => (piece ? look.spoken(piece) : 'face down');
             const isWhole = looks.startsWith('whole');
-            const [upright, across] = isBare ? [[wide, long], [long, wide]].map((sides) => inRows(pile, look, ...sides, print ? print.columns / print.abreast : 2)) : [];
+            const [upright, across] = isBare ? [[wide, long], [long, wide]].map((sides) => inRows(pile, look, ...sides, shade === 'SPACE' ? Infinity : print ? print.columns / print.abreast : 2)) : [];
             const isAcross = look.isThick && pile.layout === 'STACK' && across > upright;
             const preview = isWhole && pile.turned?.[offer.pick?.positions[0]];
             const isUpright = shade === 'HOLES';
@@ -388,7 +388,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
                 corners && space(view.board, corners, column, row));
         }
 
-        const sort = printed ? `printed ${view.board.toLowerCase()} ${print.isFramed ? '' : 'unframed'} ${columns > rows ? 'wide' : ''}` : slant ? 'slanted' : PICTURED[cells[0].place.shade] ?? (isLong ? 'long' : cells.some(({ place }) => place.dye) ? 'cardboard' : cells.every(({ place }) => place.shade === 'BARE') ? 'laid' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'MARQUEE') ? 'poster' : 'squares');
+        const sort = printed ? `printed ${view.board.toLowerCase()} ${print.isFramed ? '' : 'unframed'} ${columns > rows ? 'wide' : ''}` : slant ? 'slanted' : PICTURED[cells[0].place.shade] ?? (isLong ? 'long' : cells.some(({ place }) => place.dye) ? 'cardboard' : cells.every(({ place }) => ['BARE', 'SPACE'].includes(place.shade)) ? 'laid' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'MARQUEE') ? 'poster' : 'squares');
 
         // In the room of the board that they take the place of, for all to stay where it is
         if (isChoosing) return h('div', { class: 'board around', style: style(print), ...purse() }, h('div', { class: 'choices', style: style({ columns, rows, tall: tallest }) }, cells.map(cell)));
@@ -399,7 +399,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
 
         const whole = h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''} ${isOutlined ? 'outlined' : ''} ${isDealt ? 'dealt' : ''}`, style: style({ columns, rows, above: rows - 1, turned: view.turned ?? 0, ...(sort === 'laid' && { tall: aspect, longest: aspect }), ...slant?.size, ...(printed && { picture: `url(${view.board.toLowerCase()}.webp)` }), ...(part && cut(part)) }), ...purse() }, slant?.sheet(cells), isOutlined && litPrint(view.board, view.turned ?? 0, cells.filter(isLit).map((pile) => outlineOf(pile))), cells.map(cell));
 
-        return isOutlined ? h('div', { class: `part ${part ? 'cut' : ''}` }, whole, view.closely && nearness(seesWhole, () => act.see(!seesWhole))) : whole;
+        return isOutlined || view.closely ? h('div', { class: `part ${part ? 'cut' : ''}` }, whole, view.closely && nearness(seesWhole, () => act.see(!seesWhole))) : whole;
     }
 
     /** A pile with those around it, if any. */

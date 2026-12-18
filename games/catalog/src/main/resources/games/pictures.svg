@@ -757,6 +757,18 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#2c292b" stroke="#8b979e" stroke-width="1.6" d="M27 31L37 31Q39 31 39 33L39 43Q39 45.500 37 46L32 48L27 46Q25 45.500 25 43L25 33Q25 31 27 31Z"/>
     </symbol>
 
+    <symbol id="BionicleQuestforMakuta" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#6f8f3a" stroke="#1e1b16" d="M62.0 32.0L47.0 58.0L17.0 58.0L2.0 32.0L17.0 6.0L47.0 6.0Z"/>
+        <path fill="#2a2622" stroke="#1e1b16" stroke-width="1.2" d="M42.5 50.2A21 21 0 0 1 21.5 50.2L25.0 44.1A14 14 0 0 0 39.0 44.1Z"/>
+        <path fill="#3d6fb8" stroke="#1e1b16" stroke-width="1.2" d="M21.5 50.2A21 21 0 0 1 11.0 32.0L18.0 32.0A14 14 0 0 0 25.0 44.1Z"/>
+        <path fill="#c8741e" stroke="#1e1b16" stroke-width="1.2" d="M11.0 32.0A21 21 0 0 1 21.5 13.8L25.0 19.9A14 14 0 0 0 18.0 32.0Z"/>
+        <path fill="#3f7f34" stroke="#1e1b16" stroke-width="1.2" d="M21.5 13.8A21 21 0 0 1 42.5 13.8L39.0 19.9A14 14 0 0 0 25.0 19.9Z"/>
+        <path fill="#e0592a" stroke="#1e1b16" stroke-width="1.2" d="M42.5 13.8A21 21 0 0 1 53.0 32.0L46.0 32.0A14 14 0 0 0 39.0 19.9Z"/>
+        <path fill="#c9c4b6" stroke="#1e1b16" stroke-width="1.2" d="M53.0 32.0A21 21 0 0 1 42.5 50.2L39.0 44.1A14 14 0 0 0 46.0 32.0Z"/>
+        <path fill="#5a5d66" stroke="#1e1b16" d="M18 32A14 14 0 1 0 46 32A14 14 0 1 0 18 32Z"/>
+        <path fill="#2e3036" stroke="#1e1b16" stroke-width="1.2" d="M24 32A8 8 0 1 0 40 32A8 8 0 1 0 24 32Z"/>
+    </symbol>
+
     <symbol id="PuppyRacers" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#4fa83d" stroke="#1e1b16" d="M7 50V25Q7 4 32 4Q57 4 57 25V50Q57 61 46 61Q39 61 37 56H27Q25 61 18 61Q7 61 7 50Z"/>
         <path fill="#7cc95a" stroke="#1e1b16" stroke-width="1.4" d="M15 17Q15 8 32 8Q49 8 49 17Q49 25 32 25Q15 25 15 17Z"/>

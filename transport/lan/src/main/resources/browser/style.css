@@ -455,7 +455,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
     --room: calc((100dvh - 310px) / var(--rows));
     --least: 20px;
     --most: 56px;
-    --card: min(calc((100vw - 42px) / var(--columns)), max(var(--least), calc(var(--room) / var(--tall))), var(--most));
+    --card: calc(var(--near, 1) * min((100vw - 42px) / var(--columns), max(var(--least), calc(var(--room) / var(--tall))), var(--most)));
     display: grid;
     grid-template: repeat(var(--rows), clamp(var(--card) * var(--tall), var(--room), var(--card) * var(--longest))) / repeat(var(--columns), var(--card));
     border: 5px solid #38230f;
@@ -485,6 +485,9 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
     .table:has(.board) .buttons:has(> :nth-child(9)) button { padding-inline: 8px; }
     .table:has(.board) .buttons:has(> :nth-child(11)) button { flex: 1; padding-inline: 0; }
 }
+/* An island of sections leaves room for the tokens each seat carries and the facts of a challenge */
+.board.laid:has(.section) { --room: calc((100dvh - 370px) / var(--rows)); }
+@media (max-width: 600px) { .board.laid:has(.section) { --room: calc((100dvh - 420px) / var(--rows)); } }
 /* On a phone on its side, beside all the rest */
 @media (orientation: landscape) and (max-height: 520px) {
     .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .dot-paper, .paper, .desk, .live) { display: grid; grid: auto auto 1fr / auto minmax(0, 1fr); gap: 6px 16px; }
@@ -634,6 +637,7 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 /* What a part of it to look at closely is seen through, which is as large as all of it is */
 .part { --past: 0; position: relative; display: grid; margin-inline: -10px; }
 .part.cut { overflow: clip; border-radius: 6px; }
+.part > .board { margin: var(--past, 0); }
 .nearness { position: absolute; z-index: 1; right: 4px; bottom: 4px; width: 32px; height: 32px; padding: 3px; border: 1px solid #fff; border-radius: 50%; background: #101214b3; }
 .nearness::before { content: ""; position: absolute; inset: -8px -4px -4px -8px; }
 .nearness svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
@@ -772,6 +776,7 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .choices { --card: min(var(--broad) / var(--columns), var(--long) / var(--rows) / var(--tall)); display: grid; grid: repeat(var(--rows), calc(var(--card) * var(--tall))) / repeat(var(--columns), var(--card)); grid-area: 1 / 1 / -1 / -1; place-content: center; }
 .board.laid { --least: 0px; --most: 150px; border: 0; background: none; box-shadow: none; }
 .board.laid .cell { display: grid; }
+.board.laid .cell:has(.filling) { grid: minmax(0, 1fr) / minmax(0, 1fr); }
 .laid .slot { grid-area: 1 / 1; }
 .board.laid .cell.spread { display: flex; }
 .board.laid .cell.spread:has(.slot:empty) { align-content: flex-start; }
@@ -787,6 +792,8 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 div.cell.fan { pointer-events: none; }
 .fan button.card { flex: none; pointer-events: auto; touch-action: none; }
 .laid .cell.can::after { border-radius: calc(var(--space) * .085); }
+/* Over what lies on the round space, as the app rings it */
+.laid .cell.can:has(.token)::after { z-index: 2; border-radius: 50%; pointer-events: none; }
 .fan.dragged button.card { pointer-events: none; }
 .fan .card.carried { transform: translateY(-6px); box-shadow: 0 0 0 3px var(--gold), 0 6px 12px #0008; }
 :is(.table:has(.laid, .darktower) .hint, .hint.secret) { font-size: .85rem; line-height: 1.1; white-space: normal; }
