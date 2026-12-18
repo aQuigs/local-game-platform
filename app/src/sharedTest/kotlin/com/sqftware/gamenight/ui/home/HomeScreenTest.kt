@@ -48,7 +48,7 @@ class HomeScreenTest {
     private val putOff = mutableListOf<OpenTable>()
     private val closed = mutableListOf<OpenTable>()
     private var rejoinable by mutableStateOf<OpenTable?>(null)
-    private var offersUpdate by mutableStateOf(false)
+    private var offersUpdate by mutableStateOf<Boolean?>(false)
     private var playing by mutableStateOf<Int?>(null)
     private val accepted = mutableListOf<OpenTable>()
 
@@ -87,7 +87,7 @@ class HomeScreenTest {
             onLook = { looks++ },
             onSound = { sounds++ },
             onUpdate = {},
-            onPutOffUpdate = {},
+            onPutOffUpdate = { offersUpdate = false },
         )
     }
 
@@ -272,6 +272,28 @@ class HomeScreenTest {
 
         compose.onNodeWithText("Cancel").performClick()
         compose.onNodeWithText("Update available").assertExists()
+    }
+
+    @Test
+    fun anUpdateIsOfferedBeforeATable() {
+        offersUpdate = true
+        considered = anns
+        show()
+
+        compose.onNodeWithText("Join Ann's table?").assertDoesNotExist()
+        compose.onNodeWithText("Not now").performClick()
+        compose.onNodeWithText("Join Ann's table?").assertExists()
+    }
+
+    @Test
+    fun noTableIsOfferedUntilItIsKnownWhetherThereIsAnUpdate() {
+        offersUpdate = null
+        opened = bobs
+        show()
+
+        compose.onNodeWithText("Join Bob's table?").assertDoesNotExist()
+        offersUpdate = false
+        compose.onNodeWithText("Join Bob's table?").assertExists()
     }
 
     @Test

@@ -10,6 +10,7 @@ import com.sqftware.gamenight.platform.SavedPremoves
 import com.sqftware.gamenight.platform.TestPresence
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.TestUpdates
+import com.sqftware.gamenight.platform.Updates
 import com.sqftware.gamenight.platform.Visits
 import com.sqftware.gamenight.transport.internet.DirectInternet
 import com.sqftware.gamenight.transport.internet.UpnpRouter
@@ -19,7 +20,7 @@ import com.sqftware.gamenight.ui.table.HandOrders
 import com.sqftware.gamenight.ui.theme.SavedLook
 
 /** The app's model on a device that remembers nothing but what is given here. */
-internal fun testModel(playerName: TestStore = TestStore(), pace: Pace = Pace.UNHURRIED) = GameNightModel(
+internal fun testModel(playerName: TestStore = TestStore(), pace: Pace = Pace.UNHURRIED, updates: Updates = TestUpdates()) = GameNightModel(
     thisMachine(),
     DirectInternet(UpnpRouter({ null })),
     SavedPlayerName(playerName, device = "Pixel 8"),
@@ -32,7 +33,7 @@ internal fun testModel(playerName: TestStore = TestStore(), pace: Pace = Pace.UN
     SavedPremoves(TestStore()),
     Visits(TestStore()),
     TestPresence(),
-    TestUpdates(),
+    updates,
     HandOrders(TestStore()),
     pace = pace,
 )
