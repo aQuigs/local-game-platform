@@ -475,6 +475,18 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#1e1b16" stroke="none" d="M32 35C28.5 33 25.5 35.5 24.5 39C28 38.5 30 38.5 32 37.5C34 38.5 36 38.5 39.5 39C38.5 35.5 35.5 33 32 35Z"/>
     </symbol>
 
+    <symbol id="HandsandFeet" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#4a5c94" stroke="#1e1b16" d="M43 24L59 24Q62 24 62 27L62 54Q62 57 59 57L43 57Q40 57 40 54L40 27Q40 24 43 24Z"/>
+        <path fill="#4a5c94" stroke="#1e1b16" d="M41 22L57 22Q60 22 60 25L60 52Q60 55 57 55L41 55Q38 55 38 52L38 25Q38 22 41 22Z"/>
+        <path fill="none" stroke="#fbf7ec" stroke-width="1.6" d="M42 26L56 26L56 51L42 51ZM42 26L56 51M56 26L42 51"/>
+        <path fill="#fbf7ec" stroke="#1e1b16" d="M6.1 16.4L19.4 12.1Q22.3 11.2 23.2 14L30.9 37.8Q31.9 40.6 29 41.6L15.7 45.9Q12.9 46.8 11.9 44L4.2 20.2Q3.3 17.3 6.1 16.4Z"/>
+        <path fill="#c0362c" stroke="none" d="M11.9 26.1C7.7 24.6 6.1 23.2 5.6 21.6C5 19.7 7.2 18.1 9.9 19.8C11 16.8 13.7 16.9 14.4 18.8C14.9 20.3 14.4 22.5 11.9 26.1Z"/>
+        <path fill="#fbf7ec" stroke="#1e1b16" d="M20 12L34 12Q37 12 37 15L37 40Q37 43 34 43L20 43Q17 43 17 40L17 15Q17 12 20 12Z"/>
+        <path fill="#1e1b16" stroke="none" d="M22.5 14.6C25.1 17 27.1 18.2 27.1 20.2C27.1 22.4 24.5 22.8 23.4 21.4L24.1 23.6L20.9 23.6L21.6 21.4C20.5 22.8 17.9 22.4 17.9 20.2C17.9 18.2 19.9 17 22.5 14.6Z"/>
+        <path fill="#fbf7ec" stroke="#1e1b16" d="M34.6 12.1L47.9 16.4Q50.7 17.3 49.8 20.2L42.1 44Q41.1 46.8 38.3 45.9L25 41.6Q22.1 40.6 23.1 37.8L30.8 14Q31.7 11.2 34.6 12.1Z"/>
+        <path fill="#c0362c" stroke="none" d="M36.2 15.1L38 20.6L33.4 23.9L31.5 18.5Z"/>
+    </symbol>
+
     <symbol id="Hangman" viewBox="0 0 64 64" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#f4f2ec" stroke="#1e1b16" stroke-width="2" d="M10 4L54 4Q58 4 58 8L58 56Q58 60 54 60L10 60Q6 60 6 56L6 8Q6 4 10 4Z"/>
         <path fill="none" stroke="#b9cbe0" stroke-width="1" d="M7 16L57 16M7 26L57 26M7 36L57 36"/>

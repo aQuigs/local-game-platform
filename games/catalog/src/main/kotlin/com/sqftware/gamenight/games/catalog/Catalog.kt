@@ -46,6 +46,7 @@ import com.sqftware.gamenight.games.gofish.GoFish
 import com.sqftware.gamenight.games.goldenballs.GoldenBalls
 import com.sqftware.gamenight.games.golf.Golf
 import com.sqftware.gamenight.games.guesswho.GuessWho
+import com.sqftware.gamenight.games.handsandfeet.HandsAndFeet
 import com.sqftware.gamenight.games.hangman.Hangman
 import com.sqftware.gamenight.games.hearts.Hearts
 import com.sqftware.gamenight.games.hippos.Hippos
@@ -161,6 +162,7 @@ val Catalog: List<Game<*>> = listOf(
     GoldenBalls,
     Golf,
     GuessWho,
+    HandsAndFeet,
     Hangman,
     Hearts,
     Hippos,
