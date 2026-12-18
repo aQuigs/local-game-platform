@@ -97,6 +97,7 @@ fun Snapshot.sensibleMove(random: Random): Move? {
     return when (move) {
         is Move.Write -> move.copy(text = view.piles.firstOrNull { it.kind == PieceKind.LETTER_DIE }?.let { wordIn(it.pieces, random) } ?: List(random.nextInt(move.least, move.most + 1)) { Move.Write.keys(move.signs).filter(move::takes).random(random) }.joinToString(""))
         is Move.Flick -> move.copy(aside = random.nextInt(-300, 300), ahead = random.nextInt(1_000, 4_000))
+        is Move.Press -> move.copy(isHard = random.nextBoolean())
         else -> move?.chosen()
     }
 }

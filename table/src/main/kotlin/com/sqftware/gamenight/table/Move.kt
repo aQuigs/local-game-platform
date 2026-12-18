@@ -99,6 +99,13 @@ sealed interface Move {
         }
     }
 
+    /** Presses its seat's button on [pile], [isHard] or not, as where the finger lands on it tells. It is offered hard, and made either way. */
+    @Serializable
+    @SerialName("press")
+    data class Press(val pile: PileId, val isHard: Boolean = true) : Move {
+        override fun covers(move: Move): Boolean = move is Press && pile == move.pile
+    }
+
     /** Writes [points] on the [line] of the table's [Sheet] with that label, in its seat's column. */
     @Serializable
     @SerialName("score")

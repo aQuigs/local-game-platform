@@ -52,6 +52,7 @@ import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.TowerPicture
 import com.sqftware.gamenight.table.TowerTune
 import com.sqftware.gamenight.table.Tube
+import com.sqftware.gamenight.table.Yard
 import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.atOnce
 import com.sqftware.gamenight.table.bare
@@ -156,6 +157,27 @@ class CueTest {
         assertCues(pond(reach = 100, isUp = true), pond(reach = 100, eaten = 1), Cue.DROP)
         assertCues(pond(strikes = 1), pond(x = 9, strikes = 3), Cue.MARBLES_MET)
         assertCues(pond(reach = 100), pond())
+    }
+
+    @Test
+    fun aYardIsHeardAsAnotherRacerStepsAlongOrFlipsOverAndAsABallLandsHome() {
+        fun yard(theirs: Yard.Racer, mine: Yard.Racer = Yard.Racer(), ball: Yard.Ball = Yard.Ball(Dye.RED, 38, 330, 28)) = shown().copy(
+            view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Yard(listOf(mine, theirs), listOf(ball))), kind = PieceKind.YARD))),
+        )
+        val going = Yard.Racer(3, presses = 3)
+        val nearBowl = Yard.Racer(Yard.STEPS - 1, presses = Yard.STEPS - 1)
+        val atBowl = nearBowl.pressed(isHard = false)
+        val rolling = Yard.Ball(Dye.RED, 60, 220, 28)
+        val home = Yard.Ball(Dye.RED, 73, 176, 28, isHome = true)
+
+        assertCues(yard(going), yard(going, ball = rolling))
+        assertCues(yard(going, ball = rolling), yard(going, ball = home), Cue.PIECE_DROPPED)
+        assertCues(yard(going), yard(going.pressed(isHard = false)), Cue.PRESS)
+        assertCues(yard(nearBowl), yard(nearBowl.pressed(isHard = true)), Cue.PRESS, Cue.FLIP)
+        assertCues(yard(atBowl), yard(atBowl.pressed(isHard = false)), Cue.PRESS)
+        assertCues(yard(going, ball = home), yard(going, ball = home))
+        // This seat's own is heard as it is pressed
+        assertCues(yard(going, mine = nearBowl), yard(going, mine = nearBowl.pressed(isHard = true)))
     }
 
     @Test

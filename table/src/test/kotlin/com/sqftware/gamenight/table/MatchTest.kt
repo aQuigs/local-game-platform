@@ -184,9 +184,8 @@ class MatchTest {
         assertEquals("only where a move is raced for", emptyList<Int>(), start.snapshot(Seat(0)).promptedSince)
     }
 
-    // Not from what prompted it, as it should be, since a host and a guest have to agree
     @Test
-    fun aPlayOfOnlySomeOfTheCardsOfferedIsTimedAlikeByTheHostAndTheGuest() {
+    fun aPlayOfOnlySomeOfTheCardsOfferedIsTimedFromWhatPromptedItByTheHostAndTheGuestAlike() {
         val offered = Move.Play(PileId("hand"), listOf(0, 1), PileId("pile"), most = 2)
         val race = object : Game<Countdown.State> by Scramble {
             override fun choices(state: Countdown.State, seat: Seat) = listOf(offered.then(prompt = "start") { made -> state.copy(left = made.positions.size) })
@@ -196,8 +195,8 @@ class MatchTest {
         val match = Match.start(race, players = 2, Rules.DEFAULT, seed = 0).play(Seat(0), offered, seen = 0)!!
         val some = offered.copy(positions = listOf(1))
 
-        assertEquals(listOf(0, 1), listOf(offered, some).map { match.timedFrom(Seat(0), it) })
-        assertEquals(listOf(0, 1), listOf(offered, some).map { match.snapshot(Seat(0)).timedFrom(it) })
+        assertEquals(listOf(0, 0), listOf(offered, some).map { match.timedFrom(Seat(0), it) })
+        assertEquals(listOf(0, 0), listOf(offered, some).map { match.snapshot(Seat(0)).timedFrom(it) })
         assertEquals("it is in the race too", listOf(0, 0), listOf(offered, some).map { match.play(Seat(0), it, seen = 1, took = 1.seconds)?.state?.left })
     }
 

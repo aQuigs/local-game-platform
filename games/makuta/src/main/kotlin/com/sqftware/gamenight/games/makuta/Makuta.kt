@@ -30,7 +30,7 @@ object Makuta : Game<MakutaState> {
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD
     override val hasHands = true
-    override val wire = 125
+    override val wire = 126
 
     internal val challenge = Move.Say("Challenge Makuta")
     internal val lay = Move.Say("Lay it")

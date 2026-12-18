@@ -104,6 +104,15 @@ class RaceTest {
         override val stats = Stats.none<List<Int>>()
     }
 
+    /** A button that each seat presses as often as it likes, and all are shown how often each has. */
+    private object Presses : Game<List<Int>> by Numbers {
+        val press = Move.Say("Press")
+
+        override fun start(players: Int, rules: Rules, seed: Long) = List(players) { 0 }
+
+        override fun choices(state: List<Int>, seat: Seat) = listOf(press.then(prompt = press) { state.mapIndexed { at, presses -> if (at == seat.index) presses + 1 else presses } })
+    }
+
     /** The host's end of a line that is slow both ways. */
     private class Slow(private val line: Connection, private val lag: (message: String) -> Duration) : Connection by line {
         override val incoming: Flow<String> = line.incoming.onEach { delay(lag(it)) }
@@ -168,6 +177,23 @@ class RaceTest {
         delay(1_000.milliseconds)
 
         assertEquals(listOf(3, 1), room.hostLink().snapshots.first().shown)
+    }
+
+    @Test
+    fun aMoveThatStandsAloneAndIsStillOfferedIsPlayedAsOftenAsItIsMadeWhileTheFirstIsHeld() = runTest {
+        val room = Room(Presses, host = "Ann", clock = testTimeSource)
+        seated(room, "Bea") { line -> Slow(line) { 100.milliseconds } }
+        room.deal()
+
+        val ann = room.hostLink()
+        val seen = ann.snapshots.first().version
+        repeat(3) {
+            ann.play(Presses.press, seen)
+            delay(20.milliseconds)
+        }
+        delay(1_000.milliseconds)
+
+        assertEquals(listOf(3, 0), ann.snapshots.first().shown)
     }
 
     @Test
@@ -411,6 +437,29 @@ class RaceTest {
 
         assertEquals(listOf(1, 0), runBlocking { brief.links[0].snapshots.first().shown })
     }
+
+    /** How long a race waits as a timer that leaves the race as it was runs out, and then until the next, where that is [isDeadline]. */
+    private fun waitsWhere(isDeadline: Boolean): List<Duration> {
+        val ticking = object : Game<Buzz.State> by Buzz {
+            override fun timer(state: Buzz.State) = 100.milliseconds
+            override fun timeUp(state: Buzz.State) = state.copy(times = state.times + 100.milliseconds)
+            override fun isDeadline(state: Buzz.State) = isDeadline
+        }
+        val pauses = mutableListOf<Duration>()
+        hosted(ticking) { pause, next -> pauses += pause; due += next }
+        due.removeFirst()()
+        due.clear()
+
+        return pauses
+    }
+
+    @Test
+    fun aMoveStillOnItsWayIsWaitedForAtADeadlineEvenOneThatChangesNothingItAnswers() =
+        assertEquals(listOf(100.milliseconds, LONGEST_WAIT * 2), waitsWhere(isDeadline = true))
+
+    @Test
+    fun timeThatOnlyGoesByGoesOnWithoutWaitingForMovesOnTheirWay() =
+        assertEquals(listOf(100.milliseconds, 100.milliseconds), waitsWhere(isDeadline = false))
 
     @Test
     fun theTimeOfARaceThatNobodyEntersRunsOut() {

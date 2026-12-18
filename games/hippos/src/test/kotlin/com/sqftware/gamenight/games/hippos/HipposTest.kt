@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.hippos
 
 import com.sqftware.gamenight.table.GameContract
+import com.sqftware.gamenight.table.Marble
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Pond
 import com.sqftware.gamenight.table.Rules

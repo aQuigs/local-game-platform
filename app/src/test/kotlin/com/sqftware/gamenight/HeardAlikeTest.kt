@@ -72,7 +72,7 @@ class HeardAlikeTest {
     }
 
     private fun ask(asked: String, made: Move?, seat: Seat, was: TableView, shown: TableView) {
-        val heard = moves(was, shown).toSet()
+        val heard = moves(was, shown, seat).toSet()
         if (made?.goesElsewhere == true && heard.isNotEmpty() && LATE.containsAll(heard)) late += "$asked: is only heard late, as $heard"
 
         val beats = (shown.piles.flatMap { it.pieces }.filterIsInstance<Prop>().flatMap { it.beats } + later(was, shown)).map { (heard, after) -> "${(heard as? Tune)?.tune ?: heard} $after" }
