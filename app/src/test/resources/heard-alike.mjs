@@ -7,7 +7,7 @@ for await (const line of createInterface({ input: process.stdin })) {
     const [asked, seat, app, was, shown] = JSON.parse(line);
     const pieces = shown.piles.flatMap((pile) => pile.pieces).filter(Boolean);
     const won = wins(was, shown, seat).map(({ seat, bets, ahead }) => `${seat} wins ${ahead} by [${bets.map(({ id, paid }) => `${id.name}${id.seat ?? ''} ${paid}`).join(', ')}]`);
-    const page = [...heard(was, shown).sort(), ...[...pieces.flatMap(beats), ...later(was, shown)].map((beat) => beat.join(' ')), ...won, ...[ticking(shown)].filter(Boolean).map(([cue, every]) => `${cue} every ${every}`)].join();
+    const page = [...heard(was, shown, seat).sort(), ...[...pieces.flatMap(beats), ...later(was, shown)].map((beat) => beat.join(' ')), ...won, ...[ticking(shown)].filter(Boolean).map(([cue, every]) => `${cue} every ${every}`)].join();
 
     console.log(page === app ? '' : `${asked}: the app has ${app}, the page ${page}`);
 }

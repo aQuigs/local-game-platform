@@ -76,6 +76,7 @@ import com.sqftware.gamenight.games.pig.PassThePigs
 import com.sqftware.gamenight.games.pig.Pig
 import com.sqftware.gamenight.games.popparade.PopParade
 import com.sqftware.gamenight.games.priceisright.PriceIsRight
+import com.sqftware.gamenight.games.puppyracers.PuppyRacers
 import com.sqftware.gamenight.games.ratscrew.RatScrew
 import com.sqftware.gamenight.games.resistance.Resistance
 import com.sqftware.gamenight.games.reversi.Reversi
@@ -186,6 +187,7 @@ val Catalog: List<Game<*>> = listOf(
     PopParade,
     PriceIsRight,
     PsychologicalJiuJitsu,
+    PuppyRacers,
     RatScrew,
     Resistance,
     Reversi,

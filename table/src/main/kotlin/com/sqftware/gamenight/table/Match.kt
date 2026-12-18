@@ -48,7 +48,7 @@ data class Snapshot(
     }
 
     /** The version from which the time taken over [move] is counted, or null when no seat has a move to race for. */
-    fun timedFrom(move: Move): Int? = if (promptedSince.isEmpty()) null else promptedSince.getOrNull(moves.indexOf(move)) ?: offeredSince
+    fun timedFrom(move: Move): Int? = if (promptedSince.isEmpty()) null else promptedSince.getOrNull(moves.indexOfFirst { it.covers(move) }) ?: offeredSince
 }
 
 /** Time that seats have, which is so much in all, and up at [end]. */
@@ -271,10 +271,15 @@ class Match<S> private constructor(
     }
 
     /** As [Game.movesStandAlone]. */
-    fun standsAlone(seat: Seat, move: Move): Boolean = game.movesStandAlone && prompts.getValue(seat)[move] != null
+    fun standsAlone(seat: Seat, move: Move): Boolean = game.movesStandAlone && prompt(seat, move) != null
 
     /** As [Snapshot.timedFrom]. */
-    fun timedFrom(seat: Seat, move: Move): Int = prompts.getValue(seat)[move]?.since ?: offeredSince.getValue(seat)
+    fun timedFrom(seat: Seat, move: Move): Int = prompt(seat, move)?.since ?: offeredSince.getValue(seat)
+
+    /** What prompted the move offered to [seat] that [move] is made as. */
+    private fun prompt(seat: Seat, move: Move): Prompt? = prompts.getValue(seat).let { offered ->
+        if (move in offered) offered[move] else offered.entries.firstOrNull { it.key.covers(move) }?.value
+    }
 
     companion object {
         /** How long a result stays for whoever has yet to put it away, who may have put their phone down or lost their line. */

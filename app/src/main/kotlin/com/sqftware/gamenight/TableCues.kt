@@ -8,6 +8,7 @@ import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PanelMake
+import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PilePlace
@@ -24,6 +25,7 @@ import com.sqftware.gamenight.table.SpringTray
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.Tube
+import com.sqftware.gamenight.table.Yard
 import com.sqftware.gamenight.ui.table.GOES_ON
 import com.sqftware.gamenight.ui.table.comparable
 import com.sqftware.gamenight.ui.table.isHollow
@@ -51,7 +53,7 @@ private const val A_FEW = 2
  * What a player should know of, now that they are shown [now] and were last shown [before], if anything yet. It may be that it is
  * [seat]'s turn, which a phone everyone plays around tells nobody.
  */
-fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = (before?.let { moves(it.view, now.view) }.orEmpty() + listOfNotNull(
+fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = (before?.let { moves(it.view, now.view, seat) }.orEmpty() + listOfNotNull(
     now.view.notice?.takeIf { before != null && it != before.view.notice }?.sound?.cue,
     when {
         now.outcome != null -> Cue.GAME_OVER.takeIf { before != null && before.outcome == null }
@@ -99,13 +101,12 @@ internal val TableView.ticking: Pair<Cue, Int>? get() = ticks?.let { every ->
     (if (isWound) Cue.CLOCKWORK else Cue.TICK) to every
 }
 
-/** What is heard of what has become of the pieces. The browser's page works out the same in `heard.js`. */
-internal fun moves(was: TableView, shown: TableView): List<Cue> {
+/** What is heard of what has become of the pieces, but for what [seat] heard as it made it. The browser's page works out the same in `heard.js`. */
+internal fun moves(was: TableView, shown: TableView, seat: Seat? = null): List<Cue> {
     val (before, now) = comparable(was, shown)
     val travels = travels(before, now)
     val dice = rolled(before, now).size
-    val ponds = before.ponds.zip(now.ponds)
-    val trays = before.trays.zip(now.trays)
+    val ponds = wholes<Pond>(before, now)
 
     return PieceKind.entries.mapNotNull { kind -> kind.heard(dice)?.takeIf { hasMoved(kind, before, now) } } + listOfNotNull(
         Cue.CHIPS_MOVED.takeIf { before.stakes != now.stakes || paid(before, now).isNotEmpty() },
@@ -116,13 +117,13 @@ internal fun moves(was: TableView, shown: TableView): List<Cue> {
         Cue.HEAD_SENT.takeIf { ponds.any { (then, pond) -> then.heads.zip(pond.heads).any { (old, new) -> new.isUp && !old.isUp } } },
         Cue.DROP.takeIf { ponds.any { (then, pond) -> pond.eaten > then.eaten } },
         Cue.MARBLES_MET.takeIf { ponds.any { (then, pond) -> pond.strikes > then.strikes } },
-        trays.firstNotNullOfOrNull { (then, tray) -> tray.heard(then) },
-    )
+        wholes<SpringTray>(before, now).firstNotNullOfOrNull { (then, tray) -> tray.heard(then) },
+    ) + wholes<Yard>(before, now).flatMap { (then, yard) -> yard.heard(then, seat) }
 }
 
-private val TableView.ponds get() = piles.flatMap { it.pieces }.filterIsInstance<Pond>()
-
-private val TableView.trays get() = piles.mapNotNull { it.pieces.firstOrNull() as? SpringTray }
+/** Each [T] that a pile is drawn as a whole of, as it was [before] and is [now]. */
+private inline fun <reified T : Piece> wholes(before: TableView, now: TableView) =
+    listOf(before, now).map { view -> view.piles.mapNotNull { it.pieces.firstOrNull() as? T } }.let { (was, are) -> was.zip(are) }
 
 /** The bar's jump, or a disc lifted out that was held tight or was loose. */
 private fun SpringTray.heard(then: SpringTray): Cue? {
@@ -134,6 +135,17 @@ private fun SpringTray.heard(then: SpringTray): Cue? {
         gone.isNotEmpty() -> Cue.LOOSE_ONE_TAKEN
         else -> null
     }
+}
+
+/** A racer pressed a step along, its head flipped over at an end, or the ball it pushed dropped into its side yard. [seat]'s own racer is heard as it is pressed. */
+private fun Yard.heard(then: Yard, seat: Seat?): List<Cue> {
+    val racers = then.racers.zip(racers).filterIndexed { at, _ -> at != seat?.index }
+
+    return listOfNotNull(
+        Cue.PRESS.takeIf { racers.any { (old, new) -> new.presses > old.presses } },
+        Cue.FLIP.takeIf { racers.any { (old, new) -> new.isComingBack != old.isComingBack } },
+        Cue.PIECE_DROPPED.takeIf { then.balls.zip(balls).any { (old, new) -> old.isPushed && new.home != null } },
+    )
 }
 
 private fun hasMoved(kind: PieceKind, before: TableView, now: TableView): Boolean {
@@ -169,7 +181,7 @@ private fun PieceKind.heard(dice: Int): Cue? = when (this) {
     PieceKind.PIG -> Cue.PIGS_ROLLED
     PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN
     PieceKind.SPINNER -> Cue.WHEEL_SPUN
-    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.PROP, PieceKind.WHEEL -> null
+    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.PROP, PieceKind.WHEEL -> null
 }
 
 private val Sound.cue: Cue get() = when (this) {

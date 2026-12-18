@@ -2092,9 +2092,12 @@ button.card.can:hover { transform: translateY(-4px); }
 .pond { width: min(100cqw, 100cqh - 2.4rem); background: url(pond.webp) 0 0 / 100%; touch-action: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
 .pond :is(.marble, .head) { transition: transform 66ms linear; }
 .shared:has(.tube) small { min-height: 1.2em; }
-.tube canvas { display: block; width: min(100cqw, (100cqh - 3.4rem) * .62); margin: auto; touch-action: none; -webkit-tap-highlight-color: transparent; cursor: grab; }
+.live canvas { display: block; margin: auto; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.tube canvas { width: min(100cqw, (100cqh - 3.4rem) * .62); cursor: grab; }
 .table:has(.springtray) .shared { flex: 1 0 190px; container-type: size; }
 /* What room the pieces out of play and the notice leave, and as tall to its width as the picture in springtray.js */
 .springtray { flex: 1 1 0; align-self: stretch; min-height: 0; container-type: size; }
 .springtray canvas { display: block; width: min(100cqw, 100cqh * .732); margin: auto; -webkit-tap-highlight-color: transparent; cursor: pointer; }
-.desk-board canvas { display: block; width: min(100cqw, (100cqh - 2.4rem) / 1.18); margin: auto; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.yard canvas { width: min(100cqw, (100cqh - 2.4rem) * 21.2 / 41); background: url(yard.webp) 0 0 / 100%; cursor: pointer; }
+button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius: 0; background: none; }
+.desk-board canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.18); }

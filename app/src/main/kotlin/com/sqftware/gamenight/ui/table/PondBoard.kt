@@ -21,10 +21,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.changedToDown
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -90,16 +87,13 @@ private fun Ponded(table: PileView, newest: State<Snapshot?>?, seat: Seat?, touc
             .testTag(pileTag(pile.id))
             .semantics { contentDescription = pile.label.shown() }
             .systemGestureExclusion()
-            .pointerInput(Unit) { awaitPointerEventScope { while (true) if (awaitPointerEvent().changes.any { it.changedToDown() }) onChomp() } }
+            .onEachDown { onChomp() }
             .rotate(-90f * side)
             .pictured(boards)
             // A layer of their own, so that the board is not drawn again as they move
             .graphicsLayer {}
             .drawBehind {
-                withTransform({
-                    scale(size.width / SIDE, size.width / SIDE, Offset.Zero)
-                    translate(SIDE / 2, SIDE / 2)
-                }) {
+                inPicture(Rect(Offset.Zero, SIDE / 2)) {
                     for ((dye, at) in marbles) put(OrbSheet, orb, Rect(at.value, MARBLE), dye.ordinal, row = 1)
                     heads.forEachIndexed { at, head ->
                         val (nose, larger) = head.value

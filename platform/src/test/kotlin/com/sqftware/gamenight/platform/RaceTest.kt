@@ -104,6 +104,15 @@ class RaceTest {
         override val stats = Stats.none<List<Int>>()
     }
 
+    /** A button that each seat presses as often as it likes, and all are shown how often each has. */
+    private object Presses : Game<List<Int>> by Numbers {
+        val press = Move.Say("Press")
+
+        override fun start(players: Int, rules: Rules, seed: Long) = List(players) { 0 }
+
+        override fun choices(state: List<Int>, seat: Seat) = listOf(press.then(prompt = press) { state.mapIndexed { at, presses -> if (at == seat.index) presses + 1 else presses } })
+    }
+
     /** The host's end of a line that is slow both ways. */
     private class Slow(private val line: Connection, private val lag: (message: String) -> Duration) : Connection by line {
         override val incoming: Flow<String> = line.incoming.onEach { delay(lag(it)) }
@@ -168,6 +177,23 @@ class RaceTest {
         delay(1_000.milliseconds)
 
         assertEquals(listOf(3, 1), room.hostLink().snapshots.first().shown)
+    }
+
+    @Test
+    fun aMoveThatStandsAloneAndIsStillOfferedIsPlayedAsOftenAsItIsMadeWhileTheFirstIsHeld() = runTest {
+        val room = Room(Presses, host = "Ann", clock = testTimeSource)
+        seated(room, "Bea") { line -> Slow(line) { 100.milliseconds } }
+        room.deal()
+
+        val ann = room.hostLink()
+        val seen = ann.snapshots.first().version
+        repeat(3) {
+            ann.play(Presses.press, seen)
+            delay(20.milliseconds)
+        }
+        delay(1_000.milliseconds)
+
+        assertEquals(listOf(3, 0), ann.snapshots.first().shown)
     }
 
     @Test

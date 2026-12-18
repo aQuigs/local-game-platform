@@ -18,6 +18,7 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
         is Move.Write -> listOf(move.least, move.most).distinct().map { move.copy(text = "${Move.Write.keys(move.signs).first(move::takes)}".repeat(it)) }
         is Move.Roll -> listOf(emptyList(), move.kept.drop(1)).map { move.copy(kept = it) }.distinct()
         is Move.Flick -> listOf(move.copy(ahead = Move.Flick.SLOWEST), move.copy(aside = -Move.Flick.FASTEST, ahead = Move.Flick.FASTEST))
+        is Move.Press -> listOf(move, move.copy(isHard = !move.isHard))
         else -> listOf(move)
     }
 
@@ -34,6 +35,7 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
         // Using the table's feature makes it, which no touch does
         is Move.Use -> true
         is Move.Flick -> untouched.flick?.covers(move) == true
+        is Move.Press -> untouched.press?.covers(move) == true
         is Move.Write -> move == Offer(view, moves, chosen = move).written
     }
 

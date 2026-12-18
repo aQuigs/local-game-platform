@@ -1,11 +1,10 @@
 import { h } from './dom.js';
 import { SLOP, follow } from './drag.js';
-import { live, mix } from './live.js';
+import { live, mix, tilt } from './live.js';
 
 // All as in the app's TubeBoard.kt, which says why, in a marble's radii
 
-const PITCH = 35 * Math.PI / 180;
-const [SIN, COS] = [Math.sin(PITCH), Math.cos(PITCH)];
+const { cos: COS, seen, nearness } = tilt(35);
 
 // From the left, from the top, and how wide and high
 const PICTURE = [-12.3, -22.7, 24.6, 39.6];
@@ -31,7 +30,7 @@ const INKS = { RED: ['#8f1218', '#e8262b', '#ff8f86'], YELLOW: ['#a87c00', '#f7d
 // How many pixels to each, on a canvas that is shown smaller
 const FINE = 40;
 
-const { glide, picture, redraw } = live('.tube canvas', draw, (from, to, by) => ({
+const { glide, put, redraw } = live('.tube canvas', draw, (from, to, by) => ({
     // One that goes back up is there at once
     marbles: to.marbles.map((at, index) => (at[2] > from.marbles[index][2] + 10 ? at : mix(from.marbles[index], at, by))),
     outs: Object.fromEntries(Object.entries(to.outs).map(([hole, out]) => [hole, mix(from.outs[hole] ?? out, out, by)])),
@@ -43,8 +42,6 @@ let turn = .35;
 let parts = [];
 
 const turned = ([x, y, z], angle) => [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle), z];
-const seen = ([x, y, z]) => [x, -z * COS - y * SIN];
-const nearness = ([, y, z]) => z * SIN - y * COS;
 const isOutside = ([x, y]) => Math.hypot(x, y) > RADIUS;
 const holeAt = ({ column, row }) => [Math.cos(column * 2 * Math.PI / COLUMNS) * RADIUS, Math.sin(column * 2 * Math.PI / COLUMNS) * RADIUS, .6 + row * .95];
 
@@ -82,15 +79,11 @@ function draw(pen, { marbles: all, outs }) {
     pen.setTransform(FINE, 0, 0, FINE, -PICTURE[0] * FINE, -PICTURE[1] * FINE);
     pen.clearRect(...PICTURE);
 
-    const put = (name, [x, y, wide, high], columns = 1, rows = 1, column = 0, row = 0) => {
-        const image = picture(name);
-        if (image) pen.drawImage(image, column * image.width / columns, row * image.height / rows, image.width / columns, image.height / rows, x, y, wide, high);
-    };
     const ball = ({ at, index }) => {
         const [x, y] = seen(at);
         const look = index * 7 % 20;
 
-        put('catseyes', [x - 1, y - 1, 2, 2], 5, 4, look % 5, Math.floor(look / 5));
+        put(pen, 'catseyes', [x - 1, y - 1, 2, 2], 5, 4, look % 5, Math.floor(look / 5));
     };
     const rod = ({ place, dye: ink, ends: [[ax, ay], [bx, by]], thick: [thick, thin] }) => {
         const length = Math.max(Math.hypot(bx - ax, by - ay), 1e-3);
@@ -141,14 +134,14 @@ function draw(pen, { marbles: all, outs }) {
     ].sort(([a], [b]) => a - b);
     const name = `tube${dye.toLowerCase()}`;
 
-    put('kerplunk', LOGO);
-    put('tubebase', BASE, 2, 2, front % 2, Math.floor(front / 2));
+    put(pen, 'kerplunk', LOGO);
+    put(pen, 'tubebase', BASE, 2, 2, front % 2, Math.floor(front / 2));
     trays.filter(({ at }) => at[1] > 0).forEach(ball);
     outside.filter(({ middle }) => middle[1] > 0).forEach(rod);
-    put(name, TUBE, 2);
+    put(pen, name, TUBE, 2);
     holes(true);
     inside.forEach(([, putIt]) => putIt());
-    put(name, TUBE, 2, 1, 1);
+    put(pen, name, TUBE, 2, 1, 1);
     holes(false);
     trays.filter(({ at }) => at[1] <= 0).forEach(ball);
     outside.filter(({ middle }) => middle[1] <= 0).forEach(rod);

@@ -187,8 +187,24 @@ export function ticking({ piles, ticks }) {
     return [isWound ? 'CLOCKWORK' : 'TICK', ticks];
 }
 
-const pondOf = ({ piles }) => piles.map(({ pieces }) => pieces[0]).find((piece) => piece?.type === 'pond');
-const trayOf = ({ piles }) => piles.map(({ pieces }) => pieces[0]).find((piece) => piece?.type === 'springTray');
+/** The piece of `type` that a pile of a view is drawn as a whole of. */
+const wholeOf = (type) => ({ piles }) => piles.map(({ pieces }) => pieces[0]).find((piece) => piece?.type === type);
+
+/** Whether a ball of a yard is pushed by its racer, as the app's `Yard.Ball`. */
+export const isPushed = ({ track, home }) => track !== undefined && home === undefined;
+
+/** What is heard of a yard, as the app's `heard` of one: a racer pressed a step along, its head flipped over at an end, or the ball it pushed dropped into its side yard. `seat`'s own racer is heard as it is pressed. */
+function yardHeard(then, yard, seat) {
+    if (!then || !yard) return [];
+    const racers = yard.racers.map((racer, at) => [then.racers[at], racer]).filter((_, at) => at !== seat);
+    const heard = {
+        PRESS: racers.some(([old, racer]) => (racer.presses ?? 0) > (old.presses ?? 0)),
+        FLIP: racers.some(([old, racer]) => !old.isComingBack !== !racer.isComingBack),
+        PIECE_DROPPED: yard.balls.some((ball, at) => isPushed(then.balls[at]) && ball.home !== undefined),
+    };
+
+    return Object.keys(heard).filter((cue) => heard[cue]);
+}
 
 // A mark of the ruler, as SpringTray.TICK
 const TICK = 806;
@@ -202,12 +218,12 @@ function trayHeard(then, tray) {
     return gone.length > 0 ? 'LOOSE_ONE_TAKEN' : null;
 }
 
-/** What is heard as a table shown as one view comes to be shown as another, as the app's cues are called. */
-export function heard(was, shown) {
+/** What is heard as a table shown as one view comes to be shown as another, as the app's cues are called, but for what `seat` heard as it made it. */
+export function heard(was, shown, seat) {
     const [before, now] = comparable(was, shown);
     const traveled = travels(before, now);
-    const [then, pond] = [before, now].map(pondOf);
-    const tray = trayHeard(...[before, now].map(trayOf));
+    const [then, pond] = [before, now].map(wholeOf('pond'));
+    const tray = trayHeard(...[before, now].map(wholeOf('springTray')));
     const others = {
         CHIPS_MOVED: staked(before) !== staked(now) || paid(before, now).length > 0,
         HANDFUL_TAKEN: isHandful(before, now),
@@ -221,5 +237,5 @@ export function heard(was, shown) {
     };
     const moved = Object.keys(MOVED).filter((cue) => MOVED[cue].some((kind) => hasMoved(kind, before, now)));
 
-    return [...new Set([...moved, ...Object.keys(others).filter((cue) => others[cue])])];
+    return [...new Set([...moved, ...Object.keys(others).filter((cue) => others[cue]), ...yardHeard(...[before, now].map(wholeOf('yard')), seat)])];
 }

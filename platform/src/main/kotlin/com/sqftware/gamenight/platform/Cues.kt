@@ -91,6 +91,10 @@ enum class Cue : Heard {
     HELD_ONE_TAKEN,
     BAR_JUMPED,
 
+    /** A racer's button pressed, which ratchets it a step, and its head flipped over at an end of its track. */
+    PRESS,
+    FLIP,
+
     KNOCK,
     BUST,
     BLAST,

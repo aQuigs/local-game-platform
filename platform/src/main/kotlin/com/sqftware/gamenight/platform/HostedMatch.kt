@@ -178,8 +178,8 @@ internal class HostedMatch(
 
         when {
             holding != null -> Unit
-            // As a second tap before the first is played would be
-            !match.accepts(seat, move, seen) || held.any { it.seat == seat && (it.move == move || !match.standsAlone(seat, move)) } -> Unit
+            // As a second tap before the first is played would be, unless a move stands alone, which is played again only if it is still offered then
+            !match.accepts(seat, move, seen) || held.any { it.seat == seat && !match.standsAlone(seat, move) } -> Unit
             match.isRace -> hold(seat, move, seen, after)
             else -> take(Step.Made(seat, move, seen))
         }
