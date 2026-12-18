@@ -39,7 +39,7 @@ const PICKED = [[.07, '#fff']];
 // How many pixels to each, on a canvas that is shown smaller
 const FINE = 60;
 
-const { picture, redraw } = live('.springtray canvas', draw, (from, to) => to);
+const { put, redraw } = live('.springtray canvas', draw);
 
 // What is shown and what it was on its way from since when, what flies out since when, how a disc looks and what touches it, and which is held
 let shown;
@@ -82,11 +82,7 @@ function draw(pen) {
     pen.setTransform(FINE, 0, 0, FINE, -PICTURE[0] * FINE, -PICTURE[1] * FINE);
     pen.clearRect(...PICTURE);
 
-    const put = (name, [x, y, wide, high], columns = 1, rows = 1, column = 0, row = 0) => {
-        const image = picture(name);
-        if (image) pen.drawImage(image, column * image.width / columns, row * image.height / rows, image.width / columns, image.height / rows, x, y, wide, high);
-    };
-    const disc = (size, variant, [x, y]) => put('springdiscs', [x - DISC, y - DISC, 2 * DISC, 2 * DISC], VARIANTS, SIZES.length, variant, size);
+    const disc = (size, variant, [x, y]) => put(pen, 'springdiscs', [x - DISC, y - DISC, 2 * DISC, 2 * DISC], VARIANTS, SIZES.length, variant, size);
     const ring = ({ size, at: [x, y] }, away, strokes) => strokes.forEach(([wide, ink]) => {
         pen.strokeStyle = ink;
         pen.lineWidth = wide;
@@ -97,18 +93,18 @@ function draw(pen) {
     const coilTop = WALL + bar + BAR - ROD_Z * K;
     const coilEnd = L - WALL - ROD_Z * K;
 
-    put('boobytrap', LOGO);
-    put('springtray', TRAY, 2);
+    put(pen, 'boobytrap', LOGO);
+    put(pen, 'springtray', TRAY, 2);
     discs.map((each, index) => each && { ...each, index }).filter(Boolean).sort((a, b) => a.at[1] - b.at[1]).forEach(({ size, at, index }) => {
         pen.globalAlpha = looks(index)[0] === 'dim' ? DIM : 1;
         disc(size, index % VARIANTS, at);
     });
     pen.globalAlpha = 1;
-    put('springbar', [BAR_AT[0], WALL + bar + BAR_AT[1], BAR_AT[2], BAR_AT[3]]);
-    if (coilEnd > coilTop) put('springcoil', [COIL[0], coilTop, COIL[1], coilEnd - coilTop]);
+    put(pen, 'springbar', [BAR_AT[0], WALL + bar + BAR_AT[1], BAR_AT[2], BAR_AT[3]]);
+    if (coilEnd > coilTop) put(pen, 'springcoil', [COIL[0], coilTop, COIL[1], coilEnd - coilTop]);
     if (discs[held]) ring(discs[held], .12, HELD);
     discs.forEach((each, index) => each && looks(index)[0] === 'picked' && ring(each, .06, PICKED));
-    put('springtray', TRAY, 2, 1, 1);
+    put(pen, 'springtray', TRAY, 2, 1, 1);
 
     for (const { spot, size, at: [x, y], high, heading, time, far } of flying) {
         const t = Math.min((now - flown) / time, 1);

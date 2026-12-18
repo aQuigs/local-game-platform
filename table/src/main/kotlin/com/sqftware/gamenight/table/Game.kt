@@ -192,6 +192,12 @@ interface Game<S> {
     /** How long seats have from when this last changed, or from their last [timeUp], until the next, or null while nothing is timed. */
     fun timer(state: S): Duration? = null
 
+    /**
+     * Whether the end of that time is a deadline, which a move made just before it is to beat even while still on its way, as the price
+     * of an offer drops. Not where time only goes by, as balls roll on, which a move does much the same before as after.
+     */
+    fun isDeadline(state: S): Boolean = true
+
     /** Whether seats see how much of that they have left. */
     fun showsTimer(state: S): Boolean = true
 

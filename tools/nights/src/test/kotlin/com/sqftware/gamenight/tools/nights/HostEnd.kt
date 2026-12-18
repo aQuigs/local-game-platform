@@ -162,7 +162,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         val TOPPED = setOf("stockpile")
 
         /** What the games call the piles everyone sees, less any number they give one, and those that are turned over in play. */
-        val OPEN = setOf("faceUp", "paper", "tray", "pile", "winnings", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "start", "train", "engine", "left", "right", "played", "ahead", "turnedUp", "middle", "laid", "meld", "bid", "taken", "discs", "blocks", "marks", "die", "color", "board", "purse", "treasury", "lost", "deeds", "stones", "captured", "missions", "tokens", "vote", "set", "pad", "pond", "tube", "pulled", "desk", "pool", "papers", "spoons", "spoon", "shown", "build", "kept", "titles", "pen") + setOf("hole", "lower", "upper", "faceDown", "dice", "forehead")
+        val OPEN = setOf("faceUp", "paper", "tray", "pile", "winnings", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "start", "train", "engine", "left", "right", "played", "ahead", "turnedUp", "middle", "laid", "meld", "bid", "taken", "discs", "blocks", "marks", "die", "color", "board", "purse", "treasury", "lost", "deeds", "stones", "captured", "missions", "tokens", "vote", "set", "pad", "pond", "yard", "tube", "pulled", "desk", "pool", "papers", "spoons", "spoon", "shown", "build", "kept", "titles", "pen") + setOf("hole", "lower", "upper", "faceDown", "dice", "forehead")
     }
 }
 

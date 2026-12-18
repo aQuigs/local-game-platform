@@ -68,6 +68,8 @@ const CUES = {
     BAR_JUMPED: sound('sprung', 1),
     TICK: sound('tick', 1),
     CLOCKWORK: sound('clockwork', 1),
+    PRESS: sound('press', 1),
+    FLIP: sound('flip', 1),
 };
 
 const OVER = sound('game_over');
@@ -147,6 +149,7 @@ const act = {
         }
     },
 
+    /** Sends `move` where it is live, and says so with true, never false, which would cancel the click it is the onclick of. */
     play(move) {
         const { showing } = line.state;
         const from = showing.moves.find((offer) => covers(offer, move));
@@ -163,7 +166,11 @@ const act = {
         const at = triedAt(move);
         tried = at ? { at: keyOf(at), on: showing } : null;
         line.play(move);
+        return true;
     },
+
+    // What this phone alone hears of a move made here, before the host's view of it comes back
+    hear: (cue) => CUES[cue](),
 
     // Only where it is offered, which a host that knows no such move never does
     use(feature) {
@@ -312,7 +319,7 @@ function changed() {
     if (match !== offered.match || offeredSince !== offered.offeredSince) {
         const before = match === offered.match ? live : new Map();
         const now = performance.now();
-        const settle = view?.hasChoices === false ? 0 : SETTLE;
+        const [settle, glimpse] = view?.hasChoices === false ? [0, 0] : [SETTLE, GLIMPSE];
         const written = moves.map((move) => JSON.stringify(move));
         // The buttons beside a word that has gone may now be where it was, with a click meant for it on its way
         const areMoved = [...before.keys()].some((move) => JSON.parse(move).type === 'say' && !written.includes(move));
@@ -331,7 +338,7 @@ function changed() {
             const held = (made && covers(move, made)) || (move.type === 'say' && (areMoved || (made?.type === 'play' && before.has(text) && !raced.has(text))));
             const since = isUncovered(move, text) ? undefined : before.get(text);
 
-            return [text, held ? now + settle : (since ?? now + (raced.has(text) ? GLIMPSE : settle))];
+            return [text, held ? now + settle : (since ?? now + (raced.has(text) ? glimpse : settle))];
         }));
         offered = { match, offeredSince, raced };
         made = null;
@@ -346,7 +353,7 @@ function changed() {
     let won = [];
     if (showing && last?.match === showing.match) {
         won = wins(last.view, showing.view, line.state.place.seat);
-        for (const cue of heard(last.view, showing.view)) CUES[cue]();
+        for (const cue of heard(last.view, showing.view, line.state.place.seat)) CUES[cue]();
         for (const [cue, after] of later(last.view, showing.view)) setTimeout(CUES[cue], after);
         if (showing.places && !last.places) OVER();
         if (JSON.stringify(last.view.notice) !== JSON.stringify(showing.view.notice)) SAID[showing.view.notice?.sound]?.();

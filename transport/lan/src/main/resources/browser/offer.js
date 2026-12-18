@@ -34,10 +34,11 @@ export const FASTEST = 20000;
 export const isSame = (one, other) => JSON.stringify(one) === JSON.stringify(other);
 
 /** Whether a seat offered `offered` may make `move`, as the app's `Move.covers` has it. */
-export const covers = (offered, move) => ({ roll: coversRoll, write: coversWritten, flick: coversFlick, arrange: coversArranged }[offered.type] ?? coversOther)(offered, move);
+export const covers = (offered, move) => ({ roll: coversRoll, write: coversWritten, flick: coversFlick, press: coversPress, arrange: coversArranged }[offered.type] ?? coversOther)(offered, move);
 
 const coversRoll = (offered, move) => move.type === 'roll' && keyOf(offered.pile) === keyOf(move.pile) && (move.kept ?? []).every((position) => offered.kept?.includes(position));
 const coversFlick = (offered, move) => move.type === 'flick' && keyOf(offered.pile) === keyOf(move.pile) && Math.abs(move.aside) <= FASTEST && move.ahead >= SLOWEST && move.ahead <= FASTEST;
+const coversPress = (offered, move) => move.type === 'press' && keyOf(offered.pile) === keyOf(move.pile);
 const coversArranged = ({ pieces, to }, { type, from, positions, to: onto, most, word }) => type === 'play' && most === 1 && !word && positions.length === 1
     && keyOf(onto) !== keyOf(from) && to.some((pile) => keyOf(pile) === keyOf(onto)) && pieces.some(({ pile, position }) => pieceAt(pile, position) === pieceAt(from, positions[0]));
 const isOf = (offered, write) => isSame({ ...offered, text: '' }, { ...write, text: '' });
@@ -104,6 +105,7 @@ export class Offer {
         this.says = words.filter((say) => ![...this.inPlace.values()].includes(say));
         [this.write] = kind('write');
         [this.flick] = kind('flick');
+        [this.press] = kind('press');
         const typed = this.write && isOf(this.write, chosen) ? chosen : this.write;
         this.typed = typed && { ...typed, text: typed.text ?? '' };
         const written = typed && { ...this.typed, text: this.typed.text.trimEnd() };

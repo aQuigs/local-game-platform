@@ -22,7 +22,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalResources
@@ -43,16 +42,12 @@ import com.sqftware.gamenight.ui.pieces.PictureSheet
 import com.sqftware.gamenight.ui.pieces.put
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.hypot
-import kotlin.math.sin
 
 // All as in the page's tube.js, in a marble's radii
 
 /** How far down everything is seen from, as in tools/kerplunk.html. */
-private const val PITCH = 35 * PI / 180
-private val Sin = sin(PITCH).toFloat()
-private val Cos = cos(PITCH).toFloat()
+private val Pitch = Tilt(35)
 
 /** What is in the picture, from the middle of the tube and up from where its holes start, and where each part of it goes. */
 private val Picture = Rect(-12.3f, -22.7f, 12.3f, 16.9f)
@@ -95,11 +90,9 @@ internal val TubeBoard = Whole(Picture.height / Picture.width) { pile, ui, touch
 }
 
 /** Where it is seen, down from where the holes start. */
-internal val Aloft.seen get() = Offset(x, -z * Cos - y * Sin)
+internal val Aloft.seen get() = Pitch.seen(this)
 
-private val Aloft.nearness get() = z * Sin - y * Cos
-
-private fun between(from: Aloft, to: Aloft, by: Float) = Aloft(lerp(from.x, to.x, by), lerp(from.y, to.y, by), lerp(from.z, to.z, by))
+private val Aloft.nearness get() = Pitch.nearness(this)
 
 private fun Stick.Hole.aloft() = Aloft(x.toFloat(), y.toFloat(), z.toFloat())
 
@@ -174,10 +167,7 @@ private fun Standing(table: PileView, newest: State<Snapshot?>?, seat: Seat?, to
             }
             .graphicsLayer {}
             .drawBehind {
-                withTransform({
-                    scale(size.width / Picture.width, size.width / Picture.width, Offset.Zero)
-                    translate(-Picture.left, -Picture.top)
-                }) {
+                inPicture(Picture) {
                     Drawing(this, pictures).draw(tube.dye, front, turned, marbles(), parts) { touch?.offer?.isPicked(pile.id, it + 1) == true }
                 }
             },
@@ -217,7 +207,7 @@ private class Drawing(private val scope: DrawScope, private val pictures: Map<Pi
     private fun ball(index: Int, at: Aloft) = (index * 7 % 20).let { put(balls, Rect(at.seen, 1f), it % 5, it / 5) }
 
     private fun holes(turned: Float, isBehind: Boolean) {
-        val high = 0.54f * Cos
+        val high = 0.54f * Pitch.cos
 
         for (column in 0 until Stick.COLUMNS) {
             val across = Stick.Hole(column, 0).aloft().turned(turned)

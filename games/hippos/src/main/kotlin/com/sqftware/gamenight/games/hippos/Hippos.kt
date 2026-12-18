@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Marble
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -79,7 +80,7 @@ object Hippos : Game<HipposState> {
     override fun start(players: Int, rules: Rules, seed: Long): HipposState {
         val random = Random(seed)
         // As many from each corner, clear of the heads
-        val marbles = (0 until MARBLES).associateWith { Marble.fromRim(quarter = it % 4, degrees = 21 + it / 4 * 12, random) }
+        val marbles = (0 until MARBLES).associateWith { fromRim(quarter = it % 4, degrees = 21 + it / 4 * 12, random) }
 
         return HipposState(seats(players).map { Hippo(side = it.quarter(players)) }, marbles, rules[golden], seed)
     }

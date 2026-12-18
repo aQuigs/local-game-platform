@@ -18,25 +18,33 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.input.pointer.changedToDown
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import androidx.compose.ui.util.lerp
 import com.sqftware.gamenight.table.Gallows
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Snapshot
+import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
 /** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. One that [isAsWide] takes all the width, however little its height. */
 internal class Whole(val aspect: Float, val share: Float = 1f, val isAsWide: Boolean = false, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
 
-internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.TRAY)
+internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.YARD, PieceKind.TRAY)
 
 /** Whether what is in a pile of these moves many times a second, so that it is drawn by itself from the newest snapshot, in all the height there is. */
-internal val PieceKind.isLive: Boolean get() = this == PieceKind.POND || this == PieceKind.TUBE || this == PieceKind.DESK
+internal val PieceKind.isLive: Boolean get() = this == PieceKind.POND || this == PieceKind.TUBE || this == PieceKind.DESK || this == PieceKind.YARD
 
 /** How long what is in one takes to get to where it is now, which is as long as until it is somewhere else. */
 internal const val GLIDE_MILLIS = 66
@@ -50,6 +58,34 @@ internal data class Aloft(val x: Float, val y: Float, val z: Float) {
     fun turned(angle: Float) = (cos(angle) to sin(angle)).let { (cos, sin) -> Aloft(x * cos - y * sin, x * sin + y * cos, z) }
 
     operator fun minus(other: Aloft) = Aloft(x - other.x, y - other.y, z - other.z)
+}
+
+internal fun between(from: Aloft, to: Aloft, by: Float) = Aloft(lerp(from.x, to.x, by), lerp(from.y, to.y, by), lerp(from.z, to.z, by))
+
+/** A board seen from so many [degrees] down from level: where a point of it is [seen], and how near it is, the nearest the most. */
+internal class Tilt(degrees: Int) {
+    private val sin = sin(degrees * PI / 180).toFloat()
+    val cos = cos(degrees * PI / 180).toFloat()
+
+    fun seen(at: Aloft) = Offset(at.x, -at.z * cos - at.y * sin)
+
+    fun nearness(at: Aloft) = at.z * sin - at.y * cos
+}
+
+/** Draws in the units of a [picture] as wide as this, from its corner. */
+internal fun DrawScope.inPicture(picture: Rect, draw: DrawScope.() -> Unit) = (size.width / picture.width).let { unit ->
+    withTransform({
+        scale(unit, unit, Offset.Zero)
+        translate(-picture.left, -picture.top)
+    }, draw)
+}
+
+/**
+ * Does [action] where each finger comes down, however many are down already, in widths of what is touched from its corner. It is the first
+ * [action] given, so it reads what changes from state.
+ */
+internal fun Modifier.onEachDown(action: (Offset) -> Unit) = pointerInput(Unit) {
+    awaitPointerEventScope { while (true) awaitPointerEvent().changes.firstOrNull { it.changedToDown() }?.let { action(it.position / size.width.toFloat()) } }
 }
 
 /** What is on its way [to] where it is now from wherever it was, as [between] has it, in so many [millis]. */
@@ -88,6 +124,7 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp) {
         PieceKind.TUBE -> TubeBoard
         PieceKind.SPRING_TRAY -> SpringTrayBoard
         PieceKind.DESK -> DeskBoard
+        PieceKind.YARD -> YardBoard
         PieceKind.PAD -> pads
         PieceKind.WORD_CARD -> WordCardWhole
         PieceKind.STRIP -> paperStrips(pieces.size)

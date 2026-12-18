@@ -182,12 +182,8 @@ private fun Sprung(pile: PileView, touch: Touch.Pieces?, modifier: Modifier) {
             .pointerInput(Unit) { detectTapGestures { onTap(it / (size.width / Picture.width) + Picture.topLeft) } }
             .graphicsLayer {}
             .drawBehind {
-                val inch = size.width / Picture.width
-                withTransform({
-                    scale(inch, inch, Offset.Zero)
-                    translate(-Picture.left, -Picture.top)
-                }) {
-                    TrayDrawing(this, pictures, inch).draw(packed(), spring.held, ::isPicked, ::isDim, flying, flight.value)
+                inPicture(Picture) {
+                    TrayDrawing(this, pictures, size.width / Picture.width).draw(packed(), spring.held, ::isPicked, ::isDim, flying, flight.value)
                 }
             },
     )

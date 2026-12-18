@@ -3,23 +3,26 @@ const GLIDE = 66;
 
 export const mix = (a, b, by) => a.map((each, at) => each + (b[at] - each) * by);
 
-/** What `paint` draws by itself on the canvas at `selector`, on its way to where it is now from wherever it was, as `between` has it. */
+/** A board seen from so many `degrees` down from level: where a point of it is seen, and how near it is, the nearest the most, as the app's `Tilt`. */
+export function tilt(degrees) {
+    const [sin, cos] = [Math.sin(degrees * Math.PI / 180), Math.cos(degrees * Math.PI / 180)];
+
+    return { cos, seen: ([x, y, z]) => [x, -z * cos - y * sin], nearness: ([, y, z]) => z * sin - y * cos };
+}
+
+/** What `paint` draws by itself on the canvas at `selector`, and if `between` is given, on its way to where it is now from wherever it was, as that has it. */
 export function live(selector, paint, between) {
     const pictures = {};
-    let from;
-    let to;
-    let since = 0;
+    const ways = [];
     let isDue = false;
-
-    const passed = () => Math.min((performance.now() - since) / GLIDE, 1);
 
     function draw() {
         isDue = false;
         const pen = document.querySelector(selector)?.getContext('2d');
         if (!pen) return;
 
-        paint(pen, between(from, to, passed()));
-        if (passed() < 1) redraw();
+        paint(pen, way?.now());
+        if (ways.some((each) => each.isMoving())) redraw();
     }
 
     function redraw() {
@@ -27,18 +30,48 @@ export function live(selector, paint, between) {
         isDue = true;
     }
 
+    /** A picture once it has been read, when all is drawn again. */
+    function picture(name) {
+        pictures[name] ??= Object.assign(new Image(), { src: `${name}.webp`, onload: redraw });
+
+        return pictures[name].complete && pictures[name].naturalWidth ? pictures[name] : undefined;
+    }
+
+    /** What is on its way to where it is now from wherever it was, as `mixed` has it, in so many `millis`, as the app's `gliding`, drawn again until it is there. */
+    function gliding(mixed, millis = GLIDE) {
+        let from;
+        let to;
+        let since = 0;
+        const passed = () => Math.min((performance.now() - since) / millis, 1);
+        const now = () => mixed(from, to, passed());
+        const one = {
+            now,
+            isMoving: () => passed() < 1,
+
+            glide(value) {
+                if (JSON.stringify(value) !== JSON.stringify(to)) [from, to, since] = [to ? now() : value, value, performance.now()];
+            },
+        };
+
+        ways.push(one);
+        return one;
+    }
+
+    const way = between && gliding(between);
+
     return {
         redraw,
+        picture,
+        gliding,
 
-        /** A picture once it has been read, when all is drawn again. */
-        picture(name) {
-            pictures[name] ??= Object.assign(new Image(), { src: `${name}.webp`, onload: redraw });
-
-            return pictures[name].complete && pictures[name].naturalWidth ? pictures[name] : undefined;
+        /** Draws with `pen` at `[x, y, wide, high]` the picture of the sheet `name` in its `column` and `row`, of so many. */
+        put(pen, name, [x, y, wide, high], columns = 1, rows = 1, column = 0, row = 0) {
+            const image = picture(name);
+            if (image) pen.drawImage(image, column * image.width / columns, row * image.height / rows, image.width / columns, image.height / rows, x, y, wide, high);
         },
 
         glide(now) {
-            if (JSON.stringify(now) !== JSON.stringify(to)) [from, to, since] = [to ? between(from, to, passed()) : now, now, performance.now()];
+            way.glide(now);
             redraw();
         },
     };

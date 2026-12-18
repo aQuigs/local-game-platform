@@ -336,6 +336,9 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
             swipe(from, from + Offset(move.aside.toFloat(), -move.ahead.toFloat()) * (width / 10_000f), durationMillis = 100)
         }
 
+        // Hard as for TalkBack, since a finger presses hard only on its seat's own button, which the move does not tell
+        is Move.Press -> if (move.isHard) onNodeWithTag(pileTag(move.pile)).performSemanticsAction(SemanticsActions.OnClick) else touchPile(move.pile)
+
         is Move.Say -> {
             // A bid is chosen first: by what it is of, which starts a turn at the fewest that can be bid of it, and then by more
             move.bid?.let { bid ->

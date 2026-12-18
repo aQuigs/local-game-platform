@@ -331,3 +331,9 @@
 122 type ExampleStep
 123 TowerTune DOOR_OPENS_AND_SHUTS
 124 PileView playsAtTouch:Boolean=
+125 PieceKind YARD
+125 Racer isComingBack:Boolean= presses:Int= step:Int=
+125 YardBall dye:Dye isHome:Boolean= x:Int y:Int z:Int
+125 press isHard:Boolean= pile:PileId
+125 yard balls:list<YardBall> racers:list<Racer>
+125 type Racer YardBall press yard
