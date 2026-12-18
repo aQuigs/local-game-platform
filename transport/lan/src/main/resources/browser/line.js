@@ -1,7 +1,8 @@
 import { ahead } from './atonce.js';
 import { moveTo } from './move.js';
 import { isSame } from './offer.js';
-import { SealedSocket, invite, seat } from './seal.js';
+import { invite, seat } from './opened.js';
+import { SealedSocket } from './seal.js';
 import { versions } from './versions.js';
 
 // How long the host may take to answer. Over the internet that is longer: mobile data is at times silent for seconds

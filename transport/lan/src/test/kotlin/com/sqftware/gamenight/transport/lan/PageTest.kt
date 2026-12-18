@@ -83,11 +83,18 @@ class PageTest {
         val files = named.flatMap { (name, takes) -> if (takes.isEmpty()) listOf(name) else (1..takes.toInt()).map { "${name}_$it" } } + TowerTune.entries.map { "tower_${it.name.lowercase()}_1" }
         assertTrue("$files", files.containsAll(listOf("dice_3", "game_over")))
 
-        for (file in files) {
-            val answer = get("$address/$file.ogg")
+        val all = get("$address/recordings").bytes()
+        val line = all.indexOf('\n'.code.toByte())
+        var at = line + 1
+        val recordings = Regex(""""([\w.]+)": (\d+)""").findAll(String(all, 0, line)).associate { match ->
+            val (name, length) = match.destructured
 
-            assertEquals(file, "audio/ogg", answer.contentType)
-            assertEquals(file, "OggS", answer.text().take(4))
+            name to all.copyOfRange(at, at + length.toInt()).also { at += length.toInt() }
+        }
+        assertEquals("every byte is in a recording", all.size, at)
+
+        for (file in files) {
+            assertEquals(file, "OggS", recordings["$file.ogg"]?.decodeToString(0, 4))
         }
     }
 

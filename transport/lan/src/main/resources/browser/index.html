@@ -6,11 +6,19 @@
     <title>Game Night</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='14' font-size='15'>🃏</text></svg>">
     <link rel="stylesheet" href="style.css">
+    <!-- Async, with what it imports fetched at once, so the app opens without waiting for the rest of the page. The first
+         draw waits for the pictures, which come alongside the scripts -->
+    <link rel="modulepreload" href="app.js">
+    <link rel="modulepreload" href="opened.js">
+    <script type="module" async src="launch.js"></script>
+    <link rel="preload" href="pictures.svg" as="fetch" crossorigin>
     <script defer src="sjcl.js"></script>
     <script type="module" src="main.js"></script>
 </head>
 <body>
     <noscript>Game Night needs JavaScript turned on.</noscript>
-    <main id="page"></main>
+    <main id="page">
+        <section class="sheet loading"><h1>Game Night</h1><i role="progressbar" aria-label="Loading"></i></section>
+    </main>
 </body>
 </html>
