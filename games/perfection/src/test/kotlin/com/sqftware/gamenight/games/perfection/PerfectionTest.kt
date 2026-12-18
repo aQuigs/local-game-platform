@@ -115,6 +115,7 @@ class PerfectionTest {
         val annDone = racing().done(ann, took = 41.7.seconds)
 
         assertEquals(listOf(false, true), listOf(ann, bea).map { Perfection.showsTimerTo(annDone, it) })
+        assertEquals(listOf(null, 1_000), listOf(ann, bea).map { Perfection.view(annDone, it).ticks })
         assertEquals(60.seconds, Perfection.timer(annDone))
         assertEquals(listOf("41", "0"), listOf(ann, bea).map { annDone.dial(it) })
         assertEquals(listOf("41", "60"), listOf(ann, bea).map { Perfection.timeUp(annDone).dial(it) })

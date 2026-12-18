@@ -95,7 +95,7 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
 
     // Afresh as the reminder changes too, which may be during a turn
     LaunchedEffect(model.screen, model.cues.reminder) {
-        model.tableCues.follow(model.screen.games, cues, ticks = model.screen.hasTicks, setsOff = ::awaitMotion)
+        model.tableCues.follow(model.screen.games, cues, setsOff = ::awaitMotion)
     }
 
     LaunchedEffect(model.screen) { model.told.follow(model.screen.games) }

@@ -153,7 +153,7 @@ object Perfection : Game<PerfectionState> {
             seats(state.fitted.size).map { Fact("Fitted", "${state.fitted[it.index].size}", setOf(it)) },
             holdsTaps = false,
             board = PrintedBoard.PERFECTION,
-            ticks = 1_000.takeIf { state.phase == Phase.RACING && !state.isEveryoneDone },
+            ticks = 1_000.takeIf { timer(state) != null && showsTimerTo(state, seat) },
         )
     }
 

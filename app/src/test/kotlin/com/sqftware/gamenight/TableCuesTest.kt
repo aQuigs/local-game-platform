@@ -26,6 +26,8 @@ import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Orb
+import com.sqftware.gamenight.table.Panel
+import com.sqftware.gamenight.table.PanelMake
 import com.sqftware.gamenight.table.Phrase
 import com.sqftware.gamenight.table.PictureCard
 import com.sqftware.gamenight.table.PieceColor
@@ -50,6 +52,7 @@ import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.TowerPicture
 import com.sqftware.gamenight.table.TowerTune
 import com.sqftware.gamenight.table.Tube
+import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.atOnce
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.legalMoves
@@ -388,9 +391,9 @@ class TableCuesTest {
     private val tableCues = TableCues { settings }
     private val games = MutableStateFlow(emptyList<SeatLink>())
 
-    private fun TestScope.follow(vararg links: SeatLink, ticks: Boolean = true, setsOff: suspend () -> Unit = {}) {
+    private fun TestScope.follow(vararg links: SeatLink, setsOff: suspend () -> Unit = {}) {
         games.value = links.toList()
-        backgroundScope.launch { tableCues.follow(games, cues, ticks, setsOff) }
+        backgroundScope.launch { tableCues.follow(games, cues, setsOff) }
         runCurrent()
     }
 
@@ -437,11 +440,12 @@ class TableCuesTest {
     }
 
     @Test
-    fun aTimerIsHeardOnlyWhereItIsToTick() = runTest {
-        follow(WrittenLink(ticking(400)), ticks = false)
-        wait(5)
+    fun aTimerWoundUpByHandIsHeardAsClockwork() = runTest {
+        val dial = Panel(PanelMake.DIAL, "0").at(bare(0, 0, 4, 4), PileId("dial"))
+        follow(WrittenLink(ticking(1_000).run { copy(view = view.copy(piles = view.piles + dial)) }))
+        wait(2)
 
-        assertEquals(emptyList<Cue>(), cues.heard)
+        assertEquals(List(3) { Cue.CLOCKWORK }, cues.heard)
     }
 
     @Test

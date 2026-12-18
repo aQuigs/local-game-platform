@@ -6,7 +6,7 @@ import { me } from './chat.js';
 import { tip } from './dom.js';
 import { draw, goalIn } from './draw.js';
 import { FRESH, marking, seeing } from './fresh.js';
-import { heard, later, wins } from './heard.js';
+import { heard, later, ticking, wins } from './heard.js';
 import { Line } from './line.js';
 import { Offer, covers, keyOf, piecesOf } from './offer.js';
 import { deckOf, deckOfPrint, keepPictures, pageLooks, usualOrder } from './pieces.js';
@@ -65,6 +65,8 @@ const CUES = {
     LOOSE_ONE_TAKEN: sound('loose', 1),
     HELD_ONE_TAKEN: sound('held', 1),
     BAR_JUMPED: sound('sprung', 1),
+    TICK: sound('tick', 1),
+    CLOCKWORK: sound('clockwork', 1),
 };
 
 const OVER = sound('game_over');
@@ -118,6 +120,9 @@ let told = [];
 // What has come to this seat's hand since its last move, and what waits to mark it no longer
 let fresh = {};
 let fading = null;
+// How the table's timer ticks, written, and what has it heard for as long as it does
+let ticked;
+let ticker;
 // A try made here, by the key of the pile it was made at and what it was made on, until the host answers it, and what puts away why it came back
 let tried = null;
 let unsay = null;
@@ -363,6 +368,8 @@ function changed() {
         if (JSON.stringify(fresh.pieces) !== were) fade();
     }
     show(won);
+    // Once its light is drawn, which starts again with it
+    tick(view);
     answered(showing);
     if (!made) played = [];
     roll(document.getElementById('page'), dice);
@@ -381,6 +388,21 @@ function answered(showing) {
     if (!at) return;
     unsay?.();
     unsay = tip(at, spoken(line.state.place.players, why), REFUSED);
+}
+
+/** Has the table's timer heard as it ticks from now on, if it does, as the app's `TableCues` does. */
+function tick(view) {
+    const now = view ? ticking(view) : null;
+    if (now?.join() === ticked) return;
+
+    ticked = now?.join();
+    clearInterval(ticker);
+    if (!now) return;
+
+    const [cue, every] = now;
+    for (const light of document.getAnimations()) if (light.animationName === 'tick') light.currentTime = 0;
+    CUES[cue]();
+    ticker = setInterval(CUES[cue], every);
 }
 
 /** Marks what has come to the hand no longer, once it has been seen for a while. */

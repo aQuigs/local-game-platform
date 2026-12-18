@@ -152,6 +152,7 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         Cue.SLIDE -> listOf(R.raw.slide_1)
         Cue.LAND -> listOf(R.raw.land_1)
         Cue.TICK -> listOf(R.raw.tick_1)
+        Cue.CLOCKWORK -> listOf(R.raw.clockwork_1)
         Cue.KNOCK -> listOf(R.raw.knock_1)
         Cue.BUST -> listOf(R.raw.bust_1)
         Cue.BLAST -> listOf(R.raw.blast_1)
