@@ -667,6 +667,7 @@ export const LOOKS = {
     SPRING_TRAY: { pile: '' },
     DESK: { pile: '' },
     YARD: { pile: '' },
+    RING: { pile: '' },
     PAPER: { pile: '' },
     PAD: { pile: '' },
     WORD_CARD: { pile: '' },

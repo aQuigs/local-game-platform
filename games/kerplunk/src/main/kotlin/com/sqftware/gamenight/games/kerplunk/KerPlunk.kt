@@ -89,7 +89,7 @@ object KerPlunk : Game<KerPlunkState> {
     override val name = "KerPlunk"
     override val players = 2..4
     override val options = listOf(tubeOption)
-    override val category = GameCategory.BOARD
+    override val category = GameCategory.MARBLES
     override val hasHands = false
     override val wire = 96
 

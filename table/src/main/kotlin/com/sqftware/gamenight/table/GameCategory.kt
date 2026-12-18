@@ -9,6 +9,7 @@ enum class GameCategory(val medium: PieceKind) {
     DICE(PieceKind.DIE),
     TILES(PieceKind.DOMINO),
     BOARD(PieceKind.CHECKER),
+    MARBLES(PieceKind.MARBLE),
     WORDS(PieceKind.PAPER),
     SOCIAL(PieceKind.PHRASE),
     SHOWS(PieceKind.PANEL),

@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.table
 
+import kotlin.math.PI
+import kotlin.math.roundToInt
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -104,6 +106,29 @@ sealed interface Move {
     @SerialName("press")
     data class Press(val pile: PileId, val isHard: Boolean = true) : Move {
         override fun covers(move: Move): Boolean = move is Press && pile == move.pile
+    }
+
+    /**
+     * Sends a piece of [pile] off along the ground, as a marble, a ball or a bowl is shot: [toward] a way, in tenths of a degree clockwise from the
+     * top of the pile, with a finger that goes so [fast] that way, in thousandths of how wide the pile is drawn for each second. Where its player
+     * chooses where on the line that shots start from it is put down first, it is [from] so many thousandths of the way along that line, which the
+     * pile says, and otherwise it goes from where it lies. It is offered without a way or a speed, and [from] 0 where that is chosen, and made with any.
+     */
+    @Serializable
+    @SerialName("shoot")
+    data class Shoot(val pile: PileId, val toward: Int = 0, val fast: Int = 0, val from: Int? = null) : Move {
+        override fun covers(move: Move): Boolean = move is Shoot && pile == move.pile && (from == null) == (move.from == null) &&
+            move.toward in 0 until AROUND && move.fast in Flick.SLOWEST..Flick.FASTEST && (move.from ?: 0) in 0 until ALONG
+
+        companion object {
+            const val AROUND = 3600
+            const val ALONG = 1000
+
+            /** The angle of a [toward], in radians clockwise from the top, and the [toward] of an angle. */
+            fun radians(toward: Int): Double = toward * PI / (AROUND / 2)
+
+            fun toward(radians: Double): Int = (radians / PI * (AROUND / 2)).roundToInt().mod(AROUND)
+        }
     }
 
     /** Writes [points] on the [line] of the table's [Sheet] with that label, in its seat's column. */

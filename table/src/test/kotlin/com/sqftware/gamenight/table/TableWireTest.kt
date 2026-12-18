@@ -36,6 +36,8 @@ class TableWireTest {
             Move.Roll(PileId("dice"), listOf(0, 3)) to """{"type":"roll","pile":{"name":"dice"},"kept":[0,3]}""",
             Move.Flick(PileId("desk")) to """{"type":"flick","pile":{"name":"desk"}}""",
             Move.Flick(PileId("desk"), aside = -40, ahead = 1900) to """{"type":"flick","pile":{"name":"desk"},"aside":-40,"ahead":1900}""",
+            Move.Shoot(PileId("ring"), from = 0) to """{"type":"shoot","pile":{"name":"ring"},"from":0}""",
+            Move.Shoot(PileId("ring"), toward = 3415, fast = 2600) to """{"type":"shoot","pile":{"name":"ring"},"toward":3415,"fast":2600}""",
             Move.Point(Seat(1)) to """{"type":"point","seat":1}""",
             Move.Write("Guess", 2, 5) to """{"type":"write","word":"Guess","least":2,"most":5}""",
             Move.Write("Guess", 2, 5, spaced = true, text = "A B") to """{"type":"write","word":"Guess","least":2,"most":5,"spaced":true,"text":"A B"}""",
@@ -316,6 +318,16 @@ class TableWireTest {
     }
 
     @Test
+    fun aRingIsWrittenLikeThis() {
+        val shooter = Ring.Marble(-15_240, 3, Seat(1), Ring.Shot(-15_340, 0, toward = 900), number = 14, isRolling = true)
+
+        assertEquals(
+            """{"type":"ring","marbles":[{"x":0,"y":0},{"x":-15240,"y":3,"seat":1,"shot":{"x":-15340,"y":0,"toward":900},"number":14,"isRolling":true}],"shooting":1,"strikes":2,"knocks":1}""",
+            written(Ring(listOf(Ring.Marble(0, 0), shooter), Seat(1), strikes = 2, knocks = 1)),
+        )
+    }
+
+    @Test
     fun aDeskIsWrittenLikeThis() {
         assertEquals("""{"type":"desk","near":1,"ball":{"x":-30,"y":700,"z":32,"turned":45}}""", written(Desk(Seat(1), Desk.Football(-30, 700, 32, turned = 45))))
         assertEquals("""{"type":"desk","near":0,"ball":{"x":0,"y":4000,"z":385,"tipped":57,"rolled":-9},"isGoal":true}""", written(Desk(Seat(0), Desk.Football(0, 4000, 385, tipped = 57, rolled = -9), isGoal = true)))
@@ -402,7 +414,7 @@ class TableWireTest {
 
     @Test
     fun whatIsHeardWithANoticeIsWrittenLikeThis() {
-        for ((sound, written) in Sound.entries.zip(listOf("KNOCK", "BUST", "CHEER", "BLAST", "TIME_UP", "BUZZER", "CLICK", "TWANG", "PULL", "DROP", "POUR", "FLICK", "SLIDE", "LAND", "NIGHTFALL", "DAWN"), ::Pair)) {
+        for ((sound, written) in Sound.entries.zip(listOf("KNOCK", "BUST", "CHEER", "BLAST", "TIME_UP", "BUZZER", "CLICK", "TWANG", "PULL", "DROP", "POUR", "FLICK", "SLIDE", "LAND", "SHOT", "NIGHTFALL", "DAWN"), ::Pair)) {
             val notice = Notice("knocks", Seat(1), sound)
 
             assertEquals("""{"text":"knocks","seat":1,"sound":"$written"}""", Json.encodeToString(Notice.serializer(), notice))
@@ -478,6 +490,14 @@ class TableWireTest {
         val offered = Move.Flick(PileId("desk"))
 
         assertEquals(listOf(true, false, false, false), listOf(-3000 to 500, 3000 to 50, 0 to -2000, 0 to 20_001).map { (aside, ahead) -> offered.covers(Move.Flick(PileId("desk"), aside, ahead)) })
+    }
+
+    @Test
+    fun aShotGoesAnyWayFromAnyPlaceAlongTheLineWhereThatIsChosen() {
+        val (anywhere, fromThere) = listOf(Move.Shoot(PileId("ring"), from = 0), Move.Shoot(PileId("ring")))
+
+        assertEquals(listOf(true, true, false, false, false), listOf(0 to 999, 3599 to 0, 3600 to 0, 0 to 1000, 0 to null).map { (toward, from) -> anywhere.covers(Move.Shoot(PileId("ring"), toward, 2000, from)) })
+        assertEquals(listOf(true, false, false, false), listOf(2000 to null, 2000 to 0, 50 to null, 20_001 to null).map { (fast, from) -> fromThere.covers(Move.Shoot(PileId("ring"), 900, fast, from)) })
     }
 
     @Test

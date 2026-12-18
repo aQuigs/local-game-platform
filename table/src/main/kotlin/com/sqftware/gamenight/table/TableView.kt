@@ -378,6 +378,9 @@ enum class Sound {
     SLIDE,
     LAND,
 
+    /** Of a thumb that shoots a marble. */
+    SHOT,
+
     NIGHTFALL,
     DAWN,
 }
