@@ -10,7 +10,6 @@ import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PileId
-import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedBoard
@@ -181,7 +180,7 @@ object CandyLand : Game<CandyLandState> {
     }
 
     override fun view(state: CandyLandState, seat: Seat) = TableView(
-        state.table.viewFor(seat) + state.seats.map { PAWNS.pile(it, state.place(it), state.label(it)) },
+        state.table.viewFor(seat) + PAWNS.piles(state.feet()) { state.label(it) },
         state.said,
         PAWNS.facts(state.seats),
         holdsTaps = false,
@@ -195,14 +194,14 @@ object CandyLand : Game<CandyLandState> {
         else -> "space $space"
     }
 
-    internal fun CandyLandState.place(seat: Seat): PilePlace.Cell {
+    internal fun CandyLandState.feet() = seats.map { seat ->
         val space = spaces[seat.index]
 
-        return when {
-            seat == turn && passed > 0 -> TRAILS.getValue(space).by[passed - 1].place(seat)
-            space == 0 -> PAWNS.place(seat, across = 62.0 + seat.index * 15, down = 142.0)
-            space == HOME -> DOOR.place(seat)
-            else -> SPACES[space - 1].place(seat)
+        when {
+            seat == turn && passed > 0 -> TRAILS.getValue(space).by[passed - 1].foot
+            space == 0 -> 62.0 + seat.index * 15 to 142.0
+            space == HOME -> DOOR.foot
+            else -> SPACES[space - 1].foot
         }
     }
 }

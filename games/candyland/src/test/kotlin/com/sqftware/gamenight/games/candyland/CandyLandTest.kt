@@ -1,7 +1,7 @@
 package com.sqftware.gamenight.games.candyland
 
 import com.sqftware.gamenight.games.candyland.CandyLand.draw
-import com.sqftware.gamenight.games.candyland.CandyLand.place
+import com.sqftware.gamenight.games.candyland.CandyLand.feet
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedCard
@@ -56,9 +56,9 @@ class CandyLandTest : GameContract<CandyLandState>(CandyLand) {
 
     @Test
     fun aPawnThatStopsAtATrailTakesItByItsBends() {
-        val bends = TRAILS.getValue(5).by.map { it.place(ann) }
+        val bends = TRAILS.getValue(5).by.map { PAWNS.place(it.foot) }
 
-        assertEquals(bends, at(0, Print.GREEN_SINGLE).drawing().map { it.place(ann) }.filter { it in bends })
+        assertEquals(bends, at(0, Print.GREEN_SINGLE).drawing().map { PAWNS.places(it.feet())[ann.index] }.filter { it in bends })
         assertEquals(Triple(59, bea, "takes the Rainbow Trail"), after(0, Print.GREEN_SINGLE))
         assertEquals(Triple(47, bea, "takes the Mountain Pass"), after(33, HUES.getValue(34).one))
         assertEquals(6, after(4, Print.RED_SINGLE).first)

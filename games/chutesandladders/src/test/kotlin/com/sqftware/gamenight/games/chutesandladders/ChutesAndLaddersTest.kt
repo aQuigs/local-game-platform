@@ -1,7 +1,6 @@
 package com.sqftware.gamenight.games.chutesandladders
 
 import com.sqftware.gamenight.games.chutesandladders.ChutesAndLadders.number
-import com.sqftware.gamenight.games.chutesandladders.ChutesAndLadders.place
 import com.sqftware.gamenight.games.chutesandladders.ChutesAndLadders.spin
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Rules
@@ -14,6 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 
 class ChutesAndLaddersTest : GameContract<ChutesAndLaddersState>(ChutesAndLadders) {
     private val ann = Seat(0)
@@ -48,13 +48,13 @@ class ChutesAndLaddersTest : GameContract<ChutesAndLaddersState>(ChutesAndLadder
     }
 
     @Test
-    fun aPawnThatStopsAtAChuteSlidesDownAlongItsBends() {
+    fun aPawnThatStopsAtAChuteGlidesDownAlongItsBendsAllAtOnce() {
         val states = at(84, 0).spinning(3)
         val slid = states.last()
-        val bends = RIDES.getValue(87).between.map { it.place(ann) }
+        val gliding = states.flatMap { state -> ChutesAndLadders.view(state, bea).piles.filter { it.via.isNotEmpty() } }.single()
 
         assertEquals(listOf(24, 0) to "takes from the cookie jar and slides down to 24", slid.squares to slid.said.text)
-        assertEquals(bends, states.map { it.place(ann) }.filter { it in bends })
+        assertEquals(middle(24).place to RIDES.getValue(87).between.map { it.place }, gliding.place to gliding.via)
     }
 
     @Test
@@ -92,14 +92,23 @@ class ChutesAndLaddersTest : GameContract<ChutesAndLaddersState>(ChutesAndLadder
     }
 
     @Test
-    fun everyPawnStandsOnItsOwnSquare() {
+    fun everyPawnStandsOnItsOwnSquareHoweverManyShareIt() {
         for (square in 1..GOAL) {
-            for (seat in List(4, ::Seat)) {
-                val place = middle(square).place(seat)
-                val (across, up) = ((place.column + place.columns / 2 - 1.8) / 11.67).toInt() to ((121.2 - place.row - place.rows) / 11.68).toInt()
+            for (place in (1..4).flatMap { sharing -> PAWNS.places(List(sharing) { middle(square).foot }) }) {
+                val (across, up) = ((place.column + place.columns / 2.0 - 1.8) / 11.67).toInt() to ((121.2 - place.row - place.rows) / 11.68).toInt()
 
-                assertEquals("$square for $seat", middle(square).run { x.toInt() to y.toInt() }, across to up)
+                assertEquals("$square at $place", middle(square).run { x.toInt() to y.toInt() }, across to up)
             }
+        }
+    }
+
+    @Test
+    fun aPawnAloneStandsInTheMiddleOfItsSquareAsInAnyOther() {
+        for (square in 1..GOAL) {
+            val place = middle(square).place
+            val (across, down) = middle(square).foot
+
+            assertTrue("$square at $place", abs(place.column + place.columns / 2.0 - across) <= 0.5 && abs(place.row + place.rows - down) <= 0.5)
         }
     }
 

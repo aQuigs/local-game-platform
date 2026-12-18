@@ -2,6 +2,9 @@ package com.sqftware.gamenight.table
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlin.math.hypot
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 @Serializable
 data class PileId(val name: String, val seat: Seat? = null)
@@ -104,6 +107,9 @@ sealed interface PilePlace {
         val isUpright: Boolean get() = shade == Shade.HOLES
         val isSlanted: Boolean get() = shade == Shade.SHEET
         val isTriangle: Boolean get() = shade == Shade.TRIANGLE_UP || shade == Shade.TRIANGLE_DOWN
+
+        /** Its middle, so many cells across and down the board. */
+        val middle: Foot get() = column + columns / 2.0 to row + rows / 2.0
     }
 }
 
@@ -294,6 +300,7 @@ enum class Glow {
  * peeks, where there is more to see: on the device's screen those lie as anyone nearby may see them. [deck] is what its cards are of, where
  * that is not the table's. [turned] is how pieces of the seat's hand would lie on it, by their positions there, where that is not as they are held.
  * [paid] is what the bet on it has just won, for which a table celebrates. Where it [playsAtTouch], a touch on a piece that can go only one way, alone, sends it there, with no button to press.
+ * [via] are the cells of a board that its piece has just come by, in order, on its way here: it is seen to [glide] along them, as down a chute.
  */
 @Serializable
 data class PileView(
@@ -316,6 +323,7 @@ data class PileView(
     val theirs: List<Int> = emptyList(),
     val paid: Int = 0,
     val playsAtTouch: Boolean = false,
+    val via: List<PilePlace.Cell> = emptyList(),
 ) {
     /** The place along a row of each piece in turn. */
     val places: List<Int> get() = filledPlaces(pieces.size, gaps)
@@ -329,6 +337,13 @@ data class PileView(
     /** Whether it is a place to bet that is printed on a board, where chips only ever lie for what they come to. */
     val isToBetOn: Boolean get() = kind == PieceKind.CASINO_CHIP && pieces.isEmpty()
 }
+
+/** How long a piece takes on each of its cell's heights that it glides, as in the page's `fly.js`. */
+private val GLIDE = 200.milliseconds
+
+/** How long a piece takes to glide on a board [from] one cell by way of others [via] [to] the last, by how far that is from middle to middle. */
+fun glide(from: PilePlace.Cell, via: List<PilePlace.Cell>, to: PilePlace.Cell): Duration =
+    GLIDE * (listOf(from) + via + to).map { it.middle }.zipWithNext { (x, y), (toX, toY) -> hypot(toX - x, toY - y) }.sum() / to.rows.toDouble()
 
 /** Each in a place of its own to choose from, so many [across], from [top] on down. */
 fun List<PileView>.laid(across: Int, top: Int = 0) = mapIndexed { index, pile -> pile.copy(place = PilePlace.Cell(index % across, top + index / across, Shade.CHOICE)) }

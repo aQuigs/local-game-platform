@@ -1,8 +1,8 @@
 package com.sqftware.gamenight.games.chutesandladders
 
+import com.sqftware.gamenight.table.Foot
 import com.sqftware.gamenight.table.Pawns
 import com.sqftware.gamenight.table.PrintedBoard
-import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TokenSheet
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -19,12 +19,16 @@ private const val BOTTOM = 121.2
 private const val WIDTH = 11.67
 private const val HEIGHT = 11.68
 
-/** A little larger than a square. */
-internal val PAWNS = Pawns(PrintedBoard.CHUTES, TokenSheet.CHUTESPAWNS, size = 16, spots = listOf(-3 to 1, 3 to 0, -1 to -3, 0 to 2))
+/** A little larger than a square. Those that share one stand no lower in it than one alone, which stands as low as it can. */
+internal val PAWNS = Pawns(PrintedBoard.CHUTES, TokenSheet.CHUTESPAWNS, size = 15, spots = listOf(-3 to 0, 3 to -1, -1 to -3, 1 to -2))
 
 /** A point on the board, in squares from its lower left corner. */
 internal data class Point(val x: Double, val y: Double) {
-    fun place(seat: Seat) = PAWNS.place(seat, across = LEFT + WIDTH * x, down = BOTTOM - HEIGHT * y + 3)
+    /** Where a pawn's foot is that stands there: as far below it as one on the top row can be, for them all to stand alike in their squares. */
+    val foot: Foot get() = LEFT + WIDTH * x to BOTTOM - HEIGHT * y + 5
+
+    /** Where a pawn alone there is. */
+    val place get() = PAWNS.place(foot)
 }
 
 /** The middle of a [square]. The rows run to the right and to the left by turns, from the bottom up. */

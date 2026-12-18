@@ -356,3 +356,4 @@
 129 PieceKind ALLEY
 129 alley bumps:Int= clacks:Int= drops:Int= inHand:list<Dye>= knocks:Int= pucks:list<AlleyPuck> slides:list<Int>=
 129 type AlleyPuck alley
+130 PileView via:list<cell>=

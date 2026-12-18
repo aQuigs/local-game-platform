@@ -30,8 +30,8 @@ private fun TableView.sharesBoardWith(other: TableView): Boolean {
 /** Without what is only said meanwhile, as the time or how others get on, which drops no pick. */
 internal val TableView.withoutFacts: TableView get() = copy(facts = emptyList())
 
-/** Without what is only marked on it, which may change while something is on its way, as when the host answers a move made here. */
-internal val PileView.unmarked: PileView get() = copy(glow = emptyMap(), tally = "", faded = emptySet(), paid = 0)
+/** Without what is only marked on it, which may change while something is on its way, as when the host answers a move made here, or the way a piece glides there, which it may still be on when that is dropped. */
+internal val PileView.unmarked: PileView get() = copy(glow = emptyMap(), tally = "", faded = emptySet(), paid = 0, via = emptyList())
 
 private fun TableView.offBoard(other: TableView) = copy(piles = piles.filter { pile -> pile.place !is PilePlace.Cell || other.piles.any { it.id == pile.id } })
 

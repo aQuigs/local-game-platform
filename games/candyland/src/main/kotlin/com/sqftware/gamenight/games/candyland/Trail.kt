@@ -1,9 +1,9 @@
 package com.sqftware.gamenight.games.candyland
 
+import com.sqftware.gamenight.table.Foot
 import com.sqftware.gamenight.table.Pawns
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedBoard
-import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TokenSheet
 
 /** A color of the spaces, in the order that they have them, and its cards: for one space, and for two. */
@@ -22,7 +22,7 @@ internal enum class Hue(val one: Print, val two: Print) {
 /** A point of the board, in 1060ths of its width from its upper left corner. */
 internal data class Point(val x: Int, val y: Int) {
     /** With its foot a little below the point, for the pawn to stand there. */
-    fun place(seat: Seat) = PAWNS.place(seat, across = x * CELL, down = y * CELL + 2)
+    val foot: Foot get() = x * CELL to y * CELL + 2
 }
 
 /** How many of the board's cells a point is wide. */

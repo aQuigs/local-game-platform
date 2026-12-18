@@ -10,7 +10,6 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
-import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.PrintedBoard
@@ -21,6 +20,7 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.glide
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.placedByHighest
@@ -44,8 +44,8 @@ data class ChutesAndLaddersState(
     val isSpinning: Boolean = false,
     /** How many squares the pawn whose turn it is has still to go. */
     val left: Int = 0,
-    /** How many points of a ladder or a chute it has come by. */
-    val ridden: Int = 0,
+    /** Whether it is on its way up a ladder or down a chute, from the square it is still on. */
+    val isRiding: Boolean = false,
     val said: Notice,
 ) {
     val seats get() = seats(squares.size)
@@ -68,8 +68,8 @@ object ChutesAndLadders : Game<ChutesAndLaddersState> {
     override val hasHands = false
     override val hasChoices = false
 
-    // Some apps of version 86 have its first board, with the spaces elsewhere
-    override val wire = 87
+    // Its pawns glide along ladders and chutes
+    override val wire = 130
 
     override fun howToPlay(rules: Rules) = listOf(
         "Be the first to reach square 100, at the top left.",
@@ -98,16 +98,18 @@ object ChutesAndLadders : Game<ChutesAndLaddersState> {
     override fun onward(state: ChutesAndLaddersState) = when {
         state.isSpinning -> state.stopped()
         state.left > 0 -> state.stepped()
-        state.square in RIDES -> state.rode(state.ridden + 1)
+        state.isRiding -> state.copy(squares = state.squares.with(state.turn, state.ride.to)).next(state.said)
+        state.square in RIDES -> state.copy(isRiding = true)
         else -> null
     }
 
-    /** The arrow has to come to rest. A pawn goes quickly, but is seen to stop before it climbs or slides. */
+    /** The arrow has to come to rest. A pawn goes quickly, but is seen to stop before it climbs or slides, and to get to the other end. */
     override fun pause(state: ChutesAndLaddersState) = when {
-        state.isSpinning -> 1600
-        state.left == 0 && state.ridden == 0 -> 900
-        else -> 260
-    }.milliseconds
+        state.isSpinning -> 1600.milliseconds
+        state.isRiding -> with(state) { glide(copy(isRiding = false).places()[turn.index], via(turn), places()[turn.index]) } + 300.milliseconds
+        state.left == 0 -> 900.milliseconds
+        else -> 260.milliseconds
+    }
 
     override fun outcome(state: ChutesAndLaddersState) = if (GOAL in state.squares) placedByHighest(state.squares.size) { state.squares[it.index] } else null
 
@@ -146,13 +148,10 @@ object ChutesAndLadders : Game<ChutesAndLaddersState> {
         }
     }
 
-    private fun ChutesAndLaddersState.rode(points: Int) =
-        if (points <= ride.between.size) copy(ridden = points) else copy(squares = squares.with(turn, ride.to)).next(said)
-
-    private fun ChutesAndLaddersState.next(said: Notice) = copy(turn = seats.inTurnAfter(turn).first(), isSpinning = false, ridden = 0, said = said)
+    private fun ChutesAndLaddersState.next(said: Notice) = copy(turn = seats.inTurnAfter(turn).first(), isSpinning = false, isRiding = false, said = said)
 
     override fun view(state: ChutesAndLaddersState, seat: Seat) = TableView(
-        state.seats.map { PAWNS.pile(it, state.place(it), label = if (state.squares[it.index] == 0) "beside square 1" else "square ${state.squares[it.index]}") } +
+        PAWNS.piles(state.feet(), { state.via(it) }) { state.label(it) } +
             PileView(spinner, "Spinner", PileLayout.STACK, listOf(Arrow(state.degrees, "${state.number}")), bare(93, 128, 23, 23), kind = PieceKind.SPINNER, rolls = listOf(state.spins)),
         state.said,
         PAWNS.facts(state.seats),
@@ -160,13 +159,16 @@ object ChutesAndLadders : Game<ChutesAndLaddersState> {
         board = PrintedBoard.CHUTES,
     )
 
-    internal fun ChutesAndLaddersState.place(seat: Seat): PilePlace.Cell {
-        val square = squares[seat.index]
+    /** The square that the pawn of [seat] is seen on, which is the other end of a ladder or a chute as soon as it sets off. */
+    private fun ChutesAndLaddersState.shown(seat: Seat) = if (seat == turn && isRiding) ride.to else squares[seat.index]
 
-        return when {
-            seat == turn && ridden > 0 -> ride.between[ridden - 1].place(seat)
-            square == 0 -> PAWNS.place(seat, across = 12.0 + seat.index * 16, down = 147.0)
-            else -> middle(square).place(seat)
-        }
-    }
+    private fun ChutesAndLaddersState.label(seat: Seat) = if (shown(seat) == 0) "beside square 1" else "square ${shown(seat)}"
+
+    /** Where the foot of each pawn is: beside the board until it starts, and else in its square. */
+    private fun ChutesAndLaddersState.feet() = seats.map { if (shown(it) == 0) 12.0 + it.index * 16 to 147.0 else middle(shown(it)).foot }
+
+    private fun ChutesAndLaddersState.places() = PAWNS.places(feet())
+
+    /** The places that the pawn of [seat] is seen to glide by on its way up a ladder or down a chute. */
+    private fun ChutesAndLaddersState.via(seat: Seat) = if (seat == turn && isRiding) ride.between.map { it.place } else emptyList()
 }

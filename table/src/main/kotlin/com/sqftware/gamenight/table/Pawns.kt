@@ -5,6 +5,9 @@ import kotlin.math.roundToInt
 /** In the order of the seats, and of their pictures. */
 private val DYES = listOf(Dye.RED, Dye.BLUE, Dye.YELLOW, Dye.GREEN, Dye.ORANGE, Dye.BLACK)
 
+/** A point of a board, so many of its cells across and down it. */
+typealias Foot = Pair<Double, Double>
+
 /**
  * A pawn for each of up to six seats on a [board] that is a picture, [size] of its cells large, with its pictures
  * on [sheet]. Any number can be in one place there, as each stands a little aside: by its [spots], so many cells to the right and down.
@@ -12,20 +15,25 @@ private val DYES = listOf(Dye.RED, Dye.BLUE, Dye.YELLOW, Dye.GREEN, Dye.ORANGE, 
 class Pawns(private val board: PrintedBoard, sheet: TokenSheet, private val size: Int, private val spots: List<Pair<Int, Int>>) {
     private val tokens = DYES.mapIndexed { index, dye -> Token(sheet.picture(index), "${dye.title} pawn") }
 
-    /** Where that of [seat] is when its foot would be at this point of the board, were it alone. */
-    fun place(seat: Seat, across: Double, down: Double): PilePlace.Cell {
-        val (aside, below) = spots[seat.index]
-        // Each seat's is wider than the last's, with its pawn in the middle of it, since of two in the very same place only one would be drawn
-        val columns = size + 2 * seat.index
+    /**
+     * Where each seat's pawn is with its foot at its point of the board: right there where it is alone, and by its spot where others share it.
+     * One that would be in the very place of another, by its spot, is a cell nearer the middle, since of two there only one would be drawn.
+     */
+    fun places(feet: List<Foot>): List<PilePlace.Cell> = feet.withIndex().fold(emptyList()) { placed, (index, foot) ->
+        val (aside, below) = if (feet.count { it == foot } > 1) spots[index] else 0 to 0
+        val place = place(foot.first + aside to foot.second + below)
 
-        return bare((across + aside - columns / 2.0).roundToInt().coerceIn(0, board.columns - columns), (down + below - size).roundToInt().coerceAtLeast(0), columns, size)
+        placed + generateSequence(place) { it.copy(column = it.column + if (it.column < board.columns / 2) 1 else -1) }.first { it !in placed }
     }
 
-    /** Another pile in each place, for the pawn to be seen to go there. */
-    fun pile(seat: Seat, place: PilePlace.Cell, label: String): PileView {
-        val pawn = tokens[seat.index]
+    /** Where one is with its foot at this point, alone. */
+    fun place(foot: Foot): PilePlace.Cell = bare((foot.first - size / 2.0).roundToInt().coerceIn(0, board.columns - size), (foot.second - size).roundToInt().coerceAtLeast(0), size, size)
 
-        return PileView(PileId("${pawn.name} at ${place.column}, ${place.row}"), label, PileLayout.STACK, listOf(pawn), place, kind = PieceKind.TOKEN)
+    /** A pile for each seat's pawn in its place by its foot, which is another in each place, for the pawn to be seen to go there, and to glide there [via] others. */
+    fun piles(feet: List<Foot>, via: (Seat) -> List<PilePlace.Cell> = { emptyList() }, label: (Seat) -> String): List<PileView> = places(feet).mapIndexed { index, place ->
+        val pawn = tokens[index]
+
+        PileView(PileId("${pawn.name} at ${place.column}, ${place.row}"), label(Seat(index)), PileLayout.STACK, listOf(pawn), place, kind = PieceKind.TOKEN, via = via(Seat(index)))
     }
 
     /** Whose each is. */
