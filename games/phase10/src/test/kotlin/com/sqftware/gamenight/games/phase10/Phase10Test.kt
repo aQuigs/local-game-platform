@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.phase10
 
 import com.sqftware.gamenight.cards.DeckGameContract
+import com.sqftware.gamenight.cards.positionsOf
 import com.sqftware.gamenight.games.phase10.Phase10.deck
 import com.sqftware.gamenight.games.phase10.Phase10.discard
 import com.sqftware.gamenight.games.phase10.Phase10.hand
@@ -71,10 +72,9 @@ class Phase10Test {
     private fun Phase10State.drawing(from: PileId = deck) = making(Move.Flip(from, hand(turn!!)))
 
     private fun Phase10State.play(text: String, to: PileId): Move.Play {
-        val held = table[hand(turn!!)].toMutableList<ColorCard?>()
-        val positions = cards(text).map { card -> held.indexOf(card).also { held[it] = null } }
+        val positions = table[hand(turn!!)].positionsOf(cards(text))
 
-        return moves().filterIsInstance<Move.Play>().single { it.positions == positions.sorted() && it.to == to }
+        return moves().filterIsInstance<Move.Play>().single { it.positions == positions && it.to == to }
     }
 
     private fun Phase10State.playing(text: String, to: PileId = discard) = making(play(text, to))
