@@ -86,9 +86,11 @@ class UsedFeaturesTest {
     }
 
     @Test
-    fun howToPlayIsOnlyInTheMenuWhereReadingItIsAMove() {
-        show(listOf(Move.Use(Feature.GUIDE)))
+    fun theMarkMakesTheMoveOfReadingAsTheMenuDoes() {
+        val link = show(listOf(Move.Use(Feature.GUIDE)))
 
-        compose.onNodeWithContentDescription("How to play").assertDoesNotExist()
+        compose.onNodeWithContentDescription("How to play").performClick()
+        compose.onNodeWithText("Close").performClick()
+        compose.runOnIdle { assertEquals(listOf(Feature.GUIDE), link.used) }
     }
 }
