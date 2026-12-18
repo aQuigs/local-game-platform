@@ -81,15 +81,19 @@ object Fs : DeckGame<FsState, Piece> {
     val properties = RuleOption.Switch("fs.properties", "Properties instead of cards", default = false)
     val hiding = RuleOption.Switch("fs.hiding", "Hide what you draw from the others", default = false)
 
+    // So that two players never know all of each other's hand once the deck runs out
+    val outOfPlay = RuleOption.Switch("fs.outOfPlay", "Cards out of play", default = false, most = 2)
+
     override val name = "FS"
     override val players = 2..5
-    override val options = listOf(setOption, fishingScores, properties, hiding)
+    override val options = listOf(setOption, fishingScores, properties, hiding, outOfPlay)
     override val hasHands = true
     override val takesTurns = false
     // The seat to act is told what it drew or is asked in place of the table's word, so a watcher's word would go blank once the others move on
     override val isWatched = false
 
     private const val PRIZE = 2
+    private const val BURIED = 2
 
     // A word for each, so that a call which comes too late is never taken for a call of something else
     private val callAsk = Move.Say("FS on the ask")
@@ -106,6 +110,8 @@ object Fs : DeckGame<FsState, Piece> {
         return listOfNotNull(
             "It's Go Fish, but you can lie. Score the most points by collecting sets: a set is ${pack.set}, and each card in it is a point. " +
                 "At any time on your turn, even just after you go fish, you can lay a set down: pick its cards, then tap Lay down or your laid pile.",
+            "With two players, you're dealt $BURIED extra cards. Before anyone asks, bury $BURIED of your cards face down: pick them, then tap Bury. ${pack.outOfPlay} more are left out of play. " +
+                "Nobody sees those, or what the other player buried, until the game is over, so a set may never be complete.".takeIf { rules[outOfPlay] },
             "On your turn, ask another player for a $group, even one you don't have: choose the $group, then tap the player. You can't ask the same player for the same $group twice in a row.",
             "If you're asked, give all, some or none of your cards of that $group. Or call FS if you think they have none themselves. " +
                 "If you're right, you draw two cards and their turn is over. If you're wrong, they draw two and you still have to answer.",
@@ -124,34 +130,49 @@ object Fs : DeckGame<FsState, Piece> {
 
     fun sets(seat: Seat) = PileId("laid", seat)
 
+    fun buried(seat: Seat) = PileId("buried", seat)
+
     val deck = PileId("deck")
+
+    val out = PileId("out")
 
     override fun start(players: Int, rules: Rules, seed: Long): FsState {
         val random = Random(seed)
-        val pack = rules.pack
+        val played = rules.fitted(options, players)
+        val pack = played.pack
+        val isOutOfPlay = played[outOfPlay]
         val cards = pack.cards.shuffled(random)
-        val each = pack.handSize(players)
-        val slippery = cards.shuffled(random).take(if (rules[hiding]) pack.slippery else 0)
+        val each = pack.handSize(players) + if (isOutOfPlay) BURIED else 0
+        val left = if (isOutOfPlay) pack.outOfPlay else 0
+        val slippery = cards.shuffled(random).take(if (played[hiding]) pack.slippery else 0)
+        val rest = cards.drop(players * each)
 
-        return deal(cards.chunked(each).take(players), cards.drop(players * each), rules).copy(slippery = slippery.toSet())
+        return deal(cards.chunked(each).take(players), rest.drop(left), played, out = rest.take(left)).copy(slippery = slippery.toSet())
     }
 
     /** A game from cards as given, bottom card first, for [start] and for tests that need to know every card. */
-    internal fun deal(hands: List<List<Piece>>, deck: List<Piece> = emptyList(), rules: Rules = Rules.DEFAULT): FsState {
+    internal fun deal(hands: List<List<Piece>>, deck: List<Piece> = emptyList(), rules: Rules = Rules.DEFAULT, out: List<Piece> = emptyList()): FsState {
         val everyone = seats(hands.size)
         val kind = rules.pack.kind
+        val isOutOfPlay = rules[outOfPlay]
         val piles = buildMap {
             for (seat in everyone) {
                 put(hand(seat), PileOf(hands[seat.index], Faces.OWNER, "Hand", PileLayout.SPREAD, kind = kind))
                 put(sets(seat), PileOf(emptyList<Piece>(), Faces.UP, "Laid", kind = kind))
+                // Heaped, so that its owner sees every card of it
+                if (isOutOfPlay) put(buried(seat), PileOf(emptyList<Piece>(), Faces.OWNER, "Buried", PileLayout.HEAP, kind = kind))
             }
             put(Fs.deck, PileOf(deck, Faces.DOWN, "Deck", kind = kind))
+            if (isOutOfPlay) put(Fs.out, PileOf(out, Faces.DOWN, "Out of play", PileLayout.ASIDE, kind = kind))
         }
 
         return FsState(TableOf(piles), hands.size, everyone.first(), Step.Asking(), claim = null, slippery = emptySet(), exposed = null, lastAsks = emptyMap(), undrawn = emptyMap(), notice = null, rules)
     }
 
-    override fun table(state: FsState) = state.table
+    override fun table(state: FsState) = if (state.rules[outOfPlay] && state.isOver) state.revealed else state.table
+
+    /** Every card that nobody could play, face up for everyone once the game is over. */
+    private val FsState.revealed get() = seats(players).fold(table.turned(out, Faces.UP, PileLayout.ROW)) { table, seat -> table.turned(buried(seat), Faces.UP) }
 
     override fun notice(state: FsState, seat: Seat): Notice? = outcome(state)?.lastWord() ?: state.toldOnly(seat) ?: state.notice
 
@@ -166,6 +187,8 @@ object Fs : DeckGame<FsState, Piece> {
     }
 
     override fun choices(state: FsState, seat: Seat): List<Choice<FsState>> {
+        if (state.isBurying) return state.burials(seat)
+
         val ofTurn = if (seat == state.toAct) state.ofTurn() else emptyList()
         // To be made before anyone else does, and before it is too late to
         val call = state.claim?.takeIf { it.seat != seat }?.let { callDraw.then(prompt = it) { state.drawCalled(caller = seat) } }
@@ -176,7 +199,7 @@ object Fs : DeckGame<FsState, Piece> {
     // Cards given go face down into a hand that their giver does not see
     override fun showsAtOnce(move: Move, view: TableView) = (move as? Move.Play)?.word != "Give"
 
-    override fun waitingOn(state: FsState, able: Set<Seat>) = able intersect setOf(state.toAct)
+    override fun waitingOn(state: FsState, able: Set<Seat>) = if (state.isBurying) able else able intersect setOf(state.toAct)
 
     override fun outcome(state: FsState): Outcome? = if (state.isOver) placedByHighest(state.players) { state.halves(it) } else null
 
@@ -259,6 +282,14 @@ object Fs : DeckGame<FsState, Piece> {
         is Step.Closing -> lays(step.seat, listOf(step.group))
     }
 
+    /** Whether [seat] has yet to bury its cards, which every seat does at once before anyone asks. */
+    private fun FsState.buries(seat: Seat) = rules[outOfPlay] && table[buried(seat)].isEmpty()
+
+    private val FsState.isBurying get() = seats(players).any { buries(it) }
+
+    private fun FsState.burials(seat: Seat): List<Choice<FsState>> =
+        if (!buries(seat)) emptyList() else table[hand(seat)].indices.toList().choose(BURIED).map { Move.Play(hand(seat), it, buried(seat), word = "Bury").then { bury -> copy(table = table.move(bury.from, bury.positions, bury.to)) } }
+
     /** What [seat] races the others to do about the last draw: its own, to hide it, or another's, to peek at it. Nobody else can tell that it is hidden. */
     private fun FsState.hidingOrPeeking(seat: Seat): Choice<FsState>? {
         val drawn = exposed?.takeIf { drawn -> drawn.seenBy == null && step !is Step.Closing && drawn.cards.any { it in table[hand(drawn.seat)] } } ?: return null
@@ -334,6 +365,7 @@ object Fs : DeckGame<FsState, Piece> {
 
     /** What [seat] alone is told, of its own part in the turn. */
     private fun FsState.toldOnly(seat: Seat): Notice? = when {
+        isBurying -> Notice("Bury $BURIED of your cards").takeIf { buries(seat) }
         seat != toAct -> null
         step is Step.Asking && step.group != null -> Notice("Tap the player to ask for ${step.group.plural}")
         step is Step.Answering && !step.called -> Notice("asks you for ${step.ask.group.plural}", turn)

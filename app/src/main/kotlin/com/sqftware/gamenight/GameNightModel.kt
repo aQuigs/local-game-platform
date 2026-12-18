@@ -83,8 +83,14 @@ sealed interface Screen {
         val sharing: Boolean = false,
         val unopened: Boolean = false,
     ) : Screen {
-        /** What is played by, where the [rules] chosen are not enough for the [players] sharing this phone. */
-        val played: Rules get() = if (sharing) rules.fitted(game.options, players) else rules
+        /** How many play, where that is known before anyone sits down: the [players] sharing this phone. */
+        val sharers: Int? get() = players.takeIf { sharing }
+
+        /** What is played by, where the [rules] chosen are not enough for those sharing this phone. */
+        val played: Rules get() = playedBy(sharers)
+
+        /** What so many [players] play by, if it is known how many: a choice of the [rules] that is not enough for them gives way. */
+        fun playedBy(players: Int?): Rules = players?.let { rules.fitted(game.options, it) } ?: rules
     }
 
     /** The [game] under way on this phone, with a link for each seat played here. */

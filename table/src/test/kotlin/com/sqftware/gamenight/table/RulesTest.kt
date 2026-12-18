@@ -39,6 +39,15 @@ class RulesTest {
     }
 
     @Test
+    fun aSwitchOnlyForFewPlayersIsOffForMore() {
+        val buried = RuleOption.Switch("buried", "Buried", default = false, most = 2)
+        fun fitted(players: Int) = Rules.DEFAULT.with(buried, true).fitted(listOf(buried), players)[buried]
+
+        assertEquals(listOf(true, false), listOf(2, 3).map(::fitted))
+        assertEquals(listOf(null, 2, null), listOf(buried.limit(true, 2), buried.limit(true, 3), buried.limit(false, 3)))
+    }
+
+    @Test
     fun rulesAreEqualWhenTheyChoseTheSame() {
         assertEquals(Rules.DEFAULT.with(stake, 1), Rules.DEFAULT.with(stake, 1))
         assertEquals(Rules.DEFAULT, Rules.DEFAULT.with(stake, 1).with(stake, 3))

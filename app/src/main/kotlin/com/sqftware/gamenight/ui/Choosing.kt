@@ -54,9 +54,9 @@ import java.text.NumberFormat
 
 private const val GRAY = 0.38f
 
-/** Something to turn on or off, read out and touched as one thing, however far apart its words and its switch are. */
+/** Something to turn on or off, read out and touched as one thing, however far apart its words and its switch are. One that [isGray] can still be touched, to be told why. */
 @Composable
-fun SwitchRow(label: String, on: Boolean, tag: String, enabled: Boolean = true, onSwitch: (Boolean) -> Unit) {
+fun SwitchRow(label: String, on: Boolean, tag: String, enabled: Boolean = true, isGray: Boolean = false, onSwitch: (Boolean) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -66,8 +66,8 @@ fun SwitchRow(label: String, on: Boolean, tag: String, enabled: Boolean = true, 
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, Modifier.weight(1f).alpha(if (enabled) 1f else GRAY), style = MaterialTheme.typography.titleMedium)
-        Switch(on, onCheckedChange = null, enabled = enabled)
+        Text(label, Modifier.weight(1f).alpha(if (enabled && !isGray) 1f else GRAY), style = MaterialTheme.typography.titleMedium)
+        Switch(on, onCheckedChange = null, enabled = enabled && !isGray)
     }
 }
 

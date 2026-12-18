@@ -70,7 +70,7 @@ fun SetupScreen(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onInvite:
     val game = setup.game
     val back = { if (setup.sharing) onChange(setup.copy(sharing = false)) else onBack() }
 
-    HouseRulesPage(setup, onChange, back, onTell) {
+    HouseRulesPage(setup, setup.sharers, onChange, back, onTell) {
         if (setup.sharing) {
             Sharing(setup, onChange, onDeal = { onDeal(setup) })
         } else {
@@ -116,7 +116,7 @@ fun NextSetupScreen(setup: Screen.Setup, seated: Int, onChange: (Screen.Setup) -
 
     KeepScreenOn()
 
-    HouseRulesPage(setup, onChange, onBack, onTell) {
+    HouseRulesPage(setup, seated, onChange, onBack, onTell) {
         if (seated in takes) {
             Button(onClick = onDeal, Modifier.fillMaxWidth()) { Text(pluralStringResource(if (setup.game.deals) R.plurals.next_deal else R.plurals.next_start, seated, seated)) }
         }
@@ -130,10 +130,11 @@ fun NextSetupScreen(setup: Screen.Setup, seated: Int, onChange: (Screen.Setup) -
     }
 }
 
-/** The house rules, whatever the game declares, over what can be done [next]. */
+/** The house rules, whatever the game declares, for so many [players] if that is known, over what can be done [next]. */
 @Composable
-private fun HouseRulesPage(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onBack: () -> Unit, onTell: (String) -> Unit, next: @Composable ColumnScope.() -> Unit) {
+private fun HouseRulesPage(setup: Screen.Setup, players: Int?, onChange: (Screen.Setup) -> Unit, onBack: () -> Unit, onTell: (String) -> Unit, next: @Composable ColumnScope.() -> Unit) {
     val game = setup.game
+    val played = setup.playedBy(players)
 
     BackHandler(onBack = onBack)
 
@@ -143,8 +144,8 @@ private fun HouseRulesPage(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit
             TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
         },
     ) {
-        CompositionLocalProvider(LocalExample provides remember(game, setup.played) { suspend { Examples.of(game, setup.played) } }) {
-            GameTitle(game.name, game.guide(setup.played))
+        CompositionLocalProvider(LocalExample provides remember(game, played, players) { suspend { Examples.of(game, played, players) } }) {
+            GameTitle(game.name, game.guide(played))
         }
 
         if (game.options.isNotEmpty()) {
@@ -152,7 +153,7 @@ private fun HouseRulesPage(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit
                 Column {
                     game.options.forEachIndexed { index, option ->
                         if (index > 0) HorizontalDivider()
-                        RuleChoice(option, setup, onTell) { onChange(setup.copy(rules = it)) }
+                        RuleChoice(option, setup.rules, played, players, onTell) { onChange(setup.copy(rules = it)) }
                     }
                 }
             }
@@ -209,19 +210,21 @@ private fun Names(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit) {
     }
 }
 
+/** One of the [rules] chosen, as it is [played] by so many [players] if that is known. A choice not enough for them is gray, and touching it says why. */
 @Composable
-private fun RuleChoice(option: RuleOption<*>, setup: Screen.Setup, onTell: (String) -> Unit, onRules: (Rules) -> Unit) = when (option) {
-    is RuleOption.Switch -> SwitchRow(option.label, setup.rules[option], option.key) { onRules(setup.rules.with(option, it)) }
+private fun RuleChoice(option: RuleOption<*>, rules: Rules, played: Rules, players: Int?, onTell: (String) -> Unit, onRules: (Rules) -> Unit) {
+    val resources = LocalResources.current
+    fun <T : Any> RuleOption<T>.most(choice: T) = players?.let { limit(choice, it) }
+    fun <T : Any> RuleOption<T>.chosen(choice: T, said: String) = when (val most = most(choice)) {
+        null -> onRules(rules.with(this, choice))
+        else -> onTell(resources.getQuantityString(R.plurals.setup_too_many, most, most, label, said))
+    }
 
-    is RuleOption.Pick -> {
-        val resources = LocalResources.current
-        val limit = { choice: Int -> option.limit(choice, setup.players).takeIf { setup.sharing } }
-
-        MenuRow(option.label, option.key, option.choices, setup.played[option], title = option::said, isGray = { limit(it) != null }) { choice ->
-            when (val most = limit(choice)) {
-                null -> onRules(setup.rules.with(option, choice))
-                else -> onTell(resources.getQuantityString(R.plurals.setup_too_many, most, most, option.label, option.said(choice)))
-            }
+    when (option) {
+        is RuleOption.Switch -> SwitchRow(option.label, played[option], option.key, isGray = option.most(true) != null) {
+            option.chosen(it, resources.getString(if (it) R.string.how_to_play_on else R.string.how_to_play_off))
         }
+
+        is RuleOption.Pick -> MenuRow(option.label, option.key, option.choices, played[option], title = option::said, isGray = { option.most(it) != null }) { option.chosen(it, option.said(it)) }
     }
 }
