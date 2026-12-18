@@ -29,6 +29,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     private val live = live.toSet()
     private val piles = view.piles.associate { it.id to it.pieces }
     private val cells = view.piles.filter { it.place is PilePlace.Cell }.mapTo(mutableSetOf()) { it.id }
+    private val atTouch = view.piles.filter { it.playsAtTouch }.mapTo(mutableSetOf()) { it.id }
 
     private val supplies = view.piles.filter { it.layout == PileLayout.SUPPLY }.mapTo(mutableSetOf()) { it.id }
 
@@ -204,6 +205,9 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
 
     /** The move that touching the piece picked makes, if it [turn]s it: which keeps it picked while it is not yet [isLive], rather than putting it back. */
     fun turning(pile: PileId, position: Int): Move.Flip? = turn?.takeIf { isPicked(pile, position) }
+
+    /** The move that touching a piece makes at once, where its pile [playsAtTouch][PileView.playsAtTouch]. */
+    fun playing(pile: PileId, position: Int): Move.Play? = if (pile in atTouch) playsOf(pile, position).singleOrNull()?.takeIf { it.positions.size == 1 } else null
 
     /** The move that touching a piece makes, where the one picked may be swapped for it. */
     fun swap(pile: PileId, position: Int): Move.Swap? {

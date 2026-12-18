@@ -350,6 +350,19 @@ class TableScreenTest {
     }
 
     @Test
+    fun aPieceOfAPileThatPlaysAtATouchGoesWithNoButtonToPress() {
+        val table = HandTable(players = 2)
+        val view = table.view(hand = "3C 7H").run { copy(piles = piles.map { if (it.id == table.hand()) it.copy(playsAtTouch = true) else it }) }
+        val throws = listOf(table.play(0), table.play(1)).map { it.copy(word = "Throw") }
+        val link = WrittenLink(ann, view, throws)
+        compose.setContent { GameNightTheme { TableScreen(players, listOf(link), host) } }
+        compose.settle()
+
+        compose.onNodeWithTag(pieceTag(table.hand(), 1), useUnmergedTree = true).performClick()
+        assertEquals(listOf(throws[1]), link.played)
+    }
+
+    @Test
     fun aPlaceTheAppHasNoWordForIsGivenAsItsNumber() {
         show(onePhone, over = true, ending = placedByHighest(9) { it.index })
 

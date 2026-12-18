@@ -88,7 +88,7 @@ class OfferedAlikeTest {
         for (seed in 1..TABLES) {
             val random = Random(seed)
             val places = List(piles.size) { if (random.nextBoolean()) PilePlace.Cell(it, 0) else PilePlace.AtSeat }
-            val view = TableView(piles.zip(places) { (id, layout), place -> PileView(id, id.name, layout, List(3) { null }, place) }, hidesMoves = random.nextBoolean())
+            val view = TableView(piles.zip(places) { (id, layout), place -> PileView(id, id.name, layout, List(3) { null }, place, playsAtTouch = random.nextBoolean()) }, hidesMoves = random.nextBoolean())
 
             // There are always more of a supply, so it never goes whole
             val moves = List(random.nextInt(1, 5)) { random.move(piles.map { it.first }) }.distinct().filterNot { it is Move.Take && it.from == PileId("rack") }
@@ -159,7 +159,7 @@ class OfferedAlikeTest {
 
         repeat(TOUCHES) {
             val now = offer()
-            val playable = now.picking.flatMap { pile -> pieces.getValue(pile).filter { now.canTouch(pile, it) && now.swap(pile, it) == null }.map { pile to it } }
+            val playable = now.picking.flatMap { pile -> pieces.getValue(pile).filter { now.canTouch(pile, it) && now.swap(pile, it) == null && now.playing(pile, it) == null }.map { pile to it } }
             val touches = playable.map { (pile, at) -> mapOf("touch" to listOf(pile, at)) to { picked = now.touch(pile, at) } } +
                 now.lifting.map { pile -> mapOf("lift" to pile) to { picked = now.lift(pile) } } +
                 (now.bids.values + now.scores.values + now.typed?.touched.orEmpty().values).map { move -> mapOf("choose" to move) to { chosen = move } } +
@@ -206,6 +206,7 @@ class OfferedAlikeTest {
             "isPicked" to ofEach(this::isPicked),
             "swap" to ofEach(this::swap),
             "turning" to ofEach(this::turning),
+            "playing" to ofEach(this::playing),
             // The page picks a pile that goes whole without its positions
             "pick" to pick?.run { mapOf("from" to from, "positions" to if (from in lifts) emptyList() else positions.sorted()) },
             "ready" to ready,

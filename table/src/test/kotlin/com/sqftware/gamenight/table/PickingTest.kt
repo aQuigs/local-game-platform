@@ -515,6 +515,17 @@ class PickingTest {
         assertEquals(emptyMap<PileId, Move>(), fromHand.ready)
     }
 
+    @Test
+    fun aPieceThatCanGoOnlyOneWayAloneIsPlayedAtATouchWhereItsPileSaysSo() {
+        val atTouch = view().run { copy(piles = piles.map { if (it.id == hand) it.copy(playsAtTouch = true) else it }) }
+        val moves = listOf(play(0), play(1), play(1, to = other), play(2), play(2, 3))
+        val offer = Offer(atTouch, moves)
+
+        assertEquals(play(0), offer.playing(hand, 0))
+        assertEquals("two ways to go, or a piece to go with", listOf(null, null, null), listOf(1, 2, 3).map { offer.playing(hand, it) })
+        assertNull(Offer(view(), moves).playing(hand, 0))
+    }
+
     private fun bidding(vararg bids: Bid) = Offer(view(), listOf(Move.Say("Liar!")) + bids.map { Move.Say("Bid $it", bid = it) })
 
     @Test

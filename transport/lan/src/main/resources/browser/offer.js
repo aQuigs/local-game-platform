@@ -76,6 +76,7 @@ export class Offer {
     #spread;
     #hidesMoves;
     #supplies;
+    #atTouch;
 
     constructor(view, moves, picked, chosen, isWaitedOn = false) {
         this.#cards = new Map(view.piles.map((pile) => [keyOf(pile.id), JSON.stringify(pile.pieces)]));
@@ -90,6 +91,7 @@ export class Offer {
         this.#spread = new Set(view.piles.filter(({ layout }) => layout === 'SPREAD').map(({ id }) => keyOf(id)));
         this.#hidesMoves = view.hidesMoves;
         this.#supplies = new Set(view.piles.filter(({ layout }) => layout === 'SUPPLY').map(({ id }) => keyOf(id)));
+        this.#atTouch = new Set(view.piles.filter(({ playsAtTouch }) => playsAtTouch).map(({ id }) => keyOf(id)));
         this.#plays = [...kind('play'), ...kind('arrange').flatMap(playsOf)];
         for (const play of this.#plays) {
             if (!this.#playsFrom.has(from(play))) this.#playsFrom.set(from(play), []);
@@ -184,6 +186,13 @@ export class Offer {
     /** The move that clicking the piece picked makes, if it turns it. */
     turning(pile, position) {
         return this.isPicked(pile, position) ? this.turn : null;
+    }
+
+    /** The move that clicking a piece makes at once, where its pile plays at a touch. */
+    playing(pile, position) {
+        const plays = this.#atTouch.has(pile) ? this.#playsOf(pile, position) : [];
+
+        return plays.length === 1 && plays[0].positions.length === 1 ? plays[0] : null;
     }
 
     swap(pile, position) {
