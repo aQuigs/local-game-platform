@@ -13,6 +13,7 @@ import java.net.URI
 import java.util.zip.GZIPInputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -43,7 +44,7 @@ class PageTest {
     /** The scripts that are written out here, as any name in them could break. */
     @Test
     fun whatTheScriptsAreToldCanBeRead() = hosting(browsers) { address ->
-        val files = listOf("versions", "boards", "outlines", "deeds", "prints", "tower", "app").map { name -> "$name.mjs".also { folder.newFile(it).writeText(get("$address/$name.js").text()) } }
+        val files = (WRITTEN.keys + "app.js").map { name -> name.replace(".js", ".mjs").also { folder.newFile(it).writeText(get("$address/$name").text()) } }
 
         assertEquals(0, folder.node(emptyMap(), "--input-type=module", "--eval", files.joinToString(";") { "import './$it'" }).waitFor())
     }
@@ -61,12 +62,23 @@ class PageTest {
         }
         follow("")
         follow("still.html")
+        // Which start.js fetches one at a time where a browser has no import maps
+        follow("main.js")
 
         assertEquals("text/html", types[""])
         assertEquals("text/html", types["still.html"])
         assertEquals("text/css", types["style.css"])
-        assertTrue("$types", types.keys.containsAll(listOf("main.js", "line.js", "offer.js", "versions.js", "deeds.js", "prints.js", "app.js", "seal.js", "sjcl.js", "still.js")))
+        assertTrue("$types", types.keys.containsAll(listOf("line.js", "offer.js", "versions.js", "deeds.js", "prints.js", "app.js", "seal.js", "sjcl.js", "still.js")))
         assertEquals(setOf("text/javascript"), types.filterKeys { it.endsWith(".js") }.values.toSet())
+    }
+
+    @Test
+    fun aBrowserIsSentAtOnceEveryModuleThePageImports() = hosting(browsers) { address ->
+        val modules = Json.decodeFromString<Map<String, String>>(get("$address/scripts").text())
+        val imported = modules.values.flatMap { source -> Regex("""\b(?:from|import)\s*(['"])(.*?)\1""").findAll(source).map { it.groupValues[2] } }.toSet()
+
+        assertEquals("each by its name in the answer, but app.js, which is written for whoever asks", setOf("app.js"), imported - modules.keys)
+        assertEquals("a module made of a blob has no address to find others from", emptySet<String>(), modules.filterValues { "import(" in it || "import.meta" in it }.keys)
     }
 
     @Test

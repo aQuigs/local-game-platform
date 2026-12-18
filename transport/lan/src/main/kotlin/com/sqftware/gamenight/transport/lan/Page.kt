@@ -26,6 +26,7 @@ import io.ktor.server.response.respondRedirect
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
+import kotlinx.serialization.json.Json
 import java.io.ByteArrayOutputStream
 import java.util.zip.GZIPOutputStream
 
@@ -78,6 +79,7 @@ private val FILES = mapOf(
     "roll.js" to ContentType.Text.JavaScript,
     "sketch.js" to ContentType.Text.JavaScript,
     "slant.js" to ContentType.Text.JavaScript,
+    "start.js" to ContentType.Text.JavaScript,
     "night.js" to ContentType.Text.JavaScript,
     "stats.js" to ContentType.Text.JavaScript,
     "strips.js" to ContentType.Text.JavaScript,
@@ -132,13 +134,8 @@ fun Route.page(browsers: Browsers) {
     PICTURES.forEach { send("$it.webp", ContentType.Image.WEBP) }
     FONTS.forEach { send(it, ContentType.Font.Ttf) }
     send("/pictures.svg", ContentType.Image.SVG) { browsers.pictures.toByteArray() }
-    serve("/versions.js", ContentType.Text.JavaScript) { "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n" }
-    serve("/links.js", ContentType.Text.JavaScript) { "export const WEB_ADDRESS = /(${WEB_ADDRESS.pattern})/gi;\n" }
-    send("/outlines.js", ContentType.Text.JavaScript) { PrintedBoard.entries.filter { it.outlines.isNotEmpty() }.joinToString(prefix = "export const OUTLINES = { ", postfix = " };\n") { "$it: { ${it.outlines.written} }" }.encodeToByteArray() }
-    serve("/boards.js", ContentType.Text.JavaScript) { PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, abreast: ${it.abreast}, chipsAbreast: ${it.chipsAbreast}, rows: ${it.rows}, isFramed: ${it.isFramed} }" } }
-    send("/deeds.js", ContentType.Text.JavaScript) { deeds.toByteArray() }
-    serve("/prints.js", ContentType.Text.JavaScript) { prints }
-    serve("/tower.js", ContentType.Text.JavaScript) { "export const TOWER = ${StandingTower.written};\nexport const LIT = { ${TowerPicture.entries.joinToString { "$it: '${it.word}'" }} };\nexport const TUNES = [${TowerTune.entries.joinToString { "'$it'" }}];\nexport const GETS_UP = ${Tower.GETS_UP};\nexport const LIES_DOWN = ${Tower.LIES_DOWN};\nexport const AWAY = ${Tower.AWAY};\n" }
+    WRITTEN.forEach { (file, text) -> send("/$file", ContentType.Text.JavaScript) { text.encodeToByteArray() } }
+    send("/scripts", ContentType.Application.Json, ::scripts)
     serve("/app.js", ContentType.Text.JavaScript) {
         """
         export const appLink = '${linkToApp(browsers).orEmpty()}';
@@ -149,6 +146,33 @@ fun Route.page(browsers: Browsers) {
 
     answer(JOIN) { respondRedirect(linkToApp(browsers)?.takeIf { opensAppsUnasked } ?: "/") }
 }
+
+/** The page's modules that are written out here, the same for every browser, by name. */
+internal val WRITTEN = mapOf(
+    "versions.js" to "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n",
+    "links.js" to "export const WEB_ADDRESS = /(${WEB_ADDRESS.pattern})/gi;\n",
+    "outlines.js" to PrintedBoard.entries.filter { it.outlines.isNotEmpty() }.joinToString(prefix = "export const OUTLINES = { ", postfix = " };\n") { "$it: { ${it.outlines.written} }" },
+    "boards.js" to PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, abreast: ${it.abreast}, chipsAbreast: ${it.chipsAbreast}, rows: ${it.rows}, isFramed: ${it.isFramed} }" },
+    "deeds.js" to deeds,
+    "prints.js" to prints,
+    "tower.js" to "export const TOWER = ${StandingTower.written};\nexport const LIT = { ${TowerPicture.entries.joinToString { "$it: '${it.word}'" }} };\nexport const TUNES = [${TowerTune.entries.joinToString { "'$it'" }}];\nexport const GETS_UP = ${Tower.GETS_UP};\nexport const LIES_DOWN = ${Tower.LIES_DOWN};\nexport const AWAY = ${Tower.AWAY};\n",
+)
+
+// Run as they are: start.js makes modules of the rest
+private val CLASSIC = setOf("sjcl.js", "start.js")
+
+/**
+ * Every module of the page that is the same for every browser, by name, in one answer: one at a time, they would take a round trip
+ * to the host for every few of them, and the host may be far away. All but app.js, which is written for whoever asks.
+ */
+private fun scripts(): ByteArray {
+    val modules = FILES.keys.filter { it.endsWith(".js") && it !in CLASSIC }.associateWith { resource("browser/$it").readBytes().decodeToString() } + WRITTEN
+
+    return Json.encodeToString(modules.mapValues { (_, source) -> source.replace(NEARBY, "$1 '$2'") }).encodeToByteArray()
+}
+
+// An import beside the module, which one made of a blob cannot find: by its name alone, start.js's import map finds it
+private val NEARBY = Regex("""(from|import) '\./([\w-]+\.js)'""")
 
 /**
  * Every recording in one answer: a line of how long each is, by name, then each in turn. One at a time, they would take up every
@@ -165,7 +189,7 @@ private fun recordings(): ByteArray {
 }
 
 /** What each picture on a card is called, in the order they are on their deck's sheet, the decks with nothing in the corners of their cards, and how many pictures of tokens each sheet of them has room for, across and down. */
-private val prints = """
+private val prints get() = """
     export const PRINTS = { ${Print.sheets.entries.joinToString { (deck, prints) -> "$deck: { ${prints.joinToString { "$it: \"${it.word}\"" }} }" }} };
     export const ALL_FACE = [${Deck.entries.filter { it.isAllFace }.joinToString { "'$it'" }}];
     export const TOKENS = { room: ${TokenSheet.ROOM}, sheets: [${TokenSheet.entries.joinToString { "['${it.name.lowercase()}', ${it.columns}, ${it.rows}, ${it.breadth}]" }}] };

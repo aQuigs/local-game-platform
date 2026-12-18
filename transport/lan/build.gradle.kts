@@ -6,6 +6,7 @@ plugins {
 
 dependencies {
     api(project(":transport:socket"))
+    implementation(libs.kotlinx.serialization.json)
 
     testFixturesApi(testFixtures(project(":transport:socket")))
     testFixturesImplementation(libs.junit)

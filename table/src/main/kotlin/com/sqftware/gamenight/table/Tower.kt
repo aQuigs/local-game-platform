@@ -88,7 +88,9 @@ enum class TowerTune(val millis: Int) {
     BEEP(50),
     TURN_OVER(360),
     DOOR_OPENS(4_000),
+    // Only from an older host, which plays the door that shuts after the one that opens
     DOOR_SHUTS(3_950),
+    DOOR_OPENS_AND_SHUTS(7_950),
     HORN(1_450),
     ROUND_WON(1_170),
     ROUND_LOST(1_650),
