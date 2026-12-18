@@ -104,6 +104,7 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.settled
 import com.sqftware.gamenight.touchPiece
 import com.sqftware.gamenight.touchPile
 import com.sqftware.gamenight.ui.chat.ChatState
@@ -639,10 +640,12 @@ class BoardTest {
 
     private fun RiskState.match() = Risk.matchAt(this, reserves.size)
 
+    private fun dealtRisk(players: Int) = Risk.settled(Risk.start(players, Rules.DEFAULT, seed = 1))
+
     @Test
     fun aMapFitsWithAHandAndStaysThroughEveryPartOfATurn() {
         val me = Seat(0)
-        val start = Risk.start(6, Rules.DEFAULT, seed = 1).copy(turn = me)
+        val start = dealtRisk(6).copy(turn = me)
         val route = start.ownedBy(me).firstNotNullOf { from -> from.neighbors.firstOrNull { start.owner(it) != me }?.let { Route(from, it) } }
         val cards = Territory.entries.drop(5).take(5).map(::RiskCard)
         val none = start.copy(armies = start.armies.mapValues { (_, army) -> army.copy(count = 12) }, reserves = List(6) { Reserve() }, phase = RiskPhase.Attacking(), attack = listOf(6, 5, 1), defense = listOf(6, 2), notice = Notice("takes Northwest Territory, and Christopher Alexander is out"))
@@ -721,7 +724,7 @@ class BoardTest {
     }
 
     private fun showAttackFrom(vararg mine: Territory) {
-        val start = Risk.start(3, Rules.DEFAULT, seed = 1).copy(turn = Seat(0), phase = RiskPhase.Attacking())
+        val start = dealtRisk(3).copy(turn = Seat(0), phase = RiskPhase.Attacking())
         val match = start.copy(armies = Territory.entries.associateWith { if (it in mine) Army(Seat(0), 5) else Army(Seat(1)) }).match()
 
         showMatch({ match })
@@ -730,7 +733,7 @@ class BoardTest {
     @Test
     fun diceOnAMapAreTouchedToRollFewer() {
         val dice = PileId("attack")
-        showMatch({ Risk.start(3, Rules.DEFAULT, seed = 1).copy(turn = Seat(0), phase = RiskPhase.Attacking()).run { copy(armies = armies.mapValues { (_, army) -> army.copy(count = 2) }) }.match() })
+        showMatch({ dealtRisk(3).copy(turn = Seat(0), phase = RiskPhase.Attacking()).run { copy(armies = armies.mapValues { (_, army) -> army.copy(count = 2) }) }.match() })
 
         compose.onNodeWithTag(pileTag(dice)).performClick()
         assertEquals(listOf(Move.Flip(dice, dice, word = "Change dice")), played)

@@ -5,12 +5,14 @@ import com.sqftware.gamenight.games.risk.Territory.ALBERTA
 import com.sqftware.gamenight.games.risk.Territory.ARGENTINA
 import com.sqftware.gamenight.games.risk.Territory.BRAZIL
 import com.sqftware.gamenight.games.risk.Territory.CHINA
+import com.sqftware.gamenight.games.risk.Territory.EAST_AFRICA
 import com.sqftware.gamenight.games.risk.Territory.EGYPT
 import com.sqftware.gamenight.games.risk.Territory.GREENLAND
 import com.sqftware.gamenight.games.risk.Territory.ICELAND
 import com.sqftware.gamenight.games.risk.Territory.INDIA
 import com.sqftware.gamenight.games.risk.Territory.JAPAN
 import com.sqftware.gamenight.games.risk.Territory.KAMCHATKA
+import com.sqftware.gamenight.games.risk.Territory.MIDDLE_EAST
 import com.sqftware.gamenight.games.risk.Territory.ONTARIO
 import com.sqftware.gamenight.games.risk.Territory.PERU
 import com.sqftware.gamenight.games.risk.Territory.SIAM
@@ -33,6 +35,7 @@ import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
+import com.sqftware.gamenight.table.settled
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -61,6 +64,8 @@ class RiskRulesTest {
     )
 
     private fun cards(vararg territories: Territory) = territories.map(::RiskCard)
+
+    private fun dealt(players: Int, seed: Long = 1) = Risk.settled(Risk.start(players, Rules.DEFAULT, seed))
 
     private fun RiskState.with(vararg armies: Pair<Territory, Int>, owner: Seat? = ann) = copy(armies = this.armies + armies.map { (territory, count) -> territory to Army(owner, count) })
 
@@ -97,7 +102,7 @@ class RiskRulesTest {
     @Test
     fun theTerritoriesAreDealtOutAndTheRestOfTheArmiesAreToBePlaced() {
         for ((players, each) in listOf(3 to 35, 4 to 30, 5 to 25, 6 to 20)) {
-            val dealt = Risk.start(players, Rules.DEFAULT, seed = 1)
+            val dealt = dealt(players)
 
             assertEquals(42, dealt.armies.size)
             for (seat in dealt.contenders.seats) {
@@ -108,10 +113,19 @@ class RiskRulesTest {
     }
 
     @Test
+    fun theArmiesAreDealtOneAtATimeAndTheLastFewStayLit() {
+        val deal = generateSequence(Risk.start(3, Rules.DEFAULT, seed = 1), Risk::onward).toList()
+        val lit = deal.map { state -> Risk.view(state, ann).piles.count { it.glow[0] == Glow.MOVED } }
+
+        assertEquals((0..42).toList() + 42, deal.map { it.armies.size })
+        assertEquals(listOf(0, 1, 2) + List(40) { 3 } + 0, lit)
+    }
+
+    @Test
     fun anyTerritoriesLeftOverGoToThoseWhoGoLast() {
         for (players in 4..5) {
             for (seed in 1L..10) {
-                val dealt = Risk.start(players, Rules.DEFAULT, seed)
+                val dealt = dealt(players, seed)
                 val held = List(players) { dealt.ownedBy(Seat((dealt.turn.index + it) % players)).size }
 
                 assertEquals(held.sorted(), held)
@@ -121,7 +135,7 @@ class RiskRulesTest {
 
     @Test
     fun withTwoPlayersAThirdOfTheWorldIsNobodys() {
-        val dealt = Risk.start(2, Rules.DEFAULT, seed = 1)
+        val dealt = dealt(2)
 
         assertEquals(listOf(14 to 26, 14 to 26), dealt.contenders.seats.map { dealt.ownedBy(it).size to dealt.reserve(it).left })
         assertEquals(14 to 40, dealt.armies.values.filter { it.owner == null }.let { all -> all.size to all.sumOf { it.count } })
@@ -129,7 +143,7 @@ class RiskRulesTest {
 
     @Test
     fun everyonePlacesAtOnceAndThenTheFirstTurnStarts() {
-        val dealt = Risk.start(3, Rules.DEFAULT, seed = 1)
+        val dealt = dealt(3)
         val placed = dealt.contenders.seats.fold(dealt) { state, seat ->
             assertFalse(state.phase is Phase.Placing)
             val once = Risk.play(state, seat, placing(state.ownedBy(seat).first()))
@@ -145,7 +159,7 @@ class RiskRulesTest {
 
     @Test
     fun whileEveryonePlacesEachTakesBackOrRestsOnlyTheirOwn() {
-        val dealt = Risk.start(3, Rules.DEFAULT, seed = 1)
+        val dealt = dealt(3)
         val (anns, beas) = listOf(ann, bea).map { dealt.ownedBy(it).first() }
         val both = Risk.play(Risk.play(dealt, ann, placing(anns)), bea, placing(beas))
         assertEquals(Risk.play(dealt, bea, placing(beas)), Risk.play(both, ann, Say.undo))
@@ -285,6 +299,17 @@ class RiskRulesTest {
         val plays = start.with(ALASKA to 2, KAMCHATKA to 1).moves().filterIsInstance<Move.Play>()
 
         assertEquals((ALASKA.neighbors - KAMCHATKA).map { going(ALASKA, it) }.toSet(), plays.toSet())
+    }
+
+    @Test
+    fun theFortiethAnniversaryMapHasNoBorderBetweenEastAfricaAndTheMiddleEast() {
+        val both = start.with(EAST_AFRICA to 3, MIDDLE_EAST to 1)
+        val across = start.with(EAST_AFRICA to 3)
+
+        assertEquals(setOf(MIDDLE_EAST), both.reach(EAST_AFRICA))
+        assertTrue(going(EAST_AFRICA, MIDDLE_EAST) in across.moves())
+        assertEquals(emptySet<Territory>(), both.with(Risk.fortieth, true).reach(EAST_AFRICA))
+        assertFalse(going(EAST_AFRICA, MIDDLE_EAST) in across.with(Risk.fortieth, true).moves())
     }
 
     @Test
