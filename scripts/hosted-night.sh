@@ -204,9 +204,12 @@ spot() {
   return 1
 }
 
+# What a newcomer is told of a game stays over the top of the table until it is put away, so a wait puts it away
 showing() {
   look
-  spot "$@"
+  spot "$@" && return
+  spot Dismiss && adb shell input tap ${=AT}
+  return 1
 }
 
 await_screen() {
