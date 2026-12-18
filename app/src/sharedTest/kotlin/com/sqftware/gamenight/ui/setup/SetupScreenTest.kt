@@ -15,6 +15,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
@@ -65,11 +66,12 @@ private object Snap : Game<WarState> by War {
     val pace = RuleOption.Pick("snap.pace", "Pace", choices = listOf(1, 2), default = 1, most = mapOf(1 to 4))
     val lives = RuleOption.Pick("snap.lives", "Lives", choices = listOf(1, 3, 5), default = 3)
     val goal = RuleOption.Pick("snap.goal", "Goal", choices = listOf(0, 200, 500), default = 0, words = mapOf(0 to "One hand"))
+    val duel = RuleOption.Switch("snap.duel", "Duel", default = false, most = 2)
     val jokers = RuleOption.Switch("snap.jokers", "Jokers", default = false)
 
     override val name = "Snap"
     override val players = 2..5
-    override val options = listOf(pace, lives, goal, jokers)
+    override val options = listOf(pace, lives, goal, duel, jokers)
 
     override fun howToPlay(rules: Rules) = listOf("Be quick.")
 }
@@ -332,7 +334,21 @@ class SetupScreenTest {
         compose.onNodeWithTag("snap.pace").assertTextEquals("2")
         compose.choose("snap.pace", 1)
 
-        assertEquals(listOf("To set Pace to 1, choose 4 or fewer players."), told)
+        assertEquals(listOf("To set Pace to 1, play with 4 or fewer players."), told)
+        assertEquals(emptyList<Screen.Setup>(), changes)
+    }
+
+    @Test
+    fun aSwitchForFewerPlayersThanAreSeatedIsOffAndTouchingItSaysWhatToChange() {
+        var seated by mutableIntStateOf(2)
+        val duel = plain.copy(rules = Rules.DEFAULT.with(Snap.duel, true))
+        compose.show { NextSetupScreen(duel, seated, onChange = { changes += it }, onDeal = {}, onWait = {}, onBack = {}, onTell = { told += it }) }
+
+        compose.onNodeWithTag("snap.duel").performScrollTo().assertIsOn()
+
+        seated = 3
+        compose.onNodeWithTag("snap.duel").assertIsOff().performClick()
+        assertEquals(listOf("To set Duel to On, play with 2 or fewer players."), told)
         assertEquals(emptyList<Screen.Setup>(), changes)
     }
 

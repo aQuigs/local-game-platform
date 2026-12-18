@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.fs
 
 import com.sqftware.gamenight.cards.DeckGameContract
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.positionsOf
 import com.sqftware.gamenight.table.Deed
 import com.sqftware.gamenight.table.DeedGroup
 import com.sqftware.gamenight.table.Fact
@@ -66,8 +67,11 @@ class FsTest {
 
     private fun FsState.setsToLay(seat: Seat) = Fs.legalMoves(this, seat).filterIsInstance<Move.Play>().filter { it.to == Fs.sets(seat) }
 
-    private fun FsState.laying(seat: Seat, text: String) =
-        making(seat, setsToLay(seat).single { lay -> lay.positions.map { table[lay.from][it] }.toSet() == cards(text).toSet() })
+    /** [seat] plays the cards that [text] names onto [to], all at once. */
+    private fun FsState.playing(seat: Seat, text: String, to: PileId) =
+        making(seat, Fs.legalMoves(this, seat).filterIsInstance<Move.Play>().single { it.to == to && it.positions == table[it.from].positionsOf(cards(text)) })
+
+    private fun FsState.laying(seat: Seat, text: String) = playing(seat, text, Fs.sets(seat))
 
     /** [a] takes [b]'s word that it has none, and draws. */
     private fun FsState.fishing() = saying(b, "Go fish").saying(a, "Go fish")
@@ -492,6 +496,48 @@ class FsTest {
         assertEquals(listOf(0, 0), listOf(Rules.DEFAULT, withProperties).map { Fs.start(3, it, seed = 1).slippery.size })
         assertEquals(listOf(5, 28), listOf(hiding, hiding.with(Fs.properties, true)).map { Fs.start(3, it, seed = 1).slippery.size })
         assertEquals("the cards are dealt as ever", Fs.start(3, Rules.DEFAULT, seed = 1).table, Fs.start(3, hiding, seed = 1).table)
+    }
+
+    private val outOfPlay = Rules.DEFAULT.with(Fs.outOfPlay, true)
+
+    private fun FsState.burying(seat: Seat, text: String) = playing(seat, text, Fs.buried(seat))
+
+    private fun FsState.seen(seat: Seat, pile: PileId) = checkNotNull(Fs.view(this, seat).pile(pile)).pieces
+
+    @Test
+    fun withTwoPlayersEachIsDealtTwoMoreToBuryAndMoreCardsAreOutOfPlay() {
+        fun sizes(players: Int, rules: Rules) = Fs.start(players, rules, seed = 1).table.let { table -> listOf(Fs.hand(a), Fs.out, Fs.deck).map { table[it].size } }
+
+        assertEquals(listOf(listOf(9, 5, 29), listOf(7, 3, 11)), listOf(outOfPlay, outOfPlay.with(Fs.properties, true)).map { sizes(2, it) })
+        assertEquals("only with two", Fs.start(3, Rules.DEFAULT, seed = 1), Fs.start(3, outOfPlay, seed = 1))
+    }
+
+    @Test
+    fun bothBuryAtOnceAndOnlyThenIsAnythingAsked() {
+        val dealt = Fs.deal(listOf(cards("7C 7D KC"), cards("9C 9D QC")), rules = outOfPlay)
+        assertEquals(Notice("Bury 2 of your cards"), Fs.notice(dealt, b))
+        assertEquals("any two of three", 3, Fs.legalMoves(dealt, a).size)
+
+        val one = dealt.burying(a, "7D KC")
+        assertNull(Fs.notice(one, a))
+        assertEquals(listOf(b), seats(2).filter { Fs.legalMoves(one, it).isNotEmpty() })
+
+        val buried = one.burying(b, "9D QC")
+        buried.assertPile("9D QC", Fs.buried(b))
+        assertEquals(Rank.inSuit.map { it.plural }, buried.words(a))
+    }
+
+    @Test
+    fun whatIsOutOfPlayIsSeenByNobodyAndWhatIsBuriedByItsOwnerUntilTheGameIsOver() {
+        val buried = Fs.deal(listOf(cards("7C KC QH"), cards("7D JH 2S")), rules = outOfPlay, out = cards("AS")).burying(a, "KC QH").burying(b, "JH 2S")
+        assertEquals(listOf(null, null), buried.seen(b, Fs.buried(a)))
+        assertEquals(cards("JH 2S"), buried.seen(b, Fs.buried(b)))
+        assertEquals(listOf(null), buried.seen(a, Fs.out))
+
+        val over = buried.saying(a, "7s").giving(b, "7D").saying(a, "Keep")
+        assertNotNull(Fs.outcome(over))
+        assertEquals(cards("KC QH"), over.seen(b, Fs.buried(a)))
+        assertEquals(cards("AS"), over.seen(b, Fs.out))
     }
 
     @Test

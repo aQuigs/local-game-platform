@@ -155,8 +155,8 @@ internal class HostEnd(private val line: Connection, private val world: World) :
     private class Expected(val fields: List<Pair<String, JsonElement>>, val hidden: String?)
 
     private companion object {
-        /** What the games call the piles only their owners see, or everyone in a game with no hands, once they are laid out in a row or once it is over. */
-        val OWN = setOf("hand", "passed", "character", "crib", "role", "tiles", "title")
+        /** What the games call the piles only their owners see, if anyone, or everyone in a game with no hands, once they are laid out in a row or once it is over. */
+        val OWN = setOf("hand", "passed", "character", "crib", "role", "tiles", "title", "buried", "out")
 
         /** What the games call the piles whose top card everyone sees, and no other. */
         val TOPPED = setOf("stockpile")

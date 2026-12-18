@@ -124,7 +124,8 @@ internal class Answer(val example: Example) {
 object Examples {
     private val made = ConcurrentHashMap<Any, Lazy<Answer?>>()
 
-    suspend fun of(game: Game<*>, rules: Rules, players: Int = EXAMPLE_SEATS): Example? = answer(game, rules, players)?.example
+    /** As [Game.example] for so many [players], or as many as sit at most tables where that is not known. */
+    suspend fun of(game: Game<*>, rules: Rules, players: Int? = null): Example? = answer(game, rules, players ?: EXAMPLE_SEATS)?.example
 
     internal suspend fun answer(game: Game<*>, rules: Rules, players: Int): Answer? = withContext(Dispatchers.Default) {
         val key: Any = if (game.recording == null) Triple(game, rules, players) else game
