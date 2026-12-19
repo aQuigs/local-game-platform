@@ -7,7 +7,7 @@ sealed interface RuleOption<T : Any> {
     val choices: List<T>
     val default: T
 
-    /** The choice of another rule that this one makes a difference only with, if any: otherwise it is beside the point, and not offered. */
+    /** The choice of another rule that this one makes a difference only with, if any: otherwise it is beside the point, and cannot be changed. */
     val onlyWith: Chosen<*>?
 
     /** The most players [choice] is enough for, if that is fewer than [players]. */

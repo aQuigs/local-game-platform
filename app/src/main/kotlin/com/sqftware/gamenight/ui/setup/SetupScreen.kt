@@ -148,14 +148,14 @@ fun GamePage(
     ) {
         content()
 
-        val offered = game.offered(played)
+        if (game.options.isNotEmpty()) {
+            val offered = game.offered(played)
 
-        if (offered.isNotEmpty()) {
             Panel(stringResource(R.string.setup_house_rules)) {
                 Column {
-                    offered.forEachIndexed { index, option ->
+                    game.options.forEachIndexed { index, option ->
                         if (index > 0) HorizontalDivider()
-                        RuleChoice(option, rules, played, players, onTell, onRules)
+                        RuleChoice(option, rules, played, players, enabled = option in offered, onTell, onRules)
                     }
                 }
             }
@@ -213,7 +213,7 @@ private fun Names(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit) {
 
 /** One of the [rules] chosen, as it is [played] by so many [players] if that is known. A choice not enough for them is gray, and touching it says why. */
 @Composable
-private fun RuleChoice(option: RuleOption<*>, rules: Rules, played: Rules, players: Int?, onTell: (String) -> Unit, onRules: (Rules) -> Unit) {
+private fun RuleChoice(option: RuleOption<*>, rules: Rules, played: Rules, players: Int?, enabled: Boolean, onTell: (String) -> Unit, onRules: (Rules) -> Unit) {
     val resources = LocalResources.current
     fun <T : Any> RuleOption<T>.most(choice: T) = players?.let { limit(choice, it) }
     fun <T : Any> RuleOption<T>.chosen(choice: T, said: String) = when (val most = most(choice)) {
@@ -222,10 +222,10 @@ private fun RuleChoice(option: RuleOption<*>, rules: Rules, played: Rules, playe
     }
 
     when (option) {
-        is RuleOption.Switch -> SwitchRow(option.label, played[option], option.key, isGray = option.most(true) != null) {
+        is RuleOption.Switch -> SwitchRow(option.label, played[option], option.key, enabled = enabled, isGray = option.most(true) != null) {
             option.chosen(it, resources.getString(if (it) R.string.how_to_play_on else R.string.how_to_play_off))
         }
 
-        is RuleOption.Pick -> MenuRow(option.label, option.key, option.choices, played[option], title = option::said, isGray = { option.most(it) != null }) { option.chosen(it, option.said(it)) }
+        is RuleOption.Pick -> MenuRow(option.label, option.key, option.choices, played[option], title = option::said, enabled = enabled, isGray = { option.most(it) != null }) { option.chosen(it, option.said(it)) }
     }
 }

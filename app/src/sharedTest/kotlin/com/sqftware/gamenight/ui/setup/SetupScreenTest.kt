@@ -12,7 +12,9 @@ import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -231,14 +233,14 @@ class SetupScreenTest {
     }
 
     @Test
-    fun aRuleThatMattersOnlyWithAnothersChoiceIsOfferedOnlyWithIt() {
+    fun aRuleThatMattersOnlyWithAnothersChoiceIsGrayedOutWithoutIt() {
         var setup by mutableStateOf(plain)
         compose.show { SetupScreen(setup, onChange = { setup = it }, onInvite = {}, onDeal = {}, onBack = {}, onTell = {}) }
-        compose.onNodeWithTag("snap.wild").assertDoesNotExist()
+        compose.onNodeWithTag("snap.wild").performScrollTo().assertIsNotEnabled()
 
         compose.onNodeWithTag("snap.jokers").performScrollTo().performClick()
 
-        compose.onNodeWithTag("snap.wild").performScrollTo().assertIsOff()
+        compose.onNodeWithTag("snap.wild").assertIsEnabled().assertIsOff()
     }
 
     @Test
