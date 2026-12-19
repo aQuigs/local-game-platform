@@ -4,10 +4,10 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -16,24 +16,26 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.round
 import androidx.compose.ui.util.lerp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PileView
-import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Yard
 import com.sqftware.gamenight.table.Yard.Companion.BALL
 import com.sqftware.gamenight.table.Yard.Companion.GATE
@@ -44,6 +46,7 @@ import com.sqftware.gamenight.table.Yard.Companion.WALL
 import com.sqftware.gamenight.ui.pieces.PictureSheet
 import com.sqftware.gamenight.ui.pieces.pictured
 import com.sqftware.gamenight.ui.pieces.put
+import com.sqftware.gamenight.ui.theme.LocalTableColors
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -86,6 +89,10 @@ private const val SWING = 120
 private const val DOWN = 90L
 private const val AHEAD = 1000L
 
+/** How far behind the middle of a racer, as seen, the tag with its player's name starts, and how wide that may be at the most, which keeps two abreast apart. */
+private const val TRAIL = 2.1f
+private const val TAG = 7.2f
+
 /** How many pictures a head lifts, and in how many milliseconds it is back: as it nods a step, and as a press at an end fails to flip it over. */
 private val Nod = 1f to 120
 private val FallBack = 3f to 200
@@ -97,8 +104,10 @@ internal val YardBoard = Whole(Picture.height / Picture.width) { pile, ui, touch
     val seat = ui.here
     val press = seat?.let(touches.offers::get)?.run { press?.takeIf(::isLive) }
 
-    Raced(pile, ui.newest, seat, press, { made -> seat?.let { touches.onMove(it, made) } }, modifier)
+    Raced(pile, ui, press, { made -> seat?.let { touches.onMove(it, made) } }, modifier)
 }
+
+fun racerTag(track: Int) = "racer:$track"
 
 /** Where the middle of [track]'s button is drawn, in widths of the yard from its corner. */
 internal fun buttonAt(track: Int) = (Pitch.seen(Caps[track]) - Picture.topLeft) / Picture.width
@@ -173,16 +182,16 @@ private fun nodding(racer: Yard.Racer): () -> Float {
 }
 
 /**
- * A yard as the [newest] snapshot has it, where a finger coming down on [seat]'s button makes its [press]: hard near the middle of its cap,
- * and soft anywhere else on it. That shows and is heard at once: the button goes down, and the racer as it will be once its host has the
+ * A yard as the newest snapshot has it, where a finger coming down on the button of the seat here makes its [press]: hard near the middle of
+ * its cap, and soft anywhere else on it. That shows and is heard at once: the button goes down, and the racer as it will be once its host has the
  * presses made here, until its host says otherwise. It does so itself rather than through AtOnce.kt since every press is a step
  * whatever the other seat does, and the game races its seats the whole time, which turns that off.
  */
 @Composable
-private fun Raced(table: PileView, newest: State<Snapshot?>?, seat: Seat?, press: Move.Press?, make: (Move.Press) -> Unit, modifier: Modifier) {
-    val pile = table.latest(newest)
+private fun Raced(table: PileView, ui: TableUi, press: Move.Press?, make: (Move.Press) -> Unit, modifier: Modifier) {
+    val pile = table.latest(ui.newest)
     val yard = pile.pieces.firstOrNull() as? Yard ?: return
-    val own = seat?.index ?: -1
+    val own = ui.here?.index ?: -1
     var ahead by remember { mutableStateOf<Yard.Racer?>(null) }
     var isDown by remember { mutableStateOf(false) }
     val heard = LocalHeard.current
@@ -229,7 +238,7 @@ private fun Raced(table: PileView, newest: State<Snapshot?>?, seat: Seat?, press
                 }
             }
             .systemGestureExclusion()
-            .then(if (seat == null) Modifier else Modifier.onButton(own) { onPress(it) })
+            .then(if (ui.here == null) Modifier else Modifier.onButton(own) { onPress(it) })
             .pictured(yards)
             // A layer of their own, so that the yard is not drawn again as they move
             .graphicsLayer {}
@@ -245,7 +254,27 @@ private fun Raced(table: PileView, newest: State<Snapshot?>?, seat: Seat?, press
                     Caps.forEachIndexed { track, cap -> put(cap, 2 * track + if (track == own && isDown) 1 else 0, BUTTONS) }
                 }
             },
-    )
+    ) {
+        for (seat in ui.seats) {
+            val track = seat.seat.index
+            val behind = Modifier.behind({ Pitch.seen(Racers[track].copy(y = ys()[track])) }, { heads()[track] / LAST })
+
+            // Never lit as one the table waits on, since both are for the whole race
+            Box(behind.testTag(racerTag(track)).padding(horizontal = Gap).tagged(LocalTableColors.current.cardInk)) { SeatName(seat.copy(toAct = false)) }
+        }
+    }
+}
+
+/** Trails behind a racer that is [at] a point as seen, its head [turned] from not at all to all the way back, so as to cover nothing it runs at or pushes. */
+private fun Modifier.behind(at: () -> Offset, turned: () -> Float) = layout { measurable, constraints ->
+    val unit = constraints.maxWidth / Picture.width
+    val tag = measurable.measure(Constraints(maxWidth = (TAG * unit).roundToInt()))
+
+    layout(constraints.maxWidth, constraints.maxHeight) {
+        val middle = (at() - Picture.topLeft) * unit
+        val down = lerp(1f, -1f, turned()) * (TRAIL * unit + tag.height / 2f)
+        tag.place((middle + Offset(-tag.width / 2f, down - tag.height / 2f)).round())
+    }
 }
 
 /**

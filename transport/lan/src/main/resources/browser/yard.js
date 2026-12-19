@@ -37,15 +37,22 @@ const [FLIP, SWING, DOWN, AHEAD] = [240, 120, 90, 1000];
 // How many pictures a head lifts, and in how many milliseconds it is back: as it nods a step, and as a press at an end fails to flip it over
 const [NOD, FALL_BACK] = [[1, 120], [3, 200]];
 
+// How far behind the middle of a racer, as seen, the tag with its player's name starts, how wide that may be at the most, which keeps two abreast
+// apart, and in pixels of the page, how large its letters are and how far it reaches past them, as in the app
+const [TRAIL, TAG] = [2.1, 7.2];
+const [LETTERS, PAST] = [16, 6];
+const [INK, CREAM] = ['#1e1b16', '#fbf7ec'];
+
 // How many pixels to each, as in yard.webp, which is the canvas's background
 const FINE = 40;
 
 const { gliding, put, redraw } = live('.yard canvas', draw);
 
-// The yard as its host says it is, the racer of this seat if it has one, the press of its button if it is offered and what plays it here, the racer
+// The yard as its host says it is, its players' names, the racer of this seat if it has one, the press of its button if it is offered and what plays it here, the racer
 // as it will be once its host has the presses made here, until when its button is down, what ends that being shown, each head's nod, and the
 // pointers holding the button down
 let said;
+let names;
 let mine;
 let offered;
 let here;
@@ -164,7 +171,32 @@ function draw(pen) {
     pen.clearRect(left, top, wide, high);
     far.sort(([a], [b]) => b - a).forEach(([, drawn]) => drawn());
     CAPS.forEach((cap, track) => part(cap, 2 * track + (track === mine && performance.now() < downUntil ? 1 : 0), BUTTONS));
+    now.forEach((y, track) => tag(pen, names[track], seen([RACERS[track][0], y, RACERS[track][2]]), faced[track] / LAST));
     if (nods.some(({ since = 0, millis = 0 }) => performance.now() - since < millis)) redraw();
+}
+
+/** Draws a `name` behind its player's racer, which is at `[x, y]` as seen, its head `turned` from not at all to all the way back, as the app's `behind`. */
+function tag(pen, name, [x, y], turned) {
+    const pixel = PICTURE[2] / (pen.canvas.clientWidth || pen.canvas.width);
+
+    pen.save();
+    pen.font = `700 ${LETTERS}px system-ui, sans-serif`;
+    // A name too long for its tag is written smaller
+    const written = pen.measureText(name).width;
+    const fit = Math.min(1, (TAG / pixel - 2 * PAST) / written);
+    const [wide, high] = [written * fit + 2 * PAST, LETTERS * 1.25];
+
+    pen.translate(x, y + (1 - 2 * turned) * (TRAIL + high * pixel / 2));
+    pen.scale(pixel, pixel);
+    pen.beginPath();
+    pen.roundRect(-wide / 2, -high / 2, wide, high, PAST);
+    pen.fillStyle = INK;
+    pen.fill();
+    pen.scale(fit, fit);
+    pen.fillStyle = CREAM;
+    [pen.textAlign, pen.textBaseline] = ['center', 'middle'];
+    pen.fillText(name, 0, 1);
+    pen.restore();
 }
 
 /** Makes this seat's press, `isHard` or not, where it is offered, and shows and hears it at once. */
@@ -192,13 +224,13 @@ function press(isHard) {
 }
 
 /**
- * A yard as `seat` sits at it, where a pointer coming down on its button makes its `press` with `act`: hard near the middle of its cap, and
+ * A yard of these `players` as `seat` sits at it, where a pointer coming down on its button makes its `press` with `act`: hard near the middle of its cap, and
  * soft anywhere else on it, but only once every pointer that pressed it before is up. That shows and is heard at once, as the app's YardBoard
  * has it, which says why it does so itself rather than through atonce.js. While it is offered, the yard is a button, which a key or a screen
  * reader presses hard, as the app's yard is for TalkBack, but a key held down presses it only once.
  */
-export function yard({ label, pieces: [piece] }, seat, offer, act) {
-    [said, mine, offered, here] = [piece, seat, offer, act];
+export function yard({ label, pieces: [piece] }, players, seat, offer, act) {
+    [said, names, mine, offered, here] = [piece, players, seat, offer, act];
     show();
 
     // A click from a finger or the mouse has pressed already, as it came down
