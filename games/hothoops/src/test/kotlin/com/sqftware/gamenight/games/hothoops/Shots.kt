@@ -22,20 +22,28 @@ internal const val BEST = 775
 
 /**
  * Where a shot by the first seat of a game dealt with [seed] ends up, pulled [far] and turned [turn] tenths of a degree, and in how many ticks
- * it is down the chute or at rest in a tray.
+ * it is in a tray from when it met the hoop, as timed on film: from dropping through the rim, or else from first being heard to hit something,
+ * if it was.
  */
-internal fun landing(far: Int, turn: Int = 0, seed: Long = 1): Pair<Landing, Int> {
+internal fun landing(far: Int, turn: Int = 0, seed: Long = 1): Pair<Landing, Int?> {
     val before = go(seed = seed)
     val ball = before.balls.indexOfFirst { it.lying == Lying.Cup(0) }
     var state = HotHoops.play(before, Seat(0), Move.Pull(HotHoops.board, turn, far))
+    var through: Int? = null
+    var heard: Int? = null
     var wentOff = false
 
     for (ticks in 1..600) {
-        state = HotHoops.timeUp(state)
-        when (val lying = state.balls[ball].lying) {
-            is Lying.Chute -> return Landing.BASKET to ticks
+        val next = HotHoops.timeUp(state)
+        if (heard == null && next.hits > state.hits) heard = ticks
+        state = next
+        when (state.balls[ball].lying) {
+            is Lying.Chute -> through = through ?: ticks
             is Lying.Out -> wentOff = true
-            is Lying.Tray, is Lying.Cup -> return (if (wentOff) Landing.OFF else if (state.balls[ball].side == 0) Landing.BACK else Landing.OVER) to ticks
+            is Lying.Tray, is Lying.Cup -> {
+                val way = if (through != null) Landing.BASKET else if (wentOff) Landing.OFF else if (state.balls[ball].side == 0) Landing.BACK else Landing.OVER
+                return way to (through ?: heard)?.let { ticks - it }
+            }
             Lying.Loose -> Unit
         }
     }
@@ -72,7 +80,7 @@ internal fun played(shooters: List<Shooter>, seed: Long): HoopsState {
 
     repeat(20_000) {
         for ((at, shooter) in shooters.withIndex()) {
-            if (HotHoops.legalMoves(state, Seat(at)).isEmpty()) {
+            if (HotHoops.legalMoves(state, Seat(at)).isEmpty() || !state.hasLoaded(at)) {
                 waited[at] = 0
             } else if (++waited[at] > shooter.slow) {
                 state = HotHoops.play(state, Seat(at), shooter.pull(random))

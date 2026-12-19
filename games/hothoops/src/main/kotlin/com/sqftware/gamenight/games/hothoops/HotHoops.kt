@@ -35,9 +35,15 @@ private const val LOAD = 8
 /** All the balls there are. */
 private const val BALLS = 4
 
+/** How long at most the balls roll on once a seat has won, so that none stops in the air. */
+internal val RUN_ON = (3.seconds / TICK).toInt()
+
+/** How many balls each seated end had left once one of them had none, and how many ticks into play that was. */
+data class Decided(val left: List<Int>, val ticks: Int)
+
 /**
  * Where everything is: so many seconds into the [count] before play, then so many [ticks] into play, with its [balls], how many ticks each end's
- * lever has stood empty while its tray [waited] on it, and what has been heard, as [Hoops] counts it.
+ * lever has stood empty while its tray [waited] on it, what has been heard, as [Hoops] counts it, and how it stood once it was [decided].
  */
 data class HoopsState(
     val players: Int,
@@ -51,22 +57,27 @@ data class HoopsState(
     val bounces: Int = 0,
     val baskets: Int = 0,
     val said: Notice? = null,
+    val decided: Decided? = null,
 ) {
     /** The ends that have a seat: alone, the far end is nobody's. */
     val ends: IntRange get() = 0 until players
 
-    /** How many balls count for [end]. */
+    /** How many balls count for [end] now. */
     fun left(end: Int): Int = balls.count { it.side == end }
 
+    /** How many counted for [end] once the game was decided, whatever the balls that rolled on since did, or else now. */
+    fun counted(end: Int): Int = decided?.left?.get(end) ?: left(end)
+
     /** The first seated end with none left, which has won. */
-    val emptied: Int? get() = ends.firstOrNull { left(it) == 0 }
+    val winner: Int? get() = decided?.let { ends.first { end -> it.left[end] == 0 } }
 
     fun hasLoaded(end: Int): Boolean = balls.any { it.lying == Lying.Cup(end) }
 
     /** Past the count, and nobody has won yet. */
-    val isPlaying: Boolean get() = count == 0 && emptied == null
+    val isPlaying: Boolean get() = count == 0 && decided == null
 
-    fun canPull(end: Int): Boolean = isPlaying && hasLoaded(end)
+    /** Won, and with no ball loose or down a chute any more, or after long enough. */
+    val isOver: Boolean get() = decided != null && (balls.none { it.lying == Lying.Loose || it.lying is Lying.Chute } || ticks - decided.ticks >= RUN_ON)
 
     /** Whether [end]'s lever stands empty with a ball in its tray, to be put on it. */
     fun waits(end: Int): Boolean = !hasLoaded(end) && balls.any { (it.lying as? Lying.Tray)?.end == end }
@@ -111,8 +122,8 @@ object HotHoops : Game<HoopsState> {
 
     override fun pause(state: HoopsState) = 1.seconds
 
-    /** While anything moves, or a lever is to be loaded, and alone all the while, since the time is the score. */
-    override fun timer(state: HoopsState) = TICK.takeIf { state.isPlaying && (state.players == 1 || state.isMoving) }
+    /** While anything moves, or a lever is to be loaded, and alone all the while, since the time is the score; once a seat has won, until it is over. */
+    override fun timer(state: HoopsState) = TICK.takeIf { state.count == 0 && !state.isOver && (state.players == 1 || state.isMoving) }
 
     override fun showsTimer(state: HoopsState) = false
 
@@ -130,8 +141,10 @@ object HotHoops : Game<HoopsState> {
             baskets = state.baskets + tick.baskets,
             said = flown?.shooter?.let { Notice("sends a ball off the toy", Seat(it)) } ?: state.said,
         )
+        val decided = moved.decided ?: Decided(moved.ends.map(moved::left), moved.ticks).takeIf { 0 in it.left }
 
-        return moved.ends.fold(moved) { now, end -> now.loading(end) }
+        // Once a seat has won, no lever is loaded, and the balls roll on until they lie still
+        return if (decided != null) moved.copy(decided = decided) else moved.ends.fold(moved) { now, end -> now.loading(end) }
     }
 
     /** With [end]'s lever loaded from its tray once that has waited long enough, the ball in its lowest slot first. */
@@ -144,11 +157,14 @@ object HotHoops : Game<HoopsState> {
         return copy(balls = balls.mapIndexed { at, ball -> if (at == tray) ball.loaded(end) else ball }, waited = waited.with(Seat(end), 0))
     }
 
+    // As on the toy, a lever can be pulled whenever, so that while seats race nobody waits on another
     override fun choices(state: HoopsState, seat: Seat): List<Choice<HoopsState>> =
-        if (state.canPull(seat.index)) listOf(pull.then(prompt = board) { state.pulled(seat.index, it) }) else emptyList()
+        if (state.isPlaying) listOf(pull.then(prompt = board) { state.pulled(seat.index, it) }) else emptyList()
 
     private fun HoopsState.pulled(end: Int, move: Move.Pull): HoopsState {
         val at = balls.indexOfFirst { it.lying == Lying.Cup(end) }
+        if (at < 0) return copy(snaps = snaps + 1)
+
         // A spring and a light ball never fly the same twice
         val random = Random(seed + snaps)
         val flying = shot(end, move.turn, move.far, unsteady = random.nextDouble(-1.0, 1.0), astray = random.nextDouble(-1.0, 1.0))
@@ -156,10 +172,10 @@ object HotHoops : Game<HoopsState> {
         return copy(balls = balls.mapIndexed { index, ball -> if (index == at) flying else ball }, snaps = snaps + 1, said = null)
     }
 
-    override fun outcome(state: HoopsState): Outcome? = state.emptied?.let { placedByLowest(state.players) { seat -> state.left(seat.index) } }
+    override fun outcome(state: HoopsState): Outcome? = if (state.isOver) placedByLowest(state.players) { seat -> state.counted(seat.index) } else null
 
     override val stats: Stats<HoopsState> = Stats(
-        count("Shots") { seat -> moveOf(seat) != null },
+        count("Shots") { seat -> moveOf(seat) != null && before.hasLoaded(seat.index) },
         count("Baskets") { seat -> becomes(seat) { it is Lying.Chute } },
         count("Off the toy") { seat -> becomes(seat) { it is Lying.Out } },
     )
@@ -168,7 +184,7 @@ object HotHoops : Game<HoopsState> {
     private fun Change<HoopsState>.becomes(seat: Seat, lying: (Lying) -> Boolean) =
         after.balls.indices.any { at -> after.balls[at].shooter == seat.index && lying(after.balls[at].lying) && !lying(before.balls[at].lying) }
 
-    private val HoopsState.seconds: Int get() = (TICK * ticks).inWholeSeconds.toInt()
+    private val HoopsState.seconds: Int get() = (TICK * (decided?.ticks ?: ticks)).inWholeSeconds.toInt()
 
     override fun view(state: HoopsState, seat: Seat): TableView {
         val hoops = Hoops(state.balls.map { it.shown() }, state.snaps, state.hits, state.bounces, state.baskets)
@@ -176,14 +192,14 @@ object HotHoops : Game<HoopsState> {
         return TableView(
             listOf(PileView(board, "Hot Hoops", PileLayout.STACK, listOf(hoops), kind = PieceKind.HOOPS)),
             notice = state.said(),
-            facts = if (state.players == 1) listOf(Fact("Through", "${BALLS - state.left(0)} of $BALLS"), Fact("Time", clock(state.seconds))) else seats(state.players).map { Fact("Balls", "${state.left(it.index)}", setOf(it)) },
+            facts = if (state.players == 1) listOf(Fact("Through", "${BALLS - state.counted(0)} of $BALLS"), Fact("Time", clock(state.seconds))) else seats(state.players).map { Fact("Balls", "${state.counted(it.index)}", setOf(it)) },
             holdsTaps = false,
-            ask = if (state.canPull(seat.index)) "Pull your lever down and let go · drag aside to aim" else "",
+            ask = if (state.isPlaying) "Pull your lever down and let go · drag aside to aim" else "",
         )
     }
 
     private fun HoopsState.said(): Notice? {
-        val first = emptied
+        val first = winner
 
         return when {
             count > 0 -> Notice("$count", isPassing = true)

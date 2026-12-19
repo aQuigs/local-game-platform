@@ -9,6 +9,8 @@ const FRAME = [720, 1280];
 const { see, scale, depth, flatness } = camera([0, -800, 430], [0, -40, 70], 42, FRAME);
 
 const PICTURE = [50, 78, 620, 1116];
+// How far above it a ball may fly, as high as a full pull goes, where the canvas reaches over what is above the board as the app draws there
+const ABOVE = 120;
 const [FAR, NEAR, FRONT] = [[166, 88, 485, 640], [145, 93, 526, 1088], [138, 206, 445, 521]];
 
 const CELL = [140, 197];
@@ -18,13 +20,14 @@ const [BLADE_MIDDLE, RIM_MIDDLE] = [[360.5, 1030.5], [360, 507.5]];
 
 const [FULL_PRESS, BARELY] = [110, .08];
 const JUMP = 180;
-const [SHADE, FADES] = [[32, 24, 16, .4], 300];
+const [SHADE, FELT_SHADE, FADES] = [[32, 24, 16, .4], [32, 24, 16, .8], 300];
 const [SUN_X, SUN_Y] = [-260 / 900, -320 / 900];
+const BLUR = 'rgba(214, 110, 44, .6)';
 
 // As in Hoops.kt
 const [HALF_WIDE, HALF_LONG, WALL, END_HIGH, COURT_HIGH, TRAY_LOW] = [85, 245, 8, 44, 46, 24];
 const [PEDESTAL_HALF, PEDESTAL_END, HINGE, PIVOT_HIGH, BLADE, BLADE_REST, PRESSED, CUP_IN, SWIVEL] = [42, 300, 278, 58, 92, 16, -6, 14, 15];
-const [CAGE_FROM, CAGE_LOW, CAGE_HIGH, RIM_Y, RIM_Z, RIM, RIM_TUBE, BALL] = [115, 253, 280, 55, 175, 30, 2, 19];
+const [CAGE_FROM, CAGE_LOW, CAGE_HIGH, RIM_Y, RIM_Z, RIM, RIM_TUBE, NET_FOOT, NET_DOWN, BALL] = [115, 253, 280, 55, 175, 30, 2, 21, 50, 19];
 const floor = (along) => TRAY_LOW + (COURT_HIGH - TRAY_LOW) * (HALF_LONG - WALL - Math.abs(along)) / (HALF_LONG - WALL);
 const roof = (along) => CAGE_LOW + (CAGE_HIGH - CAGE_LOW) * (CAGE_FROM - Math.abs(along)) / CAGE_FROM;
 
@@ -82,36 +85,41 @@ function draw(pen, { balls }) {
     const [left, top, wide, high] = PICTURE;
     const part = (rect, column) => put(pen, 'hoopsparts', rect, PRESSES + 2, 1, column);
     const ball = (at) => part(centered(see(at), CELL.map((side) => side * 2 * BALL * scale(at) / CELL[0])), 0);
-    const shade = (at) => {
-        const ground = floor(at[1]);
-        const up = at[2] - ground - BALL;
-        const on = [at[0] - SUN_X * up, at[1] - SUN_Y * up, ground];
-        if (Math.abs(on[0]) > HALF_WIDE - WALL || Math.abs(on[1]) > HALF_LONG - WALL) return;
-
-        const [r, g, b, a] = SHADE;
+    const shade = ({ on, up, isOnTable }) => {
+        const [r, g, b, a] = isOnTable ? FELT_SHADE : SHADE;
         shadow(pen, see(on), 2.2 * BALL * scale(on), flatness(on), `rgba(${r}, ${g}, ${b}, ${a * clamp(1 - up / FADES, .3, 1)})`);
     };
+    const overRim = (at) => within(pen, -FRAME[1], funnelOf(at).lip, () => ball(at));
+    const throughFunnel = (at) => within(pen, funnelOf(at).lip, funnelOf(at).foot, () => shadow(pen, see(at), 2.2 * BALL * scale(at), 1, BLUR));
 
-    const shown = balls.filter(({ state }) => state !== 'CHUTE');
-    const loaded = shown.some(isOnNearLever);
-    const loose = shown.filter((each) => !isOnNearLever(each)).map(seenFrom).sort((one, other) => depth(other) - depth(one));
-    const far = loose.filter(([, y]) => y > 0);
-    const near = loose.filter(([, y]) => y <= 0);
-    const dropping = near.filter(([x, y, z]) => Math.hypot(x, y + RIM_Y) < RIM - RIM_TUBE && z < RIM_Z + RIM_TUBE + BALL);
-    const caged = near.filter((at) => !dropping.includes(at) && Math.abs(at[0]) < HALF_WIDE && at[1] > -CAGE_FROM && at[2] < roof(at[1]));
-    const outside = near.filter((at) => !dropping.includes(at) && !caged.includes(at));
+    const loaded = balls.some(isOnNearLever);
+    // A basket shows only while it sinks down its funnel
+    const seen = balls.filter((each) => !isOnNearLever(each) && (each.state !== 'CHUTE' || isInFunnel(seenFrom(each)))).map(seenFrom).sort((one, other) => depth(other) - depth(one));
+    const far = seen.filter(([, y]) => y > 0);
+    const near = seen.filter(([, y]) => y <= 0);
+    const sinking = near.filter(isInFunnel);
+    const caged = near.filter((at) => !sinking.includes(at) && Math.abs(at[0]) < HALF_WIDE && at[1] > -CAGE_FROM && at[2] < roof(at[1]));
+    const outside = near.filter((at) => !sinking.includes(at) && !caged.includes(at));
+    const shadows = seen.map(shadowOf).filter(Boolean);
     const press = held?.press ?? 0;
 
-    pen.setTransform(FINE, 0, 0, FINE, -left * FINE, -top * FINE);
-    pen.clearRect(left, top, wide, high);
+    pen.setTransform(FINE, 0, 0, FINE, -left * FINE, -(top - ABOVE) * FINE);
+    pen.clearRect(left, top - ABOVE, wide, high + ABOVE);
+    shadows.filter(({ isOnTable }) => isOnTable).forEach(shade);
     put(pen, 'hoopsfar', FAR);
-    far.forEach(shade);
-    far.forEach(ball);
-    put(pen, 'hoopsnear', NEAR);
-    inside(pen, () => near.forEach(shade));
+    shadows.filter(({ isOnTable, on }) => !isOnTable && on[1] > 0).forEach(shade);
+    far.forEach((at) => {
+        if (!isInFunnel(at)) return ball(at);
 
-    dropping.forEach(ball);
+        overRim(at);
+        throughFunnel(at);
+    });
+    put(pen, 'hoopsnear', NEAR);
+    inside(pen, () => shadows.filter(({ isOnTable, on }) => !isOnTable && on[1] <= 0).forEach(shade));
+
+    sinking.forEach(overRim);
     part(centered(RIM_MIDDLE, CELL), RIM_CELL);
+    sinking.forEach(throughFunnel);
     caged.forEach(ball);
     put(pen, 'hoopsfront', FRONT);
 
@@ -131,13 +139,40 @@ const isInside = ([x, y]) => Math.abs(x) < HALF_WIDE && y > -HALF_LONG;
 const LIP = see([0, WALL - HALF_LONG, END_HIGH])[1];
 
 /** Draws with `pen` what `draw` does, but where the near end wall's top hides what is inside the toy behind it, as the app's `inside`. */
-function inside(pen, draw) {
+const inside = (pen, draw) => within(pen, -FRAME[1], LIP, draw);
+
+/** Draws with `pen` only what `draw` does between `top` and `bottom` of the view. */
+function within(pen, top, bottom, draw) {
     pen.save();
     pen.beginPath();
-    pen.rect(-FRAME[0], -FRAME[1], 3 * FRAME[0], LIP + FRAME[1]);
+    pen.rect(-FRAME[0], top, 3 * FRAME[0], bottom - top);
     pen.clip();
     draw();
     pen.restore();
+}
+
+// Each hoop's funnel, near and far, as the app's `Funnel`
+const funnel = (along) => ({ lip: see([0, along - RIM, RIM_Z])[1], foot: see([0, along - NET_FOOT, RIM_Z - NET_DOWN])[1] });
+const [NEAR_FUNNEL, FAR_FUNNEL] = [funnel(-RIM_Y), funnel(RIM_Y)];
+const funnelOf = ([, y]) => (y < 0 ? NEAR_FUNNEL : FAR_FUNNEL);
+const isInFunnel = ([x, y, z]) => Math.hypot(x, Math.abs(y) - RIM_Y) < RIM - RIM_TUBE && z < RIM_Z + RIM_TUBE + BALL && z > RIM_Z - NET_DOWN - BALL;
+
+/** The shadow of a ball `at` on a floor so high: where that of its middle falls, and how high over the floor the ball is, as the app's `Shadow`. */
+function cast([x, y, z], ground) {
+    const up = z - ground - BALL;
+    return { on: [x - SUN_X * (z - ground), y - SUN_Y * (z - ground), ground], up, isOnTable: ground === 0 };
+}
+
+/** Its shadow on the court or tray it is over, or else on the table beside the toy, if on either, as the app's `shadowOf`. */
+function shadowOf(at) {
+    if (isInFunnel(at) && at[2] < RIM_Z) return undefined;
+
+    const court = cast(at, floor(at[1]));
+    const table = cast(at, 0);
+    const [[courtX, courtY], [tableX, tableY]] = [court.on, table.on];
+    if (Math.abs(courtX) <= HALF_WIDE - WALL && Math.abs(courtY) <= HALF_LONG - WALL) return court;
+    const isBesideToy = (Math.abs(tableX) > HALF_WIDE || Math.abs(tableY) > HALF_LONG) && !(Math.abs(tableX) < PEDESTAL_HALF && Math.abs(tableY) < PEDESTAL_END + PEDESTAL_HALF);
+    return isBesideToy ? table : undefined;
 }
 
 /** A ring around the ball in a lever's cup, `radius` across as drawn at its middle `[x, y]`, an arrow down from it and one around the pivot both ways, as the app's. */
@@ -181,15 +216,16 @@ export function hoopsBoard({ label, pieces: [hoops] }, seat, pull, act, game) {
     if (held?.ball !== undefined && hoops.balls[held.ball]?.state !== 'CUP') held = undefined;
     glide(hoops);
 
-    return h('div', { class: 'hoops live', role: 'img', 'aria-label': label }, h('canvas', { width: PICTURE[2] * FINE, height: PICTURE[3] * FINE }));
+    return h('div', { class: 'hoops live', role: 'img', 'aria-label': label }, h('canvas', { width: PICTURE[2] * FINE, height: (PICTURE[3] + ABOVE) * FINE }));
 }
 
+// On the board under the canvas, which lets a pointer through to what it reaches over above it
 addEventListener('pointerdown', (down) => {
-    const canvas = down.target.closest?.('.hoops canvas');
+    const canvas = down.target.closest?.('.hoops')?.querySelector('canvas');
     if (!canvas || !offered || held || down.button) return;
 
     const { left, top, width } = canvas.getBoundingClientRect();
-    const seen = ({ clientX, clientY }) => [PICTURE[0] + (clientX - left) * PICTURE[2] / width, PICTURE[1] + (clientY - top) * PICTURE[2] / width];
+    const seen = ({ clientX, clientY }) => [PICTURE[0] + (clientX - left) * PICTURE[2] / width, PICTURE[1] - ABOVE + (clientY - top) * PICTURE[2] / width];
     const [x, y] = seen(down);
     if (x < GRABS[0] || x > GRABS[2] || y < GRABS[1] || y > GRABS[3]) return;
 

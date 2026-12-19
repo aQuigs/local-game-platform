@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Vector3
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.math.atan2
 import kotlin.random.Random
@@ -116,15 +117,46 @@ class HotHoopsTest : GameContract<HoopsState>(HotHoops) {
 
     @Test
     fun theFirstWithNoBallsLeftWinsAndAloneTheTimeIsTold() {
-        val annDone = go().copy(balls = go().balls.mapIndexed { at, ball -> if (ball.side == 0) Ball(slot(1, at % 2 + 2), Lying.Tray(1, at % 2 + 2)) else ball })
+        val annDone = HotHoops.timeUp(go().copy(balls = go().balls.mapIndexed { at, ball -> if (ball.side == 0) Ball(slot(1, at % 2 + 2), Lying.Tray(1, at % 2 + 2)) else ball }))
 
         assertEquals(listOf(setOf(ann), setOf(bob)), HotHoops.outcome(annDone)?.places)
         assertEquals("has no balls left!", HotHoops.view(annDone, bob).notice?.text)
         assertEquals(emptyList<Move>(), HotHoops.legalMoves(annDone, bob))
 
-        val alone = go(1).copy(balls = (0 until 4).map { Ball(slot(1, it), Lying.Tray(1, it)) }, ticks = 455)
+        val alone = HotHoops.timeUp(go(1).copy(balls = (0 until 4).map { Ball(slot(1, it), Lying.Tray(1, it)) }, ticks = 454))
         assertEquals(listOf(setOf(ann)), HotHoops.outcome(alone)?.places)
         assertEquals("gets all 4 through in 0:30!", HotHoops.view(alone, ann).notice?.text)
+    }
+
+    @Test
+    fun onceASeatHasWonTheBallsRollOnUntilTheyLieStillAndABasketAfterChangesNothing() {
+        val annsLast = Ball(Vector3(0.0, -RIM_Y.toDouble(), RIM_Z + 30.0), Lying.Loose, Vector3(0.0, 0.0, -600.0), shooter = 0, isAloft = true)
+        // Dropping from under the roof, it is through a tick after Ann's
+        val bobsLate = Ball(Vector3(0.0, RIM_Y.toDouble(), RIM_Z + 70.0), Lying.Loose, shooter = 1, isAloft = true)
+        val lastShots = go().copy(balls = listOf(annsLast, Ball(slot(1, 2), Lying.Tray(1, 2)), bobsLate, Ball(slot(1, 1), Lying.Tray(1, 1))))
+
+        val rolled = generateSequence(lastShots) { state -> state.takeIf { HotHoops.timer(it) != null }?.let(HotHoops::timeUp) }.toList()
+        val won = rolled.first { it.decided != null }
+        val over = rolled.last()
+
+        assertNull(HotHoops.outcome(won))
+        assertEquals(emptyList<Move>(), HotHoops.legalMoves(won, bob))
+        assertEquals("has no balls left!", HotHoops.view(won, bob).notice?.text)
+        assertEquals(1, over.left(0))
+        assertTrue(over.balls.none { it.lying == Lying.Loose || it.lying is Lying.Chute })
+        assertTrue("${over.ticks - won.ticks}", over.ticks - won.ticks <= RUN_ON)
+        assertEquals(listOf(setOf(ann), setOf(bob)), HotHoops.outcome(over)?.places)
+        assertEquals(listOf("0", "4"), HotHoops.view(over, ann).facts.map { it.value })
+    }
+
+    @Test
+    fun aLeverCanBePulledWhileItIsEmptyAndOnlySnapsUpSoNobodyWaitsOnAnother() {
+        val shot = HotHoops.play(go(), ann, Move.Pull(HotHoops.board, 0, BEST))
+        val empty = HotHoops.play(shot, ann, Move.Pull(HotHoops.board, 0, BEST))
+
+        assertEquals(listOf(HotHoops.pull), HotHoops.legalMoves(shot, ann))
+        assertEquals(shot.balls, empty.balls)
+        assertEquals(shot.snaps + 1, empty.snaps)
     }
 
     @Test
@@ -142,13 +174,16 @@ class HotHoopsTest : GameContract<HoopsState>(HotHoops) {
         assertTrue("$full", full.getValue(Landing.OFF) > 0.3)
     }
 
+    // As timed on film from the rim, a basket is in the far tray a median 0.53 s after, and a miss at rest back in its own 0.55 s after
     @Test
-    fun aShotJustShortDropsOffTheNetAndRollsBackToRestByTheLeverInAboutASecond() {
-        val misses = (1L..20L).map { landing(700, seed = it) }
-        val seconds = misses.map { (_, ticks) -> ticks * TICK.inWholeMilliseconds / 1000.0 }.sorted()
+    fun aBasketIsInTheFarTrayAndAMissBackInItsOwnAboutHalfASecondAfterTheRim() {
+        val shots = (1L..40L).map { landing(BEST, seed = it) }
+        fun secondsOf(way: Landing) = shots.filter { it.first == way }.mapNotNull { it.second }.map { it * TICK.inWholeMilliseconds / 1000.0 }.sorted()
+        val baskets = secondsOf(Landing.BASKET)
+        val misses = secondsOf(Landing.BACK)
 
-        assertTrue("$misses", misses.all { (way) -> way == Landing.BACK })
-        assertTrue("$seconds", seconds[10] in 0.7..1.4)
+        assertTrue("$baskets", baskets[baskets.size / 2] in 0.45..0.65)
+        assertTrue("$misses", misses[misses.size / 2] in 0.4..0.75)
     }
 
     // Steady shooters score so often that, with a ball to rid yourself of each time the other misses, a game is soon over

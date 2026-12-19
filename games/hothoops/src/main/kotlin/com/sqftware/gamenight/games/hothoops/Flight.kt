@@ -14,6 +14,8 @@ import com.sqftware.gamenight.table.Hoops.Companion.END_HIGH
 import com.sqftware.gamenight.table.Hoops.Companion.HALF_LONG
 import com.sqftware.gamenight.table.Hoops.Companion.HALF_WIDE
 import com.sqftware.gamenight.table.Hoops.Companion.HINGE
+import com.sqftware.gamenight.table.Hoops.Companion.NET_DOWN
+import com.sqftware.gamenight.table.Hoops.Companion.NET_FOOT
 import com.sqftware.gamenight.table.Hoops.Companion.PEDESTAL_END
 import com.sqftware.gamenight.table.Hoops.Companion.PEDESTAL_HALF
 import com.sqftware.gamenight.table.Hoops.Companion.PEDESTAL_HIGH
@@ -75,15 +77,24 @@ private const val SETTLE = 60.0
 /** How slow a ball is still. */
 private const val STILL = 20.0
 
-/** In ticks: how long a ball lies still, or is loose at all, before it is fetched to its tray, how long it lies out on the table, and how long a basket takes down the chute, which no film shows. */
+/**
+ * In ticks: how long a ball lies still, or is loose at all, before it is fetched to its tray, how long it lies out on the table, and how long a
+ * basket takes from the rim down the chute, as on film it is out on the other court about 0.4 s after it drops through the rim.
+ */
 private const val STILL_TICKS = 8
 private const val LOOSE_TICKS = 150
 private const val OUT_TICKS = 23
-internal const val CHUTE_TICKS = 9
+internal const val CHUTE_TICKS = 6
 
-/** Where a basket rolls out, at the foot of the other hoop's elbow, so far from the middle, and how fast it rolls out toward the tray. */
+/**
+ * Where a basket rolls out, at the foot of the other hoop's elbow, so far from the middle, and how fast it rolls out toward the tray: fast enough
+ * to be in it about 0.13 s later, as on film.
+ */
 private const val CHUTE_OUT = 100.0
-private const val CHUTE_SPEED = 200.0
+private const val CHUTE_SPEED = 800.0
+
+/** How far a basket sinks down the funnel each tick, from where its top is at the rim: within two ticks it is gone into the elbow. */
+private const val SINK = 40.0
 
 /**
  * What a surface is made of: what is left of how fast a ball comes at it once it bounces off, and how much it grips a ball sliding along it. All
@@ -196,6 +207,9 @@ private class Moving(ball: Ball) {
     var hits = 0
     var bounces = 0
 
+    /** Whether it has come up against the end wall of a tray, or a ball lying in one, as a ball rolling into its tray stops there. */
+    var isHome = false
+
     val speed: Double get() = sqrt(dx * dx + dy * dy + dz * dz)
 
     /** Pushed out of what it overlaps by [deep] along [nx], [ny] and [nz], which point from that toward its middle, and bouncing off it. */
@@ -227,16 +241,17 @@ private class Moving(ball: Ball) {
         dz += nz * back - sz * held
     }
 
-    /** Meets what has its nearest point to the middle at [px], [py] and [pz], if that is nearer than [reach]. */
-    fun near(px: Double, py: Double, pz: Double, reach: Double, stuff: Stuff) {
+    /** Meets what has its nearest point to the middle at [px], [py] and [pz], if that is nearer than [reach], and says whether it did. */
+    fun near(px: Double, py: Double, pz: Double, reach: Double, stuff: Stuff): Boolean {
         val ox = x - px
         val oy = y - py
         val oz = z - pz
         val apart = ox * ox + oy * oy + oz * oz
-        if (apart >= reach * reach || apart == 0.0) return
+        if (apart >= reach * reach || apart == 0.0) return false
 
         val far = sqrt(apart)
         meet(ox / far, oy / far, oz / far, reach - far, stuff)
+        return true
     }
 
     /** A step of falling, rolling down what it stands on, and slowing in the air. */
@@ -286,7 +301,10 @@ private class Box(private val low: Vector3, private val high: Vector3, stuff: St
         val px = ball.x.coerceIn(low.x, high.x)
         val py = ball.y.coerceIn(low.y, high.y)
         val pz = ball.z.coerceIn(low.z, high.z)
-        if (px != ball.x || py != ball.y || pz != ball.z) return ball.near(px, py, pz, BALL.toDouble(), stuff)
+        if (px != ball.x || py != ball.y || pz != ball.z) {
+            ball.near(px, py, pz, BALL.toDouble(), stuff)
+            return
+        }
 
         // Its middle is inside, so out the nearest face
         val aside = minOf(ball.x - low.x, high.x - ball.x)
@@ -396,7 +414,7 @@ private val end: List<Shape> = run {
         Box(at(-65.5, -11.5, RIM_Z - 18), at(65.5, -8, RIM_Z + 85.5), Stuff.BACKBOARD),
         Box(at(-5, -RIM_Y + RIM, RIM_Z - 3), at(5, -11.5, RIM_Z + 3)),
         Ring(at(0, -RIM_Y, RIM_Z)),
-        Net(at(0, -RIM_Y, RIM_Z), RIM.toDouble(), 21.0, 50.0),
+        Net(at(0, -RIM_Y, RIM_Z), RIM.toDouble(), NET_FOOT.toDouble(), NET_DOWN.toDouble()),
         Rod(at(0, -RIM_Y - 8, 98), at(0, -RIM_Y - 8, 82), 32.0),
     )
 }
@@ -425,12 +443,15 @@ internal fun List<Ball>.ticked(): Tick {
 
             ball.fall(STEP)
             for (shape in toy.indices) toy[shape].push(ball)
+            // Against an end wall or its top, which has pushed it back to just touching
+            if (abs(ball.y) > HALF_LONG - WALL - BALL - 0.5 && ball.z < END_HIGH + BALL) ball.isHome = true
             for (other in indices) {
                 val them = moving[other]
+                val there = this[other]
                 when {
                     other == at || through[other] != null -> Unit
                     them != null -> ball.knock(them)
-                    !this[other].isMoving -> this[other].at.let { ball.near(it.x, it.y, it.z, 2.0 * BALL, Stuff.PLASTIC) }
+                    !there.isMoving -> if (ball.near(there.at.x, there.at.y, there.at.z, 2.0 * BALL, Stuff.PLASTIC) && there.lying is Lying.Tray) ball.isHome = true
                 }
             }
             val hoop = hoopOf(ball)
@@ -444,7 +465,7 @@ internal fun List<Ball>.ticked(): Tick {
     val balls = mapIndexed { at, ball -> ball.after(moving[at], through[at]) }.toMutableList()
     for ((at, ball) in balls.withIndex()) {
         // Into a free slot of the tray it settles in or is fetched to, one at a time, so that no two take the same
-        val end = ball.trayTo() ?: continue
+        val end = ball.trayTo(isHome = moving[at]?.isHome == true) ?: continue
         balls[at] = ball.fetched(end, balls.mapNotNull { (it.lying as? Lying.Tray)?.takeIf { tray -> tray.end == end }?.slot })
     }
 
@@ -498,9 +519,9 @@ private fun Ball.after(moved: Moving?, chute: Int?): Ball {
     val lying = lying
 
     return when {
-        chute != null -> Ball(at(0, ahead(chute) * RIM_Y, RIM_Z), Lying.Chute(chute), shooter = shooter)
+        chute != null -> Ball(at(0, ahead(chute) * RIM_Y, RIM_Z - BALL), Lying.Chute(chute), shooter = shooter)
         moved != null -> moved.landed(this)
-        lying is Lying.Chute && lying.left > 1 -> copy(lying = lying.copy(left = lying.left - 1))
+        lying is Lying.Chute && lying.left > 1 -> copy(at = at - at(0, 0, SINK), lying = lying.copy(left = lying.left - 1))
         // Out of the chute onto the court it leads to, rolling toward that court's tray
         lying is Lying.Chute -> Ball(at(0, -ahead(lying.toward) * CHUTE_OUT, floor(CHUTE_OUT) + BALL), Lying.Loose, at(0, -ahead(lying.toward) * CHUTE_SPEED, 0), shooter = lying.toward)
         lying is Lying.Out -> copy(lying = lying.copy(left = lying.left - 1))
@@ -527,15 +548,18 @@ private fun Moving.landed(was: Ball): Ball {
     )
 }
 
-/** The tray it is to go into now, if any: one it has come to rest in, the tray of its side once it has been still a while, and its shooter's once it is fetched off the table. */
-private fun Ball.trayTo(): Int? {
+/**
+ * The tray it is to go into now, if any: one it has come to rest in or rolled in against the end of, or a ball lying there, as it [isHome], the
+ * tray of its side once it has been still a while, and its shooter's once it is fetched off the table.
+ */
+private fun Ball.trayTo(isHome: Boolean): Int? {
     val lying = lying
     val isInTray = abs(at.y) > TRAY_END - BALL / 2 && abs(at.y) < HALF_LONG && abs(at.x) < HALF_WIDE && at.z < floor(at.y) + BALL + 6
 
     return when {
         lying is Lying.Out -> if (lying.left <= 0) side else null
         lying != Lying.Loose -> null
-        isInTray && still > 0 -> endAt(at.y)
+        isInTray && (still > 0 || isHome) -> endAt(at.y)
         still >= STILL_TICKS || loose >= LOOSE_TICKS -> side
         else -> null
     }

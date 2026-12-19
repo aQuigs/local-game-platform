@@ -46,6 +46,8 @@ import com.sqftware.gamenight.table.Hoops.Companion.END_HIGH
 import com.sqftware.gamenight.table.Hoops.Companion.HALF_LONG
 import com.sqftware.gamenight.table.Hoops.Companion.HALF_WIDE
 import com.sqftware.gamenight.table.Hoops.Companion.HINGE
+import com.sqftware.gamenight.table.Hoops.Companion.NET_DOWN
+import com.sqftware.gamenight.table.Hoops.Companion.NET_FOOT
 import com.sqftware.gamenight.table.Hoops.Companion.PEDESTAL_END
 import com.sqftware.gamenight.table.Hoops.Companion.PEDESTAL_HALF
 import com.sqftware.gamenight.table.Hoops.Companion.PIVOT_HIGH
@@ -97,13 +99,17 @@ private const val BARELY = 0.08f
 /** Just over the farthest a ball flies in a tick, at a full pull: one that went farther was fetched, and is put in place at once rather than glide through the toy. */
 private const val JUMP = 180f
 
-/** How dark a shadow is right under a ball, as the picture's are, and how high over its floor one fades to the least. */
+/** How dark a shadow is right under a ball, as the picture's are, and on the dark felt, where it needs more ink to show as plainly, and how high over its floor one fades to the least. */
 private val Shade = Color(0x66201810)
+private val FeltShade = Shade.copy(alpha = 0.8f)
 private const val FADES = 300f
 
 /** Where the sun of tools/hothoops.html is, so far across and along for each millimeter up: a shadow falls the other way. */
 private const val SUN_X = -260f / 900
 private const val SUN_Y = -320f / 900
+
+/** How a ball shows through the milky plastic of a funnel: a blur of its orange. */
+private val Blur = Color(0x99D66E2C)
 
 private val boards = listOf(R.drawable.hoopsfar, R.drawable.hoopsnear, R.drawable.hoopsfront).map(::PictureSheet)
 private val parts = PictureSheet(R.drawable.hoopsparts, columns = PRESSES + 2)
@@ -229,28 +235,41 @@ private fun Hoops.Ball.isOnNearLever(end: Int) = state == BallState.CUP && seenF
 
 /**
  * The toy, seen from [end], with its balls, its near lever as [held] if it is, and on it the ring and arrows that show how to pull it if it [isHinted]:
- * the far half and its balls, then the near half, and its balls and lever from the far to the near, each under the rim's front while it drops
- * through, and under the cage's roof and front while it is inside.
+ * the shadows on the table under all, the far half and its balls, then the near half, and its balls and lever from the far to the near, each
+ * through the funnel's front while it drops into it, and under the cage's roof and front while it is inside.
  */
 private fun DrawScope.toy(hoops: Hoops, end: Int, held: HeldLever?, isHinted: Boolean, pictures: List<ImageBitmap>, sheet: ImageBitmap) {
     fun ball(at: Aloft) = put(parts, sheet, centered(HoopsCamera.see(at), Cell * (2 * BALL * HoopsCamera.scale(at) / Cell.width)))
 
-    val (onLever, loose) = hoops.balls.filter { it.state != BallState.CHUTE }.partition { it.isOnNearLever(end) }
+    val (onLever, rest) = hoops.balls.partition { it.isOnNearLever(end) }
     val loaded = onLever.isNotEmpty()
-    val (far, near) = loose.map { it.seenFrom(end) }.sortedByDescending(HoopsCamera::depth).partition { it.y > 0 }
-    val (dropping, undropped) = near.partition { hypot(it.x, it.y + RIM_Y) < RIM - RIM_TUBE && it.z < RIM_Z + RIM_TUBE + BALL }
+    // A basket shows only while it sinks down its funnel
+    val seen = rest.mapNotNull { each -> each.seenFrom(end).takeIf { each.state != BallState.CHUTE || it.isInFunnel } }.sortedByDescending(HoopsCamera::depth)
+    val (far, near) = seen.partition { it.y > 0 }
+    val (sinking, undropped) = near.partition { it.isInFunnel }
     val (caged, outside) = undropped.partition { abs(it.x) < HALF_WIDE && it.y > -CAGE_FROM && it.z < Hoops.roof(it.y.toDouble()) }
     val (behind, before) = outside.partition { HoopsCamera.depth(it) > PivotDepth }
+    val (onTable, onCourts) = seen.mapNotNull(::shadowOf).partition { it.isOnTable }
+    val (onFarCourt, onNearCourt) = onCourts.partition { it.on.y > 0 }
     val press = held?.press ?: 0f
 
+    onTable.forEach { shadow(it) }
     put(boards[0], pictures[0], FarRect)
-    far.forEach { shadow(it) }
-    far.forEach(::ball)
+    onFarCourt.forEach { shadow(it) }
+    far.forEach { at ->
+        if (at.isInFunnel) {
+            overRim(at, ::ball)
+            throughFunnel(at)
+        } else {
+            ball(at)
+        }
+    }
     put(boards[1], pictures[1], NearRect)
-    inside { near.forEach { shadow(it) } }
+    inside { onNearCourt.forEach { shadow(it) } }
 
-    dropping.forEach(::ball)
+    sinking.forEach { overRim(it, ::ball) }
     put(parts, sheet, centered(RimMiddle, Cell), column = RIM_CELL)
+    sinking.forEach { throughFunnel(it) }
     caged.forEach(::ball)
     put(boards[2], pictures[2], FrontRect)
 
@@ -268,16 +287,57 @@ private val Aloft.isInside get() = abs(x) < HALF_WIDE && y > -HALF_LONG
 /** Where the near end wall's top hides what is inside the toy behind it, below the back of its top as seen. */
 private val Lip = HoopsCamera.see(Aloft(0f, WALL.toFloat() - HALF_LONG, END_HIGH.toFloat())).y
 
-private fun DrawScope.inside(draw: DrawScope.() -> Unit) = clipRect(-Viewed.width, -Viewed.height, 2 * Viewed.width, Lip, block = draw)
+private fun DrawScope.inside(draw: DrawScope.() -> Unit) = within(-Viewed.height, Lip, draw)
 
-/** Its shadow on a court or a tray, where it is over one, which the sun of the pictures casts a little to the right and away. */
-private fun DrawScope.shadow(at: Aloft) {
-    val floor = Hoops.floor(at.y.toDouble()).toFloat()
+/** Draws only what lies between [top] and [bottom] of the view. */
+private fun DrawScope.within(top: Float, bottom: Float, draw: DrawScope.() -> Unit) = clipRect(-Viewed.width, top, 2 * Viewed.width, bottom, block = draw)
+
+/** A hoop's funnel so far along, as seen: the front of its rim, below which a ball in it shows only through it, and of its foot, below which it is gone into the elbow. */
+private class Funnel(along: Float) {
+    val lip = HoopsCamera.see(Aloft(0f, along - RIM, RIM_Z.toFloat())).y
+    val foot = HoopsCamera.see(Aloft(0f, along - NET_FOOT, (RIM_Z - NET_DOWN).toFloat())).y
+}
+
+private val NearFunnel = Funnel(-RIM_Y.toFloat())
+private val FarFunnel = Funnel(RIM_Y.toFloat())
+
+private val Aloft.funnel get() = if (y < 0) NearFunnel else FarFunnel
+
+/** Whether it is down a hoop's funnel, or dropping into it inside the rim. */
+private val Aloft.isInFunnel get() = hypot(x, abs(y) - RIM_Y) < RIM - RIM_TUBE && z < RIM_Z + RIM_TUBE + BALL && z > RIM_Z - NET_DOWN - BALL
+
+/** As much of a ball [at] in a funnel as shows over the front of its rim, drawn by [ball]. */
+private fun DrawScope.overRim(at: Aloft, ball: (Aloft) -> Unit) = within(-Viewed.height, at.funnel.lip) { ball(at) }
+
+/** The rest of it, as a blur through the funnel down to its foot. */
+private fun DrawScope.throughFunnel(at: Aloft) = within(at.funnel.lip, at.funnel.foot) { shadow(HoopsCamera.see(at), 2.2f * BALL * HoopsCamera.scale(at), 1f, Blur) }
+
+/** The shadow of a ball [at] on a floor so high, which the sun of the pictures casts a little to the right and away: where that of its middle falls, and how high over the floor the ball is. */
+private class Shadow(at: Aloft, floor: Float) {
     val up = at.z - floor - BALL
-    val on = Aloft(at.x - SUN_X * up, at.y - SUN_Y * up, floor)
-    if (abs(on.x) > HALF_WIDE - WALL || abs(on.y) > HALF_LONG - WALL) return
+    val on = Aloft(at.x - SUN_X * (at.z - floor), at.y - SUN_Y * (at.z - floor), floor)
+    val isOnTable = floor == 0f
+}
 
-    shadow(HoopsCamera.see(on), 2.2f * BALL * HoopsCamera.scale(on), HoopsCamera.flatness(on), Shade.copy(alpha = Shade.alpha * (1 - up / FADES).coerceIn(0.3f, 1f)))
+/** Its shadow on the court or tray it is over, or else on the table beside the toy, as one off it has, if it falls on either. One down a funnel has none of its own. */
+private fun shadowOf(at: Aloft): Shadow? {
+    if (at.isInFunnel && at.z < RIM_Z) return null
+
+    val court = Shadow(at, Hoops.floor(at.y.toDouble()).toFloat())
+    val table = Shadow(at, 0f)
+
+    return when {
+        abs(court.on.x) <= HALF_WIDE - WALL && abs(court.on.y) <= HALF_LONG - WALL -> court
+        table.on.isBesideToy -> table
+        else -> null
+    }
+}
+
+private val Aloft.isBesideToy get() = (abs(x) > HALF_WIDE || abs(y) > HALF_LONG) && !(abs(x) < PEDESTAL_HALF && abs(y) < PEDESTAL_END + PEDESTAL_HALF)
+
+private fun DrawScope.shadow(cast: Shadow) {
+    val ink = if (cast.isOnTable) FeltShade else Shade
+    shadow(HoopsCamera.see(cast.on), 2.2f * BALL * HoopsCamera.scale(cast.on), HoopsCamera.flatness(cast.on), ink.copy(alpha = ink.alpha * (1 - cast.up / FADES).coerceIn(0.3f, 1f)))
 }
 
 /** A ring around the ball in a lever's cup, [radius] across as drawn [at] its middle, an arrow down from it and one around the pivot both ways. */

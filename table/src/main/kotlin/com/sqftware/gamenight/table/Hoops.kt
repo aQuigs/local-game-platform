@@ -23,7 +23,7 @@ data class Hoops(val balls: List<Ball>, val snaps: Int = 0, val hits: Int = 0, v
     @SerialName("HoopsBall")
     data class Ball(val x: Int, val y: Int, val z: Int, val state: BallState = BallState.FREE)
 
-    /** In the cup of a lever, loose in the toy, down a chute under the floor, where nobody sees it, or out on the table. */
+    /** In the cup of a lever, loose in the toy, through a hoop, sinking down its funnel and then down a chute under the floor, where nobody sees it, or out on the table. */
     @Serializable
     @SerialName("HoopsBallState")
     enum class BallState { CUP, FREE, CHUTE, OUT }
@@ -69,6 +69,10 @@ data class Hoops(val balls: List<Ball>, val snaps: Int = 0, val hits: Int = 0, v
         const val RIM_Z = 175
         const val RIM = 30
         const val RIM_TUBE = 2
+
+        /** How wide its funnel is at its foot, from the middle, and how far it reaches down from the rim to the elbow under it. */
+        const val NET_FOOT = 21
+        const val NET_DOWN = 50
 
         /** A ball's radius. */
         const val BALL = 19
