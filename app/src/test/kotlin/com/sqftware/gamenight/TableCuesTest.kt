@@ -135,6 +135,12 @@ class CueTest {
     private fun assertCues(before: Snapshot?, now: Snapshot, vararg expected: Cue) =
         assertEquals(expected.toList(), cues(before, now, me))
 
+    /** That nothing is heard at once of [now], as [before] was last shown, and [expected] as the board glides there, each so many milliseconds after it sets off. */
+    private fun assertHeardGliding(before: Snapshot, now: Snapshot, vararg expected: Pair<Cue, Int>) {
+        assertCues(before, now)
+        assertEquals(expected.toList(), later(before.view, now.view))
+    }
+
     @Test
     fun aSeatGivenAMoveAfterHavingNoneIsToldItIsItsTurn() {
         assertCues(shown(), shown("7H", mine = true), Cue.CARD_MOVED, Cue.YOUR_TURN)
@@ -162,12 +168,12 @@ class CueTest {
         )
         val out = pond(reach = 50, isUp = true)
 
-        assertCues(pond(), pond(x = 9))
-        assertCues(pond(), out, Cue.HEAD_SENT)
-        assertCues(out, pond(reach = 100, isUp = true))
-        assertCues(pond(reach = 100, isUp = true), pond(reach = 100, eaten = 1), Cue.DROP)
-        assertCues(pond(strikes = 1), pond(x = 9, strikes = 3), Cue.MARBLES_MET)
-        assertCues(pond(reach = 100), pond())
+        assertHeardGliding(pond(), pond(x = 9))
+        assertHeardGliding(pond(), out, Cue.HEAD_SENT to 0)
+        assertHeardGliding(out, pond(reach = 100, isUp = true))
+        assertHeardGliding(pond(reach = 100, isUp = true), pond(reach = 100, eaten = 1), Cue.DROP to 33)
+        assertHeardGliding(pond(strikes = 1), pond(x = 9, strikes = 3), Cue.MARBLES_MET to 33)
+        assertHeardGliding(pond(reach = 100), pond())
     }
 
     @Test
@@ -192,47 +198,47 @@ class CueTest {
     }
 
     @Test
-    fun aCourtIsHeardAsAShotSetsOffMarblesHitAndThoseWonArePickedUp() {
+    fun aCourtIsHeardAsAShotSetsOffWithTheNextViewAsMarblesHitAndAtOnceAsThoseWonVanish() {
         val shooter = Ring.Marble(0, -15_000, me)
         fun ring(x: Int = 0, isShot: Boolean = false, isWon: Boolean = false, strikes: Int = 0, knocks: Int = 0) = shown().copy(
             view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Ring(listOfNotNull(Ring.Marble(x, 0).takeUnless { isWon }, shooter.copy(shot = Ring.Shot(0, -15_000, 0).takeIf { isShot })), strikes = strikes, knocks = knocks)), kind = PieceKind.RING))),
         )
 
-        assertCues(ring(), ring(x = 9))
-        assertCues(ring(), ring(isShot = true), Cue.MARBLE_ROLLED)
-        assertCues(ring(isShot = true, strikes = 1), ring(x = 9, isShot = true, strikes = 2), Cue.GLASS_CLICKED)
-        assertCues(ring(isShot = true), ring(isShot = true, knocks = 1), Cue.BORDER_KNOCKED)
+        assertHeardGliding(ring(), ring(x = 9))
+        assertHeardGliding(ring(), ring(isShot = true), Cue.MARBLE_ROLLED to 66)
+        assertHeardGliding(ring(isShot = true, strikes = 1), ring(x = 9, isShot = true, strikes = 2), Cue.GLASS_CLICKED to 33)
+        assertHeardGliding(ring(isShot = true), ring(isShot = true, knocks = 1), Cue.BORDER_KNOCKED to 33)
         assertCues(ring(), ring(isWon = true), Cue.MARBLES_PICKED_UP)
         // As the page has it: the chime's recording starts with a moment of silence, for the last pickup to be heard first
         assertCues(ring(), ring(isWon = true).copy(outcome = wonBy(setOf(me))), Cue.MARBLES_PICKED_UP, Cue.GAME_OVER)
     }
 
     @Test
-    fun aMazeIsHeardAsItsBallRollsHitsAWallOrDropsIntoAHoleAndANewRoundStartsSilent() {
+    fun aMazeIsHeardAsItsBallSetsOffDropsIntoAHoleOrHitsAWallAndANewRoundStartsSilent() {
         fun maze(x: Int = 0, hole: Int? = null, knocks: Int = 0, round: Int = 0) = shown().copy(
             view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Maze(x, 0, hole, knocks, round)), kind = PieceKind.MAZE))),
         )
 
-        assertCues(maze(), maze(x = 5))
-        assertCues(maze(), maze(x = 50), Cue.ROLLING)
-        assertCues(maze(), maze(x = -50, knocks = 1), Cue.WALL_HIT, Cue.ROLLING)
-        assertCues(maze(), maze(x = 50, hole = 3), Cue.HOLE_DROP)
+        assertHeardGliding(maze(), maze(x = 5))
+        assertHeardGliding(maze(), maze(x = 50), Cue.ROLLING to 0)
+        assertHeardGliding(maze(), maze(x = -50, knocks = 1), Cue.ROLLING to 0, Cue.WALL_HIT to 33)
+        assertHeardGliding(maze(), maze(x = 50, hole = 3), Cue.HOLE_DROP to 0)
+        // The knock is lost in the fall, which is drawn at once
+        assertHeardGliding(maze(), maze(x = -50, hole = 3, knocks = 1), Cue.HOLE_DROP to 0)
 
         // Set back at the start, from a hole or from wherever time ran out
-        assertCues(maze(x = 900, hole = 3, knocks = 2), maze(round = 1))
-        assertCues(maze(x = 900), maze(round = 1))
-        assertCues(maze(round = 1), maze(x = 50, round = 1), Cue.ROLLING)
+        assertHeardGliding(maze(x = 900, hole = 3, knocks = 2), maze(round = 1))
+        assertHeardGliding(maze(x = 900), maze(round = 1))
+        assertHeardGliding(maze(round = 1), maze(x = 50, round = 1), Cue.ROLLING to 0)
     }
 
     @Test
     fun anAlleyIsHeardHalfwayThroughItsGlideAsPucksHitSomethingOrDropIntoThePitAndARoundIsTakenUpSilent() {
         val rolled = puck.copy(y = 3_000)
-        fun later(before: Snapshot, now: Snapshot) = later(before.view, now.view)
 
-        assertEquals(listOf(Cue.BORDER_KNOCKED to 33, Cue.STONE_MOVED to 33, Cue.WALL_HIT to 33), later(alley(puck), alley(rolled, clacks = 1, bumps = 1, knocks = 1)))
-        assertEquals(listOf(Cue.DROP to 33), later(alley(rolled), alley(rolled.copy(x = -600, y = 300), drops = 1)))
-        assertCues(alley(puck), alley(rolled, clacks = 1))
-        assertEquals(emptyList<Pair<Cue, Int>>(), later(alley(rolled), alley()))
+        assertHeardGliding(alley(puck), alley(rolled, clacks = 1, bumps = 1, knocks = 1), Cue.BORDER_KNOCKED to 33, Cue.STONE_MOVED to 33, Cue.WALL_HIT to 33)
+        assertHeardGliding(alley(rolled), alley(rolled.copy(x = -600, y = 300), drops = 1), Cue.DROP to 33)
+        assertHeardGliding(alley(rolled), alley())
     }
 
     @Test
@@ -825,6 +831,16 @@ class TableCuesTest {
 
         show(link, towered(Tower(3, tune = TowerTune.FRONTIER), things = 5, keys = 2))
         assertEquals("and as it lies down", listOf<Heard>(Tune(TowerTune.FRONTIER)), heard())
+    }
+
+    @Test
+    fun whatGlidesIsNotHeardWhereTheBoardIsHeldUpPastItsTimeAsOutOfSight() = runTest {
+        val link = WrittenLink(alley(puck))
+        follow(link, setsOff = { delay(1_000) })
+
+        show(link, alley(puck.copy(y = 3_000), bumps = 1))
+        advanceTimeBy(2_000)
+        assertEquals(emptyList<Heard>(), cues.heard)
     }
 
     @Test

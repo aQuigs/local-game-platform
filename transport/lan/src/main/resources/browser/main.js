@@ -67,7 +67,7 @@ const CUES = {
     GLASS_CLICKED: sound('glass', 1),
     BORDER_KNOCKED: sound('border', 1),
     MARBLES_PICKED_UP: sound('pickup', 1),
-    ROLLING: sound('steel_roll', 1),
+    ROLLING: rollOnce,
     WALL_HIT: sound('wall_tick', 1),
     HOLE_DROP: sound('hole_drop', 1),
     LOOSE_ONE_TAKEN: sound('loose', 1),
@@ -81,7 +81,14 @@ const CUES = {
 
 // How long the recording of a ball that rolls lasts, which is not started again until it is over, as in the app's TableCues
 const ROLLS = 770;
+const STEEL_ROLL = sound('steel_roll', 1);
 let rolledAt = -Infinity;
+
+function rollOnce() {
+    if (performance.now() - rolledAt < ROLLS) return;
+    rolledAt = performance.now();
+    STEEL_ROLL();
+}
 
 // How long a roll goes on for want of another view, as when the line to the host is lost, as in the app's TableCues
 const STILL = 200;
@@ -381,13 +388,7 @@ function changed() {
     let won = [];
     if (showing && last?.match === showing.match) {
         won = wins(last.view, showing.view, line.state.place.seat);
-        for (const cue of heard(last.view, showing.view, line.state.place.seat)) {
-            if (cue === 'ROLLING') {
-                if (performance.now() - rolledAt < ROLLS) continue;
-                rolledAt = performance.now();
-            }
-            CUES[cue]();
-        }
+        for (const cue of heard(last.view, showing.view, line.state.place.seat)) CUES[cue]();
         for (const [cue, after] of later(last.view, showing.view)) setTimeout(CUES[cue], after);
         if (showing.places && !last.places) OVER();
         if (JSON.stringify(last.view.notice) !== JSON.stringify(showing.view.notice)) SAID[showing.view.notice?.sound]?.();

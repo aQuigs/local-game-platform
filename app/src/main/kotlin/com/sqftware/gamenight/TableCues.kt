@@ -55,6 +55,7 @@ import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.runningReduce
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** So many dice sound like one that is rolled, and more like a handful. */
 private const val A_FEW = 2
@@ -71,8 +72,11 @@ private val ROLLS = 770.milliseconds
  */
 private const val ROLLS_AS_RECORDED = 1_320.0
 
-/** Halfway through the glide from one view to the next, which is as near as a view tells when in its tick a puck hit something, as in `heard.js`. */
+/** Halfway through the glide from one view to the next, which is as near as a view tells when in its tick something hit something, as in `heard.js`. */
 private const val HALFWAY = GLIDE_MILLIS / 2
+
+/** How long a cue may wait for its board to be seen to set off, after which it would come late, as all held up with it would, out of sight where nothing is drawn. */
+private val TOO_LATE = 500.milliseconds
 
 /** How long a roll goes on for want of another view, as when the line to the host is lost, as in the page's `main.js`. */
 private val STILL = 200.milliseconds
@@ -117,14 +121,17 @@ private fun motor(left: Int) = when {
     else -> Cue.MOTOR_STOPPED_SOON
 }
 
-/** What is heard, as `later` in `heard.js` has it, of the marbles of a tube as they hit something, and of chips that bets were paid as they go on to whoever bet them. */
+/**
+ * What is heard, as `later` in `heard.js` has it, of the marbles of a tube as they hit something, of chips that bets were paid as they go on to
+ * whoever bet them, and of what a board that glides from one view to the next is seen to do as it glides.
+ */
 internal fun later(was: TableView, shown: TableView): List<Pair<Cue, Int>> {
     val (before, now) = comparable(was, shown)
     val (were, are) = listOf(before, now).map { view -> view.piles.flatMap { it.pieces }.filterIsInstance<Tube>() }
     val goOn = paid(before, now).isNotEmpty()
+    val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + glided(before, now, Maze::heard) + glided(before, now, Pond::heard)
 
-    return (are - were.toSet()).flatMap { it.hits }.map { Cue.MARBLE_STRUCK to it } + listOfNotNull((Cue.CHIPS_MOVED to GOES_ON).takeIf { goOn }) +
-        wholes<Alley>(before, now).flatMap { (then, alley) -> alley.heard(then) }.map { it to HALFWAY }
+    return (are - were.toSet()).flatMap { it.hits }.map { Cue.MARBLE_STRUCK to it } + listOfNotNull((Cue.CHIPS_MOVED to GOES_ON).takeIf { goOn }) + gliding.distinct()
 }
 
 /** What the table's timer is heard to tick with, and every so many milliseconds, if it ticks, as `ticking` in `heard.js` has it. One wound up by hand sounds like clockwork. */
@@ -139,8 +146,6 @@ internal fun moves(was: TableView, shown: TableView, seat: Seat? = null): List<C
     val (before, now) = comparable(was, shown)
     val travels = travels(before, now)
     val dice = rolled(before, now).size
-    val ponds = wholes<Pond>(before, now)
-    val mazes = wholes<Maze>(before, now)
 
     return PieceKind.entries.mapNotNull { kind -> kind.heard(dice)?.takeIf { hasMoved(kind, before, now) } } + listOfNotNull(
         Cue.CHIPS_MOVED.takeIf { before.stakes != now.stakes || paid(before, now).isNotEmpty() },
@@ -148,34 +153,54 @@ internal fun moves(was: TableView, shown: TableView, seat: Seat? = null): List<C
         Cue.PIECE_TAKEN.takeIf { travels.any { (to, from) -> isTaken(before, from, now, to) } },
         Cue.PIECE_TURNED.takeIf { isTurned(before, now, travels.keys) },
         Cue.PIECE_DROPPED.takeIf { isDropped(now, travels.keys) },
-        Cue.HEAD_SENT.takeIf { ponds.any { (then, pond) -> then.heads.zip(pond.heads).any { (old, new) -> new.isUp && !old.isUp } } },
-        Cue.DROP.takeIf { ponds.any { (then, pond) -> pond.eaten > then.eaten } },
-        Cue.MARBLES_MET.takeIf { ponds.any { (then, pond) -> pond.strikes > then.strikes } },
-        Cue.WALL_HIT.takeIf { mazes.any { (then, maze) -> maze.knocks > then.knocks } },
-        Cue.HOLE_DROP.takeIf { mazes.any { (then, maze) -> maze.hole != null && then.hole == null } },
-        Cue.ROLLING.takeIf { mazes.any { (then, maze) -> maze.hole == null && maze.round == then.round && maxOf(abs(maze.x - then.x), abs(maze.y - then.y)) > ROLLED } },
+        // They vanish at once, unlike what else a court does
+        Cue.MARBLES_PICKED_UP.takeIf { wholes<Ring>(before, now).any { (then, ring) -> ring.marbles.count { it.seat == null } < then.marbles.count { it.seat == null } } },
         wholes<SpringTray>(before, now).firstNotNullOfOrNull { (then, tray) -> tray.heard(then) },
-    ) + wholes<Yard>(before, now).flatMap { (then, yard) -> yard.heard(then, seat) } + wholes<Ring>(before, now).flatMap { (then, ring) -> ring.heard(then) }
+    ) + wholes<Yard>(before, now).flatMap { (then, yard) -> yard.heard(then, seat) }
 }
 
 /** Each [T] that a pile is drawn as a whole of, as it was [before] and is [now]. */
 private inline fun <reified T : Piece> wholes(before: TableView, now: TableView) =
     listOf(before, now).map { view -> view.piles.mapNotNull { it.pieces.firstOrNull() as? T } }.let { (was, are) -> was.zip(are) }
 
-/** What is heard of a court, as `ringHeard` in `heard.js` has it: a shot or a lag set off, marbles that hit, and those won picked up. */
-private fun Ring.heard(then: Ring): List<Cue> = listOfNotNull(
-    Cue.MARBLE_ROLLED.takeIf { marbles.count { it.shot != null } > then.marbles.count { it.shot != null } },
-    Cue.GLASS_CLICKED.takeIf { strikes > then.strikes },
-    Cue.BORDER_KNOCKED.takeIf { knocks > then.knocks },
-    Cue.MARBLES_PICKED_UP.takeIf { marbles.count { it.seat == null } < then.marbles.count { it.seat == null } },
+/** What is [heard] of each [T] as it glides from how it was [before] to how it is [now]. */
+private inline fun <reified T : Piece> glided(before: TableView, now: TableView, heard: T.(T) -> List<Pair<Cue, Int>>) =
+    wholes<T>(before, now).flatMap { (then, it) -> it.heard(then) }
+
+/** What is heard of a court as it glides, as `ringHeard` in `heard.js` has it: a shot or a lag as it sets off, with the next view, and marbles that hit [HALFWAY]. */
+private fun Ring.heard(then: Ring): List<Pair<Cue, Int>> = listOfNotNull(
+    (Cue.MARBLE_ROLLED to GLIDE_MILLIS).takeIf { marbles.count { it.shot != null } > then.marbles.count { it.shot != null } },
+    (Cue.GLASS_CLICKED to HALFWAY).takeIf { strikes > then.strikes },
+    (Cue.BORDER_KNOCKED to HALFWAY).takeIf { knocks > then.knocks },
 )
 
-/** What is heard of an alley, as `alleyHeard` in `heard.js` has it: pucks that hit each other, a cushion or a wall, and one that drops into the pit, each heard [HALFWAY]. */
-private fun Alley.heard(then: Alley): List<Cue> = listOfNotNull(
+/** What is heard of an alley as it glides, as `alleyHeard` in `heard.js` has it: pucks that hit each other, a cushion or a wall, and one that drops into the pit, each [HALFWAY]. */
+private fun Alley.heard(then: Alley): List<Pair<Cue, Int>> = listOfNotNull(
     Cue.BORDER_KNOCKED.takeIf { clacks > then.clacks },
     Cue.STONE_MOVED.takeIf { bumps > then.bumps },
     Cue.WALL_HIT.takeIf { knocks > then.knocks },
     Cue.DROP.takeIf { drops > then.drops },
+).map { it to HALFWAY }
+
+/**
+ * What is heard of a board as it glides, as `mazeHeard` in `heard.js` has it: its ball as it sets off rolling or drops into a hole, which is drawn at once, and as it
+ * hits a wall [HALFWAY], but for one that is lost in its fall.
+ */
+private fun Maze.heard(then: Maze): List<Pair<Cue, Int>> {
+    val isDropped = hole != null && then.hole == null
+
+    return listOfNotNull(
+        (Cue.ROLLING to 0).takeIf { hole == null && round == then.round && maxOf(abs(x - then.x), abs(y - then.y)) > ROLLED },
+        (Cue.HOLE_DROP to 0).takeIf { isDropped },
+        (Cue.WALL_HIT to HALFWAY).takeIf { !isDropped && knocks > then.knocks },
+    )
+}
+
+/** What is heard of a pond as it glides, as `pondHeard` in `heard.js` has it: a head as it sets off, and marbles that are eaten or hit each other [HALFWAY]. */
+private fun Pond.heard(then: Pond): List<Pair<Cue, Int>> = listOfNotNull(
+    (Cue.HEAD_SENT to 0).takeIf { then.heads.zip(heads).any { (old, new) -> new.isUp && !old.isUp } },
+    (Cue.DROP to HALFWAY).takeIf { eaten > then.eaten },
+    (Cue.MARBLES_MET to HALFWAY).takeIf { strikes > then.strikes },
 )
 
 /**
@@ -329,19 +354,18 @@ class TableCues(private val settings: () -> CueSettings) {
                 if (link.seat !in now.toAct) {
                     cues.callOff()
                 }
-                for (cue in cues(before, now, own)) {
-                    if (cue == Cue.ROLLING) {
-                        if (rolled.elapsedNow() < ROLLS) continue
-                        rolled = TimeSource.Monotonic.markNow()
-                    }
-                    cues.give(cue)
-                }
+                cues(before, now, own).forEach { cues.give(it) }
 
                 fun hear(beats: List<Pair<Heard, Int>>, isStillSo: () -> Boolean = { true }) = beats.forEach { (heard, after) ->
                     launch {
-                        setsOff()
+                        withTimeoutOrNull(TOO_LATE) { setsOff() } ?: return@launch
                         delay(after.milliseconds)
-                        if (isStillSo()) cues.give(heard)
+                        if (!isStillSo()) return@launch
+                        if (heard == Cue.ROLLING) {
+                            if (rolled.elapsedNow() < ROLLS) return@launch
+                            rolled = TimeSource.Monotonic.markNow()
+                        }
+                        cues.give(heard)
                     }
                 }
 
