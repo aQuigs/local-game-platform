@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.changedToDown
@@ -84,6 +85,13 @@ internal class Tilt(degrees: Int) {
 
     /** Where a point [seen] lies on the level the board is measured up from, to the right and away. */
     fun onFloor(seen: Offset) = Offset(seen.x, -seen.y / sin)
+}
+
+/** The shape with these corners, in order. */
+internal fun outline(points: List<Offset>) = Path().apply {
+    moveTo(points[0].x, points[0].y)
+    for (point in points.drop(1)) lineTo(point.x, point.y)
+    close()
 }
 
 /** Draws in the units of a [picture] as wide as this, from its corner. */

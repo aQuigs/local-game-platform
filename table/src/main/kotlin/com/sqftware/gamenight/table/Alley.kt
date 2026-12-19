@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.table
 
 import kotlinx.serialization.SerialName
+import kotlin.math.sqrt
 import kotlinx.serialization.Serializable
 
 /**
@@ -44,6 +45,10 @@ data class Alley(
 
         /** Across a puck, from its middle. */
         const val PUCK = 0.0135
+
+        /** How far behind its cushion each plate at the far end stands, and how far up the alleys the plates meet the side walls, the cushions running at 45 degrees. */
+        const val PLATE = 0.018
+        val BACK = LONG + PLATE * sqrt(2.0)
 
         /** As many as there are of a meter where a puck lies. */
         const val FINE = 10_000

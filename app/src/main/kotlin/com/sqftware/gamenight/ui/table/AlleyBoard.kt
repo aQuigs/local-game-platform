@@ -17,7 +17,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
@@ -40,7 +39,6 @@ import com.sqftware.gamenight.ui.pieces.pictured
 import com.sqftware.gamenight.ui.pieces.put
 import kotlin.math.atan2
 import kotlin.math.roundToInt
-import kotlin.math.sqrt
 import kotlinx.coroutines.delay
 
 // All as in the page's alley.js, in millimeters across from the rib, along from the near wall and up from the floor of the alleys
@@ -60,21 +58,19 @@ private const val HAND_X = 90f
 private const val HAND_Y = -46f
 private const val APART = 32f
 
-/** How far out the slides are, along the tops of the walls, how high those are, how round their edges, and how far behind the cushions the plates stand. */
+/** How far out the slides are, along the tops of the walls, how high those are, and how round their edges. */
 private const val SLIDE_X = 131.5f
 private const val WALL = 18f
 private const val ROUNDED = 1.2f
-private const val PLATE = 18f
 
 /**
  * The opening in the walls and plates around the alleys, as seen over their rounded tops. What lies on the floor is seen only through it, as a
  * puck in the pit against the near wall shows only over it, and nothing there is ever drawn on a wall.
  */
-private val Opening = run {
-    val half = mm(Alley.WIDE) / 2
-    val back = mm(Alley.LONG) + PLATE * sqrt(2f)
-    listOf(Offset(-half, 0f), Offset(half, 0f), Offset(half, back), Offset(0f, back + half), Offset(-half, back))
-        .map { Pitch.seen(Aloft(it.x, it.y, WALL)) - Offset(0f, ROUNDED) }
+private val Within by lazy {
+    val (half, back) = mm(Alley.WIDE) / 2 to mm(Alley.BACK)
+    val corners = listOf(Offset(-half, 0f), Offset(half, 0f), Offset(half, back), Offset(0f, back + half), Offset(-half, back))
+    outline(corners.map { Pitch.seen(Aloft(it.x, it.y, WALL)) - Offset(0f, ROUNDED) })
 }
 
 /** The pictures of alleyparts.webp: a puck of each dye, then the slide on each wall. */
@@ -184,7 +180,7 @@ private fun Pushed(table: PileView, ui: TableUi, touches: Touches, modifier: Mod
     )
 }
 
-/** Each puck where it lies and the next in hand where it is [held] if it is, from the far end to the near and only through the [Opening], then each slide on its wall and the rest of those in hand on the table in front. */
+/** Each puck where it lies and the next in hand where it is [held] if it is, from the far end to the near and only through the opening [Within], then each slide on its wall and the rest of those in hand on the table in front. */
 private fun DrawScope.pucks(alley: Alley, held: Offset?, sheet: ImageBitmap) {
     fun puck(x: Float, y: Float, under: Float, dye: Dye) = Aloft(x, y, under + MIDDLE) to Dyes.indexOf(dye)
 
@@ -199,11 +195,6 @@ private fun DrawScope.pucks(alley: Alley, held: Offset?, sheet: ImageBitmap) {
     fun putAll(all: List<Pair<Aloft, Int>>) {
         for ((at, cell) in all) put(parts, sheet, Rect(Pitch.seen(at), CELL / 2), cell)
     }
-    val opening = Path().apply {
-        moveTo(Opening[0].x, Opening[0].y)
-        for (at in Opening.drop(1)) lineTo(at.x, at.y)
-        close()
-    }
-    clipPath(opening) { putAll(inside) }
+    clipPath(Within) { putAll(inside) }
     putAll(slides + hand)
 }
