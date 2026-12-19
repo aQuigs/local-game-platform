@@ -4,7 +4,6 @@ import com.sqftware.gamenight.cards.CardPictures
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.catalog.GamePictures
 import com.sqftware.gamenight.platform.Room
-import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.table.BoardPictures
 import com.sqftware.gamenight.transport.internet.DirectInternet
 import com.sqftware.gamenight.transport.internet.OpenedByHand
@@ -45,7 +44,7 @@ fun main(args: Array<String>) {
 
     runBlocking {
         hostOverLan(room::serve, port, browsers) { opened ->
-            internet.open(Sign(args[0], game.name), address = null, room::serve) { invite ->
+            internet.open(args[0], address = null, room::serve) { invite ->
                 println("Hosting ${game.name} on port $opened, and by invite at $invite")
                 launch {
                     room.place.first { it.link != null }

@@ -9,10 +9,10 @@ import com.sqftware.gamenight.R
 
 /** Offers the player something to do, which they may put off, or by back or a touch beside it perhaps only [close][onClose]. */
 @Composable
-fun OfferDialog(title: String, text: String, accept: String, onAccept: () -> Unit, onDismiss: () -> Unit, onClose: () -> Unit = onDismiss) = AlertDialog(
+fun OfferDialog(title: String, text: String?, accept: String, onAccept: () -> Unit, onDismiss: () -> Unit, onClose: () -> Unit = onDismiss) = AlertDialog(
     onDismissRequest = onClose,
     title = { Text(title) },
-    text = { Text(text) },
+    text = text?.let { { Text(it) } },
     confirmButton = {
         TextButton(
             onClick = {
