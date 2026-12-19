@@ -50,8 +50,8 @@ function moved(view, from, named, to) {
 
     // As the view says each would lie there, where that is not as it is held
     const moving = positions.map((at) => source.pieces[at] && (target.turned?.[at] ?? source.pieces[at]));
-    // How many of those alike go, only the rules can tell
-    if (moving.some((piece) => !piece) || keyOf(from) === keyOf(to) || !moving.length || positions.some((at) => (source.counts?.[at] ?? 1) > 1)) return undefined;
+    // How many of those alike go, only the rules can tell, but from a supply, which gives one of each
+    if (moving.some((piece) => !piece) || keyOf(from) === keyOf(to) || !moving.length || (source.layout !== 'SUPPLY' && positions.some((at) => (source.counts?.[at] ?? 1) > 1))) return undefined;
 
     const left = source.layout === 'SUPPLY' ? source : without(source, positions);
     const start = target.pieces.length + (target.gaps?.length ?? 0) - paddingOf(target);

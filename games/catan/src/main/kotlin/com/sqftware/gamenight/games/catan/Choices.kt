@@ -34,6 +34,8 @@ internal object Piles {
 
     fun supply(seat: Seat) = PileId("tokens", seat)
 
+    fun placing(seat: Seat) = PileId("placing", seat)
+
     fun setOut(seat: Seat) = PileId("shown", seat)
 
     fun tile(hex: Hex) = PileId("tile ${hex.right},${hex.down}")
@@ -86,17 +88,19 @@ internal fun CatanState.spots(): List<Spot> = when (phase) {
     else -> emptyList()
 }
 
-/** A seat's pieces, but only the one the mover must place while that is all it may do, so that it is picked already. */
-internal fun CatanState.supplied(seat: Seat): List<Build> = when {
-    seat != turn -> PIECES
-    phase is Phase.Placing -> listOf(if (phase.settlement == null) Build.SETTLEMENT else Build.ROAD)
-    phase is Phase.RoadBuilding -> listOf(Build.ROAD)
-    else -> PIECES
+/** The one piece the mover must place while that is all it may do, which lies apart from its supply, for it to be picked already as a supply's never is. */
+internal fun CatanState.placing(seat: Seat): Build? = when {
+    seat != turn -> null
+    phase is Phase.Placing -> if (phase.settlement == null) Build.SETTLEMENT else Build.ROAD
+    phase is Phase.RoadBuilding -> Build.ROAD
+    else -> null
 }
 
-private val PIECES = listOf(Build.ROAD, Build.SETTLEMENT, Build.CITY)
+/** What a seat builds with, in its supply in this order. */
+internal val SUPPLIED = listOf(Build.ROAD, Build.SETTLEMENT, Build.CITY)
 
-private fun CatanState.put(spot: Spot) = Move.Play(Piles.supply(turn), listOf(supplied(turn).indexOf(spot.build)), spot.to).then { spot.effect() }
+private fun CatanState.put(spot: Spot) =
+    (if (placing(turn) == null) Move.Play(Piles.supply(turn), listOf(SUPPLIED.indexOf(spot.build)), spot.to) else Move.Play(Piles.placing(turn), listOf(0), spot.to)).then { spot.effect() }
 
 private fun CatanState.affords(build: Build) = build.cost.without(hand(turn) + given).isEmpty()
 

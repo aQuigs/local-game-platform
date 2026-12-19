@@ -27,8 +27,8 @@ private fun TableView.moved(from: PileId, named: List<Int>, to: PileId): AtOnce?
     val positions = source.carried(named)
     // As the view says each would lie there, where that is not as it is held
     val moving = positions.map { source.pieces.getOrNull(it)?.let { piece -> target.turned[it] ?: piece } ?: return null }
-    // How many of those alike go, only the rules can tell
-    if (from == to || moving.isEmpty() || positions.any { source.counts.getOrElse(it) { 1 } > 1 }) return null
+    // How many of those alike go, only the rules can tell, but from a supply, which gives one of each
+    if (from == to || moving.isEmpty() || source.layout != PileLayout.SUPPLY && positions.any { source.counts.getOrElse(it) { 1 } > 1 }) return null
 
     val left = if (source.layout == PileLayout.SUPPLY) source else source.without(positions)
     val bets = moving.filterIsInstance<CasinoChip>()

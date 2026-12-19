@@ -135,7 +135,7 @@ private fun CatanState.sides(reach: Set<PileId>) = allSides.filter { it in roads
 
     PileView(
         Piles.side(side), "Side", PileLayout.STACK, listOfNotNull(road), cell(middle.first, middle.second, PIECE), kind = PieceKind.TOKEN,
-        turned = if (road == null) mapOf(supplied(turn).indexOf(Build.ROAD) to piece(color(turn), Build.ROAD, turnOf(side))) else emptyMap(),
+        turned = if (road == null) mapOf((if (placing(turn) == null) SUPPLIED.indexOf(Build.ROAD) else 0) to piece(color(turn), Build.ROAD, turnOf(side))) else emptyMap(),
     )
 }
 
@@ -147,7 +147,7 @@ private fun CatanState.bank(): List<PileView> {
     return stacks + listOf(
         PileView(Piles.deck, "Development cards", PileLayout.STACK, List(deck.size) { null }, bare(114, 164, 20, 28), deck = Deck.DEVELOPMENT),
         PileView(Piles.ask, "Asked for", PileLayout.SPREAD, trade.asked.map { PrintedCard(it.print) }, bare(136, 164, 40, 28)),
-    ) + special.mapIndexed { at, (id, card) -> PileView(id, card?.word.orEmpty(), PileLayout.STACK, listOfNotNull(card?.let(::PrintedCard)), bare(40 + 22 * at, 194, 20, 28), deck = Deck.DEVELOPMENT) }
+    ) + special.mapIndexed { at, (id, card) -> PileView(id, card?.word.orEmpty(), PileLayout.STACK, listOfNotNull(card?.let(::PrintedCard)), bare(92 + 22 * at, 194, 20, 28), deck = Deck.DEVELOPMENT) }
 }
 
 /** On the board's table, but for the roll for who starts, which each seat rolls in front of it. Dice yet to be rolled are blank, and count no rolls. */
@@ -168,26 +168,36 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
         Print.LARGEST_ARMY.takeIf { largest == seat },
     )
     val fresh = if (seat == viewer && seat == turn) (heldBy(seat).size - bought until heldBy(seat).size).toSet() else emptySet()
-    val pieces = supplied(seat)
 
-    return listOfNotNull(opening) + listOf(
+    return listOfNotNull(opening, pieces(seat).takeIf { seat == viewer }) + listOf(
         PileView(Piles.hand(seat), "Hand", PileLayout.SPREAD, hand(seat).map { if (isSeen) PrintedCard(it.print) else null }),
         PileView(Piles.held(seat), "Development cards", PileLayout.ROW, heldBy(seat).map { if (isSeen) PrintedCard(it) else null }, deck = Deck.DEVELOPMENT, faded = fresh),
         PileView(Piles.played(seat), "Played", PileLayout.ROW, played.map(::PrintedCard), deck = Deck.DEVELOPMENT),
-        PileView(Piles.supply(seat), "Pieces", if (pieces.size == 1) PileLayout.ROW else PileLayout.SUPPLY, pieces.map { piece(color(seat), it) }, kind = PieceKind.TOKEN),
         PileView(Piles.setOut(seat), "Set out", PileLayout.ROW, setOutBy(seat).map { PrintedCard(it.print) }, PilePlace.InMiddle),
     )
 }
 
+/**
+ * A seat's own pieces on the table beside the dice, as large as on the board, each with how many are left, for every build to start from a large target,
+ * or in their place the one it must place now, picked already.
+ */
+private fun CatanState.pieces(seat: Seat): PileView {
+    val place = bare(32, 194, 56, 28)
+    val left = SUPPLIED.map { left(seat, it) }
+
+    return placing(seat)?.let { build -> PileView(Piles.placing(seat), "Piece", PileLayout.STACK, listOf(piece(color(seat), build)), place, kind = PieceKind.TOKEN) }
+        ?: PileView(
+            Piles.supply(seat), "Pieces", PileLayout.SUPPLY, SUPPLIED.map { piece(color(seat), it) }, place,
+            kind = PieceKind.TOKEN, faded = left.indices.filterTo(mutableSetOf()) { left[it] == 0 }, counts = left,
+        )
+}
+
 private fun CatanState.notice(): Notice? = winner?.let { Notice("wins with ${points(it)} points", it) } ?: notice
 
-/** Points that everyone can see, and once the game is over all of them, what each has left to build, and who would take the trade offered. */
+/** Points that everyone can see, and once the game is over all of them, and who would take the trade offered. */
 private fun CatanState.facts(): List<Fact> = seats.flatMap { seat ->
-    val left = "${left(seat, Build.ROAD)} roads, ${left(seat, Build.SETTLEMENT)} settlements, ${left(seat, Build.CITY)} cities"
-
     listOfNotNull(
         Fact("Points", "${if (winner != null) points(seat) else publicPoints(seat)}", setOf(seat)),
-        Fact("Left", left, setOf(seat)),
         Fact("Accepts", seats = setOf(seat)).takeIf { seat in trade.accepted },
     )
 }
