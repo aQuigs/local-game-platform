@@ -49,11 +49,11 @@ class IceTrayTest {
 
     private fun tap(x: Int, y: Int) = compose.onNodeWithTag(pileTag(id)).performTouchInput { click(iceSeenAt(x, y) * width.toFloat()) }
 
-    /** A finger that lands on a point of the ice, or so [deep] under it, and goes down the screen by so much of the board's width in a tenth of a second. */
-    private fun flick(x: Int, y: Int, down: Float = 0.3f, deep: Int = 0) = compose.onNodeWithTag(pileTag(id)).performTouchInput {
+    /** A finger that lands on a point of the ice, or so [deep] under it, and goes down the screen, or [up], by so much of the board's width in a tenth of a second. */
+    private fun flick(x: Int, y: Int, down: Float = 0.3f, deep: Int = 0, up: Boolean = false) = compose.onNodeWithTag(pileTag(id)).performTouchInput {
         val from = iceSeenAt(x, y, deep) * width.toFloat()
 
-        swipe(from, from + Offset(0f, down * width), durationMillis = 100)
+        swipe(from, from + Offset(0f, (if (up) -down else down) * width), durationMillis = 100)
     }
 
     private fun assertStruck(position: Int, x: Int, y: Int, fast: Int) {
@@ -84,6 +84,14 @@ class IceTrayTest {
         flick(2100, 700, down = 0.5f)
 
         assertStruck(at(2, 0), 2100, 700, fast = 5000)
+    }
+
+    @Test
+    fun aFlickUpTheScreenStrikesAsHardAsOneDownSinceAPhoneBetweenPlayersIsFlickedFromAcrossIt() {
+        show()
+        flick(1500, 500, down = 0.5f, up = true)
+
+        assertStruck(at(1, 0), 1500, 500, fast = 5000)
     }
 
     @Test

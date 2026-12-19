@@ -165,8 +165,8 @@ function draw(pen, blocks) {
 }
 
 /**
- * The frame with its ice. A touch aims at a block, for its player alone until it is struck, and a pointer that flicks down strikes where it
- * first touched, as hard as it went down: the block under it, as the aim follows the pointer, or else the one aimed at, which its host has the
+ * The frame with its ice. A touch aims at a block, for its player alone until it is struck, and a pointer that flicks strikes where it first
+ * touched, as hard as it went, whichever way, as in the app: the block under it, as the aim follows the pointer, or else the one aimed at, which its host has the
  * mallet reach for.
  */
 export function iceTray({ label, pieces: [tray, ...blocks] }, strikes, act) {
@@ -205,7 +205,7 @@ addEventListener('pointerdown', (down) => {
         const [, startX, startY] = trail[0];
         // A pointer that only shakes as it clicks has flicked nothing, however fast
         const isFlick = trail.some(([, x, y]) => Math.hypot(x - startX, y - startY) > SLOP * ACROSS / width);
-        const fast = isFlick ? flicked(trail)[1] : 0;
+        const fast = isFlick ? Math.hypot(...flicked(trail)) : 0;
         // None before it may be made, as in the app
         const strikes = offered.filter((each) => here.isLive({ ...each, fast: SLOWEST }));
         const [on, [x, y]] = seenAt([startX, startY], lie);

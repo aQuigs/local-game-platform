@@ -145,8 +145,8 @@ private fun between(from: Floe, to: Floe, by: Float) =
 
 /**
  * The frame with its ice as the [newest][TableUi.newest] snapshot has it. A touch aims at a block, for its player alone until it is struck, and a finger
- * that flicks down strikes where it first touched, as hard as it went down: the block under it, as the aim follows the finger, or else the one
- * aimed at, which its host has the mallet reach for.
+ * that flicks strikes where it first touched, as hard as it went, whichever way, since a phone between players is flicked from every side: the
+ * block under it, as the aim follows the finger, or else the one aimed at, which its host has the mallet reach for.
  */
 @Composable
 private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modifier) {
@@ -201,7 +201,7 @@ private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
                     val trail = trailOf(awaitFirstDown()) { it.position * (ACROSS / size.width) } ?: return@awaitEachGesture
                     // A finger that only rolls as it taps has flicked nothing, however fast
                     val isFlick = trail.any { (_, at) -> (at - trail[0].second).getDistance() > viewConfiguration.touchSlop * ACROSS / size.width }
-                    onGesture(trail[0].second, if (isFlick) flicked(trail).y else 0f)
+                    onGesture(trail[0].second, if (isFlick) flicked(trail).getDistance() else 0f)
                 }
             }
             .drawBehind {
