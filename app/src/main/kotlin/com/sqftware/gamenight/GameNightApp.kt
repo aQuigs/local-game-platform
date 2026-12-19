@@ -37,6 +37,7 @@ import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.guide
+import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.LocalExample
 import com.sqftware.gamenight.ui.LocalWording
@@ -56,7 +57,6 @@ import com.sqftware.gamenight.ui.lobby.HostVote
 import com.sqftware.gamenight.ui.lobby.InviteBack
 import com.sqftware.gamenight.ui.lobby.WaysIn
 import com.sqftware.gamenight.ui.look.LookScreen
-import com.sqftware.gamenight.ui.setup.NextSetupScreen
 import com.sqftware.gamenight.ui.setup.SetupScreen
 import com.sqftware.gamenight.ui.setup.nameOf
 import com.sqftware.gamenight.ui.sound.SoundScreen
@@ -301,9 +301,9 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
     val table = screen.table
     val link = place.link
     val ballot = place.ballot
-    val next = screen.next
     val takeVote = { table.takeVote(Catalog) }
     var isInviting by rememberSaveable { mutableStateOf(false) }
+    val change = { game: Game<*> -> model.change(screen, game) }
 
     LaunchedEffect(link == null) { if (link == null) model.lookForPaused() }
 
@@ -321,23 +321,6 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             }
         }
 
-        // Before the ballot, which stays open underneath until the winner is played
-        next != null -> {
-            val seated = remember(place, next) { table.seatedIn(next.game) }
-            val leavesOut = remember(place, next) { table.leavesOut(next.game) }
-
-            NextSetupScreen(
-                next,
-                seated,
-                leavesOut,
-                onChange = { screen.next = it },
-                onDeal = { model.change(screen, next, to = seated) },
-                onWait = { model.change(screen, next) },
-                onBack = { screen.next = null },
-                onTell,
-            )
-        }
-
         ballot != null -> HostVote(
             place,
             ballot,
@@ -346,7 +329,7 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             onCategory = { model.category = it },
             onVote = table::vote,
             onFilter = table::filterBallot,
-            onPlay = { winner -> screen.next = model.next(Catalog.first { it.name == winner }) },
+            onPlay = { winner -> change(Catalog.first { it.name == winner }) },
             onCancel = table::callOffVote,
         )
 
@@ -355,7 +338,7 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             model.favorites,
             model.category,
             onCategory = { model.category = it },
-            onPick = { screen.next = model.next(it) },
+            onPick = change,
             onFavorite = model::favorite,
             onBack = { screen.changing = false },
         )
@@ -372,10 +355,11 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
         else -> HostLobby(
             place,
             screen.setup.game,
+            screen.setup.rules,
             waysIn(screen, model),
             paused = model.pausedFor(screen),
             onResume = model::resume,
-            onRules = model.unlessResuming { screen.next = screen.setup },
+            onRules = { model.rule(screen, it) },
             onChangeGame = model.unlessResuming { screen.changing = true },
             onVote = model.unlessResuming(takeVote),
             onNight = model.unlessResuming { screen.isPickingGoal = true },
@@ -383,6 +367,7 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             onSitOut = table::sitOut,
             onClear = table::clearBoard,
             onClose = model::home,
+            onTell = onTell,
         )
     }
 }

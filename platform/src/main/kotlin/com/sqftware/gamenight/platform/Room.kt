@@ -309,9 +309,6 @@ class Room(
         keepTable()
     }
 
-    /** How many a game would be dealt to now. */
-    val seated: Int get() = seating.value.gathered().settled().members.size
-
     /** Deals a game to everyone still at the table, or answers false when the game does not take that many. */
     fun deal(): Boolean {
         val before = seating.getAndUpdate { if (canDeal(it)) dealt(it) else it }
@@ -420,6 +417,13 @@ class Room(
 
     /** Puts any game away and plays [game] from then on. */
     fun change(game: Game<*>, rules: Rules) = seating.update { it.changedTo(game).copy(rules = rules) }
+
+    /** Plays [game] by [rules] from its next deal, and answers whether it does: not once another game is on the table or this one is dealt. */
+    fun rule(game: Game<*>, rules: Rules): Boolean {
+        fun Seating.isFor() = this.game == game && dealt == null
+
+        return seating.getAndUpdate { if (it.isFor()) it.copy(rules = rules) else it }.isFor()
+    }
 
     /** How many [game] would be dealt to, were the table changed to it now. */
     fun seatedIn(game: Game<*>): Int = seating.value.changedTo(game).members.size
