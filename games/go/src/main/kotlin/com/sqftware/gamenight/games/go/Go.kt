@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -135,6 +136,10 @@ object Go : Game<GoState> {
     }
 
     override fun waitingOn(state: GoState, able: Set<Seat>): Set<Seat> = able - state.agreed
+
+    /** All but the first tap on a crossing of a larger board, which only aims there. */
+    override fun showsAtOnce(move: Move, view: TableView) =
+        move !is Move.Play || !view.pile(move.to)?.pieces.isNullOrEmpty() || view.piles.count { it.place is PilePlace.Cell } == boards.keys.first().let { it * it }
 
     override fun outcome(state: GoState): Outcome? = wonBy(state.winners)
 

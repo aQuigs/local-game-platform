@@ -5,7 +5,9 @@ import com.sqftware.gamenight.games.catan.Resource.GRAIN
 import com.sqftware.gamenight.games.catan.Resource.LUMBER
 import com.sqftware.gamenight.games.catan.Resource.ORE
 import com.sqftware.gamenight.games.catan.Resource.WOOL
+import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Hex
+import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.table.Print
@@ -14,7 +16,6 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.play
-import com.sqftware.gamenight.table.prompt
 import com.sqftware.gamenight.table.settled
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -65,6 +66,9 @@ class CatanRulesTest {
     private fun CatanState.robbing(to: Hex) = Catan.play(this, turn, Move.Play(Piles.number(robber), listOf(if (robber in island.numbers) 1 else 0), Piles.number(to)))
 
     private fun CatanState.setOut(seat: Seat, vararg positions: Int) = Catan.play(this, seat, Move.Play(Piles.hand(seat), positions.toList(), Piles.setOut(seat), most = hand(seat).size))
+
+    /** All that each seat is sent of this. */
+    private fun CatanState.match() = Match.start(object : Game<CatanState> by Catan { override fun start(players: Int, rules: Rules, seed: Long) = this@match }, seats.size, Rules.DEFAULT, seed = 1)
 
     private fun CatanState.asking(resource: Resource) = Catan.play(this, turn, Move.Flip(Piles.stack(resource), Piles.stack(resource)))
 
@@ -159,6 +163,20 @@ class CatanRulesTest {
         assertEquals(listOf(0, 1, 2, 2, 1, 0).map { Seat((first.index + it) % 3) }, order)
         assertEquals(first, state.turn)
         assertEquals(Phase.Playing, state.phase)
+    }
+
+    @Test
+    fun allButTheFirstTapOnACornerShowsAtOnce() {
+        fun CatanState.shown() = match().snapshot(turn).run { atOnce.map(moves::get) }
+        val placing = Catan.start(4, Rules.DEFAULT, 1).copy(phase = Phase.Placing(red))
+        val corner = placing.settlementCorners(red, isSetUp = false).first()
+        val tap = placing.build(red, Build.SETTLEMENT, corner)
+        val aimed = Catan.play(placing, red, tap)
+        val placed = Catan.play(aimed, red, tap)
+
+        assertEquals(emptyList<Move>(), placing.shown())
+        assertEquals(listOf(tap), aimed.shown())
+        assertEquals(Catan.legalMoves(placed, red), placed.shown())
     }
 
     @Test
@@ -382,26 +400,94 @@ class CatanRulesTest {
     }
 
     @Test
-    fun othersMayAcceptOnlySomethingForSomethingElseThatTheyHave() {
-        val offering = rolled.holds(red, "brick brick wool").holds(blue, "ore").holds(white, "grain")
+    fun othersMayTakeOnlySomethingForSomethingElseThatTheyHave() {
+        val offering = rolled.holds(red, "brick brick wool").holds(blue, "ore ore").holds(white, "grain")
 
         assertTrue(Catan.legalMoves(playing.holds(red, "brick"), red).none { it is Move.Play && it.to == Piles.setOut(red) })
-        assertEquals(emptyList<Move>(), Catan.legalMoves(offering.setOut(red, 0), blue))
-        assertEquals(emptyList<Move>(), Catan.legalMoves(offering.setOut(red, 0).asking(BRICK), blue))
+        for (offer in listOf(offering.setOut(red, 0), offering.setOut(red, 0).asking(BRICK))) {
+            assertEquals(emptyList<Move>(), Catan.legalMoves(offer, blue) + Catan.legalMoves(offer, red).filterIsInstance<Move.Point>())
+        }
 
         val asked = offering.setOut(red, 0).asking(ORE)
-        assertEquals(listOf(Say.accept), Catan.legalMoves(asked, blue))
+        val take = Move.Say("Give 1 ore for 1 brick")
+        assertEquals(listOf(take), Catan.legalMoves(asked, blue))
         assertEquals(emptyList<Move>(), Catan.legalMoves(asked, white))
-        assertEquals(asked.offer, Catan.prompt(asked, blue, Say.accept))
+        assertEquals(listOf(Move.Say("Give 2 ore for 1 brick, 1 wool")), Catan.legalMoves(offering.setOut(red, 0, 2).asking(ORE).asking(ORE), blue))
 
-        val accepted = Catan.play(asked, blue, Say.accept)
+        val accepted = Catan.play(asked, blue, take)
         assertEquals(setOf(blue), accepted.trade.accepted)
-        assertEquals(emptySet<Seat>(), accepted.setOut(red, 0).trade.accepted)
-        assertEquals(emptySet<Seat>(), accepted.asking(ORE).trade.accepted)
+        assertEquals(emptyList<Move>(), Catan.legalMoves(accepted, blue))
 
         val traded = Catan.play(accepted, red, Move.Point(blue))
         assertEquals(cards("brick wool ore"), traded.hand(red))
+        assertEquals(cards("brick ore"), traded.hand(blue))
+        assertEquals(setOf(red, blue), accepted.traders(red, Move.Point(blue)))
+    }
+
+    @Test
+    fun theMoverAsksAnyoneWhoThenTakesTheDealAtOnceOrSaysNo() {
+        val offering = rolled.holds(red, "brick brick").holds(blue, "ore").holds(orange, "ore").setOut(red, 0).asking(ORE)
+        val take = Move.Say("Give 1 ore for 1 brick")
+        fun CatanState.askable() = Catan.legalMoves(this, red).filterIsInstance<Move.Point>().map { it.seat }
+
+        // Whatever each holds
+        assertEquals(listOf(blue, white, orange), offering.askable())
+
+        val asked = Catan.play(offering, red, Move.Point(blue))
+        assertEquals(emptySet<Seat>(), offering.traders(red, Move.Point(blue)))
+        assertEquals(setOf(blue), Catan.waitingOn(asked, setOf(red, blue, orange)))
+        assertEquals(listOf(take, Say.no), Catan.legalMoves(asked, blue))
+        assertEquals(listOf(white, orange), asked.askable())
+        assertTrue(endTurn in Catan.legalMoves(asked, red))
+
+        val traded = Catan.play(asked, blue, take)
+        assertEquals(cards("brick ore"), traded.hand(red))
         assertEquals(cards("brick"), traded.hand(blue))
+        assertEquals(setOf(red, blue), asked.traders(blue, take))
+
+        val declined = Catan.play(asked, blue, Say.no)
+        assertEquals(offering.trade, declined.trade)
+        assertEquals(setOf(red), Catan.waitingOn(declined, setOf(red, blue, orange)))
+        assertEquals(emptySet<Seat>(), asked.traders(blue, Say.no))
+
+        val empty = Catan.play(offering, red, Move.Point(white))
+        assertEquals(listOf(Say.no), Catan.legalMoves(empty, white))
+
+        // One not asked accepts as before, for the mover to point at
+        val other = Catan.play(empty, orange, take)
+        assertEquals(cards("brick ore"), Catan.play(other, red, Move.Point(orange)).hand(red))
+
+        for (changed in listOf(other.setOut(red, 0), other.asking(WOOL), other.unasked())) {
+            assertEquals(Trade(changed.trade.asked), changed.trade)
+        }
+    }
+
+    @Test
+    fun aDealTakenOnceTheOfferHasChangedDoesNothing() {
+        val before = rolled.holds(red, "brick brick").holds(blue, "ore").setOut(red, 0).asking(ORE).match()
+        val take = before.snapshot(blue).moves.single()
+        val after = checkNotNull(before.play(red, Move.Play(Piles.hand(red), listOf(0), Piles.setOut(red)), before.version))
+
+        assertEquals(listOf(Move.Say("Give 1 ore for 2 brick")), after.snapshot(blue).moves)
+        assertNull(after.play(blue, take, before.version))
+        assertNull(after.play(blue, take, after.version))
+    }
+
+    /** Whoever could take it, since everyone sees how many of each resource are out and how many cards each seat has, but not who has which. */
+    @Test
+    fun nothingTellsTheOthersWhoHoldsWhatIsAsked() {
+        for ((one, other) in listOf(blue to white, white to orange, orange to blue)) {
+            val dealt = listOf("ore ore" to "wool wool", "wool ore" to "wool ore", "wool wool" to "ore ore").map { (its, theirs) ->
+                rolled.holds(red, "brick").holds(one, its).holds(other, theirs).setOut(red, 0).asking(ORE).asking(ORE).match()
+            }
+            val asked = dealt.map { checkNotNull(it.play(red, Move.Point(one), it.version)) }
+            val declined = asked.map { checkNotNull(it.play(one, Say.no, it.version)) }
+
+            assertEquals(listOf(true, false, false), asked.map { it.snapshot(one).moves.size == 2 })
+            for (matches in listOf(dealt, asked, declined)) {
+                for (seat in rolled.seats - one - other) assertEquals("$seat, of $one and $other", 1, matches.map { it.snapshot(seat) }.distinct().size)
+            }
+        }
     }
 
     @Test

@@ -44,6 +44,8 @@ internal object Piles {
 
     fun corner(corner: Corner) = PileId("corner ${corner.x},${corner.y}")
 
+    val corners = allCorners.mapTo(mutableSetOf(), ::corner)
+
     fun side(side: Side) = PileId("side ${side.ends.sumOf { it.x }},${side.ends.sumOf { it.y }}")
 
     fun harbor(side: Side) = PileId("harbor ${side.ends.sumOf { it.x }},${side.ends.sumOf { it.y }}")
@@ -51,7 +53,12 @@ internal object Piles {
 
 internal object Say {
     val bank = Move.Say("Trade with the bank")
-    val accept = Move.Say("Accept")
+    val no = Move.Say("No thanks")
+
+    /** What the seat that takes the deal [gives] and [gets], for a word of an offer that has changed since to be none of its moves. */
+    fun deal(gives: List<Resource>, gets: List<Resource>) = Move.Say("Give ${gives.counted} for ${gets.counted}")
+
+    private val List<Resource>.counted get() = sorted().groupingBy { it }.eachCount().entries.joinToString { (resource, count) -> "$count ${resource.word.lowercase()}" }
 }
 
 internal const val STOLE = "takes a card from"
@@ -62,7 +69,7 @@ internal fun CatanState.choices(seat: Seat): List<Choice<CatanState>> = when {
     phase is Phase.Discarding -> phase.owed[seat]?.let { owed ->
         listOf(Move.Play(Piles.hand(seat), hand(seat).indices.toList(), Piles.setOut(seat), most = owed).then { discarded(phase, seat, it.positions) })
     }.orEmpty()
-    seat != turn -> if (phase == Phase.Playing && mayAccept(seat)) listOf(Say.accept.then(prompt = offer) { copy(trade = trade.copy(accepted = trade.accepted + seat)) }) else emptyList()
+    seat != turn -> if (phase == Phase.Playing) answers(seat) else emptyList()
     else -> when (phase) {
         is Phase.Placing, is Phase.RoadBuilding -> spots().map { put(it) }
         Phase.Playing -> cards() + if (hasRolled) spots().filter { affords(it.build) }.map { put(it) } + buying() + trading() + endTurn.then { turnOver() } else listOf(Move.Roll(Piles.dice).then { rolled() })
@@ -276,12 +283,18 @@ private fun CatanState.built(build: Build, placed: CatanState.() -> CatanState) 
 
 private fun CatanState.bought() = withdrawn().paid(Build.DEVELOPMENT).copy(deck = deck.drop(1), held = held.with(turn, heldBy(turn) + deck.first()), bought = bought + 1, notice = Notice("buys a development card", turn))
 
-/** Cards set out and taken back, what is asked for from the bank's stacks, and the trade with the bank or with one who accepted it. */
+/** To an offer, by whoever could take it, and by whoever it was put to, who may say no with nothing to give as well. */
+private fun CatanState.answers(seat: Seat): List<Choice<CatanState>> = buildList {
+    if (mayAccept(seat)) add(Say.deal(gives = trade.asked, gets = given).then { accepting(seat) })
+    if (seat == trade.putTo) add(Say.no.then { declining(seat) })
+}
+
+/** Cards set out and taken back, what is asked for from the bank's stacks, and the trade with the bank or with anyone, whether or not they could take it. */
 private fun CatanState.trading(): List<Choice<CatanState>> = buildList {
     if (hand(turn).isNotEmpty()) add(Move.Play(Piles.hand(turn), hand(turn).indices.toList(), Piles.setOut(turn), most = hand(turn).size).then { settingOut(turn, it.positions) })
     if (given.isNotEmpty()) add(Move.Play(Piles.setOut(turn), given.indices.toList(), Piles.hand(turn), most = given.size).then { takingBack(it.positions) })
     Resource.entries.mapTo(this) { resource -> Move.Flip(Piles.stack(resource), Piles.stack(resource)).then { asking(resource) } }
     if (trade.asked.isNotEmpty()) add(Move.Flip(Piles.ask, Piles.ask).then { unasked() })
     if (isMaritime) add(Say.bank.then { traded() })
-    trade.accepted.mapTo(this) { seat -> Move.Point(seat).then { traded(seat) } }
+    if (isOffered) seats.filter { it != turn && it != trade.putTo }.mapTo(this) { seat -> Move.Point(seat).then { puttingTo(seat) } }
 }

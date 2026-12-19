@@ -10,10 +10,27 @@ import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.without
 import kotlin.math.abs
 import kotlin.random.Random
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 
 class CatanTest : GameContract<CatanState>(Catan) {
     // Games are long
     override val seeds = 1L..1L
+
+    override fun checks(playthrough: Playthrough<CatanState>) = super.checks(playthrough) + ::nobodySeesWhatAnotherSeatHoldsUntilItIsOver
+
+    /** Checked here, as the random nights take a row of cards for one laid down for all to see, which another seat's development cards are not. */
+    private fun nobodySeesWhatAnotherSeatHoldsUntilItIsOver(match: Match<CatanState>, told: String) {
+        if (match.outcome != null) return
+
+        for (seat in match.seats) {
+            val held = (match.seats - seat).flatMap { listOf(Piles.hand(it), Piles.held(it)) }
+            val seen = match.snapshot(seat).view.piles.filter { it.id in held }
+
+            assertEquals(told, held.size, seen.size)
+            assertTrue("$told: $seat sees $seen", seen.all { pile -> pile.pieces.all { it == null } })
+        }
+    }
 
     /** Any move, but never more cards at once than may be given. */
     override fun choose(snapshot: Snapshot, random: Random): Move = snapshot.moves.random(random).let { move ->
@@ -30,7 +47,7 @@ class CatanTest : GameContract<CatanState>(Catan) {
 /**
  * A player that comes to the end, by the island and its own cards: it builds a city before a settlement, each where the numbers come up most, then
  * buys a development card, and builds a road toward a corner it could settle once it has none. It plays what it holds, robs others, trades with the
- * bank for what it lacks, and now and then offers the others a card for one, which they accept.
+ * bank for what it lacks, and now and then offers the others a card for one, asking one of them or trading with whoever accepts.
  */
 private fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random): Move {
     val plays = moves.filterIsInstance<Move.Play>()
@@ -78,6 +95,7 @@ private fun CatanState.trading(seat: Seat, moves: List<Move>, random: Random): M
     return when {
         Say.bank in moves -> Say.bank
         trade.accepted.isNotEmpty() -> Move.Point(trade.accepted.first())
+        isOffered && trade.putTo == null && random.nextBoolean() -> moves.filterIsInstance<Move.Point>().random(random)
         given.isNotEmpty() && trade.asked.isEmpty() && missing.isNotEmpty() -> Move.Flip(Piles.stack(missing.first()), Piles.stack(missing.first()))
         given.isEmpty() && setOut != null && missing.isNotEmpty() && tradable != null -> setOut.copy(positions = hand(seat).indices.filter { hand(seat)[it] == tradable }.take(ratio(seat, tradable)))
         given.isEmpty() && setOut != null && missing.isNotEmpty() && spare.isNotEmpty() && random.nextInt(20) == 0 -> setOut.copy(positions = listOf(hand(seat).indexOf(spare.random(random))))
