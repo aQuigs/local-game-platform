@@ -23,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -49,6 +48,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
@@ -70,7 +70,9 @@ import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.ui.pieces.ChipStacks
 import com.sqftware.gamenight.ui.pieces.LocalDeck
+import com.sqftware.gamenight.ui.pieces.CARD_CORNER
 import com.sqftware.gamenight.ui.pieces.OutlinedLine
+import com.sqftware.gamenight.ui.pieces.TokenFace
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.pieces.outline
 import com.sqftware.gamenight.ui.theme.LocalTableColors
@@ -107,8 +109,12 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
     @Composable
     fun Row(pile: PileView, positions: List<Int>, modifier: Modifier) {
         val places = pile.places
+        val spots = spot.spots.takeIf { pile == spot.pile }
+        val size = DpSize(width, card * spot.high)
+        val piece = spots?.let { width * it.space } ?: card
 
         fun Density.at(index: Int) = when {
+            spots != null -> spots.at(places[index]).let { (across, down) -> Offset((size.width * across - piece / 2).toPx(), (size.height * down - piece / 2).toPx()) }
             spot.loose -> spot.inHandful(index) * card.toPx()
             spot.held -> Offset(spreadOf(spot, card, width).x(places[index], scroll = 0f), 0f)
             spot.stacked || spot.heaped -> Offset.Zero
@@ -119,8 +125,8 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
         // Several dice, or two large ones, leave a tally no room at their side
         val tallyAbove = card > TableCard || LocalTallyAbove.current
 
-        PilePieces(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * spot.high), countedIn = if (spot.loose) width else showing.takeIf { spot.stacked && spot.look.isCounted }, tallyAbove, at = { at(it) }) {
-            for (space in pile.spaces.indices - places) pile.Face(pile.spaces[space], card, Modifier.offset(x = step * space).alpha(PRINTED), speaks = false, dimmed = false, step = 0)
+        PilePieces(pile, positions, owner, touches[pile.id], piece, modifier.size(size), countedIn = if (spot.loose) width else showing.takeIf { spot.stacked && spot.look.isCounted }, tallyAbove, at = { at(it) }) {
+            if (spots != null) pile.on?.let { TokenFace(it, Modifier.size(size).clip(RoundedCornerShape(card * CARD_CORNER)), speaks = false) }
         }
     }
 
@@ -298,9 +304,6 @@ private fun Modifier.ringed(pile: PileView, card: Dp, color: Color, bold: Boolea
 
     return ringed(if (bold || pile.isFilled) Ring * 2 else Ring, color, card * corner, inset, pile.outline)
 }
-
-/** How much of a space printed for a piece shows, where none lies on it. */
-private const val PRINTED = 0.35f
 
 /** Whether its piece fills all of its square, and what is done to that has to leave those beside it in sight. */
 private val PileView.isFilled get() = (place as? PilePlace.Cell)?.run { shade == Shade.FIELD || shade == Shade.BARE && columns * rows == 1 && kind.isCard } == true && pieces.isNotEmpty()

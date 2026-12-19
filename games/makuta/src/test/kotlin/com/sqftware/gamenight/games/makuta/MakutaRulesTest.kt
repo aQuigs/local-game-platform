@@ -99,12 +99,13 @@ class MakutaRulesTest {
     }
 
     @Test
-    fun whatAToaCarriesLiesOnTheSpacesOfItsCardForItsKind() {
+    fun whatAToaCarriesLiesOnItsCardOnTheSpacesForItsKind() {
         val carrying = started.copy(held = listOf(listOf(Key.ONE, Mask.HAU, Elder.NUJU, Mask.PAKARI), emptyList()))
         val views = listOf(ann, Seat(1)).map { seat -> Makuta.view(carrying, seat) }
         val (own, others, watching) = (views + watched(views, before = null)).map { view -> view.piles.first { it.id == Makuta.tokens(ann) } }
 
         assertEquals(card.map { it.back }, own.spaces)
+        assertEquals("as everyone sees it", listOf(Toa.TAHU.card), listOf(own, others, watching).map { it.on }.distinct())
         assertEquals(listOf(6, 0, 4, 1), own.places)
         assertEquals("as everyone else sees their backs", own.places, others.places)
         assertEquals("as whoever watches does", own.places, watching.places)

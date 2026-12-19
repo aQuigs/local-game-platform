@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -62,7 +63,7 @@ class MapTest {
     private fun bounds(pile: PileId): Rect = compose.onNodeWithTag(pileTag(pile)).fetchSemanticsNode().run { Rect(positionInRoot, size.toSize()) }
 
     @Test
-    fun twoFingersZoomInAboutWhereTheyAreThoughOneIsOnAPawn() {
+    fun twoFingersZoomInAboutWhereTheyAreThoughOneIsOnAPawnAndOutAgain() {
         show()
         val before = bounds(here)
         // Across, since the map is narrower than what is in sight from top to bottom, so it keeps to the middle that way
@@ -77,10 +78,15 @@ class MapTest {
         assertTrue("${before.width} to ${after.width}", grown > 2)
         assertTrue("$middle, ${before.center} to ${after.center}", (after.center - (middle + (before.center - middle) * grown)).getDistance() < before.width)
         assertEquals(emptyList<Move>(), played)
+
+        compose.onRoot().performTouchInput { pinch(middle - apart * 3f, middle - apart, middle + apart * 3f, middle + apart) }
+        compose.waitForIdle()
+
+        assertTrue("zoomed out again to ${bounds(here).width}", bounds(here).width < after.width / 2)
     }
 
     @Test
-    fun aFingerMovesTheMapToWhatWasOutOfSightWhereATapStillPlays() {
+    fun aFingerMovesTheMapToWhatWasOutOfSightWhereATapStillPlaysAndATouchBringsItBack() {
         show()
         val before = bounds(here)
         // Only part of the way, since the map ends a little past the other space
@@ -96,6 +102,11 @@ class MapTest {
         compose.onNodeWithTag(pileTag(there)).performClick()
 
         assertEquals(listOf<Move>(go), played)
+
+        compose.onNodeWithContentDescription("Back to where play is").performClick()
+        compose.waitForIdle()
+
+        assertTrue("back to ${bounds(here).center.x}", abs(bounds(here).center.x - before.center.x) < before.width / 2)
     }
 
     @Test

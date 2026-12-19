@@ -105,7 +105,7 @@ private fun MakutaState.carried(viewer: Seat) = chosen.map { seat ->
     val shown = (phase as? Phase.Fought)?.takeIf { seat == turn }?.shown.orEmpty().toMutableList()
     val tokens = heldBy(seat).map { held -> if (isSeen || shown.remove(held)) held.face else held.back }
 
-    PileView(Makuta.tokens(seat), "Tokens", PileLayout.ROW, tokens, kind = PieceKind.TOKEN, spaces = card.map { it.back })
+    PileView(Makuta.tokens(seat), "Tokens", PileLayout.ROW, tokens, kind = PieceKind.TOKEN, spaces = card.map { it.back }, on = toaOf(seat).card)
 }
 
 /** The part of the island around whoever moves, and what they may go to, while they do. */

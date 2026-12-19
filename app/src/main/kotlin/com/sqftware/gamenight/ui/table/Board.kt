@@ -639,18 +639,23 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
                     Box(at(spread.cell).holed(cell.rows, pile.glow, isOpen = touches.piles[pile.id] is Touch.Whole))
                 }
             }
-            if (isNear) Box(Modifier.size(sight).graphicsLayer { alpha = near.value }, AbsoluteAlignment.BottomRight) { Nearness(isWhole) { looked = if (isWhole) null else Look.Whole } }
+            if (isNear) Box(Modifier.size(sight).graphicsLayer { alpha = near.value }, AbsoluteAlignment.BottomRight) { Nearness(isWhole, isMoved = looked != null && part != null) { looked = if (looked == null) Look.Whole else null } }
         }
     }
 }
 
-/** The way to all of a board and back, which a finger finds from a little beside it too. */
+/** The way to all of a board and back, or back to where play is once a hand has [isMoved] it, which a finger finds from a little beside it too. */
 @Composable
-private fun Nearness(isWhole: Boolean, onTouch: () -> Unit) {
+private fun Nearness(isWhole: Boolean, isMoved: Boolean, onTouch: () -> Unit) {
     val touched by rememberUpdatedState(onTouch)
+    val (said, icon) = when {
+        isMoved -> R.string.table_back_to_play to R.drawable.ic_recenter
+        isWhole -> R.string.table_look_closely to R.drawable.ic_zoom_in
+        else -> R.string.table_see_whole to R.drawable.ic_zoom_out
+    }
 
     Box(Modifier.size(Beside).pointerInput(Unit) { detectTapGestures { touched() } }, AbsoluteAlignment.BottomRight) {
-        Mark(stringResource(if (isWhole) R.string.table_look_closely else R.string.table_see_whole), if (isWhole) R.drawable.ic_zoom_in else R.drawable.ic_zoom_out, onTouch, OverPicture)
+        Mark(stringResource(said), icon, onTouch, OverPicture)
     }
 }
 

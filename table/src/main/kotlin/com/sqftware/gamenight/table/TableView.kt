@@ -301,7 +301,7 @@ enum class Glow {
  * that is not the table's. [turned] is how pieces of the seat's hand would lie on it, by their positions there, where that is not as they are held.
  * [paid] is what the bet on it has just won, for which a table celebrates. Where it [playsAtTouch], a touch on a piece that can go only one way, alone, sends it there, or one of those alike there, with no button to press.
  * [via] are the cells of a board that its piece has just come by, in order, on its way here: it is seen to [glide] along them, as down a chute.
- * [spaces] are what is printed along a row for its pieces to lie on, as on a player's card, which shows where none does.
+ * [spaces] are what is printed for its pieces to lie on, each on the first free one alike, on a player's card where they lie [on] one.
  */
 @Serializable
 data class PileView(
@@ -326,6 +326,7 @@ data class PileView(
     val playsAtTouch: Boolean = false,
     val via: List<PilePlace.Cell> = emptyList(),
     val spaces: List<Piece> = emptyList(),
+    val on: Token? = null,
 ) {
     /** The place along a row of each piece in turn: of a row with [spaces], the first of those free that is printed as it looks from behind, or else past them all. */
     val places: List<Int> get() = if (spaces.isEmpty()) filledPlaces(pieces.size, gaps) else spacedPlaces(pieces, spaces)

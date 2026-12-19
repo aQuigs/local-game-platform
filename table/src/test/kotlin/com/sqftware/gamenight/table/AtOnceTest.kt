@@ -2,7 +2,9 @@ package com.sqftware.gamenight.table
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 
 /** A guest's own move shows at once as its gesture alone leaves the table, which only the pieces its seat sees can show. */
 class AtOnceTest {
@@ -63,6 +65,16 @@ class AtOnceTest {
 
         assertEquals(listOf(2, 0, 3, 1), left?.places)
         assertEquals(4, left?.breadth)
+    }
+
+    @Test
+    fun aPiecePastTheSpacesOfACardLiesAsideFromThem() {
+        val spots = checkNotNull(TokenSheet.MAKUTACARDS.spots)
+        val (past, next) = listOf(spots.at(spots.spaces.size), spots.at(spots.spaces.size + 1))
+
+        assertEquals(spots.spaces[0], spots.at(0))
+        assertTrue("$past on no space", spots.spaces.all { (across, down) -> abs(across - past.first) >= spots.space || abs(down - past.second) >= spots.space / spots.tall })
+        assertTrue("$next below $past", next.second > past.second)
     }
 
     @Test

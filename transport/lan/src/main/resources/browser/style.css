@@ -486,8 +486,9 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
     .table:has(.board) .buttons:has(> :nth-child(11)) button { flex: 1; padding-inline: 0; }
 }
 /* An island of sections leaves room for the tokens each seat carries and the facts of a challenge */
-.board.laid:has(.section) { --room: calc((100dvh - 370px) / var(--rows)); }
-@media (max-width: 600px) { .board.laid:has(.section) { --room: calc((100dvh - 420px) / var(--rows)); } }
+/* Room for the Toa's cards at the seats too */
+.board.laid:has(.section) { --room: calc((100dvh - 470px) / var(--rows)); }
+@media (max-width: 600px) { .board.laid:has(.section) { --room: calc((100dvh - 520px) / var(--rows)); } }
 /* On a phone on its side, beside all the rest */
 @media (orientation: landscape) and (max-height: 520px) {
     .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .dot-paper, .paper, .desk, .live) { display: grid; grid: auto auto 1fr / auto minmax(0, 1fr); gap: 6px 16px; }
@@ -1767,7 +1768,9 @@ button.strewn .card { pointer-events: auto; }
 .card.checker.RED { --cut: #45090acc; --lip: #f6a79b99; --hollow: #c93a30, #8c1a15; --body: #f0776a, #b8261f 45%, #851611 82%, #5a0d0b; }
 .card.checker.YELLOW { --cut: #7a5403cc; --lip: #fff6ccaa; --hollow: #f7cf45, #cb970f; --body: #fff3b0, #f0be1e 45%, #c48f0a 82%, #9a6c04; }
 .card.man.dim { opacity: .45; }
-.card.vacant { opacity: .35; pointer-events: none; }
+/* A player's card that pieces lie on, as wide as the app's Spot.sheet, with each piece on the space printed for it, as wide as the card lets it be */
+.cards.on-card { position: relative; container-type: inline-size; width: calc(var(--card) * 4); border-radius: calc(var(--card) * .09); }
+.on-card .slot { position: absolute; width: var(--card); min-width: 0; }
 /* Laid down, as a king is that has lost */
 .card.carved:is(.WHITE, .BLACK) { transition: rotate .35s .5s ease-in; }
 .card.carved:is(.WHITE, .BLACK).dim { opacity: 1; rotate: 90deg; }

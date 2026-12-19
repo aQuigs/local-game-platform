@@ -18,6 +18,7 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Spots
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.isHand
 import com.sqftware.gamenight.table.isNamed
@@ -79,6 +80,9 @@ internal const val ROWS_APART = 0.12f
 /** More than this that are to choose from in the middle lie in rows of at most so many. */
 private const val MOST_TO_CHOOSE = 8
 
+/** How wide a player's card is that pieces lie on, in widths of those at its seat. */
+private const val ON_CARD = 4f
+
 /** Cards can lie in more: on the foot of those in the row above, of which so much shows, in widths of one. */
 private const val HEAD = 0.95f
 
@@ -113,6 +117,9 @@ data class Spot(
     private val played: Set<PiecePlace> = emptySet(),
 ) {
     val look: PieceLook get() = pile.kind.look
+
+    /** Where its pieces lie on the card they lie [PileView.on]. */
+    val spots: Spots? = pile.on?.sheet?.spots
     private val isAllFaceCards get() = pile.kind == PieceKind.PICTURE_CARD || pile.kind == PieceKind.CARD && deck.isAllFace
 
     /** Whether no piece of it can lie on another beside it. */
@@ -141,13 +148,14 @@ data class Spot(
 
     /** How many cards lie side by side in it, or did before they left gaps, or have spaces printed for them, of which the first is so wide: a hand lies as one. */
     val places: Int = when {
-        held || heaped || loose -> 1
+        held || heaped || loose || spots != null -> 1
         rows > 1 -> (shown.size + rows - 1) / rows
         else -> maxOf(shown.size + pile.breadth - pile.pieces.size, over?.breadth ?: 0, 1)
     }
     val firstInCards: Float = when {
         held -> 1 + OVERLAP.start * ((if (isAllFaceCards) shown.size.coerceIn(1, FAN_ROOM) else FAN_ROOM) - 1)
         loose -> 2f
+        spots != null -> ON_CARD
         else -> 1f
     }
 
@@ -166,7 +174,7 @@ data class Spot(
     val heightInCards: Float get() = if (over == null) bounds.height else look.aspect + peek
 
     /** How high its own rows are, in card widths. */
-    val high: Float get() = look.aspect + rowStep * (rows - 1)
+    val high: Float get() = spots?.let { firstInCards * it.tall } ?: (look.aspect + rowStep * (rows - 1))
 
     /** How far it is from row to row, in card widths. */
     val rowStep: Float get() = if (isAllFaceCards) HEAD else look.aspect + ROWS_APART
