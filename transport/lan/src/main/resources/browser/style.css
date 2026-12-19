@@ -834,6 +834,8 @@ div.cell.fan { pointer-events: none; }
 .card.filling.can { outline: 2px solid var(--gold); outline-offset: -2px; }
 .card.filling.picked, .cell.picked .card.filling { outline: 5px solid var(--gold); outline-offset: -3px; }
 .card.filling.dim { opacity: .22; filter: none; }
+/* A section of a board that nothing is played from or to, such as a hex of Catan, lets a touch through to the corners and sides along its edges */
+.board div.cell:has(> .slot > .section) { pointer-events: none; }
 .panel > div { position: absolute; inset: calc(100% * var(--above)) calc(50% * (1 - var(--across))) auto; display: flex; flex-direction: column; align-items: center; justify-content: center; height: calc(100% * var(--high)); text-align: center; text-wrap: balance; }
 .card.panel.SUM { border: 1px solid #6b4e00; background: linear-gradient(135deg, #f0c800, #fff9cf 50%, #f7d820); color: #000; }
 .panel:is(.apart, .beside) > div { flex-direction: row; justify-content: space-between; }
@@ -1158,12 +1160,24 @@ div.cell.fan { pointer-events: none; }
     .far > .seat > .name.name { height: auto; min-height: 0; }
     /* Which its color says */
     .partner:not(.away) small:not(.facts) { display: none; }
-    &:not(:has(.casino_war, .darktower)) .far .group { display: none; }
+    &:not(:has(.casino_war, .darktower, .catan)) .far .group { display: none; }
     /* Two beside each other in a war, with five to a row */
     &:has(.casino_war) .far .group { --card: min(34px, 100vw / 11 - 8px); }
     &:has(.far > :nth-child(7)) { --rest: 370px; }
     /* With no cards and one row of players */
     &:has(.chutes, .candyland) { --rest: 282px; }
+    &:has(.catan) {
+        --rest: 400px;
+
+        /* Who is to do what has a line of its own over the buttons, which keep to one */
+        .controls { flex-wrap: wrap; row-gap: 2px; }
+        .buttons { flex: 0 1 auto; }
+        /* What each seat holds and has played, in a row under its name, and nothing where it has none */
+        .far.far .group.group:not(.middle) { flex-wrap: nowrap; --card: clamp(20px, 4dvh, 40px); }
+        .far .pile:has(> .cards > .slot:only-child > .empty) { display: none; }
+        .far .pile > small { display: none; }
+        @media (orientation: landscape) { --rest: 84px; }
+    }
     &:has(.darktower) {
         /* As tall as a key, for nothing to move as that comes and goes */
         .buttons { min-height: 48px; }
