@@ -1,12 +1,10 @@
 package com.sqftware.gamenight.ui.lobby
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,12 +18,10 @@ import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Goal
 import com.sqftware.gamenight.platform.Prize
-import com.sqftware.gamenight.ui.Buttons
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.Choices
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.Page
-import com.sqftware.gamenight.ui.PageTitle
 import com.sqftware.gamenight.ui.SwitchRow
 import com.sqftware.gamenight.ui.measure
 import com.sqftware.gamenight.ui.saying
@@ -45,18 +41,13 @@ fun GoalScreen(goal: Goal?, onPlay: (Goal) -> Unit, onBack: () -> Unit) {
     var prize by rememberSaveable { mutableStateOf(goal?.prize ?: Prize.PLACES) }
     var target by rememberSaveable { mutableStateOf(goal?.target) }
 
-    BackHandler(onBack = onBack)
     KeepScreenOn()
 
     Page(
-        footer = {
-            Buttons(Modifier.fillMaxWidth(), Alignment.End) {
-                OutlinedButton(onClick = onBack) { Text(stringResource(R.string.back)) }
-                Button(onClick = { onPlay(Goal(prize, target)) }) { Text(stringResource(if (goal == null) R.string.night_start else R.string.night_change)) }
-            }
-        },
+        stringResource(R.string.night),
+        onBack,
+        footer = { Button(onClick = { onPlay(Goal(prize, target)) }, Modifier.fillMaxWidth()) { Text(stringResource(if (goal == null) R.string.night_start else R.string.night_change)) } },
     ) {
-        PageTitle(stringResource(R.string.night))
         Caption(stringResource(R.string.night_text))
 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {

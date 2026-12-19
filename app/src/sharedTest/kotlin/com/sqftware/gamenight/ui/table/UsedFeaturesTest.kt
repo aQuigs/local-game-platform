@@ -1,18 +1,18 @@
 package com.sqftware.gamenight.ui.table
 
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.sqftware.gamenight.openAtTable
+import com.sqftware.gamenight.closeOverAll
 import com.sqftware.gamenight.platform.Chat
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.table.Feature
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.tap
 import com.sqftware.gamenight.ui.chat.ChatState
 import com.sqftware.gamenight.ui.chat.Chatting
 import com.sqftware.gamenight.ui.chat.REMARK_TAG
@@ -69,28 +69,11 @@ class UsedFeaturesTest {
     fun closingTheGuideMakesItsMoveRatherThanOpeningIt() {
         val link = show(listOf(Move.Use(Feature.GUIDE)))
 
-        compose.openAtTable("How to play")
+        compose.tap("How to play")
         compose.onNodeWithText("The only rule I can tell you.").assertExists()
         assertEquals(emptyList<Feature>(), link.used)
 
-        compose.onNodeWithText("Close").performClick()
-        compose.runOnIdle { assertEquals(listOf(Feature.GUIDE), link.used) }
-    }
-
-    @Test
-    fun aMarkBesideTheMenuOpensHowToPlay() {
-        show(listOf(Move.Use(Feature.CHAT)))
-
-        compose.onNodeWithContentDescription("How to play").performClick()
-        compose.onNodeWithText("The only rule I can tell you.").assertExists()
-    }
-
-    @Test
-    fun theMarkMakesTheMoveOfReadingAsTheMenuDoes() {
-        val link = show(listOf(Move.Use(Feature.GUIDE)))
-
-        compose.onNodeWithContentDescription("How to play").performClick()
-        compose.onNodeWithText("Close").performClick()
+        compose.closeOverAll()
         compose.runOnIdle { assertEquals(listOf(Feature.GUIDE), link.used) }
     }
 }

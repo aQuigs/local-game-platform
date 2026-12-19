@@ -170,7 +170,7 @@ class LookTest : PhonesNearby() {
         tap("How to play")
         compose.onNodeWithText("is the Poophead", substring = true).assertExists()
         assertNoSwearing()
-        tap("Close")
+        compose.closeOverAll()
         compose.back()
 
         ann.hosts(Shithead)

@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.ui.visit
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,7 +12,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -76,8 +74,6 @@ fun FindScreen(
     var scanned by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
-    BackHandler(onBack = onBack)
-
     // Counted afresh each time the list empties: a table that showed up and went was not being hidden by the network
     LaunchedEffect(tables.isEmpty(), looks, reachable) {
         nothingYet = false
@@ -88,9 +84,7 @@ fun FindScreen(
         }
     }
 
-    Page {
-        Text(stringResource(R.string.find_title), style = MaterialTheme.typography.displaySmall)
-
+    Page(stringResource(R.string.find_title), onBack) {
         if (!looks) {
             Caption(stringResource(R.string.find_not_looking))
         } else if (!reachable) {
@@ -137,7 +131,6 @@ fun FindScreen(
         }
         OutlinedButton(onClick = { pasting = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.find_invite)) }
         OutlinedButton(onClick = { entering = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.find_enter)) }
-        TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
     }
 
     if (entering) {

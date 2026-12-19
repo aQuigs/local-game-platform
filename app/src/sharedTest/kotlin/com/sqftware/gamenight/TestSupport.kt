@@ -226,6 +226,9 @@ fun ComposeTestRule.openAtTable(title: String) {
     onNodeWithText(title).performClick()
 }
 
+/** Closes what is over the whole screen by the way back at its head, told apart from that of the page under it. */
+fun ComposeTestRule.closeOverAll() = onNode(hasContentDescription("Back") and hasAnyAncestor(isDialog())).performClick()
+
 /** Deals the game being set up to players sharing this phone. */
 fun ComposeTestRule.dealHere() {
     tap("Pass this phone")

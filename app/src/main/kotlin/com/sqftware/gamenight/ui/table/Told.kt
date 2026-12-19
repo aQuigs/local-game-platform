@@ -17,7 +17,6 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.OverAll
 import com.sqftware.gamenight.ui.Page
-import com.sqftware.gamenight.ui.PageTitle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -85,10 +84,8 @@ internal val Move.triedAt: PileId? get() = when (this) {
 
 /** All that was [told], over the whole screen. */
 @Composable
-fun WhatHappened(told: List<Notice>, players: List<Player>, onClose: () -> Unit) = OverAll(onClose) { close ->
-    Page(footer = { close() }) {
-        PageTitle(stringResource(R.string.table_told))
-
+fun WhatHappened(told: List<Notice>, players: List<Player>, onClose: () -> Unit) = OverAll(onClose) {
+    Page(stringResource(R.string.table_told), onClose) {
         for (notice in told) {
             Text(notice.about(players.firstOrNull { it.seat == notice.seat }?.name, LocalWording.current), style = MaterialTheme.typography.bodyLarge)
         }

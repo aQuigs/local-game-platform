@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -57,19 +58,15 @@ private const val GRAY = 0.38f
 /** Something to turn on or off, read out and touched as one thing, however far apart its words and its switch are. One that [isGray] can still be touched, to be told why. */
 @Composable
 fun SwitchRow(label: String, on: Boolean, tag: String, enabled: Boolean = true, isGray: Boolean = false, onSwitch: (Boolean) -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .testTag(tag)
-            .toggleable(on, enabled, Role.Switch, onValueChange = onSwitch),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    Row(Modifier.fillMaxWidth().switching(on, tag, enabled, onSwitch), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f).alpha(if (enabled && !isGray) 1f else GRAY), style = MaterialTheme.typography.titleMedium)
         Switch(on, onCheckedChange = null, enabled = enabled && !isGray)
     }
 }
+
+/** Switched [on] or off by a touch anywhere on it, and read out as a switch, tagged [tag]. */
+private fun Modifier.switching(on: Boolean, tag: String, enabled: Boolean = true, onSwitch: (Boolean) -> Unit) =
+    heightIn(min = 48.dp).testTag(tag).toggleable(on, enabled, Role.Switch, onValueChange = onSwitch)
 
 /** One of a few [choices] to pick from a menu, which shows beside its [label] the one [chosen]. One that [isGray] can still be touched, to be told why. */
 @Composable
@@ -102,28 +99,35 @@ fun <T> MenuRow(label: String, tag: String, choices: List<T>, chosen: T, title: 
     }
 }
 
-/** How loud something is to be, of [CueSettings.volumes] in steps of a tenth. */
+/**
+ * Something heard, switched [on] or off, and how loud it is while on, of [CueSettings.volumes] in steps of a tenth, on one row. The switch is
+ * tagged [tag] and the slider, read out as [loudness], is tagged after it.
+ */
 @Composable
-fun VolumeRow(label: String, volume: Float, tag: String, enabled: Boolean, onChange: (Float) -> Unit) {
+fun VolumeRow(label: String, loudness: String, on: Boolean, volume: Float, tag: String, onSwitch: (Boolean) -> Unit, onVolume: (Float) -> Unit) {
     val touches = remember { MutableInteractionSource() }
     val state = remember { SliderState(volume, steps = 8, trackRange = CueSettings.volumes) }
     state.value = volume
 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(2f).alpha(if (enabled) 1f else GRAY), style = MaterialTheme.typography.titleMedium)
+        // Its words switch it as a SwitchRow's do, and are read out as the switch, once: around the slider too, they would take it in
+        Box(Modifier.weight(2f).switching(on, tag, onSwitch = onSwitch), contentAlignment = Alignment.CenterStart) {
+            Text(label, style = MaterialTheme.typography.titleMedium)
+        }
         Slider(
             state,
-            onChange,
-            Modifier.weight(3f).systemGestureExclusion().testTag(tag).semantics {
-                contentDescription = label
+            onVolume,
+            Modifier.weight(3f).systemGestureExclusion().testTag("${tag}Volume").semantics {
+                contentDescription = loudness
                 // Or the lowest is read out as 0%, which it is not
                 stateDescription = NumberFormat.getPercentInstance().format(volume)
             },
-            enabled,
+            on,
             interactionSource = touches,
             // Material's own is so thin that at its loudest half of a finger on it is past the slider
-            thumb = { SliderDefaults.Thumb(touches, enabled = enabled, thumbSize = DpSize(20.dp, 20.dp)) },
+            thumb = { SliderDefaults.Thumb(touches, enabled = on, thumbSize = DpSize(20.dp, 20.dp)) },
         )
+        Switch(on, onSwitch, Modifier.clearAndSetSemantics {})
     }
 }
 

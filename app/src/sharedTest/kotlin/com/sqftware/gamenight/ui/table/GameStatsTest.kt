@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.closeOverAll
 import com.sqftware.gamenight.stillTable
 import com.sqftware.gamenight.table.Chart
 import com.sqftware.gamenight.table.Count
@@ -58,7 +59,7 @@ class GameStatsTest {
         compose.onNodeWithContentDescription("Money won: Ann $0, Bea -$1,500").assertExists()
         compose.onNodeWithContentDescription("Fastest slap: Ann 0.42 s, Bea 0.42 s").assertExists()
 
-        compose.onNodeWithText("Close").performClick()
+        compose.closeOverAll()
         compose.onNodeWithText("Tricks taken").assertDoesNotExist()
         compose.onNodeWithText("Game over").assertExists()
     }

@@ -49,7 +49,7 @@ class GameListTest {
         category = from
         compose.show {
             Box(Modifier.width(width)) {
-                Page {
+                Page("Games") {
                     Spacer(Modifier.height(200.dp))
                     GameList(
                         Catalog,
@@ -124,7 +124,7 @@ class GameListTest {
         swipe(from = 0.8f, to = 0.2f)
 
         tab(GameCategory.DICE).assertIsDisplayed().assertIsSelected()
-        assertTrue("the tabs are first in view", tab(GameCategory.DICE).getUnclippedBoundsInRoot().top < 100.dp)
+        assertTrue("the tabs are first in view", tab(GameCategory.DICE).getUnclippedBoundsInRoot().top - compose.onNodeWithText("Games").getUnclippedBoundsInRoot().bottom < 100.dp)
         compose.onNodeWithText("Yahtzee").assertIsDisplayed()
 
         // Under the few games there are

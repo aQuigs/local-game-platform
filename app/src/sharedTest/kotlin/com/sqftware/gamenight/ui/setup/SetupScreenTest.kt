@@ -37,6 +37,7 @@ import com.sqftware.gamenight.Screen
 import com.sqftware.gamenight.back
 import com.sqftware.gamenight.breaksBetweenWords
 import com.sqftware.gamenight.choose
+import com.sqftware.gamenight.closeOverAll
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.clue.Clue
 import com.sqftware.gamenight.games.dealornodeal.DealOrNoDeal
@@ -55,6 +56,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.tap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -192,7 +194,7 @@ class SetupScreenTest {
         compose.onNodeWithText("Be quick.").assertExists()
         compose.onNode(hasText("Jokers") and hasText("Off") and hasAnyAncestor(isDialog())).assertExists()
         compose.onNode(hasText("Lives") and hasText("3") and hasAnyAncestor(isDialog())).assertExists()
-        compose.onNodeWithText("Close").performClick()
+        compose.closeOverAll()
 
         setup = plain.copy(rules = Rules.DEFAULT.with(Snap.jokers, true).with(Snap.lives, 5))
         compose.onNodeWithText("How to play").performClick()
@@ -387,7 +389,7 @@ class SetupScreenTest {
 
         compose.onNodeWithText("Pass this phone").performClick()
         compose.onNodeWithText("Deal").assertExists()
-        compose.onNodeWithText("Back").performClick()
+        compose.tap("Back")
         compose.onNodeWithText("Pass this phone").performClick()
         compose.back()
         compose.onNodeWithText("Deal").assertDoesNotExist()

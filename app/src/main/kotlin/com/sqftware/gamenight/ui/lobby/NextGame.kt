@@ -11,7 +11,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,7 +34,6 @@ import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.ListTab
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Page
-import com.sqftware.gamenight.ui.PageTitle
 import com.sqftware.gamenight.ui.PlayersFilter
 import com.sqftware.gamenight.ui.chat.ChatButton
 
@@ -53,11 +51,9 @@ fun ChangeGameScreen(
 ) {
     val fits = { game: Game<*> -> seated <= game.players.last }
 
-    BackHandler(onBack = onBack)
     KeepScreenOn()
 
-    Page(footer = { TextButton(onClick = onBack) { Text(stringResource(R.string.back)) } }) {
-        PageTitle(stringResource(R.string.change_game))
+    Page(stringResource(R.string.change_game), onBack) {
         if (!games.all(fits)) {
             Caption(pluralStringResource(R.plurals.change_too_many, seated, seated))
         }
@@ -120,12 +116,13 @@ internal fun Vote(
     KeepScreenOn()
 
     Page(
+        stringResource(R.string.vote),
+        beside = { ChatButton() },
         footer = {
             Text(stringResource(R.string.vote_count, voted, place.players.size), style = MaterialTheme.typography.bodyLarge)
             footer()
         },
     ) {
-        PageTitle(stringResource(R.string.vote)) { ChatButton() }
         Caption(stringResource(R.string.vote_text))
         filter()
 

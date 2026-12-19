@@ -1,13 +1,9 @@
 package com.sqftware.gamenight.ui.home
 
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -21,7 +17,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -35,11 +30,10 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.ui.GameList
 import com.sqftware.gamenight.ui.LocalWording
-import com.sqftware.gamenight.ui.Named
 import com.sqftware.gamenight.ui.NameDialog
 import com.sqftware.gamenight.ui.OfferDialog
 import com.sqftware.gamenight.ui.Page
-import com.sqftware.gamenight.ui.PageTitle
+import com.sqftware.gamenight.ui.PageButton
 import com.sqftware.gamenight.ui.PausedGames
 import com.sqftware.gamenight.ui.PlayersFilter
 import com.sqftware.gamenight.wordsFor
@@ -82,15 +76,16 @@ fun HomeScreen(
 ) {
     var renaming by rememberSaveable { mutableStateOf(false) }
 
-    Page {
-        PageTitle(stringResource(R.string.app_name)) {
+    Page(
+        stringResource(R.string.app_name),
+        beside = {
             Row {
                 PageButton(R.string.stats_title, R.drawable.ic_stats, onStats)
                 PageButton(R.string.look_title, R.drawable.ic_palette, onLook)
                 PageButton(R.string.sound_title, R.drawable.ic_settings, onSound)
             }
-        }
-
+        },
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 stringResource(R.string.home_playing_as, player.name),
@@ -159,11 +154,3 @@ private fun JoinOffer(table: OpenTable, onAccept: (OpenTable) -> Unit, onDismiss
     onDismiss = onDismiss,
     onClose = onClose,
 )
-
-/** Opens the page called [title] by its [icon] alone. */
-@Composable
-private fun PageButton(@StringRes title: Int, @DrawableRes icon: Int, onOpen: () -> Unit) {
-    val name = stringResource(title)
-
-    Named(name) { IconButton(onClick = onOpen) { Icon(painterResource(icon), name) } }
-}

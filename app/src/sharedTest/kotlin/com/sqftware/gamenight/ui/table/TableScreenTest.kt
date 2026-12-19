@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.back
+import com.sqftware.gamenight.closeOverAll
 import com.sqftware.gamenight.inDialog
 import com.sqftware.gamenight.makeByTouch
 import com.sqftware.gamenight.openAtTable
@@ -191,7 +192,7 @@ class TableScreenTest {
             touched.performClick()
             compose.onNodeWithText("Ann leads hearts").assertIsDisplayed()
 
-            compose.onNodeWithText("Close").performClick()
+            compose.closeOverAll()
             compose.onNodeWithText("Ann leads hearts").assertDoesNotExist()
         }
 

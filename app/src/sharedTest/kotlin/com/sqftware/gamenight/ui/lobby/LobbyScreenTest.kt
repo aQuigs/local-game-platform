@@ -41,8 +41,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.back
 import com.sqftware.gamenight.breaksBetweenWords
-import com.sqftware.gamenight.games.clue.Clue
+import com.sqftware.gamenight.closeOverAll
 import com.sqftware.gamenight.games.bridge.Bridge
+import com.sqftware.gamenight.games.clue.Clue
 import com.sqftware.gamenight.games.hearts.Hearts
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
@@ -439,7 +440,7 @@ class LobbyScreenTest {
         compose.onNode(hasText("Jokers") and hasText("On") and hasAnyAncestor(isDialog())).assertExists()
         compose.onNode(hasText("Rounds") and hasText("All") and hasAnyAncestor(isDialog())).assertExists()
 
-        compose.onNodeWithText("Close").performClick()
+        compose.closeOverAll()
         compose.inDialog("Turn a card.").assertDoesNotExist()
         assertEquals(0, left)
     }
