@@ -54,7 +54,6 @@ data class ReboundState(
     val pucks: List<Puck> = emptyList(),
     val step: Step = Step.AIM,
     val clacks: Int = 0,
-    val bumps: Int = 0,
     val knocks: Int = 0,
     val drops: Int = 0,
     /** How many lay in the pit as the puck that rolls was pushed. */
@@ -127,7 +126,7 @@ object Rebound : Game<ReboundState> {
 
     private fun ReboundState.rolledOn(): ReboundState {
         val roll = pucks.rolled()
-        val now = copy(pucks = roll.pucks, clacks = clacks + roll.clacks, bumps = bumps + roll.bumps, knocks = knocks + roll.knocks, drops = drops + roll.drops)
+        val now = copy(pucks = roll.pucks, clacks = clacks + roll.clacks, knocks = knocks + roll.knocks, drops = drops + roll.drops)
 
         return when {
             roll.pucks.any { it.isRolling } -> now
@@ -184,10 +183,9 @@ object Rebound : Game<ReboundState> {
             state.pucks.map { Alley.Puck(it.dye, fine(it.at.x), fine(it.at.y)) },
             inHand,
             state.sides.map(state.scores::getValue),
-            state.clacks,
-            state.bumps,
-            state.knocks,
-            state.drops,
+            clacks = state.clacks,
+            knocks = state.knocks,
+            drops = state.drops,
         )
         val mine = state.sides.firstOrNull { seat in it }.orEmpty()
 

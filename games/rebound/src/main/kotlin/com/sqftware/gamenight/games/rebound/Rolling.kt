@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.rebound
 
 import com.sqftware.gamenight.table.Alley
+import com.sqftware.gamenight.table.Alley.Companion.BACK
 import com.sqftware.gamenight.table.Alley.Companion.LONG
 import com.sqftware.gamenight.table.Alley.Companion.PIT
 import com.sqftware.gamenight.table.Alley.Companion.PUCK
@@ -14,7 +15,6 @@ import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.strike
 import kotlin.math.hypot
 import kotlin.math.pow
-import kotlin.math.sqrt
 
 /** How long a tick is, in seconds, and in how many steps it is worked out: enough that no puck rolls through another between two. */
 internal const val TICK = 0.066
@@ -42,9 +42,6 @@ private const val TAUT = 130.0
 private const val STRETCHY = 40_000.0
 private const val DAMPING = 12.5
 private const val GRIP = 0.2
-
-/** How far behind its band each plate stands, as in tools/rebound.html, which stops a puck that stretches it so far. */
-private const val PLATE = 0.018
 
 /** How fast a puck must come at something to be heard. */
 private const val LOUD = 0.08
@@ -92,28 +89,26 @@ private class Edge(
  * behind it, and is pulled back out by as a band is: harder the deeper it is in, and the nearer a post.
  */
 private class Band(private val from: Vector, to: Vector) {
-    private val long = (to - from).length
+    private val span = (to - from).length
     private val along = (to - from).to(1.0)
-    private val inward = Vector(-along.y, along.x)
+    private val inward = along.turned(1)
 
     /** How hard it pulls back a puck whose middle is [at], if that presses it. */
-    fun pull(at: Vector): Double? {
-        val reach = (at - from) dot along
-        val deep = PUCK - ((at - from) dot inward)
-        if (deep <= 0 || reach <= 0 || reach >= long) return null
+    private fun pull(at: Vector): Double? {
+        val off = at - from
+        val reach = off dot along
+        val deep = PUCK - (off dot inward)
+        if (deep <= 0 || reach <= 0 || reach >= span) return null
         val near = hypot(reach, deep)
-        val far = hypot(long - reach, deep)
+        val far = hypot(span - reach, deep)
 
-        return (TAUT + STRETCHY * (near + far - long)) * (deep / near + deep / far)
+        return (TAUT + STRETCHY * (near + far - span)) * (deep / near + deep / far)
     }
-
-    /** How fast [puck] comes at it. */
-    fun coming(puck: Puck) = -(puck.speed dot inward)
 
     /** [puck] once it has pulled it back for a step, if it presses it, taking some of how fast it goes into it and along it. */
     fun pressed(puck: Puck): Puck {
         val pull = pull(puck.at) ?: return puck
-        val back = puck.speed + inward * ((pull + DAMPING * coming(puck)) * STEP)
+        val back = puck.speed + inward * ((pull - DAMPING * (puck.speed dot inward)) * STEP)
         val out = inward * (back dot inward)
         val slip = back - out
 
@@ -125,16 +120,19 @@ private val Right = Vector(WIDE / 2, LONG)
 private val Tip = Vector(0.0, TIP)
 private val Left = Vector(-WIDE / 2, LONG)
 
-/** How much farther up the alleys each plate is than its band, which run at 45 degrees. */
-private val Back = Vector(0.0, PLATE * sqrt(2.0))
-
 private val bands = listOf(Band(Right, Tip), Band(Tip, Left))
 
+/** The posts the bands meet at in the point of the V, either side of it, which a puck stretching both may reach, as in tools/rebound.html. */
+private const val POST_X = 0.0065
+private const val POST_UP = 0.0023
+private const val POST = 0.0055
+
 private val surface = listOf(
-    Edge(Vector(WIDE / 2, 0.0), Right + Back),
-    Edge(Right + Back, Tip + Back, isMuffled = true),
-    Edge(Tip + Back, Left + Back, isMuffled = true),
-    Edge(Left + Back, Vector(-WIDE / 2, 0.0)),
+    Edge(Vector(WIDE / 2, 0.0), Vector(WIDE / 2, BACK)),
+    Edge(Vector(WIDE / 2, BACK), Vector(0.0, BACK + WIDE / 2), isMuffled = true),
+    Edge(Vector(0.0, BACK + WIDE / 2), Vector(-WIDE / 2, BACK), isMuffled = true),
+    Edge(Vector(-WIDE / 2, BACK), Vector(-WIDE / 2, 0.0)),
+    Edge(Vector(-POST_X, TIP + POST_UP), Vector(POST_X, TIP + POST_UP), keeps = PUCK + POST, isThin = true, isMuffled = true),
     Edge(Vector(0.0, 0.0), Vector(WIDE / 2, 0.0)),
     Edge(Vector(0.0, 0.0), Vector(0.0, LONG), keeps = RIB + PUCK, isThin = true),
 )
@@ -165,8 +163,8 @@ data class Puck(val dye: Dye, val by: Seat, val at: Vector, val speed: Vector = 
     internal fun dropped(): Puck? = takeIf { !isDown && Alley.isInPit(at) }?.copy(at = Vector(at.x, minOf(at.y, PIT - PUCK)), speed = speed * DROPPED, isDown = true)
 }
 
-/** What a tick of rolling comes to: the pucks, and how often they hit a cushion hard and were heard to hit each other, a wall or the rib, and to drop into the pit. */
-internal class Roll(val pucks: List<Puck>, val clacks: Int, val bumps: Int, val knocks: Int, val drops: Int)
+/** What a tick of rolling comes to: the pucks, and how often they were heard to hit each other, a wall or the rib, and to drop into the pit. */
+internal class Roll(val pucks: List<Puck>, val clacks: Int, val knocks: Int, val drops: Int)
 
 /** These pucks once they have rolled for a tick. */
 internal fun List<Puck>.rolled(): Roll {
@@ -174,7 +172,6 @@ internal fun List<Puck>.rolled(): Roll {
     // Each is looked at once, and then while it moves, as one lying still may be shoved into a wall, over the pit or onto another
     val moving = BooleanArray(size) { true }
     var clacks = 0
-    var bumps = 0
     var knocks = 0
     var drops = 0
 
@@ -197,7 +194,6 @@ internal fun List<Puck>.rolled(): Roll {
                 puck = it
                 drops++
             }
-            bumps += bands.count { it.pull(was.at) == null && it.pull(puck.at) != null && it.coming(puck) >= LOUD }
             for (edge in if (puck.isDown) pit else surface) {
                 val (that, deep) = edge.into(puck.at) ?: continue
                 if (!edge.isMuffled && puck.speed dot that >= LOUD) knocks++
@@ -208,5 +204,5 @@ internal fun List<Puck>.rolled(): Roll {
         }
     }
 
-    return Roll(pucks, clacks, bumps, knocks, drops)
+    return Roll(pucks, clacks, knocks, drops)
 }

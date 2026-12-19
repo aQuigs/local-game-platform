@@ -43,7 +43,6 @@ class ReboundTest : GameContract<ReboundState>(Rebound) {
         val path = fresh().rolling(push(3_500), ann).toList()
         val puck = path.last().pucks.single()
 
-        assertEquals(2, path.last().bumps)
         assertTrue("${path.maxOf { it.pucks.single().at.y }}", path.maxOf { it.pucks.single().at.y } > Alley.LONG)
         assertTrue("${puck.at}", puck.at.x < 0)
         assertEquals(Step.AIM, path.last().step)
