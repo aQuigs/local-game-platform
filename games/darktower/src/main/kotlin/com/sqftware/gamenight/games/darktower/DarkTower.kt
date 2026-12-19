@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.darktower
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
@@ -72,6 +73,9 @@ object DarkTower : Game<DarkTowerState> {
     }
 
     override fun choices(state: DarkTowerState, seat: Seat): List<Choice<DarkTowerState>> = state.choices(seat)
+
+    /** A pawn or the Dragon stands taller than the ring of the empty space it is put on, which only the host's view makes room for. */
+    override fun showsAtOnce(move: Move, view: TableView) = false
 
     /** Nobody while the tower plays its theme, or it would be heard with the call to the first turn. */
     override fun waitingOn(state: DarkTowerState, able: Set<Seat>) = when {
