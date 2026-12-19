@@ -16,7 +16,6 @@ and hoops.js.
 <meta charset="utf-8">
 <style>body { margin: 0; background: #2b6b4a; } canvas { display: block; position: absolute; left: 0; top: 0; }</style>
 <canvas id="scene"></canvas>
-<canvas id="over"></canvas>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
 <script type="module">
 import * as THREE from 'three';
@@ -275,8 +274,7 @@ function end(turn) {
 end(0);
 end(Math.PI);
 
-block(18, 16, CAGE_HIGH - WALL_HIGH + 8, NAVY, [-HALF_WIDE + 8, 0, (CAGE_HIGH + WALL_HIGH) / 2], 3);
-block(18, 16, CAGE_HIGH - WALL_HIGH + 8, NAVY, [HALF_WIDE - 8, 0, (CAGE_HIGH + WALL_HIGH) / 2], 3);
+for (const side of [-1, 1]) block(18, 16, CAGE_HIGH - WALL_HIGH + 8, NAVY, [side * (HALF_WIDE - 8), 0, (CAGE_HIGH + WALL_HIGH) / 2], 3);
 block(2 * HALF_WIDE - 10, 16, 16, NAVY, [0, 0, CAGE_HIGH - 4], 3);
 block(2 * HALF_WIDE - 10, 12, 40, NAVY, [0, 0, WALL_HIGH + 14], 3);
 const handle = new THREE.CatmullRomCurve3([[0, -62, CAGE_HIGH - 6], [0, -58, CAGE_HIGH + 26], [0, -40, CAGE_HIGH + 38], [0, 40, CAGE_HIGH + 38], [0, 58, CAGE_HIGH + 26], [0, 62, CAGE_HIGH - 6]].map((p) => new THREE.Vector3(...p)));
@@ -319,9 +317,7 @@ if (view === 'toy') {
     ball([-BALL, 218, floor(218) + BALL], 4);
 }
 
-const camera = view === 'toy'
-    ? new THREE.PerspectiveCamera(24, WIDTH / HEIGHT, 10, 5000)
-    : new THREE.PerspectiveCamera(42, WIDTH / HEIGHT, 10, 5000);
+const camera = new THREE.PerspectiveCamera(view === 'toy' ? 24 : 42, WIDTH / HEIGHT, 10, 5000);
 camera.up.set(0, 0, 1);
 if (view === 'toy') { camera.position.set(1150, -1050, 820); camera.lookAt(0, 10, 85); }
 else { camera.position.set(0, -800, 430); camera.lookAt(0, -40, 70); }
@@ -440,37 +436,6 @@ function draw() {
         window.drawn = { rect, png: canvas.toDataURL('image/png') };
     } else {
         renderer.render(scene, camera);
-        if (view === 'phone') overlay();
     }
-}
-
-function overlay() {
-    const canvas = document.getElementById('over');
-    Object.assign(canvas, { width: WIDTH, height: HEIGHT });
-    const g = canvas.getContext('2d');
-    g.font = '600 30px Roboto, sans-serif';
-    const chip = (x, y, text) => {
-        const w = g.measureText(text).width + 40;
-        g.fillStyle = 'rgba(0, 0, 0, .45)';
-        g.beginPath(); g.roundRect(x - w / 2, y - 28, w, 56, 28); g.fill();
-        g.fillStyle = '#fff';
-        g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.fillText(text, x, y + 1);
-    };
-    chip(WIDTH / 2, 70, 'Sam · 2 balls');
-    chip(150, HEIGHT - 70, 'You · 2 balls');
-
-    const lever = new THREE.Vector3(...onLever(-1)).project(camera);
-    const [x, y] = [(lever.x + 1) / 2 * WIDTH, (1 - lever.y) / 2 * HEIGHT];
-    g.strokeStyle = 'rgba(255, 255, 255, .9)';
-    g.fillStyle = 'rgba(255, 255, 255, .25)';
-    g.lineWidth = 5;
-    g.beginPath(); g.arc(x, y, 40, 0, 2 * Math.PI); g.fill(); g.stroke();
-    g.setLineDash([12, 10]);
-    g.beginPath(); g.moveTo(x, y + 50); g.lineTo(x, y + 150); g.stroke();
-    g.setLineDash([]);
-    g.beginPath(); g.moveTo(x - 18, y + 132); g.lineTo(x, y + 154); g.lineTo(x + 18, y + 132); g.stroke();
-    g.beginPath(); g.moveTo(x - 70, y + 96); g.quadraticCurveTo(x, y + 122, x + 70, y + 96); g.stroke();
-    for (const side of [-1, 1]) { g.beginPath(); g.moveTo(x + side * 52, y + 88); g.lineTo(x + side * 72, y + 96); g.lineTo(x + side * 58, y + 114); g.stroke(); }
 }
 </script>

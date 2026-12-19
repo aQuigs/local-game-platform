@@ -40,7 +40,7 @@ export const toward = (radians) => ((Math.round(radians * AROUND / 2 / Math.PI) 
 export const MOST = 1000;
 
 // As in Move.Pull
-export const HALF_TURN = AROUND / 2;
+const HALF_TURN = AROUND / 2;
 export const ALL = 1000;
 
 export const isSame = (one, other) => JSON.stringify(one) === JSON.stringify(other);

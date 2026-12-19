@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +48,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
+import kotlinx.coroutines.delay
 
 /** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. One that [isAsWide] takes all the width, however little its height. */
 internal class Whole(val aspect: Float, val share: Float = 1f, val isAsWide: Boolean = false, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
@@ -102,7 +105,7 @@ internal fun outline(points: List<Offset>) = Path().apply {
 }
 
 /** Looks from [eye] at [target] onto a picture so large, which sees [fov] degrees from top to bottom, with its sides upright, as a three.js camera with z up does. */
-internal class CourtCamera(val eye: Aloft, target: Aloft, fov: Float, val size: Size) {
+internal class CourtCamera(private val eye: Aloft, target: Aloft, fov: Float, val size: Size) {
     private val forward = (target - eye).unit()
     private val right = (forward cross Aloft(0f, 0f, 1f)).unit()
     private val upward = right cross forward
@@ -125,7 +128,7 @@ internal class CourtCamera(val eye: Aloft, target: Aloft, fov: Float, val size: 
     fun flatness(at: Aloft) = (eye.z / sqrt((at - eye) dot (at - eye))).coerceIn(0.1f, 1f)
 }
 
-internal fun Aloft.unit() = this * (1 / sqrt(this dot this))
+private fun Aloft.unit() = this * (1 / sqrt(this dot this))
 
 /** A soft round shadow [wide] across, drawn [at] its middle on a floor seen as [flat] as that. */
 internal fun DrawScope.shadow(at: Offset, wide: Float, flat: Float, ink: Color) =
@@ -174,6 +177,24 @@ internal fun <T> gliding(to: T, millis: Int = GLIDE_MILLIS, easing: Easing = Lin
     }
 
     return ::now
+}
+
+/** How long a move let go is shown made until its host shows it, as one it refuses never is, in milliseconds. */
+private const val AHEAD = 1000L
+
+/** What a finger holds on a board, or let go, as [isLetGo] tells, which is forgotten once shown for [AHEAD]. */
+@Composable
+internal fun <T : Any> rememberHeld(isLetGo: (T) -> Boolean): MutableState<T?> {
+    val held = remember { mutableStateOf<T?>(null) }
+    val letGo = held.value?.takeIf(isLetGo)
+
+    LaunchedEffect(letGo) {
+        if (letGo == null) return@LaunchedEffect
+        delay(AHEAD)
+        if (held.value === letGo) held.value = null
+    }
+
+    return held
 }
 
 /**

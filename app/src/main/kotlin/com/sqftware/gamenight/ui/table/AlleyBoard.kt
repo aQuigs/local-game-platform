@@ -6,10 +6,7 @@ import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -39,7 +36,6 @@ import com.sqftware.gamenight.ui.pieces.pictured
 import com.sqftware.gamenight.ui.pieces.put
 import kotlin.math.atan2
 import kotlin.math.roundToInt
-import kotlinx.coroutines.delay
 
 // All as in the page's alley.js, in millimeters across from the rib, along from the near wall and up from the floor of the alleys
 
@@ -75,9 +71,6 @@ private val Within by lazy {
 
 /** The pictures of alleyparts.webp: a puck of each dye, then the slide on each wall. */
 private val Dyes = listOf(Dye.RED, Dye.BLUE)
-
-/** How long a puck let go is shown where it was until its host shows it pushed, as one it refuses never is, in milliseconds. */
-private const val AHEAD = 1000L
 
 private fun mm(meters: Double) = (meters * 1000).toFloat()
 
@@ -127,8 +120,8 @@ private fun between(from: Alley, to: Alley, by: Float): Alley {
 private fun Pushed(table: PileView, ui: TableUi, touches: Touches, modifier: Modifier) {
     val pile = table.latest(ui.newest)
     val alley = pile.pieces.firstOrNull() as? Alley ?: return
-    val (seat, push) = touches.offers.firstNotNullOfOrNull { (seat, offer) -> offer.shoot?.takeIf(offer::isLive)?.let { seat to it } } ?: (null to null)
-    var held by remember { mutableStateOf<HeldPuck?>(null) }
+    val (seat, push) = touches.live { it.shoot } ?: (null to null)
+    var held by rememberHeld<HeldPuck> { it.letGoOn != null }
     val shown = held?.takeIf { it.letGoOn == null || it.letGoOn == alley }
     val canPick by rememberUpdatedState(push != null && shown == null && alley.inHand.isNotEmpty())
     val onPush by rememberUpdatedState { at: Offset, speed: Offset ->
@@ -137,11 +130,6 @@ private fun Pushed(table: PileView, ui: TableUi, touches: Touches, modifier: Mod
 
         held = made?.let { HeldPuck(at, alley) }
         made?.let { touches.onMove(checkNotNull(seat), it) }
-    }
-    LaunchedEffect(held?.letGoOn) {
-        val letGo = held?.takeIf { it.letGoOn != null } ?: return@LaunchedEffect
-        delay(AHEAD)
-        if (held === letGo) held = null
     }
     val now = gliding(alley, between = ::between)
     val sheet = parts.read(LocalResources.current)

@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.makeByTouch
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Hoops
 import com.sqftware.gamenight.table.Move
@@ -40,18 +41,10 @@ class HoopsTest {
         GameTable(TableUi(view, seats, offered?.let { mapOf(here to listOf(it)) }.orEmpty()), onMove = { seat, move -> played += seat to move as Move.Pull })
     }
 
-    private fun drag(move: Move.Pull) = compose.onNodeWithTag(pileTag(id)).performTouchInput {
-        val (from, to) = pulledFor(move, width.toFloat())
-
-        down(from)
-        moveTo(to)
-        up()
-    }
-
     @Test
     fun aLeverDrawnDownAndAsideShootsAsHardAndAsFarAsideAsItWasPulled() {
         show(pull)
-        drag(Move.Pull(id, turn = -80, far = 600))
+        compose.makeByTouch(Move.Pull(id, turn = -80, far = 600))
 
         val (seat, move) = played.single()
         assertEquals(ann, seat)
@@ -95,7 +88,7 @@ class HoopsTest {
     @Test
     fun aLeverTurnsNoFartherThanItSwivelsAndIsPressedNoFartherThanAllTheWay() {
         show(pull)
-        drag(Move.Pull(id, turn = 400, far = 1500))
+        compose.makeByTouch(Move.Pull(id, turn = 400, far = 1500))
 
         val move = played.single().second
         assertEquals(150, move.turn)
@@ -105,7 +98,7 @@ class HoopsTest {
     @Test
     fun aLeverBarelyPressedLetsGoWithoutAShot() {
         show(pull)
-        drag(Move.Pull(id, far = 40))
+        compose.makeByTouch(Move.Pull(id, far = 40))
 
         assertEquals(emptyList<Pair<Seat, Move.Pull>>(), played)
     }
@@ -113,7 +106,7 @@ class HoopsTest {
     @Test
     fun theSecondSeatPullsItsOwnLeverFromItsOwnEnd() {
         show(pull, here = bob)
-        drag(Move.Pull(id, turn = 50, far = 500))
+        compose.makeByTouch(Move.Pull(id, turn = 50, far = 500))
 
         val (seat, move) = played.single()
         assertEquals(bob, seat)
@@ -124,7 +117,7 @@ class HoopsTest {
     @Test
     fun aSeatNotOfferedThePullCannotGrabItsLever() {
         show(null)
-        drag(Move.Pull(id, far = 600))
+        compose.makeByTouch(Move.Pull(id, far = 600))
 
         assertEquals(emptyList<Pair<Seat, Move.Pull>>(), played)
     }

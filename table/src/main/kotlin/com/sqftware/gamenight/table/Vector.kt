@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.table
 
 import kotlin.math.hypot
+import kotlin.math.sqrt
 
 /** From a middle, or on from anywhere: so far to the right and so far down. */
 data class Vector(val x: Double, val y: Double) {
@@ -27,5 +28,22 @@ data class Vector(val x: Double, val y: Double) {
 
     companion object {
         val NONE = Vector(0.0, 0.0)
+    }
+}
+
+/** A point or a way in a game's space, in its own units: to the right, away, and up. */
+data class Vector3(val x: Double, val y: Double, val z: Double) {
+    val length get() = sqrt(this dot this)
+
+    infix fun dot(other: Vector3) = x * other.x + y * other.y + z * other.z
+
+    operator fun plus(other: Vector3) = Vector3(x + other.x, y + other.y, z + other.z)
+
+    operator fun minus(other: Vector3) = this + other * -1.0
+
+    operator fun times(by: Double) = Vector3(x * by, y * by, z * by)
+
+    companion object {
+        val NONE = Vector3(0.0, 0.0, 0.0)
     }
 }

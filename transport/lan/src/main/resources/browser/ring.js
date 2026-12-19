@@ -42,7 +42,6 @@ const AIMING = { back: 2.5, up: .9, ahead: .8, fov: 12 };
 const LAGGING = { back: 2.5, up: .9, ahead: 1, fov: 14 };
 const OVERALL = { back: 4.5, up: 7.8, ahead: 0, fov: 60 };
 
-
 const way = (toward) => [Math.sin(toward), Math.cos(toward)];
 const towardOf = (from, to) => Math.atan2(to[0] - from[0], to[1] - from[1]);
 const atOf = ({ x, y }) => [x / FINE, y / FINE];

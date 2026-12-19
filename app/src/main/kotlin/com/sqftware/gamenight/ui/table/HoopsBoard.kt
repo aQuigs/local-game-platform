@@ -6,7 +6,6 @@ import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.Hoops
@@ -68,7 +68,6 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.tan
-import kotlinx.coroutines.delay
 
 // All as in the page's hoops.js, in millimeters across from the middle, toward the far end and up from the table, as seen from the near end
 
@@ -91,10 +90,9 @@ private const val RIM_CELL = PRESSES + 1
 private val BladeMiddle = Offset(360.5f, 1030.5f)
 private val RimMiddle = Offset(360f, 507.5f)
 
-/** How far a finger draws a lever down all the way, how little of that lets it go without a shot, and how long one let go is shown pressed until its host shows the ball fly, in milliseconds. */
+/** How far a finger draws a lever down all the way, and how little of that lets it go without a shot. */
 private val FullPress = 110.dp
 private const val BARELY = 0.08f
-private const val AHEAD = 1000L
 
 /** Just over the farthest a ball flies in a tick, at a full pull: one that went farther was fetched, and is put in place at once rather than glide through the toy. */
 private const val JUMP = 180f
@@ -123,7 +121,11 @@ private val Grabs: Rect = listOf(-1f, 1f).flatMap { side ->
 private data class HeldLever(val press: Float, val turn: Float, val ball: Int? = null)
 
 private val PivotSeen = HoopsCamera.see(Pivot)
-private val Reach = (HoopsCamera.see(cupAt(0f)) - PivotSeen).getDistance()
+private val PivotDepth = HoopsCamera.depth(Pivot)
+
+/** Where the ball on the near lever at rest is seen. */
+private val CupSeen = HoopsCamera.see(cupAt(0f))
+private val Reach = (CupSeen - PivotSeen).getDistance()
 
 /**
  * How far clockwise the near lever turns, in degrees, as its cup follows a finger that has gone [by] in pixels of the view since it came down,
@@ -133,11 +135,10 @@ private fun turnFor(by: Offset) = atan2(-by.x, Reach + by.y) * 180 / PI.toFloat(
 
 /** Where a finger comes down and where it lets go, in pixels of a board [wide] across, to make [pull], as [Pulling] reads it. */
 internal fun Density.pulledFor(pull: Move.Pull, wide: Float): Pair<Offset, Offset> {
-    val down = HoopsCamera.see(cupAt(0f))
     val low = FullPress.toPx() * pull.far / Move.Pull.ALL * Picture.width / wide
-    val up = down + Offset(-tan(pull.turn / 10f * PI.toFloat() / 180) * (Reach + low), low)
+    val up = CupSeen + Offset(-tan(pull.turn / 10f * PI.toFloat() / 180) * (Reach + low), low)
 
-    return (down - Picture.topLeft) / Picture.width * wide to (up - Picture.topLeft) / Picture.width * wide
+    return (CupSeen - Picture.topLeft) / Picture.width * wide to (up - Picture.topLeft) / Picture.width * wide
 }
 
 /** How a lever pressed so far is drawn: its picture, and where the middle of a ball in its cup is when it is not turned. */
@@ -155,7 +156,7 @@ private fun between(from: Hoops, to: Hoops, by: Float): Hoops {
 
     return to.copy(balls = from.balls.zip(to.balls) { was, now ->
         val isGlide = was.state == now.state && hypot(hypot((was.x - now.x).toFloat(), (was.y - now.y).toFloat()), (was.z - now.z).toFloat()) < JUMP
-        if (isGlide) now.copy(x = was.x + ((now.x - was.x) * by).roundToInt(), y = was.y + ((now.y - was.y) * by).roundToInt(), z = was.z + ((now.z - was.z) * by).roundToInt()) else now
+        if (isGlide) now.copy(x = lerp(was.x, now.x, by), y = lerp(was.y, now.y, by), z = lerp(was.z, now.z, by)) else now
     })
 }
 
@@ -169,24 +170,19 @@ private fun Pulling(table: PileView, ui: TableUi, touches: Touches, modifier: Mo
     val pile = table.latest(ui.newest)
     val hoops = pile.pieces.firstOrNull() as? Hoops ?: return
     val end = ui.here?.index ?: 0
-    val (seat, pull) = touches.offers.firstNotNullOfOrNull { (seat, offer) -> offer.pull?.takeIf(offer::isLive)?.let { seat to it } } ?: (null to null)
-    var held by remember { mutableStateOf<HeldLever?>(null) }
+    val (seat, pull) = touches.live { it.pull } ?: (null to null)
+    var held by rememberHeld<HeldLever> { it.ball != null }
     var hasPulled by remember { mutableStateOf(false) }
     val shown = held?.takeIf { it.ball == null || hoops.balls.getOrNull(it.ball)?.state == BallState.CUP }
     val canGrab by rememberUpdatedState(pull != null && shown == null)
     val onPull by rememberUpdatedState { lever: HeldLever ->
         val made = pull?.copy(turn = (lever.turn * 10).roundToInt(), far = (lever.press * Move.Pull.ALL).roundToInt().coerceAtLeast(1))?.takeIf(pull::covers)
 
-        held = made?.let { lever.copy(ball = hoops.balls.indexOfFirst { it.state == BallState.CUP && it.seenFrom(end).y < 0 }) }
+        held = made?.let { lever.copy(ball = hoops.balls.indexOfFirst { it.isOnNearLever(end) }) }
         made?.let {
             hasPulled = true
             touches.onMove(checkNotNull(seat), it)
         }
-    }
-    LaunchedEffect(held?.ball) {
-        val letGo = held?.takeIf { it.ball != null } ?: return@LaunchedEffect
-        delay(AHEAD)
-        if (held === letGo) held = null
     }
     val now = gliding(hoops, between = ::between)
     val pictures = boards.map { it.read(LocalResources.current) }
@@ -227,7 +223,9 @@ private fun Pulling(table: PileView, ui: TableUi, touches: Touches, modifier: Mo
 }
 
 /** Turned to be seen from the near end of [end]. */
-private fun Hoops.Ball.seenFrom(end: Int) = Aloft(x.toFloat(), y.toFloat(), z.toFloat()).let { if (end == 0) it else it.turned(PI.toFloat()) }
+private fun Hoops.Ball.seenFrom(end: Int) = Hoops.ahead(end).toFloat().let { ahead -> Aloft(ahead * x, ahead * y, z.toFloat()) }
+
+private fun Hoops.Ball.isOnNearLever(end: Int) = state == BallState.CUP && seenFrom(end).y < 0
 
 /**
  * The toy, seen from [end], with its balls, its near lever as [held] if it is, and on it the ring and arrows that show how to pull it if it [isHinted]:
@@ -237,20 +235,19 @@ private fun Hoops.Ball.seenFrom(end: Int) = Aloft(x.toFloat(), y.toFloat(), z.to
 private fun DrawScope.toy(hoops: Hoops, end: Int, held: HeldLever?, isHinted: Boolean, pictures: List<ImageBitmap>, sheet: ImageBitmap) {
     fun ball(at: Aloft) = put(parts, sheet, centered(HoopsCamera.see(at), Cell * (2 * BALL * HoopsCamera.scale(at) / Cell.width)))
 
-    val balls = hoops.balls.filter { it.state != BallState.CHUTE }.map { it.seenFrom(end) to it.state }
-    val (far, near) = balls.partition { (at) -> at.y > 0 }
-    val loaded = near.any { (_, state) -> state == BallState.CUP }
-    val free = near.filter { (_, state) -> state != BallState.CUP }.map { it.first }.sortedByDescending(HoopsCamera::depth)
-    val (dropping, undropped) = free.partition { hypot(it.x, it.y + RIM_Y) < RIM - RIM_TUBE && it.z < RIM_Z + RIM_TUBE + BALL }
+    val (onLever, loose) = hoops.balls.filter { it.state != BallState.CHUTE }.partition { it.isOnNearLever(end) }
+    val loaded = onLever.isNotEmpty()
+    val (far, near) = loose.map { it.seenFrom(end) }.sortedByDescending(HoopsCamera::depth).partition { it.y > 0 }
+    val (dropping, undropped) = near.partition { hypot(it.x, it.y + RIM_Y) < RIM - RIM_TUBE && it.z < RIM_Z + RIM_TUBE + BALL }
     val (caged, outside) = undropped.partition { abs(it.x) < HALF_WIDE && it.y > -CAGE_FROM && it.z < Hoops.roof(it.y.toDouble()) }
-    val (behind, before) = outside.partition { HoopsCamera.depth(it) > HoopsCamera.depth(Pivot) }
+    val (behind, before) = outside.partition { HoopsCamera.depth(it) > PivotDepth }
     val press = held?.press ?: 0f
 
     put(boards[0], pictures[0], FarRect)
-    far.forEach { (at) -> shadow(at) }
-    far.map { it.first }.sortedByDescending(HoopsCamera::depth).forEach(::ball)
+    far.forEach { shadow(it) }
+    far.forEach(::ball)
     put(boards[1], pictures[1], NearRect)
-    inside { near.forEach { (at, state) -> if (state != BallState.CUP) shadow(at) } }
+    inside { near.forEach { shadow(it) } }
 
     dropping.forEach(::ball)
     put(parts, sheet, centered(RimMiddle, Cell), column = RIM_CELL)
@@ -261,7 +258,7 @@ private fun DrawScope.toy(hoops: Hoops, end: Int, held: HeldLever?, isHinted: Bo
     rotate(held?.turn ?: 0f, PivotSeen) {
         put(parts, sheet, centered(BladeMiddle, Cell), column = 1 + pictureOf(press))
         if (loaded) ball(cupAt(press))
-        if (isHinted && loaded && held == null) hint(HoopsCamera.see(cupAt(0f)), HoopsCamera.scale(cupAt(0f)) * BALL)
+        if (isHinted && loaded && held == null) hint(CupSeen, HoopsCamera.scale(cupAt(0f)) * BALL)
     }
     before.forEach(::ball)
 }
@@ -287,22 +284,23 @@ private fun DrawScope.shadow(at: Aloft) {
 private fun DrawScope.hint(at: Offset, radius: Float) {
     val ink = Color.White
     val thick = Stroke(radius * 0.09f, cap = StrokeCap.Round)
-    val dashed = Stroke(radius * 0.09f, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(radius * 0.25f, radius * 0.2f)))
     val tip = at + Offset(0f, radius * 2.6f)
     val head = radius * 0.35f
+    val bow = Rect(at - Offset(radius * 2.2f, radius * 1.2f), Size(radius * 4.4f, radius * 3f))
+
+    fun arrowhead(point: Offset, along: Offset) {
+        val (one, other) = Offset(along.y, -along.x).let { back -> point + (back - along) * head to point - (back + along) * head }
+        drawPath(Path().apply { moveTo(one.x, one.y); lineTo(point.x, point.y); lineTo(other.x, other.y) }, ink, style = thick)
+    }
 
     drawCircle(ink, radius * 1.05f, at, style = thick)
-    drawLine(ink, at + Offset(0f, radius * 1.05f), tip, dashed.width, StrokeCap.Round, dashed.pathEffect)
-    drawPath(Path().apply { moveTo(tip.x - head, tip.y - head); lineTo(tip.x, tip.y); lineTo(tip.x + head, tip.y - head) }, ink, style = thick)
+    drawLine(ink, at + Offset(0f, radius * 1.05f), tip, thick.width, StrokeCap.Round, PathEffect.dashPathEffect(floatArrayOf(radius * 0.25f, radius * 0.2f)))
+    arrowhead(tip, Offset(0f, 1f))
 
-    val bow = Rect(at - Offset(radius * 2.2f, radius * 1.2f), Size(radius * 4.4f, radius * 3f))
     drawArc(ink, 30f, 120f, useCenter = false, topLeft = bow.topLeft, size = bow.size, style = thick)
     for (angle in listOf(30f, 150f)) {
         val radians = angle * PI.toFloat() / 180
-        val point = bow.center + Offset(cos(radians) * bow.width / 2, sin(radians) * bow.height / 2)
         // Each pointing on around its way
-        val along = if (angle < 90) Offset(sin(radians), -cos(radians)) else Offset(-sin(radians), cos(radians))
-        val back = Offset(along.y, -along.x)
-        drawPath(Path().apply { moveTo(point.x + (back.x - along.x) * head, point.y + (back.y - along.y) * head); lineTo(point.x, point.y); lineTo(point.x - (back.x + along.x) * head, point.y - (back.y + along.y) * head) }, ink, style = thick)
+        arrowhead(bow.center + Offset(cos(radians) * bow.width / 2, sin(radians) * bow.height / 2), if (angle < 90) Offset(sin(radians), -cos(radians)) else Offset(-sin(radians), cos(radians)))
     }
 }

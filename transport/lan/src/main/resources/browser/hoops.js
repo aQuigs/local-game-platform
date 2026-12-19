@@ -1,6 +1,7 @@
 import { h } from './dom.js';
 import { follow } from './drag.js';
-import { camera, live, shadow } from './live.js';
+import { camera, clamp, live, minus, mix, shadow } from './live.js';
+import { ALL } from './offer.js';
 
 // All as in the app's HoopsBoard.kt, which says why, in millimeters across from the middle, toward the far end and up from the table, as seen from the near end
 
@@ -15,7 +16,7 @@ const PRESSES = 6;
 const RIM_CELL = PRESSES + 1;
 const [BLADE_MIDDLE, RIM_MIDDLE] = [[360.5, 1030.5], [360, 507.5]];
 
-const [FULL_PRESS, BARELY, AHEAD] = [110, .08, 1000];
+const [FULL_PRESS, BARELY] = [110, .08];
 const JUMP = 180;
 const [SHADE, FADES] = [[32, 24, 16, .4], 300];
 const [SUN_X, SUN_Y] = [-260 / 900, -320 / 900];
@@ -30,10 +31,10 @@ const roof = (along) => CAGE_LOW + (CAGE_HIGH - CAGE_LOW) * (CAGE_FROM - Math.ab
 // How many pixels of the canvas to each of the view's
 const FINE = 1.5;
 
-const clamp = (value, least, most) => Math.min(Math.max(value, least), most);
 const centered = ([x, y], [wide, high]) => [x - wide / 2, y - high / 2, wide, high];
 
-const PIVOT = see([0, -HINGE, PIVOT_HIGH]);
+const PIVOT = [0, -HINGE, PIVOT_HIGH];
+const [PIVOT_SEEN, PIVOT_DEPTH] = [see(PIVOT), depth(PIVOT)];
 const pictureOf = (press) => Math.round(press * (PRESSES - 1));
 
 function cupAt(press) {
@@ -42,7 +43,8 @@ function cupAt(press) {
     return [0, -HINGE - reach * Math.cos(angle), PIVOT_HIGH + reach * Math.sin(angle) + BALL];
 }
 
-const REACH = Math.hypot(see(cupAt(0))[0] - PIVOT[0], see(cupAt(0))[1] - PIVOT[1]);
+const CUP = see(cupAt(0));
+const REACH = Math.hypot(...minus(CUP, PIVOT_SEEN));
 const turnFor = ([byX, byY]) => Math.atan2(-byX, REACH + byY) * 180 / Math.PI;
 
 const GRABS = (() => {
@@ -61,19 +63,25 @@ let match;
 let pulledIn;
 let held;
 
-const { glide, put, redraw } = live('.hoops canvas', draw, (from, to, by) => {
+const seenFrom = ({ x, y, z }) => (end === 0 ? [x, y, z] : [-x, -y, z]);
+const isOnNearLever = (ball) => ball.state === 'CUP' && seenFrom(ball)[1] < 0;
+
+const { glide, put, redraw, forgetLater } = live('.hoops canvas', draw, (from, to, by) => {
     if (from.balls.length !== to.balls.length) return to;
 
     return { ...to, balls: to.balls.map((ball, at) => {
         const was = from.balls[at];
-        const isGlide = (was.state ?? 'FREE') === (ball.state ?? 'FREE') && Math.hypot(...['x', 'y', 'z'].map((axis) => was[axis] - ball[axis])) < JUMP;
-        return isGlide ? { ...ball, ...Object.fromEntries(['x', 'y', 'z'].map((axis) => [axis, Math.round(was[axis] + (ball[axis] - was[axis]) * by)])) } : ball;
+        const [then, now] = [[was.x, was.y, was.z], [ball.x, ball.y, ball.z]];
+        const isGlide = (was.state ?? 'FREE') === (ball.state ?? 'FREE') && Math.hypot(...minus(then, now)) < JUMP;
+        const [x, y, z] = isGlide ? mix(then, now, by) : now;
+        return { ...ball, x, y, z };
     }) };
 });
 
 function draw(pen, { balls }) {
     const [left, top, wide, high] = PICTURE;
-    const ball = (at) => put(pen, 'hoopsparts', centered(see(at), CELL.map((side) => side * 2 * BALL * scale(at) / CELL[0])), PRESSES + 2, 1, 0);
+    const part = (rect, column) => put(pen, 'hoopsparts', rect, PRESSES + 2, 1, column);
+    const ball = (at) => part(centered(see(at), CELL.map((side) => side * 2 * BALL * scale(at) / CELL[0])), 0);
     const shade = (at) => {
         const ground = floor(at[1]);
         const up = at[2] - ground - BALL;
@@ -83,42 +91,40 @@ function draw(pen, { balls }) {
         const [r, g, b, a] = SHADE;
         shadow(pen, see(on), 2.2 * BALL * scale(on), flatness(on), `rgba(${r}, ${g}, ${b}, ${a * clamp(1 - up / FADES, .3, 1)})`);
     };
-    const byDepth = (points) => points.sort((one, other) => depth(other) - depth(one));
 
-    const seen = balls.filter(({ state }) => state !== 'CHUTE').map(({ x, y, z, state = 'FREE' }) => ({ at: end === 0 ? [x, y, z] : [-x, -y, z], state }));
-    const far = seen.filter(({ at }) => at[1] > 0);
-    const near = seen.filter(({ at }) => at[1] <= 0);
-    const loaded = near.some(({ state }) => state === 'CUP');
-    const free = byDepth(near.filter(({ state }) => state !== 'CUP').map(({ at }) => at));
-    const dropping = free.filter(([x, y, z]) => Math.hypot(x, y + RIM_Y) < RIM - RIM_TUBE && z < RIM_Z + RIM_TUBE + BALL);
-    const caged = free.filter((at) => !dropping.includes(at) && Math.abs(at[0]) < HALF_WIDE && at[1] > -CAGE_FROM && at[2] < roof(at[1]));
-    const outside = free.filter((at) => !dropping.includes(at) && !caged.includes(at));
-    const pivot = depth([0, -HINGE, PIVOT_HIGH]);
+    const shown = balls.filter(({ state }) => state !== 'CHUTE');
+    const loaded = shown.some(isOnNearLever);
+    const loose = shown.filter((each) => !isOnNearLever(each)).map(seenFrom).sort((one, other) => depth(other) - depth(one));
+    const far = loose.filter(([, y]) => y > 0);
+    const near = loose.filter(([, y]) => y <= 0);
+    const dropping = near.filter(([x, y, z]) => Math.hypot(x, y + RIM_Y) < RIM - RIM_TUBE && z < RIM_Z + RIM_TUBE + BALL);
+    const caged = near.filter((at) => !dropping.includes(at) && Math.abs(at[0]) < HALF_WIDE && at[1] > -CAGE_FROM && at[2] < roof(at[1]));
+    const outside = near.filter((at) => !dropping.includes(at) && !caged.includes(at));
     const press = held?.press ?? 0;
 
     pen.setTransform(FINE, 0, 0, FINE, -left * FINE, -top * FINE);
     pen.clearRect(left, top, wide, high);
     put(pen, 'hoopsfar', FAR);
-    far.forEach(({ at }) => shade(at));
-    byDepth(far.map(({ at }) => at)).forEach(ball);
+    far.forEach(shade);
+    far.forEach(ball);
     put(pen, 'hoopsnear', NEAR);
-    inside(pen, () => near.forEach(({ at, state }) => state !== 'CUP' && shade(at)));
+    inside(pen, () => near.forEach(shade));
 
     dropping.forEach(ball);
-    put(pen, 'hoopsparts', centered(RIM_MIDDLE, CELL), PRESSES + 2, 1, RIM_CELL);
+    part(centered(RIM_MIDDLE, CELL), RIM_CELL);
     caged.forEach(ball);
     put(pen, 'hoopsfront', FRONT);
 
-    outside.filter((at) => depth(at) > pivot).forEach((at) => (isInside(at) ? inside(pen, () => ball(at)) : ball(at)));
+    outside.filter((at) => depth(at) > PIVOT_DEPTH).forEach((at) => (isInside(at) ? inside(pen, () => ball(at)) : ball(at)));
     pen.save();
-    pen.translate(...PIVOT);
+    pen.translate(...PIVOT_SEEN);
     pen.rotate((held?.turn ?? 0) * Math.PI / 180);
-    pen.translate(-PIVOT[0], -PIVOT[1]);
-    put(pen, 'hoopsparts', centered(BLADE_MIDDLE, CELL), PRESSES + 2, 1, 1 + pictureOf(press));
+    pen.translate(-PIVOT_SEEN[0], -PIVOT_SEEN[1]);
+    part(centered(BLADE_MIDDLE, CELL), 1 + pictureOf(press));
     if (loaded) ball(cupAt(press));
-    if (loaded && offered && pulledIn !== match && !held) hint(pen, see(cupAt(0)), scale(cupAt(0)) * BALL);
+    if (loaded && offered && pulledIn !== match && !held) hint(pen, CUP, scale(cupAt(0)) * BALL);
     pen.restore();
-    outside.filter((at) => depth(at) <= pivot).forEach(ball);
+    outside.filter((at) => depth(at) <= PIVOT_DEPTH).forEach(ball);
 }
 
 const isInside = ([x, y]) => Math.abs(x) < HALF_WIDE && y > -HALF_LONG;
@@ -192,27 +198,22 @@ addEventListener('pointerdown', (down) => {
         const [toX, toY] = seen(move);
         return { press: clamp((move.clientY - down.clientY) / FULL_PRESS, 0, 1), turn: clamp(turnFor([toX - x, toY - y]), -SWIVEL, SWIVEL) };
     };
-    let mine = held = { press: 0, turn: 0 };
+    held = { press: 0, turn: 0 };
     redraw();
     follow(down, (move) => {
-        if (held !== mine) return;
-        mine = held = lever(move);
+        held = lever(move);
         redraw();
     }, (up) => {
-        if (held !== mine) return;
-        const { press, turn } = lever(up);
-        const letGo = { press, turn, ball: said.balls.findIndex(({ y, state }) => state === 'CUP' && (end === 0 ? y : -y) < 0) };
+        const letGo = { ...lever(up), ball: said.balls.findIndex(isOnNearLever) };
 
         // Played, it shows the table again at once, and with it this board
         held = letGo;
-        if (up.type !== 'pointerup' || press < BARELY || !play({ ...offered, turn: Math.round(turn * 10), far: Math.max(Math.round(press * 1000), 1) })) held = undefined;
+        if (up.type !== 'pointerup' || letGo.press < BARELY || !play({ ...offered, turn: Math.round(letGo.turn * 10), far: Math.max(Math.round(letGo.press * ALL), 1) })) held = undefined;
         else {
             pulledIn = match;
-            setTimeout(() => {
-                if (held !== letGo) return;
-                held = undefined;
-                redraw();
-            }, AHEAD);
+            forgetLater(() => {
+                if (held === letGo) held = undefined;
+            });
         }
         redraw();
     });

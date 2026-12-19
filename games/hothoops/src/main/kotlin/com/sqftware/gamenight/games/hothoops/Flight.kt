@@ -29,6 +29,7 @@ import com.sqftware.gamenight.table.Hoops.Companion.WALL
 import com.sqftware.gamenight.table.Hoops.Companion.WALL_HIGH
 import com.sqftware.gamenight.table.Hoops.Companion.ahead
 import com.sqftware.gamenight.table.Hoops.Companion.floor
+import com.sqftware.gamenight.table.Vector3
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -77,7 +78,7 @@ private const val STILL = 20.0
 /** In ticks: how long a ball lies still, or is loose at all, before it is fetched to its tray, how long it lies out on the table, and how long a basket takes down the chute, which no film shows. */
 private const val STILL_TICKS = 8
 private const val LOOSE_TICKS = 150
-internal const val OUT_TICKS = 23
+private const val OUT_TICKS = 23
 internal const val CHUTE_TICKS = 9
 
 /** Where a basket rolls out, at the foot of the other hoop's elbow, so far from the middle, and how fast it rolls out toward the tray. */
@@ -97,23 +98,8 @@ private enum class Stuff(val give: Double, val grip: Double) {
     NET(0.1, 0.5),
 }
 
-/** A point or a speed in the toy: in millimeters, or millimeters a second, across from the middle, along toward the second seat's end, and up. */
-data class Vector3(val x: Double, val y: Double, val z: Double) {
-    operator fun plus(other: Vector3) = Vector3(x + other.x, y + other.y, z + other.z)
-
-    operator fun minus(other: Vector3) = Vector3(x - other.x, y - other.y, z - other.z)
-
-    operator fun times(by: Double) = Vector3(x * by, y * by, z * by)
-
-    val length: Double get() = sqrt(x * x + y * y + z * z)
-
-    /** The same, at the other end of the toy. */
-    val mirrored: Vector3 get() = Vector3(x, -y, z)
-
-    companion object {
-        val NONE = Vector3(0.0, 0.0, 0.0)
-    }
-}
+/** The same, at the other end of the toy. */
+private val Vector3.mirrored: Vector3 get() = Vector3(x, -y, z)
 
 /** Where a ball is: in an end's cup, loose in the toy, in a slot of an end's tray, down the chute toward an end, or out on the table, for so many more ticks. */
 sealed interface Lying {
@@ -129,8 +115,8 @@ sealed interface Lying {
 }
 
 /**
- * A ball where its middle is [at], how fast it goes, and how it is [lying]: one the end [shooter] shot is [isAloft] until it first lands on a
- * court or a tray. A loose one has been [still] so many ticks, and loose [loose] so many.
+ * A ball where its middle is [at], in millimeters as [com.sqftware.gamenight.table.Hoops] has it, how fast it goes, and how it is [lying]: one
+ * the end [shooter] shot is [isAloft] until it first lands on a court or a tray. A loose one has been [still] so many ticks, and loose [loose] so many.
  */
 data class Ball(val at: Vector3, val lying: Lying, val speed: Vector3 = Vector3.NONE, val shooter: Int? = null, val isAloft: Boolean = false, val still: Int = 0, val loose: Int = 0) {
     /** The end it counts for: where it is, but in the air its shooter's, down the chute the end it rolls out at, and out of the toy its shooter's. */
@@ -162,16 +148,16 @@ internal fun slot(end: Int, slot: Int): Vector3 {
     return Vector3((slot % 2 * 2 - 1.0) * BALL, -ahead(end) * along, floor(along) + BALL)
 }
 
-internal const val SLOTS = 4
+private const val SLOTS = 4
 
 /** How fast a pull of [far] thousandths of all the way flings a ball, as the lever's spring has it. */
 internal fun flung(far: Int): Double = SPRING * far / 1000
 
 /**
- * This ball, in [end]'s cup, flung by a pull [far] thousandths of all the way back with its lever swiveled [turn] tenths of a degree clockwise as
+ * A ball in [end]'s cup, flung by a pull [far] thousandths of all the way back with its lever swiveled [turn] tenths of a degree clockwise as
  * its player sees it, as far as it goes, each a little astray as [unsteady] and [astray] say, from -1 to 1.
  */
-internal fun Ball.shot(end: Int, turn: Int, far: Int, unsteady: Double, astray: Double): Ball {
+internal fun shot(end: Int, turn: Int, far: Int, unsteady: Double, astray: Double): Ball {
     val swivel = (turn / 10.0).coerceIn(-SWIVEL.toDouble(), SWIVEL.toDouble()) * PI / 180
     val way = swivel + astray * ASTRAY * PI / 180
     val fast = flung(far) * (1 + unsteady * UNSTEADY)
@@ -191,7 +177,7 @@ internal fun Ball.fetched(end: Int, taken: Collection<Int>): Ball {
     return Ball(slot(end, nearest), Lying.Tray(end, nearest), shooter = shooter)
 }
 
-/** What a tick comes to: the balls, and how often they were heard to hit plastic, to bounce on a floor and to drop through a net. */
+/** What a tick comes to: the balls, and what was heard of them, as [com.sqftware.gamenight.table.Hoops] counts it. */
 internal class Tick(val balls: List<Ball>, val hits: Int, val bounces: Int, val baskets: Int)
 
 /** What a ball that moves is while a tick is worked out, with what it last stood on, if it is on anything, to roll down. */
@@ -255,6 +241,7 @@ private class Moving(ball: Ball) {
 
     /** A step of falling, rolling down what it stands on, and slowing in the air. */
     fun fall(time: Double) {
+        val fast = speed
         var ax = 0.0
         var ay = 0.0
         var az = -GRAVITY
@@ -264,7 +251,6 @@ private class Moving(ball: Ball) {
             ax = standsX * into - standsX * into * ROLLS
             ay = standsY * into - standsY * into * ROLLS
             az = standsZ * into + (-GRAVITY - standsZ * into) * ROLLS
-            val fast = speed
             if (fast > 0) {
                 val slowing = minOf(ROLLING, fast / time) / fast
                 ax -= dx * slowing
@@ -272,7 +258,7 @@ private class Moving(ball: Ball) {
                 az -= dz * slowing
             }
         }
-        val drag = DRAG * speed
+        val drag = DRAG * fast
         dx += (ax - dx * drag) * time
         dy += (ay - dy * drag) * time
         dz += (az - dz * drag) * time
@@ -318,8 +304,8 @@ private class Box(private val low: Vector3, private val high: Vector3, stuff: St
 
 /** A thin flat rectangle, from its corner [from] along [one] and [other], which are square to each other. */
 private class Plate(private val from: Vector3, private val one: Vector3, private val other: Vector3, stuff: Stuff) : Shape(stuff) {
-    private val oneLong = one.x * one.x + one.y * one.y + one.z * one.z
-    private val otherLong = other.x * other.x + other.y * other.y + other.z * other.z
+    private val oneLong = one dot one
+    private val otherLong = other dot other
 
     override fun push(ball: Moving) {
         val ox = ball.x - from.x
@@ -337,7 +323,7 @@ private class Plate(private val from: Vector3, private val one: Vector3, private
 /** A bar so thick from its middle, from [from] to [to]. */
 private class Rod(private val from: Vector3, private val to: Vector3, private val thick: Double, stuff: Stuff = Stuff.PLASTIC) : Shape(stuff) {
     private val along = to - from
-    private val long = along.x * along.x + along.y * along.y + along.z * along.z
+    private val long = along dot along
 
     override fun push(ball: Moving) {
         val a = (((ball.x - from.x) * along.x + (ball.y - from.y) * along.y + (ball.z - from.z) * along.z) / long).coerceIn(0.0, 1.0)
@@ -444,7 +430,7 @@ internal fun List<Ball>.ticked(): Tick {
                 when {
                     other == at || through[other] != null -> Unit
                     them != null -> ball.knock(them)
-                    this[other].lying is Lying.Cup || this[other].lying is Lying.Tray -> ball.lean(this[other].at)
+                    !this[other].isMoving -> this[other].at.let { ball.near(it.x, it.y, it.z, 2.0 * BALL, Stuff.PLASTIC) }
                 }
             }
             val hoop = hoopOf(ball)
@@ -506,9 +492,6 @@ private fun Moving.knock(other: Moving) {
     other.dy -= ny * each
     other.dz -= nz * each
 }
-
-/** Bounces off a ball that lies still [there], in a cup or a tray. */
-private fun Moving.lean(there: Vector3) = near(there.x, there.y, there.z, 2.0 * BALL, Stuff.PLASTIC)
 
 /** What it is once a tick has gone by: [moved] as worked out if it was loose, or through a hoop and down the chute toward [chute]. */
 private fun Ball.after(moved: Moving?, chute: Int?): Ball {

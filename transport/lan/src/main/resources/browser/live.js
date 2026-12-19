@@ -1,5 +1,8 @@
-// How long what is in a pile that is live takes to get to where it is now, as in the app's Whole.kt
-const GLIDE = 66;
+// How long what is in a pile that is live takes to get to where it is now, and how long a move let go is shown made until its host shows it,
+// as in the app's Whole.kt
+const [GLIDE, AHEAD] = [66, 1000];
+
+export const clamp = (value, least, most) => Math.min(Math.max(value, least), most);
 
 export const mix = (a, b, by) => a.map((each, at) => each + (b[at] - each) * by);
 
@@ -13,8 +16,8 @@ export const outline = (points) => {
 export const plus = (a, b) => a.map((each, at) => each + b[at]);
 export const minus = (a, b) => a.map((each, at) => each - b[at]);
 export const times = (a, by) => a.map((each) => each * by);
-export const dot = (a, b) => a.reduce((sum, each, at) => sum + each * b[at], 0);
-export const cross = ([ax, ay, az], [bx, by, bz]) => [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
+const dot = (a, b) => a.reduce((sum, each, at) => sum + each * b[at], 0);
+const cross = ([ax, ay, az], [bx, by, bz]) => [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
 export const length = (a) => Math.sqrt(dot(a, a));
 const unit = (a) => times(a, 1 / length(a));
 
@@ -34,7 +37,6 @@ export function camera(eye, target, fov, [wide, high]) {
     const depth = (point) => dot(minus(point, eye), forward);
 
     return {
-        eye,
         depth,
         across: 2 * Math.atan(wide / 2 / focal),
         scale: (point) => focal / depth(point),
@@ -43,7 +45,7 @@ export function camera(eye, target, fov, [wide, high]) {
             return [wide / 2 + focal * dot(from, right) / depth(point), high / 2 - focal * dot(from, upward) / depth(point)];
         },
         faces: (point, out) => dot(minus(eye, point), out) > 0,
-        flatness: (point) => Math.min(Math.max(eye[2] / length(minus(point, eye)), .1), 1),
+        flatness: (point) => clamp(eye[2] / length(minus(point, eye)), .1, 1),
     };
 }
 
@@ -130,6 +132,14 @@ export function live(selector, paint, between) {
         glide(now) {
             way.glide(now);
             redraw();
+        },
+
+        /** Does `forget`, which forgets what a pointer let go, once that has been shown for `AHEAD`, and draws again, as the app's `rememberHeld`. */
+        forgetLater(forget) {
+            setTimeout(() => {
+                forget();
+                redraw();
+            }, AHEAD);
         },
     };
 }

@@ -13,6 +13,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.Vector3
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.math.atan2
@@ -165,9 +166,8 @@ class HotHoopsTest : GameContract<HoopsState>(HotHoops) {
 
     @Test
     fun aShotIsAsHardAsItsPullAndOnlyAsFarAsideAsTheLeverSwivels() {
-        val cup = go().balls[0]
-        val straight = cup.shot(0, turn = 0, far = 600, unsteady = 0.0, astray = 0.0)
-        val wide = cup.shot(0, turn = 900, far = 600, unsteady = 0.0, astray = 0.0)
+        val straight = shot(0, turn = 0, far = 600, unsteady = 0.0, astray = 0.0)
+        val wide = shot(0, turn = 900, far = 600, unsteady = 0.0, astray = 0.0)
 
         assertEquals(flung(600), straight.speed.length, 1e-6)
         assertEquals(0.0, straight.speed.x, 1e-6)
