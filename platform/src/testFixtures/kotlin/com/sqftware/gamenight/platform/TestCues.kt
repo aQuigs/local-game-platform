@@ -19,9 +19,18 @@ class TestCues : Cues {
     var isAwake = false
         private set
 
+    /** Each time a sound was kept going, or stopped at a volume of 0. */
+    val kept = mutableListOf<Kept>()
+
+    data class Kept(val heard: Heard, val volume: Float, val pace: Float)
+
     override fun sound(heard: Heard, volume: Float) {
         this.heard += heard
         volumes += volume
+    }
+
+    override fun keep(heard: Heard, volume: Float, pace: Float) {
+        kept += Kept(heard, volume, pace)
     }
 
     override fun vibrate(cue: Cue, evenInSight: Boolean) {
