@@ -49,8 +49,10 @@ const SAND = 'rgb(239, 209, 146)';
 // A ship lies over the harbor printed beneath it, so it is a little larger, to hide that one where the board lays it out a few pixels off
 const OVER = 1.08;
 
-// A road cut as seen from the front is seen more from above on the board, as thin as one seen from up high
-const ROAD_THICKNESS = .3;
+// A road cut as seen from the front lies level along its side, which the cut rises by so many degrees from left to right, and is seen
+// more from above, a fifth as wide as it is long, as in photos of the board and as the rulebook draws it
+const ROAD_TILT = 7.8;
+const ROAD_THICKNESS = .8;
 
 const RESOURCES = ['brick', 'lumber', 'wool', 'grain', 'ore', 'resource-back'];
 const DEVELOPMENTS = ['knight', 'library', 'market', 'chapel', 'great-hall', 'university', 'road-building', 'year-of-plenty', 'monopoly', 'longest-road', 'largest-army', 'development-back'];
@@ -68,12 +70,13 @@ async function tiles() {
     for (const [index, terrain] of TERRAIN.entries()) g.drawImage(await load(`${art}/hexes/${terrain}.png`), index * wide, 0, wide, tall);
 }
 
-/** [picture] centered in the square at [column] and [row], [wide] of the frame's pixels across where the square spans [square] of them, and mirrored where [isMirrored]. */
-function put(g, each, column, row, picture, wide, { square = SQUARE, tall = wide * picture.height / picture.width, isMirrored = false } = {}) {
-    const scale = each / square;
+/** [picture] centered in the square at [column] and [row], [wide] of the frame's pixels across where the square spans [square] of them, [squashed] to so much of its height once turned clockwise by [turn] degrees, and mirrored where [isMirrored]. */
+function put(g, each, column, row, picture, wide, { square = SQUARE, squashed = 1, turn = 0, isMirrored = false } = {}) {
+    const scale = each / square, tall = wide * picture.height / picture.width;
     g.save();
     g.translate((column + .5) * each, (row + .5) * each);
-    g.scale(isMirrored ? -1 : 1, 1);
+    g.scale(isMirrored ? -1 : 1, squashed);
+    g.rotate(turn * Math.PI / 180);
     g.drawImage(picture, -wide * scale / 2, -tall * scale / 2, wide * scale, tall * scale);
     g.restore();
 }
@@ -125,7 +128,7 @@ async function tokens() {
     for (const [index, color] of COLORS.entries()) {
         const [road, settlement, city] = await Promise.all(['road', 'settlement', 'city'].map((piece) => load(`${art}/pieces/${color}-${piece}.png`)));
         const at = 23 + 3 * index;
-        put(g, each, ...square(at), road, SIZE.road, { square: PIECE, tall: SIZE.road * ROAD_THICKNESS });
+        put(g, each, ...square(at), road, SIZE.road, { square: PIECE, squashed: ROAD_THICKNESS, turn: ROAD_TILT });
         // The orange settlement is drawn facing the other way from the rest
         put(g, each, ...square(at + 1), settlement, SIZE.settlement, { square: PIECE, isMirrored: color === 'orange' });
         put(g, each, ...square(at + 2), city, SIZE.city, { square: PIECE });
