@@ -12,7 +12,8 @@ const PICTURE = [-150, -737, 300, 803];
 const CELL = 36;
 
 const [MIDDLE, SUNK, TABLE, HAND_X, HAND_Y, APART] = [5, -8, -15, 90, -46, 32];
-const [SLIDE_X, WALL] = [131.5, 18];
+const [SLIDE_X, WALL, ROUNDED] = [131.5, 18, 1.2];
+const NEAR_TOP = seen([0, 0, WALL])[1] - ROUNDED;
 
 // The pictures of alleyparts.webp: a puck of each dye, then the slide on each wall
 const DYES = ['RED', 'BLUE'];
@@ -56,12 +57,20 @@ function draw(pen, { pucks, inHand = [], slides = [] }) {
     const hand = inHand.map((dye, at) => puck(HAND_X - APART * at, HAND_Y, TABLE, dye)).slice(lifted.length);
     const sliding = slides.map((score, side) => [[(2 * side - 1) * SLIDE_X, FOUL + Math.min(score, MOST) * (LONG - FOUL) / MOST, WALL], DYES.length + side]);
 
-    pen.setTransform(FINE, 0, 0, FINE, -left * FINE, -top * FINE);
-    pen.clearRect(left, top, wide, high);
-    for (const [at, cell] of [...lying, ...lifted, ...sliding, ...hand].sort(([a], [b]) => nearness(a) - nearness(b))) {
+    const putting = ([at, cell]) => {
         const [x, y] = seen(at);
         put(pen, 'alleyparts', [x - CELL / 2, y - CELL / 2, CELL, CELL], 2 * DYES.length, 1, cell);
-    }
+    };
+
+    pen.setTransform(FINE, 0, 0, FINE, -left * FINE, -top * FINE);
+    pen.clearRect(left, top, wide, high);
+    pen.save();
+    pen.beginPath();
+    pen.rect(left, top, wide, NEAR_TOP - top);
+    pen.clip();
+    [...lying, ...lifted, ...sliding].sort(([a], [b]) => nearness(a) - nearness(b)).forEach(putting);
+    pen.restore();
+    hand.forEach(putting);
 }
 
 /** The board as its host says it is, where while `shoot` is offered, a pointer pushes this seat's next puck with `act`, as the app's AlleyBoard has it. */

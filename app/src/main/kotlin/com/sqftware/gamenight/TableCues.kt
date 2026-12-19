@@ -174,10 +174,9 @@ private fun Ring.heard(then: Ring): List<Pair<Cue, Int>> = listOfNotNull(
     (Cue.BORDER_KNOCKED to HALFWAY).takeIf { knocks > then.knocks },
 )
 
-/** What is heard of an alley as it glides, as `alleyHeard` in `heard.js` has it: pucks that hit each other, a cushion or a wall, and one that drops into the pit, each [HALFWAY]. */
+/** What is heard of an alley as it glides, as `alleyHeard` in `heard.js` has it: pucks that hit each other or a wall, and one that drops into the pit, each [HALFWAY], but not the rubber cushions. */
 private fun Alley.heard(then: Alley): List<Pair<Cue, Int>> = listOfNotNull(
     Cue.BORDER_KNOCKED.takeIf { clacks > then.clacks },
-    Cue.STONE_MOVED.takeIf { bumps > then.bumps },
     Cue.WALL_HIT.takeIf { knocks > then.knocks },
     Cue.DROP.takeIf { drops > then.drops },
 ).map { it to HALFWAY }

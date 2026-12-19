@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
@@ -57,9 +58,13 @@ private const val HAND_X = 90f
 private const val HAND_Y = -46f
 private const val APART = 32f
 
-/** How far out the slides are, along the tops of the walls, and how high those are. */
+/** How far out the slides are, along the tops of the walls, how high those are, and how round their edges. */
 private const val SLIDE_X = 131.5f
 private const val WALL = 18f
+private const val ROUNDED = 1.2f
+
+/** How high on the picture the rounded top of the near wall is seen, which hides what lies just beyond it, as a puck in the pit. */
+private val NearTop = Pitch.seen(Aloft(0f, 0f, WALL)).y - ROUNDED
 
 /** The pictures of alleyparts.webp: a puck of each dye, then the slide on each wall. */
 private val Dyes = listOf(Dye.RED, Dye.BLUE)
@@ -178,7 +183,9 @@ private fun DrawScope.pucks(alley: Alley, held: Offset?, sheet: ImageBitmap) {
     val slides = alley.slides.mapIndexed { side, score ->
         Aloft((2 * side - 1) * SLIDE_X, Foul + minOf(score, Alley.MOST) * (mm(Alley.LONG) - Foul) / Alley.MOST, WALL) to Dyes.size + side
     }
-    val all = lying + listOfNotNull(lifted) + slides + hand
+    val beyond = (lying + listOfNotNull(lifted) + slides).sortedBy { Pitch.nearness(it.first) }
 
-    for ((at, cell) in all.sortedBy { Pitch.nearness(it.first) }) put(parts, sheet, Rect(Pitch.seen(at), CELL / 2), cell)
+    fun DrawScope.put(at: Aloft, cell: Int) = put(parts, sheet, Rect(Pitch.seen(at), CELL / 2), cell)
+    clipRect(Picture.left, Picture.top, Picture.right, NearTop) { for ((at, cell) in beyond) put(at, cell) }
+    for ((at, cell) in hand) put(at, cell)
 }

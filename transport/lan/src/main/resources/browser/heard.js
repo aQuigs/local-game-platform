@@ -244,11 +244,11 @@ function ringHeard(then, ring) {
     ].filter(Boolean);
 }
 
-/** What is heard of an alley as it glides, as the app's `heard` of one: pucks that hit each other, a cushion or a wall, and one that drops into the pit, each `HALFWAY`. */
+/** What is heard of an alley as it glides, as the app's `heard` of one: pucks that hit each other or a wall, and one that drops into the pit, each `HALFWAY`, but not the rubber cushions. */
 function alleyHeard(then, alley) {
     const more = (count) => (alley[count] ?? 0) > (then[count] ?? 0);
 
-    return [more('clacks') && 'BORDER_KNOCKED', more('bumps') && 'STONE_MOVED', more('knocks') && 'WALL_HIT', more('drops') && 'DROP'].filter(Boolean).map((cue) => [cue, HALFWAY]);
+    return [more('clacks') && 'BORDER_KNOCKED', more('knocks') && 'WALL_HIT', more('drops') && 'DROP'].filter(Boolean).map((cue) => [cue, HALFWAY]);
 }
 
 /**
