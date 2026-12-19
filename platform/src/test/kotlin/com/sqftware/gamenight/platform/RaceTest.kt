@@ -522,6 +522,15 @@ class RaceTest {
     }
 
     @Test
+    fun timeThatIsUpGoesOnThoughASeatIsNeverHeardFrom() {
+        val timed = hosted(Brief) { _, next -> due += next }
+
+        repeat(2) { due.removeFirst()() }
+
+        assertEquals(listOf(9), runBlocking { timed.links[0].snapshots.first() }.shown)
+    }
+
+    @Test
     fun aSeatWhoseMoveStartedTheTimeIsHeardOutOnlyWhereItHasToBeShownSomethingNewToMoveAgain() {
         val restarting = object : Game<Buzz.State> by Brief {
             override fun timer(state: Buzz.State) = 1.seconds

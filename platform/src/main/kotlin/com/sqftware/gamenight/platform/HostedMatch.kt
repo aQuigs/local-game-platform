@@ -187,7 +187,6 @@ internal class HostedMatch(
 
         if (before == null) time.stop() else if (hold == null) time.go()
         holds++
-        overdue = null
         if (hold == null) {
             runTimer(isBack = true)
             goOnward(isBack = true)
@@ -315,16 +314,22 @@ internal class HostedMatch(
         if (match.goesOnward && holding == null) goOnAfter(if (isBack) match.pause - shown.last().elapsedNow() else match.pause) { if (playing === match) take(Step.Onward) }
     }
 
-    /** Hears the seats of [overdue] out on what they did up to [moment], each by its own clock, and then goes on with [next], unless it has held or gone on since. */
+    /**
+     * Hears the seats of [overdue] out on what they did up to [moment], each by its own clock, and then goes on with [next], unless it has
+     * held or gone on since. What was made late before a hold is still played once the time is up.
+     */
     private fun afterHearing(overdue: Overdue, moment: Moment, next: () -> Unit) {
         val since = holds
+        this.overdue?.takeIf { it.since == overdue.since }?.let { overdue.late += it.late }
         this.overdue = overdue
 
         // It belongs to no one line, and has nothing to do but wait for them
-        CoroutineScope(Dispatchers.Unconfined).launch {
+        val hearing = CoroutineScope(Dispatchers.Unconfined).launch {
             hearOut(overdue.seats, moment)
             synchronized(lock) { if (!isPutAway() && holds == since) next() }
         }
+        // Where time goes by only as the match does, a line waits on it for ever, and anywhere else this is long after every line has had its say
+        if (hearing.isActive) goOnAfter(LONGEST_WAIT * 2, next)
     }
 
     private fun goOnAfter(pause: Duration, next: () -> Unit) {
