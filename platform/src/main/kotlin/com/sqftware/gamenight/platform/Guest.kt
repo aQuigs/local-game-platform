@@ -340,7 +340,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
                 val match = message.match?.let { "${message.key} $it" }
                 val place = Place(
                     message.game.shown(), players, seat, link, message.away, message.guide.shown(), message.standings.shown(), match, message.look, message.ballot?.shown(), message.goal,
-                    message.watchers.map { it.shown() }, message.free, watching,
+                    message.watchers.map { it.shown() }, message.free, watching, out = message.out.map { it.shown() }.toSet(),
                 )
                 standing.value = Visit(place, message.key)
                 message.moved?.let { moved.value = it }

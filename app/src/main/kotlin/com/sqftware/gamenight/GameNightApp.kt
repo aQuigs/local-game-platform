@@ -324,10 +324,12 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
         // Before the ballot, which stays open underneath until the winner is played
         next != null -> {
             val seated = remember(place, next) { table.seatedIn(next.game) }
+            val leavesOut = remember(place, next) { table.leavesOut(next.game) }
 
             NextSetupScreen(
                 next,
                 seated,
+                leavesOut,
                 onChange = { screen.next = it },
                 onDeal = { model.change(screen, next, to = seated) },
                 onWait = { model.change(screen, next) },
@@ -352,7 +354,6 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             Catalog,
             model.favorites,
             model.category,
-            seated = place.players.size,
             onCategory = { model.category = it },
             onPick = { screen.next = model.next(it) },
             onFavorite = model::favorite,
@@ -379,6 +380,7 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             onVote = model.unlessResuming(takeVote),
             onNight = model.unlessResuming { screen.isPickingGoal = true },
             onDeal = model.unlessResuming(table::deal),
+            onSitOut = table::sitOut,
             onClear = table::clearBoard,
             onClose = model::home,
         )
@@ -427,7 +429,15 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel, cues: Cues) 
                         if (link == null) {
                             GuestLobby(place, visit.returning, model.favorites, onVote = screen.visited::vote, onLeave = model::home)
                         } else {
-                            val watching = place.watching?.let { stringResource(if (place.isNext) R.string.table_next else R.string.table_no_seat) }
+                            val watching = place.watching?.let {
+                                stringResource(
+                                    when {
+                                        place.sitsOut -> R.string.table_sitting_out
+                                        place.isNext -> R.string.table_next
+                                        else -> R.string.table_no_seat
+                                    },
+                                )
+                            }
                             val role = Role.Guest(place.host, visit.returning, watching, onLeave = model::home)
 
                             TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }, watchers = place.watchers, premoves = model.premoves) { model.notebooks[place.match, it] }
@@ -441,10 +451,10 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel, cues: Cues) 
 
 private fun Place.seated() = players.mapIndexed { index, name -> Player(Seat(index), name, away = Seat(index) in away) }
 
-/** Who of those watching is dealt into the next game, and who has no seat in it. */
+/** Who of those waiting is dealt into the next game, and who has no seat in it. */
 @Composable
 private fun Place.nextForWatchers(): List<String> {
-    val (dealt, left) = watchers.take(free) to watchers.drop(free)
+    val (dealt, left) = waiting.take(free) to waiting.drop(free)
 
     return listOfNotNull(
         dealt.takeIf { it.isNotEmpty() }?.let { pluralStringResource(R.plurals.over_next, it.size, allOf(it)) },

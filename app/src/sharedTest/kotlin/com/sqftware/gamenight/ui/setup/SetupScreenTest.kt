@@ -216,23 +216,25 @@ class SetupScreenTest {
     }
 
     @Test
-    fun theNextGameIsDealtToThoseSeatedOrWaitsForMoreAndOneForFewerSaysSo() {
+    fun theNextGameIsDealtToThoseSeatedOrWaitsForMoreOrForTheHostToChooseWhoPlays() {
         var seated by mutableIntStateOf(1)
+        var leavesOut by mutableStateOf(false)
         val played = mutableListOf<String>()
-        compose.show { NextSetupScreen(Screen.Setup(War, players = 2, Rules.DEFAULT), seated, onChange = {}, onDeal = { played += "deal" }, onWait = { played += "wait" }, onBack = {}, onTell = {}) }
+        compose.show { NextSetupScreen(Screen.Setup(War, players = 2, Rules.DEFAULT), seated, leavesOut, onChange = {}, onDeal = { played += "deal" }, onWait = { played += "wait" }, onBack = {}, onTell = {}) }
 
         compose.onNodeWithText("Deal to", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Wait for more players").performClick()
 
         seated = War.players.last
         compose.onNodeWithText("Wait for more players").assertDoesNotExist()
+        compose.onNodeWithText("Choose who plays").assertDoesNotExist()
         compose.onNodeWithText("Deal to 4 players").performClick()
 
         // One more sits down while the rules are set
-        seated++
-        compose.onNodeWithText("Deal to", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("War takes fewer than your 5 players.").assertExists()
-        assertEquals(listOf("wait", "deal"), played)
+        leavesOut = true
+        compose.onNodeWithText("Deal to 4 players").assertExists()
+        compose.onNodeWithText("Choose who plays").performClick()
+        assertEquals(listOf("wait", "deal", "wait"), played)
     }
 
     @Test
@@ -342,7 +344,7 @@ class SetupScreenTest {
     fun aSwitchForFewerPlayersThanAreSeatedIsOffAndTouchingItSaysWhatToChange() {
         var seated by mutableIntStateOf(2)
         val duel = plain.copy(rules = Rules.DEFAULT.with(Snap.duel, true))
-        compose.show { NextSetupScreen(duel, seated, onChange = { changes += it }, onDeal = {}, onWait = {}, onBack = {}, onTell = { told += it }) }
+        compose.show { NextSetupScreen(duel, seated, leavesOut = false, onChange = { changes += it }, onDeal = {}, onWait = {}, onBack = {}, onTell = { told += it }) }
 
         compose.onNodeWithTag("snap.duel").performScrollTo().assertIsOn()
 
