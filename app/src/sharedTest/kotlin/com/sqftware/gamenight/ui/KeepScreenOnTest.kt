@@ -13,6 +13,7 @@ import com.sqftware.gamenight.lobby
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.stillTable
+import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.lobby.GuestLobby
 import com.sqftware.gamenight.ui.lobby.HostLobby
@@ -54,7 +55,7 @@ class KeepScreenOnTest {
 
     @Test
     fun aHostsLobbyKeepsTheScreenOn() = staysOnOnlyWhileShown {
-        HostLobby(lobby("Ann"), War, WaysIn(reachable = true, typed = emptyList(), pages = emptyList(), code = null, invitation = null, onInvite = {}), paused = emptyMap(), onResume = {}, onRules = {}, onChangeGame = {}, onVote = {}, onNight = {}, onDeal = {}, onClear = {}, onClose = {})
+        HostLobby(lobby("Ann"), War, Rules.DEFAULT, WaysIn(reachable = true, typed = emptyList(), pages = emptyList(), code = null, invitation = null, onInvite = {}), paused = emptyMap(), onResume = {}, onRules = {}, onChangeGame = {}, onVote = {}, onNight = {}, onDeal = {}, onClear = {}, onClose = {}, onTell = {})
     }
 
     @Test

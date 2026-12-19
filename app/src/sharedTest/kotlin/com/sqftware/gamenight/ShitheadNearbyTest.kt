@@ -93,7 +93,7 @@ class ShitheadNearbyTest : PhonesNearby() {
         shoot("setup-how-to-play")
         compose.closeOverAll()
         tap("Host a game")
-        awaitText("Your table")
+        awaitText("Change game")
         assertEquals("Shithead", theTable().sign?.game)
         bea.joins()
         awaitText("Bea")

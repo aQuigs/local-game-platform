@@ -19,6 +19,7 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsAtLeast
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.Screen
 import com.sqftware.gamenight.back
 import com.sqftware.gamenight.breaksBetweenWords
 import com.sqftware.gamenight.closeOverAll
@@ -62,6 +64,7 @@ import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.tap
 import com.sqftware.gamenight.ui.copiedText
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -83,7 +86,7 @@ class LobbyScreenTest {
     private val guide = Guide(listOf("Turn a card."), listOf(HouseRule.Switch("Jokers", on = true), HouseRule.Pick("Rounds", "All")))
 
     private val invited = mutableListOf<String?>()
-    private var shown: Game<*> by mutableStateOf(War)
+    private var setup by mutableStateOf(Screen.Setup(War, 1, Rules.DEFAULT))
     private val opened = mutableListOf<Intent>()
 
     private fun opening(context: Context) = object : ContextWrapper(context) {
@@ -107,23 +110,28 @@ class LobbyScreenTest {
         guide: Guide = this.guide,
         phone: DeviceConfigurationOverride = DeviceConfigurationOverride { it() },
     ) {
-        shown = game
+        setup = Screen.Setup(game, players.size, Rules.DEFAULT)
         compose.show {
             DeviceConfigurationOverride(phone) {
                 CompositionLocalProvider(LocalContext provides opening(LocalContext.current)) {
                     HostLobby(
-                        lobby(*players, guide = guide, standings = standings).copy(game = shown.name, watchers = watchers),
-                        shown,
+                        lobby(*players, guide = guide, standings = standings).copy(game = setup.game.name, watchers = watchers),
+                        setup.game,
+                        setup.rules,
                         WaysIn(reachable, typed, pages, code, invitation, onInvite = { invited += it?.text }),
                         paused = emptyMap(),
                         onResume = {},
-                        onRules = { ruled++ },
+                        onRules = {
+                            ruled++
+                            setup = setup.copy(rules = it)
+                        },
                         onChangeGame = {},
                         onVote = {},
                         onNight = {},
                         onDeal = { dealt++ },
                         onClear = { cleared++ },
                         onClose = { left++ },
+                        onTell = {},
                     )
                 }
             }
@@ -143,7 +151,7 @@ class LobbyScreenTest {
     fun aHostAloneIsToldHowOthersJoinAndHowManyTheGameIsFor() {
         host("Ann")
 
-        compose.onNodeWithText("Your table").assertExists()
+        compose.onNodeWithText("Change game").assertExists()
         compose.onNodeWithText("In the room").assertExists()
         compose.onNodeWithText("Elsewhere").assertExists()
         compose.onNodeWithText("“Join a table”", substring = true).assertExists()
@@ -176,7 +184,7 @@ class LobbyScreenTest {
         compose.onNodeWithText("Deal").assertDoesNotExist()
 
         for (game in listOf(War, Clue)) {
-            shown = game
+            setup = setup.copy(game = game)
             compose.onNodeWithText("Deal").assertIsEnabled()
         }
     }
@@ -254,7 +262,7 @@ class LobbyScreenTest {
         val scrolls = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).fetchSemanticsNodes()
 
         assertEquals(listOf(0f), scrolls.map { it.config[SemanticsProperties.VerticalScrollAxisRange].maxValue() }.distinct())
-        compose.onNodeWithText("Change").assertIsDisplayed()
+        compose.onNodeWithText("Keep score").assertIsDisplayed()
         compose.onNode(hasText(hearts.rules.last().label)).assertIsDisplayed()
         compose.onNodeWithText("Deal").assertIsDisplayed()
     }
@@ -413,27 +421,27 @@ class LobbyScreenTest {
 
         compose.onNodeWithText("Reconnecting…").assertExists()
         compose.onNodeWithText("Waiting for Ann to start").assertDoesNotExist()
-        compose.onNodeWithText("Leave").performClick()
+        compose.tap("Back")
         compose.inDialog("Leave").performClick()
 
         assertEquals(1, left)
     }
 
     @Test
-    fun aHostCanReadHowItsGameIsPlayed() {
+    fun aHostCanReadHowItsGameIsPlayedByTheHouseRulesChosen() {
         host("Ann")
+        compose.onNodeWithTag("war.jokers").performScrollTo().performClick()
 
-        readsHowToPlay()
+        compose.onNodeWithText("How to play").performClick()
+        compose.onNode(hasText("Jokers") and hasText("On") and hasAnyAncestor(isDialog())).assertExists()
+        compose.closeOverAll()
+        assertEquals(0, left)
     }
 
     @Test
     fun aGuestCanReadHowItsHostsGameIsPlayed() {
         guest("Ann", "Bea")
 
-        readsHowToPlay()
-    }
-
-    private fun readsHowToPlay() {
         compose.onNodeWithText("How to play").performClick()
         compose.inDialog("Turn a card.").assertExists()
         compose.inDialog("House rules at this table").assertExists()
@@ -446,12 +454,10 @@ class LobbyScreenTest {
     }
 
     @Test
-    fun aHostSeesEveryHouseRuleAndCanChangeThem() {
+    fun aHostChangesAHouseRuleRightThere() {
         host("Ann")
 
-        compose.onNode(hasText("Jokers") and hasText("On")).assertExists()
-        compose.onNode(hasText("Rounds") and hasText("All")).assertExists()
-        compose.onNodeWithText("Change").performScrollTo().performClick()
+        compose.onNodeWithTag("war.jokers").performScrollTo().assertIsOff().performClick()
 
         assertEquals(1, ruled)
     }
@@ -492,7 +498,7 @@ class LobbyScreenTest {
         compose.onNodeWithText("Stay").performClick()
         assertEquals(0, left)
 
-        compose.onNodeWithText("Close table").performClick()
+        compose.tap("Back")
         compose.onNodeWithText("Closing it sends everyone home.").assertExists()
         compose.inDialog("Close table").performClick()
 
@@ -509,7 +515,7 @@ class LobbyScreenTest {
         compose.onNodeWithText("Leave Ann's table?").assertDoesNotExist()
         assertEquals(0, left)
 
-        compose.onNodeWithText("Leave").performClick()
+        compose.tap("Back")
         compose.inDialog("Leave").performClick()
 
         assertEquals(1, left)

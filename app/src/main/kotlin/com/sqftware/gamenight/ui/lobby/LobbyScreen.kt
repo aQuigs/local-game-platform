@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.ui.lobby
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,7 +52,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
-import com.sqftware.gamenight.platform.HouseRule
 import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.KeptGame
 import com.sqftware.gamenight.platform.Place
@@ -59,6 +59,7 @@ import com.sqftware.gamenight.platform.PublicAddress
 import com.sqftware.gamenight.platform.Resumption
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.Buttons
 import com.sqftware.gamenight.ui.Caption
@@ -82,6 +83,7 @@ import com.sqftware.gamenight.ui.copy
 import com.sqftware.gamenight.ui.playersOf
 import com.sqftware.gamenight.ui.qr.QrCode
 import com.sqftware.gamenight.ui.saying
+import com.sqftware.gamenight.ui.setup.GamePage
 import com.sqftware.gamenight.ui.share
 import com.sqftware.gamenight.ui.startOf
 import com.sqftware.gamenight.ui.table.allOf
@@ -104,27 +106,28 @@ class WaysIn(
     val onInvite: (PublicAddress?) -> Unit,
 )
 
-/** The lobby of a host, who sits at [game] with its guests. */
+/** The lobby of a host, who sits at [game] with its guests on the page that set it up, where [onRules] changes the [rules] it is played by. */
 @Composable
 fun HostLobby(
     place: Place,
     game: Game<*>,
+    rules: Rules,
     ways: WaysIn,
     paused: Map<KeptGame, Resumption>,
     onResume: (KeptGame) -> Unit,
-    onRules: () -> Unit,
+    onRules: (Rules) -> Unit,
     onChangeGame: () -> Unit,
     onVote: () -> Unit,
     onNight: () -> Unit,
     onDeal: () -> Unit,
     onClear: () -> Unit,
     onClose: () -> Unit,
+    onTell: (String) -> Unit,
 ) {
-    val named = LocalWording.current.of(place.game)
+    val named = LocalWording.current.of(game.name)
     val takes = game.players
     val seated = place.players.size
     val full = seated >= takes.last
-    val dealable = seated in takes
     var closing by rememberSaveable { mutableStateOf(false) }
     var showsWaysIn by rememberSaveable { mutableStateOf(true) }
 
@@ -137,25 +140,34 @@ fun HostLobby(
         else -> stringResource(R.string.lobby_for, named, playersOf(takes))
     }
 
-    Lobby(
-        place,
-        stringResource(R.string.lobby_yours),
-        onBack = close,
-        onClear,
+    KeepScreenOn()
+
+    GamePage(
+        game,
+        rules,
+        seated,
+        close,
+        onRules,
+        onTell,
         footer = {
-            Buttons {
-                OutlinedButton(onClick = onChangeGame) { Text(stringResource(R.string.change_game)) }
-                OutlinedButton(onClick = onVote, enabled = seated > 1) { Text(stringResource(R.string.vote)) }
-                OutlinedButton(onClick = onNight) { Text(stringResource(R.string.night)) }
-            }
-            Buttons(Modifier.fillMaxWidth(), Alignment.End) {
-                OutlinedButton(onClick = close) { Text(stringResource(R.string.close_table)) }
-                Button(onClick = onDeal, enabled = dealable) { Text(startOf(game)) }
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Buttons(Modifier.weight(1f)) {
+                    OutlinedButton(onClick = onChangeGame) { Text(stringResource(R.string.change_game)) }
+                    OutlinedButton(onClick = onVote, enabled = seated > 1) { Text(stringResource(R.string.lobby_vote)) }
+                }
+                Button(onClick = onDeal, enabled = seated in takes) { Text(startOf(game)) }
             }
         },
-        instead = { PausedGames(paused, onResume) },
-        empty = takes.first - seated,
     ) {
+        PausedGames(paused, onResume)
+        Seated(place, stringResource(R.string.setup_players), empty = takes.first - seated)
+        Tonight(place) {
+            TextButton(onClick = onNight) { Text(stringResource(if (place.goal == null) R.string.lobby_keep_score else R.string.lobby_change)) }
+            if (place.isScored) {
+                TextButton(onClick = onClear) { Text(stringResource(R.string.lobby_clear)) }
+            }
+        }
+
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(waitingFor, style = MaterialTheme.typography.bodyLarge)
 
@@ -164,8 +176,6 @@ fun HostLobby(
                 Folding(stringResource(R.string.lobby_ways_in), showsWaysIn, onOpen = { showsWaysIn = it }) { Joining(ways) }
             }
         }
-
-        HouseRules(place.guide.rules, onRules)
     }
 
     if (closing) {
@@ -354,22 +364,23 @@ fun GuestLobby(place: Place, returning: Boolean, favorites: Set<String>, onVote:
     val leave = { leaving = true }
 
     @Composable
-    fun Waiting(words: Int) {
-        Text(if (returning) stringResource(R.string.reconnecting) else stringResource(words, host), style = MaterialTheme.typography.bodyLarge)
+    fun Waiting(words: Int) = Text(if (returning) stringResource(R.string.reconnecting) else stringResource(words, host), style = MaterialTheme.typography.bodyLarge)
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            OutlinedButton(onClick = leave) { Text(stringResource(R.string.leave)) }
-        }
-    }
+    val named = LocalWording.current.of(place.game)
 
     if (ballot == null) {
-        Lobby(place, stringResource(R.string.table_of, host), onBack = leave, footer = { Waiting(R.string.lobby_waiting) }) {
+        KeepScreenOn()
+        Page(named, leave, beside = { GuideButton(place.game, place.guide) }, footer = { Waiting(R.string.lobby_waiting) }) {
+            Seated(place, stringResource(R.string.table_of, host))
+            Tonight(place)
             if (place.watching != null) {
-                Text(pluralStringResource(R.plurals.lobby_will_watch, place.seats, LocalWording.current.of(place.game), place.seats), style = MaterialTheme.typography.bodyLarge)
+                Text(pluralStringResource(R.plurals.lobby_will_watch, place.seats, named, place.seats), style = MaterialTheme.typography.bodyLarge)
             }
             // For a newcomer to read up while the host gets ready
             Goal(place.guide)
-            HouseRules(place.guide.rules)
+            if (place.guide.rules.isNotEmpty()) {
+                Panel(stringResource(R.string.how_to_play_rules)) { place.guide.rules.forEach { RuleRow(it) } }
+            }
         }
     } else {
         Vote(place, ballot, favorites, category, onCategory = { category = it }, onVote, onBack = leave) { Waiting(R.string.vote_waiting) }
@@ -387,64 +398,43 @@ fun GuestLobby(place: Place, returning: Boolean, favorites: Set<String>, onVote:
     }
 }
 
-/** Where everyone waits for the next game, or for what can be played [instead], with so many seats still [empty] that the game needs filled. */
+/** Who sits at the table, under a [heading], with so many seats still [empty] that the game needs filled, and who waits for a seat. */
 @Composable
-private fun Lobby(
-    place: Place,
-    whose: String,
-    onBack: () -> Unit,
-    onClear: (() -> Unit)? = null,
-    footer: @Composable ColumnScope.() -> Unit,
-    instead: @Composable () -> Unit = {},
-    empty: Int = 0,
-    content: @Composable ColumnScope.() -> Unit = {},
-) {
-    BackHandler(onBack = onBack)
-    KeepScreenOn()
+private fun Seated(place: Place, heading: String, empty: Int = 0) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Heading(heading) { ChatButton() }
+        place.players.forEachIndexed { index, name -> PlayerRow(name, here = index == place.seat?.index, Modifier.testTag(playerTag(Seat(index)))) }
+        repeat(empty) { EmptySeat() }
+    }
 
-    Page(LocalWording.current.of(place.game), beside = { GuideButton(place.game, place.guide) }, footer = footer) {
-        instead()
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text(whose, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                ChatButton()
-            }
-            place.players.forEachIndexed { index, name -> PlayerRow(name, here = index == place.seat?.index, Modifier.testTag(playerTag(Seat(index)))) }
-            repeat(empty) { EmptySeat() }
-        }
-
-        if (place.watchers.isNotEmpty()) {
-            Text(stringResource(R.string.lobby_watchers), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                place.watchers.forEachIndexed { index, name -> PlayerRow(name, here = index == place.watching, isSeated = false) }
-            }
-        }
-
-        content()
-
-        val goal = place.goal
-
-        if (goal != null || place.standings.isNotEmpty()) {
-            Heading(stringResource(R.string.lobby_tonight), stringResource(R.string.lobby_clear), onClear)
-            if (goal == null) {
-                Tallies(place.standings.map { it.player to it.tally })
-            } else {
-                Caption("${stringResource(goal.prize.text)} ${goal.target?.let { goal.prize.saying(it) } ?: stringResource(R.string.night_endless)}")
-                NightScores(goal, place.standings)
-            }
+    if (place.watchers.isNotEmpty()) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Heading(stringResource(R.string.lobby_watchers))
+            place.watchers.forEachIndexed { index, name -> PlayerRow(name, here = index == place.watching, isSeated = false) }
         }
     }
 }
 
-/** The house [rules] a game is played by, with [onChange] for the host to change them, or as they are at this table for a guest. */
+/** How the night stands, once there is anything to tell of it or the host has [actions] for it. */
 @Composable
-private fun HouseRules(rules: List<HouseRule>, onChange: (() -> Unit)? = null) {
-    if (rules.isEmpty()) return
+private fun Tonight(place: Place, actions: (@Composable RowScope.() -> Unit)? = null) {
+    val goal = place.goal
 
-    Panel(stringResource(if (onChange == null) R.string.how_to_play_rules else R.string.setup_house_rules), button = stringResource(R.string.lobby_rules_change), onButton = onChange) {
-        rules.forEach { RuleRow(it) }
+    if (actions == null && !place.isScored) return
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Heading(stringResource(R.string.lobby_tonight), actions ?: {})
+        if (goal != null) {
+            Caption("${stringResource(goal.prize.text)} ${goal.target?.let { goal.prize.saying(it) } ?: stringResource(R.string.night_endless)}")
+            NightScores(goal, place.standings)
+        } else if (place.standings.isNotEmpty()) {
+            Tallies(place.standings.map { it.player to it.tally })
+        }
     }
 }
+
+/** Whether the night is played for something, or has anything to tell of yet. */
+private val Place.isScored get() = goal != null || standings.isNotEmpty()
 
 /** One at the table, who [isSeated] or waits for a seat, and is [here] on this device. */
 @Composable

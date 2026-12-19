@@ -177,8 +177,8 @@ class RoomTest {
         val older = joinWith(PROTOCOL, Countdown.wire)
         room.place.first { it.players.size == 3 }
 
+        assertEquals(2, room.seatedIn(newer))
         assertTrue(room.change(newer, Rules.DEFAULT))
-        assertEquals(2, room.seated)
         assertTrue(room.deal())
 
         older.incoming.first { readFromHost(it) == FromHost.Parted(Parting.OTHER_VERSION) }
@@ -196,8 +196,8 @@ class RoomTest {
         val older = joinWith(PROTOCOL, WATCHING)
         room.place.first { it.watchers.size == 1 }
 
+        assertEquals(2, room.seatedIn(newer))
         assertTrue(room.change(newer, Rules.DEFAULT))
-        assertEquals(2, room.seated)
 
         older.incoming.first { readFromHost(it) == FromHost.Parted(Parting.OTHER_VERSION) }
     }
@@ -964,6 +964,31 @@ class RoomTest {
 
         room.callOffVote()
         assertEquals(listOf("Dee", "Eve"), room.place.first { it.ballot == null }.watchers)
+    }
+
+    @Test
+    fun aHouseRuleChangedKeepsTheVotesOfAVoteCalledOff() = runTest {
+        seated("Bea")
+        room.takeVote(listOf(Countdown))
+        room.vote(Countdown.name, isFor = true)
+        room.callOffVote()
+
+        assertTrue(room.rule(Countdown, Rules.DEFAULT.with(Countdown.startOption, 5)))
+        assertTrue(HouseRule.Pick("Count to start from", "5") in room.place.first().guide.rules)
+
+        room.takeVote(listOf(Countdown))
+        assertEquals(setOf(Seat(0)), room.place.first { it.ballot != null }.ballot?.single()?.votes?.toSet())
+    }
+
+    @Test
+    fun aHouseRuleIsChangedOnlyForTheGameOnTheTableBeforeItIsDealt() = runTest {
+        seated("Bea")
+        val faster = Rules.DEFAULT.with(Countdown.startOption, 5)
+
+        assertFalse(room.rule(Dwindling, faster))
+        room.deal()
+        assertFalse(room.rule(Countdown, faster))
+        assertTrue(HouseRule.Pick("Count to start from", "10") in room.place.first().guide.rules)
     }
 
     @Test

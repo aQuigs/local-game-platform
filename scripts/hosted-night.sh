@@ -289,7 +289,7 @@ close_table() {
     await_screen 'Pause or end this game?' && tap 'End game' || return
   fi
 
-  tap 'Close table' && await_screen 'Close this table?' && tap 'Close table' && await_screen 'Host a game'
+  tap Back && await_screen 'Close this table?' && tap 'Close table' && await_screen 'Host a game'
 }
 
 # A table whose host is played by one of HostedNightTest's tests, which opens it, plays as many games as said and closes

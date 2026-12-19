@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.ui.lobby
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -9,7 +8,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,7 +23,6 @@ import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.leaders
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
-import com.sqftware.gamenight.ui.Buttons
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.CategoryTabs
 import com.sqftware.gamenight.ui.GameFace
@@ -61,7 +58,7 @@ fun ChangeGameScreen(
     }
 }
 
-/** A vote on the next game, those of one [category] at a time, and for as many players as [onFilter] is told, if any. [onPlay] is told the winner's name, for the host to set up. */
+/** A vote on the next game, those of one [category] at a time, and for as many players as [onFilter] is told, if any. [onPlay] is told the winner's name, to play it. */
 @Composable
 fun HostVote(
     place: Place,
@@ -82,14 +79,11 @@ fun HostVote(
     }
 
     Vote(place, ballot, favorites, category, onCategory, onVote, onBack = onCancel, filter = { PlayersFilter(place.ballotFor, onFilter) }) {
-        Buttons(Modifier.fillMaxWidth(), Alignment.End) {
-            OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.vote_cancel)) }
-            Button(onClick = { onPlay(leaders.random().game) }, enabled = leaders.isNotEmpty()) { Text(play) }
-        }
+        Button(onClick = { onPlay(leaders.random().game) }, Modifier.fillMaxWidth(), enabled = leaders.isNotEmpty()) { Text(play) }
     }
 }
 
-/** The [ballot], under any [filter] of it, with what else can be done about the vote under it. */
+/** The [ballot], under any [filter] of it, with what else can be done about the vote under it, and [onBack] to call it off or leave. */
 @Composable
 internal fun Vote(
     place: Place,
@@ -112,11 +106,11 @@ internal fun Vote(
         Tile(candidate, namesAll = true, modifier)
     }
 
-    BackHandler(onBack = onBack)
     KeepScreenOn()
 
     Page(
         stringResource(R.string.vote),
+        onBack,
         beside = { ChatButton() },
         footer = {
             Text(stringResource(R.string.vote_count, voted, place.players.size), style = MaterialTheme.typography.bodyLarge)

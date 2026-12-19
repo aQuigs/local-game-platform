@@ -49,12 +49,6 @@ class HostedTable(
     /** As [Room.passes]. */
     val passes: List<Pair<String, String>> get() = room.passes
 
-    /** As [Room.seated]. */
-    val seated: Int get() = room.seated
-
-    /** As [Room.seatedIn]. */
-    fun seatedIn(game: Game<*>): Int = room.seatedIn(game)
-
     /** What a guest whose device does not find the table can type to reach it, known once the table is open. */
     val typed: StateFlow<List<String>> get() = reachedBy
 
@@ -152,6 +146,10 @@ class HostedTable(
     fun change(game: Game<*>, rules: Rules): Boolean = room.change(game, rules).also { changed ->
         if (changed) sign.value = Sign(host, game.name)
     }
+
+    fun rule(game: Game<*>, rules: Rules) = room.rule(game, rules)
+
+    fun seatedIn(game: Game<*>) = room.seatedIn(game)
 
     fun takeVote(games: List<Game<*>>) = room.takeVote(games)
 

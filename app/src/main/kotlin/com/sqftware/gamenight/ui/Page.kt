@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -31,7 +32,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.nonInteractiveScrollbar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -214,26 +214,23 @@ fun Pick(title: String, detail: String, onPick: () -> Unit, modifier: Modifier =
     }
 }
 
-/** A part of a page set apart on a raised card, under its [title] and a [button] at its end for what can be done to all of it, if anything. */
+/** A part of a page set apart on a raised card, under its [title]. */
 @Composable
-fun Panel(title: String, modifier: Modifier = Modifier, button: String? = null, onButton: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+fun Panel(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Card(modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Heading(title, button, onButton)
+            Heading(title)
             content()
         }
     }
 }
 
-/** The head of a part of a page, with a [button] at its end for what can be done to all of it, if anything. */
+/** The head of a part of a page, with what can be done to all of it at its [end], if anything. */
 @Composable
-fun Heading(text: String, button: String? = null, onButton: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.titleMedium)
-
-        if (button != null && onButton != null) {
-            TextButton(onClick = onButton) { Text(button) }
-        }
+fun Heading(text: String, end: @Composable RowScope.() -> Unit = {}) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        end()
     }
 }
 

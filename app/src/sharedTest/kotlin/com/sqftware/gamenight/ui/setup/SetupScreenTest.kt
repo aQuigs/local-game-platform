@@ -218,26 +218,6 @@ class SetupScreenTest {
     }
 
     @Test
-    fun theNextGameIsDealtToThoseSeatedOrWaitsForMoreAndOneForFewerSaysSo() {
-        var seated by mutableIntStateOf(1)
-        val played = mutableListOf<String>()
-        compose.show { NextSetupScreen(Screen.Setup(War, players = 2, Rules.DEFAULT), seated, onChange = {}, onDeal = { played += "deal" }, onWait = { played += "wait" }, onBack = {}, onTell = {}) }
-
-        compose.onNodeWithText("Deal to", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("Wait for more players").performClick()
-
-        seated = War.players.last
-        compose.onNodeWithText("Wait for more players").assertDoesNotExist()
-        compose.onNodeWithText("Deal to 4 players").performClick()
-
-        // One more sits down while the rules are set
-        seated++
-        compose.onNodeWithText("Deal to", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("War takes fewer than your 5 players.").assertExists()
-        assertEquals(listOf("wait", "deal"), played)
-    }
-
-    @Test
     fun showsWhatIsChosenStartingFromEachRulesDefault() {
         show(sharing.copy(players = 4, rules = Rules.DEFAULT.with(Snap.pace, 2)))
 
@@ -344,7 +324,7 @@ class SetupScreenTest {
     fun aSwitchForFewerPlayersThanAreSeatedIsOffAndTouchingItSaysWhatToChange() {
         var seated by mutableIntStateOf(2)
         val duel = plain.copy(rules = Rules.DEFAULT.with(Snap.duel, true))
-        compose.show { NextSetupScreen(duel, seated, onChange = { changes += it }, onDeal = {}, onWait = {}, onBack = {}, onTell = { told += it }) }
+        compose.show { GamePage(duel.game, duel.rules, seated, onBack = {}, onRules = { changes += duel.copy(rules = it) }, onTell = { told += it }, footer = {}) {} }
 
         compose.onNodeWithTag("snap.duel").performScrollTo().assertIsOn()
 

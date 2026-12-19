@@ -106,8 +106,8 @@ class GameNightAppTest : PhonesNearby() {
 
         compose.choose(stake, 2)
         tap("Host a game")
-        awaitText("Your table")
-        tap("Close table")
+        awaitText("Change game")
+        tap("Back")
         tap("War")
         staked().assertTextEquals("2")
     }

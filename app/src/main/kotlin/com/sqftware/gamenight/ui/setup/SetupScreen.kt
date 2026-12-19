@@ -6,7 +6,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -24,7 +23,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -37,7 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -45,6 +42,8 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.Screen
 import com.sqftware.gamenight.platform.Examples
 import com.sqftware.gamenight.platform.guide
+import com.sqftware.gamenight.playedBy
+import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -52,7 +51,7 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.Choices
 import com.sqftware.gamenight.ui.GuideButton
-import com.sqftware.gamenight.ui.KeepScreenOn
+import com.sqftware.gamenight.ui.Heading
 import com.sqftware.gamenight.ui.LocalExample
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.MenuRow
@@ -62,31 +61,43 @@ import com.sqftware.gamenight.ui.Panel
 import com.sqftware.gamenight.ui.SwitchRow
 import com.sqftware.gamenight.ui.startOf
 
-/** A game's house rules, and where its players sit. [onTell] tells the player something in passing. */
+/** A game's house rules, and who plays it on this phone. [onTell] tells the player something in passing. */
 @Composable
 fun SetupScreen(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onInvite: () -> Unit, onDeal: (Screen.Setup) -> Unit, onBack: () -> Unit, onTell: (String) -> Unit) {
     val game = setup.game
     val back = { if (setup.sharing) onChange(setup.copy(sharing = false)) else onBack() }
 
-    HouseRulesPage(setup, setup.sharers, onChange, back, onTell) {
+    GamePage(
+        game,
+        setup.rules,
+        setup.sharers,
+        back,
+        { onChange(setup.copy(rules = it)) },
+        onTell,
+        footer = {
+            if (setup.sharing) {
+                Button(onClick = { onDeal(setup) }, Modifier.fillMaxWidth()) { Text(startOf(game)) }
+            } else {
+                if (setup.unopened) {
+                    Caption(stringResource(R.string.setup_unopened), error = true)
+                }
+
+                // Equally tall, however many lines each one's words take
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    WayToPlay(R.drawable.ic_phones, R.string.setup_invite, isMain = true, onClick = onInvite)
+
+                    if (game.takesTurns) {
+                        WayToPlay(R.drawable.ic_pass_phone, R.string.setup_share) { onChange(setup.copy(sharing = true)) }
+                    }
+                    if (1 in game.players) {
+                        WayToPlay(R.drawable.ic_person, R.string.setup_alone) { onDeal(setup.copy(players = 1)) }
+                    }
+                }
+            }
+        },
+    ) {
         if (setup.sharing) {
-            Sharing(setup, onChange, onDeal = { onDeal(setup) })
-        } else {
-            if (setup.unopened) {
-                Caption(stringResource(R.string.setup_unopened), error = true)
-            }
-
-            // Equally tall, however many lines each one's words take
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                WayToPlay(R.drawable.ic_phones, R.string.setup_invite, isMain = true, onClick = onInvite)
-
-                if (game.takesTurns) {
-                    WayToPlay(R.drawable.ic_pass_phone, R.string.setup_share) { onChange(setup.copy(sharing = true)) }
-                }
-                if (1 in game.players) {
-                    WayToPlay(R.drawable.ic_person, R.string.setup_alone) { onDeal(setup.copy(players = 1)) }
-                }
-            }
+            Sharers(setup, onChange)
         }
     }
 }
@@ -107,49 +118,41 @@ private fun RowScope.WayToPlay(@DrawableRes picture: Int, @StringRes words: Int,
     }
 }
 
-/** As [SetupScreen], for the next game at a table that is already open, where so many are [seated]. */
+/**
+ * The page of [setup]'s game, as played by so many [players] if that is known, from setting it up to waiting at its table: its name and how to play it
+ * at the head of it, then [content] over its house rules, which [onChange] changes, and its [footer]. [onTell] tells the player something in passing.
+ */
 @Composable
-fun NextSetupScreen(setup: Screen.Setup, seated: Int, onChange: (Screen.Setup) -> Unit, onDeal: () -> Unit, onWait: () -> Unit, onBack: () -> Unit, onTell: (String) -> Unit) {
-    val takes = setup.game.players
-
-    KeepScreenOn()
-
-    HouseRulesPage(setup, seated, onChange, onBack, onTell) {
-        if (seated in takes) {
-            Button(onClick = onDeal, Modifier.fillMaxWidth()) { Text(pluralStringResource(if (setup.game.deals) R.plurals.next_deal else R.plurals.next_start, seated, seated)) }
-        }
-        if (seated < takes.last) {
-            OutlinedButton(onClick = onWait, Modifier.fillMaxWidth()) { Text(stringResource(R.string.next_wait)) }
-        }
-        // Someone may sit down while the rules are set
-        if (seated > takes.last) {
-            Caption(pluralStringResource(R.plurals.next_too_many, seated, LocalWording.current.of(setup.game.name), seated), error = true)
-        }
-    }
-}
-
-/** The house rules, whatever the game declares, for so many [players] if that is known, over what can be done [next]. */
-@Composable
-private fun HouseRulesPage(setup: Screen.Setup, players: Int?, onChange: (Screen.Setup) -> Unit, onBack: () -> Unit, onTell: (String) -> Unit, next: @Composable ColumnScope.() -> Unit) {
-    val game = setup.game
-    val played = setup.playedBy(players)
+fun GamePage(
+    game: Game<*>,
+    rules: Rules,
+    players: Int?,
+    onBack: () -> Unit,
+    onRules: (Rules) -> Unit,
+    onTell: (String) -> Unit,
+    footer: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val played = rules.playedBy(game, players)
 
     Page(
         LocalWording.current.of(game.name),
         onBack,
         beside = {
             CompositionLocalProvider(LocalExample provides remember(game, played, players) { suspend { Examples.of(game, played, players) } }) {
-                GuideButton(game.name, game.guide(played))
+                GuideButton(game.name, remember(game, played) { game.guide(played) })
             }
         },
-        footer = next,
+        footer = footer,
     ) {
+        content()
+
         if (game.options.isNotEmpty()) {
             Panel(stringResource(R.string.setup_house_rules)) {
                 Column {
                     game.options.forEachIndexed { index, option ->
                         if (index > 0) HorizontalDivider()
-                        RuleChoice(option, setup.rules, played, players, onTell) { onChange(setup.copy(rules = it)) }
+                        RuleChoice(option, rules, played, players, onTell, onRules)
                     }
                 }
             }
@@ -157,18 +160,17 @@ private fun HouseRulesPage(setup: Screen.Setup, players: Int?, onChange: (Screen
     }
 }
 
-/** Who plays on this phone, asked apart from the house rules to leave those the room. */
+/** Who plays on this phone, how many and what each is called. */
 @Composable
-private fun Sharing(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit, onDeal: () -> Unit) {
+private fun Sharers(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit) {
     val game = setup.game
 
-    Caption(stringResource(if (game.isPassedAround) R.string.setup_pass_text else R.string.setup_here_text))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.setup_players), style = MaterialTheme.typography.titleMedium)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Heading(stringResource(R.string.setup_players))
+        Caption(stringResource(if (game.isPassedAround) R.string.setup_pass_text else R.string.setup_here_text))
         Choices("players", game.players.filter { it > 1 }, setup.players) { onChange(setup.copy(players = it)) }
+        Names(setup, onChange)
     }
-    Names(setup, onChange)
-    Button(onClick = onDeal, Modifier.fillMaxWidth()) { Text(startOf(game)) }
 }
 
 /** What the player in [seat] goes by on a phone they share. */

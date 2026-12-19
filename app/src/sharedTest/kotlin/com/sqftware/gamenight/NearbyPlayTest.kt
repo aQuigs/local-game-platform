@@ -94,7 +94,7 @@ class NearbyPlayTest : PhonesNearby() {
 
         playToTheEnd(here = Seat(0), other = bea)
         tap("Back to the lobby")
-        awaitText("Your table")
+        awaitText("Change game")
         fun standings() = bea.visit().place?.standings.orEmpty()
         await("Bea to hear how the night stands") { standings().map { it.tally.played } == listOf(2, 2) }
         val standings = standings()
@@ -112,12 +112,12 @@ class NearbyPlayTest : PhonesNearby() {
         // Ended for everyone, and the table kept
         compose.back()
         tap("End game")
-        awaitText("Your table")
+        awaitText("Change game")
         compose.onNodeWithTag(playerTag(Seat(1))).assertTextEquals("Bea")
         await("the cards put away on Bea's phone") { bea.link() == null }
         assertNull(bea.visit().parted)
 
-        tap("Close table")
+        tap("Back")
         shoot("host-close-table")
         compose.inDialog("Close table").performClick()
         awaitText("Host a game")
@@ -133,8 +133,9 @@ class NearbyPlayTest : PhonesNearby() {
 
         // Whoever comes to the next table is not shown how these did
         hostByTouch()
-        awaitText("Your table")
-        compose.onNodeWithText("Tonight").assertDoesNotExist()
+        awaitText("Change game")
+        compose.onNodeWithText("Keep score").assertExists()
+        compose.onNodeWithText("Clear").assertDoesNotExist()
     }
 
     @Test
@@ -164,7 +165,7 @@ class NearbyPlayTest : PhonesNearby() {
         compose.onNodeWithTag(playerTag(Seat(1))).assertTextContains("Bea").assertTextContains("You")
         compose.onNodeWithText("Deal").assertDoesNotExist()
         shoot("guest-lobby")
-        tap("Leave")
+        tap("Back")
         shoot("guest-leave-lobby")
         tap("Stay")
 
@@ -325,7 +326,7 @@ class NearbyPlayTest : PhonesNearby() {
         compose.onNodeWithText("Ann's table").assertExists()
 
         // Not for the next search, which may be for another table
-        tap("Leave")
+        tap("Back")
         compose.inDialog("Leave").performClick()
         tap("Join a table")
         tap("Enter an address")
@@ -603,7 +604,7 @@ class NearbyPlayTest : PhonesNearby() {
         compose.inDialog("Join").performClick()
         awaitText("Waiting for Ann to start")
 
-        tap("Leave")
+        tap("Back")
         compose.inDialog("Leave").performClick()
         awaitText("Host a game")
         compose.waitForIdle()
@@ -685,7 +686,7 @@ class NearbyPlayTest : PhonesNearby() {
 
         neighborhood.cannotOpen = false
         tap("Host a game")
-        awaitText("Your table")
+        awaitText("Change game")
     }
 
     @Test
@@ -733,7 +734,7 @@ class NearbyPlayTest : PhonesNearby() {
 
         hostByTouch()
         assertEquals(1, notices.asked)
-        tap("Close table")
+        tap("Back")
         hostByTouch()
         assertEquals("asked again after a refusal", 1, notices.asked)
     }

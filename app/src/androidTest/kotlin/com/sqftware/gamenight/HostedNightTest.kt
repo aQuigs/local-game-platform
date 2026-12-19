@@ -123,7 +123,7 @@ class HostedNightTest {
         // A switch may be on already, from the game before
         switches.filterNot { compose.shows(hasText(it) and isOn()) }.forEach(::tap)
         tap("Host a game")
-        await("the lobby of a table that opened", OPEN_MILLIS) { shows("Your table") }
+        await("the lobby of a table that opened", OPEN_MILLIS) { shows("Change game") }
         await("two guests to sit down", JOIN_MILLIS) { compose.shows(hasTestTag(playerTag(Seat(2)))) }
 
         return List(3) { seated(Seat(it)) }
@@ -131,8 +131,8 @@ class HostedNightTest {
 
     private fun closesTheTable() {
         tap("Back to the lobby")
-        await("the lobby again", DEAL_MILLIS) { shows("Your table") }
-        tap("Close table")
+        await("the lobby again", DEAL_MILLIS) { shows("Change game") }
+        tap("Back")
         compose.inDialog("Close table").performClick()
         await("home, once the table has closed", DEAL_MILLIS) { shows("Host a game") }
     }
