@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +24,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
@@ -108,6 +111,18 @@ internal fun DrawScope.inPicture(picture: Rect, draw: DrawScope.() -> Unit) = (s
  */
 internal fun Modifier.onEachDown(action: (Offset) -> Unit) = pointerInput(Unit) {
     awaitPointerEventScope { while (true) awaitPointerEvent().changes.firstOrNull { it.changedToDown() }?.let { action(it.position / size.width.toFloat()) } }
+}
+
+/** The times and places, as [at] has them, of a finger from where it came [down] to where it was lifted, or null if it was taken away instead. */
+internal suspend fun AwaitPointerEventScope.trailOf(down: PointerInputChange, at: (PointerInputChange) -> Offset): List<Pair<Long, Offset>>? {
+    val trail = mutableListOf(down.uptimeMillis to at(down))
+    val isLifted = drag(down.id) {
+        it.consume()
+        trail += it.uptimeMillis to at(it)
+    }
+
+    currentEvent.changes.firstOrNull { it.id == down.id }?.let { trail += it.uptimeMillis to at(it) }
+    return trail.takeIf { isLifted }
 }
 
 /** How long the end of a flick is, in milliseconds, which is as fast as the whole of it. */

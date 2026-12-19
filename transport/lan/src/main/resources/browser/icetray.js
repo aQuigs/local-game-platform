@@ -1,6 +1,6 @@
 import { h } from './dom.js';
 import { SLOP, coalesced, flicked, follow } from './drag.js';
-import { live } from './live.js';
+import { live, mix, outline } from './live.js';
 import { FASTEST, SLOWEST } from './offer.js';
 
 // All as in the app's IceTrayBoard.kt, which says why, in sides of a small block from the inner near-left corner at the top of the ice: to the
@@ -69,8 +69,7 @@ function seenAt([x, y], blocks) {
     return met.sort(([, a], [, b]) => depth(a) - depth(b))[0] ?? [undefined, along(-EYE[2] / ray[2])];
 }
 
-const mixed = (from, to, by) => from + (to - from) * by;
-const ink = (color, shade) => `rgb(${color.map((each, index) => Math.round(mixed(each, SHADE[index], shade))).join(' ')})`;
+const ink = (color, shade) => `rgb(${mix(color, SHADE, shade).map(Math.round).join(' ')})`;
 /** How much less light there is so far down, under the frame. */
 const dim = (z) => .5 * Math.min(Math.max((-z - WALL) / (FLOOR - WALL), 0), 1);
 
@@ -85,23 +84,18 @@ let struck;
 let swungAt = -Infinity;
 let landing = 0;
 
+const pose = ({ x, y, z, lean, tip }) => [x, y, z, lean, tip];
 const { glide, put, redraw } = live('.ice-tray canvas', draw, (from, to, by) => (from.length !== to.length ? to : to.map((block, index) => {
-    const was = from[index];
+    const [x, y, z, lean, tip] = mix(pose(from[index]), pose(block), by);
 
     // One that goes back into the ice is there at once
-    return block.z > was.z + .3 ? block : { ...block, ...Object.fromEntries(['x', 'y', 'z', 'lean', 'tip'].map((each) => [each, mixed(was[each], block[each], by)])) };
+    return block.z > from[index].z + .3 ? block : { ...block, x, y, z, lean, tip };
 })));
 
 // The only one there is to strike is aimed at already
 const aimed = () => said.target ?? (offered.length === 1 ? offered[0].position : picked);
 
 function draw(pen, blocks) {
-    const outline = (corners) => {
-        const path = new Path2D();
-        corners.map(see).forEach(([x, y]) => path.lineTo(x, y));
-        path.closePath();
-        return path;
-    };
     const fill = (path, color) => {
         pen.fillStyle = color;
         pen.fill(path);
@@ -122,11 +116,13 @@ function draw(pen, blocks) {
             const next = (side + 1) % 4;
             const face = [bottom[side], bottom[next], top[next], top[side]];
 
-            if (faces(face)) fill(outline(face), ink(ICE, 1 - (1 - dim((face[0][2] + face[2][2]) / 2)) * LIT[side]));
+            if (faces(face)) fill(outline(face.map(see)), ink(ICE, 1 - (1 - dim((face[0][2] + face[2][2]) / 2)) * LIT[side]));
         });
         if (faces(top)) {
-            fill(outline(top), ink(ICE, dim(block.z)));
-            stroke(outline(top), ink(SEAM, dim(block.z)), 1.6);
+            const shape = outline(top.map(see));
+
+            fill(shape, ink(ICE, dim(block.z)));
+            stroke(shape, ink(SEAM, dim(block.z)), 1.6);
         }
     };
 
@@ -153,7 +149,7 @@ function draw(pen, blocks) {
     for (const [block, index] of inOrder) {
         box(block);
         if (index + 1 === aimed()) {
-            for (const far of RINGS) stroke(outline(Array.from({ length: 24 }, (_, step) => at(block, far * Math.cos(step * Math.PI / 12), far * Math.sin(step * Math.PI / 12), 0))), TARGET, 5);
+            for (const far of RINGS) stroke(outline(Array.from({ length: 24 }, (_, step) => see(at(block, far * Math.cos(step * Math.PI / 12), far * Math.sin(step * Math.PI / 12), 0)))), TARGET, 5);
         }
         if (block.isBig) stand('iceman', MAN_AT, [block.x, block.y, block.z], block.lean);
     }

@@ -6,7 +6,6 @@ import androidx.compose.animation.core.EaseOutQuad
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
@@ -22,7 +21,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -101,12 +99,15 @@ private fun see(at: Aloft) = depth(at).let { far -> Offset(MIDDLE_X + FOCAL * (a
  * What the eye sees at a point of the picture: the top of the nearest block in the ice that is drawn there, as its place in the pile, and where on
  * it, or else where on the level of the ice. So a mallet lands where the finger is, however far the block under it has sunk or tilted.
  */
-private fun seenAt(seen: Offset, blocks: List<IceBlock>): Pair<Int?, Aloft> {
+private fun seenAt(seen: Offset, blocks: List<Floe>): Pair<Int?, Aloft> {
     val ray = ((seen.x - MIDDLE_X) / FOCAL to (MIDDLE_Y - seen.y) / FOCAL).let { (aside, up) -> Aloft(aside, up * SIN + COS, up * COS - SIN) }
 
-    return blocks.mapIndexedNotNull { index, block -> block.takeIf { it.down < IceTray.FLOOR }?.floe()?.met(ray)?.let { index + 1 to it } }.minByOrNull { depth(it.second) }
+    return blocks.mapIndexedNotNull { index, block -> block.takeIf { it.top.z > -FLOOR }?.met(ray)?.let { index + 1 to it } }.minByOrNull { depth(it.second) }
         ?: (null to Eye + ray * (-Eye.z / ray.z))
 }
+
+/** Whether the eye is in front of a flat shape, whose corners go counterclockwise as seen from there. */
+private fun faces(shape: List<Aloft>) = (Eye - shape[0]) dot ((shape[1] - shape[0]) cross (shape[3] - shape[0])) > 0
 
 /** Where a point of the ice is seen that is so far [down], in thousandths of a block as its tray has it, in widths of the board from its corner. */
 internal fun iceSeenAt(x: Int, y: Int, down: Int = 0): Offset = see(Aloft(x / BLOCK, y / BLOCK, -down / BLOCK)) / ACROSS
@@ -138,8 +139,6 @@ private fun IceBlock.floe() = Floe(Aloft(x / BLOCK, y / BLOCK, -down / BLOCK), r
 
 private fun radians(tenths: Int) = (tenths * PI / 1800).toFloat()
 
-private fun degrees(radians: Float) = (radians * 180 / PI).toFloat()
-
 private fun between(from: Floe, to: Floe, by: Float) =
     // One that goes back into the ice is there at once
     if (to.top.z > from.top.z + 0.3f) to else Floe(between(from.top, to.top, by), lerp(from.lean, to.lean, by), lerp(from.tip, to.tip, by), to.isBig)
@@ -153,13 +152,13 @@ private fun between(from: Floe, to: Floe, by: Float) =
 private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modifier) {
     val pile = table.latest(ui.newest)
     val tray = pile.pieces.firstOrNull() as? IceTray ?: return
-    val blocks = pile.pieces.drop(1).filterIsInstance<IceBlock>()
+    val blocks = pile.pieces.drop(1).filterIsInstance<IceBlock>().map { it.floe() }
     val (seat, strikes) = touches.offers.firstNotNullOfOrNull { (seat, offer) -> offer.strikes.filter(offer::isLive).takeIf { it.isNotEmpty() }?.let { seat to it } } ?: (null to emptyList())
 
     var picked by remember(strikes.map { it.position }) { mutableStateOf<Int?>(null) }
     // The only one there is to strike is aimed at already
     val aimed = tray.target ?: strikes.singleOrNull()?.position ?: picked
-    val lying = gliding(blocks.map { it.floe() }) { from, to, by -> if (from.size == to.size) from.zip(to) { was, now -> between(was, now, by) } else to }
+    val lying = gliding(blocks) { from, to, by -> if (from.size == to.size) from.zip(to) { was, now -> between(was, now, by) } else to }
 
     // How far down a mallet has come, and then how far back up, which it has not unless one came down while this was seen, and how high what it lands on is
     val swing = remember { Animatable(0f) }
@@ -167,7 +166,7 @@ private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
     var landing by remember { mutableStateOf(0f) }
     LaunchedEffect(tray.strikes) {
         if (tray.strikes > seen) {
-            landing = blocks.map { it.floe() }.firstOrNull { it.holds(Offset(tray.x / BLOCK, tray.y / BLOCK)) && it.top.z > -FLOOR }?.top?.z ?: 0f
+            landing = blocks.firstOrNull { it.holds(Offset(tray.x / BLOCK, tray.y / BLOCK)) && it.top.z > -FLOOR }?.top?.z ?: 0f
             swing.snapTo(0f)
             swing.animateTo(1f, tween(IceTray.SWING, easing = EaseInQuad))
             swing.animateTo(2f, tween(BOUNCE, easing = EaseOutQuad))
@@ -199,15 +198,7 @@ private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
             .systemGestureExclusion()
             .pointerInput(Unit) {
                 awaitEachGesture {
-                    val down = awaitFirstDown()
-                    val trail = mutableListOf(down.uptimeMillis to down.position * (ACROSS / size.width))
-                    val isLifted = drag(down.id) {
-                        it.consume()
-                        trail += it.uptimeMillis to it.position * (ACROSS / size.width)
-                    }
-                    if (!isLifted) return@awaitEachGesture
-
-                    currentEvent.changes.firstOrNull { it.id == down.id }?.let { trail += it.uptimeMillis to it.position * (ACROSS / size.width) }
+                    val trail = trailOf(awaitFirstDown()) { it.position * (ACROSS / size.width) } ?: return@awaitEachGesture
                     // A finger that only rolls as it taps has flicked nothing, however fast
                     val isFlick = trail.any { (_, at) -> (at - trail[0].second).getDistance() > viewConfiguration.touchSlop * ACROSS / size.width }
                     onGesture(trail[0].second, if (isFlick) flicked(trail).y else 0f)
@@ -222,8 +213,6 @@ private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
 }
 
 private class IceDrawing(scope: DrawScope, private val pictures: Map<PictureSheet, ImageBitmap>) : DrawScope by scope {
-    private val path = Path()
-
     /**
      * From the back to the front: the frame behind the ice, the blocks on the table and then those in the ice, far rows first and in each from its
      * ends inward, as the eye is over the middle, the big one with the nearer of its rows, and the figure in its slot, leaning as it does, then the near
@@ -236,7 +225,7 @@ private class IceDrawing(scope: DrawScope, private val pictures: Map<PictureShee
         for ((index, block) in inOrder) {
             box(block)
             if (index + 1 == aimed) target(block)
-            if (block.isBig) stand(man, ManAt, block.top, degrees(block.lean))
+            if (block.isBig) stand(man, ManAt, block.top, block.lean * 180 / PI.toFloat())
         }
         put(frames, Picture, column = 1)
         // Its handle reaches past the picture, as far as the page shows of it
@@ -248,12 +237,6 @@ private class IceDrawing(scope: DrawScope, private val pictures: Map<PictureShee
     /** How much less light there is so far down, under the frame. */
     private fun dim(z: Float) = 0.5f * ((-z - WALL) / (FLOOR - WALL)).coerceIn(0f, 1f)
 
-    private fun outline(corners: List<Aloft>) = path.apply {
-        rewind()
-        corners.map(::see).forEachIndexed { index, at -> if (index == 0) moveTo(at.x, at.y) else lineTo(at.x, at.y) }
-        close()
-    }
-
     /** A block as a box: each side that faces the eye, lit from the near left, and its top, with a seam around it. */
     private fun box(block: Floe) {
         val half = block.half
@@ -263,15 +246,14 @@ private class IceDrawing(scope: DrawScope, private val pictures: Map<PictureShee
         for (side in corners.indices) {
             val next = (side + 1) % 4
             val face = listOf(bottom[side], bottom[next], top[next], top[side])
-            val middle = between(face[0], face[2], 0.5f)
 
-            if ((Eye - middle) dot ((face[1] - face[0]) cross (face[3] - face[0])) > 0) drawPath(outline(face), lerp(lerp(Shade, Ice, Lit[side]), Shade, dim(middle.z)))
+            if (faces(face)) drawPath(outline(face.map(::see)), lerp(lerp(Shade, Ice, Lit[side]), Shade, dim((face[0].z + face[2].z) / 2)))
         }
-        if ((Eye - top[0]) dot ((top[1] - top[0]) cross (top[3] - top[0])) > 0) {
-            val shade = dim(block.top.z)
+        if (faces(top)) {
+            val (shape, shade) = outline(top.map(::see)) to dim(block.top.z)
 
-            drawPath(outline(top), lerp(Ice, Shade, shade))
-            drawPath(path, lerp(Seam, Shade, shade), style = Stroke(1.6f))
+            drawPath(shape, lerp(Ice, Shade, shade))
+            drawPath(shape, lerp(Seam, Shade, shade), style = Stroke(1.6f))
         }
     }
 
@@ -280,7 +262,7 @@ private class IceDrawing(scope: DrawScope, private val pictures: Map<PictureShee
         for (far in Rings) {
             val ring = List(24) { (it * PI / 12).toFloat().let { angle -> block.at(far * cos(angle), far * sin(angle), 0f) } }
 
-            drawPath(outline(ring), Target, style = Stroke(5f))
+            drawPath(outline(ring.map(::see)), Target, style = Stroke(5f))
         }
     }
 
