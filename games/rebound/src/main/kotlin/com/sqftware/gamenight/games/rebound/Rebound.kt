@@ -86,10 +86,10 @@ object Rebound : Game<ReboundState> {
     override val options = emptyList<Nothing>()
     override val category = GameCategory.MARBLES
     override val hasHands = false
-    override val wire = 129
+    override val wire = 137
 
     internal val board = PileId("board")
-    internal val push = Move.Shoot(board, from = 0)
+    internal val push = Move.Shoot(board, from = 0, behind = 0)
 
     override fun howToPlay(rules: Rules) = listOf(
         "Be the first to $TARGET points. Each side has four pucks, red or blue. With three or four players, two of you are a team and take turns with its pucks.",
@@ -110,7 +110,7 @@ object Rebound : Game<ReboundState> {
         if (state.step == Step.AIM && seat == state.shooter()) listOf(push.then { state.pushed(seat, it) }) else emptyList()
 
     private fun ReboundState.pushed(seat: Seat, shot: Move.Shoot): ReboundState {
-        val puck = Puck(DYES[side(pucks.size)], seat, Alley.onFoul(shot.from ?: 0), shot.way * pushed(shot.fast))
+        val puck = Puck(DYES[side(pucks.size)], seat, Alley.letGo(shot.from ?: 0, shot.behind ?: 0), shot.way * pushed(shot.fast))
 
         return copy(pucks = pucks + puck, step = Step.ROLL, downAtPush = pucks.count { it.isDown }, said = null)
     }

@@ -58,7 +58,11 @@ data class Alley(
 
         fun isInPit(at: Vector) = at.x < 0 && at.y < PIT
 
-        /** Where a shot [from] so far along the foul line starts: on it, so many thousandths of the way from the rib to the right wall, as far as a puck may lie. */
-        fun onFoul(from: Int): Vector = Vector(RIB + PUCK + (WIDE / 2 - RIB - 2 * PUCK) * from / (Move.Shoot.ALONG - 1), FOUL)
+        /**
+         * Where a push let go [from] so far along the foul line and [behind] so far short of it starts: so many thousandths of the way from the rib to
+         * the right wall, and from the foul line back to the near wall, as far as a puck may lie.
+         */
+        fun letGo(from: Int, behind: Int = 0): Vector =
+            Vector(RIB + PUCK + (WIDE / 2 - RIB - 2 * PUCK) * from / (Move.Shoot.ALONG - 1), FOUL - (FOUL - PUCK) * behind / (Move.Shoot.ALONG - 1))
     }
 }

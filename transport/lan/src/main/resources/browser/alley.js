@@ -23,6 +23,7 @@ const AHEAD = 1000;
 const [RIB, PUCK, WIDE, FOUL, LONG, MOST, PIT, PLATE] = [3, 13.5, 245, 262, 686, 500, 660, 18];
 const BACK = LONG + PLATE * Math.SQRT2;
 const ACROSS = [RIB + PUCK, WIDE / 2 - PUCK];
+const BEHIND = [PUCK, FOUL];
 
 // The opening in the walls and plates around the alleys, as seen over their rounded tops
 const OPENING = outline([[-WIDE / 2, 0], [WIDE / 2, 0], [WIDE / 2, BACK], [0, BACK + WIDE / 2], [-WIDE / 2, BACK]].map(([x, y]) => [x, seen([x, y, WALL])[1] - ROUNDED]));
@@ -32,8 +33,10 @@ const FINE = 2.5;
 
 const clamp = (value, least, most) => Math.min(Math.max(value, least), most);
 const isBehindFoul = ([x, y]) => x > RIB && x < WIDE / 2 && y > 0 && y < FOUL;
-const holding = ([x, y]) => [clamp(x, ...ACROSS), clamp(y, PUCK, FOUL)];
-const along = (x) => clamp(Math.round((x - ACROSS[0]) / (ACROSS[1] - ACROSS[0]) * (ALONG - 1)), 0, ALONG - 1);
+const holding = ([x, y]) => [clamp(x, ...ACROSS), clamp(y, ...BEHIND)];
+const thousandths = (part, whole) => clamp(Math.round(part / whole * (ALONG - 1)), 0, ALONG - 1);
+const along = (x) => thousandths(x - ACROSS[0], ACROSS[1] - ACROSS[0]);
+const behind = (y) => thousandths(BEHIND[1] - y, BEHIND[1] - BEHIND[0]);
 
 // The board as its host says it is, what this seat may push and what plays it, and the puck held, or let go on the board as it was then and
 // shown where it was until its host has it pushed
@@ -112,7 +115,7 @@ addEventListener('pointerdown', (down) => {
 
         trail.push(point(up));
         const [x, y] = flicked(trail);
-        const push = { ...offered, toward: toward(Math.atan2(x, y)), fast: Math.min(Math.round(Math.hypot(x, y) / PICTURE[2] * 1000), FASTEST), from: along(at[0]) };
+        const push = { ...offered, toward: toward(Math.atan2(x, y)), fast: Math.min(Math.round(Math.hypot(x, y) / PICTURE[2] * 1000), FASTEST), from: along(at[0]), behind: offered.behind === undefined ? undefined : behind(at[1]) };
         const letGo = { at, letGoOn: said };
 
         // Played, it shows the table again at once, and with it this board

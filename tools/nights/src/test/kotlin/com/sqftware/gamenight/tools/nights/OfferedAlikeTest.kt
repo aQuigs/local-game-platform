@@ -116,7 +116,7 @@ class OfferedAlikeTest {
             8 -> Move.Arrange(listOf(some, other).sorted().map { PiecePlace(from, it) } + PiecePlace(to, some), piles)
             9 -> Move.Use(Feature.entries.random(this))
             10 -> Move.Press(from, nextBoolean(), button = nextInt(2))
-            11 -> Move.Shoot(from, from = 0.takeIf { nextBoolean() })
+            11 -> Move.Shoot(from, from = 0.takeIf { nextBoolean() }, behind = 0.takeIf { nextBoolean() })
             12 -> Move.Tilt(from)
             13 -> Move.Touch(from, some, nextBoolean())
             else -> Move.Say("Pass", listOf(from).filter { nextBoolean() }, token = Token(0, "Key").takeIf { nextBoolean() })

@@ -29,7 +29,7 @@ class AlleyTest {
     private val ann = Seat(0)
     private val bob = Seat(1)
     private val id = PileId("board")
-    private val push = Move.Shoot(id, from = 0)
+    private val push = Move.Shoot(id, from = 0, behind = 0)
     private val played = mutableListOf<Pair<Seat, Move.Shoot>>()
 
     private fun show(offered: Move.Shoot?) = compose.show {
@@ -56,6 +56,8 @@ class AlleyTest {
         assertEquals(ann, seat)
         // 60 mm from the rib, on a foul line that a puck's middle keeps to from 16.5 mm to 109
         assertEquals("$move", 470f, checkNotNull(move.from).toFloat(), 3f)
+        // Let go 200 mm from the near wall, which a puck's middle keeps to from 13.5 mm to the foul line at 262
+        assertEquals("$move", 250f, checkNotNull(move.behind).toFloat(), 5f)
         assertTrue("$move", move.toward < 20 || move.toward > Move.Shoot.AROUND - 20)
         // 140 mm in a tenth of a second, of the 300 mm the board is drawn across
         assertEquals("$move", 4_667f, move.fast.toFloat(), 700f)
