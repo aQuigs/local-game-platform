@@ -16,7 +16,6 @@ import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -259,11 +258,5 @@ private class DeskDrawing(private val scope: DrawScope, private val pictures: Ma
 
         scope.drawPath(cast, ink)
         for (wide in 1..3) scope.drawPath(cast, ink, style = Stroke(soft * wide))
-    }
-
-    private fun outline(points: List<Offset>) = Path().apply {
-        moveTo(points[0].x, points[0].y)
-        for (point in points.drop(1)) lineTo(point.x, point.y)
-        close()
     }
 }

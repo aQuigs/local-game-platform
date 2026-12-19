@@ -239,10 +239,10 @@ class CueTest {
     }
 
     @Test
-    fun anAlleyIsHeardHalfwayThroughItsGlideAsPucksHitSomethingOrDropIntoThePitAndARoundIsTakenUpSilent() {
+    fun anAlleyIsHeardHalfwayThroughItsGlideAsPucksHitSomethingButACushionOrDropIntoThePitAndARoundIsTakenUpSilent() {
         val rolled = puck.copy(y = 3_000)
 
-        assertHeardGliding(alley(puck), alley(rolled, clacks = 1, bumps = 1, knocks = 1), Cue.BORDER_KNOCKED to 33, Cue.STONE_MOVED to 33, Cue.WALL_HIT to 33)
+        assertHeardGliding(alley(puck), alley(rolled, clacks = 1, bumps = 1, knocks = 1), Cue.BORDER_KNOCKED to 33, Cue.WALL_HIT to 33)
         assertHeardGliding(alley(rolled), alley(rolled.copy(x = -600, y = 300), drops = 1), Cue.DROP to 33)
         assertHeardGliding(alley(rolled), alley())
     }
@@ -855,7 +855,7 @@ class TableCuesTest {
         val link = WrittenLink(alley(puck))
         follow(link, setsOff = { delay(1_000) })
 
-        show(link, alley(puck.copy(y = 3_000), bumps = 1))
+        show(link, alley(puck.copy(y = 3_000), knocks = 1))
         advanceTimeBy(2_000)
         assertEquals(emptyList<Heard>(), cues.heard)
     }
