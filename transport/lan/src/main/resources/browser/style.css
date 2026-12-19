@@ -2115,6 +2115,8 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
 .desk-board canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.18); }
 /* As tall to its width as the canvas in ring.js */
 .ring-board canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.4); }
+/* As tall as wide, as the canvas in icetray.js */
+.ice-tray canvas { width: min(100cqw, 100cqh - 2.4rem); }
 .alley canvas { width: min(100cqw, (100cqh - 2.4rem) * 300 / 803); background: url(alley.webp) 0 0 / 100%; cursor: grab; }
 .table:has(.maze) .shared { justify-content: flex-start; }
 /* Every seat's maze, as wide to its height as maze.webp, over how far it got: one's own as large as fits under the row of the others', each at most a third of the width */

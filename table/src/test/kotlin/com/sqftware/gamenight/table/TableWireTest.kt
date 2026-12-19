@@ -42,6 +42,8 @@ class TableWireTest {
             Move.Press(PileId("lenses"), button = 4) to """{"type":"press","pile":{"name":"lenses"},"button":4}""",
             Move.Tilt(PileId("board", Seat(1))) to """{"type":"tilt","pile":{"name":"board","seat":1}}""",
             Move.Tilt(PileId("board", Seat(1)), aside = 250, ahead = -1000) to """{"type":"tilt","pile":{"name":"board","seat":1},"aside":250,"ahead":-1000}""",
+            Move.Strike(PileId("tray"), 4) to """{"type":"strike","pile":{"name":"tray"},"position":4}""",
+            Move.Strike(PileId("tray"), 4, x = 3480, y = 510, fast = 2600) to """{"type":"strike","pile":{"name":"tray"},"position":4,"x":3480,"y":510,"fast":2600}""",
             Move.Point(Seat(1)) to """{"type":"point","seat":1}""",
             Move.Write("Guess", 2, 5) to """{"type":"write","word":"Guess","least":2,"most":5}""",
             Move.Write("Guess", 2, 5, spaced = true, text = "A B") to """{"type":"write","word":"Guess","least":2,"most":5,"spaced":true,"text":"A B"}""",
@@ -351,6 +353,17 @@ class TableWireTest {
             """{"type":"alley","pucks":[{"dye":"RED","x":-470,"y":1460}],"inHand":["BLUE"],"slides":[120,0],"clacks":1,"bumps":2}""",
             written(alley),
         )
+    }
+
+    @Test
+    fun anIceTrayIsWrittenLikeThis() {
+        assertEquals("""{"type":"iceTray"}""", written(IceTray()))
+        assertEquals(
+            """{"type":"iceTray","figure":{"x":3000,"y":3000,"down":1400,"lean":900},"target":7,"strikes":3,"x":2480,"y":510,"hits":[12,40]}""",
+            written(IceTray(IcePose(3000, 3000, down = 1400, lean = 900), target = 7, strikes = 3, x = 2480, y = 510, hits = listOf(12, 40))),
+        )
+        assertEquals("""{"type":"iceBlock","at":{"x":500,"y":5500}}""", written(IceBlock(IcePose(500, 5500))))
+        assertEquals("""{"type":"iceBlock","at":{"x":3000,"y":3000,"down":212,"tip":-35},"isBig":true}""", written(IceBlock(IcePose(3000, 3000, down = 212, tip = -35), isBig = true)))
     }
 
     @Test

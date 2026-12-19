@@ -84,6 +84,7 @@ import com.sqftware.gamenight.ui.table.pieceTag
 import com.sqftware.gamenight.ui.table.seatTag
 import com.sqftware.gamenight.ui.table.pileTag
 import com.sqftware.gamenight.ui.table.ShooterDown
+import com.sqftware.gamenight.ui.table.iceSeenAt
 import com.sqftware.gamenight.ui.table.pressedFor
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import java.io.File
@@ -349,6 +350,13 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
             val from = Offset(centerX, height * 0.85f)
 
             swipe(from, from + Offset(move.aside.toFloat(), -move.ahead.toFloat()) * (width / 10_000f), durationMillis = 100)
+        }
+
+        // Down from where the mallet is to land, on the block it is for
+        is Move.Strike -> onNodeWithTag(pileTag(move.pile)).performTouchInput {
+            val from = iceSeenAt(move.x, move.y) * width.toFloat()
+
+            swipe(from, from + Offset(0f, move.fast * (width / 1000f) * 0.05f), durationMillis = 50)
         }
 
         // Hard as for TalkBack, since a finger presses hard only on its seat's own button, which the move does not tell

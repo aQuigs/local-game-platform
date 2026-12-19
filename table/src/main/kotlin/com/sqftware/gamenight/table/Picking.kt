@@ -59,6 +59,9 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     /** Every button that can be pressed. */
     val presses = mutableListOf<Move.Press>()
 
+    /** One for each piece that can be hit. */
+    val strikes = mutableListOf<Move.Strike>()
+
     private val resting = picked?.takeIf { isWaitedOn && piles[it.from] == it.among }?.run { offered.filter { it is Move.Play && this in it } }.orEmpty()
 
     init {
@@ -81,6 +84,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
                 is Move.Press -> presses += move
                 is Move.Shoot -> shots += move
                 is Move.Tilt -> tilts += move
+                is Move.Strike -> strikes += move
                 is Move.Touch -> spots += move
             }
         }

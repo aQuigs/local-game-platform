@@ -377,3 +377,9 @@
 136 type LensPress lenses
 137 shoot behind:Int?=
 139 FromHost.showing isFirst:Boolean=
+135 IcePose down:Int= lean:Int= tip:Int= x:Int y:Int
+135 PieceKind ICE_TRAY
+135 iceBlock at:IcePose isBig:Boolean=
+135 iceTray figure:IcePose?= hits:list<Int>= strikes:Int= target:Int?= x:Int= y:Int=
+135 strike fast:Int= pile:PileId position:Int x:Int= y:Int=
+135 type IcePose iceBlock iceTray strike

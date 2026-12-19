@@ -1,0 +1,311 @@
+<!doctype html>
+<!--
+Models the classic Don't Break the Ice (Schaper, then Milton Bradley): the bright blue frame with its flat rim, apron and four flared corner
+legs, the red Ice Man in his bobble hat and parka, and a yellow mallet with a flared foot and a disc to hold, after a photo of a 2006 game
+(commons.wikimedia.org/wiki/File:Don't_Break_the_Ice.jpg, Jenni Schalk, CC BY 2.0). The white cubes are drawn by the app as they move.
+Open this with #icetray (the frame behind the ice, and beside it what of it is in front), #iceman or #icemallet and save the canvas, whose
+background is clear, for app/src/main/res/drawable-nodpi as webp, or with #look to see it all loaded. All is measured in sides of a small cube
+from the inner near-left corner at the top of the ice, to the right, away and up, and seen as in IceTrayBoard.kt.
+-->
+<meta charset="utf-8">
+<style>body { margin: 0; background: #1f6b46; } canvas { display: block; }</style>
+<canvas></canvas>
+<script>
+// As in IceTrayBoard.kt: the picture, the eye, and how it looks down
+const ACROSS = 1000, HIGH = 1000, CX = 500, CY = 480, FOCAL = 1800;
+const EYE = [3, -7.2, 13], SIN = 0.8192, COS = 0.5736;
+// As in IceTray.kt
+const N = 6, WALL = 0.7, FLOOR = 2.4;
+const RIM = 0.45, ROUND = 0.18, SPLAY = 0.26;
+
+// Where the figure and the mallet are in their pictures, from its feet and from under its foot, and how many pixels to a side
+const MAN = [-0.8, -1.75, 1.6, 1.9], MALLET = [-0.3, -2.75, 1.6, 2.95], FINE = 240;
+
+const BLUE = [24, 132, 216], RED = [222, 36, 28], YELLOW = [250, 204, 34], ICE = [244, 247, 250];
+const LIGHT = norm([-0.45, -0.5, 0.74]);
+const CORNERS = [[-1, 1], [1, 1], [-1, -1], [1, -1]];
+
+function norm(a) { const long = Math.hypot(...a); return a.map((v) => v / long); }
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const sub = (a, b) => a.map((v, i) => v - b[i]);
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const depth = ([x, y, z]) => (y - EYE[1]) * COS - (z - EYE[2]) * SIN;
+const see = (p) => [CX + FOCAL * (p[0] - EYE[0]) / depth(p), CY - FOCAL * ((p[1] - EYE[1]) * SIN + (p[2] - EYE[2]) * COS) / depth(p)];
+const ink = (color, lit = 1, alpha = 1) => `rgba(${color.map((c) => Math.round(Math.min(255, c * lit))).join(',')},${alpha})`;
+
+const canvas = document.querySelector('canvas');
+const pen = canvas.getContext('2d');
+
+// A flat face seen from its front, lit from the near left and above, darker the farther under the frame it is
+function face(faces, points, color, { lit, under = true } = {}) {
+    const middle = points.reduce((sum, p) => sum.map((v, i) => v + p[i] / points.length), [0, 0, 0]);
+    const out = norm(cross(sub(points[1], points[0]), sub(points[2], points[0])));
+    if (dot(out, sub(EYE, middle)) <= 0) return;
+
+    const shade = lit ?? 0.5 + 0.55 * Math.max(0, dot(out, LIGHT));
+    const dim = under ? 1 - 0.45 * Math.min(1, Math.max(0, (-middle[2] - WALL) / (FLOOR - WALL))) : 1;
+    faces.push({ far: depth(middle), points, fill: ink(color, shade * dim) });
+}
+
+function paint(faces) {
+    for (const { points, fill } of faces.sort((a, b) => b.far - a.far)) {
+        pen.beginPath();
+        points.map(see).forEach(([x, y]) => pen.lineTo(x, y));
+        pen.closePath();
+        pen.fillStyle = pen.strokeStyle = fill;
+        pen.lineWidth = 0.8;
+        pen.fill();
+        pen.stroke();
+    }
+}
+
+// The outline of a square so far out from the opening, its corners rounded, counterclockwise from the near left as seen from above
+function ring(out, round = ROUND, z = 0) {
+    const points = [];
+    const corners = [[-out, -out, 180], [N + out, -out, 270], [N + out, N + out, 0], [-out, N + out, 90]];
+    for (const [x, y, from] of corners) {
+        const [cx, cy] = [x + Math.sign(N / 2 - x) * round, y + Math.sign(N / 2 - y) * round];
+        for (let step = 0; step <= 6; step++) {
+            const angle = (from + step * 15) * Math.PI / 180;
+            points.push([cx + round * Math.cos(angle), cy + round * Math.sin(angle), z]);
+        }
+    }
+    return points;
+}
+
+// A band between two outlines of as many points, each part of it a face
+function band(faces, lower, upper, color, options) {
+    for (let i = 0; i < lower.length; i++) {
+        const next = (i + 1) % lower.length;
+        face(faces, [lower[i], lower[next], upper[next], upper[i]], color, options);
+    }
+}
+
+// A flat piece seen from either side: its face that looks `out`, and its back, which is in the shade
+function plate(faces, points, out, options) {
+    const turned = dot(cross(sub(points[1], points[0]), sub(points[2], points[0])), out) > 0 ? points : [...points].reverse();
+
+    face(faces, turned, BLUE, options);
+    face(faces, [...turned].reverse(), BLUE, { lit: 0.46 });
+}
+
+// One corner leg: two plates that meet at the corner, each wide under the apron and narrow at its foot, which stands a little farther out on a
+// pad. Of a near leg, only the plate that faces the eye is in front of the ice: the other runs away under the frame
+function leg(faces, [sx, sy], isFront) {
+    if (sy > 0 && isFront) return;
+
+    const corner = [sx < 0 ? -RIM : N + RIM, sy < 0 ? -RIM : N + RIM];
+    const foot = [corner[0] + sx * SPLAY, corner[1] + sy * SPLAY];
+    const [top, low, wide, narrow] = [-WALL, -FLOOR, 1.2, 0.4];
+
+    for (const [ax, ay] of [[-sx, 0], [0, -sy]]) {
+        if (sy < 0 && (ay !== 0) === isFront) continue;
+        const points = [[corner[0], corner[1], top], [corner[0] + ax * wide, corner[1] + ay * wide, top], [foot[0] + ax * narrow, foot[1] + ay * narrow, low], [foot[0], foot[1], low]];
+
+        plate(faces, points, [sx * Math.abs(ay), sy * Math.abs(ax), 0.1], { under: sy > 0 });
+    }
+    const pad = [[0, 0], [-sx * 0.5, 0], [-sx * 0.5, sy * 0.1], [sx * 0.1, sy * 0.1], [sx * 0.1, -sy * 0.5], [0, -sy * 0.5]].map(([x, y]) => [foot[0] + x, foot[1] + y, low + 0.06]);
+    if (sy > 0 || isFront) face(faces, sx * sy > 0 ? pad : [...pad].reverse(), BLUE, { lit: 0.9, under: false });
+}
+
+function fill(points, color) {
+    pen.beginPath();
+    points.map(see).forEach(([x, y]) => pen.lineTo(x, y));
+    pen.closePath();
+    pen.fillStyle = color;
+    pen.fill();
+}
+
+function line(points, color, wide) {
+    pen.beginPath();
+    points.map(see).forEach(([x, y]) => pen.lineTo(x, y));
+    pen.strokeStyle = color;
+    pen.lineWidth = wide;
+    pen.lineJoin = pen.lineCap = 'round';
+    pen.stroke();
+}
+
+// The frame: what is behind the ice and under it, or what is in front of it, which is its near side with the legs there
+function frame(isFront) {
+    const faces = [];
+    const outer = ring(RIM);
+    const [near, far] = [outer.slice(0, 14), outer.slice(14)];
+    const rim = ink(BLUE, 1.05);
+
+    if (isFront) {
+        const apron = ring(RIM, ROUND, -WALL);
+
+        for (const signs of CORNERS) leg(faces, signs, true);
+        band(faces, apron, outer, BLUE, { under: false });
+        paint(faces);
+        fill([[-RIM, 0, 0], ...near, [N + RIM, 0, 0]], rim);
+        line(near, 'rgba(196, 230, 255, 0.8)', 2.4);
+        line([[0, 0, 0], [N, 0, 0]], 'rgba(10, 66, 128, 0.6)', 2);
+        return;
+    }
+
+    // What the frame and the ice keep the light from, on the table
+    fill(ring(RIM + 0.3, 0.6, -FLOOR), 'rgba(6, 24, 16, 0.36)');
+    for (const signs of CORNERS) leg(faces, signs, false);
+
+    // The walls of the opening, as far down as the apron
+    for (const [from, to] of [[[0, 0], [0, N]], [[0, N], [N, N]], [[N, N], [N, 0]]]) {
+        face(faces, [[...from, 0], [...from, -WALL], [...to, -WALL], [...to, 0]], BLUE, { lit: from[0] === to[0] ? 0.62 : 0.5, under: false });
+    }
+    paint(faces);
+    fill([[N + RIM, 0, 0], ...far, [-RIM, 0, 0], [0, 0, 0], [0, N, 0], [N, N, 0], [N, 0, 0]], rim);
+    line(far, 'rgba(196, 230, 255, 0.55)', 1.8);
+    line([[0, 0, 0], [0, N, 0], [N, N, 0], [N, 0, 0]], 'rgba(10, 66, 128, 0.6)', 2);
+}
+
+// A cube where it lies, for a look at the whole
+function cube(faces, [x, y], size, down = 0) {
+    const [x1, y1, top, low] = [x + size, y + size, -down, -down - 1];
+    face(faces, [[x, y, top], [x1, y, top], [x1, y1, top], [x, y1, top]], ICE, { lit: 1 });
+    face(faces, [[x, y, low], [x1, y, low], [x1, y, top], [x, y, top]], ICE);
+    face(faces, [[x1, y, low], [x1, y1, low], [x1, y1, top], [x1, y, top]], ICE);
+    face(faces, [[x, y1, low], [x, y, low], [x, y, top], [x, y1, top]], ICE);
+}
+
+// A soft-edged shape of one color, lit from the upper left
+function shape(path, color, [x, y, r], { edge = 0.55 } = {}) {
+    const fill = pen.createRadialGradient(x - r * 0.35, y - r * 0.45, r * 0.08, x, y, r * 1.25);
+    fill.addColorStop(0, ink(color, 1.22));
+    fill.addColorStop(0.55, ink(color));
+    fill.addColorStop(1, ink(color, 0.66));
+    pen.fillStyle = fill;
+    pen.strokeStyle = ink(color, edge);
+    pen.lineWidth = 0.022;
+    pen.lineJoin = 'round';
+    pen.fill(path);
+    pen.stroke(path);
+}
+
+const oval = (x, y, rx, ry, turn = 0) => { const path = new Path2D(); path.ellipse(x, y, rx, ry, turn, 0, 7); return path; };
+const limb = (points, wide) => {
+    const path = new Path2D();
+    const [[ax, ay], [bx, by]] = points;
+    const long = Math.hypot(bx - ax, by - ay), [nx, ny] = [-(by - ay) / long * wide, (bx - ax) / long * wide];
+    path.moveTo(ax + nx, ay + ny);
+    path.lineTo(bx + nx * 0.8, by + ny * 0.8);
+    path.arc(bx, by, wide * 0.8, Math.atan2(ny, nx), Math.atan2(-ny, -nx), true);
+    path.lineTo(ax - nx, ay - ny);
+    path.arc(ax, ay, wide, Math.atan2(-ny, -nx), Math.atan2(ny, nx), true);
+    return path;
+};
+
+// The Ice Man, seen from the front and a little above: on skates, his legs apart, in a parka with its hem, his arms out with mittens to keep his
+// balance, and a round head in a cap with a bobble
+function man() {
+    for (const side of [-1, 1]) {
+        // The blade of a skate under its boot
+        pen.fillStyle = ink(RED, 0.55);
+        pen.fill(new Path2D(`M ${side * 0.03} -0.05 L ${side * 0.47} -0.05 Q ${side * 0.5} 0 ${side * 0.44} 0 L ${side * 0.03} 0 Z`));
+        shape(limb([[side * 0.15, -0.52], [side * 0.21, -0.2]], 0.115), RED, [side * 0.18, -0.34, 0.3]);
+        shape(new Path2D(`M ${side * 0.08} -0.22 Q ${side * 0.07} -0.06 ${side * 0.12} -0.05 L ${side * 0.42} -0.05 Q ${side * 0.45} -0.13 ${side * 0.32} -0.17 L ${side * 0.31} -0.24 Z`), RED, [side * 0.24, -0.14, 0.24]);
+    }
+    for (const side of [-1, 1]) {
+        shape(limb([[side * 0.24, -0.98], [side * 0.6, -1.1]], 0.095), RED, [side * 0.4, -1.04, 0.3]);
+        shape(oval(side * 0.68, -1.13, 0.105, 0.095), RED, [side * 0.68, -1.13, 0.12]);
+    }
+    const coat = new Path2D('M -0.29 -1.1 Q -0.37 -0.8 -0.35 -0.5 Q 0 -0.4 0.35 -0.5 Q 0.37 -0.8 0.29 -1.1 Q 0 -1.2 -0.29 -1.1 Z');
+    shape(coat, RED, [0, -0.8, 0.5]);
+    shape(new Path2D('M -0.365 -0.56 Q 0 -0.46 0.365 -0.56 L 0.36 -0.46 Q 0 -0.36 -0.36 -0.46 Z'), RED, [0, -0.5, 0.45], { edge: 0.5 });
+    shape(oval(0, -1.3, 0.21, 0.2), RED, [0, -1.3, 0.24]);
+    shape(new Path2D('M -0.22 -1.36 Q -0.2 -1.6 0 -1.6 Q 0.2 -1.6 0.22 -1.36 Q 0 -1.44 -0.22 -1.36 Z'), RED, [0, -1.5, 0.26]);
+    shape(oval(0, -1.64, 0.075, 0.07), RED, [0, -1.64, 0.09]);
+
+    // His face, pressed into the same red
+    pen.fillStyle = ink(RED, 0.5);
+    for (const side of [-1, 1]) pen.fill(oval(side * 0.075, -1.31, 0.022, 0.026));
+    pen.strokeStyle = ink(RED, 0.5);
+    pen.lineWidth = 0.018;
+    pen.beginPath();
+    pen.arc(0, -1.27, 0.08, 0.6, 2.55);
+    pen.stroke();
+}
+
+// A mallet as it stands on a block, seen from above and in front, its stick leaning a little to the right: a flared foot to hit with, and a disc to hold
+function mallet() {
+    const [topX, topY] = [1.05, -2.55];
+    const long = Math.hypot(topX, topY), [nx, ny] = [-topY / long, topX / long];
+    const along = (far, wide) => [[topX * far + nx * wide, topY * far + ny * wide], [topX * far - nx * wide, topY * far - ny * wide]];
+    const shaft = new Path2D();
+    const flare = new Path2D();
+    const grade = pen.createLinearGradient(-nx * 0.2, -ny * 0.2, nx * 0.2, ny * 0.2);
+    grade.addColorStop(0, ink(YELLOW, 1.12));
+    grade.addColorStop(1, ink(YELLOW, 0.74));
+
+    for (const [x, y] of [along(0.12, 0.05)[0], along(1, 0.04)[0], along(1, 0.04)[1], along(0.12, 0.05)[1]]) shaft.lineTo(x, y);
+    shaft.closePath();
+    flare.moveTo(...along(0.2, 0.055)[0]);
+    flare.quadraticCurveTo(...along(0.07, 0.075)[0], 0.24, -0.02);
+    flare.lineTo(-0.24, -0.02);
+    flare.quadraticCurveTo(...along(0.07, 0.075)[1], ...along(0.2, 0.055)[1]);
+    flare.closePath();
+
+    shape(oval(0, 0, 0.24, 0.165), YELLOW, [0, 0, 0.26], { edge: 0.6 });
+    for (const path of [shaft, flare]) {
+        pen.fillStyle = grade;
+        pen.strokeStyle = ink(YELLOW, 0.6);
+        pen.lineWidth = 0.022;
+        pen.lineJoin = 'round';
+        pen.fill(path);
+        pen.stroke(path);
+    }
+    shape(oval(topX, topY, 0.2, 0.14), YELLOW, [topX, topY, 0.22], { edge: 0.6 });
+}
+
+function size(wide, high) {
+    canvas.width = wide;
+    canvas.height = high;
+}
+
+function billboard([x, y, wide, high], draw) {
+    size(wide * FINE, high * FINE);
+    pen.setTransform(FINE, 0, 0, FINE, -x * FINE, -y * FINE);
+    draw();
+}
+
+const pictures = {
+    icetray() {
+        size(2 * ACROSS, HIGH);
+        frame(false);
+        pen.translate(ACROSS, 0);
+        frame(true);
+    },
+    iceman: () => billboard(MAN, man),
+    icemallet: () => billboard(MALLET, mallet),
+
+    // The frame with the ice in it, a few blocks sunk or on the table, the figure on the big one and the mallet down on a block
+    look() {
+        size(ACROSS, HIGH);
+        frame(false);
+        const out = ['1,1', '4,1', '4,3', '0,4'], sunk = { '1,4': 0.3, '5,2': 0.55 };
+        const lying = [], faces = [];
+        for (let row = N - 1; row >= 0; row--) for (let column = 0; column < N; column++) {
+            const isBig = column >= 2 && column < 4 && row >= 2 && row < 4;
+            if (isBig && (column !== 2 || row !== 2)) continue;
+            if (out.includes(`${column},${row}`)) cube(lying, [column, row], 1, FLOOR - 1);
+            else cube(faces, [column, row], isBig ? 2 : 1, sunk[`${column},${row}`] ?? 0);
+        }
+        paint(lying);
+        paint(faces);
+
+        const stand = (at, [x, y, wide, high], draw) => {
+            const [sx, sy] = see(at), unit = FOCAL / depth(at);
+            pen.save();
+            pen.translate(sx, sy);
+            pen.scale(unit, unit);
+            draw();
+            pen.restore();
+        };
+        stand([3, 3, 0], MAN, man);
+        frame(true);
+        stand([1.5, 4.5, -0.3], MALLET, mallet);
+    },
+};
+
+addEventListener('hashchange', () => location.reload());
+pictures[location.hash.slice(1) || 'look']();
+</script>

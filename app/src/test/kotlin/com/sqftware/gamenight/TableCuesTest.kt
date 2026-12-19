@@ -24,6 +24,8 @@ import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.DiscSize
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Flap
+import com.sqftware.gamenight.table.IcePose
+import com.sqftware.gamenight.table.IceTray
 import com.sqftware.gamenight.table.Lenses
 import com.sqftware.gamenight.table.Maze
 import com.sqftware.gamenight.table.Move
@@ -116,6 +118,8 @@ private fun lenses(vararg signals: Int, isBuzzing: Boolean = false) = shown().co
 private fun alley(vararg pucks: Alley.Puck, clacks: Int = 0, bumps: Int = 0, knocks: Int = 0, drops: Int = 0) = shown().copy(
     view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Alley(pucks.toList(), clacks = clacks, bumps = bumps, knocks = knocks, drops = drops)), kind = PieceKind.ALLEY))),
 )
+
+private fun ice(tray: IceTray) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(tray), kind = PieceKind.ICE_TRAY))))
 
 /** A board with a pawn and a [tower] on it, or if that is out with its keypad, once it has done so many [things], while a seat has so many [keys]. */
 private fun towered(tower: Tower, things: Int, keys: Int = 1): Snapshot {
@@ -236,6 +240,19 @@ class CueTest {
         assertHeardGliding(maze(x = 900, hole = 3, knocks = 2), maze(round = 1))
         assertHeardGliding(maze(x = 900), maze(round = 1))
         assertHeardGliding(maze(round = 1), maze(x = 50, round = 1), Cue.ROLLING to 0)
+    }
+
+    @Test
+    fun aFrameOfIceIsHeardAsAMalletLandsAsEachBlockComesDownAndOnceItsFigureLiesFlat() {
+        val struck = IceTray(strikes = 1, x = 500, y = 500)
+        val falling = struck.copy(figure = IcePose(3_000, 3_000, down = 1_400, lean = 300, tip = 100))
+
+        assertHeardGliding(ice(IceTray()), ice(struck), Cue.ICE_STRUCK to 240)
+        assertHeardGliding(ice(struck), ice(struck.copy(hits = listOf(12, 40))), Cue.ICE_LANDED to 12, Cue.ICE_LANDED to 40)
+        // Not again while nothing changes
+        assertHeardGliding(ice(struck.copy(hits = listOf(12))), ice(struck.copy(hits = listOf(12))))
+        assertHeardGliding(ice(struck), ice(falling))
+        assertHeardGliding(ice(falling), ice(falling.copy(figure = IcePose(3_000, 3_000, down = 1_400, lean = 850, tip = 300))), Cue.FIGURE_FELL to 33)
     }
 
     @Test
