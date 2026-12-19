@@ -115,7 +115,7 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
         assertTrue("$taps", taps.all { it in 3..16 } && taps.average() in 4.0..10.0)
     }
 
-    /** About 15 degrees half down and 20 to 25 a whole side down, where it hangs from the edges that are still pinched. */
+    /** Films show about 15 degrees half down and 20 to 25 a whole side down. A tap near the middle of a block leaves it short of the room it has, so less on average. */
     @Test
     fun aBlockTiltsMoreTheFurtherItSinks() {
         val tilts = (1L..8L).flatMap { seed -> round(seed).map { it.after }.flatMap { state -> state.left().map { state.down(it) to state.tilt(it) } } }
