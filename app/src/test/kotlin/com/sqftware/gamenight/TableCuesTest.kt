@@ -24,6 +24,7 @@ import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.DiscSize
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Flap
+import com.sqftware.gamenight.table.Lenses
 import com.sqftware.gamenight.table.Maze
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -105,6 +106,11 @@ private fun checkers(count: Int) = shown().copy(view = TableView(listOf(PileView
 private fun set(prop: Prop, times: Int) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(prop), kind = PieceKind.PROP, rolls = listOf(times)))))
 
 private val puck = Alley.Puck(Dye.RED, 600, 2_620)
+
+/** Lenses that light [signals], or buzz. */
+private fun lenses(vararg signals: Int, isBuzzing: Boolean = false) = shown().copy(
+    view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Lenses(signals.toList(), 480, 90, isBuzzing = isBuzzing)), kind = PieceKind.LENSES))),
+)
 
 /** An alley that [pucks] lie on, once they have been heard to hit each other, a cushion or a wall, and to drop into the pit so many times. */
 private fun alley(vararg pucks: Alley.Puck, clacks: Int = 0, bumps: Int = 0, knocks: Int = 0, drops: Int = 0) = shown().copy(
@@ -631,6 +637,17 @@ class TableCuesTest {
         assertEquals(listOf(Cue.BALL_ROLLED), cues.heard)
         runCurrent()
         assertEquals(listOf(Cue.BALL_ROLLED, Cue.BALL_STRUCK), cues.heard)
+    }
+
+    @Test
+    fun lensesBuzzOnceAsTheyStartToWhetherOrNotTheyLightAnything() = runTest {
+        val link = WrittenLink(lenses())
+        follow(link)
+
+        listOf(lenses(isBuzzing = true), lenses(1, isBuzzing = true), lenses(), lenses(2, isBuzzing = true)).forEach { show(link, it) }
+        wait(3)
+
+        assertEquals(listOf(Cue.RAZZ, Cue.RAZZ), cues.heard)
     }
 
     @Test

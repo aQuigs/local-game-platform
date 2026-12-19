@@ -68,7 +68,7 @@ export class Line {
     play(move) {
         const { match, version, moves, offeredSince, promptedSince } = this.state.showing;
         // A play made from a pick is a copy of the one offered
-        const shown = promptedSince && this.#shownAt(promptedSince[moves.findIndex((offered) => covers(offered, move))] ?? offeredSince);
+        const shown = this.#shownAt(promptedSince?.[moves.findIndex((offered) => covers(offered, move))] ?? offeredSince);
 
         this.#send({ type: 'play', match, seen: version, move, after: shown && Math.round(performance.now() - shown) });
 
@@ -80,7 +80,10 @@ export class Line {
     }
 
     use(feature) {
-        this.#send({ type: 'use', match: this.state.showing.match, feature });
+        const { match, offeredSince } = this.state.showing;
+        const shown = this.#shownAt(offeredSince);
+
+        this.#send({ type: 'use', match, feature, after: shown && Math.round(performance.now() - shown) });
     }
 
     /** Shows the host's last view again, without what was made here and is not yet answered. */

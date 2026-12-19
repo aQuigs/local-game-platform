@@ -21,7 +21,7 @@ sealed interface Piece {
             is Card, is ColorCard, is PrintedCard, is PictureCard, is Deed, is Badge, is Phrase, is Headshot, is WordCard -> true
             is Die, is LetterDie, is Pig, is Domino, is NumberTile, is MahjongTile, is Triomino -> true
             is Checker, is Chessman, is Block, is Mark, is Token, is Coin, is CasinoChip, is Spoon, is Car, is Peg, is Spinner, is Arrow -> true
-            is Written, is Gallows, is Sketch, is Pen, is Line, is Initial, is Pond, is Tube, is Stick, is SpringTray, is Disc, is Desk, is Yard, is Ring, is Maze, is Alley, is Mat, is Panel, is Prop -> true
+            is Written, is Gallows, is Sketch, is Pen, is Line, is Initial, is Pond, is Tube, is Stick, is SpringTray, is Disc, is Desk, is Yard, is Ring, is Maze, is Alley, is Mat, is Lenses, is Panel, is Prop -> true
         }
 }
 
@@ -159,6 +159,9 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
 
     /** A section of a board, laid beside those already down as play goes on: a [Token] as large as its place, turned as it says, under all that lies on it. */
     SECTION,
+
+    /** Drawn by itself, as a pond is. */
+    LENSES,
 }
 
 @Serializable

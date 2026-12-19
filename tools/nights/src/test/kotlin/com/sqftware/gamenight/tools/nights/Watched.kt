@@ -201,6 +201,8 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
 
     override fun timer(state: Step<S>) = game.timer(state.state)
 
+    override fun timerFrom(state: Step<S>) = game.timerFrom(state.state)
+
     override fun isDeadline(state: Step<S>) = game.isDeadline(state.state)
 
     override fun showsTimer(state: Step<S>) = false

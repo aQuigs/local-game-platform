@@ -93,6 +93,7 @@ import com.sqftware.gamenight.games.scrabble.Scrabble
 import com.sqftware.gamenight.games.sequence.Sequence
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.shutthebox.ShutTheBox
+import com.sqftware.gamenight.games.simon.Simon
 import com.sqftware.gamenight.games.skipbo.SkipBo
 import com.sqftware.gamenight.games.slapjack.Slapjack
 import com.sqftware.gamenight.games.snap.Snap
@@ -210,6 +211,7 @@ val Catalog: List<Game<*>> = listOf(
     Sequence,
     Shithead,
     ShutTheBox,
+    Simon,
     SkipBo,
     Slapjack,
     Snap,

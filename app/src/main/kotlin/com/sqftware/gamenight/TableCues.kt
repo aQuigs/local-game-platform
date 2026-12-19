@@ -7,6 +7,7 @@ import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.table.Alley
+import com.sqftware.gamenight.table.Lenses
 import com.sqftware.gamenight.table.Maze
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PanelMake
@@ -123,7 +124,7 @@ private fun motor(left: Int) = when {
 
 /**
  * What is heard, as `later` in `heard.js` has it, of the marbles of a tube as they hit something, of chips that bets were paid as they go on to
- * whoever bet them, and of what a board that glides from one view to the next is seen to do as it glides.
+ * whoever bet them, of what a board that glides from one view to the next is seen to do as it glides, and of lenses as they start to buzz.
  */
 internal fun later(was: TableView, shown: TableView): List<Pair<Cue, Int>> {
     val (before, now) = comparable(was, shown)
@@ -131,7 +132,8 @@ internal fun later(was: TableView, shown: TableView): List<Pair<Cue, Int>> {
     val goOn = paid(before, now).isNotEmpty()
     val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + glided(before, now, Maze::heard) + glided(before, now, Pond::heard)
 
-    return (are - were.toSet()).flatMap { it.hits }.map { Cue.MARBLE_STRUCK to it } + listOfNotNull((Cue.CHIPS_MOVED to GOES_ON).takeIf { goOn }) + gliding.distinct()
+    return (are - were.toSet()).flatMap { it.hits }.map { Cue.MARBLE_STRUCK to it } + listOfNotNull((Cue.CHIPS_MOVED to GOES_ON).takeIf { goOn }) + gliding.distinct() +
+        wholes<Lenses>(before, now).filter { (then, lenses) -> lenses.isBuzzing && !then.isBuzzing }.map { Cue.RAZZ to 0 }
 }
 
 /** What the table's timer is heard to tick with, and every so many milliseconds, if it ticks, as `ticking` in `heard.js` has it. One wound up by hand sounds like clockwork. */
@@ -270,7 +272,7 @@ private fun PieceKind.heard(dice: Int): Cue? = when (this) {
     PieceKind.PIG -> Cue.PIGS_ROLLED
     PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN
     PieceKind.SPINNER, PieceKind.MAT -> Cue.WHEEL_SPUN
-    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.PROP, PieceKind.WHEEL -> null
+    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.LENSES, PieceKind.PROP, PieceKind.WHEEL -> null
 }
 
 private val Sound.cue: Cue get() = when (this) {
@@ -330,6 +332,13 @@ class TableCues(private val settings: () -> CueSettings) {
 
     /** Gives what only this phone's player hears with [cues], as a touch that plays nothing. */
     fun hear(heard: Heard, cues: Cues) = cues.give(heard)
+
+    /** Keeps [heard] heard with [cues], as round and round as a lens is lit, until what this gives is called. */
+    fun hold(heard: Heard, cues: Cues): () -> Unit {
+        cues.keep(heard, loudness(heard), 1f)
+
+        return { cues.keep(heard, 0f, 1f) }
+    }
 
     /** Has [cues] stand by through each game of [games], if they are to be heard. */
     suspend fun standBy(games: Flow<List<SeatLink>>, cues: Cues) = games.map { it.isNotEmpty() && settings().sound }.distinctUntilChanged().collectLatest { heard ->
@@ -442,10 +451,11 @@ class TableCues(private val settings: () -> CueSettings) {
 
     /** Keeps pucks heard rolling [fast], as `rolling` has it: louder as they go faster, up to as loud as recorded, and quicker, as the page's `main.js` has it. */
     private fun Cues.roll(fast: Double) {
-        val volume = if (settings().isHeard(Cue.PUCK_ROLLING)) min(fast, 1.0).toFloat() * settings().soundVolume else 0f
-
-        keep(Cue.PUCK_ROLLING, volume, sqrt(fast).coerceIn(SLOWEST_PACE, FASTEST_PACE).toFloat())
+        keep(Cue.PUCK_ROLLING, loudness(Cue.PUCK_ROLLING, min(fast, 1.0).toFloat()), sqrt(fast).coerceIn(SLOWEST_PACE, FASTEST_PACE).toFloat())
     }
+
+    /** How loud [heard] is kept, at so much [part] of as loud as recorded, as the player's settings have it. */
+    private fun loudness(heard: Heard, part: Float = 1f) = if (settings().isHeard(heard)) part * settings().soundVolume else 0f
 
     private fun Cues.give(heard: Heard, isReminder: Boolean = false) {
         if (settings().isHeard(heard)) {

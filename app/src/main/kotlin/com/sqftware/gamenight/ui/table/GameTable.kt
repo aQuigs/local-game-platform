@@ -220,6 +220,8 @@ private fun OpenTable(
     }
     val rack = plan.hand?.takeIf { it.look.rack != null }
     val closeup = remember { Closeup() }
+    // One for either layout, so that what is drawn whole goes on as it was as the phone is turned
+    val wholeBoards = remember { movableContentOf { wholes: Wholes, table: TableUi, touched: Touches, place: Modifier -> wholes.Draw(table, touched, place) } }
 
     fun arrange(positions: List<Int>) = rack?.run { racks[plan.near.seat] = positions.map { RackPlace(pile.pieces[it], it) } } ?: Unit
 
@@ -331,11 +333,11 @@ private fun OpenTable(
                         Column(Modifier.weight(1f), Arrangement.spacedBy(Gap)) {
                             AmongTheCards {
                                 FarthestSeats()
-                                Strips(plan, plan.strips - plan.nearTable, board = null, ui, touches, corner, Modifier.weight(1f)) { FarSeats(it) }
+                                Strips(plan, plan.strips - plan.nearTable, board = null, ui, touches, wholeBoards, corner, Modifier.weight(1f)) { FarSeats(it) }
                             }
                         }
                     } else if (plan.board == null) {
-                        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight(), Alignment.Center) { Wholes(plan.wholes, maxWidth, maxHeight, ui.here).Draw(ui, touches) }
+                        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight(), Alignment.Center) { wholeBoards(Wholes(plan.wholes, maxWidth, maxHeight, ui.here), ui, touches, Modifier) }
                     } else {
                         BoardCells(plan.board.lengthwise(), ui.seats, touches, ui.timer, Modifier.weight(1f).fillMaxHeight())
                     }
@@ -350,7 +352,7 @@ private fun OpenTable(
                             } else {
                                 // All but the board, which needs all the height there is
                                 FarthestSeats(corner, most = if (plan.farTable.room(side) < Crowded) (Crowded / MaterialTheme.typography.smallPrint.height()).toInt() else 2)
-                                Strips(plan, plan.strips, board = null, ui, touches, corner, Modifier.weight(1f), if (plan.board == null) emptyList() else plan.wholes) { FarSeats(it) }
+                                Strips(plan, plan.strips, board = null, ui, touches, wholeBoards, corner, Modifier.weight(1f), if (plan.board == null) emptyList() else plan.wholes) { FarSeats(it) }
                             }
                         }
                         NearSeat(side, tallest = this@BoxWithConstraints.maxHeight / if (plan.board == null) 3f else 5 * min(LocalDensity.current.fontScale, 1.3f), isBesideBoard = plan.board != null, least = if (plan.isBoardBeside) null else plan.nearTableHeight(side))
@@ -360,7 +362,7 @@ private fun OpenTable(
                 Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
                     AmongTheCards(tallyAbove = true) {
                         FarthestSeats(corner)
-                        Strips(plan, plan.strips, plan.board, ui, touches, corner, Modifier.weight(1f)) { FarSeats(it) }
+                        Strips(plan, plan.strips, plan.board, ui, touches, wholeBoards, corner, Modifier.weight(1f)) { FarSeats(it) }
                     }
                     NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.run { if (!plan.isTight || plan.board?.isLaid == true) maxHeight / 5 else if (plan.hand?.look?.isAllFace == true) maxHeight / 7 else min(maxHeight / 5, maxHeight - maxWidth - AroundBoard - plan.besideBoard) }, least = leastStrips(plan, ui, this@BoxWithConstraints.maxWidth))
                 }
@@ -449,7 +451,7 @@ private fun leastStrips(plan: TablePlan, ui: TableUi, width: Dp): Dp? {
 
 /** The cards in [strips], and any [board] or [whole] piles amid them, with what is said of them, and the [seats] of every row across the table but the first. Each strip has the height its cards need, and what is over is shared out. The farthest keeps clear of a [corner] it shares. */
 @Composable
-private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: TableUi, touches: Touches, corner: Dp, modifier: Modifier, whole: List<PileView> = plan.wholes, seats: @Composable (Strip) -> Unit) {
+private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: TableUi, touches: Touches, boards: @Composable (Wholes, TableUi, Touches, Modifier) -> Unit, corner: Dp, modifier: Modifier, whole: List<PileView> = plan.wholes, seats: @Composable (Strip) -> Unit) {
     val type = MaterialTheme.typography
     val name = type.pileName.height()
     val hasFacts = ui.view.hasFactsAmid(plan)
@@ -495,7 +497,7 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
                 Sets(plan.sets, touches.piles, Modifier.fillMaxWidth().height(sets - Gap))
             }
             Across(plan.farMiddle, Alignment.BottomCenter)
-            if (whole.isNotEmpty()) wholes.Draw(ui, touches, Modifier.align(Alignment.CenterHorizontally))
+            if (whole.isNotEmpty()) boards(wholes, ui, touches, Modifier.align(Alignment.CenterHorizontally))
             board?.let { BoardCells(it, ui.seats, touches, ui.timer, Modifier.fillMaxWidth().height(boarded - Gap)) }
             Across(plan.shared, Alignment.Center, ours, theirs)
             if (ui.apart) {
