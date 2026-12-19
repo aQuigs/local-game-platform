@@ -1,12 +1,16 @@
 const MOST = 30;
 
 /** What has been said once a view is shown after one that said `before`, the last of it first, as the app's Told has it. */
-export function hearing(told, before, { notice, hidesMoves }) {
+export function hearing(told, before, view) {
+    const { notice } = view;
     const [said, was, latest] = [notice, before, told[0]].map((each) => JSON.stringify(each));
     const isBack = was && said === latest;
 
-    return !notice || said === was || isBack || (hidesMoves && notice.seat === undefined) ? told : [notice, ...told.slice(told[0]?.isPassing ? 1 : 0)].slice(0, MOST);
+    return !notice || said === was || isBack || tellsWhy(view) ? told : [notice, ...told.slice(told[0]?.isPassing ? 1 : 0)].slice(0, MOST);
 }
+
+/** Whether what is said is why a try was refused, as the app's `tellsWhy` has it. */
+export const tellsWhy = ({ notice, hidesMoves }) => Boolean(notice && hidesMoves) && notice.seat === undefined;
 
 const wordless = (view) => JSON.stringify({ ...view, notice: undefined });
 

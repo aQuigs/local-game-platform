@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -19,16 +20,21 @@ import com.sqftware.gamenight.awaitGone
 import com.sqftware.gamenight.change
 import com.sqftware.gamenight.closeOverAll
 import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.games.perfection.Perfection
+import com.sqftware.gamenight.makeByTouch
 import com.sqftware.gamenight.platform.Chat
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.ShownOnce
 import com.sqftware.gamenight.platform.TestStore
+import com.sqftware.gamenight.platform.hosted
 import com.sqftware.gamenight.settle
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Feature
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.chat.ChatState
 import com.sqftware.gamenight.ui.chat.Chatting
@@ -39,6 +45,8 @@ import com.sqftware.gamenight.ui.table.WrittenLink
 import com.sqftware.gamenight.ui.table.buttonTag
 import com.sqftware.gamenight.ui.table.pieceTag
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -98,6 +106,26 @@ class FirstTimeTest {
         compose.onNodeWithContentDescription("Dismiss").performClick()
         compose.onNodeWithText("First time playing Hearts?").assertDoesNotExist()
         compose.onNodeWithText("Follow suit.").assertDoesNotExist()
+    }
+
+    @Test
+    fun whyATryInARaceCameBackIsSaidOnlyInTheFirstGameOfItHere() {
+        fun race() = Match.start(Perfection, players = 2, Rules.DEFAULT, seed = 1).hosted().onEach { it.play(Move.Say("Start"), seen = 0) }.first()
+        fun timesSaidAfterAMiss(): Int {
+            compose.makeByTouch(runBlocking { link.snapshots.first() }.run { moves.first { it !in raced } })
+            compose.settle()
+
+            return compose.onAllNodesWithText("That doesn't fit").fetchSemanticsNodes().size
+        }
+
+        link = race()
+        showOnce { TableScreen(HandTable(2).players, listOf(link), Role.Guest("Bea", onLeave = {}), "Perfection", guide) }
+        compose.onNodeWithContentDescription("Dismiss").performClick()
+        // Beside the player's name, and at the hole
+        assertEquals(2, timesSaidAfterAMiss())
+
+        compose.change { link = race() }
+        assertEquals(0, timesSaidAfterAMiss())
     }
 
     @Test

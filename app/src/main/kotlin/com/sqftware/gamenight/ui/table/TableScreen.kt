@@ -160,7 +160,10 @@ private fun premoving(links: List<SeatLink>): List<SeatLink> {
 private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role, game: String, guide: Guide, orders: HandOrders?, onlookers: List<SeatLink>, told: List<Notice>, scores: @Composable () -> Unit, watchers: List<String>, setsAside: Boolean, pencil: ((Seat) -> Pencil)?) {
     // None for a link that only watches, from the host's seat
     val own = links.first().seat
-    val newest = links.associate { it.seat to it.snapshots.collectAsState(initial = null) }
+    var isFirstGame by rememberSaveable { mutableStateOf(false) }
+    val newest = links.associate { it.seat to it.snapshots.collectAsState(initial = null) }.mapValues { (_, now) ->
+        remember(now) { derivedStateOf { now.value?.run { if (isFirstGame) this else hushed() } } }
+    }
     val snapshots = newest.mapValues { (_, now) -> remember(now) { derivedStateOf(AlikeButForMarbles) { now.value } }.value }
     val returning = role is Role.Guest && role.returning
     // With no line, or while the game holds, there is nothing to offer, and what is offered after is offered afresh
@@ -219,7 +222,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     }
 
     val readingIsAMove = readingIsAMove(shown?.moves?.takeIf { own != null })
-    if (readingIsAMove == false) guide.goal?.let { FirstGame(game, it) { reading = true } }
+    if (readingIsAMove == false) guide.goal?.let { FirstGame(game, it, onFirst = { isFirstGame = true }) { reading = true } }
 
     val wayOut = when {
         role is Role.Runner && !over -> R.string.table_put_away
@@ -263,6 +266,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                         else -> null
                     },
                     live = settled.mapValues { openly(it.value.live) + first },
+                    offered = settled.mapValues { it.value.offer },
                     peek = peek,
                     timer = shown.timer,
                     drawings = remember { Drawings(drawings, links.first()::draw) },
@@ -352,9 +356,9 @@ private fun readingIsAMove(moves: List<Move>?): Boolean? {
     return known
 }
 
-/** Pops up what [game] is all for, its [goal], with a way to [read][onRead] how it is played, the first time this phone shows it, until it is put away. */
+/** Pops up what [game] is all for, its [goal], with a way to [read][onRead] how it is played, the first time this phone shows it, until it is put away, and says that it is the [first][onFirst]. */
 @Composable
-private fun FirstGame(game: String, goal: String, onRead: () -> Unit) {
+private fun FirstGame(game: String, goal: String, onFirst: () -> Unit, onRead: () -> Unit) {
     val popUps = LocalPopUps.current ?: return
     val chat = LocalChat.current
     val firstTime = LocalFirstTime.current
@@ -365,7 +369,10 @@ private fun FirstGame(game: String, goal: String, onRead: () -> Unit) {
     LaunchedEffect(Unit) {
         // Not under the chat, where it would go unseen
         snapshotFlow { chat?.isOpen == true }.first { !it }
-        if (firstTime("goal.$game")) popUps.showSnackbar(PopUp(title, wording.of(goal), onRead, mostLines = 3, actionLabel = action, duration = SnackbarDuration.Indefinite))
+        if (firstTime("goal.$game")) {
+            onFirst()
+            popUps.showSnackbar(PopUp(title, wording.of(goal), onRead, mostLines = 3, actionLabel = action, duration = SnackbarDuration.Indefinite))
+        }
     }
 }
 
@@ -424,8 +431,8 @@ private object AlikeButForMarbles : SnapshotMutationPolicy<Snapshot?> {
     private fun PileView.still() = copy(pieces = pieces.map { (it as? Stick)?.copy(out = 0) })
 }
 
-/** A seat's [moves], those of them that are [live], and what is to be told of one it makes. */
-private class Settled(val moves: List<Move>, val live: List<Move>, val onMove: (Move) -> Unit)
+/** A seat's [moves], the version it was last [offered][offer] them at, those of them that are [live], and what is to be told of one it makes. */
+private class Settled(val moves: List<Move>, val offer: Int, val live: List<Move>, val onMove: (Move) -> Unit)
 
 /**
  * A new move can be touched once it has been on screen a moment, so that a tap already on its way lands on nothing, or at once on a table that holds none back.
@@ -455,11 +462,11 @@ private fun settled(snapshot: Snapshot?): Settled {
         }
     }
 
-    if (snapshot?.isAhead == true) return Settled(snapshot.moves, live = emptyList(), onMove = {})
+    if (snapshot?.isAhead == true) return Settled(snapshot.moves, now.offer, live = emptyList(), onMove = {})
 
     val live = if (snapshot?.view?.holdsTaps == false) now.moves else now.live(seen) { glimpsed }
 
-    return Settled(now.moves, live, onMove = { offered = offered.making(it) })
+    return Settled(now.moves, now.offer, live, onMove = { offered = offered.making(it) })
 }
 
 /** How the game ended, over the table as the last [view] has it. What that says comes first, since only the game knows what its result means. */
