@@ -12,6 +12,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.held
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.AbstractLongTimeSource
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
@@ -25,7 +26,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
@@ -99,6 +102,8 @@ internal class HostedMatch(
     private var excused = emptySet<Seat>()
     private var holds = 0
     private var overdue: Overdue? = null
+    // The last version each seat was sent, which is the last its own clock can be asked about, where nothing it sees changed since
+    private val sent = ConcurrentHashMap<Seat, Int>()
     // Who started the time that runs, by a move that left them the same moves, so needing nothing from here to make the next
     private var starter: Seat? = null
 
@@ -127,7 +132,7 @@ internal class HostedMatch(
             val seen = snapshot(match).copy(timer = match.timer?.takeIf { match.showsTimer(seat) }?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) }, results = results.takeIf { match.outcome != null })
 
             match.isRace to seen.held(hold)
-        }.distinctUntilChanged { (_, old), (isRace, new) -> isNoNews(old, new, isRace) }.map { it.second }
+        }.distinctUntilChanged { (_, old), (isRace, new) -> isNoNews(old, new, isRace) }.map { it.second }.onEach { if (seat != null) sent[seat] = it.version }
 
         override val drawings = state.map { it.match }.distinctUntilChanged().map { snapshot(it).view.sketches }.distinctUntilChanged().combine(drawn) { seen, all -> all.filterKeys { it in seen } }.distinctUntilChanged()
 
@@ -298,11 +303,8 @@ internal class HostedMatch(
                 playing.timerSince != match.timerSince -> Unit
                 // What was made in time may be as long on its way, and then as long held
                 playing.isRace && playing.isDeadline && !isLate -> goOnAfter(LONGEST_WAIT * 2) { end(isLate = true) }
-                // As long after it started as it ran out here, which a pace that hurries it may make sooner. One that started it has had all
-                // of it already, since its next move takes as long to get here
-                playing.isDeadline && !isLate -> time.markNow().let { now ->
-                    afterHearing(Overdue(match.timerSince, now, playing.able - setOfNotNull(starter)), Moment(match.timerSince, (now - shown[match.timerSince]).inWholeMilliseconds)) { end(isLate = true) }
-                }
+                // One that started it has had all of it already, since its next move takes as long to get here
+                playing.isDeadline && !isLate -> afterHearing(Overdue(match.timerSince, time.markNow(), playing.able - setOfNotNull(starter))) { end(isLate = true) }
                 else -> take(Step.TimeUp)
             }
         }
@@ -318,17 +320,19 @@ internal class HostedMatch(
     }
 
     /**
-     * Hears the seats of [overdue] out on what they did up to [moment], each by its own clock, and then goes on with [next], unless it has
+     * Hears the seats of [overdue] out on what they did up to its end, each by its own clock, and then goes on with [next], unless it has
      * held or gone on since. What was made late before a hold is still played once the time is up.
      */
-    private fun afterHearing(overdue: Overdue, moment: Moment, next: () -> Unit) {
+    private fun afterHearing(overdue: Overdue, next: () -> Unit) {
         val since = holds
         this.overdue?.takeIf { it.since == overdue.since }?.let { overdue.late += it.late }
         this.overdue = overdue
+        // As long after what each was last shown as that was before the end here, which a pace that hurries the time may make sooner
+        val moments = overdue.seats.associateWith { seat -> (sent[seat] ?: overdue.since).let { shownAt -> Moment(shownAt, (overdue.end - shown[shownAt]).inWholeMilliseconds) } }
 
         // It belongs to no one line, and has nothing to do but wait for them
         val hearing = CoroutineScope(Dispatchers.Unconfined).launch {
-            hearOut(overdue.seats, moment)
+            moments.map { (seat, moment) -> launch { hearOut(setOf(seat), moment) } }.joinAll()
             synchronized(lock) { if (!isPutAway() && holds == since) next() }
         }
         // Where time goes by only as the match does, a line waits on it for ever, and anywhere else this is long after every line has had its say

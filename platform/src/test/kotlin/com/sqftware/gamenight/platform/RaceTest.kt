@@ -313,13 +313,14 @@ class RaceTest {
     // What follows is a host's match alone, with the other seats heard out when a test says so
     private val clock = TestTimeSource()
     private val hearings = mutableListOf<Pair<Set<Seat>, CompletableJob>>()
+    private val moments = mutableListOf<Pair<Set<Seat>, Moment>>()
     private val match = hosted(Buzz)
     private val ann = match.links[0]
     private val bea = match.links[1]
     private val cy = match.links[2]
 
     private fun hosted(game: Game<Buzz.State>, pace: Pace = Pace.UNHURRIED) =
-        HostedMatch(Match.start(game, players = 3, Rules.DEFAULT, seed = 0), clock, hearOut = { rivals, _ -> Job().also { hearings += rivals to it }.join() }, pace)
+        HostedMatch(Match.start(game, players = 3, Rules.DEFAULT, seed = 0), clock, hearOut = { rivals, upTo -> moments += rivals to upTo; Job().also { hearings += rivals to it }.join() }, pace)
 
     private fun order() = runBlocking { ann.snapshots.first().shown }
 
@@ -531,6 +532,24 @@ class RaceTest {
     }
 
     @Test
+    fun aSeatIsHeardOutFromWhatItWasLastShownWhereTheTimeStartedWithWhatItDoesNotSee() {
+        val unseen = object : Game<Buzz.State> by Brief {
+            override fun choices(state: Buzz.State, seat: Seat) = Brief.choices(state, seat) + Buzz.wave.then { state.copy(times = state.times + Duration.ZERO) }
+            override fun timer(state: Buzz.State) = 1.seconds
+            override fun timerFrom(state: Buzz.State) = state.times
+        }
+        val timed = hosted(unseen) { _, next -> due += next }
+        runBlocking { timed.links[1].snapshots.first() }
+
+        clock += 200.milliseconds
+        timed.links[0].play(Buzz.wave, seen = 0)
+        clock += 1.seconds
+        repeat(2) { due.removeFirst()() }
+
+        assertEquals(Moment(since = 0, after = 1_200), moments.single { bea.seat!! in it.first }.second)
+    }
+
+    @Test
     fun aSeatWhoseMoveStartedTheTimeIsHeardOutOnlyWhereItHasToBeShownSomethingNewToMoveAgain() {
         val restarting = object : Game<Buzz.State> by Brief {
             override fun timer(state: Buzz.State) = 1.seconds
@@ -546,7 +565,7 @@ class RaceTest {
             timed.play(bea.seat!!, move, seen = 0, after = 10)
             repeat(2) { due.removeFirst()() }
 
-            assertEquals(listOf(heard), hearings.map { it.first })
+            assertEquals(heard, hearings.flatMap { it.first }.toSet())
         }
     }
 
