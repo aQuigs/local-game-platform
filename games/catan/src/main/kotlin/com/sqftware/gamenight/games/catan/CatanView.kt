@@ -83,9 +83,9 @@ private val DICE = bare(162, 147, 24, 12)
 
 /** What the mover asks for beside the bank, and under it what the viewing seat gives, beside its development cards held and played. */
 private val ASKED = bare(136, BANK, 50, CARD_TALL)
-private val GIVEN = bare(136, OWN, 50, CARD_TALL)
-private val HELD = bare(4, OWN, 86, CARD_TALL)
-private val PLAYED = bare(92, OWN, 42, CARD_TALL)
+private val GIVEN = bare(126, OWN, 60, CARD_TALL)
+private val HELD = bare(2, OWN, 60, CARD_TALL)
+private val PLAYED = bare(64, OWN, 60, CARD_TALL)
 
 /** How wide the place of a token is, and of a road, settlement or city, which their pictures fill as printed, a number token two thirds of it. */
 private const val TOKEN = 14
@@ -130,8 +130,8 @@ private fun CatanState.numbers() = land.filter { it in island.numbers || it == r
     PileView(Piles.number(hex), island.numbers[hex]?.toString() ?: Terrain.DESERT.title, PileLayout.STACK, pieces, cell(middle.first, middle.second, TOKEN), kind = PieceKind.TOKEN)
 }
 
-/** A ship over each harbor printed on the frame, trading what it does, but on the beginner map, which trades what is printed there. */
-private fun CatanState.harbors() = if (island.isPrinted) emptyList() else island.harbors.map { (side, resource) ->
+/** A ship over each harbor printed on the frame, trading what it does. */
+private fun CatanState.harbors() = island.harbors.map { (side, resource) ->
     val ship = SHIPS.getValue(side)
 
     PileView(Piles.harbor(side), "Harbor", PileLayout.STACK, listOf(harbor(resource, ship)), nearest(ship.x, ship.y), kind = PieceKind.TOKEN)

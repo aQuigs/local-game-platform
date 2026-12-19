@@ -100,9 +100,6 @@ private fun ring(far: Int, from: Int): List<Hex> = (0 until 6).flatMap { side ->
 data class Island(val terrain: Map<Hex, Terrain>, val numbers: Map<Hex, Int>, val harbors: Map<Side, Resource?>) {
     val desert: Hex get() = terrain.entries.first { it.value == Terrain.DESERT }.key
 
-    /** Whether its harbors trade what the frame has printed on them, with no harbor tokens laid over those. */
-    val isPrinted: Boolean get() = harbors == PRINTED
-
     companion object {
         val beginner: Island = BEGINNER.split(' ').let { hexes ->
             Island(land.zip(hexes) { hex, it -> hex to Terrain.entries.first { terrain -> terrain.letter == it[0] } }.toMap(), land.zip(hexes).mapNotNull { (hex, it) -> it.drop(1).toIntOrNull()?.let { hex to it } }.toMap(), PRINTED)
