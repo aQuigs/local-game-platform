@@ -525,11 +525,14 @@ class TableWireTest {
     }
 
     @Test
-    fun aShotGoesAnyWayFromAnyPlaceAlongTheLineWhereThatIsChosen() {
+    fun aShotGoesAnyWayFromAnyPlaceAlongTheLineOrShortOfItWhereThatIsChosen() {
         val (anywhere, fromThere) = listOf(Move.Shoot(PileId("ring"), from = 0), Move.Shoot(PileId("ring")))
+        val shortOfIt = Move.Shoot(PileId("alley"), from = 0, behind = 0)
 
         assertEquals(listOf(true, true, false, false, false), listOf(0 to 999, 3599 to 0, 3600 to 0, 0 to 1000, 0 to null).map { (toward, from) -> anywhere.covers(Move.Shoot(PileId("ring"), toward, 2000, from)) })
         assertEquals(listOf(true, false, false, false), listOf(2000 to null, 2000 to 0, 50 to null, 20_001 to null).map { (fast, from) -> fromThere.covers(Move.Shoot(PileId("ring"), 900, fast, from)) })
+        assertEquals(listOf(true, false, false), listOf(999, 1000, null).map { shortOfIt.covers(Move.Shoot(PileId("alley"), 0, 2000, 0, it)) })
+        assertFalse(anywhere.covers(Move.Shoot(PileId("ring"), 0, 2000, 0, 0)))
     }
 
     @Test

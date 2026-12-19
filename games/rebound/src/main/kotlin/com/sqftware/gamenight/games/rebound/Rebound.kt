@@ -54,7 +54,6 @@ data class ReboundState(
     val pucks: List<Puck> = emptyList(),
     val step: Step = Step.AIM,
     val clacks: Int = 0,
-    val bumps: Int = 0,
     val knocks: Int = 0,
     val drops: Int = 0,
     /** How many lay in the pit as the puck that rolls was pushed. */
@@ -86,10 +85,10 @@ object Rebound : Game<ReboundState> {
     override val options = emptyList<Nothing>()
     override val category = GameCategory.MARBLES
     override val hasHands = false
-    override val wire = 129
+    override val wire = 137
 
     internal val board = PileId("board")
-    internal val push = Move.Shoot(board, from = 0)
+    internal val push = Move.Shoot(board, from = 0, behind = 0)
 
     override fun howToPlay(rules: Rules) = listOf(
         "Be the first to $TARGET points. Each side has four pucks, red or blue. With three or four players, two of you are a team and take turns with its pucks.",
@@ -110,7 +109,7 @@ object Rebound : Game<ReboundState> {
         if (state.step == Step.AIM && seat == state.shooter()) listOf(push.then { state.pushed(seat, it) }) else emptyList()
 
     private fun ReboundState.pushed(seat: Seat, shot: Move.Shoot): ReboundState {
-        val puck = Puck(DYES[side(pucks.size)], seat, Alley.onFoul(shot.from ?: 0), shot.way * pushed(shot.fast))
+        val puck = Puck(DYES[side(pucks.size)], seat, Alley.letGo(shot.from ?: 0, shot.behind ?: 0), shot.way * pushed(shot.fast))
 
         return copy(pucks = pucks + puck, step = Step.ROLL, downAtPush = pucks.count { it.isDown }, said = null)
     }
@@ -127,7 +126,7 @@ object Rebound : Game<ReboundState> {
 
     private fun ReboundState.rolledOn(): ReboundState {
         val roll = pucks.rolled()
-        val now = copy(pucks = roll.pucks, clacks = clacks + roll.clacks, bumps = bumps + roll.bumps, knocks = knocks + roll.knocks, drops = drops + roll.drops)
+        val now = copy(pucks = roll.pucks, clacks = clacks + roll.clacks, knocks = knocks + roll.knocks, drops = drops + roll.drops)
 
         return when {
             roll.pucks.any { it.isRolling } -> now
@@ -184,10 +183,9 @@ object Rebound : Game<ReboundState> {
             state.pucks.map { Alley.Puck(it.dye, fine(it.at.x), fine(it.at.y)) },
             inHand,
             state.sides.map(state.scores::getValue),
-            state.clacks,
-            state.bumps,
-            state.knocks,
-            state.drops,
+            clacks = state.clacks,
+            knocks = state.knocks,
+            drops = state.drops,
         )
         val mine = state.sides.firstOrNull { seat in it }.orEmpty()
 

@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
  * cushions stretched in a V across the far end, a foul line across the right alley, lines across the left one that are worth what is printed
  * on them, and a pit sunk at the near end of the left one. [pucks] lie on it, [inHand] are yet to be played, the first of them next, and the
  * [slides] on its left wall and its right point at a score each. [clacks], [knocks] and [drops] count how often pucks have been heard to hit each
- * other, a wall or the rib, and to drop into the pit, and [bumps] how often they hit a cushion hard, which is silent, but older apps read it.
+ * other, a wall or the rib, and to drop into the pit, and [bumps] how often they hit a cushion, which older apps heard and nothing counts now.
  */
 @Serializable
 @SerialName("alley")
@@ -58,7 +58,11 @@ data class Alley(
 
         fun isInPit(at: Vector) = at.x < 0 && at.y < PIT
 
-        /** Where a shot [from] so far along the foul line starts: on it, so many thousandths of the way from the rib to the right wall, as far as a puck may lie. */
-        fun onFoul(from: Int): Vector = Vector(RIB + PUCK + (WIDE / 2 - RIB - 2 * PUCK) * from / (Move.Shoot.ALONG - 1), FOUL)
+        /**
+         * Where a push let go [from] so far along the foul line and [behind] so far short of it starts: so many thousandths of the way from the rib to
+         * the right wall, and from the foul line back to the near wall, as far as a puck may lie.
+         */
+        fun letGo(from: Int, behind: Int = 0): Vector =
+            Vector(RIB + PUCK + (WIDE / 2 - RIB - 2 * PUCK) * from / (Move.Shoot.ALONG - 1), FOUL - (FOUL - PUCK) * behind / (Move.Shoot.ALONG - 1))
     }
 }

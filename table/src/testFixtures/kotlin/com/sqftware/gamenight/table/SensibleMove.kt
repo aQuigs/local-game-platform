@@ -116,7 +116,9 @@ private fun Snapshot.aiming(shoot: Move.Shoot, random: Random): Move.Shoot {
     val way = start?.let { ring?.nearestTo(it)?.at?.minus(it) }
     val toward = way?.let { Move.Shoot.toward(atan2(it.x, it.y)) } ?: 0
 
-    return shoot.copy(toward = (toward + random.nextInt(-20, 21)).mod(Move.Shoot.AROUND), fast = random.nextInt(1_500, 4_000), from = from)
+    val behind = shoot.behind?.let { random.nextInt(Move.Shoot.ALONG) }
+
+    return shoot.copy(toward = (toward + random.nextInt(-20, 21)).mod(Move.Shoot.AROUND), fast = random.nextInt(1_500, 4_000), from = from, behind = behind)
 }
 
 /** Mostly a piece of its hand, beside one that lies on the table if any does, and now and then one to a pile off the table. */

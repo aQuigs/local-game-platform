@@ -29,7 +29,7 @@ class ReboundTest : GameContract<ReboundState>(Rebound) {
     /** Red first, with nothing on the board. */
     private fun fresh(players: Int = 2) = Rebound.start(players, Rules.DEFAULT, seed = 1).copy(first = 0)
 
-    private fun push(fast: Int, toward: Int = 0, from: Int = middle) = Move.Shoot(Rebound.board, toward, fast, from)
+    private fun push(fast: Int, toward: Int = 0, from: Int = middle, behind: Int = 0) = Move.Shoot(Rebound.board, toward, fast, from, behind)
 
     /** Once all that a push set rolling has stopped. */
     private fun ReboundState.pushed(move: Move.Shoot, by: Seat = shooter()) = rolling(move, by).last()
@@ -43,10 +43,33 @@ class ReboundTest : GameContract<ReboundState>(Rebound) {
         val path = fresh().rolling(push(3_500), ann).toList()
         val puck = path.last().pucks.single()
 
-        assertEquals(2, path.last().bumps)
         assertTrue("${path.maxOf { it.pucks.single().at.y }}", path.maxOf { it.pucks.single().at.y } > Alley.LONG)
         assertTrue("${puck.at}", puck.at.x < 0)
         assertEquals(Step.AIM, path.last().step)
+    }
+
+    @Test
+    fun aCushionSpringsBackAPuckPressedIntoItAndHandsBackWhatTheFilmShows() {
+        val along = Vector(-1.0, 1.0).to(1.0)
+        val inward = Vector(-1.0, -1.0).to(1.0)
+        val middle = Vector(Alley.WIDE / 4, Alley.LONG + Alley.WIDE / 4)
+
+        val pressed = listOf(Puck(Dye.RED, ann, middle + inward * (Alley.PUCK - 0.01))).rolled().pucks.single()
+        assertTrue("${pressed.speed}", pressed.speed dot inward > 0.3)
+
+        val coming = Vector(0.0, 1.5)
+        val back = listOf(Puck(Dye.RED, ann, middle + inward * (Alley.PUCK + 0.002), coming)).rolled().pucks.single().speed
+        assertEquals("$back", 0.7, (back dot inward) / -(coming dot inward), 0.1)
+        assertEquals("$back", 0.6, (back dot along) / (coming dot along), 0.1)
+    }
+
+    @Test
+    fun aPushStartsWhereItWasLetGo() {
+        val atNearRight = Rebound.play(fresh(), ann, push(3_500, from = Move.Shoot.ALONG - 1, behind = Move.Shoot.ALONG - 1)).pucks.single().at
+        assertEquals(Alley.WIDE / 2 - Alley.PUCK, atNearRight.x, 1e-9)
+        assertEquals(Alley.PUCK, atNearRight.y, 1e-9)
+
+        assertEquals(Alley.FOUL, Rebound.play(fresh(), ann, push(3_500)).pucks.single().at.y, 1e-9)
     }
 
     @Test
