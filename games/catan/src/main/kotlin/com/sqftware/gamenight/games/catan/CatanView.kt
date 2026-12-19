@@ -27,7 +27,7 @@ import kotlin.math.roundToInt
 // Where each kind starts on the token sheet, after the numbers
 private const val ROBBER = 10
 private const val HARBORS = 11
-private const val PIECES = 23
+private const val BUILDINGS = 23
 
 private fun token(picture: Int, name: String, turn: Int = 0) = Token(TokenSheet.CATANTOKENS.picture(picture), name, turn)
 
@@ -51,7 +51,7 @@ private val SHIPS = harborSides.zip(
 private fun harbor(resource: Resource?, ship: Ship) =
     token(HARBORS + 2 * (resource?.let { it.ordinal + 1 } ?: 0) + (if (ship.isOver) 1 else 0), if (resource == null) "3:1 harbor" else "2:1 ${resource.word.lowercase()} harbor", ship.turn)
 
-private fun piece(dye: Dye, build: Build, turn: Int = 0) = token(PIECES + 3 * COLORS.indexOf(dye) + build.ordinal, "${dye.title} ${build.title.lowercase()}", turn)
+private fun piece(dye: Dye, build: Build, turn: Int = 0) = token(BUILDINGS + 3 * COLORS.indexOf(dye) + build.ordinal, "${dye.title} ${build.title.lowercase()}", turn)
 
 /** How a road lies along [side]: aslant down to the right, upright, or aslant down to the left. */
 private fun turnOf(side: Side): Int {
@@ -70,9 +70,29 @@ private const val DOWN = 8
 private const val MIDDLE_COLUMN = 94
 private const val MIDDLE_ROW = 81
 
+/** The two rows of bare table under the frame, each as tall as a card: the bank's, and then the viewing seat's own cards. */
+private const val BANK = 164
+private const val OWN = 194
+private const val CARD_WIDE = 20
+private const val CARD_TALL = 28
+
+/** Beside the frame: the Longest Road and the Largest Army above it while nobody has them, and below it the viewing seat's pieces, one over another, and the dice. */
+private val SPECIALS = listOf(bare(2, 2, CARD_WIDE, CARD_TALL), bare(166, 2, CARD_WIDE, CARD_TALL))
+private val PIECES = bare(2, 121, CARD_WIDE, 40)
+private val DICE = bare(162, 147, 24, 12)
+
+/** What the mover asks for beside the bank, and under it what the viewing seat gives, beside its development cards held and played. */
+private val ASKED = bare(136, BANK, 50, CARD_TALL)
+private val GIVEN = bare(136, OWN, 50, CARD_TALL)
+private val HELD = bare(4, OWN, 86, CARD_TALL)
+private val PLAYED = bare(92, OWN, 42, CARD_TALL)
+
 /** How wide the place of a token is, and of a road, settlement or city, which their pictures fill as printed, a number token two thirds of it. */
 private const val TOKEN = 14
 private const val PIECE = 12
+
+/** How far below its corner a settlement or city stands, in quarter heights: a cell, for its walls to be over the corner and not its roof, as from above. */
+private const val STANDS = 1.0 / DOWN
 
 private fun cell(x: Double, y: Double, columns: Int, rows: Int = columns, shade: Shade = Shade.SPACE) =
     PilePlace.Cell((MIDDLE_COLUMN + ACROSS * x - columns / 2.0).roundToInt(), (MIDDLE_ROW + DOWN * y - rows / 2.0).roundToInt(), shade, columns, rows)
@@ -125,7 +145,7 @@ private fun CatanState.corners(reach: Set<PileId>): List<PileView> {
         val building = buildings[corner]?.let { piece(color(it.seat), if (it.isCity) Build.CITY else Build.SETTLEMENT) }
         val ghost = piece(color(turn), Build.SETTLEMENT).takeIf { corner == aimed }
 
-        PileView(Piles.corner(corner), "Corner", PileLayout.STACK, listOfNotNull(building ?: ghost), cell(corner.x.toDouble(), corner.y.toDouble(), PIECE), kind = PieceKind.TOKEN, faded = if (ghost != null) setOf(0) else emptySet())
+        PileView(Piles.corner(corner), "Corner", PileLayout.STACK, listOfNotNull(building ?: ghost), cell(corner.x.toDouble(), corner.y + STANDS, PIECE), kind = PieceKind.TOKEN, faded = if (ghost != null) setOf(0) else emptySet())
     }
 }
 
@@ -141,17 +161,14 @@ private fun CatanState.sides(reach: Set<PileId>) = allSides.filter { it in roads
 
 /** The bank's five stacks, the development cards yet to be bought, what the mover asks for, and the Longest Road and Largest Army while nobody has them. */
 private fun CatanState.bank(): List<PileView> {
-    val stacks = Resource.entries.mapIndexed { at, resource -> PileView(Piles.stack(resource), resource.word, PileLayout.STACK, List(bank(resource)) { PrintedCard(resource.print) }, bare(4 + 22 * at, 164, 20, 28)) }
+    val stacks = Resource.entries.mapIndexed { at, resource -> PileView(Piles.stack(resource), resource.word, PileLayout.STACK, List(bank(resource)) { PrintedCard(resource.print) }, bare(4 + 22 * at, BANK, CARD_WIDE, CARD_TALL)) }
     val special = listOf(Piles.longest to Print.LONGEST_ROAD.takeIf { longest == null }, Piles.largest to Print.LARGEST_ARMY.takeIf { largest == null })
 
     return stacks + listOf(
-        PileView(Piles.deck, "Development cards", PileLayout.STACK, List(deck.size) { null }, bare(114, 164, 20, 28), deck = Deck.DEVELOPMENT),
-        PileView(Piles.ask, "Asked for", PileLayout.SPREAD, trade.asked.map { PrintedCard(it.print) }, bare(136, 164, 40, 28)),
-    ) + special.mapIndexed { at, (id, card) -> PileView(id, card?.word.orEmpty(), PileLayout.STACK, listOfNotNull(card?.let(::PrintedCard)), bare(92 + 22 * at, 194, 20, 28), deck = Deck.DEVELOPMENT) }
+        PileView(Piles.deck, "Development cards", PileLayout.STACK, List(deck.size) { null }, bare(114, BANK, CARD_WIDE, CARD_TALL), deck = Deck.DEVELOPMENT),
+        PileView(Piles.ask, "Asked for", PileLayout.SPREAD, trade.asked.map { PrintedCard(it.print) }, ASKED),
+    ) + special.zip(SPECIALS) { (id, card), place -> PileView(id, card?.word.orEmpty(), PileLayout.STACK, listOfNotNull(card?.let(::PrintedCard)), place, deck = Deck.DEVELOPMENT) }
 }
-
-/** Where the dice lie on the board's table. */
-private val DICE = bare(4, 198, 24, 12)
 
 /** On the board's table, but for the roll for who starts, which each seat rolls in front of it. Dice yet to be rolled are blank, and count no rolls. */
 private fun CatanState.dicePiles(): List<PileView> = if (phase is Phase.Opening) emptyList() else listOf(
@@ -162,38 +179,41 @@ private fun showing(faces: List<Int>) = listOf(Dye.YELLOW, Dye.RED).mapIndexed {
 
 private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
     val isSeen = seat == viewer || winner != null
-    // In front of the viewer is the board's table, so its own lie where the dice do, as those do
+    // In front of the viewer is the board's bare table, so its roll for who starts lies where the dice do, and its cards there as large as the bank's,
+    // which leaves its hand all the width
+    val isOwn = seat == viewer
+    val layout = if (isOwn) PileLayout.SPREAD else PileLayout.ROW
+    fun own(place: PilePlace.Cell, elsewhere: PilePlace = PilePlace.AtSeat) = if (isOwn) place else elsewhere
+
     val opening = (phase as? Phase.Opening)?.let { phase ->
-        val (layout, place) = if (seat == viewer) PileLayout.SPREAD to DICE else PileLayout.ROW to PilePlace.AtSeat
-        PileView(Piles.dice(seat), "Roll", layout, showing(phase.faces[seat.index]), place, kind = PieceKind.DIE, rolls = phase.faces[seat.index].map { phase.times[seat.index] })
+        PileView(Piles.dice(seat), "Roll", layout, showing(phase.faces[seat.index]), own(DICE), kind = PieceKind.DIE, rolls = phase.faces[seat.index].map { phase.times[seat.index] })
     }
     val played = List(knights[seat.index]) { Print.KNIGHT } + listOfNotNull(
         (phase as? Phase.Progress)?.card?.takeIf { seat == turn },
         Print.LONGEST_ROAD.takeIf { longest == seat },
         Print.LARGEST_ARMY.takeIf { largest == seat },
     )
-    val fresh = if (seat == viewer && seat == turn) (heldBy(seat).size - bought until heldBy(seat).size).toSet() else emptySet()
+    val fresh = if (isOwn && seat == turn) (heldBy(seat).size - bought until heldBy(seat).size).toSet() else emptySet()
 
     // Unnamed, as nothing marks where these lie until there is something there
-    return listOfNotNull(opening, pieces(seat).takeIf { seat == viewer }) + listOf(
+    return listOfNotNull(opening, pieces(seat).takeIf { isOwn }) + listOf(
         PileView(Piles.hand(seat), "", PileLayout.SPREAD, hand(seat).map { if (isSeen) PrintedCard(it.print) else null }),
-        PileView(Piles.held(seat), "", PileLayout.ROW, heldBy(seat).map { if (isSeen) PrintedCard(it) else null }, deck = Deck.DEVELOPMENT, faded = fresh),
-        PileView(Piles.played(seat), "", PileLayout.ROW, played.map(::PrintedCard), deck = Deck.DEVELOPMENT),
-        PileView(Piles.setOut(seat), "", PileLayout.ROW, setOutBy(seat).map { PrintedCard(it.print) }, PilePlace.InMiddle),
+        PileView(Piles.held(seat), "", layout, heldBy(seat).map { if (isSeen) PrintedCard(it) else null }, own(HELD), deck = Deck.DEVELOPMENT, faded = fresh),
+        PileView(Piles.played(seat), "", layout, played.map(::PrintedCard), own(PLAYED), deck = Deck.DEVELOPMENT),
+        PileView(Piles.setOut(seat), "", layout, setOutBy(seat).map { PrintedCard(it.print) }, own(GIVEN, PilePlace.InMiddle)),
     )
 }
 
 /**
- * A seat's own pieces on the table beside the dice, as large as on the board, each with how many are left, for every build to start from a large target,
+ * A seat's own pieces on the table beside the frame, as large as on the board, each with how many are left, for every build to start from a large target,
  * or in their place the one it must place now, picked already.
  */
 private fun CatanState.pieces(seat: Seat): PileView {
-    val place = bare(32, 194, 56, 28)
     val left = SUPPLIED.map { left(seat, it) }
 
-    return placing(seat)?.let { build -> PileView(Piles.placing(seat), "Piece", PileLayout.STACK, listOf(piece(color(seat), build)), place, kind = PieceKind.TOKEN) }
+    return placing(seat)?.let { build -> PileView(Piles.placing(seat), "Piece", PileLayout.STACK, listOf(piece(color(seat), build)), PIECES, kind = PieceKind.TOKEN) }
         ?: PileView(
-            Piles.supply(seat), "Pieces", PileLayout.SUPPLY, SUPPLIED.map { piece(color(seat), it) }, place,
+            Piles.supply(seat), "Pieces", PileLayout.SUPPLY, SUPPLIED.map { piece(color(seat), it) }, PIECES,
             kind = PieceKind.TOKEN, faded = left.indices.filterTo(mutableSetOf()) { left[it] == 0 }, counts = left,
         )
 }
