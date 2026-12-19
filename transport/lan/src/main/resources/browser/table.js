@@ -1,6 +1,6 @@
 import { PRINTED } from './boards.js';
 import { REACH, chained } from './chain.js';
-import { chatButton } from './chat.js';
+import { chatButton, me } from './chat.js';
 import { wordPages } from './fit.js';
 import { isToBetOn } from './chips.js';
 import { h, overAll, style } from './dom.js';
@@ -162,6 +162,17 @@ const isSet = (pile) => pile.layout === 'JOINED' && pile.id.seat === undefined;
 /** Whether reading how to play is a move among these, as in Mao. */
 export const paysToRead = (moves) => moves.some(({ type, feature }) => type === 'use' && feature === 'GUIDE');
 
+/** Whether this browser watches because the host has it sit out, as the app's `Place.sitsOut` has it. */
+export const sitsOut = (place) => place.watching != null && (place.out ?? []).includes(me(place));
+
+/** What one who watches is told of the next game, as the app works it out from `Place.sitsOut` and `Place.isNext`. */
+function watchingNow(place) {
+    const { watchers = [], free = 0, out = [] } = place;
+
+    if (sitsOut(place)) return "You're sitting out";
+    return watchers.filter((name) => !out.includes(name)).slice(0, free).includes(me(place)) ? "You're in the next game" : 'No free seat in this game';
+}
+
 /** Any game's table, with this seat nearest and the others across from it, its hand sorted by `order`, its notebook open if there are `notes`, and what it has `told` to look back on. */
 export function table({ place, showing, returning, chat }, offer, { order, isAside, isWhole: seesWhole, notes, reading, told, played: sent }, act) {
     const named = (words) => namedAmong(place.players, words);
@@ -178,7 +189,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     // One without a seat watches from the host's, and is told what next
     const near = seats[place.seat ?? 0];
     const far = [...seats.slice(near.seat + 1), ...seats.slice(0, near.seat)];
-    const watching = place.seat === undefined && (place.watching < place.free ? "You're in the next game" : 'No free seat in this game');
+    const watching = place.seat === undefined && watchingNow(place);
     const covers = new Map(view.piles.filter((pile) => placeOf(pile) === 'over').map((pile) => [keyOf(pile.place.pile), pile]));
     const looming = view.piles.find((pile) => placeOf(pile) === 'looming');
     const hand = view.piles.find((pile) => isHand(pile) && pile.id.seat === place.seat);

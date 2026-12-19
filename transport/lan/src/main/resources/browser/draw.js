@@ -9,7 +9,7 @@ import { invite, player } from './opened.js';
 import { drawPiece } from './pieces.js';
 import { rising } from './rise.js';
 import { laySets } from './sets.js';
-import { table } from './table.js';
+import { sitsOut, table } from './table.js';
 import { zooming } from './zoom.js';
 
 // The longest name a table shows
@@ -70,13 +70,14 @@ function lobby(state, act) {
     const { game, players, seat, watchers = [], watching, free = 0 } = place;
     const roster = (names, own, looks = '') => h('ol', { class: `players ${looks}` }, names.map((name, at) => h('li', {}, h('span', {}, name), at === own && h('small', {}, 'You'))));
     const seats = players.length + free;
+    const watches = sitsOut(place) ? `${players[0]} has you sitting out ${game}, so you will watch.` : `${game} takes ${seats} player${seats === 1 ? '' : 's'}, so you will watch.`;
 
     return h('section', { class: 'sheet' },
         h('h1', {}, game),
         h('h2', {}, `${players[0]}'s table`),
         roster(players, seat),
-        watchers.length > 0 && [h('h3', {}, 'Waiting for a seat'), roster(watchers, watching, 'watchers')],
-        h('p', { class: 'status' }, watching != null && [`${game} takes ${seats} player${seats === 1 ? '' : 's'}, so you will watch.`, h('br')], returning ? 'Reconnecting…' : `Waiting for ${players[0]} to start`),
+        watchers.length > 0 && [h('h3', {}, 'Sitting out'), roster(watchers, watching, 'watchers')],
+        h('p', { class: 'status' }, watching != null && [watches, h('br')], returning ? 'Reconnecting…' : `Waiting for ${players[0]} to start`),
         chatButton(chat, act),
         h('button', { onclick: act.leave }, 'Leave'),
         standings(place),
