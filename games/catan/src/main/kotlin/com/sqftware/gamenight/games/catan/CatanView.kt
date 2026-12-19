@@ -5,7 +5,6 @@ import com.sqftware.gamenight.table.DieShape
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Hex
-import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.OddDie
 import com.sqftware.gamenight.table.PieceKind
@@ -69,7 +68,7 @@ private val Side.middle get() = ends.sumOf { it.x } / 2.0 to ends.sumOf { it.y }
 
 /** The island, the bank and the dice alike for every seat, and each seat's hand and development cards face up only to its own player until the game is over. */
 internal fun CatanState.seenBy(viewer: Seat): TableView {
-    val reach = choices(turn).mapNotNull { (it.move as? Move.Play)?.takeIf { play -> play.from == Piles.supply(turn) }?.to }.toSet()
+    val reach = spots().mapTo(mutableSetOf()) { it.to }
     val board = tiles() + numbers() + harbors() + corners(reach) + sides(reach) + bank() + dicePiles()
 
     return TableView(board + seats.flatMap { seat(it, viewer) }, notice(), facts(), deck = Deck.RESOURCE, board = PrintedBoard.CATAN, ask = ask(viewer))
@@ -98,7 +97,7 @@ private fun CatanState.harbors() = if (island.isPrinted) emptyList() else island
     PileView(Piles.harbor(side), "Harbor", PileLayout.STACK, listOf(harbor(resource)), cell(hex.first + 1.7 * (coast.first - hex.first), hex.second + 1.7 * (coast.second - hex.second), 14), kind = PieceKind.TOKEN)
 }
 
-/** Only where something stands or the mover may build now, so that every seat sees the same. */
+/** Only where something stands or the mover may build now. */
 private fun CatanState.corners(reach: Set<PileId>): List<PileView> {
     val aimed = (phase as? Phase.Placing)?.aimed
 
@@ -116,7 +115,7 @@ private fun CatanState.sides(reach: Set<PileId>) = allSides.filter { it in roads
 
     PileView(
         Piles.side(side), "Side", PileLayout.STACK, listOfNotNull(road), cell(middle.first, middle.second, 16), kind = PieceKind.TOKEN,
-        turned = if (road == null) mapOf(Build.ROAD.ordinal to piece(color(turn), Build.ROAD, turnOf(side))) else emptyMap(),
+        turned = if (road == null) mapOf(supplied(turn).indexOf(Build.ROAD) to piece(color(turn), Build.ROAD, turnOf(side))) else emptyMap(),
     )
 }
 
@@ -149,12 +148,13 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
         Print.LARGEST_ARMY.takeIf { largest == seat },
     )
     val fresh = if (seat == viewer && seat == turn) (heldBy(seat).size - bought until heldBy(seat).size).toSet() else emptySet()
+    val pieces = supplied(seat)
 
     return listOfNotNull(opening) + listOf(
         PileView(Piles.hand(seat), "Hand", PileLayout.SPREAD, hand(seat).map { if (isSeen) PrintedCard(it.print) else null }),
         PileView(Piles.held(seat), "Development cards", PileLayout.ROW, heldBy(seat).map { if (isSeen) PrintedCard(it) else null }, deck = Deck.DEVELOPMENT, faded = fresh),
         PileView(Piles.played(seat), "Played", PileLayout.ROW, played.map(::PrintedCard), deck = Deck.DEVELOPMENT),
-        PileView(Piles.supply(seat), "Pieces", PileLayout.SUPPLY, listOf(Build.ROAD, Build.SETTLEMENT, Build.CITY).map { piece(color(seat), it) }, kind = PieceKind.TOKEN),
+        PileView(Piles.supply(seat), "Pieces", if (pieces.size == 1) PileLayout.ROW else PileLayout.SUPPLY, pieces.map { piece(color(seat), it) }, kind = PieceKind.TOKEN),
         PileView(Piles.setOut(seat), "Set out", PileLayout.ROW, setOutBy(seat).map { PrintedCard(it.print) }, PilePlace.InMiddle),
     )
 }

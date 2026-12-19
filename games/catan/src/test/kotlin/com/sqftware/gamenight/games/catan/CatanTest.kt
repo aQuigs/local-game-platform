@@ -34,7 +34,7 @@ class CatanTest : GameContract<CatanState>(Catan) {
  */
 private fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random): Move {
     val plays = moves.filterIsInstance<Move.Play>()
-    fun builds(build: Build) = plays.filter { it.from == Piles.supply(seat) && it.positions == listOf(build.ordinal) }
+    fun builds(build: Build) = plays.filter { it.from == Piles.supply(seat) && it.positions == listOf(supplied(seat).indexOf(build)) }
     fun hexAt(pile: PileId) = land.first { Piles.number(it) == pile }
     fun pips(pile: PileId) = allCorners.first { Piles.corner(it) == pile }.hexes.sumOf { hex -> island.numbers[hex]?.let { 6 - abs(7 - it) } ?: 0 }
     fun best(those: List<Move.Play>) = those.maxBy { pips(it.to) * 10 + random.nextInt(10) }

@@ -7,6 +7,7 @@ import com.sqftware.gamenight.games.catan.Resource.ORE
 import com.sqftware.gamenight.games.catan.Resource.WOOL
 import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -50,9 +51,12 @@ class CatanRulesTest {
 
     private fun trail(vararg corners: Pair<Int, Int>) = corners.map { (x, y) -> Corner(x, y) }.zipWithNext { one, other -> Side(setOf(one, other)) }.onEach { assertTrue("$it", it in allSides) }
 
-    private fun build(seat: Seat, build: Build, at: Corner) = Move.Play(Piles.supply(seat), listOf(build.ordinal), Piles.corner(at))
+    private fun CatanState.build(seat: Seat, build: Build, at: Corner) = Move.Play(Piles.supply(seat), listOf(supplied(seat).indexOf(build)), Piles.corner(at))
 
     private fun road(seat: Seat, at: Side) = Move.Play(Piles.supply(seat), listOf(Build.ROAD.ordinal), Piles.side(at))
+
+    /** What a seat's screen has picked up already, so that a touch on the board puts it down. */
+    private fun CatanState.picked(seat: Seat) = Offer(Catan.view(this, seat), Catan.legalMoves(this, seat)).pick?.from
 
     private fun card(seat: Seat, at: Int = 0) = Move.Play(Piles.held(seat), listOf(at), Piles.played(seat))
 
@@ -141,11 +145,13 @@ class CatanRulesTest {
         while (state.phase is Phase.Placing) {
             val seat = state.turn
             val corner = state.settlementCorners(seat, isSetUp = false).first()
-            val aimed = Catan.play(state, seat, build(seat, Build.SETTLEMENT, corner))
+            assertEquals(Piles.supply(seat), state.picked(seat))
+            val aimed = Catan.play(state, seat, state.build(seat, Build.SETTLEMENT, corner))
 
             assertEquals(2 * order.size, aimed.buildings.size + aimed.roads.size)
-            state = Catan.play(aimed, seat, build(seat, Build.SETTLEMENT, corner))
+            state = Catan.play(aimed, seat, aimed.build(seat, Build.SETTLEMENT, corner))
             assertEquals(if (order.size < 3) emptyList() else corner.hexes.mapNotNull { state.island.terrain.getValue(it).resource }.sorted(), state.hand(seat))
+            assertEquals(Piles.supply(seat), state.picked(seat))
             state = Catan.play(state, seat, Catan.legalMoves(state, seat).first())
             order += seat
         }
@@ -153,6 +159,17 @@ class CatanRulesTest {
         assertEquals(listOf(0, 1, 2, 2, 1, 0).map { Seat((first.index + it) % 3) }, order)
         assertEquals(first, state.turn)
         assertEquals(Phase.Playing, state.phase)
+    }
+
+    @Test
+    fun theBoardShowsWhereTheMoverMayBuildWhateverItHolds() {
+        val rich = rolled.holds(red, "brick lumber wool grain grain grain ore ore ore")
+        fun CatanState.builds() = Catan.legalMoves(this, red).count { it is Move.Play && it.from == Piles.supply(red) }
+        fun CatanState.board(seat: Seat) = Catan.view(this, seat).piles.map { it.id to it.place }
+
+        assertEquals(0, rolled.builds())
+        assertTrue(rich.builds() > 0)
+        rolled.seats.forEach { assertEquals(rolled.board(it), rich.board(it)) }
     }
 
     @Test
@@ -238,7 +255,7 @@ class CatanRulesTest {
 
         val reaching = state.copy(roads = state.roads + (side(4, 5) to red))
         assertEquals(listOf(corner(4, 5, 9)), reaching.settlementCorners(red))
-        assertTrue(build(red, Build.SETTLEMENT, corner(4, 5, 9)) in Catan.legalMoves(reaching, red))
+        assertTrue(reaching.build(red, Build.SETTLEMENT, corner(4, 5, 9)) in Catan.legalMoves(reaching, red))
         assertTrue(side(4, 9) in reaching.roadSides(red))
 
         val blocked = reaching.copy(buildings = reaching.buildings + (corner(4, 5, 9) to Building(blue)))
@@ -403,6 +420,7 @@ class CatanRulesTest {
         val one = Catan.play(fourteen, red, card(red))
 
         assertEquals(Phase.RoadBuilding(1), one.phase)
+        assertEquals(Piles.supply(red), one.picked(red))
         assertEquals(Phase.Playing, Catan.play(one, red, road(red, one.roadSides(red).first())).phase)
         assertFalse(card(red) in Catan.legalMoves(fourteen.copy(roads = fourteen.roads + fourteen.roadSides(red).take(1).associateWith { red }), red))
 
