@@ -68,7 +68,8 @@ class Match<S> private constructor(
     val version: Int,
     private val hidesMoves: Boolean,
     previous: Match<S>?,
-    private val mover: Seat?,
+    /** The seat whose move led here, if one did. */
+    val mover: Seat?,
     isTimeUp: Boolean = false,
     /** Why what a seat tried came to nothing, until it moves again, or until anyone does where they take turns. */
     private val refusals: Map<Seat, String> = emptyMap(),

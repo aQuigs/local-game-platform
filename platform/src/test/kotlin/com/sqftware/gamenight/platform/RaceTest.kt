@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.then
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
 import kotlinx.coroutines.CompletableJob
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -481,6 +482,55 @@ class RaceTest {
     @Test
     fun timeThatOnlyGoesByGoesOnWithoutWaitingForMovesOnTheirWay() =
         assertEquals(listOf(100.milliseconds, 100.milliseconds), waitsWhere(isDeadline = false))
+
+    /** As [Buzz], but not a race, with a second to buzz, after which the light goes on again with time up for all, shown as a 9. */
+    private object Brief : Game<Buzz.State> by Buzz {
+        override fun isContested(state: Buzz.State) = false
+        override fun timer(state: Buzz.State) = 1.seconds.takeIf { state.order.isEmpty() }
+        override fun timeUp(state: Buzz.State) = Buzz.State(lit = 1, order = listOf(Seat(9)))
+    }
+
+    private fun TestScope.brief() = Room(Brief, host = "Ann", clock = testTimeSource, pace = { pause, next -> backgroundScope.launch { delay(pause); next() } })
+
+    @Test
+    fun aGuestHasAllOfItsTimeByItsOwnClockThoughItWasShownItLate() {
+        // Bea's line takes 100 ms each way, so the end of her second comes 100 ms after the host's, and her buzz takes as long to get there
+        for ((bea, shown) in listOf(950 to listOf(1), 1_050 to listOf(9))) {
+            runTest {
+                val room = brief()
+                val guest = seated(room, "Bea") { Slow(it) { 100.milliseconds } }
+                room.deal()
+                launch { guest.link().buzz(bea.milliseconds) }
+
+                assertEquals("buzzing after $bea ms", shown, room.hostLink().snapshots.first { it.shown.isNotEmpty() }.shown)
+            }
+        }
+    }
+
+    @Test
+    fun theHostCannotMoveOnceItsOwnTimeIsUpWhileAGuestIsHeardOut() = runTest {
+        val room = brief()
+        seated(room, "Bea") { Slow(it) { 100.milliseconds } }.also { room.deal() }.link()
+        val ann = room.hostLink()
+
+        ann.buzz(1_050.milliseconds)
+
+        assertEquals(listOf(9), ann.snapshots.first { it.shown.isNotEmpty() }.shown)
+    }
+
+    @Test
+    fun aSeatWhoseOwnMoveStartedTheTimeIsNotHeardOutAtItsEnd() {
+        val restarting = object : Game<Buzz.State> by Brief {
+            override fun timer(state: Buzz.State) = 1.seconds
+            override fun timerFrom(state: Buzz.State) = state.order.size
+        }
+        val timed = hosted(restarting) { _, next -> due += next }
+
+        timed.play(bea.seat!!, Buzz.buzz, seen = 0, after = 10)
+        repeat(2) { due.removeFirst()() }
+
+        assertEquals(listOf(setOf(ann.seat!!, cy.seat!!)), hearings.map { it.first })
+    }
 
     @Test
     fun theTimeOfARaceThatNobodyEntersRunsOut() {
