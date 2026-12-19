@@ -46,6 +46,8 @@ export class Line {
     #heldAt;
     // What the host last showed, which `state.showing` is but for a move made here that shows at once until the host answers it
     #showing;
+    // What the host says, heard in order, so that all after a view held back for its turn waits behind it
+    #hearing = Promise.resolve();
     #made;
     // The example of the table last asked for, by the number it was asked under and what it was of
     #example = { asked: 0 };
@@ -147,7 +149,7 @@ export class Line {
 
             clearTimeout(unanswered);
             isAnswered = true;
-            if (socket === this.#socket) this.#hear(message);
+            if (socket === this.#socket) this.#hearing = this.#hearing.then(() => this.#turnOf(message)).then(() => socket === this.#socket && this.#hear(message)).catch(console.error);
         };
         socket.onclose = ({ code, isOldInvite }) => this.#down(socket, isOldInvite ? 'OLD_INVITE' : isAnswered && code === SEAT_TAKEN && 'ELSEWHERE');
     }
@@ -188,6 +190,14 @@ export class Line {
             this.#example.dealt = message.example;
             this.#onChange();
         }
+    }
+
+    /** Waits for a view that the host showed by itself, so long `after` the one before it, to be as long after that was shown here, as the app's Guest does. */
+    #turnOf({ type, match, version, after }) {
+        const shown = (at) => this.#shown.find((one) => one.version === at);
+        const before = type === 'showing' && after !== undefined && match === this.#showing?.match && !shown(version) && shown(version - 1);
+
+        return before && new Promise((go) => setTimeout(go, before.at + after - performance.now()));
     }
 
     /** What the host last showed, or what a move made here shows at once while the host has yet to answer it, which is then forgotten. */

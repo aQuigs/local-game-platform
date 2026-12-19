@@ -17,6 +17,7 @@ import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.taking
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -327,5 +328,47 @@ class GuestTest {
         assertTrue(shown.last().isAhead)
         assertEquals(listOf(seven), shown.last().view.piles.last().pieces)
         assertNull(shown.last().queued)
+    }
+
+    /** What a guest's screen is shown from its first view on, as the host sends [then] at once. */
+    private suspend fun TestScope.shownOf(vararg then: FromHost.Showing): List<Snapshot> {
+        val guest = Guest(testScheduler.timeSource)
+        val shown = mutableListOf<Snapshot>()
+
+        backgroundScope.launch { guest.join(lines.second, "Bea") }
+        host.send(seated.written())
+        host.send(dealt().written())
+        backgroundScope.launch { guest.link().snapshots.toList(shown) }
+        runCurrent()
+
+        then.forEach { host.send(it.written()) }
+        runCurrent()
+        return shown
+    }
+
+    @Test
+    fun whatTheHostShowedByItselfIsShownNoSoonerAfterWhatCameBeforeThanThere() = runTest {
+        val shown = shownOf(dealt(version = 1).copy(after = 1_000), dealt(version = 2).copy(after = 500), dealt(version = 3))
+
+        advanceTimeBy(999.milliseconds)
+        assertEquals(0, shown.last().version)
+        advanceTimeBy(2.milliseconds)
+        assertEquals(1, shown.last().version)
+
+        advanceTimeBy(498.milliseconds)
+        assertEquals(1, shown.last().version)
+        advanceTimeBy(2.milliseconds)
+        assertEquals("and what was answered meanwhile waits its turn behind them", listOf(0, 1, 2, 3), shown.map { it.version })
+    }
+
+    @Test
+    fun whatGetsHereLateIsShownAtOnce() = runTest {
+        val shown = shownOf()
+
+        advanceTimeBy(1.seconds)
+        host.send(dealt(version = 1).copy(after = 500).written())
+        runCurrent()
+
+        assertEquals(1, shown.last().version)
     }
 }

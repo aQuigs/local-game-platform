@@ -155,6 +155,13 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
             made.value = null
         }
 
+        /** Waits for a [version] that came by itself [after] the one before it to be as long after that was shown here, however soon it got here. */
+        suspend fun awaitTurn(version: Int, after: Duration?) {
+            if (after == null || version in shown) return
+
+            shown[version - 1]?.let { delay(-(it + after).elapsedNow()) }
+        }
+
         /** How long it is until [moment] here. */
         fun until(moment: Moment): Duration = shownFor(moment.since)?.let { moment.after.milliseconds - it } ?: Duration.ZERO
 
@@ -319,8 +326,8 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
      */
     private fun passedOver(text: String): Boolean = standing.value.place == null || !isShowing(text) || parted(Parting.OTHER_VERSION)
 
-    /** Answers whether there is any more to listen for. */
-    private fun CoroutineScope.heard(message: FromHost): Boolean {
+    /** Answers whether there is any more to listen for. What comes after a view held back for its turn waits behind it. */
+    private suspend fun CoroutineScope.heard(message: FromHost): Boolean {
         when (message) {
             is FromHost.Seated -> {
                 val watching = message.watching
@@ -352,6 +359,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
                 if ((message.toAct + message.places.orEmpty().flatten()).any { it.index !in place.players.indices }) {
                     return parted(Parting.OTHER_VERSION)
                 } else if (showing != null) {
+                    showing.awaitTurn(message.version, message.after?.milliseconds)
                     showing.show(message.snapshot())
                 } else {
                     link = Link(message.match, place.seat, message.snapshot())

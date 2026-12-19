@@ -52,7 +52,7 @@ const val PROTOCOL = 4
  * the one before, so that a device can sit with any other that knows all its game needs, [com.sqftware.gamenight.table.Game.wire]. A
  * change that an older device could not bear in any game raises [PROTOCOL] instead.
  */
-const val TABLE_WIRE = 131
+const val TABLE_WIRE = 132
 
 /** The first version whose app can watch a game it has no seat in. */
 const val WATCHING = 106
@@ -165,12 +165,13 @@ internal sealed interface FromHost {
         val premoves: List<Premove> = emptyList(),
         val tied: Set<Int> = emptySet(),
         val hold: Holding? = null,
+        val after: Long? = null,
     ) : FromHost {
-        /** Read as soon as it gets here, which is when the time that is left is counted from. */
+        /** Read as it is shown, which is when the time that is left is counted from. */
         @OptIn(Relayed::class)
         fun snapshot() = Snapshot(
             version, view, moves, offeredSince, toAct, places?.let { Outcome.relayed(it, tiebreaks.mapValues { (_, name) -> name.shown(Results.LONGEST_LABEL) }, tied) }, promptedSince,
-            timer?.timer(running = hold == null), results?.shown(), atOnce, premoves = premoves, hold = hold?.let { Hold(it.awaiting, it.goesOn?.timer()) },
+            timer?.timer(running = hold == null), results?.shown(), atOnce, premoves = premoves, hold = hold?.let { Hold(it.awaiting, it.goesOn?.timer()) }, after = after?.milliseconds,
         )
     }
 
@@ -222,4 +223,7 @@ internal fun readFromHost(text: String): FromHost? = runCatching { format.decode
 /** Whether [text] shows a game, even to an app that cannot read it. */
 internal fun isShowing(text: String): Boolean = runCatching { format.parseToJsonElement(text).jsonObject["type"] == JsonPrimitive("showing") }.getOrDefault(false)
 
-internal fun Snapshot.showing(match: Int) = FromHost.Showing(match, version, offeredSince, toAct, outcome?.places, view, moves, promptedSince, timer?.left(), results, outcome?.tiebreaks.orEmpty(), atOnce, premoves, outcome?.tied.orEmpty(), hold?.let { Holding(it.awaiting, it.goesOn?.left()) })
+internal fun Snapshot.showing(match: Int) = FromHost.Showing(
+    match, version, offeredSince, toAct, outcome?.places, view, moves, promptedSince, timer?.left(), results, outcome?.tiebreaks.orEmpty(), atOnce, premoves, outcome?.tied.orEmpty(),
+    hold?.let { Holding(it.awaiting, it.goesOn?.left()) }, after?.inWholeMilliseconds,
+)
