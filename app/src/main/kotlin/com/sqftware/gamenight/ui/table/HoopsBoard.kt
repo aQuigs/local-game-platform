@@ -79,16 +79,16 @@ internal val HoopsCamera = CourtCamera(Aloft(0f, -800f, 430f), Aloft(0f, -40f, 7
 private val Picture = Rect(50f, 78f, 670f, 1194f)
 
 /** Where each picture lies in it: beyond the middle, the near half up to its cage's roof and front, and those. */
-private val FarRect = Rect(172f, 88f, 663f, 728f)
-private val NearRect = Rect(145f, 93f, 668f, 1181f)
-private val FrontRect = Rect(145f, 200f, 575f, 727f)
+private val FarRect = Rect(166f, 88f, 651f, 728f)
+private val NearRect = Rect(145f, 93f, 671f, 1181f)
+private val FrontRect = Rect(138f, 206f, 583f, 727f)
 
 /** The pictures of hoopsparts.webp, each at the middle of a part so large of the view: a ball as wide as one, the near blade at each press, and the near rim's front with its net. */
 private val Cell = Size(140f, 197f)
 private const val PRESSES = 6
 private const val RIM_CELL = PRESSES + 1
 private val BladeMiddle = Offset(360.5f, 1030.5f)
-private val RimMiddle = Offset(360f, 509f)
+private val RimMiddle = Offset(360f, 507.5f)
 
 /** How far a finger draws a lever down all the way, how little of that lets it go without a shot, and how long one let go is shown pressed until its host shows the ball fly, in milliseconds. */
 private val FullPress = 110.dp

@@ -33,11 +33,14 @@ const PEDESTAL_HALF = 42, PEDESTAL_HIGH = 40, PEDESTAL_END = 300, HINGE = 278, P
 /** How far down a full press turns the blade, in degrees from level, and how many presses the pictures show from rest to that. */
 const PRESSED = -6, PRESSES = 6;
 
-/** The cage over most of each court, from its open end to its top at the middle, and the hoop: its rim's center, radius and thickness. */
-const CAGE_FROM = 115, CAGE_LOW = 250, CAGE_HIGH = 280, RIM_Y = 55, RIM_Z = 175, RIM = 30, RIM_TUBE = 2;
+/** The cage over most of each court, from its open end to the middle of its top bar there and its top at the middle, and the hoop: its rim's center, radius and thickness. */
+const CAGE_FROM = 115, CAGE_LOW = 253, CAGE_HIGH = 280, RIM_Y = 55, RIM_Z = 175, RIM = 30, RIM_TUBE = 2;
 
-/** The funnel of net below its rim, as wide at its foot and as deep, and the elbow under it, as thick: guesses by eye from photos. */
-const NET_FOOT = 24, NET_DOWN = 50, ELBOW = 26;
+/** Its lattice, a diamond as wide as it is high and each bar as thick, and the flat band of its frame, as wide, rounding its corners so far in. */
+const DIAMOND = 22, BAR = 3.5, BAND = 13, BEND = 14;
+
+/** The funnel of net below its rim, as wide at its foot and as deep, and the elbow under it, as thick at its bulge and leaning so far toward the player there: guesses by eye from photos. */
+const NET_FOOT = 21, NET_DOWN = 50, ELBOW = 32, ELBOW_AHEAD = 8;
 
 const BALL = 19;
 
@@ -54,15 +57,18 @@ function texture(width, height, draw) {
     return made;
 }
 
+/** Two diamonds of lattice each way, without mipmaps, which would thin its bars away to nothing in the distance. */
 const LATTICE = texture(256, 256, (g, w) => {
     g.strokeStyle = ORANGE;
-    g.lineWidth = 16;
+    g.lineWidth = BAR * w / (2 * DIAMOND);
     for (let at = -w; at <= 2 * w; at += w / 2) {
         g.beginPath(); g.moveTo(at, 0); g.lineTo(at + w, w); g.stroke();
         g.beginPath(); g.moveTo(at, w); g.lineTo(at + w, 0); g.stroke();
     }
 });
 LATTICE.wrapS = LATTICE.wrapT = THREE.RepeatWrapping;
+LATTICE.generateMipmaps = false;
+LATTICE.minFilter = THREE.LinearFilter;
 
 const COURT = texture(512, 1024, (g, w, h) => {
     for (let x = 0; x < w; x += 32) {
@@ -195,38 +201,50 @@ function end(turn) {
     for (const piece of [blade, cup]) { piece.castShadow = piece.receiveShadow = true; lever.add(piece); }
     group.add(lever);
 
-    const lattice = (wide, high) => {
+    // Dimmed, the roof most, which faces the sun, and with little shine, which seen so slantwise would wash it out pale
+    const lattice = (wide, high, dim) => {
         const map = LATTICE.clone();
-        map.repeat.set(wide / 30, high / 30);
+        map.repeat.set(wide / (2 * DIAMOND), high / (2 * DIAMOND));
         map.needsUpdate = true;
-        return new THREE.MeshStandardMaterial({ map, alphaTest: .5, transparent: false, side: THREE.DoubleSide, roughness: .45 });
+        return new THREE.MeshPhysicalMaterial({ map, color: new THREE.Color(dim, dim, dim), specularIntensity: .1, alphaTest: .5, side: THREE.DoubleSide, roughness: .6 });
     };
     const top = (y) => CAGE_LOW + (CAGE_HIGH - CAGE_LOW) * (CAGE_FROM + y) / CAGE_FROM;
+    const frame = new THREE.MeshPhysicalMaterial({ color: ORANGE, roughness: .4, clearcoat: .3, clearcoatRoughness: .35, side: THREE.DoubleSide });
+
+    // Its sides of lattice on a band along the wall, rounding over in a solid band into its roof
     for (const side of [-1, 1]) {
-        const shape = new THREE.Shape([new THREE.Vector2(-CAGE_FROM, WALL_HIGH), new THREE.Vector2(-8, WALL_HIGH), new THREE.Vector2(-8, top(-8)), new THREE.Vector2(-CAGE_FROM, CAGE_LOW)]);
+        const shape = new THREE.Shape([new THREE.Vector2(-CAGE_FROM, WALL_HIGH), new THREE.Vector2(-8, WALL_HIGH), new THREE.Vector2(-8, top(-8) - BEND), new THREE.Vector2(-CAGE_FROM, CAGE_LOW - BEND)]);
         const geometry = new THREE.ShapeGeometry(shape);
         geometry.attributes.uv.array.forEach((v, i, all) => { all[i] = v / 120; });
-        const panel = own(new THREE.Mesh(geometry, lattice(120, 120)), [side * HALF_WIDE, 0, 0]);
+        const panel = own(new THREE.Mesh(geometry, lattice(120, 120, 1)), [side * HALF_WIDE, 0, 0]);
         panel.rotation.set(Math.PI / 2, Math.PI / 2, 0);
         panel.castShadow = false;
+        part(3, CAGE_FROM - 8, 10, ORANGE, [side * HALF_WIDE, -(CAGE_FROM + 8) / 2, WALL_HIGH + 5], 1);
+
+        const [from, to] = [new THREE.Vector3(side * (HALF_WIDE - BEND), -CAGE_FROM, CAGE_LOW - BEND), new THREE.Vector3(side * (HALF_WIDE - BEND), -8, top(-8) - BEND)];
+        const corner = new THREE.CylinderGeometry(BEND, BEND, from.distanceTo(to), 16, 1, true, side > 0 ? 0 : -Math.PI / 2, Math.PI / 2);
+        own(new THREE.Mesh(corner, frame), from.clone().add(to).multiplyScalar(.5).toArray(), 'frame').quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
     }
-    const roofLong = Math.hypot(CAGE_FROM - 8, CAGE_HIGH - CAGE_LOW);
-    const roof = own(new THREE.Mesh(new THREE.PlaneGeometry(2 * HALF_WIDE, roofLong), lattice(2 * HALF_WIDE, roofLong)), [0, -(CAGE_FROM + 8) / 2, (CAGE_LOW + top(-8)) / 2], 'roof');
+    const [roofWide, roofLong] = [2 * (HALF_WIDE - BEND), Math.hypot(CAGE_FROM - 8, CAGE_HIGH - CAGE_LOW)];
+    const roof = own(new THREE.Mesh(new THREE.PlaneGeometry(roofWide, roofLong), lattice(roofWide, roofLong, .6)), [0, -(CAGE_FROM + 8) / 2, (CAGE_LOW + top(-8)) / 2], 'roof');
     roof.rotation.x = Math.atan2(CAGE_HIGH - CAGE_LOW, CAGE_FROM - 8);
     roof.castShadow = false;
 
-    const frame = plastic(ORANGE, .35);
-    const bar = (from, to, part) => {
-        const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to);
-        const tube = own(new THREE.Mesh(new THREE.CylinderGeometry(4, 4, a.distanceTo(b), 12), frame), a.clone().add(b).multiplyScalar(.5).toArray(), part);
-        tube.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+    // The flat band framing each end of it, the open one and the one against the navy middle: two posts and a bar across, round at the corners
+    const across = (high) => {
+        const [half, inside, round] = [BAND / 2, HALF_WIDE - BEND, high - BEND];
+        const band = new THREE.Shape();
+        band.moveTo(-HALF_WIDE - half, WALL_HIGH);
+        band.absarc(-inside, round, BEND + half, Math.PI, Math.PI / 2, true);
+        band.absarc(inside, round, BEND + half, Math.PI / 2, 0, true);
+        band.lineTo(HALF_WIDE + half, WALL_HIGH);
+        band.lineTo(HALF_WIDE - half, WALL_HIGH);
+        band.absarc(inside, round, BEND - half, 0, Math.PI / 2, false);
+        band.absarc(-inside, round, BEND - half, Math.PI / 2, Math.PI, false);
+        band.lineTo(-HALF_WIDE + half, WALL_HIGH);
+        return new THREE.ExtrudeGeometry(band, { depth: 4, bevelThickness: 1, bevelSize: 1, bevelSegments: 2, curveSegments: 12 });
     };
-    for (const side of [-1, 1]) {
-        bar([side * HALF_WIDE, -CAGE_FROM, WALL_HIGH], [side * HALF_WIDE, -CAGE_FROM, CAGE_LOW], 'frame');
-        bar([side * HALF_WIDE, -CAGE_FROM, CAGE_LOW], [side * HALF_WIDE, -8, top(-8)], 'frame');
-        bar([side * HALF_WIDE, -CAGE_FROM, WALL_HIGH], [side * HALF_WIDE, -8, WALL_HIGH]);
-    }
-    bar([-HALF_WIDE, -CAGE_FROM, CAGE_LOW], [HALF_WIDE, -CAGE_FROM, CAGE_LOW], 'frame');
+    for (const [high, along, part] of [[CAGE_LOW, -CAGE_FROM, 'frame'], [top(-8), -8, undefined]]) own(new THREE.Mesh(across(high), frame), [0, along + 2, 0], part).rotation.x = Math.PI / 2;
 
     const glass = new THREE.MeshPhysicalMaterial({ color: '#dfe8ef', roughness: .05, transparent: true, opacity: .3 });
     own(new THREE.Mesh(new THREE.BoxGeometry(124, 3, 100), glass), [0, -10, RIM_Z + 32]).castShadow = false;
@@ -234,7 +252,7 @@ function end(turn) {
     part(130, 6, 7, NAVY, [0, -10, RIM_Z + 82], 2);
 
     // The funnel and its lip, the rim: its half nearer the backboard, and the half in front of a ball dropping through it
-    const net = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .3, transparent: true, opacity: .7, side: THREE.DoubleSide });
+    const net = new THREE.MeshPhysicalMaterial({ color: '#eeece6', roughness: .7, transparent: true, opacity: .95, side: THREE.DoubleSide });
     for (const [turned, part] of [[0, undefined], [Math.PI, 'rimfront']]) {
         const funnel = own(new THREE.Mesh(new THREE.CylinderGeometry(RIM, NET_FOOT, NET_DOWN, 40, 1, true, Math.PI / 2 + turned, Math.PI), net), [0, -RIM_Y, RIM_Z - NET_DOWN / 2], part);
         funnel.rotation.x = Math.PI / 2;
@@ -243,9 +261,13 @@ function end(turn) {
     }
     // Its bracket, from the backboard into the back of the rim
     part(10, RIM_Y - RIM + RIM_TUBE - 11.5, 6, WHITE, [0, -(RIM_Y - RIM + RIM_TUBE + 11.5) / 2, RIM_Z], 2);
-    // The elbow under it, down and on into the chute under the navy center
-    const bend = new THREE.CatmullRomCurve3([[0, -RIM_Y, RIM_Z - NET_DOWN + 4], [0, -RIM_Y, 110], [0, -RIM_Y + 5, 80], [0, -32, 60], [0, -8, 54]].map((p) => new THREE.Vector3(...p)));
-    own(new THREE.Mesh(new THREE.TubeGeometry(bend, 32, ELBOW, 24), plastic(ORANGE, .35)), [0, 0, 0]);
+    // The elbow under it, solid orange, bulging toward the player below the funnel's foot and turning down through the floor into the chute
+    const bulge = new THREE.SplineCurve([[NET_FOOT - 1, 0], [25, -8], [ELBOW - 1, -24], [ELBOW, -40], [27, -58], [23, -75], [22, -95]].map(([out, up]) => new THREE.Vector2(out, up)));
+    const elbow = new THREE.LatheGeometry(bulge.getPoints(32).reverse(), 40).rotateX(Math.PI / 2);
+    const leaning = elbow.attributes.position;
+    for (let at = 0; at < leaning.count; at++) leaning.setY(at, leaning.getY(at) - ELBOW_AHEAD * Math.sin(Math.PI * Math.min(Math.max(-leaning.getZ(at) / 70, 0), 1)));
+    elbow.computeVertexNormals();
+    own(new THREE.Mesh(elbow, plastic(ORANGE, .35)), [0, -RIM_Y, RIM_Z - NET_DOWN]);
 
     group.rotation.z = turn;
     scene.add(group);

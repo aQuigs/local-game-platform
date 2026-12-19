@@ -401,17 +401,17 @@ private val end: List<Shape> = run {
         Plate(at(HALF_WIDE, -CAGE_FROM, WALL_HIGH), at(0, CAGE_FROM - 8, 0), at(0, 0, CAGE_LOW - WALL_HIGH), Stuff.LATTICE),
         Plate(at(-HALF_WIDE, -CAGE_FROM, WALL_HIGH), at(0, CAGE_FROM - 8, 0), at(0, 0, CAGE_LOW - WALL_HIGH), Stuff.LATTICE),
         Plate(roofFrom, at(2 * HALF_WIDE, 0, 0), at(0, CAGE_FROM - 8, (CAGE_HIGH - CAGE_LOW) * (CAGE_FROM - 8.0) / CAGE_FROM), Stuff.LATTICE),
-        // The frame of its open end: the top bar and two posts
-        Rod(roofFrom, at(HALF_WIDE, -CAGE_FROM, CAGE_LOW), 4.0, Stuff.LATTICE),
-        Rod(at(-HALF_WIDE, -CAGE_FROM, WALL_HIGH), roofFrom, 4.0, Stuff.LATTICE),
-        Rod(at(HALF_WIDE, -CAGE_FROM, WALL_HIGH), at(HALF_WIDE, -CAGE_FROM, CAGE_LOW), 4.0, Stuff.LATTICE),
-        // The clear backboard on its navy frame, and the net's funnel on its bracket, with the elbow under it low enough to let a ball through; the
-        // funnel's foot and depth and the elbow's thickness are guessed by eye from photos
+        // The frame of its open end, flat bands as wide as these are thick: the top bar and two posts
+        Rod(roofFrom, at(HALF_WIDE, -CAGE_FROM, CAGE_LOW), 6.5, Stuff.LATTICE),
+        Rod(at(-HALF_WIDE, -CAGE_FROM, WALL_HIGH), roofFrom, 6.5, Stuff.LATTICE),
+        Rod(at(HALF_WIDE, -CAGE_FROM, WALL_HIGH), at(HALF_WIDE, -CAGE_FROM, CAGE_LOW), 6.5, Stuff.LATTICE),
+        // The clear backboard on its navy frame, and the net's funnel on its bracket, with the elbow under it bulging toward the shooter; the
+        // funnel's foot and depth and the elbow's bulge are guessed by eye from photos
         Box(at(-65.5, -11.5, RIM_Z - 18), at(65.5, -8, RIM_Z + 85.5), Stuff.BACKBOARD),
         Box(at(-5, -RIM_Y + RIM, RIM_Z - 3), at(5, -11.5, RIM_Z + 3)),
         Ring(at(0, -RIM_Y, RIM_Z)),
-        Net(at(0, -RIM_Y, RIM_Z), RIM.toDouble(), 24.0, 50.0),
-        Rod(at(0, -RIM_Y, RIM_Z - 60), at(0, -RIM_Y, 60), 26.0),
+        Net(at(0, -RIM_Y, RIM_Z), RIM.toDouble(), 21.0, 50.0),
+        Rod(at(0, -RIM_Y - 8, 98), at(0, -RIM_Y - 8, 82), 32.0),
     )
 }
 

@@ -59,9 +59,9 @@ data class Hoops(val balls: List<Ball>, val snaps: Int = 0, val hits: Int = 0, v
         /** How far a lever swivels either way, in degrees. */
         const val SWIVEL = 15
 
-        /** A cage, from its open end, how far from the middle, to the top bar there and its roof's top at the middle. */
+        /** A cage, from its open end, how far from the middle, to the middle of the top bar there and its roof's top at the middle. */
         const val CAGE_FROM = 115
-        const val CAGE_LOW = 250
+        const val CAGE_LOW = 253
         const val CAGE_HIGH = 280
 
         /** A hoop: how far from the middle and how high the middle of its rim, the lip of a funnel of net, is, the rim's radius, and how thick it is from its middle. */
