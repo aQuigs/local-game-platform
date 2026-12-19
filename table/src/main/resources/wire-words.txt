@@ -377,3 +377,9 @@
 136 type LensPress lenses
 137 shoot behind:Int?=
 139 FromHost.showing isFirst:Boolean=
+140 Monkey by:Int= dx:Int= dy:Int= floor:Int?= link:Int= lip:Int= spin:Int= turn:Int= x:Int y:Int
+140 MonkeysHand dx:Int= dy:Int= x:Int y:Int
+140 PieceKind MONKEYS
+140 hold held:Piece?= pile:PileId
+140 monkeys catches:Int= hand:MonkeysHand?= hangs:Int= kept:Int?= landings:Int= monkeys:list<Monkey> tip:Int=
+140 type Monkey MonkeysHand hold monkeys
