@@ -150,17 +150,22 @@ private fun CatanState.bank(): List<PileView> {
     ) + special.mapIndexed { at, (id, card) -> PileView(id, card?.word.orEmpty(), PileLayout.STACK, listOfNotNull(card?.let(::PrintedCard)), bare(92 + 22 * at, 194, 20, 28), deck = Deck.DEVELOPMENT) }
 }
 
+/** Where the dice lie on the board's table. */
+private val DICE = bare(4, 198, 24, 12)
+
 /** On the board's table, but for the roll for who starts, which each seat rolls in front of it. Dice yet to be rolled are blank, and count no rolls. */
 private fun CatanState.dicePiles(): List<PileView> = if (phase is Phase.Opening) emptyList() else listOf(
-    PileView(Piles.dice, "Dice", PileLayout.SPREAD, showing(dice), bare(4, 198, 24, 12), kind = PieceKind.DIE, rolls = dice.map { rolls }),
+    PileView(Piles.dice, "Dice", PileLayout.SPREAD, showing(dice), DICE, kind = PieceKind.DIE, rolls = dice.map { rolls }),
 )
 
 private fun showing(faces: List<Int>) = listOf(Dye.YELLOW, Dye.RED).mapIndexed { at, dye -> OddDie(DieShape.LARGE, dye, faces.getOrNull(at)?.toString().orEmpty()) }
 
 private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
     val isSeen = seat == viewer || winner != null
+    // In front of the viewer is the board's table, so its own lie where the dice do, as those do
     val opening = (phase as? Phase.Opening)?.let { phase ->
-        PileView(Piles.dice(seat), "Roll", PileLayout.ROW, showing(phase.faces[seat.index]), kind = PieceKind.DIE, rolls = phase.faces[seat.index].map { phase.times[seat.index] })
+        val (layout, place) = if (seat == viewer) PileLayout.SPREAD to DICE else PileLayout.ROW to PilePlace.AtSeat
+        PileView(Piles.dice(seat), "Roll", layout, showing(phase.faces[seat.index]), place, kind = PieceKind.DIE, rolls = phase.faces[seat.index].map { phase.times[seat.index] })
     }
     val played = List(knights[seat.index]) { Print.KNIGHT } + listOfNotNull(
         (phase as? Phase.Progress)?.card?.takeIf { seat == turn },
@@ -169,11 +174,12 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
     )
     val fresh = if (seat == viewer && seat == turn) (heldBy(seat).size - bought until heldBy(seat).size).toSet() else emptySet()
 
+    // Unnamed, as nothing marks where these lie until there is something there
     return listOfNotNull(opening, pieces(seat).takeIf { seat == viewer }) + listOf(
-        PileView(Piles.hand(seat), "Hand", PileLayout.SPREAD, hand(seat).map { if (isSeen) PrintedCard(it.print) else null }),
-        PileView(Piles.held(seat), "Development cards", PileLayout.ROW, heldBy(seat).map { if (isSeen) PrintedCard(it) else null }, deck = Deck.DEVELOPMENT, faded = fresh),
-        PileView(Piles.played(seat), "Played", PileLayout.ROW, played.map(::PrintedCard), deck = Deck.DEVELOPMENT),
-        PileView(Piles.setOut(seat), "Set out", PileLayout.ROW, setOutBy(seat).map { PrintedCard(it.print) }, PilePlace.InMiddle),
+        PileView(Piles.hand(seat), "", PileLayout.SPREAD, hand(seat).map { if (isSeen) PrintedCard(it.print) else null }),
+        PileView(Piles.held(seat), "", PileLayout.ROW, heldBy(seat).map { if (isSeen) PrintedCard(it) else null }, deck = Deck.DEVELOPMENT, faded = fresh),
+        PileView(Piles.played(seat), "", PileLayout.ROW, played.map(::PrintedCard), deck = Deck.DEVELOPMENT),
+        PileView(Piles.setOut(seat), "", PileLayout.ROW, setOutBy(seat).map { PrintedCard(it.print) }, PilePlace.InMiddle),
     )
 }
 

@@ -1172,11 +1172,45 @@ div.cell.fan { pointer-events: none; }
         /* Who is to do what has a line of its own over the buttons, which keep to one */
         .controls { flex-wrap: wrap; row-gap: 2px; }
         .buttons { flex: 0 1 auto; }
-        /* What each seat holds and has played, in a row under its name, and nothing where it has none */
-        .far.far .group.group:not(.middle) { flex-wrap: nowrap; --card: clamp(20px, 4dvh, 40px); }
-        .far .pile:has(> .cards > .slot:only-child > .empty) { display: none; }
+        /* What each seat holds, has played and sets out, in rows under its name that overlap what will not fit, and nothing where it has none */
+        .far.far .group.group:not(.middle), .far.far .group.middle { flex-wrap: nowrap; --card: clamp(20px, 4dvh, 40px); }
+        /* What another seat sets out lies beside the rest, for the board to stay where it is as trades come and go */
+        .far > .seat { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, auto)); justify-content: center; column-gap: 6px; }
+        .far > .seat > .name { grid-column: 1 / -1; }
+        /* Smaller while each rolls for who starts, for its dice to lie beside its hand */
+        .far.far .group.group:has(> .dice), .far.far .group > .dice.row { --card: clamp(14px, 2.6dvh, 26px); }
+        .far.far .group > .dice.row { flex: none; }
+        .far.far .group > .fanned { min-width: calc(var(--card) * 1.5); }
+        .group .row .cards, .hand .cards { flex-wrap: nowrap; padding-right: 0; }
+        .group .row .slot:not(:last-child) { width: calc(var(--card) + var(--gap)); }
+        /* As many cards as a seat can have in Catan still fit */
+        :is(.group .row, .group .spread, .hand) .slot:not(:last-child) { flex: 0 1 auto; min-width: calc(var(--card) * .12); }
+        .dice .cards { flex-wrap: nowrap; width: auto; }
+        /* No room is kept for what is not there: the table's facts, of which it has none, and cards set out */
+        & header span:empty, .group.middle:empty, .far .group.middle:not(:has(.card:not(.empty))) { display: none; }
+        .far .pile:has(> .cards > .slot:only-child > .empty), .near .pile:has(> .cards > .slot:only-child > .empty.unnamed) { display: none; }
         .far .pile > small { display: none; }
-        @media (orientation: landscape) { --rest: 84px; }
+        @media (orientation: portrait) {
+            /* The near seat's development cards in a row to the left of its hand and what it sets out to the right, which overlap what will not fit, for the hand to have the width they leave it, all of it while they have none */
+            &:has(.near > .group) {
+                .near { grid-template-columns: fit-content(30%) minmax(0, 1fr) fit-content(30%); }
+                .near > .group.group { grid-area: 2 / 1; min-width: 0; flex-wrap: nowrap; --card: clamp(26px, 5dvh, 44px); }
+                .near > .group.middle { grid-area: 2 / 3; }
+                .near > .hand { grid-area: 2 / 2; }
+            }
+        }
+        @media (orientation: landscape) {
+            --rest: 84px;
+
+            .far.far .group.group:not(.middle) { --card: clamp(28px, 7dvh, 56px); }
+            /* Over it on a laptop, where there is height to spare, to leave it all the width */
+            &:has(.near > .group) {
+                .near { grid-template-columns: minmax(0, 1fr); }
+                .near > .group.group { justify-content: center; --card: clamp(36px, 10dvh, 80px); }
+                .near > .group.middle { order: -1; }
+                .near > .hand { grid-column: 1; }
+            }
+        }
     }
     &:has(.darktower) {
         /* As tall as a key, for nothing to move as that comes and goes */
