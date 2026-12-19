@@ -1,10 +1,12 @@
+import { placesOf } from './atonce.js';
 import { PRINTED } from './boards.js';
 import { REACH, chained } from './chain.js';
-import { chatButton } from './chat.js';
+import { chatButton, me } from './chat.js';
 import { wordPages } from './fit.js';
 import { isToBetOn } from './chips.js';
 import { h, overAll, style } from './dom.js';
 import { keyboard, line as lineOf, typedLine } from './keyboard.js';
+import { lenses } from './lenses.js';
 import { loom, wordButton } from './loom.js';
 import { mazeBoards } from './maze.js';
 import { nightScores } from './night.js';
@@ -13,7 +15,7 @@ import { cornersOf, litPrint, space } from './outlined.js';
 import { paper } from './paper.js';
 import { TIMED } from './panels.js';
 import { pegBoard } from './pegs.js';
-import { LOOKS, ORDERS, SUITS, breadthOf, deckOf, drawBets, drawCard, drawChips, drawDie, drawPiece, drawStacks, haveOrders, lookOf, orderWords, spokenBets, tokenAt } from './pieces.js';
+import { LOOKS, ORDERS, SUITS, breadthOf, cardOf, deckOf, drawBets, drawCard, drawChips, drawDie, drawPiece, drawStacks, haveOrders, lookOf, orderWords, spokenBets, tokenAt } from './pieces.js';
 import { pond } from './pond.js';
 import { PRINTS } from './prints.js';
 import { onRack } from './rack.js';
@@ -27,6 +29,7 @@ import { tubeBoard } from './tube.js';
 import { deskBoard } from './desk.js';
 import { yard } from './yard.js';
 import { alleyBoard } from './alley.js';
+import { matBoard } from './mat.js';
 import { ringBoard } from './ring.js';
 
 const PLACES = ['1st', '2nd', '3rd'];
@@ -107,6 +110,13 @@ function alongRow(positions, gaps = []) {
     return Array.from({ length: positions.length + gaps.length }, (_, place) => (gaps.includes(place) ? undefined : left.shift()));
 }
 
+/** Which of a row's pieces lies on each of the spaces printed for them, and past those. */
+function onSpaces(pile) {
+    const places = placesOf(pile);
+
+    return Array.from({ length: Math.max(pile.spaces.length, ...places.map((place) => place + 1)) }, (_, place) => (places.includes(place) ? places.indexOf(place) : undefined));
+}
+
 /** A side's points, on two fives, over what it is called. */
 function scoreCards({ side, points }, called) {
     const shown = Math.min(Math.max(points, 0), 2 * FIVE);
@@ -173,6 +183,17 @@ const isSet = (pile) => pile.layout === 'JOINED' && pile.id.seat === undefined;
 /** Whether reading how to play is a move among these, as in Mao. */
 export const paysToRead = (moves) => moves.some(({ type, feature }) => type === 'use' && feature === 'GUIDE');
 
+/** Whether this browser watches because the host has it sit out, as the app's `Place.sitsOut` has it. */
+export const sitsOut = (place) => place.watching != null && (place.out ?? []).includes(me(place));
+
+/** What one who watches is told of the next game, as the app works it out from `Place.sitsOut` and `Place.isNext`. */
+function watchingNow(place) {
+    const { watchers = [], free = 0, out = [] } = place;
+
+    if (sitsOut(place)) return "You're sitting out";
+    return watchers.filter((name) => !out.includes(name)).slice(0, free).includes(me(place)) ? "You're in the next game" : 'No free seat in this game';
+}
+
 /** Any game's table, with this seat nearest and the others across from it, its hand sorted by `order`, its notebook open if there are `notes`, and what it has `told` to look back on. */
 export function table({ place, showing, returning, chat }, offer, { order, isAside, isWhole: seesWhole, notes, reading, told, played: sent }, act) {
     const named = (words) => namedAmong(place.players, words);
@@ -189,7 +210,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     // One without a seat watches from the host's, and is told what next
     const near = seats[place.seat ?? 0];
     const far = [...seats.slice(near.seat + 1), ...seats.slice(0, near.seat)];
-    const watching = place.seat === undefined && (place.watching < place.free ? "You're in the next game" : 'No free seat in this game');
+    const watching = place.seat === undefined && watchingNow(place);
     const covers = new Map(view.piles.filter((pile) => placeOf(pile) === 'over').map((pile) => [keyOf(pile.place.pile), pile]));
     const looming = view.piles.find((pile) => placeOf(pile) === 'looming');
     const hand = view.piles.find((pile) => isHand(pile) && pile.id.seat === place.seat);
@@ -247,10 +268,11 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         // Touched whole, it takes a click anywhere along its row, as in the app: between its pieces, and where one has gone since the click began
         const pressed = pile.layout === 'ROW' && !over && looks?.startsWith('whole') ? press : undefined;
         const gap = () => pressed && h('button', { class: 'card empty gone', onclick: pressed, tabindex: -1, 'aria-hidden': 'true' });
-        const lower = alongRow(shown, pile.gaps);
+        const lower = pile.spaces?.length ? onSpaces(pile) : alongRow(shown, pile.gaps);
         const upper = over ? alongRow([...over.pieces.keys()], over.gaps) : [];
-        const slots = Array.from({ length: Math.max(lower.length, upper.length, 1) }, (_, place) => h('div', { class: `slot ${pile.glow?.[lower[place]]?.toLowerCase() ?? ''}`, 'data-place': place, style: lean(pile, lower[place]) },
-            lower[place] !== undefined ? drawPiece(pile, lower[place], ...touch(clicked, lower[place])) : !pile.gaps?.includes(place) || (!place && !pile.pieces.length && looks) ? emptyPlace(...(pile.label || looks ? [looks, press] : ['unnamed'])) : gap(),
+        const card = cardOf(pile);
+        const slots = Array.from({ length: Math.max(lower.length, upper.length, 1) }, (_, place) => h('div', { class: `slot ${pile.glow?.[lower[place]]?.toLowerCase() ?? ''}`, 'data-place': place, style: card ? card.at(place) : lean(pile, lower[place]) },
+            lower[place] !== undefined ? drawPiece(pile, lower[place], ...touch(clicked, lower[place])) : pile.spaces?.length ? null : !pile.gaps?.includes(place) || (!place && !pile.pieces.length && looks) ? emptyPlace(...(pile.label || looks ? [looks, press] : ['unnamed'])) : gap(),
             upper[place] !== undefined && drawPiece(over, upper[place], ...touch(over, upper[place])),
             pile.counts?.[lower[place]] > 1 && h('b', {}, `${pile.counts[lower[place]]}`),
         ));
@@ -261,7 +283,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         const isCountedBeside = pile.pieces[0]?.type === 'die';
 
         return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${over ? 'covered' : ''} ${isForChips ? 'for-chips' : ''}`, 'data-at': keyOf(pile.id), ...(isForChips && { 'data-purse': keyOf(pile.id), 'data-chips': pile.chips?.join(' ') ?? '' }), ...won(pile), style: style({ count: slots.length }), ...(isOne && { role: 'img', 'aria-label': pile.label }) },
-            h('div', { class: `cards ${pile.pieces.length > 1 && !isCountedBeside ? 'deep' : ''}`, onclick: pressed && (({ target }) => target.closest('button') || pressed()), 'data-tally': isLoose && !isNamed(pile) && pile.pieces.length ? `${pile.pieces.length}` : pile.tally }, isCountedBeside && stacked && pile.pieces.length > 0 && h('strong', {}, `${pile.pieces.length} ×`), slots),
+            h('div', { class: `cards ${pile.pieces.length > 1 && !isCountedBeside && !card ? 'deep' : ''} ${card ? 'on-card' : ''}`, style: card?.picture, onclick: pressed && (({ target }) => target.closest('button') || pressed()), 'data-tally': isLoose && !isNamed(pile) && pile.pieces.length ? `${pile.pieces.length}` : pile.tally }, isCountedBeside && stacked && pile.pieces.length > 0 && h('strong', {}, `${pile.pieces.length} ×`), slots),
             (isNamed(pile) || (fanned && pile.label)) && h('small', {}, isCountedBeside ? pile.label : `${pile.label} ${pile.pieces.length > (fanned ? 0 : 1) ? pile.pieces.length : ''}`),
             isForChips ? drawStacks(pile.chips) : drawChips(pile.chips),
         );
@@ -648,7 +670,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     }
 
     // How a pile that is drawn as one thing is
-    const whole = { PEG: (pile) => pegBoard(pile, touch(pile)[1]), PAPER: (pile) => paper(pile, touch(pile)[1]), PAD: (pile) => pile === sheets[0] && pads(sheets, showing, act), WORD_CARD: ({ pieces: [top] }) => wordCard(top, view.deck), STRIP: (pile) => strips(pile, (position) => touch(pile, position)), LETTER_DIE: (pile) => letterTray(pile, offer.typed, showing.timer, act), POND: (pile) => pond(pile, near.seat, touch(pile)[1]), TUBE: (pile) => tubeBoard(pile, near.seat, (position) => touch(pile, position)), SPRING_TRAY: (pile) => springTray(pile, (position) => touch(pile, position)), DESK: (pile) => deskBoard(pile, near.seat, offer.flick && ((aside, ahead) => act.play({ ...offer.flick, aside, ahead }))), YARD: (pile) => yard(pile, place.seat, offer.press, act), RING: (pile) => ringBoard(pile, near.seat, offer.shoot, act.play), ALLEY: (pile) => alleyBoard(pile, offer.shoot, act.play), MAZE: (pile) => pile === mazes[0] && mazeBoards(mazes, place.players, place.seat, offer.tilt && ((aside, ahead) => act.play({ ...offer.tilt, ...(aside && { aside }), ...(ahead && { ahead }) }))) };
+    const whole = { PEG: (pile) => pegBoard(pile, touch(pile)[1]), PAPER: (pile) => paper(pile, touch(pile)[1]), PAD: (pile) => pile === sheets[0] && pads(sheets, showing, act), WORD_CARD: ({ pieces: [top] }) => wordCard(top, view.deck), STRIP: (pile) => strips(pile, (position) => touch(pile, position)), LETTER_DIE: (pile) => letterTray(pile, offer.typed, showing.timer, act), POND: (pile) => pond(pile, near.seat, touch(pile)[1]), TUBE: (pile) => tubeBoard(pile, near.seat, (position) => touch(pile, position)), SPRING_TRAY: (pile) => springTray(pile, (position) => touch(pile, position)), DESK: (pile) => deskBoard(pile, near.seat, offer.flick && ((aside, ahead) => act.play({ ...offer.flick, aside, ahead }))), YARD: (pile) => yard(pile, place.seat, offer.press, act), LENSES: (pile) => lenses(pile, place.seat, offer.presses, act), RING: (pile) => ringBoard(pile, near.seat, offer.shoot, act.play), ALLEY: (pile) => alleyBoard(pile, offer.shoot, act.play), MAT: (pile) => matBoard(pile, place.players, showing.timer), MAZE: (pile) => pile === mazes[0] && mazeBoards(mazes, place.players, place.seat, offer.tilt && ((aside, ahead) => act.play({ ...offer.tilt, ...(aside && { aside }), ...(ahead && { ahead }) }))) };
     const wholes = view.piles.filter(({ kind, layout }) => kind in whole && layout !== 'ASIDE');
     const sheets = wholes.filter(({ kind }) => kind === 'PAD');
     // In turn from this seat's, as the names over them are

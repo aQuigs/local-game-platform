@@ -32,6 +32,7 @@ import com.sqftware.gamenight.table.Total
 import com.sqftware.gamenight.table.buyIn
 import com.sqftware.gamenight.table.cashOut
 import com.sqftware.gamenight.table.chips
+import com.sqftware.gamenight.table.clearBets
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.grouped
 import com.sqftware.gamenight.table.lastWord
@@ -141,7 +142,7 @@ abstract class TwentyOne : CardGame<TwentyOneState> {
 
     protected fun opening(rules: Rules) = listOf(
         "Have the most chips at the end. Everyone starts with ${limits.stack(rules).grouped} and plays against the dealer, not each other, so you can also play alone.",
-        "There is no last hand. Before you bet, you can cash out with what you have, and buy back in while others still play. The game ends when everyone has cashed out.",
+        "There is no last hand. Before you bet, you can cash out with what you have, and buy back in while others still play. Until the deal, Clear bets takes your bet back. The game ends when everyone has cashed out.",
     )
 
     protected fun betting(rules: Rules) =
@@ -269,7 +270,8 @@ abstract class TwentyOne : CardGame<TwentyOneState> {
         when {
             seat in stakes.left -> listOf(buyIn.then { copy(stakes = stakes.back(seat)) })
             stage == Stage.BETTING && seat in toBet -> wagers(seat) + cashOut.then { copy(stakes = stakes.leaving(seat)).dealtOnceAllHaveBet() }
-            seat in toMatch -> matchings(seat)
+            seat in toMatch -> matchings(seat) + clearing(seat)
+            stage == Stage.BETTING && seat in brought -> listOf(clearing(seat))
             seat in toInsure -> listOf(insure.then { insuring(seat).answered(seat) }, decline.then { answered(seat) })
             stage == Stage.PLAYING && seat == toPlay.firstOrNull()?.seat -> plays(playing)
             // One who has come back in is not to be kept waiting by those who have lost all they had
@@ -285,9 +287,9 @@ abstract class TwentyOne : CardGame<TwentyOneState> {
         return if (state.stage != Stage.PLAYING || hand == null || seat == state.playing.owner) emptyList() else state.copy(isDoubled = false).plays(hand).map { Premove(it.move) }
     }
 
-    // One who plays alone is waited on whatever the dealer does, or it would be their turn again after each card
+    // One who plays alone is waited on whatever the dealer does, or it would be their turn again after each card. One who has bet waits on the others, though they may take it back
     override fun waitingOn(state: TwentyOneState, able: Set<Seat>) = when {
-        able.isNotEmpty() -> able - state.stakes.left
+        able.isNotEmpty() -> able - state.stakes.left - (if (state.stage == Stage.BETTING) state.brought.keys - state.toMatch else emptySet())
         state.stage == Stage.PLAYING && !state.isDealersTurn -> setOf(state.playing.owner)
         else -> state.stillIn.takeIf { it.size == 1 }.orEmpty()
     }
@@ -371,6 +373,9 @@ abstract class TwentyOne : CardGame<TwentyOneState> {
     private fun TwentyOneState.wagers(seat: Seat) = limits.bets(rules, stakes.chips.getValue(seat)).map { chips ->
         bet(chips).then { copy(stakes = stakes.put(seat, hand(seat), chips), brought = brought + (seat to stakes.worth(seat)), undecided = undecided + hand(seat)).run { if (house.matching != null && stakes.chips.getValue(seat) >= matchBet) copy(toMatch = toMatch + seat) else this }.dealtOnceAllHaveBet() }
     }
+
+    private fun TwentyOneState.clearing(seat: Seat) =
+        clearBets.then { copy(stakes = stakes.replace(seat, emptyMap()), brought = brought - seat, undecided = undecided - hand(seat), toMatch = toMatch - seat) }
 
     private val TwentyOneState.matchBet get() = rules[limits.smallestBetOption]
 

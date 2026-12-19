@@ -37,9 +37,10 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
         // Using the table's feature makes it, which no touch does
         is Move.Use -> true
         is Move.Flick -> untouched.flick?.covers(move) == true
-        is Move.Press -> untouched.press?.covers(move) == true
+        is Move.Press -> untouched.presses.any { it.covers(move) }
         is Move.Shoot -> untouched.shoot?.covers(move) == true
         is Move.Tilt -> untouched.tilt?.covers(move) == true
+        is Move.Touch -> move in untouched.spots
         is Move.Write -> move == Offer(view, moves, chosen = move).written
     }
 

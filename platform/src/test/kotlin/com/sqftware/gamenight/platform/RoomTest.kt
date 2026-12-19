@@ -64,7 +64,7 @@ class RoomTest {
     }
 
     private fun place(players: List<String>, seat: Seat?, link: SeatLink? = null, match: String? = null, watchers: List<String> = emptyList()) =
-        Place(Countdown.name, players, seat, link, away = emptySet(), Countdown.guide(Rules.DEFAULT), match = match, watchers = watchers, free = Countdown.players.last - players.size)
+        Place(Countdown.name, players, seat, listOfNotNull(link), away = emptySet(), Countdown.guide(Rules.DEFAULT), match = match, watchers = watchers, free = Countdown.players.last - players.size)
 
     /** The number guests are told the game on the table has. */
     private suspend fun dealt() = room.place.first().match.hashCode()
@@ -177,8 +177,8 @@ class RoomTest {
         val older = joinWith(PROTOCOL, Countdown.wire)
         room.place.first { it.players.size == 3 }
 
-        assertTrue(room.change(newer, Rules.DEFAULT))
-        assertEquals(2, room.seated)
+        assertEquals(2, room.seatedIn(newer))
+        room.change(newer, Rules.DEFAULT)
         assertTrue(room.deal())
 
         older.incoming.first { readFromHost(it) == FromHost.Parted(Parting.OTHER_VERSION) }
@@ -196,8 +196,8 @@ class RoomTest {
         val older = joinWith(PROTOCOL, WATCHING)
         room.place.first { it.watchers.size == 1 }
 
-        assertTrue(room.change(newer, Rules.DEFAULT))
-        assertEquals(2, room.seated)
+        assertEquals(2, room.seatedIn(newer))
+        room.change(newer, Rules.DEFAULT)
 
         older.incoming.first { readFromHost(it) == FromHost.Parted(Parting.OTHER_VERSION) }
     }
@@ -967,6 +967,31 @@ class RoomTest {
     }
 
     @Test
+    fun aHouseRuleChangedKeepsTheVotesOfAVoteCalledOff() = runTest {
+        seated("Bea")
+        room.takeVote(listOf(Countdown))
+        room.vote(Countdown.name, isFor = true)
+        room.callOffVote()
+
+        assertTrue(room.rule(Countdown, Rules.DEFAULT.with(Countdown.startOption, 5)))
+        assertTrue(HouseRule.Pick("Count to start from", "5") in room.place.first().guide.rules)
+
+        room.takeVote(listOf(Countdown))
+        assertEquals(setOf(Seat(0)), room.place.first { it.ballot != null }.ballot?.single()?.votes?.toSet())
+    }
+
+    @Test
+    fun aHouseRuleIsChangedOnlyForTheGameOnTheTableBeforeItIsDealt() = runTest {
+        seated("Bea")
+        val faster = Rules.DEFAULT.with(Countdown.startOption, 5)
+
+        assertFalse(room.rule(Dwindling, faster))
+        room.deal()
+        assertFalse(room.rule(Countdown, faster))
+        assertTrue(HouseRule.Pick("Count to start from", "10") in room.place.first().guide.rules)
+    }
+
+    @Test
     fun anAppThatCannotWatchAPlayersOwnNameAndOneWatcherTooManyAreTurnedAwayDuringAGame() = runTest {
         seated("Bea")
         room.deal()
@@ -976,6 +1001,16 @@ class RoomTest {
 
         repeat(MOST_WATCHERS) { join("Eve").link() }
         assertEquals(Parting.UNDER_WAY, join("Eve").parted())
+    }
+
+    @Test
+    fun anAppThatCannotWatchIsTurnedAwayRatherThanSitOut() = runTest {
+        val older = joinWith(PROTOCOL, WATCHING - 1)
+        room.place.first { it.players.size == 2 }
+
+        room.sitOut("Old", out = true)
+
+        assertEquals(FromHost.Parted(Parting.OTHER_VERSION), older.incoming.map(::readFromHost).first { it is FromHost.Parted })
     }
 
     private fun pausedWith(game: Game<*> = Countdown, guest: String = "Bea") =
@@ -1065,5 +1100,27 @@ class RoomTest {
         takeTurns(room.hostLink(), bea.link())
         assertTrue(room.deal())
         assertEquals(listOf("Ann", "Bea", "Dee"), room.place.first { it.players.size == 3 }.players)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun theHostHoldsEverySeatOfAGamePlayedOnItsScreenWhileAGuestOnlyWatchesItsOwn() = runTest {
+        val onTheHost = object : Game<Countdown.State> by Countdown {
+            override val isPlayedOnTheHost = true
+        }
+        // Bea's turn first
+        val room = Room(onTheHost, host = "Ann", seeds = { 1 })
+        val bea = backgroundScope.join(room, "Bea").also { it.place() }
+        room.deal()
+        val beas = bea.link()
+        val links = room.place.first { it.links.isNotEmpty() }.links
+
+        beas.take(1, seen = 0)
+        runCurrent()
+        links[1].take(2, seen = 0)
+
+        assertEquals(listOf(Seat(0), Seat(1)), links.map { it.seat })
+        assertEquals("made on the host alone", 8, links[1].snapshots.first().left)
+        assertEquals(emptyList<Move>(), beas.showing(8).moves)
     }
 }

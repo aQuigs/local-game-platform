@@ -18,24 +18,31 @@ enum class Goods(val picture: TowerPicture, val title: String, val prices: IntRa
     constructor(item: Item) : this(item.picture, "A ${item.picture.word}", item = item)
 }
 
-/** [band] with what is asked for and less the gold for that, unless it is too much to pay for or to have. */
-private fun Trading.sold(band: Band): Band? {
+/** [band] with what is asked for, less the gold for that. */
+private fun Trading.sold(band: Band): Band {
     val bought = when (goods) {
         Goods.WARRIOR -> band.copy(warriors = band.warriors + count)
         Goods.FOOD -> band.copy(food = band.food + count)
         else -> band.copy(items = band.items + checkNotNull(goods.item))
     }
 
-    return bought.copy(gold = band.gold - sum).takeIf { it.gold >= 0 && it.warriors <= MOST && it.food <= MOST }
+    return bought.copy(gold = band.gold - sum)
 }
 
-/** With so many [more] asked for, if [band] can have that. */
-internal fun Trading.more(band: Band, more: Int = 1): Trading? = copy(count = count + more).takeIf { it.sold(band) != null }
+/** With so many [more] asked for, if [band] has room for that, whether or not it has the gold. */
+internal fun Trading.more(band: Band, more: Int = 1): Trading? = copy(count = count + more).takeIf { it.sold(band).run { warriors <= MOST && food <= MOST } }
 
 internal fun Show.bazaar(): Phase {
     play(TowerTune.BAZAAR)
 
     return offered(Trading(Goods.WARRIOR, Goods.entries.associateWith { roll(it.prices) }))
+}
+
+/** Shows how many are asked for, but closes the Bazaar to whoever asks for more than they have the gold for. One by itself is bought at once. */
+internal fun Show.asked(trade: Trading): Phase = when {
+    trade.sum > band.gold -> closed()
+    trade.goods.item != null -> paid(trade)
+    else -> offered(trade)
 }
 
 /** Shows the price, or once there are any, how many are asked for. */
@@ -60,16 +67,16 @@ internal fun Show.offeredNext(trade: Trading): Phase {
 }
 
 /** Three times in four the price comes down, and after that one in two. */
-internal fun Show.haggled(trade: Trading): Phase {
-    if (roll() < if (trade.haggled == 0) 12 else 8) return offered(trade.copy(haggled = trade.haggled + 1))
+internal fun Show.haggled(trade: Trading): Phase = if (roll() < if (trade.haggled == 0) 12 else 8) offered(trade.copy(haggled = trade.haggled + 1)) else closed()
 
+private fun Show.closed(): Phase {
     light(TowerPicture.BAZAAR_CLOSED, Notice("The Bazaar closes"), tune = TowerTune.FAILURE)
 
     return over()
 }
 
 internal fun Show.paid(trade: Trading): Phase {
-    band = checkNotNull(trade.sold(band))
+    band = trade.sold(band)
     countGold()
 
     return over()

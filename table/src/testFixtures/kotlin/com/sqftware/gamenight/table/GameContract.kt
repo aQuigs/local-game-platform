@@ -29,7 +29,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     protected open val seeds: LongRange = 1L..5L
 
     /** The rules that the choices of [option] are tried with, for one that changes nothing on its own. */
-    protected open fun alongside(option: RuleOption<*>): Rules = Rules.DEFAULT
+    protected open fun alongside(option: RuleOption<*>): Rules = option.onlyWith?.defaults(holding = true) ?: Rules.DEFAULT
 
     /** The choices of house rules that no game played at random comes to, each as the contract names it. The game's own tests show what they change. */
     protected open val beyondRandomPlay: Set<String> = emptySet()
@@ -46,12 +46,12 @@ abstract class GameContract<S>(private val game: Game<S>) {
     protected open fun choose(snapshot: Snapshot, random: Random): Move? = snapshot.moves.random(random)
 
     /**
-     * Which seat moves next, and how, or null to wait until time is up: a seat able to move, each as likely as another, and what [choose]
+     * Which seat moves next, and how, or null to wait until time is up: one of the [movers], each as likely as another, and what [choose]
      * makes of what it is offered. A game where no seat can tell what to do from what it sees, as Mao, where nobody is told whose turn it is,
      * gives its tests a player here who sees all of [match].
      */
     protected open fun next(match: Match<S>, random: Random): Pair<Seat, Move>? {
-        val seat = match.able.random(random)
+        val seat = match.movers(random).random(random)
 
         return choose(match.offered(seat), random)?.let { seat to it }
     }
@@ -201,6 +201,9 @@ abstract class GameContract<S>(private val game: Game<S>) {
     }
 
     @Test
+    fun theNameIsShownWholeOnAnotherPhone() = assertTrue(game.name, game.name.length <= LONGEST_GAME_NAME)
+
+    @Test
     fun everyHouseRuleHasAKeyOfItsOwn() {
         val keys = game.options.map { it.key }
 
@@ -224,6 +227,24 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
         assertEquals("${game.name}: plays as it does without", emptyList<String>(), idle.map { it.first })
     }
+
+    @Test
+    fun aHouseRuleOfferedOnlyWithAnothersChoiceChangesNothingWithoutIt() {
+        val busy = game.options.flatMap { option ->
+            val onlyWith = option.onlyWith ?: return@flatMap emptyList()
+            assertTrue("${option.key} depends on a rule of the game's own", onlyWith.option in game.options)
+            val without = onlyWith.defaults(holding = false)
+
+            // Nor may the guide tell of a rule that cannot be seen or changed
+            option.otherChoices(without).filterNot { (_, rules) -> playAlike(rules, without) && game.howToPlay(rules) == game.howToPlay(without) }
+        }
+
+        assertEquals("${game.name}: plays otherwise where it is not offered", emptyList<String>(), busy.map { it.first })
+    }
+
+    /** The default rules, or else with [Chosen.option] set to its first choice that does or does not hold, as said. */
+    private fun <T : Any> Chosen<T>.defaults(holding: Boolean): Rules =
+        if (isIn(Rules.DEFAULT) == holding) Rules.DEFAULT else Rules.DEFAULT.with(option, option.choices.first { holds(it) == holding })
 
     private fun playAlike(some: Rules, others: Rules) = game.players.all { players ->
         seeds.all { seed ->
@@ -353,6 +374,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
                     is Move.Press -> move.pile in shown
                     is Move.Shoot -> move.pile in shown
                     is Move.Tilt -> move.pile in shown
+                    is Move.Touch -> move.pile in shown
                 }
             }
             assertEquals(told, emptyList<Move>(), amiss)
@@ -521,8 +543,8 @@ abstract class GameContract<S>(private val game: Game<S>) {
     private fun ruleChoices(): List<Pair<String, Rules>> =
         listOf("default rules" to Rules.DEFAULT) + game.options.flatMap { it.otherChoices() }
 
-    private fun <T : Any> RuleOption<T>.otherChoices(): List<Pair<String, Rules>> =
-        choices.filter { it != default }.map { "$key=$it" to alongside(this).with(this, it) }
+    private fun <T : Any> RuleOption<T>.otherChoices(base: Rules = alongside(this)): List<Pair<String, Rules>> =
+        choices.filter { it != default }.map { "$key=$it" to base.with(this, it) }
 
     /**
      * Ends at the first match with an outcome, and fails rather than end any other way. It also fails a game whose move
@@ -587,8 +609,8 @@ private val Move.piles: List<PileId> get() = when (this) {
 /**
  * Whether [next] bears out what this showed of a move made on [before]: each piece it put down lies face up where it went, and not faded as one
  * that is only aimed there, what the host carried from where it showed pieces leaving to where it showed them going is no more than those, a
- * pile the host left as it showed has each piece in the same place, and every bet is as large. What else the move does, as turning up the card
- * that a run lay on, refilling a hand or sending a pawn it landed on home, may follow.
+ * pile the host left as it showed has each piece in the same place, a space of a board it put a piece on is as large, and every bet is as large.
+ * What else the move does, as turning up the card that a run lay on, refilling a hand or sending a pawn it landed on home, may follow.
  */
 private fun AtOnce.isBorneOutBy(before: TableView, next: TableView): Boolean {
     val changed = view.piles.filter { it.pieces != before.pile(it.id)?.pieces }.map { it.id }
@@ -601,9 +623,11 @@ private fun AtOnce.isBorneOutBy(before: TableView, next: TableView): Boolean {
     val pieces = unsure.all { next.pile(it.pile)?.run { pieces.filterIndexed { at, _ -> at !in faded } }?.contains(view[it]) == true }
     val isAsShown = carried.without(changed.flatMap { view.lost(it) }).isEmpty()
     val placed = changed.all { id -> next.pile(id)?.takeIf { it.pieces == view.pile(id)?.pieces }?.places in listOf(null, view.pile(id)?.places) }
+    fun TableView.size(id: PileId) = (pile(id)?.place as? PilePlace.Cell)?.run { columns to rows }
+    val sized = changed.filter { view.gained(it).isNotEmpty() }.all { next.size(it) in listOf(null, view.size(it)) }
     val bets = view.piles.filter { it.chips != before.pile(it.id)?.chips }.all { next.pile(it.id)?.chips?.sum() == it.chips.sum() }
 
-    return pieces && isAsShown && placed && bets
+    return pieces && isAsShown && placed && sized && bets
 }
 
 private fun TableView.faceUp(id: PileId) = pile(id)?.pieces.orEmpty().filterNotNull()

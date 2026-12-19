@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.table
 
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -242,6 +243,19 @@ class MatchTest {
         assertEquals(10, all.state.left)
         assertEquals(seats(3).toSet(), all.toAct)
         assertNull(all.timer)
+    }
+
+    @Test
+    fun aTimerAsLongAsTheOneBeforeStartsAgainOnlyWhereWhatItIsCountedFromChanges() {
+        val eachTake = object : Game<Countdown.State> by Countdown {
+            override fun timer(state: Countdown.State) = 1.minutes
+
+            override fun timerFrom(state: Countdown.State) = state.left.takeIf { it < 9 }
+        }
+        val dealt = Match.start(eachTake, players = 2, Rules.DEFAULT, seed = 0)
+        val once = dealt.afterPlaying(seat = 0, take = 1)
+
+        assertEquals(listOf(0, 0, 2), listOf(dealt, once, once.afterPlaying(seat = 1, take = 2)).map { it.timerSince })
     }
 
     @Test

@@ -22,6 +22,14 @@ sealed interface Heard {
 /** A tower plays its [tune]. */
 data class Tune(val tune: TowerTune) : Heard
 
+/** What each of Simon's lenses sounds for as long as it is lit, in the order of `Lenses.DYES`. */
+enum class LensTone : Heard {
+    GREEN,
+    RED,
+    YELLOW,
+    BLUE,
+}
+
 /** Something at the table that a player should know of without looking. */
 enum class Cue : Heard {
     CARD_MOVED,
@@ -97,7 +105,7 @@ enum class Cue : Heard {
     WALL_HIT,
     HOLE_DROP,
 
-    /** A puck rolls along an alley on its steel ball, heard again each time its recording is over while any does. */
+    /** A puck rolls along an alley on its steel ball, kept going as loud and as quick as the fastest rolls. */
     PUCK_ROLLING,
 
     /** A disc has been lifted out of a spring tray, which was loose or held tight, or the tray's bar has jumped a mark or more, as it slams or springs. */
@@ -108,6 +116,9 @@ enum class Cue : Heard {
     /** A racer's button pressed, which ratchets it a step, and its head flipped over at an end of its track. */
     PRESS,
     FLIP,
+
+    /** Lenses buzz, in place of the tones of what they light. */
+    RAZZ,
 
     KNOCK,
     BUST,
@@ -140,6 +151,9 @@ enum class Cue : Heard {
 interface Cues {
     /** At [volume], of which 1 is as loud as the device is set to. */
     fun sound(heard: Heard, volume: Float)
+
+    /** Keeps [heard] going round and round at [volume], and [pace] times as quick as it was recorded, until it is kept at a volume of 0. */
+    fun keep(heard: Heard, volume: Float, pace: Float)
 
     /** Felt with the game in sight only if [evenInSight], since its player is likely to be looking at it. */
     fun vibrate(cue: Cue, evenInSight: Boolean)

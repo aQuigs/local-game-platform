@@ -47,8 +47,8 @@ data class Snapshot(
         return copy(view = made.view, moves = moves.filter { it.pieces.isEmpty() && it !is Move.Arrange }, atOnce = emptyList(), unsure = made.unsure, premoves = emptyList())
     }
 
-    /** The version from which the time taken over [move] is counted, or null when no seat has a move to race for. */
-    fun timedFrom(move: Move): Int? = if (promptedSince.isEmpty()) null else promptedSince.getOrNull(moves.indexOfFirst { it.covers(move) }) ?: offeredSince
+    /** The version from which the time taken over [move] is counted. */
+    fun timedFrom(move: Move): Int = promptedSince.getOrNull(moves.indexOfFirst { it.covers(move) }) ?: offeredSince
 }
 
 /** Time that seats have, which is so much in all, and up at [end]. */
@@ -182,8 +182,10 @@ class Match<S> private constructor(
     /** As [Game.showsTimer], and [Game.showsTimerTo] where it is shown to a [seat]. */
     fun showsTimer(seat: Seat? = null): Boolean = ready.isEmpty() && game.showsTimer(state) && (seat == null || game.showsTimerTo(state, seat))
 
+    private val timerFrom: Any? = game.timerFrom(state)
+
     /** The version it runs from. */
-    val timerSince: Int = if (previous != null && previous.timer == timer && previous.ready.isEmpty() == ready.isEmpty() && !isTimeUp) previous.timerSince else version
+    val timerSince: Int = if (previous != null && previous.timer == timer && previous.timerFrom == timerFrom && previous.ready.isEmpty() == ready.isEmpty() && !isTimeUp) previous.timerSince else version
 
     /** The match once that time is up. */
     fun timeUp(): Match<S> =

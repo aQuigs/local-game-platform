@@ -1,6 +1,10 @@
 package com.sqftware.gamenight
 
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.platform.Journal
 import com.sqftware.gamenight.platform.Journals
@@ -67,7 +71,8 @@ class ResumedTableTest : PhonesNearby() {
         val ann = resumingAtTable()
         tap("Change game")
         tap("Deal")
-        compose.onNodeWithText("Your table").assertExists()
+        compose.onNodeWithTag("war.jokers").performScrollTo().performClick().assertIsOff()
+        compose.onNodeWithText("Keep score").assertExists()
         assertEquals(null, ann.link())
 
         journals.letGo()
@@ -79,7 +84,7 @@ class ResumedTableTest : PhonesNearby() {
         val ann = resumingAtTable()
         ann.does { home() }
         ann.hostsWar()
-        awaitText("Your table")
+        awaitText("Keep score")
 
         tap("Change game")
         awaitText("Speed")

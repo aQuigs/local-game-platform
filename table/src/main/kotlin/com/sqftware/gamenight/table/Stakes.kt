@@ -13,6 +13,9 @@ val buyIn = Move.Say("Buy back in")
 /** To bet just as the last time. */
 val sameBets = Move.Say("Same bets")
 
+/** To take back every bet that may come back. */
+val clearBets = Move.Say("Clear bets")
+
 /** The most chips that a table lays out to bet with, for each to be as wide as a finger, and the most that a seat may have up at once, for no win to be past counting. */
 private const val MOST_WORTHS = 5
 private const val MOST_UP = 5_000_000
@@ -51,7 +54,7 @@ class Limits(game: String, fewest: Int = 200, smallest: List<Int> = listOf(1, 5,
         "Have the most chips at the end. Everyone starts with ${stack(rules).grouped} and bets against the house, not each other, so you can also play alone.",
         "There is no last $round. Once no bet of yours is on the table, you can cash out with what you have, and buy back in while others still play. The game ends when everyone has cashed out.",
         "No bet is smaller than ${rules[smallestBetOption].grouped}. With less than that left, you are out.",
-        "Tap a chip, then tap where to bet it. It stays picked, so tap again to bet more. To take a bet back, tap your chip to put it down, then tap the bet.",
+        "Tap a chip, then tap where to bet it. It stays picked, so tap again to bet more. To take a bet back, tap your chip to put it down, then tap the bet. Clear bets takes back every bet you can.",
     )
 }
 
@@ -121,6 +124,8 @@ data class Stakes<P>(
             betting(seat, spots.keys.toList())?.thenPlayed { made -> having(put(seat, spots.getValue(made.to), staked(made))) },
             cashOut.then { having(leaving(seat)) }.takeIf { mayLeave(seat) },
             again?.let { bets -> sameBets.then { having(replace(seat, bets)) } },
+            // Waited on again, for the round not to go on before new bets take their place
+            clearBets.then { having(replace(seat, emptyMap()).copy(ready = ready - seat)) }.takeIf { on(seat).isNotEmpty() },
             done?.takeIf { seat in awaited }?.then { having(copy(ready = ready + seat)) },
         ) + spots.filterValues { on(seat, it) > 0 }.map { (pile, place) -> Move.Take(pile, rack).then { having(takeBack(seat, place)) } }
     }

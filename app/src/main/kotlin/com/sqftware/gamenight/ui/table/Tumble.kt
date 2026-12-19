@@ -56,7 +56,7 @@ internal suspend fun awaitMotion() {
     withTimeoutOrNull(3.seconds) { repeat(2) { withFrameNanos {} } }
 }
 
-/** How a die seen once it has been rolled tumbles, every other one the other way and each a little after the last. A pig turns in its pictures, and a wheel where it is. */
+/** How a die seen once it has been rolled tumbles, every other one the other way and each a little after the last. A pig turns in its pictures, and a wheel or a spinner's arrow where it is. */
 @Composable
 fun rememberTumble(pile: PileView, position: Int): Tumble? {
     val flight = LocalFlight.current
@@ -71,7 +71,7 @@ fun rememberTumble(pile: PileView, position: Int): Tumble? {
         when {
             // What moves in one speeds up and slows down by itself
             piece is Prop -> Tumble(piece.millis, easing = LinearEasing)
-            pile.kind == PieceKind.SPINNER -> Tumble(SPIN_MILLIS, -SPIN, bounce = 0f)
+            pile.kind == PieceKind.SPINNER || pile.kind == PieceKind.MAT -> Tumble(SPIN_MILLIS, -SPIN, bounce = 0f)
             pile.kind == PieceKind.PIG -> Tumble(millis, 0f)
             else -> Tumble(millis, if (position % 2 == 0) TURN else -TURN)
         }

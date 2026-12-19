@@ -46,9 +46,10 @@ export const covers = (offered, move) => ({ roll: coversRoll, write: coversWritt
 
 const coversRoll = (offered, move) => move.type === 'roll' && keyOf(offered.pile) === keyOf(move.pile) && (move.kept ?? []).every((position) => offered.kept?.includes(position));
 const coversFlick = (offered, move) => move.type === 'flick' && keyOf(offered.pile) === keyOf(move.pile) && Math.abs(move.aside) <= FASTEST && move.ahead >= SLOWEST && move.ahead <= FASTEST;
-const coversPress = (offered, move) => move.type === 'press' && keyOf(offered.pile) === keyOf(move.pile);
+const coversPress = (offered, move) => move.type === 'press' && keyOf(offered.pile) === keyOf(move.pile) && (offered.button ?? 0) === (move.button ?? 0);
 const coversShoot = (offered, move) => move.type === 'shoot' && keyOf(offered.pile) === keyOf(move.pile) && (offered.from === undefined) === (move.from === undefined)
-    && isWithin(move.toward ?? 0, 0, AROUND - 1) && isWithin(move.fast ?? 0, SLOWEST, FASTEST) && isWithin(move.from ?? 0, 0, ALONG - 1);
+    && (offered.behind === undefined) === (move.behind === undefined) && isWithin(move.toward ?? 0, 0, AROUND - 1) && isWithin(move.fast ?? 0, SLOWEST, FASTEST)
+    && isWithin(move.from ?? 0, 0, ALONG - 1) && isWithin(move.behind ?? 0, 0, ALONG - 1);
 const isWithin = (value, least, most) => Number.isInteger(value) && value >= least && value <= most;
 const coversTilt = (offered, { type, pile, aside = 0, ahead = 0 }) => type === 'tilt' && keyOf(offered.pile) === keyOf(pile) && Math.abs(aside) <= MOST && Math.abs(ahead) <= MOST;
 const coversArranged = ({ pieces, to }, { type, from, positions, to: onto, most, word }) => type === 'play' && most === 1 && !word && positions.length === 1
@@ -117,9 +118,11 @@ export class Offer {
         this.says = words.filter((say) => ![...this.inPlace.values()].includes(say));
         [this.write] = kind('write');
         [this.flick] = kind('flick');
-        [this.press] = kind('press');
+        this.presses = kind('press');
+        [this.press] = this.presses;
         [this.shoot] = kind('shoot');
         [this.tilt] = kind('tilt');
+        this.spots = kind('touch');
         const typed = this.write && isOf(this.write, chosen) ? chosen : this.write;
         this.typed = typed && { ...typed, text: typed.text ?? '' };
         const written = typed && { ...this.typed, text: this.typed.text.trimEnd() };

@@ -170,13 +170,16 @@ export function beats(prop) {
     return [...hits(prop).map((at) => [type === 'tower' ? motor(turning(prop) - at) : STRUCK[type] ?? 'PROP_HIT', at]), ...(prop.tune ? [[prop.tune, 0]] : [])];
 }
 
-/** What is heard of the marbles of a tube and of chips that bets were paid, each with when, as the app's `later`. */
+/** What is heard of the marbles of a tube, of chips that bets were paid, of what a board that glides from one view to the next is seen to do as it glides, and of lenses as they start to buzz, each with when, as the app's `later`. */
 export function later(was, shown) {
     const [before, now] = comparable(was, shown);
     const [were, are] = [before, now].map(({ piles }) => piles.flatMap(({ pieces }) => pieces).filter((piece) => piece?.type === 'tube'));
     const struck = are.filter((tube) => !were.some((one) => write(one) === write(tube))).flatMap((tube) => tube.hits ?? []);
 
-    return [...struck.map((at) => ['MARBLE_STRUCK', at]), ...(paid(before, now).length > 0 ? [['CHIPS_MOVED', GOES_ON]] : [])];
+    const gliding = Object.entries({ alley: alleyHeard, ring: ringHeard, maze: mazeHeard, pond: pondHeard }).flatMap(([type, heard]) => wholes(type, before, now).flatMap(([then, it]) => heard(then, it)));
+
+    return [...struck.map((at) => ['MARBLE_STRUCK', at]), ...(paid(before, now).length > 0 ? [['CHIPS_MOVED', GOES_ON]] : []), ...new Map(gliding.map((it) => [it.join(), it])).values(),
+        ...wholes('lenses', before, now).filter(([then, lenses]) => lenses.isBuzzing && !then.isBuzzing).map(() => ['RAZZ', 0])];
 }
 
 /** What the table's timer is heard to tick with, and every so many milliseconds, if it ticks, as the app's `ticking`. One wound up by hand sounds like clockwork. */
@@ -206,7 +209,12 @@ function yardHeard(then, yard, seat) {
 // How far a ball or a puck goes from one view to the next, in tenths of a millimeter either way, for it to be heard rolling, as in the app's TableCues
 const ROLLED = 10;
 
-const mazesOf = ({ piles }) => piles.map(({ pieces }) => pieces[0]).filter((piece) => piece?.type === 'maze');
+/** Each whole of `type` that a pile is drawn as, as it was `before` and is `now`, as the app's `wholes`. */
+function wholes(type, before, now) {
+    const [were, are] = [before, now].map(({ piles }) => piles.map(({ pieces }) => pieces[0]).filter((piece) => piece?.type === type));
+
+    return are.flatMap((it, at) => (were[at] ? [[were[at], it]] : []));
+}
 
 // A mark of the ruler, as SpringTray.TICK
 const TICK = 806;
@@ -220,53 +228,81 @@ function trayHeard(then, tray) {
     return gone.length > 0 ? 'LOOSE_ONE_TAKEN' : null;
 }
 
-/** What is heard of a court, as the app's `heard` of one: a shot or a lag set off, marbles that hit, and those won picked up. */
-function ringHeard(then, ring) {
-    if (!then || !ring) return [];
-    const shot = ({ marbles }) => marbles.filter(({ shot }) => shot).length;
-    const nobodys = ({ marbles }) => marbles.filter(({ seat }) => seat == null).length;
+// The glide from one view to the next, as the app's GLIDE_MILLIS, and halfway through it, which is as near as a view tells when in its tick something hit something
+const GLIDE = 66;
+const HALFWAY = GLIDE / 2;
 
-    return Object.entries({
-        MARBLE_ROLLED: shot(ring) > shot(then),
-        GLASS_CLICKED: (ring.strikes ?? 0) > (then.strikes ?? 0),
-        BORDER_KNOCKED: (ring.knocks ?? 0) > (then.knocks ?? 0),
-        MARBLES_PICKED_UP: nobodys(ring) < nobodys(then),
-    }).flatMap(([cue, isHeard]) => (isHeard ? [cue] : []));
+const nobodys = ({ marbles }) => marbles.filter(({ seat }) => seat == null).length;
+
+/** What is heard of a court as it glides, as the app's `heard` of one: a shot or a lag as it sets off, with the next view, and marbles that hit `HALFWAY`. */
+function ringHeard(then, ring) {
+    const shot = ({ marbles }) => marbles.filter(({ shot }) => shot).length;
+
+    return [
+        shot(ring) > shot(then) && ['MARBLE_ROLLED', GLIDE],
+        (ring.strikes ?? 0) > (then.strikes ?? 0) && ['GLASS_CLICKED', HALFWAY],
+        (ring.knocks ?? 0) > (then.knocks ?? 0) && ['BORDER_KNOCKED', HALFWAY],
+    ].filter(Boolean);
 }
 
-/** What is heard of an alley, as the app's `heard` of one: pucks that hit each other, a cushion or a wall, one that drops into the pit, and any that rolls, as one just pushed does. */
+/** What is heard of an alley as it glides, as the app's `heard` of one: pucks that hit each other or a wall, and one that drops into the pit, each `HALFWAY`, but not the rubber cushions. */
 function alleyHeard(then, alley) {
-    if (!then || !alley) return [];
     const more = (count) => (alley[count] ?? 0) > (then[count] ?? 0);
-    const [were, are] = [then.pucks, alley.pucks];
-    const rolls = are.length > were.length || are.some(({ x, y }, at) => Math.max(Math.abs(x - were[at].x), Math.abs(y - were[at].y)) > ROLLED);
 
-    return Object.entries({ BORDER_KNOCKED: more('clacks'), STONE_MOVED: more('bumps'), WALL_HIT: more('knocks'), DROP: more('drops'), PUCK_ROLLING: rolls }).flatMap(([cue, isHeard]) => (isHeard ? [cue] : []));
+    return [more('clacks') && 'BORDER_KNOCKED', more('knocks') && 'WALL_HIT', more('drops') && 'DROP'].filter(Boolean).map((cue) => [cue, HALFWAY]);
+}
+
+/**
+ * What is heard of a board as it glides, as the app's `heard` of one: its ball as it sets off rolling or drops into a hole, which is drawn at once, and as it hits a
+ * wall `HALFWAY`, but for one that is lost in its fall.
+ */
+function mazeHeard(then, maze) {
+    const isDropped = maze.hole !== undefined && then.hole === undefined;
+
+    return [
+        maze.hole === undefined && maze.round === then.round && Math.max(Math.abs(maze.x - then.x), Math.abs(maze.y - then.y)) > ROLLED && ['ROLLING', 0],
+        isDropped && ['HOLE_DROP', 0],
+        !isDropped && (maze.knocks ?? 0) > (then.knocks ?? 0) && ['WALL_HIT', HALFWAY],
+    ].filter(Boolean);
+}
+
+/** What is heard of a pond as it glides, as the app's `heard` of one: a head as it sets off, and marbles that are eaten or hit each other `HALFWAY`. */
+function pondHeard(then, pond) {
+    return [
+        pond.heads.some(({ isUp }, at) => isUp && !then.heads[at].isUp) && ['HEAD_SENT', 0],
+        pond.eaten > (then.eaten ?? 0) && ['DROP', HALFWAY],
+        pond.strikes > (then.strikes ?? 0) && ['MARBLES_MET', HALFWAY],
+    ].filter(Boolean);
+}
+
+// How far the fastest puck goes from one view to the next for its roll to be heard as loud as it was recorded: Rebound's medium push of 2 m/s over a tick of 66 ms, as in the app's TableCues
+const ROLLS_AS_RECORDED = 1320;
+
+/** How fast the fastest puck of an alley is seen to roll as a table shown as one view comes to be shown as another, as the app's `rolling` has it. */
+export function rolling(was, shown) {
+    const [then, alley] = comparable(was, shown).map(wholeOf('alley'));
+    if (!then || !alley) return 0;
+    const farthest = Math.max(0, ...alley.pucks.slice(0, then.pucks.length).map(({ x, y }, at) => Math.hypot(x - then.pucks[at].x, y - then.pucks[at].y)));
+
+    return farthest > ROLLED ? farthest / ROLLS_AS_RECORDED : 0;
 }
 
 /** What is heard as a table shown as one view comes to be shown as another, as the app's cues are called, but for what `seat` heard as it made it. */
 export function heard(was, shown, seat) {
     const [before, now] = comparable(was, shown);
     const traveled = travels(before, now);
-    const [then, pond] = [before, now].map(wholeOf('pond'));
     const tray = trayHeard(...[before, now].map(wholeOf('springTray')));
-    const [were, are] = [before, now].map(mazesOf);
-    const mazes = are.flatMap((maze, at) => (were[at] ? [[were[at], maze]] : []));
     const others = {
         CHIPS_MOVED: staked(before) !== staked(now) || paid(before, now).length > 0,
         HANDFUL_TAKEN: isHandful(before, now),
         PIECE_TAKEN: traveled.some(isTaken),
         PIECE_TURNED: isTurned(before, now, traveled),
         PIECE_DROPPED: isDropped(traveled),
-        HEAD_SENT: pond?.heads.some(({ isUp }, at) => isUp && !then.heads[at].isUp),
-        DROP: pond?.eaten > (then?.eaten ?? 0),
-        MARBLES_MET: pond?.strikes > (then?.strikes ?? 0),
-        WALL_HIT: mazes.some(([was, maze]) => (maze.knocks ?? 0) > (was.knocks ?? 0)),
-        HOLE_DROP: mazes.some(([was, maze]) => maze.hole !== undefined && was.hole === undefined),
-        ROLLING: mazes.some(([was, maze]) => maze.hole === undefined && maze.round === was.round && Math.max(Math.abs(maze.x - was.x), Math.abs(maze.y - was.y)) > ROLLED),
+        // They vanish at once, unlike what else a court does
+        MARBLES_PICKED_UP: wholes('ring', before, now).some(([then, ring]) => nobodys(ring) < nobodys(then)),
         ...(tray && { [tray]: true }),
     };
     const moved = Object.keys(MOVED).filter((cue) => MOVED[cue].some((kind) => hasMoved(kind, before, now)));
 
-    return [...new Set([...moved, ...Object.keys(others).filter((cue) => others[cue]), ...yardHeard(...[before, now].map(wholeOf('yard')), seat), ...ringHeard(...[before, now].map(wholeOf('ring'))), ...alleyHeard(...[before, now].map(wholeOf('alley')))])];
+    return [...new Set([...moved, ...Object.keys(others).filter((cue) => others[cue]), ...yardHeard(...[before, now].map(wholeOf('yard')), seat)])];
 }

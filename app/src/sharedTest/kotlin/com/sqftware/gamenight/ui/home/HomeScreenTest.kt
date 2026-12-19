@@ -9,7 +9,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTextReplacement
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.pressBack
 import androidx.test.espresso.matcher.RootMatchers.isDialog
@@ -19,7 +18,6 @@ import com.sqftware.gamenight.games.solitaire.Solitaire
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.nameField
 import com.sqftware.gamenight.platform.OpenTable
-import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.tap
@@ -41,7 +39,7 @@ class HomeScreenTest {
     private var stats = 0
     private var looks = 0
     private var sounds = 0
-    private val anns = OpenTable("gamenight:ann", Sign("Ann", "War"), far = true)
+    private val anns = OpenTable("gamenight:ann", Sign("Ann"), far = true)
     private val bobs = OpenTable("found:bob", Sign("Bob", "Hearts"))
     private var considered by mutableStateOf<OpenTable?>(null)
     private var opened by mutableStateOf<OpenTable?>(null)
@@ -52,13 +50,12 @@ class HomeScreenTest {
     private var playing by mutableStateOf<Int?>(null)
     private val accepted = mutableListOf<OpenTable>()
 
-    private fun show(name: String = "Ann", isNameChosen: Boolean = true, asksName: Boolean = false) = compose.show {
+    private fun show(asksName: Boolean = false) = compose.show {
         HomeScreen(
             listOf(War, Solitaire),
             favorites = emptySet(),
             GameCategory.CARDS,
             playing,
-            PlayerName(name, isNameChosen),
             asksName,
             offersUpdate,
             onRename = { names += it },
@@ -146,10 +143,9 @@ class HomeScreenTest {
     }
 
     @Test
-    fun showsWhoThePlayerIsAndEveryGame() {
+    fun showsEveryGame() {
         show()
 
-        compose.onNodeWithText("Playing as Ann").assertExists()
         compose.onNodeWithText("War").assertExists()
         compose.onNodeWithText("2 to 4 players").assertExists()
     }
@@ -191,7 +187,7 @@ class HomeScreenTest {
 
     @Test
     fun aPlayerAskedForANameGivesOneOrNone() {
-        show(isNameChosen = false, asksName = true)
+        show(asksName = true)
 
         compose.nameField().performTextInput("Bea")
         assertEquals(emptyList<String>(), names)
@@ -200,78 +196,6 @@ class HomeScreenTest {
         compose.onNodeWithText("Skip").performClick()
 
         assertEquals(listOf("Bea", ""), names)
-    }
-
-    @Test
-    fun aNameIsChangedFromTheOneInUse() {
-        show()
-
-        compose.onNodeWithText("Change").performClick()
-        compose.nameField().performTextInput("abel")
-        compose.onNodeWithText("Save").performClick()
-
-        assertEquals(listOf("Annabel"), names)
-    }
-
-    @Test
-    fun thePhonesOwnNameIsNotOfferedToBeChanged() {
-        show(name = "Pixel 8", isNameChosen = false)
-
-        compose.onNodeWithText("Change").performClick()
-        compose.onNodeWithTag("name").performTextInput("Ann")
-        compose.onNodeWithText("Save").performClick()
-
-        assertEquals(listOf("Ann"), names)
-    }
-
-    @Test
-    fun aNameIsReportedOnlyOnceItIsSaved() {
-        show()
-
-        compose.onNodeWithText("Change").performClick()
-        compose.onNodeWithTag("name").performTextReplacement("Annabel")
-        assertEquals(emptyList<String>(), names)
-
-        compose.onNodeWithText("Save").performClick()
-
-        assertEquals(listOf("Annabel"), names)
-        compose.onNodeWithText("Your name").assertDoesNotExist()
-    }
-
-    @Test
-    fun aNameThatIsCancelledIsNotReported() {
-        show()
-
-        compose.onNodeWithText("Change").performClick()
-        compose.onNodeWithTag("name").performTextReplacement("Annabel")
-        compose.onNodeWithText("Cancel").performClick()
-
-        assertEquals(emptyList<String>(), names)
-        compose.onNodeWithText("Your name").assertDoesNotExist()
-    }
-
-    @Test
-    fun aNameIsNoLongerThanATableShows() {
-        show()
-
-        compose.onNodeWithText("Change").performClick()
-        // The last of these is an emoji, which is two chars and one character
-        compose.onNodeWithTag("name").performTextReplacement("x".repeat(23) + "😀" + "yz")
-        compose.onNodeWithText("Save").performClick()
-
-        assertEquals(listOf("x".repeat(23) + "😀"), names)
-    }
-
-    @Test
-    fun anUpdateIsOfferedOnlyOnceThePlayerIsDoneTyping() {
-        show()
-
-        compose.onNodeWithText("Change").performClick()
-        offersUpdate = true
-        compose.onNodeWithText("Update available").assertDoesNotExist()
-
-        compose.onNodeWithText("Cancel").performClick()
-        compose.onNodeWithText("Update available").assertExists()
     }
 
     @Test
@@ -299,7 +223,7 @@ class HomeScreenTest {
     @Test
     fun anUpdateIsNotOfferedToAPlayerBeingAskedForAName() {
         offersUpdate = true
-        show(isNameChosen = false, asksName = true)
+        show(asksName = true)
 
         compose.onNodeWithText("Update available").assertDoesNotExist()
     }

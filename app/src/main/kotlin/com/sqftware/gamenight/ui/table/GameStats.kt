@@ -18,7 +18,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -52,7 +51,6 @@ import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.OverAll
 import com.sqftware.gamenight.ui.Page
-import com.sqftware.gamenight.ui.PageTitle
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -76,14 +74,11 @@ private fun DrawScope.strokeOf(line: Int) =
 
 /** How a [game] that is over went, in numbers, over the whole screen. */
 @Composable
-fun GameStats(game: String, results: Results, players: List<Player>, onClose: () -> Unit) = OverAll(onClose) { close ->
+fun GameStats(game: String, results: Results, players: List<Player>, onClose: () -> Unit) = OverAll(onClose) {
     val wording = LocalWording.current
 
-    Page(footer = { close() }) {
-        Column {
-            PageTitle(wording.of(game))
-            Text((results.totals.map { wording.of("$it") } + lasting(results.seconds)).joinToString(" · "), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+    Page(wording.of(game), onClose) {
+        Text((results.totals.map { wording.of("$it") } + lasting(results.seconds)).joinToString(" · "), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         results.chart?.let { Plot(it, players) }
         if (results.lines.isNotEmpty()) Numbers(results.lines, players, results.chart)

@@ -1,10 +1,8 @@
 package com.sqftware.gamenight
 
-import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
@@ -41,27 +39,27 @@ class NextGameNearbyTest : PhonesNearby() {
 
         tap("Change game")
         awaitText("Speed")
+        // Every game, since the host can have anyone sit out, until the host says how many play
+        compose.onNodeWithText("Bridge").assertExists()
+        tap("2")
+        compose.onNodeWithText("Bridge").assertDoesNotExist()
         shoot("change-game")
-        tap("Hearts")
-        awaitText("House rules")
-        shoot("change-game-rules")
-        compose.back()
         tap("Shithead")
-        compose.onNodeWithTag("shithead.jokers").performScrollTo().assertIsOff()
-        tap("Jokers")
-        tap("Wait for more players")
 
-        awaitText("Your table")
+        awaitText("Keep score")
         compose.onNodeWithText("Shithead").assertExists()
         await("Bea to hear of the game") { bea.visit().place?.game == "Shithead" }
         assertNull(bea.visit().parted)
         assertEquals("Shithead", theTable().sign?.game)
+        compose.onNodeWithTag("shithead.jokers").performScrollTo().assertIsOff()
+        tap("Jokers")
+        await("Bea to hear of the jokers") { HouseRule.Switch("Jokers", on = true) in bea.visit().place?.guide?.rules.orEmpty() }
 
+        // Its house rules are those last chosen for it
         tap("Change game")
         tap("Shithead")
+        awaitText("Keep score")
         compose.onNodeWithTag("shithead.jokers").performScrollTo().assertIsOn()
-        tap("Back")
-        tap("Back")
 
         tap("Deal")
         awaitText("Swap cards, then tap Ready")
@@ -75,33 +73,34 @@ class NextGameNearbyTest : PhonesNearby() {
         bea.joins()
         awaitText("Bea")
 
-        compose.onNode(hasText("Jokers") and hasText("Off")).performScrollTo()
-        tap("Change")
         compose.onNodeWithTag("war.jokers").performScrollTo().assertIsOff()
         tap("Jokers")
-        tap("Wait for more players")
 
-        awaitText("Your table")
-        compose.onNode(hasText("Jokers") and hasText("On")).performScrollTo()
         await("Bea to hear of the jokers") { HouseRule.Switch("Jokers", on = true) in bea.visit().place?.guide?.rules.orEmpty() }
-
-        tap("Change")
-        compose.onNodeWithTag("war.jokers").performScrollTo().assertIsOn()
+        compose.onNodeWithTag("war.jokers").assertIsOn()
     }
 
     @Test
-    fun aGameTooSmallForTheTableCannotBeChangedTo() {
+    fun aGameForFewerThanAreAtTheTableIsPlayedByThoseTheHostChecks() {
         show(phone("Ann"))
         hostByTouch()
-        phone("Bea").joins()
-        phone("Cy").joins()
+        val bea = phone("Bea").also { it.joins() }
+        val cy = phone("Cy").also { it.joins() }
         awaitText("Cy")
 
         tap("Change game")
+        tap("Speed")
+        awaitText("Speed takes 2 players. Uncheck someone to seat Cy, or change game.")
+        shoot("sit-out-waiting")
 
-        compose.onNodeWithText("The grayed-out games take fewer than your 3 players.").assertExists()
-        compose.onNodeWithText("Speed").performScrollTo().assertIsNotEnabled()
-        compose.onNodeWithText("Hearts").performScrollTo().assertIsEnabled()
+        tap("Bea")
+        await("Cy to take Bea's seat") { cy.visit().place?.players == listOf("Ann", "Cy") }
+        await("Bea to hear of sitting out") { bea.visit().place?.sitsOut == true }
+        shoot("sit-out-chosen")
+
+        tap("Deal")
+        await("Bea to watch Speed") { bea.link() != null }
+        assertEquals(listOf("Ann", "Cy"), bea.visit().place?.players)
     }
 
     @Test
@@ -109,11 +108,11 @@ class NextGameNearbyTest : PhonesNearby() {
         val bea = phone("Bea")
         show(phone("Ann"))
         hostByTouch()
-        compose.onNodeWithText("Vote on next game").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Vote").performScrollTo().assertIsNotEnabled()
         bea.joins()
         awaitText("Bea")
 
-        tap("Vote on next game")
+        tap("Vote")
         awaitText("0 of 2 have voted")
         compose.onNodeWithText("Play the winner").assertIsNotEnabled()
         await("Bea's ballot of games for two") { bea.ballot()?.none { it.game == "Hearts" } == true }
@@ -133,15 +132,10 @@ class NextGameNearbyTest : PhonesNearby() {
         shoot("host-vote")
         tap("Play Golf")
 
-        awaitText("House rules")
-        shoot("host-vote-rules")
-        compose.back()
-        tap("Dice")
-        tap("Play Golf")
-        tap("Back")
-        awaitText("Yahtzee")
-        tap("Play Golf")
-        tap("Deal to 2 players")
+        awaitText("Keep score")
+        compose.onNodeWithText("Golf").assertExists()
+        await("the vote over") { bea.visit().place?.run { game == "Golf" && ballot == null } == true }
+        tap("Deal")
 
         await("a game of Golf") { bea.visit().place?.run { game == "Golf" && ballot == null && link != null } == true }
     }
@@ -154,7 +148,7 @@ class NextGameNearbyTest : PhonesNearby() {
         bea.joins()
         awaitText("Bea")
 
-        tap("Game night")
+        tap("Keep score")
         awaitText("Play for as long as you like.")
         shoot("night-picking")
         tap("Wins")
@@ -178,7 +172,7 @@ class NextGameNearbyTest : PhonesNearby() {
         shoot("night-lobby-after-one")
         assertEquals(listOf(1, 0), bea.visit().place?.standings?.map { it.score })
 
-        tap("Game night")
+        tap("Change")
         tap("Places")
         tap("Save")
         await("the game to count for places") { bea.visit().place?.standings?.map { it.score } == listOf(5, 0) }
@@ -192,7 +186,7 @@ class NextGameNearbyTest : PhonesNearby() {
         bea.joins()
         awaitText("Bea")
 
-        tap("Game night")
+        tap("Keep score")
         tap("Money")
         tap("Play to a target")
         awaitText("First to $300,000 wins the night.")
@@ -225,7 +219,7 @@ class NextGameNearbyTest : PhonesNearby() {
         await("Bea's ballot") { bea.ballot() != null }
         compose.back()
 
-        awaitText("Your table")
+        awaitText("Change game")
         await("the vote called off") { bea.ballot() == null }
         assertEquals(War.name, bea.visit().place?.game)
     }
@@ -263,7 +257,7 @@ class NextGameNearbyTest : PhonesNearby() {
         ann.does { hosted.vote("Golf", isFor = false) }
         awaitText("No votes yet.")
 
-        ann.does { change(screen as Screen.Hosting, next(War)) }
+        ann.does { change(screen as Screen.Hosting, War) }
         awaitText("Waiting for Ann to start")
     }
 }

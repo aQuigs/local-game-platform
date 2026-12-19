@@ -39,6 +39,7 @@ class TableWireTest {
             Move.Flick(PileId("desk"), aside = -40, ahead = 1900) to """{"type":"flick","pile":{"name":"desk"},"aside":-40,"ahead":1900}""",
             Move.Shoot(PileId("ring"), from = 0) to """{"type":"shoot","pile":{"name":"ring"},"from":0}""",
             Move.Shoot(PileId("ring"), toward = 3415, fast = 2600) to """{"type":"shoot","pile":{"name":"ring"},"toward":3415,"fast":2600}""",
+            Move.Press(PileId("lenses"), button = 4) to """{"type":"press","pile":{"name":"lenses"},"button":4}""",
             Move.Tilt(PileId("board", Seat(1))) to """{"type":"tilt","pile":{"name":"board","seat":1}}""",
             Move.Tilt(PileId("board", Seat(1)), aside = 250, ahead = -1000) to """{"type":"tilt","pile":{"name":"board","seat":1},"aside":250,"ahead":-1000}""",
             Move.Point(Seat(1)) to """{"type":"point","seat":1}""",
@@ -292,9 +293,21 @@ class TableWireTest {
     fun aPegIsWrittenLikeThis() = assertEquals("""{"type":"peg","track":1,"hole":-1}""", written(Peg(track = 1, hole = -1)))
 
     @Test
+    fun aMatIsWrittenLikeThis() = assertEquals(
+        """{"type":"mat","held":[null,{"seat":1,"finger":"PINKY"}],"turn":0,"call":{"finger":"RING","dye":"GREEN"},"degrees":259}""",
+        written(Mat(listOf(null, Mat.Fingertip(Seat(1), Finger.PINKY)), Seat(0), Mat.Call(Finger.RING, Dye.GREEN), degrees = 259)),
+    )
+
+    @Test
     fun aYardIsWrittenLikeThis() = assertEquals(
         """{"type":"yard","racers":[{"step":18,"isComingBack":true,"presses":30},{}],"balls":[{"dye":"RED","x":-38,"y":325,"z":28},{"dye":"BLUE","x":73,"y":176,"z":29,"isHome":true}]}""",
         written(Yard(listOf(Yard.Racer(18, isComingBack = true, presses = 30), Yard.Racer()), listOf(Yard.Ball(Dye.RED, -38, 325, 28), Yard.Ball(Dye.BLUE, 73, 176, 29, isHome = true)))),
+    )
+
+    @Test
+    fun lensesAreWrittenLikeThis() = assertEquals(
+        """{"type":"lenses","signals":[0,2],"on":480,"off":90,"presses":[{"lens":2,"seat":1}],"pressed":6,"isBuzzing":true}""",
+        written(Lenses(listOf(0, 2), on = 480, off = 90, presses = listOf(Lenses.Press(2, Seat(1))), pressed = 6, isBuzzing = true)),
     )
 
     @Test
@@ -512,11 +525,14 @@ class TableWireTest {
     }
 
     @Test
-    fun aShotGoesAnyWayFromAnyPlaceAlongTheLineWhereThatIsChosen() {
+    fun aShotGoesAnyWayFromAnyPlaceAlongTheLineOrShortOfItWhereThatIsChosen() {
         val (anywhere, fromThere) = listOf(Move.Shoot(PileId("ring"), from = 0), Move.Shoot(PileId("ring")))
+        val shortOfIt = Move.Shoot(PileId("alley"), from = 0, behind = 0)
 
         assertEquals(listOf(true, true, false, false, false), listOf(0 to 999, 3599 to 0, 3600 to 0, 0 to 1000, 0 to null).map { (toward, from) -> anywhere.covers(Move.Shoot(PileId("ring"), toward, 2000, from)) })
         assertEquals(listOf(true, false, false, false), listOf(2000 to null, 2000 to 0, 50 to null, 20_001 to null).map { (fast, from) -> fromThere.covers(Move.Shoot(PileId("ring"), 900, fast, from)) })
+        assertEquals(listOf(true, false, false), listOf(999, 1000, null).map { shortOfIt.covers(Move.Shoot(PileId("alley"), 0, 2000, 0, it)) })
+        assertFalse(anywhere.covers(Move.Shoot(PileId("ring"), 0, 2000, 0, 0)))
     }
 
     @Test

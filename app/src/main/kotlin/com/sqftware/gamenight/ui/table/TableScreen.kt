@@ -293,7 +293,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     }
                 },
                 Modifier.insideRail(),
-                menu = listOfNotNull(read?.let { MenuItem(R.string.how_to_play, it) }, (role as? Role.Host)?.let { MenuItem(R.string.invite_back, it.onInvite) }) + LocalSettings.current +
+                // How to play is the mark beside it
+                menu = listOfNotNull((role as? Role.Host)?.let { MenuItem(R.string.invite_back, it.onInvite) }) + LocalSettings.current +
                     listOfNotNull(links.first().log?.let { MenuItem(R.string.share_log) { scope.launch { context.share("game-log.txt", it) } } }, MenuItem(wayOut, leave)),
                 heading = if (watchers.isEmpty()) null else stringResource(R.string.table_watchers, allOf(watchers)),
                 order = order ?: if (shown.view.bySuit) HandOrder.SUIT else HandOrder.RANK,
@@ -314,7 +315,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
             BackHandler(enabled = isResultAside) { isResultAside = false }
             shown.outcome?.takeIf { resultDue && !isResultAside }?.let { outcome ->
                 // No one seat is the player of a phone that is shared, even while it shows one seat's view
-                GameOver(outcome, players, mine = if (role is Role.OnePhone) emptySet() else settled.keys, shown.view, scores) { WhatNext(role, isAlone = players.size == 1, onLeave = { leaving = true }, onStats = { counting = true }.takeIf { shown.results != null }, onAside = { isResultAside = true }) }
+                GameOver(outcome, players, mine = if (role is Role.OnePhone || settled.size > 1) emptySet() else settled.keys, shown.view, scores) { WhatNext(role, isAlone = players.size == 1, onLeave = { leaving = true }, onStats = { counting = true }.takeIf { shown.results != null }, onAside = { isResultAside = true }) }
             }
         }
     }

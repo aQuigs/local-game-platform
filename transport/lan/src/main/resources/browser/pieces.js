@@ -511,6 +511,18 @@ const sheetOf = (picture) => TOKENS.sheets[Math.floor(picture / TOKENS.room)];
 /** How much of the width of its picture a piece is, which is how far apart those side by side stand. */
 export const breadthOf = (piece) => (piece?.type === 'token' && sheetOf(piece.picture)?.[3]) || 1;
 
+/** The card that a pile's pieces lie [on], as the app's `Spot.spots`: its picture, and where the piece at each place lies on it, as `Spots.at` has it. */
+export function cardOf({ on }) {
+    const { tall, space, middles } = (on && sheetOf(on.picture)?.[4]) ?? {};
+    if (!middles) return undefined;
+
+    const at = (place) => {
+        const [across, down] = middles[Math.min(place, middles.length - 1)];
+        return `left: ${(across - space / 2) * 100}%; top: ${(down - space / 2 / tall) * 100}%; --card: calc(100cqw * ${space})`;
+    };
+    return { picture: `${tokenAt(on.picture)}; aspect-ratio: 1 / ${tall}`, at };
+}
+
 /** Where the picture of a token is on its sheet. */
 export function tokenAt(picture) {
     const [sheet, across, down] = sheetOf(picture);
@@ -670,6 +682,8 @@ export const LOOKS = {
     RING: { pile: '' },
     MAZE: { pile: '' },
     ALLEY: { pile: '' },
+    MAT: { pile: '' },
+    LENSES: { pile: '' },
     PAPER: { pile: '' },
     PAD: { pile: '' },
     WORD_CARD: { pile: '' },

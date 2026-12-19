@@ -10,9 +10,11 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.util.Log
 import android.view.View
+import android.view.ViewTreeObserver
 import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Cues
 import com.sqftware.gamenight.platform.Heard
+import com.sqftware.gamenight.platform.LensTone
 import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.table.TowerTune
 import kotlin.time.Duration.Companion.milliseconds
@@ -48,15 +50,43 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         .build()
         .apply { setOnLoadCompleteListener { _, sound, status -> if (status != 0) Log.w(TAG, "Sound $sound is not heard: $status") } }
 
-    private val sounds = (Cue.entries + TowerTune.entries.map(::Tune)).associateWith { heard -> recordings(heard).map { pool.load(window.context, it, 1) } }
+    private val sounds = (Cue.entries + TowerTune.entries.map(::Tune) + LensTone.entries).associateWith { heard -> recordings(heard).map { pool.load(window.context, it, 1) } }
+
+    /** The stream of each sound that is kept going. */
+    private val kept = mutableMapOf<Heard, Int>()
+
+    // Out of sight, whatever keeps a sound of play going may wait on a frame that is never drawn, so it is stopped here
+    private val hidden = ViewTreeObserver.OnWindowVisibilityChangeListener { visibility ->
+        if (visibility != View.VISIBLE) kept.keys.filter { it.isSoundOfPlay }.forEach { keep(it, 0f, 1f) }
+    }
+
+    init {
+        window.viewTreeObserver.addOnWindowVisibilityChangeListener(hidden)
+    }
+
+    // Out of sight, the app speaks up only for what its player may want to come back to
+    private fun isHeardNow(heard: Heard) = !heard.isSoundOfPlay || isInSight
 
     override fun sound(heard: Heard, volume: Float) {
-        // Out of sight, the app speaks up only for what its player may want to come back to
-        if (heard.isSoundOfPlay && !isInSight) {
+        if (!isHeardNow(heard)) {
             return
         }
 
         pool.play(sounds.getValue(heard).random(), volume, volume, 1, 0, 1f)
+    }
+
+    override fun keep(heard: Heard, volume: Float, pace: Float) {
+        val stream = kept[heard]
+        if (volume == 0f || !isHeardNow(heard)) {
+            stream?.let(pool::stop)
+            kept -= heard
+        } else if (stream == null) {
+            // One not loaded yet plays nothing, and is tried again as it is kept going
+            pool.play(sounds.getValue(heard).random(), volume, volume, 1, -1, pace).takeIf { it != 0 }?.let { kept[heard] = it }
+        } else {
+            pool.setVolume(stream, volume, volume)
+            pool.setRate(stream, pace)
+        }
     }
 
     override fun vibrate(cue: Cue, evenInSight: Boolean) {
@@ -105,12 +135,18 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
     }
 
     override fun close() {
+        window.viewTreeObserver.removeOnWindowVisibilityChangeListener(hidden)
         callOff()
         pool.release()
     }
 
     private fun recordings(heard: Heard) = when (heard) {
         is Tune -> listOf(recording(heard.tune))
+        // As recorded, green and red quieter, as on the toy
+        LensTone.GREEN -> listOf(R.raw.lens_green_1)
+        LensTone.RED -> listOf(R.raw.lens_red_1)
+        LensTone.YELLOW -> listOf(R.raw.lens_yellow_1)
+        LensTone.BLUE -> listOf(R.raw.lens_blue_1)
         // Several, since no two cards sound quite alike
         Cue.CARD_MOVED -> listOf(R.raw.card_1, R.raw.card_2, R.raw.card_3, R.raw.card_4, R.raw.card_5)
         Cue.TILE_MOVED -> listOf(R.raw.tile_1, R.raw.tile_2, R.raw.tile_3, R.raw.tile_4)
@@ -151,6 +187,7 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         Cue.BAR_JUMPED -> listOf(R.raw.sprung_1)
         Cue.PRESS -> listOf(R.raw.press_1)
         Cue.FLIP -> listOf(R.raw.flip_1)
+        Cue.RAZZ -> listOf(R.raw.razz_1)
         Cue.TIME_UP -> listOf(R.raw.time_up_1)
         Cue.BUZZER -> listOf(R.raw.buzzer_1)
         Cue.CLICK -> listOf(R.raw.click_1)

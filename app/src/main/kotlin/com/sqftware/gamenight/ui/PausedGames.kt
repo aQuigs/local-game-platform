@@ -61,10 +61,10 @@ fun PausedGames(games: Map<KeptGame, Resumption>, onResume: (KeptGame) -> Unit, 
     PausedGame(first, stringResource(R.string.home_resume, LocalWording.current.of(first.game.name)), games.getValue(first), onResume, beside = if (games.size > 1) all else delete)
 
     if (isListed) {
-        OverAll(onClose = { isListed = false }) { close ->
-            Page(footer = { close() }) {
-                PageTitle(stringResource(R.string.paused_title))
+        val close = { isListed = false }
 
+        OverAll(close) {
+            Page(stringResource(R.string.paused_title), close) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     for ((kept, resumption) in games) {
                         PausedGame(kept, LocalWording.current.of(kept.game.name), resumption, onResume, lastPlayed(kept), delete)

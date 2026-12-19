@@ -1,0 +1,165 @@
+<!doctype html>
+<!--
+Draws Twister's spinner as the classic square board has it (Milton Bradley), remodeled for the fingers of one hand: in each corner the
+hand with that finger in red, as the board's foot is red, where its LEFT FOOT, RIGHT HAND, LEFT HAND and RIGHT FOOT were. Around it the
+ring of dots, red, green, yellow and blue clockwise in each quarter, and the real logo in the middle, from Wikimedia Commons'
+"Twister mb game logo.png" (public domain), served beside this as twisterlogo.png. Serve this folder, open this with #twisterspinner,
+#twisterarrow, #twisterhands or #twisterlogo and save the canvas, whose background is clear, for app/src/main/res/drawable-nodpi. The arrow points
+straight up from the middle of its picture, which is as big as the board's. Where the pictures are drawn is in MatBoard.kt and mat.js.
+-->
+<meta charset="utf-8">
+<style>body { margin: 0; background: #e9e4da; } canvas { display: block; }</style>
+<canvas></canvas>
+<script type="module">
+const SKIN = '#f4e3cf', LINE = '#6b5644', CALLED = '#d9252b';
+const DOTS = { red: '#d9252b', green: '#1f9a48', yellow: '#f6cf12', blue: '#1f62c9' };
+const FINGERS = ['index', 'middle', 'ring', 'pinky'];
+
+/** Each quarter, clockwise from straight up, by the finger it calls and where its corner is. */
+const QUARTERS = [
+    { finger: 'middle', from: 0, corner: [1, 0] },
+    { finger: 'pinky', from: 90, corner: [1, 1] },
+    { finger: 'ring', from: 180, corner: [0, 1] },
+    { finger: 'index', from: 270, corner: [0, 0] },
+];
+const RING = ['red', 'green', 'yellow', 'blue'];
+
+const canvas = document.querySelector('canvas');
+const g = canvas.getContext('2d');
+
+/** A right hand seen from above, as it lies on a phone, its thumb on its left, 100 by 120 at [x], [y] scaled by [scale], with [called] in red. */
+function hand(called, x, y, scale) {
+    const parts = [
+        { name: 'thumb', from: [34, 92], to: [10, 60], w: 15 },
+        { name: 'index', from: [37, 66], to: [36, 16], w: 13 },
+        { name: 'middle', from: [51, 66], to: [51, 8], w: 13 },
+        { name: 'ring', from: [65, 66], to: [65, 14], w: 13 },
+        { name: 'pinky', from: [77, 70], to: [79, 30], w: 11 },
+    ];
+    const palm = new Path2D('M30 64 Q30 58 37 58 L79 58 Q84 58 84 66 L84 92 Q84 114 60 115 L50 115 Q30 114 29 94 Z');
+    const stroke = (part, width, color) => {
+        g.beginPath();
+        g.moveTo(...part.from);
+        g.lineTo(...part.to);
+        g.lineWidth = width;
+        g.strokeStyle = color;
+        g.lineCap = 'round';
+        g.stroke();
+    };
+
+    g.save();
+    g.translate(x, y);
+    g.scale(scale, scale);
+    // Outlines first, so that the fills join the fingers to the palm
+    for (const part of parts) stroke(part, part.w + 4.5, LINE);
+    g.lineWidth = 4.5;
+    g.strokeStyle = LINE;
+    g.stroke(palm);
+    for (const part of parts) stroke(part, part.w, part.name === called ? CALLED : SKIN);
+    g.fillStyle = SKIN;
+    g.fill(palm);
+    g.beginPath();
+    g.moveTo(42, 104);
+    g.quadraticCurveTo(56, 108, 70, 102);
+    g.lineWidth = 1.6;
+    g.strokeStyle = 'rgba(107, 86, 68, .5)';
+    g.stroke();
+    g.restore();
+}
+
+function spinner(logo) {
+    const S = 1000, c = S / 2, r = 330;
+    canvas.width = canvas.height = S;
+
+    g.fillStyle = '#fdfdfb';
+    g.strokeStyle = '#bbb';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.roundRect(4, 4, S - 8, S - 8, 12);
+    g.fill();
+    g.stroke();
+
+    g.strokeStyle = '#222';
+    g.lineWidth = 5;
+    g.beginPath();
+    g.moveTo(c, 4);
+    g.lineTo(c, S - 4);
+    g.moveTo(4, c);
+    g.lineTo(S - 4, c);
+    g.stroke();
+
+    for (const quarter of QUARTERS) RING.forEach((color, at) => {
+        const angle = (quarter.from + 11.25 + 22.5 * at) * Math.PI / 180;
+        g.beginPath();
+        g.ellipse(c + r * Math.sin(angle), c - r * Math.cos(angle), 50, 58, angle, 0, 2 * Math.PI);
+        g.fillStyle = DOTS[color];
+        g.fill();
+        g.lineWidth = 6;
+        g.strokeStyle = '#fff';
+        g.stroke();
+    });
+
+    g.font = 'bold 50px "DIN Condensed", "Arial Narrow", sans-serif';
+    g.fillStyle = '#111';
+    for (const { finger, corner: [right, low] } of QUARTERS) {
+        // Out in the corner, past the ring, under its word at the top and over it at the bottom
+        const x = right ? S - 30 - 135 : 30, y = low ? S - 88 - 162 : 88;
+        hand(finger, x, y, 1.35);
+        g.textAlign = right ? 'right' : 'left';
+        g.fillText(finger.toUpperCase(), right ? S - 32 : 32, low ? S - 30 : 70);
+    }
+
+    const wide = 420, high = wide * logo.height / logo.width;
+    g.drawImage(logo, c - wide / 2, c - high - 28, wide, high);
+}
+
+/** The black baton, its long end up, turning about the middle of the picture, with its rivet. */
+function arrow() {
+    const S = 1000, c = S / 2;
+    canvas.width = canvas.height = S;
+
+    g.save();
+    g.shadowColor = 'rgba(0, 0, 0, .35)';
+    g.shadowBlur = 14;
+    g.shadowOffsetY = 6;
+    g.fillStyle = '#1b1b1b';
+    g.beginPath();
+    g.moveTo(c - 9, c - 335);
+    g.quadraticCurveTo(c, c - 350, c + 9, c - 335);
+    g.lineTo(c + 22, c + 120);
+    g.quadraticCurveTo(c, c + 150, c - 22, c + 120);
+    g.closePath();
+    g.fill();
+    g.restore();
+
+    g.beginPath();
+    g.arc(c, c, 13, 0, 2 * Math.PI);
+    g.fillStyle = '#555';
+    g.fill();
+    g.lineWidth = 4;
+    g.strokeStyle = '#111';
+    g.stroke();
+}
+
+/** Each finger's hand, index to pinky, side by side, 240 by 288 each. */
+function hands() {
+    canvas.width = 240 * FINGERS.length;
+    canvas.height = 288;
+    FINGERS.forEach((finger, at) => hand(finger, at * 240, 0, 2.4));
+}
+
+const logo = new Image();
+logo.src = 'twisterlogo.png';
+await logo.decode();
+await document.fonts.ready;
+
+/** The logo as it is, for the two ends of the mat. */
+function logoAlone() {
+    canvas.width = logo.width;
+    canvas.height = logo.height;
+    g.drawImage(logo, 0, 0);
+}
+
+({ twisterspinner: () => spinner(logo), twisterarrow: arrow, twisterhands: hands, twisterlogo: logoAlone })[location.hash.slice(1) || 'twisterspinner']();
+document.title = 'drawn';
+</script>

@@ -29,6 +29,7 @@ import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.buyIn
 import com.sqftware.gamenight.table.cashOut
+import com.sqftware.gamenight.table.clearBets
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.gained
 import com.sqftware.gamenight.table.grouped
@@ -156,10 +157,12 @@ object Craps : Game<CrapsState> {
         val open = spots.mapNotNull { spot -> spot.bets.firstOrNull { room(seat, it) > 0 }?.let { spot.pile to it } }.toMap()
         val bets = stakes.betting(seat, open.keys.toList())?.thenPlayed { made -> putting(seat, open.getValue(made.to), stakes.staked(made)) }
         val back = spots.mapNotNull { spot -> spot.shows.firstOrNull { stakes.on(seat, it) > 0 && mayTakeBack(it) }?.let { bet -> Move.Take(spot.pile, rack).then { takingBack(seat, bet) } } }
+        val backable = backable(seat)
 
         listOfNotNull(
             bets,
             cashOut.then { copy(stakes = stakes.leaving(seat), said = Notice("cashes out", seat)).run { if (seat == shooter) passed() else this } }.takeIf { stakes.mayLeave(seat) },
+            clearBets.then { backable.fold(this) { state, bet -> state.takingBack(seat, bet) } }.takeIf { backable.isNotEmpty() },
             noBet.then { copy(idle = idle + seat) }.takeIf { seat in awaited && seat != shooter },
             roll.then { rolled() }.takeIf { seat == shooter && awaited.isEmpty() },
         ) + back
@@ -282,7 +285,9 @@ object Craps : Game<CrapsState> {
     }
 
     /** With a line bet, or something to make one with, be it only another bet to take back. */
-    private fun CrapsState.canShoot(seat: Seat) = stakes.canBet(seat) || stakes.on(seat).keys.any { mayTakeBack(it) }
+    private fun CrapsState.canShoot(seat: Seat) = stakes.canBet(seat) || backable(seat).isNotEmpty()
+
+    private fun CrapsState.backable(seat: Seat) = stakes.on(seat).keys.filter { mayTakeBack(it) }
 
     /** The dice go to the next seat with something to bet. Where there is none, every bet that is still up goes back, which may be enough for one. */
     private fun CrapsState.passed(): CrapsState {

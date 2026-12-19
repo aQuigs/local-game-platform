@@ -18,6 +18,7 @@ import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
+import com.sqftware.gamenight.tap
 import com.sqftware.gamenight.transport.lan.LanAddress
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -32,7 +33,7 @@ class FindScreenTest {
     private val anns = OpenTable("a", Sign("Ann", "War"))
     private val cys = OpenTable("c", Sign("Cy", "Shithead"))
     private val typed = OpenTable("10.0.0.7", sign = null)
-    private val invited = OpenTable("gamenight:ann", Sign("Ann", "War"), far = true)
+    private val invited = OpenTable("gamenight:ann", Sign("Ann"), far = true)
     private val unread = "That is not an address a table can be at. Check it against the host's screen."
     private val joined = mutableListOf<OpenTable>()
     private val typedIn = mutableListOf<String>()
@@ -236,7 +237,7 @@ class FindScreenTest {
     fun backIsReported() {
         show()
 
-        compose.onNodeWithText("Back").performClick()
+        compose.tap("Back")
 
         assertEquals(1, back)
     }

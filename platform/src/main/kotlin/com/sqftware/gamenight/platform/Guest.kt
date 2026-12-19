@@ -2,6 +2,7 @@ package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.Drawing
 import com.sqftware.gamenight.table.Feature
+import com.sqftware.gamenight.table.LONGEST_GAME_NAME
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
@@ -35,6 +37,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -69,10 +72,14 @@ data class Visit(
 class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pass: String? = null) {
     private inner class Link(val match: Int, override val seat: Seat?, first: Snapshot) : SeatLink {
         private val latest = MutableStateFlow(first)
-        private val shown = ConcurrentSkipListMap<Int, TimeMark>().apply { put(first.version, clock.markNow()) }
+        private val shown = ConcurrentSkipListMap<Int, TimeMark>()
         private val own = MutableStateFlow(Own())
         private val made = MutableStateFlow<Made?>(null)
         private var heldSince: TimeMark? = null
+
+        init {
+            show(first)
+        }
 
         // What this seat made shows at once, until what the host shows answers it. Only the latest is of use to a screen that falls behind
         override val snapshots: Flow<Snapshot> = channelFlow {
@@ -87,7 +94,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
         }.conflate().distinctUntilChanged()
 
         override fun play(move: Move, seen: Int) {
-            val after = latest.value.timedFrom(move)?.let(::shownFor)
+            val after = shownFor(latest.value.timedFrom(move))
 
             made.value = Made(move, seen, clock.markNow())
             outbox.trySend(FromGuest.Play(match, seen, move, after?.inWholeMilliseconds).written())
@@ -95,7 +102,9 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
 
         // Only where it is offered, which a host that knows no such move never does
         override fun use(feature: Feature) {
-            if (Move.Use(feature) in latest.value.moves) outbox.trySend(FromGuest.Use(match, feature).written())
+            val use = Move.Use(feature)
+
+            if (use in latest.value.moves) outbox.trySend(FromGuest.Use(match, feature, shownFor(latest.value.timedFrom(use))?.inWholeMilliseconds).written())
         }
 
         // Seen here at once, however long the line is
@@ -147,6 +156,12 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
             }
         }
 
+        /** Times from now on whatever has come up. */
+        fun timeAfresh() {
+            shown[0] = clock.markNow()
+            shown.replaceAll { _, _ -> clock.markNow() }
+        }
+
         /** Has what is shown next timed afresh, on a new line, and what was drawn sent again. */
         fun comeBack() {
             shown.clear()
@@ -160,7 +175,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
 
         /**
          * A version this device was never shown, since another soon followed it, was as good as shown with the next. Null for one
-         * that came up while this device was away, which nobody can say how late it was shown.
+         * that came up while this device was away, where the host is too old to have it timed from then.
          */
         private fun shownFor(version: Int): Duration? {
             val first = shown.firstEntry()?.key ?: return null
@@ -309,7 +324,14 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
         // No pass once it has a key, or two devices with one pass would take the seat from each other for good
         outbox.trySend(FromGuest.Join(PROTOCOL, TABLE_WIRE, name, key, pass.takeIf { standing.value.key == null }).written())
 
-        line.incoming.takeWhile { text -> readFromHost(text)?.let { heard(it) } ?: passedOver(text) }.collect()
+        // Each is timed as it comes, however long it then waits behind one held back for its turn
+        val pacing = Pacing(clock)
+        val incoming = line.incoming.map { text ->
+            val came = clock.markNow()
+            val message = readFromHost(text)
+            Came(text, message, came, pacing.came(isRace = message is FromHost.Showing && message.promptedSince.isNotEmpty()))
+        }.buffer(Channel.UNLIMITED)
+        incoming.takeWhile { came -> came.message?.let { heard(it, came, pacing) } ?: passedOver(came.text) }.collect()
         coroutineContext.cancelChildren()
     }
 
@@ -320,7 +342,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
     private fun passedOver(text: String): Boolean = standing.value.place == null || !isShowing(text) || parted(Parting.OTHER_VERSION)
 
     /** Answers whether there is any more to listen for. */
-    private fun CoroutineScope.heard(message: FromHost): Boolean {
+    private suspend fun CoroutineScope.heard(message: FromHost, came: Came, pacing: Pacing): Boolean {
         when (message) {
             is FromHost.Seated -> {
                 val watching = message.watching
@@ -339,8 +361,8 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
                 // An older host numbers the games at its own table alone, and a key is to one seat at one table
                 val match = message.match?.let { "${message.key} $it" }
                 val place = Place(
-                    message.game.shown(), players, seat, link, message.away, message.guide.shown(), message.standings.shown(), match, message.look, message.ballot?.shown(), message.goal,
-                    message.watchers.map { it.shown() }, message.free, watching,
+                    message.game.shown(LONGEST_GAME_NAME), players, seat, listOfNotNull(link), message.away, message.guide.shown(), message.standings.shown(), match, message.look, message.ballot?.shown(), message.goal,
+                    message.watchers.map { it.shown() }, message.free, watching, out = message.out.map { it.shown() }.toSet(),
                 )
                 standing.value = Visit(place, message.key)
                 message.moved?.let { moved.value = it }
@@ -352,11 +374,13 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
                 if ((message.toAct + message.places.orEmpty().flatten()).any { it.index !in place.players.indices }) {
                     return parted(Parting.OTHER_VERSION)
                 } else if (showing != null) {
+                    pacing.hold(message.made, came.at, canAct = message.moves.isNotEmpty(), came.racesBefore)
                     showing.show(message.snapshot())
                 } else {
                     link = Link(message.match, place.seat, message.snapshot())
-                    standing.update { it.copy(place = place.copy(link = link)) }
+                    standing.update { it.copy(place = place.copy(links = listOfNotNull(link))) }
                 }
+                if (message.isFirst) link?.timeAfresh()
             }
 
             is FromHost.Said -> said.value = message.remarks.shown()
@@ -390,3 +414,6 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
         return false
     }
 }
+
+/** What the line brought, read if it could be, when it came, and how many races came before it. */
+private class Came(val text: String, val message: FromHost?, val at: TimeMark, val racesBefore: Int)

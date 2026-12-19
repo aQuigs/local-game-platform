@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
@@ -57,9 +58,20 @@ private const val HAND_X = 90f
 private const val HAND_Y = -46f
 private const val APART = 32f
 
-/** How far out the slides are, along the tops of the walls, and how high those are. */
+/** How far out the slides are, along the tops of the walls, how high those are, and how round their edges. */
 private const val SLIDE_X = 131.5f
 private const val WALL = 18f
+private const val ROUNDED = 1.2f
+
+/**
+ * The opening in the walls and plates around the alleys, as seen over their rounded tops. What lies on the floor is seen only through it, as a
+ * puck in the pit against the near wall shows only over it, and nothing there is ever drawn on a wall.
+ */
+private val Within by lazy {
+    val (half, back) = mm(Alley.WIDE) / 2 to mm(Alley.BACK)
+    val corners = listOf(Offset(-half, 0f), Offset(half, 0f), Offset(half, back), Offset(0f, back + half), Offset(-half, back))
+    outline(corners.map { Pitch.seen(Aloft(it.x, it.y, WALL)) - Offset(0f, ROUNDED) })
+}
 
 /** The pictures of alleyparts.webp: a puck of each dye, then the slide on each wall. */
 private val Dyes = listOf(Dye.RED, Dye.BLUE)
@@ -71,8 +83,9 @@ private fun mm(meters: Double) = (meters * 1000).toFloat()
 
 private val Foul = mm(Alley.FOUL)
 
-/** Where the middle of a puck held keeps to across the right alley, which is from one end of the foul line to the other, where a push starts. */
-private val Across = mm(Alley.onFoul(0).x)..mm(Alley.onFoul(Move.Shoot.ALONG - 1).x)
+/** Where the middle of a puck held keeps to across the right alley and along it short of the foul line, which is where a push may start. */
+private val Across = mm(Alley.letGo(0).x)..mm(Alley.letGo(Move.Shoot.ALONG - 1).x)
+private val Behind = mm(Alley.PUCK)..Foul
 
 private val boards = PictureSheet(R.drawable.alley)
 private val parts = PictureSheet(R.drawable.alleyparts, columns = 4)
@@ -86,10 +99,14 @@ internal fun alleyAt(x: Float, y: Float) = (Pitch.seen(Aloft(x, y, 0f)) - Pictur
 private fun isBehindFoul(at: Offset) = at.x > mm(Alley.RIB) && at.x < mm(Alley.WIDE / 2) && at.y > 0 && at.y < Foul
 
 /** Where a finger at [at] holds a puck: inside the right alley, and short of the foul line. */
-private fun holding(at: Offset) = Offset(at.x.coerceIn(Across), at.y.coerceIn(mm(Alley.PUCK), Foul))
+private fun holding(at: Offset) = Offset(at.x.coerceIn(Across), at.y.coerceIn(Behind))
 
-/** How far along the foul line a puck let go so far [across] starts, as [Alley.onFoul] has it. */
-private fun along(across: Float) = ((across - Across.start) / (Across.endInclusive - Across.start) * (Move.Shoot.ALONG - 1)).roundToInt().coerceIn(0, Move.Shoot.ALONG - 1)
+/** How far along the foul line a puck let go so far [across] starts, and how far short of it one let go so far [along], as [Alley.letGo] has them. */
+private fun along(across: Float) = thousandths(across - Across.start, Across.endInclusive - Across.start)
+
+private fun behind(along: Float) = thousandths(Behind.endInclusive - along, Behind.endInclusive - Behind.start)
+
+private fun thousandths(part: Float, whole: Float) = (part / whole * (Move.Shoot.ALONG - 1)).roundToInt().coerceIn(0, Move.Shoot.ALONG - 1)
 
 /** A puck held [at] a place on the floor, or let go there on the board as it was then, [letGoOn], and shown there until its host has it pushed. */
 private data class HeldPuck(val at: Offset, val letGoOn: Alley? = null)
@@ -116,7 +133,7 @@ private fun Pushed(table: PileView, ui: TableUi, touches: Touches, modifier: Mod
     val canPick by rememberUpdatedState(push != null && shown == null && alley.inHand.isNotEmpty())
     val onPush by rememberUpdatedState { at: Offset, speed: Offset ->
         val fast = (speed.getDistance() / Picture.width * 1000).roundToInt().coerceAtMost(Flick.FASTEST)
-        val made = push?.let { offered -> offered.copy(toward = Move.Shoot.toward(atan2(speed.x, speed.y).toDouble()), fast = fast, from = along(at.x)).takeIf(offered::covers) }
+        val made = push?.let { offered -> offered.copy(toward = Move.Shoot.toward(atan2(speed.x, speed.y).toDouble()), fast = fast, from = along(at.x), behind = offered.behind?.let { behind(at.y) }).takeIf(offered::covers) }
 
         held = made?.let { HeldPuck(at, alley) }
         made?.let { touches.onMove(checkNotNull(seat), it) }
@@ -168,7 +185,7 @@ private fun Pushed(table: PileView, ui: TableUi, touches: Touches, modifier: Mod
     )
 }
 
-/** Each puck where it lies, the next in hand where it is [held] if it is, each slide, and the rest of those in hand on the table in front, from the far end to the near. */
+/** Each puck where it lies and the next in hand where it is [held] if it is, from the far end to the near and only through the opening [Within], then each slide on its wall and the rest of those in hand on the table in front. */
 private fun DrawScope.pucks(alley: Alley, held: Offset?, sheet: ImageBitmap) {
     fun puck(x: Float, y: Float, under: Float, dye: Dye) = Aloft(x, y, under + MIDDLE) to Dyes.indexOf(dye)
 
@@ -178,7 +195,11 @@ private fun DrawScope.pucks(alley: Alley, held: Offset?, sheet: ImageBitmap) {
     val slides = alley.slides.mapIndexed { side, score ->
         Aloft((2 * side - 1) * SLIDE_X, Foul + minOf(score, Alley.MOST) * (mm(Alley.LONG) - Foul) / Alley.MOST, WALL) to Dyes.size + side
     }
-    val all = lying + listOfNotNull(lifted) + slides + hand
+    val inside = (lying + listOfNotNull(lifted)).sortedBy { Pitch.nearness(it.first) }
 
-    for ((at, cell) in all.sortedBy { Pitch.nearness(it.first) }) put(parts, sheet, Rect(Pitch.seen(at), CELL / 2), cell)
+    fun putAll(all: List<Pair<Aloft, Int>>) {
+        for ((at, cell) in all) put(parts, sheet, Rect(Pitch.seen(at), CELL / 2), cell)
+    }
+    clipPath(Within) { putAll(inside) }
+    putAll(slides + hand)
 }

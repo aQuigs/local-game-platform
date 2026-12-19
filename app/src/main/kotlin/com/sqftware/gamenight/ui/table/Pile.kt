@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
@@ -69,7 +70,9 @@ import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.ui.pieces.ChipStacks
 import com.sqftware.gamenight.ui.pieces.LocalDeck
+import com.sqftware.gamenight.ui.pieces.CARD_CORNER
 import com.sqftware.gamenight.ui.pieces.OutlinedLine
+import com.sqftware.gamenight.ui.pieces.TokenFace
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.pieces.outline
 import com.sqftware.gamenight.ui.theme.LocalTableColors
@@ -106,8 +109,12 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
     @Composable
     fun Row(pile: PileView, positions: List<Int>, modifier: Modifier) {
         val places = pile.places
+        val spots = spot.spots.takeIf { pile == spot.pile }
+        val size = DpSize(width, card * spot.high)
+        val piece = spots?.let { width * it.space } ?: card
 
         fun Density.at(index: Int) = when {
+            spots != null -> spots.at(places[index]).let { (across, down) -> Offset((size.width * across - piece / 2).toPx(), (size.height * down - piece / 2).toPx()) }
             spot.loose -> spot.inHandful(index) * card.toPx()
             spot.held -> Offset(spreadOf(spot, card, width).x(places[index], scroll = 0f), 0f)
             spot.stacked || spot.heaped -> Offset.Zero
@@ -118,7 +125,9 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
         // Several dice, or two large ones, leave a tally no room at their side
         val tallyAbove = card > TableCard || LocalTallyAbove.current
 
-        PilePieces(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * spot.high), countedIn = if (spot.loose) width else showing.takeIf { spot.stacked && spot.look.isCounted }, tallyAbove, at = { at(it) })
+        PilePieces(pile, positions, owner, touches[pile.id], piece, modifier.size(size), countedIn = if (spot.loose) width else showing.takeIf { spot.stacked && spot.look.isCounted }, tallyAbove, at = { at(it) }) {
+            if (spots != null) pile.on?.let { TokenFace(it, Modifier.size(size).clip(RoundedCornerShape(card * CARD_CORNER)), speaks = false) }
+        }
     }
 
     @Composable
@@ -198,12 +207,13 @@ private fun Chains(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card
 /** The outline of a piece, where there is none but a pile has its place. */
 @Composable
 internal fun Modifier.slot(pile: PileView, card: Dp): Modifier =
-    if (pile.pieces.isEmpty() && (pile.label.isNotEmpty() || pile.layout == PileLayout.CHAIN)) border(1.dp, LocalTableColors.current.slot, RoundedCornerShape(card * pile.kind.look.corner)) else this
+    if (pile.pieces.isEmpty() && pile.spaces.isEmpty() && (pile.label.isNotEmpty() || pile.layout == PileLayout.CHAIN)) border(1.dp, LocalTableColors.current.slot, RoundedCornerShape(card * pile.kind.look.corner)) else this
 
-/** A pile's cards at these [positions] in it, the first of them lying [at] 0 with its [turn], and so on. */
+/** A pile's cards at these [positions] in it, the first of them lying [at] 0 with its [turn], and so on, over what is printed [under] them. */
 @Composable
-fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touch?, card: Dp, modifier: Modifier, countedIn: Dp?, tallyAbove: Boolean = false, turn: (Int) -> Float = { 0f }, at: Density.(Int) -> Offset) {
+fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touch?, card: Dp, modifier: Modifier, countedIn: Dp?, tallyAbove: Boolean = false, turn: (Int) -> Float = { 0f }, at: Density.(Int) -> Offset, under: @Composable () -> Unit = {}) {
     Box(modifier.pile(pile, owner, touch, card)) {
+        under()
         positions.forEachIndexed { index, position ->
             // As large as ever, even where there is only room for it turned
             PilePiece(pile, position, if (pile.layout == PileLayout.LOOSE) card * LOOSE_WIDTH else card, touch, Modifier.offset { at(index).round() }.wrapContentSize(Alignment.TopStart, unbounded = turn(index) != 0f).rotate(turn(index)))

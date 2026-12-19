@@ -54,6 +54,7 @@ internal class Deal<S>(private val game: Game<S>, players: Int) {
 
     val seats = seats(players)
     val hasHands get() = game.hasHands
+    val isPlayedOnTheHost get() = game.isPlayedOnTheHost
 
     /** Lets go of what can be worked out again once the next is dealt, as every deal of a night on a big board would not fit. */
     @Synchronized
@@ -162,6 +163,7 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
     override val isPassedAround: Boolean get() = game.isPassedAround
     override val isPeeked: Boolean get() = game.isPeeked
     override val hasChoices: Boolean get() = game.hasChoices
+    override val isPlayedOnTheHost: Boolean get() = game.isPlayedOnTheHost
     override val wire: Int get() = game.wire
     override val recording: Recording? get() = game.recording
 
@@ -198,6 +200,8 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
     override fun pause(state: Step<S>) = Duration.ZERO
 
     override fun timer(state: Step<S>) = game.timer(state.state)
+
+    override fun timerFrom(state: Step<S>) = game.timerFrom(state.state)
 
     override fun isDeadline(state: Step<S>) = game.isDeadline(state.state)
 

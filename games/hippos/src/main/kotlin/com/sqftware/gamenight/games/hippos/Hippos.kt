@@ -103,6 +103,9 @@ object Hippos : Game<HipposState> {
         },
     )
 
+    // Time that only goes by, which a move does as well just after
+    override fun isDeadline(state: HipposState) = false
+
     override fun timeUp(state: HipposState): HipposState {
         val random = Random(state.seed + state.ticks)
         val moved = state.hippos.map { it.next() }

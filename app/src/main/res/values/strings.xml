@@ -26,8 +26,6 @@
     <string name="time_left">%1$d:%2$02d left</string>
     <string name="not_now">Not now</string>
 
-    <string name="home_playing_as">Playing as %1$s</string>
-    <string name="home_rename">Change</string>
     <string name="home_rejoin">Rejoin %1$s</string>
     <string name="home_resume">Resume %1$s</string>
     <string name="paused_title">Paused games</string>
@@ -44,7 +42,6 @@
     <string name="paused_lost_title">This game can\'t be resumed</string>
     <string name="paused_lost_text">An update changed the rules of %1$s since it was paused. The game has been deleted.</string>
     <string name="home_join">Join a table</string>
-    <string name="home_heading">Host a game</string>
     <string name="home_or_more">%1$d+</string>
     <string name="home_favorite">Favorite %1$s</string>
     <string name="search_games">Search games</string>
@@ -138,6 +135,7 @@
     <string name="table_watching">Watching</string>
     <string name="table_next">You\'re in the next game</string>
     <string name="table_no_seat">No free seat in this game</string>
+    <string name="table_sitting_out">You\'re sitting out</string>
     <string name="table_apart">Everyone is looking at their own screen</string>
     <string name="table_told">What happened</string>
     <string name="how_to_play">How to play</string>
@@ -176,7 +174,6 @@
     <string name="close_title">Close this table?</string>
     <string name="close_table">Close table</string>
 
-    <string name="lobby_yours">Your table</string>
     <string name="lobby_you">You</string>
     <string name="lobby_empty_seat">Empty seat</string>
     <string name="lobby_ways_in">How friends join</string>
@@ -214,17 +211,20 @@
     <string name="invite_unread">There is no invite in that. Copy your friend\'s whole message.</string>
 
     <string name="lobby_full">The table is full.</string>
-    <string name="lobby_rules_change">Change</string>
+    <string name="change">Change</string>
+    <string name="lobby_keep_score">Keep score</string>
+    <string name="lobby_vote">Vote</string>
     <string name="lobby_for">%1$s is for %2$s. Friends join on their own phones.</string>
     <string name="lobby_waiting">Waiting for %1$s to start</string>
-    <string name="lobby_watchers">Waiting for a seat</string>
+    <string name="lobby_watchers">Sitting out</string>
+    <string name="lobby_sitting_out">%1$s has you sitting out %2$s, so you will watch.</string>
     <plurals name="lobby_will_watch">
         <item quantity="one">%1$s takes %2$d player, so you will watch.</item>
         <item quantity="other">%1$s takes %2$d players, so you will watch.</item>
     </plurals>
     <plurals name="lobby_change_to_seat">
-        <item quantity="one">%1$s takes %2$d player. Change game to seat %3$s.</item>
-        <item quantity="other">%1$s takes %2$d players. Change game to seat %3$s.</item>
+        <item quantity="one">%1$s takes %2$d player. Uncheck someone to seat %3$s, or change game.</item>
+        <item quantity="other">%1$s takes %2$d players. Uncheck someone to seat %3$s, or change game.</item>
     </plurals>
     <string name="lobby_tonight">Tonight</string>
     <string name="night">Game night</string>
@@ -251,30 +251,12 @@
     <string name="lobby_close_text">Closing it sends everyone home.</string>
 
     <string name="change_game">Change game</string>
-    <plurals name="change_too_many">
-        <item quantity="one">The grayed-out games take fewer than %1$d player.</item>
-        <item quantity="other">The grayed-out games take fewer than your %1$d players.</item>
-    </plurals>
-    <plurals name="next_deal">
-        <item quantity="one">Deal to %1$d player</item>
-        <item quantity="other">Deal to %1$d players</item>
-    </plurals>
-    <plurals name="next_start">
-        <item quantity="one">Start with %1$d player</item>
-        <item quantity="other">Start with %1$d players</item>
-    </plurals>
-    <plurals name="next_too_many">
-        <item quantity="one">%1$s takes fewer than %2$d player.</item>
-        <item quantity="other">%1$s takes fewer than your %2$d players.</item>
-    </plurals>
-    <string name="next_wait">Wait for more players</string>
     <string name="vote">Vote on next game</string>
     <string name="vote_text">Check every game you\'d play.</string>
     <string name="vote_tab">Voted</string>
     <string name="vote_none">No votes yet.</string>
     <string name="vote_count">%1$d of %2$d have voted</string>
     <string name="vote_waiting">Waiting for %1$s to end the vote</string>
-    <string name="vote_cancel">Cancel vote</string>
     <string name="vote_play">Play %1$s</string>
     <string name="vote_play_winner">Play the winner</string>
     <string name="vote_break_tie">Break the tie</string>
@@ -406,6 +388,7 @@
     <string name="table_score_hint">Tap a line to score on</string>
     <string name="table_point">Tap a player</string>
     <string name="table_your_turn">Your turn</string>
+    <string name="table_spin">%1$s\'s spin</string>
     <string name="table_pick">Pick cards</string>
     <string name="table_pick_die">Pick a die</string>
     <string name="table_pick_tile">Pick a tile</string>
@@ -430,6 +413,7 @@
     <string name="table_hide">Hide hand</string>
     <string name="table_look_closely">Look closely</string>
     <string name="table_see_whole">See all of the board</string>
+    <string name="table_back_to_play">Back to where play is</string>
     <string name="table_shuffle">Shuffle</string>
     <string name="table_by_rank">Sort by rank</string>
     <string name="table_by_suit">Sort by suit</string>

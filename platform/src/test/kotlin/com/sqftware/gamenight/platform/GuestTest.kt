@@ -3,6 +3,7 @@ package com.sqftware.gamenight.platform
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.LONGEST_GAME_NAME
 import com.sqftware.gamenight.table.LONGEST_SAID
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
@@ -17,6 +18,7 @@ import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.taking
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -45,7 +47,7 @@ class GuestTest {
     private val laying = Move.Play(hand, listOf(0), heap)
 
     private fun place(players: List<String>, seat: Seat, match: String? = "k 1") =
-        Place("Countdown", players, seat, link = null, away = emptySet(), Guide(), match = match)
+        Place("Countdown", players, seat, links = emptyList(), away = emptySet(), Guide(), match = match)
 
     private fun TestScope.visiting(): Job = backgroundScope.launch { guest.join(lines.second, "Bea") }
 
@@ -104,13 +106,17 @@ class GuestTest {
     }
 
     @Test
-    fun theTablesSignIsWhatItsHostSaysOfItMadeFitForAScreen() = runTest {
+    fun theTablesSignAndBallotAreWhatItsHostSaysOfThemMadeFitForAScreen() = runTest {
+        val game = "Count\ndown" + "x".repeat(LONGEST_GAME_NAME)
+        val shown = "Countdown" + "x".repeat(LONGEST_GAME_NAME - "Countdown".length)
         visiting()
         assertEquals(null, guest.visit.value.sign)
 
-        host.send(seated.copy(players = listOf(" Ann\u0000", "Bea"), game = "Count\ndown" + "x".repeat(40)).written())
+        host.send(seated.copy(players = listOf(" Ann\u0000", "Bea"), game = game, ballot = listOf(Candidate(game))).written())
 
-        assertEquals(Sign("Ann", "Countdown" + "x".repeat(15)), guest.visit.first { it.place != null }.sign)
+        val visit = guest.visit.first { it.place != null }
+        assertEquals(Sign("Ann", shown), visit.sign)
+        assertEquals(listOf(shown), visit.place?.ballot?.map { it.game })
     }
 
     @Test
@@ -257,8 +263,8 @@ class GuestTest {
     private fun dealt(version: Int = 0, inHand: List<Card> = listOf(seven), onHeap: List<Card> = emptyList()) =
         FromHost.Showing(match = 1, version, offeredSince = version, setOf(Seat(1)), places = null, TableView(listOf(PileView(hand, "Hand", PileLayout.SPREAD, inHand), PileView(heap, "Heap", PileLayout.STACK, onHeap))), listOf(laying), atOnce = listOf(0))
 
-    /** Everything a guest's screen is shown, from just after it lays the seven. */
-    private suspend fun TestScope.laid(): List<Snapshot> {
+    /** Everything a guest's screen is shown, from its first view, once [then] has happened. */
+    private suspend fun TestScope.shownAfter(then: suspend (SeatLink) -> Unit): List<Snapshot> {
         val guest = Guest(testScheduler.timeSource)
         val shown = mutableListOf<Snapshot>()
 
@@ -269,10 +275,16 @@ class GuestTest {
         backgroundScope.launch { link.snapshots.toList(shown) }
         runCurrent()
 
-        link.play(laying, seen = 0)
+        then(link)
         runCurrent()
         return shown
     }
+
+    /** Everything a guest's screen is shown, as it lays the seven. */
+    private suspend fun TestScope.laid() = shownAfter { it.play(laying, seen = 0) }
+
+    /** Everything a guest's screen is shown, as the host sends [these] at once. */
+    private suspend fun TestScope.shownOf(vararg these: FromHost.Showing) = shownAfter { these.forEach { host.send(it.written()) } }
 
     @Test
     fun aMoveShowsAtOnceUntilTheHostAnswersIt() = runTest {
@@ -327,5 +339,55 @@ class GuestTest {
         assertTrue(shown.last().isAhead)
         assertEquals(listOf(seven), shown.last().view.piles.last().pieces)
         assertNull(shown.last().queued)
+    }
+
+    @Test
+    fun whatItsSeatCannotActOnIsShownAtThePaceTheHostMadeItHoweverTogetherItComes() = runTest {
+        fun watched(version: Int, made: Long) = dealt(version).copy(moves = emptyList(), made = made)
+        val shown = shownOf(watched(version = 1, made = 1_000), watched(version = 2, made = 1_100), watched(version = 3, made = 1_200), dealt(version = 4))
+
+        assertEquals(1, shown.last().version)
+        advanceTimeBy(99.milliseconds)
+        assertEquals(1, shown.last().version)
+        advanceTimeBy(2.milliseconds)
+        assertEquals(2, shown.last().version)
+        advanceTimeBy(98.milliseconds)
+        assertEquals("and what was answered meanwhile waits behind it", 2, shown.last().version)
+        advanceTimeBy(2.milliseconds)
+        assertEquals(4, shown.last().version)
+    }
+
+    @Test
+    fun whatItsSeatCanActOnIsHeldNoLongerAfterItComesThanItWasMadeAfterTheOneBefore() = runTest {
+        val shown = shownOf(dealt(version = 1).copy(made = 1_000), dealt(version = 2).copy(made = 1_100), dealt(version = 3).copy(made = 1_300))
+
+        advanceTimeBy(101.milliseconds)
+        assertEquals(2, shown.last().version)
+        advanceTimeBy(98.milliseconds)
+        assertEquals(2, shown.last().version)
+        advanceTimeBy(2.milliseconds)
+        assertEquals("not 300 after the first, as for a seat that cannot act on it", 3, shown.last().version)
+    }
+
+    @Test
+    fun aRaceIsShownAsItComesWithAllThatWaitedBeforeIt() = runTest {
+        val shown = shownOf(dealt(version = 1).copy(moves = emptyList(), made = 1_000), dealt(version = 2).copy(moves = emptyList(), made = 1_100))
+
+        advanceTimeBy(50.milliseconds)
+        host.send(dealt(version = 3).copy(promptedSince = listOf(2)).written())
+        runCurrent()
+
+        assertEquals(3, shown.last().version)
+    }
+
+    @Test
+    fun whatGetsHereLaterThanAnyIsShownAtOnce() = runTest {
+        val shown = shownOf()
+
+        advanceTimeBy(1.seconds)
+        host.send(dealt(version = 1).copy(made = 500).written())
+        runCurrent()
+
+        assertEquals(1, shown.last().version)
     }
 }

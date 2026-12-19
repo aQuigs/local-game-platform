@@ -48,7 +48,7 @@ private const val WHOLE = 4_000
 private const val ASKED_EVERY = 10
 
 /** What an offer tells that follows from the rest of it or is in its view, or that only makes a touch. */
-private val FOLLOWS = setOf("bids", "bidKinds", "picks", "played", "isEmpty", "isLive", "onlyTurns", "picking", "lifting", "touch", "lift", "type", "showsMoves")
+private val FOLLOWS = setOf("bids", "bidKinds", "picks", "played", "isEmpty", "isLive", "onlyTurns", "press", "picking", "lifting", "touch", "lift", "type", "showsMoves")
 
 /** What a seat can do is worked out by `Offer` for the app and by `offer.js` for the page, which must come to the same. */
 class OfferedAlikeTest {
@@ -103,7 +103,7 @@ class OfferedAlikeTest {
         val (from, to) = piles.shuffled(this)
         val (some, other) = (0..2).shuffled(this)
 
-        return when (nextInt(14)) {
+        return when (nextInt(15)) {
             // Or a worded one onto itself, which turns a piece of it once that is picked
             0 -> if (nextBoolean()) Move.Flip(from, to) else Move.Flip(from, from, "Turn")
             1 -> Move.Take(from, to)
@@ -115,9 +115,10 @@ class OfferedAlikeTest {
             7 -> Move.Flick(from)
             8 -> Move.Arrange(listOf(some, other).sorted().map { PiecePlace(from, it) } + PiecePlace(to, some), piles)
             9 -> Move.Use(Feature.entries.random(this))
-            10 -> Move.Press(from, nextBoolean())
-            11 -> Move.Shoot(from, from = 0.takeIf { nextBoolean() })
+            10 -> Move.Press(from, nextBoolean(), button = nextInt(2))
+            11 -> Move.Shoot(from, from = 0.takeIf { nextBoolean() }, behind = 0.takeIf { nextBoolean() })
             12 -> Move.Tilt(from)
+            13 -> Move.Touch(from, some, nextBoolean())
             else -> Move.Say("Pass", listOf(from).filter { nextBoolean() }, token = Token(0, "Key").takeIf { nextBoolean() })
         }
     }
@@ -191,9 +192,10 @@ class OfferedAlikeTest {
             "typed" to typed,
             "written" to written,
             "flick" to flick,
-            "press" to press,
+            "presses" to presses,
             "shoot" to shoot,
             "tilt" to tilt,
+            "spots" to spots,
             "pressed" to pressed,
             "bid" to bids[bid],
             "nearest" to bid?.let { (count) -> bidKinds.flatMap { kind -> (-1..1).map { bids[nearest(count + it, kind)] } } },

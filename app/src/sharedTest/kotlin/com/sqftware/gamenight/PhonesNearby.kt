@@ -153,7 +153,7 @@ abstract class PhonesNearby {
     protected fun hostByTouch(game: String = "War") {
         tap(game)
         tap("Host a game")
-        awaitText("Your table")
+        awaitText("Change game")
     }
 
     /** Finds [host]'s table from the phone that is drawn, and asks for a seat at it. */

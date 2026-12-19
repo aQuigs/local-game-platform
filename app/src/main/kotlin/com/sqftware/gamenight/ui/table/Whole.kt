@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.changedToDown
@@ -42,12 +43,12 @@ import kotlin.math.sin
 /** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. One that [isAsWide] takes all the width, however little its height. */
 internal class Whole(val aspect: Float, val share: Float = 1f, val isAsWide: Boolean = false, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
 
-internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.TRAY)
+internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.MAT, PieceKind.LENSES, PieceKind.TRAY)
 
 /** Whether what is in a pile of these moves many times a second, so that it is drawn by itself from the newest snapshot, in all the height there is. */
 internal val PieceKind.isLive: Boolean get() = this in Live
 
-private val Live = setOf(PieceKind.POND, PieceKind.TUBE, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY)
+private val Live = setOf(PieceKind.POND, PieceKind.TUBE, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.MAT, PieceKind.LENSES)
 
 /** How long what is in one takes to get to where it is now, which is as long as until it is somewhere else. */
 internal const val GLIDE_MILLIS = 66
@@ -84,6 +85,13 @@ internal class Tilt(degrees: Int) {
 
     /** Where a point [seen] lies on the level the board is measured up from, to the right and away. */
     fun onFloor(seen: Offset) = Offset(seen.x, -seen.y / sin)
+}
+
+/** The shape with these corners, in order. */
+internal fun outline(points: List<Offset>) = Path().apply {
+    moveTo(points[0].x, points[0].y)
+    for (point in points.drop(1)) lineTo(point.x, point.y)
+    close()
 }
 
 /** Draws in the units of a [picture] as wide as this, from its corner. */
@@ -158,6 +166,8 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here
         PieceKind.RING -> RingBoard
         PieceKind.MAZE -> mazes
         PieceKind.ALLEY -> AlleyBoard
+        PieceKind.MAT -> MatBoard
+        PieceKind.LENSES -> LensesBoard
         PieceKind.PAD -> pads
         PieceKind.WORD_CARD -> WordCardWhole
         PieceKind.STRIP -> paperStrips(pieces.size)

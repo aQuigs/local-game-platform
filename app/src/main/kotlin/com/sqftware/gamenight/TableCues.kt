@@ -7,6 +7,7 @@ import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.table.Alley
+import com.sqftware.gamenight.table.Lenses
 import com.sqftware.gamenight.table.Maze
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PanelMake
@@ -29,6 +30,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.Tube
 import com.sqftware.gamenight.table.Yard
+import com.sqftware.gamenight.ui.table.GLIDE_MILLIS
 import com.sqftware.gamenight.ui.table.GOES_ON
 import com.sqftware.gamenight.ui.table.comparable
 import com.sqftware.gamenight.ui.table.isHollow
@@ -39,6 +41,9 @@ import com.sqftware.gamenight.ui.table.rolled
 import com.sqftware.gamenight.ui.table.travels
 import com.sqftware.gamenight.ui.table.turnedOver
 import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.min
+import kotlin.math.sqrt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.coroutineScope
@@ -47,9 +52,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.runningReduce
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** So many dice sound like one that is rolled, and more like a handful. */
 private const val A_FEW = 2
@@ -57,9 +64,27 @@ private const val A_FEW = 2
 /** How far a ball or a puck goes from one view to the next, in tenths of a millimeter either way, for it to be heard rolling, as in `heard.js`. */
 private const val ROLLED = 10
 
-/** What is heard of something that rolls, and how long each recording of it lasts, which is not started again until it is over, as in the page's `main.js`. */
-private val Rolling = setOf(Cue.ROLLING, Cue.PUCK_ROLLING)
+/** How long the recording of a ball that rolls lasts, which is not started again until it is over, as in the page's `main.js`. */
 private val ROLLS = 770.milliseconds
+
+/**
+ * How far the fastest puck goes from one view to the next for its roll to be heard as loud as it was recorded, in tenths of a millimeter: as
+ * far as one pushed at medium speed goes as it sets off, which is Rebound's 2 m/s over a tick of 66 ms, as in `heard.js`.
+ */
+private const val ROLLS_AS_RECORDED = 1_320.0
+
+/** Halfway through the glide from one view to the next, which is as near as a view tells when in its tick something hit something, as in `heard.js`. */
+private const val HALFWAY = GLIDE_MILLIS / 2
+
+/** How long a cue may wait for its board to be seen to set off, after which it would come late, as all held up with it would, out of sight where nothing is drawn. */
+private val TOO_LATE = 500.milliseconds
+
+/** How long a roll goes on for want of another view, as when the line to the host is lost, as in the page's `main.js`. */
+private val STILL = 200.milliseconds
+
+/** How much slower and quicker than recorded a roll may be heard, which is as far as Android plays one either way. */
+private const val SLOWEST_PACE = 0.5
+private const val FASTEST_PACE = 2.0
 
 /**
  * What a player should know of, now that they are shown [now] and were last shown [before], if anything yet. It may be that it is
@@ -97,13 +122,18 @@ private fun motor(left: Int) = when {
     else -> Cue.MOTOR_STOPPED_SOON
 }
 
-/** What is heard, as `later` in `heard.js` has it, of the marbles of a tube as they hit something, and of chips that bets were paid as they go on to whoever bet them. */
+/**
+ * What is heard, as `later` in `heard.js` has it, of the marbles of a tube as they hit something, of chips that bets were paid as they go on to
+ * whoever bet them, of what a board that glides from one view to the next is seen to do as it glides, and of lenses as they start to buzz.
+ */
 internal fun later(was: TableView, shown: TableView): List<Pair<Cue, Int>> {
     val (before, now) = comparable(was, shown)
     val (were, are) = listOf(before, now).map { view -> view.piles.flatMap { it.pieces }.filterIsInstance<Tube>() }
     val goOn = paid(before, now).isNotEmpty()
+    val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + glided(before, now, Maze::heard) + glided(before, now, Pond::heard)
 
-    return (are - were.toSet()).flatMap { it.hits }.map { Cue.MARBLE_STRUCK to it } + listOfNotNull((Cue.CHIPS_MOVED to GOES_ON).takeIf { goOn })
+    return (are - were.toSet()).flatMap { it.hits }.map { Cue.MARBLE_STRUCK to it } + listOfNotNull((Cue.CHIPS_MOVED to GOES_ON).takeIf { goOn }) + gliding.distinct() +
+        wholes<Lenses>(before, now).filter { (then, lenses) -> lenses.isBuzzing && !then.isBuzzing }.map { Cue.RAZZ to 0 }
 }
 
 /** What the table's timer is heard to tick with, and every so many milliseconds, if it ticks, as `ticking` in `heard.js` has it. One wound up by hand sounds like clockwork. */
@@ -118,8 +148,6 @@ internal fun moves(was: TableView, shown: TableView, seat: Seat? = null): List<C
     val (before, now) = comparable(was, shown)
     val travels = travels(before, now)
     val dice = rolled(before, now).size
-    val ponds = wholes<Pond>(before, now)
-    val mazes = wholes<Maze>(before, now)
 
     return PieceKind.entries.mapNotNull { kind -> kind.heard(dice)?.takeIf { hasMoved(kind, before, now) } } + listOfNotNull(
         Cue.CHIPS_MOVED.takeIf { before.stakes != now.stakes || paid(before, now).isNotEmpty() },
@@ -127,37 +155,65 @@ internal fun moves(was: TableView, shown: TableView, seat: Seat? = null): List<C
         Cue.PIECE_TAKEN.takeIf { travels.any { (to, from) -> isTaken(before, from, now, to) } },
         Cue.PIECE_TURNED.takeIf { isTurned(before, now, travels.keys) },
         Cue.PIECE_DROPPED.takeIf { isDropped(now, travels.keys) },
-        Cue.HEAD_SENT.takeIf { ponds.any { (then, pond) -> then.heads.zip(pond.heads).any { (old, new) -> new.isUp && !old.isUp } } },
-        Cue.DROP.takeIf { ponds.any { (then, pond) -> pond.eaten > then.eaten } },
-        Cue.MARBLES_MET.takeIf { ponds.any { (then, pond) -> pond.strikes > then.strikes } },
-        Cue.WALL_HIT.takeIf { mazes.any { (then, maze) -> maze.knocks > then.knocks } },
-        Cue.HOLE_DROP.takeIf { mazes.any { (then, maze) -> maze.hole != null && then.hole == null } },
-        Cue.ROLLING.takeIf { mazes.any { (then, maze) -> maze.hole == null && maze.round == then.round && maxOf(abs(maze.x - then.x), abs(maze.y - then.y)) > ROLLED } },
+        // They vanish at once, unlike what else a court does
+        Cue.MARBLES_PICKED_UP.takeIf { wholes<Ring>(before, now).any { (then, ring) -> ring.marbles.count { it.seat == null } < then.marbles.count { it.seat == null } } },
         wholes<SpringTray>(before, now).firstNotNullOfOrNull { (then, tray) -> tray.heard(then) },
-    ) + wholes<Yard>(before, now).flatMap { (then, yard) -> yard.heard(then, seat) } + wholes<Ring>(before, now).flatMap { (then, ring) -> ring.heard(then) } +
-        wholes<Alley>(before, now).flatMap { (then, alley) -> alley.heard(then) }
+    ) + wholes<Yard>(before, now).flatMap { (then, yard) -> yard.heard(then, seat) }
 }
 
 /** Each [T] that a pile is drawn as a whole of, as it was [before] and is [now]. */
 private inline fun <reified T : Piece> wholes(before: TableView, now: TableView) =
     listOf(before, now).map { view -> view.piles.mapNotNull { it.pieces.firstOrNull() as? T } }.let { (was, are) -> was.zip(are) }
 
-/** What is heard of a court, as `ringHeard` in `heard.js` has it: a shot or a lag set off, marbles that hit, and those won picked up. */
-private fun Ring.heard(then: Ring): List<Cue> = listOfNotNull(
-    Cue.MARBLE_ROLLED.takeIf { marbles.count { it.shot != null } > then.marbles.count { it.shot != null } },
-    Cue.GLASS_CLICKED.takeIf { strikes > then.strikes },
-    Cue.BORDER_KNOCKED.takeIf { knocks > then.knocks },
-    Cue.MARBLES_PICKED_UP.takeIf { marbles.count { it.seat == null } < then.marbles.count { it.seat == null } },
+/** What is [heard] of each [T] as it glides from how it was [before] to how it is [now]. */
+private inline fun <reified T : Piece> glided(before: TableView, now: TableView, heard: T.(T) -> List<Pair<Cue, Int>>) =
+    wholes<T>(before, now).flatMap { (then, it) -> it.heard(then) }
+
+/** What is heard of a court as it glides, as `ringHeard` in `heard.js` has it: a shot or a lag as it sets off, with the next view, and marbles that hit [HALFWAY]. */
+private fun Ring.heard(then: Ring): List<Pair<Cue, Int>> = listOfNotNull(
+    (Cue.MARBLE_ROLLED to GLIDE_MILLIS).takeIf { marbles.count { it.shot != null } > then.marbles.count { it.shot != null } },
+    (Cue.GLASS_CLICKED to HALFWAY).takeIf { strikes > then.strikes },
+    (Cue.BORDER_KNOCKED to HALFWAY).takeIf { knocks > then.knocks },
 )
 
-/** What is heard of an alley, as `alleyHeard` in `heard.js` has it: pucks that hit each other, a cushion or a wall, one that drops into the pit, and any that rolls, as one just pushed does. */
-private fun Alley.heard(then: Alley): List<Cue> = listOfNotNull(
+/** What is heard of an alley as it glides, as `alleyHeard` in `heard.js` has it: pucks that hit each other or a wall, and one that drops into the pit, each [HALFWAY], but not the rubber cushions. */
+private fun Alley.heard(then: Alley): List<Pair<Cue, Int>> = listOfNotNull(
     Cue.BORDER_KNOCKED.takeIf { clacks > then.clacks },
-    Cue.STONE_MOVED.takeIf { bumps > then.bumps },
     Cue.WALL_HIT.takeIf { knocks > then.knocks },
     Cue.DROP.takeIf { drops > then.drops },
-    Cue.PUCK_ROLLING.takeIf { pucks.size > then.pucks.size || pucks.zip(then.pucks).any { (now, was) -> maxOf(abs(now.x - was.x), abs(now.y - was.y)) > ROLLED } },
+).map { it to HALFWAY }
+
+/**
+ * What is heard of a board as it glides, as `mazeHeard` in `heard.js` has it: its ball as it sets off rolling or drops into a hole, which is drawn at once, and as it
+ * hits a wall [HALFWAY], but for one that is lost in its fall.
+ */
+private fun Maze.heard(then: Maze): List<Pair<Cue, Int>> {
+    val isDropped = hole != null && then.hole == null
+
+    return listOfNotNull(
+        (Cue.ROLLING to 0).takeIf { hole == null && round == then.round && maxOf(abs(x - then.x), abs(y - then.y)) > ROLLED },
+        (Cue.HOLE_DROP to 0).takeIf { isDropped },
+        (Cue.WALL_HIT to HALFWAY).takeIf { !isDropped && knocks > then.knocks },
+    )
+}
+
+/** What is heard of a pond as it glides, as `pondHeard` in `heard.js` has it: a head as it sets off, and marbles that are eaten or hit each other [HALFWAY]. */
+private fun Pond.heard(then: Pond): List<Pair<Cue, Int>> = listOfNotNull(
+    (Cue.HEAD_SENT to 0).takeIf { then.heads.zip(heads).any { (old, new) -> new.isUp && !old.isUp } },
+    (Cue.DROP to HALFWAY).takeIf { eaten > then.eaten },
+    (Cue.MARBLES_MET to HALFWAY).takeIf { strikes > then.strikes },
 )
+
+/**
+ * How fast the fastest puck of an alley is seen to roll as [was] comes to be shown as [shown], as a part of how fast one pushed at medium speed
+ * sets off, or 0 where none is heard rolling, as `rolling` in `heard.js` has it.
+ */
+internal fun rolling(was: TableView, shown: TableView): Double {
+    val (before, now) = comparable(was, shown)
+    val farthest = wholes<Alley>(before, now).flatMap { (then, alley) -> alley.pucks.zip(then.pucks) { at, from -> hypot((at.x - from.x).toDouble(), (at.y - from.y).toDouble()) } }.maxOrNull() ?: 0.0
+
+    return if (farthest > ROLLED) farthest / ROLLS_AS_RECORDED else 0.0
+}
 
 /** The bar's jump, or a disc lifted out that was held tight or was loose. */
 private fun SpringTray.heard(then: SpringTray): Cue? {
@@ -214,8 +270,8 @@ private fun PieceKind.heard(dice: Int): Cue? = when (this) {
     PieceKind.DIE -> if (dice <= A_FEW) Cue.DIE_ROLLED else Cue.DICE_ROLLED
     PieceKind.PIG -> Cue.PIGS_ROLLED
     PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN
-    PieceKind.SPINNER -> Cue.WHEEL_SPUN
-    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.PROP, PieceKind.WHEEL -> null
+    PieceKind.SPINNER, PieceKind.MAT -> Cue.WHEEL_SPUN
+    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.LENSES, PieceKind.PROP, PieceKind.WHEEL -> null
 }
 
 private val Sound.cue: Cue get() = when (this) {
@@ -276,6 +332,13 @@ class TableCues(private val settings: () -> CueSettings) {
     /** Gives what only this phone's player hears with [cues], as a touch that plays nothing. */
     fun hear(heard: Heard, cues: Cues) = cues.give(heard)
 
+    /** Keeps [heard] heard with [cues], as round and round as a lens is lit, until what this gives is called. */
+    fun hold(heard: Heard, cues: Cues): () -> Unit {
+        cues.keep(heard, loudness(heard), 1f)
+
+        return { cues.keep(heard, 0f, 1f) }
+    }
+
     /** Has [cues] stand by through each game of [games], if they are to be heard. */
     suspend fun standBy(games: Flow<List<SeatLink>>, cues: Cues) = games.map { it.isNotEmpty() && settings().sound }.distinctUntilChanged().collectLatest { heard ->
         if (heard) {
@@ -299,19 +362,18 @@ class TableCues(private val settings: () -> CueSettings) {
                 if (link.seat !in now.toAct) {
                     cues.callOff()
                 }
-                for (cue in cues(before, now, own)) {
-                    if (cue in Rolling) {
-                        if (rolled.elapsedNow() < ROLLS) continue
-                        rolled = TimeSource.Monotonic.markNow()
-                    }
-                    cues.give(cue)
-                }
+                cues(before, now, own).forEach { cues.give(it) }
 
                 fun hear(beats: List<Pair<Heard, Int>>, isStillSo: () -> Boolean = { true }) = beats.forEach { (heard, after) ->
                     launch {
-                        setsOff()
+                        withTimeoutOrNull(TOO_LATE) { setsOff() } ?: return@launch
                         delay(after.milliseconds)
-                        if (isStillSo()) cues.give(heard)
+                        if (!isStillSo()) return@launch
+                        if (heard == Cue.ROLLING) {
+                            if (rolled.elapsedNow() < ROLLS) return@launch
+                            rolled = TimeSource.Monotonic.markNow()
+                        }
+                        cues.give(heard)
                     }
                 }
 
@@ -333,6 +395,7 @@ class TableCues(private val settings: () -> CueSettings) {
         }
 
         launch { tick(link, cues) }
+        launch { roll(link, cues, setsOff) }
     }
 
     private suspend fun tick(link: SeatLink, cues: Cues) = link.snapshots.map { it.view.ticking }.distinctUntilChanged().collectLatest { ticking ->
@@ -341,6 +404,27 @@ class TableCues(private val settings: () -> CueSettings) {
         while (true) {
             cues.give(cue)
             delay(every.milliseconds)
+        }
+    }
+
+    /** Keeps pucks heard rolling as fast as each view shows them, from when the board is seen to glide there until the next, or for want of one. */
+    private suspend fun roll(link: SeatLink, cues: Cues, setsOff: suspend () -> Unit) {
+        var before = lastShown(link)
+
+        try {
+            link.snapshots.map { now -> (before?.let { rolling(it.view, now.view) } ?: 0.0).also { before = now } }
+                .dropWhile { it == 0.0 }
+                .distinctUntilChanged { was, now -> was == 0.0 && now == 0.0 }
+                .collectLatest { fast ->
+                    setsOff()
+                    cues.roll(fast)
+                    if (fast > 0) {
+                        delay(STILL)
+                        cues.roll(0.0)
+                    }
+                }
+        } finally {
+            cues.roll(0.0)
         }
     }
 
@@ -363,6 +447,14 @@ class TableCues(private val settings: () -> CueSettings) {
             }
         }
     }
+
+    /** Keeps pucks heard rolling [fast], as `rolling` has it: louder as they go faster, up to as loud as recorded, and quicker, as the page's `main.js` has it. */
+    private fun Cues.roll(fast: Double) {
+        keep(Cue.PUCK_ROLLING, loudness(Cue.PUCK_ROLLING, min(fast, 1.0).toFloat()), sqrt(fast).coerceIn(SLOWEST_PACE, FASTEST_PACE).toFloat())
+    }
+
+    /** How loud [heard] is kept, at so much [part] of as loud as recorded, as the player's settings have it. */
+    private fun loudness(heard: Heard, part: Float = 1f) = if (settings().isHeard(heard)) part * settings().soundVolume else 0f
 
     private fun Cues.give(heard: Heard, isReminder: Boolean = false) {
         if (settings().isHeard(heard)) {

@@ -47,12 +47,17 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     private val scored = mutableListOf<Move.Score>()
     private val writes = mutableListOf<Move.Write>()
     private val flicks = mutableListOf<Move.Flick>()
-    private val presses = mutableListOf<Move.Press>()
     private val shots = mutableListOf<Move.Shoot>()
     private val tilts = mutableListOf<Move.Tilt>()
 
+    /** The spots of a pile that a finger is put down on, or lifted from. */
+    val spots = mutableListOf<Move.Touch>()
+
     /** The seats that can be pointed at. */
     val points = mutableMapOf<Seat, Move.Point>()
+
+    /** Every button that can be pressed. */
+    val presses = mutableListOf<Move.Press>()
 
     private val resting = picked?.takeIf { isWaitedOn && piles[it.from] == it.among }?.run { offered.filter { it is Move.Play && this in it } }.orEmpty()
 
@@ -76,6 +81,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
                 is Move.Press -> presses += move
                 is Move.Shoot -> shots += move
                 is Move.Tilt -> tilts += move
+                is Move.Touch -> spots += move
             }
         }
     }

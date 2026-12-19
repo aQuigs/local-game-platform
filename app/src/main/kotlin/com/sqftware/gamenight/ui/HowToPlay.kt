@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -69,17 +68,14 @@ private const val TIP_MILLIS = 5_000L
 /** Of the pieces shown with what they are worth, however many. */
 private val PiecesWidth = 88.dp
 
-/** A game's name at the head of a page, and beside it a way to read its [guide], unless that has nothing in it. */
+/** A way to read a [game]'s [guide], beside its name at the head of a page, unless the guide has nothing in it. */
 @Composable
-fun GameTitle(game: String, guide: Guide) {
+fun GuideButton(game: String, guide: Guide) {
     var reading by rememberSaveable { mutableStateOf(false) }
 
-    PageTitle(LocalWording.current.of(game)) {
-        if (!guide.isEmpty) {
-            TextButton(onClick = { reading = true }) { Text(stringResource(R.string.how_to_play)) }
-        }
+    if (!guide.isEmpty) {
+        TextButton(onClick = { reading = true }) { Text(stringResource(R.string.how_to_play)) }
     }
-
     if (reading) {
         HowToPlay(game, guide, onClose = { reading = false })
     }
@@ -166,10 +162,10 @@ private fun LetsTouchesThrough() {
     }
 }
 
-/** Over the whole screen, with a button to close it somewhere in its [content]. */
+/** Over the whole screen, which its [content] closes by [onClose], as the way back at the head of it. */
 @Composable
-fun OverAll(onClose: () -> Unit, content: @Composable (close: @Composable () -> Unit) -> Unit) = Dialog(onDismissRequest = onClose, DialogProperties(usePlatformDefaultWidth = false)) {
-    Cloth { content { Button(onClick = onClose, Modifier.fillMaxWidth()) { Text(stringResource(R.string.how_to_play_close)) } } }
+fun OverAll(onClose: () -> Unit, content: @Composable () -> Unit) = Dialog(onDismissRequest = onClose, DialogProperties(usePlatformDefaultWidth = false)) {
+    Cloth(content)
 }
 
 /** Where How to play gets the example of its table that it opens with, or null where there is none. */
@@ -183,7 +179,7 @@ fun HowToPlay(game: String, guide: Guide, onClose: () -> Unit) {
     val example by produceState<Example?>(null, deal, guide) { value = deal() }
     var watching by rememberSaveable { mutableStateOf(false) }
 
-    OverAll(onClose) { close ->
+    OverAll(onClose) {
         // Not once the host has changed to a game without steps
         val watched = example?.takeIf { watching && it.steps.isNotEmpty() }
         if (watched != null) {
@@ -191,8 +187,7 @@ fun HowToPlay(game: String, guide: Guide, onClose: () -> Unit) {
             return@OverAll Replay(watched, byUsualRules = watched.rules != guide.rules) { watching = false }
         }
 
-        Page(footer = { close() }) {
-            Text(wording.of(game), style = MaterialTheme.typography.displaySmall)
+        Page(wording.of(game), onClose) {
             example?.let { StillTable(it) { watching = true } }
 
             // What to look up comes after what it is all for, but before the rest

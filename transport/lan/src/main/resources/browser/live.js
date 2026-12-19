@@ -3,6 +3,14 @@ const GLIDE = 66;
 
 export const mix = (a, b, by) => a.map((each, at) => each + (b[at] - each) * by);
 
+/** The shape with these corners, in order, as the app's `outline`. */
+export const outline = (points) => {
+    const path = new Path2D();
+    for (const point of points) path.lineTo(...point);
+    path.closePath();
+    return path;
+};
+
 /** A board seen from so many `degrees` down from level: where a point of it is seen, how near it is, the nearest the most, and where a point seen lies on its level, as the app's `Tilt`. */
 export function tilt(degrees) {
     const [sin, cos] = [Math.sin(degrees * Math.PI / 180), Math.cos(degrees * Math.PI / 180)];

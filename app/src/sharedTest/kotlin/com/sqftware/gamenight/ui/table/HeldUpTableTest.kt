@@ -18,9 +18,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.closeOverAll
 import com.sqftware.gamenight.games.pig.PassThePigs
 import com.sqftware.gamenight.inDialog
-import com.sqftware.gamenight.openAtTable
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.shoot
@@ -32,6 +32,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.wonBy
+import com.sqftware.gamenight.tap
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -235,12 +236,12 @@ class HeldUpTableTest {
     fun howToPlayCanBeReadAtTheTable() {
         show(host, toAct = setOf(0), guide = Guide(listOf("Turn a card.")))
 
-        compose.openAtTable("How to play")
+        compose.tap("How to play")
         compose.onNodeWithText("War").assertExists()
         compose.onNodeWithText("Turn a card.").assertExists()
         compose.onNodeWithText("House rules at this table").assertDoesNotExist()
 
-        compose.onNodeWithText("Close").performClick()
+        compose.closeOverAll()
         compose.onNodeWithText("Turn a card.").assertDoesNotExist()
     }
 
@@ -248,7 +249,7 @@ class HeldUpTableTest {
     fun whatPiecesAreWorthCanBeLookedUpAtTheTable() {
         show(host, toAct = setOf(0), guide = PassThePigs.guide(Rules.DEFAULT))
 
-        compose.openAtTable("How to play")
+        compose.tap("How to play")
         compose.shoot("worths")
 
         compose.onNode(hasText("Razorback") and hasText("5, two for 20")).assertIsDisplayed()
@@ -258,8 +259,7 @@ class HeldUpTableTest {
     fun aTableWithNothingToReadOffersNothingToRead() {
         show(host, toAct = setOf(0))
 
-        compose.onNodeWithContentDescription("Menu").performClick()
-        compose.onNodeWithText("Pause or end game").assertExists()
-        compose.onNodeWithText("How to play").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Menu").assertExists()
+        compose.onNodeWithContentDescription("How to play").assertDoesNotExist()
     }
 }

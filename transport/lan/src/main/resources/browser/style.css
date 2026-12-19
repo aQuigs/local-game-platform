@@ -486,8 +486,9 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
     .table:has(.board) .buttons:has(> :nth-child(11)) button { flex: 1; padding-inline: 0; }
 }
 /* An island of sections leaves room for the tokens each seat carries and the facts of a challenge */
-.board.laid:has(.section) { --room: calc((100dvh - 370px) / var(--rows)); }
-@media (max-width: 600px) { .board.laid:has(.section) { --room: calc((100dvh - 420px) / var(--rows)); } }
+/* Room for the Toa's cards at the seats too */
+.board.laid:has(.section) { --room: calc((100dvh - 470px) / var(--rows)); }
+@media (max-width: 600px) { .board.laid:has(.section) { --room: calc((100dvh - 520px) / var(--rows)); } }
 /* On a phone on its side, beside all the rest */
 @media (orientation: landscape) and (max-height: 520px) {
     .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .dot-paper, .paper, .desk, .live) { display: grid; grid: auto auto 1fr / auto minmax(0, 1fr); gap: 6px 16px; }
@@ -1023,7 +1024,7 @@ div.cell.fan { pointer-events: none; }
 .card:is(.token, .car, .spinner) { border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }
 .car i { position: absolute; background-image: url(cars.webp); background-size: 800% 100%; }
 .token i, .car > i, .spinner i { position: absolute; inset: 0; }
-.group .card.token { height: var(--card); }
+.card.token { height: var(--card); }
 .car i i { width: 17%; height: 17%; translate: -50% -50%; }
 .spinner i { background: url(wheel.webp) 0 0 / 100% 100%; }
 .arrow i { background-image: url(arrow.webp); }
@@ -1802,6 +1803,9 @@ button.strewn .card { pointer-events: auto; }
 .card.checker.RED { --cut: #45090acc; --lip: #f6a79b99; --hollow: #c93a30, #8c1a15; --body: #f0776a, #b8261f 45%, #851611 82%, #5a0d0b; }
 .card.checker.YELLOW { --cut: #7a5403cc; --lip: #fff6ccaa; --hollow: #f7cf45, #cb970f; --body: #fff3b0, #f0be1e 45%, #c48f0a 82%, #9a6c04; }
 .card.man.dim { opacity: .45; }
+/* A player's card that pieces lie on, as wide as the app's Spot.sheet, with each piece on the space printed for it, as wide as the card lets it be */
+.cards.on-card { position: relative; container-type: inline-size; width: calc(var(--card) * 4); border-radius: calc(var(--card) * .09); }
+.on-card .slot { position: absolute; width: var(--card); min-width: 0; }
 /* Laid down, as a king is that has lost */
 .card.carved:is(.WHITE, .BLACK) { transition: rotate .35s .5s ease-in; }
 .card.carved:is(.WHITE, .BLACK).dim { opacity: 1; rotate: 90deg; }
@@ -2142,6 +2146,7 @@ button.card.can:hover { transform: translateY(-4px); }
 .springtray canvas { display: block; width: min(100cqw, 100cqh * .732); margin: auto; -webkit-tap-highlight-color: transparent; cursor: pointer; }
 .yard canvas { width: min(100cqw, (100cqh - 2.4rem) * 21.2 / 41); background: url(yard.webp) 0 0 / 100%; cursor: pointer; }
 button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius: 0; background: none; }
+.lenses canvas { width: min(100cqw, 100cqh - 2.4rem); background: url(simon.webp) 0 0 / 100%; cursor: pointer; touch-action: none; }
 .desk-board canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.18); }
 /* As tall to its width as the canvas in ring.js */
 .ring-board canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.4); }
@@ -2165,3 +2170,17 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
 .maze .own figcaption { height: var(--line); line-height: var(--line); }
 .maze.watched { display: grid; grid-template-columns: repeat(var(--across), auto); justify-content: center; }
 .maze.watched figure { width: min((100cqw - (var(--across) - 1) * 10px) / var(--across), ((100cqh - 2.4rem + 10px) / var(--down) - var(--caption) - 10px) * var(--aspect)); }
+/* Twister's spinner, read off this screen while hands are on the host's mat, as MatBoard.kt draws it, in the colors of the real mat */
+.mat { display: grid; justify-items: center; align-content: center; gap: .6rem; }
+.mat p { margin: 0; font-weight: 600; }
+.mat .face { position: relative; width: min(90cqw, 55cqh); aspect-ratio: 1; background: url(twisterspinner.webp) 0 0 / 100%; }
+.mat .spinner { position: absolute; inset: 0; }
+.mat .spinner i { background-image: url(twisterarrow.webp); }
+.mat .call { display: flex; align-items: center; gap: .5rem; min-height: 2.2rem; font: 900 2.2rem/1 system-ui, sans-serif; }
+.mat .call i { width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--dye); }
+.mat svg { width: min(36cqw, 20cqh); background: #fbfbf8; border-radius: 4px; }
+.mat circle { fill: var(--dye); }
+.mat .RED { --dye: #d9252b; }
+.mat .BLUE { --dye: #1f62c9; }
+.mat .YELLOW { --dye: #f6cf12; }
+.mat .GREEN { --dye: #1f9a48; }

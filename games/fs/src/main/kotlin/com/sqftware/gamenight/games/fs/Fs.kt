@@ -7,6 +7,7 @@ import com.sqftware.gamenight.cards.TableOf
 import com.sqftware.gamenight.cards.choose
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Chosen
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Group
 import com.sqftware.gamenight.table.Move
@@ -76,9 +77,9 @@ data class FsState(
  * the card it fishes. A lie that is called pays the caller, and the truth pays whoever told it.
  */
 object Fs : DeckGame<FsState, Piece> {
-    val setOption = RuleOption.Pick("fs.set", "Cards in a set", choices = listOf(2, 4), default = 4)
-    val fishingScores = RuleOption.Switch("fs.fishingScores", "Half a point to go fish with no deck", default = true)
     val properties = RuleOption.Switch("fs.properties", "Properties instead of cards", default = false)
+    val setOption = RuleOption.Pick("fs.set", "Cards in a set", choices = listOf(2, 4), default = 4, onlyWith = Chosen(properties) { !it })
+    val fishingScores = RuleOption.Switch("fs.fishingScores", "Half a point to go fish with no deck", default = true)
     val hiding = RuleOption.Switch("fs.hiding", "Hide what you draw from the others", default = false)
 
     // So that two players never know all of each other's hand once the deck runs out
@@ -86,7 +87,7 @@ object Fs : DeckGame<FsState, Piece> {
 
     override val name = "FS"
     override val players = 2..5
-    override val options = listOf(setOption, fishingScores, properties, hiding, outOfPlay)
+    override val options = listOf(properties, setOption, fishingScores, hiding, outOfPlay)
     override val hasHands = true
     override val takesTurns = false
     // The seat to act is told what it drew or is asked in place of the table's word, so a watcher's word would go blank once the others move on

@@ -55,12 +55,14 @@ class GameNightAppTest : PhonesNearby() {
 
         // By touch, since a key pressed while the keyboard is closing only closes it
         tap("Back")
-        compose.onNodeWithText("Playing as Ann").assertExists()
         shoot("home")
+        tap("Settings")
+        compose.onNodeWithText("Ann").assertExists()
         tap("Change")
-        shoot("home-name", KEYBOARD)
+        shoot("settings-rename", KEYBOARD)
         tap("Cancel")
         compose.awaitNoKeyboard()
+        tap("Back")
 
         hostByTouch()
         compose.onNodeWithTag(playerTag(Seat(0))).assertTextContains("Ann")
@@ -76,7 +78,9 @@ class GameNightAppTest : PhonesNearby() {
         compose.onNodeWithText("Scan the host's code").assertExists()
 
         tap("Back")
-        compose.onNodeWithText("Playing as Pixel 8").assertExists()
+        tap("Settings")
+        compose.onNodeWithText("Pixel 8").assertExists()
+        tap("Back")
         tap("War")
         compose.onNodeWithText("House rules").assertExists()
     }
@@ -90,9 +94,9 @@ class GameNightAppTest : PhonesNearby() {
         tap("War")
         compose.choose(stake, 1)
         compose.dealHere()
-        compose.openAtTable("How to play")
+        compose.tap("How to play")
         compose.onNode(hasText("Cards face down in a war") and hasText("1")).assertExists()
-        tap("Close")
+        compose.closeOverAll()
         compose.back()
         tap("End game")
         tap("War")
@@ -106,8 +110,8 @@ class GameNightAppTest : PhonesNearby() {
 
         compose.choose(stake, 2)
         tap("Host a game")
-        awaitText("Your table")
-        tap("Close table")
+        awaitText("Change game")
+        tap("Back")
         tap("War")
         staked().assertTextEquals("2")
     }
@@ -178,7 +182,7 @@ class GameNightAppTest : PhonesNearby() {
         shoot("stats-empty")
 
         compose.back()
-        compose.onNodeWithText("Host a game").assertExists()
+        compose.onNodeWithContentDescription("Your stats").assertExists()
     }
 
     private fun deck(seat: Int) = compose.onNodeWithTag(pileTag(War.deck(Seat(seat))))
@@ -205,7 +209,7 @@ class GameNightAppTest : PhonesNearby() {
 
         playOut()
         compose.back()
-        compose.onNodeWithText("Host a game").assertExists()
+        compose.onNodeWithContentDescription("Your stats").assertExists()
     }
 
     @Test
@@ -292,7 +296,7 @@ class GameNightAppTest : PhonesNearby() {
 
         compose.back()
         tap("End game")
-        compose.onNodeWithText("Host a game").assertExists()
+        compose.onNodeWithContentDescription("Your stats").assertExists()
     }
 
     private fun reopen() = compose.activityRule.scenario.run {

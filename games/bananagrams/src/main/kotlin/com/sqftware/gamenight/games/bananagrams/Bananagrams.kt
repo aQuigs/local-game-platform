@@ -150,6 +150,9 @@ object Bananagrams : Game<BananagramsState> {
 
     override fun showsTimer(state: BananagramsState) = false
 
+    // Time that only goes by, which a move does as well just after
+    override fun isDeadline(state: BananagramsState) = false
+
     override fun timeUp(state: BananagramsState) = state.copy(seconds = state.seconds + 1)
 
     override fun onward(state: BananagramsState): BananagramsState? = when {

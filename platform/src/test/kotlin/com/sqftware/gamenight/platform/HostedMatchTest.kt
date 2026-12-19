@@ -18,6 +18,7 @@ import com.sqftware.gamenight.table.taking
 import com.sqftware.gamenight.table.together
 import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.TestTimeSource
 import kotlinx.coroutines.Dispatchers
@@ -119,12 +120,13 @@ class HostedMatchTest {
         assertEquals(1, told.size)
     }
 
+    // Every even count but the last goes down by one more on its own
+    private val falling = object : Game<Countdown.State> by Countdown {
+        override fun onward(state: Countdown.State) = if (state.left % 2 == 0) state.copy(left = state.left - 1) else null
+    }
+
     @Test
     fun whatHappensByItselfDoesSoInAMomentAndNobodyMovesUntilThen() = runBlocking {
-        // Every even count but the last goes down by one more on its own
-        val falling = object : Game<Countdown.State> by Countdown {
-            override fun onward(state: Countdown.State) = if (state.left % 2 == 0) state.copy(left = state.left - 1) else null
-        }
         val due = ArrayDeque<() -> Unit>()
         val told = mutableListOf<Outcome>()
         val (first, second) = Match.start(falling, players = 2, Rules.DEFAULT.with(Countdown.startOption, 5), seed = 0).hosted({ _, next -> due += next }) { told += it }
@@ -145,6 +147,25 @@ class HostedMatchTest {
         first.take(1, seen = 3)
         assertEquals(1, told.size)
         assertEquals(0, due.size)
+    }
+
+    @Test
+    fun whatHappensByItselfOrThatNobodyCanActOnIsToldWhenItWasMade() = runBlocking {
+        val clock = TestTimeSource()
+        val due = ArrayDeque<() -> Unit>()
+        val hosted = HostedMatch(Match.start(falling, players = 2, Rules.DEFAULT.with(Countdown.startOption, 5), seed = 0), clock, pace = { _, next -> due += next })
+        val (first, second) = hosted.links
+        suspend fun made() = hosted.madeAt(second.snapshots.first())
+
+        assertNull("dealt", made())
+        clock += 300.milliseconds
+        val moved = clock.markNow()
+        first.take(1, seen = 0)
+        assertEquals("a move that something follows by itself", moved, made())
+        due.removeFirst()()
+        assertNotNull("what follows", made())
+        second.take(2, seen = 2)
+        assertNull("a move that a seat can act after", made())
     }
 
     @Test

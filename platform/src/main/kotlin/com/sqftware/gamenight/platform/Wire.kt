@@ -77,10 +77,10 @@ internal sealed interface FromGuest {
     @SerialName("draw")
     data class Draw(val match: Int, val sketch: Int, val from: Int, val more: List<Int>) : FromGuest
 
-    /** Uses a [feature] of the table, which the host makes the move of at the version it shows. */
+    /** Uses a [feature] of the table, which the host makes the move of at the version it shows, [after] milliseconds as [Play] has it. */
     @Serializable
     @SerialName("use")
-    data class Use(val match: Int, val feature: Feature) : FromGuest
+    data class Use(val match: Int, val feature: Feature, val after: Long? = null) : FromGuest
 
     /** Votes for a game to play next, or no longer does. */
     @Serializable
@@ -123,7 +123,8 @@ internal sealed interface FromHost {
     /**
      * Where a guest stands, sent when it is seated and again whenever the table changes. [moved] is the invite to where the table is from now on.
      * [watchers] are those at the table without a seat, in the order they are to be seated. A guest that is one of them is [watching] from
-     * that place, counting only those who are here, and from the host's [seat]. The game on the table takes [free] more.
+     * that place, counting only those who are here, and from the host's [seat]. The game on the table takes [free] more. [out] are those
+     * of them whom the host has sit out.
      */
     @Serializable
     @SerialName("seated")
@@ -143,6 +144,7 @@ internal sealed interface FromHost {
         val free: Int = 0,
         val watchers: List<String> = emptyList(),
         val watching: Int? = null,
+        val out: Set<String> = emptySet(),
     ) : FromHost
 
     @Serializable
@@ -163,8 +165,15 @@ internal sealed interface FromHost {
         val premoves: List<Premove> = emptyList(),
         val tied: Set<Int> = emptySet(),
         val hold: Holding? = null,
+        // Sent by a host at wire 132 alone, for a guest to show what came by itself no sooner after the version before it, and still here since
+        // a word gone from the wire raises PROTOCOL
+        val after: Long? = null,
+        /** Where it came by itself, or nobody can act on it, when the host made it, in milliseconds by its own clock. */
+        val made: Long? = null,
+        /** Whether it is the first of its match on this line, for its seat to time whatever came up before from it too, as the host does. */
+        val isFirst: Boolean = false,
     ) : FromHost {
-        /** Read as soon as it gets here, which is when the time that is left is counted from. */
+        /** Read as it is shown, which is when the time that is left is counted from. */
         @OptIn(Relayed::class)
         fun snapshot() = Snapshot(
             version, view, moves, offeredSince, toAct, places?.let { Outcome.relayed(it, tiebreaks.mapValues { (_, name) -> name.shown(Results.LONGEST_LABEL) }, tied) }, promptedSince,
@@ -220,4 +229,8 @@ internal fun readFromHost(text: String): FromHost? = runCatching { format.decode
 /** Whether [text] shows a game, even to an app that cannot read it. */
 internal fun isShowing(text: String): Boolean = runCatching { format.parseToJsonElement(text).jsonObject["type"] == JsonPrimitive("showing") }.getOrDefault(false)
 
-internal fun Snapshot.showing(match: Int) = FromHost.Showing(match, version, offeredSince, toAct, outcome?.places, view, moves, promptedSince, timer?.left(), results, outcome?.tiebreaks.orEmpty(), atOnce, premoves, outcome?.tied.orEmpty(), hold?.let { Holding(it.awaiting, it.goesOn?.left()) })
+/** As shown by the host, [made] so long into its own time where it came by itself or nobody can act on it. */
+internal fun Snapshot.showing(match: Int, made: Duration? = null, isFirst: Boolean = false) = FromHost.Showing(
+    match, version, offeredSince, toAct, outcome?.places, view, moves, promptedSince, timer?.left(), results, outcome?.tiebreaks.orEmpty(), atOnce, premoves, outcome?.tied.orEmpty(),
+    hold?.let { Holding(it.awaiting, it.goesOn?.left()) }, made = made?.inWholeMilliseconds, isFirst = isFirst,
+)

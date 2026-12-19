@@ -12,7 +12,9 @@ import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -37,6 +39,7 @@ import com.sqftware.gamenight.Screen
 import com.sqftware.gamenight.back
 import com.sqftware.gamenight.breaksBetweenWords
 import com.sqftware.gamenight.choose
+import com.sqftware.gamenight.closeOverAll
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.clue.Clue
 import com.sqftware.gamenight.games.dealornodeal.DealOrNoDeal
@@ -51,10 +54,12 @@ import com.sqftware.gamenight.layout
 import com.sqftware.gamenight.nameField
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
+import com.sqftware.gamenight.table.Chosen
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.tap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -68,10 +73,11 @@ private object Snap : Game<WarState> by War {
     val goal = RuleOption.Pick("snap.goal", "Goal", choices = listOf(0, 200, 500), default = 0, words = mapOf(0 to "One hand"))
     val duel = RuleOption.Switch("snap.duel", "Duel", default = false, most = 2)
     val jokers = RuleOption.Switch("snap.jokers", "Jokers", default = false)
+    val wild = RuleOption.Switch("snap.wild", "Wild jokers", default = false, onlyWith = Chosen(jokers) { it })
 
     override val name = "Snap"
     override val players = 2..5
-    override val options = listOf(pace, lives, goal, duel, jokers)
+    override val options = listOf(pace, lives, goal, duel, jokers, wild)
 
     override fun howToPlay(rules: Rules) = listOf("Be quick.")
 }
@@ -192,7 +198,7 @@ class SetupScreenTest {
         compose.onNodeWithText("Be quick.").assertExists()
         compose.onNode(hasText("Jokers") and hasText("Off") and hasAnyAncestor(isDialog())).assertExists()
         compose.onNode(hasText("Lives") and hasText("3") and hasAnyAncestor(isDialog())).assertExists()
-        compose.onNodeWithText("Close").performClick()
+        compose.closeOverAll()
 
         setup = plain.copy(rules = Rules.DEFAULT.with(Snap.jokers, true).with(Snap.lives, 5))
         compose.onNodeWithText("How to play").performClick()
@@ -216,26 +222,6 @@ class SetupScreenTest {
     }
 
     @Test
-    fun theNextGameIsDealtToThoseSeatedOrWaitsForMoreAndOneForFewerSaysSo() {
-        var seated by mutableIntStateOf(1)
-        val played = mutableListOf<String>()
-        compose.show { NextSetupScreen(Screen.Setup(War, players = 2, Rules.DEFAULT), seated, onChange = {}, onDeal = { played += "deal" }, onWait = { played += "wait" }, onBack = {}, onTell = {}) }
-
-        compose.onNodeWithText("Deal to", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("Wait for more players").performClick()
-
-        seated = War.players.last
-        compose.onNodeWithText("Wait for more players").assertDoesNotExist()
-        compose.onNodeWithText("Deal to 4 players").performClick()
-
-        // One more sits down while the rules are set
-        seated++
-        compose.onNodeWithText("Deal to", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("War takes fewer than your 5 players.").assertExists()
-        assertEquals(listOf("wait", "deal"), played)
-    }
-
-    @Test
     fun showsWhatIsChosenStartingFromEachRulesDefault() {
         show(sharing.copy(players = 4, rules = Rules.DEFAULT.with(Snap.pace, 2)))
 
@@ -244,6 +230,17 @@ class SetupScreenTest {
         compose.onNodeWithTag("snap.pace").assertTextEquals("2")
         compose.onNodeWithTag("snap.lives").assertTextEquals("3")
         compose.onNodeWithTag("snap.goal").assertTextEquals("One hand")
+    }
+
+    @Test
+    fun aRuleThatMattersOnlyWithAnothersChoiceIsGrayedOutWithoutIt() {
+        var setup by mutableStateOf(plain)
+        compose.show { SetupScreen(setup, onChange = { setup = it }, onInvite = {}, onDeal = {}, onBack = {}, onTell = {}) }
+        compose.onNodeWithTag("snap.wild").performScrollTo().assertIsNotEnabled()
+
+        compose.onNodeWithTag("snap.jokers").performScrollTo().performClick()
+
+        compose.onNodeWithTag("snap.wild").assertIsEnabled().assertIsOff()
     }
 
     @Test
@@ -342,7 +339,7 @@ class SetupScreenTest {
     fun aSwitchForFewerPlayersThanAreSeatedIsOffAndTouchingItSaysWhatToChange() {
         var seated by mutableIntStateOf(2)
         val duel = plain.copy(rules = Rules.DEFAULT.with(Snap.duel, true))
-        compose.show { NextSetupScreen(duel, seated, onChange = { changes += it }, onDeal = {}, onWait = {}, onBack = {}, onTell = { told += it }) }
+        compose.show { GamePage(duel.game, duel.rules, seated, onBack = {}, onRules = { changes += duel.copy(rules = it) }, onTell = { told += it }, footer = {}) {} }
 
         compose.onNodeWithTag("snap.duel").performScrollTo().assertIsOn()
 
@@ -387,7 +384,7 @@ class SetupScreenTest {
 
         compose.onNodeWithText("Pass this phone").performClick()
         compose.onNodeWithText("Deal").assertExists()
-        compose.onNodeWithText("Back").performClick()
+        compose.tap("Back")
         compose.onNodeWithText("Pass this phone").performClick()
         compose.back()
         compose.onNodeWithText("Deal").assertDoesNotExist()

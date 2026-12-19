@@ -1,18 +1,24 @@
 package com.sqftware.gamenight.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -22,9 +28,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.nonInteractiveScrollbar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -43,24 +50,33 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.sqftware.gamenight.R
 import com.sqftware.gamenight.ui.theme.insideRail
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** A screen of things to read and choose between, which scrolls when they do not all fit. Its [footer] stays in view under them. */
+/**
+ * A screen of things to read and choose between, which scrolls when they do not all fit. At the head of it, staying in view, is what it is called, after
+ * the way [back] from it if it has one, where the phone's own back goes too, with something more [beside] it. Its [footer] stays in view under the rest.
+ */
 @Composable
-fun Page(footer: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+fun Page(title: String, back: (() -> Unit)? = null, beside: @Composable () -> Unit = {}, footer: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val scroll = rememberScrollState()
     val density = LocalDensity.current
     val view = remember(scroll, density) { with(density) { PageView(scroll, Margin.roundToPx(), Fade.roundToPx()) } }
 
+    if (back != null) BackHandler(onBack = back)
+
     BoxWithConstraints(Modifier.fillMaxSize().insideRail()) {
         Column(Modifier.readable()) {
+            Box(Modifier.padding(start = 16.dp, top = Margin, end = 16.dp)) { PageTitle(title, back, beside) }
             Column(
                 Modifier.weight(1f).fillMaxWidth().fadingScroll(scroll).padding(horizontal = 16.dp, vertical = Margin).onPlaced { view.content = it },
                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -149,13 +165,25 @@ fun Modifier.fadingEdges(scroll: ScrollState, orientation: Orientation): Modifie
     if (scroll.canScrollForward) fade(from = end, to = end - Fade.toPx())
 }
 
-/** What a page is called, at the head of it, with a way to something more [beside] it, or under it where both do not fit. */
+/** What a page is called, after the way [back] from it if it has one, with something more [beside] it, or under it where both do not fit. */
 @Composable
-fun PageTitle(title: String, beside: @Composable () -> Unit = {}) {
+fun PageTitle(title: String, back: (() -> Unit)? = null, beside: @Composable () -> Unit = {}) {
     FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = MaterialTheme.typography.displaySmall)
+        // The arrow itself, not the room around it to touch, lines up with the page under it, and with the first line of a title that takes two
+        Row(Modifier.offset(x = if (back == null) 0.dp else (-12).dp)) {
+            if (back != null) PageButton(R.string.back, R.drawable.ic_back, back)
+            Text(title, style = MaterialTheme.typography.displaySmall)
+        }
         beside()
     }
+}
+
+/** Goes to the page called [title], or back, by its [icon] alone. */
+@Composable
+fun PageButton(@StringRes title: Int, @DrawableRes icon: Int, onClick: () -> Unit) {
+    val name = stringResource(title)
+
+    Named(name) { IconButton(onClick = onClick) { Icon(painterResource(icon), name) } }
 }
 
 /** Buttons side by side, or on lines of their own where they do not fit on one, as on a narrow phone. */
@@ -186,26 +214,23 @@ fun Pick(title: String, detail: String, onPick: () -> Unit, modifier: Modifier =
     }
 }
 
-/** A part of a page set apart on a raised card, under its [title] and a [button] at its end for what can be done to all of it, if anything. */
+/** A part of a page set apart on a raised card, under its [title]. */
 @Composable
-fun Panel(title: String, modifier: Modifier = Modifier, button: String? = null, onButton: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+fun Panel(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Card(modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Heading(title, button, onButton)
+            Heading(title)
             content()
         }
     }
 }
 
-/** The head of a part of a page, with a [button] at its end for what can be done to all of it, if anything. */
+/** The head of a part of a page, with what can be done to all of it at its [end], if anything. */
 @Composable
-fun Heading(text: String, button: String? = null, onButton: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.titleMedium)
-
-        if (button != null && onButton != null) {
-            TextButton(onClick = onButton) { Text(button) }
-        }
+fun Heading(text: String, end: @Composable RowScope.() -> Unit = {}) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        end()
     }
 }
 

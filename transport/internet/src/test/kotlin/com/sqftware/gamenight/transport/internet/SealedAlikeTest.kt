@@ -1,7 +1,6 @@
 package com.sqftware.gamenight.transport.internet
 
 import com.sqftware.gamenight.platform.Connection
-import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.hardDeadline
 import com.sqftware.gamenight.transport.lan.node
 import kotlinx.coroutines.Dispatchers
@@ -45,7 +44,7 @@ class SealedAlikeTest {
 
     @Test
     fun thePageHearsAndIsHeard() = runBlocking<Unit> {
-        val invite = Invite(Door("203.0.113.7", 29453), Invite.newSecret(), Sign("Ann", "War"))
+        val invite = Invite(Door("203.0.113.7", 29453), Invite.newSecret(), "Ann")
         val page = folder.node(mapOf("seal.mjs" to "/browser/seal.js", "opened.js" to "/browser/opened.js", "sjcl.cjs" to "/browser/sjcl.js", "sealed.mjs" to "/sealed.mjs"), "sealed.mjs", invite.code)
 
         Piped(page).sealed(invite.secret, End.HOST) { line ->

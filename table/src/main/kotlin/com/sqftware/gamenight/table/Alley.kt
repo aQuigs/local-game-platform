@@ -1,14 +1,15 @@
 package com.sqftware.gamenight.table
 
 import kotlinx.serialization.SerialName
+import kotlin.math.sqrt
 import kotlinx.serialization.Serializable
 
 /**
  * A long board of molded plastic, seen from its near end: two alleys side by side with a low rib between them, two rubber
  * cushions stretched in a V across the far end, a foul line across the right alley, lines across the left one that are worth what is printed
  * on them, and a pit sunk at the near end of the left one. [pucks] lie on it, [inHand] are yet to be played, the first of them next, and the
- * [slides] on its left wall and its right point at a score each. [clacks], [bumps], [knocks] and [drops] count how often pucks have been heard to hit each
- * other, a cushion, a wall or the rib, and to drop into the pit.
+ * [slides] on its left wall and its right point at a score each. [clacks], [knocks] and [drops] count how often pucks have been heard to hit each
+ * other, a wall or the rib, and to drop into the pit, and [bumps] how often they hit a cushion, which older apps heard and nothing counts now.
  */
 @Serializable
 @SerialName("alley")
@@ -45,6 +46,10 @@ data class Alley(
         /** Across a puck, from its middle. */
         const val PUCK = 0.0135
 
+        /** How far behind its cushion each plate at the far end stands, and how far up the alleys the plates meet the side walls, the cushions running at 45 degrees. */
+        const val PLATE = 0.018
+        val BACK = LONG + PLATE * sqrt(2.0)
+
         /** As many as there are of a meter where a puck lies. */
         const val FINE = 10_000
 
@@ -53,7 +58,11 @@ data class Alley(
 
         fun isInPit(at: Vector) = at.x < 0 && at.y < PIT
 
-        /** Where a shot [from] so far along the foul line starts: on it, so many thousandths of the way from the rib to the right wall, as far as a puck may lie. */
-        fun onFoul(from: Int): Vector = Vector(RIB + PUCK + (WIDE / 2 - RIB - 2 * PUCK) * from / (Move.Shoot.ALONG - 1), FOUL)
+        /**
+         * Where a push let go [from] so far along the foul line and [behind] so far short of it starts: so many thousandths of the way from the rib to
+         * the right wall, and from the foul line back to the near wall, as far as a puck may lie.
+         */
+        fun letGo(from: Int, behind: Int = 0): Vector =
+            Vector(RIB + PUCK + (WIDE / 2 - RIB - 2 * PUCK) * from / (Move.Shoot.ALONG - 1), FOUL - (FOUL - PUCK) * behind / (Move.Shoot.ALONG - 1))
     }
 }

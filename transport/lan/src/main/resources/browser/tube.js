@@ -144,6 +144,7 @@ function draw(pen, { marbles: all, outs }) {
     put(pen, name, TUBE, 2, 1, 1);
     holes(false);
     trays.filter(({ at }) => at[1] <= 0).forEach(ball);
+    put(pen, 'tuberim', BASE);
     outside.filter(({ middle }) => middle[1] <= 0).forEach(rod);
 }
 

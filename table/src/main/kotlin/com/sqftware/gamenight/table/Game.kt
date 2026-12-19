@@ -94,7 +94,16 @@ fun tryAny(from: PileId, held: Int, to: PileId, most: Int = 1, word: String? = n
 /** The oldest version that any device still speaks. */
 const val FIRST_WIRE = 44
 
+/** The longest a game's [name][Game.name] may be. Another phone cuts what it is told of one to this, and finds the game's picture and votes by it. */
+const val LONGEST_GAME_NAME = 40
+
 /** The rules of one game, as pure functions over a state [S]. */
+/** Whether it is played by so many [players], or by any number where that is not said. */
+fun Game<*>.isFor(players: Int?): Boolean = players == null || players in this.players
+
+/** Its house rules that make a difference with [rules], by each one's [RuleOption.onlyWith]. Only these can be changed, and the guide tells only of these. */
+fun Game<*>.offered(rules: Rules): List<RuleOption<*>> = options.filter { it.onlyWith?.isIn(rules) != false }
+
 interface Game<S> {
     val name: String
     val players: IntRange
@@ -119,6 +128,12 @@ interface Game<S> {
 
     /** Whether whoever has that phone peeks at what is theirs, with the others looking on, rather than having it to themselves for their turn. */
     val isPeeked: Boolean get() = hasHands
+
+    /**
+     * Whether every seat plays on the screen of the phone that hosts, which lies between its players as the board itself, while the other
+     * phones only show what happens there.
+     */
+    val isPlayedOnTheHost: Boolean get() = false
 
     /** Whether a seat ever has more than one move to choose from. Where none has, no tap is a mistake, and a table holds none back. */
     val hasChoices: Boolean get() = true
@@ -191,6 +206,9 @@ interface Game<S> {
 
     /** How long seats have from when this last changed, or from their last [timeUp], until the next, or null while nothing is timed. */
     fun timer(state: S): Duration? = null
+
+    /** What that time is counted from: it starts again whenever this changes, though it lasts as long, as where each of several moves has so long. */
+    fun timerFrom(state: S): Any? = null
 
     /**
      * Whether the end of that time is a deadline, which a move made just before it is to beat even while still on its way, as the price

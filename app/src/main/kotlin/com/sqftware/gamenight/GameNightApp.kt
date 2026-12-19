@@ -35,8 +35,10 @@ import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.Music
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Place
+import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.guide
+import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.LocalExample
 import com.sqftware.gamenight.ui.LocalWording
@@ -56,13 +58,13 @@ import com.sqftware.gamenight.ui.lobby.HostVote
 import com.sqftware.gamenight.ui.lobby.InviteBack
 import com.sqftware.gamenight.ui.lobby.WaysIn
 import com.sqftware.gamenight.ui.look.LookScreen
-import com.sqftware.gamenight.ui.setup.NextSetupScreen
 import com.sqftware.gamenight.ui.setup.SetupScreen
 import com.sqftware.gamenight.ui.setup.nameOf
 import com.sqftware.gamenight.ui.sound.SoundScreen
 import com.sqftware.gamenight.ui.stats.StatsScreen
 import com.sqftware.gamenight.ui.table.LocalGravity
 import com.sqftware.gamenight.ui.table.LocalHeard
+import com.sqftware.gamenight.ui.table.LocalHeld
 import com.sqftware.gamenight.ui.table.LocalSettings
 import com.sqftware.gamenight.ui.table.MenuItem
 import com.sqftware.gamenight.ui.table.PassedAround
@@ -159,7 +161,6 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
                 model.favorites,
                 model.category,
                 model.playing,
-                model.player,
                 asksName = model.interrupted != null,
                 offersUpdate = model.offersUpdate,
                 onRename = { model.rename(it)?.let(go) },
@@ -190,7 +191,7 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
 
         Screen.Look -> SettingScreen(Setting.LOOK, model, onBack = model::home)
 
-        Screen.Sound -> SettingScreen(Setting.SOUND, model, onBack = model::home)
+        Screen.Sound -> SettingScreen(Setting.SOUND, model, onBack = model::home, you = model.player)
 
         is Screen.Setup -> SetupScreen(
             screen,
@@ -247,8 +248,9 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
 private enum class Setting(@get:StringRes val title: Int) { SOUND(R.string.sound_title), LOOK(R.string.look_title) }
 
 @Composable
-private fun SettingScreen(setting: Setting, model: GameNightModel, onBack: () -> Unit) = when (setting) {
-    Setting.SOUND -> SoundScreen(model.cues, model.premoves, onChange = model::change, onPremoves = model::allowPremoves, onBack)
+private fun SettingScreen(setting: Setting, model: GameNightModel, onBack: () -> Unit, you: PlayerName? = null) = when (setting) {
+    // Home asks for a name over itself, so no errand waits on one given here
+    Setting.SOUND -> SoundScreen(model.cues, model.premoves, onChange = model::change, onPremoves = model::allowPremoves, onBack, you, onRename = model::rename)
     Setting.LOOK -> LookScreen(model.look, model.wording, onChange = model::wear, onReword = model::reword, onBack)
 }
 
@@ -258,10 +260,11 @@ private fun WithSettings(model: GameNightModel, cues: Cues, offered: List<Settin
     var opened by rememberSaveable { mutableStateOf<Setting?>(null) }
     val close = { opened = null }
     val heard = remember(model, cues) { { cue: Heard -> model.tableCues.hear(cue, cues) } }
+    val held = remember(model, cues) { { held: Heard -> model.tableCues.hold(held, cues) } }
 
-    CompositionLocalProvider(LocalSettings provides remember(offered) { offered.map { MenuItem(it.title) { opened = it } } }, LocalHeard provides heard, content = table)
+    CompositionLocalProvider(LocalSettings provides remember(offered) { offered.map { MenuItem(it.title) { opened = it } } }, LocalHeard provides heard, LocalHeld provides held, content = table)
 
-    opened?.let { OverAll(close) { _ -> SettingScreen(it, model, onBack = close) } }
+    opened?.let { OverAll(close) { SettingScreen(it, model, onBack = close) } }
 }
 
 @Composable
@@ -288,7 +291,7 @@ private fun Hosted(screen: Screen.Hosting, model: GameNightModel, cues: Cues, on
     val needNewLink = stringResource(R.string.invite_moved)
     LaunchedEffect(Unit) {
         // The lobby has no menu, and its invite is in plain sight
-        screen.table.stranded.collect { if (screen.table.place.first().link != null) onTell(needNewLink) }
+        screen.table.stranded.collect { if (screen.table.place.first().links.isNotEmpty()) onTell(needNewLink) }
     }
 
     val place = screen.table.place.collectAsState(initial = null).value ?: return
@@ -299,41 +302,26 @@ private fun Hosted(screen: Screen.Hosting, model: GameNightModel, cues: Cues, on
 @Composable
 private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, cues: Cues, onTell: (String) -> Unit) {
     val table = screen.table
-    val link = place.link
+    val links = place.links
     val ballot = place.ballot
-    val next = screen.next
     val takeVote = { table.takeVote(Catalog) }
     var isInviting by rememberSaveable { mutableStateOf(false) }
+    val change = { game: Game<*> -> model.change(screen, game) }
 
-    LaunchedEffect(link == null) { if (link == null) model.lookForPaused() }
+    LaunchedEffect(links.isEmpty()) { if (links.isEmpty()) model.lookForPaused() }
 
     when {
-        link != null -> {
+        links.isNotEmpty() -> {
             val role = Role.Host(onInvite = { isInviting = true }, onPlayAgain = table::deal, onPause = table::pause, onEnd = table::gather, onVote = takeVote, onGoOn = table::goOnWithout, next = place.nextForWatchers())
 
             WithSettings(model, cues) {
-                TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }, watchers = place.watchers, premoves = model.premoves) { model.notebooks[place.match, it] }
+                TableScreen(place.seated(), links, role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }, watchers = place.watchers, premoves = model.premoves) { model.notebooks[place.match, it] }
             }
             if (isInviting) {
                 val ways = waysIn(screen, model)
 
                 InviteBack(ways, model.ownInvites(screen, ways.invitation), onClose = { isInviting = false })
             }
-        }
-
-        // Before the ballot, which stays open underneath until the winner is played
-        next != null -> {
-            val seated = remember(place, next) { table.seatedIn(next.game) }
-
-            NextSetupScreen(
-                next,
-                seated,
-                onChange = { screen.next = it },
-                onDeal = { model.change(screen, next, to = seated) },
-                onWait = { model.change(screen, next) },
-                onBack = { screen.next = null },
-                onTell,
-            )
         }
 
         ballot != null -> HostVote(
@@ -344,7 +332,7 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             onCategory = { model.category = it },
             onVote = table::vote,
             onFilter = table::filterBallot,
-            onPlay = { winner -> screen.next = model.next(Catalog.first { it.name == winner }) },
+            onPlay = { winner -> change(Catalog.first { it.name == winner }) },
             onCancel = table::callOffVote,
         )
 
@@ -352,9 +340,8 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             Catalog,
             model.favorites,
             model.category,
-            seated = place.players.size,
             onCategory = { model.category = it },
-            onPick = { screen.next = model.next(it) },
+            onPick = change,
             onFavorite = model::favorite,
             onBack = { screen.changing = false },
         )
@@ -371,16 +358,19 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
         else -> HostLobby(
             place,
             screen.setup.game,
+            screen.setup.rules,
             waysIn(screen, model),
             paused = model.pausedFor(screen),
             onResume = model::resume,
-            onRules = model.unlessResuming { screen.next = screen.setup },
+            onRules = { model.rule(screen, it) },
             onChangeGame = model.unlessResuming { screen.changing = true },
             onVote = model.unlessResuming(takeVote),
             onNight = model.unlessResuming { screen.isPickingGoal = true },
             onDeal = model.unlessResuming(table::deal),
+            onSitOut = table::sitOut,
             onClear = table::clearBoard,
             onClose = model::home,
+            onTell = onTell,
         )
     }
 }
@@ -427,7 +417,15 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel, cues: Cues) 
                         if (link == null) {
                             GuestLobby(place, visit.returning, model.favorites, onVote = screen.visited::vote, onLeave = model::home)
                         } else {
-                            val watching = place.watching?.let { stringResource(if (place.isNext) R.string.table_next else R.string.table_no_seat) }
+                            val watching = place.watching?.let {
+                                stringResource(
+                                    when {
+                                        place.sitsOut -> R.string.table_sitting_out
+                                        place.isNext -> R.string.table_next
+                                        else -> R.string.table_no_seat
+                                    },
+                                )
+                            }
                             val role = Role.Guest(place.host, visit.returning, watching, onLeave = model::home)
 
                             TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }, watchers = place.watchers, premoves = model.premoves) { model.notebooks[place.match, it] }
@@ -441,10 +439,10 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel, cues: Cues) 
 
 private fun Place.seated() = players.mapIndexed { index, name -> Player(Seat(index), name, away = Seat(index) in away) }
 
-/** Who of those watching is dealt into the next game, and who has no seat in it. */
+/** Who of those waiting is dealt into the next game, and who has no seat in it. */
 @Composable
 private fun Place.nextForWatchers(): List<String> {
-    val (dealt, left) = watchers.take(free) to watchers.drop(free)
+    val (dealt, left) = waiting.take(free) to waiting.drop(free)
 
     return listOfNotNull(
         dealt.takeIf { it.isNotEmpty() }?.let { pluralStringResource(R.plurals.over_next, it.size, allOf(it)) },

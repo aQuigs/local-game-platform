@@ -2,7 +2,9 @@ package com.sqftware.gamenight.table
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 
 /** A guest's own move shows at once as its gesture alone leaves the table, which only the pieces its seat sees can show. */
 class AtOnceTest {
@@ -50,11 +52,46 @@ class AtOnceTest {
     }
 
     @Test
+    fun aTokenLiesOnTheFirstFreeSpaceOfItsKindAndLeavesItWhenItGoes() {
+        val (mask, key) = listOf("Mask", "Key").mapIndexed { at, kind -> Token(TokenSheet.MAKUTATOKENS.picture(at), kind) }
+        val card = PileId("card", ann)
+        val faceUp = Token(TokenSheet.MAKUTATOKENS.picture(2), "Hau", back = mask)
+        val tokens = PileView(card, "Card", PileLayout.ROW, listOf(key, faceUp, mask, key, mask), kind = PieceKind.TOKEN, spaces = listOf(mask, mask, key, key))
+
+        assertEquals("past the spaces where its kind's are taken", listOf(2, 0, 1, 3, 4), tokens.places)
+        assertEquals(5, tokens.breadth)
+
+        val left = checkNotNull(TableView(listOf(tokens, PileView(heap, "Heap", PileLayout.STACK, emptyList(), kind = PieceKind.TOKEN))).atOnce(Move.Play(card, listOf(1), heap))).view.pile(card)
+
+        assertEquals(listOf(2, 0, 3, 1), left?.places)
+        assertEquals(4, left?.breadth)
+    }
+
+    @Test
+    fun aPiecePastTheSpacesOfACardLiesAsideFromThem() {
+        val spots = checkNotNull(TokenSheet.MAKUTACARDS.spots)
+        val (past, next) = listOf(spots.at(spots.spaces.size), spots.at(spots.spaces.size + 1))
+
+        assertEquals(spots.spaces[0], spots.at(0))
+        assertTrue("$past on no space", spots.spaces.all { (across, down) -> abs(across - past.first) >= spots.space || abs(down - past.second) >= spots.space / spots.tall })
+        assertTrue("$next below $past", next.second > past.second)
+    }
+
+    @Test
     fun onlyTheRulesCanTellWhatBecomesOfAPieceItsSeatDoesNotSee() {
         assertNull("a face-down card", view.atOnce(Move.Play(hand, listOf(2), heap)))
         assertNull("a pile with a secret", view.atOnce(Move.Take(hidden, heap)))
         assertNull("a roll", view.atOnce(Move.Roll(heap, emptyList())))
         assertNull("one of three alike", view.atOnce(Move.Play(army, listOf(0), heap)))
+    }
+
+    @Test
+    fun aTouchSendsOneOfThoseAlike() {
+        val touched = view.copy(piles = view.piles.map { if (it.id == army) it.copy(playsAtTouch = true) else it })
+        val made = checkNotNull(touched.atOnce(Move.Play(army, listOf(0), heap)))
+
+        assertEquals(listOf(six) to listOf(2), made.view.pile(army)?.let { it.pieces to it.counts })
+        assertEquals(listOf(six, six), made.view.pile(heap)?.pieces)
     }
 
     @Test

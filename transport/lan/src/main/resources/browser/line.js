@@ -2,6 +2,7 @@ import { ahead } from './atonce.js';
 import { moveTo } from './move.js';
 import { covers } from './offer.js';
 import { invite, seat } from './opened.js';
+import { pacing } from './pacing.js';
 import { SealedSocket } from './seal.js';
 import { versions } from './versions.js';
 
@@ -46,6 +47,8 @@ export class Line {
     #heldAt;
     // What the host last showed, which `state.showing` is but for a move made here that shows at once until the host answers it
     #showing;
+    // What the host says, heard in order, so that all after a view held back for its turn waits behind it
+    #hearing = Promise.resolve();
     #made;
     // The example of the table last asked for, by the number it was asked under and what it was of
     #example = { asked: 0 };
@@ -65,7 +68,7 @@ export class Line {
     play(move) {
         const { match, version, moves, offeredSince, promptedSince } = this.state.showing;
         // A play made from a pick is a copy of the one offered
-        const shown = promptedSince && this.#shownAt(promptedSince[moves.findIndex((offered) => covers(offered, move))] ?? offeredSince);
+        const shown = this.#shownAt(promptedSince?.[moves.findIndex((offered) => covers(offered, move))] ?? offeredSince);
 
         this.#send({ type: 'play', match, seen: version, move, after: shown && Math.round(performance.now() - shown) });
 
@@ -77,7 +80,10 @@ export class Line {
     }
 
     use(feature) {
-        this.#send({ type: 'use', match: this.state.showing.match, feature });
+        const { match, offeredSince } = this.state.showing;
+        const shown = this.#shownAt(offeredSince);
+
+        this.#send({ type: 'use', match, feature, after: shown && Math.round(performance.now() - shown) });
     }
 
     /** Shows the host's last view again, without what was made here and is not yet answered. */
@@ -129,6 +135,9 @@ export class Line {
         const address = `ws://${location.host}/table`;
         const socket = invite ? new SealedSocket(address) : new WebSocket(address);
         const unanswered = setTimeout(() => this.#down(socket), ANSWERED_WITHIN);
+        const toWait = pacing();
+        // How many races have come, and how to cut short a view held meanwhile, since a race holds up nothing, as in the app's Pacing
+        let [races, cut] = [0, undefined];
         let isAnswered = false;
         this.#socket = socket;
         this.#shown = [];
@@ -143,13 +152,29 @@ export class Line {
         socket.onopen = () => this.#send({ type: 'join', ...versions, name: this.#name, key: localStorage.getItem('key'), pass: this.state.place ? undefined : seat });
         socket.onmessage = ({ data }) => {
             // Throws at the greeting of a table elsewhere, if this page is there without an invite
-            const message = JSON.parse(data);
+            const [message, came, racesBefore] = [JSON.parse(data), performance.now(), races];
 
             clearTimeout(unanswered);
             isAnswered = true;
-            if (socket === this.#socket) this.#hear(message);
+            if (socket !== this.#socket) return;
+
+            if (message.type === 'showing' && message.promptedSince?.length > 0) {
+                races += 1;
+                cut?.();
+            }
+            this.#inTurn(async () => {
+                const wait = this.#holdFor(message, came, toWait);
+                if (wait > 0 && races === racesBefore) {
+                    await new Promise((go) => {
+                        cut = go;
+                        setTimeout(go, wait);
+                    });
+                }
+                if (socket === this.#socket) this.#hear(message);
+            });
         };
-        socket.onclose = ({ code, isOldInvite }) => this.#down(socket, isOldInvite ? 'OLD_INVITE' : isAnswered && code === SEAT_TAKEN && 'ELSEWHERE');
+        // After all that came before it, as a host that closes the table says so first
+        socket.onclose = ({ code, isOldInvite }) => this.#inTurn(() => this.#down(socket, isOldInvite ? 'OLD_INVITE' : isAnswered && code === SEAT_TAKEN && 'ELSEWHERE'));
     }
 
     #hear(message) {
@@ -166,8 +191,9 @@ export class Line {
         } else if (message.type === 'showing') {
             const { timer, hold } = message;
             const now = performance.now();
-            if (showing?.match !== message.match) this.#shown = [];
             this.#holdTime(hold !== undefined, now);
+            // Whatever came up before is timed from it too, as the host does
+            if (message.isFirst) this.#shown = [{ version: 0, at: now }];
             this.#shown.push({ version: message.version, at: now });
             // A timer stands still while the game holds
             if (timer && !hold) timer.end = now + timer.left;
@@ -188,6 +214,15 @@ export class Line {
             this.#example.dealt = message.example;
             this.#onChange();
         }
+    }
+
+    #inTurn(then) {
+        this.#hearing = this.#hearing.then(then).catch(console.error);
+    }
+
+    /** How long to hold a view, as [toWait] works out and the app's `Guest` does. */
+    #holdFor({ type, match, made, moves }, came, toWait) {
+        return type === 'showing' && match === this.#showing?.match ? toWait(made, came, moves?.length > 0) : 0;
     }
 
     /** What the host last showed, or what a move made here shows at once while the host has yet to answer it, which is then forgotten. */
@@ -239,15 +274,9 @@ export class Line {
         else answer();
     }
 
-    /**
-     * A version never shown here, since another soon followed it, was as good as shown with the next. Undefined for one that
-     * came up while this browser was away, which nobody can say how late it was shown.
-     */
+    /** A version never shown here, since another soon followed it, was as good as shown with the next. Undefined until the host has shown any on this socket. */
     #shownAt(since) {
-        const first = this.#shown[0]?.version;
-        if (first === undefined || (first > 0 && since <= first)) return undefined;
-
-        return this.#shown.find(({ version }) => version >= since)?.at ?? performance.now();
+        if (this.#shown.length > 0) return this.#shown.find(({ version }) => version >= since)?.at ?? performance.now();
     }
 
     /** The line has gone, for good when there is a `why`. */

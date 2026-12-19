@@ -36,7 +36,7 @@ class TableLinkTest {
     fun anInviteIsReadFromALinkAsFromAMessageAndIsForThePlayerToDecide() {
         val table = model.tableAt("Join my table! $invite")!!
 
-        assertEquals(OpenTable(invite, Sign("Ann", "War"), far = true, at = table.at), table)
+        assertEquals(OpenTable(invite, Sign("Ann"), far = true, at = table.at), table)
         assertEquals(Errand.Consider(table), follow(invite))
     }
 

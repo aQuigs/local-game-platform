@@ -147,6 +147,9 @@ object Solitaire : Game<SolitaireState> {
 
     override fun showsTimer(state: SolitaireState) = false
 
+    // Time that only goes by, which a move does as well just after
+    override fun isDeadline(state: SolitaireState) = false
+
     override fun timeUp(state: SolitaireState) = (state.seconds + 1).let { now -> state.copy(seconds = now, said = state.said?.takeIf { it.until > now }) }
 
     override fun outcome(state: SolitaireState): Outcome? {

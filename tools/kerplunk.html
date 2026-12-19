@@ -2,7 +2,7 @@
 <!--
 Models the toy of KerPlunk in clear plastic, after a photo of the one of 1967 (commons.wikimedia.org/wiki/File:KerPlunk.jpg, CC0): its tube,
 its base and the cat's eyes that go in it. The logo is traced from the box in the same photo.
-Open this with #tubeyellow, #tubeblue, #tubepurple, #tubebase, #catseyes or #kerplunk and save the canvas, whose background is clear, for
+Open this with #tubeyellow, #tubeblue, #tubepurple, #tubebase, #tuberim, #catseyes or #kerplunk and save the canvas, whose background is clear, for
 app/src/main/res/drawable-nodpi. All is measured in a marble's radii, up from where the holes of the tube start, as in Tube.kt, and what is cut out of the picture as in TubeBoard.kt.
 -->
 <meta charset="utf-8">
@@ -115,7 +115,9 @@ vec4 plastic(vec2 at) {
     for (int i = 0; i < 500 && t < to; i++) {
         vec3 q = p + toward * t;
         vec2 near = world(q);
-        bool isOurs = part == 0 || (side == 1 ? q.y < 0. : q.y >= 0.);
+        // What goes before the marbles: the front of the tube, and of the tray only its near rim
+        bool isNear = q.y < 0. && (part == 1 || length(q.xy) > 9.7);
+        bool isOurs = isNear == (side == 1);
         int kind = int(near.y);
 
         if (near.x < 0.) {
@@ -127,7 +129,7 @@ vec4 plastic(vec2 at) {
             }
             t += took;
             // What is on the floor of the tray
-            if (part == 0 && q.z < -11.82 && q.z > -11.95) {
+            if (part == 0 && side == 0 && q.z < -11.82 && q.z > -11.95) {
                 vec4 ink = texture(numbers, vec2(q.x, -q.y) / 20.6 + .5);
                 sum += through * ink.rgb * ink.a * .3;
                 through *= 1. - ink.a * .3;
@@ -149,14 +151,18 @@ vec4 plastic(vec2 at) {
 
     vec4 made = vec4(sum, 1. - through);
     // The shade it throws on the table
-    if (part == 0) {
+    if (part == 0 && side == 0) {
         vec3 g = p + toward * ((p.z + 12.02) / SINP);
         float shade = smoothstep(12.4, 8.6, length(g.xy - vec2(.9, .8))) * .3 + smoothstep(7.5, 4.5, length(g.xy - vec2(.4, .4))) * .14;
 
         made.a = 1. - (1. - made.a) * (1. - shade);
     }
 
-    return vec4(pow(min(made.rgb, 1.), vec3(.95)), made.a);
+    vec3 seen = pow(min(made.rgb, 1.), vec3(.95));
+    // A glint on the rim, with nothing behind it in its picture, would be clipped as it is saved
+    if (part == 0 && side == 1) made.a = max(made.a, max(seen.r, max(seen.g, seen.b)));
+
+    return vec4(seen, made.a);
 }
 
 vec3 dye(int at) {
@@ -294,6 +300,7 @@ await ({
         number(first);
         return render({ part: 0 }, [-12.3, -16.9, 24.6, 15], 32);
     })),
+    tuberim: () => sheet(1, [render({ part: 0, side: 1 }, [-12.3, -16.9, 24.6, 15], 32)]),
     // Of five colors across, each turned four ways
     catseyes: () => sheet(5, Array.from({ length: 20 }, (_, hue) => render({ part: 2, hue }, [-1, -1, 2, 2], 48))),
     async kerplunk() {

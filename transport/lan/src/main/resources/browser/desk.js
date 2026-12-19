@@ -1,6 +1,6 @@
 import { h } from './dom.js';
 import { coalesced, flicked, follow } from './drag.js';
-import { live, mix } from './live.js';
+import { live, mix, outline } from './live.js';
 import { FASTEST } from './offer.js';
 
 // All as in the app's DeskBoard.kt, which says why, in meters to the right of the middle of the near edge, away from it and up
@@ -69,12 +69,6 @@ function draw(pen, desk) {
     const put = (name, where) => {
         const image = picture(name);
         if (image) pen.drawImage(image, ...where);
-    };
-    const outline = (points) => {
-        const path = new Path2D();
-        for (const point of points) path.lineTo(...point);
-        path.closePath();
-        return path;
     };
     const fill = (path, ink) => {
         pen.fillStyle = ink;

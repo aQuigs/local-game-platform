@@ -21,7 +21,7 @@ sealed interface Piece {
             is Card, is ColorCard, is PrintedCard, is PictureCard, is Deed, is Badge, is Phrase, is Headshot, is WordCard -> true
             is Die, is LetterDie, is Pig, is Domino, is NumberTile, is MahjongTile, is Triomino -> true
             is Checker, is Chessman, is Block, is Mark, is Token, is Coin, is CasinoChip, is Spoon, is Car, is Peg, is Spinner, is Arrow -> true
-            is Written, is Gallows, is Sketch, is Pen, is Line, is Initial, is Pond, is Tube, is Stick, is SpringTray, is Disc, is Desk, is Yard, is Ring, is Maze, is Alley, is Panel, is Prop -> true
+            is Written, is Gallows, is Sketch, is Pen, is Line, is Initial, is Pond, is Tube, is Stick, is SpringTray, is Disc, is Desk, is Yard, is Ring, is Maze, is Alley, is Mat, is Lenses, is Panel, is Prop -> true
         }
 }
 
@@ -154,8 +154,14 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     /** Drawn by itself, with all that is in it, as a pond is. */
     YARD,
 
+    /** Drawn by itself, with the fingers on it, beside its spinner, whose arrow is rolled at each spin. */
+    MAT(isRolled = true),
+
     /** A section of a board, laid beside those already down as play goes on: a [Token] as large as its place, turned as it says, under all that lies on it. */
     SECTION,
+
+    /** Drawn by itself, as a pond is. */
+    LENSES,
 }
 
 @Serializable
@@ -446,8 +452,9 @@ data class Headshot(val picture: Int, val name: String, val aside: String = "", 
 /**
  * The files of the pictures of [Token]s, each called as its sheet is, with so many pictures across and down. The first has what games
  * share, and any other is one game's own, so that its look is easy to replace. Each piece is so much of the [breadth] of its picture, which is how far apart those side by side on a board stand.
+ * Pieces lie on a card of a sheet at its [spots].
  */
-enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 1f) {
+enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 1f, val spots: Spots? = null) {
     TOKENS(6, 15),
     CHUTESPAWNS(4),
     CANDYPAWNS(4),
@@ -479,6 +486,17 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
     /** A Toa on each of its pawns, whose stand is three fifths as wide as its picture. */
     MAKUTAPAWNS(6, breadth = 0.6f),
 
+    /** Each Toa's card on its side, its name down the right: spaces for four Kanohi along its top, two Turaga in the middle and three keys along its foot, and more below its name. */
+    MAKUTACARDS(
+        6,
+        spots = Spots(
+            tall = 0.58f,
+            spaces = listOf(0.17f, 0.33f, 0.5f, 0.67f).map { it to 0.19f } + listOf(0.17f, 0.33f).map { it to 0.5f } + listOf(0.17f, 0.33f, 0.5f).map { it to 0.81f },
+            space = 0.137f,
+            aside = 0.86f to 0.78f,
+        ),
+    ),
+
     /** The hexes of the island of Catan: forest, pasture, fields, hills, mountains and desert. */
     CATANTILES(6),
 
@@ -499,6 +517,15 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
         /** How many numbers each sheet has for its pictures. */
         const val ROOM = 1000
     }
+}
+
+/**
+ * Where pieces lie on a card [tall] times as tall as it is wide: on [spaces] printed for them, each the middle of one across and down it,
+ * in parts of its width and height, each a [space] of its width wide. Any more lie [aside] from them, each a little below the one before.
+ */
+class Spots(val tall: Float, val spaces: List<Pair<Float, Float>>, val space: Float, private val aside: Pair<Float, Float>) {
+    /** The middle of a piece at [place]: on a space printed for it, or past them, as one held over before it is given up. */
+    fun at(place: Int) = spaces.getOrElse(place) { aside.first to aside.second + (place - spaces.size) * space / tall / 3 }
 }
 
 /**

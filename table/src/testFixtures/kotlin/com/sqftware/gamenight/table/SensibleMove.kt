@@ -11,7 +11,7 @@ fun <S> Match<S>.next(random: Random): Match<S>? =
     onward ?: sensiblePlay(random)?.let { (seat, move) -> play(seat, move, version) } ?: takeIf { it.timer != null }?.timeUp()
 
 /** The move that a seat with some sense makes, of a seat picked at random of those able to, or null where none is. */
-fun Match<*>.sensiblePlay(random: Random): Pair<Seat, Move>? = able.randomOrNull(random)?.let { seat -> seat to checkNotNull(snapshot(seat).sensibleMove(random)) }
+fun Match<*>.sensiblePlay(random: Random): Pair<Seat, Move>? = movers(random).randomOrNull(random)?.let { seat -> seat to checkNotNull(snapshot(seat).sensibleMove(random)) }
 
 /**
  * The move of those offered that a player with some sense makes: three times in four a play of the lowest rank it sees it
@@ -24,8 +24,9 @@ fun Match<*>.sensiblePlay(random: Random): Pair<Seat, Move>? = able.randomOrNull
  * any but all of them. What it writes is a word in a tray of letter dice, or else any letters and signs. On a board it moves while it can, mostly as far forward as it can, and only now and then says anything, which is never to end the game early, but where it could also end its turn it soon does.
  * Where moves are hidden it now and then draws too, or it would never find out that nothing fits.
  * It flicks nearly straight ahead. It shoots nearly at the nearest marble in the ring that is no one's, from where it chooses if it may, and
- * nearly straight ahead where nobody's shot it is, as in a lag. It tilts a board as far as it goes, any way.
- * Pieces to arrange it lays beside others from its hand, and then mostly says what that lets it, but may say anything in the end, since it never finds words.
+ * nearly straight ahead where nobody's shot it is, as in a lag. It tilts a board as far as it goes, any way. It puts a finger down where one is
+ * called, and lets go only where it has nothing else to do.
+ * Pieces to arrange it lays beside others from its hand, and then mostly says what that lets it, but may say anything in the end, since it never finds words. Chips it seldom takes back.
  * Late at a casino's table, it goes home.
  * It lays numbered tiles in sets, and then makes the last move there is, which is to be done. With those of Mahjong, it mostly says the first thing it can, or discards the one that goes least with the rest.
  */
@@ -53,7 +54,7 @@ fun Snapshot.sensibleMove(random: Random): Move? {
     val cells = view.piles.mapNotNull { pile -> (pile.place as? PilePlace.Cell)?.let { pile.id to it.row } }.toMap()
     val arrange = moves.firstNotNullOfOrNull { it as? Move.Arrange }
     if (arrange != null) {
-        val others = if (random.nextInt(400) == 0) moves - arrange else moves.filter { it is Move.Say && it !in endings }
+        val others = if (random.nextInt(400) == 0) moves - arrange else moves.filter { it is Move.Say && it !in endings && it != clearBets }
 
         return others.randomOrNull(random) ?: laying(arrange, random)
     }
@@ -62,6 +63,8 @@ fun Snapshot.sensibleMove(random: Random): Move? {
     if (settled.isNotEmpty() && settled.size < moves.size && random.nextBoolean()) {
         return settled.random(random)
     }
+
+    moves.filter { it is Move.Touch && it.isDown }.randomOrNull(random)?.let { return it }
 
     val plays = moves.filterIsInstance<Move.Play>()
     if (view.piles.any { pile -> pile.kind == PieceKind.NUMBER_TILE && plays.any { it.from == pile.id } }) {
@@ -113,7 +116,9 @@ private fun Snapshot.aiming(shoot: Move.Shoot, random: Random): Move.Shoot {
     val way = start?.let { ring?.nearestTo(it)?.at?.minus(it) }
     val toward = way?.let { Move.Shoot.toward(atan2(it.x, it.y)) } ?: 0
 
-    return shoot.copy(toward = (toward + random.nextInt(-20, 21)).mod(Move.Shoot.AROUND), fast = random.nextInt(1_500, 4_000), from = from)
+    val behind = shoot.behind?.let { random.nextInt(Move.Shoot.ALONG) }
+
+    return shoot.copy(toward = (toward + random.nextInt(-20, 21)).mod(Move.Shoot.AROUND), fast = random.nextInt(1_500, 4_000), from = from, behind = behind)
 }
 
 /** Mostly a piece of its hand, beside one that lies on the table if any does, and now and then one to a pile off the table. */

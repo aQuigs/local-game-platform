@@ -62,6 +62,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
+/** What so many [players] play [game] by, if it is known how many: a choice of these rules that is not enough for them gives way. */
+fun Rules.playedBy(game: Game<*>, players: Int?): Rules = players?.let { fitted(game.options, it) } ?: this
+
 sealed interface Screen {
     data object Home : Screen
 
@@ -87,10 +90,7 @@ sealed interface Screen {
         val sharers: Int? get() = players.takeIf { sharing }
 
         /** What is played by, where the [rules] chosen are not enough for those sharing this phone. */
-        val played: Rules get() = playedBy(sharers)
-
-        /** What so many [players] play by, if it is known how many: a choice of the [rules] that is not enough for them gives way. */
-        fun playedBy(players: Int?): Rules = players?.let { rules.fitted(game.options, it) } ?: rules
+        val played: Rules get() = rules.playedBy(game, sharers)
     }
 
     /** The [game] under way on this phone, with a link for each seat played here. */
@@ -109,9 +109,6 @@ sealed interface Screen {
 
         /** Whether the host is picking what the night is played for. */
         var isPickingGoal: Boolean by mutableStateOf(false)
-
-        /** The game picked or voted for, while the host sets it up. */
-        var next: Setup? by mutableStateOf(null)
     }
 
     /** [linked] is where a link says a table is, for the player to say whether to join it. */
@@ -132,7 +129,7 @@ sealed interface Screen {
 /** The links to the seats played on this phone, game after game. There are none between games, or while its line is down. */
 val Screen.games: Flow<List<SeatLink>> get() = when (this) {
     is Screen.Playing -> flowOf(links)
-    is Screen.Hosting -> table.place.map { listOfNotNull(it.link) }
+    is Screen.Hosting -> table.place.map { it.links }
     is Screen.Visiting -> visited.visit.map { visit -> listOfNotNull(visit.place?.link.takeIf { visit.parted == null && !visit.returning }) }
     Screen.Home, is Screen.Stats, Screen.Look, Screen.Sound, is Screen.Setup, is Screen.Finding -> emptyFlow()
 }
@@ -484,19 +481,21 @@ class GameNightModel(
         return hosting
     }
 
-    /** A game to play next at a table that is open. */
-    fun next(game: Game<*>) = Screen.Setup(game, game.players.first, houseRules[game])
+    /** Plays [game] by the house rules last chosen for it at [hosting]'s table from then on, where the host has any it has no seat for sit out. */
+    fun change(hosting: Screen.Hosting, game: Game<*>) {
+        hosting.table.change(game, houseRules[game])
+        hosting.setup = Screen.Setup(game, game.players.first, houseRules[game])
+        hosting.changing = false
+    }
 
-    /** Plays what [next] says at [hosting]'s table from then on, unless more have sat down there than it takes. It is dealt at once if as many [to] deal to are still there, or else waits in the lobby. */
-    fun change(hosting: Screen.Hosting, next: Screen.Setup, to: Int? = null) {
-        if (hosting.table.change(next.game, next.rules)) {
-            houseRules[next.game] = next.rules
-            hosting.setup = next
-            hosting.changing = false
-            // A guest whose app cannot show this game has just been turned away
-            if (to == hosting.table.seated) hosting.table.deal()
+    /** Has [hosting]'s game played by [rules] from its next deal, as long as it is still the one there and no game is loading to go on. */
+    fun rule(hosting: Screen.Hosting, rules: Rules) {
+        val setup = hosting.setup
+
+        if (hosting !== resumingAt && hosting.table.rule(setup.game, rules)) {
+            houseRules[setup.game] = rules
+            hosting.setup = setup.copy(rules = rules)
         }
-        hosting.next = null
     }
 
     /** Lets in friends who are not nearby. [address] is the router's, when the player has opened it by hand. */

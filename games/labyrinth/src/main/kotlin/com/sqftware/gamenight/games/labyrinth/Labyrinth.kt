@@ -99,6 +99,9 @@ object Labyrinth : Game<LabyrinthState> {
     override fun choices(state: LabyrinthState, seat: Seat): List<Choice<LabyrinthState>> =
         if (!state.isRolling) emptyList() else listOf(Move.Tilt(pile(seat)).then { made -> state.copy(boards = state.boards.with(seat, state.boards[seat.index].tilted(made))) })
 
+    // Time that only goes by, which a move does as well just after
+    override fun isDeadline(state: LabyrinthState) = false
+
     override fun timeUp(state: LabyrinthState): LabyrinthState {
         val boards = state.boards.map { it.rolled(TICK.inWholeMilliseconds / 1000.0) }
         val ticks = state.ticks + 1
