@@ -31,7 +31,7 @@ import kotlin.time.Duration.Companion.seconds
 
 /** As long as the arrow takes to come to rest on a screen, which shows the call only then, and how long a player then has to land the finger called. */
 private val SPIN = 1200.milliseconds
-private val CALL = 10.seconds
+private val CALL = 20.seconds
 
 /** The fingers whose quarters of the spinner follow one another clockwise from straight up, and the colors around each quarter, clockwise too. */
 private val QUARTERS = listOf(Finger.MIDDLE, Finger.PINKY, Finger.RING, Finger.INDEX)
