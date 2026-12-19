@@ -7,7 +7,6 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Premove
-import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -55,7 +54,7 @@ object Catan : Game<CatanState> {
         "The first with a road of 5 or more in a row gets the Longest Road, and the first to play 3 knights the Largest Army, each worth 2 points until someone else has more.",
     )
 
-    override fun worths(rules: Rules) = Build.entries.map { build -> Worth(build.title, build.points, PieceKind.CARD, build.cost.map { PrintedCard(it.print) }) }
+    override fun worths(rules: Rules) = Build.entries.map { build -> Worth(build.title, build.points, PieceKind.CARD, build.cost.map { it.card }) }
 
     override fun start(players: Int, rules: Rules, seed: Long): CatanState {
         val random = Random(seed)
@@ -78,9 +77,8 @@ object Catan : Game<CatanState> {
     /** With the rulebook's settlements and roads of each color, and the starting cards of the second settlement. */
     private fun CatanState.withStarts() = seats.fold(this) { state, seat ->
         val starts = Island.starts.getValue(color(seat))
-        val paid = starts.last().first.hexes.mapNotNull { island.terrain.getValue(it).resource }
 
-        state.copy(buildings = state.buildings + starts.associate { it.first to Building(seat) }, roads = state.roads + starts.associate { it.second to seat }).holding(seat, paid)
+        state.copy(buildings = state.buildings + starts.associate { it.first to Building(seat) }, roads = state.roads + starts.associate { it.second to seat }).holding(seat, island.yields(starts.last().first))
     }
 
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = state.choices(seat)

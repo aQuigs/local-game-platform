@@ -35,8 +35,8 @@ val CatanState.isMaritime: Boolean get() {
         groups.entries.sumOf { (resource, count) -> count / ratio(turn, resource) } == trade.asked.size && trade.asked.all { asked -> trade.asked.count(asked::equals) <= bank(asked) }
 }
 
-/** Whether [seat] may accept it, holding what is asked. */
-fun CatanState.mayAccept(seat: Seat) = seat != turn && isOffered && seat !in trade.accepted && trade.asked.without(hand(seat)).isEmpty()
+/** Whether another [seat] than the mover may accept it, holding what is asked. */
+fun CatanState.mayAccept(seat: Seat) = isOffered && seat !in trade.accepted && trade.asked.without(hand(seat)).isEmpty()
 
 /** With what is set out or asked changed, which nobody has accepted or been asked yet. */
 private fun CatanState.changed(asked: List<Resource> = trade.asked) = copy(trade = Trade(asked.sorted()))
@@ -76,11 +76,13 @@ fun CatanState.traders(by: Seat?, move: Move?): Set<Seat> = when {
 
 /** With the cards set out given to the bank, or to [seat], for what was asked. */
 fun CatanState.traded(seat: Seat? = null): CatanState {
-    val now = holding(turn, hand(turn) + trade.asked).copy(setOut = setOut.with(turn, emptyList()), trade = Trade())
-    val notice = Notice(if (seat == null) "trades with the bank" else "trades with ${seat.named}", turn)
+    val now = taking(trade.asked).copy(notice = Notice("trades with ${seat?.named ?: "the bank"}", turn))
 
-    return (if (seat == null) now else now.holding(seat, hand(seat).without(trade.asked) + given)).copy(notice = notice)
+    return if (seat == null) now else now.holding(seat, hand(seat).without(trade.asked) + given)
 }
 
 /** With the cards set out back in the mover's hand and nothing asked, as before building, buying, playing a card or ending the turn. */
-fun CatanState.withdrawn() = holding(turn, hand(turn) + given).copy(setOut = setOut.with(turn, emptyList()), trade = Trade())
+fun CatanState.withdrawn() = taking(given)
+
+/** With [cards] in the mover's hand for those it has set out, and nothing asked. */
+private fun CatanState.taking(cards: List<Resource>) = holding(turn, hand(turn) + cards).copy(setOut = setOut.with(turn, emptyList()), trade = Trade())

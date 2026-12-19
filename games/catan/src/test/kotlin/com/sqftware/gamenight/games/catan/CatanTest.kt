@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.endTurn
+import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.table.without
 import kotlin.math.abs
 import kotlin.random.Random
@@ -32,10 +33,7 @@ class CatanTest : GameContract<CatanState>(Catan) {
         }
     }
 
-    /** Any move, but never more cards at once than may be given. */
-    override fun choose(snapshot: Snapshot, random: Random): Move = snapshot.moves.random(random).let { move ->
-        if (move is Move.Play && move.most != null) move.copy(positions = move.positions.shuffled(random).take(random.nextInt(1, move.most!! + 1)).sorted()) else move
-    }
+    override fun choose(snapshot: Snapshot, random: Random): Move = checkNotNull(snapshot.sensibleMove(random))
 
     override fun next(match: Match<CatanState>, random: Random): Pair<Seat, Move> {
         val seat = match.able.random(random)
@@ -51,11 +49,11 @@ class CatanTest : GameContract<CatanState>(Catan) {
  */
 private fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random): Move {
     val plays = moves.filterIsInstance<Move.Play>()
-    fun builds(build: Build) = plays.filter { it.from == Piles.supply(seat) && it.positions == listOf(SUPPLIED.indexOf(build)) || it.from == Piles.placing(seat) && placing(seat) == build }
+    fun builds(build: Build) = plays.filter { it.from == Piles.supply(seat) && it.positions == listOf(build.ordinal) || it.from == Piles.placing(seat) && placing(seat) == build }
     fun hexAt(pile: PileId) = land.first { Piles.number(it) == pile }
     fun pips(pile: PileId) = allCorners.first { Piles.corner(it) == pile }.hexes.sumOf { hex -> island.numbers[hex]?.let { 6 - abs(7 - it) } ?: 0 }
     fun best(those: List<Move.Play>) = those.maxBy { pips(it.to) * 10 + random.nextInt(10) }
-    fun opens(road: Move.Play) = allSides.first { Piles.side(it) == road.to }.ends.any { end -> end !in buildings && end.beside.none { it in buildings } }
+    fun opens(road: Move.Play) = allSides.first { Piles.side(it) == road.to }.ends.any(freeCorners::contains)
 
     val aimed = (phase as? Phase.Placing)?.aimed?.let(Piles::corner)
     val roads = builds(Build.ROAD)
@@ -90,15 +88,16 @@ private fun CatanState.trading(seat: Seat, moves: List<Move>, random: Random): M
     val missing = target.cost.without(all)
     val spare = all.without(target.cost)
     val tradable = Resource.entries.firstOrNull { resource -> spare.count(resource::equals) >= ratio(seat, resource) }
-    val setOut = moves.filterIsInstance<Move.Play>().firstOrNull { it.to == Piles.setOut(seat) }
+    fun setOut(positions: List<Int>) = moves.filterIsInstance<Move.Play>().first { it.to == Piles.setOut(seat) }.copy(positions = positions)
 
     return when {
         Say.bank in moves -> Say.bank
         trade.accepted.isNotEmpty() -> Move.Point(trade.accepted.first())
         isOffered && trade.putTo == null && random.nextBoolean() -> moves.filterIsInstance<Move.Point>().random(random)
-        given.isNotEmpty() && trade.asked.isEmpty() && missing.isNotEmpty() -> Move.Flip(Piles.stack(missing.first()), Piles.stack(missing.first()))
-        given.isEmpty() && setOut != null && missing.isNotEmpty() && tradable != null -> setOut.copy(positions = hand(seat).indices.filter { hand(seat)[it] == tradable }.take(ratio(seat, tradable)))
-        given.isEmpty() && setOut != null && missing.isNotEmpty() && spare.isNotEmpty() && random.nextInt(20) == 0 -> setOut.copy(positions = listOf(hand(seat).indexOf(spare.random(random))))
+        missing.isEmpty() || trade.asked.isNotEmpty() -> endTurn
+        given.isNotEmpty() -> Piles.stack(missing.first()).let { Move.Flip(it, it) }
+        tradable != null -> setOut(hand(seat).indices.filter { hand(seat)[it] == tradable }.take(ratio(seat, tradable)))
+        spare.isNotEmpty() && random.nextInt(20) == 0 -> setOut(listOf(hand(seat).indexOf(spare.random(random))))
         else -> endTurn
     }
 }

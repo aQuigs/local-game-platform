@@ -47,6 +47,9 @@ const SIZE = { token: 92, robber: 128, settlement: 70, city: 88, road: 100 };
 const SQUARE = 14 * .94 * FRAME.across / 28;
 const PIECE = 12 * .94 * FRAME.across / 28;
 
+// How many pixels of its sheet each of the pictures on it has, seven in a row
+const EACH = 200;
+
 // The sandy rim of a hex, which fills the island under them, for none of what the frame has printed there to show between them
 const SAND = 'rgb(239, 209, 146)';
 
@@ -74,11 +77,11 @@ async function tiles() {
     for (const [index, terrain] of TERRAIN.entries()) g.drawImage(await load(`${art}/hexes/${terrain}.png`), index * wide, 0, wide, tall);
 }
 
-/** [picture] centered in the square at [column] and [row], [wide] of the frame's pixels across where the square spans [square] of them, [squashed] to so much of its height once turned clockwise by [turn] degrees, and mirrored where [isMirrored]. */
-function put(g, each, column, row, picture, wide, { square = SQUARE, squashed = 1, turn = 0, isMirrored = false } = {}) {
-    const scale = each / square, tall = wide * picture.height / picture.width;
+/** [picture] centered in the square [at] that place, [wide] of the frame's pixels across where the square spans [square] of them, [squashed] to so much of its height once turned clockwise by [turn] degrees, and mirrored where [isMirrored]. */
+function put(g, at, picture, wide, { square = SQUARE, squashed = 1, turn = 0, isMirrored = false } = {}) {
+    const scale = EACH / square, tall = wide * picture.height / picture.width;
     g.save();
-    g.translate((column + .5) * each, (row + .5) * each);
+    g.translate((at % 7 + .5) * EACH, (Math.floor(at / 7) + .5) * EACH);
     g.scale(isMirrored ? -1 : 1, squashed);
     g.rotate(turn * Math.PI / 180);
     g.drawImage(picture, -wide * scale / 2, -tall * scale / 2, wide * scale, tall * scale);
@@ -86,59 +89,57 @@ function put(g, each, column, row, picture, wide, { square = SQUARE, squashed = 
 }
 
 /** A kind's ship upright around the middle of its harbor, in the square at [at], drawn as most harbors have it or [isOver] the other way round. */
-function ship(g, each, at, picture, [, x, y, turn, left, top, isCutOver, [ox, oy, rx, ry]], isOver) {
+function ship(g, at, picture, [, x, y, turn, left, top, isCutOver, [ox, oy, rx, ry]], isOver) {
     const layer = (shift, isTurned) => {
-        const canvas = Object.assign(document.createElement('canvas'), { width: each, height: each });
+        const canvas = Object.assign(document.createElement('canvas'), { width: EACH, height: EACH });
         const q = canvas.getContext('2d');
-        q.translate(each / 2, each / 2);
-        q.scale(each / SQUARE * OVER * (isTurned ? -1 : 1), each / SQUARE * OVER);
+        q.translate(EACH / 2, EACH / 2);
+        q.scale(EACH / SQUARE * OVER * (isTurned ? -1 : 1), EACH / SQUARE * OVER);
         q.translate(shift, 0);
         q.rotate(-turn * Math.PI / 180);
         // Or it would be jagged on a phone, which shows it at a quarter of its size here
         q.filter = 'blur(1.2px)';
         q.drawImage(picture, left - x, top - y, picture.width / SHARPER, picture.height / SHARPER);
         q.filter = 'none';
+        q.resetTransform();
         return [canvas, q];
     };
     const [whole, w] = layer(0, isOver !== isCutOver);
-    w.resetTransform();
 
     // Its words and picture where a ship turned over has them, but as they read
     if (isOver !== isCutOver) {
         const [words, q] = layer(-2 * ox, false);
-        q.resetTransform();
         q.globalCompositeOperation = 'destination-in';
         q.filter = 'blur(4px)';
-        q.translate(each / 2, each / 2);
-        q.scale(each / SQUARE * OVER, each / SQUARE * OVER);
+        q.translate(EACH / 2, EACH / 2);
+        q.scale(EACH / SQUARE * OVER, EACH / SQUARE * OVER);
         q.beginPath();
         q.ellipse(-ox, oy, rx, ry, 0, 0, 2 * Math.PI);
         q.fill();
         w.drawImage(words, 0, 0);
     }
-    g.drawImage(whole, (at % 7) * each, Math.floor(at / 7) * each);
+    g.drawImage(whole, (at % 7) * EACH, Math.floor(at / 7) * EACH);
 }
 
 async function tokens() {
-    const each = 200, g = sheet(7 * each, 5 * each);
-    const square = (at) => [at % 7, Math.floor(at / 7)];
-    for (const [index, number] of NUMBERS.entries()) put(g, each, ...square(index), await load(`${art}/tokens/${number}.png`), SIZE.token);
+    const g = sheet(7 * EACH, 5 * EACH);
+    for (const [index, number] of NUMBERS.entries()) put(g, index, await load(`${art}/tokens/${number}.png`), SIZE.token);
 
     const robber = await load(`${art}/robber.png`);
-    put(g, each, ...square(10), robber, SIZE.robber * robber.width / robber.height);
+    put(g, 10, robber, SIZE.robber * robber.width / robber.height);
 
     for (const [index, kind] of SHIPS.entries()) {
         const picture = await load(`${art}/harbors/${kind[0]}.png`);
-        [false, true].forEach((isOver, side) => ship(g, each, 11 + 2 * index + side, picture, kind, isOver));
+        [false, true].forEach((isOver, side) => ship(g, 11 + 2 * index + side, picture, kind, isOver));
     }
 
     for (const [index, color] of COLORS.entries()) {
         const [road, settlement, city] = await Promise.all(['road', 'settlement', 'city'].map((piece) => load(`${art}/pieces/${color}-${piece}.png`)));
         const at = 23 + 3 * index;
-        put(g, each, ...square(at), road, SIZE.road, { square: PIECE, squashed: ROAD_THICKNESS, turn: ROAD_TILT });
+        put(g, at, road, SIZE.road, { square: PIECE, squashed: ROAD_THICKNESS, turn: ROAD_TILT });
         // The orange settlement is drawn facing the other way from the rest
-        put(g, each, ...square(at + 1), settlement, SIZE.settlement, { square: PIECE, isMirrored: color === 'orange' });
-        put(g, each, ...square(at + 2), city, SIZE.city, { square: PIECE });
+        put(g, at + 1, settlement, SIZE.settlement, { square: PIECE, isMirrored: color === 'orange' });
+        put(g, at + 2, city, SIZE.city, { square: PIECE });
     }
 }
 

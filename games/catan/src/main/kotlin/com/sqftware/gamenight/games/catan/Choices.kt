@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.catan
 
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -16,6 +17,9 @@ import com.sqftware.gamenight.table.without
 import kotlin.random.Random
 
 internal object Piles {
+    private val cornerIds = allCorners.associateWith { PileId("corner ${it.x},${it.y}") }
+    private val sideIds = allSides.associateWith { side -> PileId("side ${side.ends.sumOf { it.x }},${side.ends.sumOf { it.y }}") }
+
     val dice = PileId("dice")
     val deck = PileId("deck")
     val ask = PileId("ask")
@@ -42,11 +46,11 @@ internal object Piles {
 
     fun number(hex: Hex) = hex.pile
 
-    fun corner(corner: Corner) = PileId("corner ${corner.x},${corner.y}")
+    fun corner(corner: Corner) = cornerIds.getValue(corner)
 
-    val corners = allCorners.mapTo(mutableSetOf(), ::corner)
+    val corners = cornerIds.values.toSet()
 
-    fun side(side: Side) = PileId("side ${side.ends.sumOf { it.x }},${side.ends.sumOf { it.y }}")
+    fun side(side: Side) = sideIds.getValue(side)
 
     fun harbor(side: Side) = PileId("harbor ${side.ends.sumOf { it.x }},${side.ends.sumOf { it.y }}")
 }
@@ -58,7 +62,7 @@ internal object Say {
     /** What the seat that takes the deal [gives] and [gets], for a word of an offer that has changed since to be none of its moves. */
     fun deal(gives: List<Resource>, gets: List<Resource>) = Move.Say("Give ${gives.counted} for ${gets.counted}")
 
-    private val List<Resource>.counted get() = sorted().groupingBy { it }.eachCount().entries.joinToString { (resource, count) -> "${if (count > 1) "$count " else ""}${resource.word.lowercase()}" }
+    private val List<Resource>.counted get() = groupingBy { it }.eachCount().entries.joinToString { (resource, count) -> "${if (count > 1) "$count " else ""}${resource.word.lowercase()}" }
 }
 
 internal const val STOLE = "takes a card from"
@@ -103,17 +107,14 @@ internal fun CatanState.placing(seat: Seat): Build? = when {
     else -> null
 }
 
-/** What a seat builds with, in its supply in this order. */
-internal val SUPPLIED = listOf(Build.ROAD, Build.SETTLEMENT, Build.CITY)
-
 private fun CatanState.put(spot: Spot) =
-    (if (placing(turn) == null) Move.Play(Piles.supply(turn), listOf(SUPPLIED.indexOf(spot.build)), spot.to) else Move.Play(Piles.placing(turn), listOf(0), spot.to)).then { spot.effect() }
+    (if (placing(turn) == null) Move.Play(Piles.supply(turn), listOf(spot.build.ordinal), spot.to) else Move.Play(Piles.placing(turn), listOf(0), spot.to)).then { spot.effect() }
 
 private fun CatanState.affords(build: Build) = build.cost.without(hand(turn) + given).isEmpty()
 
 private fun CatanState.thrown(): Pair<CatanState, List<Int>> {
     val random = Random(seed)
-    val faces = List(2) { random.nextInt(1, 7) }
+    val faces = List(2) { Die.faces.random(random) }
 
     return copy(seed = random.nextLong()) to faces
 }
@@ -135,31 +136,35 @@ internal fun CatanState.openingDecided(phase: Phase.Opening): CatanState {
 
 /** A first tap on a corner only aims there, as most corners are open, and a second on the same one places the settlement. */
 private fun CatanState.placing(phase: Phase.Placing): List<Spot> {
-    val settlement = phase.settlement ?: return settlementCorners(turn, isSetUp = false).map { corner ->
+    val settlement = phase.settlement ?: return freeCorners.map { corner ->
         Spot(Build.SETTLEMENT, Piles.corner(corner)) { if (corner == phase.aimed) settled(phase, corner) else copy(phase = phase.copy(aimed = corner)) }
     }
 
-    return settlement.sides.map { side -> Spot(Build.ROAD, Piles.side(side)) { roadPlaced(phase, side) } }
+    return settlement.sides.map { side -> Spot(Build.ROAD, Piles.side(side)) { roadPlaced(phase.first, side) } }
 }
 
 /** The second settlement of each seat earns a card of each hex around it. */
 private fun CatanState.settled(phase: Phase.Placing, corner: Corner): CatanState {
-    val now = copy(buildings = buildings + (corner to Building(turn)), phase = phase.copy(settlement = corner, aimed = null))
+    val now = withBuilding(corner).copy(phase = phase.copy(settlement = corner, aimed = null))
 
-    return if (phase.placed < seats.size) now else now.holding(turn, hand(turn) + corner.hexes.mapNotNull { island.terrain.getValue(it).resource })
+    return if (roads.size < seats.size) now else now.holding(turn, island.yields(corner))
 }
 
 /** On to the next seat in turn, and then back the other way, the first placing last and then taking the first turn. */
-private fun CatanState.roadPlaced(phase: Phase.Placing, side: Side): CatanState {
-    val now = copy(roads = roads + (side to turn))
-    val placed = phase.placed + 1
-    val count = seats.size
+private fun CatanState.roadPlaced(first: Seat, side: Side): CatanState {
+    val now = withRoad(side)
+    val placed = now.roads.size
+    val all = 2 * seats.size
 
-    return when {
-        placed == 2 * count -> now.copy(turn = phase.first, phase = Phase.Playing)
-        else -> now.copy(turn = phase.first.after(count, steps = if (placed < count) placed else 2 * count - 1 - placed), phase = Phase.Placing(phase.first, placed))
+    return when (placed) {
+        all -> now.copy(turn = first, phase = Phase.Playing)
+        else -> now.copy(turn = first.after(seats.size, steps = minOf(placed, all - 1 - placed)), phase = Phase.Placing(first))
     }
 }
+
+private fun CatanState.withRoad(side: Side) = copy(roads = roads + (side to turn))
+
+private fun CatanState.withBuilding(corner: Corner, isCity: Boolean = false) = copy(buildings = buildings + (corner to Building(turn, isCity)))
 
 private fun CatanState.rolled(): CatanState {
     val (now, faces) = thrown()
@@ -184,7 +189,7 @@ internal fun CatanState.produced(): CatanState {
     }
     val paid = owed.groupBy { it.second }.filter { (resource, each) -> each.size <= bank(resource) || each.distinctBy { it.first }.size == 1 }.flatMap { (resource, each) -> each.take(bank(resource)) }
 
-    return seats.fold(copy(phase = Phase.Playing)) { state, seat -> state.holding(seat, hand(seat) + paid.filter { it.first == seat }.map { it.second }) }
+    return paid.fold(copy(phase = Phase.Playing)) { state, (seat, resource) -> state.holding(seat, state.hand(seat) + resource) }
 }
 
 private fun CatanState.discarded(phase: Phase.Discarding, seat: Seat, positions: List<Int>): CatanState {
@@ -248,17 +253,13 @@ private fun CatanState.withLargestArmy(): CatanState {
 }
 
 private fun CatanState.freeRoad(side: Side, left: Int): CatanState {
-    val now = copy(roads = roads + (side to turn), notice = Notice("builds a road", turn)).withLongestRoad()
-    val isMore = left > 1 && now.left(turn, Build.ROAD) > 0 && now.roadSides(turn).isNotEmpty()
+    val now = withRoad(side).withLongestRoad()
 
-    return now.copy(phase = if (isMore) Phase.RoadBuilding(left - 1) else Phase.Playing)
+    return now.copy(phase = if (left > 1 && now.roadSides(turn).isNotEmpty()) Phase.RoadBuilding(left - 1) else Phase.Playing, notice = Notice("builds a road", turn))
 }
 
-private fun CatanState.tookFromBank(resource: Resource, left: Int): CatanState {
-    val now = holding(turn, hand(turn) + resource)
-
-    return now.copy(phase = if (left > 1 && Resource.entries.any { now.bank(it) > 0 }) Phase.YearOfPlenty(left - 1) else Phase.Playing)
-}
+private fun CatanState.tookFromBank(resource: Resource, left: Int) =
+    holding(turn, hand(turn) + resource).copy(phase = if (left > 1) Phase.YearOfPlenty(left - 1) else Phase.Playing)
 
 private fun CatanState.monopolized(resource: Resource): CatanState {
     val taken = seats.filter { it != turn }.sumOf { seat -> hand(seat).count(resource::equals) }
@@ -268,12 +269,13 @@ private fun CatanState.monopolized(resource: Resource): CatanState {
 }
 
 /** Where it has pieces left to build, which it pays for with the cards it has set out back in hand. */
-private fun CatanState.building(): List<Spot> = buildList {
-    if (left(turn, Build.ROAD) > 0) roadSides(turn).mapTo(this) { side -> Spot(Build.ROAD, Piles.side(side)) { built(Build.ROAD) { copy(roads = roads + (side to turn)) } } }
-    if (left(turn, Build.SETTLEMENT) > 0) settlementCorners(turn).mapTo(this) { corner -> Spot(Build.SETTLEMENT, Piles.corner(corner)) { built(Build.SETTLEMENT) { copy(buildings = buildings + (corner to Building(turn))) } } }
-    if (left(turn, Build.CITY) > 0) buildings.filterValues { it == Building(turn) }.keys.mapTo(this) { corner ->
-        Spot(Build.CITY, Piles.corner(corner)) { built(Build.CITY) { copy(buildings = buildings + (corner to Building(turn, isCity = true))) } }
-    }
+private fun CatanState.building(): List<Spot> {
+    fun <T> each(build: Build, places: Collection<T>, pile: (T) -> PileId, placed: CatanState.(T) -> CatanState) =
+        if (left(turn, build) > 0) places.map { place -> Spot(build, pile(place)) { built(build) { placed(place) } } } else emptyList()
+
+    return each(Build.ROAD, roadSides(turn), Piles::side) { withRoad(it) } +
+        each(Build.SETTLEMENT, settlementCorners(turn), Piles::corner) { withBuilding(it) } +
+        each(Build.CITY, buildings.filterValues { it == Building(turn) }.keys, Piles::corner) { withBuilding(it, isCity = true) }
 }
 
 private fun CatanState.buying() = if (affords(Build.DEVELOPMENT) && deck.isNotEmpty()) listOf(Move.Flip(Piles.deck, Piles.held(turn)).then { bought() }) else emptyList()

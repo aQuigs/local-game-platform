@@ -21,10 +21,10 @@ sealed interface Phase {
     data class Opening(val round: Set<Seat>, val rolling: Set<Seat>, val faces: List<List<Int>>, val times: List<Int>) : Phase
 
     /**
-     * Each seat in turn from the [first] places a settlement and a road beside it, and then each again the other way around, [placed] of those so far: the
-     * [settlement] waiting for its road, or before that the corner [aimed] at by a first tap.
+     * Each seat in turn from the [first] places a settlement and a road beside it, and then each again the other way around: the [settlement] waiting for
+     * its road, or before that the corner [aimed] at by a first tap.
      */
-    data class Placing(val first: Seat, val placed: Int = 0, val settlement: Corner? = null, val aimed: Corner? = null) : Phase
+    data class Placing(val first: Seat, val settlement: Corner? = null, val aimed: Corner? = null) : Phase
 
     /** Its seat rolls, trades and builds, and may play a development card. */
     data object Playing : Phase
@@ -41,21 +41,13 @@ sealed interface Phase {
     data class Stealing(val victims: Set<Seat>) : Phase
 
     /** A card of progress lies played until all that it gives is taken. */
-    sealed interface Progress : Phase {
-        val card: Print
-    }
+    sealed class Progress(val card: Print) : Phase
 
-    data class RoadBuilding(val left: Int) : Progress {
-        override val card get() = Print.ROAD_BUILDING
-    }
+    data class RoadBuilding(val left: Int) : Progress(Print.ROAD_BUILDING)
 
-    data class YearOfPlenty(val left: Int) : Progress {
-        override val card get() = Print.YEAR_OF_PLENTY
-    }
+    data class YearOfPlenty(val left: Int) : Progress(Print.YEAR_OF_PLENTY)
 
-    data object Monopoly : Progress {
-        override val card get() = Print.MONOPOLY
-    }
+    data object Monopoly : Progress(Print.MONOPOLY)
 }
 
 /** What a seat builds or buys, as the building costs card has it, the pieces by their places in its supply. */
@@ -125,7 +117,7 @@ data class CatanState(
     fun points(seat: Seat) = publicPoints(seat) + heldBy(seat).count { it in POINT_CARDS }
 
     /** Whoever has 10 points on their own turn, which a seat that reached them on another's has once its own comes. */
-    val winner: Seat? get() = turn.takeIf { phase !is Phase.Opening && points(it) >= WINNING }
+    val winner: Seat? get() = turn.takeIf { points(it) >= WINNING }
 
     /** How many of [build] [seat] has yet to put on the island, of 15 roads, 5 settlements and 4 cities, or can still buy. */
     fun left(seat: Seat, build: Build) = when (build) {
@@ -143,8 +135,9 @@ data class CatanState(
     /** The seat whose turn is next, which wins at once if it has the points. */
     fun turnOver() = withdrawn().copy(turn = turn.after(hands.size), phase = Phase.Playing, hasRolled = false, hasPlayed = false, bought = 0)
 
-    /** Where [seat] may build a settlement: an empty corner with none beside it, and once the island is set up, on one of its roads. */
-    fun settlementCorners(seat: Seat, isSetUp: Boolean = true) = allCorners.filter { corner ->
-        corner !in buildings && corner.beside.none { it in buildings } && (!isSetUp || corner.sides.any { roads[it] == seat })
-    }
+    /** The empty corners with nothing built beside them, any of which will do for a settlement while the island is set up. */
+    val freeCorners: List<Corner> get() = allCorners.filter { corner -> corner !in buildings && corner.beside.none { it in buildings } }
+
+    /** Where [seat] may build a settlement after that: on one of its roads. */
+    fun settlementCorners(seat: Seat) = freeCorners.filter { corner -> corner.sides.any { roads[it] == seat } }
 }
