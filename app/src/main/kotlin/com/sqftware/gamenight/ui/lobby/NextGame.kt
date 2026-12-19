@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
@@ -14,10 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Candidate
@@ -37,27 +33,21 @@ import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PlayersFilter
 import com.sqftware.gamenight.ui.chat.ChatButton
 
-/** The [games] a host can have its table of so many [seated] play next, those of one [category] at a time. */
+/** The [games] a host can have its table play next, those of one [category] at a time. Any that takes fewer than are there is played by those the host says. */
 @Composable
 fun ChangeGameScreen(
     games: List<Game<*>>,
     favorites: Set<String>,
     category: GameCategory,
-    seated: Int,
     onCategory: (GameCategory) -> Unit,
     onPick: (Game<*>) -> Unit,
     onFavorite: (Game<*>, Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
-    val fits = { game: Game<*> -> seated <= game.players.last }
-
     KeepScreenOn()
 
     Page(stringResource(R.string.change_game), onBack) {
-        if (!games.all(fits)) {
-            Caption(pluralStringResource(R.plurals.change_too_many, seated, seated))
-        }
-        GameList(games, favorites, category, onCategory, onPick, onFavorite, canPick = fits)
+        GameList(games, favorites, category, onCategory, onPick, onFavorite)
     }
 }
 
@@ -133,7 +123,7 @@ internal fun Vote(
 /** As tall however many vote for it, so that nothing moves under a finger as votes come in, unless it [namesAll] of them. */
 @Composable
 private fun CandidateTile(candidate: Candidate, isFor: Boolean, voters: List<String>, namesAll: Boolean, modifier: Modifier, onVote: (Boolean) -> Unit) {
-    Card(modifier.clip(MaterialTheme.shapes.medium).toggleable(isFor, role = Role.Checkbox, onValueChange = onVote)) {
+    Card(modifier.checkable(isFor, MaterialTheme.shapes.medium, onCheck = onVote)) {
         GameFace(candidate.game, detail = voters.joinToString(), detailLines = if (namesAll) Int.MAX_VALUE else 1) {
             if (voters.isNotEmpty()) {
                 Text("${voters.size}", Modifier.padding(horizontal = 8.dp, vertical = 4.dp), MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)

@@ -54,7 +54,6 @@ import com.sqftware.gamenight.ui.Choices
 import com.sqftware.gamenight.ui.GuideButton
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LocalExample
-import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.MenuRow
 import com.sqftware.gamenight.ui.NameDialog
 import com.sqftware.gamenight.ui.Page
@@ -107,9 +106,9 @@ private fun RowScope.WayToPlay(@DrawableRes picture: Int, @StringRes words: Int,
     }
 }
 
-/** As [SetupScreen], for the next game at a table that is already open, where so many are [seated]. */
+/** As [SetupScreen], for the next game at a table that is already open, where so many are [seated], and anyone else there if it [leavesOut]. */
 @Composable
-fun NextSetupScreen(setup: Screen.Setup, seated: Int, onChange: (Screen.Setup) -> Unit, onDeal: () -> Unit, onWait: () -> Unit, onBack: () -> Unit, onTell: (String) -> Unit) {
+fun NextSetupScreen(setup: Screen.Setup, seated: Int, leavesOut: Boolean, onChange: (Screen.Setup) -> Unit, onDeal: () -> Unit, onWait: () -> Unit, onBack: () -> Unit, onTell: (String) -> Unit) {
     val takes = setup.game.players
 
     KeepScreenOn()
@@ -118,12 +117,8 @@ fun NextSetupScreen(setup: Screen.Setup, seated: Int, onChange: (Screen.Setup) -
         if (seated in takes) {
             Button(onClick = onDeal, Modifier.fillMaxWidth()) { Text(pluralStringResource(if (setup.game.deals) R.plurals.next_deal else R.plurals.next_start, seated, seated)) }
         }
-        if (seated < takes.last) {
-            OutlinedButton(onClick = onWait, Modifier.fillMaxWidth()) { Text(stringResource(R.string.next_wait)) }
-        }
-        // Someone may sit down while the rules are set
-        if (seated > takes.last) {
-            Caption(pluralStringResource(R.plurals.next_too_many, seated, LocalWording.current.of(setup.game.name), seated), error = true)
+        if (leavesOut || seated < takes.last) {
+            OutlinedButton(onClick = onWait, Modifier.fillMaxWidth()) { Text(stringResource(if (leavesOut) R.string.next_choose else R.string.next_wait)) }
         }
     }
 }

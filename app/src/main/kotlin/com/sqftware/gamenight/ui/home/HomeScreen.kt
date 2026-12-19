@@ -148,7 +148,7 @@ fun HomeScreen(
 @Composable
 private fun JoinOffer(table: OpenTable, onAccept: (OpenTable) -> Unit, onDismiss: () -> Unit, onClose: () -> Unit = onDismiss) = OfferDialog(
     stringResource(R.string.invite_consider, LocalResources.current.wordsFor(table).table),
-    LocalWording.current.of(table.sign?.game.orEmpty()),
+    table.sign?.game?.let(LocalWording.current::of),
     stringResource(R.string.address_join),
     onAccept = { onAccept(table) },
     onDismiss = onDismiss,

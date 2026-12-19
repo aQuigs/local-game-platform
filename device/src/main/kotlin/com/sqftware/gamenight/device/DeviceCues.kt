@@ -10,6 +10,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.util.Log
 import android.view.View
+import android.view.ViewTreeObserver
 import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Cues
 import com.sqftware.gamenight.platform.Heard
@@ -50,13 +51,41 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
 
     private val sounds = (Cue.entries + TowerTune.entries.map(::Tune)).associateWith { heard -> recordings(heard).map { pool.load(window.context, it, 1) } }
 
+    /** The stream of each sound that is kept going. */
+    private val kept = mutableMapOf<Heard, Int>()
+
+    // Out of sight, whatever keeps a sound of play going may wait on a frame that is never drawn, so it is stopped here
+    private val hidden = ViewTreeObserver.OnWindowVisibilityChangeListener { visibility ->
+        if (visibility != View.VISIBLE) kept.keys.filter { it.isSoundOfPlay }.forEach { keep(it, 0f, 1f) }
+    }
+
+    init {
+        window.viewTreeObserver.addOnWindowVisibilityChangeListener(hidden)
+    }
+
+    // Out of sight, the app speaks up only for what its player may want to come back to
+    private fun isHeardNow(heard: Heard) = !heard.isSoundOfPlay || isInSight
+
     override fun sound(heard: Heard, volume: Float) {
-        // Out of sight, the app speaks up only for what its player may want to come back to
-        if (heard.isSoundOfPlay && !isInSight) {
+        if (!isHeardNow(heard)) {
             return
         }
 
         pool.play(sounds.getValue(heard).random(), volume, volume, 1, 0, 1f)
+    }
+
+    override fun keep(heard: Heard, volume: Float, pace: Float) {
+        val stream = kept[heard]
+        if (volume == 0f || !isHeardNow(heard)) {
+            stream?.let(pool::stop)
+            kept -= heard
+        } else if (stream == null) {
+            // One not loaded yet plays nothing, and is tried again as it is kept going
+            pool.play(sounds.getValue(heard).random(), volume, volume, 1, -1, pace).takeIf { it != 0 }?.let { kept[heard] = it }
+        } else {
+            pool.setVolume(stream, volume, volume)
+            pool.setRate(stream, pace)
+        }
     }
 
     override fun vibrate(cue: Cue, evenInSight: Boolean) {
@@ -105,6 +134,7 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
     }
 
     override fun close() {
+        window.viewTreeObserver.removeOnWindowVisibilityChangeListener(hidden)
         callOff()
         pool.release()
     }
