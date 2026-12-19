@@ -170,7 +170,7 @@ internal sealed interface FromHost {
         val after: Long? = null,
         /** Where it came by itself, or nobody can act on it, when the host made it, in milliseconds by its own clock. */
         val made: Long? = null,
-        /** Whether it is the first of its match on this line, from which the host then times its seat on whatever came up before. */
+        /** Whether it is the first of its match on this line, for its seat to time whatever came up before from it too, as the host does. */
         val isFirst: Boolean = false,
     ) : FromHost {
         /** Read as it is shown, which is when the time that is left is counted from. */

@@ -191,9 +191,8 @@ export class Line {
         } else if (message.type === 'showing') {
             const { timer, hold } = message;
             const now = performance.now();
-            if (showing?.match !== message.match) this.#shown = [];
             this.#holdTime(hold !== undefined, now);
-            // Whatever came up before the first on this socket is timed from it as well
+            // Whatever came up before is timed from it too, as the host does
             if (message.isFirst) this.#shown = [{ version: 0, at: now }];
             this.#shown.push({ version: message.version, at: now });
             // A timer stands still while the game holds
@@ -275,15 +274,9 @@ export class Line {
         else answer();
     }
 
-    /**
-     * A version never shown here, since another soon followed it, was as good as shown with the next. Undefined for one that
-     * came up while this browser was away, where the host is too old to time it from when this browser came back.
-     */
+    /** A version never shown here, since another soon followed it, was as good as shown with the next. Undefined until the host has shown any on this socket. */
     #shownAt(since) {
-        const first = this.#shown[0]?.version;
-        if (first === undefined || (first > 0 && since <= first)) return undefined;
-
-        return this.#shown.find(({ version }) => version >= since)?.at ?? performance.now();
+        if (this.#shown.length > 0) return this.#shown.find(({ version }) => version >= since)?.at ?? performance.now();
     }
 
     /** The line has gone, for good when there is a `why`. */

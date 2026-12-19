@@ -393,7 +393,7 @@ class Room(
 
     /** The host's own player needs no asking, with no line for a move to be on its way along. */
     private suspend fun hearOut(match: Int, upTo: Map<Seat, Moment>) =
-        seating.value.members.mapIndexedNotNull { seat, member -> upTo[Seat(seat)]?.let { member.line?.hearOut(match, it) } }.joinAll()
+        seating.value.members.let { members -> upTo.mapNotNull { (seat, moment) -> members.getOrNull(seat.index)?.line?.hearOut(match, moment) } }.joinAll()
 
     /** Counts a game that has ended, unless it was put away first. */
     private fun over(dealt: Dealt, outcome: Outcome, takings: Takings?) =
@@ -544,6 +544,7 @@ class Room(
         if (refusal == null) {
             (before.members.getOrNull(before.seatKeptFor(join)) ?: before.inLineFor(join))?.line?.hangUp()
             keepTable()
+            seating.value.run { playedBy(line)?.let { dealt?.match?.comesBack(it) } }
             heedAway()
         }
 
@@ -581,7 +582,7 @@ class Room(
     /** Sends a line what the guest on it should hear. Once a guest is seated, nothing else but a call, the chat and what is drawn is sent on its line. */
     private suspend fun follow(line: Line, moved: Flow<String?>) {
         // The game and version last shown on this line, since one shown again, as whenever the table changes or a hold ends, is no news
-        var shown: Pair<Int, Int>? = null
+        var shown: Pair<HostedMatch, Int>? = null
 
         seating.combine(moved, ::Pair).collectLatest { (now, moved) ->
             val seat = now.seatOf(line)
@@ -606,13 +607,11 @@ class Room(
                     coroutineScope {
                         launch { relayDrawings(line, link) }
                         link.snapshots.collect { seen ->
-                            val before = shown
-                            val isFirst = before?.first != number
-                            val isNews = before != null && !isFirst && seen.version > before.second
-                            val made = match.madeAt(seen)?.takeIf { isNews }?.minus(opened)
-                            shown = number to seen.version
-                            if (isFirst) link.seat?.let(match::tunesIn)
-                            if (line.canShow(seen)) line.connection.send(seen.showing(number, made, isFirst).written()) else line.connection.part(Parting.OTHER_VERSION)
+                            val last = shown?.takeIf { it.first === match }?.second
+                            val made = match.madeAt(seen)?.takeIf { last != null && seen.version > last }?.minus(opened)
+                            if (line.canShow(seen)) line.connection.send(seen.showing(number, made, isFirst = last == null).written()) else line.connection.part(Parting.OTHER_VERSION)
+                            // Not until it is sent, which a change of the table may cut short
+                            shown = match to seen.version
                         }
                     }
                 }

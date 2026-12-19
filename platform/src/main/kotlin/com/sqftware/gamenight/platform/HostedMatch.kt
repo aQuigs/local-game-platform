@@ -103,8 +103,8 @@ internal class HostedMatch(
     private var overdue: Overdue? = null
     // The last version each seat was sent, which is the last its own clock can be asked about, where nothing it sees changed since
     private val sent = ConcurrentHashMap<Seat, Int>()
-    // When each seat was first shown the match on the line it has now, and with it all that came up before then. Only under the lock
-    private val tunedIn = mutableMapOf<Seat, ComparableTimeMark>()
+    // When each seat that came back did last, before which its line showed it nothing. Only under the lock
+    private val cameBack = mutableMapOf<Seat, ComparableTimeMark>()
     // Who started the time that runs, by a move that left them the same moves, so needing nothing from here to make the next
     private var starter: Seat? = null
 
@@ -161,8 +161,8 @@ internal class HostedMatch(
     /** Holds, or goes on, as the seats [away] now call for. */
     fun awayChanged() = synchronized(lock) { reconsider() }
 
-    /** Times [seat], on a line that is only now shown the match, from now on whatever came up before. */
-    fun tunesIn(seat: Seat) = synchronized(lock) { tunedIn[seat] = time.markNow() }
+    /** Times [seat], back on a new line, from now on whatever came up before. */
+    fun comesBack(seat: Seat) = synchronized(lock) { cameBack[seat] = time.markNow() }
 
     /** Goes on without [seats], as long as they are away. */
     fun goOnWithout(seats: Set<Seat>) = synchronized(lock) {
@@ -241,11 +241,10 @@ internal class HostedMatch(
         return if (after == null) now else (since + after.milliseconds).coerceIn(maxOf(now - LONGEST_WAIT, since), now)
     }
 
-    private fun shownTo(seat: Seat, version: Int) = shown[version].let { maxOf(it, tunedIn[seat] ?: it) }
+    private fun shownTo(seat: Seat, version: Int) = listOfNotNull(shown[version], cameBack[seat]).max()
 
-    /** What [end] is to each of [seats] by its own clock, counted from when it was shown the version that [since] gives. */
-    private fun momentsOf(end: ComparableTimeMark, seats: Set<Seat>, since: (Seat) -> Int) =
-        seats.associateWith { seat -> since(seat).let { Moment(it, (end - shownTo(seat, it)).inWholeMilliseconds) } }
+    /** What [end] is by [seat]'s own clock, from when it was shown the version [since]. */
+    private fun momentOf(end: ComparableTimeMark, seat: Seat, since: Int) = Moment(since, (end - shownTo(seat, since)).inWholeMilliseconds)
 
     private fun hold(seat: Seat, move: Move, seen: Int, after: Long?) {
         val since = playing.timedFrom(seat, move)
@@ -254,7 +253,7 @@ internal class HostedMatch(
 
         val waiting = Held(seat, move, seen, made, took).also { held += it }
         val rivals = playing.able - held.map { it.seat }.toSet()
-        val upTo = momentsOf(made, rivals) { since }
+        val upTo = rivals.associateWith { momentOf(made, it, since) }
 
         // It belongs to no one line, and has nothing to do but wait for them
         CoroutineScope(Dispatchers.Unconfined).launch {
@@ -336,7 +335,7 @@ internal class HostedMatch(
         this.overdue?.takeIf { it.since == overdue.since }?.let { overdue.late += it.late }
         this.overdue = overdue
         // As long after what each was last shown as that was before the end here, which a pace that hurries the time may make sooner
-        val upTo = momentsOf(overdue.end, overdue.seats) { sent[it] ?: overdue.since }
+        val upTo = overdue.seats.associateWith { momentOf(overdue.end, it, sent[it] ?: overdue.since) }
 
         // It belongs to no one line, and has nothing to do but wait for them
         val hearing = CoroutineScope(Dispatchers.Unconfined).launch {

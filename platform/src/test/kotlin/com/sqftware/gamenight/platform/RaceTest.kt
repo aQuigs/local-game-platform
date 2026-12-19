@@ -343,15 +343,14 @@ class RaceTest {
 
     // What follows is a host's match alone, with the other seats heard out when a test says so
     private val clock = TestTimeSource()
-    private val hearings = mutableListOf<Pair<Set<Seat>, CompletableJob>>()
-    private val moments = mutableListOf<Map<Seat, Moment>>()
+    private val hearings = mutableListOf<Pair<Map<Seat, Moment>, CompletableJob>>()
     private val match = hosted(Buzz)
     private val ann = match.links[0]
     private val bea = match.links[1]
     private val cy = match.links[2]
 
     private fun hosted(game: Game<Buzz.State>, pace: Pace = Pace.UNHURRIED) =
-        HostedMatch(Match.start(game, players = 3, Rules.DEFAULT, seed = 0), clock, hearOut = { upTo -> moments += upTo; Job().also { hearings += upTo.keys to it }.join() }, pace)
+        HostedMatch(Match.start(game, players = 3, Rules.DEFAULT, seed = 0), clock, hearOut = { upTo -> Job().also { hearings += upTo to it }.join() }, pace)
 
     private fun order() = runBlocking { ann.snapshots.first().shown }
 
@@ -385,7 +384,7 @@ class RaceTest {
         ann.play(Buzz.buzz, seen = 0)
         bea.play(Buzz.buzz, seen = 0)
 
-        assertEquals(listOf(setOf(bea.seat!!, cy.seat!!), setOf(cy.seat!!)), hearings.map { it.first })
+        assertEquals(listOf(setOf(bea.seat!!, cy.seat!!), setOf(cy.seat!!)), hearings.map { it.first.keys })
     }
 
     @Test
@@ -525,7 +524,7 @@ class RaceTest {
         override fun timeUp(state: Buzz.State) = state.copy(order = listOf(Seat(9)))
     }
 
-    private fun TestScope.brief() = Room(Brief, host = "Ann", clock = testTimeSource, pace = paced)
+    private fun TestScope.brief(saved: SavedGames = SavedGames()) = Room(Brief, host = "Ann", clock = testTimeSource, pace = paced, saved = saved)
 
     @Test
     fun aGuestHasAllOfItsTimeByItsOwnClockThoughItWasShownItLate() {
@@ -535,6 +534,27 @@ class RaceTest {
                 val room = brief()
                 val guest = seated(room, "Bea") { Slow(it) { 100.milliseconds } }
                 room.deal()
+                launch { guest.link().buzz(bea.milliseconds) }
+
+                assertEquals("buzzing after $bea ms", shown, room.hostLink().snapshots.first { it.shown.isNotEmpty() }.shown)
+            }
+        }
+    }
+
+    @Test
+    fun aGuestHasAllOfItsTimeOnceAGameIsResumedOnTheLineItHas() {
+        for ((bea, shown) in listOf(950 to listOf(1), 1_050 to listOf(9))) {
+            runTest {
+                val saved = SavedGames(TestJournals(), listOf(Brief))
+                val room = brief(saved)
+                val guest = seated(room, "Bea") { Slow(it) { 100.milliseconds } }
+                room.deal()
+                room.hostLink().play(Buzz.light, seen = 0)
+                guest.link()
+                room.pause()
+                guest.guest.visit.first { it.place?.match == null }
+
+                room.resume(checkNotNull(saved.run { resume(unfinished().single()) }))
                 launch { guest.link().buzz(bea.milliseconds) }
 
                 assertEquals("buzzing after $bea ms", shown, room.hostLink().snapshots.first { it.shown.isNotEmpty() }.shown)
@@ -590,7 +610,7 @@ class RaceTest {
         clock += 1.seconds
         repeat(2) { due.removeFirst()() }
 
-        assertEquals(Moment(since = 0, after = 1_200), moments.single()[bea.seat!!])
+        assertEquals(Moment(since = 0, after = 1_200), hearings.single().first[bea.seat!!])
     }
 
     @Test
@@ -609,7 +629,7 @@ class RaceTest {
             timed.play(bea.seat!!, move, seen = 0, after = 10)
             repeat(2) { due.removeFirst()() }
 
-            assertEquals(heard, hearings.flatMap { it.first }.toSet())
+            assertEquals(heard, hearings.flatMap { it.first.keys }.toSet())
         }
     }
 
