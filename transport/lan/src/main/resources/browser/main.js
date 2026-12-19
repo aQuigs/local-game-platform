@@ -191,12 +191,19 @@ const act = {
         }
     },
 
+    /** Whether `move` may be made by now: none while one shows ahead of the host. */
+    isLive(move) {
+        const { showing } = line.state;
+        const from = showing.moves.find((offer) => covers(offer, move));
+
+        return !showing.unsure && live.get(JSON.stringify(from)) <= performance.now();
+    },
+
     /** Sends `move` where it is live, and says so with true, never false, which would cancel the click it is the onclick of. */
     play(move) {
         const { showing } = line.state;
-        const from = showing.moves.find((offer) => covers(offer, move));
-        // Kept back here and not from the offer, where the moves left would mean other things: a pile with two places to go, one. None while a move shows ahead of the host
-        if (showing.unsure || !(live.get(JSON.stringify(from)) <= performance.now())) return;
+        // Kept back here and not from the offer, where the moves left would mean other things: a pile with two places to go, one
+        if (!act.isLive(move)) return;
 
         made = move;
         played = piecesOf(move);

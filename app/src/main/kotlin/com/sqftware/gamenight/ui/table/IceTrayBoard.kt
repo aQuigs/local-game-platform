@@ -97,20 +97,23 @@ private fun depth(at: Aloft) = (at.y - Eye.y) * COS - (at.z - Eye.z) * SIN
 
 private fun see(at: Aloft) = depth(at).let { far -> Offset(MIDDLE_X + FOCAL * (at.x - Eye.x) / far, MIDDLE_Y - FOCAL * ((at.y - Eye.y) * SIN + (at.z - Eye.z) * COS) / far) }
 
-/** Where a point of the picture is on the top of the ice. */
-private fun onIce(seen: Offset): Offset {
-    val (aside, up) = (seen.x - MIDDLE_X) / FOCAL to (MIDDLE_Y - seen.y) / FOCAL
-    val far = -Eye.z / (up * COS - SIN)
+/**
+ * What the eye sees at a point of the picture: the top of the nearest block in the ice that is drawn there, as its place in the pile, and where on
+ * it, or else where on the level of the ice. So a mallet lands where the finger is, however far the block under it has sunk or tilted.
+ */
+private fun seenAt(seen: Offset, blocks: List<IceBlock>): Pair<Int?, Aloft> {
+    val ray = ((seen.x - MIDDLE_X) / FOCAL to (MIDDLE_Y - seen.y) / FOCAL).let { (aside, up) -> Aloft(aside, up * SIN + COS, up * COS - SIN) }
 
-    return Offset(Eye.x + far * aside, Eye.y + far * (up * SIN + COS))
+    return blocks.mapIndexedNotNull { index, block -> block.takeIf { it.down < IceTray.FLOOR }?.floe()?.met(ray)?.let { index + 1 to it } }.minByOrNull { depth(it.second) }
+        ?: (null to Eye + ray * (-Eye.z / ray.z))
 }
 
-/** Where a point of the ice is seen, in thousandths of a block as its tray has it, in widths of the board from its corner. */
-internal fun iceSeenAt(x: Int, y: Int): Offset = see(Aloft(x / BLOCK, y / BLOCK, 0f)) / ACROSS
+/** Where a point of the ice is seen that is so far [down], in thousandths of a block as its tray has it, in widths of the board from its corner. */
+internal fun iceSeenAt(x: Int, y: Int, down: Int = 0): Offset = see(Aloft(x / BLOCK, y / BLOCK, -down / BLOCK)) / ACROSS
 
 /** A block where it is: the middle of its top, and how it leans to its right and tips away, in radians. */
-private class Floe(val top: Aloft, val lean: Float, val tip: Float, val isBig: Boolean = false) {
-    val half = if (isBig) 1f else 0.5f
+private data class Floe(val top: Aloft, val lean: Float, val tip: Float, val isBig: Boolean = false) {
+    val half get() = if (isBig) 1f else 0.5f
 
     /** Where a point of it is that is so far from the middle of its top. */
     fun at(aside: Float, away: Float, up: Float): Aloft {
@@ -120,6 +123,15 @@ private class Floe(val top: Aloft, val lean: Float, val tip: Float, val isBig: B
     }
 
     fun holds(point: Offset) = abs(point.x - top.x) < half && abs(point.y - top.y) < half
+
+    /** Where a [ray] from the eye meets its top, if it does. */
+    fun met(ray: Aloft): Aloft? {
+        val (aside, away) = at(1f, 0f, 0f) - top to at(0f, 1f, 0f) - top
+        val facing = aside cross away
+        val from = Eye + ray * (((top - Eye) dot facing) / (ray dot facing)) - top
+
+        return (top + from).takeIf { abs(from dot aside) < half && abs(from dot away) < half }
+    }
 }
 
 private fun IceBlock.floe() = Floe(Aloft(x / BLOCK, y / BLOCK, -down / BLOCK), radians(lean), radians(tip), isBig)
@@ -134,7 +146,8 @@ private fun between(from: Floe, to: Floe, by: Float) =
 
 /**
  * The frame with its ice as the [newest][TableUi.newest] snapshot has it. A touch aims at a block, for its player alone until it is struck, and a finger
- * that flicks down strikes the block aimed at where it first touched, as hard as it went down, or the one under it where none is aimed at.
+ * that flicks down strikes where it first touched, as hard as it went down: the block under it, as the aim follows the finger, or else the one
+ * aimed at, which its host has the mallet reach for.
  */
 @Composable
 private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modifier) {
@@ -163,19 +176,16 @@ private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
     }
 
     val onGesture by rememberUpdatedState { at: Offset, fast: Float ->
-        val point = onIce(at)
-        val under = strikes.firstOrNull { strike -> blocks.getOrNull(strike.position - 1)?.floe()?.holds(point) == true }?.position
+        val (on, point) = seenAt(at, blocks)
+        val under = strikes.firstOrNull { it.position == on }
+        val strike = under ?: strikes.firstOrNull { it.position == aimed }
+        fun onTray(far: Float) = (far * BLOCK).roundToInt().coerceIn(0, IceTray.ACROSS * IceTray.BLOCK)
 
         if (fast < Flick.SLOWEST) {
-            if (tray.target == null && under != null) picked = under
-        } else {
-            val strike = strikes.firstOrNull { it.position == (aimed ?: under) }
-            fun onTray(far: Float) = (far * BLOCK).roundToInt().coerceIn(0, IceTray.ACROSS * IceTray.BLOCK)
-
-            if (strike != null && seat != null) {
-                picked = strike.position
-                touches.onMove(seat, strike.copy(x = onTray(point.x), y = onTray(point.y), fast = fast.roundToInt().coerceAtMost(Flick.FASTEST)))
-            }
+            picked = under?.position ?: picked
+        } else if (strike != null && seat != null) {
+            picked = strike.position
+            touches.onMove(seat, strike.copy(x = onTray(point.x), y = onTray(point.y), fast = fast.roundToInt().coerceAtMost(Flick.FASTEST)))
         }
     }
 
@@ -198,7 +208,9 @@ private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
                     if (!isLifted) return@awaitEachGesture
 
                     currentEvent.changes.firstOrNull { it.id == down.id }?.let { trail += it.uptimeMillis to it.position * (ACROSS / size.width) }
-                    onGesture(trail.first().second, flicked(trail).y)
+                    // A finger that only rolls as it taps has flicked nothing, however fast
+                    val isFlick = trail.any { (_, at) -> (at - trail[0].second).getDistance() > viewConfiguration.touchSlop * ACROSS / size.width }
+                    onGesture(trail[0].second, if (isFlick) flicked(trail).y else 0f)
                 }
             }
             .drawBehind {

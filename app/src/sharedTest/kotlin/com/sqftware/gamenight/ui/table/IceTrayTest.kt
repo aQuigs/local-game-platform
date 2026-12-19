@@ -38,7 +38,9 @@ class IceTrayTest {
     /** The block in a column and row, as its place in the pile. */
     private fun at(column: Int, row: Int) = cells.indexOf(row * 6 + column) + 1
 
-    private fun show(offered: List<Int>, target: Int? = null) = compose.show {
+    private val all = cells.indices.map { it + 1 }
+
+    private fun show(offered: List<Int> = all, target: Int? = null, blocks: List<IceBlock> = this.blocks) = compose.show {
         val view = TableView(listOf(PileView(id, "Ice", PileLayout.STACK, listOf(IceTray(target = target)) + blocks, kind = PieceKind.ICE_TRAY)), holdsTaps = false)
         val seats = listOf(ann to "Ann", Seat(1) to "Bob").map { (seat, name) -> SeatUi(seat, name, toAct = seat == ann && offered.isNotEmpty(), here = seat == ann) }
 
@@ -47,9 +49,9 @@ class IceTrayTest {
 
     private fun tap(x: Int, y: Int) = compose.onNodeWithTag(pileTag(id)).performTouchInput { click(iceSeenAt(x, y) * width.toFloat()) }
 
-    /** A finger that lands on a point of the ice and goes down the screen by so much of the board's width in a tenth of a second. */
-    private fun flick(x: Int, y: Int, down: Float = 0.3f) = compose.onNodeWithTag(pileTag(id)).performTouchInput {
-        val from = iceSeenAt(x, y) * width.toFloat()
+    /** A finger that lands on a point of the ice, or so [deep] under it, and goes down the screen by so much of the board's width in a tenth of a second. */
+    private fun flick(x: Int, y: Int, down: Float = 0.3f, deep: Int = 0) = compose.onNodeWithTag(pileTag(id)).performTouchInput {
+        val from = iceSeenAt(x, y, deep) * width.toFloat()
 
         swipe(from, from + Offset(0f, down * width), durationMillis = 100)
     }
@@ -64,22 +66,48 @@ class IceTrayTest {
     }
 
     @Test
-    fun aTapAimsAtABlockAndAFlickDownStrikesItWhereTheFingerLandsAsHardAsItGoes() {
-        show(cells.indices.map { it + 1 })
+    fun aTapAimsAtABlockAndAFlickDownWhereNoneIsToStrikeStrikesItWhereTheFingerLandsAsHardAsItGoes() {
+        show()
         tap(1500, 500)
         assertEquals("a tap alone strikes nothing", emptyList<Move.Strike>(), played)
 
-        // Off its middle, over the seam to the next block
-        flick(2100, 700)
-        assertStruck(at(1, 0), 2100, 700, fast = 3000)
+        // On the big block, which nobody may aim at
+        flick(2300, 2600)
+        assertStruck(at(1, 0), 2300, 2600, fast = 3000)
     }
 
     @Test
-    fun aFlickWithNothingAimedAtStrikesTheBlockUnderIt() {
-        show(cells.indices.map { it + 1 })
-        flick(4400, 1600, down = 0.5f)
+    fun aFlickStrikesTheBlockUnderItWhateverWasAimedAt() {
+        show()
+        tap(1500, 500)
+        // Over the seam, on the next block
+        flick(2100, 700, down = 0.5f)
 
-        assertStruck(at(4, 1), 4400, 1600, fast = 5000)
+        assertStruck(at(2, 0), 2100, 700, fast = 5000)
+    }
+
+    @Test
+    fun aFingerThatOnlyRollsAsItTapsAimsAndStrikesNothing() {
+        show()
+        compose.onNodeWithTag(pileTag(id)).performTouchInput {
+            val from = iceSeenAt(1500, 500) * width.toFloat()
+
+            // As fast as a flick, but no farther than a tap may slip
+            swipe(from, from + Offset(0f, viewConfiguration.touchSlop * 0.8f), durationMillis = 20)
+        }
+        assertEquals(emptyList<Move.Strike>(), played)
+
+        flick(2300, 2600)
+        assertEquals(at(1, 0), played.single().position)
+    }
+
+    /** Its top is drawn lower, and so nearer the bottom of the screen, than the level of the ice there. */
+    @Test
+    fun aFlickOnABlockThatHasSunkLandsWhereTheFingerIsOnItsTop() {
+        show(blocks = blocks.mapIndexed { index, block -> if (index + 1 == at(1, 0)) block.copy(down = 400) else block })
+        flick(1500, 500, deep = 400)
+
+        assertStruck(at(1, 0), 1500, 500, fast = 3000)
     }
 
     @Test
@@ -92,7 +120,7 @@ class IceTrayTest {
 
     @Test
     fun theBigBlockIsNeverStruck() {
-        show(cells.indices.map { it + 1 })
+        show()
         flick(3000, 3000)
 
         assertEquals(emptyList<Move.Strike>(), played)
