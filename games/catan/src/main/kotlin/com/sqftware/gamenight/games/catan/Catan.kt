@@ -48,7 +48,7 @@ object Catan : Game<CatanState> {
             else -> "The island is laid out at random, with its numbers in a spiral from a corner. Everyone then places a settlement and a road beside it, in turn and then back the other way. The second settlement earns a card of each land around it."
         },
         "Roll the dice at the start of your turn: every land with that number gives a card of what it yields to each settlement around it, and two to each city. Forests give lumber, pastures wool, fields grain, hills brick and mountains ore.",
-        "Then trade and build as you like. Set out cards and tap the bank's stacks to ask for what you want. Anyone who has it can accept. Or trade with the bank: 4 of a kind for 1, 3 for 1 with a settlement on a 3:1 harbor, and 2 for 1 on a harbor of that resource.",
+        "Then trade and build as you like. Set out cards and tap the bank's stacks to ask for what you want. Tap a player to offer it to them, or wait for someone to accept and tap them. Or trade with the bank: 4 of a kind for 1, 3 for 1 with a settlement on a 3:1 harbor, and 2 for 1 on a harbor of that resource.",
         "Build a road beside your own road or building, and a settlement where a road of yours reaches, but never right beside another settlement. A city replaces one of your settlements. The building costs show what each takes.",
         "On a 7, anyone with more than 7 cards gives back half. Then the roller moves the robber to another land, which yields nothing while it is there, and takes a card at random from someone with a building beside it.${if (rules[friendly]) " The robber never goes beside anyone with only 2 points that everyone can see." else ""}",
         "A development card can be played on your turn, one a turn and never the turn you bought it. A knight moves the robber. Victory point cards stay hidden and count at once.",
@@ -85,17 +85,15 @@ object Catan : Game<CatanState> {
 
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = state.choices(seat)
 
-    /** The roll that starts its next turn, for a seat that owes nothing now. */
+    /** The roll that starts its next turn, for a seat that owes nothing now, not even an answer. */
     override fun premoves(state: CatanState, seat: Seat): List<Premove> = with(state) {
-        val waits = winner == null && seat != turn && phase !is Phase.Opening && phase !is Phase.Placing && (phase as? Phase.Discarding)?.owed?.contains(seat) != true
+        val waits = winner == null && seat != turn && seat != trade.putTo && phase !is Phase.Opening && phase !is Phase.Placing && (phase as? Phase.Discarding)?.owed?.contains(seat) != true
 
         if (waits) listOf(Premove(Move.Roll(Piles.dice))) else emptyList()
     }
 
-    override fun waitingOn(state: CatanState, able: Set<Seat>) = if (state.phase is Phase.Opening || state.phase is Phase.Discarding) able else able.filterTo(mutableSetOf()) { it == state.turn }
-
-    // An acceptance answers the offer it saw, which nobody else can take from it
-    override fun isContested(state: CatanState) = false
+    /** Whoever an offer was put to is to answer it, for a phone passed around to be turned to them, though its mover may still think better of it. */
+    override fun waitingOn(state: CatanState, able: Set<Seat>) = if (state.phase is Phase.Opening || state.phase is Phase.Discarding) able else able intersect setOf(state.trade.putTo ?: state.turn)
 
     /** The dice once they lie still, who starts, and the discards once all are given back. */
     override fun onward(state: CatanState): CatanState? = with(state) {
@@ -117,7 +115,7 @@ object Catan : Game<CatanState> {
     override val stats: Stats<CatanState> = Stats(
         sum("Resources produced") { seat -> if (before.phase == Phase.Rolled && before.dice.sum() != 7) added { it.hand(seat).size } else 0 },
         count("Cards stolen") { seat -> after.turn == seat && after.notice != before.notice && after.notice?.text?.startsWith(STOLE) == true },
-        count("Trades made") { seat -> before.phase == Phase.Playing && (move == Say.bank && this.seat == seat || (move as? Move.Point)?.let { this.seat == seat || it.seat == seat } == true) },
+        count("Trades made") { seat -> seat in before.traders(this.seat, move) },
         count("Knights played") { seat -> after.knights[seat.index] > before.knights[seat.index] },
         atTheEnd("Longest road") { seat -> longestRoad(seat) },
         rounds = Rounds("turn", label = "Points after each turn", points = { state -> state.seats.associate { setOf(it) to state.points(it) } }) {

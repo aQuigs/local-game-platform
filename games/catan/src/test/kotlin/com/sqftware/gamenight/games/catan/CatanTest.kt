@@ -30,7 +30,7 @@ class CatanTest : GameContract<CatanState>(Catan) {
 /**
  * A player that comes to the end, by the island and its own cards: it builds a city before a settlement, each where the numbers come up most, then
  * buys a development card, and builds a road toward a corner it could settle once it has none. It plays what it holds, robs others, trades with the
- * bank for what it lacks, and now and then offers the others a card for one, which they accept.
+ * bank for what it lacks, and now and then offers the others a card for one, asking one of them or trading with whoever accepts.
  */
 private fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random): Move {
     val plays = moves.filterIsInstance<Move.Play>()
@@ -78,6 +78,7 @@ private fun CatanState.trading(seat: Seat, moves: List<Move>, random: Random): M
     return when {
         Say.bank in moves -> Say.bank
         trade.accepted.isNotEmpty() -> Move.Point(trade.accepted.first())
+        isOffered && trade.putTo == null && random.nextBoolean() -> moves.filterIsInstance<Move.Point>().random(random)
         given.isNotEmpty() && trade.asked.isEmpty() && missing.isNotEmpty() -> Move.Flip(Piles.stack(missing.first()), Piles.stack(missing.first()))
         given.isEmpty() && setOut != null && missing.isNotEmpty() && tradable != null -> setOut.copy(positions = hand(seat).indices.filter { hand(seat)[it] == tradable }.take(ratio(seat, tradable)))
         given.isEmpty() && setOut != null && missing.isNotEmpty() && spare.isNotEmpty() && random.nextInt(20) == 0 -> setOut.copy(positions = listOf(hand(seat).indexOf(spare.random(random))))
