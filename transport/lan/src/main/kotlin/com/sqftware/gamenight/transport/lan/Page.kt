@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Property
 import com.sqftware.gamenight.table.StandingTower
+import com.sqftware.gamenight.table.Spots
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.TowerPicture
@@ -95,7 +96,7 @@ private val FILES = mapOf(
     "replay.js" to ContentType.Text.JavaScript,
 )
 
-private val PICTURES = listOf("agents", "alley", "alleyparts", "arrow", "baccaratadded", "balderdashlogo", "blocks", "boobytrap", "cars", "catseyes", "cliff", "climber", "crapsadded", "crossings13", "crossings19", "crossings9", "desk", "deskfinger", "deskgoal", "deskhands", "dial", "dimples", "field", "goldballs", "headshots", "hippos", "kerplunk", "mahjong", "maze", "mazeballs", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "plinko", "plinkochip", "pond", "popdie", "popdome", "pouch", "ringmarbles", "roulettebowl", "roulettewheel", "roulettewheelsingle", "sleeper", "sleeperbutton", "sleeperup", "soldiers", "springbar", "springcoil", "springdiscs", "springtray", "tallblocks", "thumbprint", "towerbase", "towerdrum", "towerout", "towerrise", "towertop", "tubebase", "tubeblue", "tubepurple", "tubeyellow", "twisterarrow", "twisterhands", "twisterlogo", "twisterspinner", "wheel", "yard", "yardparts") + (PrintedBoard.entries - PrintedBoard.STUDIO + Print.sheets.keys + TokenSheet.entries).map { it.name.lowercase() }
+private val PICTURES = listOf("agents", "alley", "alleyparts", "arrow", "baccaratadded", "balderdashlogo", "blocks", "boobytrap", "cars", "catseyes", "cliff", "climber", "crapsadded", "crossings13", "crossings19", "crossings9", "desk", "deskfinger", "deskgoal", "deskhands", "dial", "dimples", "field", "goldballs", "headshots", "hippos", "kerplunk", "mahjong", "maze", "mazeballs", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "plinko", "plinkochip", "pond", "popdie", "popdome", "pouch", "ringmarbles", "roulettebowl", "roulettewheel", "roulettewheelsingle", "sleeper", "sleeperbutton", "sleeperup", "soldiers", "springbar", "springcoil", "springdiscs", "springtray", "tallblocks", "thumbprint", "towerbase", "towerdrum", "towerout", "towerrise", "towertop", "tubebase", "tubeblue", "tubepurple", "tuberim", "tubeyellow", "twisterarrow", "twisterhands", "twisterlogo", "twisterspinner", "wheel", "yard", "yardparts") + (PrintedBoard.entries - PrintedBoard.STUDIO + Print.sheets.keys + TokenSheet.entries).map { it.name.lowercase() }
 
 private val FONTS = listOf("jost.ttf", "chonburi.ttf")
 
@@ -198,8 +199,11 @@ private fun recordings(): ByteArray {
 private val prints get() = """
     export const PRINTS = { ${Print.sheets.entries.joinToString { (deck, prints) -> "$deck: { ${prints.joinToString { "$it: \"${it.word}\"" }} }" }} };
     export const ALL_FACE = [${Deck.entries.filter { it.isAllFace }.joinToString { "'$it'" }}];
-    export const TOKENS = { room: ${TokenSheet.ROOM}, sheets: [${TokenSheet.entries.joinToString { "['${it.name.lowercase()}', ${it.columns}, ${it.rows}, ${it.breadth}]" }}] };
+    export const TOKENS = { room: ${TokenSheet.ROOM}, sheets: [${TokenSheet.entries.joinToString { "['${it.name.lowercase()}', ${it.columns}, ${it.rows}, ${it.breadth}, ${it.spots?.written}]" }}] };
 """.trimIndent()
+
+// Its spots as far as a few past its spaces, the last of which stands for any further
+private val Spots.written get() = "{ tall: $tall, space: $space, middles: [${(0..spaces.size + 2).joinToString { at(it).let { (x, y) -> "[$x, $y]" } }}] }"
 
 private val Map<String, Outline>.written get() = entries.joinToString { (name, outline) -> "'$name': [${outline.corners.joinToString { (x, y) -> "[$x, $y]" }}]" }
 

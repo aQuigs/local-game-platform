@@ -301,6 +301,7 @@ enum class Glow {
  * that is not the table's. [turned] is how pieces of the seat's hand would lie on it, by their positions there, where that is not as they are held.
  * [paid] is what the bet on it has just won, for which a table celebrates. Where it [playsAtTouch], a touch on a piece that can go only one way, alone, sends it there, or one of those alike there, with no button to press.
  * [via] are the cells of a board that its piece has just come by, in order, on its way here: it is seen to [glide] along them, as down a chute.
+ * [spaces] are what is printed for its pieces to lie on, each on the first free one alike, on a player's card where they lie [on] one.
  */
 @Serializable
 data class PileView(
@@ -324,9 +325,14 @@ data class PileView(
     val paid: Int = 0,
     val playsAtTouch: Boolean = false,
     val via: List<PilePlace.Cell> = emptyList(),
+    val spaces: List<Piece> = emptyList(),
+    val on: Token? = null,
 ) {
-    /** The place along a row of each piece in turn. */
-    val places: List<Int> get() = filledPlaces(pieces.size, gaps)
+    /** The place along a row of each piece in turn: of a row with [spaces], the first of those free that is printed as it looks from behind, or else past them all. */
+    val places: List<Int> get() = if (spaces.isEmpty()) filledPlaces(pieces.size, gaps) else spacedPlaces(pieces, spaces)
+
+    /** How many places along a row it takes. */
+    val breadth: Int get() = maxOf(pieces.size + gaps.size, spaces.size, places.maxOrNull()?.plus(1) ?: 0)
 
     /** These [positions] with all that goes along: in a fan, whatever lies on them. */
     fun carried(positions: Collection<Int>): List<Int> = if (layout == PileLayout.FAN && positions.isNotEmpty()) pieces.indices.drop(positions.min()) else positions.toList()
@@ -349,6 +355,13 @@ fun glide(from: PilePlace.Cell, via: List<PilePlace.Cell>, to: PilePlace.Cell): 
 fun List<PileView>.laid(across: Int, top: Int = 0) = mapIndexed { index, pile -> pile.copy(place = PilePlace.Cell(index % across, top + index / across, Shade.CHOICE)) }
 
 internal fun filledPlaces(pieces: Int, gaps: Set<Int>): List<Int> = (0 until pieces + gaps.size) - gaps
+
+private fun spacedPlaces(pieces: List<Piece?>, spaces: List<Piece>): List<Int> {
+    val free = spaces.indices.toMutableList()
+    var past = spaces.size
+
+    return pieces.map { piece -> free.firstOrNull { spaces[it] == ((piece as? Token)?.back ?: piece) }?.also(free::remove) ?: past++ }
+}
 
 /** A line of table talk about where the game stands, such as who won the round; [seat] is whom it is about, if anyone. [sound] is heard with it. One that [isPassing], as a count still on its way up, is not kept once more is said. */
 @Serializable

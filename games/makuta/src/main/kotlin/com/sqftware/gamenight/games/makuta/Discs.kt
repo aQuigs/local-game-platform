@@ -134,6 +134,9 @@ enum class Toa(val title: String, val elder: Elder) {
     ;
 
     val pawn get() = Token(TokenSheet.MAKUTAPAWNS.picture(ordinal), title)
+
+    /** The card that what they carry lies on. */
+    val card get() = Token(TokenSheet.MAKUTACARDS.picture(ordinal), "$title's card")
 }
 
 /** The white die that everyone starts with, and those that Kanohi Kakama and Kaukau give. */
