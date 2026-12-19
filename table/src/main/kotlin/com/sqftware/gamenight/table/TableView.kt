@@ -299,7 +299,7 @@ enum class Glow {
  * of its positions, where an empty cell of a board has the first. [secret] is what its seat sees in place of [pieces] while it
  * peeks, where there is more to see: on the device's screen those lie as anyone nearby may see them. [deck] is what its cards are of, where
  * that is not the table's. [turned] is how pieces of the seat's hand would lie on it, by their positions there, where that is not as they are held.
- * [paid] is what the bet on it has just won, for which a table celebrates. Where it [playsAtTouch], a touch on a piece that can go only one way, alone, sends it there, with no button to press.
+ * [paid] is what the bet on it has just won, for which a table celebrates. Where it [playsAtTouch], a touch on a piece that can go only one way, alone, sends it there, or one of those alike there, with no button to press.
  * [via] are the cells of a board that its piece has just come by, in order, on its way here: it is seen to [glide] along them, as down a chute.
  */
 @Serializable

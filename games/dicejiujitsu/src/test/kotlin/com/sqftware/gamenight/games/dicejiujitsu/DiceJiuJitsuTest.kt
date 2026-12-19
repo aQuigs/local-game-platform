@@ -23,8 +23,11 @@ import com.sqftware.gamenight.games.dicejiujitsu.Sort.TWENTY
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.atOnce
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.offered
@@ -141,9 +144,13 @@ class DiceJiuJitsuTest {
 
     private fun DiceJiuJitsuState.seen(pile: PileId, by: Seat) = DiceJiuJitsu.view(this, by).piles.single { it.id == pile }.pieces
 
-    /** [seat] picks a die, of those before it, for [thrower]. */
-    private fun DiceJiuJitsuState.picks(seat: Seat, sort: Sort, thrower: Seat = seat) =
-        plays(seat, Move.Play(hand(seat), listOf(seen(hand(seat), by = seat).indexOf(sort.unthrown)), dice(thrower), word = if (thrower == seat) "Throw" else "Throw theirs"))
+    /** [seat] picks a die, of those before it, for [thrower], and once all are picked they are thrown. */
+    private fun DiceJiuJitsuState.picks(seat: Seat, sort: Sort, thrower: Seat = seat) = plays(seat, pick(seat, sort, thrower)).let { if (it.step == Step.Picked) it.onward() else it }
+
+    private fun DiceJiuJitsuState.pick(seat: Seat, sort: Sort, thrower: Seat = seat) =
+        moves(seat).filterIsInstance<Move.Play>().single { it.to == dice(thrower) && it.positions == listOf(seen(hand(seat), by = seat).indexOf(sort.unthrown)) }
+
+    private fun DiceJiuJitsuState.premoves(seat: Seat) = DiceJiuJitsu.premoves(this, seat)
 
     /** The dice that [seat] may pick. */
     private fun DiceJiuJitsuState.offered(seat: Seat): List<Sort> =
@@ -162,10 +169,49 @@ class DiceJiuJitsuTest {
         assertEquals(listOf(TWENTY.showing("")) to listOf(null), one.seen(dice(a), by = a) to one.seen(dice(a), by = b))
         assertEquals(emptyList<Move>(), one.moves(a))
 
-        val thrown = one.picks(b, TWELVE)
+        val picked = one.plays(b, one.pick(b, TWELVE))
+        assertEquals("both lie a moment first", listOf(TWELVE.showing("")) to listOf(null), picked.seen(dice(b), by = b) to picked.seen(dice(b), by = a))
+
+        val thrown = picked.onward()
         assertEquals(listOf(TWENTY, TWELVE), listOf(a, b).map { thrown.side(it).thrown.single().sort })
         assertEquals(thrown.seen(dice(a), by = a), thrown.seen(dice(a), by = b))
         assertTrue(TWENTY !in thrown.side(a).hat)
+    }
+
+    @Test
+    fun aPickLiesBlankAtOnceAsTheHostThenShowsItWhetherItIsFirstOrLast() {
+        fun DiceJiuJitsuState.shown(seat: Seat, view: TableView = DiceJiuJitsu.view(this, seat)) =
+            view.piles.filter { it.id == hand(seat) || it.id == dice(seat) }.map { it.pieces to it.counts }
+        fun DiceJiuJitsuState.assertAtOnce(seat: Seat, sort: Sort) {
+            val move = pick(seat, sort)
+            val view = DiceJiuJitsu.view(this, seat)
+
+            assertTrue(DiceJiuJitsu.showsAtOnce(move, view))
+            assertEquals(plays(seat, move).shown(seat), shown(seat, checkNotNull(view.atOnce(move)).view))
+        }
+        val start = DiceJiuJitsu.start(2, Rules.DEFAULT, seed = 1)
+
+        start.assertAtOnce(a, TWENTY)
+        start.picks(a, TWENTY).assertAtOnce(b, TWELVE)
+    }
+
+    @Test
+    fun theNextBoutsDieIsSetAsideOnlyWhileThisOneMayYetEndInAPlainWin() {
+        val waiting = DiceJiuJitsu.start(2, Rules.DEFAULT, seed = 1).picks(a, TWENTY)
+        assertEquals("still to pick", emptyList<Premove>(), waiting.premoves(b))
+        assertEquals(waiting.seen(hand(a), by = a).size, waiting.premoves(a).size)
+
+        fun listed(one: Thrown, two: Thrown) = bout(side(one), side(two)).run { listOf(a, b).map { premoves(it).isNotEmpty() } }
+        assertEquals("but the winner's, who collects first", listOf(false, true), listed(TWENTY at 7, FOUR at 1))
+        assertEquals("a war", listOf(false, false), listed(FOUR at 4, LARGE_RED at 4))
+        assertEquals("a king", listOf(false, false), listed(CARDS at "K", FOUR at 1))
+        assertEquals("the other's vowel", listOf(true, false), listed(TWELVE at 5, LETTERS at "A"))
+
+        val war = bout(side(FOUR at 4), side(LARGE_RED at 4)).onward()
+        assertEquals("which no premove covers", setOf("Throw again"), war.moves(a).map { (it as Move.Play).word }.toSet())
+
+        val won = bout(side(TWENTY at 7), side(FOUR at 1)).onward()
+        assertEquals("what the next bout offers", won.plays(a, collect).moves(b), won.premoves(b).map { it.first })
     }
 
     @Test
@@ -354,6 +400,7 @@ class DiceJiuJitsuTest {
         val picked = king.picks(a, FOUR, thrower = b)
         assertEquals(listOf(FOUR.showing("")), picked.seen(dice(b), by = a))
         assertEquals(plenty to emptyList<Sort>(), picked.offered(a) to picked.offered(b))
+        assertEquals("until it is thrown", listOf(FOUR.showing("")), picked.plays(a, picked.pick(a, TWENTY)).seen(dice(b), by = a))
         assertEquals(listOf(FOUR), picked.picks(a, TWENTY).side(b).thrown.map { it.sort })
     }
 

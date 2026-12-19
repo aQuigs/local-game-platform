@@ -15,8 +15,9 @@ function paddingOf({ pieces, gaps = [] }) {
     return padding;
 }
 
-/** Without the pieces at `positions`, as the app's `PileView.without`: a row on another leaves their places empty, a rack keeps its width, and any other closes up. */
-function without(pile, positions) {
+/** Without one of the pieces at each of `named`, as the app's `PileView.without`: where it was the only one, a row on another leaves its place empty, a rack keeps its width, and any other closes up. */
+function without(pile, named) {
+    const positions = named.filter((at) => (pile.counts?.[at] ?? 1) === 1);
     const kept = (list) => list?.filter((_, at) => !positions.includes(at));
     const empty = (list) => [...list.keys()].filter((at) => list[at]);
     const { glow, turned, ...rest } = pile;
@@ -37,7 +38,7 @@ function without(pile, positions) {
             : empty(tidy),
         faded: pile.faded?.filter((at) => !positions.includes(at)).map((at) => at - positions.filter((each) => each < at).length),
         rolls: kept(pile.rolls),
-        counts: kept(pile.counts),
+        counts: kept(pile.counts?.map((count, at) => (named.includes(at) ? count - 1 : count))),
     };
 }
 
@@ -50,8 +51,8 @@ function moved(view, from, named, to) {
 
     // As the view says each would lie there, where that is not as it is held
     const moving = positions.map((at) => source.pieces[at] && (target.turned?.[at] ?? source.pieces[at]));
-    // How many of those alike go, only the rules can tell
-    if (moving.some((piece) => !piece) || keyOf(from) === keyOf(to) || !moving.length || positions.some((at) => (source.counts?.[at] ?? 1) > 1)) return undefined;
+    // How many of those alike go, only the rules can tell, but for a touch, which sends one
+    if (moving.some((piece) => !piece) || keyOf(from) === keyOf(to) || !moving.length || (!source.playsAtTouch && positions.some((at) => (source.counts?.[at] ?? 1) > 1))) return undefined;
 
     const left = source.layout === 'SUPPLY' ? source : without(source, positions);
     const start = target.pieces.length + (target.gaps?.length ?? 0) - paddingOf(target);

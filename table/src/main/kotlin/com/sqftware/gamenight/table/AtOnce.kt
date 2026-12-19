@@ -27,8 +27,8 @@ private fun TableView.moved(from: PileId, named: List<Int>, to: PileId): AtOnce?
     val positions = source.carried(named)
     // As the view says each would lie there, where that is not as it is held
     val moving = positions.map { source.pieces.getOrNull(it)?.let { piece -> target.turned[it] ?: piece } ?: return null }
-    // How many of those alike go, only the rules can tell
-    if (from == to || moving.isEmpty() || positions.any { source.counts.getOrElse(it) { 1 } > 1 }) return null
+    // How many of those alike go, only the rules can tell, but for a touch, which sends one
+    if (from == to || moving.isEmpty() || !source.playsAtTouch && positions.any { source.counts.getOrElse(it) { 1 } > 1 }) return null
 
     val left = if (source.layout == PileLayout.SUPPLY) source else source.without(positions)
     val bets = moving.filterIsInstance<CasinoChip>()
@@ -52,10 +52,11 @@ private fun TableView.moved(from: PileId, named: List<Int>, to: PileId): AtOnce?
 private val PileView.padding: Int get() = (pieces.size + gaps.size - 1 downTo 0).takeWhile { it in gaps }.count()
 
 /**
- * Without the pieces at [positions]. A row on another leaves their places empty, as each lies on its own, a rack closes up as wide as it was,
- * and any other closes up with no empty place at either end or beside another, as between suits.
+ * Without one of the pieces at each of [named], which leaves its place empty where it was the only one. A row on another leaves those empty,
+ * as each lies on its own, a rack closes up as wide as it was, and any other closes up with no empty place at either end or beside another, as between suits.
  */
-private fun PileView.without(positions: List<Int>): PileView {
+private fun PileView.without(named: List<Int>): PileView {
+    val positions = named.filter { counts.getOrElse(it) { 1 } == 1 }
     fun <T> List<T>.kept() = filterIndexed { at, _ -> at !in positions }
     fun List<Boolean>.empty() = indices.filterTo(mutableSetOf()) { this[it] }
     val left = pieces.kept()
@@ -73,7 +74,7 @@ private fun PileView.without(positions: List<Int>): PileView {
         },
         faded = (faded - positions.toSet()).mapTo(mutableSetOf()) { at -> at - positions.count { it < at } },
         rolls = rolls.kept(),
-        counts = counts.kept(),
+        counts = counts.mapIndexed { at, count -> if (at in named) count - 1 else count }.kept(),
         glow = emptyMap(),
         turned = emptyMap(),
     )

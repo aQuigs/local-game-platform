@@ -14,6 +14,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -30,6 +31,7 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * A seat's dice: the [hat] it throws from, the [graveyard] that goes into the hat once that is empty, and what it has [thrown] in this
@@ -43,6 +45,9 @@ data class Side(val hat: List<Sort>, val graveyard: List<Sort> = emptyList(), va
 sealed interface Step {
     /** The seats that are [due] another throw each need a die picked. */
     data class Picking(val due: Set<Seat>) : Step
+
+    /** Every die is picked, and lies on the table a moment before it is thrown. */
+    data object Picked : Step
 
     data object Rolling : Step
 
@@ -154,6 +159,7 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
 
     override fun onward(state: DiceJiuJitsuState): DiceJiuJitsuState? = with(state) {
         when (step) {
+            Step.Picked -> thrownAsPicked()
             Step.Rolling -> judged()
             Step.LastResort -> afterLastResort()
             is Step.Calling -> if (step.isThrown) called(step) else null
@@ -175,8 +181,25 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
 
     private fun Change<DiceJiuJitsuState>.winsBout(seat: Seat) = moveOf(seat) in boutEnds
 
-    // Only the host knows what a thrown die shows, where a taken one goes, and whether a call is the last, which throws the dice
-    override fun showsAtOnce(move: Move, view: TableView) = move !is Move.Play
+    override fun pause(state: DiceJiuJitsuState) = if (state.step == Step.Picked) 400.milliseconds else super.pause(state)
+
+    // A picked die lies there as the view says, but only the host knows where a taken one goes, and whether a call is the last, which throws the dice
+    override fun showsAtOnce(move: Move, view: TableView) = move is Move.Play && move.positions.all { it in view.pile(move.to)?.turned.orEmpty() }
+
+    // The die for the next bout, set aside until this one is won, but not once it goes on, as to a war, or a card wins it, which changes what is picked from
+    override fun premoves(state: DiceJiuJitsuState, seat: Seat): List<Premove> = with(state) {
+        val next = when (step) {
+            is Step.Picking -> takeIf { toPickFor(seat) == null }
+            Step.Picked -> this
+            Step.Rolling -> return premoves(judged(), seat)
+            is Step.Won -> collected(step.by).takeIf { seat != step.by && it.step is Step.Picking }
+            else -> null
+        }
+        // From the hat it sees, and the next bout throws from
+        if (next == null || listOf(this, next).any { it.squareOff != null || it.king != null }) return emptyList()
+
+        sortsFor(seat).indices.map { Premove(pick(seat, it)) }
+    }
 
     override fun view(state: DiceJiuJitsuState, seat: Seat): TableView {
         val piles = both.flatMap { owner ->
@@ -210,8 +233,8 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
     /** What [seat] has to choose from: the dice of a hat, each sort once, or in calling the faces of a die. */
     private fun DiceJiuJitsuState.rack(seat: Seat): PileView {
         val die = (step as? Step.Calling)?.dice?.get(seat.other)
-        val hat = side(source(toPickFor(seat) ?: seat)).hat.let { hat -> side(seat).pick?.let { hat - it } ?: hat }
-        val sorts = hat.distinct().sorted()
+        val hat = hatFor(seat)
+        val sorts = sortsFor(seat)
 
         return if (die == null) {
             pile(hand(seat), "Hat", PileLayout.SPREAD, sorts.map { it.unthrown }).copy(counts = sorts.map { sort -> hat.count { it == sort } }, playsAtTouch = true)
@@ -224,9 +247,18 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
         val (_, _, thrown, pick) = side(owner)
         val call = (step as? Step.Calling)?.takeIf { owner != seat && !it.isThrown }?.let { calling -> calling.calls[seat]?.let { calling.dice.getValue(owner).showing(it) } }
         val picked = if (pick == null) listOfNotNull(call) else listOf(pick.showing("").takeIf { owner == seat || king == seat })
+        val blank = if (toPickFor(seat) == owner) sortsFor(seat).withIndex().associate { (at, sort) -> at to sort.showing("") } else emptyMap()
 
-        return pile(dice(owner), "", PileLayout.ROW, thrown.map { it.sort.showing(it.face) } + picked).copy(place = PilePlace.InMiddle, rolls = thrown.map { 1 })
+        return pile(dice(owner), "", PileLayout.ROW, thrown.map { it.sort.showing(it.face) } + picked).copy(place = PilePlace.InMiddle, rolls = thrown.map { 1 }, turned = blank)
     }
+
+    /** The hat that [seat] picks from now, but for the die it has picked from it. */
+    private fun DiceJiuJitsuState.hatFor(seat: Seat) = side(source(toPickFor(seat) ?: seat)).hat.let { hat -> side(seat).pick?.let { hat - it } ?: hat }
+
+    /** Each sort of that hat once, in the order [seat] sees them, by which its moves name them. */
+    private fun DiceJiuJitsuState.sortsFor(seat: Seat) = hatFor(seat).distinct().sorted()
+
+    private fun pick(seat: Seat, at: Int, thrower: Seat = seat, word: String = "Throw") = Move.Play(hand(seat), listOf(at), dice(thrower), word = word)
 
     private fun DiceJiuJitsuState.side(seat: Seat) = sides.getValue(seat)
 
@@ -239,6 +271,8 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
     private val DiceJiuJitsuState.isOrdinary get() = squareOff == null && sides.values.any { it.thrown.size == 1 }
 
     private val DiceJiuJitsuState.isWar get() = sides.values.all { it.thrown.size > 1 }
+
+    private val DiceJiuJitsuState.isUnderWay get() = sides.values.any { it.thrown.isNotEmpty() }
 
     private fun DiceJiuJitsuState.mayPick(sort: Sort) = squareOff == null || rules[cardsOption] || sort != Sort.CARDS
 
@@ -268,26 +302,34 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
 
     private fun DiceJiuJitsuState.picks(seat: Seat): List<Choice<DiceJiuJitsuState>> {
         val thrower = toPickFor(seat) ?: return emptyList()
-        val sorts = side(source(thrower)).hat.distinct().sorted()
+        val sorts = sortsFor(seat)
+        // Only a bout's first die from its own hat may be a premove, so any other is worded apart, as a slow line may skip what drops one
+        val word = when {
+            thrower != seat -> "Throw theirs"
+            squareOff != null || isUnderWay -> "Throw again"
+            else -> "Throw"
+        }
 
         return sorts.filter { mayPick(it) }.map { sort ->
-            Move.Play(hand(seat), listOf(sorts.indexOf(sort)), dice(thrower), word = if (thrower == seat) "Throw" else "Throw theirs").then {
+            pick(seat, sorts.indexOf(sort), thrower, word).then {
                 val picked = with(thrower) { copy(pick = sort) }
 
-                if (thrower == seat) picked.copy(king = null).thrownOnceAllArePicked() else picked.copy(said = Notice("now picks their own die", seat))
+                if (thrower == seat) picked.pickedOnceAllAre() else picked.copy(said = Notice("now picks their own die", seat))
             }
         }
     }
 
-    private fun DiceJiuJitsuState.thrownOnceAllArePicked(): DiceJiuJitsuState {
-        val due = (step as Step.Picking).due.toList()
-        val picks = due.mapNotNull { side(it).pick }
+    private fun DiceJiuJitsuState.pickedOnceAllAre() = if ((step as Step.Picking).due.all { side(it).pick != null }) copy(step = Step.Picked) else this
 
-        return when {
-            picks.size < due.size -> this
-            squareOff != null && picks.size > 1 && picks.distinct().size == 1 && side(squareOff).hat.count { it == picks.first() } == 1 ->
-                with(squareOff) { copy(hat = hat - picks.first(), graveyard = graveyard + picks.first()) }.cleared().copy(said = Notice("Both picked the same die, so nobody gets it")).next()
-            else -> throwing(due.zip(picks).toMap()).copy(step = Step.Rolling, said = null)
+    // A king sees the die it picked for the other until it is thrown
+    private fun DiceJiuJitsuState.thrownAsPicked(): DiceJiuJitsuState = copy(king = null).run {
+        val picks = both.mapNotNull { seat -> side(seat).pick?.let { seat to it } }.toMap()
+        val same = picks.values.distinct().singleOrNull()
+
+        if (squareOff != null && picks.size > 1 && same != null && side(squareOff).hat.count { it == same } == 1) {
+            with(squareOff) { copy(hat = hat - same, graveyard = graveyard + same) }.cleared().copy(said = Notice("Both picked the same die, so nobody gets it")).next()
+        } else {
+            throwing(picks).copy(step = Step.Rolling, said = null)
         }
     }
 
@@ -295,9 +337,8 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
     private fun DiceJiuJitsuState.picking(due: Set<Seat>): DiceJiuJitsuState {
         val owners = due.map { source(it) }.distinct()
         val filled = owners.fold(this) { state, owner -> state.with(owner) { if (hat.isEmpty()) copy(hat = graveyard, graveyard = emptyList()) else this } }
-        val underWay = sides.values.any { it.thrown.isNotEmpty() }
         // Only to begin with can both seats have the same die to pick
-        val out = owners.firstOrNull { owner -> filled.side(owner).hat.count { mayPick(it) } < if (underWay) due.count { source(it) == owner } else 1 }
+        val out = owners.firstOrNull { owner -> filled.side(owner).hat.count { mayPick(it) } < if (isUnderWay) due.count { source(it) == owner } else 1 }
 
         return when {
             squareOff != null && filled.side(squareOff).hat.run { isNotEmpty() && all { it == Sort.CARDS } } ->

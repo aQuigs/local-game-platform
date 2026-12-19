@@ -58,6 +58,15 @@ class AtOnceTest {
     }
 
     @Test
+    fun aTouchSendsOneOfThoseAlike() {
+        val touched = view.copy(piles = view.piles.map { if (it.id == army) it.copy(playsAtTouch = true) else it })
+        val made = checkNotNull(touched.atOnce(Move.Play(army, listOf(0), heap)))
+
+        assertEquals(listOf(six) to listOf(2), made.view.pile(army)?.let { it.pieces to it.counts })
+        assertEquals(listOf(six, six), made.view.pile(heap)?.pieces)
+    }
+
+    @Test
     fun aRowClosesUpWithOneEmptyPlaceBetweenThoseLeftAndNoneAtItsEnds() {
         val made = checkNotNull(view.atOnce(Move.Play(row, listOf(1), heap)))
 
