@@ -1,3 +1,5 @@
+import java.time.Duration
+
 plugins {
     id("gamenight.kotlin-module")
 }
@@ -14,6 +16,8 @@ tasks.withType<Test>().configureEach {
     jvmArgs("-XX:ActiveProcessorCount=2")
     // A night keeps all that its phones were sent, which is a lot when a game with a big board goes on and on
     maxHeapSize = "1g"
+    // Every game in the catalog plays its nights here, so a run grows with each game added, past the limit a hung test is given
+    timeout = Duration.ofMinutes(15)
     // So that a run is a fresh one whenever what it is asked to play changes
     listOf("NIGHTS", "FIRST_NIGHT").forEach { inputs.property(it, providers.environmentVariable(it).orElse("")) }
     // As many nights as were asked for take as long as they take

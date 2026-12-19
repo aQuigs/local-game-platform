@@ -42,7 +42,7 @@ export const MOST = 1000;
 export const isSame = (one, other) => JSON.stringify(one) === JSON.stringify(other);
 
 /** Whether a seat offered `offered` may make `move`, as the app's `Move.covers` has it. */
-export const covers = (offered, move) => ({ roll: coversRoll, write: coversWritten, flick: coversFlick, press: coversPress, shoot: coversShoot, tilt: coversTilt, arrange: coversArranged }[offered.type] ?? coversOther)(offered, move);
+export const covers = (offered, move) => ({ roll: coversRoll, write: coversWritten, flick: coversFlick, press: coversPress, shoot: coversShoot, tilt: coversTilt, hold: coversHold, arrange: coversArranged }[offered.type] ?? coversOther)(offered, move);
 
 const coversRoll = (offered, move) => move.type === 'roll' && keyOf(offered.pile) === keyOf(move.pile) && (move.kept ?? []).every((position) => offered.kept?.includes(position));
 const coversFlick = (offered, move) => move.type === 'flick' && keyOf(offered.pile) === keyOf(move.pile) && Math.abs(move.aside) <= FASTEST && move.ahead >= SLOWEST && move.ahead <= FASTEST;
@@ -52,6 +52,7 @@ const coversShoot = (offered, move) => move.type === 'shoot' && keyOf(offered.pi
     && isWithin(move.from ?? 0, 0, ALONG - 1) && isWithin(move.behind ?? 0, 0, ALONG - 1);
 const isWithin = (value, least, most) => Number.isInteger(value) && value >= least && value <= most;
 const coversTilt = (offered, { type, pile, aside = 0, ahead = 0 }) => type === 'tilt' && keyOf(offered.pile) === keyOf(pile) && Math.abs(aside) <= MOST && Math.abs(ahead) <= MOST;
+const coversHold = (offered, { type, pile }) => type === 'hold' && keyOf(offered.pile) === keyOf(pile);
 const coversArranged = ({ pieces, to }, { type, from, positions, to: onto, most, word }) => type === 'play' && most === 1 && !word && positions.length === 1
     && keyOf(onto) !== keyOf(from) && to.some((pile) => keyOf(pile) === keyOf(onto)) && pieces.some(({ pile, position }) => pieceAt(pile, position) === pieceAt(from, positions[0]));
 const isOf = (offered, write) => isSame({ ...offered, text: '' }, { ...write, text: '' });
@@ -123,6 +124,7 @@ export class Offer {
         [this.shoot] = kind('shoot');
         [this.tilt] = kind('tilt');
         this.spots = kind('touch');
+        [this.hold] = kind('hold');
         const typed = this.write && isOf(this.write, chosen) ? chosen : this.write;
         this.typed = typed && { ...typed, text: typed.text ?? '' };
         const written = typed && { ...this.typed, text: this.typed.text.trimEnd() };

@@ -10,12 +10,12 @@ let chosen = null;
 const offered = () => new Offer(shown.view, shown.moves, picked, chosen, true);
 
 function told(offer) {
-    const { sources, lifts, says, inPlace, keys, write, typed, written: whole, flick, presses, shoot, tilt, spots, pressed, bid, scores, score, keeps, staysPicked, points, touchesPiles, pick, ready, rolling, onlyTurn, turns, turn, touches } = offer;
+    const { sources, lifts, says, inPlace, keys, write, typed, written: whole, flick, presses, shoot, tilt, hold, spots, pressed, bid, scores, score, keeps, staysPicked, points, touchesPiles, pick, ready, rolling, onlyTurn, turns, turn, touches } = offer;
     const piles = shown.view.piles.map(({ id, pieces }) => [keyOf(id), pieces]).filter(([pile]) => sources.has(pile));
     const ofEach = (member) => Object.fromEntries(piles.map(([pile, pieces]) => [pile, pieces.map((_, position) => offer[member](pile, position))]));
 
     return {
-        sources: [...sources].sort(), lifts: [...lifts].sort(), says, inPlace: Object.fromEntries(inPlace), keys: [...keys.values()], write, typed, written: whole, flick, presses, shoot, tilt, spots, pressed, bid, scores: [...scores.values()], score, keeps, staysPicked, points: [...points.values()], touchesPiles, rolling, onlyTurn, turns, turn,
+        sources: [...sources].sort(), lifts: [...lifts].sort(), says, inPlace: Object.fromEntries(inPlace), keys: [...keys.values()], write, typed, written: whole, flick, presses, shoot, tilt, hold, spots, pressed, bid, scores: [...scores.values()], score, keeps, staysPicked, points: [...points.values()], touchesPiles, rolling, onlyTurn, turns, turn,
         canPlay: ofEach('canPlay'), canTouch: ofEach('canTouch'), isPicked: ofEach('isPicked'), swap: ofEach('swap'), turning: ofEach('turning'), playing: ofEach('playing'),
         pick: pick && { from: pick.from, positions: [...pick.positions].sort((a, b) => a - b) },
         ready: Object.fromEntries(ready), touches: Object.fromEntries(touches), shows: Object.fromEntries([...touches].map(([pile, move]) => [pile, offer.shows(move)])),

@@ -1,5 +1,7 @@
+import { TIPPED } from './swing.js';
+
 // What is heard of the pieces, worked out as the app's `moves` (TableCues.kt) does: a change to one is a change to both, as HeardAlikeTest
-// makes sure. It imports nothing, since that runs it without the rest of the page
+// makes sure. It imports only what needs no page, since that runs it without one
 
 const RACKED = ['NUMBER_TILE', 'MAHJONG_TILE', 'LETTER_TILE', 'IVORY_TILE', 'TRIOMINO'];
 
@@ -170,13 +172,17 @@ export function beats(prop) {
     return [...hits(prop).map((at) => [type === 'tower' ? motor(turning(prop) - at) : STRUCK[type] ?? 'PROP_HIT', at]), ...(prop.tune ? [[prop.tune, 0]] : [])];
 }
 
-/** What is heard of the marbles of a tube, of chips that bets were paid, of what a board that glides from one view to the next is seen to do as it glides, and of lenses as they start to buzz, each with when, as the app's `later`. */
-export function later(was, shown) {
-    const [before, now] = comparable(was, shown);
+/**
+ * What is heard of the marbles of a tube, of chips that bets were paid, of what a board that glides from one view to the next is seen to do as it glides, and of lenses as they start to buzz, each with when, as the app's `later`.
+ * But nothing of a pile that its seat was `offered` to hold, whose own screen moves it and is heard as it does.
+ */
+export function later(was, shown, offered = []) {
+    const held = offered.filter(({ type }) => type === 'hold').map(({ pile }) => write(pile));
+    const [before, now] = comparable(was, shown).map((view) => ({ ...view, piles: view.piles.filter(({ id }) => !held.includes(write(id))) }));
     const [were, are] = [before, now].map(({ piles }) => piles.flatMap(({ pieces }) => pieces).filter((piece) => piece?.type === 'tube'));
     const struck = are.filter((tube) => !were.some((one) => write(one) === write(tube))).flatMap((tube) => tube.hits ?? []);
 
-    const gliding = Object.entries({ alley: alleyHeard, ring: ringHeard, maze: mazeHeard, pond: pondHeard }).flatMap(([type, heard]) => wholes(type, before, now).flatMap(([then, it]) => heard(then, it)));
+    const gliding = Object.entries({ alley: alleyHeard, ring: ringHeard, maze: mazeHeard, pond: pondHeard, monkeys: monkeysHeard }).flatMap(([type, heard]) => wholes(type, before, now).flatMap(([then, it]) => heard(then, it)));
 
     return [...struck.map((at) => ['MARBLE_STRUCK', at]), ...(paid(before, now).length > 0 ? [['CHIPS_MOVED', GOES_ON]] : []), ...new Map(gliding.map((it) => [it.join(), it])).values(),
         ...wholes('lenses', before, now).filter(([then, lenses]) => lenses.isBuzzing && !then.isBuzzing).map(() => ['RAZZ', 0])];
@@ -273,6 +279,16 @@ function pondHeard(then, pond) {
         pond.eaten > (then.eaten ?? 0) && ['DROP', HALFWAY],
         pond.strikes > (then.strikes ?? 0) && ['MARBLES_MET', HALFWAY],
     ].filter(Boolean);
+}
+
+/**
+ * What is heard of a barrel of monkeys as it glides, as the app's `heard` of one: the barrel once it is tipped all the way, which pours them out, and a hook
+ * that catches or a monkey that lands `HALFWAY`, but for those the barrel is heard to pour.
+ */
+export function monkeysHeard(then, toy) {
+    const more = (count) => (toy[count] ?? 0) > (then[count] ?? 0);
+
+    return [toy.tip === TIPPED && (then.tip ?? 0) < TIPPED && ['MONKEYS_POURED', 0], more('catches') && ['HOOK_CAUGHT', HALFWAY], more('landings') && !toy.tip && ['MONKEY_LANDED', HALFWAY]].filter(Boolean);
 }
 
 // How far the fastest puck goes from one view to the next for its roll to be heard as loud as it was recorded: Rebound's medium push of 2 m/s over a tick of 66 ms, as in the app's TableCues
