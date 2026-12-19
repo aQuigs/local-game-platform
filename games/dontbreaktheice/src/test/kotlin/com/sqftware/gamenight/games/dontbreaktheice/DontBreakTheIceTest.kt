@@ -20,9 +20,10 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The speed of an ordinary flick, which is a light tap, and of a fast one, which is a whack. */
+/** The speed of an ordinary flick, which is a light tap, of a firm one, and of the fastest there is, which is a whack. */
 private const val LIGHT = 5_000
-private const val HARD = 12_000
+private const val FIRM = 9_000
+private const val HARDEST = Move.Flick.FASTEST
 
 class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
     private val ann = Seat(0)
@@ -50,10 +51,6 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
     /** Once [block] is struck so far from its middle, in thousandths of a block. */
     private fun IceState.struck(block: Int, fast: Int, aside: Int = 0, away: Int = 0) = struck(strike(this, block, fast, aside, away))
 
-    /** Once [block] is struck on its middle until it has fallen through, or the figure has, and how many taps that took. */
-    private fun IceState.knocked(block: Int, fast: Int): IndexedValue<IceState> =
-        generateSequence(this) { it.struck(block, fast) }.withIndex().first { (_, state) -> state.stage != Stage.AIMING || state.ice.bodies[block].isOut }
-
     /** With only these small blocks left around the big one, the rest taken out one by one. */
     private fun IceState.leaving(kept: Set<Int>): IceState = (0 until BIG).filter { it !in kept }.fold(ice) { ice, gone ->
         generateSequence(ice.copy(bodies = ice.bodies.mapIndexed { block, body -> if (block == gone) body.copy(down = FLOOR) else body })) { it.ticked().ice }.drop(1).first { it.isStill }
@@ -62,13 +59,17 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
     private fun IceState.down(block: Int) = ice.pose(block).down
 
     /** How far a block tilts, in degrees. */
-    private fun IceState.tilt(block: Int) = ice.pose(block).let { maxOf(abs(it.lean), abs(it.tip)) / 10 }
+    private fun IceState.tilt(block: Int) = ice.pose(block).let { maxOf(abs(it.lean), abs(it.tip)) / 10.0 }
 
     private fun IceState.left() = (0 until BIG).filterNot { ice.bodies[it].isOut }
 
     private fun column(block: Int) = middleX[block].toInt()
 
     private fun row(block: Int) = middleY[block].toInt()
+
+    /** What is beside a block that still lies in the ice: blocks, and the frame as [FRAME]. */
+    private fun IceState.beside(block: Int): List<Int> =
+        listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1).map { (aside, away) -> blockAt(column(block) + aside, row(block) + away) }.filter { it == FRAME || !ice.bodies[it].isOut }
 
     /** The lines of small blocks through the big one that are whole from wall to wall. */
     private fun IceState.wholeLines(): List<List<Int>> =
@@ -83,47 +84,77 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
 
     private class Struck(val before: IceState, val move: Move.Strike, val after: IceState)
 
-    /** A round of light taps, a little off the middle of a block that [pick] chooses: each strike of it, up to the one that drops the figure. */
+    /** A round of flicks as a phone gets them, a little off the middle of a block that [pick] chooses: each strike of it, up to the one that drops the figure. */
     private fun round(seed: Long, players: Int = 2, rules: Rules = Rules.DEFAULT, pick: IceState.(Random) -> Int = { left().random(it) }): List<Struck> = buildList {
         val random = Random(seed)
         var state = ice(seed, players, rules)
 
         while (state.stage == Stage.AIMING) {
-            val move = strike(state, state.target ?: state.pick(random), random.nextInt(3_000, 6_000), random.nextInt(-250, 251), random.nextInt(-250, 251))
+            val move = strike(state, state.target ?: state.pick(random), random.nextInt(3_000, 8_000), random.nextInt(-250, 251), random.nextInt(-250, 251))
 
             add(Struck(state, move, state.struck(move)))
             state = last().after
         }
     }
 
-    /** As in films of the toy: a light tap moves a block down by a quarter to a third of its height, and only a fast flick is a real whack. */
-    @Test
-    fun anOrdinaryFlickIsALightTapThatSinksABlockPartwayAndAFastOneDropsIt() {
-        for (seed in 1L..6L) for (block in listOf(0, 7, 14, 29)) {
-            val sunk = listOf(2_500, LIGHT, 7_000).map { ice(seed).struck(block, it).down(block) }
+    /** A turn that got its block through: what it started from, how many taps it took, and what it left. */
+    private class Turn(val before: IceState, val block: Int, val taps: Int, val after: IceState)
 
-            assertTrue("seed $seed, block $block: $sunk", sunk[0] in 30..130 && sunk[1] in 220..380 && sunk[2] >= 450)
-            assertTrue("seed $seed, block $block", ice(seed).struck(block, HARD).ice.bodies[block].isOut)
+    private fun List<Struck>.turns(): List<Turn> = filter { it.after.stage == Stage.AIMING && it.after.target == null }.map { last ->
+        val strikes = filter { it.before.had == last.before.had }
+
+        Turn(strikes.first().before, last.move.position - 1, strikes.size, last.after)
+    }
+
+    companion object {
+        /** Rounds where nobody strikes what holds the figure up while there is anything else, and rounds of blocks struck at random: played once for all the tests. */
+        private val carefully by lazy { with(DontBreakTheIceTest()) { (1L..8L).map { seed -> round(seed) { careful(it) } } } }
+        private val atRandom by lazy { with(DontBreakTheIceTest()) { (1L..8L).map { seed -> round(seed) } } }
+    }
+
+    /** As in films of the toy, where a tap from a block or two up moves a block down a little, and by a quarter to a third of its height at most. */
+    @Test
+    fun anOrdinaryFlickIsALightTapAndOnlyTheHardestDropsABlockAtOnce() {
+        for (seed in 1L..6L) for (block in listOf(0, 7, 14, 29)) {
+            val sunk = listOf(LIGHT, FIRM, 10_500).map { ice(seed).struck(block, it).down(block) }
+
+            assertTrue("seed $seed, block $block: $sunk", sunk[0] in 40..160 && sunk[1] in 220..450 && sunk[2] in 300..<IceTray.BLOCK)
+            assertTrue("seed $seed, block $block", ice(seed).struck(block, HARDEST).ice.bodies[block].isOut)
         }
     }
 
-    /** The films count 4 to 16 taps to a block. */
+    /** The films count 4 to 16 taps to a block. One with a gap beside it is held by less, and one that already hangs takes a tap or two. */
     @Test
     fun aBlockGoesDownInStepsOverSeveralTaps() {
-        val taps = (1L..4L).flatMap { seed -> listOf(0, 7, 14, 29).flatMap { block -> listOf(3_500, 4_000).map { ice(seed).knocked(block, it).index } } }
+        val taps = carefully.flatMap { it.turns() }.groupBy({ it.before.beside(it.block).size }, { it.taps })
+        val (whole, beside) = taps.getValue(4) to taps.getValue(3)
 
-        assertTrue("$taps", taps.all { it in 3..16 } && taps.average() in 4.0..10.0)
+        assertTrue("held on every side: $whole", whole.all { it in 4..20 } && whole.average() in 6.0..13.0)
+        assertTrue("with a gap beside it: $beside", beside.all { it <= 16 } && beside.average() in 3.5..8.0)
+        assertTrue("${taps.mapValues { it.value.average() }}", taps.values.flatten().average() in 4.0..8.0)
     }
 
-    /** Films show about 15 degrees half down and 20 to 25 a whole side down. A tap near the middle of a block leaves it short of the room it has, so less on average. */
+    /** In films, mostly one block falls at a time, and those with one or two neighbors left usually stay, often tilted. */
+    @Test
+    fun mostlyOneBlockFallsAtATimeAndWhatIsLeftBesideAGapHangsTilted() {
+        val turns = carefully.flatMap { it.turns() }
+        val fell = turns.map { it.after.ice.fallen - it.before.ice.fallen }
+        assertTrue("${fell.groupingBy { it }.eachCount()}", fell.count { it == 1 } >= fell.size * 2 / 3 && fell.any { it > 1 })
+
+        // Whenever a turn is over: the blocks with two blocks beside them at most, the frame aside
+        val hanging = turns.flatMap { turn -> turn.after.left().filter { block -> turn.after.beside(block).count { it != FRAME } <= 2 }.map { turn.after.tilt(it) } }
+        assertTrue("${hanging.count { it > 10 }} of ${hanging.size} tilt, by ${hanging.max()} at most", hanging.count { it > 10 } >= hanging.size / 8 && hanging.max() in 35.0..46.0)
+    }
+
+    /** Films show about 15 degrees half down and 20 to 25 a whole side down, and blocks that hang at up to 45. */
     @Test
     fun aBlockTiltsMoreTheFurtherItSinks() {
-        val tilts = (1L..8L).flatMap { seed -> round(seed).map { it.after }.flatMap { state -> state.left().map { state.down(it) to state.tilt(it) } } }
+        val tilts = (carefully + atRandom).flatten().map { it.after }.mapNotNull { state -> state.target?.takeUnless { state.ice.bodies[it].isOut }?.let { state.down(it) to state.tilt(it) } }
         val (half, whole) = listOf(400..600, 800..1_200).map { deep -> tilts.filter { it.first in deep }.map { it.second } }
 
-        assertTrue("half down: $half", half.size > 20 && half.average() in 6.0..18.0)
-        assertTrue("a side down: $whole", whole.size > 5 && whole.average() in 13.0..30.0)
-        assertTrue("${tilts.filter { it.second > 40 }}", tilts.all { it.second <= 45 })
+        assertTrue("half down: ${half.average()} of ${half.size}", half.size > 100 && half.average() in 9.0..18.0)
+        assertTrue("a side down: ${whole.average()} of ${whole.size}", whole.size > 50 && whole.average() in 20.0..35.0)
+        assertTrue("${tilts.filter { it.second > 46 }}", tilts.any { it.second > 40 } && tilts.all { it.second <= 46 })
     }
 
     @Test
@@ -137,7 +168,7 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
         assertEquals(listOf(DontBreakTheIce.strike(7)), DontBreakTheIce.legalMoves(sunk, ann))
         assertEquals("Flick down to strike it again", DontBreakTheIce.view(sunk, ann).ask)
 
-        val through = sunk.struck(7, HARD)
+        val through = sunk.struck(7, HARDEST)
         assertEquals(bob, through.turn)
         assertEquals("knocks out a block" to ann, through.said?.run { text to seat })
         assertEquals((0 until BIG).filter { it != 7 }.map(DontBreakTheIce::strike), DontBreakTheIce.legalMoves(through, bob))
@@ -153,35 +184,35 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
 
     @Test
     fun aMalletOverASeamComesDownOnBothBlocksAndOneOffTheMiddleTiltsItsBlock() {
-        val seam = ice().struck(7, 6_000, aside = 500)
-        assertTrue("${seam.down(7)}, ${seam.down(8)}", seam.down(7) > 100 && seam.down(8) > 100)
+        val seam = ice().struck(7, FIRM, aside = 500)
+        assertTrue("${seam.down(7)}, ${seam.down(8)}", seam.down(7) > 80 && seam.down(8) > 80)
         assertEquals("the one aimed at", 7, seam.target)
 
-        val off = ice().struck(7, LIGHT, aside = 300)
+        val off = ice().struck(7, FIRM, aside = 300)
         assertTrue("${off.ice.pose(7)}", off.ice.pose(7).lean > 30)
     }
 
     @Test
     fun aBlockBesideAHoleLeansIntoItAndAStrikeOnItsHighSideTurnsItBack() {
-        val holed = ice().struck(7, HARD).copy(turn = ann)
+        val holed = ice().struck(7, HARDEST).copy(turn = ann)
         // Toward the hole to its left, where nothing holds that side up
-        val hanging = holed.struck(8, LIGHT, aside = -300)
+        val hanging = holed.struck(8, 7_000, aside = -300)
         val lean = hanging.ice.pose(8).lean
         assertTrue("it leans by $lean, down ${hanging.down(8)}", lean < -80 && !hanging.ice.bodies[8].isOut)
 
-        val back = hanging.struck(8, 2_500, aside = 300).ice.pose(8).lean
-        assertTrue("from $lean to $back", back > lean + 50)
+        val back = hanging.struck(8, 7_000, aside = 300).ice.pose(8).lean
+        assertTrue("from $lean to $back", back > lean + 30)
     }
 
     /** However a block hangs, and whatever is left around it. */
     @Test
     fun theHardestStrikeOnItsMiddleAlwaysDropsABlock() {
-        for (seed in 1L..6L) for (state in round(seed).map { it.before }) {
+        for (state in atRandom.flatMap { round -> round.map { it.before }.filterIndexed { strike, _ -> strike % 3 == 0 } }) {
             val random = Random(state.ice.fallen)
             val blocks = listOfNotNull(state.target) + List(2) { state.left().random(random) }
 
             for (block in blocks) {
-                assertTrue("seed $seed, ${state.ice.fallen} fallen, block $block at ${state.ice.pose(block)}", state.copy(target = null).struck(block, Move.Flick.FASTEST).ice.bodies[block].isOut)
+                assertTrue("seed ${state.seed}, ${state.ice.fallen} fallen, block $block at ${state.ice.pose(block)}", state.copy(target = null).struck(block, HARDEST).ice.bodies[block].isOut)
             }
         }
     }
@@ -189,21 +220,21 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
     /** In both games counted in films, 28 of the 32 small blocks were out before the figure fell. */
     @Test
     fun theFigureStandsUntilAllButAStripOfTheIceIsGoneWhereNobodyStrikesWhatHoldsItUp() {
-        val gone = (1L..8L).map { seed -> round(seed) { careful(it) }.last { it.before.target == null }.before.ice.fallen }
+        val gone = carefully.map { round -> round.last { it.before.target == null }.before.ice.fallen }
 
-        assertTrue("$gone", gone.all { it in 24..28 } && gone.average() >= 26.5)
+        assertTrue("$gone", gone.all { it in 24..28 } && gone.average() >= 27)
     }
 
     @Test
     fun whereBlocksAreStruckAtRandomTheFigureFallsSooner() {
-        val gone = (1L..8L).map { seed -> round(seed).last { it.before.target == null }.before.ice.fallen }
+        val gone = atRandom.map { round -> round.last { it.before.target == null }.before.ice.fallen }
 
         assertTrue("$gone", gone.all { it in 3..28 } && gone.average() in 10.0..24.0)
     }
 
     /** The last thing standing in the films: four small blocks and the big one from wall to wall, straight or with the big block between two halves that are a column apart. */
     @Test
-    fun aStripOneBlockWideHoldsTheBigBlockUntilOneOfItsBlocksIsStruckAndThenDropsAsOnePiece() {
+    fun aStripOneBlockWideHoldsTheBigBlockUntilOneOfItsBlocksIsTappedThroughAndThenDropsAsOnePiece() {
         val straight = (0 until BIG).filter { column(it) == 2 }.toSet()
         val jogged = (0 until BIG).filter { column(it) == 2 && row(it) < 2 || column(it) == 3 && row(it) > 3 }.toSet()
 
@@ -212,9 +243,18 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
             assertEquals("seed $seed", strip.sorted(), standing.left())
             assertTrue("seed $seed: the big block is ${standing.down(BIG)} down, tilted ${standing.tilt(BIG)}", standing.down(BIG) < 150 && standing.tilt(BIG) < 5)
 
-            val (taps, dropped) = standing.knocked(strip.first(), LIGHT)
-            assertTrue("seed $seed, after $taps taps: ${dropped.left()}", dropped.stage == Stage.BROKEN && dropped.left().isEmpty())
+            val taps = generateSequence(standing) { it.struck(strip.first(), 3_000) }.takeWhile { it.stage == Stage.AIMING }.toList()
+            val dropped = taps.last().struck(strip.first(), 3_000)
+            assertTrue("seed $seed, after ${taps.size} taps: ${dropped.left()}", taps.size in 4..16 && dropped.stage == Stage.BROKEN && dropped.left().isEmpty())
         }
+    }
+
+    /** In films the big block sags before it falls, to 30 to 45 degrees over the last taps, with the figure leaning. */
+    @Test
+    fun theBigBlockSagsOverTheTapsThatBringItDown() {
+        val sagged = carefully.map { round -> round.filter { it.before.had == round.last().before.had }.dropLast(1).maxOfOrNull { it.after.tilt(BIG) } ?: 0.0 }
+
+        assertTrue("$sagged", sagged.count { it >= 15 } > sagged.size / 2 && sagged.all { it <= 46 })
     }
 
     @Test
@@ -274,8 +314,8 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
         // Of 66 milliseconds each
         assertTrue("$settling", settling.max() < 12)
 
-        val turns = (1L..4L).flatMap { seed -> round(seed).map { it.after.ticks } }
-        assertTrue("$turns", turns.max() < 40 && turns.average() < 12)
+        val turns = atRandom.flatMap { round -> round.map { it.after.ticks } }
+        assertTrue("${turns.max()} at most, ${turns.average()}", turns.max() < 60 && turns.average() < 8)
     }
 
     @Test

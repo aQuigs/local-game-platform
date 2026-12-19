@@ -26,10 +26,11 @@ private const val STEP = 0.00025
 
 /**
  * How hard a joint is squeezed as the ice goes in, at least and at most: the springy tabs along the walls of the frame press each line of blocks
- * together with about a newton, which takes a finger's push to overcome, and unevenly, as "the last row may need to be squeezed in".
+ * together with a newton or so, which takes a finger's push to overcome, and unevenly, as "the last row may need to be squeezed in". It is
+ * several times what the big block weighs, so that the last strip of ice holds it up while one end of the strip is tapped down, as in films.
  */
-private const val LOOSEST = 0.7
-private const val TIGHTEST = 1.3
+private const val LOOSEST = 1.2
+private const val TIGHTEST = 2.0
 
 /**
  * How much of the squeeze on its other sides holds a block from giving way along a line that has a gap: the friction there, less what holds it up.
@@ -40,9 +41,12 @@ private const val SLACK = 0.02
 private const val SWEEPS = 24
 private const val SETTLED = 1e-9
 
-/** Friction of one molded side on another, at rest and sliding: little apart, or the last strip of ice would never stop once it gave a little. */
-private const val GRIP = 0.4
-private const val SLIDE = 0.34
+/**
+ * Friction of one molded side on another, at rest and sliding, as for polystyrene: far enough apart that a block that slides does not take the
+ * next one down with it, and sliding still more than the last strip of ice weighs, or it would never stop once it gave a little.
+ */
+private const val GRIP = 0.5
+private const val SLIDE = 0.3
 
 /** The spring that a point where two sides rub holds with until it slips, stiff enough to give a quarter of a millimeter at most, and its damping. */
 private const val HOLD = 1500.0
@@ -52,17 +56,22 @@ private const val HOLD_DAMPING = 1.5
 private const val EDGE = 0.15
 
 /**
- * A block has room to tilt between two neighbors by [ROOM] for each of its height that it has sunk past them, which is 15 degrees half down and
- * near 30 a whole side down: films of the toy show about 15, and 20 to 25. Past that it wedges: it presses them so much harder for each of slope,
- * and no harder than [WEDGED], which a strike overcomes.
+ * A block that tilts between two neighbors spreads them, and the tabs behind them give: they press so much harder for each side of a block that
+ * they are spread, a newton for 8 millimeters, set for a block to be left at about 15 degrees half down and 20 to 25 a whole side down, as in
+ * films of the toy. They press no harder than [WEDGED], which a strike overcomes, and its corners lose so much as they scrape on them, in newton
+ * meters for each of slope a second, for the ice to lie still within a few ticks of a tap.
  */
-private const val ROOM = 0.55
-private const val WEDGE = 3.0
+private const val GIVE = 3.5
 private const val WEDGED = 0.3
+private const val SCRAPE = 0.0005
 
-/** How far a block can tilt between two neighbors at all, about 30 degrees, and how stiffly it is held from more, in newton meters for each of slope past it. */
-private const val TILTED = 0.6
-private const val STOP = 0.5
+/**
+ * A cube that hangs by an edge comes to rest with its middle under it, at 45 degrees, the steepest in films: how stiffly it is held from more, in
+ * newton meters for each of slope past it, and what it loses as it swings there, in newton meters for each of slope a second.
+ */
+private const val HUNG = 1.0
+private const val STOP = 2.0
+private const val SWING = 0.001
 
 /** How far a block has sunk past a neighbor that is gone: as far as could be. */
 private const val FREE = 2.0
@@ -83,11 +92,11 @@ private val FootX = doubleArrayOf(0.0, 0.7, -0.7, 0.0, 0.0)
 private val FootY = doubleArrayOf(0.0, 0.0, 0.0, 0.7, -0.7)
 
 /**
- * How fast the head of a mallet comes down for a finger that crosses a thousandth of the picture each second: the toy is 0.21 m across, and the
- * head is at the end of a handle, a third again as far from the wrist as the fingertip. So an ordinary flick is a light tap, as films of the toy
- * show most strikes are, and only a fast one is a whack.
+ * How fast the head of a mallet comes down for a finger that crosses a thousandth of the picture each second. An ordinary flick on a phone is
+ * 3,000 to 8,000, which is half a meter to a meter and a half a second: the light tap of films of the toy, from a block or two up, that takes
+ * 4 to 16 to get a block through. Only one well over 10,000 is a whack that drops a block at once.
  */
-private const val SWUNG = 0.00028
+private const val SWUNG = 0.0002
 
 /** Slower than this at the end of a tick, a block lies still: a millimeter a second, and a slope of a twentieth. */
 private const val STILL = 0.001
@@ -193,13 +202,17 @@ private class Motion(private val ice: Ice) {
     private val twistAside = DoubleArray(BLOCKS + 1)
     private val twistAway = DoubleArray(BLOCKS + 1)
 
+    /** What slows each block as it tilts, in newton meters for each of slope a second: taken off after all that turns it, or a step would overshoot. */
+    private val scrapeAside = DoubleArray(BLOCKS)
+    private val scrapeAway = DoubleArray(BLOCKS)
+
     /**
      * Of each joint: whether its sides share any of their height, by how much of it the low one is the lower of the two, how hard it is squeezed, and
      * how much harder by a block that wedges.
      */
     private val isShared = BooleanArray(joints.size)
     private val lower = DoubleArray(joints.size)
-    private val squeeze = DoubleArray(joints.size)
+    private val squeeze = DoubleArray(joints.size + catches.size)
     private val wedged = DoubleArray(joints.size)
 
     private var mallet = ice.mallet
@@ -221,6 +234,8 @@ private class Motion(private val ice: Ice) {
             push.fill(0.0)
             twistAside.fill(0.0)
             twistAway.fill(0.0)
+            scrapeAside.fill(0.0)
+            scrapeAway.fill(0.0)
             wedged.fill(0.0)
 
             wedge()
@@ -255,25 +270,33 @@ private class Motion(private val ice: Ice) {
 
     /**
      * How hard each joint is squeezed: as the ice went in, but a block is pressed from either side no harder than from the other and what pins it,
-     * which is the friction on its other sides. So a line of blocks stays squeezed by the tabs at its ends while it is whole, what is left of one
-     * for as long as something pins it, and a block with a gap on two sides that meet is not held at all.
+     * which is the friction on its other sides. So a line of blocks stays squeezed by the tabs at its ends while it is whole, and what is left of one
+     * for as long as something pins it or its end is caught on a corner across the gap, as hard as the block that is gone pressed it. That carries
+     * the line on a row over, so a block with a gap on two sides that meet is still held, by less.
      */
     private fun squeezed() {
         for (joint in joints.indices) squeeze[joint] = if (isShared[joint]) ice.fit[joint] else 0.0
+        for (at in catches.indices) squeeze[joints.size + at] = if (isCaught(catches[at])) ice.fit[catches[at].gap] else 0.0
 
         repeat(SWEEPS) {
             var hasGiven = false
 
             for (block in 0 until BLOCKS) for (side in 0..2 step 2) {
-                val before = sides[block][side]
-                val after = sides[block][side + 1]
-                val pinned = PINNED * (sides[block][2 - side].sumOf { squeeze[it] } + sides[block][3 - side].sumOf { squeeze[it] })
+                if (isOut(block)) continue
+
+                val before = pressed[block][side]
+                val after = pressed[block][side + 1]
+                val pinned = PINNED * (pressed[block][2 - side].sumOf { squeeze[it] } + pressed[block][3 - side].sumOf { squeeze[it] })
 
                 hasGiven = given(before, after.sumOf { squeeze[it] } + pinned) || given(after, before.sumOf { squeeze[it] } + pinned) || hasGiven
             }
             if (!hasGiven) return
         }
     }
+
+    /** Whether the corner of a block has moved over into a gap, with nothing left on that side of it, and stands beside the block it catches. */
+    private fun isCaught(catch: Catch) =
+        !isOut(catch.block) && !isOut(catch.on) && abs(down[catch.block] - down[catch.on]) < SIDE && sides[catch.on][catch.from].none { isShared[it] }
 
     /** Lets the joints on a side of a block give until they press it no harder than what [holds] it. Whether they gave. */
     private fun given(side: IntArray, holds: Double): Boolean {
@@ -285,8 +308,9 @@ private class Motion(private val ice: Ice) {
     }
 
     /**
-     * A block has room to tilt between two neighbors as far as it has sunk past both, and all there is where one is gone. One tilted past that is
-     * pushed back, and presses its neighbors harder.
+     * A block that tilts between two neighbors swings out at the top of the side that goes down and at the bottom of the other: it spreads them by
+     * as much of its height as lies between where it touches them there, so they press it harder and turn it back, the less the further it has sunk
+     * past either. One with a neighbor on one side alone has room to tilt, and hangs by it no steeper than [HUNG].
      */
     private fun wedge() {
         for (block in 0 until BLOCKS) {
@@ -302,17 +326,25 @@ private class Motion(private val ice: Ice) {
                 val sunkAfter = after.minOf { if (isShared[it]) lower[it] else FREE }
                 if (sunkBefore == FREE && sunkAfter == FREE) continue
 
-                val past = abs(tilt) - minOf(ROOM * maxOf(0.0, minOf(sunkBefore, sunkAfter)), TILTED)
-                if (past <= 0) continue
+                val steep = abs(tilt) - HUNG
+                var back = if (steep > 0) STOP * steep else 0.0
+                var scrape = if (steep > 0) SWING else 0.0
 
-                val twist = -STOP * if (tilt > 0) past else -past
                 if (sunkBefore != FREE && sunkAfter != FREE) {
-                    val force = minOf(WEDGE * past, WEDGED)
+                    val between = 1 - maxOf(0.0, if (tilt > 0) sunkBefore else sunkAfter) - maxOf(0.0, if (tilt > 0) -sunkAfter else -sunkBefore)
 
-                    for (joint in before) wedged[joint] += force / before.size
-                    for (joint in after) wedged[joint] += force / after.size
+                    if (between > 0) {
+                        val spread = between * abs(tilt)
+                        val force = minOf(GIVE * spread, WEDGED)
+
+                        back += GIVE * spread * between * SIDE
+                        scrape += SCRAPE * between * between
+                        for (joint in before) wedged[joint] += force / before.size
+                        for (joint in after) wedged[joint] += force / after.size
+                    }
                 }
-                if (side == 0) twistAside[block] += twist else twistAway[block] += twist
+                if (side == 0) twistAside[block] += if (tilt > 0) -back else back else twistAway[block] += if (tilt > 0) -back else back
+                if (side == 0) scrapeAside[block] = scrape else scrapeAway[block] = scrape
             }
         }
     }
@@ -405,8 +437,8 @@ private class Motion(private val ice: Ice) {
             if (isOut(block)) continue
 
             sinking[block] += (GRAVITY + push[block] / mass(block)) * STEP
-            leaning[block] += twistAside[block] / inertia(block) * STEP
-            tipping[block] += twistAway[block] / inertia(block) * STEP
+            leaning[block] = (leaning[block] + twistAside[block] / inertia(block) * STEP) / (1 + scrapeAside[block] / inertia(block) * STEP)
+            tipping[block] = (tipping[block] + twistAway[block] / inertia(block) * STEP) / (1 + scrapeAway[block] / inertia(block) * STEP)
             down[block] += sinking[block] * STEP
             lean[block] += leaning[block] * STEP
             tip[block] += tipping[block] * STEP
