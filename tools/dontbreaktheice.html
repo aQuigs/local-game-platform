@@ -260,10 +260,10 @@ function mallet() {
 
     // From the middle of the head's near right side, a little wider the nearer it comes
     const [fromX, fromY] = [0.15, -high / 2 + 0.1];
-    for (const [far, half] of [[0, 0.07], [1, 0.11]]) handle.lineTo(fromX + toX * far + nx * half, fromY + toY * far + ny * half);
-    for (const [far, half] of [[1, 0.11], [0, 0.07]]) handle.lineTo(fromX + toX * far - nx * half, fromY + toY * far - ny * half);
+    for (const [far, half] of [[0, 0.05], [1, 0.08]]) handle.lineTo(fromX + toX * far + nx * half, fromY + toY * far + ny * half);
+    for (const [far, half] of [[1, 0.08], [0, 0.05]]) handle.lineTo(fromX + toX * far - nx * half, fromY + toY * far - ny * half);
     handle.closePath();
-    part(handle, grade(fromX + nx * 0.1, fromY + ny * 0.1, fromX - nx * 0.1, fromY - ny * 0.1));
+    part(handle, grade(fromX + nx * 0.08, fromY + ny * 0.08, fromX - nx * 0.08, fromY - ny * 0.08));
 }
 
 function size(wide, high) {
