@@ -76,6 +76,9 @@ private val bases = PictureSheet(R.drawable.tubebase, columns = 2, rows = 2)
 private val balls = PictureSheet(R.drawable.catseyes, columns = 5, rows = 4)
 private val tubes = mapOf(Dye.YELLOW to R.drawable.tubeyellow, Dye.BLUE to R.drawable.tubeblue, Dye.PURPLE to R.drawable.tubepurple).mapValues { PictureSheet(it.value, columns = 2) }
 
+/** The trays' near rim, apart from their base, for a marble against it to be seen through it. */
+private val rim = PictureSheet(R.drawable.tuberim)
+
 /** A stick's edge, its side and its shine. */
 private val Inks = mapOf(
     Dye.RED to listOf(Color(0xFF8F1218), Color(0xFFE8262B), Color(0xFFFF8F86)),
@@ -151,7 +154,7 @@ private fun Standing(table: PileView, newest: State<Snapshot?>?, seat: Seat?, to
     }
 
     val resources = LocalResources.current
-    val pictures = listOf(logo, bases, balls, tubes.of(tube.dye)).associateWith { it.read(resources) }
+    val pictures = listOf(logo, bases, rim, balls, tubes.of(tube.dye)).associateWith { it.read(resources) }
 
     Box(
         modifier
@@ -177,7 +180,7 @@ private fun Standing(table: PileView, newest: State<Snapshot?>?, seat: Seat?, to
 private class Drawing(private val scope: DrawScope, private val pictures: Map<PictureSheet, ImageBitmap>) {
     private val path = Path()
 
-    /** From the back to the front: what is seen through the tube, the tube, and what is before it, with the [parts] of the sticks from the back to the front too. */
+    /** From the back to the front: what is seen through the tube, the tube, and what is before it, the trays' near rim last, with the [parts] of the sticks from the back to the front too. */
     fun draw(dye: Dye, front: Int, turned: Float, marbles: List<Aloft>, parts: List<Part>, isPicked: (Int) -> Boolean) {
         val facing = (front * PI / 2).toFloat()
         val (trays, loose) = marbles.withIndex().filter { it.value.z < Tube.TOP }.partition { (_, at) -> hypot(at.x, at.y) > Stick.RADIUS }
@@ -198,6 +201,7 @@ private class Drawing(private val scope: DrawScope, private val pictures: Map<Pi
         put(tubes.of(dye), TubeAt, column = 1)
         holes(facing + turned, isBehind = false)
         before.forEach { (index, at) -> ball(index, at) }
+        put(rim, BaseAt)
         outside.filter { it.middle.y <= 0 }.forEach { rod(it, isPicked(it.place)) }
     }
 
