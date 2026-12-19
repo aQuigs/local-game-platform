@@ -376,3 +376,4 @@
 136 press button:Int=
 136 type LensPress lenses
 137 shoot behind:Int?=
+139 FromHost.showing isFirst:Boolean=

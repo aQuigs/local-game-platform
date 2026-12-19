@@ -176,7 +176,7 @@ class Room(
         val number get() = live.kept.id.hashCode()
 
         val match by lazy {
-            HostedMatch(this.live.match, clock, hearOut = { rivals, upTo -> hearOut(number, rivals, upTo) }, pace, isPutAway = { seating.value.dealt !== this }, onOver = { outcome, takings -> over(this, outcome, takings) }, this.live.log, away = { seating.value.away })
+            HostedMatch(this.live.match, clock, hearOut = { hearOut(number, it) }, pace, isPutAway = { seating.value.dealt !== this }, onOver = { outcome, takings -> over(this, outcome, takings) }, this.live.log, away = { seating.value.away })
         }
     }
 
@@ -392,8 +392,8 @@ class Room(
     private fun keepTable() = seating.value.run { dealt?.live?.seat?.invoke(kept()) }
 
     /** The host's own player needs no asking, with no line for a move to be on its way along. */
-    private suspend fun hearOut(match: Int, rivals: Set<Seat>, upTo: Moment) =
-        seating.value.members.filterIndexed { seat, _ -> Seat(seat) in rivals }.mapNotNull { it.line?.hearOut(match, upTo) }.joinAll()
+    private suspend fun hearOut(match: Int, upTo: Map<Seat, Moment>) =
+        seating.value.members.mapIndexedNotNull { seat, member -> upTo[Seat(seat)]?.let { member.line?.hearOut(match, it) } }.joinAll()
 
     /** Counts a game that has ended, unless it was put away first. */
     private fun over(dealt: Dealt, outcome: Outcome, takings: Takings?) =
@@ -607,10 +607,12 @@ class Room(
                         launch { relayDrawings(line, link) }
                         link.snapshots.collect { seen ->
                             val before = shown
-                            val isNews = before != null && before.first == number && seen.version > before.second
+                            val isFirst = before?.first != number
+                            val isNews = before != null && !isFirst && seen.version > before.second
                             val made = match.madeAt(seen)?.takeIf { isNews }?.minus(opened)
                             shown = number to seen.version
-                            if (line.canShow(seen)) line.connection.send(seen.showing(number, made).written()) else line.connection.part(Parting.OTHER_VERSION)
+                            if (isFirst) link.seat?.let(match::tunesIn)
+                            if (line.canShow(seen)) line.connection.send(seen.showing(number, made, isFirst).written()) else line.connection.part(Parting.OTHER_VERSION)
                         }
                     }
                 }

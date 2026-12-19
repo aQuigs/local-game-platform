@@ -70,12 +70,16 @@ data class Visit(
  * out is cut to fit, and a table that names a seat nobody has is one it cannot read. The host may have given it a [pass] to a seat.
  */
 class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pass: String? = null) {
-    private inner class Link(val match: Int, override val seat: Seat?, first: Snapshot) : SeatLink {
+    private inner class Link(val match: Int, override val seat: Seat?, first: Snapshot, isFirst: Boolean) : SeatLink {
         private val latest = MutableStateFlow(first)
-        private val shown = ConcurrentSkipListMap<Int, TimeMark>().apply { put(first.version, clock.markNow()) }
+        private val shown = ConcurrentSkipListMap<Int, TimeMark>()
         private val own = MutableStateFlow(Own())
         private val made = MutableStateFlow<Made?>(null)
         private var heldSince: TimeMark? = null
+
+        init {
+            show(first, isFirst)
+        }
 
         // What this seat made shows at once, until what the host shows answers it. Only the latest is of use to a screen that falls behind
         override val snapshots: Flow<Snapshot> = channelFlow {
@@ -132,8 +136,10 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
 
         private fun heard(sketch: Int) = drawn.value[sketch] ?: Drawing()
 
-        fun show(snapshot: Snapshot) {
+        /** Where the host says it [isFirst] on this line, whatever came up before is timed from it as well. */
+        fun show(snapshot: Snapshot, isFirst: Boolean) {
             holdTime(isHeld = snapshot.hold != null)
+            if (isFirst) shown[0] = clock.markNow()
             shown.putIfAbsent(snapshot.version, clock.markNow())
             latest.value = snapshot
             sendDrawing()
@@ -165,7 +171,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
 
         /**
          * A version this device was never shown, since another soon followed it, was as good as shown with the next. Null for one
-         * that came up while this device was away, which nobody can say how late it was shown.
+         * that came up while this device was away, where the host is too old to time it from when this device came back.
          */
         private fun shownFor(version: Int): Duration? {
             val first = shown.firstEntry()?.key ?: return null
@@ -365,9 +371,9 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
                     return parted(Parting.OTHER_VERSION)
                 } else if (showing != null) {
                     pacing.hold(message.made, came.at, canAct = message.moves.isNotEmpty(), came.racesBefore)
-                    showing.show(message.snapshot())
+                    showing.show(message.snapshot(), message.isFirst)
                 } else {
-                    link = Link(message.match, place.seat, message.snapshot())
+                    link = Link(message.match, place.seat, message.snapshot(), message.isFirst)
                     standing.update { it.copy(place = place.copy(links = listOfNotNull(link))) }
                 }
             }
