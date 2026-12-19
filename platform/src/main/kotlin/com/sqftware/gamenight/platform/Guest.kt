@@ -333,7 +333,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
      */
     private fun passedOver(text: String): Boolean = standing.value.place == null || !isShowing(text) || parted(Parting.OTHER_VERSION)
 
-    /** Answers whether there is any more to listen for, in what [came] then. What comes after a view held back for its turn waits behind it. */
+    /** Answers whether there is any more to listen for. */
     private suspend fun CoroutineScope.heard(message: FromHost, came: TimeMark): Boolean {
         when (message) {
             is FromHost.Seated -> {

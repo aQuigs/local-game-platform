@@ -258,8 +258,8 @@ class GuestTest {
     private fun dealt(version: Int = 0, inHand: List<Card> = listOf(seven), onHeap: List<Card> = emptyList()) =
         FromHost.Showing(match = 1, version, offeredSince = version, setOf(Seat(1)), places = null, TableView(listOf(PileView(hand, "Hand", PileLayout.SPREAD, inHand), PileView(heap, "Heap", PileLayout.STACK, onHeap))), listOf(laying), atOnce = listOf(0))
 
-    /** Everything a guest's screen is shown, from just after it lays the seven. */
-    private suspend fun TestScope.laid(): List<Snapshot> {
+    /** Everything a guest's screen is shown, from its first view, once [then] has happened. */
+    private suspend fun TestScope.shownAfter(then: suspend (SeatLink) -> Unit): List<Snapshot> {
         val guest = Guest(testScheduler.timeSource)
         val shown = mutableListOf<Snapshot>()
 
@@ -270,10 +270,16 @@ class GuestTest {
         backgroundScope.launch { link.snapshots.toList(shown) }
         runCurrent()
 
-        link.play(laying, seen = 0)
+        then(link)
         runCurrent()
         return shown
     }
+
+    /** Everything a guest's screen is shown, as it lays the seven. */
+    private suspend fun TestScope.laid() = shownAfter { it.play(laying, seen = 0) }
+
+    /** Everything a guest's screen is shown, as the host sends [these] at once. */
+    private suspend fun TestScope.shownOf(vararg these: FromHost.Showing) = shownAfter { these.forEach { host.send(it.written()) } }
 
     @Test
     fun aMoveShowsAtOnceUntilTheHostAnswersIt() = runTest {
@@ -328,22 +334,6 @@ class GuestTest {
         assertTrue(shown.last().isAhead)
         assertEquals(listOf(seven), shown.last().view.piles.last().pieces)
         assertNull(shown.last().queued)
-    }
-
-    /** What a guest's screen is shown from its first view on, as the host sends [then] at once. */
-    private suspend fun TestScope.shownOf(vararg then: FromHost.Showing): List<Snapshot> {
-        val guest = Guest(testScheduler.timeSource)
-        val shown = mutableListOf<Snapshot>()
-
-        backgroundScope.launch { guest.join(lines.second, "Bea") }
-        host.send(seated.written())
-        host.send(dealt().written())
-        backgroundScope.launch { guest.link().snapshots.toList(shown) }
-        runCurrent()
-
-        then.forEach { host.send(it.written()) }
-        runCurrent()
-        return shown
     }
 
     @Test

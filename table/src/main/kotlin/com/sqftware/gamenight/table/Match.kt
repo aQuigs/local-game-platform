@@ -28,11 +28,6 @@ data class Snapshot(
     /** The one of them that its player has set aside, which no device but their own is told. */
     val queued: Premove? = null,
     val hold: Hold? = null,
-    /**
-     * Where it came by itself, as what a game shows happen ([Game.onward]) or time that is up, how long after the version before it the host
-     * showed it. A guest shows it no sooner after that one, however unevenly they get there.
-     */
-    val after: Duration? = null,
 ) {
     val raced: Set<Move> get() = moves.filterIndexedTo(mutableSetOf()) { index, _ -> promptedSince.getOrNull(index) != null }
 

@@ -328,7 +328,7 @@ internal class Night(private val seed: Long, private val world: World, private v
     }
 
     /** Nobody is told of a version that changed nothing for them, and while the game holds, they are offered nothing. */
-    private fun Snapshot.saysWhat(real: Snapshot?) = real != null && copy(version = real.version, after = null) == real.held(hold)
+    private fun Snapshot.saysWhat(real: Snapshot?) = real != null && copy(version = real.version) == real.held(hold)
 
     private fun wrong() = ends.firstNotNullOfOrNull { it.wrong(deals, named.keys) }
 

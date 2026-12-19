@@ -198,15 +198,11 @@ export class Line {
         }
     }
 
-    /** Has `then` wait for all that the host said before it, and what it says after for that. */
     #inTurn(then) {
         this.#hearing = this.#hearing.then(then).catch(console.error);
     }
 
-    /**
-     * Waits for a view that the host showed by itself, so long `after` the one before it, to be as long after that was shown here, but no longer after it `came` here
-     * than that, as the app's Guest does.
-     */
+    /** Waits for a view that came by itself to take its turn, as the app's `Guest.awaitTurn` does. */
     #turnOf({ type, match, version, after }, came) {
         const shown = (at) => this.#shown.find((one) => one.version === at);
         const before = type === 'showing' && after !== undefined && match === this.#showing?.match && !shown(version) && shown(version - 1);

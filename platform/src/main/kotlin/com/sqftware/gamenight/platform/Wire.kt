@@ -171,7 +171,7 @@ internal sealed interface FromHost {
         @OptIn(Relayed::class)
         fun snapshot() = Snapshot(
             version, view, moves, offeredSince, toAct, places?.let { Outcome.relayed(it, tiebreaks.mapValues { (_, name) -> name.shown(Results.LONGEST_LABEL) }, tied) }, promptedSince,
-            timer?.timer(running = hold == null), results?.shown(), atOnce, premoves = premoves, hold = hold?.let { Hold(it.awaiting, it.goesOn?.timer()) }, after = after?.milliseconds,
+            timer?.timer(running = hold == null), results?.shown(), atOnce, premoves = premoves, hold = hold?.let { Hold(it.awaiting, it.goesOn?.timer()) },
         )
     }
 
@@ -223,7 +223,8 @@ internal fun readFromHost(text: String): FromHost? = runCatching { format.decode
 /** Whether [text] shows a game, even to an app that cannot read it. */
 internal fun isShowing(text: String): Boolean = runCatching { format.parseToJsonElement(text).jsonObject["type"] == JsonPrimitive("showing") }.getOrDefault(false)
 
-internal fun Snapshot.showing(match: Int) = FromHost.Showing(
+/** As shown by the host, so long [after] the version before it where it came by itself. */
+internal fun Snapshot.showing(match: Int, after: Duration? = null) = FromHost.Showing(
     match, version, offeredSince, toAct, outcome?.places, view, moves, promptedSince, timer?.left(), results, outcome?.tiebreaks.orEmpty(), atOnce, premoves, outcome?.tied.orEmpty(),
     hold?.let { Holding(it.awaiting, it.goesOn?.left()) }, after?.inWholeMilliseconds,
 )

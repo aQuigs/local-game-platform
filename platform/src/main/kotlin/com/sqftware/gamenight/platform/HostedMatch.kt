@@ -109,11 +109,7 @@ internal class HostedMatch(
     private fun link(seat: Seat?, snapshot: (Match<*>) -> Snapshot) = object : SeatLink {
         override val seat = seat
         override val snapshots = state.map { (match, hold) ->
-            val seen = snapshot(match).copy(
-                timer = match.timer?.takeIf { match.showsTimer(seat) }?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) },
-                results = results.takeIf { match.outcome != null },
-                after = if (hold == null) synchronized(lock) { paced[match.version] } else null,
-            )
+            val seen = snapshot(match).copy(timer = match.timer?.takeIf { match.showsTimer(seat) }?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) }, results = results.takeIf { match.outcome != null })
 
             match.isRace to seen.held(hold)
         }.distinctUntilChanged { (_, old), (isRace, new) -> isNoNews(old, new, isRace) }.map { it.second }
@@ -123,8 +119,11 @@ internal class HostedMatch(
         override fun play(move: Move, seen: Int) = Unit
     }
 
+    /** Where [seen] came by itself and the match goes on, how long after the version before it that was shown here, for a guest to show it no sooner. */
+    fun pacing(seen: Snapshot): Duration? = if (seen.hold == null) synchronized(lock) { paced.getOrNull(seen.version) } else null
+
     /** Whether all that has changed is the version, as when a clock ticks. A move answers the older one as well, but in a race it is timed from the version that its seat was shown. */
-    private fun isNoNews(old: Snapshot, new: Snapshot, isRace: Boolean) = (!isRace || new.promptedSince.isEmpty()) && old.copy(version = new.version, after = new.after) == new
+    private fun isNoNews(old: Snapshot, new: Snapshot, isRace: Boolean) = (!isRace || new.promptedSince.isEmpty()) && old.copy(version = new.version) == new
 
     init {
         synchronized(lock) {
