@@ -77,6 +77,7 @@ internal val catches: List<Catch> = buildList {
         val on = blockAt(x, y)
         val gone = blockAt(gapX, gapY)
 
+        // Not past a wall or within the big block, and not on what lies against the same side anyway, as beside the big block
         if (gone in listOf(block, FRAME, on) || on == FRAME || blockAt(x - aside, y - away) == block) continue
         add(Catch(block, side, on, from = (if (side < 2) 2 else 0) + if (step > 0) 0 else 1, gap = sides[block][side].first { joints[it].low == gone || joints[it].high == gone }))
     }

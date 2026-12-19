@@ -66,8 +66,8 @@ private const val WEDGED = 0.3
 private const val SCRAPE = 0.0005
 
 /**
- * A cube that hangs by an edge comes to rest with its middle under it, at 45 degrees, the steepest in films: how stiffly it is held from more, in
- * newton meters for each of slope past it, and what it loses as it swings there, in newton meters for each of slope a second.
+ * A cube that hangs by an edge comes to rest with its middle under it, at 45 degrees, the steepest in films: how stiffly a block in the ice is held
+ * from more, in newton meters for each of slope past it, and what it loses as it swings there, in newton meters for each of slope a second.
  */
 private const val HUNG = 1.0
 private const val STOP = 2.0
@@ -208,7 +208,7 @@ private class Motion(private val ice: Ice) {
 
     /**
      * Of each joint: whether its sides share any of their height, by how much of it the low one is the lower of the two, how hard it is squeezed, and
-     * how much harder by a block that wedges.
+     * how much harder by a block that wedges. After the joints come the catches, with how hard each is pressed.
      */
     private val isShared = BooleanArray(joints.size)
     private val lower = DoubleArray(joints.size)
@@ -310,11 +310,11 @@ private class Motion(private val ice: Ice) {
     /**
      * A block that tilts between two neighbors swings out at the top of the side that goes down and at the bottom of the other: it spreads them by
      * as much of its height as lies between where it touches them there, so they press it harder and turn it back, the less the further it has sunk
-     * past either. One with a neighbor on one side alone has room to tilt, and hangs by it no steeper than [HUNG].
+     * past either. One without a neighbor on both sides has room to tilt, and hangs by what holds it no steeper than [HUNG].
      */
     private fun wedge() {
         for (block in 0 until BLOCKS) {
-            if (isOut(block)) continue
+            if (isOut(block) || !isHeld(block)) continue
 
             for (side in 0..2 step 2) {
                 val tilt = if (side == 0) lean[block] else tip[block]
@@ -324,8 +324,6 @@ private class Motion(private val ice: Ice) {
                 val after = sides[block][side + 1]
                 val sunkBefore = before.minOf { if (isShared[it]) -lower[it] else FREE }
                 val sunkAfter = after.minOf { if (isShared[it]) lower[it] else FREE }
-                if (sunkBefore == FREE && sunkAfter == FREE) continue
-
                 val steep = abs(tilt) - HUNG
                 var back = if (steep > 0) STOP * steep else 0.0
                 var scrape = if (steep > 0) SWING else 0.0
@@ -347,6 +345,11 @@ private class Motion(private val ice: Ice) {
                 if (side == 0) scrapeAside[block] = scrape else scrapeAway[block] = scrape
             }
         }
+    }
+
+    private fun isHeld(block: Int): Boolean {
+        for (side in sides[block].indices) for (joint in sides[block][side]) if (isShared[joint]) return true
+        return false
     }
 
     /** The friction at every point where two sides rub: a spring that holds until it slips. Whether a joint's sides have come apart. */
