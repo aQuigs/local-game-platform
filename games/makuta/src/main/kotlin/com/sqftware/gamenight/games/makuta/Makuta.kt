@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.RuleOption
@@ -13,6 +14,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.endTurn
@@ -50,10 +52,19 @@ object Makuta : Game<MakutaState> {
         "On your turn, roll your die and move that many spaces up, down, left or right, never onto the same space twice. You can stop early on a token, a portal or a gate, or at the start where tokens lie, but you can't pass a Rahi, or stop where another Toa stands.",
         "Stop on a portal at the edge of the island to lay the next board, turned so that a portal of it meets yours. Toa cross from board to board only where two portals meet. A board that would leave no portal open goes to the bottom of the pile while another can be laid instead.",
         "Stop on a Kanohi, Turaga or key to take it. You can carry 3 keys, 4 Kanohi and 2 Turaga. With one more, put one of them face down on the start, where anyone who stops there may pick a kind and take one of those at random.",
-        "Kanohi Hau adds 5 in a challenge and Pakari 10. Kakama gives you the red die, up to 8, and Kaukau the green one, up to 12, but you can't carry both. Miru flies you to any space that a path joins to the start instead of rolling, and Akaku lets you stop on another Toa to take one of their tokens and roll again; each then goes to the start. Your own Turaga adds 10 in a challenge, and any other 5.",
-        "Stopping on a Rahi starts a challenge. A Nui-Rama is 1 to 7 strong, a Nui-Jaga 7 to 13 and a Muaka 13 to 20. Roll, and the fewest Kanohi and Turaga it takes are added. Beat it, or roll the highest your die has while carrying nothing, to take whatever lies under it and go again. Lose, and the player on your left puts one of your tokens under it. Lose or tie, and you step back.",
+        "Kanohi Hau adds 5 in a challenge and Pakari 10. Kakama gives you the red die, up to 8, and Kaukau the green one, up to 12, but you can't carry both. Miru flies you to any space that a path joins to the start instead of rolling, and Akaku lets you stop on another Toa to take one of their tokens and roll again; each then goes to the start. The Turaga beside your Toa above adds 10 in a challenge, and any other 5.",
+        "Stopping on a Rahi starts a challenge against the strength on its face. Roll, and the fewest Kanohi and Turaga it takes are added. Beat it, or roll the highest your die has while carrying nothing, to take whatever lies under it and go again. Lose, and the player on your left puts one of your tokens under it. Lose or tie, and you step back.",
         "On a gate of Makuta's lair, turn its lock over. With three keys that match its three symbols, where a yellow key matches any, you may challenge Makuta: roll the white die to turn his temple, and the color that faces you is his power, from 18 to 28. Then roll and add your Kanohi and Turaga: beat his power to win. If you don't, the player on your left takes one of your tokens to the start and moves your Toa to any empty space that a path joins to the start.",
     )
+
+    /** Each Toa with its own Turaga, and each kind of Rahi by its back and its weakest face, so that players know them by sight. */
+    override fun worths(rules: Rules) =
+        Toa.entries.map { toa -> Worth("Toa ${toa.title}", toa.elder.title, PieceKind.TOKEN, listOf(toa.pawn, toa.elder.face)) } +
+            Beast.entries.sortedBy { it.strengths.first() }.map { beast ->
+                val weakest = Rahi(beast, beast.strengths.first())
+
+                Worth(beast.title, "${beast.strengths.first()} to ${beast.strengths.last()} strong", PieceKind.TOKEN, listOf(weakest.back, weakest.face))
+            }
 
     override fun start(players: Int, rules: Rules, seed: Long): MakutaState {
         val random = Random(seed)

@@ -1021,7 +1021,7 @@ div.cell.fan { pointer-events: none; }
 .card:is(.token, .car, .spinner) { border: 0; border-radius: 50%; background: none; box-shadow: var(--ring, none); }
 .car i { position: absolute; background-image: url(cars.webp); background-size: 800% 100%; }
 .token i, .car > i, .spinner i { position: absolute; inset: 0; }
-.group .card.token { height: var(--card); }
+:is(.group, .worths) .card.token { height: var(--card); }
 .car i i { width: 17%; height: 17%; translate: -50% -50%; }
 .spinner i { background: url(wheel.webp) 0 0 / 100% 100%; }
 .arrow i { background-image: url(arrow.webp); }
