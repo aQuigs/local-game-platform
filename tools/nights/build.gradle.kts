@@ -20,6 +20,9 @@ tasks.withType<Test>().configureEach {
     timeout = Duration.ofMinutes(15)
     // So that a run is a fresh one whenever what it is asked to play changes
     listOf("NIGHTS", "FIRST_NIGHT").forEach { inputs.property(it, providers.environmentVariable(it).orElse("")) }
+    // These play every game, and a game added changes which one most nights play, by which they take a minute more or less
+    // than before: on a slow CI runner they had come to the 10 minutes that every other module gets
+    timeout = Duration.ofMinutes(20)
     // As many nights as were asked for take as long as they take
     if (providers.environmentVariable("NIGHTS").isPresent) {
         testLogging.showStandardStreams = true

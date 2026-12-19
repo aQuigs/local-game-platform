@@ -182,7 +182,7 @@ export function later(was, shown, offered = []) {
     const [were, are] = [before, now].map(({ piles }) => piles.flatMap(({ pieces }) => pieces).filter((piece) => piece?.type === 'tube'));
     const struck = are.filter((tube) => !were.some((one) => write(one) === write(tube))).flatMap((tube) => tube.hits ?? []);
 
-    const gliding = Object.entries({ alley: alleyHeard, ring: ringHeard, maze: mazeHeard, pond: pondHeard, monkeys: monkeysHeard }).flatMap(([type, heard]) => wholes(type, before, now).flatMap(([then, it]) => heard(then, it)));
+    const gliding = Object.entries({ alley: alleyHeard, ring: ringHeard, maze: mazeHeard, pond: pondHeard, monkeys: monkeysHeard, iceTray: iceHeard }).flatMap(([type, heard]) => wholes(type, before, now).flatMap(([then, it]) => heard(then, it)));
 
     return [...struck.map((at) => ['MARBLE_STRUCK', at]), ...(paid(before, now).length > 0 ? [['CHIPS_MOVED', GOES_ON]] : []), ...new Map(gliding.map((it) => [it.join(), it])).values(),
         ...wholes('lenses', before, now).filter(([then, lenses]) => lenses.isBuzzing && !then.isBuzzing).map(() => ['RAZZ', 0])];
@@ -278,6 +278,23 @@ function pondHeard(then, pond) {
         pond.heads.some(({ isUp }, at) => isUp && !then.heads[at].isUp) && ['HEAD_SENT', 0],
         pond.eaten > (then.eaten ?? 0) && ['DROP', HALFWAY],
         pond.strikes > (then.strikes ?? 0) && ['MARBLES_MET', HALFWAY],
+    ].filter(Boolean);
+}
+
+// How long a mallet takes to come down on the ice, as the app's IceTray has it
+const ICE_SWING = 240;
+
+/**
+ * What is heard of a frame of ice as it glides, as the app's `heard` of one: a mallet as it lands, and each block as it comes down on the table, when the
+ * frame says it did, the big one with its figure apart. Those are new whenever more have landed, be it at the same moment of the next tick.
+ */
+function iceHeard(then, tray) {
+    const hasLanded = (tray.landed ?? 0) > (then.landed ?? 0);
+
+    return [
+        (tray.strikes ?? 0) > (then.strikes ?? 0) && ['ICE_STRUCK', ICE_SWING],
+        hasLanded && tray.crash != null && ['FIGURE_FELL', tray.crash],
+        ...(hasLanded ? tray.hits ?? [] : []).map((at) => ['ICE_LANDED', at]),
     ].filter(Boolean);
 }
 

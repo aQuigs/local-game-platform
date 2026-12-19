@@ -682,6 +682,7 @@ export const LOOKS = {
     RING: { pile: '' },
     MAZE: { pile: '' },
     ALLEY: { pile: '' },
+    ICE_TRAY: { pile: '' },
     MAT: { pile: '' },
     LENSES: { pile: '' },
     MONKEYS: { pile: '' },
