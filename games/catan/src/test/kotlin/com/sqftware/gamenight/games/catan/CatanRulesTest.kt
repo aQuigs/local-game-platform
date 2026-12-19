@@ -409,10 +409,10 @@ class CatanRulesTest {
         }
 
         val asked = offering.setOut(red, 0).asking(ORE)
-        val take = Move.Say("Give 1 ore for 1 brick")
+        val take = Move.Say("Give ore for brick")
         assertEquals(listOf(take), Catan.legalMoves(asked, blue))
         assertEquals(emptyList<Move>(), Catan.legalMoves(asked, white))
-        assertEquals(listOf(Move.Say("Give 2 ore for 1 brick, 1 wool")), Catan.legalMoves(offering.setOut(red, 0, 2).asking(ORE).asking(ORE), blue))
+        assertEquals(listOf(Move.Say("Give 2 ore for brick, wool")), Catan.legalMoves(offering.setOut(red, 0, 2).asking(ORE).asking(ORE), blue))
 
         val accepted = Catan.play(asked, blue, take)
         assertEquals(setOf(blue), accepted.trade.accepted)
@@ -427,7 +427,7 @@ class CatanRulesTest {
     @Test
     fun theMoverAsksAnyoneWhoThenTakesTheDealAtOnceOrSaysNo() {
         val offering = rolled.holds(red, "brick brick").holds(blue, "ore").holds(orange, "ore").setOut(red, 0).asking(ORE)
-        val take = Move.Say("Give 1 ore for 1 brick")
+        val take = Move.Say("Give ore for brick")
         fun CatanState.askable() = Catan.legalMoves(this, red).filterIsInstance<Move.Point>().map { it.seat }
 
         // Whatever each holds
@@ -468,7 +468,7 @@ class CatanRulesTest {
         val take = before.snapshot(blue).moves.single()
         val after = checkNotNull(before.play(red, Move.Play(Piles.hand(red), listOf(0), Piles.setOut(red)), before.version))
 
-        assertEquals(listOf(Move.Say("Give 1 ore for 2 brick")), after.snapshot(blue).moves)
+        assertEquals(listOf(Move.Say("Give ore for 2 brick")), after.snapshot(blue).moves)
         assertNull(after.play(blue, take, before.version))
         assertNull(after.play(blue, take, after.version))
     }

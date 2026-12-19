@@ -232,7 +232,8 @@ private fun CatanState.ask(viewer: Seat): String {
     if (winner != null) return ""
     if (phase is Phase.Opening) return if (viewer in phase.rolling) "Roll for who starts" else ""
     if (phase is Phase.Discarding) return phase.owed[viewer]?.let { "Give back $it ${if (it == 1) "card" else "cards"}" }.orEmpty()
-    if (viewer != turn) return if (phase == Phase.Playing && mayAccept(viewer)) "Accept the trade, or say no in the chat" else ""
+    if (viewer == trade.putTo) return if (mayAccept(viewer)) "Take this trade?" else "You don't have what they ask for"
+    if (viewer != turn) return ""
 
     return when (phase) {
         is Phase.Placing -> when {
@@ -240,7 +241,12 @@ private fun CatanState.ask(viewer: Seat): String {
             phase.aimed != null -> "Touch it again to place it there"
             else -> "Place a settlement"
         }
-        Phase.Playing -> if (hasRolled) "" else "Roll the dice"
+        Phase.Playing -> when {
+            !hasRolled -> "Roll the dice"
+            isOffered && trade.accepted.isEmpty() -> "Touch a player to ask them to trade"
+            isOffered -> "Choose whom to trade with"
+            else -> ""
+        }
         Phase.Robbing -> "Move the robber"
         is Phase.Stealing -> "Choose whom to take a card from"
         is Phase.RoadBuilding -> if (phase.left == 1) "Build a free road" else "Build ${phase.left} free roads"
