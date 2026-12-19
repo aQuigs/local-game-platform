@@ -23,7 +23,7 @@ class GripsTest {
 
         override fun isOn(at: Offset, spot: Int) = kotlin.math.abs(at.x - spot) < 1f && at.y == 0f
     }
-    private val grips = Grips(board, dots)
+    private val grips = Grips(board, dots, slop = 0.15f)
 
     private fun on(dot: Int) = Offset(dot.toFloat(), 0f)
 
@@ -33,14 +33,15 @@ class GripsTest {
     /** What every seat may make on [mat]: the dots of its color that are free for the seat whose turn it is, and letting go of any of its own but that one. */
     private fun live(mat: Mat, isCalled: Boolean): Map<Seat, List<Move>> = listOf(ann, bea).associateWith { seat ->
         val downs = if (isCalled && seat == mat.turn) mat.held.indices.filter { Mat.colorOf(it) == mat.call.dye && mat.held[it] == null }.map { Move.Touch(board, it) } else emptyList()
-        val lifts = mat.held.indices.filter { mat.held[it]?.seat == seat && (!isCalled || mat.held[it] != mat.called) }.map { Move.Touch(board, it, isDown = false) }
+        val lifts = mat.held.indices.filter { mat.held[it]?.seat == seat && mat.held[it] != mat.called }.map { Move.Touch(board, it, isDown = false) }
         downs + lifts
     }
 
-    private fun moves(mat: Mat, now: Long, isCalled: Boolean = true) = grips.moves(mat, isCalled, live(mat, isCalled), now)
+    private fun moves(mat: Mat, now: Long, isCalled: Boolean = true) = grips.moves(mat, live(mat, isCalled), now)
 
     private val green = 3
     private val otherGreen = 7
+    private val lastGreen = 11
 
     @Test
     fun aFingerThatComesDownOnAFreeDotOfTheColorCalledIsThatFinger() {
@@ -108,9 +109,9 @@ class GripsTest {
         grips.down(1, on(0), now = 0)
         moves(mat, now = 0)
 
-        grips.moved(1, Offset(0.7f, 0f))
+        grips.moved(1, Offset(0.7f, 0f), now = 10)
         assertEquals("still on it", emptyList<Any>(), moves(mat, now = 10))
-        grips.moved(1, Offset(1.5f, 0f))
+        grips.moved(1, Offset(1.5f, 0f), now = 20)
         assertEquals(listOf(bea to Move.Touch(board, 0, isDown = false)), moves(mat, now = 20))
     }
 
@@ -125,8 +126,56 @@ class GripsTest {
         grips.down(2, on(otherGreen), now = 10)
         assertEquals("not while the ring is still down", emptyList<Any>(), moves(mat, now = 10))
 
-        grips.moved(1, on(otherGreen))
-        assertEquals(listOf(ann to Move.Touch(board, otherGreen)), moves(mat, now = 20))
+        grips.moved(1, on(otherGreen), now = 20)
+        assertEquals("not before it stops there", emptyList<Any>(), moves(mat, now = 20))
+        assertEquals(20 + Grips.STOP, grips.due)
+        assertEquals(listOf(ann to Move.Touch(board, otherGreen)), moves(mat, now = 20 + Grips.STOP))
+    }
+
+    /** Slides the only pointer from short of [otherGreen] slowly over it, and then on to [lastGreen], and says it lands only there. */
+    private fun slidesOverOneGreenToTheNext(mat: Mat) {
+        for ((step, at) in listOf(6.6f, 7f, 7.2f, 7.4f, 9f, 11f).withIndex()) {
+            val now = 1_000 + step * 100L
+            grips.moved(1, Offset(at, 0f), now)
+            assertEquals("crossing at $at", emptyList<Any>(), moves(mat, now))
+        }
+        grips.moved(1, Offset(11.1f, 0f), now = 1_600)
+
+        assertEquals("it rolls a little even as it rests", listOf(ann to Move.Touch(board, lastGreen)), moves(mat, now = 1_500 + Grips.STOP))
+    }
+
+    @Test
+    fun theCalledFingerLandsWhereItStopsAndNotOnAnotherDotOfItsColorOnTheWay() {
+        val mat = mat(green to Fingertip(ann, Finger.RING))
+        moves(mat, now = 0)
+        grips.down(1, on(green), now = 0)
+        moves(mat, now = 0)
+
+        slidesOverOneGreenToTheNext(mat)
+    }
+
+    @Test
+    fun aFingerThatComesDownShortOfItsDotLandsWhereItStopsToo() {
+        val mat = mat()
+        moves(mat, now = 0)
+        grips.down(1, on(5), now = 10)
+        moves(mat, now = 10)
+
+        slidesOverOneGreenToTheNext(mat)
+    }
+
+    @Test
+    fun theCalledFingerMayLeaveItsDotWhileTheArrowStillTurns() {
+        val mat = mat(0 to Fingertip(ann, Finger.RING))
+        moves(mat, now = 0, isCalled = false)
+        grips.down(1, on(0), now = 0)
+        moves(mat, now = 0, isCalled = false)
+
+        grips.up(listOf(1), now = 10)
+        assertEquals(emptyList<Any>(), moves(mat, now = 10, isCalled = false))
+        grips.down(2, on(green), now = 20)
+        assertEquals("not before the call stands", emptyList<Any>(), moves(mat, now = 20, isCalled = false))
+        assertEquals(listOf(ann to Move.Touch(board, green)), moves(mat, now = 30))
     }
 
     @Test

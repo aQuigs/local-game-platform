@@ -118,11 +118,13 @@ class TwisterTest : GameContract<TwisterState>(Twister) {
     }
 
     @Test
-    fun theFingerCalledLetsGoFreelyOnceTheArrowHasStopped() {
-        val held = calling(ann, Finger.INDEX, Dye.GREEN, 0 to Fingertip(ann, Finger.INDEX), 1 to Fingertip(ann, Finger.MIDDLE))
+    fun theFingerCalledLetsGoFreelyEvenAsTheArrowComesToRest() {
+        val held = calling(ann, Finger.INDEX, Dye.GREEN, 0 to Fingertip(ann, Finger.INDEX), 1 to Fingertip(ann, Finger.MIDDLE), 2 to Fingertip(bob, Finger.INDEX))
 
-        assertEquals(listOf(1), held.dots(ann, isDown = false))
-        assertEquals("while it spins, nobody knows what it will call", listOf(0, 1), held.copy(isSpinning = true).dots(ann, isDown = false))
+        for (state in listOf(held, held.copy(isSpinning = true))) {
+            assertEquals(listOf(1), state.dots(ann, isDown = false))
+            assertEquals(listOf(2), state.dots(bob, isDown = false))
+        }
     }
 
     @Test
