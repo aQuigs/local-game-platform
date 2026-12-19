@@ -1907,11 +1907,11 @@ button.strewn .card { pointer-events: auto; }
 .cell > .slot > b { inset: auto 0 0; z-index: 1; padding: 0; background: none; font: 700 calc(var(--card) * .54)/1.15 Jost, sans-serif; text-align: center; pointer-events: none; }
 .stack .deep .card { box-shadow: 1px 1px 0 #d8d2c0, 2px 2px 0 #8d8777, 3px 3px 0 #d8d2c0, 4px 4px 6px #0008; }
 
-.cards .card.can:where(:not(.racked *), .stack *), .chains .card.can, .track.can, .peg-board.can, .paper.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }
+.cards .card.can:where(:not(.racked *), .stack *), .cell.spread button.card.can, .chains .card.can, .track.can, .peg-board.can, .paper.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }
 .heap .slot:not(:last-child) .card.can { box-shadow: 0 1px 3px #0006; }
 button.card.can:hover { transform: translateY(-4px); }
 .dragged.pile .cards .card.picked { transform: none; }
-.cards .card.picked { transform: translateY(-12px); box-shadow: 0 0 0 4px var(--gold), 0 6px 12px #0008; }
+:is(.cards .card, .cell.spread button.card).picked { transform: translateY(-12px); box-shadow: 0 0 0 4px var(--gold), 0 6px 12px #0008; }
 .card.dim { filter: brightness(.6); }
 /* Where a move here has put it, once the host is slow to confirm that, as in the app's Unsure.kt */
 .unsure { animation: unsure .2s forwards; }
