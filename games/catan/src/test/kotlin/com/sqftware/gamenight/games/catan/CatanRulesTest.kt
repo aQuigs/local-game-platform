@@ -166,6 +166,20 @@ class CatanRulesTest {
     }
 
     @Test
+    fun allButTheFirstTapOnACornerShowsAtOnce() {
+        fun CatanState.shown() = match().snapshot(turn).run { atOnce.map(moves::get) }
+        val placing = Catan.start(4, Rules.DEFAULT, 1).copy(phase = Phase.Placing(red))
+        val corner = placing.settlementCorners(red, isSetUp = false).first()
+        val tap = placing.build(red, Build.SETTLEMENT, corner)
+        val aimed = Catan.play(placing, red, tap)
+        val placed = Catan.play(aimed, red, tap)
+
+        assertEquals(emptyList<Move>(), placing.shown())
+        assertEquals(listOf(tap), aimed.shown())
+        assertEquals(Catan.legalMoves(placed, red), placed.shown())
+    }
+
+    @Test
     fun theBoardShowsWhereTheMoverMayBuildWhateverItHolds() {
         val rich = rolled.holds(red, "brick lumber wool grain grain grain ore ore ore")
         fun CatanState.builds() = Catan.legalMoves(this, red).count { it is Move.Play && it.from == Piles.supply(red) }

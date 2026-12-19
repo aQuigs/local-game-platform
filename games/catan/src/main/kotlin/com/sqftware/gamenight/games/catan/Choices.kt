@@ -44,6 +44,8 @@ internal object Piles {
 
     fun corner(corner: Corner) = PileId("corner ${corner.x},${corner.y}")
 
+    val corners = allCorners.mapTo(mutableSetOf(), ::corner)
+
     fun side(side: Side) = PileId("side ${side.ends.sumOf { it.x }},${side.ends.sumOf { it.y }}")
 
     fun harbor(side: Side) = PileId("harbor ${side.ends.sumOf { it.x }},${side.ends.sumOf { it.y }}")

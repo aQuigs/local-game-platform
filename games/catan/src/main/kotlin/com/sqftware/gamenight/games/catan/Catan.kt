@@ -85,6 +85,10 @@ object Catan : Game<CatanState> {
 
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = state.choices(seat)
 
+    /** All but the first tap on a corner in setup, which only aims there. */
+    override fun showsAtOnce(move: Move, view: TableView) =
+        !(move is Move.Play && move.from.seat?.let(Piles::placing) == move.from && move.to in Piles.corners && view.pile(move.to)?.pieces.isNullOrEmpty())
+
     /** The roll that starts its next turn, for a seat that owes nothing now, not even an answer. */
     override fun premoves(state: CatanState, seat: Seat): List<Premove> = with(state) {
         val waits = winner == null && seat != turn && seat != trade.putTo && phase !is Phase.Opening && phase !is Phase.Placing && (phase as? Phase.Discarding)?.owed?.contains(seat) != true
