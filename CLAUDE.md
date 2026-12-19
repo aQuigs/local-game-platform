@@ -6,7 +6,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 
 ## Invariants
 
-- **The host is the authority.** It runs the rules and builds every view. A guest has no game logic: it sends moves, and is sent only what its seat may see.
+- **The host is the authority.** It runs the rules and builds every view, but for a toy in a player's hand, which their own device moves and the host checks (`Move.Hold`). A guest has no game logic: it sends moves, and is sent only what its seat may see.
 - **A game is pure rules,** with a seeded shuffle: its state, each seat's choices and their effects, and its views. What players should see happen by itself is a step of its own (`Game.onward`).
 - **One table screen plays every game,** from its piles and legal moves alone, through `SeatLink`, whichever phone hosts. A screen of a game's own is the escape hatch, not the norm.
 - **The page in the browser is a second table screen,** with no build step and nothing from the internet. What a seat can do is worked out in both `Picking.kt` and `offer.js`, what it hears in `TableCues.kt` and `heard.js`, and what its own move shows at once in `AtOnce.kt` and `atonce.js`: a change to one is a change to both, as is a new kind of move or view.

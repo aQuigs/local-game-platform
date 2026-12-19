@@ -6,6 +6,7 @@ import com.sqftware.gamenight.games.baccarat.Baccarat
 import com.sqftware.gamenight.games.backgammon.Backgammon
 import com.sqftware.gamenight.games.balderdash.Balderdash
 import com.sqftware.gamenight.games.bananagrams.Bananagrams
+import com.sqftware.gamenight.games.barrelofmonkeys.BarrelOfMonkeys
 import com.sqftware.gamenight.games.battleship.Battleship
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.blackjack.Spanish21
@@ -127,6 +128,7 @@ val Catalog: List<Game<*>> = listOf(
     Backgammon,
     Balderdash,
     Bananagrams,
+    BarrelOfMonkeys,
     Battleship,
     Blackjack,
     Boggle,

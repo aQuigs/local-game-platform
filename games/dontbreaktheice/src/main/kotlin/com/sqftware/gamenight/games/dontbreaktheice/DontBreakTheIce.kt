@@ -89,7 +89,7 @@ object DontBreakTheIce : Game<IceState> {
     override val options = listOf(oneRoundOption)
     override val category = GameCategory.BOARD
     override val hasHands = false
-    override val wire = 140
+    override val wire = 141
 
     internal val tray = PileId("tray")
 

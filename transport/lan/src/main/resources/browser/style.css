@@ -2118,6 +2118,8 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
 /* As tall as wide, as the canvas in icetray.js */
 .ice-tray canvas { width: min(100cqw, 100cqh - 2.4rem); }
 .alley canvas { width: min(100cqw, (100cqh - 2.4rem) * 300 / 803); background: url(alley.webp) 0 0 / 100%; cursor: grab; }
+/* As tall as there is room, and no wider than leaves as much above the felt as monkeys.js has to show at the least */
+.monkeys canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.4); height: calc(100cqh - 2.4rem); cursor: grab; }
 .table:has(.maze) .shared { justify-content: flex-start; }
 /* Every seat's maze, as wide to its height as maze.webp, over how far it got: one's own as large as fits under the row of the others', each at most a third of the width */
 .maze { --aspect: calc(1216 / 1036); --line: 1.3rem; --caption: var(--line); --row: 0px; display: flex; flex-direction: column; align-items: center; gap: 10px; }

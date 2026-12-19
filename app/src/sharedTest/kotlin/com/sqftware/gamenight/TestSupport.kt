@@ -368,6 +368,13 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
             performTouchInput { up() }
         }
 
+        // Pressed for a few ticks of what is held there, which its screen moves by itself, then lifted: as one gesture, since a screen that holds is never idle
+        is Move.Hold -> onNodeWithTag(pileTag(move.pile)).performTouchInput {
+            down(center)
+            advanceEventTime(200)
+            up()
+        }
+
         is Move.Say -> {
             // A bid is chosen first: by what it is of, which starts a turn at the fewest that can be bid of it, and then by more
             move.bid?.let { bid ->

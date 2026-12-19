@@ -377,8 +377,14 @@
 136 type LensPress lenses
 137 shoot behind:Int?=
 139 FromHost.showing isFirst:Boolean=
-140 PieceKind ICE_TRAY
-140 iceBlock down:Int= isBig:Boolean= lean:Int= tip:Int= x:Int y:Int
-140 iceTray crash:Int?= hits:list<Int>= landed:Int= strikes:Int= target:Int?= x:Int= y:Int=
-140 strike fast:Int= pile:PileId position:Int x:Int= y:Int=
-140 type iceBlock iceTray strike
+140 Monkey by:Int= dx:Int= dy:Int= floor:Int?= link:Int= lip:Int= spin:Int= turn:Int= x:Int y:Int
+140 MonkeysHand dx:Int= dy:Int= x:Int y:Int
+140 PieceKind MONKEYS
+140 hold held:Piece?= pile:PileId
+140 monkeys catches:Int= hand:MonkeysHand?= hangs:Int= kept:Int?= landings:Int= monkeys:list<Monkey> tip:Int=
+140 type Monkey MonkeysHand hold monkeys
+141 PieceKind ICE_TRAY
+141 iceBlock down:Int= isBig:Boolean= lean:Int= tip:Int= x:Int y:Int
+141 iceTray crash:Int?= hits:list<Int>= landed:Int= strikes:Int= target:Int?= x:Int= y:Int=
+141 strike fast:Int= pile:PileId position:Int x:Int= y:Int=
+141 type iceBlock iceTray strike

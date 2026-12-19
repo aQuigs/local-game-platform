@@ -70,6 +70,9 @@ const CUES = {
     ROLLING: rollOnce,
     WALL_HIT: sound('wall_tick', 1),
     HOLE_DROP: sound('hole_drop', 1),
+    HOOK_CAUGHT: sound('hook', 1),
+    MONKEY_LANDED: sound('clatter', 1),
+    MONKEYS_POURED: sound('spill', 1),
     LOOSE_ONE_TAKEN: sound('loose', 1),
     HELD_ONE_TAKEN: sound('held', 1),
     BAR_JUMPED: sound('sprung', 1),
@@ -409,7 +412,7 @@ function changed() {
     if (showing && last?.match === showing.match) {
         won = wins(last.view, showing.view, line.state.place.seat);
         for (const cue of heard(last.view, showing.view, line.state.place.seat)) CUES[cue]();
-        for (const [cue, after] of later(last.view, showing.view)) setTimeout(CUES[cue], after);
+        for (const [cue, after] of later(last.view, showing.view, last.moves)) setTimeout(CUES[cue], after);
         if (showing.places && !last.places) OVER();
         if (JSON.stringify(last.view.notice) !== JSON.stringify(showing.view.notice)) SAID[showing.view.notice?.sound]?.();
     }

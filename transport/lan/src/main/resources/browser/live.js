@@ -11,6 +11,8 @@ export const outline = (points) => {
     return path;
 };
 
+export const clamp = (value, least, most) => Math.min(Math.max(value, least), most);
+
 /** A board seen from so many `degrees` down from level: where a point of it is seen, how near it is, the nearest the most, and where a point seen lies on its level, as the app's `Tilt`. */
 export function tilt(degrees) {
     const [sin, cos] = [Math.sin(degrees * Math.PI / 180), Math.cos(degrees * Math.PI / 180)];
@@ -82,8 +84,9 @@ export function live(selector, paint, between) {
             if (image) pen.drawImage(image, column * image.width / columns, row * image.height / rows, image.width / columns, image.height / rows, x, y, wide, high);
         },
 
-        glide(now) {
-            way.glide(now);
+        /** `now`, on its way there in so many milliseconds, or as many as a glide takes. */
+        glide(now, taking) {
+            way.glide(now, taking);
             redraw();
         },
     };

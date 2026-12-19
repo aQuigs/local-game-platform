@@ -1,0 +1,103 @@
+<!doctype html>
+<!--
+Cuts the pictures of Barrel of Monkeys out of photos of the real toy. Serve this folder with the two photos beside it:
+monkeys.jpg, samstoybox.com/toypics/BarrelOfMonkeys.jpg (a Lakeside set of 1966 on white, whose red monkeys are the mold Milton Bradley
+kept), and barrel.jpg, m.media-amazon.com/images/I/712yNx0R+KL.jpg (Winning Moves' boxed reissue of the yellow barrel). Open this with
+#monkey or #barrel and save the canvas, whose background is clear, for app/src/main/res/drawable-nodpi. The monkey is the rightmost
+red one, cut from its hooked neighbor; the barrel's outline runs straight across its label, where the box shows on either side.
+-->
+<meta charset="utf-8">
+<style>body { margin: 0; background: #2b6b4a; } canvas { display: block; }</style>
+<canvas></canvas>
+<script>
+const canvas = document.querySelector('canvas');
+const g = canvas.getContext('2d', { willReadFrequently: true });
+
+function load(file, crop, cut) {
+    const image = new Image();
+    image.onload = () => {
+        canvas.width = crop.w; canvas.height = crop.h;
+        g.drawImage(image, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
+        const data = g.getImageData(0, 0, crop.w, crop.h);
+        cut(data.data, crop.w, crop.h);
+        g.putImageData(data, 0, 0);
+        window.done = true;
+    };
+    image.src = file;
+}
+
+// The red pixels joined to the monkey's body, less its neighbor's body and the arm that hooks it. An edge pixel takes the color of
+// the nearest solid one, so neither the white background nor the shadow under the monkey shows as a fringe on the felt
+function monkey(px, w, h) {
+    const red = Float32Array.from({ length: w * h }, (_, i) => px[4 * i] - Math.max(px[4 * i + 1], px[4 * i + 2]));
+    const ARM = [[45, 85], [58, 58], [85, 46], [110, 45], [132, 52], [146, 64], [149, 82], [145, 100], [137, 108]];
+    const fromArm = (x, y) => Math.min(...ARM.slice(1).map(([bx, by], k) => {
+        const [ax, ay] = ARM[k], dx = bx - ax, dy = by - ay;
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+        return Math.hypot(x - ax - t * dx, y - ay - t * dy);
+    }));
+    const isNeighbor = (x, y) => x < 54 || x < 58 && y > 108 || x < 68 && y > 142 || x > 136 && x < 156 && y > 40 && y < 92 ||
+        fromArm(x, y) < (x > 135 ? 8.5 : 12);
+    const inside = new Uint8Array(w * h);
+    for (const stack = [120 * w + 210]; stack.length;) {
+        const i = stack.pop(), x = i % w, y = (i / w) | 0;
+        if (inside[i] || red[i] < 45 || isNeighbor(x, y)) continue;
+        inside[i] = 1;
+        stack.push(...[x > 0 && i - 1, x < w - 1 && i + 1, y > 0 && i - w, y < h - 1 && i + w].filter(Number.isInteger));
+    }
+    const alpha = Float32Array.from({ length: w * h }, (_, i) => {
+        const x = i % w, y = (i / w) | 0;
+        let near = false;
+        for (let dy = -2; dy <= 2 && !near; dy++) for (let dx = -2; dx <= 2 && !near; dx++) near = inside[(y + dy) * w + x + dx] === 1;
+        const a = near && !isNeighbor(x, y) ? Math.max(0, Math.min(1, (red[i] - 60) / 35)) : 0;
+        return a < 0.1 ? 0 : a;
+    });
+    const solid = new Uint8ClampedArray(px);
+    for (let i = 0; i < w * h; i++) {
+        const x = i % w, y = (i / w) | 0;
+        px[4 * i + 3] = alpha[i] * 255;
+        if (alpha[i] === 0 || alpha[i] === 1) continue;
+        let best = Infinity;
+        for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+            const j = (y + dy) * w + x + dx, d = dx * dx + dy * dy;
+            if (alpha[j] === 1 && d < best) { best = d; for (let c = 0; c < 3; c++) px[4 * i + c] = solid[4 * j + c]; }
+        }
+    }
+}
+
+// On each row the barrel runs from the first yellow in from either side; across the label, and on rows where the box's own print
+// came out yellow, its outline follows the rows around them
+function barrel(px, w, h) {
+    const isYellow = (x, y) => {
+        const i = 4 * (y * w + x), r = px[i], gr = px[i + 1], b = px[i + 2];
+        return r > 170 && gr > 130 && b < 120 && r >= gr;
+    };
+    const edge = (y, from, step) => {
+        for (let x = from, run = 0; x >= 0 && x < w; x += step) if ((run = isYellow(x, y) ? run + 1 : 0) === 6) return x - step * 5;
+        return null;
+    };
+    const LABEL = [465, 975];
+    const rows = Array.from({ length: h }, (_, y) => [edge(y, 0, 1), edge(y, w - 1, -1)]);
+    const width = (row) => row[0] === null ? 0 : row[1] - row[0];
+    const widest = Math.max(...rows.map(width));
+    const good = rows.map((row, y) => width(row) > widest * 0.6 && (y < LABEL[0] || y > LABEL[1]));
+    const top = good.indexOf(true), bottom = good.lastIndexOf(true);
+    for (let y = top; y <= bottom; y++) if (!good[y]) {
+        let above = y, below = y;
+        while (!good[above]) above--;
+        while (!good[below]) below++;
+        rows[y] = [0, 1].map((side) => rows[above][side] + (rows[below][side] - rows[above][side]) * (y - above) / (below - above));
+    }
+    const median = (side, y) => rows.slice(Math.max(top, y - 15), Math.min(bottom, y + 15) + 1).map((row) => row[side]).sort((p, q) => p - q)[15] ?? rows[y][side];
+    const outline = rows.map((row, y) => y >= top && y <= bottom ? [median(0, y), median(1, y)] : null);
+    // Where the rim curves in at the top and bottom, the leaves of the box behind it show inside the outline
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const [left, right] = outline[y] ?? [x + 1, x - 1], i = 4 * (y * w + x);
+        const isLeaf = px[i + 1] > px[i] + 8;
+        px[i + 3] = isLeaf ? 0 : 255 * Math.max(0, Math.min(1, x - left + 1, right - x + 1));
+    }
+}
+
+if (location.hash === '#barrel') load('barrel.jpg', { x: 520, y: 352, w: 950, h: 1460 }, barrel);
+else load('monkeys.jpg', { x: 690, y: 650, w: 400, h: 215 }, monkey);
+</script>

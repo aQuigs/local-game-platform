@@ -7,14 +7,17 @@ import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
 
@@ -62,8 +65,9 @@ suspend fun playAsGuest(line: Connection, name: String, pause: Duration, say: (S
  * move it makes and then the result, naming the [players] by their seats.
  */
 suspend fun SeatLink.playEachOffer(players: List<String>, pause: Duration, random: Random, say: (String) -> Unit) {
+    var latest: Snapshot? = null
     // Other seats' moves bring new snapshots of the same offer, which is to be answered only once, but for what was typed, which may have been refused
-    val untilOver = snapshots.distinctUntilChangedBy { now -> Triple(now.offeredSince, now.outcome, now.version.takeIf { now.moves.any { it is Move.Write } }) }.transformWhile {
+    val untilOver = snapshots.onEach { latest = it }.distinctUntilChangedBy { now -> Triple(now.offeredSince, now.outcome, now.version.takeIf { now.moves.any { it is Move.Write } }) }.transformWhile {
         emit(it)
         it.outcome == null
     }
@@ -73,10 +77,19 @@ suspend fun SeatLink.playEachOffer(players: List<String>, pause: Duration, rando
         if (outcome != null) say("Result: ${outcome.named(players)}")
 
         var move = now.sensibleMove(random)
+        var goesOn = false
         while (move != null) {
-            delay(pause)
-            say("Played $move")
+            // What goes on is said once, and made again as soon as a screen would
+            delay(if (goesOn) GOES_ON else pause)
+            if (!goesOn) say("Played $move")
             play(move, now.version)
+
+            // A tilt or a hold goes on from what it has done so far, which comes in snapshots of the same offer
+            goesOn = move.isOngoing && move !is Move.Write
+            if (goesOn) {
+                move = latest?.sensibleMove(random)
+                continue
+            }
 
             // A refusal that changes nothing on the screen brings no new snapshot
             delay(LONGEST_SILENCE)
@@ -86,6 +99,7 @@ suspend fun SeatLink.playEachOffer(players: List<String>, pause: Duration, rando
 }
 
 private val LONGEST_SILENCE = 2.seconds
+private val GOES_ON = 50.milliseconds
 
 private fun Outcome.named(players: List<String>) =
     places.withIndex().joinToString { (place, seats) -> "${place + 1}. ${seats.joinToString(" and ") { players[it.index] }}" }

@@ -6,6 +6,7 @@ import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Maze
+import com.sqftware.gamenight.table.Monkeys
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
@@ -20,6 +21,7 @@ import com.sqftware.gamenight.transport.lan.answers
 import com.sqftware.gamenight.ui.table.wins
 import java.util.Locale
 import kotlin.random.Random
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
@@ -69,9 +71,23 @@ class HeardAlikeTest {
         assertAlike()
     }
 
+    /** Which random play never gets to, as the barrel is hardly poured out in so few steps. Whoever holds them hears none of it from the views. */
+    @Test
+    fun ofMonkeysAsAHookCatchesAndAsOneLandsOrIsPouredOutButNotOfThoseItsSeatHolds() {
+        val pile = PileId("toy")
+        fun view(toy: Monkeys) = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(toy), kind = PieceKind.MONKEYS)))
+        val toy = Monkeys(listOf(Monkeys.Monkey(1000, 300)))
+
+        for (shown in listOf(toy.copy(catches = 1), toy.copy(landings = 1), toy.copy(landings = 1, tip = 80_000), toy.copy(tip = Monkeys.TIPPED))) {
+            for (offered in listOf(emptyList(), listOf(Move.Hold(pile)), listOf(Move.Hold(PileId("other"))))) ask("$toy, then $shown, offered $offered", null, Seat(0), view(toy), view(shown), offered)
+        }
+
+        assertAlike()
+    }
+
     private fun assertAlike() {
         asking.close()
-        val answers = folder.answers(questions, mapOf("heard.mjs" to "/browser/heard.js", "heard-alike.mjs" to "/heard-alike.mjs"), "heard-alike.mjs")
+        val answers = folder.answers(questions, mapOf("heard.mjs" to "/browser/heard.js", "swing.js" to "/browser/swing.js", "live.js" to "/browser/live.js", "heard-alike.mjs" to "/heard-alike.mjs"), "heard-alike.mjs")
 
         assertEquals(emptyList<String>(), late + answers.readLines().filter { it.isNotEmpty() })
     }
@@ -91,20 +107,24 @@ class HeardAlikeTest {
         for ((before, after) in steps.take(STEPS).zipWithNext()) {
             val (now, made) = after
 
-            for (seat in setOf(Seat(0), now.seats.last())) ask("${game.name}, $players players, seed $seed, version ${now.version}, $seat, $made", made, seat, before.first.snapshot(seat).view, now.snapshot(seat).view)
+            for (seat in setOf(Seat(0), now.seats.last())) {
+                val was = before.first.snapshot(seat)
+
+                ask("${game.name}, $players players, seed $seed, version ${now.version}, $seat, $made", made, seat, was.view, now.snapshot(seat).view, was.moves)
+            }
         }
     }
 
-    private fun ask(asked: String, made: Move?, seat: Seat, was: TableView, shown: TableView) {
+    private fun ask(asked: String, made: Move?, seat: Seat, was: TableView, shown: TableView, offered: List<Move> = emptyList()) {
         val heard = moves(was, shown, seat).toSet()
         if (made?.goesElsewhere == true && heard.isNotEmpty() && LATE.containsAll(heard)) late += "$asked: is only heard late, as $heard"
 
-        val beats = (shown.piles.flatMap { it.pieces }.filterIsInstance<Prop>().flatMap { it.beats } + later(was, shown)).map { (heard, after) -> "${(heard as? Tune)?.tune ?: heard} $after" }
+        val beats = (shown.piles.flatMap { it.pieces }.filterIsInstance<Prop>().flatMap { it.beats } + later(was, shown, offered)).map { (heard, after) -> "${(heard as? Tune)?.tune ?: heard} $after" }
         val won = wins(was, shown, own = seat).map { win -> "${win.seat.index} wins ${win.ahead} by ${win.bets.map { (bet, paid) -> "${bet.name}${bet.seat?.index ?: ""} $paid" }}" }
         val ticking = listOfNotNull(shown.ticking?.let { (cue, every) -> "$cue every $every" })
         val rolls = listOfNotNull(rolling(was, shown).takeIf { it > 0 }?.let { "rolling %.3f".format(Locale.ROOT, it) })
         val app = ((heard - UNHEARD).map { it.name }.sorted() + beats + won + ticking + rolls).joinToString(",")
-        asking.appendLine("${buildJsonArray { add(asked); add(seat.index); add(app); listOf(was, shown).forEach { add(Json.encodeToJsonElement(TableView.serializer(), it)) } }}")
+        asking.appendLine("${buildJsonArray { add(asked); add(seat.index); add(app); listOf(was, shown).forEach { add(Json.encodeToJsonElement(TableView.serializer(), it)) }; add(Json.encodeToJsonElement(ListSerializer(Move.serializer()), offered)) }}")
     }
 
     /** By the rules alone, whatever the screen makes of it. */
