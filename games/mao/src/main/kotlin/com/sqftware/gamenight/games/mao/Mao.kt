@@ -211,8 +211,8 @@ object Mao : CardGame<MaoState> {
 
     override fun showsTimer(state: MaoState) = false
 
-    /** Only a tick at which a word comes due, or a turn is delayed too long, which what is said or played just before it beats. */
-    override fun isDeadline(state: MaoState) = with(state) { !inOrder && (ticks + 1).let { next -> due.any { it.until <= next } || next >= turnSince + if (out == null) DELAY else WINDOW } }
+    /** Only a tick at which a word comes due, talk stops, or a turn is delayed too long, which what is said or played just before it beats. */
+    override fun isDeadline(state: MaoState) = with(state) { !inOrder && (ticks + 1).let { next -> due.any { it.until <= next } || next == talkUntil || next >= turnSince + if (out == null) DELAY else WINDOW } }
 
     override fun timeUp(state: MaoState): MaoState {
         if (state.inOrder) return state

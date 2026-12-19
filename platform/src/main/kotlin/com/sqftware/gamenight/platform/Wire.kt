@@ -77,10 +77,10 @@ internal sealed interface FromGuest {
     @SerialName("draw")
     data class Draw(val match: Int, val sketch: Int, val from: Int, val more: List<Int>) : FromGuest
 
-    /** Uses a [feature] of the table, which the host makes the move of at the version it shows. */
+    /** Uses a [feature] of the table, which the host makes the move of at the version it shows, [after] milliseconds as [Play] has it. */
     @Serializable
     @SerialName("use")
-    data class Use(val match: Int, val feature: Feature) : FromGuest
+    data class Use(val match: Int, val feature: Feature, val after: Long? = null) : FromGuest
 
     /** Votes for a game to play next, or no longer does. */
     @Serializable

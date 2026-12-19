@@ -80,7 +80,10 @@ export class Line {
     }
 
     use(feature) {
-        this.#send({ type: 'use', match: this.state.showing.match, feature });
+        const { match, offeredSince } = this.state.showing;
+        const shown = this.#shownAt(offeredSince);
+
+        this.#send({ type: 'use', match, feature, after: shown && Math.round(performance.now() - shown) });
     }
 
     /** Shows the host's last view again, without what was made here and is not yet answered. */

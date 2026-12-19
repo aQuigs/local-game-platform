@@ -518,7 +518,7 @@ class Room(
                 when (message) {
                     is FromGuest.Play -> inMatch(line, message.match) { play(it, message.move, message.seen, message.after) }
                     is FromGuest.Draw -> inMatch(line, message.match) { draw(it, message.sketch, message.from, message.more) }
-                    is FromGuest.Use -> inMatch(line, message.match) { use(it, message.feature) }
+                    is FromGuest.Use -> inMatch(line, message.match) { use(it, message.feature, message.after) }
                     is FromGuest.Vote -> seating.update { it.voted(it.seatOf(line), message.game, message.isFor) }
                     is FromGuest.Say -> seating.value.run { memberOn(line)?.let { say(it.name, message.text, seatOf(line)) } }
                     is FromGuest.Heard -> line.heard(message.call)

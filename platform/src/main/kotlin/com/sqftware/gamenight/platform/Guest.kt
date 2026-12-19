@@ -98,7 +98,9 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
 
         // Only where it is offered, which a host that knows no such move never does
         override fun use(feature: Feature) {
-            if (Move.Use(feature) in latest.value.moves) outbox.trySend(FromGuest.Use(match, feature).written())
+            val use = Move.Use(feature)
+
+            if (use in latest.value.moves) outbox.trySend(FromGuest.Use(match, feature, shownFor(latest.value.timedFrom(use))?.inWholeMilliseconds).written())
         }
 
         // Seen here at once, however long the line is

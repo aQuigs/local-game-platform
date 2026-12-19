@@ -217,11 +217,11 @@ internal class HostedMatch(
     }
 
     /** As [SeatLink.use], at the version now showing, which no move can have made stale. */
-    fun use(seat: Seat, feature: Feature) = synchronized(lock) {
+    fun use(seat: Seat, feature: Feature, after: Long? = null) = synchronized(lock) {
         val match = playing
         val use = Move.Use(feature)
 
-        if (use in match.snapshot(seat).moves) play(seat, use, match.version, after = null)
+        if (use in match.snapshot(seat).moves) play(seat, use, match.version, after)
     }
 
     /** As [SeatLink.draw], after the first [from] of what is done, as [Drawing.with]. */
