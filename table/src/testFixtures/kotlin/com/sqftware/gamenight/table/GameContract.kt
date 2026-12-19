@@ -602,10 +602,11 @@ private fun AtOnce.isBorneOutBy(before: TableView, next: TableView): Boolean {
     val isAsShown = carried.without(changed.flatMap { view.lost(it) }).isEmpty()
     val placed = changed.all { id -> next.pile(id)?.takeIf { it.pieces == view.pile(id)?.pieces }?.places in listOf(null, view.pile(id)?.places) }
     // As a space that grows once a pawn stands on it, where the gesture alone would show the pawn too small
-    val staysPut = changed.all { id -> next.pile(id)?.place.let { it == null || it == view.pile(id)?.place } }
+    fun TableView.size(id: PileId) = (pile(id)?.place as? PilePlace.Cell)?.run { columns to rows }
+    val sized = changed.all { id -> next.size(id).let { it == null || it == view.size(id) } }
     val bets = view.piles.filter { it.chips != before.pile(it.id)?.chips }.all { next.pile(it.id)?.chips?.sum() == it.chips.sum() }
 
-    return pieces && isAsShown && placed && staysPut && bets
+    return pieces && isAsShown && placed && sized && bets
 }
 
 private fun TableView.faceUp(id: PileId) = pile(id)?.pieces.orEmpty().filterNotNull()
