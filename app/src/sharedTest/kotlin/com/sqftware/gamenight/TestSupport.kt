@@ -48,6 +48,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.text.TextLayoutResult
@@ -216,8 +217,10 @@ fun SemanticsNodeInteraction.scrollIntoView(): SemanticsNodeInteraction = perfor
         val node = fetchSemanticsNode()
         val top = node.positionInRoot.y
         val bottom = top + node.size.height
+        // Under the tabs that stay in view at the top of a list of games
+        val clear = view.top + with(node.layoutInfo.density) { 64.dp.toPx() }
 
-        pages[0].performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, if (top < view.top) top - view.top else (bottom - view.bottom).coerceAtLeast(0f)) }
+        pages[0].performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, if (top < clear) top - clear else (bottom - view.bottom).coerceAtLeast(0f)) }
     }
 }
 

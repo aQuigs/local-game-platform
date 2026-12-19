@@ -213,7 +213,7 @@ fun <T> CategoryTabs(
         } else {
             Column(Modifier.onGloballyPositioned { top = view.topOf(it) }, Arrangement.spacedBy(8.dp)) {
                 if (tabs.size > 1) {
-                    TabRow(tabs.map { it.called }, pager)
+                    TabRow(tabs.map { it.called }, pager, Modifier.staysInView(top))
                 }
 
                 val heights = remember { mutableStateMapOf<Int, Int>() }
@@ -240,11 +240,11 @@ fun <T> CategoryTabs(
 
 /** The tabs of a [pager], each by what it is [called]. It keeps the open one in its middle, with those on either side in view. */
 @Composable
-private fun TabRow(called: List<String>, pager: PagerState) {
+private fun TabRow(called: List<String>, pager: PagerState, modifier: Modifier) {
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
 
-    Box {
+    Box(modifier) {
         PrimaryScrollableTabRow(
             pager.targetPage,
             Modifier.fadingEdges(scroll, Orientation.Horizontal),
