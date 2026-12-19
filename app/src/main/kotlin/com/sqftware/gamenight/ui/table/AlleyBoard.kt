@@ -185,7 +185,9 @@ private fun DrawScope.pucks(alley: Alley, held: Offset?, sheet: ImageBitmap) {
     }
     val beyond = (lying + listOfNotNull(lifted) + slides).sortedBy { Pitch.nearness(it.first) }
 
-    fun DrawScope.put(at: Aloft, cell: Int) = put(parts, sheet, Rect(Pitch.seen(at), CELL / 2), cell)
-    clipRect(Picture.left, Picture.top, Picture.right, NearTop) { for ((at, cell) in beyond) put(at, cell) }
-    for ((at, cell) in hand) put(at, cell)
+    fun putAll(all: List<Pair<Aloft, Int>>) {
+        for ((at, cell) in all) put(parts, sheet, Rect(Pitch.seen(at), CELL / 2), cell)
+    }
+    clipRect(Picture.left, Picture.top, Picture.right, NearTop) { putAll(beyond) }
+    putAll(hand)
 }

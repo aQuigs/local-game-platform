@@ -57,9 +57,11 @@ function draw(pen, { pucks, inHand = [], slides = [] }) {
     const hand = inHand.map((dye, at) => puck(HAND_X - APART * at, HAND_Y, TABLE, dye)).slice(lifted.length);
     const sliding = slides.map((score, side) => [[(2 * side - 1) * SLIDE_X, FOUL + Math.min(score, MOST) * (LONG - FOUL) / MOST, WALL], DYES.length + side]);
 
-    const putting = ([at, cell]) => {
-        const [x, y] = seen(at);
-        put(pen, 'alleyparts', [x - CELL / 2, y - CELL / 2, CELL, CELL], 2 * DYES.length, 1, cell);
+    const putAll = (all) => {
+        for (const [at, cell] of all) {
+            const [x, y] = seen(at);
+            put(pen, 'alleyparts', [x - CELL / 2, y - CELL / 2, CELL, CELL], 2 * DYES.length, 1, cell);
+        }
     };
 
     pen.setTransform(FINE, 0, 0, FINE, -left * FINE, -top * FINE);
@@ -68,9 +70,9 @@ function draw(pen, { pucks, inHand = [], slides = [] }) {
     pen.beginPath();
     pen.rect(left, top, wide, NEAR_TOP - top);
     pen.clip();
-    [...lying, ...lifted, ...sliding].sort(([a], [b]) => nearness(a) - nearness(b)).forEach(putting);
+    putAll([...lying, ...lifted, ...sliding].sort(([a], [b]) => nearness(a) - nearness(b)));
     pen.restore();
-    hand.forEach(putting);
+    putAll(hand);
 }
 
 /** The board as its host says it is, where while `shoot` is offered, a pointer pushes this seat's next puck with `act`, as the app's AlleyBoard has it. */

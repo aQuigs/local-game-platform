@@ -7,8 +7,8 @@ import kotlinx.serialization.Serializable
  * A long board of molded plastic, seen from its near end: two alleys side by side with a low rib between them, two rubber
  * cushions stretched in a V across the far end, a foul line across the right alley, lines across the left one that are worth what is printed
  * on them, and a pit sunk at the near end of the left one. [pucks] lie on it, [inHand] are yet to be played, the first of them next, and the
- * [slides] on its left wall and its right point at a score each. [clacks], [bumps], [knocks] and [drops] count how often pucks have been heard to hit each
- * other, a cushion, a wall or the rib, and to drop into the pit.
+ * [slides] on its left wall and its right point at a score each. [clacks], [knocks] and [drops] count how often pucks have been heard to hit each
+ * other, a wall or the rib, and to drop into the pit, and [bumps] how often they hit a cushion hard, which is silent, but older apps read it.
  */
 @Serializable
 @SerialName("alley")
