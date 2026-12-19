@@ -358,12 +358,9 @@ class TableWireTest {
     @Test
     fun anIceTrayIsWrittenLikeThis() {
         assertEquals("""{"type":"iceTray"}""", written(IceTray()))
-        assertEquals(
-            """{"type":"iceTray","figure":{"x":3000,"y":3000,"down":1400,"lean":900},"target":7,"strikes":3,"x":2480,"y":510,"hits":[12,40]}""",
-            written(IceTray(IcePose(3000, 3000, down = 1400, lean = 900), target = 7, strikes = 3, x = 2480, y = 510, hits = listOf(12, 40))),
-        )
-        assertEquals("""{"type":"iceBlock","at":{"x":500,"y":5500}}""", written(IceBlock(IcePose(500, 5500))))
-        assertEquals("""{"type":"iceBlock","at":{"x":3000,"y":3000,"down":212,"tip":-35},"isBig":true}""", written(IceBlock(IcePose(3000, 3000, down = 212, tip = -35), isBig = true)))
+        assertEquals("""{"type":"iceTray","target":7,"strikes":3,"x":2480,"y":510,"hits":[12,40],"crash":58}""", written(IceTray(target = 7, strikes = 3, x = 2480, y = 510, hits = listOf(12, 40), crash = 58)))
+        assertEquals("""{"type":"iceBlock","x":500,"y":5500}""", written(IceBlock(500, 5500)))
+        assertEquals("""{"type":"iceBlock","x":3000,"y":3000,"down":212,"tip":-35,"isBig":true}""", written(IceBlock(3000, 3000, down = 212, tip = -35, isBig = true)))
     }
 
     @Test

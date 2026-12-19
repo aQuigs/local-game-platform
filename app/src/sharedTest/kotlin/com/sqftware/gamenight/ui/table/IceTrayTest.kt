@@ -9,7 +9,6 @@ import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.IceBlock
-import com.sqftware.gamenight.table.IcePose
 import com.sqftware.gamenight.table.IceTray
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
@@ -34,7 +33,7 @@ class IceTrayTest {
 
     /** Six by six, row by row from the near left, but for the big one in the middle, which comes last. */
     private val cells = (0 until 36).filterNot { it % 6 in 2..3 && it / 6 in 2..3 }
-    private val blocks = cells.map { IceBlock(IcePose(500 + 1000 * (it % 6), 500 + 1000 * (it / 6))) } + IceBlock(IcePose(3000, 3000), isBig = true)
+    private val blocks = cells.map { IceBlock(500 + 1000 * (it % 6), 500 + 1000 * (it / 6)) } + IceBlock(3000, 3000, isBig = true)
 
     /** The block in a column and row, as its place in the pile. */
     private fun at(column: Int, row: Int) = cells.indexOf(row * 6 + column) + 1

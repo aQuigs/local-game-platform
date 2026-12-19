@@ -24,7 +24,6 @@ import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.DiscSize
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Flap
-import com.sqftware.gamenight.table.IcePose
 import com.sqftware.gamenight.table.IceTray
 import com.sqftware.gamenight.table.Lenses
 import com.sqftware.gamenight.table.Maze
@@ -243,16 +242,14 @@ class CueTest {
     }
 
     @Test
-    fun aFrameOfIceIsHeardAsAMalletLandsAsEachBlockComesDownAndOnceItsFigureLiesFlat() {
+    fun aFrameOfIceIsHeardAsAMalletLandsAndAsEachBlockComesDownOnTheTable() {
         val struck = IceTray(strikes = 1, x = 500, y = 500)
-        val falling = struck.copy(figure = IcePose(3_000, 3_000, down = 1_400, lean = 300, tip = 100))
 
         assertHeardGliding(ice(IceTray()), ice(struck), Cue.ICE_STRUCK to 240)
         assertHeardGliding(ice(struck), ice(struck.copy(hits = listOf(12, 40))), Cue.ICE_LANDED to 12, Cue.ICE_LANDED to 40)
+        assertHeardGliding(ice(struck), ice(struck.copy(hits = listOf(12), crash = 30)), Cue.FIGURE_FELL to 30, Cue.ICE_LANDED to 12)
         // Not again while nothing changes
         assertHeardGliding(ice(struck.copy(hits = listOf(12))), ice(struck.copy(hits = listOf(12))))
-        assertHeardGliding(ice(struck), ice(falling))
-        assertHeardGliding(ice(falling), ice(falling.copy(figure = IcePose(3_000, 3_000, down = 1_400, lean = 850, tip = 300))), Cue.FIGURE_FELL to 33)
     }
 
     @Test

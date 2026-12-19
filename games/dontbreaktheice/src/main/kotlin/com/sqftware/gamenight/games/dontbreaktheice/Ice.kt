@@ -1,24 +1,22 @@
 package com.sqftware.gamenight.games.dontbreaktheice
 
-import com.sqftware.gamenight.table.IcePose
+import com.sqftware.gamenight.table.IceBlock
 import com.sqftware.gamenight.table.IceTray
 import kotlin.math.abs
-import kotlin.math.ceil
 import kotlin.math.roundToInt
-import kotlin.math.sqrt
 import kotlin.random.Random
 
-// All in meters, kilograms, seconds and newtons, with a tilt as a slope, and worked out with + − × ÷ and sqrt alone, in the same order
-// every time, for a saved game to be played again alike on any device
+// All in meters, kilograms, seconds and newtons, with a tilt as a slope, and worked out with + − × ÷ alone, in the same order every time, for
+// a saved game to be played again alike on any device
 
-/** A cube's side, 1 1/8 inches as in the classic set, and how far down the walls of the frame and the table are, as an [IceTray] has them. */
+/** A cube's side, 1 1/8 inches as in the classic set, and how far down the tabs of the frame and the table are, as an [IceTray] has them. */
 internal const val SIDE = 0.0286
 private const val WALL = SIDE * IceTray.WALL / IceTray.BLOCK
 internal const val FLOOR = SIDE * IceTray.FLOOR / IceTray.BLOCK
 
-/** What a cube weighs, molded hollow, and the big block with the figure on it. */
+/** What a cube weighs, molded hollow, and the big block with the figure in its slot. */
 private const val MASS = 0.004
-private const val BIG_MASS = 0.016
+private const val BIG_MASS = 0.014
 
 private const val GRAVITY = 9.81
 
@@ -26,71 +24,70 @@ private const val GRAVITY = 9.81
 private const val STEPS = 264
 private const val STEP = 0.00025
 
-/** How much wider than its place a block is molded, at least and at most: the last row "may need to be squeezed in". */
-private const val TIGHT = 0.00005
-private const val TIGHTEST = 0.00025
+/**
+ * How hard a joint is squeezed as the ice goes in, at least and at most: the springy tabs along the walls of the frame press each line of blocks
+ * together with about a newton, which takes a finger's push to overcome, and unevenly, as "the last row may need to be squeezed in".
+ */
+private const val LOOSEST = 0.7
+private const val TIGHTEST = 1.3
 
 /**
- * How hard two sides press for each meter they are squeezed where they share all their height, so that blocks press each other with about 1 N:
- * enough for the frame to hold the whole sheet still while a block is driven through it.
+ * How much of the squeeze on its other sides holds a block from giving way along a line that has a gap: the friction there, less what holds it up.
+ * A squeeze that is left with less than [SLACK] is none. It is worked out over all the blocks so many times at most, until none gives by [SETTLED].
  */
-private const val SQUEEZE = 9000.0
+private const val PINNED = 0.25
+private const val SLACK = 0.02
+private const val SWEEPS = 24
+private const val SETTLED = 1e-9
 
-/** A joint is as stiff as the share of their height that its sides still have in common, counted in so many levels, for the squeeze to be worked out anew only as one changes. */
-private const val LEVELS = 8
+/** Friction of one molded side on another, at rest and sliding: little apart, or the last strip of ice would never stop once it gave a little. */
+private const val GRIP = 0.4
+private const val SLIDE = 0.34
 
-/** The squeeze is worked out in so many sweeps over the blocks at most, and no more once none of them gives by a hundredth of a micron. */
-private const val SWEEPS = 60
-private const val SETTLED = 1e-8
+/** The spring that a point where two sides rub holds with until it slips, stiff enough to give a quarter of a millimeter at most, and its damping. */
+private const val HOLD = 1500.0
+private const val HOLD_DAMPING = 1.5
 
-/** How much of the squeeze on its other sides holds a block from shifting sideways, as into a gap: the friction there, less what holds it up. */
-private const val PINNED = 0.2
-
-/** Friction of polystyrene on itself, at rest and sliding. */
-private const val GRIP = 0.35
-private const val SLIDE = 0.25
-
-/** The spring that a point where two sides rub holds with until it slips, stiff enough to give 0.05 mm at most, and its damping. */
-private const val HOLD = 2500.0
-private const val HOLD_DAMPING = 1.0
+/** Two sides that share less of their height than this hold less: the top of a block is rounded at its edges. */
+private const val EDGE = 0.15
 
 /**
- * A block that tilts between two neighbors wedges: it presses them so much harder for each meter that its corners would be in their way, and
- * no harder than [WEDGED], which can hold up a cube that hangs askew but never the big block, as a slab twice as wide as high does not jam.
- * Where a neighbor has let go there is room to tilt by [LOOSE] first.
+ * A block has room to tilt between two neighbors by [ROOM] for each of its height that it has sunk past them, which is 15 degrees half down and
+ * near 30 a whole side down: films of the toy show about 15, and 20 to 25. Past that it wedges: it presses them so much harder for each of slope,
+ * and no harder than [WEDGED], which a strike overcomes.
  */
-private const val WEDGE = 4000.0
-private const val WEDGED = 0.15
-private const val LOOSE = 0.03
+private const val ROOM = 0.55
+private const val WEDGE = 3.0
+private const val WEDGED = 0.3
 
-/** How far a block can tilt in the ice at all, and how stiffly it is held from more, in newton meters for each of slope past it. */
-private const val TILTED = 0.5
-private const val STOP = 1.0
+/** How far a block can tilt between two neighbors at all, about 30 degrees, and how stiffly it is held from more, in newton meters for each of slope past it. */
+private const val TILTED = 0.6
+private const val STOP = 0.5
 
-/** The big block tilted so far tips the figure off: half the width of its feet over the height of its middle. */
-private const val TIPPING = 0.4
-
-/** How fast a toppling figure gains on its lean each second, as a rod as high as it is falls over, and the lean it starts from where it has none. */
-private const val TOPPLE = 300.0
-private const val NUDGE = 0.1
-private const val LYING = 1.5708
+/** How far a block has sunk past a neighbor that is gone: as far as could be. */
+private const val FREE = 2.0
 
 /**
- * The mallet: what it weighs with as much of the hand behind it as follows it through, how far its foot reaches from its middle, how high it starts over the ice,
- * the spring and damping of its foot on a block, and how slow it has spent its swing.
+ * The mallet: what its head weighs with what of the handle is behind it, how far its foot reaches from its middle, how high it starts over
+ * what it lands on, the spring and damping of its foot on a block, and how slow it has spent its swing.
  */
-private const val MALLET = 0.04
+private const val MALLET = 0.015
 private const val FOOT = 0.006
 private const val RAISED = 0.002
-private const val HIT = 20_000.0
-private const val HIT_DAMPING = 3.2
+private const val HIT = 8_000.0
+private const val HIT_DAMPING = 1.0
 private const val SPENT = 0.02
 
 /** Where the foot is felt: in its middle and toward its rim, each with a fifth of it. */
-private val Foot = listOf(0.0 to 0.0, 0.7 to 0.0, -0.7 to 0.0, 0.0 to 0.7, 0.0 to -0.7)
+private val FootX = doubleArrayOf(0.0, 0.7, -0.7, 0.0, 0.0)
+private val FootY = doubleArrayOf(0.0, 0.0, 0.0, 0.7, -0.7)
 
-/** How wide the tray is drawn across, for a finger's speed over the picture to be the mallet's over the tray. */
-private const val DRAWN = 0.2
+/**
+ * How fast the head of a mallet comes down for a finger that crosses a thousandth of the picture each second: the toy is 0.21 m across, and the
+ * head is at the end of a handle, a third again as far from the wrist as the fingertip. So an ordinary flick is a light tap, as films of the toy
+ * show most strikes are, and only a fast one is a whack.
+ */
+private const val SWUNG = 0.00028
 
 /** Slower than this at the end of a tick, a block lies still: a millimeter a second, and a slope of a twentieth. */
 private const val STILL = 0.001
@@ -99,97 +96,137 @@ private const val STILL_TILT = 0.05
 /** A block that has sunk this far while the ice was only settling was never held. */
 private const val SLIPPED = 0.001
 
+private val Low = IntArray(joints.size) { joints[it].low }
+private val High = IntArray(joints.size) { joints[it].high }
+
+/** Of each point where sides rub: how far it is from the middle of either block, to its right and away, in meters. */
+private val LowX = DoubleArray(2 * joints.size) { joints[it / 2].lowX[it % 2] * SIDE }
+private val LowY = DoubleArray(2 * joints.size) { joints[it / 2].lowY[it % 2] * SIDE }
+private val HighX = DoubleArray(2 * joints.size) { joints[it / 2].highX[it % 2] * SIDE }
+private val HighY = DoubleArray(2 * joints.size) { joints[it / 2].highY[it % 2] * SIDE }
+
+/** How much of the sides of a joint come apart for each meter that one is lower: a tab of the frame reaches less far down than a block. */
+private val Apart = DoubleArray(joints.size) { if (Low[it] == FRAME || High[it] == FRAME) 1 / WALL else 1 / SIDE }
+
 /** A block as it lies: how far its top is [down] from the surface of the ice, how it leans down to its right and tips down away, and how fast each grows. */
 data class Body(val down: Double = 0.0, val lean: Double = 0.0, val tip: Double = 0.0, val sinking: Double = 0.0, val leaning: Double = 0.0, val tipping: Double = 0.0) {
     val isOut get() = down >= FLOOR
     val isStill get() = sinking == 0.0 && leaning == 0.0 && tipping == 0.0
+
+    /** How far down its top is at a point so far from its middle, in meters. */
+    internal fun downAt(x: Double, y: Double) = down + x * lean + y * tip
 }
 
 /** A mallet on its way down over a point of the ice, its foot so [high] over the surface and so fast. */
 data class Mallet(val x: Double, val y: Double, val high: Double, val speed: Double)
 
-/** The figure once it has come off its feet: how far it has turned over, in radians, how fast, and which way, to its right and away. */
-data class Toppled(val turn: Double, val speed: Double, val aside: Double, val away: Double)
-
 /**
- * The ice in its frame. Each block is molded a little wider than its place, its [fit], which squeezes it against those beside it and is never
- * seen. Each has given way by its [shifts], to its right and then away, and at each point where two sides rub, the [holds] are how far
- * the grip there has given without slipping.
+ * The ice in its frame. Each joint was squeezed as its [fit] says when the ice went in, which is never seen, and at each point where two sides
+ * rub, the [holds] are how far the grip there has given without slipping.
  */
 data class Ice(
     val fit: List<Double>,
     val bodies: List<Body> = List(BLOCKS) { Body() },
-    val shifts: List<Double> = List(2 * BLOCKS) { 0.0 },
     val holds: List<Double> = List(2 * joints.size) { 0.0 },
     val mallet: Mallet? = null,
-    val figure: Toppled? = null,
 ) {
-    val isStill get() = mallet == null && bodies.all { it.isStill } && (figure == null || figure.turn >= LYING)
+    val isStill get() = mallet == null && bodies.all { it.isStill }
 
-    /** How many blocks lie on the table. */
-    val fallen get() = bodies.count { it.isOut }
+    /** How many small blocks lie on the table. */
+    val fallen get() = bodies.take(BIG).count { it.isOut }
+
+    /** The figure stands in a slot of the big block, and falls with it. */
+    val isBroken get() = bodies[BIG].isOut
 
     internal val hasSlipped get() = bodies.any { it.down > SLIPPED }
 
-    /** With a mallet on its way down over a point so far from the left wall and the near one, in thousandths of a block, as fast as a finger that went so [fast] over the picture. */
-    internal fun struck(x: Int, y: Int, fast: Int) = copy(mallet = Mallet(x * SIDE / IceTray.BLOCK, y * SIDE / IceTray.BLOCK, RAISED, fast * DRAWN / 1000))
+    /**
+     * With a mallet on its way down over a point so far from the left wall and the near one, in thousandths of a block, as fast as a finger that
+     * went so [fast] over the picture. It starts just over the highest that its foot will land on.
+     */
+    internal fun struck(x: Int, y: Int, fast: Int): Ice {
+        val at = Mallet(x * SIDE / IceTray.BLOCK, y * SIDE / IceTray.BLOCK, 0.0, fast * SWUNG)
+        val tops = FootX.indices.mapNotNull { point ->
+            val (footX, footY) = at.x + FootX[point] * FOOT to at.y + FootY[point] * FOOT
+            val block = under(footX, footY)
 
-    internal fun pose(block: Int): IcePose = bodies[block].let { IcePose(thousandths(middleX[block]), thousandths(middleY[block]), thousandths(it.down / SIDE), tenths(it.lean), tenths(it.tip)) }
+            if (block == FRAME) 0.0 else bodies[block].takeUnless { it.isOut }?.run { -downAt(footX - middleX[block] * SIDE, footY - middleY[block] * SIDE) }
+        }
 
-    /** The figure as it lies once it has fallen, on the big block wherever that is. */
-    internal val figurePose: IcePose? get() = figure?.let { pose(BIG).copy(lean = tenths(it.turn * it.aside), tip = tenths(it.turn * it.away)) }
+        return copy(mallet = at.copy(high = (tops.maxOrNull() ?: 0.0) + RAISED))
+    }
 
-    /** A tick later, and when in it each block that came down on the table did, in milliseconds. */
-    internal fun ticked(): Pair<Ice, List<Int>> = Motion(this).run { ticked() to hits }
+    internal fun pose(block: Int): IceBlock = bodies[block].let {
+        IceBlock(thousandths(middleX[block]), thousandths(middleY[block]), thousandths(it.down / SIDE), tenths(it.lean), tenths(it.tip), isBig = block == BIG)
+    }
+
+    /** A tick later, with when in it each small block that came down on the table did, in milliseconds, and when the big one did. */
+    internal fun ticked(): Ticked = Motion(this).run { Ticked(ticked(), hits, crash) }
 
     companion object {
         /** Ice that fits as only [seed] tells. */
-        fun packed(seed: Long): Ice = Random(seed).let { random -> Ice(List(BLOCKS) { random.nextDouble(TIGHT, TIGHTEST) }) }
+        fun packed(seed: Long): Ice = Random(seed).let { random -> Ice(List(joints.size) { random.nextDouble(LOOSEST, TIGHTEST) }) }
 
         private fun thousandths(of: Double) = (of * IceTray.BLOCK).roundToInt()
 
-        /** Of a degree, for a slope or for radians, which are near enough the same as far as a block tilts. */
-        private fun tenths(of: Double) = (of * 572.958).roundToInt()
+        /** Of a degree, for a slope: its angle to within a third of a degree as far as a block tilts, without a function that devices work out unalike. */
+        private fun tenths(of: Double) = (of / (1 + 0.28 * of * of) * 572.958).roundToInt()
     }
 }
 
+internal class Ticked(val ice: Ice, val hits: List<Int>, val crash: Int?)
+
+/** What is under a point of the tray so far from the left wall and the near one, in meters: a block, or past the walls the [FRAME]. */
+private fun under(x: Double, y: Double): Int = if (x < 0 || y < 0) FRAME else blockAt((x / SIDE).toInt(), (y / SIDE).toInt())
+
 /** The ice as it moves through one tick. */
 private class Motion(private val ice: Ice) {
-    private val down = DoubleArray(BLOCKS) { ice.bodies[it].down }
-    private val lean = DoubleArray(BLOCKS) { ice.bodies[it].lean }
-    private val tip = DoubleArray(BLOCKS) { ice.bodies[it].tip }
-    private val sinking = DoubleArray(BLOCKS) { ice.bodies[it].sinking }
-    private val leaning = DoubleArray(BLOCKS) { ice.bodies[it].leaning }
-    private val tipping = DoubleArray(BLOCKS) { ice.bodies[it].tipping }
-    private val shifts = ice.shifts.toDoubleArray()
+    private val down = DoubleArray(BLOCKS + 1) { ice.bodies.getOrNull(it)?.down ?: 0.0 }
+    private val lean = DoubleArray(BLOCKS + 1) { ice.bodies.getOrNull(it)?.lean ?: 0.0 }
+    private val tip = DoubleArray(BLOCKS + 1) { ice.bodies.getOrNull(it)?.tip ?: 0.0 }
+    private val sinking = DoubleArray(BLOCKS + 1) { ice.bodies.getOrNull(it)?.sinking ?: 0.0 }
+    private val leaning = DoubleArray(BLOCKS + 1) { ice.bodies.getOrNull(it)?.leaning ?: 0.0 }
+    private val tipping = DoubleArray(BLOCKS + 1) { ice.bodies.getOrNull(it)?.tipping ?: 0.0 }
     private val holds = ice.holds.toDoubleArray()
 
-    private val push = DoubleArray(BLOCKS)
-    private val twistAside = DoubleArray(BLOCKS)
-    private val twistAway = DoubleArray(BLOCKS)
+    private val push = DoubleArray(BLOCKS + 1)
+    private val twistAside = DoubleArray(BLOCKS + 1)
+    private val twistAway = DoubleArray(BLOCKS + 1)
 
-    /** Of each joint: how much of their height its sides share, in [LEVELS], how hard it is squeezed, and how much harder by a block that wedges. */
-    private val shared = IntArray(joints.size)
+    /**
+     * Of each joint: whether its sides share any of their height, by how much of it the low one is the lower of the two, how hard it is squeezed, and
+     * how much harder by a block that wedges.
+     */
+    private val isShared = BooleanArray(joints.size)
+    private val lower = DoubleArray(joints.size)
     private val squeeze = DoubleArray(joints.size)
     private val wedged = DoubleArray(joints.size)
 
     private var mallet = ice.mallet
 
     val hits = mutableListOf<Int>()
+    var crash: Int? = null
 
     fun ticked(): Ice {
-        for (joint in joints.indices) shared[joint] = ceil((overlap(joint, 0) + overlap(joint, 1)) / 2 * LEVELS).toInt()
+        for (joint in joints.indices) {
+            val one = lower(2 * joint)
+            val other = lower(2 * joint + 1)
+
+            lower[joint] = (one + other) / 2
+            isShared[joint] = !isOut(Low[joint]) && !isOut(High[joint]) && (abs(one) < 1 || abs(other) < 1)
+        }
         squeezed()
 
         for (step in 0 until STEPS) {
             push.fill(0.0)
             twistAside.fill(0.0)
             twistAway.fill(0.0)
+            wedged.fill(0.0)
 
             wedge()
             if (rub()) squeezed()
             mallet = mallet?.let(::swung)
-            if (fall()) hits += (step * STEP * 1000).toInt()
+            fall((step * STEP * 1000).toInt())
         }
 
         val bodies = List(BLOCKS) { block ->
@@ -198,164 +235,158 @@ private class Motion(private val ice: Ice) {
             if (isStill) Body(down[block], lean[block], tip[block]) else Body(down[block], lean[block], tip[block], sinking[block], leaning[block], tipping[block])
         }
 
-        return Ice(ice.fit, bodies, shifts.toList(), holds.toList(), mallet, toppled(bodies[BIG]))
+        return Ice(ice.fit, bodies, holds.toList(), mallet)
     }
 
-    private fun isOut(block: Int) = block >= 0 && down[block] >= FLOOR
+    private fun isOut(block: Int) = down[block] >= FLOOR
 
     private fun mass(block: Int) = if (block == BIG) BIG_MASS else MASS
 
     /** How hard a block is to tilt about its middle: a cube, or a slab two cubes wide. */
     private fun inertia(block: Int) = if (block == BIG) BIG_MASS * SIDE * SIDE * 5 / 12 else MASS * SIDE * SIDE / 6
 
-    /** How far down the top of [block] is at a point so far from its middle, in sides, and how fast that sinks. The frame's is never down. */
-    private fun downAt(block: Int, x: Double, y: Double) = if (block < 0) 0.0 else down[block] + (x * lean[block] + y * tip[block]) * SIDE
+    /** By how much of their height the low side at a [point] of a joint is lower than the high one, which is all of it or more once they are apart. */
+    private fun lower(point: Int): Double {
+        val low = Low[point / 2]
+        val high = High[point / 2]
 
-    private fun sinkingAt(block: Int, x: Double, y: Double) = if (block < 0) 0.0 else sinking[block] + (x * leaning[block] + y * tipping[block]) * SIDE
-
-    /** Pushes [block] down with [force] at a point so far from its middle, in sides. */
-    private fun press(block: Int, x: Double, y: Double, force: Double) {
-        if (block < 0) return
-        push[block] += force
-        twistAside[block] += force * x * SIDE
-        twistAway[block] += force * y * SIDE
-    }
-
-    /** How much of their height the sides at a point of [joint] have in common, where a wall of the frame reaches less far down than a block. */
-    private fun overlap(joint: Int, point: Int): Double = joints[joint].run {
-        if (isOut(low) || isOut(high)) return 0.0
-        val apart = abs(downAt(low, lowX[point], lowY[point]) - downAt(high, highX[point], highY[point]))
-
-        maxOf(0.0, 1 - apart / if (low < 0 || high < 0) WALL else SIDE)
+        return (down[low] + LowX[point] * lean[low] + LowY[point] * tip[low] - down[high] - HighX[point] * lean[high] - HighY[point] * tip[high]) * Apart[point / 2]
     }
 
     /**
-     * How hard each joint is squeezed once every block has shifted sideways as far as what pushes it there is more than the friction on its
-     * other sides holds. So a block beside a gap is still pressed from the far side, and one with a gap on two sides that meet is not held at all.
+     * How hard each joint is squeezed: as the ice went in, but a block is pressed from either side no harder than from the other and what pins it,
+     * which is the friction on its other sides. So a line of blocks stays squeezed by the tabs at its ends while it is whole, what is left of one
+     * for as long as something pins it, and a block with a gap on two sides that meet is not held at all.
      */
     private fun squeezed() {
-        fun shift(block: Int, joint: Joint) = if (block < 0) 0.0 else shifts[if (joint.isAcross) block else BLOCKS + block]
+        for (joint in joints.indices) squeeze[joint] = if (isShared[joint]) ice.fit[joint] else 0.0
 
-        fun stiff(joint: Int) = SQUEEZE * shared[joint] / LEVELS
-
-        fun pressed(joint: Int): Double = joints[joint].run {
-            val fit = (if (low < 0) 0.0 else ice.fit[low]) / 2 + (if (high < 0) 0.0 else ice.fit[high]) / 2
-
-            stiff(joint) * maxOf(0.0, fit + shift(low, this) - shift(high, this))
-        }
-
-        for (sweep in 0 until SWEEPS) {
-            var most = 0.0
+        repeat(SWEEPS) {
+            var hasGiven = false
 
             for (block in 0 until BLOCKS) for (side in 0..2 step 2) {
-                var net = 0.0
-                var gives = 0.0
-                var pinned = 0.0
+                val before = sides[block][side]
+                val after = sides[block][side + 1]
+                val pinned = PINNED * (sides[block][2 - side].sumOf { squeeze[it] } + sides[block][3 - side].sumOf { squeeze[it] })
 
-                for (pushes in 0..1) for (joint in sides[block][side + pushes]) {
-                    val force = pressed(joint)
-                    if (force <= 0) continue
-
-                    net += if (pushes == 0) force else -force
-                    gives += stiff(joint)
-                }
-                for (rubs in 0..1) for (joint in sides[block][2 - side + rubs]) pinned += PINNED * pressed(joint)
-
-                if (abs(net) > pinned) {
-                    val given = (if (net > 0) net - pinned else net + pinned) / gives
-
-                    shifts[if (side == 0) block else BLOCKS + block] += given
-                    most = maxOf(most, abs(given))
-                }
+                hasGiven = given(before, after.sumOf { squeeze[it] } + pinned) || given(after, before.sumOf { squeeze[it] } + pinned) || hasGiven
             }
-            if (most < SETTLED) break
+            if (!hasGiven) return
         }
-        for (joint in joints.indices) squeeze[joint] = pressed(joint)
     }
 
-    /** A block tilted between two neighbors is pushed back upright and presses them harder, and one tilted as far as it can is stopped. */
-    private fun wedge() {
-        wedged.fill(0.0)
+    /** Lets the joints on a side of a block give until they press it no harder than what [holds] it. Whether they gave. */
+    private fun given(side: IntArray, holds: Double): Boolean {
+        val pressed = side.sumOf { squeeze[it] }
+        if (pressed <= holds + SETTLED) return false
 
+        for (joint in side) squeeze[joint] = (squeeze[joint] * holds / pressed).let { if (it < SLACK) 0.0 else it }
+        return true
+    }
+
+    /**
+     * A block has room to tilt between two neighbors as far as it has sunk past both, and all there is where one is gone. One tilted past that is
+     * pushed back, and presses its neighbors harder.
+     */
+    private fun wedge() {
         for (block in 0 until BLOCKS) {
             if (isOut(block)) continue
 
             for (side in 0..2 step 2) {
                 val tilt = if (side == 0) lean[block] else tip[block]
+                if (tilt == 0.0) continue
+
                 val before = sides[block][side]
                 val after = sides[block][side + 1]
-                var twist = -STOP * (tilt - tilt.coerceIn(-TILTED, TILTED))
+                val sunkBefore = before.minOf { if (isShared[it]) -lower[it] else FREE }
+                val sunkAfter = after.minOf { if (isShared[it]) lower[it] else FREE }
+                if (sunkBefore == FREE && sunkAfter == FREE) continue
 
-                if (before.any { shared[it] > 0 } && after.any { shared[it] > 0 }) {
-                    val room = if (before.all { squeeze[it] > 0 } && after.all { squeeze[it] > 0 }) 0.0 else LOOSE
-                    val force = minOf(WEDGE * SIDE * (abs(tilt) - room), WEDGED)
+                val past = abs(tilt) - minOf(ROOM * maxOf(0.0, minOf(sunkBefore, sunkAfter)), TILTED)
+                if (past <= 0) continue
 
-                    if (force > 0) {
-                        twist -= force * SIDE * if (tilt > 0) 1 else -1
-                        for (joint in before) wedged[joint] += force / before.size
-                        for (joint in after) wedged[joint] += force / after.size
-                    }
+                val twist = -STOP * if (tilt > 0) past else -past
+                if (sunkBefore != FREE && sunkAfter != FREE) {
+                    val force = minOf(WEDGE * past, WEDGED)
+
+                    for (joint in before) wedged[joint] += force / before.size
+                    for (joint in after) wedged[joint] += force / after.size
                 }
                 if (side == 0) twistAside[block] += twist else twistAway[block] += twist
             }
         }
     }
 
-    /** The friction at every point where two sides rub: a spring that holds until it slips. Whether a joint now shares another level of its height. */
+    /** The friction at every point where two sides rub: a spring that holds until it slips. Whether a joint's sides have come apart. */
     private fun rub(): Boolean {
-        var hasChanged = false
+        var hasParted = false
 
-        for (index in joints.indices) {
-            val joint = joints[index]
-            val pressed = (squeeze[index] + wedged[index]) / 2
-            var overlap = 0.0
+        for (joint in joints.indices) {
+            if (!isShared[joint]) continue
 
-            for (point in 0..1) {
-                val at = 2 * index + point
-                val here = overlap(index, point)
-                overlap += here
-                if (pressed <= 0 || here <= 0) {
-                    holds[at] = 0.0
+            val low = Low[joint]
+            val high = High[joint]
+            val pressed = (squeeze[joint] + wedged[joint]) / 2
+            var apart = 0.0
+            var isApart = true
+
+            for (point in 2 * joint..2 * joint + 1) {
+                val lower = lower(point)
+                val here = 1 - abs(lower)
+                apart += lower
+                if (here > 0) isApart = false
+                if (here <= 0 || pressed <= 0) {
+                    holds[point] = 0.0
                     continue
                 }
-                val slip = sinkingAt(joint.low, joint.lowX[point], joint.lowY[point]) - sinkingAt(joint.high, joint.highX[point], joint.highY[point])
-                holds[at] += slip * STEP
-                var force = HOLD * holds[at] + HOLD_DAMPING * slip
 
-                if (abs(force) > GRIP * pressed) {
-                    force = SLIDE * pressed * if (force > 0) 1 else -1
-                    holds[at] = force / HOLD
+                val grip = if (here < EDGE) pressed * here / EDGE else pressed
+                val slip = sinking[low] + LowX[point] * leaning[low] + LowY[point] * tipping[low] - sinking[high] - HighX[point] * leaning[high] - HighY[point] * tipping[high]
+                var hold = holds[point] + slip * STEP
+                var force = HOLD * hold + HOLD_DAMPING * slip
+
+                if (force > GRIP * grip || force < -GRIP * grip) {
+                    force = if (force > 0) SLIDE * grip else -SLIDE * grip
+                    hold = force / HOLD
                 }
-                press(joint.low, joint.lowX[point], joint.lowY[point], -force)
-                press(joint.high, joint.highX[point], joint.highY[point], force)
+                holds[point] = hold
+
+                push[low] -= force
+                twistAside[low] -= force * LowX[point]
+                twistAway[low] -= force * LowY[point]
+                push[high] += force
+                twistAside[high] += force * HighX[point]
+                twistAway[high] += force * HighY[point]
             }
 
-            val level = ceil(overlap / 2 * LEVELS).toInt()
-            if (level != shared[index]) {
-                shared[index] = level
-                hasChanged = true
+            lower[joint] = apart / 2
+            if (isApart) {
+                isShared[joint] = false
+                hasParted = true
             }
         }
 
-        return hasChanged
+        return hasParted
     }
 
     /** The mallet a step on, or null once it has spent its swing, bounced off or gone through a hole to the table. */
     private fun swung(mallet: Mallet): Mallet? {
         var lift = 0.0
 
-        for ((aside, away) in Foot) {
-            val (x, y) = (mallet.x + aside * FOOT) / SIDE to (mallet.y + away * FOOT) / SIDE
-            // Past a wall it comes down on the frame, which gives no more than the ice
-            val block = if (x < 0 || y < 0) -1 else blockAt(x.toInt(), y.toInt())
+        for (point in FootX.indices) {
+            val (x, y) = mallet.x + FootX[point] * FOOT to mallet.y + FootY[point] * FOOT
+            val block = under(x, y)
             if (isOut(block)) continue
 
-            val (fromX, fromY) = if (block < 0) 0.0 to 0.0 else x - middleX[block] to y - middleY[block]
-            val deep = -downAt(block, fromX, fromY) - mallet.high
+            // The frame gives no more than the ice
+            val (fromX, fromY) = if (block == FRAME) 0.0 to 0.0 else x - middleX[block] * SIDE to y - middleY[block] * SIDE
+            val deep = -(down[block] + fromX * lean[block] + fromY * tip[block]) - mallet.high
             if (deep <= 0) continue
 
-            val force = maxOf(0.0, HIT * deep + HIT_DAMPING * (mallet.speed - sinkingAt(block, fromX, fromY))) / Foot.size
-            press(block, fromX, fromY, force)
+            val force = maxOf(0.0, HIT * deep + HIT_DAMPING * (mallet.speed - sinking[block] - fromX * leaning[block] - fromY * tipping[block])) / FootX.size
+            push[block] += force
+            twistAside[block] += force * fromX
+            twistAway[block] += force * fromY
             lift += force
         }
 
@@ -365,10 +396,11 @@ private class Motion(private val ice: Ice) {
         return mallet.copy(high = high, speed = speed).takeIf { speed > SPENT && high > -FLOOR }
     }
 
-    /** Every block a step on, under its weight and all that pushes it. Whether one came down on the table. */
-    private fun fall(): Boolean {
-        var hasLanded = false
-
+    /**
+     * Every block a step on, under its weight and all that pushes it. One that comes down on the table is heard so many [millis] into the tick. A cube
+     * lies there as it fell, among the others, and the big block flat, with the figure upright, as films of the toy show it land.
+     */
+    private fun fall(millis: Int) {
         for (block in 0 until BLOCKS) {
             if (isOut(block)) continue
 
@@ -384,29 +416,14 @@ private class Motion(private val ice: Ice) {
                 sinking[block] = 0.0
                 leaning[block] = 0.0
                 tipping[block] = 0.0
-                hasLanded = true
+                if (block == BIG) {
+                    lean[block] = 0.0
+                    tip[block] = 0.0
+                    crash = millis
+                } else {
+                    hits += millis
+                }
             }
         }
-
-        return hasLanded
-    }
-
-    /** The figure falls over once the big block has sunk through the ice under it or tipped it off, the way that the block leans. */
-    private fun toppled(big: Body): Toppled? {
-        val figure = ice.figure ?: run {
-            if (big.down < SIDE && abs(big.lean) < TIPPING && abs(big.tip) < TIPPING) return null
-            val tilt = sqrt(big.lean * big.lean + big.tip * big.tip)
-
-            if (tilt > 0) Toppled(0.0, 0.0, big.lean / tilt, big.tip / tilt) else Toppled(0.0, 0.0, 1.0, 0.0)
-        }
-        if (figure.turn >= LYING) return figure
-
-        var (turn, speed) = figure
-        repeat(STEPS) {
-            speed += TOPPLE * (turn + NUDGE) * STEP
-            turn += speed * STEP
-        }
-
-        return if (turn >= LYING) figure.copy(turn = LYING, speed = 0.0) else figure.copy(turn = turn, speed = speed)
     }
 }

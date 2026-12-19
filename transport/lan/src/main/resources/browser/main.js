@@ -78,10 +78,9 @@ const CUES = {
     PRESS: sound('press', 1),
     FLIP: sound('flip', 1),
     RAZZ: sound('razz', 1),
-    // Of other pieces, until the toy itself is recorded, as in the app's DeviceCues
-    ICE_STRUCK: sound('checker', 3),
-    ICE_LANDED: sound('tile', 4),
-    FIGURE_FELL: sound('pigs', 3),
+    ICE_STRUCK: sound('tap', 1),
+    ICE_LANDED: sound('cube', 1),
+    FIGURE_FELL: sound('crash', 1),
 };
 
 // How long the recording of a ball that rolls lasts, which is not started again until it is over, as in the app's TableCues

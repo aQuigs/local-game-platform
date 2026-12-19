@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
@@ -36,7 +37,6 @@ import androidx.compose.ui.util.lerp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.IceBlock
-import com.sqftware.gamenight.table.IcePose
 import com.sqftware.gamenight.table.IceTray
 import com.sqftware.gamenight.table.Move.Flick
 import com.sqftware.gamenight.table.PileView
@@ -45,7 +45,6 @@ import com.sqftware.gamenight.ui.pieces.put
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -66,9 +65,9 @@ private const val BLOCK = IceTray.BLOCK.toFloat()
 private const val FLOOR = IceTray.FLOOR / BLOCK
 private const val WALL = IceTray.WALL / BLOCK
 
-/** Where the figure and the mallet are in their pictures, from between its feet and from under its foot. */
+/** Where the figure and the mallet are in their pictures, from between its feet and from the middle of its foot. */
 private val ManAt = Rect(-0.8f, -1.75f, 0.8f, 0.15f)
-private val MalletAt = Rect(-0.3f, -2.75f, 1.3f, 0.2f)
+private val MalletAt = Rect(-0.3f, -1f, 4.9f, 2.9f)
 
 /** How high a mallet is before it comes down, how long it is seen to bounce back, in milliseconds, and how far. */
 private const val RAISED = 1.5f
@@ -123,7 +122,7 @@ private class Floe(val top: Aloft, val lean: Float, val tip: Float, val isBig: B
     fun holds(point: Offset) = abs(point.x - top.x) < half && abs(point.y - top.y) < half
 }
 
-private fun IcePose.floe(isBig: Boolean = false) = Floe(Aloft(x / BLOCK, y / BLOCK, -down / BLOCK), radians(lean), radians(tip), isBig)
+private fun IceBlock.floe() = Floe(Aloft(x / BLOCK, y / BLOCK, -down / BLOCK), radians(lean), radians(tip), isBig)
 
 private fun radians(tenths: Int) = (tenths * PI / 1800).toFloat()
 
@@ -147,7 +146,7 @@ private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
     var picked by remember(strikes.map { it.position }) { mutableStateOf<Int?>(null) }
     // The only one there is to strike is aimed at already
     val aimed = tray.target ?: strikes.singleOrNull()?.position ?: picked
-    val lying = gliding(blocks.map { it.at.floe(it.isBig) }) { from, to, by -> if (from.size == to.size) from.zip(to) { was, now -> between(was, now, by) } else to }
+    val lying = gliding(blocks.map { it.floe() }) { from, to, by -> if (from.size == to.size) from.zip(to) { was, now -> between(was, now, by) } else to }
 
     // How far down a mallet has come, and then how far back up, which it has not unless one came down while this was seen, and how high what it lands on is
     val swing = remember { Animatable(0f) }
@@ -155,7 +154,7 @@ private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
     var landing by remember { mutableStateOf(0f) }
     LaunchedEffect(tray.strikes) {
         if (tray.strikes > seen) {
-            landing = blocks.map { it.at.floe(it.isBig) }.firstOrNull { it.holds(Offset(tray.x / BLOCK, tray.y / BLOCK)) && it.top.z > -FLOOR }?.top?.z ?: 0f
+            landing = blocks.map { it.floe() }.firstOrNull { it.holds(Offset(tray.x / BLOCK, tray.y / BLOCK)) && it.top.z > -FLOOR }?.top?.z ?: 0f
             swing.snapTo(0f)
             swing.animateTo(1f, tween(IceTray.SWING, easing = EaseInQuad))
             swing.animateTo(2f, tween(BOUNCE, easing = EaseOutQuad))
@@ -165,7 +164,7 @@ private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
 
     val onGesture by rememberUpdatedState { at: Offset, fast: Float ->
         val point = onIce(at)
-        val under = strikes.firstOrNull { strike -> blocks.getOrNull(strike.position - 1)?.at?.floe()?.holds(point) == true }?.position
+        val under = strikes.firstOrNull { strike -> blocks.getOrNull(strike.position - 1)?.floe()?.holds(point) == true }?.position
 
         if (fast < Flick.SLOWEST) {
             if (tray.target == null && under != null) picked = under
@@ -215,7 +214,8 @@ private class IceDrawing(scope: DrawScope, private val pictures: Map<PictureShee
 
     /**
      * From the back to the front: the frame behind the ice, the blocks on the table and then those in the ice, far rows first and in each from its
-     * ends inward, as the eye is over the middle, the figure after the block it is on, the near side of the frame, and a mallet with its foot so [high].
+     * ends inward, as the eye is over the middle, the figure in the slot of the big one, leaning as that does, the near side of the frame, and a mallet with
+     * its foot so [high].
      */
     fun draw(tray: IceTray, blocks: List<Floe>, aimed: Int?, high: Float?) {
         val inOrder = blocks.withIndex().sortedWith(compareBy({ it.value.top.z > -FLOOR }, { -it.value.top.y }, { -abs(it.value.top.x - Eye.x) }))
@@ -224,13 +224,14 @@ private class IceDrawing(scope: DrawScope, private val pictures: Map<PictureShee
         for ((index, block) in inOrder) {
             box(block)
             if (index + 1 == aimed) target(block)
-            if (block.isBig) figure(tray.figure, block)
+            if (block.isBig) stand(man, ManAt, block.top, degrees(block.lean))
         }
         put(frames, Picture, column = 1)
-        if (high != null) stand(mallets, MalletAt, Aloft(tray.x / BLOCK, tray.y / BLOCK, high))
+        // Its handle reaches past the picture, as far as the page shows of it
+        if (high != null) clipRect(0f, 0f, ACROSS, ACROSS) { stand(mallets, MalletAt, Aloft(tray.x / BLOCK, tray.y / BLOCK, high)) }
     }
 
-    private fun put(sheet: PictureSheet, at: Rect, column: Int = 0, alpha: Float = 1f) = put(sheet, pictures.getValue(sheet), at, column, alpha = alpha)
+    private fun put(sheet: PictureSheet, at: Rect, column: Int = 0) = put(sheet, pictures.getValue(sheet), at, column)
 
     /** How much less light there is so far down, under the frame. */
     private fun dim(z: Float) = 0.5f * ((-z - WALL) / (FLOOR - WALL)).coerceIn(0f, 1f)
@@ -271,18 +272,11 @@ private class IceDrawing(scope: DrawScope, private val pictures: Map<PictureShee
         }
     }
 
-    /** The figure on the big block: on its feet as that leans, or once it has [fallen], as far over as that says, to the side it leans to. */
-    private fun figure(fallen: IcePose?, big: Floe) {
-        val turned = if (fallen == null) degrees(big.lean) else hypot(fallen.lean.toFloat(), fallen.tip.toFloat()) / 10 * if (fallen.lean < 0) -1 else 1
-
-        stand(man, ManAt, big.top, turned, alpha = 1 - dim(big.top.z))
-    }
-
     /** Draws what stands [at] a point as large as it is seen there, [within] so much around that point in sides, turned so far clockwise about it. */
-    private fun stand(sheet: PictureSheet, within: Rect, at: Aloft, turned: Float = 0f, alpha: Float = 1f) {
+    private fun stand(sheet: PictureSheet, within: Rect, at: Aloft, turned: Float = 0f) {
         val seen = see(at)
         val unit = FOCAL / depth(at)
 
-        rotate(turned, seen) { this@IceDrawing.put(sheet, Rect(seen + within.topLeft * unit, within.size * unit), alpha = alpha) }
+        rotate(turned, seen) { this@IceDrawing.put(sheet, Rect(seen + within.topLeft * unit, within.size * unit)) }
     }
 }

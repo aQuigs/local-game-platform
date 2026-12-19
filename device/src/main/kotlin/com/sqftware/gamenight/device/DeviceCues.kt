@@ -188,10 +188,9 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         Cue.PRESS -> listOf(R.raw.press_1)
         Cue.FLIP -> listOf(R.raw.flip_1)
         Cue.RAZZ -> listOf(R.raw.razz_1)
-        // Of other pieces, until the toy itself is recorded
-        Cue.ICE_STRUCK -> listOf(R.raw.checker_1, R.raw.checker_2, R.raw.checker_3)
-        Cue.ICE_LANDED -> listOf(R.raw.tile_1, R.raw.tile_2, R.raw.tile_3, R.raw.tile_4)
-        Cue.FIGURE_FELL -> listOf(R.raw.pigs_1, R.raw.pigs_2, R.raw.pigs_3)
+        Cue.ICE_STRUCK -> listOf(R.raw.tap_1)
+        Cue.ICE_LANDED -> listOf(R.raw.cube_1)
+        Cue.FIGURE_FELL -> listOf(R.raw.crash_1)
         Cue.TIME_UP -> listOf(R.raw.time_up_1)
         Cue.BUZZER -> listOf(R.raw.buzzer_1)
         Cue.CLICK -> listOf(R.raw.click_1)

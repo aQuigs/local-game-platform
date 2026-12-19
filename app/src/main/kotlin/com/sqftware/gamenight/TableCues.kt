@@ -205,17 +205,12 @@ private fun Pond.heard(then: Pond): List<Pair<Cue, Int>> = listOfNotNull(
     (Cue.MARBLES_MET to HALFWAY).takeIf { strikes > then.strikes },
 )
 
-/** How far over the figure of a frame of ice has turned once it lies flat, in tenths of a degree. */
-private const val FLAT = 800
-
 /**
- * What is heard of a frame of ice as it glides, as `iceHeard` in `heard.js` has it: a mallet as it lands, each block as it comes down on the table, when
- * the frame says it did, and the figure once it lies flat.
+ * What is heard of a frame of ice as it glides, as `iceHeard` in `heard.js` has it: a mallet as it lands, and each block as it comes down on the table, when
+ * the frame says it did, the big one with its figure apart.
  */
-private fun IceTray.heard(then: IceTray): List<Pair<Cue, Int>> = listOfNotNull((Cue.ICE_STRUCK to IceTray.SWING).takeIf { strikes > then.strikes }) +
-    (if (this == then) emptyList() else hits.map { Cue.ICE_LANDED to it }) + listOfNotNull((Cue.FIGURE_FELL to HALFWAY).takeIf { isFigureFlat && !then.isFigureFlat })
-
-private val IceTray.isFigureFlat get() = figure?.let { hypot(it.lean.toDouble(), it.tip.toDouble()) >= FLAT } == true
+private fun IceTray.heard(then: IceTray): List<Pair<Cue, Int>> = if (this == then) emptyList() else
+    listOfNotNull((Cue.ICE_STRUCK to IceTray.SWING).takeIf { strikes > then.strikes }, crash?.let { Cue.FIGURE_FELL to it }) + hits.map { Cue.ICE_LANDED to it }
 
 /**
  * How fast the fastest puck of an alley is seen to roll as [was] comes to be shown as [shown], as a part of how fast one pushed at medium speed

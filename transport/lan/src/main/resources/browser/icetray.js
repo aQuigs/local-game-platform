@@ -19,7 +19,7 @@ const WALL = .7;
 const SWING = 240;
 
 const MAN_AT = [-.8, -1.75, 1.6, 1.9];
-const MALLET_AT = [-.3, -2.75, 1.6, 2.95];
+const MALLET_AT = [-.3, -1, 5.2, 3.9];
 const [RAISED, BOUNCE, BOUNCED] = [1.5, 160, .5];
 const RINGS = [.34, .2];
 
@@ -41,7 +41,7 @@ function onIce([x, y]) {
 }
 
 const radians = (tenths = 0) => tenths * Math.PI / 1800;
-const lying = ({ at: { x, y, down = 0, lean, tip }, isBig = false }) => ({ x: x / BLOCK, y: y / BLOCK, z: -down / BLOCK, lean: radians(lean), tip: radians(tip), isBig });
+const lying = ({ x, y, down = 0, lean, tip, isBig = false }) => ({ x: x / BLOCK, y: y / BLOCK, z: -down / BLOCK, lean: radians(lean), tip: radians(tip), isBig });
 const half = ({ isBig }) => (isBig ? 1 : .5);
 const holds = (block, [x, y]) => Math.abs(x - block.x) < half(block) && Math.abs(y - block.y) < half(block);
 
@@ -120,27 +120,19 @@ function draw(pen, blocks) {
     };
 
     /** Draws what stands at a point as large as it is seen there, within so much around that point in sides, turned so far clockwise about it. */
-    const stand = (name, [left, top, wide, high], point, turned = 0, alpha = 1) => {
+    const stand = (name, [left, top, wide, high], point, turned = 0) => {
         const [x, y] = see(point);
         const unit = FOCAL / depth(point);
 
         pen.save();
         pen.translate(x, y);
         pen.rotate(turned);
-        pen.globalAlpha = alpha;
         put(pen, name, [left * unit, top * unit, wide * unit, high * unit]);
         pen.restore();
     };
 
-    /** The figure on the big block: on its feet as that leans, or once it has fallen, as far over as that says, to the side it leans to. */
-    const figure = (big) => {
-        const { lean = 0, tip = 0 } = said.figure ?? {};
-        const turned = said.figure ? radians(Math.hypot(lean, tip)) * (lean < 0 ? -1 : 1) : big.lean;
-
-        stand('iceman', MAN_AT, [big.x, big.y, big.z], turned, 1 - dim(big.z));
-    };
-
-    // The blocks on the table and then those in the ice, far rows first and in each from its ends inward, as the eye is over the middle
+    // The blocks on the table and then those in the ice, far rows first and in each from its ends inward, as the eye is over the middle, with the
+    // figure in the slot of the big one, leaning as that does
     const key = (block) => [block.z > -FLOOR ? 1 : 0, -block.y, -Math.abs(block.x - EYE[0])];
     const inOrder = blocks.map((block, index) => [block, index, key(block)]).sort(([, , a], [, , b]) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
     const swung = performance.now() - swungAt;
@@ -152,7 +144,7 @@ function draw(pen, blocks) {
         if (index + 1 === aimed()) {
             for (const far of RINGS) stroke(outline(Array.from({ length: 24 }, (_, step) => at(block, far * Math.cos(step * Math.PI / 12), far * Math.sin(step * Math.PI / 12), 0))), TARGET, 5);
         }
-        if (block.isBig) figure(block);
+        if (block.isBig) stand('iceman', MAN_AT, [block.x, block.y, block.z], block.lean);
     }
     put(pen, 'icetray', [0, 0, ACROSS, ACROSS], 2, 1, 1);
 

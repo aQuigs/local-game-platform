@@ -120,7 +120,7 @@ enum class Cue : Heard {
     /** Lenses buzz, in place of the tones of what they light. */
     RAZZ,
 
-    /** A mallet has come down on a block of ice, a block has landed on the table under its frame, and the figure that stood on the ice lies flat. */
+    /** A mallet has come down on a block of ice, a block has landed on the table under its frame, and so has the big one with the figure on it. */
     ICE_STRUCK,
     ICE_LANDED,
     FIGURE_FELL,

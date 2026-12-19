@@ -1,8 +1,9 @@
 <!doctype html>
 <!--
 Models the classic Don't Break the Ice (Schaper, then Milton Bradley): the bright blue frame with its flat rim, apron and four flared corner
-legs, the red Ice Man in his bobble hat and parka, and a yellow mallet with a flared foot and a disc to hold, after a photo of a 2006 game
-(commons.wikimedia.org/wiki/File:Don't_Break_the_Ice.jpg, Jenni Schalk, CC BY 2.0). The white cubes are drawn by the app as they move.
+legs, the red Ice Man in his bobble hat and parka, and a yellow mallet, after a photo of a 2006 game
+(commons.wikimedia.org/wiki/File:Don't_Break_the_Ice.jpg, Jenni Schalk, CC BY 2.0). The frame is as wide to its ice, and the mallet a T with a short
+round head on a long thin handle, as films of the 1969 and 1970 sets show them. The white cubes are drawn by the app as they move.
 Open this with #icetray (the frame behind the ice, and beside it what of it is in front), #iceman or #icemallet and save the canvas, whose
 background is clear, for app/src/main/res/drawable-nodpi as webp, or with #look to see it all loaded. All is measured in sides of a small cube
 from the inner near-left corner at the top of the ice, to the right, away and up, and seen as in IceTrayBoard.kt.
@@ -16,10 +17,10 @@ const ACROSS = 1000, HIGH = 1000, CX = 500, CY = 480, FOCAL = 1800;
 const EYE = [3, -7.2, 13], SIN = 0.8192, COS = 0.5736;
 // As in IceTray.kt
 const N = 6, WALL = 0.7, FLOOR = 2.4;
-const RIM = 0.45, ROUND = 0.18, SPLAY = 0.26;
+const RIM = 0.65, ROUND = 0.18, SPLAY = 0.26;
 
-// Where the figure and the mallet are in their pictures, from its feet and from under its foot, and how many pixels to a side
-const MAN = [-0.8, -1.75, 1.6, 1.9], MALLET = [-0.3, -2.75, 1.6, 2.95], FINE = 240;
+// Where the figure and the mallet are in their pictures, from between its feet and from the middle of its foot, and how many pixels to a side
+const MAN = [-0.8, -1.75, 1.6, 1.9], MALLET = [-0.3, -1, 5.2, 3.9], FINE = 240;
 
 const BLUE = [24, 132, 216], RED = [222, 36, 28], YELLOW = [250, 204, 34], ICE = [244, 247, 250];
 const LIGHT = norm([-0.45, -0.5, 0.74]);
@@ -225,35 +226,44 @@ function man() {
     pen.stroke();
 }
 
-// A mallet as it stands on a block, seen from above and in front, its stick leaning a little to the right: a flared foot to hit with, and a disc to hold
+// A mallet as it comes down on a block, seen from above and in front: a short round head that stands on its end, which is its foot, and a long thin
+// handle from its side to a hand at the near right. Its measures are in sides, and what stands upright is seen as short as the eye sees it from above
 function mallet() {
-    const [topX, topY] = [1.05, -2.55];
-    const long = Math.hypot(topX, topY), [nx, ny] = [-topY / long, topX / long];
-    const along = (far, wide) => [[topX * far + nx * wide, topY * far + ny * wide], [topX * far - nx * wide, topY * far - ny * wide]];
-    const shaft = new Path2D();
-    const flare = new Path2D();
-    const grade = pen.createLinearGradient(-nx * 0.2, -ny * 0.2, nx * 0.2, ny * 0.2);
-    grade.addColorStop(0, ink(YELLOW, 1.12));
-    grade.addColorStop(1, ink(YELLOW, 0.74));
-
-    for (const [x, y] of [along(0.12, 0.05)[0], along(1, 0.04)[0], along(1, 0.04)[1], along(0.12, 0.05)[1]]) shaft.lineTo(x, y);
-    shaft.closePath();
-    flare.moveTo(...along(0.2, 0.055)[0]);
-    flare.quadraticCurveTo(...along(0.07, 0.075)[0], 0.24, -0.02);
-    flare.lineTo(-0.24, -0.02);
-    flare.quadraticCurveTo(...along(0.07, 0.075)[1], ...along(0.2, 0.055)[1]);
-    flare.closePath();
-
-    shape(oval(0, 0, 0.24, 0.165), YELLOW, [0, 0, 0.26], { edge: 0.6 });
-    for (const path of [shaft, flare]) {
-        pen.fillStyle = grade;
-        pen.strokeStyle = ink(YELLOW, 0.6);
+    const [wide, flat, high] = [0.24, 0.197, 0.72];
+    const [toX, toY] = [4.6, 2.6];
+    const long = Math.hypot(toX, toY), [nx, ny] = [-toY / long, toX / long];
+    const head = new Path2D();
+    const handle = new Path2D();
+    const grade = (fromX, fromY, toX, toY) => {
+        const fill = pen.createLinearGradient(fromX, fromY, toX, toY);
+        fill.addColorStop(0, ink(YELLOW, 1.14));
+        fill.addColorStop(0.45, ink(YELLOW));
+        fill.addColorStop(1, ink(YELLOW, 0.7));
+        return fill;
+    };
+    const part = (path, fill) => {
+        pen.fillStyle = fill;
+        pen.strokeStyle = ink(YELLOW, 0.58);
         pen.lineWidth = 0.022;
         pen.lineJoin = 'round';
         pen.fill(path);
         pen.stroke(path);
-    }
-    shape(oval(topX, topY, 0.2, 0.14), YELLOW, [topX, topY, 0.22], { edge: 0.6 });
+    };
+
+    head.moveTo(-wide, -high);
+    head.lineTo(-wide, 0);
+    head.ellipse(0, 0, wide, flat, 0, Math.PI, 0, true);
+    head.lineTo(wide, -high);
+    head.closePath();
+    part(head, grade(-wide, 0, wide, 0));
+    part(oval(0, -high, wide, flat), ink(YELLOW, 1.1));
+
+    // From the middle of the head's near right side, a little wider the nearer it comes
+    const [fromX, fromY] = [0.15, -high / 2 + 0.1];
+    for (const [far, half] of [[0, 0.07], [1, 0.11]]) handle.lineTo(fromX + toX * far + nx * half, fromY + toY * far + ny * half);
+    for (const [far, half] of [[1, 0.11], [0, 0.07]]) handle.lineTo(fromX + toX * far - nx * half, fromY + toY * far - ny * half);
+    handle.closePath();
+    part(handle, grade(fromX + nx * 0.1, fromY + ny * 0.1, fromX - nx * 0.1, fromY - ny * 0.1));
 }
 
 function size(wide, high) {

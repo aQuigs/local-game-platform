@@ -105,10 +105,10 @@ fun Snapshot.sensibleMove(random: Random): Move? {
         is Move.Press -> move.copy(isHard = random.nextBoolean())
         is Move.Shoot -> aiming(move, random)
         is Move.Tilt -> Move.Tilt(move.pile, random.nextInt(-1, 2) * Move.Tilt.MOST, random.nextInt(-1, 2) * Move.Tilt.MOST)
-        is Move.Strike -> (view[PiecePlace(move.pile, move.position)] as? IceBlock)?.at.let { at ->
+        is Move.Strike -> (view[PiecePlace(move.pile, move.position)] as? IceBlock).let { block ->
             fun near(middle: Int?) = ((middle ?: 0) + random.nextInt(-250, 251)).coerceIn(0, Move.Strike.FARTHEST)
 
-            move.copy(x = near(at?.x), y = near(at?.y), fast = random.nextInt(3_000, 9_000))
+            move.copy(x = near(block?.x), y = near(block?.y), fast = random.nextInt(4_000, 10_000))
         }
         else -> move?.chosen()
     }

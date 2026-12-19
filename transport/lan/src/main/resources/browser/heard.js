@@ -275,21 +275,20 @@ function pondHeard(then, pond) {
     ].filter(Boolean);
 }
 
-// How long a mallet takes to come down on the ice, as the app's IceTray has it, and how far over its figure has turned once it lies flat, in tenths of a degree, as in the app's TableCues
+// How long a mallet takes to come down on the ice, as the app's IceTray has it
 const ICE_SWING = 240;
-const ICE_FLAT = 800;
 
 /**
- * What is heard of a frame of ice as it glides, as the app's `heard` of one: a mallet as it lands, each block as it comes down on the table, when the frame
- * says it did, and the figure once it lies flat.
+ * What is heard of a frame of ice as it glides, as the app's `heard` of one: a mallet as it lands, and each block as it comes down on the table, when the
+ * frame says it did, the big one with its figure apart.
  */
 function iceHeard(then, tray) {
-    const isFlat = ({ figure }) => Boolean(figure) && Math.hypot(figure.lean ?? 0, figure.tip ?? 0) >= ICE_FLAT;
+    if (write(tray) === write(then)) return [];
 
     return [
         (tray.strikes ?? 0) > (then.strikes ?? 0) && ['ICE_STRUCK', ICE_SWING],
-        ...(write(tray) === write(then) ? [] : (tray.hits ?? []).map((at) => ['ICE_LANDED', at])),
-        isFlat(tray) && !isFlat(then) && ['FIGURE_FELL', HALFWAY],
+        tray.crash != null && ['FIGURE_FELL', tray.crash],
+        ...(tray.hits ?? []).map((at) => ['ICE_LANDED', at]),
     ].filter(Boolean);
 }
 
