@@ -50,6 +50,7 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.MAKUTASECTIONS -> R.drawable.makutasections
         TokenSheet.MAKUTATOKENS -> R.drawable.makutatokens
         TokenSheet.MAKUTAPAWNS -> R.drawable.makutapawns
+        TokenSheet.MAKUTACARDS -> R.drawable.makutacards
     }
 
     PictureSheet(file, sheet.columns, sheet.rows)

@@ -139,7 +139,7 @@ object Simon : Game<SimonState> {
     override val options = listOf(game, skill)
     override val category = GameCategory.BOARD
     override val hasHands = false
-    override val wire = 135
+    override val wire = 136
 
     // A press means the same whatever its seat pressed since, so a quick player never goes stale
     override val movesStandAlone = true

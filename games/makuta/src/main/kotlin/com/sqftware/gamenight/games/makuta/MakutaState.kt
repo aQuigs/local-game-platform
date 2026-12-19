@@ -139,11 +139,14 @@ data class MakutaState(
     fun powerAt(gate: Spot) = powers[((island.way(gate)!! + 3) - temple).mod(6)]
 }
 
-/** Of [held], the positions of those to put one of on the start, where there are more than may be kept: 3 keys, 4 Kanohi with only one of Kakama or Kaukau, and 2 Turaga. */
-fun List<Held>.excess(): List<Int> {
-    fun of(kind: (Held) -> Boolean) = indices.filter { kind(this[it]) }
+/** The spaces of a Toa's card, each for one of what it carries: as many of each kind as it may keep, as printed. */
+internal val card: List<Held> = List(4) { Mask.HAU } + List(2) { Elder.NUJU } + List(3) { Key.ANY }
 
-    return listOf(of { it is Key } to 3, of { it is Mask } to 4, of { it is Elder } to 2, of { it == Mask.KAKAMA || it == Mask.KAUKAU } to 1)
+/** Of [held], the positions of those to put one of on the start, where there are more than may be kept: more than its [card] has spaces for, or both of Kakama and Kaukau. */
+fun List<Held>.excess(): List<Int> {
+    fun of(most: Int? = null, kind: (Held) -> Boolean) = indices.filter { kind(this[it]) } to (most ?: card.count(kind))
+
+    return listOf(of { it is Key }, of { it is Mask }, of { it is Elder }, of(1) { it == Mask.KAKAMA || it == Mask.KAUKAU })
         .firstOrNull { (those, most) -> those.size > most }?.first.orEmpty()
 }
 
