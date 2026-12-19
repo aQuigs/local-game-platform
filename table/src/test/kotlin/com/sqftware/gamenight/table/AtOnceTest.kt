@@ -94,8 +94,9 @@ class AtOnceTest {
         assertEquals(view.pile(supply), made.view.pile(supply))
         assertEquals(chips(600), made.view.pile(bet)?.chips)
         assertEquals("the chips are a sum, not pieces", emptySet<PiecePlace>(), made.unsure)
-        val counted = view.copy(piles = view.piles.map { if (it.id == supply) it.copy(counts = listOf(5)) else it })
-        assertEquals("one of the five there", listOf(six, CasinoChip(500)), counted.atOnce(Move.Play(supply, listOf(0), heap))?.view?.pile(heap)?.pieces)
+        val counted = view.copy(piles = view.piles.map { if (it.id == supply) it.copy(counts = listOf(5)) else it }).atOnce(Move.Play(supply, listOf(0), heap))?.view
+        assertEquals("one of the five there", listOf(six, CasinoChip(500)), counted?.pile(heap)?.pieces)
+        assertEquals(listOf(4), counted?.pile(supply)?.counts)
     }
 
     @Test

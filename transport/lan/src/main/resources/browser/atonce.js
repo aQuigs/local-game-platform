@@ -53,7 +53,7 @@ function moved(view, from, named, to) {
     // How many of those alike go, only the rules can tell, but from a supply, which gives one of each
     if (moving.some((piece) => !piece) || keyOf(from) === keyOf(to) || !moving.length || (source.layout !== 'SUPPLY' && positions.some((at) => (source.counts?.[at] ?? 1) > 1))) return undefined;
 
-    const left = source.layout === 'SUPPLY' ? source : without(source, positions);
+    const left = source.layout === 'SUPPLY' ? { ...source, counts: source.counts?.map((count, at) => (positions.includes(at) ? count - 1 : count)) } : without(source, positions);
     const start = target.pieces.length + (target.gaps?.length ?? 0) - paddingOf(target);
     const isBet = isToBetOn(target) && moving.every(({ type }) => type === 'casinoChip');
     const landed = isBet ? { ...target, chips: fewest(sum(target.chips) + sum(moving.map(({ worth }) => worth)), WORTHS) } : {

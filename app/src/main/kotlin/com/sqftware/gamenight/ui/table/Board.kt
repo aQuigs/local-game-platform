@@ -358,23 +358,21 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         val isSpread = pile.layout == PileLayout.SPREAD || pile.layout == PileLayout.SUPPLY
         val places = if (isSpread) pile.places else emptyList()
         val count = (pile.pieces.size + pile.gaps.size).takeIf { isSpread && it > 0 } ?: 1
-        val breadth = (pile.pieces.firstOrNull() as? Token)?.sheet?.breadth ?: 1f
+        val few = min(box.width / FEW, room / aspect)
+        val laps = pile.layout == PileLayout.SPREAD && pile.kind.isCard && count > FEW && few * count > box.width && few * aspect * 2 > room
+        val breadth = if (laps) (box.width / few - 1) / (count - 1) else (pile.pieces.firstOrNull() as? Token)?.sheet?.breadth ?: 1f
 
         fun rows(across: Int) = (count + across - 1) / across
         fun widest(across: Int) = minOf(box.width / (1 + (across - 1) * breadth), room / (rows(across) * aspect), if (isLarge || pile.kind.isCard || pile.kind.look.run { isBuiltIn || rise > 0 }) Dp.Infinity else print?.run { size.width * columns / abreast } ?: (size.width * 2))
 
-        val few = min(box.width / FEW, room / aspect)
-        val laps = pile.layout == PileLayout.SPREAD && pile.kind.isCard && count > FEW && few * count > box.width && few * aspect * 2 > room
-        val across = if (laps) count else (count downTo 1).maxBy(::widest)
-        val each = if (laps) few else widest(across)
+        val across = (count downTo 1).maxBy(::widest)
+        val each = widest(across)
         val step = each * breadth
         val piece = each * IN_ROW
         val left = (box.width - step * (across - 1) - piece) / 2
-        val lapped = HandSpread(count, piece.value, (box.width - each + piece).value, IN_CELL)
-        fun along(index: Int) = if (laps) (each - piece) / 2 + lapped.x(index, scroll = 0f).dp else left + step * (index % across)
         val top = box.height - room + (room - each * aspect * rows(across) + (each - piece) * aspect) / 2
 
-        return Spread(box, box, piece, at = { (places.getOrNull(it) ?: 0).let { index -> DpOffset(along(index), top + each * aspect * (index / across)) } })
+        return Spread(box, box, piece, at = { (places.getOrNull(it) ?: 0).let { index -> DpOffset(left + step * (index % across), top + each * aspect * (index / across)) } })
     }
 
     /** Tiles one on another, on their sides where they are larger so. */
@@ -415,7 +413,7 @@ private class Lying(val pile: PileView, val box: Rect, val pieces: List<Rect>)
 
 /**
  * The [piles] of a board, the farthest first, each of which is hit as if it were at least so large, but for a touch on what is [solid]. One with an outline is hit by that. Only one
- * piece of each is dragged, but for a fan or a supply, where any that can be played is.
+ * piece of each is dragged, but where they lie in a fan or are touched each by itself ([isApart]), any that can be played is.
  */
 private class BoardGround(private val piles: List<Lying>, private val touches: Map<PileId, Touch>, private val least: Size, private val solid: List<Rect>, private val outlines: Outlines) : DragGround {
     private fun touchable(box: Rect): Rect {

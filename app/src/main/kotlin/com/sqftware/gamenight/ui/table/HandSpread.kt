@@ -16,9 +16,6 @@ internal val SIDE_BY_SIDE = PEEK..1.06f
 /** Backs, which there is nothing to read on, lie as close as they have to. */
 internal val FANNED = 0f..PEEK
 
-/** Cards in a cell of a board, which does not scroll, lie as close as they have to for all of them to be seen alike. */
-internal val IN_CELL = 0f..1f
-
 /** How much of the screen the cards packed at its sides may take between them. */
 private const val PACKED = 0.4f
 

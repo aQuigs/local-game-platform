@@ -30,7 +30,7 @@ private fun TableView.moved(from: PileId, named: List<Int>, to: PileId): AtOnce?
     // How many of those alike go, only the rules can tell, but from a supply, which gives one of each
     if (from == to || moving.isEmpty() || source.layout != PileLayout.SUPPLY && positions.any { source.counts.getOrElse(it) { 1 } > 1 }) return null
 
-    val left = if (source.layout == PileLayout.SUPPLY) source else source.without(positions)
+    val left = if (source.layout == PileLayout.SUPPLY) source.copy(counts = source.counts.mapIndexed { at, count -> if (at in positions) count - 1 else count }) else source.without(positions)
     val bets = moving.filterIsInstance<CasinoChip>()
     val landed = if (target.isToBetOn && bets.size == moving.size) {
         target.copy(chips = chips(target.chips.sum() + bets.sumOf { it.worth }))

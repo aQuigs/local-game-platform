@@ -15,7 +15,6 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
-import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -35,6 +34,9 @@ import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
 
 private val boards = listOf(9, 13, 19).associateWith { SquareBoard(it) }
+
+/** How many piles there are with the smallest board, where one tap places a stone: its crossings, and a bowl and a lid for each seat. */
+private val ONE_TAP = boards.keys.first().let { it * it } + 2 * 2
 
 /** What White is given for going second, and a half so that nobody ties. */
 private const val KOMI = 7
@@ -139,7 +141,7 @@ object Go : Game<GoState> {
 
     /** All but the first tap on a crossing of a larger board, which only aims there. */
     override fun showsAtOnce(move: Move, view: TableView) =
-        move !is Move.Play || !view.pile(move.to)?.pieces.isNullOrEmpty() || view.piles.count { it.place is PilePlace.Cell } == boards.keys.first().let { it * it }
+        move !is Move.Play || view.piles.size == ONE_TAP || !view.pile(move.to)?.pieces.isNullOrEmpty()
 
     override fun outcome(state: GoState): Outcome? = wonBy(state.winners)
 

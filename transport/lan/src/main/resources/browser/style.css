@@ -799,11 +799,7 @@ div.cell.fan { pointer-events: none; }
 :is(.table:has(.laid, .darktower) .hint, .hint.secret) { font-size: .85rem; line-height: 1.1; white-space: normal; }
 .cell.bare { flex-flow: row wrap; align-content: center; align-items: center; justify-content: center; border-radius: 0; }
 .cell.bare::before { content: none; }
-.cell.bare .slot { --card: calc(var(--space) * var(--each) * .94); z-index: 1; }
-/* Cards that lie on each other for want of room do so as in any other cell */
-.cell.lapped { flex-wrap: nowrap; padding: 0 calc(var(--space) * var(--each) * .03); }
-.lapped .card { flex: none; }
-.cell.bare:where(:not(.lapped)) .slot { flex: none; width: auto; margin: calc(var(--space) * var(--each) * .015) calc(var(--space) * var(--each) * (.015 - (1 - var(--breadth, 1)) / 2)); }
+.cell.bare .slot { --card: calc(var(--space) * var(--each) * .94); z-index: 1; flex: none; width: auto; margin: calc(var(--space) * var(--each) * .015) calc(var(--space) * var(--each) * (.015 - (1 - var(--breadth, 1)) / 2)); }
 /* Around a piece that covers what is printed */
 .printed .cell:is(.moved, .threatened, .won)::before { content: ""; border-radius: 50%; background: #e6b95ccc; box-shadow: 0 0 0 1.5px #fff, 0 0 3px 3px #000a; }
 .printed .cell.threatened::before { background: radial-gradient(#d8342b, #d8342b33); }
@@ -838,7 +834,7 @@ div.cell.fan { pointer-events: none; }
 .card.filling.can { outline: 2px solid var(--gold); outline-offset: -2px; }
 .card.filling.picked, .cell.picked .card.filling { outline: 5px solid var(--gold); outline-offset: -3px; }
 .card.filling.dim { opacity: .22; filter: none; }
-/* A section of a board that nothing is played from or to, such as a hex of Catan, lets a touch through to the corners and sides along its edges */
+/* A section that nothing is played from or to lets a touch through to what lies along its edges */
 .board div.cell:has(> .slot > .section) { pointer-events: none; }
 .panel > div { position: absolute; inset: calc(100% * var(--above)) calc(50% * (1 - var(--across))) auto; display: flex; flex-direction: column; align-items: center; justify-content: center; height: calc(100% * var(--high)); text-align: center; text-wrap: balance; }
 .card.panel.SUM { border: 1px solid #6b4e00; background: linear-gradient(135deg, #f0c800, #fff9cf 50%, #f7d820); color: #000; }
@@ -1164,7 +1160,7 @@ div.cell.fan { pointer-events: none; }
     .far > .seat > .name.name { height: auto; min-height: 0; }
     /* Which its color says */
     .partner:not(.away) small:not(.facts) { display: none; }
-    &:not(:has(.casino_war, .darktower, .catan)) .far .group { display: none; }
+    &:has(.cardmat) .far .group { display: none; }
     /* Two beside each other in a war, with five to a row */
     &:has(.casino_war) .far .group { --card: min(34px, 100vw / 11 - 8px); }
     &:has(.far > :nth-child(7)) { --rest: 370px; }
@@ -1194,26 +1190,13 @@ div.cell.fan { pointer-events: none; }
         & header span:empty, .group.middle:empty, .far .group.middle:not(:has(.card:not(.empty))) { display: none; }
         .far .pile:has(> .cards > .slot:only-child > .empty), .near .pile:has(> .cards > .slot:only-child > .empty.unnamed) { display: none; }
         .far .pile > small { display: none; }
-        @media (orientation: portrait) {
-            /* The near seat's development cards in a row to the left of its hand and what it sets out to the right, which overlap what will not fit, for the hand to have the width they leave it, all of it while they have none */
-            &:has(.near > .group) {
-                .near { grid-template-columns: fit-content(30%) minmax(0, 1fr) fit-content(30%); }
-                .near > .group.group { grid-area: 2 / 1; min-width: 0; flex-wrap: nowrap; --card: clamp(26px, 5dvh, 44px); }
-                .near > .group.middle { grid-area: 2 / 3; }
-                .near > .hand { grid-area: 2 / 2; }
-            }
-        }
+        /* The first seat's cards, for whoever watches: a player's own lie on the board and in their hand */
+        .near > .group.group { flex-wrap: nowrap; --card: clamp(26px, 5dvh, 44px); }
         @media (orientation: landscape) {
             --rest: 84px;
 
             .far.far .group.group:not(.middle) { --card: clamp(28px, 7dvh, 56px); }
-            /* Over it on a laptop, where there is height to spare, to leave it all the width */
-            &:has(.near > .group) {
-                .near { grid-template-columns: minmax(0, 1fr); }
-                .near > .group.group { justify-content: center; --card: clamp(36px, 10dvh, 80px); }
-                .near > .group.middle { order: -1; }
-                .near > .hand { grid-column: 1; }
-            }
+            .near > .group.group { --card: clamp(36px, 10dvh, 80px); }
         }
     }
     &:has(.darktower) {
