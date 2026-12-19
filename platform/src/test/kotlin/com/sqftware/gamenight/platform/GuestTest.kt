@@ -3,6 +3,7 @@ package com.sqftware.gamenight.platform
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.LONGEST_GAME_NAME
 import com.sqftware.gamenight.table.LONGEST_SAID
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
@@ -105,13 +106,17 @@ class GuestTest {
     }
 
     @Test
-    fun theTablesSignIsWhatItsHostSaysOfItMadeFitForAScreen() = runTest {
+    fun theTablesSignAndBallotAreWhatItsHostSaysOfThemMadeFitForAScreen() = runTest {
+        val game = "Count\ndown" + "x".repeat(LONGEST_GAME_NAME)
+        val shown = "Countdown" + "x".repeat(LONGEST_GAME_NAME - "Countdown".length)
         visiting()
         assertEquals(null, guest.visit.value.sign)
 
-        host.send(seated.copy(players = listOf(" Ann\u0000", "Bea"), game = "Count\ndown" + "x".repeat(40)).written())
+        host.send(seated.copy(players = listOf(" Ann\u0000", "Bea"), game = game, ballot = listOf(Candidate(game))).written())
 
-        assertEquals(Sign("Ann", "Countdown" + "x".repeat(15)), guest.visit.first { it.place != null }.sign)
+        val visit = guest.visit.first { it.place != null }
+        assertEquals(Sign("Ann", shown), visit.sign)
+        assertEquals(listOf(shown), visit.place?.ballot?.map { it.game })
     }
 
     @Test
