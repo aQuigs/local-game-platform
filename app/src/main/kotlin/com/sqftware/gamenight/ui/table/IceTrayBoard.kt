@@ -214,12 +214,13 @@ private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
 
 private class IceDrawing(scope: DrawScope, private val pictures: Map<PictureSheet, ImageBitmap>) : DrawScope by scope {
     /**
-     * From the back to the front: the frame behind the ice, the blocks on the table, the big one last as it lands on the rest, and then those in the
-     * ice, far rows first and in each from its ends inward, as the eye is over the middle, the big one with the nearer of its rows, and the figure in
-     * its slot, leaning as it does, then the near side of the frame, and a mallet with its foot so [high].
+     * From the back to the front: the frame behind the ice, then far rows first, as what fell lies in front of the ice behind it, and in each row the
+     * blocks on the table, the big one last as it lands on the rest, then those in the ice, from the ends inward, as the eye is over the middle, the
+     * big one with the nearer of its rows, and the figure in its slot, leaning as it does, then the near side of the frame, and a mallet with its foot
+     * so [high].
      */
     fun draw(tray: IceTray, blocks: List<Floe>, aimed: Int?, high: Float?) {
-        val inOrder = blocks.withIndex().sortedWith(compareBy({ if (it.value.top.z > -FLOOR) 2 else if (it.value.isBig) 1 else 0 }, { it.value.half - it.value.top.y }, { -abs(it.value.top.x - Eye.x) }))
+        val inOrder = blocks.withIndex().sortedWith(compareBy({ (it.value.half - it.value.top.y).roundToInt() }, { if (it.value.top.z > -FLOOR) 2 else if (it.value.isBig) 1 else 0 }, { -abs(it.value.top.x - Eye.x) }))
 
         put(frames, Picture)
         for ((index, block) in inOrder) {

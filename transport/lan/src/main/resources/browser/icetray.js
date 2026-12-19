@@ -138,9 +138,10 @@ function draw(pen, blocks) {
         pen.restore();
     };
 
-    // The blocks on the table, the big one last as it lands on the rest, and then those in the ice, far rows first and in each from its ends inward,
-    // as the eye is over the middle, the big one with the nearer of its rows, and the figure in its slot, leaning as it does
-    const key = (block) => [block.z > -FLOOR ? 2 : block.isBig ? 1 : 0, half(block) - block.y, -Math.abs(block.x - EYE[0])];
+    // Far rows first, as what fell lies in front of the ice behind it, and in each row the blocks on the table, the big one last as it lands on the
+    // rest, then those in the ice, from the ends inward, as the eye is over the middle, the big one with the nearer of its rows, and the figure in its
+    // slot, leaning as it does
+    const key = (block) => [Math.round(half(block) - block.y), block.z > -FLOOR ? 2 : block.isBig ? 1 : 0, -Math.abs(block.x - EYE[0])];
     const inOrder = blocks.map((block, index) => [block, index, key(block)]).sort(([, , a], [, , b]) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
     const swung = performance.now() - swungAt;
 
