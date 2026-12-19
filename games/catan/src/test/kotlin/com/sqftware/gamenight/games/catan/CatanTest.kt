@@ -10,10 +10,27 @@ import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.without
 import kotlin.math.abs
 import kotlin.random.Random
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 
 class CatanTest : GameContract<CatanState>(Catan) {
     // Games are long
     override val seeds = 1L..1L
+
+    override fun checks(playthrough: Playthrough<CatanState>) = super.checks(playthrough) + ::nobodySeesWhatAnotherSeatHoldsUntilItIsOver
+
+    /** Checked here, as the random nights take a row of cards for one laid down for all to see, which another seat's development cards are not. */
+    private fun nobodySeesWhatAnotherSeatHoldsUntilItIsOver(match: Match<CatanState>, told: String) {
+        if (match.outcome != null) return
+
+        for (seat in match.seats) {
+            val held = (match.seats - seat).flatMap { listOf(Piles.hand(it), Piles.held(it)) }
+            val seen = match.snapshot(seat).view.piles.filter { it.id in held }
+
+            assertEquals(told, held.size, seen.size)
+            assertTrue("$told: $seat sees $seen", seen.all { pile -> pile.pieces.all { it == null } })
+        }
+    }
 
     /** Any move, but never more cards at once than may be given. */
     override fun choose(snapshot: Snapshot, random: Random): Move = snapshot.moves.random(random).let { move ->
