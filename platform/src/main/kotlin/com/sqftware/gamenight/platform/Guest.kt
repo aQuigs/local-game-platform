@@ -72,10 +72,14 @@ data class Visit(
 class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pass: String? = null) {
     private inner class Link(val match: Int, override val seat: Seat?, first: Snapshot) : SeatLink {
         private val latest = MutableStateFlow(first)
-        private val shown = ConcurrentSkipListMap<Int, TimeMark>().apply { put(first.version, clock.markNow()) }
+        private val shown = ConcurrentSkipListMap<Int, TimeMark>()
         private val own = MutableStateFlow(Own())
         private val made = MutableStateFlow<Made?>(null)
         private var heldSince: TimeMark? = null
+
+        init {
+            show(first)
+        }
 
         // What this seat made shows at once, until what the host shows answers it. Only the latest is of use to a screen that falls behind
         override val snapshots: Flow<Snapshot> = channelFlow {
@@ -152,6 +156,12 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
             }
         }
 
+        /** Times from now on whatever has come up. */
+        fun timeAfresh() {
+            shown[0] = clock.markNow()
+            shown.replaceAll { _, _ -> clock.markNow() }
+        }
+
         /** Has what is shown next timed afresh, on a new line, and what was drawn sent again. */
         fun comeBack() {
             shown.clear()
@@ -165,7 +175,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
 
         /**
          * A version this device was never shown, since another soon followed it, was as good as shown with the next. Null for one
-         * that came up while this device was away, which nobody can say how late it was shown.
+         * that came up while this device was away, where the host is too old to have it timed from then.
          */
         private fun shownFor(version: Int): Duration? {
             val first = shown.firstEntry()?.key ?: return null
@@ -370,6 +380,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
                     link = Link(message.match, place.seat, message.snapshot())
                     standing.update { it.copy(place = place.copy(links = listOfNotNull(link))) }
                 }
+                if (message.isFirst) link?.timeAfresh()
             }
 
             is FromHost.Said -> said.value = message.remarks.shown()

@@ -129,6 +129,8 @@ class RaceTest {
         override val incoming: Flow<String> = line.incoming.filterNot { "heard" in it }
     }
 
+    private val TestScope.paced get() = Pace { pause, next -> backgroundScope.launch { delay(pause); next() } }
+
     private fun TestScope.room(pace: Pace = Pace.UNHURRIED) = Room(Buzz, host = "Ann", clock = testTimeSource, pace = pace)
 
     private suspend fun TestScope.seated(room: Room, name: String, through: (Connection) -> Connection) =
@@ -253,7 +255,7 @@ class RaceTest {
 
     @Test
     fun aRaceThatHeldForASeatIsTimedFromWhenItWentOn() = runTest {
-        val room = room(pace = { pause, next -> backgroundScope.launch { delay(pause); next() } })
+        val room = room(paced)
         val bea = seated(room, "Bea") { Slow(it) { 100.milliseconds } }
         val cy = seated(room, "Cy") { it }
         room.deal()
@@ -270,6 +272,35 @@ class RaceTest {
         launch { beas.buzzOnceItGoesOn(300.milliseconds) }
 
         assertEquals(1, ann.snapshots.first { it.shown.isNotEmpty() }.shown.first())
+    }
+
+    /** Bea's line drops 300 ms after the light goes on, and she comes back on one that takes 100 ms each way. */
+    private suspend fun TestScope.backOnASlowLine(room: Room): SeatLink {
+        val bea = seated(room, "Bea") { it }
+        room.deal()
+        room.hostLink().play(Buzz.light, seen = 0)
+        bea.link()
+        delay(300.milliseconds)
+
+        bea.guestEnd.close()
+        bea.parted()
+        delay(5_000.milliseconds)
+
+        return backgroundScope.join(room, "Bea", bea.guest.visit.value.key, through = { Slow(it) { 100.milliseconds } }, clock = testTimeSource).link()
+    }
+
+    @Test
+    fun aGuestThatComesBackIsAsQuickInARaceAsItWasOnItsOwnScreen() {
+        for ((bea, first) in listOf(300 to 1, 340 to 0)) {
+            runTest {
+                val room = room(paced)
+                val back = backOnASlowLine(room)
+                launch { room.hostLink().buzzOnceItGoesOn(320.milliseconds) }
+                launch { back.buzzOnceItGoesOn(bea.milliseconds) }
+
+                assertEquals("buzzing after $bea ms", first, room.hostLink().snapshots.first { it.shown.isNotEmpty() }.shown.first())
+            }
+        }
     }
 
     /** Buzzes [after] the game goes on from a hold. */
@@ -312,15 +343,15 @@ class RaceTest {
 
     // What follows is a host's match alone, with the other seats heard out when a test says so
     private val clock = TestTimeSource()
-    private val hearings = mutableListOf<Pair<Set<Seat>, CompletableJob>>()
-    private val moments = mutableListOf<Pair<Set<Seat>, Moment>>()
+    private val hearings = mutableListOf<Pair<Map<Seat, Moment>, CompletableJob>>()
+    private var away = emptySet<Seat>()
     private val match = hosted(Buzz)
     private val ann = match.links[0]
     private val bea = match.links[1]
     private val cy = match.links[2]
 
     private fun hosted(game: Game<Buzz.State>, pace: Pace = Pace.UNHURRIED) =
-        HostedMatch(Match.start(game, players = 3, Rules.DEFAULT, seed = 0), clock, hearOut = { rivals, upTo -> moments += rivals to upTo; Job().also { hearings += rivals to it }.join() }, pace)
+        HostedMatch(Match.start(game, players = 3, Rules.DEFAULT, seed = 0), clock, hearOut = { upTo -> Job().also { hearings += upTo to it }.join() }, pace, away = { away })
 
     private fun order() = runBlocking { ann.snapshots.first().shown }
 
@@ -354,7 +385,7 @@ class RaceTest {
         ann.play(Buzz.buzz, seen = 0)
         bea.play(Buzz.buzz, seen = 0)
 
-        assertEquals(listOf(setOf(bea.seat!!, cy.seat!!), setOf(cy.seat!!)), hearings.map { it.first })
+        assertEquals(listOf(setOf(bea.seat!!, cy.seat!!), setOf(cy.seat!!)), hearings.map { it.first.keys })
     }
 
     @Test
@@ -494,7 +525,7 @@ class RaceTest {
         override fun timeUp(state: Buzz.State) = state.copy(order = listOf(Seat(9)))
     }
 
-    private fun TestScope.brief() = Room(Brief, host = "Ann", clock = testTimeSource, pace = { pause, next -> backgroundScope.launch { delay(pause); next() } })
+    private fun TestScope.brief(saved: SavedGames = SavedGames()) = Room(Brief, host = "Ann", clock = testTimeSource, pace = paced, saved = saved)
 
     @Test
     fun aGuestHasAllOfItsTimeByItsOwnClockThoughItWasShownItLate() {
@@ -505,6 +536,40 @@ class RaceTest {
                 val guest = seated(room, "Bea") { Slow(it) { 100.milliseconds } }
                 room.deal()
                 launch { guest.link().buzz(bea.milliseconds) }
+
+                assertEquals("buzzing after $bea ms", shown, room.hostLink().snapshots.first { it.shown.isNotEmpty() }.shown)
+            }
+        }
+    }
+
+    @Test
+    fun aGuestHasAllOfItsTimeOnceAGameIsResumedOnTheLineItHas() {
+        for ((bea, shown) in listOf(950 to listOf(1), 1_050 to listOf(9))) {
+            runTest {
+                val saved = SavedGames(TestJournals(), listOf(Brief))
+                val room = brief(saved)
+                val guest = seated(room, "Bea") { Slow(it) { 100.milliseconds } }
+                room.deal()
+                room.hostLink().play(Buzz.light, seen = 0)
+                guest.link()
+                room.pause()
+                guest.guest.visit.first { it.place?.match == null }
+
+                room.resume(checkNotNull(saved.run { resume(unfinished().single()) }))
+                launch { guest.link().buzz(bea.milliseconds) }
+
+                assertEquals("buzzing after $bea ms", shown, room.hostLink().snapshots.first { it.shown.isNotEmpty() }.shown)
+            }
+        }
+    }
+
+    @Test
+    fun aGuestThatComesBackHasAllThatIsLeftOfItsTimeByItsOwnClock() {
+        for ((bea, shown) in listOf(650 to listOf(1), 750 to listOf(9))) {
+            runTest {
+                val room = brief()
+                val back = backOnASlowLine(room)
+                launch { back.buzzOnceItGoesOn(bea.milliseconds) }
 
                 assertEquals("buzzing after $bea ms", shown, room.hostLink().snapshots.first { it.shown.isNotEmpty() }.shown)
             }
@@ -546,26 +611,50 @@ class RaceTest {
         clock += 1.seconds
         repeat(2) { due.removeFirst()() }
 
-        assertEquals(Moment(since = 0, after = 1_200), moments.single { bea.seat!! in it.first }.second)
+        assertEquals(Moment(since = 0, after = 1_200), hearings.single().first[bea.seat!!])
+    }
+
+    /** As [Brief], but every move has the second start again. */
+    private object Restarting : Game<Buzz.State> by Brief {
+        override fun timer(state: Buzz.State) = 1.seconds
+        override fun timerFrom(state: Buzz.State) = state
     }
 
     @Test
     fun aSeatWhoseMoveStartedTheTimeIsHeardOutOnlyWhereItHasToBeShownSomethingNewToMoveAgain() {
-        val restarting = object : Game<Buzz.State> by Brief {
-            override fun timer(state: Buzz.State) = 1.seconds
-            override fun timerFrom(state: Buzz.State) = state
-        }
         val everyone = setOf(ann.seat!!, bea.seat!!, cy.seat!!)
 
         // The light leaves Bea her moves as they were, and her buzz does not
         for ((move, heard) in listOf(Buzz.light to everyone - bea.seat!!, Buzz.buzz to everyone)) {
             hearings.clear()
             due.clear()
-            val timed = hosted(restarting) { _, next -> due += next }
+            val timed = hosted(Restarting) { _, next -> due += next }
             timed.play(bea.seat!!, move, seen = 0, after = 10)
             repeat(2) { due.removeFirst()() }
 
-            assertEquals(heard, hearings.flatMap { it.first }.toSet())
+            assertEquals(heard, hearings.flatMap { it.first.keys }.toSet())
+        }
+    }
+
+    @Test
+    fun aSeatWhoseMoveStartedTheTimeIsHeardOutOnceItHasToBeShownTheGameGoOn() {
+        val cameBack = { timed: HostedMatch -> timed.comesBack(bea.seat!!) }
+        val held = { timed: HostedMatch ->
+            for (gone in listOf(setOf(cy.seat!!), emptySet())) {
+                away = gone
+                timed.awayChanged()
+            }
+        }
+
+        for (broken in listOf(cameBack, held)) {
+            hearings.clear()
+            due.clear()
+            val timed = hosted(Restarting) { _, next -> due += next }
+            timed.play(bea.seat!!, Buzz.light, seen = 0, after = 10)
+            broken(timed)
+            while (hearings.isEmpty()) due.removeFirst()()
+
+            assertEquals(setOf(ann.seat!!, bea.seat!!, cy.seat!!), hearings.single().first.keys)
         }
     }
 

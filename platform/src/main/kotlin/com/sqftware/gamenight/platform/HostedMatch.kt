@@ -28,7 +28,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
@@ -62,7 +61,7 @@ internal data class Moment(val since: Int, val after: Long)
 internal class HostedMatch(
     match: Match<*>,
     private val clock: TimeSource.WithComparableMarks = TimeSource.Monotonic,
-    private val hearOut: suspend (rivals: Set<Seat>, upTo: Moment) -> Unit = { _, _ -> },
+    private val hearOut: suspend (upTo: Map<Seat, Moment>) -> Unit = {},
     private val pace: Pace = Pace.UNHURRIED,
     private val isPutAway: () -> Boolean = { false },
     private val onOver: (Outcome, Takings?) -> Unit = { _, _ -> },
@@ -104,6 +103,8 @@ internal class HostedMatch(
     private var overdue: Overdue? = null
     // The last version each seat was sent, which is the last its own clock can be asked about, where nothing it sees changed since
     private val sent = ConcurrentHashMap<Seat, Int>()
+    // When each seat that came back did last, before which its line showed it nothing. Only under the lock
+    private val cameBack = mutableMapOf<Seat, ComparableTimeMark>()
     // Who started the time that runs, by a move that left them the same moves, so needing nothing from here to make the next
     private var starter: Seat? = null
 
@@ -160,6 +161,12 @@ internal class HostedMatch(
     /** Holds, or goes on, as the seats [away] now call for. */
     fun awayChanged() = synchronized(lock) { reconsider() }
 
+    /** Times [seat], back on a new line, from now on whatever came up before. */
+    fun comesBack(seat: Seat) = synchronized(lock) {
+        if (starter == seat) starter = null
+        cameBack[seat] = time.markNow()
+    }
+
     /** Goes on without [seats], as long as they are away. */
     fun goOnWithout(seats: Set<Seat>) = synchronized(lock) {
         excused += seats
@@ -193,6 +200,8 @@ internal class HostedMatch(
         if (before == null) time.stop() else if (hold == null) time.go()
         holds++
         if (hold == null) {
+            // Has to be shown that it goes on
+            starter = null
             runTimer(isBack = true)
             goOnward(isBack = true)
         } else if (hold.goesOn != null) {
@@ -232,25 +241,28 @@ internal class HostedMatch(
     /** When [seat] made [move], as another device says it did [after] milliseconds from when it was shown what it answers, or now. */
     private fun madeAt(seat: Seat, move: Move, after: Long?): ComparableTimeMark {
         val now = time.markNow()
-        val since = shown[playing.timedFrom(seat, move)]
+        val since = shownTo(seat, playing.timedFrom(seat, move))
 
         return if (after == null) now else (since + after.milliseconds).coerceIn(maxOf(now - LONGEST_WAIT, since), now)
     }
 
+    private fun shownTo(seat: Seat, version: Int) = listOfNotNull(shown[version], cameBack[seat]).max()
+
+    /** What [end] is by [seat]'s own clock, from when it was shown the version [since]. */
+    private fun momentOf(end: ComparableTimeMark, seat: Seat, since: Int) = Moment(since, (end - shownTo(seat, since)).inWholeMilliseconds)
+
     private fun hold(seat: Seat, move: Move, seen: Int, after: Long?) {
         val since = playing.timedFrom(seat, move)
         val made = madeAt(seat, move, after)
-        val shownFor = made - shown[since]
-        val took = shownFor + lastedBefore.drop(since).fold(Duration.ZERO, Duration::plus)
+        val took = made - shown[since] + lastedBefore.drop(since).fold(Duration.ZERO, Duration::plus)
 
         val waiting = Held(seat, move, seen, made, took).also { held += it }
         val rivals = playing.able - held.map { it.seat }.toSet()
-        // As each device times it, from when it was shown since the match went on
-        val upTo = Moment(since, shownFor.inWholeMilliseconds)
+        val upTo = rivals.associateWith { momentOf(made, it, since) }
 
         // It belongs to no one line, and has nothing to do but wait for them
         CoroutineScope(Dispatchers.Unconfined).launch {
-            hearOut(rivals, upTo)
+            hearOut(upTo)
             release(waiting)
         }
     }
@@ -328,11 +340,11 @@ internal class HostedMatch(
         this.overdue?.takeIf { it.since == overdue.since }?.let { overdue.late += it.late }
         this.overdue = overdue
         // As long after what each was last shown as that was before the end here, which a pace that hurries the time may make sooner
-        val moments = overdue.seats.associateWith { seat -> (sent[seat] ?: overdue.since).let { shownAt -> Moment(shownAt, (overdue.end - shown[shownAt]).inWholeMilliseconds) } }
+        val upTo = overdue.seats.associateWith { momentOf(overdue.end, it, sent[it] ?: overdue.since) }
 
         // It belongs to no one line, and has nothing to do but wait for them
         val hearing = CoroutineScope(Dispatchers.Unconfined).launch {
-            moments.map { (seat, moment) -> launch { hearOut(setOf(seat), moment) } }.joinAll()
+            hearOut(upTo)
             synchronized(lock) { if (!isPutAway() && holds == since) next() }
         }
         // Where time goes by only as the match does, a line waits on it for ever, and anywhere else this is long after every line has had its say

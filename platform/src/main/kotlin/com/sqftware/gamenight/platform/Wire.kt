@@ -52,7 +52,7 @@ const val PROTOCOL = 4
  * the one before, so that a device can sit with any other that knows all its game needs, [com.sqftware.gamenight.table.Game.wire]. A
  * change that an older device could not bear in any game raises [PROTOCOL] instead.
  */
-const val TABLE_WIRE = 137
+const val TABLE_WIRE = 139
 
 /** The first version whose app can watch a game it has no seat in. */
 const val WATCHING = 106
@@ -170,6 +170,8 @@ internal sealed interface FromHost {
         val after: Long? = null,
         /** Where it came by itself, or nobody can act on it, when the host made it, in milliseconds by its own clock. */
         val made: Long? = null,
+        /** Whether it is the first of its match on this line, for its seat to time whatever came up before from it too, as the host does. */
+        val isFirst: Boolean = false,
     ) : FromHost {
         /** Read as it is shown, which is when the time that is left is counted from. */
         @OptIn(Relayed::class)
@@ -228,7 +230,7 @@ internal fun readFromHost(text: String): FromHost? = runCatching { format.decode
 internal fun isShowing(text: String): Boolean = runCatching { format.parseToJsonElement(text).jsonObject["type"] == JsonPrimitive("showing") }.getOrDefault(false)
 
 /** As shown by the host, [made] so long into its own time where it came by itself or nobody can act on it. */
-internal fun Snapshot.showing(match: Int, made: Duration? = null) = FromHost.Showing(
+internal fun Snapshot.showing(match: Int, made: Duration? = null, isFirst: Boolean = false) = FromHost.Showing(
     match, version, offeredSince, toAct, outcome?.places, view, moves, promptedSince, timer?.left(), results, outcome?.tiebreaks.orEmpty(), atOnce, premoves, outcome?.tied.orEmpty(),
-    hold?.let { Holding(it.awaiting, it.goesOn?.left()) }, made = made?.inWholeMilliseconds,
+    hold?.let { Holding(it.awaiting, it.goesOn?.left()) }, made = made?.inWholeMilliseconds, isFirst = isFirst,
 )
