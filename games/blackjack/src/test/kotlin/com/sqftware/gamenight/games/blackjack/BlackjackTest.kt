@@ -21,6 +21,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.buyIn
 import com.sqftware.gamenight.table.cashOut
+import com.sqftware.gamenight.table.clearBets
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.nextHand
@@ -83,8 +84,10 @@ class BlackjackTest {
 
         assertEquals(listOf(bet(10), bet(20), cashOut), start.offered(a))
         assertEquals("Place your bets", oneBet.said())
-        assertEquals(emptyList<Move>(), oneBet.offered(b))
+        assertEquals(listOf(clearBets), oneBet.offered(b))
+        assertEquals("not the one who has bet", setOf(a), Blackjack.waitingOn(oneBet, setOf(a, b)))
         assertEquals(listOf("Chips" to "80", "Bet" to "20"), oneBet.facts(b))
+        assertEquals("taken back until the deal", start, oneBet.saying(b, clearBets))
 
         val steps = oneBet.after(a, bet(10))
         val came = steps.zipWithNext { before, after -> after.table.ids.single { after.table[it].size > before.table[it].size } }

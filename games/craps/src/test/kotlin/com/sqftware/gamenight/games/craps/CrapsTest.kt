@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.buyIn
 import com.sqftware.gamenight.table.cashOut
+import com.sqftware.gamenight.table.clearBets
 import com.sqftware.gamenight.table.goingHome
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
@@ -237,6 +238,15 @@ class CrapsTest : GameContract<CrapsState>(Craps) {
 
         val against = shooting(Bet.dontPass to 10, Bet.Odds(isDont = true) to 20, point = 5)
         assertEquals(1000, Craps.making(against, ann, Move.Take(spot("Don't pass"), rack)).stakes.chips[ann])
+    }
+
+    @Test
+    fun clearBetsTakesBackAllButTheBetsThatHaveToStay() {
+        val cleared = Craps.making(shooting(Bet.pass to 10, Bet.Odds(isDont = false) to 20, Bet.Place(6) to 6, point = 6), ann, clearBets)
+
+        assertEquals(mapOf<Bet, Int>(Bet.pass to 10), cleared.up())
+        assertEquals(990, cleared.stakes.chips[ann])
+        assertFalse(clearBets in Craps.legalMoves(cleared, ann))
     }
 
     @Test

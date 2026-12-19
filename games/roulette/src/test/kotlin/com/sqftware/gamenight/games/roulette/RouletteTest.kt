@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.buyIn
 import com.sqftware.gamenight.table.cashOut
+import com.sqftware.gamenight.table.clearBets
 import com.sqftware.gamenight.table.goingHome
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
@@ -147,6 +148,17 @@ class RouletteTest : GameContract<RouletteState>(Roulette) {
         assertEquals(after.stakes.worth(ann), again.stakes.worth(ann))
         assertEquals("in place of any other", again.stakes, Roulette.making(after.betting("Black"), ann, sameBets).stakes)
         assertFalse(sameBets in Roulette.legalMoves(again, ann))
+    }
+
+    @Test
+    fun clearBetsTakesEveryBetBackAndWaitsOnItsSeatAgain() {
+        val spun = Roulette.making(game(players = 2).betting("Red").betting("17"), ann, Roulette.spin)
+        val cleared = Roulette.making(spun, ann, clearBets)
+
+        assertEquals(emptyMap<Bet, Int>(), cleared.stakes.on(ann))
+        assertEquals(200, cleared.stakes.chips[ann])
+        assertEquals(setOf(ann, bob), Roulette.waitingOn(cleared, setOf(ann, bob)))
+        assertFalse(clearBets in Roulette.legalMoves(cleared, ann))
     }
 
     @Test

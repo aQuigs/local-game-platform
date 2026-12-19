@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.clearBets
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.play
 import org.junit.Assert.assertEquals
@@ -125,9 +126,11 @@ class Spanish21Test {
 
     @Test
     fun aBetOnAMatchIsOfferedOnlyToASeatThatCanAffordIt() {
-        fun offered(chips: Int) = game("9C 9C 9D KD", Rules.DEFAULT).run { copy(stakes = stakes.copy(chips = mapOf(a to chips))) }.saying(bet(10)).offered()
+        val start = game("9C 9C 9D KD", Rules.DEFAULT)
+        fun offered(chips: Int) = start.run { copy(stakes = stakes.copy(chips = mapOf(a to chips))) }.saying(bet(10)).offered()
 
-        assertEquals(listOf(noMatch, match(10)), offered(chips = 20))
+        assertEquals(listOf(noMatch, match(10), clearBets), offered(chips = 20))
         assertFalse(noMatch in offered(chips = 19))
+        assertEquals("taken back with the main bet", start, start.saying(bet(10), clearBets))
     }
 }
