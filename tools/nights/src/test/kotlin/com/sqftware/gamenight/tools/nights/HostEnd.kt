@@ -94,10 +94,12 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         }
     }
 
-    private fun untrue(showing: JsonObject, seat: Seat?, deals: Map<Int, Deal<*>>): String? {
+    private fun untrue(showing: JsonObject, seated: Seat?, deals: Map<Int, Deal<*>>): String? {
         val version = showing.int("version")
-        val told = "${seat ?: "a watcher"} in match ${showing.int("match")} at $version"
+        val told = "${seated ?: "a watcher"} in match ${showing.int("match")} at $version"
         val deal = deals[showing.int("match")] ?: return "$told: never was"
+        // A seat played on the host is watched from its own player's phone
+        val seat = seated.takeUnless { deal.isPlayedOnTheHost }
         val hold = Hold(emptySet()).takeIf { "hold" in showing }
         // Worked out once for everyone watching, as up to eight are told the same, but while it holds
         val expected = when {

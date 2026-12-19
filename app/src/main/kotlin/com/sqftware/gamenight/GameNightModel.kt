@@ -129,7 +129,7 @@ sealed interface Screen {
 /** The links to the seats played on this phone, game after game. There are none between games, or while its line is down. */
 val Screen.games: Flow<List<SeatLink>> get() = when (this) {
     is Screen.Playing -> flowOf(links)
-    is Screen.Hosting -> table.place.map { listOfNotNull(it.link) }
+    is Screen.Hosting -> table.place.map { it.links }
     is Screen.Visiting -> visited.visit.map { visit -> listOfNotNull(visit.place?.link.takeIf { visit.parted == null && !visit.returning }) }
     Screen.Home, is Screen.Stats, Screen.Look, Screen.Sound, is Screen.Setup, is Screen.Finding -> emptyFlow()
 }

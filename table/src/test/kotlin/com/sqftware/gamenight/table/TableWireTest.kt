@@ -292,6 +292,12 @@ class TableWireTest {
     fun aPegIsWrittenLikeThis() = assertEquals("""{"type":"peg","track":1,"hole":-1}""", written(Peg(track = 1, hole = -1)))
 
     @Test
+    fun aMatIsWrittenLikeThis() = assertEquals(
+        """{"type":"mat","held":[null,{"seat":1,"finger":"PINKY"}],"turn":0,"call":{"finger":"RING","dye":"GREEN"},"degrees":259}""",
+        written(Mat(listOf(null, Mat.Fingertip(Seat(1), Finger.PINKY)), Seat(0), Mat.Call(Finger.RING, Dye.GREEN), degrees = 259)),
+    )
+
+    @Test
     fun aYardIsWrittenLikeThis() = assertEquals(
         """{"type":"yard","racers":[{"step":18,"isComingBack":true,"presses":30},{}],"balls":[{"dye":"RED","x":-38,"y":325,"z":28},{"dye":"BLUE","x":73,"y":176,"z":29,"isHome":true}]}""",
         written(Yard(listOf(Yard.Racer(18, isComingBack = true, presses = 30), Yard.Racer()), listOf(Yard.Ball(Dye.RED, -38, 325, 28), Yard.Ball(Dye.BLUE, 73, 176, 29, isHome = true)))),

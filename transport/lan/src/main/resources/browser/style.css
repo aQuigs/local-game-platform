@@ -2130,3 +2130,17 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
 .maze .own figcaption { height: var(--line); line-height: var(--line); }
 .maze.watched { display: grid; grid-template-columns: repeat(var(--across), auto); justify-content: center; }
 .maze.watched figure { width: min((100cqw - (var(--across) - 1) * 10px) / var(--across), ((100cqh - 2.4rem + 10px) / var(--down) - var(--caption) - 10px) * var(--aspect)); }
+/* Twister's spinner, read off this screen while hands are on the host's mat, as MatBoard.kt draws it, in the colors of the real mat */
+.mat { display: grid; justify-items: center; align-content: center; gap: .6rem; }
+.mat p { margin: 0; font-weight: 600; }
+.mat .face { position: relative; width: min(90cqw, 55cqh); aspect-ratio: 1; background: url(twisterspinner.webp) 0 0 / 100%; }
+.mat .spinner { position: absolute; inset: 0; }
+.mat .spinner i { background-image: url(twisterarrow.webp); }
+.mat .call { display: flex; align-items: center; gap: .5rem; min-height: 2.2rem; font: 900 2.2rem/1 system-ui, sans-serif; }
+.mat .call i { width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--dye); }
+.mat svg { width: min(36cqw, 20cqh); background: #fbfbf8; border-radius: 4px; }
+.mat circle { fill: var(--dye); }
+.mat .RED { --dye: #d9252b; }
+.mat .BLUE { --dye: #1f62c9; }
+.mat .YELLOW { --dye: #f6cf12; }
+.mat .GREEN { --dye: #1f9a48; }

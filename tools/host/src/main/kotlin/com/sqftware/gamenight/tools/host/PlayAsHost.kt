@@ -4,14 +4,16 @@ import com.sqftware.gamenight.platform.Room
 import com.sqftware.gamenight.tools.guest.playEachOffer
 import kotlin.random.Random
 import kotlin.time.Duration
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 // Enough to show a guest a table that is dealt again after a result, and one that closes
 private const val GAMES = 2
 
 /**
- * Hosts a night at [room]'s table: deals once [players] are seated, and plays the host's own seat
+ * Hosts a night at [room]'s table: deals once [players] are seated, and plays the host's own seat, or every seat of a game played on the host,
  * as a guest run from the computer plays its own. A result is left on the table for a [rest], so that a guest sees it
  * before the next deal takes it away, and after the second the table is closed. It [say]s each thing that happens.
  */
@@ -36,7 +38,7 @@ internal suspend fun playAsHost(room: Room, players: Int, pause: Duration, rest:
 
         val dealt = room.place.first { it.link != null }
         say("Dealt a game")
-        dealt.link!!.playEachOffer(dealt.players, pause, random, say)
+        coroutineScope { dealt.links.forEach { launch { it.playEachOffer(dealt.players, pause, random, say) } } }
         delay(rest)
     }
 

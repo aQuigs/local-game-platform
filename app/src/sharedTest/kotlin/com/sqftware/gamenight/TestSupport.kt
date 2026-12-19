@@ -172,7 +172,7 @@ fun stillTable(seat: Seat, seats: List<Seat>, outcome: Outcome? = null, notice: 
 
 /** A seat in the lobby of a table of War. */
 fun lobby(vararg players: String, seat: Int = 0, guide: Guide = Guide(), standings: List<Standing> = emptyList()) =
-    Place("War", players.toList(), Seat(seat), link = null, away = emptySet(), guide, standings)
+    Place("War", players.toList(), Seat(seat), links = emptyList(), away = emptySet(), guide, standings)
 
 /** Shows [screen] as the app does, with what pops up over it. */
 fun ComposeContentTestRule.show(screen: @Composable () -> Unit) = setContent { GameNightTheme { PoppingUp(screen) } }
@@ -334,6 +334,8 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
 
         // Using the feature makes it, which no screen test does
         is Move.Use -> error("$move is made by using its feature")
+
+        is Move.Touch -> error("$move is made by fingers held on a mat")
 
         // From where a shooter is seen as its player aims, straight ahead whatever way the move has
         is Move.Shoot -> onNodeWithTag(pileTag(move.pile)).performTouchInput {

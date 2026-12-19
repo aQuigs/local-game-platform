@@ -374,6 +374,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
                     is Move.Press -> move.pile in shown
                     is Move.Shoot -> move.pile in shown
                     is Move.Tilt -> move.pile in shown
+                    is Move.Touch -> move.pile in shown
                 }
             }
             assertEquals(told, emptyList<Move>(), amiss)

@@ -105,7 +105,7 @@ internal class Night(private val seed: Long, private val world: World, private v
 
     /** By the number that guests are told each has, in the order dealt. */
     private val deals = mutableMapOf<Int, Deal<*>>()
-    private val hostAsked = mutableListOf<Pair<Move, Int>>()
+    private val hostAsked = mutableListOf<Triple<Seat?, Move, Int>>()
     private val oldLinks = mutableListOf<SeatLink>()
 
     /** The name at the table of whoever was given each key. */
@@ -113,7 +113,8 @@ internal class Night(private val seed: Long, private val world: World, private v
 
     // Neither has anything to wait for: the host has its own table at hand
     private val place get() = runBlocking { room.place.first() }
-    private val hostScreen get() = place.link?.let { link -> Screen(link, runBlocking { link.snapshots.first() }) }
+    private val hostScreens get() = place.links.map { link -> Screen(link, runBlocking { link.snapshots.first() }) }
+    private val hostScreen get() = hostScreens.firstOrNull()
 
     @Volatile
     private var table: OpenTable? = null
@@ -297,13 +298,14 @@ internal class Night(private val seed: Long, private val world: World, private v
 
             if (deal != null) {
                 val screen = sitting.screen?.takeIf { it.link === at.link } ?: return "$sitting shows no game"
-                val real = at.seat?.let { deal.snapshot(deal.latest, it) } ?: deal.watching(deal.latest)
+                val real = at.seat?.takeUnless { game.isPlayedOnTheHost }?.let { deal.snapshot(deal.latest, it) } ?: deal.watching(deal.latest)
                 if (!screen.now.saysWhat(real)) return "$sitting shows ${screen.now.version} when the table is at ${real?.version}"
             }
         }
 
         val taken = live.mapNotNull { it.visit.place!!.seat?.index } + 0
         val watching = live.mapNotNull { sitting -> sitting.visit.place!!.takeIf { it.seat == null }?.me }
+        val away = if (game.isPlayedOnTheHost) emptySet() else place.players.indices.minus(taken).map(::Seat).toSet()
         when {
             place.players.size > game.players.last -> return "${place.players} are too many"
             place.watchers.size > MOST_WATCHERS -> return "${place.watchers} are too many to watch"
@@ -311,16 +313,19 @@ internal class Night(private val seed: Long, private val world: World, private v
             place.watchers.any { it in place.players } -> return "${place.watchers} watch a table of ${place.players}"
             deal == null && place.free > 0 && place.watchers.isNotEmpty() -> return "${place.watchers} watch with ${place.free} seats free"
             place.guide != game.guide(rules.fitted(game.options, place.players.size)) -> return "the host is told to play by ${place.guide}, not $rules"
-            place.away != place.players.indices.minus(taken).map(::Seat).toSet() -> return "seats $taken are held, and ${place.away} away"
+            place.away != away -> return "seats $taken are held, and ${place.away} away"
             taken.distinct() != taken -> return "seats $taken are held twice"
             deal == null && taken.size != place.players.size -> return "${place.players} are at the table, but only $live are here"
         }
 
         if (deal != null) {
-            val screen = hostScreen ?: return "the host shows no game"
+            val screens = hostScreens.ifEmpty { return "the host shows no game" }
+            for (screen in screens) {
+                val shown = deal.snapshot(deal.latest, screen.link.seat!!)!!
+                if (!screen.now.saysWhat(shown)) return "the host shows ${screen.now.version} to ${screen.link.seat} when the table is at ${shown.version}"
+            }
             val real = deal.snapshot(deal.latest, Seat(0))!!
-            if (!screen.now.saysWhat(real)) return "the host shows ${screen.now.version} when the table is at ${real.version}"
-            screen.now.hold?.awaiting?.takeUnless { place.away.containsAll(it) }?.let { return "the game holds for $it, when ${place.away} are away" }
+            screens.first().now.hold?.awaiting?.takeUnless { place.away.containsAll(it) }?.let { return "the game holds for $it, when ${place.away} are away" }
             if (real.outcome == null && real.toAct.isEmpty() && timers.isEmpty()) return "it waits on nobody, and it is not over: $real"
         }
 
@@ -334,7 +339,7 @@ internal class Night(private val seed: Long, private val world: World, private v
 
     /** A move that was made though nobody asked for it, or that was made twice. */
     private fun unasked(): String? {
-        val byHost = hostAsked.groupBy { (move, _) -> move }
+        val byHost = hostAsked.groupBy { (_, move) -> move }
         val byGuests = ends.flatMap { end -> end.asked().map { end to it } }.groupBy { (_, it) -> it.match to it.move }
 
         // Each asking accounts for one move
@@ -347,7 +352,7 @@ internal class Night(private val seed: Long, private val world: World, private v
                 val (seat, move) = deal.moveTo(version) ?: continue
                 // A move answers what its seat saw since it last moved, unless more of that may be on its way, or where moves stand alone, anything since the deal. One who watches asks for none
                 val answers = (if (game.movesStandAlone) 0 else lastMoved.getOrDefault(seat, 0)) until version
-                val asked = (byHost[move].orEmpty().asSequence().filter { (_, seen) -> seat == Seat(0) && seen in answers } +
+                val asked = (byHost[move].orEmpty().asSequence().filter { (by, _, seen) -> by == seat && seen in answers } +
                     byGuests[match to move].orEmpty().asSequence().filter { (end, it) -> it.seen in answers && end.seats.getOrDefault(match, seat) == seat })
                     .firstOrNull { it !in used }
 
@@ -494,7 +499,7 @@ internal class Night(private val seed: Long, private val world: World, private v
 
     /** Each screen following the game, by its seat, or none where it watches. */
     private fun screens(): List<Pair<Seat?, Screen>> = buildList {
-        hostScreen?.let { add(Seat(0) to it) }
+        hostScreens.forEach { add(it.link.seat to it) }
         for (sitting in sittings) {
             val at = sitting.visit.place
             sitting.screen?.takeIf { sitting.live && it.link === at?.link }?.let { add(at!!.seat to it) }
@@ -519,7 +524,8 @@ internal class Night(private val seed: Long, private val world: World, private v
     }
 
     private fun ask(link: SeatLink, move: Move, seen: Int) {
-        if (link.seat == Seat(0)) hostAsked += move to seen
+        // Only the host's own links keep the log
+        if (link.log != null) hostAsked += Triple(link.seat, move, seen)
         link.play(move, seen)
     }
 

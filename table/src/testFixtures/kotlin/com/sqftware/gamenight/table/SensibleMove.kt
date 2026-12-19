@@ -24,7 +24,8 @@ fun Match<*>.sensiblePlay(random: Random): Pair<Seat, Move>? = able.randomOrNull
  * any but all of them. What it writes is a word in a tray of letter dice, or else any letters and signs. On a board it moves while it can, mostly as far forward as it can, and only now and then says anything, which is never to end the game early, but where it could also end its turn it soon does.
  * Where moves are hidden it now and then draws too, or it would never find out that nothing fits.
  * It flicks nearly straight ahead. It shoots nearly at the nearest marble in the ring that is no one's, from where it chooses if it may, and
- * nearly straight ahead where nobody's shot it is, as in a lag. It tilts a board as far as it goes, any way.
+ * nearly straight ahead where nobody's shot it is, as in a lag. It tilts a board as far as it goes, any way. It puts a finger down where one is
+ * called, and lets go only where it has nothing else to do.
  * Pieces to arrange it lays beside others from its hand, and then mostly says what that lets it, but may say anything in the end, since it never finds words.
  * Late at a casino's table, it goes home.
  * It lays numbered tiles in sets, and then makes the last move there is, which is to be done. With those of Mahjong, it mostly says the first thing it can, or discards the one that goes least with the rest.
@@ -62,6 +63,8 @@ fun Snapshot.sensibleMove(random: Random): Move? {
     if (settled.isNotEmpty() && settled.size < moves.size && random.nextBoolean()) {
         return settled.random(random)
     }
+
+    moves.filter { it is Move.Touch && it.isDown }.randomOrNull(random)?.let { return it }
 
     val plays = moves.filterIsInstance<Move.Play>()
     if (view.piles.any { pile -> pile.kind == PieceKind.NUMBER_TILE && plays.any { it.from == pile.id } }) {
