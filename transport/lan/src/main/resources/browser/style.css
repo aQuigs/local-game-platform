@@ -1767,6 +1767,7 @@ button.strewn .card { pointer-events: auto; }
 .card.checker.RED { --cut: #45090acc; --lip: #f6a79b99; --hollow: #c93a30, #8c1a15; --body: #f0776a, #b8261f 45%, #851611 82%, #5a0d0b; }
 .card.checker.YELLOW { --cut: #7a5403cc; --lip: #fff6ccaa; --hollow: #f7cf45, #cb970f; --body: #fff3b0, #f0be1e 45%, #c48f0a 82%, #9a6c04; }
 .card.man.dim { opacity: .45; }
+.card.vacant { opacity: .35; pointer-events: none; }
 /* Laid down, as a king is that has lost */
 .card.carved:is(.WHITE, .BLACK) { transition: rotate .35s .5s ease-in; }
 .card.carved:is(.WHITE, .BLACK).dim { opacity: 1; rotate: 90deg; }

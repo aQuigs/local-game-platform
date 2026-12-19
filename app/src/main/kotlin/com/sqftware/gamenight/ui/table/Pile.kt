@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -118,7 +119,9 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
         // Several dice, or two large ones, leave a tally no room at their side
         val tallyAbove = card > TableCard || LocalTallyAbove.current
 
-        PilePieces(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * spot.high), countedIn = if (spot.loose) width else showing.takeIf { spot.stacked && spot.look.isCounted }, tallyAbove, at = { at(it) })
+        PilePieces(pile, positions, owner, touches[pile.id], card, modifier.size(width, card * spot.high), countedIn = if (spot.loose) width else showing.takeIf { spot.stacked && spot.look.isCounted }, tallyAbove, at = { at(it) }) {
+            for (space in pile.spaces.indices - places) pile.Face(pile.spaces[space], card, Modifier.offset(x = step * space).alpha(PRINTED), speaks = false, dimmed = false, step = 0)
+        }
     }
 
     @Composable
@@ -198,12 +201,13 @@ private fun Chains(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card
 /** The outline of a piece, where there is none but a pile has its place. */
 @Composable
 internal fun Modifier.slot(pile: PileView, card: Dp): Modifier =
-    if (pile.pieces.isEmpty() && (pile.label.isNotEmpty() || pile.layout == PileLayout.CHAIN)) border(1.dp, LocalTableColors.current.slot, RoundedCornerShape(card * pile.kind.look.corner)) else this
+    if (pile.pieces.isEmpty() && pile.spaces.isEmpty() && (pile.label.isNotEmpty() || pile.layout == PileLayout.CHAIN)) border(1.dp, LocalTableColors.current.slot, RoundedCornerShape(card * pile.kind.look.corner)) else this
 
-/** A pile's cards at these [positions] in it, the first of them lying [at] 0 with its [turn], and so on. */
+/** A pile's cards at these [positions] in it, the first of them lying [at] 0 with its [turn], and so on, over what is printed [under] them. */
 @Composable
-fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touch?, card: Dp, modifier: Modifier, countedIn: Dp?, tallyAbove: Boolean = false, turn: (Int) -> Float = { 0f }, at: Density.(Int) -> Offset) {
+fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touch?, card: Dp, modifier: Modifier, countedIn: Dp?, tallyAbove: Boolean = false, turn: (Int) -> Float = { 0f }, at: Density.(Int) -> Offset, under: @Composable () -> Unit = {}) {
     Box(modifier.pile(pile, owner, touch, card)) {
+        under()
         positions.forEachIndexed { index, position ->
             // As large as ever, even where there is only room for it turned
             PilePiece(pile, position, if (pile.layout == PileLayout.LOOSE) card * LOOSE_WIDTH else card, touch, Modifier.offset { at(index).round() }.wrapContentSize(Alignment.TopStart, unbounded = turn(index) != 0f).rotate(turn(index)))
@@ -294,6 +298,9 @@ private fun Modifier.ringed(pile: PileView, card: Dp, color: Color, bold: Boolea
 
     return ringed(if (bold || pile.isFilled) Ring * 2 else Ring, color, card * corner, inset, pile.outline)
 }
+
+/** How much of a space printed for a piece shows, where none lies on it. */
+private const val PRINTED = 0.35f
 
 /** Whether its piece fills all of its square, and what is done to that has to leave those beside it in sight. */
 private val PileView.isFilled get() = (place as? PilePlace.Cell)?.run { shade == Shade.FIELD || shade == Shade.BARE && columns * rows == 1 && kind.isCard } == true && pieces.isNotEmpty()

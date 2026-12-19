@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.watched
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -95,5 +96,17 @@ class MakutaRulesTest {
 
         assertTrue(fought(seed).isWon)
         assertFalse(fought(seed, listOf(Key.ONE)).isWon)
+    }
+
+    @Test
+    fun whatAToaCarriesLiesOnTheSpacesOfItsCardForItsKind() {
+        val carrying = started.copy(held = listOf(listOf(Key.ONE, Mask.HAU, Elder.NUJU, Mask.PAKARI), emptyList()))
+        val views = listOf(ann, Seat(1)).map { seat -> Makuta.view(carrying, seat) }
+        val (own, others, watching) = (views + watched(views, before = null)).map { view -> view.piles.first { it.id == Makuta.tokens(ann) } }
+
+        assertEquals(card.map { it.back }, own.spaces)
+        assertEquals(listOf(6, 0, 4, 1), own.places)
+        assertEquals("as everyone else sees their backs", own.places, others.places)
+        assertEquals("as whoever watches does", own.places, watching.places)
     }
 }

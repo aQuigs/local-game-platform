@@ -99,13 +99,13 @@ private fun MakutaState.start(frame: Frame): List<PileView> {
 
 private fun MakutaState.dice() = PileView(Makuta.die, "Die", PileLayout.ROW, listOf(die.showing(face)), kind = PieceKind.DIE, rolls = listOf(rolls))
 
-/** What each Toa carries, face up to its own player, to the one about to take from it with Kanohi Akaku, and to all where it was shown in a challenge. */
+/** What each Toa carries on the spaces of its card, face up to its own player, to the one about to take from it with Kanohi Akaku, and to all where it was shown in a challenge. */
 private fun MakutaState.carried(viewer: Seat) = chosen.map { seat ->
     val isSeen = seat == viewer || phase == Phase.Stealing && viewer == turn && at[seat.index] == here
     val shown = (phase as? Phase.Fought)?.takeIf { seat == turn }?.shown.orEmpty().toMutableList()
     val tokens = heldBy(seat).map { held -> if (isSeen || shown.remove(held)) held.face else held.back }
 
-    PileView(Makuta.tokens(seat), "Tokens", PileLayout.ROW, tokens, kind = PieceKind.TOKEN)
+    PileView(Makuta.tokens(seat), "Tokens", PileLayout.ROW, tokens, kind = PieceKind.TOKEN, spaces = card.map { it.back })
 }
 
 /** The part of the island around whoever moves, and what they may go to, while they do. */

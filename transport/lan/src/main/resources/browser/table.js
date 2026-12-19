@@ -1,3 +1,4 @@
+import { placesOf } from './atonce.js';
 import { PRINTED } from './boards.js';
 import { REACH, chained } from './chain.js';
 import { chatButton, me } from './chat.js';
@@ -106,6 +107,22 @@ function alongRow(positions, gaps = []) {
     const left = [...positions];
 
     return Array.from({ length: positions.length + gaps.length }, (_, place) => (gaps.includes(place) ? undefined : left.shift()));
+}
+
+/** Which of a row's pieces lies on each of the spaces printed for them, and past those. */
+function onSpaces(pile) {
+    const places = placesOf(pile);
+
+    return Array.from({ length: Math.max(pile.spaces.length, ...places.map((place) => place + 1)) }, (_, place) => (places.includes(place) ? places.indexOf(place) : undefined));
+}
+
+/** What is printed for a piece where none lies, which is no piece to follow, click or read out. */
+function vacant(pile, space) {
+    const print = drawPiece({ ...pile, pieces: pile.spaces, faded: [] }, space, 'vacant');
+    for (const name of ['pile', 'count', 'face', 'of', 'position']) delete print.dataset[name];
+    print.setAttribute('aria-hidden', 'true');
+
+    return print;
 }
 
 /** A side's points, on two fives, over what it is called. */
@@ -248,10 +265,10 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         // Touched whole, it takes a click anywhere along its row, as in the app: between its pieces, and where one has gone since the click began
         const pressed = pile.layout === 'ROW' && !over && looks?.startsWith('whole') ? press : undefined;
         const gap = () => pressed && h('button', { class: 'card empty gone', onclick: pressed, tabindex: -1, 'aria-hidden': 'true' });
-        const lower = alongRow(shown, pile.gaps);
+        const lower = pile.spaces?.length ? onSpaces(pile) : alongRow(shown, pile.gaps);
         const upper = over ? alongRow([...over.pieces.keys()], over.gaps) : [];
         const slots = Array.from({ length: Math.max(lower.length, upper.length, 1) }, (_, place) => h('div', { class: `slot ${pile.glow?.[lower[place]]?.toLowerCase() ?? ''}`, 'data-place': place, style: lean(pile, lower[place]) },
-            lower[place] !== undefined ? drawPiece(pile, lower[place], ...touch(clicked, lower[place])) : !pile.gaps?.includes(place) || (!place && !pile.pieces.length && looks) ? emptyPlace(...(pile.label || looks ? [looks, press] : ['unnamed'])) : gap(),
+            lower[place] !== undefined ? drawPiece(pile, lower[place], ...touch(clicked, lower[place])) : pile.spaces?.[place] ? vacant(pile, place) : !pile.gaps?.includes(place) || (!place && !pile.pieces.length && looks) ? emptyPlace(...(pile.label || looks ? [looks, press] : ['unnamed'])) : gap(),
             upper[place] !== undefined && drawPiece(over, upper[place], ...touch(over, upper[place])),
             pile.counts?.[lower[place]] > 1 && h('b', {}, `${pile.counts[lower[place]]}`),
         ));

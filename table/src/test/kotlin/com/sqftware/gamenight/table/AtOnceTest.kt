@@ -50,6 +50,22 @@ class AtOnceTest {
     }
 
     @Test
+    fun aTokenLiesOnTheFirstFreeSpaceOfItsKindAndLeavesItWhenItGoes() {
+        val (mask, key) = listOf("Mask", "Key").mapIndexed { at, kind -> Token(TokenSheet.MAKUTATOKENS.picture(at), kind) }
+        val card = PileId("card", ann)
+        val faceUp = Token(TokenSheet.MAKUTATOKENS.picture(2), "Hau", back = mask)
+        val tokens = PileView(card, "Card", PileLayout.ROW, listOf(key, faceUp, mask, key, mask), kind = PieceKind.TOKEN, spaces = listOf(mask, mask, key, key))
+
+        assertEquals("past the spaces where its kind's are taken", listOf(2, 0, 1, 3, 4), tokens.places)
+        assertEquals(5, tokens.breadth)
+
+        val left = checkNotNull(TableView(listOf(tokens, PileView(heap, "Heap", PileLayout.STACK, emptyList(), kind = PieceKind.TOKEN))).atOnce(Move.Play(card, listOf(1), heap))).view.pile(card)
+
+        assertEquals(listOf(2, 0, 3, 1), left?.places)
+        assertEquals(4, left?.breadth)
+    }
+
+    @Test
     fun onlyTheRulesCanTellWhatBecomesOfAPieceItsSeatDoesNotSee() {
         assertNull("a face-down card", view.atOnce(Move.Play(hand, listOf(2), heap)))
         assertNull("a pile with a secret", view.atOnce(Move.Take(hidden, heap)))

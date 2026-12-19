@@ -29,6 +29,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -240,6 +241,9 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     /** Whether it leaves height to spare on a phone that is held upright. */
     val isWide = print != null && print.columns > print.rows
 
+    /** Whether it is laid a section at a time as it is explored, and so grows past any screen: it takes all the room there is, and its player moves about it and zooms in and out by hand. */
+    val isMap = cells.values.any { it.kind == PieceKind.SECTION }
+
     /** What is part of the board and then the farthest first, for what stands nearer to be in front of it. What is turned lies over those, and like the panels of a show is as its game lists it. */
     val cells = if (print == PrintedBoard.STUDIO) cells else {
         val (turned, straight) = cells.toList().partition { (cell, _) -> cell.turn != 0 }
@@ -298,11 +302,20 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         return DpSize(across, if (hasColumns) room.coerceIn(across * ColumnLength.start, across * ColumnLength.endInclusive) else across * aspect)
     }
 
-    /** How many times as large as all of it a [part] is, in the same place. */
-    fun nearness(part: PilePlace.Cell): Float = columns / part.columns.toFloat()
-
     /** How it is seen with only a [part] in sight. */
-    internal fun look(part: PilePlace.Cell) = Look(nearness(part), Offset(part.column / columns.toFloat(), part.row / rows.toFloat()))
+    internal fun look(part: PilePlace.Cell) = Look(columns / part.columns.toFloat(), Offset(part.column / columns.toFloat(), part.row / rows.toFloat()))
+
+    /** How a map is seen with a [part] of it in the middle of what is in sight, as near as fits and [most] allow, where all of it [filled] so much of that, in its middle. */
+    internal fun look(part: PilePlace.Cell, filled: Size, most: Float): Look {
+        val (across, down) = filled.width / columns to filled.height / rows
+        val scale = minOf(1 / (across * part.columns), 1 / (down * part.rows)).coerceIn(1f, most)
+        val middle = Offset((1 - filled.width) / 2 + across * (part.column + part.columns / 2f), (1 - filled.height) / 2 + down * (part.row + part.rows / 2f))
+
+        return Look(scale, middle - Offset(0.5f, 0.5f) / scale).within(filled)
+    }
+
+    /** How many times as large as all of it a map is at most, where all of it [filled] so much of what is in sight: its narrowest cell a quarter as wide as that. */
+    internal fun closest(filled: Size): Float = maxOf(1f, columns / (4 * filled.width * cells.keys.minOf { it.columns }))
 
     /** The cell so many columns and rows from the far left corner. */
     private fun at(column: Int, row: Int): PilePlace.Cell? = cells.keys.firstOrNull { column - it.column in 0 until it.columns && row - it.row in 0 until it.rows }
@@ -400,7 +413,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     fun width(room: Dp): Dp = if (print != null) room * maxOf(print.columns, print.rows) / print.rows else cell(Dp.Infinity, room).width * extent.width + frame * 2
 
     /** How much of [room] it takes with its frame. */
-    fun height(width: Dp, room: Dp): Dp = frame * 2 + if (print != null) min((width - frame * 2) / print.columns, (room - frame * 2) / print.rows) * print.rows else size(cell(width, room), room).height
+    fun height(width: Dp, room: Dp): Dp = if (isMap) room else frame * 2 + if (print != null) min((width - frame * 2) / print.columns, (room - frame * 2) / print.rows) * print.rows else size(cell(width, room), room).height
 }
 
 /** Where a [pile] of a board lies, and each of its [pieces]. */
@@ -477,21 +490,31 @@ private class BoardGround(private val piles: List<Lying>, private val touches: M
 fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer?, modifier: Modifier = Modifier) {
     // In any language, for a piece to be dragged the way the finger goes
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr, LocalBoardTurned provides board.turned) {
-        // Until what there is to look at closely is another
-        var isWhole by remember(board.closely) { mutableStateOf(false) }
-        val part = board.closely?.takeUnless { isWhole }
-        val look = part?.let(board::look) ?: Look.Whole
-        val zoom = rememberZoom(look)
+        // What its player would rather see, all of it or where they moved it by hand, until what there is to look at closely is another
+        var looked by remember(board.closely) { mutableStateOf<Look?>(null) }
+        val part = board.closely?.takeUnless { looked == Look.Whole }
         val drawn = LocalFlight.current.drawn
-        val near by animateFloatAsState(if (board.closely == null) 0f else 1f, tween(ZOOM_MILLIS))
-
-        SideEffect { drawn.look = look }
 
         BoxWithConstraints(modifier.drawnAs(purse(seat = null)), Alignment.Center) {
             val fits = board.cell(maxWidth, maxHeight)
             val place = board.size(fits, maxHeight)
-            val size = if (part == null) fits else fits * board.nearness(part)
-            val whole = if (part == null) place else board.size(size, maxHeight)
+            // A map has all the room there is, with all of it in the middle
+            val sight = if (board.isMap) DpSize(maxWidth, maxHeight) else place
+            val filled = Size(place.width / sight.width, place.height / sight.height)
+            val most = if (board.isMap) board.closest(filled) else 1f
+            val look = looked ?: part?.let { if (board.isMap) board.look(it, filled, most) else board.look(it) } ?: Look.Whole
+            val isWhole = look == Look.Whole
+            val zoom = rememberZoom(look)
+            val near = animateFloatAsState(if (board.closely == null && isWhole) 0f else 1f, tween(ZOOM_MILLIS))
+            // Drawn fading, without the board being laid out again meanwhile
+            val isNear by remember { derivedStateOf { near.value > 0 } }
+
+            SideEffect { drawn.look = look }
+
+            val size = fits * look.scale
+            val whole = board.size(size, maxHeight)
+            fun shift(room: Dp, all: Dp, at: Float) = ((room - all) / 2 - room * at) * look.scale
+            val corner = if (board.isMap) DpOffset(shift(sight.width, place.width, look.corner.x), shift(sight.height, place.height, look.corner.y)) else DpOffset(-size.width * (part?.column ?: 0), -size.height * (part?.row ?: 0))
             // What others bet meanwhile takes no chip out of its player's hand
             val drag = remember(board.cells.mapValues { (_, pile) -> pile.copy(theirs = emptyList()) }) { Drag() }
             val flight = LocalFlight.current
@@ -513,8 +536,9 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
             // Those that can go back to a rack are dragged about all of the table
             val dragged = if (board.cells.values.any { it.kind.look.rack != null }) Modifier else Modifier.dragging(drag, ground, touches.piles)
 
-            val seen = if (part == null && !zoom.isOn) Modifier else Modifier.clip(RoundedCornerShape(Gap)).size(place).then(zoom.layer).wrapContentSize(AbsoluteAlignment.TopLeft, unbounded = true)
-                .absoluteOffset(-size.width * (part?.column ?: 0), -size.height * (part?.row ?: 0))
+            val byHand = if (board.isMap) Modifier.movedByHand(zoom, most, filled) { looked = it } else Modifier
+            val seen = if (!board.isMap && part == null && !zoom.isOn) Modifier else Modifier.clip(RoundedCornerShape(Gap)).size(sight).then(byHand).then(zoom.layer).wrapContentSize(AbsoluteAlignment.TopLeft, unbounded = true)
+                .absoluteOffset(corner.x, corner.y)
             val tapped = if (board.outlines.isEmpty()) Modifier else Modifier.tapped(ground::touchedAt)
 
             Box(seen.then(if (board.slant == null) framed else Modifier.size(whole)).then(tapped).then(dragged), AbsoluteAlignment.TopLeft) {
@@ -615,7 +639,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
                     Box(at(spread.cell).holed(cell.rows, pile.glow, isOpen = touches.piles[pile.id] is Touch.Whole))
                 }
             }
-            if (near > 0) Box(Modifier.size(place).graphicsLayer { alpha = near }, AbsoluteAlignment.BottomRight) { Nearness(isWhole) { isWhole = !isWhole } }
+            if (isNear) Box(Modifier.size(sight).graphicsLayer { alpha = near.value }, AbsoluteAlignment.BottomRight) { Nearness(isWhole) { looked = if (isWhole) null else Look.Whole } }
         }
     }
 }

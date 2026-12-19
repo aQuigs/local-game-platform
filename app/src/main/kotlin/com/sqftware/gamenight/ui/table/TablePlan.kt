@@ -139,11 +139,11 @@ data class Spot(
         else -> pile.pieces.indices.toList()
     }
 
-    /** How many cards lie side by side in it, or did before they left gaps, of which the first is so wide: a hand lies as one. */
+    /** How many cards lie side by side in it, or did before they left gaps, or have spaces printed for them, of which the first is so wide: a hand lies as one. */
     val places: Int = when {
         held || heaped || loose -> 1
         rows > 1 -> (shown.size + rows - 1) / rows
-        else -> maxOf(shown.size + pile.gaps.size, over?.run { pieces.size + gaps.size } ?: 0, 1)
+        else -> maxOf(shown.size + pile.breadth - pile.pieces.size, over?.breadth ?: 0, 1)
     }
     val firstInCards: Float = when {
         held -> 1 + OVERLAP.start * ((if (isAllFaceCards) shown.size.coerceIn(1, FAN_ROOM) else FAN_ROOM) - 1)
