@@ -181,6 +181,9 @@ private const val DOTTED = 2
 internal const val IN_SQUARE = 0.84f
 private const val IN_ROW = 0.94f
 
+/** In a cell one card tall, more cards than this stay as wide as this many would be, and lie on each other as in a hand. */
+private const val FEW = 3
+
 /** How much of a card of a fan shows from under the next, in card widths, if there is room for it: its rank, or of one that lies face down only its edge. */
 private const val FACE_SHOWS = 0.58f
 private const val BACK_SHOWS = 0.18f
@@ -360,14 +363,18 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         fun rows(across: Int) = (count + across - 1) / across
         fun widest(across: Int) = minOf(box.width / (1 + (across - 1) * breadth), room / (rows(across) * aspect), if (isLarge || pile.kind.isCard || pile.kind.look.run { isBuiltIn || rise > 0 }) Dp.Infinity else print?.run { size.width * columns / abreast } ?: (size.width * 2))
 
-        val across = (count downTo 1).maxBy(::widest)
-        val each = widest(across)
+        val few = min(box.width / FEW, room / aspect)
+        val laps = pile.layout == PileLayout.SPREAD && pile.kind.isCard && count > FEW && few * count > box.width && few * aspect * 2 > room
+        val across = if (laps) count else (count downTo 1).maxBy(::widest)
+        val each = if (laps) few else widest(across)
         val step = each * breadth
         val piece = each * IN_ROW
         val left = (box.width - step * (across - 1) - piece) / 2
+        val lapped = HandSpread(count, piece.value, (box.width - each + piece).value, IN_CELL)
+        fun along(index: Int) = if (laps) (each - piece) / 2 + lapped.x(index, scroll = 0f).dp else left + step * (index % across)
         val top = box.height - room + (room - each * aspect * rows(across) + (each - piece) * aspect) / 2
 
-        return Spread(box, box, piece, at = { (places.getOrNull(it) ?: 0).let { index -> DpOffset(left + step * (index % across), top + each * aspect * (index / across)) } })
+        return Spread(box, box, piece, at = { (places.getOrNull(it) ?: 0).let { index -> DpOffset(along(index), top + each * aspect * (index / across)) } })
     }
 
     /** Tiles one on another, on their sides where they are larger so. */
@@ -446,7 +453,7 @@ private class BoardGround(private val piles: List<Lying>, private val touches: M
     private fun Lying.touchedAt(at: Offset): Int? {
         val offer = (touches[pile.id] as? Touch.Pieces)?.offer ?: return null
 
-        return if (pile.layout == PileLayout.FAN || pile.layout == PileLayout.SUPPLY) pieces.indexOfLast { at in it }.takeIf { offer.canPlay(pile.id, it) } else null
+        return if (pile.layout == PileLayout.FAN || pile.isApart) pieces.indexOfLast { at in it }.takeIf { offer.canPlay(pile.id, it) } else null
     }
 
     override fun inOrder(pile: PileId, positions: Set<Int>): List<Int> = piles.first { it.pile.id == pile }.pile.carried(positions).sorted()

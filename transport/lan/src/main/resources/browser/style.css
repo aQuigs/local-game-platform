@@ -799,7 +799,11 @@ div.cell.fan { pointer-events: none; }
 :is(.table:has(.laid, .darktower) .hint, .hint.secret) { font-size: .85rem; line-height: 1.1; white-space: normal; }
 .cell.bare { flex-flow: row wrap; align-content: center; align-items: center; justify-content: center; border-radius: 0; }
 .cell.bare::before { content: none; }
-.cell.bare .slot { --card: calc(var(--space) * var(--each) * .94); z-index: 1; flex: none; width: auto; margin: calc(var(--space) * var(--each) * .015) calc(var(--space) * var(--each) * (.015 - (1 - var(--breadth, 1)) / 2)); }
+.cell.bare .slot { --card: calc(var(--space) * var(--each) * .94); z-index: 1; }
+/* Cards that lie on each other for want of room do so as in any other cell */
+.cell.lapped { flex-wrap: nowrap; padding: 0 calc(var(--space) * var(--each) * .03); }
+.lapped .card { flex: none; }
+.cell.bare:where(:not(.lapped)) .slot { flex: none; width: auto; margin: calc(var(--space) * var(--each) * .015) calc(var(--space) * var(--each) * (.015 - (1 - var(--breadth, 1)) / 2)); }
 /* Around a piece that covers what is printed */
 .printed .cell:is(.moved, .threatened, .won)::before { content: ""; border-radius: 50%; background: #e6b95ccc; box-shadow: 0 0 0 1.5px #fff, 0 0 3px 3px #000a; }
 .printed .cell.threatened::before { background: radial-gradient(#d8342b, #d8342b33); }
