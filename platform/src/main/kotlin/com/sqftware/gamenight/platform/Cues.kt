@@ -22,6 +22,14 @@ sealed interface Heard {
 /** A tower plays its [tune]. */
 data class Tune(val tune: TowerTune) : Heard
 
+/** What each of Simon's lenses sounds for as long as it is lit, in the order of `Lenses.DYES`. */
+enum class LensTone : Heard {
+    GREEN,
+    RED,
+    YELLOW,
+    BLUE,
+}
+
 /** Something at the table that a player should know of without looking. */
 enum class Cue : Heard {
     CARD_MOVED,
@@ -108,6 +116,9 @@ enum class Cue : Heard {
     /** A racer's button pressed, which ratchets it a step, and its head flipped over at an end of its track. */
     PRESS,
     FLIP,
+
+    /** Lenses buzz, in place of the tones of what they light. */
+    RAZZ,
 
     KNOCK,
     BUST,

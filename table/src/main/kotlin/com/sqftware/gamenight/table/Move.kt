@@ -109,11 +109,14 @@ sealed interface Move {
         }
     }
 
-    /** Presses its seat's button on [pile], [isHard] or not, as where the finger lands on it tells. It is offered hard, and made either way. */
+    /**
+     * Presses a button on [pile]: its seat's own, or of several there, the one numbered [button]. It is [isHard] or not, as where the finger
+     * lands on it tells, and is offered hard and made either way.
+     */
     @Serializable
     @SerialName("press")
-    data class Press(val pile: PileId, val isHard: Boolean = true) : Move {
-        override fun covers(move: Move): Boolean = move is Press && pile == move.pile
+    data class Press(val pile: PileId, val isHard: Boolean = true, val button: Int = 0) : Move {
+        override fun covers(move: Move): Boolean = move is Press && pile == move.pile && button == move.button
     }
 
     /**

@@ -207,6 +207,9 @@ interface Game<S> {
     /** How long seats have from when this last changed, or from their last [timeUp], until the next, or null while nothing is timed. */
     fun timer(state: S): Duration? = null
 
+    /** What that time is counted from: it starts again whenever this changes, though it lasts as long, as where each of several moves has so long. */
+    fun timerFrom(state: S): Any? = null
+
     /**
      * Whether the end of that time is a deadline, which a move made just before it is to beat even while still on its way, as the price
      * of an offer drops. Not where time only goes by, as balls roll on, which a move does much the same before as after.

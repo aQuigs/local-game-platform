@@ -170,7 +170,7 @@ export function beats(prop) {
     return [...hits(prop).map((at) => [type === 'tower' ? motor(turning(prop) - at) : STRUCK[type] ?? 'PROP_HIT', at]), ...(prop.tune ? [[prop.tune, 0]] : [])];
 }
 
-/** What is heard of the marbles of a tube, of chips that bets were paid, and of what a board that glides from one view to the next is seen to do as it glides, each with when, as the app's `later`. */
+/** What is heard of the marbles of a tube, of chips that bets were paid, of what a board that glides from one view to the next is seen to do as it glides, and of lenses as they start to buzz, each with when, as the app's `later`. */
 export function later(was, shown) {
     const [before, now] = comparable(was, shown);
     const [were, are] = [before, now].map(({ piles }) => piles.flatMap(({ pieces }) => pieces).filter((piece) => piece?.type === 'tube'));
@@ -178,7 +178,8 @@ export function later(was, shown) {
 
     const gliding = Object.entries({ alley: alleyHeard, ring: ringHeard, maze: mazeHeard, pond: pondHeard }).flatMap(([type, heard]) => wholes(type, before, now).flatMap(([then, it]) => heard(then, it)));
 
-    return [...struck.map((at) => ['MARBLE_STRUCK', at]), ...(paid(before, now).length > 0 ? [['CHIPS_MOVED', GOES_ON]] : []), ...new Map(gliding.map((it) => [it.join(), it])).values()];
+    return [...struck.map((at) => ['MARBLE_STRUCK', at]), ...(paid(before, now).length > 0 ? [['CHIPS_MOVED', GOES_ON]] : []), ...new Map(gliding.map((it) => [it.join(), it])).values(),
+        ...wholes('lenses', before, now).filter(([then, lenses]) => lenses.isBuzzing && !then.isBuzzing).map(() => ['RAZZ', 0])];
 }
 
 /** What the table's timer is heard to tick with, and every so many milliseconds, if it ticks, as the app's `ticking`. One wound up by hand sounds like clockwork. */

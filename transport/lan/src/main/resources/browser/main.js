@@ -77,6 +77,7 @@ const CUES = {
     CLOCKWORK: sound('clockwork', 1),
     PRESS: sound('press', 1),
     FLIP: sound('flip', 1),
+    RAZZ: sound('razz', 1),
 };
 
 // How long the recording of a ball that rolls lasts, which is not started again until it is over, as in the app's TableCues
@@ -108,6 +109,9 @@ function hearRolling(fast) {
 }
 
 const OVER = sound('game_over');
+
+// What each lens is heard with while it is lit, as the app's `LensTone`
+const TONES = ['green', 'red', 'yellow', 'blue'].map((name) => kept(`lens_${name}`));
 
 // Whether seats race to make a move
 const isRace = () => offered.raced?.size > 0;
@@ -206,6 +210,12 @@ const act = {
 
     // What this phone alone hears of a move made here, before the host's view of it comes back
     hear: (cue) => CUES[cue](),
+
+    // And of a lens while it is lit, until what it gives stops it
+    tone(lens) {
+        TONES[lens](1, 1);
+        return () => TONES[lens](0);
+    },
 
     // Only where it is offered, which a host that knows no such move never does
     use(feature) {

@@ -48,7 +48,7 @@ private const val WHOLE = 4_000
 private const val ASKED_EVERY = 10
 
 /** What an offer tells that follows from the rest of it or is in its view, or that only makes a touch. */
-private val FOLLOWS = setOf("bids", "bidKinds", "picks", "played", "isEmpty", "isLive", "onlyTurns", "picking", "lifting", "touch", "lift", "type", "showsMoves")
+private val FOLLOWS = setOf("bids", "bidKinds", "picks", "played", "isEmpty", "isLive", "onlyTurns", "press", "picking", "lifting", "touch", "lift", "type", "showsMoves")
 
 /** What a seat can do is worked out by `Offer` for the app and by `offer.js` for the page, which must come to the same. */
 class OfferedAlikeTest {
@@ -115,7 +115,7 @@ class OfferedAlikeTest {
             7 -> Move.Flick(from)
             8 -> Move.Arrange(listOf(some, other).sorted().map { PiecePlace(from, it) } + PiecePlace(to, some), piles)
             9 -> Move.Use(Feature.entries.random(this))
-            10 -> Move.Press(from, nextBoolean())
+            10 -> Move.Press(from, nextBoolean(), button = nextInt(2))
             11 -> Move.Shoot(from, from = 0.takeIf { nextBoolean() })
             12 -> Move.Tilt(from)
             13 -> Move.Touch(from, some, nextBoolean())
@@ -192,7 +192,7 @@ class OfferedAlikeTest {
             "typed" to typed,
             "written" to written,
             "flick" to flick,
-            "press" to press,
+            "presses" to presses,
             "shoot" to shoot,
             "tilt" to tilt,
             "spots" to spots,
