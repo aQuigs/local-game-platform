@@ -2130,3 +2130,17 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
 .maze .own figcaption { height: var(--line); line-height: var(--line); }
 .maze.watched { display: grid; grid-template-columns: repeat(var(--across), auto); justify-content: center; }
 .maze.watched figure { width: min((100cqw - (var(--across) - 1) * 10px) / var(--across), ((100cqh - 2.4rem + 10px) / var(--down) - var(--caption) - 10px) * var(--aspect)); }
+/* Twister's spinner, read off this screen while hands are on the host's mat, as MatBoard.kt draws it */
+.mat { display: grid; justify-items: center; align-content: center; gap: .6rem; }
+.mat p { margin: 0; font-weight: 600; }
+.mat .face { position: relative; width: min(90cqw, 55cqh); aspect-ratio: 1; background: url(twisterspinner.webp) 0 0 / 100%; }
+.mat .spinner { position: absolute; inset: 0; }
+.mat .spinner i { position: absolute; inset: 0; background: url(twisterarrow.webp) 0 0 / 100%; }
+.mat .call { display: flex; align-items: center; gap: .5rem; font: 900 2.2rem/1 system-ui, sans-serif; animation: read-late 0s both; }
+.mat .call i { width: 1.6rem; height: 1.6rem; border-radius: 50%; }
+.mat svg { width: min(36cqw, 20cqh); background: #fbfbf8; border-radius: 4px; }
+.mat :is(.call i, circle).RED { background: #d9252b; fill: #d9252b; }
+.mat :is(.call i, circle).BLUE { background: #1f62c9; fill: #1f62c9; }
+.mat :is(.call i, circle).YELLOW { background: #f6cf12; fill: #f6cf12; }
+.mat :is(.call i, circle).GREEN { background: #1f9a48; fill: #1f9a48; }
+@keyframes read-late { from { visibility: hidden; } }
