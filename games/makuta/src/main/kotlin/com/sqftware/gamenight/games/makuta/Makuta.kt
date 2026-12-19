@@ -60,10 +60,8 @@ object Makuta : Game<MakutaState> {
     /** Each Toa with its own Turaga, and each kind of Rahi by its back and its weakest face, so that players know them by sight. */
     override fun worths(rules: Rules) =
         Toa.entries.map { toa -> Worth("Toa ${toa.title}", toa.elder.title, PieceKind.TOKEN, listOf(toa.pawn, toa.elder.face)) } +
-            Beast.entries.sortedBy { it.strengths.first() }.map { beast ->
-                val weakest = Rahi(beast, beast.strengths.first())
-
-                Worth(beast.title, "${beast.strengths.first()} to ${beast.strengths.last()} strong", PieceKind.TOKEN, listOf(weakest.back, weakest.face))
+            Beast.entries.map { Rahi(it, it.strengths.first()) }.sortedBy { it.strength }.map { weakest ->
+                Worth(weakest.kind, "${weakest.strength} to ${weakest.beast.strengths.last()} strong", PieceKind.TOKEN, listOf(weakest.back, weakest.face))
             }
 
     override fun start(players: Int, rules: Rules, seed: Long): MakutaState {
