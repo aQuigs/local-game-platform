@@ -78,9 +78,11 @@ internal class HostedMatch(
     // How long each version had lasted when the match was cut short, which a race counts
     private val lastedBefore = changes.lasted
 
-    // All only under the lock: when each version was first shown here, the moves of a race yet to be played, the seats it goes on without
-    // while they are away, and how often it has held or gone on, which leaves undone all that was to happen before
+    // All only under the lock: when each version was first shown here, how long after the one before it each that came by itself was,
+    // the moves of a race yet to be played, the seats it goes on without while they are away, and how often it has held or gone on,
+    // which leaves undone all that was to happen before
     private val shown = time.markNow().let { now -> MutableList(match.version + 1) { now } }
+    private val paced = MutableList<Duration?>(match.version + 1) { null }
     private val held = mutableListOf<Held>()
     private var excused = emptySet<Seat>()
     private var holds = 0
@@ -116,6 +118,9 @@ internal class HostedMatch(
 
         override fun play(move: Move, seen: Int) = Unit
     }
+
+    /** Where [seen] came by itself and the match goes on, how long after the version before it that was shown here, for a guest to show it no sooner. */
+    fun pacing(seen: Snapshot): Duration? = if (seen.hold == null) synchronized(lock) { paced.getOrNull(seen.version) } else null
 
     /** Whether all that has changed is the version, as when a clock ticks. A move answers the older one as well, but in a race it is timed from the version that its seat was shown. */
     private fun isNoNews(old: Snapshot, new: Snapshot, isRace: Boolean) = (!isRace || new.promptedSince.isEmpty()) && old.copy(version = new.version) == new
@@ -231,8 +236,10 @@ internal class HostedMatch(
         val next = step.from(playing) ?: return
 
         val now = time.markNow()
-        changes.add(step, next, after = now - shown.last(), drawn.value)
+        val after = now - shown.last()
+        changes.add(step, next, after, drawn.value)
         shown += now
+        paced += after.takeIf { step !is Step.Made }
         // Whatever is wrong with the numbers of a game, it can end without them
         if (next.outcome != null) results = runCatching { next.results(changes.lasted) }.getOrNull()
         reconsider(next)

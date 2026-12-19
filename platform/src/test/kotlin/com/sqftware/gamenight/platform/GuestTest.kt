@@ -17,6 +17,7 @@ import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.taking
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -257,8 +258,8 @@ class GuestTest {
     private fun dealt(version: Int = 0, inHand: List<Card> = listOf(seven), onHeap: List<Card> = emptyList()) =
         FromHost.Showing(match = 1, version, offeredSince = version, setOf(Seat(1)), places = null, TableView(listOf(PileView(hand, "Hand", PileLayout.SPREAD, inHand), PileView(heap, "Heap", PileLayout.STACK, onHeap))), listOf(laying), atOnce = listOf(0))
 
-    /** Everything a guest's screen is shown, from just after it lays the seven. */
-    private suspend fun TestScope.laid(): List<Snapshot> {
+    /** Everything a guest's screen is shown, from its first view, once [then] has happened. */
+    private suspend fun TestScope.shownAfter(then: suspend (SeatLink) -> Unit): List<Snapshot> {
         val guest = Guest(testScheduler.timeSource)
         val shown = mutableListOf<Snapshot>()
 
@@ -269,10 +270,16 @@ class GuestTest {
         backgroundScope.launch { link.snapshots.toList(shown) }
         runCurrent()
 
-        link.play(laying, seen = 0)
+        then(link)
         runCurrent()
         return shown
     }
+
+    /** Everything a guest's screen is shown, as it lays the seven. */
+    private suspend fun TestScope.laid() = shownAfter { it.play(laying, seen = 0) }
+
+    /** Everything a guest's screen is shown, as the host sends [these] at once. */
+    private suspend fun TestScope.shownOf(vararg these: FromHost.Showing) = shownAfter { these.forEach { host.send(it.written()) } }
 
     @Test
     fun aMoveShowsAtOnceUntilTheHostAnswersIt() = runTest {
@@ -327,5 +334,45 @@ class GuestTest {
         assertTrue(shown.last().isAhead)
         assertEquals(listOf(seven), shown.last().view.piles.last().pieces)
         assertNull(shown.last().queued)
+    }
+
+    @Test
+    fun whatTheHostShowedByItselfIsShownNoSoonerAfterWhatCameBeforeThanThere() = runTest {
+        val shown = shownOf(dealt(version = 1).copy(after = 1_000))
+
+        advanceTimeBy(999.milliseconds)
+        assertEquals(0, shown.last().version)
+        advanceTimeBy(201.milliseconds)
+        assertEquals(1, shown.last().version)
+
+        host.send(dealt(version = 2).copy(after = 500).written())
+        host.send(dealt(version = 3).written())
+        advanceTimeBy(299.milliseconds)
+        assertEquals("and what was answered meanwhile waits behind it", 1, shown.last().version)
+        advanceTimeBy(2.milliseconds)
+        assertEquals(3, shown.last().version)
+    }
+
+    @Test
+    fun whatWaitedBehindAnotherIsHeldNoLongerAfterItCameThanItsOwnTurn() = runTest {
+        val shown = shownOf(dealt(version = 1).copy(after = 1_000), dealt(version = 2).copy(after = 500), dealt(version = 3).copy(after = 1_500))
+
+        advanceTimeBy(1_001.milliseconds)
+        assertEquals(2, shown.last().version)
+        advanceTimeBy(498.milliseconds)
+        assertEquals(2, shown.last().version)
+        advanceTimeBy(2.milliseconds)
+        assertEquals(3, shown.last().version)
+    }
+
+    @Test
+    fun whatGetsHereLateIsShownAtOnce() = runTest {
+        val shown = shownOf()
+
+        advanceTimeBy(1.seconds)
+        host.send(dealt(version = 1).copy(after = 500).written())
+        runCurrent()
+
+        assertEquals(1, shown.last().version)
     }
 }

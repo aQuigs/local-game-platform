@@ -588,7 +588,7 @@ class Room(
                     coroutineScope {
                         launch { relayDrawings(line, link) }
                         link.snapshots.collect {
-                            if (line.canShow(it)) line.connection.send(it.showing(number).written()) else line.connection.part(Parting.OTHER_VERSION)
+                            if (line.canShow(it)) line.connection.send(it.showing(number, match.pacing(it)).written()) else line.connection.part(Parting.OTHER_VERSION)
                         }
                     }
                 }

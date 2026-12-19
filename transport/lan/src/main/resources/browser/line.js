@@ -46,6 +46,8 @@ export class Line {
     #heldAt;
     // What the host last showed, which `state.showing` is but for a move made here that shows at once until the host answers it
     #showing;
+    // What the host says, heard in order, so that all after a view held back for its turn waits behind it
+    #hearing = Promise.resolve();
     #made;
     // The example of the table last asked for, by the number it was asked under and what it was of
     #example = { asked: 0 };
@@ -143,13 +145,19 @@ export class Line {
         socket.onopen = () => this.#send({ type: 'join', ...versions, name: this.#name, key: localStorage.getItem('key'), pass: this.state.place ? undefined : seat });
         socket.onmessage = ({ data }) => {
             // Throws at the greeting of a table elsewhere, if this page is there without an invite
-            const message = JSON.parse(data);
+            const [message, came] = [JSON.parse(data), performance.now()];
 
             clearTimeout(unanswered);
             isAnswered = true;
-            if (socket === this.#socket) this.#hear(message);
+            if (socket !== this.#socket) return;
+
+            this.#inTurn(async () => {
+                await this.#turnOf(message, came);
+                if (socket === this.#socket) this.#hear(message);
+            });
         };
-        socket.onclose = ({ code, isOldInvite }) => this.#down(socket, isOldInvite ? 'OLD_INVITE' : isAnswered && code === SEAT_TAKEN && 'ELSEWHERE');
+        // After all that came before it, as a host that closes the table says so first
+        socket.onclose = ({ code, isOldInvite }) => this.#inTurn(() => this.#down(socket, isOldInvite ? 'OLD_INVITE' : isAnswered && code === SEAT_TAKEN && 'ELSEWHERE'));
     }
 
     #hear(message) {
@@ -188,6 +196,19 @@ export class Line {
             this.#example.dealt = message.example;
             this.#onChange();
         }
+    }
+
+    #inTurn(then) {
+        this.#hearing = this.#hearing.then(then).catch(console.error);
+    }
+
+    /** Waits for a view that came by itself to take its turn, as the app's `Guest.awaitTurn` does. */
+    #turnOf({ type, match, version, after }, came) {
+        const shown = (at) => this.#shown.find((one) => one.version === at);
+        const before = type === 'showing' && after !== undefined && match === this.#showing?.match && !shown(version) && shown(version - 1);
+        const wait = before && Math.min(before.at, came) + after - performance.now();
+
+        return wait > 0 && new Promise((go) => setTimeout(go, wait));
     }
 
     /** What the host last showed, or what a move made here shows at once while the host has yet to answer it, which is then forgotten. */

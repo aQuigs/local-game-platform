@@ -18,6 +18,7 @@ import com.sqftware.gamenight.table.taking
 import com.sqftware.gamenight.table.together
 import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.TestTimeSource
 import kotlinx.coroutines.Dispatchers
@@ -119,12 +120,13 @@ class HostedMatchTest {
         assertEquals(1, told.size)
     }
 
+    // Every even count but the last goes down by one more on its own
+    private val falling = object : Game<Countdown.State> by Countdown {
+        override fun onward(state: Countdown.State) = if (state.left % 2 == 0) state.copy(left = state.left - 1) else null
+    }
+
     @Test
     fun whatHappensByItselfDoesSoInAMomentAndNobodyMovesUntilThen() = runBlocking {
-        // Every even count but the last goes down by one more on its own
-        val falling = object : Game<Countdown.State> by Countdown {
-            override fun onward(state: Countdown.State) = if (state.left % 2 == 0) state.copy(left = state.left - 1) else null
-        }
         val due = ArrayDeque<() -> Unit>()
         val told = mutableListOf<Outcome>()
         val (first, second) = Match.start(falling, players = 2, Rules.DEFAULT.with(Countdown.startOption, 5), seed = 0).hosted({ _, next -> due += next }) { told += it }
@@ -145,6 +147,22 @@ class HostedMatchTest {
         first.take(1, seen = 3)
         assertEquals(1, told.size)
         assertEquals(0, due.size)
+    }
+
+    @Test
+    fun whatHappensByItselfIsToldHowLongAfterTheVersionBeforeIt() = runBlocking {
+        val clock = TestTimeSource()
+        val due = ArrayDeque<() -> Unit>()
+        val hosted = HostedMatch(Match.start(falling, players = 2, Rules.DEFAULT.with(Countdown.startOption, 5), seed = 0), clock, pace = { _, next -> due += next })
+        val (first, second) = hosted.links
+
+        clock += 300.milliseconds
+        first.take(1, seen = 0)
+        assertNull("a move is shown as soon as it gets anywhere", hosted.pacing(second.snapshots.first()))
+
+        clock += 700.milliseconds
+        due.removeFirst()()
+        assertEquals(700.milliseconds, hosted.pacing(second.snapshots.first()))
     }
 
     @Test
