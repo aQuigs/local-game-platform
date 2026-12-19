@@ -14,8 +14,37 @@ const recordings = new Promise((resolve) => addEventListener('drawn', resolve, {
     return Object.fromEntries(Object.entries(JSON.parse(new TextDecoder().decode(all.slice(0, line)))).map(([file, length]) => [file, all.slice(at, (at += length))]));
 });
 
+const isSilent = () => audio.state !== 'running' || document.hidden;
+
 async function recording(file) {
     return audio.decodeAudioData((await recordings)[file]);
+}
+
+// How long a sound that is kept going takes to come most of the way to how loud and how quick it is kept, in seconds, so that it changes without a click
+const EASED = .02;
+
+/** Lets a sound be kept going round and round, as loud as `volume` and `pace` times as quick as it was recorded, until it is kept at a volume of 0, as the app's `keep`. */
+export function kept(name) {
+    let buffer;
+    recording(`${name}_1.ogg`).then((it) => (buffer = it), () => {});
+    let playing;
+
+    return (volume, pace) => {
+        if (!volume || !buffer || isSilent()) {
+            playing?.source.stop();
+            playing = undefined;
+            return;
+        }
+        if (!playing) {
+            const gain = new GainNode(audio, { gain: volume });
+            const source = new AudioBufferSourceNode(audio, { buffer, loop: true, playbackRate: pace });
+            source.connect(gain).connect(audio.destination);
+            source.start();
+            playing = { source, gain };
+        }
+        playing.gain.gain.setTargetAtTime(volume, audio.currentTime, EASED);
+        playing.source.playbackRate.setTargetAtTime(pace, audio.currentTime, EASED);
+    };
 }
 
 /** Lets a sound be heard each time it is called, once it has come. Of one with so many `takes`, since no two are quite alike, it is any of them. */
@@ -27,7 +56,7 @@ export function sound(name, takes) {
     // One that has not come yet is not heard late, after what it is the sound of
     return () => {
         const buffer = buffers[Math.floor(Math.random() * files.length)];
-        if (!buffer || audio.state !== 'running' || document.hidden) return;
+        if (!buffer || isSilent()) return;
 
         const source = new AudioBufferSourceNode(audio, { buffer });
         source.connect(audio.destination);

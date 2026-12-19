@@ -17,12 +17,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -35,9 +37,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -46,6 +50,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -106,7 +111,7 @@ class WaysIn(
     val onInvite: (PublicAddress?) -> Unit,
 )
 
-/** The lobby of a host, who sits at [game] with its guests on the page that set it up, where [onRules] changes the [rules] it is played by. */
+/** The lobby of a host, who sits at [game] with its guests on the page that set it up, where [onRules] changes the [rules] it is played by, and checks which of them play it, as [onSitOut] is told. */
 @Composable
 fun HostLobby(
     place: Place,
@@ -120,6 +125,7 @@ fun HostLobby(
     onVote: () -> Unit,
     onNight: () -> Unit,
     onDeal: () -> Unit,
+    onSitOut: (String, Boolean) -> Unit,
     onClear: () -> Unit,
     onClose: () -> Unit,
     onTell: (String) -> Unit,
@@ -135,7 +141,7 @@ fun HostLobby(
     val close = { if (seated == 1) onClose() else closing = true }
 
     val waitingFor = when {
-        place.watchers.isNotEmpty() -> pluralStringResource(R.plurals.lobby_change_to_seat, takes.last, named, takes.last, allOf(place.watchers))
+        place.waiting.isNotEmpty() -> pluralStringResource(R.plurals.lobby_change_to_seat, takes.last, named, takes.last, allOf(place.waiting))
         full -> stringResource(R.string.lobby_full)
         else -> stringResource(R.string.lobby_for, named, playersOf(takes))
     }
@@ -160,7 +166,7 @@ fun HostLobby(
         },
     ) {
         PausedGames(paused, onResume)
-        Seated(place, stringResource(R.string.setup_players), empty = takes.first - seated)
+        Seated(place, stringResource(R.string.setup_players), empty = takes.first - seated, onSitOut = onSitOut)
         Tonight(place) {
             TextButton(onClick = onNight) { Text(stringResource(if (place.goal == null) R.string.lobby_keep_score else R.string.lobby_change)) }
             if (place.isScored) {
@@ -374,7 +380,9 @@ fun GuestLobby(place: Place, returning: Boolean, favorites: Set<String>, onVote:
             Seated(place, stringResource(R.string.table_of, host))
             Tonight(place)
             if (place.watching != null) {
-                Text(pluralStringResource(R.plurals.lobby_will_watch, place.seats, named, place.seats), style = MaterialTheme.typography.bodyLarge)
+                val watching = if (place.sitsOut) stringResource(R.string.lobby_sitting_out, host, named) else pluralStringResource(R.plurals.lobby_will_watch, place.seats, named, place.seats)
+
+                Text(watching, style = MaterialTheme.typography.bodyLarge)
             }
             // For a newcomer to read up while the host gets ready
             Goal(place.guide)
@@ -398,19 +406,24 @@ fun GuestLobby(place: Place, returning: Boolean, favorites: Set<String>, onVote:
     }
 }
 
-/** Who sits at the table, under a [heading], with so many seats still [empty] that the game needs filled, and who waits for a seat. */
+/**
+ * Who sits at the table, under a [heading], with so many seats still [empty] that the game needs filled, and who waits for a seat. Where there
+ * is [onSitOut], each guest is checked who plays, and one who does not may be checked while the game has a seat free.
+ */
 @Composable
-private fun Seated(place: Place, heading: String, empty: Int = 0) {
+private fun Seated(place: Place, heading: String, empty: Int = 0, onSitOut: ((String, Boolean) -> Unit)? = null) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Heading(heading) { ChatButton() }
-        place.players.forEachIndexed { index, name -> PlayerRow(name, here = index == place.seat?.index, Modifier.testTag(playerTag(Seat(index)))) }
+        place.players.forEachIndexed { index, name ->
+            PlayerRow(name, here = index == place.seat?.index, Modifier.testTag(playerTag(Seat(index))), onSitOut = onSitOut.takeIf { index > 0 })
+        }
         repeat(empty) { EmptySeat() }
     }
 
     if (place.watchers.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Heading(stringResource(R.string.lobby_watchers))
-            place.watchers.forEachIndexed { index, name -> PlayerRow(name, here = index == place.watching, isSeated = false) }
+            place.watchers.forEachIndexed { index, name -> PlayerRow(name, here = index == place.watching, isSeated = false, onSitOut = onSitOut, canPlay = place.free > 0) }
         }
     }
 }
@@ -436,22 +449,31 @@ private fun Tonight(place: Place, actions: (@Composable RowScope.() -> Unit)? = 
 /** Whether the night is played for something, or has anything to tell of yet. */
 private val Place.isScored get() = goal != null || standings.isNotEmpty()
 
-/** One at the table, who [isSeated] or waits for a seat, and is [here] on this device. */
+/** One at the table, who [isSeated] or waits for a seat, and is [here] on this device. A guest is checked while they play, for the host to have them sit out, or play where they [canPlay]. */
 @Composable
-private fun PlayerRow(name: String, here: Boolean, modifier: Modifier = Modifier, isSeated: Boolean = true) {
+private fun PlayerRow(name: String, here: Boolean, modifier: Modifier = Modifier, isSeated: Boolean = true, onSitOut: ((String, Boolean) -> Unit)? = null, canPlay: Boolean = true) {
+    val enabled = isSeated || canPlay
     // Read out as one thing, so that "You" is heard with the name it marks
     val merged = modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
+    val checked = if (onSitOut == null) merged else merged.checkable(isSeated, MaterialTheme.shapes.medium, enabled) { onSitOut(name, !it) }
 
-    Card(merged, colors = if (isSeated) CardDefaults.cardColors() else CardDefaults.outlinedCardColors(containerColor = Color.Transparent), border = CardDefaults.outlinedCardBorder().takeUnless { isSeated }) {
+    Card(checked, colors = if (isSeated) CardDefaults.cardColors() else CardDefaults.outlinedCardColors(containerColor = Color.Transparent), border = CardDefaults.outlinedCardBorder().takeUnless { isSeated }) {
         Row(Modifier.padding(SeatPadding), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
             if (here) {
                 Text(stringResource(R.string.lobby_you), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             }
+            if (onSitOut != null) {
+                Checkbox(isSeated, onCheckedChange = null, enabled = enabled)
+            }
         }
     }
 }
+
+/** A card that is checked as a whole, with a [Checkbox] on it that shows whether it [isChecked]. */
+internal fun Modifier.checkable(isChecked: Boolean, shape: Shape, enabled: Boolean = true, onCheck: (Boolean) -> Unit) =
+    clip(shape).toggleable(isChecked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheck)
 
 /** A seat nobody has taken yet, as wide and tall as one somebody has, but only outlined in dashes. */
 @Composable

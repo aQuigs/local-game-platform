@@ -178,7 +178,7 @@ class RoomTest {
         room.place.first { it.players.size == 3 }
 
         assertEquals(2, room.seatedIn(newer))
-        assertTrue(room.change(newer, Rules.DEFAULT))
+        room.change(newer, Rules.DEFAULT)
         assertTrue(room.deal())
 
         older.incoming.first { readFromHost(it) == FromHost.Parted(Parting.OTHER_VERSION) }
@@ -197,7 +197,7 @@ class RoomTest {
         room.place.first { it.watchers.size == 1 }
 
         assertEquals(2, room.seatedIn(newer))
-        assertTrue(room.change(newer, Rules.DEFAULT))
+        room.change(newer, Rules.DEFAULT)
 
         older.incoming.first { readFromHost(it) == FromHost.Parted(Parting.OTHER_VERSION) }
     }
@@ -1001,6 +1001,16 @@ class RoomTest {
 
         repeat(MOST_WATCHERS) { join("Eve").link() }
         assertEquals(Parting.UNDER_WAY, join("Eve").parted())
+    }
+
+    @Test
+    fun anAppThatCannotWatchIsTurnedAwayRatherThanSitOut() = runTest {
+        val older = joinWith(PROTOCOL, WATCHING - 1)
+        room.place.first { it.players.size == 2 }
+
+        room.sitOut("Old", out = true)
+
+        assertEquals(FromHost.Parted(Parting.OTHER_VERSION), older.incoming.map(::readFromHost).first { it is FromHost.Parted })
     }
 
     private fun pausedWith(game: Game<*> = Countdown, guest: String = "Bea") =

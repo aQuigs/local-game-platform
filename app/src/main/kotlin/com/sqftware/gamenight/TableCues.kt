@@ -29,6 +29,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.Tube
 import com.sqftware.gamenight.table.Yard
+import com.sqftware.gamenight.ui.table.GLIDE_MILLIS
 import com.sqftware.gamenight.ui.table.GOES_ON
 import com.sqftware.gamenight.ui.table.comparable
 import com.sqftware.gamenight.ui.table.isHollow
@@ -39,6 +40,9 @@ import com.sqftware.gamenight.ui.table.rolled
 import com.sqftware.gamenight.ui.table.travels
 import com.sqftware.gamenight.ui.table.turnedOver
 import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.min
+import kotlin.math.sqrt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.coroutineScope
@@ -47,6 +51,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.runningReduce
 import kotlinx.coroutines.launch
@@ -57,9 +62,24 @@ private const val A_FEW = 2
 /** How far a ball or a puck goes from one view to the next, in tenths of a millimeter either way, for it to be heard rolling, as in `heard.js`. */
 private const val ROLLED = 10
 
-/** What is heard of something that rolls, and how long each recording of it lasts, which is not started again until it is over, as in the page's `main.js`. */
-private val Rolling = setOf(Cue.ROLLING, Cue.PUCK_ROLLING)
+/** How long the recording of a ball that rolls lasts, which is not started again until it is over, as in the page's `main.js`. */
 private val ROLLS = 770.milliseconds
+
+/**
+ * How far the fastest puck goes from one view to the next for its roll to be heard as loud as it was recorded, in tenths of a millimeter: as
+ * far as one pushed at medium speed goes as it sets off, which is Rebound's 2 m/s over a tick of 66 ms, as in `heard.js`.
+ */
+private const val ROLLS_AS_RECORDED = 1_320.0
+
+/** Halfway through the glide from one view to the next, which is as near as a view tells when in its tick a puck hit something, as in `heard.js`. */
+private const val HALFWAY = GLIDE_MILLIS / 2
+
+/** How long a roll goes on for want of another view, as when the line to the host is lost, as in the page's `main.js`. */
+private val STILL = 200.milliseconds
+
+/** How much slower and quicker than recorded a roll may be heard, which is as far as Android plays one either way. */
+private const val SLOWEST_PACE = 0.5
+private const val FASTEST_PACE = 2.0
 
 /**
  * What a player should know of, now that they are shown [now] and were last shown [before], if anything yet. It may be that it is
@@ -103,7 +123,8 @@ internal fun later(was: TableView, shown: TableView): List<Pair<Cue, Int>> {
     val (were, are) = listOf(before, now).map { view -> view.piles.flatMap { it.pieces }.filterIsInstance<Tube>() }
     val goOn = paid(before, now).isNotEmpty()
 
-    return (are - were.toSet()).flatMap { it.hits }.map { Cue.MARBLE_STRUCK to it } + listOfNotNull((Cue.CHIPS_MOVED to GOES_ON).takeIf { goOn })
+    return (are - were.toSet()).flatMap { it.hits }.map { Cue.MARBLE_STRUCK to it } + listOfNotNull((Cue.CHIPS_MOVED to GOES_ON).takeIf { goOn }) +
+        wholes<Alley>(before, now).flatMap { (then, alley) -> alley.heard(then) }.map { it to HALFWAY }
 }
 
 /** What the table's timer is heard to tick with, and every so many milliseconds, if it ticks, as `ticking` in `heard.js` has it. One wound up by hand sounds like clockwork. */
@@ -134,8 +155,7 @@ internal fun moves(was: TableView, shown: TableView, seat: Seat? = null): List<C
         Cue.HOLE_DROP.takeIf { mazes.any { (then, maze) -> maze.hole != null && then.hole == null } },
         Cue.ROLLING.takeIf { mazes.any { (then, maze) -> maze.hole == null && maze.round == then.round && maxOf(abs(maze.x - then.x), abs(maze.y - then.y)) > ROLLED } },
         wholes<SpringTray>(before, now).firstNotNullOfOrNull { (then, tray) -> tray.heard(then) },
-    ) + wholes<Yard>(before, now).flatMap { (then, yard) -> yard.heard(then, seat) } + wholes<Ring>(before, now).flatMap { (then, ring) -> ring.heard(then) } +
-        wholes<Alley>(before, now).flatMap { (then, alley) -> alley.heard(then) }
+    ) + wholes<Yard>(before, now).flatMap { (then, yard) -> yard.heard(then, seat) } + wholes<Ring>(before, now).flatMap { (then, ring) -> ring.heard(then) }
 }
 
 /** Each [T] that a pile is drawn as a whole of, as it was [before] and is [now]. */
@@ -150,14 +170,24 @@ private fun Ring.heard(then: Ring): List<Cue> = listOfNotNull(
     Cue.MARBLES_PICKED_UP.takeIf { marbles.count { it.seat == null } < then.marbles.count { it.seat == null } },
 )
 
-/** What is heard of an alley, as `alleyHeard` in `heard.js` has it: pucks that hit each other, a cushion or a wall, one that drops into the pit, and any that rolls, as one just pushed does. */
+/** What is heard of an alley, as `alleyHeard` in `heard.js` has it: pucks that hit each other, a cushion or a wall, and one that drops into the pit, each heard [HALFWAY]. */
 private fun Alley.heard(then: Alley): List<Cue> = listOfNotNull(
     Cue.BORDER_KNOCKED.takeIf { clacks > then.clacks },
     Cue.STONE_MOVED.takeIf { bumps > then.bumps },
     Cue.WALL_HIT.takeIf { knocks > then.knocks },
     Cue.DROP.takeIf { drops > then.drops },
-    Cue.PUCK_ROLLING.takeIf { pucks.size > then.pucks.size || pucks.zip(then.pucks).any { (now, was) -> maxOf(abs(now.x - was.x), abs(now.y - was.y)) > ROLLED } },
 )
+
+/**
+ * How fast the fastest puck of an alley is seen to roll as [was] comes to be shown as [shown], as a part of how fast one pushed at medium speed
+ * sets off, or 0 where none is heard rolling, as `rolling` in `heard.js` has it.
+ */
+internal fun rolling(was: TableView, shown: TableView): Double {
+    val (before, now) = comparable(was, shown)
+    val farthest = wholes<Alley>(before, now).flatMap { (then, alley) -> alley.pucks.zip(then.pucks) { at, from -> hypot((at.x - from.x).toDouble(), (at.y - from.y).toDouble()) } }.maxOrNull() ?: 0.0
+
+    return if (farthest > ROLLED) farthest / ROLLS_AS_RECORDED else 0.0
+}
 
 /** The bar's jump, or a disc lifted out that was held tight or was loose. */
 private fun SpringTray.heard(then: SpringTray): Cue? {
@@ -300,7 +330,7 @@ class TableCues(private val settings: () -> CueSettings) {
                     cues.callOff()
                 }
                 for (cue in cues(before, now, own)) {
-                    if (cue in Rolling) {
+                    if (cue == Cue.ROLLING) {
                         if (rolled.elapsedNow() < ROLLS) continue
                         rolled = TimeSource.Monotonic.markNow()
                     }
@@ -333,6 +363,7 @@ class TableCues(private val settings: () -> CueSettings) {
         }
 
         launch { tick(link, cues) }
+        launch { roll(link, cues, setsOff) }
     }
 
     private suspend fun tick(link: SeatLink, cues: Cues) = link.snapshots.map { it.view.ticking }.distinctUntilChanged().collectLatest { ticking ->
@@ -341,6 +372,27 @@ class TableCues(private val settings: () -> CueSettings) {
         while (true) {
             cues.give(cue)
             delay(every.milliseconds)
+        }
+    }
+
+    /** Keeps pucks heard rolling as fast as each view shows them, from when the board is seen to glide there until the next, or for want of one. */
+    private suspend fun roll(link: SeatLink, cues: Cues, setsOff: suspend () -> Unit) {
+        var before = lastShown(link)
+
+        try {
+            link.snapshots.map { now -> (before?.let { rolling(it.view, now.view) } ?: 0.0).also { before = now } }
+                .dropWhile { it == 0.0 }
+                .distinctUntilChanged { was, now -> was == 0.0 && now == 0.0 }
+                .collectLatest { fast ->
+                    setsOff()
+                    cues.roll(fast)
+                    if (fast > 0) {
+                        delay(STILL)
+                        cues.roll(0.0)
+                    }
+                }
+        } finally {
+            cues.roll(0.0)
         }
     }
 
@@ -362,6 +414,13 @@ class TableCues(private val settings: () -> CueSettings) {
                 }
             }
         }
+    }
+
+    /** Keeps pucks heard rolling [fast], as `rolling` has it: louder as they go faster, up to as loud as recorded, and quicker, as the page's `main.js` has it. */
+    private fun Cues.roll(fast: Double) {
+        val volume = if (settings().isHeard(Cue.PUCK_ROLLING)) min(fast, 1.0).toFloat() * settings().soundVolume else 0f
+
+        keep(Cue.PUCK_ROLLING, volume, sqrt(fast).coerceIn(SLOWEST_PACE, FASTEST_PACE).toFloat())
     }
 
     private fun Cues.give(heard: Heard, isReminder: Boolean = false) {

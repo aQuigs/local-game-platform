@@ -138,6 +138,7 @@
     <string name="table_watching">Watching</string>
     <string name="table_next">You\'re in the next game</string>
     <string name="table_no_seat">No free seat in this game</string>
+    <string name="table_sitting_out">You\'re sitting out</string>
     <string name="table_apart">Everyone is looking at their own screen</string>
     <string name="table_told">What happened</string>
     <string name="how_to_play">How to play</string>
@@ -218,14 +219,15 @@
     <string name="lobby_vote">Vote</string>
     <string name="lobby_for">%1$s is for %2$s. Friends join on their own phones.</string>
     <string name="lobby_waiting">Waiting for %1$s to start</string>
-    <string name="lobby_watchers">Waiting for a seat</string>
+    <string name="lobby_watchers">Sitting out</string>
+    <string name="lobby_sitting_out">%1$s has you sitting out %2$s, so you will watch.</string>
     <plurals name="lobby_will_watch">
         <item quantity="one">%1$s takes %2$d player, so you will watch.</item>
         <item quantity="other">%1$s takes %2$d players, so you will watch.</item>
     </plurals>
     <plurals name="lobby_change_to_seat">
-        <item quantity="one">%1$s takes %2$d player. Change game to seat %3$s.</item>
-        <item quantity="other">%1$s takes %2$d players. Change game to seat %3$s.</item>
+        <item quantity="one">%1$s takes %2$d player. Uncheck someone to seat %3$s, or change game.</item>
+        <item quantity="other">%1$s takes %2$d players. Uncheck someone to seat %3$s, or change game.</item>
     </plurals>
     <string name="lobby_tonight">Tonight</string>
     <string name="night">Game night</string>
@@ -252,14 +254,6 @@
     <string name="lobby_close_text">Closing it sends everyone home.</string>
 
     <string name="change_game">Change game</string>
-    <plurals name="change_too_many">
-        <item quantity="one">The grayed-out games take fewer than %1$d player.</item>
-        <item quantity="other">The grayed-out games take fewer than your %1$d players.</item>
-    </plurals>
-    <plurals name="next_too_many">
-        <item quantity="one">%1$s takes fewer than %2$d player.</item>
-        <item quantity="other">%1$s takes fewer than your %2$d players.</item>
-    </plurals>
     <string name="vote">Vote on next game</string>
     <string name="vote_text">Check every game you\'d play.</string>
     <string name="vote_tab">Voted</string>

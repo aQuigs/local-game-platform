@@ -19,9 +19,11 @@ internal const val TICK = 0.066
 private const val STEPS = 40
 private const val STEP = TICK / STEPS
 
-// No source measures any of these, so they are judgment: in meters a second, and what is left of a speed
-/** How much speed a puck loses each second, riding on its steel ball over smooth plastic. */
-private const val SLOWING = 0.25
+// In meters a second, and what is left of a speed. A film of the 1971 board played from above (youtube.com/watch?v=vqO4szvcgMc) measures
+// the pushes, the slowing, and what the two cushions leave of a puck between them, which the rubber's give and grip share as a guess. The rest is judgment
+/** How much speed a puck loses each second, riding on its steel ball over smooth plastic, and how much more of the speed it has. */
+private const val SLOWING = 0.44
+private const val DRAGGING = 0.35
 
 /** Of how fast a puck comes at another, once they part, and of how fast it drops into the pit. */
 private const val RINGS = 0.85
@@ -30,17 +32,20 @@ private const val DROPPED = 0.3
 /** How fast a puck must come at something to be heard. */
 private const val LOUD = 0.08
 
-/** A finger that goes so fast sends a puck so fast, and the farther apart fingers are the less apart pushes are, as a hand on a real puck is steadier than a finger on glass. */
-private const val MEDIUM_FINGER = 3_500.0
-private const val MEDIUM = 0.9
+/**
+ * A finger that goes so fast sends a puck so fast, and the farther apart fingers are the less apart pushes are, as a hand on a real puck is
+ * steadier than a finger on glass. An ordinary flick, a little faster, lands on the 50, in the middle of the lines.
+ */
+private const val MEDIUM_FINGER = 3_000.0
+private const val MEDIUM = 2.0
 private const val EVENER = 0.5
 
 /** How fast a finger that went [fast] sends a puck, as a [com.sqftware.gamenight.table.Move.Shoot] has it. */
 internal fun pushed(fast: Int) = MEDIUM * (fast / MEDIUM_FINGER).pow(EVENER)
 
-/** What an edge is made of, and what is left of how fast a puck comes at it once it parts from it. */
-private enum class Stuff(val give: Double) {
-    RUBBER(0.75),
+/** What an edge is made of, what is left of how fast a puck comes at it once it parts from it, and of how fast it goes along it, which rubber grips. */
+private enum class Stuff(val give: Double, val grip: Double = 1.0) {
+    RUBBER(0.75, 0.65),
     PLASTIC(0.45),
 }
 
@@ -95,7 +100,7 @@ data class Puck(val dye: Dye, val by: Seat, val at: Vector, val speed: Vector = 
 
     internal fun rolled(time: Double): Puck {
         val fast = speed.length
-        val left = fast - SLOWING * time
+        val left = fast - (SLOWING + DRAGGING * fast) * time
 
         return copy(at = at + speed * time, speed = if (left > 0) speed * (left / fast) else Vector.NONE)
     }
@@ -136,7 +141,9 @@ internal fun List<Puck>.rolled(): Roll {
             }
             for (edge in if (puck.isDown) pit else surface) {
                 val (that, deep) = edge.into(puck.at) ?: continue
-                if (maxOf(puck.speed dot that, 0.0) >= LOUD) if (edge.stuff == Stuff.RUBBER) bumps++ else knocks++
+                val coming = puck.speed dot that
+                if (coming >= LOUD) if (edge.stuff == Stuff.RUBBER) bumps++ else knocks++
+                if (coming > 0) puck = puck.copy(speed = that * coming + (puck.speed - that * coming) * edge.stuff.grip)
                 puck = puck.moved(puck.marble.bounced(that, deep, edge.stuff.give))
             }
             moving[i] = puck.at != was.at

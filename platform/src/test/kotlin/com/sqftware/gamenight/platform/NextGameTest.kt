@@ -48,7 +48,7 @@ class NextGameTest {
         room.deal()
         winOneGame(bea.link())
 
-        assertTrue(room.change(crowd, Rules.DEFAULT.with(Countdown.startOption, 21)))
+        room.change(crowd, Rules.DEFAULT.with(Countdown.startOption, 21))
 
         val place = bea.guest.visit.first { it.place?.game == "Crowd" }.place!!
         assertEquals(listOf("Ann", "Bea"), place.players)
@@ -79,12 +79,70 @@ class NextGameTest {
     }
 
     @Test
-    fun aTableDoesNotChangeToAGameThatTakesFewerThanAreAtIt() = runTest {
+    fun aGameForFewerThanAreAtTheTableSeatsThoseWhoSatFirstAndTheRestWaitAtTheFrontOfTheLine() = runTest {
         seated("Bea")
+        val cy = seated("Cy")
+        val dee = backgroundScope.join(room, "Dee").also { it.place() }
+
+        room.change(duel, Rules.DEFAULT)
+
+        val waiting = dee.guest.visit.first { it.place?.game == "Duel" }.place!!
+        assertEquals(listOf(listOf("Ann", "Bea"), listOf("Cy", "Dee")), listOf(waiting.players, waiting.watchers))
+        assertNull(cy.guest.visit.first { it.place?.game == "Duel" }.place?.seat)
+        assertTrue(room.deal())
+    }
+
+    @Test
+    fun aGuestTheHostSitsOutGivesTheirSeatToTheFirstInLineAndIsDealtNothingUntilCheckedAgain() = runTest {
+        val bea = seated("Bea")
+        seated("Cy")
+        room.change(duel, Rules.DEFAULT)
+
+        room.sitOut("Bea", out = true)
+        val out = bea.guest.visit.first { it.place?.sitsOut == true }.place!!
+        assertEquals(listOf("Ann", "Cy"), out.players)
+        assertFalse(out.isNext)
+
+        room.deal()
+        room.sitOut("Cy", out = true)
+        room.gather()
+        room.deal()
+        assertEquals(listOf("Ann", "Cy"), room.place.first().players)
+
+        room.gather()
+        room.sitOut("Cy", out = true)
+        room.sitOut("Ann", out = true)
+        assertEquals(listOf("Ann"), room.place.first().players)
+        room.sitOut("Bea", out = false)
+        assertEquals(listOf("Ann", "Bea"), room.place.first().players)
+        assertEquals(Seat(1), bea.guest.visit.first { it.place?.seat != null }.place?.seat)
+    }
+
+    @Test
+    fun aNightGoesOnWhileThoseWhoPlayedItSitOut() = runTest {
+        val bea = seated("Bea")
+        room.deal()
+        winOneGame(bea.link())
+        room.gather()
         seated("Cy")
 
-        assertFalse(room.change(duel, Rules.DEFAULT))
-        assertEquals("Countdown", room.place.first().game)
+        room.sitOut("Bea", out = true)
+        room.deal()
+
+        assertEquals(listOf("Ann", "Bea"), room.place.first().standings.map { it.player }.sorted())
+    }
+
+    @Test
+    fun everyoneWhoSatOutIsBackInOnceTheGameChangesButNotForItsHouseRules() = runTest {
+        seated("Bea")
+        seated("Cy")
+        room.sitOut("Bea", out = true)
+
+        room.change(Countdown, Rules.DEFAULT.with(Countdown.startOption, 21))
+        assertEquals(setOf("Bea"), room.place.first().out)
+
+        room.change(crowd, Rules.DEFAULT)
+        assertEquals(listOf("Ann", "Cy", "Bea"), room.place.first().players)
     }
 
     @Test

@@ -1,13 +1,12 @@
 package com.sqftware.gamenight.transport.internet
 
-import com.sqftware.gamenight.platform.Sign
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class InviteTest {
-    private val invite = Invite(Door("203.0.113.200", 65535), Invite.newSecret(), Sign("Ann 🂡", "War"))
+    private val invite = Invite(Door("203.0.113.200", 65535), Invite.newSecret(), "Ann 🂡")
 
     @Test
     fun anInviteIsReadFromWhereverInAMessageItIs() {
@@ -15,8 +14,19 @@ class InviteTest {
 
         assertEquals(invite.door, read.door)
         assertArrayEquals(invite.secret, read.secret)
-        assertEquals(invite.sign, read.sign)
+        assertEquals(invite.host, read.host)
         assertEquals(invite.code, read.code)
+    }
+
+    @Test
+    fun anInviteNamesNoGameForTheTableToGoOnToOthers() {
+        val made = Invite(Door("203.0.113.200", 65535), ByteArray(16), "Ann")
+        val older = "gamenight:AcsAccj__wAAAAAAAAAAAAAAAAAAAAAAA0FubgADV2Fy"
+        val read = Invite.read("Come play! $older")!!
+
+        assertEquals("with a word in the game's place for an older app", "gamenight:AcsAccj__wAAAAAAAAAAAAAAAAAAAAAAA0FubgAKR2FtZSBOaWdodA", made.code)
+        assertEquals(made.door to made.host, read.door to read.host)
+        assertEquals("an older app's invite kept as it came, game and all", older, read.code)
     }
 
     @Test
@@ -43,8 +53,8 @@ class InviteTest {
 
     @Test
     fun theNamesInAnInviteAreCutToFitAScreen() {
-        val long = Invite(invite.door, invite.secret, Sign("A\nn".repeat(50), "War"))
+        val long = Invite(invite.door, invite.secret, "A\nn".repeat(50))
 
-        assertEquals(24, Invite.read(long.code)!!.sign.host.length)
+        assertEquals(24, Invite.read(long.code)!!.host.length)
     }
 }

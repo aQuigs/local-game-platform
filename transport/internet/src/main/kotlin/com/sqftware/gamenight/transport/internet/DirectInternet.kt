@@ -31,7 +31,7 @@ class DirectInternet(
     private val networks: Flow<String> = networksJoined(),
     private val page: Route.() -> Unit = {},
 ) : Internet {
-    override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit, last: String?, whileOpen: suspend (invite: String) -> T): T {
+    override suspend fun <T> open(host: String, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit, last: String?, whileOpen: suspend (invite: String) -> T): T {
         val before = last?.let(Invite::read)
         val secret = before?.secret ?: Invite.newSecret()
         // The network whose router its owner has seen to, or none while offline
@@ -53,13 +53,13 @@ class DirectInternet(
         return hostOverSocket(serveInvited, port, ASK_EVERY, page) { opened ->
             if (address != null && opened != port) throw IOException("The port the router was told to send on is taken")
 
-            fun inviteTo(door: Door) = (before?.takeIf { it.door == door } ?: Invite(door, secret, sign)).link
+            fun inviteTo(door: Door) = (before?.takeIf { it.door == door } ?: Invite(door, secret, host)).link
 
             ways.keepingOpen(opened, { onMoved(Invitation.Open(inviteTo(it))) }, onShut = onMoved) { whileOpen(inviteTo(it)) }
         }
     }
 
-    override fun tableAt(typed: String): OpenTable? = Invite.read(typed)?.let { OpenTable(it.code, it.sign, far = true, at = it.secret.contentToString(), pass = passIn(typed)) }
+    override fun tableAt(typed: String): OpenTable? = Invite.read(typed)?.let { OpenTable(it.code, Sign(it.host), far = true, at = it.secret.contentToString(), pass = passIn(typed)) }
 
     override fun inviteBack(invite: String, player: String, pass: String): String = invite.withPass(player, pass)
 

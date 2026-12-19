@@ -41,7 +41,7 @@ class HomeScreenTest {
     private var stats = 0
     private var looks = 0
     private var sounds = 0
-    private val anns = OpenTable("gamenight:ann", Sign("Ann", "War"), far = true)
+    private val anns = OpenTable("gamenight:ann", Sign("Ann"), far = true)
     private val bobs = OpenTable("found:bob", Sign("Bob", "Hearts"))
     private var considered by mutableStateOf<OpenTable?>(null)
     private var opened by mutableStateOf<OpenTable?>(null)

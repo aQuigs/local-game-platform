@@ -51,7 +51,7 @@ class ReboundTest : GameContract<ReboundState>(Rebound) {
 
     @Test
     fun aSoftPushStaysInTheRightAlleyAndAHardOneDropsIntoThePit() {
-        val soft = fresh().pushed(push(400))
+        val soft = fresh().pushed(push(300))
         assertTrue("${soft.pucks.single().at}", soft.pucks.single().at.x > 0)
         assertEquals("leaves a puck in the right alley", soft.said?.text)
 

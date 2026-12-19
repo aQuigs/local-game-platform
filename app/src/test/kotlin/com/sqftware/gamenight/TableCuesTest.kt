@@ -63,6 +63,7 @@ import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.wonBy
 import com.sqftware.gamenight.ui.table.GOES_ON
+import kotlin.math.round
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -102,6 +103,13 @@ private fun checkers(count: Int) = shown().copy(view = TableView(listOf(PileView
 
 /** A set on which a [prop] has been set going so many [times]. */
 private fun set(prop: Prop, times: Int) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(prop), kind = PieceKind.PROP, rolls = listOf(times)))))
+
+private val puck = Alley.Puck(Dye.RED, 600, 2_620)
+
+/** An alley that [pucks] lie on, once they have been heard to hit each other, a cushion or a wall, and to drop into the pit so many times. */
+private fun alley(vararg pucks: Alley.Puck, clacks: Int = 0, bumps: Int = 0, knocks: Int = 0, drops: Int = 0) = shown().copy(
+    view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Alley(pucks.toList(), clacks = clacks, bumps = bumps, knocks = knocks, drops = drops)), kind = PieceKind.ALLEY))),
+)
 
 /** A board with a pawn and a [tower] on it, or if that is out with its keypad, once it has done so many [things], while a seat has so many [keys]. */
 private fun towered(tower: Tower, things: Int, keys: Int = 1): Snapshot {
@@ -217,19 +225,25 @@ class CueTest {
     }
 
     @Test
-    fun anAlleyIsHeardAsAPuckIsPushedRollsHitsSomethingOrDropsIntoThePitAndARoundIsTakenUpSilent() {
-        val puck = Alley.Puck(Dye.RED, 600, 2_620)
+    fun anAlleyIsHeardHalfwayThroughItsGlideAsPucksHitSomethingOrDropIntoThePitAndARoundIsTakenUpSilent() {
         val rolled = puck.copy(y = 3_000)
-        fun alley(vararg pucks: Alley.Puck, clacks: Int = 0, bumps: Int = 0, knocks: Int = 0, drops: Int = 0) = shown().copy(
-            view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Alley(pucks.toList(), clacks = clacks, bumps = bumps, knocks = knocks, drops = drops)), kind = PieceKind.ALLEY))),
-        )
+        fun later(before: Snapshot, now: Snapshot) = later(before.view, now.view)
 
-        assertCues(alley(), alley(puck), Cue.PUCK_ROLLING)
-        assertCues(alley(puck), alley(puck.copy(y = 2_625)))
-        assertCues(alley(puck), alley(rolled), Cue.PUCK_ROLLING)
-        assertCues(alley(puck), alley(rolled, clacks = 1, bumps = 1, knocks = 1), Cue.BORDER_KNOCKED, Cue.STONE_MOVED, Cue.WALL_HIT, Cue.PUCK_ROLLING)
-        assertCues(alley(rolled), alley(rolled.copy(x = -600, y = 300), drops = 1), Cue.DROP, Cue.PUCK_ROLLING)
-        assertCues(alley(rolled), alley())
+        assertEquals(listOf(Cue.BORDER_KNOCKED to 33, Cue.STONE_MOVED to 33, Cue.WALL_HIT to 33), later(alley(puck), alley(rolled, clacks = 1, bumps = 1, knocks = 1)))
+        assertEquals(listOf(Cue.DROP to 33), later(alley(rolled), alley(rolled.copy(x = -600, y = 300), drops = 1)))
+        assertCues(alley(puck), alley(rolled, clacks = 1))
+        assertEquals(emptyList<Pair<Cue, Int>>(), later(alley(rolled), alley()))
+    }
+
+    @Test
+    fun pucksAreHeardRollingAsFastAsTheFastestIsSeenToGoOnceItSetsOff() {
+        fun rolling(before: Snapshot, now: Snapshot) = rolling(before.view, now.view)
+
+        assertEquals(0.0, rolling(alley(), alley(puck)), 0.0)
+        assertEquals(0.0, rolling(alley(puck), alley(puck.copy(y = 2_625))), 0.0)
+        assertEquals(1.0, rolling(alley(puck), alley(puck.copy(x = 600 + 792, y = 2_620 + 1_056))), 0.0)
+        assertEquals(0.5, rolling(alley(puck, puck), alley(puck.copy(y = 2_620 + 100), puck.copy(y = 2_620 - 660))), 0.0)
+        assertEquals(0.0, rolling(alley(puck), alley()), 0.0)
     }
 
     @Test
@@ -511,6 +525,31 @@ class TableCuesTest {
         wait(5)
         assertEquals(14, cues.heard.count { it == Cue.TICK })
         assertEquals(emptyList<Cue>(), cues.felt)
+    }
+
+    @Test
+    fun aPuckIsKeptHeardRollingAsLoudAndAsQuickAsItGoesUntilItStopsOrNoMoreIsShown() = runTest {
+        settings = CueSettings(soundVolume = 0.5f)
+        val link = WrittenLink(alley(puck))
+        follow(link)
+        listOf(1_320, 3 * 1_320, 331 + 3 * 1_320, 336 + 3 * 1_320).forEach { y -> show(link, alley(puck.copy(y = puck.y + y))) }
+
+        assertEquals(listOf(0.5f to 1f, 0.5f to 1.414f, 0.125f to 0.501f, 0f to 0.5f), cues.kept.map { round(it.volume * 1000) / 1000 to round(it.pace * 1000) / 1000 })
+
+        show(link, alley(puck.copy(y = 0)))
+        advanceTimeBy(199)
+        runCurrent()
+        assertEquals(0.5f, cues.kept.last().volume)
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(0f, cues.kept.last().volume)
+
+        show(link, alley(puck))
+        games.value = emptyList()
+        runCurrent()
+        assertEquals(listOf(Cue.PUCK_ROLLING), cues.kept.map { it.heard }.distinct())
+        assertEquals(0f, cues.kept.last().volume)
+        assertEquals(emptyList<Heard>(), cues.heard)
     }
 
     @Test

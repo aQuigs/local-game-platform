@@ -53,11 +53,11 @@ interface Internet : Route {
     fun inviteBack(invite: String, player: String, pass: String): String
 
     /**
-     * Opens a table for as long as [whileOpen] runs, handing [serve] a line to each device that comes with the invite
+     * Opens [host]'s table for as long as [whileOpen] runs, handing [serve] a line to each device that comes with the invite
      * [whileOpen] is given. The router is asked to let them in, or failing that a relay, unless its owner has seen to that and says its [address].
      * The table may move: [onMoved] is given the invite that is good from then on, and those who came by the last have a while to follow.
      * It is also told while there is none, as when this device has just changed networks, which is then put right as soon as it can be.
      * One that is opened again is given the [last] invite to it, which is good again if the table is still reached at the same address.
      */
-    suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit = {}, last: String? = null, whileOpen: suspend (invite: String) -> T): T
+    suspend fun <T> open(host: String, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit = {}, last: String? = null, whileOpen: suspend (invite: String) -> T): T
 }
