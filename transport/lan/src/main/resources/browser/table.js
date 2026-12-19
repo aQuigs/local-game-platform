@@ -354,10 +354,10 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             // A card is seen under the one that is on its way to it
             const shown = [...pile.pieces.keys()].slice(look.isCard && pile.layout === 'STACK' ? (sort === 'laid' ? -2 : -1) : 0);
             const isHeap = pile.layout === 'HEAP';
-            // Each card of a fan is clicked by itself, unless all of it is where another goes, as is each piece of a supply
+            // Each card of a fan is clicked by itself, unless all of it is where another goes, as is each piece of a supply, and each card spread out, as the app's PilePiece picks it
             const isFan = pile.layout === 'FAN' && !isWhole;
             const isSupply = pile.layout === 'SUPPLY';
-            const isApart = isFan || isSupply;
+            const isApart = isFan || isSupply || (pile.layout === 'SPREAD' && look.isCard && !isWhole);
             const isBet = isToBetOn(pile);
             const carried = isFan && offer.pick?.from === keyOf(pile.id) ? Math.min(...offer.pick.positions) : Infinity;
             const isPlace = sort === 'laid' && look.isCard && pile.label && !pile.pieces.length;
