@@ -7,13 +7,13 @@ import { camera, live, shadow } from './live.js';
 const FRAME = [720, 1280];
 const { see, scale, depth, flatness } = camera([0, -800, 430], [0, -40, 70], 42, FRAME);
 
-const PICTURE = [60, 120, 600, 1080];
-const [FAR, NEAR, FRONT] = [[176, 178, 468, 550], [145, 186, 514, 995], [142, 289, 437, 475]];
+const PICTURE = [50, 78, 620, 1116];
+const [FAR, NEAR, FRONT] = [[172, 88, 491, 640], [145, 93, 523, 1088], [145, 200, 430, 527]];
 
 const CELL = [140, 197];
 const PRESSES = 6;
 const RIM_CELL = PRESSES + 1;
-const [BLADE_MIDDLE, RIM_MIDDLE] = [[360.5, 1030.5], [360, 560.5]];
+const [BLADE_MIDDLE, RIM_MIDDLE] = [[360.5, 1030.5], [360, 509]];
 
 const [FULL_PRESS, BARELY, AHEAD] = [110, .08, 1000];
 const JUMP = 250;
@@ -21,10 +21,10 @@ const [SHADE, FADES] = [[32, 24, 16, .4], 300];
 const [SUN_X, SUN_Y] = [-260 / 900, -320 / 900];
 
 // As in Hoops.kt
-const [HALF_WIDE, HALF_LONG, WALL, END_HIGH, TRAY_END, COURT_LOW, COURT_HIGH, TRAY_LOW] = [85, 245, 8, 44, 195, 28, 46, 24];
+const [HALF_WIDE, HALF_LONG, WALL, END_HIGH, COURT_HIGH, TRAY_LOW] = [85, 245, 8, 44, 46, 24];
 const [PEDESTAL_HALF, PEDESTAL_END, HINGE, PIVOT_HIGH, BLADE, BLADE_REST, PRESSED, CUP_IN, SWIVEL] = [42, 300, 278, 58, 92, 16, -6, 14, 15];
-const [CAGE_FROM, CAGE_LOW, CAGE_HIGH, RIM_Y, RIM_Z, RIM, RIM_TUBE, BALL] = [150, 205, 238, 46, 140, 30, 3, 19];
-const floor = (along) => Math.abs(along) > TRAY_END ? TRAY_LOW : COURT_LOW + (COURT_HIGH - COURT_LOW) * (TRAY_END - Math.abs(along)) / TRAY_END;
+const [CAGE_FROM, CAGE_LOW, CAGE_HIGH, RIM_Y, RIM_Z, RIM, RIM_TUBE, BALL] = [115, 250, 280, 55, 175, 30, 2, 19];
+const floor = (along) => TRAY_LOW + (COURT_HIGH - TRAY_LOW) * (HALF_LONG - WALL - Math.abs(along)) / (HALF_LONG - WALL);
 const roof = (along) => CAGE_LOW + (CAGE_HIGH - CAGE_LOW) * (CAGE_FROM - Math.abs(along)) / CAGE_FROM;
 
 // How many pixels of the canvas to each of the view's

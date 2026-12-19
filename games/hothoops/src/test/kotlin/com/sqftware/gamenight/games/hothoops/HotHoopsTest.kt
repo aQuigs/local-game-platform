@@ -116,27 +116,39 @@ class HotHoopsTest : GameContract<HoopsState>(HotHoops) {
     }
 
     @Test
-    fun aWeakPullFallsBackAFullOneFliesOffAndOnlyAPullJustRightScoresAndThenNotAlways() {
-        val weak = shares(400)
-        val right = shares(660)
-        val aside = shares(660, turns = 50)
+    fun theBestPullScoresMoreThanHalfTheTimeAndOnlyANearlyFullOneFliesOffTheToy() {
+        val short = shares(600)
+        val best = shares(BEST)
+        val aside = shares(BEST, turns = 100)
+        val long = shares(850)
         val full = shares(1000)
 
-        assertEquals("$weak", 1.0, weak.getValue(Landing.BACK), 0.05)
-        assertTrue("$right", right.getValue(Landing.BASKET) in 0.3..0.65)
-        assertTrue("$aside", aside.getValue(Landing.BASKET) < right.getValue(Landing.BASKET) - 0.1)
-        assertTrue("$full", full.getValue(Landing.OFF) > 0.9)
+        assertEquals("$short", 1.0, short.getValue(Landing.BACK), 0.05)
+        assertTrue("$best", best.getValue(Landing.BASKET) in 0.5..0.7)
+        assertTrue("$aside", aside.getValue(Landing.BASKET) < best.getValue(Landing.BASKET) - 0.15)
+        assertTrue("$long", long.getValue(Landing.BASKET) < 0.1 && long.getValue(Landing.OFF) < 0.1)
+        assertTrue("$full", full.getValue(Landing.OFF) > 0.3)
     }
 
     @Test
-    fun aGameLastsAboutAMinuteOrTwoAndTheSteadierShooterWinsMost() {
-        val steady = Shooter(best = 660, unsteady = 50, aside = 30, slow = 20)
-        val shaky = Shooter(best = 660, unsteady = 120, aside = 60, slow = 25)
+    fun aShotJustShortDropsOffTheNetAndRollsBackToRestByTheLeverInAboutASecond() {
+        val misses = (1L..20L).map { landing(700, seed = it) }
+        val seconds = misses.map { (_, ticks) -> ticks * TICK.inWholeMilliseconds / 1000.0 }.sorted()
+
+        assertTrue("$misses", misses.all { (way) -> way == Landing.BACK })
+        assertTrue("$seconds", seconds[10] in 0.7..1.4)
+    }
+
+    // Steady shooters score so often that, with a ball to rid yourself of each time the other misses, a game is soon over
+    @Test
+    fun aGameBetweenSteadyShootersLastsSecondsToAMinuteAndTheSteadierWinsMost() {
+        val steady = Shooter(best = BEST, unsteady = 15, aside = 10, slow = 20)
+        val shaky = Shooter(best = BEST, unsteady = 40, aside = 30, slow = 20)
 
         val even = (1L..12L).map { played(listOf(steady, steady), it).ticks * TICK.inWholeMilliseconds / 1000 }.sorted()
         val won = (1L..12L).count { HotHoops.outcome(played(listOf(steady, shaky), it))?.places?.first() == setOf(ann) }
 
-        assertTrue("$even", even[6] in 40..180)
+        assertTrue("$even", even[6] in 5..60)
         assertTrue("$won", won >= 9)
     }
 

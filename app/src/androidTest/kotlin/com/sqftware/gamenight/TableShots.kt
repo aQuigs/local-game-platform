@@ -699,8 +699,8 @@ class TableShots {
 
         val aloft = shot { it.state == Hoops.BallState.FREE && it.y in -240..-150 && it.z > 180 }
         shoot("hothoops-flying", aloft)
-        shoot("hothoops-in-the-cage", shot { it.state == Hoops.BallState.FREE && it.y in -140..-60 && it.z in 100..180 })
-        shoot("hothoops-through-the-rim", shot { it.state == Hoops.BallState.FREE && hypot(it.x.toFloat(), it.y + 46f) < 20 && it.z in 115..150 })
+        shoot("hothoops-in-the-cage", shot { it.state == Hoops.BallState.FREE && it.y in -Hoops.CAGE_FROM..-40 && it.z in 150..260 })
+        shoot("hothoops-through-the-rim", shot { it.state == Hoops.BallState.FREE && hypot(it.x.toFloat(), it.y + Hoops.RIM_Y.toFloat()) < 24 && it.z in Hoops.RIM_Z..Hoops.RIM_Z + 30 })
         shoot("hothoops-far-end", aloft, HandTable(2, me = Seat(1)))
         shoot("hothoops-alone", generateSequence(HotHoops.start(1, Rules.DEFAULT, seed = 1), HotHoops::onward).last(), HandTable(1))
 

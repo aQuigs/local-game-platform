@@ -8,7 +8,6 @@ import com.sqftware.gamenight.table.Hoops.Companion.CAGE_FROM
 import com.sqftware.gamenight.table.Hoops.Companion.CAGE_HIGH
 import com.sqftware.gamenight.table.Hoops.Companion.CAGE_LOW
 import com.sqftware.gamenight.table.Hoops.Companion.COURT_HIGH
-import com.sqftware.gamenight.table.Hoops.Companion.COURT_LOW
 import com.sqftware.gamenight.table.Hoops.Companion.CUP_HIGH
 import com.sqftware.gamenight.table.Hoops.Companion.CUP_OUT
 import com.sqftware.gamenight.table.Hoops.Companion.END_HIGH
@@ -29,6 +28,7 @@ import com.sqftware.gamenight.table.Hoops.Companion.TRAY_LOW
 import com.sqftware.gamenight.table.Hoops.Companion.WALL
 import com.sqftware.gamenight.table.Hoops.Companion.WALL_HIGH
 import com.sqftware.gamenight.table.Hoops.Companion.ahead
+import com.sqftware.gamenight.table.Hoops.Companion.floor
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -46,17 +46,22 @@ private val STEP = TICK.toDouble(DurationUnit.SECONDS) / STEPS
 /** In millimeters a second each second. */
 private const val GRAVITY = 9_810.0
 
-// None of these is measured yet: each is a guess to tune to films of the toy
+/** How steeply up from level a lever flings a ball, in degrees, as measured on film: a lob that comes down steeply into the rim. */
+private const val ELEVATION = 55.0
+
+/**
+ * How fast a full pull flings a ball, in millimeters a second: so hard that it may fly over the cage and off the toy. The pull that scores
+ * most is three quarters of it, about the 1.95 m/s measured on film; how a pull's speed grows with how far it goes is a guess.
+ */
+private const val SPRING = 2_550.0
+
+// The rest are guesses, tuned so that shots share out as on film: about 60% baskets at the best pull, and misses that drop dead in front of the cage
 /** How much of its speed squared a light hollow ball loses to the air each second, a millimeter at a time. */
 private const val DRAG = 0.000_08
 
-/** How fast a full pull flings a ball, in millimeters a second, which is clearly too hard, and how steeply up from level, in degrees. */
-private const val SPRING = 3_300.0
-private const val ELEVATION = 35.0
-
-/** How far a shot may stray from what its player chose, in speed and in degrees. */
-private const val UNSTEADY = 0.02
-private const val ASTRAY = 1.0
+/** How far a shot may stray from what its player chose, in speed and in degrees: what keeps the best pull from scoring every time. */
+private const val UNSTEADY = 0.035
+private const val ASTRAY = 2.5
 
 /** Of gravity along a surface, how much a hollow ball rolls with, the rest going into its spin, and how much speed rolling loses each second. */
 private const val ROLLS = 0.6
@@ -66,29 +71,29 @@ private const val ROLLING = 40.0
 private const val LOUD = 150.0
 private const val SETTLE = 60.0
 
-/** How slow a ball in a tray takes a slot there, and how slow one elsewhere is still. */
-private const val REST = 40.0
+/** How slow a ball is still. */
 private const val STILL = 20.0
 
-/** In ticks: how long a ball lies still, or is loose at all, before it is fetched to its tray, and how long it takes down a chute or lying out on the table. */
+/** In ticks: how long a ball lies still, or is loose at all, before it is fetched to its tray, how long it lies out on the table, and how long a basket takes down the chute, which no film shows. */
 private const val STILL_TICKS = 8
 private const val LOOSE_TICKS = 150
-internal const val CHUTE_TICKS = 12
 internal const val OUT_TICKS = 23
+internal const val CHUTE_TICKS = 9
 
-/** Where a basket rolls out from the chute, so far from the middle, and how fast it rolls out toward the tray. */
-private const val CHUTE_OUT = 30.0
+/** Where a basket rolls out, at the foot of the other hoop's elbow, so far from the middle, and how fast it rolls out toward the tray. */
+private const val CHUTE_OUT = 100.0
 private const val CHUTE_SPEED = 200.0
 
-/** What a surface is made of: what is left of how fast a ball comes at it once it bounces off, and how much it grips a ball sliding along it. */
+/**
+ * What a surface is made of: what is left of how fast a ball comes at it once it bounces off, and how much it grips a ball sliding along it. All
+ * but the clear backboard, held stiff in its frame, are hollow or thin plastic that gives, as on film a ball drops dead off the rim or the cage.
+ */
 private enum class Stuff(val give: Double, val grip: Double) {
-    FLOOR(0.55, 0.3),
-    PLASTIC(0.6, 0.2),
-
-    /** A clear sheet held stiff in its frame, and a rim, which a light ball rattles off more often than it drops through. */
-    BACKBOARD(0.7, 0.2),
-    RIM(0.6, 0.3),
-    LATTICE(0.35, 0.4),
+    FLOOR(0.2, 0.3),
+    PLASTIC(0.3, 0.2),
+    BACKBOARD(0.5, 0.2),
+    RIM(0.3, 0.3),
+    LATTICE(0.2, 0.4),
     NET(0.1, 0.5),
 }
 
@@ -150,11 +155,11 @@ internal fun cup(end: Int, turn: Double = 0.0): Vector3 {
     return Vector3(-ahead * CUP_OUT * sin(turn), -ahead * (HINGE + CUP_OUT * cos(turn)), CUP_HIGH)
 }
 
-/** Where the middle of a ball in [slot] of [end]'s tray is: four fill it from wall to wall, against its end wall. */
+/** Where the middle of a ball in [slot] of [end]'s tray is: four pack it two by two against its end wall, the first two against the wall. */
 internal fun slot(end: Int, slot: Int): Vector3 {
-    val wide = (HALF_WIDE - WALL) * 2.0 / SLOTS
+    val along = HALF_LONG - WALL - BALL - slot / 2 * 2.0 * BALL
 
-    return Vector3(-HALF_WIDE + WALL + wide * (slot + 0.5), -ahead(end) * (HALF_LONG - WALL - BALL).toDouble(), (TRAY_LOW + BALL).toDouble())
+    return Vector3((slot % 2 * 2 - 1.0) * BALL, -ahead(end) * along, floor(along) + BALL)
 }
 
 internal const val SLOTS = 4
@@ -179,9 +184,9 @@ internal fun Ball.shot(end: Int, turn: Int, far: Int, unsteady: Double, astray: 
 /** In the cup of [end]'s lever. */
 internal fun Ball.loaded(end: Int) = Ball(cup(end), Lying.Cup(end), shooter = shooter)
 
-/** In [end]'s tray, in the free slot nearest it, of those [taken]. */
+/** In [end]'s tray, in the lowest slot free of those [taken], and of two alike the one nearest it. */
 internal fun Ball.fetched(end: Int, taken: Collection<Int>): Ball {
-    val nearest = (0 until SLOTS).filter { it !in taken }.minBy { abs(slot(end, it).x - at.x) }
+    val nearest = (0 until SLOTS).filter { it !in taken }.minWith(compareBy({ it / 2 }, { abs(slot(end, it).x - at.x) }))
 
     return Ball(slot(end, nearest), Lying.Tray(end, nearest), shooter = shooter)
 }
@@ -223,12 +228,14 @@ private class Moving(ball: Ball) {
         if (coming >= 0) return
         if (-coming >= LOUD) if (stuff == Stuff.FLOOR) bounces++ else if (stuff != Stuff.NET) hits++
 
-        val back = -(1 + if (-coming < SETTLE) 0.0 else stuff.give) * coming
+        val isBounce = -coming >= SETTLE
+        val back = -(1 + if (isBounce) stuff.give else 0.0) * coming
         val sx = dx - nx * coming
         val sy = dy - ny * coming
         val sz = dz - nz * coming
         val sliding = sqrt(sx * sx + sy * sy + sz * sz)
-        val held = if (sliding > 0) minOf(sliding, stuff.grip * back) / sliding else 0.0
+        // A ball rolling along is not gripped, and one bouncing at most until it rolls
+        val held = if (isBounce && sliding > 0) minOf(sliding * (1 - ROLLS), stuff.grip * back) / sliding else 0.0
         dx += nx * back - sx * held
         dy += ny * back - sy * held
         dz += nz * back - sz * held
@@ -386,8 +393,7 @@ private val end: List<Shape> = run {
 
     listOf(
         Box(at(-HALF_WIDE, -HALF_LONG, 0), at(HALF_WIDE, -HALF_LONG + WALL, END_HIGH)),
-        Plate(at(-inner, -(HALF_LONG - WALL), TRAY_LOW), at(2 * inner, 0, 0), at(0, HALF_LONG - WALL - TRAY_END, 0), Stuff.FLOOR),
-        Plate(at(-inner, -TRAY_END, COURT_LOW), at(2 * inner, 0, 0), at(0, TRAY_END, COURT_HIGH - COURT_LOW), Stuff.FLOOR),
+        Plate(at(-inner, -(HALF_LONG - WALL), TRAY_LOW), at(2 * inner, 0, 0), at(0, HALF_LONG - WALL, COURT_HIGH - TRAY_LOW), Stuff.FLOOR),
         Box(at(-PEDESTAL_HALF, -(PEDESTAL_END + PEDESTAL_HALF), 0), at(PEDESTAL_HALF, -HALF_LONG, PEDESTAL_HIGH)),
         Box(at(-27, -HINGE - 45, PEDESTAL_HIGH), at(27, -HINGE + 9, PEDESTAL_HIGH + 8)),
         Box(at(-11, -HINGE - 15, PEDESTAL_HIGH + 4), at(11, -HINGE + 3, PIVOT_HIGH + 2)),
@@ -395,14 +401,17 @@ private val end: List<Shape> = run {
         Plate(at(HALF_WIDE, -CAGE_FROM, WALL_HIGH), at(0, CAGE_FROM - 8, 0), at(0, 0, CAGE_LOW - WALL_HIGH), Stuff.LATTICE),
         Plate(at(-HALF_WIDE, -CAGE_FROM, WALL_HIGH), at(0, CAGE_FROM - 8, 0), at(0, 0, CAGE_LOW - WALL_HIGH), Stuff.LATTICE),
         Plate(roofFrom, at(2 * HALF_WIDE, 0, 0), at(0, CAGE_FROM - 8, (CAGE_HIGH - CAGE_LOW) * (CAGE_FROM - 8.0) / CAGE_FROM), Stuff.LATTICE),
-        Rod(roofFrom, at(HALF_WIDE, -CAGE_FROM, CAGE_LOW), 4.0),
-        Rod(at(-HALF_WIDE, -CAGE_FROM, WALL_HIGH), roofFrom, 4.0),
-        Rod(at(HALF_WIDE, -CAGE_FROM, WALL_HIGH), at(HALF_WIDE, -CAGE_FROM, CAGE_LOW), 4.0),
-        // The clear backboard on its navy frame, and the rim on its bracket, with its net
+        // The frame of its open end: the top bar and two posts
+        Rod(roofFrom, at(HALF_WIDE, -CAGE_FROM, CAGE_LOW), 4.0, Stuff.LATTICE),
+        Rod(at(-HALF_WIDE, -CAGE_FROM, WALL_HIGH), roofFrom, 4.0, Stuff.LATTICE),
+        Rod(at(HALF_WIDE, -CAGE_FROM, WALL_HIGH), at(HALF_WIDE, -CAGE_FROM, CAGE_LOW), 4.0, Stuff.LATTICE),
+        // The clear backboard on its navy frame, and the net's funnel on its bracket, with the elbow under it low enough to let a ball through; the
+        // funnel's foot and depth and the elbow's thickness are guessed by eye from photos
         Box(at(-65.5, -11.5, RIM_Z - 18), at(65.5, -8, RIM_Z + 85.5), Stuff.BACKBOARD),
         Box(at(-5, -RIM_Y + RIM, RIM_Z - 3), at(5, -11.5, RIM_Z + 3)),
         Ring(at(0, -RIM_Y, RIM_Z)),
-        Net(at(0, -RIM_Y, RIM_Z - 1), RIM - 1.0, 21.0, 48.0),
+        Net(at(0, -RIM_Y, RIM_Z), RIM.toDouble(), 24.0, 50.0),
+        Rod(at(0, -RIM_Y, RIM_Z - 60), at(0, -RIM_Y, 60), 26.0),
     )
 }
 
@@ -510,9 +519,7 @@ private fun Ball.after(moved: Moving?, chute: Int?): Ball {
         moved != null -> moved.landed(this)
         lying is Lying.Chute && lying.left > 1 -> copy(lying = lying.copy(left = lying.left - 1))
         // Out of the chute onto the court it leads to, rolling toward that court's tray
-        lying is Lying.Chute -> at(0, -ahead(lying.toward) * CHUTE_OUT, 0).let {
-            Ball(it.copy(z = COURT_HIGH + BALL.toDouble()), Lying.Loose, at(0, -ahead(lying.toward) * CHUTE_SPEED, 0), shooter = lying.toward)
-        }
+        lying is Lying.Chute -> Ball(at(0, -ahead(lying.toward) * CHUTE_OUT, floor(CHUTE_OUT) + BALL), Lying.Loose, at(0, -ahead(lying.toward) * CHUTE_SPEED, 0), shooter = lying.toward)
         lying is Lying.Out -> copy(lying = lying.copy(left = lying.left - 1))
         else -> this
     }
@@ -531,15 +538,15 @@ private fun Moving.landed(was: Ball): Ball {
     )
 }
 
-/** The tray it is to go into now, if any: one it rests in, the tray of its side once it has been still a while, and its shooter's once it is fetched off the table. */
+/** The tray it is to go into now, if any: one it has come to rest in, the tray of its side once it has been still a while, and its shooter's once it is fetched off the table. */
 private fun Ball.trayTo(): Int? {
     val lying = lying
-    val isInTray = abs(at.y) > TRAY_END - BALL / 2 && abs(at.y) < HALF_LONG && abs(at.x) < HALF_WIDE && at.z < TRAY_LOW + BALL + 6
+    val isInTray = abs(at.y) > TRAY_END - BALL / 2 && abs(at.y) < HALF_LONG && abs(at.x) < HALF_WIDE && at.z < floor(at.y) + BALL + 6
 
     return when {
         lying is Lying.Out -> if (lying.left <= 0) side else null
         lying != Lying.Loose -> null
-        isInTray && speed.length < REST -> endAt(at.y)
+        isInTray && still > 0 -> endAt(at.y)
         still >= STILL_TICKS || loose >= LOOSE_TICKS -> side
         else -> null
     }

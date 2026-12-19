@@ -1,12 +1,13 @@
 <!doctype html>
 <!--
-Models MGA's Hot Hoops of 2000 in molded plastic, after the maker's photo of it (image.nobleknight.com/m/jpg1500/mga245148.jpg) and the
-Little Tikes reissue's: the white base with a sloped court and a ball tray at each end, the blue lever on its pedestal past each tray, the
-two orange lattice cages with the carrying handle over them, the navy center with a clear backboard, orange rim and white net on each
-side, and the four orange balls. Serve this folder with logo.png beside it, the decal on the base's side, cut from that photo with
-ffmpeg's perspective=x0=885:y0=868:x1=1190:y1=800:x2=885:y2=1035:x3=1190:y3=968:sense=source, scaled to 840 by 336. Open this with
-#toy to see it as the photo does, or #phone for a player's screen. Lengths are in millimeters: x across, y along from the center toward
-the far end, z up from the table, as in Hoops.kt, where those the app and the page share are kept in step with these.
+Models MGA's Hot Hoops of 2000 in molded plastic, after the maker's photo of it (image.nobleknight.com/m/jpg1500/mga245148.jpg), the
+Little Tikes reissue's and MGA's how-to video (youtube.com/watch?v=NTOmGb5iaKY): the white base with a court sloping down to a ball tray at
+each end, the blue lever on its pedestal past each tray, the two orange lattice cages, open toward their players, with the carrying handle
+over them, the navy center with a clear backboard on each side, a white funnel of net whose lip is the rim and an orange elbow under it, and
+the four orange balls. Serve this folder with logo.png beside it, the orange flame decal on the base's side of a real copy, cut from the
+video's frame at 6:30 with ffmpeg's crop=235:185:495:515,rotate=-5*PI/180:fillcolor=0xc8c8cc,crop=199:149:18:18, scaled to 796 by 596.
+Open this with #toy to see it as the photo does, or #phone for a player's screen. Lengths are in millimeters: x across, y along from the
+center toward the far end, z up from the table, as in Hoops.kt, where those the app and the page share are kept in step with these.
 #hoopsfar, #hoopsnear, #hoopsfront and #hoopsparts each draw a picture for app/src/main/res/drawable-nodpi, clear where there is nothing,
 cropped to its bounds in the #phone view (from the near end), at FINE times its size, and leave it and where it was cropped in window.drawn;
 #numbers leaves there where points of the toy are seen in that view, for HoopsCameraTest. Where the pictures are drawn is in HoopsBoard.kt
@@ -22,8 +23,9 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-/** The base: half as wide, half as long, its walls' height and thickness, where each tray ends and the court begins, and the court's slope. */
-const HALF_WIDE = 85, HALF_LONG = 245, WALL_HIGH = 64, WALL = 8, END_HIGH = 44, TRAY_END = 195, COURT_LOW = 28, COURT_HIGH = 46, TRAY_LOW = 24;
+/** The base: half as wide, half as long, its walls' height and thickness, where each tray ends and the court begins, and the floor's height at the middle and the end wall. */
+const HALF_WIDE = 85, HALF_LONG = 245, WALL_HIGH = 64, WALL = 8, END_HIGH = 44, TRAY_END = 160, COURT_HIGH = 46, TRAY_LOW = 24;
+const floor = (along) => TRAY_LOW + (COURT_HIGH - TRAY_LOW) * (HALF_LONG - WALL - Math.abs(along)) / (HALF_LONG - WALL);
 
 /** A pedestal past each end, as wide and high, and its lever: the blade's hinge and pivot, length, rest angle and width, and its cup, so far from its end. */
 const PEDESTAL_HALF = 42, PEDESTAL_HIGH = 40, PEDESTAL_END = 300, HINGE = 278, PIVOT_HIGH = 58, BLADE = 92, BLADE_REST = 16, BLADE_WIDE = 28, CUP_IN = 14;
@@ -31,8 +33,11 @@ const PEDESTAL_HALF = 42, PEDESTAL_HIGH = 40, PEDESTAL_END = 300, HINGE = 278, P
 /** How far down a full press turns the blade, in degrees from level, and how many presses the pictures show from rest to that. */
 const PRESSED = -6, PRESSES = 6;
 
-/** The cage over the inner half of each court, from where it starts to its top at the middle, and the hoop: its rim's center, radius and thickness. */
-const CAGE_FROM = 150, CAGE_LOW = 205, CAGE_HIGH = 238, RIM_Y = 46, RIM_Z = 140, RIM = 30, RIM_TUBE = 3;
+/** The cage over most of each court, from its open end to its top at the middle, and the hoop: its rim's center, radius and thickness. */
+const CAGE_FROM = 115, CAGE_LOW = 250, CAGE_HIGH = 280, RIM_Y = 55, RIM_Z = 175, RIM = 30, RIM_TUBE = 2;
+
+/** The funnel of net below its rim, as wide at its foot and as deep, and the elbow under it, as thick: guesses by eye from photos. */
+const NET_FOOT = 24, NET_DOWN = 50, ELBOW = 26;
 
 const BALL = 19;
 
@@ -122,19 +127,30 @@ for (const side of [-1, 1]) {
 block(2 * HALF_WIDE, 2 * HALF_LONG, 22, WHITE, [0, 0, 11]);
 for (const side of [-1, 1]) block(WALL, 2 * HALF_LONG, WALL_HIGH, WHITE, [side * (HALF_WIDE - WALL / 2), 0, WALL_HIGH / 2], 4);
 
-/** The decal, its light background made clear so that only the print lies on the white plastic. */
+/** The decal, the plastic around it in the frame made clear from its edges in, so that the cream inside its letters, ringed in black, stays. */
 const logo = new THREE.Texture();
 logo.colorSpace = THREE.SRGBColorSpace;
 const decal = new Image();
 decal.onload = () => {
-    const canvas = Object.assign(document.createElement('canvas'), { width: decal.width, height: decal.height });
+    const [wide, high] = [decal.width, decal.height];
+    const canvas = Object.assign(document.createElement('canvas'), { width: wide, height: high });
     const g = canvas.getContext('2d');
     g.drawImage(decal, 0, 0);
-    const pixels = g.getImageData(0, 0, canvas.width, canvas.height);
-    for (let at = 0; at < pixels.data.length; at += 4) {
-        const [r, gr, b] = pixels.data.slice(at, at + 3);
-        const gray = Math.max(r, gr, b) - Math.min(r, gr, b) < 28 && Math.min(r, gr, b) > 150;
-        pixels.data[at + 3] = gray ? 0 : 255;
+    const pixels = g.getImageData(0, 0, wide, high);
+    const isPlastic = (at) => {
+        const [r, gr, b] = pixels.data.slice(at * 4, at * 4 + 3);
+        return Math.max(r, gr, b) - Math.min(r, gr, b) < 30 && Math.min(r, gr, b) > 95;
+    };
+    const open = [...Array(wide).keys()].flatMap((x) => [x, (high - 1) * wide + x]).concat([...Array(high).keys()].flatMap((y) => [y * wide, y * wide + wide - 1]));
+    while (open.length) {
+        const at = open.pop();
+        if (pixels.data[at * 4 + 3] === 0 || !isPlastic(at)) continue;
+        pixels.data[at * 4 + 3] = 0;
+        const [x, y] = [at % wide, Math.floor(at / wide)];
+        if (x > 0) open.push(at - 1);
+        if (x < wide - 1) open.push(at + 1);
+        if (y > 0) open.push(at - wide);
+        if (y < high - 1) open.push(at + wide);
     }
     g.putImageData(pixels, 0, 0);
     logo.image = canvas;
@@ -142,7 +158,7 @@ decal.onload = () => {
     draw();
 };
 decal.src = 'logo.png';
-add(new THREE.Mesh(new THREE.PlaneGeometry(150, 60), new THREE.MeshPhysicalMaterial({ map: logo, transparent: true, roughness: .4, clearcoat: .3 })), [HALF_WIDE + .3, 95, 32])
+add(new THREE.Mesh(new THREE.PlaneGeometry(76, 57), new THREE.MeshPhysicalMaterial({ map: logo, transparent: true, roughness: .4, clearcoat: .3 })), [HALF_WIDE + .3, 0, 33])
     .rotation.set(Math.PI / 2, Math.PI / 2, 0);
 
 /** One end of the toy, its own court, tray, pedestal, lever, cage and hoop, built for the near end and turned about for the far one. */
@@ -153,11 +169,13 @@ function end(turn) {
     const part = (wide, long, high, color, at, round = 3) => own(new THREE.Mesh(new RoundedBoxGeometry(wide, long, high, 2, round), plastic(color)), at);
 
     part(2 * HALF_WIDE, WALL, END_HIGH, WHITE, [0, -HALF_LONG + WALL / 2, END_HIGH / 2]);
-    part(2 * HALF_WIDE - 2 * WALL, HALF_LONG - TRAY_END, TRAY_LOW, WHITE, [0, -(HALF_LONG + TRAY_END) / 2, TRAY_LOW / 2]);
 
-    const slope = Math.atan2(COURT_HIGH - COURT_LOW, TRAY_END);
+    // The tray, a block whose top is the floor where it slopes on down to the end wall, and the court above it
+    const slope = Math.atan2(COURT_HIGH - TRAY_LOW, HALF_LONG - WALL);
+    const trayLong = HALF_LONG - WALL - TRAY_END, trayMiddle = (HALF_LONG - WALL + TRAY_END) / 2;
+    part(2 * HALF_WIDE - 2 * WALL, trayLong / Math.cos(slope), 30, WHITE, [0, -trayMiddle, floor(trayMiddle) - 15 / Math.cos(slope)], 2).rotation.x = slope;
     const court = own(new THREE.Mesh(new THREE.PlaneGeometry(2 * HALF_WIDE - 2 * WALL, TRAY_END / Math.cos(slope)), new THREE.MeshStandardMaterial({ map: COURT, roughness: .8 })),
-        [0, -TRAY_END / 2, (COURT_LOW + COURT_HIGH) / 2]);
+        [0, -TRAY_END / 2, floor(TRAY_END / 2)]);
     court.rotation.x = slope;
 
     part(2 * PEDESTAL_HALF, PEDESTAL_END - HALF_LONG + 10, PEDESTAL_HIGH, WHITE, [0, -(PEDESTAL_END + HALF_LONG) / 2 + 5, PEDESTAL_HIGH / 2], 6);
@@ -214,14 +232,20 @@ function end(turn) {
     own(new THREE.Mesh(new THREE.BoxGeometry(124, 3, 100), glass), [0, -10, RIM_Z + 32]).castShadow = false;
     for (const side of [-1, 1]) part(7, 6, 100, NAVY, [side * 62, -10, RIM_Z + 32], 2);
     part(130, 6, 7, NAVY, [0, -10, RIM_Z + 82], 2);
-    // Its half nearer the backboard, and the half in front of a ball dropping through it
-    for (const [turned, part] of [[0, undefined], [Math.PI, 'rimfront']]) own(new THREE.Mesh(new THREE.TorusGeometry(RIM, RIM_TUBE, 12, 24, Math.PI), plastic(ORANGE, .3)), [0, -RIM_Y, RIM_Z], part).rotation.z = turned;
+
+    // The funnel and its lip, the rim: its half nearer the backboard, and the half in front of a ball dropping through it
+    const net = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .3, transparent: true, opacity: .7, side: THREE.DoubleSide });
+    for (const [turned, part] of [[0, undefined], [Math.PI, 'rimfront']]) {
+        const funnel = own(new THREE.Mesh(new THREE.CylinderGeometry(RIM, NET_FOOT, NET_DOWN, 40, 1, true, Math.PI / 2 + turned, Math.PI), net), [0, -RIM_Y, RIM_Z - NET_DOWN / 2], part);
+        funnel.rotation.x = Math.PI / 2;
+        funnel.castShadow = false;
+        own(new THREE.Mesh(new THREE.TorusGeometry(RIM, RIM_TUBE, 8, 24, Math.PI), plastic(WHITE, .3)), [0, -RIM_Y, RIM_Z], part).rotation.z = turned;
+    }
     // Its bracket, from the backboard into the back of the rim
-    part(10, RIM_Y - RIM + RIM_TUBE - 11.5, 6, ORANGE, [0, -(RIM_Y - RIM + RIM_TUBE + 11.5) / 2, RIM_Z], 2);
-    const net = own(new THREE.Mesh(new THREE.CylinderGeometry(RIM - 1, 21, 48, 40, 1, true), new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .3, transparent: true, opacity: .55, side: THREE.DoubleSide })),
-        [0, -RIM_Y, RIM_Z - 25], 'rimfront');
-    net.rotation.x = Math.PI / 2;
-    net.castShadow = false;
+    part(10, RIM_Y - RIM + RIM_TUBE - 11.5, 6, WHITE, [0, -(RIM_Y - RIM + RIM_TUBE + 11.5) / 2, RIM_Z], 2);
+    // The elbow under it, down and on into the chute under the navy center
+    const bend = new THREE.CatmullRomCurve3([[0, -RIM_Y, RIM_Z - NET_DOWN + 4], [0, -RIM_Y, 110], [0, -RIM_Y + 5, 80], [0, -32, 60], [0, -8, 54]].map((p) => new THREE.Vector3(...p)));
+    own(new THREE.Mesh(new THREE.TubeGeometry(bend, 32, ELBOW, 24), plastic(ORANGE, .35)), [0, 0, 0]);
 
     group.rotation.z = turn;
     scene.add(group);
@@ -266,11 +290,11 @@ if (!isPicture) {
     ball(onLever(1), 3);
 }
 if (view === 'toy') {
-    ball([-24, -222, TRAY_LOW + BALL], 2);
-    ball([22, -214, TRAY_LOW + BALL], 4);
+    ball([-BALL, -218, floor(218) + BALL], 2);
+    ball([BALL, -218, floor(218) + BALL], 4);
 } else if (!isPicture) {
     ball([8, -175, 215], 2);
-    ball([-30, 218, TRAY_LOW + BALL], 4);
+    ball([-BALL, 218, floor(218) + BALL], 4);
 }
 
 const camera = view === 'toy'
@@ -376,7 +400,7 @@ function parts() {
 /** Where points of the toy are seen in the #phone view, in its pixels from its corner, as three.js works it out. */
 function numbers() {
     camera.updateMatrixWorld();
-    const points = { rim: [0, -RIM_Y, RIM_Z], cup: onLever(-1), trayNear: [-HALF_WIDE + WALL, -HALF_LONG + WALL, TRAY_LOW], trayFar: [HALF_WIDE - WALL, -TRAY_END, TRAY_LOW], farCup: onLever(1) };
+    const points = { rim: [0, -RIM_Y, RIM_Z], cup: onLever(-1), trayNear: [-HALF_WIDE + WALL, -HALF_LONG + WALL, TRAY_LOW], trayFar: [HALF_WIDE - WALL, -TRAY_END, floor(TRAY_END)], farCup: onLever(1) };
     return Object.fromEntries(Object.entries(points).map(([name, at]) => {
         const seen = new THREE.Vector3(...at).project(camera);
         return [name, [(seen.x + 1) / 2 * FRAME[0], (1 - seen.y) / 2 * FRAME[1]]];

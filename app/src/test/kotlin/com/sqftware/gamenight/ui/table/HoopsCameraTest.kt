@@ -25,10 +25,10 @@ class HoopsCameraTest {
     fun theRimTheCupsAndTheTrayCornersAreSeenWhereThePicturesHaveThem() {
         val cup = Hoops.CUP_HIGH.toFloat()
 
-        assertSeen(Offset(360f, 514.38f), at(0, -RIM_Y, RIM_Z))
+        assertSeen(Offset(360f, 451.48f), at(0, -RIM_Y, RIM_Z))
         assertSeen(Offset(360f, 970.54f), at(0, -Hoops.HINGE - Hoops.CUP_OUT, cup))
         assertSeen(Offset(360f, 366.82f), at(0, Hoops.HINGE + Hoops.CUP_OUT, cup))
         assertSeen(Offset(171.93f, 947.52f), at(-HALF_WIDE + WALL, -HALF_LONG + WALL, TRAY_LOW))
-        assertSeen(Offset(538.16f, 889.72f), at(HALF_WIDE - WALL, -TRAY_END, TRAY_LOW))
+        assertSeen(Offset(531.37f, 832.47f), at(HALF_WIDE - WALL, -TRAY_END, Hoops.floor(TRAY_END.toDouble())))
     }
 }

@@ -9,8 +9,9 @@ import kotlinx.serialization.Serializable
 
 /**
  * A toy of molded plastic for two: a long base with a court at each end that slopes down from the middle to a tray, a lever on a pedestal
- * past each tray that flings a ball at the hoop over that court, and a cage of lattice over the inner half of each court, with the two hoops
- * back to back between them under a handle. A basket drops through the net, down a chute under the floor, and rolls out onto the other court.
+ * past each tray that flings a ball at the hoop over that court, and a cage of lattice over most of each court, open toward its
+ * player, with the two hoops back to back between them under a handle. A basket drops through the net, a funnel, down a chute under the floor,
+ * and rolls out onto the other court.
  * Its [balls] lie where their middles are, in whole millimeters across from the middle, along toward the second seat's end, and up from the
  * table. [snaps], [hits], [bounces] and [baskets] count how often a lever has snapped up, a ball has been heard to hit plastic, as another
  * ball, a rim, a backboard, the cage or a wall, to bounce on a court or a tray, and to drop through a net.
@@ -36,9 +37,8 @@ data class Hoops(val balls: List<Ball>, val snaps: Int = 0, val hits: Int = 0, v
         const val WALL = 8
         const val END_HIGH = 44
 
-        /** How far from the middle each court ends and its tray begins, how high a court is there and at the middle, and how high a tray's floor is. */
-        const val TRAY_END = 195
-        const val COURT_LOW = 28
+        /** How far from the middle each court ends and its tray begins, and how high the floor is at the middle and at the end wall, sloping evenly between. */
+        const val TRAY_END = 160
         const val COURT_HIGH = 46
         const val TRAY_LOW = 24
 
@@ -59,16 +59,16 @@ data class Hoops(val balls: List<Ball>, val snaps: Int = 0, val hits: Int = 0, v
         /** How far a lever swivels either way, in degrees. */
         const val SWIVEL = 15
 
-        /** A cage, from how far from the middle it starts to its top there and at the middle. */
-        const val CAGE_FROM = 150
-        const val CAGE_LOW = 205
-        const val CAGE_HIGH = 238
+        /** A cage, from its open end, how far from the middle, to the top bar there and its roof's top at the middle. */
+        const val CAGE_FROM = 115
+        const val CAGE_LOW = 250
+        const val CAGE_HIGH = 280
 
-        /** A hoop: how far from the middle and how high the middle of its rim is, the rim's radius, and how thick it is from its middle. */
-        const val RIM_Y = 46
-        const val RIM_Z = 140
+        /** A hoop: how far from the middle and how high the middle of its rim, the lip of a funnel of net, is, the rim's radius, and how thick it is from its middle. */
+        const val RIM_Y = 55
+        const val RIM_Z = 175
         const val RIM = 30
-        const val RIM_TUBE = 3
+        const val RIM_TUBE = 2
 
         /** A ball's radius. */
         const val BALL = 19
@@ -83,7 +83,7 @@ data class Hoops(val balls: List<Ball>, val snaps: Int = 0, val hits: Int = 0, v
         fun roof(along: Double): Double = CAGE_LOW + (CAGE_HIGH - CAGE_LOW) * (CAGE_FROM - abs(along)) / CAGE_FROM
 
         /** How high the floor of the court or the tray is so far [along]. */
-        fun floor(along: Double): Double = if (abs(along) > TRAY_END) TRAY_LOW.toDouble() else COURT_LOW + (COURT_HIGH - COURT_LOW) * (TRAY_END - abs(along)) / TRAY_END
+        fun floor(along: Double): Double = TRAY_LOW + (COURT_HIGH - TRAY_LOW) * (HALF_LONG - WALL - abs(along)) / (HALF_LONG - WALL)
 
         /** Which way along an [end]'s lever shoots: the first's toward the second's end, and the second's back. */
         fun ahead(end: Int): Int = if (end == 0) 1 else -1

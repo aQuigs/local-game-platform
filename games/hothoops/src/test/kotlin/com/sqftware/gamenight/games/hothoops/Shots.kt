@@ -17,19 +17,25 @@ internal fun go(players: Int = 2, seed: Long = 1): HoopsState = HotHoops.settled
 /** Ticked on while anything moves, at most so many times. */
 internal fun HoopsState.ticked(most: Int): HoopsState = generateSequence(this) { state -> state.takeIf { HotHoops.timer(it) != null }?.let(HotHoops::timeUp) }.take(most + 1).last()
 
-/** Where a shot by the first seat of a game dealt with [seed] ends up, pulled [far] and turned [turn] tenths of a degree. */
-internal fun landing(far: Int, turn: Int = 0, seed: Long = 1): Landing {
+/** The pull, in thousandths of all the way, that scores most. */
+internal const val BEST = 775
+
+/**
+ * Where a shot by the first seat of a game dealt with [seed] ends up, pulled [far] and turned [turn] tenths of a degree, and in how many ticks
+ * it is down the chute or at rest in a tray.
+ */
+internal fun landing(far: Int, turn: Int = 0, seed: Long = 1): Pair<Landing, Int> {
     val before = go(seed = seed)
     val ball = before.balls.indexOfFirst { it.lying == Lying.Cup(0) }
     var state = HotHoops.play(before, Seat(0), Move.Pull(HotHoops.board, turn, far))
     var wentOff = false
 
-    repeat(600) {
+    for (ticks in 1..600) {
         state = HotHoops.timeUp(state)
         when (val lying = state.balls[ball].lying) {
-            is Lying.Chute -> return Landing.BASKET
+            is Lying.Chute -> return Landing.BASKET to ticks
             is Lying.Out -> wentOff = true
-            is Lying.Tray, is Lying.Cup -> return if (wentOff) Landing.OFF else if (state.balls[ball].side == 0) Landing.BACK else Landing.OVER
+            is Lying.Tray, is Lying.Cup -> return (if (wentOff) Landing.OFF else if (state.balls[ball].side == 0) Landing.BACK else Landing.OVER) to ticks
             Lying.Loose -> Unit
         }
     }
@@ -39,7 +45,7 @@ internal fun landing(far: Int, turn: Int = 0, seed: Long = 1): Landing {
 /** Of [shots] shots each pulled [far], with turns drawn within [turns], what share ends up each way. */
 internal fun shares(far: Int, shots: Int = 200, turns: Int = 0): Map<Landing, Double> {
     val random = Random(far.toLong())
-    val landings = (1..shots).map { landing(far, if (turns == 0) 0 else random.nextInt(-turns, turns + 1), seed = it.toLong()) }
+    val landings = (1..shots).map { landing(far, if (turns == 0) 0 else random.nextInt(-turns, turns + 1), seed = it.toLong()).first }
 
     return Landing.entries.associateWith { way -> landings.count { it == way }.toDouble() / shots }
 }

@@ -23,7 +23,6 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
@@ -130,12 +129,12 @@ object HotHoops : Game<HoopsState> {
         return moved.ends.fold(moved) { now, end -> now.loading(end) }
     }
 
-    /** With [end]'s lever loaded from its tray once that has waited long enough, the ball nearest the middle first. */
+    /** With [end]'s lever loaded from its tray once that has waited long enough, the ball in its lowest slot first. */
     private fun HoopsState.loading(end: Int): HoopsState {
         if (!waits(end)) return copy(waited = waited.mapIndexed { at, ticks -> if (at == end) 0 else ticks })
         if (waited[end] + 1 < LOAD) return copy(waited = waited.mapIndexed { at, ticks -> if (at == end) ticks + 1 else ticks })
 
-        val tray = balls.withIndex().filter { (_, ball) -> (ball.lying as? Lying.Tray)?.end == end }.minBy { (_, ball) -> abs(ball.at.x) }.index
+        val tray = balls.withIndex().filter { (_, ball) -> (ball.lying as? Lying.Tray)?.end == end }.minBy { (_, ball) -> (ball.lying as Lying.Tray).slot }.index
 
         return copy(balls = balls.mapIndexed { at, ball -> if (at == tray) ball.loaded(end) else ball }, waited = waited.mapIndexed { at, ticks -> if (at == end) 0 else ticks })
     }
