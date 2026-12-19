@@ -17,10 +17,10 @@ sealed interface Move {
     fun covers(move: Move): Boolean = this == move
 
     /**
-     * Whether its player goes on making it, as text still being typed or a board still being tilted: each says where they are now and
+     * Whether its player goes on making it, as text still being typed, a board still being tilted or a toy still being carried: each says where they are now and
      * is no slip of a finger, so it never makes its seat's next one stale, and more may be on its way before the host answers.
      */
-    val isOngoing: Boolean get() = this is Write || this is Tilt
+    val isOngoing: Boolean get() = this is Write || this is Tilt || this is Hold
 
     /**
      * Turns a piece from the top of [from] onto [to], or where the two are the same pile, turns it over where it lies. It
@@ -161,10 +161,37 @@ sealed interface Move {
         }
     }
 
+    /**
+     * Hits the piece at [position] of [pile] where the finger lands, as hard as it moves: at [x] and [y], as the pile measures where its pieces are, with a
+     * finger that goes so [fast], in thousandths of how wide the pile is drawn for each second. It is offered for each piece that may be hit, without a
+     * place or a speed, and made with any.
+     */
+    @Serializable
+    @SerialName("strike")
+    data class Strike(val pile: PileId, val position: Int, val x: Int = 0, val y: Int = 0, val fast: Int = 0) : Move {
+        override fun covers(move: Move): Boolean = move is Strike && pile == move.pile && position == move.position &&
+            move.x in 0..FARTHEST && move.y in 0..FARTHEST && move.fast in Flick.SLOWEST..Flick.FASTEST
+
+        companion object {
+            /** No pile measures a place beyond this. */
+            const val FARTHEST = 100_000
+        }
+    }
+
     /** Puts a finger down on the [spot] of [pile] numbered so, to keep it there, or where not [isDown], lifts the one there. */
     @Serializable
     @SerialName("touch")
     data class Touch(val pile: PileId, val spot: Int, val isDown: Boolean = true) : Move
+
+    /**
+     * Holds what lies on [pile], which its holder's own screen moves: made again each time that has moved it, with the piece as it is [held] there
+     * now, which the game has only to check.
+     */
+    @Serializable
+    @SerialName("hold")
+    data class Hold(val pile: PileId, val held: Piece? = null) : Move {
+        override fun covers(move: Move): Boolean = move is Hold && pile == move.pile
+    }
 
     /** Writes [points] on the [line] of the table's [Sheet] with that label, in its seat's column. */
     @Serializable

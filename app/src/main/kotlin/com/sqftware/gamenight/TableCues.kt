@@ -7,8 +7,11 @@ import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.table.Alley
+import com.sqftware.gamenight.table.IceTray
 import com.sqftware.gamenight.table.Lenses
 import com.sqftware.gamenight.table.Maze
+import com.sqftware.gamenight.table.Monkeys
+import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PanelMake
 import com.sqftware.gamenight.table.Piece
@@ -54,7 +57,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.runningReduce
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -124,13 +129,15 @@ private fun motor(left: Int) = when {
 
 /**
  * What is heard, as `later` in `heard.js` has it, of the marbles of a tube as they hit something, of chips that bets were paid as they go on to
- * whoever bet them, of what a board that glides from one view to the next is seen to do as it glides, and of lenses as they start to buzz.
+ * whoever bet them, of what a board that glides from one view to the next is seen to do as it glides, and of lenses as they start to buzz. But
+ * nothing of a pile that a seat here was [offered] to hold, whose own screen moves it and is heard as it does.
  */
-internal fun later(was: TableView, shown: TableView): List<Pair<Cue, Int>> {
-    val (before, now) = comparable(was, shown)
+internal fun later(was: TableView, shown: TableView, offered: List<Move> = emptyList()): List<Pair<Cue, Int>> {
+    val held = offered.filterIsInstance<Move.Hold>().map { it.pile }
+    val (before, now) = comparable(was, shown).toList().map { view -> view.copy(piles = view.piles.filterNot { it.id in held }) }
     val (were, are) = listOf(before, now).map { view -> view.piles.flatMap { it.pieces }.filterIsInstance<Tube>() }
     val goOn = paid(before, now).isNotEmpty()
-    val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + glided(before, now, Maze::heard) + glided(before, now, Pond::heard)
+    val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + glided(before, now, Maze::heard) + glided(before, now, Pond::heard) + glided(before, now, Monkeys::heard) + glided(before, now, IceTray::heard)
 
     return (are - were.toSet()).flatMap { it.hits }.map { Cue.MARBLE_STRUCK to it } + listOfNotNull((Cue.CHIPS_MOVED to GOES_ON).takeIf { goOn }) + gliding.distinct() +
         wholes<Lenses>(before, now).filter { (then, lenses) -> lenses.isBuzzing && !then.isBuzzing }.map { Cue.RAZZ to 0 }
@@ -176,6 +183,16 @@ private fun Ring.heard(then: Ring): List<Pair<Cue, Int>> = listOfNotNull(
     (Cue.BORDER_KNOCKED to HALFWAY).takeIf { knocks > then.knocks },
 )
 
+/**
+ * What is heard of a barrel of monkeys as it glides, as `monkeysHeard` in `heard.js` has it: the barrel once it is tipped all the way, which pours them
+ * out, and a hook that catches or a monkey that lands [HALFWAY], but for those the barrel is heard to pour.
+ */
+internal fun Monkeys.heard(then: Monkeys): List<Pair<Cue, Int>> = listOfNotNull(
+    (Cue.MONKEYS_POURED to 0).takeIf { tip == Monkeys.TIPPED && then.tip < Monkeys.TIPPED },
+    (Cue.HOOK_CAUGHT to HALFWAY).takeIf { catches > then.catches },
+    (Cue.MONKEY_LANDED to HALFWAY).takeIf { landings > then.landings && tip == 0 },
+)
+
 /** What is heard of an alley as it glides, as `alleyHeard` in `heard.js` has it: pucks that hit each other or a wall, and one that drops into the pit, each [HALFWAY], but not the rubber cushions. */
 private fun Alley.heard(then: Alley): List<Pair<Cue, Int>> = listOfNotNull(
     Cue.BORDER_KNOCKED.takeIf { clacks > then.clacks },
@@ -203,6 +220,13 @@ private fun Pond.heard(then: Pond): List<Pair<Cue, Int>> = listOfNotNull(
     (Cue.DROP to HALFWAY).takeIf { eaten > then.eaten },
     (Cue.MARBLES_MET to HALFWAY).takeIf { strikes > then.strikes },
 )
+
+/**
+ * What is heard of a frame of ice as it glides, as `iceHeard` in `heard.js` has it: a mallet as it lands, and each block as it comes down on the table, when
+ * the frame says it did, the big one with its figure apart. Those are new whenever more have landed, be it at the same moment of the next tick.
+ */
+private fun IceTray.heard(then: IceTray): List<Pair<Cue, Int>> = listOfNotNull((Cue.ICE_STRUCK to IceTray.SWING).takeIf { strikes > then.strikes }) +
+    if (landed > then.landed) listOfNotNull(crash?.let { Cue.FIGURE_FELL to it }) + hits.map { Cue.ICE_LANDED to it } else emptyList()
 
 /**
  * How fast the fastest puck of an alley is seen to roll as [was] comes to be shown as [shown], as a part of how fast one pushed at medium speed
@@ -271,7 +295,7 @@ private fun PieceKind.heard(dice: Int): Cue? = when (this) {
     PieceKind.PIG -> Cue.PIGS_ROLLED
     PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN
     PieceKind.SPINNER, PieceKind.MAT -> Cue.WHEEL_SPUN
-    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.LENSES, PieceKind.PROP, PieceKind.WHEEL -> null
+    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MONKEYS, PieceKind.LENSES, PieceKind.PROP, PieceKind.WHEEL -> null
 }
 
 private val Sound.cue: Cue get() = when (this) {
@@ -326,7 +350,7 @@ class TableCues(private val settings: () -> CueSettings) {
     /** Follows the latest game of [games], each the links to its seats played here and empty between games, and gives its [cues], with those of its timer. What goes its own way is heard from when it is seen to set off, which is waited for with [setsOff]. */
     suspend fun follow(games: Flow<List<SeatLink>>, cues: Cues, setsOff: suspend () -> Unit = {}) = games.distinctUntilChanged().collectLatest { links ->
         // Any of several seats will do: what the others do shows in its view too. Nobody's turn is told on a phone they share, nor to one that watches
-        links.firstOrNull()?.let { follow(it, cues, own = it.seat.takeIf { links.size == 1 }, setsOff) } ?: cues.callOff()
+        links.firstOrNull()?.let { follow(it, links.drop(1), cues, own = it.seat.takeIf { links.size == 1 }, setsOff) } ?: cues.callOff()
     }
 
     /** Gives what only this phone's player hears with [cues], as a touch that plays nothing. */
@@ -346,14 +370,18 @@ class TableCues(private val settings: () -> CueSettings) {
         }
     }
 
-    private suspend fun follow(link: SeatLink, cues: Cues, own: Seat?, setsOff: suspend () -> Unit) = coroutineScope {
+    private suspend fun follow(link: SeatLink, others: List<SeatLink>, cues: Cues, own: Seat?, setsOff: suspend () -> Unit) = coroutineScope {
         // The call was taken down with the line, and a turn already told of is not told again
         if (own != null && lastShown(link)?.isTurnOf(own) == true) {
             cues.call()
         }
 
+        // What the last two snapshots of each other seat played here offered it: its link may be a snapshot ahead of this one, or behind
+        val elsewhere = others.map { other -> other.snapshots.runningFold(emptyList<Move>() to emptyList<Move>()) { (_, before), now -> before to now.moves }.stateIn(this) }
+
         launch {
             var rolled = TimeSource.Monotonic.markNow() - ROLLS
+            var offeredElsewhere = emptyList<Move>()
 
             link.snapshots.collect { now ->
                 val before = lastShown(link)
@@ -377,11 +405,12 @@ class TableCues(private val settings: () -> CueSettings) {
                     }
                 }
 
-                before?.view?.let { was ->
+                before?.let { was ->
                     // A prop may have been set going again by then, where word of several things came at once
-                    hear(beats(was, now.view)) { lastShown(link)?.view?.goings == now.view.goings }
-                    hear(later(was, now.view))
+                    hear(beats(was.view, now.view)) { lastShown(link)?.view?.goings == now.view.goings }
+                    hear(later(was.view, now.view, was.moves + offeredElsewhere))
                 }
+                offeredElsewhere = elsewhere.flatMap { it.value.toList().flatten() }
             }
         }
 
@@ -433,15 +462,19 @@ class TableCues(private val settings: () -> CueSettings) {
     private suspend fun remind(link: SeatLink, seat: Seat, cues: Cues) {
         // The wait starts again when the seat is offered moves afresh or a prop does more, which its player watches, and not whenever another seat moves
         val waitedOnSince = link.snapshots.map { now -> (now.offeredSince to now.view.goings).takeIf { now.isTurnOf(seat) && now.hold == null } }.distinctUntilChanged()
+        // As it does whenever what the seat holds moves, which is its player at play
+        val held = link.snapshots.map { now -> now.moves.filterIsInstance<Move.Hold>().map { now.view.pile(it.pile)?.pieces } }.distinctUntilChanged()
 
         waitedOnSince.collectLatest { since ->
             val interval = settings().reminder
 
             if (since != null && interval != null) {
                 cues.stayAwake {
-                    while (true) {
-                        delay(interval)
-                        cues.give(Cue.YOUR_TURN, isReminder = true)
+                    held.collectLatest {
+                        while (true) {
+                            delay(interval)
+                            cues.give(Cue.YOUR_TURN, isReminder = true)
+                        }
                     }
                 }
             }

@@ -5,6 +5,7 @@ import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Moves and views as they cross a line. A change here is a change every app already out there has to follow. */
@@ -42,6 +43,10 @@ class TableWireTest {
             Move.Press(PileId("lenses"), button = 4) to """{"type":"press","pile":{"name":"lenses"},"button":4}""",
             Move.Tilt(PileId("board", Seat(1))) to """{"type":"tilt","pile":{"name":"board","seat":1}}""",
             Move.Tilt(PileId("board", Seat(1)), aside = 250, ahead = -1000) to """{"type":"tilt","pile":{"name":"board","seat":1},"aside":250,"ahead":-1000}""",
+            Move.Strike(PileId("tray"), 4) to """{"type":"strike","pile":{"name":"tray"},"position":4}""",
+            Move.Strike(PileId("tray"), 4, x = 3480, y = 510, fast = 2600) to """{"type":"strike","pile":{"name":"tray"},"position":4,"x":3480,"y":510,"fast":2600}""",
+            Move.Hold(PileId("toy")) to """{"type":"hold","pile":{"name":"toy"}}""",
+            Move.Hold(PileId("toy"), Monkeys(listOf(Monkeys.Monkey(450, 300)), kept = 0)) to """{"type":"hold","pile":{"name":"toy"},"held":{"type":"monkeys","monkeys":[{"x":450,"y":300}],"kept":0}}""",
             Move.Point(Seat(1)) to """{"type":"point","seat":1}""",
             Move.Write("Guess", 2, 5) to """{"type":"write","word":"Guess","least":2,"most":5}""",
             Move.Write("Guess", 2, 5, spaced = true, text = "A B") to """{"type":"write","word":"Guess","least":2,"most":5,"spaced":true,"text":"A B"}""",
@@ -354,6 +359,14 @@ class TableWireTest {
     }
 
     @Test
+    fun anIceTrayIsWrittenLikeThis() {
+        assertEquals("""{"type":"iceTray"}""", written(IceTray()))
+        assertEquals("""{"type":"iceTray","target":7,"strikes":3,"x":2480,"y":510,"hits":[12,40],"crash":58,"landed":9}""", written(IceTray(target = 7, strikes = 3, x = 2480, y = 510, hits = listOf(12, 40), crash = 58, landed = 9)))
+        assertEquals("""{"type":"iceBlock","x":500,"y":5500}""", written(IceBlock(500, 5500)))
+        assertEquals("""{"type":"iceBlock","x":3000,"y":3000,"down":212,"tip":-35,"isBig":true}""", written(IceBlock(3000, 3000, down = 212, tip = -35, isBig = true)))
+    }
+
+    @Test
     fun aDeskIsWrittenLikeThis() {
         assertEquals("""{"type":"desk","near":1,"ball":{"x":-30,"y":700,"z":32,"turned":45}}""", written(Desk(Seat(1), Desk.Football(-30, 700, 32, turned = 45))))
         assertEquals("""{"type":"desk","near":0,"ball":{"x":0,"y":4000,"z":385,"tipped":57,"rolled":-9},"isGoal":true}""", written(Desk(Seat(0), Desk.Football(0, 4000, 385, tipped = 57, rolled = -9), isGoal = true)))
@@ -363,6 +376,20 @@ class TableWireTest {
     fun aMazeIsWrittenLikeThis() {
         assertEquals("""{"type":"maze","x":1520,"y":2180}""", written(Maze(1520, 2180)))
         assertEquals("""{"type":"maze","x":810,"y":1850,"hole":3,"knocks":4,"round":2}""", written(Maze(810, 1850, hole = 3, knocks = 4, round = 2)))
+    }
+
+    @Test
+    fun monkeysAreWrittenLikeThis() {
+        val lying = Monkeys(listOf(Monkeys.Monkey(450, 300, turn = -200)))
+        val hanging = Monkeys.Monkey(45_000, 130_000, 72_900, link = 1, by = 1, lip = 50, dx = -120, dy = 4, spin = 90)
+        val held = Monkeys(listOf(hanging, Monkeys.Monkey(60_000, 30_000, link = 2, floor = 31_000), Monkeys.Monkey(70_000, 90_000, floor = 0)), Monkeys.Hand(52_000, 148_000, dx = 30), tip = 90_000, catches = 2, landings = 3, hangs = 12)
+
+        assertEquals("""{"type":"monkeys","monkeys":[{"x":450,"y":300,"turn":-200}]}""", written(lying))
+        assertEquals(
+            """{"type":"monkeys","monkeys":[{"x":45000,"y":130000,"turn":72900,"link":1,"by":1,"lip":50,"dx":-120,"dy":4,"spin":90},{"x":60000,"y":30000,"link":2,"floor":31000},{"x":70000,"y":90000,"floor":0}],"hand":{"x":52000,"y":148000,"dx":30},"tip":90000,"catches":2,"landings":3,"hangs":12}""",
+            written(held),
+        )
+        assertEquals("""{"type":"monkeys","monkeys":[],"kept":0}""", written(Monkeys(emptyList(), kept = 0)))
     }
 
     @Test
@@ -541,6 +568,14 @@ class TableWireTest {
 
         assertEquals(listOf(true, true, false, false), listOf(-1000 to 1000, 0 to -300, 1001 to 0, 0 to -1001).map { (aside, ahead) -> offered.covers(Move.Tilt(PileId("board", Seat(0)), aside, ahead)) })
         assertFalse(offered.covers(Move.Tilt(PileId("board", Seat(1)), 100, 0)))
+    }
+
+    @Test
+    fun aHoldIsOfItsPileWhateverIsHeldThere() {
+        val offered = Move.Hold(PileId("toy"))
+
+        assertTrue(offered.covers(Move.Hold(PileId("toy"), Monkeys(emptyList()))))
+        assertFalse(offered.covers(Move.Hold(PileId("heap"))))
     }
 
     @Test

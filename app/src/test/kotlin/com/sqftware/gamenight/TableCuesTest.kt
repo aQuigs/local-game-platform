@@ -24,8 +24,10 @@ import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.DiscSize
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Flap
+import com.sqftware.gamenight.table.IceTray
 import com.sqftware.gamenight.table.Lenses
 import com.sqftware.gamenight.table.Maze
+import com.sqftware.gamenight.table.Monkeys
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Orb
@@ -116,6 +118,8 @@ private fun lenses(vararg signals: Int, isBuzzing: Boolean = false) = shown().co
 private fun alley(vararg pucks: Alley.Puck, clacks: Int = 0, bumps: Int = 0, knocks: Int = 0, drops: Int = 0) = shown().copy(
     view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Alley(pucks.toList(), clacks = clacks, bumps = bumps, knocks = knocks, drops = drops)), kind = PieceKind.ALLEY))),
 )
+
+private fun ice(tray: IceTray) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(tray), kind = PieceKind.ICE_TRAY))))
 
 /** A board with a pawn and a [tower] on it, or if that is out with its keypad, once it has done so many [things], while a seat has so many [keys]. */
 private fun towered(tower: Tower, things: Int, keys: Int = 1): Snapshot {
@@ -236,6 +240,37 @@ class CueTest {
         assertHeardGliding(maze(x = 900, hole = 3, knocks = 2), maze(round = 1))
         assertHeardGliding(maze(x = 900), maze(round = 1))
         assertHeardGliding(maze(round = 1), maze(x = 50, round = 1), Cue.ROLLING to 0)
+    }
+
+    @Test
+    fun aFrameOfIceIsHeardAsAMalletLandsAndAsEachBlockComesDownOnTheTable() {
+        val struck = IceTray(strikes = 1, x = 500, y = 500)
+        val landed = struck.copy(hits = listOf(12), landed = 1)
+
+        assertHeardGliding(ice(IceTray()), ice(struck), Cue.ICE_STRUCK to 240)
+        assertHeardGliding(ice(struck), ice(struck.copy(hits = listOf(12, 40), landed = 2)), Cue.ICE_LANDED to 12, Cue.ICE_LANDED to 40)
+        assertHeardGliding(ice(struck), ice(struck.copy(hits = listOf(12), crash = 30, landed = 2)), Cue.FIGURE_FELL to 30, Cue.ICE_LANDED to 12)
+        // Another at the same moment of the next tick is heard too, but none again while no more have landed
+        assertHeardGliding(ice(landed), ice(landed.copy(landed = 2)), Cue.ICE_LANDED to 12)
+        assertHeardGliding(ice(landed), ice(landed))
+    }
+
+    @Test
+    fun monkeysAreHeardAsTheirBarrelStartsToPourAsAHookCatchesAndAsOneLandsButForThoseItPours() {
+        fun toy(x: Int = 1000, catches: Int = 0, landings: Int = 0, tip: Int = 0) = shown().copy(
+            view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Monkeys(listOf(Monkeys.Monkey(x, 300)), tip = tip, catches = catches, landings = landings)), kind = PieceKind.MONKEYS))),
+        )
+
+        assertHeardGliding(toy(), toy(x = 1100))
+        assertHeardGliding(toy(), toy(catches = 1), Cue.HOOK_CAUGHT to 33)
+        assertHeardGliding(toy(), toy(landings = 2), Cue.MONKEY_LANDED to 33)
+        assertHeardGliding(toy(tip = 144_000), toy(tip = Monkeys.TIPPED), Cue.MONKEYS_POURED to 0)
+        assertHeardGliding(toy(tip = Monkeys.TIPPED), toy(landings = 1, tip = Monkeys.TIPPED))
+        assertHeardGliding(toy(tip = Monkeys.TIPPED), toy(landings = 1, tip = 80_000))
+
+        // Whoever was offered to hold them hears their own screen, which moves them, to the last of what they did there, and from then on the views again
+        assertEquals(emptyList<Pair<Cue, Int>>(), later(toy().view, toy(catches = 1, landings = 1).view, listOf(Move.Hold(pile))))
+        assertEquals(listOf(Cue.MONKEY_LANDED to 33), later(toy().view, toy(landings = 1).view, listOf(Move.Hold(PileId("other")))))
     }
 
     @Test
@@ -709,6 +744,26 @@ class TableCuesTest {
         show(link, shown("7H 8H", over = true))
 
         assertEquals(listOf(Cue.YOUR_TURN), cues.feltInSight)
+    }
+
+    @Test
+    fun nobodyIsRemindedWhileWhatTheyHoldMoves() = runTest {
+        settings = CueSettings(reminder = 20.seconds)
+        val link = WrittenLink()
+        fun held(x: Int) = shown(mine = true).copy(
+            view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Monkeys(listOf(Monkeys.Monkey(x, 300)))), kind = PieceKind.MONKEYS))),
+            moves = listOf(Move.Hold(pile)),
+        )
+        follow(link)
+
+        repeat(4) {
+            show(link, held(1000 * it))
+            wait(15)
+        }
+        assertEquals("while it moves", emptyList<Cue>(), cues.feltInSight)
+
+        wait(5)
+        assertEquals("once it has lain as long", listOf(Cue.YOUR_TURN), cues.feltInSight)
     }
 
     @Test

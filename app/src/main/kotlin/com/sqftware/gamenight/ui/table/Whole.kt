@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +24,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
@@ -43,12 +46,12 @@ import kotlin.math.sin
 /** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. One that [isAsWide] takes all the width, however little its height. */
 internal class Whole(val aspect: Float, val share: Float = 1f, val isAsWide: Boolean = false, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
 
-internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.MAT, PieceKind.LENSES, PieceKind.TRAY)
+internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MAT, PieceKind.MONKEYS, PieceKind.LENSES, PieceKind.TRAY)
 
 /** Whether what is in a pile of these moves many times a second, so that it is drawn by itself from the newest snapshot, in all the height there is. */
 internal val PieceKind.isLive: Boolean get() = this in Live
 
-private val Live = setOf(PieceKind.POND, PieceKind.TUBE, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.MAT, PieceKind.LENSES)
+private val Live = setOf(PieceKind.POND, PieceKind.TUBE, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MAT, PieceKind.LENSES, PieceKind.MONKEYS)
 
 /** How long what is in one takes to get to where it is now, which is as long as until it is somewhere else. */
 internal const val GLIDE_MILLIS = 66
@@ -110,6 +113,18 @@ internal fun Modifier.onEachDown(action: (Offset) -> Unit) = pointerInput(Unit) 
     awaitPointerEventScope { while (true) awaitPointerEvent().changes.firstOrNull { it.changedToDown() }?.let { action(it.position / size.width.toFloat()) } }
 }
 
+/** The times and places, as [at] has them, of a finger from where it came [down] to where it was lifted, or null if it was taken away instead. */
+internal suspend fun AwaitPointerEventScope.trailOf(down: PointerInputChange, at: (PointerInputChange) -> Offset): List<Pair<Long, Offset>>? {
+    val trail = mutableListOf(down.uptimeMillis to at(down))
+    val isLifted = drag(down.id) {
+        it.consume()
+        trail += it.uptimeMillis to at(it)
+    }
+
+    currentEvent.changes.firstOrNull { it.id == down.id }?.let { trail += it.uptimeMillis to at(it) }
+    return trail.takeIf { isLifted }
+}
+
 /** How long the end of a flick is, in milliseconds, which is as fast as the whole of it. */
 internal const val FLICK_END = 90
 
@@ -166,8 +181,10 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here
         PieceKind.RING -> RingBoard
         PieceKind.MAZE -> mazes
         PieceKind.ALLEY -> AlleyBoard
+        PieceKind.ICE_TRAY -> IceTrayBoard
         PieceKind.MAT -> MatBoard
         PieceKind.LENSES -> LensesBoard
+        PieceKind.MONKEYS -> MonkeysBoard
         PieceKind.PAD -> pads
         PieceKind.WORD_CARD -> WordCardWhole
         PieceKind.STRIP -> paperStrips(pieces.size)

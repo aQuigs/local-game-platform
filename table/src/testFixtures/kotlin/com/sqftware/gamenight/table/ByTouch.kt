@@ -21,6 +21,8 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
         is Move.Press -> listOf(move, move.copy(isHard = !move.isHard))
         is Move.Shoot -> listOf(move.copy(fast = Move.Flick.SLOWEST), move.copy(toward = Move.Shoot.AROUND - 1, fast = Move.Flick.FASTEST, from = move.from?.let { Move.Shoot.ALONG - 1 }))
         is Move.Tilt -> listOf(move, move.copy(aside = -Move.Tilt.MOST, ahead = Move.Tilt.MOST))
+        is Move.Strike -> listOf(move.copy(fast = Move.Flick.SLOWEST), move.copy(x = Move.Strike.FARTHEST, y = Move.Strike.FARTHEST, fast = Move.Flick.FASTEST))
+        is Move.Hold -> listOf(move, move.copy(held = view.pile(move.pile)?.pieces?.firstOrNull()))
         else -> listOf(move)
     }
 
@@ -40,7 +42,9 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
         is Move.Press -> untouched.presses.any { it.covers(move) }
         is Move.Shoot -> untouched.shoot?.covers(move) == true
         is Move.Tilt -> untouched.tilt?.covers(move) == true
+        is Move.Strike -> untouched.strikes.any { it.covers(move) }
         is Move.Touch -> move in untouched.spots
+        is Move.Hold -> untouched.hold?.covers(move) == true
         is Move.Write -> move == Offer(view, moves, chosen = move).written
     }
 

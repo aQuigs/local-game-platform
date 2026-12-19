@@ -14,11 +14,13 @@ fun TableView.atOnce(move: Move): AtOnce? = when (move) {
     is Move.Swap -> swapped(move)
     // Made as one of its plays
     is Move.Arrange -> null
-    is Move.Flip, is Move.Say, is Move.Roll, is Move.Flick, is Move.Press, is Move.Shoot, is Move.Score, is Move.Point, is Move.Write, is Move.Use -> null
+    is Move.Flip, is Move.Say, is Move.Roll, is Move.Flick, is Move.Press, is Move.Shoot, is Move.Strike, is Move.Score, is Move.Point, is Move.Write, is Move.Use -> null
     // Its board leans by its player's own hand alone, which would only lag the host's answer if it were shown ahead of that
     is Move.Tilt -> null
     // The finger on the glass is where it went already
     is Move.Touch -> null
+    // Its holder's own screen moves what is held, and shows that by itself
+    is Move.Hold -> null
 }
 
 private fun TableView.unhidden(id: PileId): PileView? = pile(id)?.takeIf { it.secret.isEmpty() }

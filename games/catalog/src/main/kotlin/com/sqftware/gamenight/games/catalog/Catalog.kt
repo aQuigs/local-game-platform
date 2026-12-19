@@ -6,6 +6,7 @@ import com.sqftware.gamenight.games.baccarat.Baccarat
 import com.sqftware.gamenight.games.backgammon.Backgammon
 import com.sqftware.gamenight.games.balderdash.Balderdash
 import com.sqftware.gamenight.games.bananagrams.Bananagrams
+import com.sqftware.gamenight.games.barrelofmonkeys.BarrelOfMonkeys
 import com.sqftware.gamenight.games.battleship.Battleship
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.blackjack.Spanish21
@@ -32,6 +33,7 @@ import com.sqftware.gamenight.games.darktower.DarkTower
 import com.sqftware.gamenight.games.dealornodeal.DealOrNoDeal
 import com.sqftware.gamenight.games.dicejiujitsu.DiceJiuJitsu
 import com.sqftware.gamenight.games.dominoes.Dominoes
+import com.sqftware.gamenight.games.dontbreaktheice.DontBreakTheIce
 import com.sqftware.gamenight.games.dontwakedaddy.DontWakeDaddy
 import com.sqftware.gamenight.games.doodlebluff.DoodleBluff
 import com.sqftware.gamenight.games.dotsandboxes.DotsAndBoxes
@@ -127,6 +129,7 @@ val Catalog: List<Game<*>> = listOf(
     Backgammon,
     Balderdash,
     Bananagrams,
+    BarrelOfMonkeys,
     Battleship,
     Blackjack,
     Boggle,
@@ -152,6 +155,7 @@ val Catalog: List<Game<*>> = listOf(
     DealOrNoDeal,
     DiceJiuJitsu,
     Dominoes,
+    DontBreakTheIce,
     DontWakeDaddy,
     DoodleBluff,
     DotsAndBoxes,

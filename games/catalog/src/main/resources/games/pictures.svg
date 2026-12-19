@@ -89,6 +89,17 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#1e1b16" stroke-width="3" d="M11 13V23M11 13H15.500Q18.500 13 18.500 15.500Q18.500 18 15.500 18H11M15.500 18Q19.500 18 19.500 20.500Q19.500 23 15.500 23H11M29 23L33 13L37 23M30.500 20H35.500M11 40L15 32L19 40M12.500 37.500H17.500"/>
     </symbol>
 
+    <symbol id="BarrelofMonkeys" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#ffd21f" stroke="#1e1b16" d="M8 13Q22 8 36 13Q41 34 36 55Q22 60 8 55Q3 34 8 13Z"/>
+        <path fill="none" stroke="#b98c00" stroke-width="1.6" d="M6.5 22Q22 18 37.500 22M6.500 46Q22 50 37.500 46"/>
+        <path fill="#fbfaf3" stroke="#1e1b16" stroke-width="1.4" d="M11 27H33V41H11Z"/>
+        <path fill="none" stroke="#d7261e" stroke-width="2.4" d="M15 31.500H29M15 36.500H29"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="7" d="M43 12Q46 4 53 6Q60 9 55 19Q50 27 52 33M52 33Q56 42 50 50Q45 56 41 50"/>
+        <path fill="none" stroke="#d7261e" stroke-width="4" d="M43 12Q46 4 53 6Q60 9 55 19Q50 27 52 33M52 33Q56 42 50 50Q45 56 41 50"/>
+        <path fill="#d7261e" stroke="#1e1b16" stroke-width="1.6" d="M45 31A6.500 6.500 0 1 1 58 31A6.500 6.500 0 1 1 45 31Z"/>
+        <path fill="#1e1b16" stroke="none" d="M48.400 29.500A1.200 1.200 0 1 1 50.800 29.500A1.200 1.200 0 1 1 48.400 29.500ZM52.600 29.500A1.200 1.200 0 1 1 55 29.500A1.200 1.200 0 1 1 52.600 29.500Z"/>
+    </symbol>
+
     <symbol id="Battleship" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#2f86c8" stroke="#1e1b16" d="M4 46L60 46L60 56Q60 60 56 60L8 60Q4 60 4 56Z"/>
         <path fill="#9ba4ae" stroke="#1e1b16" d="M5 38L59 38L53 49L12 49Z"/>
@@ -318,6 +329,19 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#8d8778" stroke-width="1.4" d="M12.9 32.7L29.1 29.3"/>
         <path fill="#1f3485" stroke="none" d="M16.5 20.2C16.2 19 17 17.8 18.2 17.6C19.3 17.3 20.5 18.1 20.8 19.3C21 20.5 20.2 21.7 19.1 21.9C17.9 22.2 16.7 21.4 16.5 20.2ZM23.2 24.6C23 23.4 23.7 22.2 24.9 22C26.1 21.7 27.3 22.5 27.5 23.7C27.8 24.9 27 26 25.8 26.3C24.7 26.5 23.5 25.8 23.2 24.6ZM12.1 27C11.8 25.8 12.6 24.6 13.8 24.4C14.9 24.1 16.1 24.9 16.4 26.1C16.6 27.2 15.8 28.4 14.7 28.7C13.5 28.9 12.3 28.1 12.1 27ZM20.8 13.4C20.6 12.3 21.4 11.1 22.5 10.8C23.7 10.6 24.9 11.4 25.2 12.5C25.4 13.7 24.6 14.9 23.5 15.1C22.3 15.4 21.1 14.6 20.8 13.4ZM9.7 15.8C9.4 14.6 10.2 13.5 11.4 13.2C12.6 13 13.8 13.7 14 14.9C14.2 16.1 13.5 17.3 12.3 17.5C11.1 17.8 9.9 17 9.7 15.8Z"/>
         <path fill="#947407" stroke="none" d="M28 47.1C27.8 45.9 28.5 44.7 29.7 44.5C30.9 44.2 32.1 45 32.3 46.2C32.6 47.4 31.8 48.5 30.6 48.8C29.4 49 28.2 48.3 28 47.1ZM16.8 49.5C16.6 48.3 17.4 47.1 18.5 46.9C19.7 46.6 20.9 47.4 21.2 48.6C21.4 49.7 20.6 50.9 19.5 51.2C18.3 51.4 17.1 50.6 16.8 49.5ZM25.6 35.9C25.4 34.8 26.2 33.6 27.3 33.3C28.5 33.1 29.7 33.9 29.9 35C30.2 36.2 29.4 37.4 28.2 37.6C27.1 37.9 25.9 37.1 25.6 35.9ZM14.5 38.3C14.2 37.1 15 36 16.2 35.7C17.3 35.5 18.5 36.2 18.8 37.4C19 38.6 18.3 39.8 17.1 40C15.9 40.3 14.7 39.5 14.5 38.3ZM26.8 41.5C26.6 40.3 27.3 39.2 28.5 38.9C29.7 38.7 30.9 39.4 31.1 40.6C31.4 41.8 30.6 43 29.4 43.2C28.3 43.5 27.1 42.7 26.8 41.5ZM15.7 43.9C15.4 42.7 16.2 41.5 17.4 41.3C18.5 41 19.7 41.8 20 43C20.2 44.2 19.4 45.3 18.3 45.6C17.1 45.8 15.9 45.1 15.7 43.9Z"/>
+    </symbol>
+
+    <symbol id="DontBreaktheIce" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#1a86dc" stroke="#1e1b16" d="M9 5L55 5Q59 5 59 9L59 55Q59 59 55 59L9 59Q5 59 5 55L5 9Q5 5 9 5Z"/>
+        <path fill="#f4f7fa" stroke="#1e1b16" d="M11 11L53 11L53 53L11 53Z"/>
+        <path fill="#0f4f8a" stroke="none" d="M18 18L25 18L25 25L18 25ZM39 32L46 32L46 39L39 39ZM11 39L18 39L18 46L11 46Z"/>
+        <path fill="none" stroke="#8ea6ba" stroke-width="1" d="M18 11L18 53M25 11L25 53M39 11L39 53M46 11L46 53M32 11L32 25M32 39L32 53M11 18L53 18M11 25L53 25M11 39L53 39M11 46L53 46M11 32L25 32M39 32L53 32"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="3.8" d="M28.6 31.8L24.5 29.6M35.4 31.8L39.5 29.6"/>
+        <path fill="none" stroke="#de241c" stroke-width="1.8" d="M28.6 31.8L24.5 29.6M35.4 31.8L39.5 29.6"/>
+        <path fill="#de241c" stroke="#1e1b16" stroke-width="1.4" d="M29 26.5A3 3 0 1 0 35 26.5A3 3 0 1 0 29 26.5ZM28.6 30.5L35.4 30.5L36.4 37.5L27.6 37.5Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="5" d="M58 3L48 18.5"/>
+        <path fill="none" stroke="#fac81e" stroke-width="2.6" d="M58 3L48 18.5"/>
+        <path fill="#fac81e" stroke="#1e1b16" stroke-width="1.4" d="M43.5 20A4 2.6 0 1 0 51.5 20A4 2.6 0 1 0 43.5 20Z"/>
     </symbol>
 
     <symbol id="DontWakeDaddy" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

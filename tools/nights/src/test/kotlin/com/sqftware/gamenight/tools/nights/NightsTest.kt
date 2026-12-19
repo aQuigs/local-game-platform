@@ -34,8 +34,8 @@ class NightsTest {
 
     @Test
     fun aNightPlaysTheSameEveryTime() {
-        // One that is over in a moment
-        val night = 116_495L
+        // One that is over in a moment, and the first, since which game a later one plays changes as games are added
+        val night = 1L
 
         val (once, again) = List(2) { Night(night, Shuffled(Random(night))).play() }
 

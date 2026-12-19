@@ -2,7 +2,6 @@ package com.sqftware.gamenight.ui.table
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
@@ -155,17 +154,7 @@ private fun Flicked(table: PileView, ui: TableUi, touches: Touches, modifier: Mo
                     fun PointerInputChange.at() = position * (ACROSS / size.width)
 
                     val down = awaitFirstDown()
-                    if (!canFlick(down.at())) return@awaitEachGesture
-
-                    val trail = mutableListOf(down.uptimeMillis to down.at())
-                    val isLifted = drag(down.id) {
-                        it.consume()
-                        trail += it.uptimeMillis to it.at()
-                    }
-                    if (!isLifted) return@awaitEachGesture
-
-                    currentEvent.changes.firstOrNull { it.id == down.id }?.let { trail += it.uptimeMillis to it.at() }
-                    onFlick(flicked(trail))
+                    if (canFlick(down.at())) trailOf(down) { it.at() }?.let { onFlick(flicked(it)) }
                 }
             }
             .graphicsLayer { clip = true }

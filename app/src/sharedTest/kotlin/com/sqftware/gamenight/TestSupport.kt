@@ -84,6 +84,7 @@ import com.sqftware.gamenight.ui.table.pieceTag
 import com.sqftware.gamenight.ui.table.seatTag
 import com.sqftware.gamenight.ui.table.pileTag
 import com.sqftware.gamenight.ui.table.ShooterDown
+import com.sqftware.gamenight.ui.table.iceSeenAt
 import com.sqftware.gamenight.ui.table.pressedFor
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import java.io.File
@@ -351,6 +352,13 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
             swipe(from, from + Offset(move.aside.toFloat(), -move.ahead.toFloat()) * (width / 10_000f), durationMillis = 100)
         }
 
+        // Down from where the mallet is to land, on the block it is for
+        is Move.Strike -> onNodeWithTag(pileTag(move.pile)).performTouchInput {
+            val from = iceSeenAt(move.x, move.y) * width.toFloat()
+
+            swipe(from, from + Offset(0f, move.fast * (width / 1000f) * 0.05f), durationMillis = 50)
+        }
+
         // Hard as for TalkBack, since a finger presses hard only on its seat's own button, which the move does not tell
         is Move.Press -> if (move.isHard) onNodeWithTag(pileTag(move.pile)).performSemanticsAction(SemanticsActions.OnClick) else touchPile(move.pile)
         // Pressed and held until it is sent, as on a phone that cannot tell how it is held
@@ -358,6 +366,13 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
             performTouchInput { down(pressedFor(move, visibleSize.toSize())) }
             mainClock.advanceTimeBy(200)
             performTouchInput { up() }
+        }
+
+        // Pressed for a few ticks of what is held there, which its screen moves by itself, then lifted: as one gesture, since a screen that holds is never idle
+        is Move.Hold -> onNodeWithTag(pileTag(move.pile)).performTouchInput {
+            down(center)
+            advanceEventTime(200)
+            up()
         }
 
         is Move.Say -> {

@@ -11,8 +11,6 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.table.legalMoves
-import com.sqftware.gamenight.table.offered
 import com.sqftware.gamenight.table.prompted
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -22,10 +20,13 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
 
 /** One state of a game being watched, and the move that led to it from the one [before]. */
-internal class Step<S>(val deal: Deal<S>, val version: Int, val state: S, val seat: Seat?, val move: Move?, val before: Step<S>?)
+internal class Step<S>(val deal: Deal<S>, val version: Int, val state: S, val seat: Seat?, val move: Move?, val before: Step<S>?) {
+    /** What happens to it by itself, worked out once for its match and for all that the phones are held against, since that may be a lot of work. */
+    val onward: S? by lazy { deal.game.onward(state) }
+}
 
 /** One game dealt, and every state the table has been in since, for a test to hold what the phones are told against. */
-internal class Deal<S>(private val game: Game<S>, players: Int) {
+internal class Deal<S>(val game: Game<S>, players: Int) {
     private val steps = ConcurrentHashMap<Int, Step<S>>()
     private val watchedAt = Checkpointed<TableView> { version, before -> watched(seats.map { seen(version, it) }, before) }
 
@@ -36,7 +37,7 @@ internal class Deal<S>(private val game: Game<S>, players: Int) {
         val mover = step.seat.takeUnless { step.move?.isOngoing == true }
 
         seats.associateWith { seat ->
-            val choices = game.offered(step.state, seat)
+            val choices = offering(step, seat)
             val moves = choices.map { it.move }
             val was = before?.get(seat)
 
@@ -76,7 +77,10 @@ internal class Deal<S>(private val game: Game<S>, players: Int) {
     /** Who made the move to [version], and the move. */
     fun moveTo(version: Int): Pair<Seat, Move>? = steps[version]?.let { step -> step.seat?.let { it to step.move!! } }
 
-    fun offered(version: Int, seat: Seat): List<Move> = game.legalMoves(steps.getValue(version).state, seat)
+    /** What a match would have [seat] choose from at [step]. */
+    private fun offering(step: Step<S>, seat: Seat) = if (game.outcome(step.state) == null && step.onward == null) game.choices(step.state, seat) else emptyList()
+
+    fun offered(version: Int, seat: Seat): List<Move> = offering(steps.getValue(version), seat).map { it.move }
 
     fun snapshot(version: Int, seat: Seat): Snapshot? = steps[version]?.let { step ->
         val seen = seen(version, seat)
@@ -194,7 +198,7 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
         Step(state.deal, state.version, game.clocked(state.state, seat, took), state.seat, state.move, state.before)
 
     override fun onward(state: Step<S>) =
-        game.onward(state.state)?.let { Step(state.deal, state.version + 1, it, seat = null, move = null, before = state) }
+        state.onward?.let { Step(state.deal, state.version + 1, it, seat = null, move = null, before = state) }
 
     // At once, where a timer is run by the night
     override fun pause(state: Step<S>) = Duration.ZERO
