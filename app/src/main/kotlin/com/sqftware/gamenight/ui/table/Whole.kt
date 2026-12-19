@@ -36,6 +36,11 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -43,12 +48,12 @@ import kotlin.math.sin
 /** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. One that [isAsWide] takes all the width, however little its height. */
 internal class Whole(val aspect: Float, val share: Float = 1f, val isAsWide: Boolean = false, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
 
-internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.MAT, PieceKind.LENSES, PieceKind.TRAY)
+internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.MAT, PieceKind.MONKEYS, PieceKind.LENSES, PieceKind.TRAY)
 
 /** Whether what is in a pile of these moves many times a second, so that it is drawn by itself from the newest snapshot, in all the height there is. */
 internal val PieceKind.isLive: Boolean get() = this in Live
 
-private val Live = setOf(PieceKind.POND, PieceKind.TUBE, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.MAT, PieceKind.LENSES)
+private val Live = setOf(PieceKind.POND, PieceKind.TUBE, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.MAT, PieceKind.LENSES, PieceKind.MONKEYS)
 
 /** How long what is in one takes to get to where it is now, which is as long as until it is somewhere else. */
 internal const val GLIDE_MILLIS = 66
@@ -140,6 +145,32 @@ internal fun <T> gliding(to: T, millis: Int = GLIDE_MILLIS, easing: Easing = Lin
 }
 
 /**
+ * What a player goes on doing is sent at most once in so many milliseconds, which is as often as a host steps what that moves, and while it
+ * stays the same so many times more, so long apart, for one lost on the way, as `ongoing` in the page's live.js has it.
+ */
+internal const val SEND_MILLIS = 50L
+private const val AGAIN = 2
+private const val RESEND = 1000L
+
+/** Has [send] what is [wanted] as this starts, and then each time it [isNew] against what was last sent. */
+internal suspend fun <T : Any> sendOngoing(wanted: Flow<T>, isNew: (want: T, sent: T?) -> Boolean = { want, sent -> want != sent }, send: (T) -> Unit): Nothing {
+    var sent: T? = null
+    var again = 0
+
+    while (true) {
+        val last = sent
+        val changed = wanted.filter { isNew(it, last) }
+        val new = if (again > 0) withTimeoutOrNull(RESEND - SEND_MILLIS) { changed.first() } else changed.first()
+        val now = new ?: checkNotNull(last)
+
+        send(now)
+        again = if (new != null) AGAIN else again - 1
+        sent = now
+        delay(SEND_MILLIS)
+    }
+}
+
+/**
  * How [all] the piles that are drawn whole share a place so wide and at most so high: side by side where it is much wider than high, or else one over another.
  * A seat played [here] has its own maze drawn larger.
  */
@@ -168,6 +199,7 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here
         PieceKind.ALLEY -> AlleyBoard
         PieceKind.MAT -> MatBoard
         PieceKind.LENSES -> LensesBoard
+        PieceKind.MONKEYS -> MonkeysBoard
         PieceKind.PAD -> pads
         PieceKind.WORD_CARD -> WordCardWhole
         PieceKind.STRIP -> paperStrips(pieces.size)

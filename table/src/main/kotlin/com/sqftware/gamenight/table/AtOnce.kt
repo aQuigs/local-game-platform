@@ -19,6 +19,8 @@ fun TableView.atOnce(move: Move): AtOnce? = when (move) {
     is Move.Tilt -> null
     // The finger on the glass is where it went already
     is Move.Touch -> null
+    // What it carries swings as only the host can tell, and its screen keeps that under the finger by itself
+    is Move.Hold -> null
 }
 
 private fun TableView.unhidden(id: PileId): PileView? = pile(id)?.takeIf { it.secret.isEmpty() }

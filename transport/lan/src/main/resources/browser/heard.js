@@ -176,7 +176,7 @@ export function later(was, shown) {
     const [were, are] = [before, now].map(({ piles }) => piles.flatMap(({ pieces }) => pieces).filter((piece) => piece?.type === 'tube'));
     const struck = are.filter((tube) => !were.some((one) => write(one) === write(tube))).flatMap((tube) => tube.hits ?? []);
 
-    const gliding = Object.entries({ alley: alleyHeard, ring: ringHeard, maze: mazeHeard, pond: pondHeard }).flatMap(([type, heard]) => wholes(type, before, now).flatMap(([then, it]) => heard(then, it)));
+    const gliding = Object.entries({ alley: alleyHeard, ring: ringHeard, maze: mazeHeard, pond: pondHeard, monkeys: monkeysHeard }).flatMap(([type, heard]) => wholes(type, before, now).flatMap(([then, it]) => heard(then, it)));
 
     return [...struck.map((at) => ['MARBLE_STRUCK', at]), ...(paid(before, now).length > 0 ? [['CHIPS_MOVED', GOES_ON]] : []), ...new Map(gliding.map((it) => [it.join(), it])).values(),
         ...wholes('lenses', before, now).filter(([then, lenses]) => lenses.isBuzzing && !then.isBuzzing).map(() => ['RAZZ', 0])];
@@ -273,6 +273,19 @@ function pondHeard(then, pond) {
         pond.eaten > (then.eaten ?? 0) && ['DROP', HALFWAY],
         pond.strikes > (then.strikes ?? 0) && ['MARBLES_MET', HALFWAY],
     ].filter(Boolean);
+}
+
+// How far a barrel of monkeys is tipped to pour, as in Monkeys.kt
+const TIPPED = 1600;
+
+/**
+ * What is heard of a barrel of monkeys as it glides, as the app's `heard` of one: the barrel once it is tipped all the way, which pours them out, and a hook
+ * that catches or a monkey that lands `HALFWAY`, but for those the barrel is heard to pour.
+ */
+function monkeysHeard(then, toy) {
+    const more = (count) => (toy[count] ?? 0) > (then[count] ?? 0);
+
+    return [toy.tip === TIPPED && (then.tip ?? 0) < TIPPED && ['MONKEYS_POURED', 0], more('catches') && ['HOOK_CAUGHT', HALFWAY], more('landings') && !toy.tip && ['MONKEY_LANDED', HALFWAY]].filter(Boolean);
 }
 
 // How far the fastest puck goes from one view to the next for its roll to be heard as loud as it was recorded: Rebound's medium push of 2 m/s over a tick of 66 ms, as in the app's TableCues

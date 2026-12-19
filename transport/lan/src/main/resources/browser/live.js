@@ -11,11 +11,76 @@ export const outline = (points) => {
     return path;
 };
 
+export const clamp = (value, least, most) => Math.min(Math.max(value, least), most);
+
 /** A board seen from so many `degrees` down from level: where a point of it is seen, how near it is, the nearest the most, and where a point seen lies on its level, as the app's `Tilt`. */
 export function tilt(degrees) {
     const [sin, cos] = [Math.sin(degrees * Math.PI / 180), Math.cos(degrees * Math.PI / 180)];
 
     return { cos, seen: ([x, y, z]) => [x, -z * cos - y * sin], nearness: ([, y, z]) => z * sin - y * cos, onFloor: ([x, y]) => [x, -y / sin] };
+}
+
+// As in the app's Whole.kt: what a player goes on doing is sent at most once in so many milliseconds, and while it stays the same so many times more,
+// so long apart, for one lost on the way
+const EVERY = 50;
+const AGAIN = 2;
+const RESEND = 1000;
+
+/**
+ * What a player goes on doing, sent as the app's `sendOngoing` does: what is wanted as a way to send it is first offered, and then each time
+ * that `isNew` against what was last sent.
+ */
+export function ongoing(isNew = (want, sent) => JSON.stringify(want) !== JSON.stringify(sent)) {
+    let send;
+    let sent;
+    let wanted;
+    let waiting;
+    let healing;
+    let sentAt = -Infinity;
+    let again = 0;
+
+    function go(isAgain = false) {
+        clearTimeout(waiting);
+        clearTimeout(healing);
+        if (!send) return;
+
+        sent = wanted;
+        sentAt = performance.now();
+        send(sent);
+        again = isAgain ? again - 1 : AGAIN;
+        if (again > 0) healing = setTimeout(() => go(true), RESEND);
+    }
+
+    return {
+        /** What is wanted, while it is offered. */
+        get wanted() {
+            return send ? wanted : undefined;
+        },
+
+        /** `via` sends from now on, and what is wanted is `first` until something else is, or nothing does. */
+        offer(via, first) {
+            if (via && !send) {
+                wanted = first;
+                waiting = setTimeout(go);
+            }
+            if (!via) {
+                clearTimeout(waiting);
+                clearTimeout(healing);
+                sent = undefined;
+            }
+            send = via;
+        },
+
+        want(value) {
+            wanted = value;
+            clearTimeout(waiting);
+            if (!send || !isNew(value, sent)) return;
+
+            const wait = sentAt + EVERY - performance.now();
+            if (wait > 0) waiting = setTimeout(go, wait);
+            else go();
+        },
+    };
 }
 
 /** What `paint` draws by itself on the canvas at `selector`, and if `between` is given, on its way to where it is now from wherever it was, as that has it. */

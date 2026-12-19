@@ -2,6 +2,7 @@ package com.sqftware.gamenight.table
 
 import com.sqftware.gamenight.words.LetterGrid
 import com.sqftware.gamenight.words.WordList
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.random.Random
@@ -25,7 +26,8 @@ fun Match<*>.sensiblePlay(random: Random): Pair<Seat, Move>? = movers(random).ra
  * Where moves are hidden it now and then draws too, or it would never find out that nothing fits.
  * It flicks nearly straight ahead. It shoots nearly at the nearest marble in the ring that is no one's, from where it chooses if it may, and
  * nearly straight ahead where nobody's shot it is, as in a lag. It tilts a board as far as it goes, any way. It puts a finger down where one is
- * called, and lets go only where it has nothing else to do.
+ * called, and lets go only where it has nothing else to do. Monkeys it picks up by an arm and carries
+ * with some care, hooking the nearest that lies, but for now and then in a hurry.
  * Pieces to arrange it lays beside others from its hand, and then mostly says what that lets it, but may say anything in the end, since it never finds words. Chips it seldom takes back.
  * Late at a casino's table, it goes home.
  * It lays numbered tiles in sets, and then makes the last move there is, which is to be done. With those of Mahjong, it mostly says the first thing it can, or discards the one that goes least with the rest.
@@ -105,6 +107,7 @@ fun Snapshot.sensibleMove(random: Random): Move? {
         is Move.Press -> move.copy(isHard = random.nextBoolean())
         is Move.Shoot -> aiming(move, random)
         is Move.Tilt -> Move.Tilt(move.pile, random.nextInt(-1, 2) * Move.Tilt.MOST, random.nextInt(-1, 2) * Move.Tilt.MOST)
+        is Move.Hold -> carrying(move, random)
         else -> move?.chosen()
     }
 }
@@ -119,6 +122,38 @@ private fun Snapshot.aiming(shoot: Move.Shoot, random: Random): Move.Shoot {
     val behind = shoot.behind?.let { random.nextInt(Move.Shoot.ALONG) }
 
     return shoot.copy(toward = (toward + random.nextInt(-20, 21)).mod(Move.Shoot.AROUND), fast = random.nextInt(1_500, 4_000), from = from, behind = behind)
+}
+
+/** How far a hand that carries monkeys goes with each move at most, and how near an arm it waits for its hook to catch, in millimeters. After one of its catches in so many, it hurries. */
+private const val CARRIED = 5.0
+private const val NEAR = 1.0
+private const val HURRIES = 13
+private const val HURRIED = 5
+
+/** Where the inside of each hook of a monkey is seen, in millimeters. */
+private val Monkeys.Monkey.hooks: List<Vector> get() = Monkeys.HOOKS.map { Monkeys.seen(at, it, turn * PI / 1800, isFlat = pose == Monkeys.Pose.LYING) }
+
+/**
+ * A hand with nothing in it presses a monkey that lies, on an arm. One that holds the chain lifts whatever it has hooked, then brings the hook at
+ * the end of the chain, its lowest, down on the nearest arm that lies, ever slower, and slower the longer the chain, which swings after the hand.
+ * In a hurry, it throws its hand as far as it goes toward that arm, and back once past it, until a monkey drops: a jerk alone its next small step
+ * would take back before the chain felt it. Now and then it lets go, the sooner the shorter its chain.
+ */
+private fun Snapshot.carrying(hold: Move.Hold, random: Random): Move.Hold {
+    fun at(point: Vector) = Monkeys.held(hold, point)
+
+    val toy = view.pile(hold.pile)?.pieces?.firstOrNull() as? Monkeys ?: return hold
+    val chain = toy.monkeys.filter { it.isOfChain }
+    val arms = toy.monkeys.filter { it.pose == Monkeys.Pose.LYING }.flatMap { it.hooks }
+    val hand = toy.hand?.at ?: return at(arms.randomOrNull(random) ?: Vector.NONE)
+    if (random.nextInt(200 * chain.size * chain.size) == 0) return hold.copy(isHeld = false)
+
+    val free = chain.flatMap { it.hooks }.minByOrNull { it.y } ?: return at(hand)
+    val isHooked = chain.any { it.pose == Monkeys.Pose.HOOKED }
+    val way = if (isHooked) Vector(0.0, 3 * CARRIED) else arms.minByOrNull { (it - free).length }?.minus(free) ?: Vector.NONE
+    if (!isHooked && chain.size > 1 && toy.catches % HURRIES == HURRIED) return at(Vector(if (way.x > 0) Monkeys.WIDE.toDouble() else 0.0, hand.y))
+
+    return if (way.length < NEAR) at(hand) else at(hand + way.to(minOf(CARRIED, way.length / (3 + chain.size / 2.0))))
 }
 
 /** Mostly a piece of its hand, beside one that lies on the table if any does, and now and then one to a pile off the table. */

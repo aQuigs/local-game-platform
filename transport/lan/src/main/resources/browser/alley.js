@@ -1,6 +1,6 @@
 import { h } from './dom.js';
 import { coalesced, flicked, follow } from './drag.js';
-import { live, mix, outline, tilt } from './live.js';
+import { clamp, live, mix, outline, tilt } from './live.js';
 import { ALONG, FASTEST, SLOWEST, isSame, toward } from './offer.js';
 
 // All as in the app's AlleyBoard.kt, which says why, in millimeters across from the rib, along from the near wall and up from the floor of the alleys
@@ -31,7 +31,6 @@ const OPENING = outline([[-WIDE / 2, 0], [WIDE / 2, 0], [WIDE / 2, BACK], [0, BA
 // How many pixels to each, as in alley.webp, which is the canvas's background
 const FINE = 2.5;
 
-const clamp = (value, least, most) => Math.min(Math.max(value, least), most);
 const isBehindFoul = ([x, y]) => x > RIB && x < WIDE / 2 && y > 0 && y < FOUL;
 const holding = ([x, y]) => [clamp(x, ...ACROSS), clamp(y, ...BEHIND)];
 const thousandths = (part, whole) => clamp(Math.round(part / whole * (ALONG - 1)), 0, ALONG - 1);

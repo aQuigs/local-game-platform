@@ -84,6 +84,7 @@ import com.sqftware.gamenight.ui.table.pieceTag
 import com.sqftware.gamenight.ui.table.seatTag
 import com.sqftware.gamenight.ui.table.pileTag
 import com.sqftware.gamenight.ui.table.ShooterDown
+import com.sqftware.gamenight.ui.table.heldAt
 import com.sqftware.gamenight.ui.table.pressedFor
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import java.io.File
@@ -356,6 +357,13 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
         // Pressed and held until it is sent, as on a phone that cannot tell how it is held
         is Move.Tilt -> onNodeWithTag(pileTag(move.pile)).run {
             performTouchInput { down(pressedFor(move, visibleSize.toSize())) }
+            mainClock.advanceTimeBy(200)
+            performTouchInput { up() }
+        }
+
+        // Pressed where it holds until that is sent, then lifted, which lets go
+        is Move.Hold -> onNodeWithTag(pileTag(move.pile)).run {
+            performTouchInput { down(heldAt(move, visibleSize.toSize())) }
             mainClock.advanceTimeBy(200)
             performTouchInput { up() }
         }

@@ -376,3 +376,10 @@
 136 press button:Int=
 136 type LensPress lenses
 137 shoot behind:Int?=
+138 Monkey pose:MonkeyPose= turn:Int= x:Int y:Int
+138 MonkeyPose FALLING HANGING HOOKED LYING
+138 MonkeysHand x:Int y:Int
+138 PieceKind MONKEYS
+138 hold isHeld:Boolean= pile:PileId x:Int= y:Int=
+138 monkeys catches:Int= hand:MonkeysHand?= landings:Int= monkeys:list<Monkey> tip:Int=
+138 type Monkey MonkeysHand hold monkeys

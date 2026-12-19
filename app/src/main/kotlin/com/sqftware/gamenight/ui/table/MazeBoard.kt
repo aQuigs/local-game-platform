@@ -49,11 +49,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.ui.pieces.PictureSheet
 import com.sqftware.gamenight.ui.pieces.pictured
 import com.sqftware.gamenight.ui.pieces.put
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import kotlin.math.asin
 import kotlin.math.roundToInt
@@ -84,14 +80,8 @@ private val Reach = Offset(Maze.WIDE * PER_MM / WIDE, Maze.HIGH * PER_MM / HIGH)
 /** How far the phone is tilted for a full tilt of the board, in radians: 20 degrees, as far as a wrist turns with the screen still in sight. */
 private const val STEEPEST = 0.35f
 
-/**
- * A tilt is sent as it is first offered and once either way of it has changed by more than this, at most once in so many milliseconds, which is as
- * often as the host rolls the balls, and as it stays the same so many times more, so long apart, for one lost on the way, as in maze.js.
- */
+/** A tilt is sent once either way of it has changed by more than this, as in maze.js. */
 private const val STEP = 40
-private const val EVERY = 50L
-private const val AGAIN = 2
-private const val RESEND = 1000L
 
 private val LEVEL = 0 to 0
 
@@ -148,7 +138,7 @@ private fun Own(pile: PileView, tilt: Move.Tilt?, onTilt: (Move.Tilt) -> Unit) {
     val tilting by rememberUpdatedState(onTilt)
     // At once, by its player's own hand, while only the host can say where the ball rolls
     val leaning by wanted.collectAsState()
-    val (aside, ahead) = leaning.toList().map { animateFloatAsState(it * LEAN / Move.Tilt.MOST, tween(EVERY.toInt()), label = "lean") }
+    val (aside, ahead) = leaning.toList().map { animateFloatAsState(it * LEAN / Move.Tilt.MOST, tween(SEND_MILLIS.toInt()), label = "lean") }
 
     if (tilt != null) {
         // However the phone is held as the round starts is level
@@ -159,22 +149,7 @@ private fun Own(pile: PileView, tilt: Move.Tilt?, onTilt: (Move.Tilt) -> Unit) {
             }
         }
 
-        LaunchedEffect(tilt) {
-            var sent: Pair<Int, Int>? = null
-            var again = 0
-
-            while (true) {
-                val last = sent
-                val changed = wanted.filter { isNew(it, last) }
-                val new = if (again > 0) withTimeoutOrNull(RESEND - EVERY) { changed.first() } else changed.first()
-                val send = new ?: checkNotNull(last)
-
-                tilting(tilt.copy(aside = send.first, ahead = send.second))
-                again = if (new != null) AGAIN else again - 1
-                sent = send
-                delay(EVERY)
-            }
-        }
+        LaunchedEffect(tilt) { sendOngoing(wanted, ::isNew) { (aside, ahead) -> tilting(tilt.copy(aside = aside, ahead = ahead)) } }
     }
 
     val pressing = if (tilt == null || up != null) Modifier else Modifier.pointerInput(wanted) {

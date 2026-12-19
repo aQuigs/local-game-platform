@@ -17,10 +17,10 @@ sealed interface Move {
     fun covers(move: Move): Boolean = this == move
 
     /**
-     * Whether its player goes on making it, as text still being typed or a board still being tilted: each says where they are now and
+     * Whether its player goes on making it, as text still being typed, a board still being tilted or a toy still being carried: each says where they are now and
      * is no slip of a finger, so it never makes its seat's next one stale, and more may be on its way before the host answers.
      */
-    val isOngoing: Boolean get() = this is Write || this is Tilt
+    val isOngoing: Boolean get() = this is Write || this is Tilt || this is Hold
 
     /**
      * Turns a piece from the top of [from] onto [to], or where the two are the same pile, turns it over where it lies. It
@@ -165,6 +165,20 @@ sealed interface Move {
     @Serializable
     @SerialName("touch")
     data class Touch(val pile: PileId, val spot: Int, val isDown: Boolean = true) : Move
+
+    /**
+     * Holds what lies on [pile] where the finger is now, so far to the right and up in its piece's own units and at most [MOST] either way, as a toy
+     * is picked up and carried, or lets go of it once it [isHeld] no longer, made again each time the finger moves.
+     */
+    @Serializable
+    @SerialName("hold")
+    data class Hold(val pile: PileId, val x: Int = 0, val y: Int = 0, val isHeld: Boolean = true) : Move {
+        override fun covers(move: Move): Boolean = move is Hold && pile == move.pile && move.x in -MOST..MOST && move.y in -MOST..MOST
+
+        companion object {
+            const val MOST = 10_000
+        }
+    }
 
     /** Writes [points] on the [line] of the table's [Sheet] with that label, in its seat's column. */
     @Serializable

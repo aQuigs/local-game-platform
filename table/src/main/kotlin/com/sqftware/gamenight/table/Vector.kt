@@ -1,6 +1,8 @@
 package com.sqftware.gamenight.table
 
+import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.sin
 
 /** From a middle, or on from anywhere: so far to the right and so far down. */
 data class Vector(val x: Double, val y: Double) {
@@ -17,7 +19,13 @@ data class Vector(val x: Double, val y: Double) {
         else -> Vector(y, -x)
     }
 
+    /** By any angle, which is counterclockwise where it is measured up and not down. */
+    fun spun(radians: Double): Vector = Vector(x * cos(radians) - y * sin(radians), x * sin(radians) + y * cos(radians))
+
     infix fun dot(other: Vector) = x * other.x + y * other.y
+
+    /** How much [other] turns about where this starts, as a push at its end. */
+    infix fun cross(other: Vector) = x * other.y - y * other.x
 
     operator fun plus(other: Vector) = Vector(x + other.x, y + other.y)
 

@@ -9,6 +9,7 @@ import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.table.Alley
 import com.sqftware.gamenight.table.Lenses
 import com.sqftware.gamenight.table.Maze
+import com.sqftware.gamenight.table.Monkeys
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PanelMake
 import com.sqftware.gamenight.table.Piece
@@ -130,7 +131,7 @@ internal fun later(was: TableView, shown: TableView): List<Pair<Cue, Int>> {
     val (before, now) = comparable(was, shown)
     val (were, are) = listOf(before, now).map { view -> view.piles.flatMap { it.pieces }.filterIsInstance<Tube>() }
     val goOn = paid(before, now).isNotEmpty()
-    val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + glided(before, now, Maze::heard) + glided(before, now, Pond::heard)
+    val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + glided(before, now, Maze::heard) + glided(before, now, Pond::heard) + glided(before, now, Monkeys::heard)
 
     return (are - were.toSet()).flatMap { it.hits }.map { Cue.MARBLE_STRUCK to it } + listOfNotNull((Cue.CHIPS_MOVED to GOES_ON).takeIf { goOn }) + gliding.distinct() +
         wholes<Lenses>(before, now).filter { (then, lenses) -> lenses.isBuzzing && !then.isBuzzing }.map { Cue.RAZZ to 0 }
@@ -174,6 +175,16 @@ private fun Ring.heard(then: Ring): List<Pair<Cue, Int>> = listOfNotNull(
     (Cue.MARBLE_ROLLED to GLIDE_MILLIS).takeIf { marbles.count { it.shot != null } > then.marbles.count { it.shot != null } },
     (Cue.GLASS_CLICKED to HALFWAY).takeIf { strikes > then.strikes },
     (Cue.BORDER_KNOCKED to HALFWAY).takeIf { knocks > then.knocks },
+)
+
+/**
+ * What is heard of a barrel of monkeys as it glides, as `monkeysHeard` in `heard.js` has it: the barrel once it is tipped all the way, which pours them
+ * out, and a hook that catches or a monkey that lands [HALFWAY], but for those the barrel is heard to pour.
+ */
+private fun Monkeys.heard(then: Monkeys): List<Pair<Cue, Int>> = listOfNotNull(
+    (Cue.MONKEYS_POURED to 0).takeIf { tip == Monkeys.TIPPED && then.tip < Monkeys.TIPPED },
+    (Cue.HOOK_CAUGHT to HALFWAY).takeIf { catches > then.catches },
+    (Cue.MONKEY_LANDED to HALFWAY).takeIf { landings > then.landings && tip == 0 },
 )
 
 /** What is heard of an alley as it glides, as `alleyHeard` in `heard.js` has it: pucks that hit each other or a wall, and one that drops into the pit, each [HALFWAY], but not the rubber cushions. */
@@ -271,7 +282,7 @@ private fun PieceKind.heard(dice: Int): Cue? = when (this) {
     PieceKind.PIG -> Cue.PIGS_ROLLED
     PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN
     PieceKind.SPINNER, PieceKind.MAT -> Cue.WHEEL_SPUN
-    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.LENSES, PieceKind.PROP, PieceKind.WHEEL -> null
+    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.MONKEYS, PieceKind.LENSES, PieceKind.PROP, PieceKind.WHEEL -> null
 }
 
 private val Sound.cue: Cue get() = when (this) {
