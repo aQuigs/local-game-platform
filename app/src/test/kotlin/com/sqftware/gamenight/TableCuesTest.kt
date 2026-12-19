@@ -260,16 +260,24 @@ class CueTest {
     }
 
     @Test
-    fun hoopsAreHeardAsALeverSnapsAndHalfwayThroughTheGlideAsABallHitsPlasticBouncesOrDropsThroughANetButNotAsItFlies() {
+    fun hoopsAreHeardAtEachKnockOnARimAndHalfwayThroughTheGlideAsABallHitsTheCageLandsOrKnocksIntoATrayButNotAsItFlies() {
         val ball = Hoops.Ball(0, -200, 150)
-        fun hoops(at: Hoops.Ball = ball, snaps: Int = 0, hits: Int = 0, bounces: Int = 0, baskets: Int = 0) = shown().copy(
-            view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Hoops(listOf(at), snaps, hits, bounces, baskets)), kind = PieceKind.HOOPS))),
+        fun hoops(at: Hoops.Ball = ball, rimHits: Int = 0, cageHits: Int = 0, bounces: Int = 0, trayHits: Int = 0) = shown().copy(
+            view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Hoops(listOf(at), rimHits = rimHits, cageHits = cageHits, bounces = bounces, trayHits = trayHits)), kind = PieceKind.HOOPS))),
         )
 
         assertHeardGliding(hoops(), hoops(ball.copy(y = -100)))
-        assertHeardGliding(hoops(), hoops(snaps = 1), Cue.TWANG to 0)
-        assertHeardGliding(hoops(), hoops(hits = 2, bounces = 1), Cue.WALL_HIT to 33, Cue.LAND to 33)
-        assertHeardGliding(hoops(), hoops(baskets = 1), Cue.HOLE_DROP to 33)
+        assertHeardGliding(hoops(), hoops(rimHits = 1), Cue.RIM_HIT to 33)
+        assertHeardGliding(hoops(rimHits = 1), hoops(rimHits = 3), Cue.RIM_HIT to 16, Cue.RIM_HIT to 49)
+        assertHeardGliding(hoops(), hoops(cageHits = 2, bounces = 1, trayHits = 1), Cue.CAGE_HIT to 33, Cue.BALL_BOUNCED to 33, Cue.TRAY_KNOCKED to 33)
+    }
+
+    @Test
+    fun aLeverIsHeardAsItSnapsUpButThisSeatsOwnAsItIsPulled() {
+        fun hoops(vararg snaps: Int) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Hoops(emptyList(), snaps.toList())), kind = PieceKind.HOOPS))))
+
+        assertCues(hoops(0, 0), hoops(0, 1), Cue.LEVER_SNAPPED)
+        assertCues(hoops(0, 0), hoops(1, 0))
     }
 
     @Test
@@ -576,6 +584,22 @@ class TableCuesTest {
         assertEquals(listOf(Cue.PUCK_ROLLING), cues.kept.map { it.heard }.distinct())
         assertEquals(0f, cues.kept.last().volume)
         assertEquals(emptyList<Heard>(), cues.heard)
+    }
+
+    @Test
+    fun aBallIsKeptHeardRollingDownAChuteAndOutToItsTrayAsLoudAndAsQuickAsRecorded() = runTest {
+        settings = CueSettings(soundVolume = 0.5f)
+        fun hoops(z: Int, isRolling: Boolean) = shown().copy(
+            view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Hoops(listOf(Hoops.Ball(0, -55, z, Hoops.BallState.CHUTE)), isRolling = isRolling)), kind = PieceKind.HOOPS))),
+        )
+        val link = WrittenLink(hoops(190, isRolling = false))
+        follow(link)
+        listOf(156, 116).forEach { z -> show(link, hoops(z, isRolling = true)) }
+        show(link, hoops(76, isRolling = false))
+
+        assertEquals(listOf(0.5f, 0.5f, 0f), cues.kept.map { it.volume })
+        assertEquals(listOf(Cue.CHUTE_ROLLING), cues.kept.map { it.heard }.distinct())
+        assertEquals(listOf(1f), cues.kept.map { it.pace }.distinct())
     }
 
     @Test

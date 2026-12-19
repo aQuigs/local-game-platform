@@ -127,9 +127,19 @@ sealed interface Lying {
 
 /**
  * A ball where its middle is [at], in millimeters as [com.sqftware.gamenight.table.Hoops] has it, how fast it goes, and how it is [lying]: one
- * the end [shooter] shot is [isAloft] until it first lands on a court or a tray. A loose one has been [still] so many ticks, and loose [loose] so many.
+ * the end [shooter] shot is [isAloft] until it first lands on a court or a tray, and a basket [isRollingOut] from its chute until it lies in a
+ * tray. A loose one has been [still] so many ticks, and loose [loose] so many.
  */
-data class Ball(val at: Vector3, val lying: Lying, val speed: Vector3 = Vector3.NONE, val shooter: Int? = null, val isAloft: Boolean = false, val still: Int = 0, val loose: Int = 0) {
+data class Ball(
+    val at: Vector3,
+    val lying: Lying,
+    val speed: Vector3 = Vector3.NONE,
+    val shooter: Int? = null,
+    val isAloft: Boolean = false,
+    val still: Int = 0,
+    val loose: Int = 0,
+    val isRollingOut: Boolean = false,
+) {
     /** The end it counts for: where it is, but in the air its shooter's, down the chute the end it rolls out at, and out of the toy its shooter's. */
     val side: Int get() = when (lying) {
         is Lying.Cup -> lying.end
@@ -189,7 +199,7 @@ internal fun Ball.fetched(end: Int, taken: Collection<Int>): Ball {
 }
 
 /** What a tick comes to: the balls, and what was heard of them, as [com.sqftware.gamenight.table.Hoops] counts it. */
-internal class Tick(val balls: List<Ball>, val hits: Int, val bounces: Int, val baskets: Int)
+internal class Tick(val balls: List<Ball>, val rimHits: Int, val cageHits: Int, val bounces: Int, val trayHits: Int)
 
 /** What a ball that moves is while a tick is worked out, with what it last stood on, if it is on anything, to roll down. */
 private class Moving(ball: Ball) {
@@ -204,8 +214,10 @@ private class Moving(ball: Ball) {
     var standsY = 0.0
     var standsZ = 0.0
     var hasLanded = false
-    var hits = 0
+    var rimHits = 0
+    var cageHits = 0
     var bounces = 0
+    private val isAloft = ball.isAloft
 
     /** Whether it has come up against the end wall of a tray, or a ball lying in one, as a ball rolling into its tray stops there. */
     var isHome = false
@@ -222,11 +234,20 @@ private class Moving(ball: Ball) {
             standsY = ny
             standsZ = nz
         }
+        val isLanding = stuff == Stuff.FLOOR && isAloft && !hasLanded
         if (stuff == Stuff.FLOOR) hasLanded = true
 
         val coming = dx * nx + dy * ny + dz * nz
         if (coming >= 0) return
-        if (-coming >= LOUD) if (stuff == Stuff.FLOOR) bounces++ else if (stuff != Stuff.NET) hits++
+        // As on film, a shot is heard as it lands, but not after, nor anything else of the base, nor balls on each other
+        if (-coming >= LOUD) {
+            when {
+                isLanding -> bounces++
+                stuff == Stuff.RIM -> rimHits++
+                stuff == Stuff.LATTICE || stuff == Stuff.BACKBOARD -> cageHits++
+                else -> Unit
+            }
+        }
 
         val isBounce = -coming >= SETTLE
         val back = -(1 + if (isBounce) stuff.give else 0.0) * coming
@@ -433,7 +454,8 @@ private val toy: Array<Shape> = (end + end.map { it.mirrored() } + listOf(
 internal fun List<Ball>.ticked(): Tick {
     val moving = map { if (it.lying == Lying.Loose) Moving(it) else null }
     val through = arrayOfNulls<Int>(size)
-    var baskets = 0
+    // A basket knocks into its funnel as it drops through, as loud as a ball on the rim
+    var funnelKnocks = 0
 
     // By index, so that nothing is made anew each step
     repeat(STEPS) {
@@ -457,19 +479,22 @@ internal fun List<Ball>.ticked(): Tick {
             val hoop = hoopOf(ball)
             if (hoop != null) {
                 through[at] = 1 - hoop
-                baskets++
+                funnelKnocks++
             }
         }
     }
 
     val balls = mapIndexed { at, ball -> ball.after(moving[at], through[at]) }.toMutableList()
+    var trayHits = 0
     for ((at, ball) in balls.withIndex()) {
         // Into a free slot of the tray it settles in or is fetched to, one at a time, so that no two take the same
-        val end = ball.trayTo(isHome = moving[at]?.isHome == true) ?: continue
+        val isHome = moving[at]?.isHome == true
+        val end = ball.trayTo(isHome) ?: continue
+        if (isHome && ball.isRollingOut) trayHits++
         balls[at] = ball.fetched(end, balls.mapNotNull { (it.lying as? Lying.Tray)?.takeIf { tray -> tray.end == end }?.slot })
     }
 
-    return Tick(balls, moving.sumOf { it?.hits ?: 0 }, moving.sumOf { it?.bounces ?: 0 }, baskets)
+    return Tick(balls, funnelKnocks + moving.sumOf { it?.rimHits ?: 0 }, moving.sumOf { it?.cageHits ?: 0 }, moving.sumOf { it?.bounces ?: 0 }, trayHits)
 }
 
 /** The end whose hoop it has just dropped through, if it has: its middle has gone down through the rim, inside the rim's tube. */
@@ -504,7 +529,6 @@ private fun Moving.knock(other: Moving) {
 
     val coming = (dx - other.dx) * nx + (dy - other.dy) * ny + (dz - other.dz) * nz
     if (coming >= 0) return
-    if (-coming >= LOUD) hits++
     val each = -(1 + Stuff.PLASTIC.give) * coming / 2
     dx += nx * each
     dy += ny * each
@@ -523,7 +547,7 @@ private fun Ball.after(moved: Moving?, chute: Int?): Ball {
         moved != null -> moved.landed(this)
         lying is Lying.Chute && lying.left > 1 -> copy(at = at - at(0, 0, SINK), lying = lying.copy(left = lying.left - 1))
         // Out of the chute onto the court it leads to, rolling toward that court's tray
-        lying is Lying.Chute -> Ball(at(0, -ahead(lying.toward) * CHUTE_OUT, floor(CHUTE_OUT) + BALL), Lying.Loose, at(0, -ahead(lying.toward) * CHUTE_SPEED, 0), shooter = lying.toward)
+        lying is Lying.Chute -> Ball(at(0, -ahead(lying.toward) * CHUTE_OUT, floor(CHUTE_OUT) + BALL), Lying.Loose, at(0, -ahead(lying.toward) * CHUTE_SPEED, 0), shooter = lying.toward, isRollingOut = true)
         lying is Lying.Out -> copy(lying = lying.copy(left = lying.left - 1))
         else -> this
     }
@@ -559,7 +583,7 @@ private fun Ball.trayTo(isHome: Boolean): Int? {
     return when {
         lying is Lying.Out -> if (lying.left <= 0) side else null
         lying != Lying.Loose -> null
-        isInTray && (still > 0 || isHome) -> endAt(at.y)
+        isHome || isInTray && still > 0 -> endAt(at.y)
         still >= STILL_TICKS || loose >= LOOSE_TICKS -> side
         else -> null
     }

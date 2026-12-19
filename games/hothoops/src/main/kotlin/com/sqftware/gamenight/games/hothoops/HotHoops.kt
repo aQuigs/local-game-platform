@@ -52,10 +52,11 @@ data class HoopsState(
     val count: Int = COUNT,
     val ticks: Int = 0,
     val waited: List<Int> = listOf(0, 0),
-    val snaps: Int = 0,
-    val hits: Int = 0,
+    val snaps: List<Int> = listOf(0, 0),
+    val rimHits: Int = 0,
+    val cageHits: Int = 0,
     val bounces: Int = 0,
-    val baskets: Int = 0,
+    val trayHits: Int = 0,
     val said: Notice? = null,
     val decided: Decided? = null,
 ) {
@@ -136,9 +137,10 @@ object HotHoops : Game<HoopsState> {
         val moved = state.copy(
             balls = tick.balls,
             ticks = state.ticks + 1,
-            hits = state.hits + tick.hits,
+            rimHits = state.rimHits + tick.rimHits,
+            cageHits = state.cageHits + tick.cageHits,
             bounces = state.bounces + tick.bounces,
-            baskets = state.baskets + tick.baskets,
+            trayHits = state.trayHits + tick.trayHits,
             said = flown?.shooter?.let { Notice("sends a ball off the toy", Seat(it)) } ?: state.said,
         )
         val decided = moved.decided ?: Decided(moved.ends.map(moved::left), moved.ticks).takeIf { 0 in it.left }
@@ -163,13 +165,14 @@ object HotHoops : Game<HoopsState> {
 
     private fun HoopsState.pulled(end: Int, move: Move.Pull): HoopsState {
         val at = balls.indexOfFirst { it.lying == Lying.Cup(end) }
-        if (at < 0) return copy(snaps = snaps + 1)
+        val snapped = snaps.with(Seat(end), snaps[end] + 1)
+        if (at < 0) return copy(snaps = snapped)
 
         // A spring and a light ball never fly the same twice
-        val random = Random(seed + snaps)
+        val random = Random(seed + snaps.sum())
         val flying = shot(end, move.turn, move.far, unsteady = random.nextDouble(-1.0, 1.0), astray = random.nextDouble(-1.0, 1.0))
 
-        return copy(balls = balls.mapIndexed { index, ball -> if (index == at) flying else ball }, snaps = snaps + 1, said = null)
+        return copy(balls = balls.mapIndexed { index, ball -> if (index == at) flying else ball }, snaps = snapped, said = null)
     }
 
     override fun outcome(state: HoopsState): Outcome? = if (state.isOver) placedByLowest(state.players) { seat -> state.counted(seat.index) } else null
@@ -187,7 +190,8 @@ object HotHoops : Game<HoopsState> {
     private val HoopsState.seconds: Int get() = (TICK * (decided?.ticks ?: ticks)).inWholeSeconds.toInt()
 
     override fun view(state: HoopsState, seat: Seat): TableView {
-        val hoops = Hoops(state.balls.map { it.shown() }, state.snaps, state.hits, state.bounces, state.baskets)
+        val isRolling = state.balls.any { it.lying is Lying.Chute || it.lying == Lying.Loose && it.isRollingOut }
+        val hoops = Hoops(state.balls.map { it.shown() }, state.snaps, state.rimHits, state.cageHits, state.bounces, state.trayHits, isRolling)
 
         return TableView(
             listOf(PileView(board, "Hot Hoops", PileLayout.STACK, listOf(hoops), kind = PieceKind.HOOPS)),
@@ -206,7 +210,7 @@ object HotHoops : Game<HoopsState> {
             first != null && players == 1 -> Notice("gets all $BALLS through in ${clock(seconds)}!", Seat(first), Sound.CHEER)
             first != null -> Notice("has no balls left!", Seat(first), Sound.CHEER)
             said != null -> said
-            snaps == 0 -> Notice("Go!", isPassing = true)
+            snaps.sum() == 0 -> Notice("Go!", isPassing = true)
             else -> null
         }
     }

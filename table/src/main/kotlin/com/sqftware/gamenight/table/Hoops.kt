@@ -13,12 +13,21 @@ import kotlinx.serialization.Serializable
  * player, with the two hoops back to back between them under a handle. A basket drops through the net, a funnel, down a chute under the floor,
  * and rolls out onto the other court.
  * Its [balls] lie where their middles are, in whole millimeters across from the middle, along toward the second seat's end, and up from the
- * table. [snaps], [hits], [bounces] and [baskets] count how often a lever has snapped up, a ball has been heard to hit plastic, as another
- * ball, a rim, a backboard, the cage or a wall, to bounce on a court or a tray, and to drop through a net.
+ * table. [snaps] count how often each end's lever has snapped up, and [rimHits], [cageHits], [bounces] and [trayHits] how often a ball has been
+ * heard to hit a rim, or knock into its funnel as it drops through, to hit the cage or a backboard, to land on a court, and, rolling out from
+ * a chute, to knock into the tray it comes to. It [isRolling] while a ball is down a chute, or rolling out from one until it lies in its tray.
  */
 @Serializable
 @SerialName("hoops")
-data class Hoops(val balls: List<Ball>, val snaps: Int = 0, val hits: Int = 0, val bounces: Int = 0, val baskets: Int = 0) : Piece {
+data class Hoops(
+    val balls: List<Ball>,
+    val snaps: List<Int> = listOf(0, 0),
+    val rimHits: Int = 0,
+    val cageHits: Int = 0,
+    val bounces: Int = 0,
+    val trayHits: Int = 0,
+    val isRolling: Boolean = false,
+) : Piece {
     @Serializable
     @SerialName("HoopsBall")
     data class Ball(val x: Int, val y: Int, val z: Int, val state: BallState = BallState.FREE)

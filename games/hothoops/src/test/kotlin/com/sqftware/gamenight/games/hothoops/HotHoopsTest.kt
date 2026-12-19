@@ -73,12 +73,27 @@ class HotHoopsTest : GameContract<HoopsState>(HotHoops) {
 
         val through = dropping.ticked(3)
         assertEquals(Lying.Chute(toward = 1), through.balls[0].lying.let { (it as Lying.Chute).copy(left = CHUTE_TICKS) })
-        assertEquals(1, through.baskets)
+        assertEquals(1, through.rimHits)
         assertEquals(1, through.left(1) - dropping.left(1))
 
-        val home = generateSequence(through, HotHoops::timeUp).first { it.balls[0].lying is Lying.Tray }
+        val rolling = generateSequence(through, HotHoops::timeUp).takeWhile { it.balls[0].lying !is Lying.Tray }.toList()
+        val home = HotHoops.timeUp(rolling.last())
         assertEquals(1, (home.balls[0].lying as Lying.Tray).end)
+        assertTrue(rolling.all { hoopsOf(it).isRolling })
+        assertEquals(false, hoopsOf(home).isRolling)
+        assertEquals(1, home.trayHits)
     }
+
+    @Test
+    fun aMissIsHeardAsItLandsAndNotAfter() {
+        val miss = generateSequence(HotHoops.play(go(), ann, Move.Pull(HotHoops.board, 0, 700)), HotHoops::timeUp).take(40).toList()
+
+        assertEquals(1, miss.last().bounces)
+        assertEquals(0, miss.last().trayHits)
+        assertTrue(miss.none { hoopsOf(it).isRolling })
+    }
+
+    private fun hoopsOf(state: HoopsState) = HotHoops.view(state, ann).piles.single().pieces.single() as Hoops
 
     @Test
     fun aBallOffTheToyLiesOnTheTableAndIsFetchedToItsShootersTray() {
@@ -156,7 +171,7 @@ class HotHoopsTest : GameContract<HoopsState>(HotHoops) {
 
         assertEquals(listOf(HotHoops.pull), HotHoops.legalMoves(shot, ann))
         assertEquals(shot.balls, empty.balls)
-        assertEquals(shot.snaps + 1, empty.snaps)
+        assertEquals(listOf(2, 0), empty.snaps)
     }
 
     @Test

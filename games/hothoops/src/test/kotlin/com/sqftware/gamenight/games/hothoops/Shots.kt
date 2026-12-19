@@ -35,7 +35,7 @@ internal fun landing(far: Int, turn: Int = 0, seed: Long = 1): Pair<Landing, Int
 
     for (ticks in 1..600) {
         val next = HotHoops.timeUp(state)
-        if (heard == null && next.hits > state.hits) heard = ticks
+        if (heard == null && next.rimHits + next.cageHits > state.rimHits + state.cageHits) heard = ticks
         state = next
         when (state.balls[ball].lying) {
             is Lying.Chute -> through = through ?: ticks

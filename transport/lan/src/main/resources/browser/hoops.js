@@ -56,12 +56,12 @@ const GRABS = (() => {
     return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 })();
 
-// The toy as its host says it is, the end it is seen from, what this seat may pull and what plays it, the game and the one it last pulled in,
+// The toy as its host says it is, the end it is seen from, what this seat may pull and what plays and hears it, the game and the one it last pulled in,
 // and the lever held, or let go while the ball it flung still shows in its cup
 let said;
 let end = 0;
 let offered;
-let play;
+let here;
 let match;
 let pulledIn;
 let held;
@@ -212,7 +212,7 @@ function hint(pen, [x, y], radius) {
 
 /** The toy as its host says it is in `game`, seen from `seat`'s end, where while `pull` is offered, a pointer on its pedestal pulls its lever with `act`, as the app's HoopsBoard has it. */
 export function hoopsBoard({ label, pieces: [hoops] }, seat, pull, act, game) {
-    [said, end, offered, play, match] = [hoops, seat ?? 0, pull, act, game];
+    [said, end, offered, here, match] = [hoops, seat ?? 0, pull, act, game];
     if (held?.ball !== undefined && hoops.balls[held.ball]?.state !== 'CUP') held = undefined;
     glide(hoops);
 
@@ -244,8 +244,9 @@ addEventListener('pointerdown', (down) => {
 
         // Played, it shows the table again at once, and with it this board
         held = letGo;
-        if (up.type !== 'pointerup' || letGo.press < BARELY || !play({ ...offered, turn: Math.round(letGo.turn * 10), far: Math.max(Math.round(letGo.press * ALL), 1) })) held = undefined;
+        if (up.type !== 'pointerup' || letGo.press < BARELY || !here.play({ ...offered, turn: Math.round(letGo.turn * 10), far: Math.max(Math.round(letGo.press * ALL), 1) })) held = undefined;
         else {
+            here.hear('LEVER_SNAPPED');
             pulledIn = match;
             forgetLater(() => {
                 if (held === letGo) held = undefined;

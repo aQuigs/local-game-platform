@@ -6,7 +6,7 @@ import { me } from './chat.js';
 import { tip } from './dom.js';
 import { draw, goalIn } from './draw.js';
 import { FRESH, marking, seeing } from './fresh.js';
-import { heard, later, rolling, ticking, wins } from './heard.js';
+import { heard, isChuteRolling, later, rolling, ticking, wins } from './heard.js';
 import { launch, stayed } from './launch.js';
 import { Line } from './line.js';
 import { Offer, covers, keyOf, piecesOf } from './offer.js';
@@ -78,6 +78,12 @@ const CUES = {
     PRESS: sound('press', 1),
     FLIP: sound('flip', 1),
     RAZZ: sound('razz', 1),
+    LEVER_SNAPPED: sound('snap', 1),
+    RIM_HIT: sound('rim', 2),
+    CAGE_HIT: sound('cage', 1),
+    // Of the same bounce, 5 dB under a ball's knock into a tray, as on the toy
+    BALL_BOUNCED: sound('bounce_soft', 1),
+    TRAY_KNOCKED: sound('bounce', 1),
 };
 
 // How long the recording of a ball that rolls lasts, which is not started again until it is over, as in the app's TableCues
@@ -96,16 +102,28 @@ const STILL = 200;
 // How much slower and quicker than recorded a roll may be heard, as in the app's TableCues
 const SLOWEST_PACE = .5;
 const FASTEST_PACE = 2;
-const PUCK_ROLLING = kept('puck_roll');
-let stilled;
 
-/** Keeps pucks heard rolling `fast`, as `rolling` has it: louder as they go faster, up to as loud as recorded, and quicker, as the app's TableCues has it. */
-function hearRolling(fast) {
-    if (!fast && !stilled) return;
+/** Keeps `going` as each view has it, as loud as `volume` and `pace` times as quick, until it is silent or for want of another view, as the app's TableCues has it. */
+function keptGoing(going) {
+    let stilled;
 
-    clearTimeout(stilled);
+    return function keep(volume, pace) {
+        if (!volume && !stilled) return;
+
+        clearTimeout(stilled);
+        going(volume, pace);
+        stilled = volume ? setTimeout(() => keep(0, pace), STILL) : undefined;
+    };
+}
+
+// Pucks are louder as they go faster, up to as loud as recorded, and quicker; a ball in a chute is as loud and as quick as recorded all the way, as on the toy
+const PUCK_ROLLING = keptGoing(kept('puck_roll'));
+const CHUTE_ROLLING = keptGoing(kept('chute_roll', true));
+
+/** Keeps pucks heard rolling `fast`, as `rolling` has it, and a ball in a chute as long as one rolls there. */
+function hearRolling(fast, isChute) {
     PUCK_ROLLING(Math.min(fast, 1), Math.min(Math.max(Math.sqrt(fast), SLOWEST_PACE), FASTEST_PACE));
-    stilled = fast ? setTimeout(() => hearRolling(0), STILL) : undefined;
+    CHUTE_ROLLING(isChute ? 1 : 0, 1);
 }
 
 const OVER = sound('game_over');
@@ -405,7 +423,7 @@ function changed() {
     }
     const before = last?.match === showing?.match ? last : null;
     // The line changes as it is waited on, or as someone speaks, with the same view
-    if (showing !== last) hearRolling(before && showing ? rolling(before.view, showing.view) : 0);
+    if (showing !== last) hearRolling(before && showing ? rolling(before.view, showing.view) : 0, before && showing && isChuteRolling(showing.view));
     if (!before) {
         told = [];
         if (reading !== 'guide') reading = null;

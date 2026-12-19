@@ -159,7 +159,7 @@ internal fun moves(was: TableView, shown: TableView, seat: Seat? = null): List<C
         // They vanish at once, unlike what else a court does
         Cue.MARBLES_PICKED_UP.takeIf { wholes<Ring>(before, now).any { (then, ring) -> ring.marbles.count { it.seat == null } < then.marbles.count { it.seat == null } } },
         wholes<SpringTray>(before, now).firstNotNullOfOrNull { (then, tray) -> tray.heard(then) },
-    ) + wholes<Yard>(before, now).flatMap { (then, yard) -> yard.heard(then, seat) }
+    ) + wholes<Yard>(before, now).flatMap { (then, yard) -> yard.heard(then, seat) } + wholes<Hoops>(before, now).mapNotNull { (then, hoops) -> hoops.snapped(then, seat) }
 }
 
 /** Each [T] that a pile is drawn as a whole of, as it was [before] and is [now]. */
@@ -216,13 +216,21 @@ internal fun rolling(was: TableView, shown: TableView): Double {
     return if (farthest > ROLLED) farthest / ROLLS_AS_RECORDED else 0.0
 }
 
-/** What is heard of a toy with hoops as it glides, as `hoopsHeard` in `heard.js` has it: a lever as it snaps up, and a ball that hits plastic, bounces on a court or drops through a net [HALFWAY]. */
-private fun Hoops.heard(then: Hoops): List<Pair<Cue, Int>> = listOfNotNull(
-    (Cue.TWANG to 0).takeIf { snaps > then.snaps },
-    (Cue.WALL_HIT to HALFWAY).takeIf { hits > then.hits },
-    (Cue.LAND to HALFWAY).takeIf { bounces > then.bounces },
-    (Cue.HOLE_DROP to HALFWAY).takeIf { baskets > then.baskets },
-)
+/**
+ * What is heard of a toy with hoops as it glides, as `hoopsHeard` in `heard.js` has it: each knock on a rim, spread over the glide, since a ball
+ * may rattle there, and a ball that hits the cage, lands on a court or knocks into a tray [HALFWAY].
+ */
+private fun Hoops.heard(then: Hoops): List<Pair<Cue, Int>> = (0 until rimHits - then.rimHits).map { Cue.RIM_HIT to GLIDE_MILLIS * (2 * it + 1) / (2 * (rimHits - then.rimHits)) } + listOfNotNull(
+    Cue.CAGE_HIT.takeIf { cageHits > then.cageHits },
+    Cue.BALL_BOUNCED.takeIf { bounces > then.bounces },
+    Cue.TRAY_KNOCKED.takeIf { trayHits > then.trayHits },
+).map { it to HALFWAY }
+
+/** A lever that has snapped up, as `hoopsSnapped` in `heard.js` has it, but for [seat]'s own, which is heard as it is pulled. */
+private fun Hoops.snapped(then: Hoops, seat: Seat?): Cue? = Cue.LEVER_SNAPPED.takeIf { snaps.indices.any { end -> end != seat?.index && snaps[end] > then.snaps.getOrElse(end) { 0 } } }
+
+/** Whether a ball is heard rolling down a chute, or out from one to its tray, as `isChuteRolling` in `heard.js` has it. */
+internal val TableView.isChuteRolling: Boolean get() = piles.any { (it.pieces.firstOrNull() as? Hoops)?.isRolling == true }
 
 /** The bar's jump, or a disc lifted out that was held tight or was loose. */
 private fun SpringTray.heard(then: SpringTray): Cue? {
@@ -404,7 +412,11 @@ class TableCues(private val settings: () -> CueSettings) {
         }
 
         launch { tick(link, cues) }
-        launch { roll(link, cues, setsOff) }
+        launch {
+            keepGoing(link, cues, setsOff, Cue.PUCK_ROLLING) { was, shown -> rolling(was, shown).let { fast -> min(fast, 1.0).toFloat() to sqrt(fast).coerceIn(SLOWEST_PACE, FASTEST_PACE).toFloat() } }
+        }
+        // As loud and as quick as recorded all the way, as on the toy
+        launch { keepGoing(link, cues, setsOff, Cue.CHUTE_ROLLING) { _, shown -> (if (shown.isChuteRolling) 1f else 0f) to 1f } }
     }
 
     private suspend fun tick(link: SeatLink, cues: Cues) = link.snapshots.map { it.view.ticking }.distinctUntilChanged().collectLatest { ticking ->
@@ -416,24 +428,30 @@ class TableCues(private val settings: () -> CueSettings) {
         }
     }
 
-    /** Keeps pucks heard rolling as fast as each view shows them, from when the board is seen to glide there until the next, or for want of one. */
-    private suspend fun roll(link: SeatLink, cues: Cues, setsOff: suspend () -> Unit) {
+    /**
+     * Keeps [heard] going as each view shows it, from when the board is seen to glide there until the next, or for want of one: at so much of as
+     * loud as recorded, and so many times as quick, as [kept] has it of how one view came to be shown as the next. Silent, it is stopped.
+     */
+    private suspend fun keepGoing(link: SeatLink, cues: Cues, setsOff: suspend () -> Unit, heard: Cue, kept: (TableView, TableView) -> Pair<Float, Float>) {
         var before = lastShown(link)
+        // Until it is first kept, there is nothing to stop
+        var pace: Float? = null
 
         try {
-            link.snapshots.map { now -> (before?.let { rolling(it.view, now.view) } ?: 0.0).also { before = now } }
-                .dropWhile { it == 0.0 }
-                .distinctUntilChanged { was, now -> was == 0.0 && now == 0.0 }
-                .collectLatest { fast ->
+            link.snapshots.map { now -> (before?.let { kept(it.view, now.view) } ?: (0f to 1f)).also { before = now } }
+                .dropWhile { it.first == 0f }
+                .distinctUntilChanged { was, now -> was.first == 0f && now.first == 0f }
+                .collectLatest { (part, going) ->
                     setsOff()
-                    cues.roll(fast)
-                    if (fast > 0) {
+                    pace = going
+                    cues.keep(heard, loudness(heard, part), going)
+                    if (part > 0) {
                         delay(STILL)
-                        cues.roll(0.0)
+                        cues.keep(heard, 0f, going)
                     }
                 }
         } finally {
-            cues.roll(0.0)
+            pace?.let { cues.keep(heard, 0f, it) }
         }
     }
 
@@ -455,11 +473,6 @@ class TableCues(private val settings: () -> CueSettings) {
                 }
             }
         }
-    }
-
-    /** Keeps pucks heard rolling [fast], as `rolling` has it: louder as they go faster, up to as loud as recorded, and quicker, as the page's `main.js` has it. */
-    private fun Cues.roll(fast: Double) {
-        keep(Cue.PUCK_ROLLING, loudness(Cue.PUCK_ROLLING, min(fast, 1.0).toFloat()), sqrt(fast).coerceIn(SLOWEST_PACE, FASTEST_PACE).toFloat())
     }
 
     /** How loud [heard] is kept, at so much [part] of as loud as recorded, as the player's settings have it. */

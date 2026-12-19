@@ -357,10 +357,10 @@ class TableWireTest {
 
     @Test
     fun hoopsAreWrittenLikeThis() {
-        val hoops = Hoops(listOf(Hoops.Ball(0, -353, 99, Hoops.BallState.CUP), Hoops.Ball(-12, 40, 140)), snaps = 1, baskets = 2)
+        val hoops = Hoops(listOf(Hoops.Ball(0, -353, 99, Hoops.BallState.CUP), Hoops.Ball(-12, 40, 140)), snaps = listOf(1, 0), rimHits = 2, isRolling = true)
 
         assertEquals(
-            """{"type":"hoops","balls":[{"x":0,"y":-353,"z":99,"state":"CUP"},{"x":-12,"y":40,"z":140}],"snaps":1,"baskets":2}""",
+            """{"type":"hoops","balls":[{"x":0,"y":-353,"z":99,"state":"CUP"},{"x":-12,"y":40,"z":140}],"snaps":[1,0],"rimHits":2,"isRolling":true}""",
             written(hoops),
         )
     }

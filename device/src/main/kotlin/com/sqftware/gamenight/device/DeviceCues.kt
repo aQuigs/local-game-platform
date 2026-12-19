@@ -182,6 +182,13 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         Cue.WALL_HIT -> listOf(R.raw.wall_tick_1)
         Cue.HOLE_DROP -> listOf(R.raw.hole_drop_1)
         Cue.PUCK_ROLLING -> listOf(R.raw.puck_roll_1)
+        Cue.LEVER_SNAPPED -> listOf(R.raw.snap_1)
+        Cue.RIM_HIT -> listOf(R.raw.rim_1, R.raw.rim_2)
+        Cue.CAGE_HIT -> listOf(R.raw.cage_1)
+        // Of the same bounce, 5 dB under a ball's knock into a tray, as on the toy
+        Cue.BALL_BOUNCED -> listOf(R.raw.bounce_soft_1)
+        Cue.TRAY_KNOCKED -> listOf(R.raw.bounce_1)
+        Cue.CHUTE_ROLLING -> listOf(R.raw.chute_roll_1)
         Cue.LOOSE_ONE_TAKEN -> listOf(R.raw.loose_1)
         Cue.HELD_ONE_TAKEN -> listOf(R.raw.held_1)
         Cue.BAR_JUMPED -> listOf(R.raw.sprung_1)

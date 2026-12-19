@@ -245,12 +245,28 @@ function ringHeard(then, ring) {
     ].filter(Boolean);
 }
 
-/** What is heard of a toy with hoops as it glides, as the app's `heard` of one: a lever as it snaps up, and a ball that hits plastic, bounces on a court or drops through a net `HALFWAY`. */
+/**
+ * What is heard of a toy with hoops as it glides, as the app's `heard` of one: each knock on a rim, spread over the glide, since a ball may rattle
+ * there, and a ball that hits the cage, lands on a court or knocks into a tray `HALFWAY`.
+ */
 function hoopsHeard(then, hoops) {
-    const more = (count) => (hoops[count] ?? 0) > (then[count] ?? 0);
+    const more = (count) => (hoops[count] ?? 0) - (then[count] ?? 0);
+    const knocks = Math.max(more('rimHits'), 0);
+    const rims = Array.from({ length: knocks }, (_, at) => ['RIM_HIT', Math.floor((GLIDE * (2 * at + 1)) / (2 * knocks))]);
 
-    return [more('snaps') && ['TWANG', 0], more('hits') && ['WALL_HIT', HALFWAY], more('bounces') && ['LAND', HALFWAY], more('baskets') && ['HOLE_DROP', HALFWAY]].filter(Boolean);
+    return [...rims, ...[more('cageHits') > 0 && 'CAGE_HIT', more('bounces') > 0 && 'BALL_BOUNCED', more('trayHits') > 0 && 'TRAY_KNOCKED'].filter(Boolean).map((cue) => [cue, HALFWAY])];
 }
+
+/** A lever that has snapped up, as the app's `snapped`, but for `seat`'s own, which is heard as it is pulled. */
+function hoopsSnapped(then, hoops, seat) {
+    if (!then || !hoops) return [];
+    const [were, are] = [then, hoops].map(({ snaps }) => snaps ?? [0, 0]);
+
+    return are.some((snaps, end) => end !== seat && snaps > (were[end] ?? 0)) ? ['LEVER_SNAPPED'] : [];
+}
+
+/** Whether a ball is heard rolling down a chute, or out from one to its tray, as the app's `isChuteRolling`. */
+export const isChuteRolling = (view) => !!wholeOf('hoops')(view)?.isRolling;
 
 /** What is heard of an alley as it glides, as the app's `heard` of one: pucks that hit each other or a wall, and one that drops into the pit, each `HALFWAY`, but not the rubber cushions. */
 function alleyHeard(then, alley) {
@@ -311,5 +327,5 @@ export function heard(was, shown, seat) {
     };
     const moved = Object.keys(MOVED).filter((cue) => MOVED[cue].some((kind) => hasMoved(kind, before, now)));
 
-    return [...new Set([...moved, ...Object.keys(others).filter((cue) => others[cue]), ...yardHeard(...[before, now].map(wholeOf('yard')), seat)])];
+    return [...new Set([...moved, ...Object.keys(others).filter((cue) => others[cue]), ...yardHeard(...[before, now].map(wholeOf('yard')), seat), ...hoopsSnapped(...[before, now].map(wholeOf('hoops')), seat)])];
 }

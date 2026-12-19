@@ -108,6 +108,19 @@ enum class Cue : Heard {
     /** A puck rolls along an alley on its steel ball, kept going as loud and as quick as the fastest rolls. */
     PUCK_ROLLING,
 
+    /**
+     * A lever has snapped up, a light hollow ball has knocked on a rim or into the funnel under it, has hit a cage or a backboard, has landed on a
+     * court, or rolling out from a chute has knocked into a tray.
+     */
+    LEVER_SNAPPED,
+    RIM_HIT,
+    CAGE_HIT,
+    BALL_BOUNCED,
+    TRAY_KNOCKED,
+
+    /** A ball rolls down a chute and out from it to a tray, kept going as loud and as quick as recorded. */
+    CHUTE_ROLLING,
+
     /** A disc has been lifted out of a spring tray, which was loose or held tight, or the tray's bar has jumped a mark or more, as it slams or springs. */
     LOOSE_ONE_TAKEN,
     HELD_ONE_TAKEN,

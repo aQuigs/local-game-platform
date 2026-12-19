@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.Hoops
 import com.sqftware.gamenight.table.Hoops.BallState
@@ -169,7 +170,7 @@ private fun between(from: Hoops, to: Hoops, by: Float): Hoops {
 /**
  * The toy as the newest snapshot has it, seen from the end of the seat played here, or a watcher from the first's. While that seat may pull,
  * a finger on its pedestal grabs the lever: dragged down it presses it, as far as [FullPress] takes it all the way, and aside it turns it about its
- * pivot. Let go, it shoots, unless it was barely pressed. The lever shows as let go until its host shows the ball fly, so the two start together.
+ * pivot. Let go, it shoots and is heard to snap up at once, unless it was barely pressed. The lever shows as let go until its host shows the ball fly, so the two start together.
  */
 @Composable
 private fun Pulling(table: PileView, ui: TableUi, touches: Touches, modifier: Modifier) {
@@ -181,6 +182,7 @@ private fun Pulling(table: PileView, ui: TableUi, touches: Touches, modifier: Mo
     var hasPulled by remember { mutableStateOf(false) }
     val shown = held?.takeIf { it.ball == null || hoops.balls.getOrNull(it.ball)?.state == BallState.CUP }
     val canGrab by rememberUpdatedState(pull != null && shown == null)
+    val heard = LocalHeard.current
     val onPull by rememberUpdatedState { lever: HeldLever ->
         val made = pull?.copy(turn = (lever.turn * 10).roundToInt(), far = (lever.press * Move.Pull.ALL).roundToInt().coerceAtLeast(1))?.takeIf(pull::covers)
 
@@ -188,6 +190,7 @@ private fun Pulling(table: PileView, ui: TableUi, touches: Touches, modifier: Mo
         made?.let {
             hasPulled = true
             touches.onMove(checkNotNull(seat), it)
+            heard(Cue.LEVER_SNAPPED)
         }
     }
     val now = gliding(hoops, between = ::between)
