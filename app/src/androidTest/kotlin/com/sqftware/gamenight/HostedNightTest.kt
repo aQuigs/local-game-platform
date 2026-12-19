@@ -134,7 +134,7 @@ class HostedNightTest {
         await("the lobby again", DEAL_MILLIS) { shows("Change game") }
         tap("Back")
         compose.inDialog("Close table").performClick()
-        await("home, once the table has closed", DEAL_MILLIS) { shows("Host a game") }
+        await("home, once the table has closed", DEAL_MILLIS) { compose.shows(hasContentDescription("Your stats")) }
     }
 
     private fun playsToItsEnd(game: String, choice: Pair<RuleOption.Pick, Int>? = null, vararg switches: String) {

@@ -95,6 +95,9 @@ fun tryAny(from: PileId, held: Int, to: PileId, most: Int = 1, word: String? = n
 const val FIRST_WIRE = 44
 
 /** The rules of one game, as pure functions over a state [S]. */
+/** Whether it is played by so many [players], or by any number where that is not said. */
+fun Game<*>.isFor(players: Int?): Boolean = players == null || players in this.players
+
 interface Game<S> {
     val name: String
     val players: IntRange

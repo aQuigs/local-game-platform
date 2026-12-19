@@ -120,7 +120,7 @@ class NearbyPlayTest : PhonesNearby() {
         tap("Back")
         shoot("host-close-table")
         compose.inDialog("Close table").performClick()
-        awaitText("Host a game")
+        awaitDescribed("Your stats")
         await("Bea to be told the table closed") { bea.visit().parted == Parting.ENDED }
         assertEquals(emptyList<OpenTable>(), tables())
 
@@ -196,7 +196,7 @@ class NearbyPlayTest : PhonesNearby() {
         awaitText("Ann closed the table.")
         shoot("parted-ended")
         tap("OK")
-        compose.onNodeWithText("Host a game").assertExists()
+        compose.onNodeWithContentDescription("Your stats").assertExists()
     }
 
     @Test
@@ -606,7 +606,7 @@ class NearbyPlayTest : PhonesNearby() {
 
         tap("Back")
         compose.inDialog("Leave").performClick()
-        awaitText("Host a game")
+        awaitDescribed("Your stats")
         compose.waitForIdle()
         compose.onNodeWithText("Join Ann's table?").assertDoesNotExist()
     }
@@ -668,7 +668,7 @@ class NearbyPlayTest : PhonesNearby() {
         }
         compose.waitForIdle()
 
-        compose.onNodeWithText("Host a game").assertExists()
+        compose.onNodeWithContentDescription("Your stats").assertExists()
         compose.onNodeWithText("Pass this phone").assertDoesNotExist()
     }
 

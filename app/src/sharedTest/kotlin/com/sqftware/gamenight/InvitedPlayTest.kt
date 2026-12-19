@@ -69,7 +69,7 @@ class InvitedPlayTest : PhonesNearby() {
         awaitText("Ann closed the table.")
         assertEquals(Parting.ENDED, bea.visit().parted)
         tap("OK")
-        awaitText("Host a game")
+        awaitDescribed("Your stats")
     }
 
     @Test

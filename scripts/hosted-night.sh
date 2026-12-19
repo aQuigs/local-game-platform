@@ -254,8 +254,7 @@ give_name() {
   tap Save
 }
 
-# The app hosting War for two guests who have sat down, unless told otherwise as seat_guests has them. Home is headed
-# "Host a game" too, so its setup is waited for first.
+# The app hosting War for two guests who have sat down, unless told otherwise as seat_guests has them.
 host_by_touch() {
   open_app && tap_below War && give_name && await_screen 'Pass this phone' && tap 'Host a game' && ${1:-seat_guests} && await_screen Bea && await_screen Cy
 }
@@ -289,7 +288,7 @@ close_table() {
     await_screen 'Pause or end this game?' && tap 'End game' || return
   fi
 
-  tap Back && await_screen 'Close this table?' && tap 'Close table' && await_screen 'Host a game'
+  tap Back && await_screen 'Close this table?' && tap 'Close table' && await_screen 'Your stats'
 }
 
 # A table whose host is played by one of HostedNightTest's tests, which opens it, plays as many games as said and closes

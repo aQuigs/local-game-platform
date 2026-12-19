@@ -168,7 +168,7 @@ fun HostLobby(
         PausedGames(paused, onResume)
         Seated(place, stringResource(R.string.setup_players), empty = takes.first - seated, onSitOut = onSitOut)
         Tonight(place) {
-            TextButton(onClick = onNight) { Text(stringResource(if (place.goal == null) R.string.lobby_keep_score else R.string.lobby_change)) }
+            TextButton(onClick = onNight) { Text(stringResource(if (place.goal == null) R.string.lobby_keep_score else R.string.change)) }
             if (place.isScored) {
                 TextButton(onClick = onClear) { Text(stringResource(R.string.lobby_clear)) }
             }

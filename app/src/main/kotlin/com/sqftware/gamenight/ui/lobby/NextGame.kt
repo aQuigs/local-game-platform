@@ -9,6 +9,11 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -19,6 +24,7 @@ import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.leaders
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.isFor
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.CategoryTabs
 import com.sqftware.gamenight.ui.GameFace
@@ -30,7 +36,7 @@ import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.PlayersFilter
 import com.sqftware.gamenight.ui.chat.ChatButton
 
-/** The [games] a host can have its table play next, those of one [category] at a time. Any that takes fewer than are there is played by those the host says. */
+/** The [games] a host can have its table play next, those of one [category] at a time and for as many players as its filter says, if it says. Any that takes fewer than are there is played by those the host says. */
 @Composable
 fun ChangeGameScreen(
     games: List<Game<*>>,
@@ -41,10 +47,14 @@ fun ChangeGameScreen(
     onFavorite: (Game<*>, Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
+    var playing by rememberSaveable { mutableStateOf<Int?>(null) }
+    val shown = remember(games, playing) { games.filter { it.isFor(playing) } }
+
     KeepScreenOn()
 
     Page(stringResource(R.string.change_game), onBack) {
-        GameList(games, favorites, category, onCategory, onPick, onFavorite)
+        PlayersFilter(playing) { playing = it }
+        GameList(shown, favorites, category, onCategory, onPick, onFavorite)
     }
 }
 

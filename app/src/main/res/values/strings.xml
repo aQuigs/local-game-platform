@@ -26,8 +26,6 @@
     <string name="time_left">%1$d:%2$02d left</string>
     <string name="not_now">Not now</string>
 
-    <string name="home_playing_as">Playing as %1$s</string>
-    <string name="home_rename">Change</string>
     <string name="home_rejoin">Rejoin %1$s</string>
     <string name="home_resume">Resume %1$s</string>
     <string name="paused_title">Paused games</string>
@@ -44,7 +42,6 @@
     <string name="paused_lost_title">This game can\'t be resumed</string>
     <string name="paused_lost_text">An update changed the rules of %1$s since it was paused. The game has been deleted.</string>
     <string name="home_join">Join a table</string>
-    <string name="home_heading">Host a game</string>
     <string name="home_or_more">%1$d+</string>
     <string name="home_favorite">Favorite %1$s</string>
     <string name="search_games">Search games</string>
@@ -214,7 +211,7 @@
     <string name="invite_unread">There is no invite in that. Copy your friend\'s whole message.</string>
 
     <string name="lobby_full">The table is full.</string>
-    <string name="lobby_change">Change</string>
+    <string name="change">Change</string>
     <string name="lobby_keep_score">Keep score</string>
     <string name="lobby_vote">Vote</string>
     <string name="lobby_for">%1$s is for %2$s. Friends join on their own phones.</string>
