@@ -59,13 +59,13 @@ private fun DarkTowerState.trading(trade: Trading): List<Choice<DarkTowerState>>
     val more = trade.more(band)
 
     return if (trade.count == 0) listOfNotNull(
-        more?.let { Say.buy.then { show { if (trade.goods.item == null) offered(more) else paid(more) } } },
+        more?.let { Say.buy.then { show { asked(more) } } },
         Say.haggle.then { show { haggled(trade) } }.takeIf { trade.price > 1 },
         Say.next.then { show { offeredNext(trade) } },
         Say.leave.then { show("leaves the Bazaar") { over() } },
     ) else listOfNotNull(
-        more?.let { Say.more.then { show { offered(more) } } },
-        trade.more(band, SEVERAL)?.let { several -> Say.several.then { show { offered(several) } } },
+        more?.let { Say.more.then { show { asked(more) } } },
+        trade.more(band, SEVERAL)?.let { several -> Say.several.then { show { asked(several) } } },
         Say.pay(trade.sum).then { show { paid(trade) } },
         Say.back.then { show { offered(trade.copy(count = 0)) } },
     )

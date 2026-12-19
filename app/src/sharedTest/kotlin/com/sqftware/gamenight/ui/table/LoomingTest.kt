@@ -98,7 +98,7 @@ class LoomingTest {
     fun nothingIsSeenBesideWhatLoomsButTheKeysAtItsFootAndTheMenu() {
         show(buy)
 
-        for (window in listOf(DpSize(360.dp, 640.dp), DpSize(411.dp, 891.dp), DpSize(640.dp, 360.dp))) {
+        for (window in listOf(DpSize(360.dp, 640.dp), DpSize(411.dp, 891.dp), DpSize(640.dp, 360.dp), DpSize(411.dp, 400.dp))) {
             compose.change { size = window }
             val (looming, key) = place(pileTag(tower)) to place(buttonTag(buy))
 

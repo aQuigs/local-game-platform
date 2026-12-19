@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.PixelBox
@@ -70,6 +71,9 @@ private val Halo = 6..48 step 6
 private const val HAZE = 0.05f
 
 private const val BLINK_MILLIS = 550
+
+/** How much wider than its window a tower that stands is seen at the least, which keeps the frame of that in sight. */
+private const val FRAMED = 1.3f
 
 /** How many times as large as its foot the picture of one that lies on its board is, for its shadow. */
 private const val SHADOWED = 2f
@@ -139,8 +143,15 @@ internal fun TowerFace(tower: Tower, left: () -> Float, modifier: Modifier) {
 /** How large a pixel of the tower's picture is in a place of this [size], and where in that the picture begins, if it stands [onItsBase]. */
 private fun Density.scaleIn(size: Size, onItsBase: Boolean) = when {
     onItsBase -> size.height / (Place.base.under.top - Place.top)
-    else -> (Large.toPx() / Place.pictures[1].rect.width).coerceIn(size.height / Place.bottom, size.height / (Place.bottom - Place.top))
+    else -> pixelOverStone(size.height.toDp()).toPx()
 }
+
+/** How large a pixel of its picture is where it stands over a stone of its own in a place so [tall]. */
+private fun pixelOverStone(tall: Dp) = (Large / Place.pictures[1].rect.width).coerceIn(tall / Place.bottom, tall / (Place.bottom - Place.top))
+
+/** How narrow a place so [tall] may be where it stands over a stone of its own. */
+internal fun narrowestStanding(tall: Dp) = pixelOverStone(tall) * (Place.window.rect.width * FRAMED)
+
 private fun cornerIn(size: Size, scale: Float, onItsBase: Boolean) = Offset((size.width - Place.width * scale) / 2, size.height - (if (onItsBase) Place.base.under.top else Place.bottom) * scale)
 
 /** Has all of this drawn in pixels of the tower's picture. */

@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.width
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PilePlace
@@ -48,7 +50,9 @@ import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.chat.ChatMark
 import com.sqftware.gamenight.ui.chat.LocalChat
 import com.sqftware.gamenight.ui.pieces.LocalOnItsBase
+import com.sqftware.gamenight.ui.pieces.Surroundings
 import com.sqftware.gamenight.ui.pieces.baseUnder
+import com.sqftware.gamenight.ui.pieces.narrowestStanding
 import com.sqftware.gamenight.ui.pieces.pixelOnItsBase
 import com.sqftware.gamenight.ui.pieces.surroundings
 import com.sqftware.gamenight.ui.theme.ToRail
@@ -76,12 +80,14 @@ internal fun LoomingTable(ui: TableUi, onMove: (Seat, Move) -> Unit, rising: Ris
         val isBeside = maxWidth > maxHeight
         val pixel = pixelOnItsBase(maxHeight)
         val base = baseUnder(maxWidth, pixel).height
+        val beside = ToRail(0.dp, 0.dp, past.right, past.bottom)
+        val foot = footBeside(maxWidth + past.left + past.right, maxHeight, beside, ui.view.board?.surroundings)
 
         Box(Modifier.outToRail(past)) {
             if (isBeside) {
                 Row(Modifier.fillMaxSize(), Arrangement.Absolute.Left) {
                     Looming(ui, rising, Modifier.weight(1f).fillMaxHeight())
-                    Foot(ui, touches, rising, ToRail(0.dp, 0.dp, past.right, past.bottom), pixel = null, Modifier.weight(1f).fillMaxHeight())
+                    Foot(ui, touches, rising, beside, pixel = null, Modifier.width(foot).fillMaxHeight())
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
@@ -92,6 +98,17 @@ internal fun LoomingTable(ui: TableUi, onMove: (Seat, Move) -> Unit, rising: Ris
         }
     }
 }
+
+/** How wide a foot [past] the rail by so much is beside what looms in a place so [wide] and [tall]: half of it, or in a short place enough more for its board to fill the height of its [stone], as long as a tower keeps its window and frame in sight. */
+private fun footBeside(wide: Dp, tall: Dp, past: ToRail, stone: Surroundings?): Dp {
+    val board = stone?.hollowIn(DpRect(0.dp, 0.dp, wide, tall))?.width ?: return wide / 2
+    val words = wide - past.room(wide, tall).width
+
+    return max(wide / 2, min(board + words, wide - narrowestStanding(tall + past.bottom)))
+}
+
+/** Where a board may lie in a foot so [wide] and [tall] out to this rail, clear of the words beside it. */
+private fun ToRail.room(wide: Dp, tall: Dp) = DpRect(left + WordsGap, 0.dp, wide - right - WordsWidth - WordsGap * 2, tall - bottom)
 
 /** Dark where nothing covers it, as much as what looms has [come] from the base of the tower to stand there, and no wider than the [stone] of that base at first nor than itself at last. */
 private fun Modifier.bared(stone: Rect?, come: () -> Float) = drawWithContent {
@@ -129,8 +146,7 @@ private fun Foot(ui: TableUi, touches: Touches, rising: Rising, past: ToRail, pi
     val surroundings = print.surroundings
 
     BoxWithConstraints(modifier.semantics { contentDescription = told; liveRegion = LiveRegionMode.Polite }) {
-        val right = past.right + WordsWidth + WordsGap * 2
-        val room = DpRect(past.left + WordsGap, 0.dp, maxWidth - right, maxHeight - past.bottom)
+        val room = past.room(maxWidth, maxHeight)
         val hollow = surroundings?.run { pixel?.let { hollowOf(baseUnder(maxWidth, it)) } ?: hollowIn(room) } ?: room
         // As wide as its hollow, which a printed board fills but for a sliver
         val size = board.size(board.cell(hollow.width, Dp.Infinity), hollow.height)

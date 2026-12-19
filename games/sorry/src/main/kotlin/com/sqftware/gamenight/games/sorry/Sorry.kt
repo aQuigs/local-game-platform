@@ -271,6 +271,9 @@ object Sorry : Game<SorryState> {
         return copy(table = table.moveAll(discards, pack).shuffle(pack, random), seed = random.nextLong(), said = Notice("The discards are shuffled into a new pack"))
     }
 
+    /** A pawn stands taller than the empty space it is put on, which only the host's view makes room for. */
+    override fun showsAtOnce(move: Move, view: TableView) = false
+
     override fun view(state: SorryState, seat: Seat): TableView = with(state) {
         val steps = steps()
         val lying = everyone.groupBy { pile(it.seat, spot(it)) }

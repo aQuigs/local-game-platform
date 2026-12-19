@@ -186,6 +186,9 @@ object PopParade : Game<PopParadeState> {
 
     private fun PopParadeState.ended(said: Notice) = copy(turn = if (die.face == 6 || hasWinner) turn else seats.inTurnAfter(turn).first(), stage = Stage.POP, said = said)
 
+    /** A peg stands taller than the empty hole it is put in, which only the host's view makes room for. */
+    override fun showsAtOnce(move: Move, view: TableView) = false
+
     override fun view(state: PopParadeState, seat: Seat): TableView = with(state) {
         val steps = if (stage == Stage.MOVE) steps() else emptyList()
         val standing = seats.flatMap { owner -> spots[owner.index].mapIndexed { index, spot -> pile(owner, spot, index, side(owner).peg) } }
