@@ -228,7 +228,7 @@ private class IceDrawing(scope: DrawScope, private val pictures: Map<PictureShee
         }
         put(frames, Picture, column = 1)
         // Its handle reaches past the picture, as far as the page shows of it
-        if (high != null) clipRect(0f, 0f, ACROSS, ACROSS) { stand(mallets, MalletAt, Aloft(tray.x / BLOCK, tray.y / BLOCK, high)) }
+        if (high != null) clipRect(0f, 0f, ACROSS, ACROSS) { this@IceDrawing.stand(mallets, MalletAt, Aloft(tray.x / BLOCK, tray.y / BLOCK, high)) }
     }
 
     private fun put(sheet: PictureSheet, at: Rect, column: Int = 0) = put(sheet, pictures.getValue(sheet), at, column)
