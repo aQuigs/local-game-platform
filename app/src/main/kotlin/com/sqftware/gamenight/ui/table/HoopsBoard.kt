@@ -67,6 +67,7 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.tan
 import kotlinx.coroutines.delay
 
 // All as in the page's hoops.js, in millimeters across from the middle, toward the far end and up from the table, as seen from the near end
@@ -95,8 +96,8 @@ private val FullPress = 110.dp
 private const val BARELY = 0.08f
 private const val AHEAD = 1000L
 
-/** How far a ball can go in a tick, beyond which it is put in place at once rather than glide. */
-private const val JUMP = 250
+/** Just over the farthest a ball flies in a tick, at a full pull: one that went farther was fetched, and is put in place at once rather than glide through the toy. */
+private const val JUMP = 180f
 
 /** How dark a shadow is right under a ball, as the picture's are, and how high over its floor one fades to the least. */
 private val Shade = Color(0x66201810)
@@ -118,20 +119,23 @@ private val Grabs: Rect = listOf(-1f, 1f).flatMap { side ->
     listOf(-(PEDESTAL_END + PEDESTAL_HALF), -HALF_LONG).flatMap { along -> listOf(0f, 140f).map { up -> HoopsCamera.see(Aloft(side * (PEDESTAL_HALF + 15f), along.toFloat(), up)) } }
 }.let { corners -> Rect(corners.minOf { it.x }, corners.minOf { it.y }, corners.maxOf { it.x }, corners.maxOf { it.y }) }
 
-/** The near lever drawn down so far, of all the way, and turned so many degrees clockwise as its player sees it; or let go so, while [snaps] is what its host last showed. */
-private data class HeldLever(val press: Float, val turn: Float, val snaps: Int? = null)
+/** The near lever drawn down so far, of all the way, and turned so many degrees clockwise as its player sees it; or let go so, while the [ball] it flung still shows in its cup. */
+private data class HeldLever(val press: Float, val turn: Float, val ball: Int? = null)
 
 private val PivotSeen = HoopsCamera.see(Pivot)
+private val Reach = (HoopsCamera.see(cupAt(0f)) - PivotSeen).getDistance()
 
-/** How far clockwise about the near lever's pivot a point of the view is, in degrees from straight down. */
-private fun aside(at: Offset) = (at - PivotSeen).let { atan2(-it.x, it.y) * 180 / PI.toFloat() }
+/**
+ * How far clockwise the near lever turns, in degrees, as its cup follows a finger that has gone [by] in pixels of the view since it came down,
+ * so that one drawn straight down turns it not at all, wherever it came down.
+ */
+private fun turnFor(by: Offset) = atan2(-by.x, Reach + by.y) * 180 / PI.toFloat()
 
 /** Where a finger comes down and where it lets go, in pixels of a board [wide] across, to make [pull], as [Pulling] reads it. */
 internal fun Density.pulledFor(pull: Move.Pull, wide: Float): Pair<Offset, Offset> {
     val down = HoopsCamera.see(cupAt(0f))
-    val way = (aside(down) + pull.turn / 10f) * PI.toFloat() / 180
-    val low = down.y + FullPress.toPx() * pull.far / Move.Pull.ALL * Picture.width / wide
-    val up = PivotSeen + Offset(-sin(way), cos(way)) * ((low - PivotSeen.y) / cos(way))
+    val low = FullPress.toPx() * pull.far / Move.Pull.ALL * Picture.width / wide
+    val up = down + Offset(-tan(pull.turn / 10f * PI.toFloat() / 180) * (Reach + low), low)
 
     return (down - Picture.topLeft) / Picture.width * wide to (up - Picture.topLeft) / Picture.width * wide
 }
@@ -150,7 +154,7 @@ private fun between(from: Hoops, to: Hoops, by: Float): Hoops {
     if (from.balls.size != to.balls.size) return to
 
     return to.copy(balls = from.balls.zip(to.balls) { was, now ->
-        val isGlide = was.state == now.state && maxOf(abs(was.x - now.x), abs(was.y - now.y), abs(was.z - now.z)) < JUMP
+        val isGlide = was.state == now.state && hypot(hypot((was.x - now.x).toFloat(), (was.y - now.y).toFloat()), (was.z - now.z).toFloat()) < JUMP
         if (isGlide) now.copy(x = was.x + ((now.x - was.x) * by).roundToInt(), y = was.y + ((now.y - was.y) * by).roundToInt(), z = was.z + ((now.z - was.z) * by).roundToInt()) else now
     })
 }
@@ -168,19 +172,19 @@ private fun Pulling(table: PileView, ui: TableUi, touches: Touches, modifier: Mo
     val (seat, pull) = touches.offers.firstNotNullOfOrNull { (seat, offer) -> offer.pull?.takeIf(offer::isLive)?.let { seat to it } } ?: (null to null)
     var held by remember { mutableStateOf<HeldLever?>(null) }
     var hasPulled by remember { mutableStateOf(false) }
-    val shown = held?.takeIf { it.snaps == null || it.snaps == hoops.snaps }
+    val shown = held?.takeIf { it.ball == null || hoops.balls.getOrNull(it.ball)?.state == BallState.CUP }
     val canGrab by rememberUpdatedState(pull != null && shown == null)
     val onPull by rememberUpdatedState { lever: HeldLever ->
         val made = pull?.copy(turn = (lever.turn * 10).roundToInt(), far = (lever.press * Move.Pull.ALL).roundToInt().coerceAtLeast(1))?.takeIf(pull::covers)
 
-        held = made?.let { lever.copy(snaps = hoops.snaps) }
+        held = made?.let { lever.copy(ball = hoops.balls.indexOfFirst { it.state == BallState.CUP && it.seenFrom(end).y < 0 }) }
         made?.let {
             hasPulled = true
             touches.onMove(checkNotNull(seat), it)
         }
     }
-    LaunchedEffect(held?.snaps) {
-        val letGo = held?.takeIf { it.snaps != null } ?: return@LaunchedEffect
+    LaunchedEffect(held?.ball) {
+        val letGo = held?.takeIf { it.ball != null } ?: return@LaunchedEffect
         delay(AHEAD)
         if (held === letGo) held = null
     }
@@ -205,7 +209,7 @@ private fun Pulling(table: PileView, ui: TableUi, touches: Touches, modifier: Mo
                     val isLifted = drag(down.id) { change ->
                         change.consume()
                         val press = ((change.position.y - down.position.y) / FullPress.toPx()).coerceIn(0f, 1f)
-                        held = HeldLever(press, (aside(seen(change.position)) - aside(seen(down.position))).coerceIn(-SWIVEL.toFloat(), SWIVEL.toFloat()))
+                        held = HeldLever(press, turnFor(seen(change.position) - seen(down.position)).coerceIn(-SWIVEL.toFloat(), SWIVEL.toFloat()))
                     }
                     val lever = held
                     if (!isLifted || lever == null || lever.press < BARELY) {

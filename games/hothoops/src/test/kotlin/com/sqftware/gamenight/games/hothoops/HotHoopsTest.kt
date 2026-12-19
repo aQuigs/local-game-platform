@@ -4,8 +4,11 @@ import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Hoops
 import com.sqftware.gamenight.table.Hoops.Companion.BALL
 import com.sqftware.gamenight.table.Hoops.Companion.CAGE_HIGH
+import com.sqftware.gamenight.table.Hoops.Companion.HALF_LONG
+import com.sqftware.gamenight.table.Hoops.Companion.HALF_WIDE
 import com.sqftware.gamenight.table.Hoops.Companion.RIM_Y
 import com.sqftware.gamenight.table.Hoops.Companion.RIM_Z
+import com.sqftware.gamenight.table.Hoops.Companion.WALL
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -86,6 +89,14 @@ class HotHoopsTest : GameContract<HoopsState>(HotHoops) {
 
         val back = generateSequence(out, HotHoops::timeUp).first { it.balls[0].lying !is Lying.Out }
         assertEquals(0, (back.balls[0].lying as Lying.Tray).end)
+    }
+
+    @Test
+    fun aBallOffTheToyBesideAPedestalLiesAgainstTheSideOfTheBaseWhereBothBoardsShowIt() {
+        val falling = go().with(0, Vector3(150.0, -330.0, 40.0), Vector3(0.0, 0.0, -300.0), shooter = 0)
+
+        val out = generateSequence(falling, HotHoops::timeUp).first { it.balls[0].lying is Lying.Out }
+        assertEquals(Vector3((HALF_WIDE + BALL).toDouble(), -(HALF_LONG - WALL).toDouble(), BALL.toDouble()), out.balls[0].at)
     }
 
     @Test

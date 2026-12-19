@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
@@ -14,6 +15,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -55,6 +57,39 @@ class HoopsTest {
         assertEquals(ann, seat)
         assertEquals("$move", 600f, move.far.toFloat(), 15f)
         assertEquals("$move", -80f, move.turn.toFloat(), 5f)
+    }
+
+    @Test
+    fun aLeverDrawnStraightDownFromOffItsMiddleShootsStraight() {
+        show(pull)
+        compose.onNodeWithTag(pileTag(id)).performTouchInput {
+            val (from, to) = pulledFor(Move.Pull(id, far = 600), width.toFloat())
+            val off = Offset(width * 0.02f, 0f)
+
+            down(from + off)
+            moveTo(to + off)
+            up()
+        }
+
+        val move = played.single().second
+        assertEquals(0, move.turn)
+        assertEquals("$move", 600f, move.far.toFloat(), 15f)
+    }
+
+    // The cup, a little below the pivot, follows the finger: a fifth as far aside as down turns it about nine degrees
+    @Test
+    fun aLeverDrawnDownAndToTheLeftTurnsClockwiseAsItsCupFollowsTheFinger() {
+        show(pull)
+        compose.onNodeWithTag(pileTag(id)).performTouchInput {
+            val (from, to) = pulledFor(Move.Pull(id, far = 600), width.toFloat())
+
+            down(from)
+            moveTo(to - Offset(0.2f * (to.y - from.y), 0f))
+            up()
+        }
+
+        val move = played.single().second
+        assertTrue("$move", move.turn in 75..105)
     }
 
     @Test

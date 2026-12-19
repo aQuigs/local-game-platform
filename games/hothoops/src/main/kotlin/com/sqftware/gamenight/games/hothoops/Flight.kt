@@ -525,9 +525,15 @@ private fun Ball.after(moved: Moving?, chute: Int?): Ball {
     }
 }
 
-/** The ball that this was, once it has moved: on the table out of the toy once it touches that, or else loose. */
+/**
+ * The ball that this was, once it has moved: on the table out of the toy once it touches that, or else loose. Out, it lies against the side of
+ * the base nearest where it fell, where either player's board shows it, as one past the pedestals or beside them would not be.
+ */
 private fun Moving.landed(was: Ball): Ball {
-    if (z <= BALL) return Ball(at(x, y, BALL), Lying.Out(), shooter = was.shooter)
+    if (z <= BALL) {
+        val along = (HALF_LONG - WALL).toDouble()
+        return Ball(at(if (x < 0) -(HALF_WIDE + BALL) else HALF_WIDE + BALL, y.coerceIn(-along, along), BALL), Lying.Out(), shooter = was.shooter)
+    }
 
     return was.copy(
         at = at(x, y, z),

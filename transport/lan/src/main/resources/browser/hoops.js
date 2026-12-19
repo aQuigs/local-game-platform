@@ -16,7 +16,7 @@ const RIM_CELL = PRESSES + 1;
 const [BLADE_MIDDLE, RIM_MIDDLE] = [[360.5, 1030.5], [360, 507.5]];
 
 const [FULL_PRESS, BARELY, AHEAD] = [110, .08, 1000];
-const JUMP = 250;
+const JUMP = 180;
 const [SHADE, FADES] = [[32, 24, 16, .4], 300];
 const [SUN_X, SUN_Y] = [-260 / 900, -320 / 900];
 
@@ -34,7 +34,6 @@ const clamp = (value, least, most) => Math.min(Math.max(value, least), most);
 const centered = ([x, y], [wide, high]) => [x - wide / 2, y - high / 2, wide, high];
 
 const PIVOT = see([0, -HINGE, PIVOT_HIGH]);
-const aside = ([x, y]) => Math.atan2(-(x - PIVOT[0]), y - PIVOT[1]) * 180 / Math.PI;
 const pictureOf = (press) => Math.round(press * (PRESSES - 1));
 
 function cupAt(press) {
@@ -43,19 +42,23 @@ function cupAt(press) {
     return [0, -HINGE - reach * Math.cos(angle), PIVOT_HIGH + reach * Math.sin(angle) + BALL];
 }
 
+const REACH = Math.hypot(see(cupAt(0))[0] - PIVOT[0], see(cupAt(0))[1] - PIVOT[1]);
+const turnFor = ([byX, byY]) => Math.atan2(-byX, REACH + byY) * 180 / Math.PI;
+
 const GRABS = (() => {
     const corners = [-1, 1].flatMap((side) => [-(PEDESTAL_END + PEDESTAL_HALF), -HALF_LONG].flatMap((along) => [0, 140].map((up) => see([side * (PEDESTAL_HALF + 15), along, up]))));
     const [xs, ys] = [corners.map(([x]) => x), corners.map(([, y]) => y)];
     return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 })();
 
-// The toy as its host says it is, the end it is seen from, what this seat may pull and what plays it, whether it has pulled yet, and the lever
-// held, or let go while its host still shows the count of snaps it showed then
+// The toy as its host says it is, the end it is seen from, what this seat may pull and what plays it, the game and the one it last pulled in,
+// and the lever held, or let go while the ball it flung still shows in its cup
 let said;
 let end = 0;
 let offered;
 let play;
-let hasPulled = false;
+let match;
+let pulledIn;
 let held;
 
 const { glide, put, redraw } = live('.hoops canvas', draw, (from, to, by) => {
@@ -63,7 +66,7 @@ const { glide, put, redraw } = live('.hoops canvas', draw, (from, to, by) => {
 
     return { ...to, balls: to.balls.map((ball, at) => {
         const was = from.balls[at];
-        const isGlide = (was.state ?? 'FREE') === (ball.state ?? 'FREE') && Math.max(...['x', 'y', 'z'].map((axis) => Math.abs(was[axis] - ball[axis]))) < JUMP;
+        const isGlide = (was.state ?? 'FREE') === (ball.state ?? 'FREE') && Math.hypot(...['x', 'y', 'z'].map((axis) => was[axis] - ball[axis])) < JUMP;
         return isGlide ? { ...ball, ...Object.fromEntries(['x', 'y', 'z'].map((axis) => [axis, Math.round(was[axis] + (ball[axis] - was[axis]) * by)])) } : ball;
     }) };
 });
@@ -113,7 +116,7 @@ function draw(pen, { balls }) {
     pen.translate(-PIVOT[0], -PIVOT[1]);
     put(pen, 'hoopsparts', centered(BLADE_MIDDLE, CELL), PRESSES + 2, 1, 1 + pictureOf(press));
     if (loaded) ball(cupAt(press));
-    if (loaded && offered && !hasPulled && !held) hint(pen, see(cupAt(0)), scale(cupAt(0)) * BALL);
+    if (loaded && offered && pulledIn !== match && !held) hint(pen, see(cupAt(0)), scale(cupAt(0)) * BALL);
     pen.restore();
     outside.filter((at) => depth(at) <= pivot).forEach(ball);
 }
@@ -166,10 +169,10 @@ function hint(pen, [x, y], radius) {
     pen.stroke();
 }
 
-/** The toy as its host says it is, seen from `seat`'s end, where while `pull` is offered, a pointer on its pedestal pulls its lever with `act`, as the app's HoopsBoard has it. */
-export function hoopsBoard({ label, pieces: [hoops] }, seat, pull, act) {
-    [said, end, offered, play] = [hoops, seat ?? 0, pull, act];
-    if (held?.snaps !== undefined && held.snaps !== hoops.snaps) held = undefined;
+/** The toy as its host says it is in `game`, seen from `seat`'s end, where while `pull` is offered, a pointer on its pedestal pulls its lever with `act`, as the app's HoopsBoard has it. */
+export function hoopsBoard({ label, pieces: [hoops] }, seat, pull, act, game) {
+    [said, end, offered, play, match] = [hoops, seat ?? 0, pull, act, game];
+    if (held?.ball !== undefined && hoops.balls[held.ball]?.state !== 'CUP') held = undefined;
     glide(hoops);
 
     return h('div', { class: 'hoops live', role: 'img', 'aria-label': label }, h('canvas', { width: PICTURE[2] * FINE, height: PICTURE[3] * FINE }));
@@ -185,8 +188,10 @@ addEventListener('pointerdown', (down) => {
     if (x < GRABS[0] || x > GRABS[2] || y < GRABS[1] || y > GRABS[3]) return;
 
     down.preventDefault();
-    const from = aside(seen(down));
-    const lever = (move) => ({ press: clamp((move.clientY - down.clientY) / FULL_PRESS, 0, 1), turn: clamp(aside(seen(move)) - from, -SWIVEL, SWIVEL) });
+    const lever = (move) => {
+        const [toX, toY] = seen(move);
+        return { press: clamp((move.clientY - down.clientY) / FULL_PRESS, 0, 1), turn: clamp(turnFor([toX - x, toY - y]), -SWIVEL, SWIVEL) };
+    };
     let mine = held = { press: 0, turn: 0 };
     redraw();
     follow(down, (move) => {
@@ -196,13 +201,13 @@ addEventListener('pointerdown', (down) => {
     }, (up) => {
         if (held !== mine) return;
         const { press, turn } = lever(up);
-        const letGo = { press, turn, snaps: said.snaps ?? 0 };
+        const letGo = { press, turn, ball: said.balls.findIndex(({ y, state }) => state === 'CUP' && (end === 0 ? y : -y) < 0) };
 
         // Played, it shows the table again at once, and with it this board
         held = letGo;
         if (up.type !== 'pointerup' || press < BARELY || !play({ ...offered, turn: Math.round(turn * 10), far: Math.max(Math.round(press * 1000), 1) })) held = undefined;
         else {
-            hasPulled = true;
+            pulledIn = match;
             setTimeout(() => {
                 if (held !== letGo) return;
                 held = undefined;
