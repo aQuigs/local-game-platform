@@ -54,6 +54,7 @@ import com.sqftware.gamenight.ui.Choices
 import com.sqftware.gamenight.ui.GuideButton
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LocalExample
+import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.MenuRow
 import com.sqftware.gamenight.ui.NameDialog
 import com.sqftware.gamenight.ui.Page
