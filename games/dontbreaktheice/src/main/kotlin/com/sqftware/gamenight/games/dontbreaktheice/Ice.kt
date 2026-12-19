@@ -26,8 +26,8 @@ private const val STEP = 0.00025
 
 /**
  * How hard a joint is squeezed as the ice goes in, at least and at most: the springy tabs along the walls of the frame press each line of blocks
- * together with a newton or so, which takes a finger's push to overcome, and unevenly, as "the last row may need to be squeezed in". It is
- * several times what the big block weighs, so that the last strip of ice holds it up while one end of the strip is tapped down, as in films.
+ * together with a newton or two, which takes a finger's push to overcome, and unevenly, as "the last row may need to be squeezed in". It is
+ * ten times what the big block weighs, so that the last strip of ice holds it up while one end of the strip is tapped down, as in films.
  */
 private const val LOOSEST = 1.2
 private const val TIGHTEST = 2.0
@@ -93,7 +93,7 @@ private val FootY = doubleArrayOf(0.0, 0.0, 0.0, 0.7, -0.7)
 
 /**
  * How fast the head of a mallet comes down for a finger that crosses a thousandth of the picture each second. An ordinary flick on a phone is
- * 3,000 to 8,000, which is half a meter to a meter and a half a second: the light tap of films of the toy, from a block or two up, that takes
+ * 3,000 to 8,000, which is 0.6 to 1.6 meters a second: the light tap of films of the toy, from a block or two up, that takes
  * 4 to 16 to get a block through. Only one well over 10,000 is a whack that drops a block at once.
  */
 private const val SWUNG = 0.0002
@@ -341,7 +341,8 @@ private class Motion(private val ice: Ice) {
                         for (joint in after) wedged[joint] += force / after.size
                     }
                 }
-                if (side == 0) twistAside[block] += if (tilt > 0) -back else back else twistAway[block] += if (tilt > 0) -back else back
+                val turned = if (tilt > 0) -back else back
+                if (side == 0) twistAside[block] += turned else twistAway[block] += turned
                 if (side == 0) scrapeAside[block] = scrape else scrapeAway[block] = scrape
             }
         }
