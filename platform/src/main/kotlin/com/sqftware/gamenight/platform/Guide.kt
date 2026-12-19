@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Worth
+import com.sqftware.gamenight.table.offered
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -38,7 +39,7 @@ sealed interface HouseRule {
 
 fun Game<*>.guide(rules: Rules) = Guide(
     howToPlay(rules),
-    options.map { option ->
+    offered(rules).map { option ->
         when (option) {
             is RuleOption.Switch -> HouseRule.Switch(option.label, rules[option])
             is RuleOption.Pick -> HouseRule.Pick(option.label, option.said(rules[option]))

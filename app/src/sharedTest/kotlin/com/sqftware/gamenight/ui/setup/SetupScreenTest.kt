@@ -12,7 +12,9 @@ import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -52,6 +54,7 @@ import com.sqftware.gamenight.layout
 import com.sqftware.gamenight.nameField
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
+import com.sqftware.gamenight.table.Chosen
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -70,10 +73,11 @@ private object Snap : Game<WarState> by War {
     val goal = RuleOption.Pick("snap.goal", "Goal", choices = listOf(0, 200, 500), default = 0, words = mapOf(0 to "One hand"))
     val duel = RuleOption.Switch("snap.duel", "Duel", default = false, most = 2)
     val jokers = RuleOption.Switch("snap.jokers", "Jokers", default = false)
+    val wild = RuleOption.Switch("snap.wild", "Wild jokers", default = false, onlyWith = Chosen(jokers) { it })
 
     override val name = "Snap"
     override val players = 2..5
-    override val options = listOf(pace, lives, goal, duel, jokers)
+    override val options = listOf(pace, lives, goal, duel, jokers, wild)
 
     override fun howToPlay(rules: Rules) = listOf("Be quick.")
 }
@@ -226,6 +230,17 @@ class SetupScreenTest {
         compose.onNodeWithTag("snap.pace").assertTextEquals("2")
         compose.onNodeWithTag("snap.lives").assertTextEquals("3")
         compose.onNodeWithTag("snap.goal").assertTextEquals("One hand")
+    }
+
+    @Test
+    fun aRuleThatMattersOnlyWithAnothersChoiceIsGrayedOutWithoutIt() {
+        var setup by mutableStateOf(plain)
+        compose.show { SetupScreen(setup, onChange = { setup = it }, onInvite = {}, onDeal = {}, onBack = {}, onTell = {}) }
+        compose.onNodeWithTag("snap.wild").performScrollTo().assertIsNotEnabled()
+
+        compose.onNodeWithTag("snap.jokers").performScrollTo().performClick()
+
+        compose.onNodeWithTag("snap.wild").assertIsEnabled().assertIsOff()
     }
 
     @Test

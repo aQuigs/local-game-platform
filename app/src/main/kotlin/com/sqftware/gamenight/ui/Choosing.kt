@@ -70,15 +70,15 @@ private fun Modifier.switching(on: Boolean, tag: String, enabled: Boolean = true
 
 /** One of a few [choices] to pick from a menu, which shows beside its [label] the one [chosen]. One that [isGray] can still be touched, to be told why. */
 @Composable
-fun <T> MenuRow(label: String, tag: String, choices: List<T>, chosen: T, title: (T) -> String, isGray: (T) -> Boolean = { false }, onChoose: (T) -> Unit) {
+fun <T> MenuRow(label: String, tag: String, choices: List<T>, chosen: T, title: (T) -> String, enabled: Boolean = true, isGray: (T) -> Boolean = { false }, onChoose: (T) -> Unit) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
     val gray = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.onSurface.copy(alpha = GRAY))
 
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Text(label, Modifier.weight(1f).alpha(if (enabled) 1f else GRAY), style = MaterialTheme.typography.titleMedium)
 
         Box {
-            TextButton(onClick = { isOpen = true }, Modifier.testTag(tag)) {
+            TextButton(onClick = { isOpen = true }, Modifier.testTag(tag), enabled = enabled) {
                 Text(title(chosen))
                 ExposedDropdownMenuDefaults.TrailingIcon(expanded = isOpen)
             }
