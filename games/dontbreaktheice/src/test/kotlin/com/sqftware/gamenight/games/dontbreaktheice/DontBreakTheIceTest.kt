@@ -58,6 +58,9 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
 
     private fun IceState.down(block: Int) = ice.pose(block).down
 
+    /** The frame as everyone is shown it, with where the last mallet came down. */
+    private fun IceState.tray() = DontBreakTheIce.view(this, ann).piles.single().pieces.first() as IceTray
+
     /** How far a block tilts, in degrees. */
     private fun IceState.tilt(block: Int) = ice.pose(block).let { maxOf(abs(it.lean), abs(it.tip)) / 10.0 }
 
@@ -174,6 +177,33 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
         assertEquals((0 until BIG).filter { it != 7 }.map(DontBreakTheIce::strike), DontBreakTheIce.legalMoves(through, bob))
     }
 
+    /** A guest may say anything, and a sloppy flick is still a hit: on the seam, or on the near half of the next block. */
+    @Test
+    fun aMalletComesDownNoFartherFromItsBlockThanTheMiddleOfTheNextWhereverItIsSaidTo() {
+        val corner = ice().ice.pose(0)
+        // For the block in the near left corner, said to land in the far right one
+        val far = ice().struck(Move.Strike(DontBreakTheIce.tray, 1, 5_500, 5_500, HARDEST))
+        assertEquals(corner.x + IceTray.BLOCK to corner.y + IceTray.BLOCK, far.tray().run { x to y })
+        assertTrue("the block that was said to be hit is ${far.down(31)} down", far.down(31) < 10)
+        // The one for which it was is still the only one to strike, though another fell
+        assertEquals(listOf(7), (0 until BIG) - far.left().toSet())
+        assertEquals(ann to listOf(DontBreakTheIce.strike(0)), far.turn to DontBreakTheIce.legalMoves(far, ann))
+
+        val edge = ice().struck(31, FIRM, aside = 400, away = 900)
+        assertEquals("as it was said within reach, and in the frame", 5_900 to 6_000, edge.tray().run { x to y })
+    }
+
+    /** A block mid-air would otherwise come down in the next turn, and the big one put out whoever only came after. */
+    @Test
+    fun whatStillFallsWhenPatienceRunsOutLandsBeforeTheTurnPasses() {
+        val bare = ice().let { it.copy(ice = it.ice.copy(bodies = it.ice.bodies.mapIndexed { block, body -> if (block == BIG) body else body.copy(down = FLOOR) })) }
+        val falling = checkNotNull(DontBreakTheIce.onward(bare.copy(stage = Stage.MOVING, ticks = PATIENCE)))
+        assertEquals("not down within a tick", Stage.MOVING to false, falling.stage to falling.ice.isBroken)
+
+        val landed = generateSequence(falling) { state -> DontBreakTheIce.onward(state).takeIf { state.isStruck } }.last()
+        assertEquals(Stage.BROKEN to listOf(ann), landed.stage to landed.out)
+    }
+
     @Test
     fun aLightTapHardlyMovesTheBlocksAround() {
         val sunk = ice().struck(7, LIGHT)
@@ -187,6 +217,7 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
         val seam = ice().struck(7, FIRM, aside = 500)
         assertTrue("${seam.down(7)}, ${seam.down(8)}", seam.down(7) > 80 && seam.down(8) > 80)
         assertEquals("the one aimed at", 7, seam.target)
+        assertEquals("on the seam", ice().ice.pose(8).x - 500, seam.tray().x)
 
         val off = ice().struck(7, FIRM, aside = 300)
         assertTrue("${off.ice.pose(7)}", off.ice.pose(7).lean > 30)
@@ -271,8 +302,10 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
         val falling = last.before.striking(last.move)
         val crashed = falling.single { it.crash != null }
         assertEquals(IceTray.FLOOR, crashed.down(BIG))
-        assertEquals(crashed.crash, (DontBreakTheIce.view(crashed, ann).piles.single().pieces.first() as IceTray).crash)
+        assertEquals(crashed.crash, crashed.tray().crash)
         assertEquals(broken.ice.fallen - last.before.ice.fallen, falling.sumOf { it.hits.size })
+        // Each tick tells of as many more on the table as it brought down, which is how two that land at the same moment of two ticks are both heard
+        for ((before, after) in falling.zipWithNext()) assertEquals(after.hits.size + if (after.crash == null) 0 else 1, after.tray().landed - before.tray().landed)
 
         val next = DontBreakTheIce.settled(broken)
         assertEquals(Stage.AIMING, next.stage)

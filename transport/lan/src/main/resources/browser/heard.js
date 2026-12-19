@@ -280,15 +280,15 @@ const ICE_SWING = 240;
 
 /**
  * What is heard of a frame of ice as it glides, as the app's `heard` of one: a mallet as it lands, and each block as it comes down on the table, when the
- * frame says it did, the big one with its figure apart.
+ * frame says it did, the big one with its figure apart. Those are new whenever more have landed, be it at the same moment of the next tick.
  */
 function iceHeard(then, tray) {
-    if (write(tray) === write(then)) return [];
+    const hasLanded = (tray.landed ?? 0) > (then.landed ?? 0);
 
     return [
         (tray.strikes ?? 0) > (then.strikes ?? 0) && ['ICE_STRUCK', ICE_SWING],
-        tray.crash != null && ['FIGURE_FELL', tray.crash],
-        ...(tray.hits ?? []).map((at) => ['ICE_LANDED', at]),
+        hasLanded && tray.crash != null && ['FIGURE_FELL', tray.crash],
+        ...(hasLanded ? tray.hits ?? [] : []).map((at) => ['ICE_LANDED', at]),
     ].filter(Boolean);
 }
 

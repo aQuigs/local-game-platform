@@ -379,6 +379,6 @@
 139 FromHost.showing isFirst:Boolean=
 140 PieceKind ICE_TRAY
 140 iceBlock down:Int= isBig:Boolean= lean:Int= tip:Int= x:Int y:Int
-140 iceTray crash:Int?= hits:list<Int>= strikes:Int= target:Int?= x:Int= y:Int=
+140 iceTray crash:Int?= hits:list<Int>= landed:Int= strikes:Int= target:Int?= x:Int= y:Int=
 140 strike fast:Int= pile:PileId position:Int x:Int= y:Int=
 140 type iceBlock iceTray strike

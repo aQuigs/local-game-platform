@@ -244,12 +244,14 @@ class CueTest {
     @Test
     fun aFrameOfIceIsHeardAsAMalletLandsAndAsEachBlockComesDownOnTheTable() {
         val struck = IceTray(strikes = 1, x = 500, y = 500)
+        val landed = struck.copy(hits = listOf(12), landed = 1)
 
         assertHeardGliding(ice(IceTray()), ice(struck), Cue.ICE_STRUCK to 240)
-        assertHeardGliding(ice(struck), ice(struck.copy(hits = listOf(12, 40))), Cue.ICE_LANDED to 12, Cue.ICE_LANDED to 40)
-        assertHeardGliding(ice(struck), ice(struck.copy(hits = listOf(12), crash = 30)), Cue.FIGURE_FELL to 30, Cue.ICE_LANDED to 12)
-        // Not again while nothing changes
-        assertHeardGliding(ice(struck.copy(hits = listOf(12))), ice(struck.copy(hits = listOf(12))))
+        assertHeardGliding(ice(struck), ice(struck.copy(hits = listOf(12, 40), landed = 2)), Cue.ICE_LANDED to 12, Cue.ICE_LANDED to 40)
+        assertHeardGliding(ice(struck), ice(struck.copy(hits = listOf(12), crash = 30, landed = 2)), Cue.FIGURE_FELL to 30, Cue.ICE_LANDED to 12)
+        // Another at the same moment of the next tick is heard too, but none again while no more have landed
+        assertHeardGliding(ice(landed), ice(landed.copy(landed = 2)), Cue.ICE_LANDED to 12)
+        assertHeardGliding(ice(landed), ice(landed))
     }
 
     @Test

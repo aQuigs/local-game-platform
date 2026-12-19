@@ -207,10 +207,10 @@ private fun Pond.heard(then: Pond): List<Pair<Cue, Int>> = listOfNotNull(
 
 /**
  * What is heard of a frame of ice as it glides, as `iceHeard` in `heard.js` has it: a mallet as it lands, and each block as it comes down on the table, when
- * the frame says it did, the big one with its figure apart.
+ * the frame says it did, the big one with its figure apart. Those are new whenever more have landed, be it at the same moment of the next tick.
  */
-private fun IceTray.heard(then: IceTray): List<Pair<Cue, Int>> = if (this == then) emptyList() else
-    listOfNotNull((Cue.ICE_STRUCK to IceTray.SWING).takeIf { strikes > then.strikes }, crash?.let { Cue.FIGURE_FELL to it }) + hits.map { Cue.ICE_LANDED to it }
+private fun IceTray.heard(then: IceTray): List<Pair<Cue, Int>> = listOfNotNull((Cue.ICE_STRUCK to IceTray.SWING).takeIf { strikes > then.strikes }) +
+    if (landed > then.landed) listOfNotNull(crash?.let { Cue.FIGURE_FELL to it }) + hits.map { Cue.ICE_LANDED to it } else emptyList()
 
 /**
  * How fast the fastest puck of an alley is seen to roll as [was] comes to be shown as [shown], as a part of how fast one pushed at medium speed

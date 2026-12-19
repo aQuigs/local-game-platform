@@ -149,6 +149,9 @@ data class Ice(
 
     internal val hasSlipped get() = bodies.any { it.down > SLIPPED }
 
+    /** Whether a block in the ice is pressed by nothing on any side, so that only the table will stop it. */
+    internal val isFalling get() = Motion(this).isFalling()
+
     /**
      * With a mallet on its way down over a point so far from the left wall and the near one, in thousandths of a block, as fast as a finger that
      * went so [fast] over the picture. It starts just over the highest that its foot will land on.
@@ -220,7 +223,7 @@ private class Motion(private val ice: Ice) {
     val hits = mutableListOf<Int>()
     var crash: Int? = null
 
-    fun ticked(): Ice {
+    init {
         for (joint in joints.indices) {
             val one = lower(2 * joint)
             val other = lower(2 * joint + 1)
@@ -229,7 +232,15 @@ private class Motion(private val ice: Ice) {
             isShared[joint] = !isOut(Low[joint]) && !isOut(High[joint]) && (abs(one) < 1 || abs(other) < 1)
         }
         squeezed()
+    }
 
+    fun isFalling(): Boolean {
+        wedge()
+
+        return (0 until BLOCKS).any { block -> !isOut(block) && sides[block].all { side -> side.all { squeeze[it] + wedged[it] == 0.0 } } }
+    }
+
+    fun ticked(): Ice {
         for (step in 0 until STEPS) {
             push.fill(0.0)
             twistAside.fill(0.0)

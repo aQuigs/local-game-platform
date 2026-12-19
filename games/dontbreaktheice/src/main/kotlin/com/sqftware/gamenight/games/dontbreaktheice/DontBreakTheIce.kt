@@ -117,8 +117,16 @@ object DontBreakTheIce : Game<IceState> {
         return blocks.map { block -> strike(block).then { state.struck(it) } }
     }
 
-    private fun IceState.struck(made: Move.Strike) =
-        copy(stage = Stage.SWINGING, target = made.position - 1, strike = made.copy(x = made.x.coerceAtMost(EDGE), y = made.y.coerceAtMost(EDGE)), strikes = strikes + 1, ticks = 0, hits = emptyList(), crash = null, said = null)
+    /**
+     * Wherever its mallet is said to land, it comes down in the frame, and no farther from the middle of the block it is for than the middle of the
+     * next: a sloppy hit is on the seam or the near half of another block, but none is at another.
+     */
+    private fun IceState.struck(made: Move.Strike): IceState {
+        val block = ice.pose(made.position - 1)
+        fun near(at: Int, middle: Int) = at.coerceIn(middle - IceTray.BLOCK, minOf(middle + IceTray.BLOCK, EDGE))
+
+        return copy(stage = Stage.SWINGING, target = made.position - 1, strike = made.copy(x = near(made.x, block.x), y = near(made.y, block.y)), strikes = strikes + 1, ticks = 0, hits = emptyList(), crash = null, said = null)
+    }
 
     override fun waitingOn(state: IceState, able: Set<Seat>) = if (able.isEmpty() && state.isStruck) setOf(state.turn) else able
 
@@ -147,7 +155,8 @@ object DontBreakTheIce : Game<IceState> {
         return when {
             stage == Stage.SETTLING && (moved.hasSlipped || ticks >= PATIENCE) -> iced(turn)
             stage == Stage.SETTLING -> if (moved.isStill) next.copy(stage = Stage.AIMING, said = Notice("goes first", turn)) else next
-            !moved.isStill && ticks < PATIENCE -> next
+            // What still falls lands in this turn, or the big block would put out whoever came next
+            !moved.isStill && (ticks < PATIENCE || moved.isFalling) -> next
             else -> next.rested()
         }
     }
@@ -177,7 +186,7 @@ object DontBreakTheIce : Game<IceState> {
 
     override fun view(state: IceState, seat: Seat): TableView {
         val ice = state.ice
-        val frame = IceTray(state.target?.takeUnless { ice.bodies[it].isOut }?.let { it + 1 }, state.strikes, state.strike?.x ?: 0, state.strike?.y ?: 0, state.hits, state.crash)
+        val frame = IceTray(state.target?.takeUnless { ice.bodies[it].isOut }?.let { it + 1 }, state.strikes, state.strike?.x ?: 0, state.strike?.y ?: 0, state.hits, state.crash, ice.bodies.count { it.isOut })
         val left = BIG - ice.fallen
 
         return TableView(
