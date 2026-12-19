@@ -6,6 +6,9 @@ import com.sqftware.gamenight.games.catalog.GamePictures
 import com.sqftware.gamenight.platform.Room
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.table.BoardPictures
+import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.transport.internet.DirectInternet
 import com.sqftware.gamenight.transport.internet.OpenedByHand
 import com.sqftware.gamenight.transport.lan.Browsers
@@ -38,7 +41,7 @@ fun main(args: Array<String>) {
     }
 
     // A seed deals the same game every time, for whoever has to know how long a night will take
-    val room = Room(game, host = args[0], seeds = { seed ?: Random.nextLong() })
+    val room = Room(game, host = args[0], rules = houseRules(game, System.getenv("RULES").orEmpty()), seeds = { seed ?: Random.nextLong() })
 
     val browsers = Browsers(CardPictures.all + BoardPictures.all + GamePictures.svg, "com.sqftware.gamenight", "gamenight")
     val internet = DirectInternet(OpenedByHand("127.0.0.1"), port = 0, page = { page(browsers) })
@@ -54,5 +57,15 @@ fun main(args: Array<String>) {
                 playAsHost(room, players, PAUSE, REST, ::println)
             }
         }
+    }
+}
+
+/** The house rules [said] as `key=choice`, apart, as `catan.board=1 catan.friendly=true`, and the rest as the game has them. */
+private fun houseRules(game: Game<*>, said: String): Rules = said.split(' ').filter { it.isNotBlank() }.fold(Rules.DEFAULT) { rules, rule ->
+    val (key, choice) = rule.split('=')
+
+    when (val option = game.options.first { it.key == key }) {
+        is RuleOption.Switch -> rules.with(option, choice.toBooleanStrict())
+        is RuleOption.Pick -> rules.with(option, choice.toInt())
     }
 }
