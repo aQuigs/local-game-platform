@@ -543,8 +543,8 @@ class Room(
 
         if (refusal == null) {
             (before.members.getOrNull(before.seatKeptFor(join)) ?: before.inLineFor(join))?.line?.hangUp()
-            keepTable()
             seating.value.run { playedBy(line)?.let { dealt?.match?.comesBack(it) } }
+            keepTable()
             heedAway()
         }
 

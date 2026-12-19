@@ -162,7 +162,10 @@ internal class HostedMatch(
     fun awayChanged() = synchronized(lock) { reconsider() }
 
     /** Times [seat], back on a new line, from now on whatever came up before. */
-    fun comesBack(seat: Seat) = synchronized(lock) { cameBack[seat] = time.markNow() }
+    fun comesBack(seat: Seat) = synchronized(lock) {
+        if (starter == seat) starter = null
+        cameBack[seat] = time.markNow()
+    }
 
     /** Goes on without [seats], as long as they are away. */
     fun goOnWithout(seats: Set<Seat>) = synchronized(lock) {
@@ -197,6 +200,8 @@ internal class HostedMatch(
         if (before == null) time.stop() else if (hold == null) time.go()
         holds++
         if (hold == null) {
+            // Has to be shown that it goes on
+            starter = null
             runTimer(isBack = true)
             goOnward(isBack = true)
         } else if (hold.goesOn != null) {
