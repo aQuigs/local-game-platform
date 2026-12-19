@@ -446,7 +446,7 @@ class DarkTowerRulesTest {
         val two = bazaar().says("Buy").settled().says("+1")
         assertEquals("WARRIOR 02", two.lit().last())
         assertEquals(Notice("2 warriors, 7 gold each"), two.now.said)
-        assertEquals(listOf("+1", "Pay 14", "Back"), two.words())
+        assertEquals(listOf("+1", "+5", "Pay 14", "Back"), two.words())
         assertBand(two, warriors = 10, gold = 30)
 
         assertEquals(listOf("GOLD 16", "TURN_OVER"), two.says("Pay 14").lit())
@@ -454,23 +454,34 @@ class DarkTowerRulesTest {
         assertEquals("WARRIOR 07", two.says("Back").lit().last())
         assertEquals(listOf("Buy", "Haggle", "Next", "Leave"), two.says("Back").words())
 
-        val four = two.says("+1").says("+1")
-        assertEquals("no gold for a fifth", listOf("Pay 28", "Back"), four.words())
         assertFalse("no room for a hundredth", "Buy" in bazaar(band().copy(warriors = 99)).words())
         assertEquals(listOf("Pay 1", "Back"), bazaar(band().copy(food = 98), Goods.FOOD).says("Buy").words())
     }
 
     @Test
-    fun fiveMoreAreAskedForAtOnceWhereThereIsGoldAndRoomForThem() {
+    fun fiveMoreAreAskedForAtOnceWhereThereIsRoomForThem() {
         val food = bazaar(goods = Goods.FOOD).says("Buy").settled()
 
         assertEquals(listOf("+1", "+5", "Pay 1", "Back"), food.words())
         assertEquals("FOOD 06", food.says("+5").lit().last())
         assertBand(food.says("+5").says("+1").says("Pay 7").settled(), warriors = 10, gold = 23, food = food.annsBand().food + 7)
 
-        fun isOffered(gold: Int, held: Int) = "+5" in bazaar(band().copy(gold = gold, food = held), Goods.FOOD).says("Buy").words()
-        assertEquals(listOf(false, true), listOf(5, 6).map { isOffered(gold = it, held = 0) })
-        assertEquals(listOf(true, false), listOf(93, 94).map { isOffered(gold = 30, held = it) })
+        fun isOffered(held: Int) = "+5" in bazaar(band().copy(food = held), Goods.FOOD).says("Buy").words()
+        assertEquals(listOf(true, false), listOf(93, 94).map(::isOffered))
+    }
+
+    @Test
+    fun askingForMoreThanTheGoldCoversClosesTheBazaar() {
+        val four = bazaar().says("Buy").settled().says("+1").says("+1").says("+1")
+        assertEquals(listOf("+1", "+5", "Pay 28", "Back"), four.words())
+
+        val closed = four.says("+1")
+        assertEquals(listOf("BAZAAR_CLOSED", "TURN_OVER"), closed.lit())
+        assertBand(closed.settled(), warriors = 10, gold = 30)
+
+        assertEquals(listOf("BAZAAR_CLOSED", "TURN_OVER"), four.says("+5").lit())
+        assertEquals("not even one", listOf("BAZAAR_CLOSED", "TURN_OVER"), bazaar(band().copy(gold = 6)).says("Buy").lit())
+        assertEquals("nor one by itself", listOf("BAZAAR_CLOSED", "TURN_OVER"), bazaar(band().copy(gold = 20), Goods.SCOUT).says("Buy").lit())
     }
 
     @Test
@@ -520,7 +531,6 @@ class DarkTowerRulesTest {
 
         assertEquals(listOf("GOLD 10", "TURN_OVER"), bought.lit())
         assertEquals(setOf(BEAST), bought.settled().annsBand().items)
-        assertFalse("Buy" in bazaar(band().copy(gold = 20), Goods.SCOUT).words())
         assertBand(bazaar().says("Leave").settled(), warriors = 10, gold = 30)
     }
 

@@ -56,7 +56,7 @@ object DarkTower : Game<DarkTowerState> {
         "Move: you may be safe, or meet Brigands, plague or the Dragon, or get lost and go back. A Healer cures plague, a Scout finds the way and gives you another turn, and a Sword slays the Dragon and wins its hoard. If the Dragon robs you, you put it on a space that nobody can enter until it attacks again.",
         "Tomb and Ruin: fight Brigands for treasure, unless you find it with no fight, or find nothing. There's always gold, and maybe the key of that kingdom, a Sword, Pegasus, or the Wizard, who robs another player for you.",
         "In a battle you win a round and halve the Brigands, or lose it and a warrior. More warriors win more often. Retreat costs a warrior, and the battle ends by itself when you have two or fewer.",
-        "Bazaar: buy one kind of thing, if you like. Haggling may bring the price down, or close the Bazaar.",
+        "Bazaar: buy one kind of thing, if you like. Haggling may bring the price down, or close the Bazaar, as asking for more than you have the gold for does.",
         "Sanctuary and Citadel: you get warriors, gold or food if you're nearly out. At your own Citadel with all three keys, up to 24 warriors are doubled, but not twice in a row.",
         "Frontier: it takes you to the next kingdom once you have the key of the one you're in. You can't go back.",
         "Dark Tower: say which key goes first and which second. If you're wrong, your turn is over, so keep the answer to yourself.",
