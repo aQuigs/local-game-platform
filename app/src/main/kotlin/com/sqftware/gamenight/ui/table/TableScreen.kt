@@ -418,7 +418,7 @@ private object AlikeButForMarbles : SnapshotMutationPolicy<Snapshot?> {
     override fun equivalent(a: Snapshot?, b: Snapshot?) = a != null && b != null && a.still() == b.still()
 
     // A move answers the older version as well, since what it is offered is the same
-    private fun Snapshot.still() = if (view.piles.none { it.kind.isLive }) this else copy(version = 0, view = view.copy(piles = view.piles.map { if (it.kind.isLive) it.still() else it }))
+    private fun Snapshot.still() = if (view.piles.none { it.kind.isLive }) this else copy(version = 0, after = null, view = view.copy(piles = view.piles.map { if (it.kind.isLive) it.still() else it }))
 
     private fun PileView.still() = copy(pieces = pieces.map { (it as? Stick)?.copy(out = 0) })
 }

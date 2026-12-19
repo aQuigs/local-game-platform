@@ -348,17 +348,29 @@ class GuestTest {
 
     @Test
     fun whatTheHostShowedByItselfIsShownNoSoonerAfterWhatCameBeforeThanThere() = runTest {
-        val shown = shownOf(dealt(version = 1).copy(after = 1_000), dealt(version = 2).copy(after = 500), dealt(version = 3))
+        val shown = shownOf(dealt(version = 1).copy(after = 1_000))
 
         advanceTimeBy(999.milliseconds)
         assertEquals(0, shown.last().version)
-        advanceTimeBy(2.milliseconds)
+        advanceTimeBy(201.milliseconds)
         assertEquals(1, shown.last().version)
 
-        advanceTimeBy(498.milliseconds)
+        host.send(dealt(version = 2).copy(after = 500).written())
+        host.send(dealt(version = 3).written())
+        advanceTimeBy(298.milliseconds)
         assertEquals(1, shown.last().version)
         advanceTimeBy(2.milliseconds)
-        assertEquals("and what was answered meanwhile waits its turn behind them", listOf(0, 1, 2, 3), shown.map { it.version })
+        assertEquals("and what was answered meanwhile waits its turn behind it", listOf(0, 1, 2, 3), shown.map { it.version })
+    }
+
+    @Test
+    fun whatWaitedBehindAnotherIsHeldNoLongerAfterItCameThanItsOwnTurn() = runTest {
+        val shown = shownOf(dealt(version = 1).copy(after = 1_000), dealt(version = 2).copy(after = 500), dealt(version = 3).copy(after = 1_500))
+
+        advanceTimeBy(1_001.milliseconds)
+        assertEquals(listOf(0, 1, 2), shown.map { it.version })
+        advanceTimeBy(500.milliseconds)
+        assertEquals(3, shown.last().version)
     }
 
     @Test

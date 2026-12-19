@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -155,11 +157,14 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
             made.value = null
         }
 
-        /** Waits for a [version] that came by itself [after] the one before it to be as long after that was shown here, however soon it got here. */
-        suspend fun awaitTurn(version: Int, after: Duration?) {
+        /**
+         * Waits for a [version] that came by itself [after] the one before it to be as long after that was shown here, however soon it got here, but no longer after
+         * it [came] here than that, so that a guest that has fallen behind catches up.
+         */
+        suspend fun awaitTurn(version: Int, after: Duration?, came: TimeMark) {
             if (after == null || version in shown) return
 
-            shown[version - 1]?.let { delay(-(it + after).elapsedNow()) }
+            shown[version - 1]?.let { before -> delay(after - maxOf(before.elapsedNow(), came.elapsedNow())) }
         }
 
         /** How long it is until [moment] here. */
@@ -316,7 +321,9 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
         // No pass once it has a key, or two devices with one pass would take the seat from each other for good
         outbox.trySend(FromGuest.Join(PROTOCOL, TABLE_WIRE, name, key, pass.takeIf { standing.value.key == null }).written())
 
-        line.incoming.takeWhile { text -> readFromHost(text)?.let { heard(it) } ?: passedOver(text) }.collect()
+        // Each is timed as it comes, however long it then waits behind one held back for its turn
+        val incoming = line.incoming.map { it to clock.markNow() }.buffer(Channel.UNLIMITED)
+        incoming.takeWhile { (text, came) -> readFromHost(text)?.let { heard(it, came) } ?: passedOver(text) }.collect()
         coroutineContext.cancelChildren()
     }
 
@@ -326,8 +333,8 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
      */
     private fun passedOver(text: String): Boolean = standing.value.place == null || !isShowing(text) || parted(Parting.OTHER_VERSION)
 
-    /** Answers whether there is any more to listen for. What comes after a view held back for its turn waits behind it. */
-    private suspend fun CoroutineScope.heard(message: FromHost): Boolean {
+    /** Answers whether there is any more to listen for, in what [came] then. What comes after a view held back for its turn waits behind it. */
+    private suspend fun CoroutineScope.heard(message: FromHost, came: TimeMark): Boolean {
         when (message) {
             is FromHost.Seated -> {
                 val watching = message.watching
@@ -359,7 +366,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
                 if ((message.toAct + message.places.orEmpty().flatten()).any { it.index !in place.players.indices }) {
                     return parted(Parting.OTHER_VERSION)
                 } else if (showing != null) {
-                    showing.awaitTurn(message.version, message.after?.milliseconds)
+                    showing.awaitTurn(message.version, message.after?.milliseconds, came)
                     showing.show(message.snapshot())
                 } else {
                     link = Link(message.match, place.seat, message.snapshot())

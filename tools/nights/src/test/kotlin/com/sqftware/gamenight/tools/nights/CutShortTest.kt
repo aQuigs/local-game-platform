@@ -54,6 +54,6 @@ class CutShortTest {
         if (again != null) assertEquals(told, links.first().log?.last(), again.first().log?.last())
     }
 
-    // A timer starts over
-    private fun SeatLink.now(): Snapshot = runBlocking { snapshots.first() }.copy(timer = null)
+    // A timer starts over, and nothing is paced from what came before it
+    private fun SeatLink.now(): Snapshot = runBlocking { snapshots.first() }.copy(timer = null, after = null)
 }

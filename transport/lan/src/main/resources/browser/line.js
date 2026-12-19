@@ -145,13 +145,19 @@ export class Line {
         socket.onopen = () => this.#send({ type: 'join', ...versions, name: this.#name, key: localStorage.getItem('key'), pass: this.state.place ? undefined : seat });
         socket.onmessage = ({ data }) => {
             // Throws at the greeting of a table elsewhere, if this page is there without an invite
-            const message = JSON.parse(data);
+            const [message, came] = [JSON.parse(data), performance.now()];
 
             clearTimeout(unanswered);
             isAnswered = true;
-            if (socket === this.#socket) this.#hearing = this.#hearing.then(() => this.#turnOf(message)).then(() => socket === this.#socket && this.#hear(message)).catch(console.error);
+            if (socket !== this.#socket) return;
+
+            this.#inTurn(async () => {
+                await this.#turnOf(message, came);
+                if (socket === this.#socket) this.#hear(message);
+            });
         };
-        socket.onclose = ({ code, isOldInvite }) => this.#down(socket, isOldInvite ? 'OLD_INVITE' : isAnswered && code === SEAT_TAKEN && 'ELSEWHERE');
+        // After all that came before it, as a host that closes the table says so first
+        socket.onclose = ({ code, isOldInvite }) => this.#inTurn(() => this.#down(socket, isOldInvite ? 'OLD_INVITE' : isAnswered && code === SEAT_TAKEN && 'ELSEWHERE'));
     }
 
     #hear(message) {
@@ -192,12 +198,21 @@ export class Line {
         }
     }
 
-    /** Waits for a view that the host showed by itself, so long `after` the one before it, to be as long after that was shown here, as the app's Guest does. */
-    #turnOf({ type, match, version, after }) {
+    /** Has `then` wait for all that the host said before it, and what it says after for that. */
+    #inTurn(then) {
+        this.#hearing = this.#hearing.then(then).catch(console.error);
+    }
+
+    /**
+     * Waits for a view that the host showed by itself, so long `after` the one before it, to be as long after that was shown here, but no longer after it `came` here
+     * than that, as the app's Guest does.
+     */
+    #turnOf({ type, match, version, after }, came) {
         const shown = (at) => this.#shown.find((one) => one.version === at);
         const before = type === 'showing' && after !== undefined && match === this.#showing?.match && !shown(version) && shown(version - 1);
+        const wait = before && Math.min(before.at, came) + after - performance.now();
 
-        return before && new Promise((go) => setTimeout(go, before.at + after - performance.now()));
+        return wait > 0 && new Promise((go) => setTimeout(go, wait));
     }
 
     /** What the host last showed, or what a move made here shows at once while the host has yet to answer it, which is then forgotten. */
