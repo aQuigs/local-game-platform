@@ -8,6 +8,7 @@ import com.sqftware.gamenight.cards.cardsDrawn
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Chosen
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Fact
@@ -81,7 +82,7 @@ data class Flip7State(
 object Flip7 : DeckGame<Flip7State, ColorCard> {
     val targetOption = RuleOption.Pick("flip7.target", "Points that win the game", choices = listOf(100, 200), default = 200)
     val vengeance = RuleOption.Switch("flip7.vengeance", "With a Vengeance", default = false)
-    val brutal = RuleOption.Switch("flip7.brutal", "Brutal Mode, with a Vengeance", default = false)
+    val brutal = RuleOption.Switch("flip7.brutal", "Brutal Mode", default = false, onlyWith = Chosen(vengeance) { it })
 
     override val name = "Flip 7"
     override val players = 3..8

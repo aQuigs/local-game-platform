@@ -38,8 +38,6 @@ class ShitheadContractTest : CardGameContract<ShitheadState>(Shithead) {
     /** There are more tables to try than in any other game, and two decks take long to play out. */
     override val seeds = 1L..2L
 
-    override fun alongside(option: RuleOption<*>) = if (option == Shithead.underOnAnything) Rules.DEFAULT.with(Shithead.playUnder, 7) else Rules.DEFAULT
-
     @Test
     fun onceTheGameHasStartedOnlyTheSeatWhoseTurnItIsActsAndItMayAlwaysTakeThePile() = everyMatch { match, told ->
         val turn = match.state.turn ?: return@everyMatch

@@ -47,6 +47,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.offered
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.Choices
@@ -147,10 +148,12 @@ fun GamePage(
     ) {
         content()
 
-        if (game.options.isNotEmpty()) {
+        val offered = game.offered(played)
+
+        if (offered.isNotEmpty()) {
             Panel(stringResource(R.string.setup_house_rules)) {
                 Column {
-                    game.options.forEachIndexed { index, option ->
+                    offered.forEachIndexed { index, option ->
                         if (index > 0) HorizontalDivider()
                         RuleChoice(option, rules, played, players, onTell, onRules)
                     }

@@ -29,7 +29,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     protected open val seeds: LongRange = 1L..5L
 
     /** The rules that the choices of [option] are tried with, for one that changes nothing on its own. */
-    protected open fun alongside(option: RuleOption<*>): Rules = Rules.DEFAULT
+    protected open fun alongside(option: RuleOption<*>): Rules = option.onlyWith?.defaults(holding = true) ?: Rules.DEFAULT
 
     /** The choices of house rules that no game played at random comes to, each as the contract names it. The game's own tests show what they change. */
     protected open val beyondRandomPlay: Set<String> = emptySet()
@@ -224,6 +224,24 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
         assertEquals("${game.name}: plays as it does without", emptyList<String>(), idle.map { it.first })
     }
+
+    @Test
+    fun aHouseRuleOfferedOnlyWithAnothersChoiceChangesNothingWithoutIt() {
+        val busy = game.options.flatMap { option ->
+            val onlyWith = option.onlyWith ?: return@flatMap emptyList()
+            assertTrue("${option.key} depends on a rule of the game's own", onlyWith.option in game.options)
+            val without = onlyWith.defaults(holding = false)
+
+            // Nor may the guide tell of a rule that cannot be seen or changed
+            option.otherChoices(without).filterNot { (_, rules) -> playAlike(rules, without) && game.howToPlay(rules) == game.howToPlay(without) }
+        }
+
+        assertEquals("${game.name}: plays otherwise where it is not offered", emptyList<String>(), busy.map { it.first })
+    }
+
+    /** The default rules, or else with [Chosen.option] set to its first choice that does or does not hold, as said. */
+    private fun <T : Any> Chosen<T>.defaults(holding: Boolean): Rules =
+        if (isIn(Rules.DEFAULT) == holding) Rules.DEFAULT else Rules.DEFAULT.with(option, option.choices.first { holds(it) == holding })
 
     private fun playAlike(some: Rules, others: Rules) = game.players.all { players ->
         seeds.all { seed ->
@@ -521,8 +539,8 @@ abstract class GameContract<S>(private val game: Game<S>) {
     private fun ruleChoices(): List<Pair<String, Rules>> =
         listOf("default rules" to Rules.DEFAULT) + game.options.flatMap { it.otherChoices() }
 
-    private fun <T : Any> RuleOption<T>.otherChoices(): List<Pair<String, Rules>> =
-        choices.filter { it != default }.map { "$key=$it" to alongside(this).with(this, it) }
+    private fun <T : Any> RuleOption<T>.otherChoices(base: Rules = alongside(this)): List<Pair<String, Rules>> =
+        choices.filter { it != default }.map { "$key=$it" to base.with(this, it) }
 
     /**
      * Ends at the first match with an outcome, and fails rather than end any other way. It also fails a game whose move

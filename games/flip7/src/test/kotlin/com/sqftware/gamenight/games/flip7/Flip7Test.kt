@@ -14,7 +14,6 @@ import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.nextRound
@@ -28,8 +27,6 @@ import org.junit.Test
 
 class Flip7ContractTest : DeckGameContract<Flip7State, ColorCard>(Flip7) {
     override fun pack(players: Int, rules: Rules) = packFor(rules)
-
-    override fun alongside(option: RuleOption<*>) = if (option == Flip7.brutal) Rules.DEFAULT.with(Flip7.vengeance, true) else Rules.DEFAULT
 }
 
 class Flip7Test : Flip7Tests(Rules.DEFAULT) {

@@ -98,6 +98,9 @@ const val FIRST_WIRE = 44
 /** Whether it is played by so many [players], or by any number where that is not said. */
 fun Game<*>.isFor(players: Int?): Boolean = players == null || players in this.players
 
+/** Its house rules that make a difference with [rules], by each one's [RuleOption.onlyWith], which are all it offers. */
+fun Game<*>.offered(rules: Rules): List<RuleOption<*>> = options.filter { it.onlyWith?.isIn(rules) != false }
+
 interface Game<S> {
     val name: String
     val players: IntRange

@@ -8,7 +8,6 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
-import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
@@ -31,9 +30,6 @@ class BackgammonTest : GameContract<BackgammonState>(Backgammon) {
 
     /** A game takes far more moves at random than anyone would make. */
     override val seeds = 1L..2L
-
-    /** A single game has no use for the cube. */
-    override fun alongside(option: RuleOption<*>) = if (option == Backgammon.cubeOption) toThree else Rules.DEFAULT
 
     /** Each seat's checkers, as how many are on which of its own points, and the rest of the fifteen off. */
     private fun position(anns: Map<Int, Int>, bobs: Map<Int, Int>) = Position(
