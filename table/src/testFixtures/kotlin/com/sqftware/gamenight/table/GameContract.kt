@@ -201,6 +201,9 @@ abstract class GameContract<S>(private val game: Game<S>) {
     }
 
     @Test
+    fun theNameIsShownWholeOnAnotherPhone() = assertTrue(game.name, game.name.length <= LONGEST_GAME_NAME)
+
+    @Test
     fun everyHouseRuleHasAKeyOfItsOwn() {
         val keys = game.options.map { it.key }
 

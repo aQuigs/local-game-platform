@@ -94,6 +94,9 @@ fun tryAny(from: PileId, held: Int, to: PileId, most: Int = 1, word: String? = n
 /** The oldest version that any device still speaks. */
 const val FIRST_WIRE = 44
 
+/** The longest a game's [name][Game.name] may be. Another phone cuts what it is told of one to this, and finds the game's picture and votes by it. */
+const val LONGEST_GAME_NAME = 40
+
 /** The rules of one game, as pure functions over a state [S]. */
 interface Game<S> {
     val name: String

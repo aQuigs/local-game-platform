@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.LONGEST_GAME_NAME
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Seat
 import kotlinx.serialization.Serializable
@@ -19,4 +20,4 @@ val List<Candidate>.leaders: List<Candidate>
     get() = filter { it.votes.isNotEmpty() && it.votes.size == maxOf { most -> most.votes.size } }
 
 /** Candidates sent by another device, made fit for a screen. */
-internal fun List<Candidate>.shown() = take(MOST_CANDIDATES).map { it.copy(game = it.game.shown()) }
+internal fun List<Candidate>.shown() = take(MOST_CANDIDATES).map { it.copy(game = it.game.shown(LONGEST_GAME_NAME)) }

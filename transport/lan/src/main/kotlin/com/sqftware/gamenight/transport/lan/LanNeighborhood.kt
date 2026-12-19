@@ -5,6 +5,7 @@ import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.shown
+import com.sqftware.gamenight.table.LONGEST_GAME_NAME
 import com.sqftware.gamenight.transport.socket.UnreachableException
 import com.sqftware.gamenight.transport.socket.visitOverSocket
 import java.io.IOException
@@ -144,7 +145,7 @@ class LanNeighborhood(
     // IPv4 only: every home Wi-Fi and phone hotspot gives out such an address, and an IPv6 address on the local link is of
     // no use without naming the interface it is reached through. Any device can announce a table, under any sign it likes.
     private fun Listing.door(): Door? = addresses.firstNotNullOfOrNull { (it as? Inet4Address)?.hostAddress }
-        ?.let { Door(Sign(sign.host.shown(), sign.game?.shown()), LanAddress(it, port)) }
+        ?.let { Door(Sign(sign.host.shown(), sign.game?.shown(LONGEST_GAME_NAME)), LanAddress(it, port)) }
 
     override fun tableAt(typed: String): OpenTable? = LanAddress.read(typed)?.let { OpenTable(it.typed, sign = null) }
 
