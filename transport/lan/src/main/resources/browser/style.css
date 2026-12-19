@@ -2115,8 +2115,8 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
 .desk-board canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.18); }
 /* As tall to its width as the canvas in ring.js */
 .ring-board canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.4); }
-/* As tall as wide, as the canvas in icetray.js */
-.ice-tray canvas { width: min(100cqw, 100cqh - 2.4rem); }
+/* As tall to its width as the picture in icetray.js */
+.ice-tray canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.28); }
 .alley canvas { width: min(100cqw, (100cqh - 2.4rem) * 300 / 803); background: url(alley.webp) 0 0 / 100%; cursor: grab; }
 /* As tall as there is room, and no wider than leaves as much above the felt as monkeys.js has to show at the least */
 .monkeys canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.4); height: calc(100cqh - 2.4rem); cursor: grab; }

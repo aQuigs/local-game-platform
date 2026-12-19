@@ -28,8 +28,8 @@ import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/** How many ticks are waited at most for all to lie still. */
-internal const val PATIENCE = 200
+/** How many ticks are waited at most for all to lie still, as a block that is jammed in the heap may never quite. */
+internal const val PATIENCE = 90
 
 /** Where a round stands. */
 enum class Stage {
@@ -45,7 +45,7 @@ enum class Stage {
     /** The ice moves by itself. */
     MOVING,
 
-    /** The figure has fallen, and all is still for everyone to see who dropped it. */
+    /** The bear has fallen, and all is still for everyone to see who dropped it. */
     BROKEN,
 }
 
@@ -59,7 +59,7 @@ data class IceState(
     /** How often the ice has been put in, each time to fit another way. */
     val packs: Int = 1,
     val ticks: Int = 0,
-    /** Those who dropped the figure, in the order they did. */
+    /** Those who dropped the bear, in the order they did. */
     val out: List<Seat> = emptyList(),
     /** The block that whoever's turn it is has struck, which has to fall through before they strike another. */
     val target: Int? = null,
@@ -80,7 +80,7 @@ data class IceState(
     internal val isStruck get() = stage == Stage.SWINGING || stage == Stage.MOVING
 }
 
-/** Don't Break the Ice: blocks are knocked out of a sheet of ice one at a time, and whoever makes the figure standing on it fall is out. */
+/** Don't Break the Ice: blocks are knocked out of a sheet of ice one at a time, and whoever makes the bear skating on it fall is out. */
 object DontBreakTheIce : Game<IceState> {
     val oneRoundOption = RuleOption.Switch("dontbreaktheice.oneRound", "One round", default = false)
 
@@ -89,7 +89,7 @@ object DontBreakTheIce : Game<IceState> {
     override val options = listOf(oneRoundOption)
     override val category = GameCategory.BOARD
     override val hasHands = false
-    override val wire = 141
+    override val wire = 143
 
     internal val tray = PileId("tray")
 
@@ -99,12 +99,12 @@ object DontBreakTheIce : Game<IceState> {
     private const val EDGE = IceTray.ACROSS * IceTray.BLOCK
 
     override fun howToPlay(rules: Rules) = listOf(
-        "Don't be the one who drops the ice man. He stands on the big block in the middle of the ice, and every block that is knocked out leaves less to hold it up.",
-        "On your turn, tap a small block to aim at it, then flick down on it to strike it with the mallet. Until your first strike, you can aim at another.",
-        "The mallet lands where your finger does, as hard as you flick. A gentle flick is a light tap that sinks the block a little, and only a fast one is a real whack. Off its middle, it tilts the block, or hits the one beside it too.",
-        "Keep striking your block until it falls through. Others may fall with it. Then the next player takes a turn.",
-        if (rules[oneRoundOption]) "The game ends when the ice man falls: whoever dropped him loses, and everyone else wins."
-        else "Whoever makes the ice man fall is out, and the ice goes back in for the players left. The last one left wins.",
+        "Don't be the one who drops the polar bear. He skates on the big block in the middle of the ice, and every block that is knocked out leaves less to hold it up.",
+        "On your turn, swing the mallet: swipe toward a small block, and stop or lift your finger on it. The mallet comes down right where your finger ends.",
+        "The faster you swipe, the harder it hits. A gentle swipe is a light tap that sinks the block a little, and a fast one can knock it straight through, but is harder to end on its middle. Off its middle, the mallet tilts the block, or hits the one beside it too.",
+        "Whichever block you hit first is yours, with rings around its middle. Keep at it until it falls through. Others may fall with it. Then the next player takes a turn.",
+        if (rules[oneRoundOption]) "The game ends when the bear falls: whoever dropped him loses, and everyone else wins."
+        else "Whoever makes the bear fall is out, and the ice goes back in for the players left. The last one left wins.",
     )
 
     override fun start(players: Int, rules: Rules, seed: Long) =
@@ -157,11 +157,11 @@ object DontBreakTheIce : Game<IceState> {
             stage == Stage.SETTLING -> if (moved.isStill) next.copy(stage = Stage.AIMING, said = Notice("goes first", turn)) else next
             // What still falls lands in this turn, or the big block would put out whoever came next
             !moved.isStill && (ticks < PATIENCE || moved.isFalling) -> next
-            else -> next.rested()
+            else -> next.copy(ice = moved.rested()).rested()
         }
     }
 
-    private fun IceState.dropping() = Notice(if (rules[oneRoundOption] || left.size == 2) "drops the ice man" else "drops the ice man, and is out", turn)
+    private fun IceState.dropping() = Notice(if (rules[oneRoundOption] || left.size == 2) "drops the bear" else "drops the bear, and is out", turn)
 
     /** Now that all is still: the round is over, or the turn is, or the block that was struck is still there to strike again. */
     private fun IceState.rested(): IceState {
@@ -186,7 +186,7 @@ object DontBreakTheIce : Game<IceState> {
 
     override fun view(state: IceState, seat: Seat): TableView {
         val ice = state.ice
-        val frame = IceTray(state.target?.takeUnless { ice.bodies[it].isOut }?.let { it + 1 }, state.strikes, state.strike?.x ?: 0, state.strike?.y ?: 0, state.hits, state.crash, ice.bodies.count { it.isOut })
+        val frame = IceTray(state.target?.takeUnless { ice.bodies[it].isOut }?.let { it + 1 }, state.strikes, state.strike?.x ?: 0, state.strike?.y ?: 0, state.strike?.fast ?: 0, state.hits, state.crash, ice.landed)
         val left = BIG - ice.fallen
 
         return TableView(
@@ -195,8 +195,8 @@ object DontBreakTheIce : Game<IceState> {
             state.out.map { Fact("Out", seats = setOf(it)) },
             ask = when {
                 state.stage != Stage.AIMING || seat != state.turn -> ""
-                state.target == null -> "Tap a block to aim, then flick down to strike it"
-                else -> "Flick down to strike it again"
+                state.target == null -> "Swipe the mallet down onto a block"
+                else -> "Swipe down onto the rings"
             },
         )
     }
