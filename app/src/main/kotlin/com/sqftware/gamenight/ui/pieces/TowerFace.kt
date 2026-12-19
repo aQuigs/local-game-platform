@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.PixelBox
@@ -150,6 +151,7 @@ private fun pixelOverStone(tall: Dp) = (Large / Place.pictures[1].rect.width).co
 
 /** How narrow a place so [tall] may be where it stands over a stone of its own. */
 internal fun narrowestStanding(tall: Dp) = pixelOverStone(tall) * (Place.window.rect.width * FRAMED)
+
 private fun cornerIn(size: Size, scale: Float, onItsBase: Boolean) = Offset((size.width - Place.width * scale) / 2, size.height - (if (onItsBase) Place.base.under.top else Place.bottom) * scale)
 
 /** Has all of this drawn in pixels of the tower's picture. */

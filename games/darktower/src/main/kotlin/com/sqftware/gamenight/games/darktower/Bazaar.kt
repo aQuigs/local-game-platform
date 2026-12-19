@@ -18,7 +18,7 @@ enum class Goods(val picture: TowerPicture, val title: String, val prices: IntRa
     constructor(item: Item) : this(item.picture, "A ${item.picture.word}", item = item)
 }
 
-/** [band] with what is asked for and less the gold for that, which may be more than it has. */
+/** [band] with what is asked for, less the gold for that. */
 private fun Trading.sold(band: Band): Band {
     val bought = when (goods) {
         Goods.WARRIOR -> band.copy(warriors = band.warriors + count)

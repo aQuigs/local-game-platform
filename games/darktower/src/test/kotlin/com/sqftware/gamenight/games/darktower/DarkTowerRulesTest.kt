@@ -472,16 +472,17 @@ class DarkTowerRulesTest {
 
     @Test
     fun askingForMoreThanTheGoldCoversClosesTheBazaar() {
+        val closes = listOf("BAZAAR_CLOSED", "TURN_OVER")
         val four = bazaar().says("Buy").settled().says("+1").says("+1").says("+1")
         assertEquals(listOf("+1", "+5", "Pay 28", "Back"), four.words())
 
         val closed = four.says("+1")
-        assertEquals(listOf("BAZAAR_CLOSED", "TURN_OVER"), closed.lit())
+        assertEquals(closes, closed.lit())
         assertBand(closed.settled(), warriors = 10, gold = 30)
 
-        assertEquals(listOf("BAZAAR_CLOSED", "TURN_OVER"), four.says("+5").lit())
-        assertEquals("not even one", listOf("BAZAAR_CLOSED", "TURN_OVER"), bazaar(band().copy(gold = 6)).says("Buy").lit())
-        assertEquals("nor one by itself", listOf("BAZAAR_CLOSED", "TURN_OVER"), bazaar(band().copy(gold = 20), Goods.SCOUT).says("Buy").lit())
+        assertEquals(closes, four.says("+5").lit())
+        assertEquals("not even one", closes, bazaar(band().copy(gold = 6)).says("Buy").lit())
+        assertEquals("nor one by itself", closes, bazaar(band().copy(gold = 20), Goods.SCOUT).says("Buy").lit())
     }
 
     @Test
