@@ -68,8 +68,8 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.Buttons
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.Folding
-import com.sqftware.gamenight.ui.GameTitle
 import com.sqftware.gamenight.ui.Goal
+import com.sqftware.gamenight.ui.GuideButton
 import com.sqftware.gamenight.ui.Heading
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LeaveDialog
@@ -77,7 +77,6 @@ import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.NightScores
 import com.sqftware.gamenight.ui.OverAll
 import com.sqftware.gamenight.ui.Page
-import com.sqftware.gamenight.ui.PageTitle
 import com.sqftware.gamenight.ui.Panel
 import com.sqftware.gamenight.ui.PausedGames
 import com.sqftware.gamenight.ui.ReadingDialog
@@ -190,9 +189,8 @@ fun HostLobby(
 
 /** Over a game under way, for its players to come back to it, as when a phone has changed networks. [own] has each player's own link, by name. */
 @Composable
-fun InviteBack(ways: WaysIn, own: List<Pair<String, String>>, onClose: () -> Unit) = OverAll(onClose) { close ->
-    Page(footer = { close() }) {
-        PageTitle(stringResource(R.string.invite_back))
+fun InviteBack(ways: WaysIn, own: List<Pair<String, String>>, onClose: () -> Unit) = OverAll(onClose) {
+    Page(stringResource(R.string.invite_back), onClose) {
         Text(stringResource(R.string.invite_back_text), style = MaterialTheme.typography.bodyLarge)
         Joining(ways)
 
@@ -418,8 +416,7 @@ private fun Lobby(
     BackHandler(onBack = onBack)
     KeepScreenOn()
 
-    Page(footer) {
-        GameTitle(place.game, place.guide)
+    Page(LocalWording.current.of(place.game), beside = { GuideButton(place.game, place.guide) }, footer = footer) {
         instead()
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {

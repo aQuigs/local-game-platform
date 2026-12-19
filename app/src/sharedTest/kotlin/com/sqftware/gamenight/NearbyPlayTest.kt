@@ -559,9 +559,9 @@ class NearbyPlayTest : PhonesNearby() {
         show(bea)
         awaitText("Dee is offline")
         shoot("guest-table-away")
-        compose.openAtTable("How to play")
+        compose.tap("How to play")
         shoot("table-how-to-play")
-        tap("Close")
+        compose.closeOverAll()
 
         dee.joins()
         await("Dee to be back") { !compose.shows("Dee is offline") }
@@ -584,11 +584,11 @@ class NearbyPlayTest : PhonesNearby() {
         compose.onNodeWithText("The tied players each lay a card face down", substring = true).assertExists()
         compose.onNode(chosen and hasAnyAncestor(isDialog())).assertExists()
         shoot("lobby-how-to-play")
-        tap("Close")
+        compose.closeOverAll()
 
         ann.deals()
         awaitDescribed("Bea: Deck, 26 cards")
-        compose.openAtTable("How to play")
+        compose.tap("How to play")
         compose.onNode(chosen).assertExists()
     }
 

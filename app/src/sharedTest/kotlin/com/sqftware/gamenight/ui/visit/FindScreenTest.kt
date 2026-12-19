@@ -18,6 +18,7 @@ import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
+import com.sqftware.gamenight.tap
 import com.sqftware.gamenight.transport.lan.LanAddress
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -236,7 +237,7 @@ class FindScreenTest {
     fun backIsReported() {
         show()
 
-        compose.onNodeWithText("Back").performClick()
+        compose.tap("Back")
 
         assertEquals(1, back)
     }

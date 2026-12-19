@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.ui.look
 
-import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +15,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -37,7 +35,6 @@ import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.Page
-import com.sqftware.gamenight.ui.PageTitle
 import com.sqftware.gamenight.ui.SwitchRow
 import com.sqftware.gamenight.ui.Wording
 import com.sqftware.gamenight.ui.pieces.BlockFace
@@ -57,11 +54,7 @@ private val Sample = listOf(Card(Rank.ACE, Suit.SPADES), Card(Rank.QUEEN, Suit.H
 /** The felt, card faces, card back, dice and wording to choose from. The app wears a choice at once, so this page is itself on the [look]'s felt. */
 @Composable
 fun LookScreen(look: Look, wording: Wording, onChange: (Look) -> Unit, onReword: (Wording) -> Unit, onBack: () -> Unit) {
-    BackHandler(onBack = onBack)
-
-    Page(footer = { TextButton(onClick = onBack) { Text(stringResource(R.string.back)) } }) {
-        PageTitle(stringResource(R.string.look_title))
-
+    Page(stringResource(R.string.look_title), onBack) {
         Row(Modifier.align(Alignment.CenterHorizontally), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             for (card in Sample) {
                 PlayingCard(card, width = 80.dp)

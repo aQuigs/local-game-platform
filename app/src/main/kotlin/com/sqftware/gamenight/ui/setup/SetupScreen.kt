@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.ui.setup
 
-import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.horizontalScroll
@@ -27,7 +26,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -53,9 +51,10 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.Choices
-import com.sqftware.gamenight.ui.GameTitle
+import com.sqftware.gamenight.ui.GuideButton
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.LocalExample
+import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.MenuRow
 import com.sqftware.gamenight.ui.NameDialog
 import com.sqftware.gamenight.ui.Page
@@ -131,18 +130,16 @@ private fun HouseRulesPage(setup: Screen.Setup, players: Int?, onChange: (Screen
     val game = setup.game
     val played = setup.playedBy(players)
 
-    BackHandler(onBack = onBack)
-
     Page(
-        footer = {
-            next()
-            TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
+        LocalWording.current.of(game.name),
+        onBack,
+        beside = {
+            CompositionLocalProvider(LocalExample provides remember(game, played, players) { suspend { Examples.of(game, played, players) } }) {
+                GuideButton(game.name, game.guide(played))
+            }
         },
+        footer = next,
     ) {
-        CompositionLocalProvider(LocalExample provides remember(game, played, players) { suspend { Examples.of(game, played, players) } }) {
-            GameTitle(game.name, game.guide(played))
-        }
-
         if (game.options.isNotEmpty()) {
             Panel(stringResource(R.string.setup_house_rules)) {
                 Column {

@@ -293,7 +293,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     }
                 },
                 Modifier.insideRail(),
-                menu = listOfNotNull(read?.let { MenuItem(R.string.how_to_play, it) }, (role as? Role.Host)?.let { MenuItem(R.string.invite_back, it.onInvite) }) + LocalSettings.current +
+                // How to play is the mark beside it
+                menu = listOfNotNull((role as? Role.Host)?.let { MenuItem(R.string.invite_back, it.onInvite) }) + LocalSettings.current +
                     listOfNotNull(links.first().log?.let { MenuItem(R.string.share_log) { scope.launch { context.share("game-log.txt", it) } } }, MenuItem(wayOut, leave)),
                 heading = if (watchers.isEmpty()) null else stringResource(R.string.table_watchers, allOf(watchers)),
                 order = order ?: if (shown.view.bySuit) HandOrder.SUIT else HandOrder.RANK,

@@ -14,6 +14,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sheet
 import com.sqftware.gamenight.ui.Mark
 import com.sqftware.gamenight.ui.OverAll
+import com.sqftware.gamenight.ui.PageTitle
 import com.sqftware.gamenight.ui.theme.insideRail
 
 /** What a touch on a place in a notebook writes there, after what is there now. */
@@ -43,9 +44,9 @@ internal fun NotebookMark(onOpen: () -> Unit) = Mark(stringResource(R.string.not
 
 /** What a seat has seen for itself, over the whole screen, to add to with a [pencil]. */
 @Composable
-fun Notebook(sheet: Sheet, seats: List<SeatUi>, pencil: Pencil, onClose: () -> Unit) = OverAll(onClose) { close ->
+fun Notebook(sheet: Sheet, seats: List<SeatUi>, pencil: Pencil, onClose: () -> Unit) = OverAll(onClose) {
     Column(Modifier.fillMaxSize().insideRail().padding(12.dp), Arrangement.spacedBy(Gap)) {
+        PageTitle(stringResource(R.string.notebook), onClose)
         ScoreSheet(sheet, seats, Modifier.weight(1f), pencil = pencil)
-        close()
     }
 }

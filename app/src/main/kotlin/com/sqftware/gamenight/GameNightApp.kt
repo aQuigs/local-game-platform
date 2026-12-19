@@ -261,7 +261,7 @@ private fun WithSettings(model: GameNightModel, cues: Cues, offered: List<Settin
 
     CompositionLocalProvider(LocalSettings provides remember(offered) { offered.map { MenuItem(it.title) { opened = it } } }, LocalHeard provides heard, content = table)
 
-    opened?.let { OverAll(close) { _ -> SettingScreen(it, model, onBack = close) } }
+    opened?.let { OverAll(close) { SettingScreen(it, model, onBack = close) } }
 }
 
 @Composable

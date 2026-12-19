@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.awaitGone
 import com.sqftware.gamenight.change
+import com.sqftware.gamenight.closeOverAll
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.platform.Chat
 import com.sqftware.gamenight.platform.Guide
@@ -81,7 +82,7 @@ class FirstTimeTest {
         compose.onNodeWithText("Take no hearts.").assertIsDisplayed()
         compose.onNodeWithText("How to play").performClick()
         compose.onNodeWithText("Follow suit.").assertIsDisplayed()
-        compose.onNodeWithText("Close").performClick()
+        compose.closeOverAll()
         compose.onNodeWithText("First time playing Hearts?").assertDoesNotExist()
 
         compose.change { link = deal() }
@@ -152,7 +153,7 @@ class FirstTimeTest {
     @Test
     fun theFirstStarSaysWhatStarringIsForOnce() {
         var list by mutableIntStateOf(0)
-        showOnce { key(list) { Page { GameList(Catalog, emptySet(), GameCategory.CARDS, onCategory = {}, onPick = {}, onFavorite = { _, _ -> }) } } }
+        showOnce { key(list) { Page("Games") { GameList(Catalog, emptySet(), GameCategory.CARDS, onCategory = {}, onPick = {}, onFavorite = { _, _ -> }) } } }
 
         compose.onNodeWithText("Star a game to add it to Favorites").assertIsDisplayed()
         assertTrue(letsTouchesThrough("Star a game to add it to Favorites"))
