@@ -1066,6 +1066,14 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#ffffff" stroke-width="2" d="M21.2 30.5A10.9 10.9 0 0 1 25.3 23.4"/>
     </symbol>
 
+    <symbol id="Twister" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#fbfbf8" stroke="#1e1b16" d="M10 4H54Q58 4 58 8V56Q58 60 54 60H10Q6 60 6 56V8Q6 4 10 4Z"/>
+        <path fill="#d9252b" stroke="none" d="M9.2 14A4.8 4.8 0 1 1 18.8 14A4.8 4.8 0 1 1 9.2 14ZM9.2 26A4.8 4.8 0 1 1 18.8 26A4.8 4.8 0 1 1 9.2 26ZM9.2 38A4.8 4.8 0 1 1 18.8 38A4.8 4.8 0 1 1 9.2 38ZM9.2 50A4.8 4.8 0 1 1 18.8 50A4.8 4.8 0 1 1 9.2 50Z"/>
+        <path fill="#1f62c9" stroke="none" d="M21.2 14A4.8 4.8 0 1 1 30.8 14A4.8 4.8 0 1 1 21.2 14ZM21.2 26A4.8 4.8 0 1 1 30.8 26A4.8 4.8 0 1 1 21.2 26ZM21.2 38A4.8 4.8 0 1 1 30.8 38A4.8 4.8 0 1 1 21.2 38ZM21.2 50A4.8 4.8 0 1 1 30.8 50A4.8 4.8 0 1 1 21.2 50Z"/>
+        <path fill="#f6cf12" stroke="none" d="M33.2 14A4.8 4.8 0 1 1 42.8 14A4.8 4.8 0 1 1 33.2 14ZM33.2 26A4.8 4.8 0 1 1 42.8 26A4.8 4.8 0 1 1 33.2 26ZM33.2 38A4.8 4.8 0 1 1 42.8 38A4.8 4.8 0 1 1 33.2 38ZM33.2 50A4.8 4.8 0 1 1 42.8 50A4.8 4.8 0 1 1 33.2 50Z"/>
+        <path fill="#1f9a48" stroke="none" d="M45.2 14A4.8 4.8 0 1 1 54.8 14A4.8 4.8 0 1 1 45.2 14ZM45.2 26A4.8 4.8 0 1 1 54.8 26A4.8 4.8 0 1 1 45.2 26ZM45.2 38A4.8 4.8 0 1 1 54.8 38A4.8 4.8 0 1 1 45.2 38ZM45.2 50A4.8 4.8 0 1 1 54.8 50A4.8 4.8 0 1 1 45.2 50Z"/>
+    </symbol>
+
     <symbol id="UltimateTicTacToe" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#fbf7ec" stroke="#1e1b16" d="M9 4L55 4Q60 4 60 9L60 55Q60 60 55 60L9 60Q4 60 4 55L4 9Q4 4 9 4Z"/>
         <path fill="none" stroke="#1e1b16" stroke-width="2.6" d="M24 8L24 56M40 8L40 56M8 24L56 24M8 40L56 40"/>

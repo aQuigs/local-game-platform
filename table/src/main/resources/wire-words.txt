@@ -359,3 +359,10 @@
 130 PileView via:list<cell>=
 131 FromHost.seated out:list<String>=
 132 FromHost.showing after:Long?=
+133 Call dye:Dye finger:Finger
+133 Finger INDEX MIDDLE PINKY RING
+133 Fingertip finger:Finger seat:Seat
+133 PieceKind MAT
+133 mat call:Call degrees:Int held:list<Fingertip?> turn:Seat
+133 touch isDown:Boolean= pile:PileId spot:Int
+133 type Call Fingertip mat touch

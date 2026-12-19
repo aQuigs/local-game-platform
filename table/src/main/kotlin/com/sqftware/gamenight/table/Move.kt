@@ -156,6 +156,11 @@ sealed interface Move {
         }
     }
 
+    /** Puts a finger down on the [spot] of [pile] numbered so, to keep it there, or where not [isDown], lifts the one there. */
+    @Serializable
+    @SerialName("touch")
+    data class Touch(val pile: PileId, val spot: Int, val isDown: Boolean = true) : Move
+
     /** Writes [points] on the [line] of the table's [Sheet] with that label, in its seat's column. */
     @Serializable
     @SerialName("score")

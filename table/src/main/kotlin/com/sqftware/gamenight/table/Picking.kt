@@ -51,6 +51,9 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     private val shots = mutableListOf<Move.Shoot>()
     private val tilts = mutableListOf<Move.Tilt>()
 
+    /** The spots of a pile that a finger is put down on, or lifted from. */
+    val spots = mutableListOf<Move.Touch>()
+
     /** The seats that can be pointed at. */
     val points = mutableMapOf<Seat, Move.Point>()
 
@@ -76,6 +79,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
                 is Move.Press -> presses += move
                 is Move.Shoot -> shots += move
                 is Move.Tilt -> tilts += move
+                is Move.Touch -> spots += move
             }
         }
     }

@@ -129,6 +129,12 @@ interface Game<S> {
     /** Whether whoever has that phone peeks at what is theirs, with the others looking on, rather than having it to themselves for their turn. */
     val isPeeked: Boolean get() = hasHands
 
+    /**
+     * Whether every seat plays on the screen of the phone that hosts, which lies between its players as the board itself, while the other
+     * phones only show what happens there.
+     */
+    val isPlayedOnTheHost: Boolean get() = false
+
     /** Whether a seat ever has more than one move to choose from. Where none has, no tap is a mistake, and a table holds none back. */
     val hasChoices: Boolean get() = true
 
