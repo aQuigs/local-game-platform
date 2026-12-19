@@ -367,3 +367,5 @@
 133 touch isDown:Boolean= pile:PileId spot:Int
 133 type Call Fingertip mat touch
 134 FromHost.showing made:Long?=
+135 PileView on:token?= spaces:list<Piece>=
+135 token.picture 12000 12001 12002 12003 12004 12005

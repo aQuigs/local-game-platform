@@ -1,12 +1,26 @@
 // What a guest's own move shows at once, worked out as the app's `TableView.atOnce` and `Snapshot.ahead` do: a change to one is a change to both
 
 import { WORTHS, fewest, isToBetOn, sum } from './chips.js';
-import { covers, keyOf, piecesOf } from './offer.js';
+import { covers, isSame, keyOf, piecesOf } from './offer.js';
 
 const pileOf = (view, id) => view.piles.find((pile) => keyOf(pile.id) === keyOf(id) && !pile.secret?.length);
 
-/** The places along a row of the pieces of `pile`, as the app's `PileView.places`. */
-const placesOf = ({ pieces, gaps = [] }) => [...Array(pieces.length + gaps.length).keys()].filter((place) => !gaps.includes(place));
+/** Whether two pieces are the same, though only one is told as a piece of whatever kind, which says its kind. */
+const alike = (one, other) => isSame({ ...one, type: undefined }, { ...other, type: undefined });
+
+/** The places along a row of the pieces of `pile`, as the app's `PileView.places`: of one with spaces, the first of those free that is printed as it looks from behind, or else past them all. */
+export function placesOf({ pieces, gaps = [], spaces = [] }) {
+    if (!spaces.length) return [...Array(pieces.length + gaps.length).keys()].filter((place) => !gaps.includes(place));
+
+    const free = [...spaces.keys()];
+    let past = spaces.length;
+
+    return pieces.map((piece) => {
+        const at = free.findIndex((space) => alike(spaces[space], piece?.back ?? piece));
+
+        return at < 0 ? past++ : free.splice(at, 1)[0];
+    });
+}
 
 /** How many places are left empty at the end of `pile`, as on a rack that keeps its width. */
 function paddingOf({ pieces, gaps = [] }) {

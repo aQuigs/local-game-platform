@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Property
 import com.sqftware.gamenight.table.StandingTower
+import com.sqftware.gamenight.table.Spots
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.TowerPicture
@@ -198,8 +199,11 @@ private fun recordings(): ByteArray {
 private val prints get() = """
     export const PRINTS = { ${Print.sheets.entries.joinToString { (deck, prints) -> "$deck: { ${prints.joinToString { "$it: \"${it.word}\"" }} }" }} };
     export const ALL_FACE = [${Deck.entries.filter { it.isAllFace }.joinToString { "'$it'" }}];
-    export const TOKENS = { room: ${TokenSheet.ROOM}, sheets: [${TokenSheet.entries.joinToString { "['${it.name.lowercase()}', ${it.columns}, ${it.rows}, ${it.breadth}]" }}] };
+    export const TOKENS = { room: ${TokenSheet.ROOM}, sheets: [${TokenSheet.entries.joinToString { "['${it.name.lowercase()}', ${it.columns}, ${it.rows}, ${it.breadth}, ${it.spots?.written}]" }}] };
 """.trimIndent()
+
+// Its spots as far as a few past its spaces, the last of which stands for any further
+private val Spots.written get() = "{ tall: $tall, space: $space, middles: [${(0..spaces.size + 2).joinToString { at(it).let { (x, y) -> "[$x, $y]" } }}] }"
 
 private val Map<String, Outline>.written get() = entries.joinToString { (name, outline) -> "'$name': [${outline.corners.joinToString { (x, y) -> "[$x, $y]" }}]" }
 

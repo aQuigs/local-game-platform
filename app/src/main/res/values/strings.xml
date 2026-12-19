@@ -413,6 +413,7 @@
     <string name="table_hide">Hide hand</string>
     <string name="table_look_closely">Look closely</string>
     <string name="table_see_whole">See all of the board</string>
+    <string name="table_back_to_play">Back to where play is</string>
     <string name="table_shuffle">Shuffle</string>
     <string name="table_by_rank">Sort by rank</string>
     <string name="table_by_suit">Sort by suit</string>
