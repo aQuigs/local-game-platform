@@ -6,6 +6,7 @@ import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Maze
+import com.sqftware.gamenight.table.Monkeys
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
@@ -65,6 +66,17 @@ class HeardAlikeTest {
         for ((was, shown) in listOf(rolling.copy(x = 1550), rolling.copy(knocks = 2), rolling.copy(hole = 3), next).map { rolling to it } + (rolling.copy(hole = 3) to next)) {
             ask("$was, then $shown", null, Seat(0), view(was), view(shown))
         }
+
+        assertAlike()
+    }
+
+    /** Which random play never gets to either, as the seat whose turn it is may always hold and so the timer that swings its chain never runs out. */
+    @Test
+    fun ofMonkeysAsAHookCatchesAndAsOneLandsOrIsPouredOut() {
+        fun view(toy: Monkeys) = TableView(listOf(PileView(PileId("toy"), "", PileLayout.STACK, listOf(toy), kind = PieceKind.MONKEYS)))
+        val toy = Monkeys(listOf(Monkeys.Monkey(1000, 300)))
+
+        for (shown in listOf(toy.copy(catches = 1), toy.copy(landings = 1), toy.copy(landings = 1, tip = 800), toy.copy(tip = Monkeys.TIPPED))) ask("$toy, then $shown", null, Seat(0), view(toy), view(shown))
 
         assertAlike()
     }

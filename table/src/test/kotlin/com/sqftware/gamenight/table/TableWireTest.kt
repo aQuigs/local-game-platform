@@ -5,6 +5,7 @@ import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Moves and views as they cross a line. A change here is a change every app already out there has to follow. */
@@ -42,6 +43,8 @@ class TableWireTest {
             Move.Press(PileId("lenses"), button = 4) to """{"type":"press","pile":{"name":"lenses"},"button":4}""",
             Move.Tilt(PileId("board", Seat(1))) to """{"type":"tilt","pile":{"name":"board","seat":1}}""",
             Move.Tilt(PileId("board", Seat(1)), aside = 250, ahead = -1000) to """{"type":"tilt","pile":{"name":"board","seat":1},"aside":250,"ahead":-1000}""",
+            Move.Hold(PileId("toy")) to """{"type":"hold","pile":{"name":"toy"}}""",
+            Move.Hold(PileId("toy"), x = 1250, y = -40, isHeld = false) to """{"type":"hold","pile":{"name":"toy"},"x":1250,"y":-40,"isHeld":false}""",
             Move.Point(Seat(1)) to """{"type":"point","seat":1}""",
             Move.Write("Guess", 2, 5) to """{"type":"write","word":"Guess","least":2,"most":5}""",
             Move.Write("Guess", 2, 5, spaced = true, text = "A B") to """{"type":"write","word":"Guess","least":2,"most":5,"spaced":true,"text":"A B"}""",
@@ -366,6 +369,18 @@ class TableWireTest {
     }
 
     @Test
+    fun monkeysAreWrittenLikeThis() {
+        val lying = Monkeys(listOf(Monkeys.Monkey(450, 300, turn = -200)))
+        val held = Monkeys(listOf(Monkeys.Monkey(450, 1300, 729, Monkeys.Pose.HANGING), Monkeys.Monkey(600, 300, pose = Monkeys.Pose.HOOKED), Monkeys.Monkey(700, 900, pose = Monkeys.Pose.FALLING)), Monkeys.Hand(520, 1480), tip = 900, catches = 2, landings = 3)
+
+        assertEquals("""{"type":"monkeys","monkeys":[{"x":450,"y":300,"turn":-200}]}""", written(lying))
+        assertEquals(
+            """{"type":"monkeys","monkeys":[{"x":450,"y":1300,"turn":729,"pose":"HANGING"},{"x":600,"y":300,"pose":"HOOKED"},{"x":700,"y":900,"pose":"FALLING"}],"hand":{"x":520,"y":1480},"tip":900,"catches":2,"landings":3}""",
+            written(held),
+        )
+    }
+
+    @Test
     fun aPortraitIsWrittenLikeThis() {
         val pile = PileView(PileId("ANNE", Seat(0)), "Anne", PileLayout.STACK, listOf(Portrait(Person.ANNE), Portrait(Person.TOM, Frame.BLUE, isUp = false)), PilePlace.Cell(3, 0, Shade.RED_TRAY), kind = PieceKind.PORTRAIT)
         val written = """{"id":{"name":"ANNE","seat":0},"label":"Anne","layout":"STACK","pieces":[{"type":"portrait","person":"ANNE"},{"type":"portrait","person":"TOM","frame":"BLUE","isUp":false}],""" +
@@ -541,6 +556,15 @@ class TableWireTest {
 
         assertEquals(listOf(true, true, false, false), listOf(-1000 to 1000, 0 to -300, 1001 to 0, 0 to -1001).map { (aside, ahead) -> offered.covers(Move.Tilt(PileId("board", Seat(0)), aside, ahead)) })
         assertFalse(offered.covers(Move.Tilt(PileId("board", Seat(1)), 100, 0)))
+    }
+
+    @Test
+    fun aHoldIsAtAnyPointAsFarAsItGoesHeldOrLetGo() {
+        val offered = Move.Hold(PileId("toy"))
+
+        assertEquals(listOf(true, true, false, false), listOf(-10_000 to 10_000, 1250 to 3, 10_001 to 0, 0 to -10_001).map { (x, y) -> offered.covers(Move.Hold(PileId("toy"), x, y)) })
+        assertTrue(offered.covers(Move.Hold(PileId("toy"), 5, 5, isHeld = false)))
+        assertFalse(offered.covers(Move.Hold(PileId("heap"), 5, 5)))
     }
 
     @Test

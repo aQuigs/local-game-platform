@@ -26,6 +26,7 @@ import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.Lenses
 import com.sqftware.gamenight.table.Maze
+import com.sqftware.gamenight.table.Monkeys
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Orb
@@ -236,6 +237,20 @@ class CueTest {
         assertHeardGliding(maze(x = 900, hole = 3, knocks = 2), maze(round = 1))
         assertHeardGliding(maze(x = 900), maze(round = 1))
         assertHeardGliding(maze(round = 1), maze(x = 50, round = 1), Cue.ROLLING to 0)
+    }
+
+    @Test
+    fun monkeysAreHeardAsTheirBarrelStartsToPourAsAHookCatchesAndAsOneLandsButForThoseItPours() {
+        fun toy(x: Int = 1000, catches: Int = 0, landings: Int = 0, tip: Int = 0) = shown().copy(
+            view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Monkeys(listOf(Monkeys.Monkey(x, 300)), tip = tip, catches = catches, landings = landings)), kind = PieceKind.MONKEYS))),
+        )
+
+        assertHeardGliding(toy(), toy(x = 1100))
+        assertHeardGliding(toy(), toy(catches = 1), Cue.HOOK_CAUGHT to 33)
+        assertHeardGliding(toy(), toy(landings = 2), Cue.MONKEY_LANDED to 33)
+        assertHeardGliding(toy(tip = 1440), toy(tip = 1600), Cue.MONKEYS_POURED to 0)
+        assertHeardGliding(toy(tip = 1600), toy(landings = 1, tip = 1600))
+        assertHeardGliding(toy(tip = 1600), toy(landings = 1, tip = 800))
     }
 
     @Test
