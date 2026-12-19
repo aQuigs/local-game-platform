@@ -31,7 +31,7 @@ import kotlin.time.Duration.Companion.seconds
 
 /** As long as the arrow takes to come to rest on a screen, which shows the call only then, and how long a player then has to land the finger called. */
 private val SPIN = 1200.milliseconds
-private val CALL = 10.seconds
+private val CALL = 20.seconds
 
 /** The fingers whose quarters of the spinner follow one another clockwise from straight up, and the colors around each quarter, clockwise too. */
 private val QUARTERS = listOf(Finger.MIDDLE, Finger.PINKY, Finger.RING, Finger.INDEX)
@@ -83,17 +83,17 @@ object Twister : Game<TwisterState> {
     override fun start(players: Int, rules: Rules, seed: Long) = TwisterState(spin(List(Mat.DOTS) { null }, Seat(0), seed, spins = 1), spins = 1, isSpinning = true, seed)
 
     override fun choices(state: TwisterState, seat: Seat): List<Choice<TwisterState>> = with(state) {
-        val called = mat.called.takeIf { !isSpinning && it.seat == seat }
-        val downs = if (called == null) emptyList() else mat.held.free(mat.call.dye).map { dot -> Move.Touch(board, dot).then { landed(called, dot) } }
-        val lifts = mat.held.indices.filter { mat.held[it]?.seat == seat && mat.held[it] != called }.map { dot ->
+        val downs = if (isSpinning || mat.turn != seat) emptyList() else mat.held.free(mat.call.dye).map { dot -> Move.Touch(board, dot).then { landed(dot) } }
+        // The arrow can be read before it has come to rest, so the finger it calls may go by then
+        val lifts = mat.held.indices.filter { mat.held[it]?.seat == seat && mat.held[it] != mat.called }.map { dot ->
             Move.Touch(board, dot, isDown = false).then { copy(mat = mat.copy(held = mat.held.toMutableList().also { it[dot] = null }), out = seat) }
         }
 
         downs + lifts
     }
 
-    private fun TwisterState.landed(finger: Fingertip, dot: Int): TwisterState {
-        val held = mat.held.mapIndexed { at, tip -> if (at == dot) finger else tip.takeUnless { it == finger } }
+    private fun TwisterState.landed(dot: Int): TwisterState {
+        val held = mat.held.mapIndexed { at, tip -> if (at == dot) mat.called else tip.takeUnless { it == mat.called } }
 
         return copy(mat = spin(held, mat.turn.other, seed, spins + 1), spins = spins + 1, isSpinning = true)
     }
