@@ -26,6 +26,9 @@ import org.junit.Test
 
 class Spanish21ContractTest : TwentyOneContract(Spanish21) {
     override fun pack(players: Int, rules: Rules) = pack(rules[Spanish21.decksOption]).filter { it.rank != Rank.TEN }
+
+    /** Few hands leave the dealer a soft 17 with one still to beat, none in the games of these seeds. `BlackjackTest` shows the rule, which Spanish 21 shares. */
+    override val beyondRandomPlay = setOf("spanish21.soft=true")
 }
 
 /** What differs from [BlackjackTest], where cards are written likewise: here one to the only seat, the one the dealer shows, another to the seat and the hidden one, then those drawn. */
