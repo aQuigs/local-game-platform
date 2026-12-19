@@ -327,6 +327,27 @@ class RaceTest {
     private fun heardOut(hearing: Int) = hearings[hearing].second.complete()
 
     @Test
+    fun aRaceIsNeverToldWhenItWasMadeSoThatNobodyIsSlowerToItThanTheirLine() {
+        // The light goes on by itself
+        val lit = object : Game<Buzz.State> by Buzz {
+            override fun onward(state: Buzz.State) = Buzz.State(lit = 1).takeIf { state.lit == 0 }
+        }
+        val uncontested = object : Game<Buzz.State> by lit {
+            override fun isContested(state: Buzz.State) = false
+        }
+
+        fun isTimed(game: Game<Buzz.State>): Boolean {
+            val due = ArrayDeque<() -> Unit>()
+            val hosted = HostedMatch(Match.start(game, players = 2, Rules.DEFAULT, seed = 0), clock, pace = { _, next -> due += next })
+            due.removeFirst()()
+            return hosted.madeAt(runBlocking { hosted.links[1].snapshots.first() }) != null
+        }
+
+        assertEquals("in a race", false, isTimed(lit))
+        assertEquals("in none", true, isTimed(uncontested))
+    }
+
+    @Test
     fun onlyASeatThatCouldHaveMovedAndHasNotBeenHeardFromIsHeardOut() {
         ann.play(Buzz.buzz, seen = 0)
         bea.play(Buzz.buzz, seen = 0)

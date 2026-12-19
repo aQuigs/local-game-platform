@@ -342,40 +342,50 @@ class GuestTest {
     }
 
     @Test
-    fun whatTheHostShowedByItselfIsShownNoSoonerAfterWhatCameBeforeThanThere() = runTest {
-        val shown = shownOf(dealt(version = 1).copy(after = 1_000))
+    fun whatItsSeatCannotActOnIsShownAtThePaceTheHostMadeItHoweverTogetherItComes() = runTest {
+        fun watched(version: Int, made: Long) = dealt(version).copy(moves = emptyList(), made = made)
+        val shown = shownOf(watched(version = 1, made = 1_000), watched(version = 2, made = 1_100), watched(version = 3, made = 1_200), dealt(version = 4))
 
-        advanceTimeBy(999.milliseconds)
-        assertEquals(0, shown.last().version)
-        advanceTimeBy(201.milliseconds)
         assertEquals(1, shown.last().version)
-
-        host.send(dealt(version = 2).copy(after = 500).written())
-        host.send(dealt(version = 3).written())
-        advanceTimeBy(299.milliseconds)
-        assertEquals("and what was answered meanwhile waits behind it", 1, shown.last().version)
+        advanceTimeBy(99.milliseconds)
+        assertEquals(1, shown.last().version)
         advanceTimeBy(2.milliseconds)
+        assertEquals(2, shown.last().version)
+        advanceTimeBy(98.milliseconds)
+        assertEquals("and what was answered meanwhile waits behind it", 2, shown.last().version)
+        advanceTimeBy(2.milliseconds)
+        assertEquals(4, shown.last().version)
+    }
+
+    @Test
+    fun whatItsSeatCanActOnIsHeldNoLongerAfterItComesThanItWasMadeAfterTheOneBefore() = runTest {
+        val shown = shownOf(dealt(version = 1).copy(made = 1_000), dealt(version = 2).copy(made = 1_100), dealt(version = 3).copy(made = 1_300))
+
+        advanceTimeBy(101.milliseconds)
+        assertEquals(2, shown.last().version)
+        advanceTimeBy(98.milliseconds)
+        assertEquals(2, shown.last().version)
+        advanceTimeBy(2.milliseconds)
+        assertEquals("not 300 after the first, as for a seat that cannot act on it", 3, shown.last().version)
+    }
+
+    @Test
+    fun aRaceIsShownAsItComesWithAllThatWaitedBeforeIt() = runTest {
+        val shown = shownOf(dealt(version = 1).copy(moves = emptyList(), made = 1_000), dealt(version = 2).copy(moves = emptyList(), made = 1_100))
+
+        advanceTimeBy(50.milliseconds)
+        host.send(dealt(version = 3).copy(promptedSince = listOf(2)).written())
+        runCurrent()
+
         assertEquals(3, shown.last().version)
     }
 
     @Test
-    fun whatWaitedBehindAnotherIsHeldNoLongerAfterItCameThanItsOwnTurn() = runTest {
-        val shown = shownOf(dealt(version = 1).copy(after = 1_000), dealt(version = 2).copy(after = 500), dealt(version = 3).copy(after = 1_500))
-
-        advanceTimeBy(1_001.milliseconds)
-        assertEquals(2, shown.last().version)
-        advanceTimeBy(498.milliseconds)
-        assertEquals(2, shown.last().version)
-        advanceTimeBy(2.milliseconds)
-        assertEquals(3, shown.last().version)
-    }
-
-    @Test
-    fun whatGetsHereLateIsShownAtOnce() = runTest {
+    fun whatGetsHereLaterThanAnyIsShownAtOnce() = runTest {
         val shown = shownOf()
 
         advanceTimeBy(1.seconds)
-        host.send(dealt(version = 1).copy(after = 500).written())
+        host.send(dealt(version = 1).copy(made = 500).written())
         runCurrent()
 
         assertEquals(1, shown.last().version)

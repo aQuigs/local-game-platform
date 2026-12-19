@@ -2,6 +2,7 @@ import { ahead } from './atonce.js';
 import { moveTo } from './move.js';
 import { covers } from './offer.js';
 import { invite, seat } from './opened.js';
+import { pacing } from './pacing.js';
 import { SealedSocket } from './seal.js';
 import { versions } from './versions.js';
 
@@ -131,6 +132,9 @@ export class Line {
         const address = `ws://${location.host}/table`;
         const socket = invite ? new SealedSocket(address) : new WebSocket(address);
         const unanswered = setTimeout(() => this.#down(socket), ANSWERED_WITHIN);
+        const toWait = pacing();
+        // How many races have come, and how to cut short a view held meanwhile, since a race holds up nothing, as in the app's Pacing
+        let [races, cut] = [0, undefined];
         let isAnswered = false;
         this.#socket = socket;
         this.#shown = [];
@@ -145,14 +149,24 @@ export class Line {
         socket.onopen = () => this.#send({ type: 'join', ...versions, name: this.#name, key: localStorage.getItem('key'), pass: this.state.place ? undefined : seat });
         socket.onmessage = ({ data }) => {
             // Throws at the greeting of a table elsewhere, if this page is there without an invite
-            const [message, came] = [JSON.parse(data), performance.now()];
+            const [message, came, racesBefore] = [JSON.parse(data), performance.now(), races];
 
             clearTimeout(unanswered);
             isAnswered = true;
             if (socket !== this.#socket) return;
 
+            if (message.type === 'showing' && message.promptedSince?.length > 0) {
+                races += 1;
+                cut?.();
+            }
             this.#inTurn(async () => {
-                await this.#turnOf(message, came);
+                const wait = this.#holdFor(message, came, toWait);
+                if (wait > 0 && races === racesBefore) {
+                    await new Promise((go) => {
+                        cut = go;
+                        setTimeout(go, wait);
+                    });
+                }
                 if (socket === this.#socket) this.#hear(message);
             });
         };
@@ -202,13 +216,9 @@ export class Line {
         this.#hearing = this.#hearing.then(then).catch(console.error);
     }
 
-    /** Waits for a view that came by itself to take its turn, as the app's `Guest.awaitTurn` does. */
-    #turnOf({ type, match, version, after }, came) {
-        const shown = (at) => this.#shown.find((one) => one.version === at);
-        const before = type === 'showing' && after !== undefined && match === this.#showing?.match && !shown(version) && shown(version - 1);
-        const wait = before && Math.min(before.at, came) + after - performance.now();
-
-        return wait > 0 && new Promise((go) => setTimeout(go, wait));
+    /** How long to hold a view, as [toWait] works out and the app's `Guest` does. */
+    #holdFor({ type, match, made, moves }, came, toWait) {
+        return type === 'showing' && match === this.#showing?.match ? toWait(made, came, moves?.length > 0) : 0;
     }
 
     /** What the host last showed, or what a move made here shows at once while the host has yet to answer it, which is then forgotten. */

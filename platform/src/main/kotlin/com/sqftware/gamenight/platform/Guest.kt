@@ -158,16 +158,6 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
             made.value = null
         }
 
-        /**
-         * Waits for a [version] that came by itself [after] the one before it to be as long after that was shown here, however soon it got here, but no longer after
-         * it [came] here than that, so that a guest that has fallen behind catches up.
-         */
-        suspend fun awaitTurn(version: Int, after: Duration?, came: TimeMark) {
-            if (after == null || version in shown) return
-
-            shown[version - 1]?.let { before -> delay(after - maxOf(before.elapsedNow(), came.elapsedNow())) }
-        }
-
         /** How long it is until [moment] here. */
         fun until(moment: Moment): Duration = shownFor(moment.since)?.let { moment.after.milliseconds - it } ?: Duration.ZERO
 
@@ -323,8 +313,13 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
         outbox.trySend(FromGuest.Join(PROTOCOL, TABLE_WIRE, name, key, pass.takeIf { standing.value.key == null }).written())
 
         // Each is timed as it comes, however long it then waits behind one held back for its turn
-        val incoming = line.incoming.map { it to clock.markNow() }.buffer(Channel.UNLIMITED)
-        incoming.takeWhile { (text, came) -> readFromHost(text)?.let { heard(it, came) } ?: passedOver(text) }.collect()
+        val pacing = Pacing(clock)
+        val incoming = line.incoming.map { text ->
+            val came = clock.markNow()
+            val message = readFromHost(text)
+            Came(text, message, came, pacing.came(isRace = message is FromHost.Showing && message.promptedSince.isNotEmpty()))
+        }.buffer(Channel.UNLIMITED)
+        incoming.takeWhile { came -> came.message?.let { heard(it, came, pacing) } ?: passedOver(came.text) }.collect()
         coroutineContext.cancelChildren()
     }
 
@@ -335,7 +330,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
     private fun passedOver(text: String): Boolean = standing.value.place == null || !isShowing(text) || parted(Parting.OTHER_VERSION)
 
     /** Answers whether there is any more to listen for. */
-    private suspend fun CoroutineScope.heard(message: FromHost, came: TimeMark): Boolean {
+    private suspend fun CoroutineScope.heard(message: FromHost, came: Came, pacing: Pacing): Boolean {
         when (message) {
             is FromHost.Seated -> {
                 val watching = message.watching
@@ -367,7 +362,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
                 if ((message.toAct + message.places.orEmpty().flatten()).any { it.index !in place.players.indices }) {
                     return parted(Parting.OTHER_VERSION)
                 } else if (showing != null) {
-                    showing.awaitTurn(message.version, message.after?.milliseconds, came)
+                    pacing.hold(message.made, came.at, canAct = message.moves.isNotEmpty(), came.racesBefore)
                     showing.show(message.snapshot())
                 } else {
                     link = Link(message.match, place.seat, message.snapshot())
@@ -406,3 +401,6 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
         return false
     }
 }
+
+/** What the line brought, read if it could be, when it came, and how many races came before it. */
+private class Came(val text: String, val message: FromHost?, val at: TimeMark, val racesBefore: Int)

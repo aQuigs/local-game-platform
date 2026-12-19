@@ -276,6 +276,8 @@ class Room(
     }
 
     private val id = UUID.randomUUID().toString()
+    // What the views of every match here are timed from
+    private val opened = clock.markNow()
     private val seating = MutableStateFlow(Seating(listOf(Member(host.shown(), key = null, line = null)), game, rules, look))
 
     /** The last invite to this table, or until there is one, to where a game it resumed was played. */
@@ -570,6 +572,9 @@ class Room(
 
     /** Sends a line what the guest on it should hear. Once a guest is seated, nothing else but a call, the chat and what is drawn is sent on its line. */
     private suspend fun follow(line: Line, moved: Flow<String?>) {
+        // The game and version last shown on this line, since one shown again, as whenever the table changes or a hold ends, is no news
+        var shown: Pair<Int, Int>? = null
+
         seating.combine(moved, ::Pair).collectLatest { (now, moved) ->
             val seat = now.seatOf(line)
             val watching = now.inLine.indexOfFirst { it.line === line }.takeIf { it >= 0 }
@@ -592,8 +597,12 @@ class Room(
 
                     coroutineScope {
                         launch { relayDrawings(line, link) }
-                        link.snapshots.collect {
-                            if (line.canShow(it)) line.connection.send(it.showing(number, match.pacing(it)).written()) else line.connection.part(Parting.OTHER_VERSION)
+                        link.snapshots.collect { seen ->
+                            val before = shown
+                            val isNews = before != null && before.first == number && seen.version > before.second
+                            val made = match.madeAt(seen)?.takeIf { isNews }?.minus(opened)
+                            shown = number to seen.version
+                            if (line.canShow(seen)) line.connection.send(seen.showing(number, made).written()) else line.connection.part(Parting.OTHER_VERSION)
                         }
                     }
                 }

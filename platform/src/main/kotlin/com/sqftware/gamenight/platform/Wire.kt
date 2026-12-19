@@ -52,7 +52,7 @@ const val PROTOCOL = 4
  * the one before, so that a device can sit with any other that knows all its game needs, [com.sqftware.gamenight.table.Game.wire]. A
  * change that an older device could not bear in any game raises [PROTOCOL] instead.
  */
-const val TABLE_WIRE = 132
+const val TABLE_WIRE = 133
 
 /** The first version whose app can watch a game it has no seat in. */
 const val WATCHING = 106
@@ -165,7 +165,11 @@ internal sealed interface FromHost {
         val premoves: List<Premove> = emptyList(),
         val tied: Set<Int> = emptySet(),
         val hold: Holding? = null,
+        // Sent by a host at wire 132 alone, for a guest to show what came by itself no sooner after the version before it, and still here since
+        // a word gone from the wire raises PROTOCOL
         val after: Long? = null,
+        /** Where it came by itself, or nobody can act on it, when the host made it, in milliseconds by its own clock. */
+        val made: Long? = null,
     ) : FromHost {
         /** Read as it is shown, which is when the time that is left is counted from. */
         @OptIn(Relayed::class)
@@ -223,8 +227,8 @@ internal fun readFromHost(text: String): FromHost? = runCatching { format.decode
 /** Whether [text] shows a game, even to an app that cannot read it. */
 internal fun isShowing(text: String): Boolean = runCatching { format.parseToJsonElement(text).jsonObject["type"] == JsonPrimitive("showing") }.getOrDefault(false)
 
-/** As shown by the host, so long [after] the version before it where it came by itself. */
-internal fun Snapshot.showing(match: Int, after: Duration? = null) = FromHost.Showing(
+/** As shown by the host, [made] so long into its own time where it came by itself or nobody can act on it. */
+internal fun Snapshot.showing(match: Int, made: Duration? = null) = FromHost.Showing(
     match, version, offeredSince, toAct, outcome?.places, view, moves, promptedSince, timer?.left(), results, outcome?.tiebreaks.orEmpty(), atOnce, premoves, outcome?.tied.orEmpty(),
-    hold?.let { Holding(it.awaiting, it.goesOn?.left()) }, after?.inWholeMilliseconds,
+    hold?.let { Holding(it.awaiting, it.goesOn?.left()) }, made = made?.inWholeMilliseconds,
 )
