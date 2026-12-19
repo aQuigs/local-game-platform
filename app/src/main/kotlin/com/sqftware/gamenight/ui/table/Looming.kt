@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.width
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PilePlace
@@ -48,7 +50,9 @@ import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.chat.ChatMark
 import com.sqftware.gamenight.ui.chat.LocalChat
 import com.sqftware.gamenight.ui.pieces.LocalOnItsBase
+import com.sqftware.gamenight.ui.pieces.Surroundings
 import com.sqftware.gamenight.ui.pieces.baseUnder
+import com.sqftware.gamenight.ui.pieces.narrowestStanding
 import com.sqftware.gamenight.ui.pieces.pixelOnItsBase
 import com.sqftware.gamenight.ui.pieces.surroundings
 import com.sqftware.gamenight.ui.theme.ToRail
@@ -76,12 +80,13 @@ internal fun LoomingTable(ui: TableUi, onMove: (Seat, Move) -> Unit, rising: Ris
         val isBeside = maxWidth > maxHeight
         val pixel = pixelOnItsBase(maxHeight)
         val base = baseUnder(maxWidth, pixel).height
+        val foot = footBeside(maxWidth + past.left + past.right, maxHeight, past, ui.view.board?.surroundings)
 
         Box(Modifier.outToRail(past)) {
             if (isBeside) {
                 Row(Modifier.fillMaxSize(), Arrangement.Absolute.Left) {
                     Looming(ui, rising, Modifier.weight(1f).fillMaxHeight())
-                    Foot(ui, touches, rising, ToRail(0.dp, 0.dp, past.right, past.bottom), pixel = null, Modifier.weight(1f).fillMaxHeight())
+                    Foot(ui, touches, rising, ToRail(0.dp, 0.dp, past.right, past.bottom), pixel = null, Modifier.width(foot).fillMaxHeight())
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
@@ -91,6 +96,17 @@ internal fun LoomingTable(ui: TableUi, onMove: (Seat, Move) -> Unit, rising: Ris
             }
         }
     }
+}
+
+/**
+ * How wide the foot is beside what looms, in a place so [wide] and [tall] out to the rail [past] it: half of that, or in a short place as much more as lets its board be as
+ * large as the [stone] it is let into allows, but for the window of a tower and its frame.
+ */
+private fun footBeside(wide: Dp, tall: Dp, past: ToRail, stone: Surroundings?): Dp {
+    val board = stone?.hollowIn(DpRect(0.dp, 0.dp, wide, tall))?.width ?: return wide / 2
+    val words = WordsGap * 3 + WordsWidth + past.right
+
+    return max(wide / 2, min(board + words, wide - narrowestStanding(tall + past.bottom)))
 }
 
 /** Dark where nothing covers it, as much as what looms has [come] from the base of the tower to stand there, and no wider than the [stone] of that base at first nor than itself at last. */
