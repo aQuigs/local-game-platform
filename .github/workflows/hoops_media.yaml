@@ -1,0 +1,119 @@
+# Throwaway, on a scratch branch that is never merged: Hot Hoops' PR pictures and films, from the app's screen and from the page.
+name: hoops-media
+on:
+  push:
+    branches: [hot-hoops-media]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  GRADLE_OPTS: -Dorg.gradle.internal.repository.max.tentatives=8 -Dorg.gradle.internal.repository.initial.backoff=2000
+jobs:
+  stills:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Draw the board
+        continue-on-error: true
+        run: ./gradlew :app:testDebugUnitTest --tests '*HoopsMedia*'
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: app-stills
+          path: |
+            app/build/reports/hoops-media/
+            app/build/reports/tests/testDebugUnitTest/
+
+  film:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - film: basket
+            test: aBasketThenAMiss
+            frames: film
+          - film: full
+            test: aFullPull
+            frames: film-full
+          - film: end
+            test: theEndFilmed
+            frames: film-end
+    env:
+      HOOPS_FILM: ${{ matrix.film }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Draw each frame
+        continue-on-error: true
+        run: ./gradlew :app:testDebugUnitTest --tests "com.sqftware.gamenight.ui.table.HoopsMediaLarge.${{ matrix.test }}"
+
+      - name: Make the film
+        if: always()
+        run: |
+          command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg)
+          cd app/build/reports/hoops-media/411x891
+          ls ${{ matrix.frames }} | wc -l
+          even='scale=trunc(iw/2)*2:trunc(ih/2)*2'
+          ffmpeg -v error -framerate 62.5 -i ${{ matrix.frames }}/%04d.png -vf "$even" -c:v libx264 -pix_fmt yuv420p -crf 18 ${{ matrix.frames }}.mp4
+          ffmpeg -v error -framerate 62.5 -i ${{ matrix.frames }}/%04d.png -vf "setpts=4*PTS,$even" -r 62.5 -c:v libx264 -pix_fmt yuv420p -crf 18 ${{ matrix.frames }}-quarter-speed.mp4
+          rm -rf ${{ matrix.frames }}
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: app-film-${{ matrix.film }}
+          path: |
+            app/build/reports/hoops-media/
+            app/build/reports/tests/testDebugUnitTest/
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Build the host
+        run: ./gradlew :tools:host:installDist
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install Playwright and its Chromium
+        run: |
+          pip install -q playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Play Hot Hoops in two browsers
+        run: python scripts/hoops-browser.py
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: browser-media
+          path: hoops-browser/
