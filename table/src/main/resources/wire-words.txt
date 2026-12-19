@@ -388,3 +388,4 @@
 141 iceTray crash:Int?= hits:list<Int>= landed:Int= strikes:Int= target:Int?= x:Int= y:Int=
 141 strike fast:Int= pile:PileId position:Int x:Int= y:Int=
 141 type iceBlock iceTray strike
+143 monkeys isClear:Boolean=

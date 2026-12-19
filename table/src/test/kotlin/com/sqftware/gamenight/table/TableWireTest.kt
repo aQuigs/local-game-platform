@@ -382,11 +382,11 @@ class TableWireTest {
     fun monkeysAreWrittenLikeThis() {
         val lying = Monkeys(listOf(Monkeys.Monkey(450, 300, turn = -200)))
         val hanging = Monkeys.Monkey(45_000, 130_000, 72_900, link = 1, by = 1, lip = 50, dx = -120, dy = 4, spin = 90)
-        val held = Monkeys(listOf(hanging, Monkeys.Monkey(60_000, 30_000, link = 2, floor = 31_000), Monkeys.Monkey(70_000, 90_000, floor = 0)), Monkeys.Hand(52_000, 148_000, dx = 30), tip = 90_000, catches = 2, landings = 3, hangs = 12)
+        val held = Monkeys(listOf(hanging, Monkeys.Monkey(60_000, 30_000, link = 2, floor = 31_000), Monkeys.Monkey(70_000, 90_000, floor = 0)), Monkeys.Hand(52_000, 148_000, dx = 30), tip = 90_000, catches = 2, landings = 3, hangs = 12, isClear = true)
 
         assertEquals("""{"type":"monkeys","monkeys":[{"x":450,"y":300,"turn":-200}]}""", written(lying))
         assertEquals(
-            """{"type":"monkeys","monkeys":[{"x":45000,"y":130000,"turn":72900,"link":1,"by":1,"lip":50,"dx":-120,"dy":4,"spin":90},{"x":60000,"y":30000,"link":2,"floor":31000},{"x":70000,"y":90000,"floor":0}],"hand":{"x":52000,"y":148000,"dx":30},"tip":90000,"catches":2,"landings":3,"hangs":12}""",
+            """{"type":"monkeys","monkeys":[{"x":45000,"y":130000,"turn":72900,"link":1,"by":1,"lip":50,"dx":-120,"dy":4,"spin":90},{"x":60000,"y":30000,"link":2,"floor":31000},{"x":70000,"y":90000,"floor":0}],"hand":{"x":52000,"y":148000,"dx":30},"tip":90000,"catches":2,"landings":3,"hangs":12,"isClear":true}""",
             written(held),
         )
         assertEquals("""{"type":"monkeys","monkeys":[],"kept":0}""", written(Monkeys(emptyList(), kept = 0)))

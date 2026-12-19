@@ -2,12 +2,15 @@ package com.sqftware.gamenight.table
 
 import com.sqftware.gamenight.table.Monkeys.Companion.ALL
 import com.sqftware.gamenight.table.Monkeys.Companion.BACK
+import com.sqftware.gamenight.table.Monkeys.Companion.FINE
 import com.sqftware.gamenight.table.Monkeys.Companion.HANGS
 import com.sqftware.gamenight.table.Monkeys.Companion.REACH
 import com.sqftware.gamenight.table.Monkeys.Companion.SECOND
 import com.sqftware.gamenight.table.Monkeys.Companion.TICK
 import com.sqftware.gamenight.table.Monkeys.Companion.WIDE
+import com.sqftware.gamenight.table.Monkeys.Companion.degrees
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,27 +26,35 @@ class SwingTest {
     private fun lying(monkeys: IntRange) = monkeys.associateWith { Lying(Vector(40.0 + 24 * (it % 6), 30.0 + 30 * (it / 6)), 0.0) }
 
     /** A monkey that hangs still by a hook from a [top], its weight straight under that. */
-    private fun hanging(monkey: Int, by: Int, top: Vector, lip: Double, speed: Vector = Vector.NONE): Link {
+    private fun hanging(monkey: Int, by: Int, top: Vector): Link {
         val still = Body(Vector.NONE, 0.0)
 
-        return Link(monkey, still.hung(by, top, top - Vector(0.0, still.arm(by).length)).copy(speed = speed), by, lip)
+        return Link(monkey, still.hung(by, top, top - Vector(0.0, still.arm(by).length)), by)
     }
 
-    /** A chain of so many that hangs still, each by the same hook, over the rest in two rows on the felt. */
-    private fun chain(count: Int, lip: Double = DEEP, by: Int = 0): Monkeys {
+    /** A chain of so many that hangs still, each by the same hook, over the rest in two rows on the felt, or over [others]. */
+    private fun chain(count: Int, by: Int = 0, others: (free: Vector) -> Map<Int, Lying> = { lying(count until ALL) }): Monkeys {
         val top = Vector(100.0, 100 + count * REACH)
-        val links = (0 until count).fold(emptyList<Link>()) { links, monkey -> links + hanging(monkey, by, links.lastOrNull()?.free ?: top, lip) }
+        val links = (0 until count).fold(emptyList<Link>()) { links, monkey -> links + hanging(monkey, by, links.lastOrNull()?.free ?: top) }
 
-        return Toy(lying(count until ALL), links, hand = Grip(top)).shown(none).held(top, 100)
+        return Toy(others(links.last().free), links, hand = Grip(top)).shown(none).held(top, 100)
     }
 
-    /** One monkey whose free hook is so far [off] an arm of another that lies, going so fast. */
-    private fun over(off: Vector, speed: Vector = Vector.NONE): Monkeys {
-        val lies = Lying(Vector(100.0, 30.0), 0.4)
-        val top = lies.hook(1) + off - hanging(0, 0, Vector.NONE, DEEP).free
+    /**
+     * One monkey in hand whose free hook, which [isClear] or not, is so far from an arm of another that lies and is brought so far on from there, at
+     * 50 mm a second, and then held still.
+     */
+    private fun brought(from: Vector, way: Vector, isClear: Boolean = true): Monkeys {
+        val lies = Lying(Vector(100.0, 40.0), 0.4)
+        val top = lies.hook(1) + from - hanging(0, 0, Vector.NONE).free
+        val ticks = (way.length / 2.5).roundToInt()
+        val held = Toy(mapOf(1 to lies), listOf(hanging(0, 0, top)), hand = Grip(top), isClear = isClear).shown(none)
 
-        return Toy(mapOf(1 to lies), listOf(hanging(0, 0, top, DEEP, speed)), hand = Grip(top)).shown(none)
+        return (1..ticks).fold(held) { toy, tick -> toy.ticked(top + way * (tick.toDouble() / ticks)) }.held(top + way, 20)
     }
+
+    /** How many degrees the one monkey in hand is turned from how it hangs still. */
+    private val Monkeys.lean: Double get() = abs(chain.single().turn - degrees(hanging(0, 0, Vector.NONE).body.turn)) / FINE
 
     private val Monkeys.top: Vector get() = checkNotNull(hand).at
 
@@ -103,38 +114,68 @@ class SwingTest {
     }
 
     @Test
-    fun aHookCatchesAnArmItIsStillOnTheDeeperTheNearerAndNoneItSwingsPast() {
-        val still = over(Vector.NONE).still()
+    fun aHookCatchesAnArmThatItComesUpUnder() {
+        for (aside in listOf(-4.0, 0.0, 3.0)) {
+            val caught = brought(Vector(aside, -15.0), Vector(0.0, 30.0))
 
-        assertEquals(listOf(false to 0, true to 1), still.chain.map { (it.floor != null) to it.by })
-        assertEquals(1, still.catches)
-        assertEquals(50, still.chain.last().lip)
-        assertEquals(40.0, over(Vector(CATCH / 2, 0.0)).still().chain.last().lip.toDouble(), 1.0)
-        assertEquals(1, over(Vector(CATCH + 1, 0.0)).still().hanging)
-        assertEquals(1, over(Vector.NONE, speed = Vector(100.0, 0.0)).still().hanging)
-    }
-
-    @Test
-    fun aMonkeyThatWasCaughtLiesOnTheFeltUntilItIsLifted() {
-        val lifted = over(Vector.NONE).still().raised(80)
-
-        assertEquals(listOf(1 to null, 2 to null), lifted.monkeys.map { it.link to it.floor })
-    }
-
-    @Test
-    fun aCarefulCarryNeverDropsAMonkeyHoweverLightlyItWasCaught() {
-        for (by in 0..1) for (count in listOf(2, 4, 8, ALL)) for (speed in listOf(100.0, 200.0)) for (far in listOf(90.0, -90.0)) {
-            assertEquals("$count by $by at $speed for $far", count, chain(count, TIP, by).carried(far, speed).hanging)
+            assertEquals("$aside aside", 1 to 2, caught.catches to caught.hanging)
         }
     }
 
     @Test
-    fun aFlickDropsAMonkeySoonerFromALongChainOrAHookThatCaughtByItsTip() {
-        assertEquals("what a chain of six bears", 6, chain(6).flicked(20.0).hanging)
-        assertTrue(chain(6).flicked(60.0).hanging < 6)
-        assertEquals("what a short chain bears", 2, chain(2).flicked(30.0).hanging)
-        assertTrue(chain(2, TIP).flicked(60.0).hanging < 2)
-        assertTrue(chain(ALL).flicked(80.0).hanging < ALL)
+    fun anArmThatAHookComesAtFromAboveOrFromTheSideStopsIt() {
+        assertEquals("from above", 0, brought(Vector(0.0, 20.0), Vector(0.0, -40.0)).catches)
+
+        for ((side, way) in listOf(Vector(-20.0, 0.0) to Vector(45.0, 0.0), Vector(20.0, 0.0) to Vector(-45.0, 0.0))) {
+            val stopped = brought(side, way)
+
+            assertEquals(0, stopped.catches)
+            assertTrue("leans ${stopped.lean}", stopped.lean > 20)
+        }
+    }
+
+    @Test
+    fun aHookIsAmongThoseThatLieOnlyOnceItHasBeenOverThemAll() {
+        val rising = brought(Vector(0.0, -15.0), Vector(0.0, 30.0), isClear = false)
+        val over = rising.raised(30)
+
+        assertEquals("on its way up from among them", listOf<Any>(0, false), rising.run { listOf(catches, isClear) })
+        assertTrue(rising.lean < 5)
+        assertEquals(listOf<Any>(0, true), over.run { listOf(catches, isClear) })
+    }
+
+    @Test
+    fun aMonkeyThatWasCaughtLiesOnTheFeltUntilItIsLifted() {
+        val caught = brought(Vector(0.0, -15.0), Vector(0.0, 18.0))
+        val lifted = caught.raised(90)
+
+        assertEquals(listOf(false, true), caught.monkeys.map { it.floor != null })
+        assertFalse("its own hook has yet to be over all that lie", caught.isClear)
+        assertEquals(listOf(1 to null, 2 to null), lifted.monkeys.map { it.link to it.floor })
+    }
+
+    @Test
+    fun aCarefulCarryNeverDropsAMonkey() {
+        for (by in 0..1) for (count in listOf(2, 4, 8, ALL)) for (speed in listOf(100.0, 200.0)) for (far in listOf(90.0, -90.0)) {
+            assertEquals("$count by $by at $speed for $far", count, chain(count, by).carried(far, speed).hanging)
+        }
+    }
+
+    @Test
+    fun aFlickDropsAMonkeyAndSoonerFromALongChain() {
+        assertEquals("what a chain of six bears", 6, chain(6).flicked(10.0).hanging)
+        assertTrue(chain(6).flicked(20.0).hanging < 6)
+        assertEquals("what a short chain bears", 2, chain(2).flicked(20.0).hanging)
+        assertTrue(chain(2).flicked(30.0).hanging < 2)
+    }
+
+    @Test
+    fun aHookDraggedAgainstAnArmTipsTheLastMonkeyOff() {
+        val lies = Lying(Vector.NONE, 0.0)
+        val dragged = chain(4) { free -> mapOf(11 to lies.copy(at = free + Vector(16.0, 3.0) - lies.hook(1))) }.copy(isClear = true).carried(80.0, 100.0)
+
+        assertEquals("its chain is put down by now", 3, dragged.kept)
+        assertEquals(0, dragged.catches)
     }
 
     @Test

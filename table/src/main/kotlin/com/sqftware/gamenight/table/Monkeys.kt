@@ -12,15 +12,16 @@ import kotlinx.serialization.Serializable
  * jolted, and how fast in whole ones a second. The barrel that stands behind them is held over the felt to pour them out, [tip]ped so far
  * counterclockwise on its way there and back. [catches] and [landings] count how often a hook has been heard to catch and a monkey to land. A
  * chain that lost a monkey, or has them all, [hangs] on for so many ticks more for all to see and is then put down: it [kept] so many, or none
- * where it was let go, and until that is cleared no finger picks up another.
+ * where it was let go, and until that is cleared no finger picks up another. The hook at the end of the chain [isClear] once it has been over all
+ * that lie, and only then catches one of them.
  */
 @Serializable
 @SerialName("monkeys")
-data class Monkeys(val monkeys: List<Monkey>, val hand: Hand? = null, val tip: Int = 0, val catches: Int = 0, val landings: Int = 0, val hangs: Int = 0, val kept: Int? = null) : Piece {
+data class Monkeys(val monkeys: List<Monkey>, val hand: Hand? = null, val tip: Int = 0, val catches: Int = 0, val landings: Int = 0, val hangs: Int = 0, val kept: Int? = null, val isClear: Boolean = false) : Piece {
     /**
      * One monkey: its middle is so far to the right and up from the near left corner of the felt, turned so far counterclockwise from how its
      * picture has it, and goes and turns so fast each second. One that lies is seen as much flatter as the felt is. One of the chain is the
-     * [link] of that number from the hand down and hangs [by] the hook of that number, which holds any pull within so many whole degrees, its [lip].
+     * [link] of that number from the hand down and hangs [by] the hook of that number. Its [lip] is only for an app before version 143.
      * One with a [floor], so far up the felt, still lies on it though a hook has it, or else falls to it.
      */
     @Serializable

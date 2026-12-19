@@ -23,10 +23,9 @@ import org.junit.rules.TemporaryFolder
 private const val NEAR = 1_000
 private const val TURNED = 3_000
 
-/** How many ticks a chain is held still before a check, and how far a finger goes in one as it carries, in millimeters: at 5 no faster than the films' careful play, and at 3 still too fast for a hook to catch. */
+/** How many ticks a chain is held still before a check, and how far a finger goes in one as it carries, in millimeters: at 5 no faster than the films' careful play. */
 private const val SETTLES = 20
 private const val STEP = 5.0
-private const val SWEPT = 3.0
 private const val EASED = 2.0
 
 /**
@@ -104,7 +103,7 @@ class SwingAlikeTest {
     private fun Monkeys.counted() = copy(monkeys = emptyList(), hand = null)
 
     @Test
-    fun asAChainIsPickedUpHookedCarriedLetGoAndShakenAndAsAllTwelveHangOnAndOneSweepsPastAnArmAndComesDownOnTheFrontEdge() {
+    fun asAChainIsPickedUpHookedCarriedLetGoAndShakenAndAsAllTwelveHangOnAndOneRunsIntoAnArmAndComesDownOnTheFrontEdge() {
         val carried = Playing(table).apply {
             pickUp(toy.monkeys[0].hooks[1])
             check()
@@ -137,19 +136,21 @@ class SwingAlikeTest {
 
             pickUp(toy.monkeys[0].hooks[1])
             hold(2 * SETTLES)
-            carry(Vector(60 - free.x, arms[0].y - free.y))
+            assertTrue("over all that lie", toy.isClear)
+            carry(Vector(arms[1].x - 25 - free.x, arms[1].y - free.y))
             hold(2 * SETTLES)
-            assertTrue("$free before $arms", free.x < arms.minOf { it.x })
-            carry(Vector(135.0, 0.0), SWEPT)
+            carry(Vector(25.0, 0.0))
             check()
-            assertTrue("$free past $arms, in reach of both", free.x > arms.maxOf { it.x } && arms.all { abs(it.y - free.y) < 4 })
+            assertTrue("$free is stopped before $arms", free.x < arms[1].x - 5)
+
+            carry(Vector(-40.0, 0.0))
+            carry(Vector(0.0, -free.y - 10), EASED)
+            carry(Vector(-20.0, 0.0), EASED)
+            check()
+            assertEquals("the front edge is as low as anything hangs, though its hand is 10 mm lower", 0.0, free.y, 0.1)
 
             hook()
             check()
-            carry(Vector(0.0, -free.y - 10), EASED)
-            carry(Vector(20.0, 0.0), EASED)
-            check()
-            assertEquals("the front edge is as low as anything hangs, though its hand is 10 mm lower", 0.0, free.y, 0.1)
         }
         val plays = listOf(carried, whole, edged)
         val questions = folder.newFile()
@@ -159,8 +160,8 @@ class SwingAlikeTest {
         assertEquals("a flick shakes one off, and the other is put down", Monkeys(emptyList(), catches = 3, landings = 5, kept = 1), carried.checks[6].counted())
         assertEquals(listOf(true to HANGS, false to 0), whole.checks.map { it.isWhole to it.hangs })
         assertEquals(Monkeys(emptyList(), catches = ALL - 1, landings = ALL, kept = ALL), whole.checks[1].counted())
-        assertEquals("a hook that sweeps past an arm catches nothing", listOf(0, 1, 1), edged.checks.map { it.catches })
-        assertEquals(listOf(1, 2, 2), edged.checks.map { it.hanging })
+        assertEquals("a hook that runs into an arm from the side catches nothing", listOf(0, 0, 1), edged.checks.map { it.catches })
+        assertEquals(listOf(1, 1, 2), edged.checks.map { it.hanging })
 
         questions.writeText(plays.joinToString("") { "{\"toy\":${Json.encodeToString(Monkeys.serializer(), it.start)},\"path\":${it.path}}\n" })
         val answers = folder.answers(questions, mapOf("swing.js" to "/browser/swing.js", "live.js" to "/browser/live.js", "swings.mjs" to "/swings.mjs"), "swings.mjs")
