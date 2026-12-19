@@ -377,3 +377,9 @@
 136 type LensPress lenses
 137 shoot behind:Int?=
 139 FromHost.showing isFirst:Boolean=
+140 HoopsBall state:HoopsBallState= x:Int y:Int z:Int
+140 HoopsBallState CHUTE CUP FREE OUT
+140 PieceKind HOOPS
+140 hoops balls:list<HoopsBall> baskets:Int= bounces:Int= hits:Int= snaps:Int=
+140 pull far:Int= pile:PileId turn:Int=
+140 type HoopsBall hoops pull

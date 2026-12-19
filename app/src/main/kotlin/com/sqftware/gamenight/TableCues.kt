@@ -7,6 +7,7 @@ import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.table.Alley
+import com.sqftware.gamenight.table.Hoops
 import com.sqftware.gamenight.table.Lenses
 import com.sqftware.gamenight.table.Maze
 import com.sqftware.gamenight.table.Panel
@@ -130,7 +131,7 @@ internal fun later(was: TableView, shown: TableView): List<Pair<Cue, Int>> {
     val (before, now) = comparable(was, shown)
     val (were, are) = listOf(before, now).map { view -> view.piles.flatMap { it.pieces }.filterIsInstance<Tube>() }
     val goOn = paid(before, now).isNotEmpty()
-    val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + glided(before, now, Maze::heard) + glided(before, now, Pond::heard)
+    val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + glided(before, now, Maze::heard) + glided(before, now, Pond::heard) + glided(before, now, Hoops::heard)
 
     return (are - were.toSet()).flatMap { it.hits }.map { Cue.MARBLE_STRUCK to it } + listOfNotNull((Cue.CHIPS_MOVED to GOES_ON).takeIf { goOn }) + gliding.distinct() +
         wholes<Lenses>(before, now).filter { (then, lenses) -> lenses.isBuzzing && !then.isBuzzing }.map { Cue.RAZZ to 0 }
@@ -215,6 +216,14 @@ internal fun rolling(was: TableView, shown: TableView): Double {
     return if (farthest > ROLLED) farthest / ROLLS_AS_RECORDED else 0.0
 }
 
+/** What is heard of a toy with hoops as it glides, as `hoopsHeard` in `heard.js` has it: a lever as it snaps up, and a ball that hits plastic, bounces on a court or drops through a net [HALFWAY]. */
+private fun Hoops.heard(then: Hoops): List<Pair<Cue, Int>> = listOfNotNull(
+    (Cue.TWANG to 0).takeIf { snaps > then.snaps },
+    (Cue.WALL_HIT to HALFWAY).takeIf { hits > then.hits },
+    (Cue.LAND to HALFWAY).takeIf { bounces > then.bounces },
+    (Cue.HOLE_DROP to HALFWAY).takeIf { baskets > then.baskets },
+)
+
 /** The bar's jump, or a disc lifted out that was held tight or was loose. */
 private fun SpringTray.heard(then: SpringTray): Cue? {
     val gone = then.discs.indices.filter { then.discs[it] != null && discs.getOrNull(it) == null }
@@ -271,7 +280,7 @@ private fun PieceKind.heard(dice: Int): Cue? = when (this) {
     PieceKind.PIG -> Cue.PIGS_ROLLED
     PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN
     PieceKind.SPINNER, PieceKind.MAT -> Cue.WHEEL_SPUN
-    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.LENSES, PieceKind.PROP, PieceKind.WHEEL -> null
+    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.PROP, PieceKind.WHEEL -> null
 }
 
 private val Sound.cue: Cue get() = when (this) {

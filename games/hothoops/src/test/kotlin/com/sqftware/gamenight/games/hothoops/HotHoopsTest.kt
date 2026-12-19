@@ -1,0 +1,153 @@
+package com.sqftware.gamenight.games.hothoops
+
+import com.sqftware.gamenight.table.GameContract
+import com.sqftware.gamenight.table.Hoops
+import com.sqftware.gamenight.table.Hoops.Companion.BALL
+import com.sqftware.gamenight.table.Hoops.Companion.CAGE_HIGH
+import com.sqftware.gamenight.table.Hoops.Companion.RIM_Y
+import com.sqftware.gamenight.table.Hoops.Companion.RIM_Z
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.sensibleMove
+import kotlin.math.atan2
+import kotlin.random.Random
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class HotHoopsTest : GameContract<HoopsState>(HotHoops) {
+    private val ann = Seat(0)
+    private val bob = Seat(1)
+
+    override fun choose(snapshot: Snapshot, random: Random) = checkNotNull(snapshot.sensibleMove(random))
+
+    /** With the ball at [at] loose there instead, shot by [shooter] and still in the air if [isAloft]. */
+    private fun HoopsState.with(at: Int, where: Vector3, speed: Vector3 = Vector3.NONE, shooter: Int = 0, isAloft: Boolean = true) =
+        copy(balls = balls.mapIndexed { index, ball -> if (index == at) Ball(where, Lying.Loose, speed, shooter, isAloft) else ball })
+
+    @Test
+    fun theCountGoesThreeTwoOneGoAndNobodyShootsThroughIt() {
+        val counting = generateSequence(HotHoops.start(2, Rules.DEFAULT, seed = 1), HotHoops::onward).toList()
+
+        assertEquals(listOf("3", "2", "1", "Go!"), counting.map { HotHoops.view(it, ann).notice?.text })
+        assertTrue(counting.dropLast(1).all { HotHoops.legalMoves(it, ann).isEmpty() })
+        assertEquals(listOf(HotHoops.pull), HotHoops.legalMoves(counting.last(), bob))
+        assertNull(HotHoops.timer(counting.last()))
+    }
+
+    @Test
+    fun eachEndStartsWithABallOnItsLeverAndOneInItsTrayAndAloneAllFourAreTheFirstSeats() {
+        val two = go(2)
+        val one = go(1)
+
+        assertEquals(listOf(2, 2), listOf(0, 1).map(two::left))
+        assertEquals(listOf(Lying.Cup(0), Lying.Tray(0, 1), Lying.Cup(1), Lying.Tray(1, 1)), two.balls.map { it.lying })
+        assertEquals(4, one.left(0))
+        assertEquals(1, one.balls.count { it.lying is Lying.Cup })
+        assertEquals(listOf(Hoops.BallState.CUP, Hoops.BallState.FREE), (HotHoops.view(two, ann).piles.single().pieces.single() as Hoops).balls.take(2).map { it.state })
+    }
+
+    @Test
+    fun aBallInTheAirIsItsShootersAndDownTheChuteItIsTheSideItRollsOutOn() {
+        val flying = go().with(0, Vector3(0.0, 80.0, 300.0), shooter = 0)
+        val landed = flying.with(0, Vector3(0.0, 80.0, 70.0), shooter = 0, isAloft = false)
+        val chuted = go().copy(balls = go().balls.mapIndexed { at, ball -> if (at == 0) ball.copy(lying = Lying.Chute(toward = 1)) else ball })
+
+        assertEquals(0, flying.balls[0].side)
+        assertEquals(1, landed.balls[0].side)
+        assertEquals(1, chuted.balls[0].side)
+    }
+
+    @Test
+    fun aBasketDropsDownTheChuteAndRollsOutOnTheOtherSideIntoItsTray() {
+        val dropping = go().with(0, Vector3(0.0, -RIM_Y.toDouble(), RIM_Z + 30.0), Vector3(0.0, 0.0, -600.0))
+
+        val through = dropping.ticked(3)
+        assertEquals(Lying.Chute(toward = 1), through.balls[0].lying.let { (it as Lying.Chute).copy(left = CHUTE_TICKS) })
+        assertEquals(1, through.baskets)
+        assertEquals(1, through.left(1) - dropping.left(1))
+
+        val home = generateSequence(through, HotHoops::timeUp).first { it.balls[0].lying is Lying.Tray }
+        assertEquals(1, (home.balls[0].lying as Lying.Tray).end)
+    }
+
+    @Test
+    fun aBallOffTheToyLiesOnTheTableAndIsFetchedToItsShootersTray() {
+        val falling = go().with(0, Vector3(200.0, -100.0, 80.0), Vector3(300.0, 0.0, 0.0), shooter = 0)
+
+        val out = generateSequence(falling, HotHoops::timeUp).first { it.balls[0].lying is Lying.Out }
+        assertEquals(BALL.toDouble(), out.balls[0].at.z, 0.0)
+        assertEquals("sends a ball off the toy", HotHoops.view(out, bob).notice?.text)
+        assertEquals(ann, HotHoops.view(out, bob).notice?.seat)
+
+        val back = generateSequence(out, HotHoops::timeUp).first { it.balls[0].lying !is Lying.Out }
+        assertEquals(0, (back.balls[0].lying as Lying.Tray).end)
+    }
+
+    @Test
+    fun aBallLyingStillOnTopOfTheToyIsFetchedToItsShootersTrayAndThenOntoTheirEmptyLever() {
+        val emptied = go().copy(balls = go().balls.mapIndexed { at, ball -> if (at == 1) Ball(slot(1, 2), Lying.Tray(1, 2)) else ball })
+        // On the navy middle, beside the handle
+        val onTop = emptied.with(0, Vector3(60.0, 0.0, CAGE_HIGH + 4.0 + BALL), shooter = 0)
+
+        val fetched = generateSequence(onTop, HotHoops::timeUp).take(30).first { it.balls[0].lying !is Lying.Loose }
+        assertEquals(0, (fetched.balls[0].lying as Lying.Tray).end)
+
+        val loaded = fetched.ticked(20)
+        assertEquals(1, loaded.balls.count { it.lying == Lying.Cup(0) })
+        assertEquals(listOf(HotHoops.pull), HotHoops.legalMoves(loaded, ann))
+    }
+
+    @Test
+    fun theFirstWithNoBallsLeftWinsAndAloneTheTimeIsTold() {
+        val annDone = go().copy(balls = go().balls.mapIndexed { at, ball -> if (ball.side == 0) Ball(slot(1, at % 2 + 2), Lying.Tray(1, at % 2 + 2)) else ball })
+
+        assertEquals(listOf(setOf(ann), setOf(bob)), HotHoops.outcome(annDone)?.places)
+        assertEquals("has no balls left!", HotHoops.view(annDone, bob).notice?.text)
+        assertEquals(emptyList<Move>(), HotHoops.legalMoves(annDone, bob))
+
+        val alone = go(1).copy(balls = (0 until 4).map { Ball(slot(1, it), Lying.Tray(1, it)) }, ticks = 455)
+        assertEquals(listOf(setOf(ann)), HotHoops.outcome(alone)?.places)
+        assertEquals("gets all 4 through in 0:30!", HotHoops.view(alone, ann).notice?.text)
+    }
+
+    @Test
+    fun aWeakPullFallsBackAFullOneFliesOffAndOnlyAPullJustRightScoresAndThenNotAlways() {
+        val weak = shares(400)
+        val right = shares(660)
+        val aside = shares(660, turns = 50)
+        val full = shares(1000)
+
+        assertEquals("$weak", 1.0, weak.getValue(Landing.BACK), 0.05)
+        assertTrue("$right", right.getValue(Landing.BASKET) in 0.3..0.65)
+        assertTrue("$aside", aside.getValue(Landing.BASKET) < right.getValue(Landing.BASKET) - 0.1)
+        assertTrue("$full", full.getValue(Landing.OFF) > 0.9)
+    }
+
+    @Test
+    fun aGameLastsAboutAMinuteOrTwoAndTheSteadierShooterWinsMost() {
+        val steady = Shooter(best = 660, unsteady = 50, aside = 30, slow = 20)
+        val shaky = Shooter(best = 660, unsteady = 120, aside = 60, slow = 25)
+
+        val even = (1L..12L).map { played(listOf(steady, steady), it).ticks * TICK.inWholeMilliseconds / 1000 }.sorted()
+        val won = (1L..12L).count { HotHoops.outcome(played(listOf(steady, shaky), it))?.places?.first() == setOf(ann) }
+
+        assertTrue("$even", even[6] in 40..180)
+        assertTrue("$won", won >= 9)
+    }
+
+    @Test
+    fun aShotIsAsHardAsItsPullAndOnlyAsFarAsideAsTheLeverSwivels() {
+        val cup = go().balls[0]
+        val straight = cup.shot(0, turn = 0, far = 600, unsteady = 0.0, astray = 0.0)
+        val wide = cup.shot(0, turn = 900, far = 600, unsteady = 0.0, astray = 0.0)
+
+        assertEquals(flung(600), straight.speed.length, 1e-6)
+        assertEquals(0.0, straight.speed.x, 1e-6)
+        assertEquals(Math.toRadians(Hoops.SWIVEL.toDouble()), atan2(wide.speed.x, wide.speed.y), 1e-6)
+    }
+}

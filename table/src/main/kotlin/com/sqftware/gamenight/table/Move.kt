@@ -166,6 +166,22 @@ sealed interface Move {
     @SerialName("touch")
     data class Touch(val pile: PileId, val spot: Int, val isDown: Boolean = true) : Move
 
+    /**
+     * Pulls what is on [pile] back so [far] and lets it go, as a lever, a plunger or a catapult is, turned so far from straight ahead as its player
+     * sees it: [turn] in tenths of a degree clockwise, [far] in thousandths of all the way. How far it turns and how hard a pull sends what it holds
+     * are the game's. It is offered with neither, and made with any.
+     */
+    @Serializable
+    @SerialName("pull")
+    data class Pull(val pile: PileId, val turn: Int = 0, val far: Int = 0) : Move {
+        override fun covers(move: Move): Boolean = move is Pull && pile == move.pile && move.turn in -HALF_TURN..HALF_TURN && move.far in 1..ALL
+
+        companion object {
+            const val HALF_TURN = Shoot.AROUND / 2
+            const val ALL = 1000
+        }
+    }
+
     /** Writes [points] on the [line] of the table's [Sheet] with that label, in its seat's column. */
     @Serializable
     @SerialName("score")

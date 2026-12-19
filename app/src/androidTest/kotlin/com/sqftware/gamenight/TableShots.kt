@@ -56,6 +56,8 @@ import com.sqftware.gamenight.games.ginrummy.GinRummy
 import com.sqftware.gamenight.games.guesswho.GuessWho
 import com.sqftware.gamenight.games.hangman.Hangman
 import com.sqftware.gamenight.games.hearts.Hearts
+import com.sqftware.gamenight.games.hothoops.HoopsState
+import com.sqftware.gamenight.games.hothoops.HotHoops
 import com.sqftware.gamenight.games.kings.Kings
 import com.sqftware.gamenight.games.liarsdice.LiarsDice
 import com.sqftware.gamenight.games.life.Life
@@ -105,6 +107,7 @@ import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Hoops
 import com.sqftware.gamenight.table.Initial
 import com.sqftware.gamenight.table.Line
 import com.sqftware.gamenight.table.Match
@@ -153,9 +156,11 @@ import com.sqftware.gamenight.ui.table.bidTag
 import com.sqftware.gamenight.ui.table.keyTag
 import com.sqftware.gamenight.ui.table.lineTag
 import com.sqftware.gamenight.ui.table.pileTag
+import com.sqftware.gamenight.ui.table.pulledFor
 import com.sqftware.gamenight.ui.theme.DiceSet
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import com.sqftware.gamenight.ui.theme.Look
+import kotlin.math.hypot
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -663,6 +668,45 @@ class TableShots {
         window = null
 
         Rebound.shootWon("rebound")
+    }
+
+    @Test
+    fun aGameOfHotHoops() {
+        val go = generateSequence(HotHoops.start(2, Rules.DEFAULT, seed = 1), HotHoops::onward).last()
+
+        fun HoopsState.balls(seat: Seat) = (HotHoops.view(this, seat).piles.single().pieces.single() as Hoops).balls
+
+        fun shoot(name: String, state: HoopsState, table: HandTable = HandTable(2)) {
+            show(table, listOf(WrittenLink(table.me, HotHoops.view(state, table.me), HotHoops.legalMoves(state, table.me))), host, game = HotHoops)
+            compose.shoot(name)
+        }
+
+        /** The first moment, of shots pulled ever harder, that a ball the first seat shot is where [shown] says. */
+        fun shot(shown: (Hoops.Ball) -> Boolean) = (550..1000 step 5).firstNotNullOf { far ->
+            val pull = (HotHoops.legalMoves(go, Seat(0)).single() as Move.Pull).copy(far = far)
+            generateSequence(HotHoops.play(go, Seat(0), pull)) { it.takeIf { HotHoops.timer(it) != null }?.let(HotHoops::timeUp) }.take(150).firstOrNull { it.balls(Seat(0)).any(shown) }
+        }
+
+        shoot("hothoops-go", go)
+        val board = HotHoops.view(go, Seat(0)).piles.single().id
+        compose.onNodeWithTag(pileTag(board)).performTouchInput {
+            val (from, to) = pulledFor(Move.Pull(board, turn = -100, far = 700), width.toFloat())
+            down(from)
+            moveTo(to)
+        }
+        compose.shoot("hothoops-held")
+        compose.onNodeWithTag(pileTag(board)).performTouchInput { cancel() }
+
+        val aloft = shot { it.state == Hoops.BallState.FREE && it.y in -240..-150 && it.z > 180 }
+        shoot("hothoops-flying", aloft)
+        shoot("hothoops-in-the-cage", shot { it.state == Hoops.BallState.FREE && it.y in -140..-60 && it.z in 100..180 })
+        shoot("hothoops-through-the-rim", shot { it.state == Hoops.BallState.FREE && hypot(it.x.toFloat(), it.y + 46f) < 20 && it.z in 115..150 })
+        shoot("hothoops-far-end", aloft, HandTable(2, me = Seat(1)))
+        shoot("hothoops-alone", generateSequence(HotHoops.start(1, Rules.DEFAULT, seed = 1), HotHoops::onward).last(), HandTable(1))
+
+        window = DpSize(360.dp, 640.dp)
+        shoot("hothoops-small", aloft)
+        window = null
     }
 
     @Test

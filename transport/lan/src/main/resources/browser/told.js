@@ -17,4 +17,4 @@ export const isRefused = (now, before) => Boolean(before && now.hidesMoves) && w
 export const answers = (now, tried) => now.version > tried.version && now.offeredSince === now.version;
 
 /** The pile a try of `move` is made at: where it goes, or else what it moves, as the app's `Move.triedAt` has it. */
-export const triedAt = ({ type, to, with: other, pile }) => ({ play: to, take: to, flip: to, swap: other, roll: pile, flick: pile, shoot: pile })[type];
+export const triedAt = ({ type, to, with: other, pile }) => ({ play: to, take: to, flip: to, swap: other, roll: pile, flick: pile, shoot: pile, pull: pile })[type];

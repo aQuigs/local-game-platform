@@ -375,6 +375,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
                     is Move.Shoot -> move.pile in shown
                     is Move.Tilt -> move.pile in shown
                     is Move.Touch -> move.pile in shown
+                    is Move.Pull -> move.pile in shown
                 }
             }
             assertEquals(told, emptyList<Move>(), amiss)
@@ -382,7 +383,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
             // What a touch does turns on the pieces too, and a table is stuck where the only move there is cannot be made
             if (seen.moves.size == 1 || tried.add(seen.moves to seen.view.piles.filter { it.isNamed }.map { it.id })) {
                 val times = seen.moves.groupingBy { it }.eachCount()
-                val many = seen.moves.filter { it is Move.Play && it.most != null || it is Move.Arrange || it is Move.Roll || it is Move.Write || it is Move.Flick || it is Move.Press || it is Move.Shoot || it is Move.Tilt }
+                val many = seen.moves.filter { it is Move.Play && it.most != null || it is Move.Arrange || it is Move.Roll || it is Move.Write || it is Move.Flick || it is Move.Press || it is Move.Shoot || it is Move.Tilt || it is Move.Pull }
                 assertEquals("$told: more than one choice covers", emptyList<Move>(), seen.moves.filter { move -> times.getValue(move) > 1 || many.any { it != move && it.covers(move) } })
                 assertEquals("$told: no touch makes", emptyList<Move>(), ByTouch(seen.view, seen.moves).beyondReach())
             }

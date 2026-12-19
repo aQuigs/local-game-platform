@@ -176,7 +176,7 @@ export function later(was, shown) {
     const [were, are] = [before, now].map(({ piles }) => piles.flatMap(({ pieces }) => pieces).filter((piece) => piece?.type === 'tube'));
     const struck = are.filter((tube) => !were.some((one) => write(one) === write(tube))).flatMap((tube) => tube.hits ?? []);
 
-    const gliding = Object.entries({ alley: alleyHeard, ring: ringHeard, maze: mazeHeard, pond: pondHeard }).flatMap(([type, heard]) => wholes(type, before, now).flatMap(([then, it]) => heard(then, it)));
+    const gliding = Object.entries({ alley: alleyHeard, ring: ringHeard, maze: mazeHeard, pond: pondHeard, hoops: hoopsHeard }).flatMap(([type, heard]) => wholes(type, before, now).flatMap(([then, it]) => heard(then, it)));
 
     return [...struck.map((at) => ['MARBLE_STRUCK', at]), ...(paid(before, now).length > 0 ? [['CHIPS_MOVED', GOES_ON]] : []), ...new Map(gliding.map((it) => [it.join(), it])).values(),
         ...wholes('lenses', before, now).filter(([then, lenses]) => lenses.isBuzzing && !then.isBuzzing).map(() => ['RAZZ', 0])];
@@ -243,6 +243,13 @@ function ringHeard(then, ring) {
         (ring.strikes ?? 0) > (then.strikes ?? 0) && ['GLASS_CLICKED', HALFWAY],
         (ring.knocks ?? 0) > (then.knocks ?? 0) && ['BORDER_KNOCKED', HALFWAY],
     ].filter(Boolean);
+}
+
+/** What is heard of a toy with hoops as it glides, as the app's `heard` of one: a lever as it snaps up, and a ball that hits plastic, bounces on a court or drops through a net `HALFWAY`. */
+function hoopsHeard(then, hoops) {
+    const more = (count) => (hoops[count] ?? 0) > (then[count] ?? 0);
+
+    return [more('snaps') && ['TWANG', 0], more('hits') && ['WALL_HIT', HALFWAY], more('bounces') && ['LAND', HALFWAY], more('baskets') && ['HOLE_DROP', HALFWAY]].filter(Boolean);
 }
 
 /** What is heard of an alley as it glides, as the app's `heard` of one: pucks that hit each other or a wall, and one that drops into the pit, each `HALFWAY`, but not the rubber cushions. */

@@ -1,0 +1,546 @@
+package com.sqftware.gamenight.games.hothoops
+
+import com.sqftware.gamenight.table.Hoops.Companion.BALL
+import com.sqftware.gamenight.table.Hoops.Companion.BLADE
+import com.sqftware.gamenight.table.Hoops.Companion.BLADE_REST
+import com.sqftware.gamenight.table.Hoops.Companion.BLADE_WIDE
+import com.sqftware.gamenight.table.Hoops.Companion.CAGE_FROM
+import com.sqftware.gamenight.table.Hoops.Companion.CAGE_HIGH
+import com.sqftware.gamenight.table.Hoops.Companion.CAGE_LOW
+import com.sqftware.gamenight.table.Hoops.Companion.COURT_HIGH
+import com.sqftware.gamenight.table.Hoops.Companion.COURT_LOW
+import com.sqftware.gamenight.table.Hoops.Companion.CUP_HIGH
+import com.sqftware.gamenight.table.Hoops.Companion.CUP_OUT
+import com.sqftware.gamenight.table.Hoops.Companion.END_HIGH
+import com.sqftware.gamenight.table.Hoops.Companion.HALF_LONG
+import com.sqftware.gamenight.table.Hoops.Companion.HALF_WIDE
+import com.sqftware.gamenight.table.Hoops.Companion.HINGE
+import com.sqftware.gamenight.table.Hoops.Companion.PEDESTAL_END
+import com.sqftware.gamenight.table.Hoops.Companion.PEDESTAL_HALF
+import com.sqftware.gamenight.table.Hoops.Companion.PEDESTAL_HIGH
+import com.sqftware.gamenight.table.Hoops.Companion.PIVOT_HIGH
+import com.sqftware.gamenight.table.Hoops.Companion.RIM
+import com.sqftware.gamenight.table.Hoops.Companion.RIM_TUBE
+import com.sqftware.gamenight.table.Hoops.Companion.RIM_Y
+import com.sqftware.gamenight.table.Hoops.Companion.RIM_Z
+import com.sqftware.gamenight.table.Hoops.Companion.SWIVEL
+import com.sqftware.gamenight.table.Hoops.Companion.TRAY_END
+import com.sqftware.gamenight.table.Hoops.Companion.TRAY_LOW
+import com.sqftware.gamenight.table.Hoops.Companion.WALL
+import com.sqftware.gamenight.table.Hoops.Companion.WALL_HIGH
+import com.sqftware.gamenight.table.Hoops.Companion.ahead
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.DurationUnit
+
+/** How long a tick is, and in how many steps it is worked out: enough that no ball moves more than a few millimeters a step. */
+internal val TICK = 66.milliseconds
+private const val STEPS = 66
+private val STEP = TICK.toDouble(DurationUnit.SECONDS) / STEPS
+
+/** In millimeters a second each second. */
+private const val GRAVITY = 9_810.0
+
+// None of these is measured yet: each is a guess to tune to films of the toy
+/** How much of its speed squared a light hollow ball loses to the air each second, a millimeter at a time. */
+private const val DRAG = 0.000_08
+
+/** How fast a full pull flings a ball, in millimeters a second, which is clearly too hard, and how steeply up from level, in degrees. */
+private const val SPRING = 3_300.0
+private const val ELEVATION = 35.0
+
+/** How far a shot may stray from what its player chose, in speed and in degrees. */
+private const val UNSTEADY = 0.02
+private const val ASTRAY = 1.0
+
+/** Of gravity along a surface, how much a hollow ball rolls with, the rest going into its spin, and how much speed rolling loses each second. */
+private const val ROLLS = 0.6
+private const val ROLLING = 40.0
+
+/** How fast a ball must come at something to be heard, and to bounce off it rather than settle on it. */
+private const val LOUD = 150.0
+private const val SETTLE = 60.0
+
+/** How slow a ball in a tray takes a slot there, and how slow one elsewhere is still. */
+private const val REST = 40.0
+private const val STILL = 20.0
+
+/** In ticks: how long a ball lies still, or is loose at all, before it is fetched to its tray, and how long it takes down a chute or lying out on the table. */
+private const val STILL_TICKS = 8
+private const val LOOSE_TICKS = 150
+internal const val CHUTE_TICKS = 12
+internal const val OUT_TICKS = 23
+
+/** Where a basket rolls out from the chute, so far from the middle, and how fast it rolls out toward the tray. */
+private const val CHUTE_OUT = 30.0
+private const val CHUTE_SPEED = 200.0
+
+/** What a surface is made of: what is left of how fast a ball comes at it once it bounces off, and how much it grips a ball sliding along it. */
+private enum class Stuff(val give: Double, val grip: Double) {
+    FLOOR(0.55, 0.3),
+    PLASTIC(0.6, 0.2),
+
+    /** A clear sheet held stiff in its frame, and a rim, which a light ball rattles off more often than it drops through. */
+    BACKBOARD(0.7, 0.2),
+    RIM(0.6, 0.3),
+    LATTICE(0.35, 0.4),
+    NET(0.1, 0.5),
+}
+
+/** A point or a speed in the toy: in millimeters, or millimeters a second, across from the middle, along toward the second seat's end, and up. */
+data class Vector3(val x: Double, val y: Double, val z: Double) {
+    operator fun plus(other: Vector3) = Vector3(x + other.x, y + other.y, z + other.z)
+
+    operator fun minus(other: Vector3) = Vector3(x - other.x, y - other.y, z - other.z)
+
+    operator fun times(by: Double) = Vector3(x * by, y * by, z * by)
+
+    val length: Double get() = sqrt(x * x + y * y + z * z)
+
+    /** The same, at the other end of the toy. */
+    val mirrored: Vector3 get() = Vector3(x, -y, z)
+
+    companion object {
+        val NONE = Vector3(0.0, 0.0, 0.0)
+    }
+}
+
+/** Where a ball is: in an end's cup, loose in the toy, in a slot of an end's tray, down the chute toward an end, or out on the table, for so many more ticks. */
+sealed interface Lying {
+    data class Cup(val end: Int) : Lying
+
+    data object Loose : Lying
+
+    data class Tray(val end: Int, val slot: Int) : Lying
+
+    data class Chute(val toward: Int, val left: Int = CHUTE_TICKS) : Lying
+
+    data class Out(val left: Int = OUT_TICKS) : Lying
+}
+
+/**
+ * A ball where its middle is [at], how fast it goes, and how it is [lying]: one the end [shooter] shot is [isAloft] until it first lands on a
+ * court or a tray. A loose one has been [still] so many ticks, and loose [loose] so many.
+ */
+data class Ball(val at: Vector3, val lying: Lying, val speed: Vector3 = Vector3.NONE, val shooter: Int? = null, val isAloft: Boolean = false, val still: Int = 0, val loose: Int = 0) {
+    /** The end it counts for: where it is, but in the air its shooter's, down the chute the end it rolls out at, and out of the toy its shooter's. */
+    val side: Int get() = when (lying) {
+        is Lying.Cup -> lying.end
+        is Lying.Tray -> lying.end
+        is Lying.Chute -> lying.toward
+        is Lying.Out -> shooter ?: endAt(at.y)
+        Lying.Loose -> shooter?.takeIf { isAloft } ?: endAt(at.y)
+    }
+
+    /** Whether it moves by itself, or will: loose, in a chute or out on the table. */
+    val isMoving: Boolean get() = lying !is Lying.Cup && lying !is Lying.Tray
+}
+
+private fun endAt(y: Double) = if (y < 0) 0 else 1
+
+/** Where the middle of a ball in [end]'s cup is, with its lever swiveled [turn] radians clockwise as its player sees it. */
+internal fun cup(end: Int, turn: Double = 0.0): Vector3 {
+    val ahead = ahead(end)
+
+    return Vector3(-ahead * CUP_OUT * sin(turn), -ahead * (HINGE + CUP_OUT * cos(turn)), CUP_HIGH)
+}
+
+/** Where the middle of a ball in [slot] of [end]'s tray is: four fill it from wall to wall, against its end wall. */
+internal fun slot(end: Int, slot: Int): Vector3 {
+    val wide = (HALF_WIDE - WALL) * 2.0 / SLOTS
+
+    return Vector3(-HALF_WIDE + WALL + wide * (slot + 0.5), -ahead(end) * (HALF_LONG - WALL - BALL).toDouble(), (TRAY_LOW + BALL).toDouble())
+}
+
+internal const val SLOTS = 4
+
+/** How fast a pull of [far] thousandths of all the way flings a ball, as the lever's spring has it. */
+internal fun flung(far: Int): Double = SPRING * far / 1000
+
+/**
+ * This ball, in [end]'s cup, flung by a pull [far] thousandths of all the way back with its lever swiveled [turn] tenths of a degree clockwise as
+ * its player sees it, as far as it goes, each a little astray as [unsteady] and [astray] say, from -1 to 1.
+ */
+internal fun Ball.shot(end: Int, turn: Int, far: Int, unsteady: Double, astray: Double): Ball {
+    val swivel = (turn / 10.0).coerceIn(-SWIVEL.toDouble(), SWIVEL.toDouble()) * PI / 180
+    val way = swivel + astray * ASTRAY * PI / 180
+    val fast = flung(far) * (1 + unsteady * UNSTEADY)
+    val up = ELEVATION * PI / 180
+    val ahead = ahead(end)
+
+    return Ball(cup(end, swivel), Lying.Loose, Vector3(ahead * sin(way), ahead * cos(way), 0.0) * (fast * cos(up)) + Vector3(0.0, 0.0, fast * sin(up)), shooter = end, isAloft = true)
+}
+
+/** In the cup of [end]'s lever. */
+internal fun Ball.loaded(end: Int) = Ball(cup(end), Lying.Cup(end), shooter = shooter)
+
+/** In [end]'s tray, in the free slot nearest it, of those [taken]. */
+internal fun Ball.fetched(end: Int, taken: Collection<Int>): Ball {
+    val nearest = (0 until SLOTS).filter { it !in taken }.minBy { abs(slot(end, it).x - at.x) }
+
+    return Ball(slot(end, nearest), Lying.Tray(end, nearest), shooter = shooter)
+}
+
+/** What a tick comes to: the balls, and how often they were heard to hit plastic, to bounce on a floor and to drop through a net. */
+internal class Tick(val balls: List<Ball>, val hits: Int, val bounces: Int, val baskets: Int)
+
+/** What a ball that moves is while a tick is worked out, with what it last stood on, if it is on anything, to roll down. */
+private class Moving(ball: Ball) {
+    var x = ball.at.x
+    var y = ball.at.y
+    var z = ball.at.z
+    var dx = ball.speed.x
+    var dy = ball.speed.y
+    var dz = ball.speed.z
+    var lastZ = z
+    var standsX = 0.0
+    var standsY = 0.0
+    var standsZ = 0.0
+    var hasLanded = false
+    var hits = 0
+    var bounces = 0
+
+    val speed: Double get() = sqrt(dx * dx + dy * dy + dz * dz)
+
+    /** Pushed out of what it overlaps by [deep] along [nx], [ny] and [nz], which point from that toward its middle, and bouncing off it. */
+    fun meet(nx: Double, ny: Double, nz: Double, deep: Double, stuff: Stuff) {
+        x += nx * deep
+        y += ny * deep
+        z += nz * deep
+        if (nz > 0.5) {
+            standsX = nx
+            standsY = ny
+            standsZ = nz
+        }
+        if (stuff == Stuff.FLOOR) hasLanded = true
+
+        val coming = dx * nx + dy * ny + dz * nz
+        if (coming >= 0) return
+        if (-coming >= LOUD) if (stuff == Stuff.FLOOR) bounces++ else if (stuff != Stuff.NET) hits++
+
+        val back = -(1 + if (-coming < SETTLE) 0.0 else stuff.give) * coming
+        val sx = dx - nx * coming
+        val sy = dy - ny * coming
+        val sz = dz - nz * coming
+        val sliding = sqrt(sx * sx + sy * sy + sz * sz)
+        val held = if (sliding > 0) minOf(sliding, stuff.grip * back) / sliding else 0.0
+        dx += nx * back - sx * held
+        dy += ny * back - sy * held
+        dz += nz * back - sz * held
+    }
+
+    /** Meets what has its nearest point to the middle at [px], [py] and [pz], if that is nearer than [reach]. */
+    fun near(px: Double, py: Double, pz: Double, reach: Double, stuff: Stuff) {
+        val ox = x - px
+        val oy = y - py
+        val oz = z - pz
+        val apart = ox * ox + oy * oy + oz * oz
+        if (apart >= reach * reach || apart == 0.0) return
+
+        val far = sqrt(apart)
+        meet(ox / far, oy / far, oz / far, reach - far, stuff)
+    }
+
+    /** A step of falling, rolling down what it stands on, and slowing in the air. */
+    fun fall(time: Double) {
+        var ax = 0.0
+        var ay = 0.0
+        var az = -GRAVITY
+        if (standsZ > 0) {
+            // Of gravity, the part into what it stands on holds it there, and only some of the part along that rolls it
+            val into = -GRAVITY * standsZ
+            ax = standsX * into - standsX * into * ROLLS
+            ay = standsY * into - standsY * into * ROLLS
+            az = standsZ * into + (-GRAVITY - standsZ * into) * ROLLS
+            val fast = speed
+            if (fast > 0) {
+                val slowing = minOf(ROLLING, fast / time) / fast
+                ax -= dx * slowing
+                ay -= dy * slowing
+                az -= dz * slowing
+            }
+        }
+        val drag = DRAG * speed
+        dx += (ax - dx * drag) * time
+        dy += (ay - dy * drag) * time
+        dz += (az - dz * drag) * time
+        lastZ = z
+        x += dx * time
+        y += dy * time
+        z += dz * time
+        standsX = 0.0
+        standsY = 0.0
+        standsZ = 0.0
+    }
+}
+
+/** Something a ball can hit, made of [stuff]. */
+private sealed class Shape(val stuff: Stuff) {
+    abstract fun push(ball: Moving)
+
+    /** The same, at the other end of the toy. */
+    abstract fun mirrored(): Shape
+}
+
+/** A box from its corner [low] to its corner [high]. */
+private class Box(private val low: Vector3, private val high: Vector3, stuff: Stuff = Stuff.PLASTIC) : Shape(stuff) {
+    override fun push(ball: Moving) {
+        val px = ball.x.coerceIn(low.x, high.x)
+        val py = ball.y.coerceIn(low.y, high.y)
+        val pz = ball.z.coerceIn(low.z, high.z)
+        if (px != ball.x || py != ball.y || pz != ball.z) return ball.near(px, py, pz, BALL.toDouble(), stuff)
+
+        // Its middle is inside, so out the nearest face
+        val aside = minOf(ball.x - low.x, high.x - ball.x)
+        val along = minOf(ball.y - low.y, high.y - ball.y)
+        val up = minOf(ball.z - low.z, high.z - ball.z)
+        when (minOf(aside, along, up)) {
+            aside -> ball.meet(if (ball.x - low.x < high.x - ball.x) -1.0 else 1.0, 0.0, 0.0, aside + BALL, stuff)
+            along -> ball.meet(0.0, if (ball.y - low.y < high.y - ball.y) -1.0 else 1.0, 0.0, along + BALL, stuff)
+            else -> ball.meet(0.0, 0.0, if (ball.z - low.z < high.z - ball.z) -1.0 else 1.0, up + BALL, stuff)
+        }
+    }
+
+    override fun mirrored() = Box(Vector3(low.x, -high.y, low.z), Vector3(high.x, -low.y, high.z), stuff)
+}
+
+/** A thin flat rectangle, from its corner [from] along [one] and [other], which are square to each other. */
+private class Plate(private val from: Vector3, private val one: Vector3, private val other: Vector3, stuff: Stuff) : Shape(stuff) {
+    private val oneLong = one.x * one.x + one.y * one.y + one.z * one.z
+    private val otherLong = other.x * other.x + other.y * other.y + other.z * other.z
+
+    override fun push(ball: Moving) {
+        val ox = ball.x - from.x
+        val oy = ball.y - from.y
+        val oz = ball.z - from.z
+        val a = ((ox * one.x + oy * one.y + oz * one.z) / oneLong).coerceIn(0.0, 1.0)
+        val b = ((ox * other.x + oy * other.y + oz * other.z) / otherLong).coerceIn(0.0, 1.0)
+
+        ball.near(from.x + one.x * a + other.x * b, from.y + one.y * a + other.y * b, from.z + one.z * a + other.z * b, BALL.toDouble(), stuff)
+    }
+
+    override fun mirrored() = Plate(from.mirrored, one.mirrored, other.mirrored, stuff)
+}
+
+/** A bar so thick from its middle, from [from] to [to]. */
+private class Rod(private val from: Vector3, private val to: Vector3, private val thick: Double, stuff: Stuff = Stuff.PLASTIC) : Shape(stuff) {
+    private val along = to - from
+    private val long = along.x * along.x + along.y * along.y + along.z * along.z
+
+    override fun push(ball: Moving) {
+        val a = (((ball.x - from.x) * along.x + (ball.y - from.y) * along.y + (ball.z - from.z) * along.z) / long).coerceIn(0.0, 1.0)
+
+        ball.near(from.x + along.x * a, from.y + along.y * a, from.z + along.z * a, BALL + thick, stuff)
+    }
+
+    override fun mirrored() = Rod(from.mirrored, to.mirrored, thick, stuff)
+}
+
+/** A rim: a level ring around [middle], [RIM] from it and [RIM_TUBE] thick. */
+private class Ring(private val middle: Vector3) : Shape(Stuff.RIM) {
+    override fun push(ball: Moving) {
+        val ox = ball.x - middle.x
+        val oy = ball.y - middle.y
+        val out = hypot(ox, oy)
+        if (out == 0.0) return
+
+        ball.near(middle.x + ox / out * RIM, middle.y + oy / out * RIM, middle.z, (BALL + RIM_TUBE).toDouble(), stuff)
+    }
+
+    override fun mirrored() = Ring(middle.mirrored)
+}
+
+/** A net that hangs from a rim around [middle], narrowing from [top] across at the rim to [bottom] across so far [down], met only from outside. */
+private class Net(private val middle: Vector3, private val top: Double, private val bottom: Double, private val down: Double) : Shape(Stuff.NET) {
+    override fun push(ball: Moving) {
+        val ox = ball.x - middle.x
+        val oy = ball.y - middle.y
+        val out = hypot(ox, oy)
+        val drop = ((middle.z - ball.z) / down).coerceIn(0.0, 1.0)
+        if (out == 0.0 || out < top + (bottom - top) * drop) return
+
+        // Along its side, from the rim down, as in a cut through its middle
+        val narrows = bottom - top
+        val a = (((out - top) * narrows + (middle.z - ball.z) * down) / (narrows * narrows + down * down)).coerceIn(0.0, 1.0)
+        val across = top + narrows * a
+
+        ball.near(middle.x + ox / out * across, middle.y + oy / out * across, middle.z - down * a, BALL.toDouble(), stuff)
+    }
+
+    override fun mirrored() = Net(middle.mirrored, top, bottom, down)
+}
+
+private fun at(x: Number, y: Number, z: Number) = Vector3(x.toDouble(), y.toDouble(), z.toDouble())
+
+// As tools/hothoops.html builds it; the parts it draws for looks alone are left out
+/** What only the first end has, which the second has turned about the middle. */
+private val end: List<Shape> = run {
+    val inner = HALF_WIDE - WALL
+    val slope = PI / 180 * BLADE_REST
+    val roofFrom = at(-HALF_WIDE, -CAGE_FROM, CAGE_LOW)
+
+    listOf(
+        Box(at(-HALF_WIDE, -HALF_LONG, 0), at(HALF_WIDE, -HALF_LONG + WALL, END_HIGH)),
+        Plate(at(-inner, -(HALF_LONG - WALL), TRAY_LOW), at(2 * inner, 0, 0), at(0, HALF_LONG - WALL - TRAY_END, 0), Stuff.FLOOR),
+        Plate(at(-inner, -TRAY_END, COURT_LOW), at(2 * inner, 0, 0), at(0, TRAY_END, COURT_HIGH - COURT_LOW), Stuff.FLOOR),
+        Box(at(-PEDESTAL_HALF, -(PEDESTAL_END + PEDESTAL_HALF), 0), at(PEDESTAL_HALF, -HALF_LONG, PEDESTAL_HIGH)),
+        Box(at(-27, -HINGE - 45, PEDESTAL_HIGH), at(27, -HINGE + 9, PEDESTAL_HIGH + 8)),
+        Box(at(-11, -HINGE - 15, PEDESTAL_HIGH + 4), at(11, -HINGE + 3, PIVOT_HIGH + 2)),
+        Plate(at(-BLADE_WIDE / 2, -HINGE, PIVOT_HIGH), at(BLADE_WIDE, 0, 0), Vector3(0.0, -BLADE * cos(slope), BLADE * sin(slope)), Stuff.PLASTIC),
+        Plate(at(HALF_WIDE, -CAGE_FROM, WALL_HIGH), at(0, CAGE_FROM - 8, 0), at(0, 0, CAGE_LOW - WALL_HIGH), Stuff.LATTICE),
+        Plate(at(-HALF_WIDE, -CAGE_FROM, WALL_HIGH), at(0, CAGE_FROM - 8, 0), at(0, 0, CAGE_LOW - WALL_HIGH), Stuff.LATTICE),
+        Plate(roofFrom, at(2 * HALF_WIDE, 0, 0), at(0, CAGE_FROM - 8, (CAGE_HIGH - CAGE_LOW) * (CAGE_FROM - 8.0) / CAGE_FROM), Stuff.LATTICE),
+        Rod(roofFrom, at(HALF_WIDE, -CAGE_FROM, CAGE_LOW), 4.0),
+        Rod(at(-HALF_WIDE, -CAGE_FROM, WALL_HIGH), roofFrom, 4.0),
+        Rod(at(HALF_WIDE, -CAGE_FROM, WALL_HIGH), at(HALF_WIDE, -CAGE_FROM, CAGE_LOW), 4.0),
+        // The clear backboard on its navy frame, and the rim on its bracket, with its net
+        Box(at(-65.5, -11.5, RIM_Z - 18), at(65.5, -8, RIM_Z + 85.5), Stuff.BACKBOARD),
+        Box(at(-5, -RIM_Y + RIM, RIM_Z - 3), at(5, -11.5, RIM_Z + 3)),
+        Ring(at(0, -RIM_Y, RIM_Z)),
+        Net(at(0, -RIM_Y, RIM_Z - 1), RIM - 1.0, 21.0, 48.0),
+    )
+}
+
+private val handle = listOf(at(0, -62, CAGE_HIGH - 6), at(0, -58, CAGE_HIGH + 26), at(0, -40, CAGE_HIGH + 38), at(0, 40, CAGE_HIGH + 38), at(0, 58, CAGE_HIGH + 26), at(0, 62, CAGE_HIGH - 6))
+
+private val toy: Array<Shape> = (end + end.map { it.mirrored() } + listOf(
+    Box(at(-HALF_WIDE, -HALF_LONG, 0), at(HALF_WIDE, HALF_LONG, TRAY_LOW - 2)),
+    Box(at(HALF_WIDE - WALL, -HALF_LONG, 0), at(HALF_WIDE, HALF_LONG, WALL_HIGH)),
+    Box(at(-HALF_WIDE, -HALF_LONG, 0), at(-HALF_WIDE + WALL, HALF_LONG, WALL_HIGH)),
+    // The navy middle, with both backboards' frames
+    Box(at(-HALF_WIDE, -8, TRAY_LOW), at(HALF_WIDE, 8, CAGE_HIGH + 4)),
+) + handle.zipWithNext { from, to -> Rod(from, to, 7.0) }).toTypedArray()
+
+/** These balls once they have moved for a tick, with how often they were heard. */
+internal fun List<Ball>.ticked(): Tick {
+    val moving = map { if (it.lying == Lying.Loose) Moving(it) else null }
+    val through = arrayOfNulls<Int>(size)
+    var baskets = 0
+
+    // By index, so that nothing is made anew each step
+    repeat(STEPS) {
+        for (at in indices) {
+            val ball = moving[at]
+            if (ball == null || through[at] != null) continue
+
+            ball.fall(STEP)
+            for (shape in toy.indices) toy[shape].push(ball)
+            for (other in indices) {
+                val them = moving[other]
+                when {
+                    other == at || through[other] != null -> Unit
+                    them != null -> ball.knock(them)
+                    this[other].lying is Lying.Cup || this[other].lying is Lying.Tray -> ball.lean(this[other].at)
+                }
+            }
+            val hoop = hoopOf(ball)
+            if (hoop != null) {
+                through[at] = 1 - hoop
+                baskets++
+            }
+        }
+    }
+
+    val balls = mapIndexed { at, ball -> ball.after(moving[at], through[at]) }.toMutableList()
+    for ((at, ball) in balls.withIndex()) {
+        // Into a free slot of the tray it settles in or is fetched to, one at a time, so that no two take the same
+        val end = ball.trayTo() ?: continue
+        balls[at] = ball.fetched(end, balls.mapNotNull { (it.lying as? Lying.Tray)?.takeIf { tray -> tray.end == end }?.slot })
+    }
+
+    return Tick(balls, moving.sumOf { it?.hits ?: 0 }, moving.sumOf { it?.bounces ?: 0 }, baskets)
+}
+
+/** The end whose hoop it has just dropped through, if it has: its middle has gone down through the rim, inside the rim's tube. */
+private fun hoopOf(ball: Moving): Int? {
+    if (ball.lastZ < RIM_Z || ball.z >= RIM_Z) return null
+
+    return when {
+        hypot(ball.x, ball.y + RIM_Y) < RIM - RIM_TUBE -> 0
+        hypot(ball.x, ball.y - RIM_Y) < RIM - RIM_TUBE -> 1
+        else -> null
+    }
+}
+
+/** Pushes this and [other] apart where they overlap, as two balls bounce off each other. */
+private fun Moving.knock(other: Moving) {
+    val ox = x - other.x
+    val oy = y - other.y
+    val oz = z - other.z
+    val apart = sqrt(ox * ox + oy * oy + oz * oz)
+    if (apart >= 2 * BALL || apart == 0.0) return
+
+    val nx = ox / apart
+    val ny = oy / apart
+    val nz = oz / apart
+    val deep = (2 * BALL - apart) / 2
+    x += nx * deep
+    y += ny * deep
+    z += nz * deep
+    other.x -= nx * deep
+    other.y -= ny * deep
+    other.z -= nz * deep
+
+    val coming = (dx - other.dx) * nx + (dy - other.dy) * ny + (dz - other.dz) * nz
+    if (coming >= 0) return
+    if (-coming >= LOUD) hits++
+    val each = -(1 + Stuff.PLASTIC.give) * coming / 2
+    dx += nx * each
+    dy += ny * each
+    dz += nz * each
+    other.dx -= nx * each
+    other.dy -= ny * each
+    other.dz -= nz * each
+}
+
+/** Bounces off a ball that lies still [there], in a cup or a tray. */
+private fun Moving.lean(there: Vector3) = near(there.x, there.y, there.z, 2.0 * BALL, Stuff.PLASTIC)
+
+/** What it is once a tick has gone by: [moved] as worked out if it was loose, or through a hoop and down the chute toward [chute]. */
+private fun Ball.after(moved: Moving?, chute: Int?): Ball {
+    val lying = lying
+
+    return when {
+        chute != null -> Ball(at(0, ahead(chute) * RIM_Y, RIM_Z), Lying.Chute(chute), shooter = shooter)
+        moved != null -> moved.landed(this)
+        lying is Lying.Chute && lying.left > 1 -> copy(lying = lying.copy(left = lying.left - 1))
+        // Out of the chute onto the court it leads to, rolling toward that court's tray
+        lying is Lying.Chute -> at(0, -ahead(lying.toward) * CHUTE_OUT, 0).let {
+            Ball(it.copy(z = COURT_HIGH + BALL.toDouble()), Lying.Loose, at(0, -ahead(lying.toward) * CHUTE_SPEED, 0), shooter = lying.toward)
+        }
+        lying is Lying.Out -> copy(lying = lying.copy(left = lying.left - 1))
+        else -> this
+    }
+}
+
+/** The ball that this was, once it has moved: on the table out of the toy once it touches that, or else loose. */
+private fun Moving.landed(was: Ball): Ball {
+    if (z <= BALL) return Ball(at(x, y, BALL), Lying.Out(), shooter = was.shooter)
+
+    return was.copy(
+        at = at(x, y, z),
+        speed = at(dx, dy, dz),
+        isAloft = was.isAloft && !hasLanded,
+        still = if (speed < STILL) was.still + 1 else 0,
+        loose = was.loose + 1,
+    )
+}
+
+/** The tray it is to go into now, if any: one it rests in, the tray of its side once it has been still a while, and its shooter's once it is fetched off the table. */
+private fun Ball.trayTo(): Int? {
+    val lying = lying
+    val isInTray = abs(at.y) > TRAY_END - BALL / 2 && abs(at.y) < HALF_LONG && abs(at.x) < HALF_WIDE && at.z < TRAY_LOW + BALL + 6
+
+    return when {
+        lying is Lying.Out -> if (lying.left <= 0) side else null
+        lying != Lying.Loose -> null
+        isInTray && speed.length < REST -> endAt(at.y)
+        still >= STILL_TICKS || loose >= LOOSE_TICKS -> side
+        else -> null
+    }
+}

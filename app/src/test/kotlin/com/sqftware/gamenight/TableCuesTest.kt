@@ -23,6 +23,7 @@ import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.DiscSize
 import com.sqftware.gamenight.table.Dye
+import com.sqftware.gamenight.table.Hoops
 import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.Lenses
 import com.sqftware.gamenight.table.Maze
@@ -256,6 +257,19 @@ class CueTest {
         assertEquals(1.0, rolling(alley(puck), alley(puck.copy(x = 600 + 792, y = 2_620 + 1_056))), 0.0)
         assertEquals(0.5, rolling(alley(puck, puck), alley(puck.copy(y = 2_620 + 100), puck.copy(y = 2_620 - 660))), 0.0)
         assertEquals(0.0, rolling(alley(puck), alley()), 0.0)
+    }
+
+    @Test
+    fun hoopsAreHeardAsALeverSnapsAndHalfwayThroughTheGlideAsABallHitsPlasticBouncesOrDropsThroughANetButNotAsItFlies() {
+        val ball = Hoops.Ball(0, -200, 150)
+        fun hoops(at: Hoops.Ball = ball, snaps: Int = 0, hits: Int = 0, bounces: Int = 0, baskets: Int = 0) = shown().copy(
+            view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Hoops(listOf(at), snaps, hits, bounces, baskets)), kind = PieceKind.HOOPS))),
+        )
+
+        assertHeardGliding(hoops(), hoops(ball.copy(y = -100)))
+        assertHeardGliding(hoops(), hoops(snaps = 1), Cue.TWANG to 0)
+        assertHeardGliding(hoops(), hoops(hits = 2, bounces = 1), Cue.WALL_HIT to 33, Cue.LAND to 33)
+        assertHeardGliding(hoops(), hoops(baskets = 1), Cue.HOLE_DROP to 33)
     }
 
     @Test

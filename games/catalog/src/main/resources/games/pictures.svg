@@ -499,6 +499,22 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#f0a79c" stroke-width="3.4" d="M14 24C14 17 18 14 22 14"/>
     </symbol>
 
+    <symbol id="HotHoops" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="none" stroke="#1e1b16" stroke-width="5.5" d="M26 10V6Q26 2 30 2H34Q38 2 38 6V10"/>
+        <path fill="none" stroke="#f07a2a" stroke-width="3" d="M26 10V6Q26 2 30 2H34Q38 2 38 6V10"/>
+        <path fill="#f4f2ee" stroke="#1e1b16" d="M4 45H60V56Q60 60 56 60H8Q4 60 4 56Z"/>
+        <path fill="#dca65e" stroke="#1e1b16" stroke-width="1.4" d="M8 45L13 37H51L56 45Z"/>
+        <path fill="#1f2a5c" stroke="#1e1b16" d="M16 9H48V37H16Z"/>
+        <path fill="#dfe8ef" stroke="none" d="M20 13H44V29H20Z"/>
+        <path fill="#ffffff" fill-opacity=".85" stroke="#9aa3ab" stroke-width="1" d="M25 30L28 38H36L39 30Z"/>
+        <path fill="none" stroke="#f07a2a" stroke-width="2.6" d="M23.5 30A8.5 2.6 0 1 0 40.5 30A8.5 2.6 0 1 0 23.5 30Z"/>
+        <path fill="#f08a2c" stroke="#1e1b16" stroke-width="1.4" d="M37 19A6 6 0 1 1 49 19A6 6 0 1 1 37 19Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="1" d="M43 13V25M37.4 18Q43 21 48.6 18"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="5" d="M7 45V11H57V45"/>
+        <path fill="none" stroke="#f07a2a" stroke-width="3" d="M7 45V11H57V45"/>
+        <path fill="#2f55c8" stroke="#1e1b16" stroke-width="1.4" d="M27 48H37V57H27Z"/>
+        <path fill="none" stroke="#1a3590" stroke-width="1.6" d="M29.5 53.5A2.5 1.6 0 1 0 34.5 53.5A2.5 1.6 0 1 0 29.5 53.5Z"/>
+    </symbol>
     <symbol id="IndianPoker" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#f4c64f" stroke="#1e1b16" d="M10 39C10 26.8 19.8 17 32 17C44.2 17 54 26.8 54 39C54 51.2 44.2 61 32 61C19.8 61 10 51.2 10 39Z"/>
         <path fill="#ffffff" stroke="#1e1b16" d="M24 3L40 3Q43 3 43 6L43 31Q43 34 40 34L24 34Q21 34 21 31L21 6Q21 3 24 3Z"/>
