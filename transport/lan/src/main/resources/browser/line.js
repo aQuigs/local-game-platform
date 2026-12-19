@@ -68,7 +68,7 @@ export class Line {
     play(move) {
         const { match, version, moves, offeredSince, promptedSince } = this.state.showing;
         // A play made from a pick is a copy of the one offered
-        const shown = promptedSince && this.#shownAt(promptedSince[moves.findIndex((offered) => covers(offered, move))] ?? offeredSince);
+        const shown = this.#shownAt(promptedSince?.[moves.findIndex((offered) => covers(offered, move))] ?? offeredSince);
 
         this.#send({ type: 'play', match, seen: version, move, after: shown && Math.round(performance.now() - shown) });
 

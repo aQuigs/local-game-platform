@@ -68,6 +68,15 @@ internal class HostedMatch(
 ) {
     private class Held(val seat: Seat, val move: Move, val seen: Int, val made: ComparableTimeMark, val took: Duration)
 
+    /** Time that ran out here at [end], from version [since], while [seats] are heard out to their own end of it, and the moves made [late] meanwhile. */
+    private class Overdue(val since: Int, val end: ComparableTimeMark, val seats: Set<Seat>) {
+        val late = mutableListOf<Triple<Seat, Move, Int>>()
+
+        fun keep(seat: Seat, move: Move, seen: Int) {
+            late += Triple(seat, move, seen)
+        }
+    }
+
     // The match and what it holds for, as one, so that neither is shown without the other
     private data class State(val match: Match<*>, val hold: Hold? = null)
 
@@ -89,8 +98,9 @@ internal class HostedMatch(
     private val held = mutableListOf<Held>()
     private var excused = emptySet<Seat>()
     private var holds = 0
-    // When the time ran out here, while the seats on it are heard out to their own end of it, and which seats those are
-    private var overdue: Pair<ComparableTimeMark, Set<Seat>>? = null
+    private var overdue: Overdue? = null
+    // Who started the time that runs, by a move that left them the same moves, so needing nothing from here to make the next
+    private var starter: Seat? = null
 
     // Set before the match it is of is shown
     @Volatile
@@ -189,13 +199,15 @@ internal class HostedMatch(
     /** As [SeatLink.play], for a move that another device says took [after] milliseconds. One it says nothing of is made as it gets here. */
     fun play(seat: Seat, move: Move, seen: Int, after: Long?) = synchronized(lock) {
         val match = playing
+        val late = overdue?.takeIf { seat !in it.seats || madeAt(seat, move, after) > it.end }
 
         when {
             holding != null -> Unit
             // As a second tap before the first is played would be, unless a move stands alone, which is played again only if it is still offered then
             !match.accepts(seat, move, seen) || held.any { it.seat == seat && !match.standsAlone(seat, move) } -> Unit
             match.isRace -> hold(seat, move, seen, after)
-            overdue?.let { (end, seats) -> seat !in seats || madeAt(seat, move, after) > end } == true -> Unit
+            // Played once the time is up, if it still can be then
+            late != null -> late.keep(seat, move, seen)
             else -> take(Step.Made(seat, move, seen))
         }
     }
@@ -250,8 +262,8 @@ internal class HostedMatch(
     }
 
     private fun take(step: Step) {
-        val next = step.from(playing) ?: return
-        overdue = null
+        val before = playing
+        val next = step.from(before) ?: return
 
         val now = time.markNow()
         changes.add(step, next, after = now - shown.last(), drawn.value)
@@ -266,23 +278,29 @@ internal class HostedMatch(
         held.removeAll { !next.accepts(it.seat, it.move, it.seen) }
         // Only the last move of all leads to an outcome, since nothing is legal after it
         next.outcome?.let { onOver(it, next.takings) }
-        if (next.timerSince == next.version) runTimer()
+        if (next.timerSince == next.version) {
+            starter = (step as? Step.Made)?.seat?.takeIf { !before.isRace && before.snapshot(it).moves == next.snapshot(it).moves }
+            runTimer()
+        }
         goOnward()
+        overdue?.takeIf { it.since != next.timerSince }?.let { done ->
+            overdue = null
+            done.late.forEach { (seat, move, seen) -> play(seat, move, seen, after = null) }
+        }
     }
 
     /** Counts down all of the time from now, or once it [isBack] from a hold, what was left of it. */
     private fun runTimer(isBack: Boolean = false) {
         val match = playing
         val lasts = match.timer?.takeIf { holding == null } ?: return
-        val starter = match.mover.takeIf { match.version == match.timerSince }
 
         fun end(isLate: Boolean) {
             when {
                 playing.timerSince != match.timerSince -> Unit
                 // What was made in time may be as long on its way, and then as long held
                 playing.isRace && playing.isDeadline && !isLate -> goOnAfter(LONGEST_WAIT * 2) { end(isLate = true) }
-                // A seat whose own move started the time has had all of it already, since its next move takes as long to get here
-                playing.isDeadline && !isLate -> afterHearing(playing.able - setOfNotNull(starter), Moment(match.timerSince, lasts.inWholeMilliseconds), shown[match.timerSince] + lasts) { end(isLate = true) }
+                // One that started it has had all of it already, since its next move takes as long to get here
+                playing.isDeadline && !isLate -> afterHearing(Overdue(match.timerSince, shown[match.timerSince] + lasts, playing.able - setOfNotNull(starter)), Moment(match.timerSince, lasts.inWholeMilliseconds)) { end(isLate = true) }
                 else -> take(Step.TimeUp)
             }
         }
@@ -297,17 +315,14 @@ internal class HostedMatch(
         if (match.goesOnward && holding == null) goOnAfter(if (isBack) match.pause - shown.last().elapsedNow() else match.pause) { if (playing === match) take(Step.Onward) }
     }
 
-    /**
-     * Hears [seats] out on what they did up to [moment], each by its own clock, which is [then] here, and then goes on with [next], unless
-     * it has held or gone on since.
-     */
-    private fun afterHearing(seats: Set<Seat>, moment: Moment, then: ComparableTimeMark, next: () -> Unit) {
+    /** Hears the seats of [overdue] out on what they did up to [moment], each by its own clock, and then goes on with [next], unless it has held or gone on since. */
+    private fun afterHearing(overdue: Overdue, moment: Moment, next: () -> Unit) {
         val since = holds
-        overdue = then to seats
+        this.overdue = overdue
 
         // It belongs to no one line, and has nothing to do but wait for them
         CoroutineScope(Dispatchers.Unconfined).launch {
-            hearOut(seats, moment)
+            hearOut(overdue.seats, moment)
             synchronized(lock) { if (!isPutAway() && holds == since) next() }
         }
     }

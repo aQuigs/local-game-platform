@@ -211,6 +211,9 @@ object Mao : CardGame<MaoState> {
 
     override fun showsTimer(state: MaoState) = false
 
+    // Ticks come too often to wait on every line at each, and since nobody is shown them, a line could not say when it saw one
+    override fun isDeadline(state: MaoState) = false
+
     override fun timeUp(state: MaoState): MaoState {
         if (state.inOrder) return state
 

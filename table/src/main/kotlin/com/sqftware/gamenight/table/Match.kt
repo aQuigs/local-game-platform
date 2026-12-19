@@ -47,8 +47,8 @@ data class Snapshot(
         return copy(view = made.view, moves = moves.filter { it.pieces.isEmpty() && it !is Move.Arrange }, atOnce = emptyList(), unsure = made.unsure, premoves = emptyList())
     }
 
-    /** The version from which the time taken over [move] is counted, or null when no seat has a move to race for. */
-    fun timedFrom(move: Move): Int? = if (promptedSince.isEmpty()) null else promptedSince.getOrNull(moves.indexOfFirst { it.covers(move) }) ?: offeredSince
+    /** The version from which the time taken over [move] is counted. */
+    fun timedFrom(move: Move): Int = promptedSince.getOrNull(moves.indexOfFirst { it.covers(move) }) ?: offeredSince
 }
 
 /** Time that seats have, which is so much in all, and up at [end]. */
@@ -68,8 +68,7 @@ class Match<S> private constructor(
     val version: Int,
     private val hidesMoves: Boolean,
     previous: Match<S>?,
-    /** The seat whose move led here, if one did. */
-    val mover: Seat?,
+    private val mover: Seat?,
     isTimeUp: Boolean = false,
     /** Why what a seat tried came to nothing, until it moves again, or until anyone does where they take turns. */
     private val refusals: Map<Seat, String> = emptyMap(),

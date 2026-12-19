@@ -90,7 +90,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
         }.conflate().distinctUntilChanged()
 
         override fun play(move: Move, seen: Int) {
-            val after = latest.value.timedFrom(move)?.let(::shownFor)
+            val after = shownFor(latest.value.timedFrom(move))
 
             made.value = Made(move, seen, clock.markNow())
             outbox.trySend(FromGuest.Play(match, seen, move, after?.inWholeMilliseconds).written())
