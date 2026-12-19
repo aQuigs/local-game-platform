@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.clearBets
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.play
 import org.junit.Assert.assertEquals
@@ -25,6 +26,9 @@ import org.junit.Test
 
 class Spanish21ContractTest : TwentyOneContract(Spanish21) {
     override fun pack(players: Int, rules: Rules) = pack(rules[Spanish21.decksOption]).filter { it.rank != Rank.TEN }
+
+    /** Few hands leave the dealer a soft 17 with one still to beat, none in the games of these seeds. `BlackjackTest` shows the rule, which Spanish 21 shares. */
+    override val beyondRandomPlay = setOf("spanish21.soft=true")
 }
 
 /** What differs from [BlackjackTest], where cards are written likewise: here one to the only seat, the one the dealer shows, another to the seat and the hidden one, then those drawn. */
@@ -125,9 +129,11 @@ class Spanish21Test {
 
     @Test
     fun aBetOnAMatchIsOfferedOnlyToASeatThatCanAffordIt() {
-        fun offered(chips: Int) = game("9C 9C 9D KD", Rules.DEFAULT).run { copy(stakes = stakes.copy(chips = mapOf(a to chips))) }.saying(bet(10)).offered()
+        val start = game("9C 9C 9D KD", Rules.DEFAULT)
+        fun offered(chips: Int) = start.run { copy(stakes = stakes.copy(chips = mapOf(a to chips))) }.saying(bet(10)).offered()
 
-        assertEquals(listOf(noMatch, match(10)), offered(chips = 20))
+        assertEquals(listOf(noMatch, match(10), clearBets), offered(chips = 20))
         assertFalse(noMatch in offered(chips = 19))
+        assertEquals("taken back with the main bet", start, start.saying(bet(10), clearBets))
     }
 }

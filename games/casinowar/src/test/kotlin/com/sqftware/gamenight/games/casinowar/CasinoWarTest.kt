@@ -38,6 +38,9 @@ class CasinoWarContractTest : CardGameContract<CasinoWarState>(CasinoWar) {
     /** A seat's own cards lie on the felt, and the bets of the others on theirs. */
     override fun asOnTable(pile: PileView) = if (pile.id.seat == null) pile else pile.copy(layout = PileLayout.ROW, place = PilePlace.AtSeat, chips = emptyList())
 
+    /** A tie in a war seldom ties again, in a few random games out of sixty. */
+    override val beyondRandomPlay = setOf("casinowar.bonus=false")
+
     override fun choose(snapshot: Snapshot, random: Random): Move {
         snapshot.goingHome(random)?.let { return it }
 

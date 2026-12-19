@@ -46,12 +46,12 @@ abstract class GameContract<S>(private val game: Game<S>) {
     protected open fun choose(snapshot: Snapshot, random: Random): Move? = snapshot.moves.random(random)
 
     /**
-     * Which seat moves next, and how, or null to wait until time is up: a seat able to move, each as likely as another, and what [choose]
+     * Which seat moves next, and how, or null to wait until time is up: one of the [movers], each as likely as another, and what [choose]
      * makes of what it is offered. A game where no seat can tell what to do from what it sees, as Mao, where nobody is told whose turn it is,
      * gives its tests a player here who sees all of [match].
      */
     protected open fun next(match: Match<S>, random: Random): Pair<Seat, Move>? {
-        val seat = match.able.random(random)
+        val seat = match.movers(random).random(random)
 
         return choose(match.offered(seat), random)?.let { seat to it }
     }

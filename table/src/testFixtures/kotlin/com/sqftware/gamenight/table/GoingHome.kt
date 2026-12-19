@@ -14,5 +14,15 @@ fun Snapshot.goingHome(random: Random): Move? {
     return cashOut.takeIf { it in going } ?: going.randomOrNull(random)
 }
 
-/** Any move, though few leave at once, for there to be a game. */
-fun Snapshot.mostlyStaying(random: Random): Move = moves.random(random).let { if (it == cashOut && random.nextInt(8) > 0) moves.random(random) else it }
+/** Any move, though few leave at once or take back all they bet, for there to be a game. */
+fun Snapshot.mostlyStaying(random: Random): Move = moves.random(random).let { if ((it == cashOut || it == clearBets) && random.nextInt(8) > 0) moves.random(random) else it }
+
+/**
+ * Those able to move, but mostly not one that can only take back its bets while the others still bet:
+ * picked as often as those who bet, it would keep a hand from ever being dealt.
+ */
+fun Match<*>.movers(random: Random): Set<Seat> {
+    val idle = (able - toAct).filterTo(mutableSetOf()) { snapshot(it).moves == listOf(clearBets) }
+
+    return if (idle.isEmpty() || idle == able || random.nextInt(8) == 0) able else able - idle
+}
