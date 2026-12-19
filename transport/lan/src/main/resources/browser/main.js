@@ -17,7 +17,7 @@ import { roll, rolled, shake } from './roll.js';
 import { countLines, showDrawings } from './sketch.js';
 import { kept, sound } from './sound.js';
 import { isWide, listed, paysToRead, spoken } from './table.js';
-import { answers, hearing, isRefused, triedAt } from './told.js';
+import { answers, hearing, isRefused, tellsWhy, triedAt } from './told.js';
 import { typedOn } from './tray.js';
 
 // A move newly offered, or made again, can be clicked once it has been on screen a moment, so that a click already on its
@@ -149,6 +149,8 @@ let popping = null;
 // The match the first moves offered here have said whether to pop up the goal of, and that pop-up while it waits for the chat to close
 let goalMatch = null;
 let goalDue = null;
+// Whether that match is the first of its game that this browser plays
+let isFirstGame = false;
 // Whether this seat looks at what it keeps from whoever else may see the screen
 let peeking = false;
 // Which games are looked through in a vote
@@ -432,6 +434,7 @@ function changed() {
     if (showing?.moves.length && goalMatch !== showing.match) {
         goalMatch = showing.match;
         goalDue = firstGame(showing.moves);
+        isFirstGame = goalDue !== null;
     }
     if (showing?.unsure && !last?.unsure) aheadSince = performance.now();
     last = showing;
@@ -450,12 +453,15 @@ function changed() {
     roll(document.getElementById('page'), dice);
 }
 
+/** `view` without why a try was refused where seats race, who have no time to read it, but in the first game of it played here. As the app's `hushed`. */
+const hushed = (view) => (!isFirstGame && isRace() && tellsWhy(view) ? { ...view, notice: undefined } : view);
+
 /** Says why the host refused the try made here, if `showing` is its answer and says so, for a while at the pile it was made at, as the app's `RefusalTip`. Its answer is the first version after the one it was made on. */
 function answered(showing) {
     const isSameGame = showing?.match === tried?.on.match;
     if (!tried || (isSameGame && !answers(showing, tried.on))) return;
 
-    const why = isSameGame && isRefused(showing.view, tried.on.view) && showing.view.notice;
+    const why = isSameGame && isRefused(showing.view, tried.on.view) && hushed(showing.view).notice;
     const key = CSS.escape(tried.at);
     const at = why && document.querySelector(`#page :is([data-at="${key}"], [data-pile="${key}"]):not(.preview *)`);
 
@@ -508,7 +514,7 @@ function seen() {
     if (!showing) return showing;
 
     const { moves } = showing;
-    const view = marking(showing.view, fresh, line.state.place.seat);
+    const view = marking(hushed(showing.view), fresh, line.state.place.seat);
     const isSecret = ({ type, from }) => type === 'play' && view.piles.some(({ id, secret }) => secret && keyOf(id) === keyOf(from));
 
     const isHidden = secrets(view) ? !peeking : undefined;

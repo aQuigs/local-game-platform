@@ -11,6 +11,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.drag
 import com.sqftware.gamenight.games.chess.Chess
 import com.sqftware.gamenight.games.kings.Kings
+import com.sqftware.gamenight.games.perfection.Perfection
 import com.sqftware.gamenight.games.phase10.Phase10
 import com.sqftware.gamenight.makeByTouch
 import com.sqftware.gamenight.platform.hosted
@@ -70,6 +71,24 @@ class HiddenMovesTest {
             // Beside the player's name, and at the pile it was tried on
             compose.onAllNodesWithText("That can't go there").assertCountEquals(2)
             held().assertIsOff()
+        }
+    }
+
+    /** On a table that holds no taps back, where what can be touched is the same all along. */
+    @Test
+    fun aShapeThatDoesNotFitIsPutDownEachTime() {
+        val link = Match.start(Perfection, players = 2, Rules.DEFAULT, seed = 1).hosted().onEach { it.play(Move.Say("Start"), seen = 0) }.first()
+        val wrong = runBlocking { link.snapshots.first() }.run { moves.first { it !in raced } } as Move.Play
+        fun shape() = compose.onNodeWithTag(pieceTag(wrong.from, 0), useUnmergedTree = true)
+
+        compose.show { TableScreen(HandTable(2).players, listOf(link), Role.Guest("Bea", onLeave = {})) }
+        compose.settle()
+
+        repeat(3) {
+            compose.touchPiece(wrong.from, 0)
+            shape().assertIsOn()
+            touch(wrong.to)
+            shape().assertIsOff()
         }
     }
 

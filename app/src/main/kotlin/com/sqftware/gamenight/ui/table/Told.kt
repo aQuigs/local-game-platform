@@ -61,8 +61,14 @@ internal fun List<Notice>.hearing(before: Notice?, now: TableView): List<Notice>
     val said = now.notice
     val isBack = before != null && said == firstOrNull()
 
-    return if (said == null || said == before || isBack || now.hidesMoves && said.seat == null) this else (listOf(said) + dropWhile { it.isPassing }).take(MOST_TOLD)
+    return if (said == null || said == before || isBack || now.tellsWhy) this else (listOf(said) + dropWhile { it.isPassing }).take(MOST_TOLD)
 }
+
+/** Whether what is said is why a try was refused, as it mostly is of no seat while moves are hidden. */
+private val TableView.tellsWhy: Boolean get() = hidesMoves && notice.let { it != null && it.seat == null }
+
+/** This without why a try was refused where seats race, who have no time to read it. The page's `hushed` has it the same. */
+internal fun Snapshot.hushed(): Snapshot = if (view.tellsWhy && raced.isNotEmpty()) copy(view = view.copy(notice = null)) else this
 
 /** Whether this is [before] but for what is said, as a try that was refused leaves it, which is no move. Only where moves are hidden can one be. The page's `isRefused` has it the same. */
 internal fun TableView.isRefused(before: TableView?): Boolean = hidesMoves && copy(notice = before?.notice) == before
