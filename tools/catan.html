@@ -21,18 +21,22 @@ const BOARD = { columns: 188, rows: 224, x: 94, y: 81, cell: 10 };
 const TERRAIN = ['forest', 'pasture', 'fields', 'hills', 'mountains', 'desert'];
 const NUMBERS = [2, 3, 4, 5, 6, 8, 9, 10, 11, 12];
 
-// Each kind's ship as cut, from the harbor it was cut from: the middle of the ship there, how far it is turned clockwise from upright, where the
-// cut's top left is, all in the frame's pixels, and whether the ship there is drawn the other way round, as at four of the nine. Then the oval
-// around its words and picture, its middle and half its width and height from the ship's middle once upright, which a ship turned over keeps
-// as they are, to read the right way.
+// Each kind's ship as cut, laid where the frame has that harbor, or for the last three as brick's lies there: the middle of the ship, how far it is
+// turned clockwise from upright, where the cut's top left is, all in the frame's pixels, and whether the ship there is drawn the other way round, as
+// at four of the nine. Then the oval around its words and picture, its middle and half its width and height from the ship's middle once upright,
+// which a ship turned over keeps as they are, to read the right way.
 const SHIPS = [
-    ['three', 1043.5, 1514.5, 0, 1002, 1472, false, [6, -9, 22, 28]],
-    ['brick', 241, 1047, 56, 183, 1004, true, [-1, -8, 27, 19]],
-    ['lumber', 281, 541.5, 116, 248, 486, true, [-7, -8, 24, 24]],
-    ['wool', 1489.5, 1281, -60, 1448, 1242, false, [-2, -7, 19, 26]],
-    ['grain', 1066, 95, 180, 1024, 52, false, [-2, -7, 16, 28]],
-    ['ore', 1491.5, 366, -120, 1445, 309, false, [3, -9, 26, 22]],
+    ['three', 1043.5, 1514.5, 0, 1005.33, 1474, false, [5, -9, 25, 30]],
+    ['brick', 241, 1047, 56, 184.67, 1005.33, true, [-3, -9, 29, 28]],
+    ['lumber', 281, 541.5, 116, 248.67, 489, true, [-5, -7, 30, 28]],
+    ['wool', 241, 1047, 56, 185, 999.33, true, [-3, -8, 26, 30]],
+    ['grain', 241, 1047, 56, 187, 1004, true, [-3, -7, 24, 32]],
+    ['ore', 241, 1047, 56, 185, 1003.33, true, [-4, -9, 28, 30]],
 ];
+
+// How many times the frame's resolution the ships are cut at, from photos that are sharper than it
+const SHARPER = 3;
+
 const COLORS = ['red', 'blue', 'white', 'orange'];
 
 // How large each is printed, in the frame's pixels: a token's width, the robber's height, a settlement's and a city's width, a road's length
@@ -90,7 +94,10 @@ function ship(g, each, at, picture, [, x, y, turn, left, top, isCutOver, [ox, oy
         q.scale(each / SQUARE * OVER * (isTurned ? -1 : 1), each / SQUARE * OVER);
         q.translate(shift, 0);
         q.rotate(-turn * Math.PI / 180);
-        q.drawImage(picture, left - x, top - y);
+        // Or it would be jagged on a phone, which shows it at a quarter of its size here
+        q.filter = 'blur(1.2px)';
+        q.drawImage(picture, left - x, top - y, picture.width / SHARPER, picture.height / SHARPER);
+        q.filter = 'none';
         return [canvas, q];
     };
     const [whole, w] = layer(0, isOver !== isCutOver);
