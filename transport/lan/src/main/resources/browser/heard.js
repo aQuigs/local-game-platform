@@ -176,7 +176,7 @@ export function later(was, shown) {
     const [were, are] = [before, now].map(({ piles }) => piles.flatMap(({ pieces }) => pieces).filter((piece) => piece?.type === 'tube'));
     const struck = are.filter((tube) => !were.some((one) => write(one) === write(tube))).flatMap((tube) => tube.hits ?? []);
 
-    return [...struck.map((at) => ['MARBLE_STRUCK', at]), ...(paid(before, now).length > 0 ? [['CHIPS_MOVED', GOES_ON]] : [])];
+    return [...struck.map((at) => ['MARBLE_STRUCK', at]), ...(paid(before, now).length > 0 ? [['CHIPS_MOVED', GOES_ON]] : []), ...alleyHeard(...[before, now].map(wholeOf('alley'))).map((cue) => [cue, HALFWAY])];
 }
 
 /** What the table's timer is heard to tick with, and every so many milliseconds, if it ticks, as the app's `ticking`. One wound up by hand sounds like clockwork. */
@@ -234,14 +234,27 @@ function ringHeard(then, ring) {
     }).flatMap(([cue, isHeard]) => (isHeard ? [cue] : []));
 }
 
-/** What is heard of an alley, as the app's `heard` of one: pucks that hit each other, a cushion or a wall, one that drops into the pit, and any that rolls, as one just pushed does. */
+// Halfway through the glide from one view to the next, as the app's GLIDE_MILLIS has it, which is as near as a view tells when in its tick a puck hit something
+const HALFWAY = 33;
+
+/** What is heard of an alley, as the app's `heard` of one: pucks that hit each other, a cushion or a wall, and one that drops into the pit, each heard `HALFWAY`. */
 function alleyHeard(then, alley) {
     if (!then || !alley) return [];
     const more = (count) => (alley[count] ?? 0) > (then[count] ?? 0);
-    const [were, are] = [then.pucks, alley.pucks];
-    const rolls = are.length > were.length || are.some(({ x, y }, at) => Math.max(Math.abs(x - were[at].x), Math.abs(y - were[at].y)) > ROLLED);
 
-    return Object.entries({ BORDER_KNOCKED: more('clacks'), STONE_MOVED: more('bumps'), WALL_HIT: more('knocks'), DROP: more('drops'), PUCK_ROLLING: rolls }).flatMap(([cue, isHeard]) => (isHeard ? [cue] : []));
+    return Object.entries({ BORDER_KNOCKED: more('clacks'), STONE_MOVED: more('bumps'), WALL_HIT: more('knocks'), DROP: more('drops') }).flatMap(([cue, isHeard]) => (isHeard ? [cue] : []));
+}
+
+// How far the fastest puck goes from one view to the next for its roll to be heard as loud as it was recorded: Rebound's medium push of 2 m/s over a tick of 66 ms, as in the app's TableCues
+const ROLLS_AS_RECORDED = 1320;
+
+/** How fast the fastest puck of an alley is seen to roll as a table shown as one view comes to be shown as another, as the app's `rolling` has it. */
+export function rolling(was, shown) {
+    const [then, alley] = comparable(was, shown).map(wholeOf('alley'));
+    if (!then || !alley) return 0;
+    const farthest = Math.max(0, ...alley.pucks.slice(0, then.pucks.length).map(({ x, y }, at) => Math.hypot(x - then.pucks[at].x, y - then.pucks[at].y)));
+
+    return farthest > ROLLED ? farthest / ROLLS_AS_RECORDED : 0;
 }
 
 /** What is heard as a table shown as one view comes to be shown as another, as the app's cues are called, but for what `seat` heard as it made it. */
@@ -268,5 +281,5 @@ export function heard(was, shown, seat) {
     };
     const moved = Object.keys(MOVED).filter((cue) => MOVED[cue].some((kind) => hasMoved(kind, before, now)));
 
-    return [...new Set([...moved, ...Object.keys(others).filter((cue) => others[cue]), ...yardHeard(...[before, now].map(wholeOf('yard')), seat), ...ringHeard(...[before, now].map(wholeOf('ring'))), ...alleyHeard(...[before, now].map(wholeOf('alley')))])];
+    return [...new Set([...moved, ...Object.keys(others).filter((cue) => others[cue]), ...yardHeard(...[before, now].map(wholeOf('yard')), seat), ...ringHeard(...[before, now].map(wholeOf('ring')))])];
 }

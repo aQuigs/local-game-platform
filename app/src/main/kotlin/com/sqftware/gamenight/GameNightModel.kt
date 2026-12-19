@@ -481,12 +481,11 @@ class GameNightModel(
         return hosting
     }
 
-    /** Plays [game] by the house rules last chosen for it at [hosting]'s table from then on, and answers whether it does: not where more are there than it takes. */
-    fun change(hosting: Screen.Hosting, game: Game<*>): Boolean = hosting.table.change(game, houseRules[game]).also { changed ->
-        if (changed) {
-            hosting.setup = Screen.Setup(game, game.players.first, houseRules[game])
-            hosting.changing = false
-        }
+    /** Plays [game] by the house rules last chosen for it at [hosting]'s table from then on, where the host has any it has no seat for sit out. */
+    fun change(hosting: Screen.Hosting, game: Game<*>) {
+        hosting.table.change(game, houseRules[game])
+        hosting.setup = Screen.Setup(game, game.players.first, houseRules[game])
+        hosting.changing = false
     }
 
     /** Has [hosting]'s game played by [rules] from its next deal, as long as it is still the one there and no game is loading to go on. */

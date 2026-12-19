@@ -5,7 +5,6 @@ import com.sqftware.gamenight.allowTheLocalNetwork
 import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.NoWayInException
 import com.sqftware.gamenight.platform.Room
-import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.hardDeadline
 import com.sqftware.gamenight.platform.place
 import com.sqftware.gamenight.platform.visit
@@ -29,7 +28,6 @@ class InternetTest {
     val deadline = hardDeadline()
 
     private val room = Room(Countdown, host = "Ann")
-    private val sign = Sign("Ann", Countdown.name)
 
     @Before
     fun asAPlayerWhoSaidYes() = allowTheLocalNetwork()
@@ -38,7 +36,7 @@ class InternetTest {
     fun aGuestWithAnInviteIsSeated() = runBlocking(Dispatchers.Main) {
         val internet = DirectInternet(OpenedByHand("127.0.0.1"))
 
-        internet.open(sign, address = null, room::serve) { invite ->
+        internet.open("Ann", address = null, room::serve) { invite ->
             val (bea, visiting) = visit(internet, internet.tableAt(invite)!!, "Bea")
 
             assertEquals(listOf("Ann", "Bea"), bea.place().players)
@@ -48,7 +46,7 @@ class InternetTest {
 
     @Test
     fun theEmulatorsRouterLetsNobodyIn() = runBlocking(Dispatchers.Main) {
-        val opening = runCatching { DirectInternet(UpnpRouter({ null })).open(sign, address = null, room::serve) { } }
+        val opening = runCatching { DirectInternet(UpnpRouter({ null })).open("Ann", address = null, room::serve) { } }
 
         assertTrue("$opening", (opening.exceptionOrNull() as? NoWayInException)?.why is Invitation.RouterShut)
     }

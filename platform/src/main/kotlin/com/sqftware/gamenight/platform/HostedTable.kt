@@ -85,7 +85,7 @@ class HostedTable(
             val invites = inviting.map { (it as? Invitation.Open)?.code }
 
             try {
-                internet.open(sign.value, address, { room.serve(it, invites) }, onMoved = ::follow, room.invite) { first ->
+                internet.open(host, address, { room.serve(it, invites) }, onMoved = ::follow, room.invite) { first ->
                     follow(Invitation.Open(first))
                     awaitCancellation()
                 }
@@ -142,14 +142,23 @@ class HostedTable(
         if (resumed) sign.value = Sign(host, live.kept.game.name)
     }
 
-    /** Plays [game] from then on, or answers false when it takes fewer than are at the table. */
-    fun change(game: Game<*>, rules: Rules): Boolean = room.change(game, rules).also { changed ->
-        if (changed) sign.value = Sign(host, game.name)
+    /** As [Room.change]. */
+    fun change(game: Game<*>, rules: Rules) {
+        room.change(game, rules)
+        sign.value = Sign(host, game.name)
     }
 
+    /** As [Room.rule]. */
     fun rule(game: Game<*>, rules: Rules) = room.rule(game, rules)
 
-    fun seatedIn(game: Game<*>) = room.seatedIn(game)
+    /** As [Room.seatedIn]. */
+    fun seatedIn(game: Game<*>): Int = room.seatedIn(game)
+
+    /** As [Room.sitOut]. */
+    fun sitOut(player: String, out: Boolean) = room.sitOut(player, out)
+
+    /** As [Room.leavesOut]. */
+    fun leavesOut(game: Game<*>): Boolean = room.leavesOut(game)
 
     fun takeVote(games: List<Game<*>>) = room.takeVote(games)
 

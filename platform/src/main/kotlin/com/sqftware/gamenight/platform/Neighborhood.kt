@@ -10,9 +10,9 @@ import kotlinx.serialization.Serializable
 
 private val LOOK_AGAIN = 3.seconds
 
-/** What a host puts up for devices looking for a table: who is hosting, and the game played there. */
+/** What a host puts up for devices looking for a table: who is hosting, and the game played there, which an invite does not name since it outlasts the game. */
 @Serializable
-data class Sign(val host: String, val game: String)
+data class Sign(val host: String, val game: String? = null)
 
 /**
  * A table open to this device: nearby, or [far] away. One whose address was typed has no [sign] until its host answers, and
