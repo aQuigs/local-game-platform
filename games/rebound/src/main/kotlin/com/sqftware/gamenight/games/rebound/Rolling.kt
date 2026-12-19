@@ -12,7 +12,9 @@ import com.sqftware.gamenight.table.Marble
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.strike
+import kotlin.math.hypot
 import kotlin.math.pow
+import kotlin.math.sqrt
 
 /** How long a tick is, in seconds, and in how many steps it is worked out: enough that no puck rolls through another between two. */
 internal const val TICK = 0.066
@@ -20,14 +22,29 @@ private const val STEPS = 40
 private const val STEP = TICK / STEPS
 
 // In meters a second, and what is left of a speed. A film of the 1971 board played from above (youtube.com/watch?v=vqO4szvcgMc) measures
-// the pushes, the slowing, and what the two cushions leave of a puck between them, which the rubber's give and grip share as a guess. The rest is judgment
+// the pushes, the slowing, and how a cushion takes a puck: about 50 ms, up to 15 mm deep, and back with some 0.7 of how fast it came at it
+// and 0.65 of how fast it went along it. The rest is judgment
 /** How much speed a puck loses each second, riding on its steel ball over smooth plastic, and how much more of the speed it has. */
 private const val SLOWING = 0.44
 private const val DRAGGING = 0.35
 
-/** Of how fast a puck comes at another, once they part, and of how fast it drops into the pit. */
+/** Of how fast a puck comes at another, once they part, at a wall, the rib or a plate, and of how fast it drops into the pit. */
 private const val RINGS = 0.85
+private const val GIVES = 0.45
 private const val DROPPED = 0.3
+
+/**
+ * How hard a cushion's band pulls back a puck that presses into it, in meters a second each second, for how sharply it bends around the puck,
+ * and how much harder for how far it is stretched; and how much of how fast the puck goes into it, and along it for how hard it pulls, the
+ * rubber takes each second.
+ */
+private const val TAUT = 130.0
+private const val STRETCHY = 40_000.0
+private const val DAMPING = 12.5
+private const val GRIP = 0.2
+
+/** How far behind its band each plate stands, as in tools/rebound.html, which stops a puck that stretches it so far. */
+private const val PLATE = 0.018
 
 /** How fast a puck must come at something to be heard. */
 private const val LOUD = 0.08
@@ -43,17 +60,17 @@ private const val EVENER = 0.5
 /** How fast a finger that went [fast] sends a puck, as a [com.sqftware.gamenight.table.Move.Shoot] has it. */
 internal fun pushed(fast: Int) = MEDIUM * (fast / MEDIUM_FINGER).pow(EVENER)
 
-/** What an edge is made of, what is left of how fast a puck comes at it once it parts from it, and of how fast it goes along it, which rubber grips. */
-private enum class Stuff(val give: Double, val grip: Double = 1.0) {
-    RUBBER(0.75, 0.65),
-    PLASTIC(0.45),
-}
-
 /**
- * A wall, the rib or a cushion, from one end to the other, so far from which a puck [keeps] its middle: on the side of it to the left where it
- * has one, and on either side of one that [isThin].
+ * A wall, the rib or a plate, from one end to the other, so far from which a puck [keeps] its middle: on the side of it to the left where it
+ * has one, and on either side of one that [isThin]. One that [isMuffled] has a band in front of it, so is not heard.
  */
-private class Edge(private val from: Vector, to: Vector, val stuff: Stuff = Stuff.PLASTIC, private val keeps: Double = PUCK, private val isThin: Boolean = false) {
+private class Edge(
+    private val from: Vector,
+    to: Vector,
+    private val keeps: Double = PUCK,
+    private val isThin: Boolean = false,
+    val isMuffled: Boolean = false,
+) {
     private val along = to - from
     private val long = along dot along
     private val inward = Vector(-along.y, along.x).to(1.0)
@@ -70,15 +87,54 @@ private class Edge(private val from: Vector, to: Vector, val stuff: Stuff = Stuf
     }
 }
 
+/**
+ * A cushion's rubber band, stretched from one post to the other with the alleys to its left, which a puck may press into as far as the plate
+ * behind it, and is pulled back out by as a band is: harder the deeper it is in, and the nearer a post.
+ */
+private class Band(private val from: Vector, to: Vector) {
+    private val long = (to - from).length
+    private val along = (to - from).to(1.0)
+    private val inward = Vector(-along.y, along.x)
+
+    /** How hard it pulls back a puck whose middle is [at], if that presses it. */
+    fun pull(at: Vector): Double? {
+        val reach = (at - from) dot along
+        val deep = PUCK - ((at - from) dot inward)
+        if (deep <= 0 || reach <= 0 || reach >= long) return null
+        val near = hypot(reach, deep)
+        val far = hypot(long - reach, deep)
+
+        return (TAUT + STRETCHY * (near + far - long)) * (deep / near + deep / far)
+    }
+
+    /** How fast [puck] comes at it. */
+    fun coming(puck: Puck) = -(puck.speed dot inward)
+
+    /** [puck] once it has pulled it back for a step, if it presses it, taking some of how fast it goes into it and along it. */
+    fun pressed(puck: Puck): Puck {
+        val pull = pull(puck.at) ?: return puck
+        val back = puck.speed + inward * ((pull + DAMPING * coming(puck)) * STEP)
+        val out = inward * (back dot inward)
+        val slip = back - out
+
+        return puck.copy(speed = out + slip.to(maxOf(0.0, slip.length - GRIP * pull * STEP)))
+    }
+}
+
 private val Right = Vector(WIDE / 2, LONG)
 private val Tip = Vector(0.0, TIP)
 private val Left = Vector(-WIDE / 2, LONG)
 
+/** How much farther up the alleys each plate is than its band, which run at 45 degrees. */
+private val Back = Vector(0.0, PLATE * sqrt(2.0))
+
+private val bands = listOf(Band(Right, Tip), Band(Tip, Left))
+
 private val surface = listOf(
-    Edge(Vector(WIDE / 2, 0.0), Right),
-    Edge(Right, Tip, Stuff.RUBBER),
-    Edge(Tip, Left, Stuff.RUBBER),
-    Edge(Left, Vector(-WIDE / 2, 0.0)),
+    Edge(Vector(WIDE / 2, 0.0), Right + Back),
+    Edge(Right + Back, Tip + Back, isMuffled = true),
+    Edge(Tip + Back, Left + Back, isMuffled = true),
+    Edge(Left + Back, Vector(-WIDE / 2, 0.0)),
     Edge(Vector(0.0, 0.0), Vector(WIDE / 2, 0.0)),
     Edge(Vector(0.0, 0.0), Vector(0.0, LONG), keeps = RIB + PUCK, isThin = true),
 )
@@ -109,7 +165,7 @@ data class Puck(val dye: Dye, val by: Seat, val at: Vector, val speed: Vector = 
     internal fun dropped(): Puck? = takeIf { !isDown && Alley.isInPit(at) }?.copy(at = Vector(at.x, minOf(at.y, PIT - PUCK)), speed = speed * DROPPED, isDown = true)
 }
 
-/** What a tick of rolling comes to: the pucks, and how often they were heard to hit each other, a cushion, a wall or the rib, and to drop into the pit. */
+/** What a tick of rolling comes to: the pucks, and how often they hit a cushion hard and were heard to hit each other, a wall or the rib, and to drop into the pit. */
 internal class Roll(val pucks: List<Puck>, val clacks: Int, val bumps: Int, val knocks: Int, val drops: Int)
 
 /** These pucks once they have rolled for a tick. */
@@ -134,17 +190,18 @@ internal fun List<Puck>.rolled(): Roll {
             var puck = was.moved(marbles[i])
             if (!moving[i] && !puck.isRolling && puck.at == was.at) continue
 
+            // Before it rolls, which stops one a band barely presses
+            puck = bands.fold(puck) { now, band -> band.pressed(now) }
             puck = puck.rolled(STEP)
             puck.dropped()?.let {
                 puck = it
                 drops++
             }
+            bumps += bands.count { it.pull(was.at) == null && it.pull(puck.at) != null && it.coming(puck) >= LOUD }
             for (edge in if (puck.isDown) pit else surface) {
                 val (that, deep) = edge.into(puck.at) ?: continue
-                val coming = puck.speed dot that
-                if (coming >= LOUD) if (edge.stuff == Stuff.RUBBER) bumps++ else knocks++
-                if (coming > 0) puck = puck.copy(speed = that * coming + (puck.speed - that * coming) * edge.stuff.grip)
-                puck = puck.moved(puck.marble.bounced(that, deep, edge.stuff.give))
+                if (!edge.isMuffled && puck.speed dot that >= LOUD) knocks++
+                puck = puck.moved(puck.marble.bounced(that, deep, GIVES))
             }
             moving[i] = puck.at != was.at
             pucks[i] = puck

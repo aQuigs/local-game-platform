@@ -50,6 +50,21 @@ class ReboundTest : GameContract<ReboundState>(Rebound) {
     }
 
     @Test
+    fun aCushionSpringsBackAPuckPressedIntoItAndHandsBackWhatTheFilmShows() {
+        val along = Vector(-1.0, 1.0).to(1.0)
+        val inward = Vector(-1.0, -1.0).to(1.0)
+        val middle = Vector(Alley.WIDE / 4, Alley.LONG + Alley.WIDE / 4)
+
+        val pressed = listOf(Puck(Dye.RED, ann, middle + inward * (Alley.PUCK - 0.01))).rolled().pucks.single()
+        assertTrue("${pressed.speed}", pressed.speed dot inward > 0.3)
+
+        val coming = Vector(0.0, 1.5)
+        val back = listOf(Puck(Dye.RED, ann, middle + inward * (Alley.PUCK + 0.002), coming)).rolled().pucks.single().speed
+        assertEquals("$back", 0.7, (back dot inward) / -(coming dot inward), 0.1)
+        assertEquals("$back", 0.6, (back dot along) / (coming dot along), 0.1)
+    }
+
+    @Test
     fun aPushStartsWhereItWasLetGo() {
         val atNearRight = Rebound.play(fresh(), ann, push(3_500, from = Move.Shoot.ALONG - 1, behind = Move.Shoot.ALONG - 1)).pucks.single().at
         assertEquals(Alley.WIDE / 2 - Alley.PUCK, atNearRight.x, 1e-9)
