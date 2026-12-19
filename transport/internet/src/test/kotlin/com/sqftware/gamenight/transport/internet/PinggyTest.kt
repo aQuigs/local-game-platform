@@ -3,7 +3,6 @@ package com.sqftware.gamenight.transport.internet
 import com.sqftware.gamenight.platform.HostedTable
 import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.Room
-import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.TestPresence
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.Visits
@@ -104,7 +103,7 @@ class PinggyTest {
     private val room = Room(Countdown, host = "Ann")
     private val internet = DirectInternet(pinggy, freePort())
 
-    private suspend fun <T> open(whileOpen: suspend (String) -> T) = internet.open(Sign("Ann", Countdown.name), address = null, room::serve, whileOpen = whileOpen)
+    private suspend fun <T> open(whileOpen: suspend (String) -> T) = internet.open("Ann", address = null, room::serve, whileOpen = whileOpen)
 
     @After
     fun unplug() = server.stop(true)
@@ -156,7 +155,7 @@ class PinggyTest {
     fun theHostLearnsThatItHungUp() = runBlocking(Dispatchers.Default) {
         val invites = Channel<Invitation>(Channel.UNLIMITED)
 
-        internet.open(Sign("Ann", Countdown.name), address = null, room::serve, onMoved = invites::trySend) {
+        internet.open("Ann", address = null, room::serve, onMoved = invites::trySend) {
             server.stop(true)
             assertEquals(Invitation.Failed, invites.receive())
         }

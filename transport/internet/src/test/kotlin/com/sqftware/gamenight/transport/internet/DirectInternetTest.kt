@@ -45,11 +45,10 @@ class DirectInternetTest {
     private val port = freePort()
     private val internet = DirectInternet(router, port)
     private val room = Room(Countdown, host = "Ann")
-    private val sign = Sign("Ann", Countdown.name)
 
     private fun invited(last: String? = null, test: suspend CoroutineScope.(invite: String) -> Unit) = runBlocking(Dispatchers.Default) {
         withTimeout(60_000) {
-            internet.open(sign, address = null, room::serve, last = last) { invite -> test(invite) }
+            internet.open("Ann", address = null, room::serve, last = last) { invite -> test(invite) }
             coroutineContext.cancelChildren()
         }
     }
@@ -57,7 +56,7 @@ class DirectInternetTest {
     @Test
     fun aGuestWithAnInviteIsSeatedAndToldWhenTheTableEnds() = invited { invite ->
         val table = internet.tableAt("Come play! $invite")!!
-        assertEquals(sign, table.sign)
+        assertEquals(Sign("Ann"), table.sign)
         assertTrue(table.far)
 
         val (bea, visiting) = visit(internet, table, "Bea")
@@ -71,7 +70,7 @@ class DirectInternetTest {
     @Test
     fun oneWhoGotInNoInviteIsShownNothing() = invited { invite ->
         val real = Invite.read(invite)!!
-        val forged = internet.tableAt(Invite(real.door, Invite.newSecret(), sign).code)!!
+        val forged = internet.tableAt(Invite(real.door, Invite.newSecret(), "Ann").code)!!
 
         assertTrue(runCatching { internet.visit(forged) { } }.exceptionOrNull() is OldInviteException)
 
@@ -87,12 +86,12 @@ class DirectInternetTest {
     fun anInviteOpensThePage() = runBlocking(Dispatchers.Default) {
         val withPage = DirectInternet(router, port, page = { get("/") { call.respondText("The page") } })
 
-        withPage.open(sign, address = null, room::serve) { invite -> assertEquals("The page", URI(invite).toURL().readText()) }
+        withPage.open("Ann", address = null, room::serve) { invite -> assertEquals("The page", URI(invite).toURL().readText()) }
     }
 
     @Test
     fun anInviteToATableOpenedByHandLeadsToTheAddressItsOwnerGave() = runBlocking {
-        internet.open(sign, PublicAddress.read("203.0.113.7"), room::serve) { invite -> assertEquals(Door("203.0.113.7", port), Invite.read(invite)!!.door) }
+        internet.open("Ann", PublicAddress.read("203.0.113.7"), room::serve) { invite -> assertEquals(Door("203.0.113.7", port), Invite.read(invite)!!.door) }
     }
 
     @Test
@@ -102,7 +101,7 @@ class DirectInternetTest {
         val moving = DirectInternet(router, port, networks)
 
         withTimeout(60_000) {
-            moving.open(sign, address = null, room::serve, onMoved = invites::trySend) { first ->
+            moving.open("Ann", address = null, room::serve, onMoved = invites::trySend) { first ->
                 val (bea, visiting) = visit(moving, moving.tableAt(first)!!, "Bea")
                 bea.place()
                 room.deal()
@@ -127,7 +126,7 @@ class DirectInternetTest {
 
         suspend fun address() = Invite.read((invites.receive() as Invitation.Open).code)!!.door.host
 
-        DirectInternet(router, port, networks).open(sign, PublicAddress.read("203.0.113.7"), room::serve, onMoved = invites::trySend) {
+        DirectInternet(router, port, networks).open("Ann", PublicAddress.read("203.0.113.7"), room::serve, onMoved = invites::trySend) {
             networks.value = "away"
             assertEquals(Invitation.Opening, invites.receive())
             assertEquals("127.0.0.1", address())

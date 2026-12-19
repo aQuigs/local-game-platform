@@ -18,7 +18,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
@@ -305,15 +304,7 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
     val ballot = place.ballot
     val takeVote = { table.takeVote(Catalog) }
     var isInviting by rememberSaveable { mutableStateOf(false) }
-    val wording = LocalWording.current
-    val resources = LocalResources.current
-    // Someone may sit down while the games are offered
-    val change = { game: Game<*> ->
-        if (!model.change(screen, game)) {
-            val seated = table.seatedIn(game)
-            onTell(resources.getQuantityString(R.plurals.next_too_many, seated, wording.of(game.name), seated))
-        }
-    }
+    val change = { game: Game<*> -> model.change(screen, game) }
 
     LaunchedEffect(link == null) { if (link == null) model.lookForPaused() }
 
@@ -347,7 +338,6 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             Catalog,
             model.favorites,
             model.category,
-            seated = place.players.size,
             onCategory = { model.category = it },
             onPick = change,
             onFavorite = model::favorite,
@@ -375,6 +365,7 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             onVote = model.unlessResuming(takeVote),
             onNight = model.unlessResuming { screen.isPickingGoal = true },
             onDeal = model.unlessResuming(table::deal),
+            onSitOut = table::sitOut,
             onClear = table::clearBoard,
             onClose = model::home,
             onTell = onTell,
@@ -424,7 +415,15 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel, cues: Cues) 
                         if (link == null) {
                             GuestLobby(place, visit.returning, model.favorites, onVote = screen.visited::vote, onLeave = model::home)
                         } else {
-                            val watching = place.watching?.let { stringResource(if (place.isNext) R.string.table_next else R.string.table_no_seat) }
+                            val watching = place.watching?.let {
+                                stringResource(
+                                    when {
+                                        place.sitsOut -> R.string.table_sitting_out
+                                        place.isNext -> R.string.table_next
+                                        else -> R.string.table_no_seat
+                                    },
+                                )
+                            }
                             val role = Role.Guest(place.host, visit.returning, watching, onLeave = model::home)
 
                             TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }, watchers = place.watchers, premoves = model.premoves) { model.notebooks[place.match, it] }
@@ -438,10 +437,10 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel, cues: Cues) 
 
 private fun Place.seated() = players.mapIndexed { index, name -> Player(Seat(index), name, away = Seat(index) in away) }
 
-/** Who of those watching is dealt into the next game, and who has no seat in it. */
+/** Who of those waiting is dealt into the next game, and who has no seat in it. */
 @Composable
 private fun Place.nextForWatchers(): List<String> {
-    val (dealt, left) = watchers.take(free) to watchers.drop(free)
+    val (dealt, left) = waiting.take(free) to waiting.drop(free)
 
     return listOfNotNull(
         dealt.takeIf { it.isNotEmpty() }?.let { pluralStringResource(R.plurals.over_next, it.size, allOf(it)) },

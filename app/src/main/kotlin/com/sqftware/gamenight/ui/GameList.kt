@@ -98,7 +98,7 @@ fun PlayersFilter(playing: Int?, onPlaying: (Int?) -> Unit) {
 
 const val SEARCH_TAG = "search"
 
-/** The [games] to pick from, under [CategoryTabs], or those whose names hold what is searched for. One for which [canPick] is false is grayed out. */
+/** The [games] to pick from, under [CategoryTabs], or those whose names hold what is searched for. */
 @Composable
 fun GameList(
     games: List<Game<*>>,
@@ -107,13 +107,12 @@ fun GameList(
     onCategory: (GameCategory) -> Unit,
     onPick: (Game<*>) -> Unit,
     onFavorite: (Game<*>, Boolean) -> Unit,
-    canPick: (Game<*>) -> Boolean = { true },
 ) {
     val wording = LocalWording.current
     // What a star is for is said over the first game the list opens on alone
     val tipped = remember { games.firstOrNull { it.category == category }?.name }
     val tile: @Composable (Game<*>, Modifier) -> Unit = { game, modifier ->
-        Card(onClick = { onPick(game) }, modifier, enabled = canPick(game)) {
+        Card(onClick = { onPick(game) }, modifier) {
             GameFace(game.name, playersOf(game.players)) {
                 // Nearer the corner than a button's margin leaves it, or it would lie over the picture
                 val corner = Modifier.align(Alignment.TopEnd).offset(8.dp, (-8).dp)

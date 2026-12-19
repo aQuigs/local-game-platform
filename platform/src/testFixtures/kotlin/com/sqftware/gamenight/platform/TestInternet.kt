@@ -13,10 +13,10 @@ class TestInternet : Internet {
     @Volatile
     var shut: Invitation? = null
 
-    override suspend fun <T> open(sign: Sign, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit, last: String?, whileOpen: suspend (invite: String) -> T): T {
+    override suspend fun <T> open(host: String, address: PublicAddress?, serve: suspend (Connection) -> Unit, onMoved: (Invitation) -> Unit, last: String?, whileOpen: suspend (invite: String) -> T): T {
         shut?.takeIf { address == null }?.let { throw NoWayInException(it) }
 
-        return tables.open(MutableStateFlow(sign), serve) { typed -> whileOpen(INVITE + typed.value.single()) }
+        return tables.open(MutableStateFlow(Sign(host)), serve) { typed -> whileOpen(INVITE + typed.value.single()) }
     }
 
     override fun tableAt(typed: String): OpenTable? = if (INVITE in typed) tables.tableAt(typed.substringAfter(INVITE).substringBefore(PASS))?.copy(far = true, pass = typed.substringAfter(PASS, "").ifEmpty { null }) else null

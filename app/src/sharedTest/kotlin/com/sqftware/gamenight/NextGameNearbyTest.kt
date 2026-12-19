@@ -1,6 +1,5 @@
 package com.sqftware.gamenight
 
-import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -40,7 +39,9 @@ class NextGameNearbyTest : PhonesNearby() {
 
         tap("Change game")
         awaitText("Speed")
-        // Only games for the two at the table, until the host says otherwise
+        // Every game, since the host can have anyone sit out, until the host says how many play
+        compose.onNodeWithText("Bridge").assertExists()
+        tap("2")
         compose.onNodeWithText("Bridge").assertDoesNotExist()
         shoot("change-game")
         tap("Shithead")
@@ -80,21 +81,26 @@ class NextGameNearbyTest : PhonesNearby() {
     }
 
     @Test
-    fun aGameTooSmallForTheTableCannotBeChangedTo() {
+    fun aGameForFewerThanAreAtTheTableIsPlayedByThoseTheHostChecks() {
         show(phone("Ann"))
         hostByTouch()
-        phone("Bea").joins()
-        phone("Cy").joins()
+        val bea = phone("Bea").also { it.joins() }
+        val cy = phone("Cy").also { it.joins() }
         awaitText("Cy")
 
         tap("Change game")
-        compose.onNodeWithText("Speed").assertDoesNotExist()
-        // Games for fewer show once the host lets go of the filter for those seated
-        tap("3")
+        tap("Speed")
+        awaitText("Speed takes 2 players. Uncheck someone to seat Cy, or change game.")
+        shoot("sit-out-waiting")
 
-        compose.onNodeWithText("The grayed-out games take fewer than your 3 players.").assertExists()
-        compose.onNodeWithText("Speed").performScrollTo().assertIsNotEnabled()
-        compose.onNodeWithText("Hearts").performScrollTo().assertIsEnabled()
+        tap("Bea")
+        await("Cy to take Bea's seat") { cy.visit().place?.players == listOf("Ann", "Cy") }
+        await("Bea to hear of sitting out") { bea.visit().place?.sitsOut == true }
+        shoot("sit-out-chosen")
+
+        tap("Deal")
+        await("Bea to watch Speed") { bea.link() != null }
+        assertEquals(listOf("Ann", "Cy"), bea.visit().place?.players)
     }
 
     @Test
