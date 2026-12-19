@@ -270,6 +270,9 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
 
     /** A track of colored spaces from Start to Finish, with bare table under it for the die. */
     BALDERDASH(120, 60, isFramed = false, abreast = 8),
+
+    /** The sea around an island of hexes, with its harbors printed on it, and bare table under it for the bank, the dice and the cards that are won. */
+    CATAN(180, 232, isFramed = false),
 }
 
 /** Where something lies on a picture of a board, which shows through. */

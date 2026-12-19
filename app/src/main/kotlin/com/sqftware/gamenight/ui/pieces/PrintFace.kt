@@ -24,6 +24,9 @@ private val sheets = mapOf(
     Deck.NOISE to R.drawable.noise,
     Deck.PACE to R.drawable.pace,
     Deck.CANDY to R.drawable.candy,
+    // Part B: Catan's own sheets
+    Deck.RESOURCE to R.drawable.candy,
+    Deck.DEVELOPMENT to R.drawable.candy,
 ).mapValues { (deck, id) -> PictureSheet(id, columns = Print.sheets.getValue(deck).size + 1, rows = 1, room = 1f) }
 
 /** The whole of a card of [deck], or with no [print] its back. */
