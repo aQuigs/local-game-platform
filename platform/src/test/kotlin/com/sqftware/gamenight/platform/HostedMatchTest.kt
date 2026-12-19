@@ -150,19 +150,22 @@ class HostedMatchTest {
     }
 
     @Test
-    fun whatHappensByItselfIsToldHowLongAfterTheVersionBeforeIt() = runBlocking {
+    fun whatHappensByItselfOrThatNobodyCanActOnIsToldWhenItWasMade() = runBlocking {
         val clock = TestTimeSource()
         val due = ArrayDeque<() -> Unit>()
         val hosted = HostedMatch(Match.start(falling, players = 2, Rules.DEFAULT.with(Countdown.startOption, 5), seed = 0), clock, pace = { _, next -> due += next })
         val (first, second) = hosted.links
+        suspend fun made() = hosted.madeAt(second.snapshots.first())
 
+        assertNull("dealt", made())
         clock += 300.milliseconds
+        val moved = clock.markNow()
         first.take(1, seen = 0)
-        assertNull("a move is shown as soon as it gets anywhere", hosted.pacing(second.snapshots.first()))
-
-        clock += 700.milliseconds
+        assertEquals("a move that something follows by itself", moved, made())
         due.removeFirst()()
-        assertEquals(700.milliseconds, hosted.pacing(second.snapshots.first()))
+        assertNotNull("what follows", made())
+        second.take(2, seen = 2)
+        assertNull("a move that a seat can act after", made())
     }
 
     @Test
