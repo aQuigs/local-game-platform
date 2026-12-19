@@ -298,8 +298,11 @@ internal class HostedMatch(
                 playing.timerSince != match.timerSince -> Unit
                 // What was made in time may be as long on its way, and then as long held
                 playing.isRace && playing.isDeadline && !isLate -> goOnAfter(LONGEST_WAIT * 2) { end(isLate = true) }
-                // One that started it has had all of it already, since its next move takes as long to get here
-                playing.isDeadline && !isLate -> afterHearing(Overdue(match.timerSince, shown[match.timerSince] + lasts, playing.able - setOfNotNull(starter)), Moment(match.timerSince, lasts.inWholeMilliseconds)) { end(isLate = true) }
+                // As long after it started as it ran out here, which a pace that hurries it may make sooner. One that started it has had all
+                // of it already, since its next move takes as long to get here
+                playing.isDeadline && !isLate -> time.markNow().let { now ->
+                    afterHearing(Overdue(match.timerSince, now, playing.able - setOfNotNull(starter)), Moment(match.timerSince, (now - shown[match.timerSince]).inWholeMilliseconds)) { end(isLate = true) }
+                }
                 else -> take(Step.TimeUp)
             }
         }
