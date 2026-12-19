@@ -214,11 +214,11 @@ private class IceDrawing(scope: DrawScope, private val pictures: Map<PictureShee
 
     /**
      * From the back to the front: the frame behind the ice, the blocks on the table and then those in the ice, far rows first and in each from its
-     * ends inward, as the eye is over the middle, the figure in the slot of the big one, leaning as that does, the near side of the frame, and a mallet with
-     * its foot so [high].
+     * ends inward, as the eye is over the middle, the big one with the nearer of its rows, and the figure in its slot, leaning as it does, then the near
+     * side of the frame, and a mallet with its foot so [high].
      */
     fun draw(tray: IceTray, blocks: List<Floe>, aimed: Int?, high: Float?) {
-        val inOrder = blocks.withIndex().sortedWith(compareBy({ it.value.top.z > -FLOOR }, { -it.value.top.y }, { -abs(it.value.top.x - Eye.x) }))
+        val inOrder = blocks.withIndex().sortedWith(compareBy({ it.value.top.z > -FLOOR }, { it.value.half - it.value.top.y }, { -abs(it.value.top.x - Eye.x) }))
 
         put(frames, Picture)
         for ((index, block) in inOrder) {
