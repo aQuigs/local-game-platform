@@ -47,13 +47,14 @@ private val BETWEEN_STROKES = 60.milliseconds
  * same each time the device comes back to it. [look] is how the host likes the table to look, in words only screens know.
  * [ballot] is what can be voted for while the table votes on its next game: games for as many as the host says, if they say. [watchers] are those here without a seat, in the order they are to
  * be seated, and the game on the table takes [free] more. A device with no [seat] is [watching] from that place in their line. [out] are those
- * of them whom the host has sit out, who take no seat until the host says or the game changes.
+ * of them whom the host has sit out, who take no seat until the host says or the game changes. [links] are to the seats played on the device,
+ * none between games: its own, or on the host's, every seat of a game that is [played there][com.sqftware.gamenight.table.Game.isPlayedOnTheHost].
  */
 data class Place(
     val game: String,
     val players: List<String>,
     val seat: Seat?,
-    val link: SeatLink?,
+    val links: List<SeatLink>,
     val away: Set<Seat>,
     val guide: Guide,
     val standings: List<Standing> = emptyList(),
@@ -68,6 +69,9 @@ data class Place(
     val out: Set<String> = emptySet(),
 ) {
     val host get() = players.first()
+
+    /** To its own seat. */
+    val link get() = links.firstOrNull { it.seat == seat }
 
     val me get() = seat?.let { players[it.index] } ?: watchers[checkNotNull(watching)]
 
@@ -212,7 +216,8 @@ class Room(
         /** Those who sit out are still at the table, and so are those waiting for a seat. */
         val tonight get() = night.among(names + inLine.map { it.name })
 
-        val away get() = members.indices.filterNot { members[it].here }.map(::Seat).toSet()
+        /** Never a seat played on the host, which no line holds up. */
+        val away get() = if (game.isPlayedOnTheHost) emptySet() else members.indices.filterNot { members[it].here }.map(::Seat).toSet()
 
         /** Those here whose app cannot show the game, and those in line who cannot watch it or would be more watching than may. */
         val turnedAway get() = ((members + inLine).filterNot { it.canShow(game) } + inLine.filterNot { it.canWatch } + inLine.drop(MOST_WATCHERS)).distinct()
@@ -228,6 +233,9 @@ class Room(
         }
 
         fun seatOf(line: Line) = members.indexOfFirst { it.line === line }
+
+        /** The seat whose moves come in on [line]: none of a game played on the host, which its guests only watch. */
+        fun playedBy(line: Line) = seatOf(line).takeIf { it >= 0 && !game.isPlayedOnTheHost }?.let(::Seat)
 
         /** Whoever is on [line], with a seat or without. */
         fun memberOn(line: Line) = (members + watchers).firstOrNull { it.line === line }
@@ -291,7 +299,7 @@ class Room(
     /** Where the host's own player stands. */
     val place: Flow<Place> = seating.map { now ->
         Place(
-            now.game.name, now.names, Seat(0), now.dealt?.match?.links?.first(), now.away, now.guide, now.tonight.standings, now.dealt?.live?.kept?.id, now.look, now.ballot, now.night.goal,
+            now.game.name, now.names, Seat(0), now.dealt?.match?.links?.let { if (now.game.isPlayedOnTheHost) it else it.take(1) }.orEmpty(), now.away, now.guide, now.tonight.standings, now.dealt?.live?.kept?.id, now.look, now.ballot, now.night.goal,
             now.inLine.map { it.name }, now.free, ballotFor = now.ballotFor.takeIf { now.voting != null }, out = now.out,
         )
     }.distinctUntilChanged()
@@ -588,7 +596,7 @@ class Room(
                 )
                 line.connection.send(seated.written())
                 now.dealt?.run {
-                    val link = if (watching == null) match.links[seat] else match.watching
+                    val link = now.playedBy(line)?.let { match.links[it.index] } ?: match.watching
 
                     coroutineScope {
                         launch { relayDrawings(line, link) }
@@ -629,10 +637,10 @@ class Room(
     private fun inMatch(line: Line, number: Int, act: HostedMatch.(Seat) -> Unit) {
         val now = seating.value
         val match = now.dealt?.takeIf { it.number == number }?.match
-        val seat = now.seatOf(line)
+        val seat = now.playedBy(line)
 
-        if (match != null && seat >= 0) {
-            match.act(Seat(seat))
+        if (match != null && seat != null) {
+            match.act(seat)
         }
     }
 

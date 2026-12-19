@@ -289,7 +289,7 @@ private fun Hosted(screen: Screen.Hosting, model: GameNightModel, cues: Cues, on
     val needNewLink = stringResource(R.string.invite_moved)
     LaunchedEffect(Unit) {
         // The lobby has no menu, and its invite is in plain sight
-        screen.table.stranded.collect { if (screen.table.place.first().link != null) onTell(needNewLink) }
+        screen.table.stranded.collect { if (screen.table.place.first().links.isNotEmpty()) onTell(needNewLink) }
     }
 
     val place = screen.table.place.collectAsState(initial = null).value ?: return
@@ -300,20 +300,20 @@ private fun Hosted(screen: Screen.Hosting, model: GameNightModel, cues: Cues, on
 @Composable
 private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, cues: Cues, onTell: (String) -> Unit) {
     val table = screen.table
-    val link = place.link
+    val links = place.links
     val ballot = place.ballot
     val takeVote = { table.takeVote(Catalog) }
     var isInviting by rememberSaveable { mutableStateOf(false) }
     val change = { game: Game<*> -> model.change(screen, game) }
 
-    LaunchedEffect(link == null) { if (link == null) model.lookForPaused() }
+    LaunchedEffect(links.isEmpty()) { if (links.isEmpty()) model.lookForPaused() }
 
     when {
-        link != null -> {
+        links.isNotEmpty() -> {
             val role = Role.Host(onInvite = { isInviting = true }, onPlayAgain = table::deal, onPause = table::pause, onEnd = table::gather, onVote = takeVote, onGoOn = table::goOnWithout, next = place.nextForWatchers())
 
             WithSettings(model, cues) {
-                TableScreen(place.seated(), listOf(link), role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }, watchers = place.watchers, premoves = model.premoves) { model.notebooks[place.match, it] }
+                TableScreen(place.seated(), links, role, place.game, place.guide, model.handOrders, told = model.told.notices, scores = { place.goal?.let { NightScores(it, place.standings) } }, watchers = place.watchers, premoves = model.premoves) { model.notebooks[place.match, it] }
             }
             if (isInviting) {
                 val ways = waysIn(screen, model)

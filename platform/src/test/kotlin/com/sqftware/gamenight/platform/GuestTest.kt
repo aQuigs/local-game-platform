@@ -47,7 +47,7 @@ class GuestTest {
     private val laying = Move.Play(hand, listOf(0), heap)
 
     private fun place(players: List<String>, seat: Seat, match: String? = "k 1") =
-        Place("Countdown", players, seat, link = null, away = emptySet(), Guide(), match = match)
+        Place("Countdown", players, seat, links = emptyList(), away = emptySet(), Guide(), match = match)
 
     private fun TestScope.visiting(): Job = backgroundScope.launch { guest.join(lines.second, "Bea") }
 

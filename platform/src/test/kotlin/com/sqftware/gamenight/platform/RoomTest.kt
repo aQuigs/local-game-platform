@@ -64,7 +64,7 @@ class RoomTest {
     }
 
     private fun place(players: List<String>, seat: Seat?, link: SeatLink? = null, match: String? = null, watchers: List<String> = emptyList()) =
-        Place(Countdown.name, players, seat, link, away = emptySet(), Countdown.guide(Rules.DEFAULT), match = match, watchers = watchers, free = Countdown.players.last - players.size)
+        Place(Countdown.name, players, seat, listOfNotNull(link), away = emptySet(), Countdown.guide(Rules.DEFAULT), match = match, watchers = watchers, free = Countdown.players.last - players.size)
 
     /** The number guests are told the game on the table has. */
     private suspend fun dealt() = room.place.first().match.hashCode()
@@ -1100,5 +1100,27 @@ class RoomTest {
         takeTurns(room.hostLink(), bea.link())
         assertTrue(room.deal())
         assertEquals(listOf("Ann", "Bea", "Dee"), room.place.first { it.players.size == 3 }.players)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun theHostHoldsEverySeatOfAGamePlayedOnItsScreenWhileAGuestOnlyWatchesItsOwn() = runTest {
+        val onTheHost = object : Game<Countdown.State> by Countdown {
+            override val isPlayedOnTheHost = true
+        }
+        // Bea's turn first
+        val room = Room(onTheHost, host = "Ann", seeds = { 1 })
+        val bea = backgroundScope.join(room, "Bea").also { it.place() }
+        room.deal()
+        val beas = bea.link()
+        val links = room.place.first { it.links.isNotEmpty() }.links
+
+        beas.take(1, seen = 0)
+        runCurrent()
+        links[1].take(2, seen = 0)
+
+        assertEquals(listOf(Seat(0), Seat(1)), links.map { it.seat })
+        assertEquals("made on the host alone", 8, links[1].snapshots.first().left)
+        assertEquals(emptyList<Move>(), beas.showing(8).moves)
     }
 }

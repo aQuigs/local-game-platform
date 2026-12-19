@@ -36,7 +36,7 @@ class PlayerStatsTest {
 
     /** Puts this device in seat 1 of the game called [match]. */
     private fun TestScope.sitAt(match: String, outcome: Outcome? = won, game: String = "War") = link(outcome).also {
-        places.value = Place(game, listOf("Ann", "Bea"), Seat(1), it, away = emptySet(), Guide(), match = match)
+        places.value = Place(game, listOf("Ann", "Bea"), Seat(1), listOf(it), away = emptySet(), Guide(), match = match)
         runCurrent()
     }
 

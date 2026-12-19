@@ -120,6 +120,7 @@ export class Offer {
         [this.press] = kind('press');
         [this.shoot] = kind('shoot');
         [this.tilt] = kind('tilt');
+        this.spots = kind('touch');
         const typed = this.write && isOf(this.write, chosen) ? chosen : this.write;
         this.typed = typed && { ...typed, text: typed.text ?? '' };
         const written = typed && { ...this.typed, text: this.typed.text.trimEnd() };

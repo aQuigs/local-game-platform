@@ -354,7 +354,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
                 // An older host numbers the games at its own table alone, and a key is to one seat at one table
                 val match = message.match?.let { "${message.key} $it" }
                 val place = Place(
-                    message.game.shown(LONGEST_GAME_NAME), players, seat, link, message.away, message.guide.shown(), message.standings.shown(), match, message.look, message.ballot?.shown(), message.goal,
+                    message.game.shown(LONGEST_GAME_NAME), players, seat, listOfNotNull(link), message.away, message.guide.shown(), message.standings.shown(), match, message.look, message.ballot?.shown(), message.goal,
                     message.watchers.map { it.shown() }, message.free, watching, out = message.out.map { it.shown() }.toSet(),
                 )
                 standing.value = Visit(place, message.key)
@@ -371,7 +371,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
                     showing.show(message.snapshot())
                 } else {
                     link = Link(message.match, place.seat, message.snapshot())
-                    standing.update { it.copy(place = place.copy(link = link)) }
+                    standing.update { it.copy(place = place.copy(links = listOfNotNull(link))) }
                 }
             }
 
