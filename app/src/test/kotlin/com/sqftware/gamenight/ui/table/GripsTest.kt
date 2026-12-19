@@ -31,14 +31,13 @@ class GripsTest {
         Mat(List(Mat.DOTS) { dot -> held.toMap()[dot] }, turn, call, degrees = 0)
 
     /** What every seat may make on [mat]: the dots of its color that are free for the seat whose turn it is, and letting go of any of its own but that one. */
-    private fun offered(mat: Mat, isCalled: Boolean = true): Map<Seat, List<Move>> = listOf(ann, bea).associateWith { seat ->
-        val called = Fingertip(mat.turn, mat.call.finger)
+    private fun live(mat: Mat, isCalled: Boolean): Map<Seat, List<Move>> = listOf(ann, bea).associateWith { seat ->
         val downs = if (isCalled && seat == mat.turn) mat.held.indices.filter { Mat.colorOf(it) == mat.call.dye && mat.held[it] == null }.map { Move.Touch(board, it) } else emptyList()
-        val lifts = mat.held.indices.filter { mat.held[it]?.seat == seat && (!isCalled || mat.held[it] != called) }.map { Move.Touch(board, it, isDown = false) }
+        val lifts = mat.held.indices.filter { mat.held[it]?.seat == seat && (!isCalled || mat.held[it] != mat.called) }.map { Move.Touch(board, it, isDown = false) }
         downs + lifts
     }
 
-    private fun moves(mat: Mat, now: Long, isCalled: Boolean = true) = offered(mat, isCalled).let { grips.moves(mat, it, it, now) }
+    private fun moves(mat: Mat, now: Long, isCalled: Boolean = true) = grips.moves(mat, isCalled, live(mat, isCalled), now)
 
     private val green = 3
     private val otherGreen = 7
@@ -54,13 +53,34 @@ class GripsTest {
     }
 
     @Test
-    fun aPointerAlreadyDownWhenTheCallCameCountsForNothing() {
-        val spinning = mat()
-        moves(spinning, now = 0, isCalled = false)
+    fun aFingerPutDownAsTheArrowSpinsCountsOnceTheCallStands() {
+        val mat = mat()
+        moves(mat, now = 0, isCalled = false)
         grips.down(1, on(green), now = 5)
-        moves(spinning, now = 5, isCalled = false)
+
+        assertEquals(emptyList<Any>(), moves(mat, now = 5, isCalled = false))
+        assertEquals(listOf(ann to Move.Touch(board, green)), moves(mat, now = 10))
+    }
+
+    @Test
+    fun aPointerAlreadyDownBeforeTheArrowWasSpunCountsForNothing() {
+        grips.down(1, on(green), now = 0)
+        moves(mat(), now = 5, isCalled = false)
 
         assertEquals(emptyList<Any>(), moves(mat(), now = 10))
+    }
+
+    @Test
+    fun aMoveIsMadeAgainOnceWhatCanBeMadeChangesSinceItMayHaveBeenTooLate() {
+        val mat = mat(0 to Fingertip(bea, Finger.PINKY))
+        moves(mat, now = 0, isCalled = false)
+        grips.down(1, on(0), now = 0)
+        moves(mat, now = 0, isCalled = false)
+        grips.up(listOf(1), now = 10)
+        val lift = listOf(bea to Move.Touch(board, 0, isDown = false))
+
+        assertEquals(lift, moves(mat, now = 10, isCalled = false))
+        assertEquals(lift, moves(mat, now = 20))
     }
 
     @Test

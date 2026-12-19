@@ -14,6 +14,8 @@ enum class Finger { INDEX, MIDDLE, RING, PINKY }
 @Serializable
 @SerialName("mat")
 data class Mat(val held: List<Fingertip?>, val turn: Seat, val call: Call, val degrees: Int) : Piece {
+    val called get() = Fingertip(turn, call.finger)
+
     @Serializable
     data class Fingertip(val seat: Seat, val finger: Finger)
 

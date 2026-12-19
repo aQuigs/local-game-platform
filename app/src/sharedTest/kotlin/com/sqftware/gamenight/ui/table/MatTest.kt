@@ -1,13 +1,13 @@
 package com.sqftware.gamenight.ui.table
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Dye
@@ -22,6 +22,9 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Timer
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -46,18 +49,17 @@ class MatTest {
                 TableView(listOf(PileView(board, "Twister mat", PileLayout.STACK, listOf(mat), kind = PieceKind.MAT, rolls = listOf(3)))),
                 listOf(SeatUi(ann, "Ann", toAct = false, here = here), SeatUi(bea, "Bea", toAct = true, here = here)),
                 if (here) mapOf(bea to greens.map { Move.Touch(board, it) }, ann to listOf(Move.Touch(board, annsIndex, isDown = false))) else emptyMap(),
+                timer = Timer(10.seconds, TimeSource.Monotonic.markNow() + 9.seconds),
             ),
             onMove = { seat, move -> played += seat to move },
         )
     }
 
-    /** Where [spot] is drawn, between the ends of the mat, with the first seat's at the foot. */
+    /** Where [spot] is drawn, between the ends of the mat. */
     private fun TouchInjectionScope.dot(spot: Int): Offset {
-        val end = 96.dp.toPx()
-        val across = width / Mat.ACROSS.toFloat()
-        val down = (height - 2 * end) / Mat.ROWS
+        val end = MatEnd.toPx()
 
-        return Offset(across * (spot % Mat.ACROSS + 0.5f), height - end - down * (spot / Mat.ACROSS + 0.5f))
+        return DotsOf { Size(width.toFloat(), height - 2 * end) }.center(spot) + Offset(0f, end)
     }
 
     @Test

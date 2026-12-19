@@ -29,8 +29,8 @@ import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/** A little longer than the arrow takes to come to rest on a screen, and how long a player then has to land the finger called. */
-private val SPIN = 1500.milliseconds
+/** As long as the arrow takes to come to rest on a screen, which shows the call only then, and how long a player then has to land the finger called. */
+private val SPIN = 1200.milliseconds
 private val CALL = 10.seconds
 
 /** The fingers whose quarters of the spinner follow one another clockwise from straight up, and the colors around each quarter, clockwise too. */
@@ -41,10 +41,7 @@ private val AROUND = listOf(Dye.RED, Dye.GREEN, Dye.YELLOW, Dye.BLUE)
 private const val OFF = 7
 
 /** The [mat] after so many [spins], while its arrow [isSpinning] still, and once someone is [out], who let go unless they [ranOutOfTime]. */
-data class TwisterState(val mat: Mat, val spins: Int, val isSpinning: Boolean, val seed: Long, val out: Seat? = null, val ranOutOfTime: Boolean = false) {
-    /** The finger called, once the arrow has come to rest. */
-    val called: Fingertip? get() = Fingertip(mat.turn, mat.call.finger).takeUnless { isSpinning }
-}
+data class TwisterState(val mat: Mat, val spins: Int, val isSpinning: Boolean, val seed: Long, val out: Seat? = null, val ranOutOfTime: Boolean = false)
 
 /** The dots of [dye] that no finger is on. */
 internal fun List<Fingertip?>.free(dye: Dye): List<Int> = indices.filter { Mat.colorOf(it) == dye && this[it] == null }
@@ -86,7 +83,7 @@ object Twister : Game<TwisterState> {
     override fun start(players: Int, rules: Rules, seed: Long) = TwisterState(spin(List(Mat.DOTS) { null }, Seat(0), seed, spins = 1), spins = 1, isSpinning = true, seed)
 
     override fun choices(state: TwisterState, seat: Seat): List<Choice<TwisterState>> = with(state) {
-        val called = called?.takeIf { it.seat == seat }
+        val called = mat.called.takeIf { !isSpinning && it.seat == seat }
         val downs = if (called == null) emptyList() else mat.held.free(mat.call.dye).map { dot -> Move.Touch(board, dot).then { landed(called, dot) } }
         val lifts = mat.held.indices.filter { mat.held[it]?.seat == seat && mat.held[it] != called }.map { dot ->
             Move.Touch(board, dot, isDown = false).then { copy(mat = mat.copy(held = mat.held.toMutableList().also { it[dot] = null }), out = seat) }
@@ -120,7 +117,7 @@ object Twister : Game<TwisterState> {
     private fun TwisterState.said(): Notice? = when {
         out != null -> Notice(if (ranOutOfTime) "ran out of time" else "let go!", out)
         isSpinning -> null
-        else -> Notice("${mat.turn.named}: ${mat.call.finger.name.lowercase()}, ${mat.call.dye.name.lowercase()}")
+        else -> Notice("${mat.turn.named}: ${mat.call.finger.name.lowercase()}, ${mat.call.dye.word}")
     }
 
     override fun outcome(state: TwisterState) = state.out?.let { wonBy(setOf(it.other)) }

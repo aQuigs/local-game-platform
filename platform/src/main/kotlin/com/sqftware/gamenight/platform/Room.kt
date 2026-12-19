@@ -70,8 +70,8 @@ data class Place(
 ) {
     val host get() = players.first()
 
-    /** To its own seat, or the first of them. */
-    val link get() = links.firstOrNull()
+    /** To its own seat. */
+    val link get() = links.firstOrNull { it.seat == seat }
 
     val me get() = seat?.let { players[it.index] } ?: watchers[checkNotNull(watching)]
 
@@ -233,6 +233,9 @@ class Room(
         }
 
         fun seatOf(line: Line) = members.indexOfFirst { it.line === line }
+
+        /** The seat whose moves come in on [line]: none of a game played on the host, which its guests only watch. */
+        fun playedBy(line: Line) = seatOf(line).takeIf { it >= 0 && !game.isPlayedOnTheHost }?.let(::Seat)
 
         /** Whoever is on [line], with a seat or without. */
         fun memberOn(line: Line) = (members + watchers).firstOrNull { it.line === line }
@@ -593,8 +596,7 @@ class Room(
                 )
                 line.connection.send(seated.written())
                 now.dealt?.run {
-                    // A seat played on the host is watched from its player's own phone
-                    val link = if (watching == null && !now.game.isPlayedOnTheHost) match.links[seat] else match.watching
+                    val link = now.playedBy(line)?.let { match.links[it.index] } ?: match.watching
 
                     coroutineScope {
                         launch { relayDrawings(line, link) }
@@ -631,14 +633,14 @@ class Room(
         }
     }
 
-    // What is for another match or is not legal changes nothing: the snapshots say what is true. Nor does anything from a seat played on the host
+    // What is for another match or is not legal changes nothing: the snapshots say what is true
     private fun inMatch(line: Line, number: Int, act: HostedMatch.(Seat) -> Unit) {
         val now = seating.value
         val match = now.dealt?.takeIf { it.number == number }?.match
-        val seat = now.seatOf(line)
+        val seat = now.playedBy(line)
 
-        if (match != null && seat >= 0 && !now.game.isPlayedOnTheHost) {
-            match.act(Seat(seat))
+        if (match != null && seat != null) {
+            match.act(seat)
         }
     }
 
