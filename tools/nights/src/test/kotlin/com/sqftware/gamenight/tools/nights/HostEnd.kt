@@ -156,7 +156,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
 
     private companion object {
         /** What the games call the piles only their owners see, if anyone, or everyone in a game with no hands, once they are laid out in a row or once it is over. */
-        val OWN = setOf("hand", "passed", "character", "crib", "role", "tiles", "title", "buried", "out")
+        val OWN = setOf("hand", "passed", "character", "crib", "role", "tiles", "title", "buried", "out", "held")
 
         /** What the games call the piles whose top card everyone sees, and no other. */
         val TOPPED = setOf("stockpile")
