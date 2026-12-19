@@ -95,9 +95,6 @@ private val FILES = mapOf(
 
 private val PICTURES = listOf("agents", "alley", "alleyparts", "arrow", "baccaratadded", "balderdashlogo", "blocks", "boobytrap", "cars", "catseyes", "cliff", "climber", "crapsadded", "crossings13", "crossings19", "crossings9", "desk", "deskfinger", "deskgoal", "deskhands", "dial", "dimples", "field", "goldballs", "headshots", "hippos", "kerplunk", "mahjong", "maze", "mazeballs", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "plinko", "plinkochip", "pond", "popdie", "popdome", "pouch", "ringmarbles", "roulettebowl", "roulettewheel", "roulettewheelsingle", "sleeper", "sleeperbutton", "sleeperup", "soldiers", "springbar", "springcoil", "springdiscs", "springtray", "tallblocks", "thumbprint", "towerbase", "towerdrum", "towerout", "towerrise", "towertop", "tubebase", "tubeblue", "tubepurple", "tubeyellow", "wheel", "yard", "yardparts") + (PrintedBoard.entries - PrintedBoard.STUDIO + Print.sheets.keys + TokenSheet.entries).map { it.name.lowercase() }
 
-// Part B: Catan's own pictures
-private val STAND_INS = mapOf("catan" to "candyland", "resource" to "candy", "development" to "candy", "catantiles" to "makutasections", "catantokens" to "makutatokens")
-
 private val FONTS = listOf("jost.ttf", "chonburi.ttf")
 
 private val RECORDINGS = listOf("chips", "clack", "balls").flatMap { name -> (1..6).map { "${name}_$it.ogg" } } + listOf("tile", "chomp").flatMap { name -> (1..4).map { "${name}_$it.ogg" } } +
@@ -138,7 +135,7 @@ fun Route.page(browsers: Browsers) {
 
     FILES.forEach { (file, type) -> send(file, type) }
     send("/recordings", ContentType.Application.OctetStream, ::recordings)
-    PICTURES.forEach { picture -> send("/$picture.webp", ContentType.Image.WEBP) { resource("browser/${STAND_INS[picture] ?: picture}.webp").readBytes() } }
+    PICTURES.forEach { send("$it.webp", ContentType.Image.WEBP) }
     FONTS.forEach { send(it, ContentType.Font.Ttf) }
     send("/pictures.svg", ContentType.Image.SVG) { browsers.pictures.toByteArray() }
     WRITTEN.forEach { (file, text) -> send("/$file", ContentType.Text.JavaScript) { text.encodeToByteArray() } }

@@ -68,6 +68,9 @@ fun Side.other(end: Corner): Corner = (ends - end).single()
 private val PRINTED: Map<Side, Resource?> = listOf(0 to 5, 1 to 0, 6 to 0, 11 to 1, 15 to 2, 17 to 2, 16 to 3, 12 to 4, 3 to 4)
     .map { (hex, side) -> land[hex].sides[side] }.zip(listOf(null, GRAIN, ORE, null, WOOL, null, null, BRICK, LUMBER)).toMap()
 
+/** The sides of the coast that the frame has a harbor printed by, clockwise from the top left. */
+internal val harborSides: List<Side> = PRINTED.keys.toList()
+
 private const val BEGINNER = "m10 p2 f9 g12 h6 p4 h10 g9 f11 d f3 m8 f8 m3 g4 p5 h5 g6 p11"
 
 /** The number tokens by their letters from A to R. */

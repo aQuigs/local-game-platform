@@ -77,7 +77,7 @@ val POINT_CARDS = setOf(Print.LIBRARY, Print.MARKET, Print.CHAPEL, Print.GREAT_H
 val DEVELOPMENT_CARDS = List(14) { Print.KNIGHT } + listOf(Print.ROAD_BUILDING, Print.YEAR_OF_PLENTY, Print.MONOPOLY).flatMap { listOf(it, it) } + POINT_CARDS
 
 /** The colors of the pieces of each seat in turn: three players leave out red. */
-private val COLORS = listOf(Dye.RED, Dye.BLUE, Dye.WHITE, Dye.ORANGE)
+internal val COLORS = listOf(Dye.RED, Dye.BLUE, Dye.WHITE, Dye.ORANGE)
 
 data class CatanState(
     val island: Island,

@@ -21,27 +21,37 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.bare
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private enum class Picture {
-    TWO, THREE, FOUR, FIVE, SIX, EIGHT, NINE, TEN, ELEVEN, TWELVE,
-    ROBBER,
-    ANY_HARBOR, BRICK_HARBOR, LUMBER_HARBOR, WOOL_HARBOR, GRAIN_HARBOR, ORE_HARBOR,
-    RED_ROAD, RED_SETTLEMENT, RED_CITY,
-    BLUE_ROAD, BLUE_SETTLEMENT, BLUE_CITY,
-    WHITE_ROAD, WHITE_SETTLEMENT, WHITE_CITY,
-    ORANGE_ROAD, ORANGE_SETTLEMENT, ORANGE_CITY,
-}
+// Where each kind starts on the token sheet, after the numbers
+private const val ROBBER = 10
+private const val HARBORS = 11
+private const val PIECES = 23
 
-private fun token(picture: Picture, name: String, turn: Int = 0) = Token(TokenSheet.CATANTOKENS.picture(picture.ordinal), name, turn)
+private fun token(picture: Int, name: String, turn: Int = 0) = Token(TokenSheet.CATANTOKENS.picture(picture), name, turn)
 
-private fun numbered(number: Int) = token(Picture.entries[(2..12).filter { it != 7 }.indexOf(number)], "$number")
+private fun numbered(number: Int) = token((2..12).filter { it != 7 }.indexOf(number), "$number")
 
-private val robberToken = token(Picture.ROBBER, "Robber")
+private val robberToken = token(ROBBER, "Robber")
 
-private fun harbor(resource: Resource?) = token(Picture.valueOf("${resource?.name ?: "ANY"}_HARBOR"), if (resource == null) "3:1 harbor" else "2:1 ${resource.word.lowercase()} harbor")
+/**
+ * A ship printed on the frame: its middle, in half widths and quarter heights of a hex from the middle of the island as a [Corner] is, how far it
+ * is turned clockwise from upright, and whether it is drawn the other way round.
+ */
+private class Ship(val x: Double, val y: Double, val turn: Int, val isOver: Boolean = false)
 
-private fun piece(dye: Dye, build: Build, turn: Int = 0) = token(Picture.valueOf("${dye.name}_${build.name}"), "${dye.title} ${build.title.lowercase()}", turn)
+private val SHIPS = harborSides.zip(
+    listOf(
+        Ship(-2.82, -8.54, 176, isOver = true), Ship(0.95, -8.85, 180), Ship(3.99, -5.5, -120), Ship(5.69, -0.04, -64, isOver = true), Ship(3.97, 5.82, -60),
+        Ship(0.79, 8.71, 0), Ship(-2.84, 8.57, 60), Ship(-4.95, 2.93, 56, isOver = true), Ship(-4.66, -3.32, 116, isOver = true),
+    ),
+).toMap()
+
+private fun harbor(resource: Resource?, ship: Ship) =
+    token(HARBORS + 2 * (resource?.let { it.ordinal + 1 } ?: 0) + (if (ship.isOver) 1 else 0), if (resource == null) "3:1 harbor" else "2:1 ${resource.word.lowercase()} harbor", ship.turn)
+
+private fun piece(dye: Dye, build: Build, turn: Int = 0) = token(PIECES + 3 * COLORS.indexOf(dye) + build.ordinal, "${dye.title} ${build.title.lowercase()}", turn)
 
 /** How a road lies along [side]: aslant down to the right, upright, or aslant down to the left. */
 private fun turnOf(side: Side): Int {
@@ -54,14 +64,25 @@ private fun turnOf(side: Side): Int {
     }
 }
 
-/** So many cells a half width of a hex takes on the board, and a quarter of its height, and where the middle of the island is. */
+/** So many cells a half width of a hex takes on the board, and a quarter of its height, and where the middle of the island is, as the frame is printed. */
 private const val ACROSS = 14
 private const val DOWN = 8
-private const val MIDDLE_COLUMN = 90
-private const val MIDDLE_ROW = 84
+private const val MIDDLE_COLUMN = 94
+private const val MIDDLE_ROW = 81
+
+/** How wide the place of a token is, and of a road, settlement or city, which their pictures fill as printed, a number token two thirds of it. */
+private const val TOKEN = 14
+private const val PIECE = 12
 
 private fun cell(x: Double, y: Double, columns: Int, rows: Int = columns, shade: Shade = Shade.SPACE) =
     PilePlace.Cell((MIDDLE_COLUMN + ACROSS * x - columns / 2.0).roundToInt(), (MIDDLE_ROW + DOWN * y - rows / 2.0).roundToInt(), shade, columns, rows)
+
+/** A token's place around [x] and [y], a cell wider or taller where that puts its middle nearer, for a ship to hide the one printed there. */
+private fun nearest(x: Double, y: Double): PilePlace.Cell {
+    fun side(at: Double) = listOf(TOKEN, TOKEN + 1).minBy { cells -> abs((at - cells / 2.0).roundToInt() + cells / 2.0 - at) }
+
+    return cell(x, y, side(MIDDLE_COLUMN + ACROSS * x), side(MIDDLE_ROW + DOWN * y))
+}
 
 private val Hex.middle get() = across.toDouble() to 3.0 * down
 private val Side.middle get() = ends.sumOf { it.x } / 2.0 to ends.sumOf { it.y } / 2.0
@@ -81,20 +102,19 @@ private fun CatanState.tiles() = land.map { hex ->
     PileView(Piles.tile(hex), terrain.title, PileLayout.STACK, listOf(Token(TokenSheet.CATANTILES.picture(terrain.ordinal), terrain.title)), cell(middle.first, middle.second, 2 * ACROSS, 4 * DOWN, Shade.BARE), kind = PieceKind.SECTION)
 }
 
-/** The number on each hex and the robber, and the desert only while the robber is there or may go there. */
+/** The number on each hex with the robber standing on it, and the desert only while the robber is there or may go there. */
 private fun CatanState.numbers() = land.filter { it in island.numbers || it == robber || phase == Phase.Robbing }.map { hex ->
     val middle = hex.middle
     val pieces = listOfNotNull(island.numbers[hex]?.let(::numbered), robberToken.takeIf { hex == robber })
 
-    PileView(Piles.number(hex), island.numbers[hex]?.toString() ?: Terrain.DESERT.title, PileLayout.SPREAD, pieces, cell(middle.first, middle.second, 12), kind = PieceKind.TOKEN)
+    PileView(Piles.number(hex), island.numbers[hex]?.toString() ?: Terrain.DESERT.title, PileLayout.STACK, pieces, cell(middle.first, middle.second, TOKEN), kind = PieceKind.TOKEN)
 }
 
-/** A harbor token on each harbor of the frame, but on the beginner map, which trades what is printed there. */
+/** A ship over each harbor printed on the frame, trading what it does, but on the beginner map, which trades what is printed there. */
 private fun CatanState.harbors() = if (island.isPrinted) emptyList() else island.harbors.map { (side, resource) ->
-    val hex = land.first { side in it.sides }.middle
-    val coast = side.middle
+    val ship = SHIPS.getValue(side)
 
-    PileView(Piles.harbor(side), "Harbor", PileLayout.STACK, listOf(harbor(resource)), cell(hex.first + 1.7 * (coast.first - hex.first), hex.second + 1.7 * (coast.second - hex.second), 14), kind = PieceKind.TOKEN)
+    PileView(Piles.harbor(side), "Harbor", PileLayout.STACK, listOf(harbor(resource, ship)), nearest(ship.x, ship.y), kind = PieceKind.TOKEN)
 }
 
 /** Only where something stands or the mover may build now. */
@@ -105,7 +125,7 @@ private fun CatanState.corners(reach: Set<PileId>): List<PileView> {
         val building = buildings[corner]?.let { piece(color(it.seat), if (it.isCity) Build.CITY else Build.SETTLEMENT) }
         val ghost = piece(color(turn), Build.SETTLEMENT).takeIf { corner == aimed }
 
-        PileView(Piles.corner(corner), "Corner", PileLayout.STACK, listOfNotNull(building ?: ghost), cell(corner.x.toDouble(), corner.y.toDouble(), 12), kind = PieceKind.TOKEN, faded = if (ghost != null) setOf(0) else emptySet())
+        PileView(Piles.corner(corner), "Corner", PileLayout.STACK, listOfNotNull(building ?: ghost), cell(corner.x.toDouble(), corner.y.toDouble(), PIECE), kind = PieceKind.TOKEN, faded = if (ghost != null) setOf(0) else emptySet())
     }
 }
 
@@ -114,25 +134,25 @@ private fun CatanState.sides(reach: Set<PileId>) = allSides.filter { it in roads
     val road = roads[side]?.let { piece(color(it), Build.ROAD, turnOf(side)) }
 
     PileView(
-        Piles.side(side), "Side", PileLayout.STACK, listOfNotNull(road), cell(middle.first, middle.second, 16), kind = PieceKind.TOKEN,
+        Piles.side(side), "Side", PileLayout.STACK, listOfNotNull(road), cell(middle.first, middle.second, PIECE), kind = PieceKind.TOKEN,
         turned = if (road == null) mapOf(supplied(turn).indexOf(Build.ROAD) to piece(color(turn), Build.ROAD, turnOf(side))) else emptyMap(),
     )
 }
 
 /** The bank's five stacks, the development cards yet to be bought, what the mover asks for, and the Longest Road and Largest Army while nobody has them. */
 private fun CatanState.bank(): List<PileView> {
-    val stacks = Resource.entries.mapIndexed { at, resource -> PileView(Piles.stack(resource), resource.word, PileLayout.STACK, List(bank(resource)) { PrintedCard(resource.print) }, bare(4 + 22 * at, 172, 20, 28)) }
+    val stacks = Resource.entries.mapIndexed { at, resource -> PileView(Piles.stack(resource), resource.word, PileLayout.STACK, List(bank(resource)) { PrintedCard(resource.print) }, bare(4 + 22 * at, 164, 20, 28)) }
     val special = listOf(Piles.longest to Print.LONGEST_ROAD.takeIf { longest == null }, Piles.largest to Print.LARGEST_ARMY.takeIf { largest == null })
 
     return stacks + listOf(
-        PileView(Piles.deck, "Development cards", PileLayout.STACK, List(deck.size) { null }, bare(114, 172, 20, 28), deck = Deck.DEVELOPMENT),
-        PileView(Piles.ask, "Asked for", PileLayout.SPREAD, trade.asked.map { PrintedCard(it.print) }, bare(136, 172, 40, 28)),
-    ) + special.mapIndexed { at, (id, card) -> PileView(id, card?.word.orEmpty(), PileLayout.STACK, listOfNotNull(card?.let(::PrintedCard)), bare(40 + 22 * at, 202, 20, 28), deck = Deck.DEVELOPMENT) }
+        PileView(Piles.deck, "Development cards", PileLayout.STACK, List(deck.size) { null }, bare(114, 164, 20, 28), deck = Deck.DEVELOPMENT),
+        PileView(Piles.ask, "Asked for", PileLayout.SPREAD, trade.asked.map { PrintedCard(it.print) }, bare(136, 164, 40, 28)),
+    ) + special.mapIndexed { at, (id, card) -> PileView(id, card?.word.orEmpty(), PileLayout.STACK, listOfNotNull(card?.let(::PrintedCard)), bare(40 + 22 * at, 194, 20, 28), deck = Deck.DEVELOPMENT) }
 }
 
 /** On the board's table, but for the roll for who starts, which each seat rolls in front of it. Dice yet to be rolled are blank, and count no rolls. */
 private fun CatanState.dicePiles(): List<PileView> = if (phase is Phase.Opening) emptyList() else listOf(
-    PileView(Piles.dice, "Dice", PileLayout.SPREAD, showing(dice), bare(4, 206, 24, 12), kind = PieceKind.DIE, rolls = dice.map { rolls }),
+    PileView(Piles.dice, "Dice", PileLayout.SPREAD, showing(dice), bare(4, 198, 24, 12), kind = PieceKind.DIE, rolls = dice.map { rolls }),
 )
 
 private fun showing(faces: List<Int>) = listOf(Dye.YELLOW, Dye.RED).mapIndexed { at, dye -> OddDie(DieShape.LARGE, dye, faces.getOrNull(at)?.toString().orEmpty()) }

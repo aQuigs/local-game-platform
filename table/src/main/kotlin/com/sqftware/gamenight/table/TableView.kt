@@ -272,7 +272,7 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     BALDERDASH(120, 60, isFramed = false, abreast = 8),
 
     /** The sea around an island of hexes, with its harbors printed on it, and bare table under it for the bank, the dice and the cards that are won. */
-    CATAN(180, 232, isFramed = false),
+    CATAN(188, 224, isFramed = false),
 }
 
 /** Where something lies on a picture of a board, which shows through. */

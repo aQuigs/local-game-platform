@@ -38,7 +38,7 @@ object Catan : Game<CatanState> {
     override val options = listOf(board, friendly)
     override val category = GameCategory.BOARD
     override val hasHands = true
-    override val wire = 131
+    override val wire = 140
 
     override fun howToPlay(rules: Rules) = listOf(
         "Settle the island of Catan. Settlements are worth 1 point and cities 2, and the first to 10 points on their own turn wins.",
