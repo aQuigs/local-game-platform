@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Takings
+import com.sqftware.gamenight.table.isFor
 import com.sqftware.gamenight.table.wordsAfter
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -198,7 +199,7 @@ class Room(
         val guide get() = game.guide(played)
 
         /** Only games for as many as [ballotFor] says, if it says, and that every app here can show, or a vote could turn someone away. */
-        val ballot get() = voting?.filter { game -> ballotFor.let { it == null || it in game.players } && members.all { it.canShow(game) } }?.map { candidate ->
+        val ballot get() = voting?.filter { game -> game.isFor(ballotFor) && members.all { it.canShow(game) } }?.map { candidate ->
             Candidate(candidate.name, members.indices.filter { candidate.name in members[it].votes }.map(::Seat).toSet(), candidate.category.medium)
         }
 

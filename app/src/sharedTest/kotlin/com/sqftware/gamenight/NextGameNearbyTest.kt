@@ -40,6 +40,8 @@ class NextGameNearbyTest : PhonesNearby() {
 
         tap("Change game")
         awaitText("Speed")
+        // Only games for the two at the table, until the host says otherwise
+        compose.onNodeWithText("Bridge").assertDoesNotExist()
         shoot("change-game")
         tap("Shithead")
 
@@ -86,6 +88,9 @@ class NextGameNearbyTest : PhonesNearby() {
         awaitText("Cy")
 
         tap("Change game")
+        compose.onNodeWithText("Speed").assertDoesNotExist()
+        // Games for fewer show once the host lets go of the filter for those seated
+        tap("3")
 
         compose.onNodeWithText("The grayed-out games take fewer than your 3 players.").assertExists()
         compose.onNodeWithText("Speed").performScrollTo().assertIsNotEnabled()

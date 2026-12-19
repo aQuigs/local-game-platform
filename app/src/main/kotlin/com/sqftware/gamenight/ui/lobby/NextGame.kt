@@ -10,6 +10,11 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,6 +28,7 @@ import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.leaders
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.isFor
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.CategoryTabs
 import com.sqftware.gamenight.ui.GameFace
@@ -47,14 +53,18 @@ fun ChangeGameScreen(
     onBack: () -> Unit,
 ) {
     val fits = { game: Game<*> -> seated <= game.players.last }
+    // As a vote's are, unless the host sits alone, who waits for more
+    var playing by rememberSaveable { mutableStateOf(seated.takeIf { it > 1 }) }
+    val shown = remember(games, playing) { games.filter { it.isFor(playing) } }
 
     KeepScreenOn()
 
     Page(stringResource(R.string.change_game), onBack) {
-        if (!games.all(fits)) {
+        PlayersFilter(playing) { playing = it }
+        if (!shown.all(fits)) {
             Caption(pluralStringResource(R.plurals.change_too_many, seated, seated))
         }
-        GameList(games, favorites, category, onCategory, onPick, onFavorite, canPick = fits)
+        GameList(shown, favorites, category, onCategory, onPick, onFavorite, canPick = fits)
     }
 }
 

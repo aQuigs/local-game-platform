@@ -36,6 +36,7 @@ import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.Music
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Place
+import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.table.Game
@@ -160,7 +161,6 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
                 model.favorites,
                 model.category,
                 model.playing,
-                model.player,
                 asksName = model.interrupted != null,
                 offersUpdate = model.offersUpdate,
                 onRename = { model.rename(it)?.let(go) },
@@ -191,7 +191,7 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
 
         Screen.Look -> SettingScreen(Setting.LOOK, model, onBack = model::home)
 
-        Screen.Sound -> SettingScreen(Setting.SOUND, model, onBack = model::home)
+        Screen.Sound -> SettingScreen(Setting.SOUND, model, onBack = model::home, you = model.player)
 
         is Screen.Setup -> SetupScreen(
             screen,
@@ -248,8 +248,9 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
 private enum class Setting(@get:StringRes val title: Int) { SOUND(R.string.sound_title), LOOK(R.string.look_title) }
 
 @Composable
-private fun SettingScreen(setting: Setting, model: GameNightModel, onBack: () -> Unit) = when (setting) {
-    Setting.SOUND -> SoundScreen(model.cues, model.premoves, onChange = model::change, onPremoves = model::allowPremoves, onBack)
+private fun SettingScreen(setting: Setting, model: GameNightModel, onBack: () -> Unit, you: PlayerName? = null) = when (setting) {
+    // Home asks for a name over itself, so no errand waits on one given here
+    Setting.SOUND -> SoundScreen(model.cues, model.premoves, onChange = model::change, onPremoves = model::allowPremoves, onBack, you, onRename = model::rename)
     Setting.LOOK -> LookScreen(model.look, model.wording, onChange = model::wear, onReword = model::reword, onBack)
 }
 

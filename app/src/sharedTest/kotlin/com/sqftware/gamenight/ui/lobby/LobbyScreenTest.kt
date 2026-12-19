@@ -65,6 +65,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.tap
+import com.sqftware.gamenight.ui.SEARCH_TAG
 import com.sqftware.gamenight.ui.copiedText
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -519,6 +520,16 @@ class LobbyScreenTest {
         compose.inDialog("Leave").performClick()
 
         assertEquals(1, left)
+    }
+
+    @Test
+    fun aVoteIsOnTheGamesSearchedFor() {
+        guest("Ann", "Bea", ballot = listOf(Candidate("Hearts"), Candidate("Golf")))
+
+        compose.onNodeWithTag(SEARCH_TAG).performTextInput("gol")
+
+        compose.onNodeWithText("Golf").assertExists()
+        compose.onNodeWithText("Hearts").assertDoesNotExist()
     }
 
     @Test

@@ -109,7 +109,6 @@ fun GameList(
     onFavorite: (Game<*>, Boolean) -> Unit,
     canPick: (Game<*>) -> Boolean = { true },
 ) {
-    val query = rememberTextFieldState()
     val wording = LocalWording.current
     // What a star is for is said over the first game the list opens on alone
     val tipped = remember { games.firstOrNull { it.category == category }?.name }
@@ -125,19 +124,7 @@ fun GameList(
         }
     }
 
-    val words by remember { derivedStateOf { query.text.trim().toString() } }
-
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        GameSearch(query)
-
-        if (words.isEmpty()) {
-            CategoryTabs(games, favorites, { it.name }, { it.category }, category, onCategory, tile = tile)
-        } else {
-            val found = remember(games, words, wording) { games.filter { wording.of(it.name).contains(words, ignoreCase = true) } }
-
-            if (found.isEmpty()) Caption(stringResource(R.string.search_none)) else Grid(found, { it.name }, tile)
-        }
-    }
+    CategoryTabs(games, favorites, { it.name }, { it.category }, category, onCategory, tile = tile)
 }
 
 /** A search bar for the [query], which puts the keyboard away once the player says to search. */
@@ -179,9 +166,10 @@ private val GameCategory.title get() = when (this) {
 class ListTab<T>(val called: String, val games: List<T>, val none: String = "", val category: GameCategory? = null, val tile: @Composable (T, Modifier) -> Unit)
 
 /**
- * A tab for each category there are [games] of, after the [front] one if any and one of those named in [favorites] if any are, to tap or to swipe
- * between, and a grid with a [tile] for each game of the one that is open. That is first [category], if there are any, and [onCategory] is told of
- * each one opened after it.
+ * A search bar over the [games], and under it a tab for each category there are games of, after the [front] one if any and one of those named
+ * in [favorites] if any are, to tap or to swipe between, and a grid with a [tile] for each game of the one that is open. That is first
+ * [category], if there are any, and [onCategory] is told of each one opened after it. Once something is searched for, the games whose names
+ * hold it are shown instead.
  */
 @Composable
 fun <T> CategoryTabs(
@@ -202,6 +190,9 @@ fun <T> CategoryTabs(
     var opened by remember { mutableStateOf(tabs.getOrNull(pager.currentPage)?.called) }
     val view = LocalPageView.current
     var top by remember { mutableIntStateOf(0) }
+    val query = rememberTextFieldState()
+    val words by remember { derivedStateOf { query.text.trim().toString() } }
+    val wording = LocalWording.current
 
     LaunchedEffect(pager) {
         snapshotFlow { current.getOrNull(pager.settledPage) }.collect { tab ->
@@ -213,26 +204,36 @@ fun <T> CategoryTabs(
         }
     }
 
-    Column(Modifier.onGloballyPositioned { top = view.topOf(it) }, Arrangement.spacedBy(8.dp)) {
-        if (tabs.size > 1) {
-            TabRow(tabs.map { it.called }, pager)
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        GameSearch(query)
 
-        val heights = remember { mutableStateMapOf<Int, Int>() }
+        if (words.isNotEmpty()) {
+            val found = remember(games, words, wording) { games.filter { wording.of(nameOf(it)).contains(words, ignoreCase = true) } }
 
-        HorizontalPager(
-            pager,
-            Modifier.fillMaxWidth().keepingPlace(pager, heights),
-            pageSpacing = Gap,
-            verticalAlignment = Alignment.Top,
-            // It stays open as others come and go before it
-            key = { tabs[it].called },
-        ) { page ->
-            val tab = tabs[page]
+            if (found.isEmpty()) Caption(stringResource(R.string.search_none)) else Grid(found, nameOf, tile)
+        } else {
+            Column(Modifier.onGloballyPositioned { top = view.topOf(it) }, Arrangement.spacedBy(8.dp)) {
+                if (tabs.size > 1) {
+                    TabRow(tabs.map { it.called }, pager)
+                }
 
-            // Where the tabs are out of view, it comes in from the side where it will be under them once it is open
-            Box(Modifier.offset { IntOffset(0, if (tab.called == opened) 0 else view.past(top)) }.onSizeChanged { heights[page] = it.height }) {
-                if (tab.games.isEmpty()) Caption(tab.none) else Grid(tab.games, nameOf, tab.tile)
+                val heights = remember { mutableStateMapOf<Int, Int>() }
+
+                HorizontalPager(
+                    pager,
+                    Modifier.fillMaxWidth().keepingPlace(pager, heights),
+                    pageSpacing = Gap,
+                    verticalAlignment = Alignment.Top,
+                    // It stays open as others come and go before it
+                    key = { tabs[it].called },
+                ) { page ->
+                    val tab = tabs[page]
+
+                    // Where the tabs are out of view, it comes in from the side where it will be under them once it is open
+                    Box(Modifier.offset { IntOffset(0, if (tab.called == opened) 0 else view.past(top)) }.onSizeChanged { heights[page] = it.height }) {
+                        if (tab.games.isEmpty()) Caption(tab.none) else Grid(tab.games, nameOf, tab.tile)
+                    }
+                }
             }
         }
     }
