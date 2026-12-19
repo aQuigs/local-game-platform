@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
@@ -22,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -168,9 +168,9 @@ private fun Held(pile: PileView, spin: Spin, ui: TableUi, touches: Touches, modi
 /** The logo, and what the spinner says: whose spin it is, until its call can be answered, and then the call, with how much of its time is [left]. */
 @Composable
 private fun End(spin: Spin, left: Float, modifier: Modifier) {
-    Row(modifier.fillMaxWidth().height(MatEnd).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Image(painterResource(R.drawable.twisterlogo), contentDescription = null, Modifier.width(132.dp))
-        Spacer(Modifier.weight(1f))
+    Row(modifier.fillMaxWidth().height(MatEnd).padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        // The call first: the logo takes what room is left
+        Image(painterResource(R.drawable.twisterlogo), contentDescription = null, Modifier.weight(1f, fill = false).widthIn(max = 132.dp).padding(end = 8.dp))
         Row(Modifier.height(80.dp).background(Color.White, RoundedCornerShape(14.dp)).padding(8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             SpinnerFace(spin, Modifier.size(56.dp))
             if (spin.isCalled) {
