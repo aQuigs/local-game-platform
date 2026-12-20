@@ -212,7 +212,8 @@ private fun Spun(spin: Spin, modifier: Modifier) = BoxWithConstraints(modifier, 
     val side = minOf(maxWidth, maxHeight * 0.5f)
 
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.table_spin, spin.whose), style = MaterialTheme.typography.titleMedium)
+        // Nobody's among the rules
+        if (spin.whose.isNotEmpty()) Text(stringResource(R.string.table_spin, spin.whose), style = MaterialTheme.typography.titleMedium)
         SpinnerFace(spin, Modifier.size(side))
         Row(Modifier.height(48.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
             if (spin.isCalled) {

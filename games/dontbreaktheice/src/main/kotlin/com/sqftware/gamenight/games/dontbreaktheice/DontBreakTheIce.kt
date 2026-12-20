@@ -21,7 +21,6 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -101,14 +100,7 @@ object DontBreakTheIce : Game<IceState> {
 
     private const val EDGE = IceTray.ACROSS * IceTray.BLOCK
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Don't be the one who drops the polar bear. He skates on the big block in the middle of the ice, and every block that is knocked out leaves less to hold it up.",
-        "On your turn, swing the mallet: swipe toward a small block, and stop or lift your finger on it. The mallet comes down right where your finger ends.",
-        "The faster you swipe, the harder it hits. A gentle swipe is a light tap that sinks the block a little, and a fast one can knock it straight through, but is harder to end on its middle. Off its middle, the mallet tilts the block, or hits the one beside it too.",
-        "Rings mark the block you hit last. Keep at it or switch to another, until a block falls through, whichever it is. Then the next player takes a turn.",
-        if (rules[oneRoundOption]) "The game ends when the bear falls: whoever dropped him loses, and everyone else wins."
-        else "Whoever makes the bear fall is out, and the ice goes back in for the players left. The last one left wins.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long) =
         IceState(players, rules, seats(players).random(Random(seed)), seed, Ice.packed(seed), said = Notice("In goes the ice"))

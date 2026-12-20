@@ -24,7 +24,6 @@ import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -154,18 +153,7 @@ object DealOrNoDeal : Game<DealState> {
     internal fun keep(stage: Stage) = Move.Say("Keep case ${stage.own}")
     internal fun trade(stage: Stage) = Move.Say("Trade for case ${stage.closed.single()}")
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Everyone is a contestant, with ${sums.size} cases of their own. You take turns on stage, a round at a time, and whoever wins the most money wins the game. You can also play alone.",
-        "Each of your cases has a different sum in it, from a penny to a million dollars. Pick one to keep. Nobody knows what's in it.",
-        "Then open 6 of the others, one at a time. Every sum you find is one that isn't in your case, so it goes dark on the board.",
-        if (rules[bankerOption]) {
-            "The player after you is the banker, unless you play alone, and calls with an offer to buy your case. They pick from three sums or type their own. Bankers want to win too, so they'll try to get it cheap."
-        } else {
-            "Then the banker calls with an offer to buy your case. The more money is left on the board, and the longer you've played, the better the offers."
-        },
-        "Deal, and the money is yours and you're done. No deal, and you play on when it's your turn again. You open 5 cases then, and after that 4, 3, 2, and then 1 at a time, with a new offer after each round.",
-        "If you turn down the last offer, only your case and one other are left. Keep yours or trade, and you win what's inside.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long): DealState {
         val random = Random(seed)

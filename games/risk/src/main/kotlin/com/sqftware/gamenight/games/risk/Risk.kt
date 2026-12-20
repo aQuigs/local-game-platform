@@ -15,7 +15,6 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import kotlin.math.max
@@ -39,16 +38,7 @@ object Risk : Game<RiskState> {
     override val inPlay = MidGame(50)
     override val hasHands = true
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        if (rules[thirty]) "Conquer the world. The first to hold 30 of its 42 territories wins." else "Conquer the world. The last player with any territory wins.",
-        "${if (rules[claim]) "Take turns claiming a territory until they're all taken." else "The territories are dealt out."} Then everyone places the rest of their armies on their own.",
-        "Your turn starts with new armies: one for every three territories you hold, but at least three, and more for each whole continent. Tap your territories to place them.",
-        "Then attack as often as you like. Tap a territory of yours with two or more armies, and one it borders or has a line to.${if (rules[fortieth]) " As on the 40th Anniversary map, East Africa and the Middle East don't border each other." else ""} You roll up to three dice, or fewer if you tap them first, and the defender up to two.${if (rules[defense]) " They pick how many after seeing yours." else ""} Your highest is compared with theirs, then the next highest. Each time the lower one loses an army, and you lose ties. Blitz keeps rolling until you win or are down to three armies.",
-        "When you take a territory, at least as many armies move in as you rolled dice. One always stays behind.",
-        "Last, you can fortify: move armies once to ${if (rules[anywhere]) "any territory you can get to through your own" else "a territory of yours next to them"}. If you took a territory this turn, you get a card.",
-        "At the start of your turn, you can trade in three cards that are alike or all different for armies. A wild card can be anything. ${if (rules[rising]) "Each set anyone trades in is worth more than the last." else "Three infantry are worth 4, three cavalry 6, three artillery 8, and one of each 10."} If you hold a territory they show, two more armies go there. With five cards, you have to trade.",
-        "When you take a player's last territory, they're out and you get their cards. If you then have six or more, you trade right away. With two players, a neutral army that never attacks is in your way.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long): RiskState {
         val random = Random(seed)

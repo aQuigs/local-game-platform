@@ -29,7 +29,6 @@ import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.named
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
@@ -82,14 +81,7 @@ object Perfection : Game<PerfectionState> {
 
     internal fun fit(shape: Shape, into: Shape = shape) = Move.Play(spot(shape), listOf(0), hole(into))
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Fit all ${Shape.entries.size} shapes into their holes before time runs out... or POP! goes Perfection.",
-        "Everyone has the same tray and races at once. When you're all ready, the timer starts.",
-        "Tap a shape and then its hole, or drag it there. Each shape fits only one hole.",
-        "The shapes are thrown down any way around, and tipped over. One that you pick lies flat, and it turns to fit its hole by itself.",
-        "The first to fit them all wins, and the rest play on for the other places. You can also play alone, against the timer.",
-        "You have ${time.inWholeSeconds} seconds. Then the trays of anyone not done pop up and throw out every shape in them, and they place by how many they had fitted.",
-    )
+    override fun howToPlay(rules: Rules) = lessons
 
     override fun start(players: Int, rules: Rules, seed: Long): PerfectionState {
         val random = Random(seed)

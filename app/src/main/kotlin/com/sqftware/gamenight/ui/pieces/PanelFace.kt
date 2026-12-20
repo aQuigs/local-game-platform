@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -218,7 +220,12 @@ internal fun PanelFace(panel: Panel, timer: Timer?, modifier: Modifier) {
     val look = panel.make.look
     // Nothing else is drawn again as it runs
     val running = timer.takeIf { panel.make == PanelMake.CLOCK || panel.make == PanelMake.LIGHT }
-    val left by if (panel.make == PanelMake.TIMER) atTick(LocalTicks.current) else running.left()
+    val left by when {
+        panel.make == PanelMake.TIMER -> atTick(LocalTicks.current)
+        // In a picture of a table, where no time runs
+        panel.make == PanelMake.LIGHT && timer == null -> remember { mutableFloatStateOf(1f) }
+        else -> running.left()
+    }
     val read = running?.takeIf { panel.make == PanelMake.CLOCK }?.seconds(left)?.toString() ?: panel.words
     val (lead, words) = listOf(panel.lead, read).map { text -> LocalWording.current.of(text).ifEmpty { null }?.shown(LONGEST).orEmpty() }
 

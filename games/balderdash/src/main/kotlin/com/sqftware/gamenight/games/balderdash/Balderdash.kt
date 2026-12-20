@@ -31,7 +31,6 @@ import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.isAnswer
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -89,9 +88,9 @@ object Balderdash : Stocked<BalderdashState> {
     /** As many as a game nearly always gets to, which a device then sees again only after all the others. */
     internal const val PLAYED = 12
 
-    private const val FOUND = 2
-    private const val STUMPED = 3
-    private const val CLOSE = 3
+    internal const val FOUND = 2
+    internal const val STUMPED = 3
+    internal const val CLOSE = 3
 
     /** As a number may well be part of an answer. */
     private const val DIGITS = "1234567890"
@@ -105,14 +104,7 @@ object Balderdash : Stocked<BalderdashState> {
     override val hasHands = true
     override val takesTurns = false
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Each round, one player is the Dasher. The Dasher rolls the die to choose one of the five questions on a card: Weird Words, Peculiar People, Incredible Initials, Marvelous Movies or Laughable Laws. On a 6, the Dasher chooses.",
-        "Everyone else makes up an answer that the others will take for the real one, as silly or as serious as you like. Answers that are much the same are read out once, for all who wrote them.",
-        "The Dasher sees the real answer, and sets aside any answer that is much the same. Whoever wrote it gets $CLOSE points and sits out the vote. If two or more did, they each get $CLOSE and the round starts again with a new card.",
-        "The answers are mixed with the real one, and each player votes in turn for the one they think is real. You may vote for your own, but it earns you nothing.",
-        "You get $FOUND points if you find the real answer, and a point for each player who votes for yours. If nobody finds it, the Dasher gets $STUMPED.",
-        "Your mover goes a space for each point, starting from the Dasher's left. The first to reach Finish wins.",
-    )
+    override fun howToPlay(rules: Rules) = howToPlay
 
     val die = PileId("die")
     val drawnCard = PileId("drawn")

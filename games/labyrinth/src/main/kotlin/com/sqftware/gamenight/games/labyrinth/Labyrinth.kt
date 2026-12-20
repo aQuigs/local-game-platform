@@ -26,7 +26,6 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
@@ -75,13 +74,7 @@ object Labyrinth : Game<LabyrinthState> {
 
     fun pile(seat: Seat) = PileId("board", seat)
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Tilt your phone to roll your steel ball along the line, from the arrow to ✱ 60, past the holes. Everyone plays the same board at once, each on their own phone. In a browser, press and hold your board to tilt it toward your finger.",
-        "However you hold your phone as the count ends, that is level.",
-        "If your ball falls into a hole, your round is over and you score the number by that hole. Where a hole has two numbers, it's the one for how far along the line you'd got. Reach ✱ to score 60.",
-        "A round ends once every ball has fallen in or reached the end, or after 2 minutes, when a ball still rolling scores the last number it passed.",
-        if (rules[rounds] == 1) "The highest score wins." else "After ${rules[rounds]} rounds, the highest total wins.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long) = LabyrinthState(rules[rounds], List(players) { Board() })
 

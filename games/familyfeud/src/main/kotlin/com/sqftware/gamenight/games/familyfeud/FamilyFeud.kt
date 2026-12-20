@@ -21,7 +21,6 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.drawn
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -169,12 +168,12 @@ object FamilyFeud : Stocked<FeudState> {
 
     /** As little as anyone could call close to that. */
     private const val CLOSE = 150
-    private const val GOAL = 300
-    private const val FAST = 5
+    internal const val GOAL = 300
+    internal const val FAST = 5
 
-    private val TO_ANSWER = 20.seconds
+    internal val TO_ANSWER = 20.seconds
     private val TO_AGREE = 30.seconds
-    private val RUSHES = listOf(50.seconds, 60.seconds)
+    internal val RUSHES = listOf(50.seconds, 60.seconds)
 
     internal val asked = PileId("question")
     internal val begin = Move.Say("Start")
@@ -191,15 +190,7 @@ object FamilyFeud : Stocked<FeudState> {
     /** Each a move of its own, or a second tap would answer the next one too. */
     internal fun answer(number: Int) = answer.copy(word = "Answer ${number + 1}")
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Two families guess what 100 people said in a survey. The more of them said it, the more points it's worth. The surveys are made up, and the points are our guess at what 100 Americans would say.",
-        "One from each family comes to the podium. Whoever buzzes in first answers first. The top answer wins the podium, or else the higher of the two. If neither is up there, the rest of you answer in turn, one family and then the other, and the first answer that's up there wins it. The winner decides: their family plays the board, or passes it to the other.",
-        "The family that plays answers one at a time, with ${TO_ANSWER.inWholeSeconds} seconds each. No helping! An answer that isn't up there is a strike.",
-        "Find every answer, and the points are yours. But after $STRIKES strikes, the other family can steal them with one answer. They talk it over, and the first of them to send one speaks for them all.",
-        "Once the board is open, the family with the points can give them up, if the others said something that should have counted.",
-        "There are ${times.size} rounds. Round 3 is worth double, and round 4 triple. The first family to $GOAL wins, or whoever is ahead after the last.",
-        "Two of the winners then play Fast Money: $FAST surveys in ${RUSHES[0].inWholeSeconds} seconds for one, and the same $FAST in ${RUSHES[1].inWholeSeconds} for the other, who can't give the same answers. With $ENOUGH points together, they win that too.",
-    )
+    override fun howToPlay(rules: Rules) = howToPlay
 
     override fun start(players: Int, rules: Rules, seed: Long, had: List<String>): FeudState {
         val random = Random(seed)

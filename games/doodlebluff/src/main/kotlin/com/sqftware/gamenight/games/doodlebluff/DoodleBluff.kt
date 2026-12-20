@@ -31,7 +31,6 @@ import com.sqftware.gamenight.table.isAnswer
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
@@ -73,7 +72,7 @@ object DoodleBluff : Stocked<DoodleState> {
     /** How many titles there should be to pick from, for which the app adds up to three of its own, and always one. */
     private const val ENOUGH = 6
 
-    private const val FOUND = 2
+    internal const val FOUND = 2
 
     val drawingsOption = RuleOption.Pick("doodlebluff.drawings", "Drawings each", choices = listOf(1, 2, 3), default = 2)
     val timeOption = RuleOption.Pick("doodlebluff.time", "Time to draw", choices = listOf(60, 90, 120), default = 90, words = mapOf(60 to "1 min", 90 to "1½ min", 120 to "2 min"))
@@ -88,14 +87,7 @@ object DoodleBluff : Stocked<DoodleState> {
     override val hasHands = true
     override val takesTurns = false
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Everyone gets an odd title of their own and draws it, all at the same time. You have ${rules[timeOption]} seconds. Keep your screen to yourself, and don't write any words.",
-        "Half of the titles are for adults only.".takeIf { rules[adultOption] },
-        "Then everyone looks at one drawing at a time. Unless it's yours, make up a title for it that the others will take for the real one.",
-        "All the titles are mixed with the real one and some that the app adds. Tap the one you think is real. You can't pick your own.",
-        "You get $FOUND points if you find the real title, and whoever drew it gets a point for each player who does. You also get a point for each player who picks the title you made up.",
-        "Everyone draws ${if (rules[drawingsOption] == 1) "once" else "${rules[drawingsOption]} times"}. Whoever has the most points at the end wins.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     val titles = PileId("titles")
 

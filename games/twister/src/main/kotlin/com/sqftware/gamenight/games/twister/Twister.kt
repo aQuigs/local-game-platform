@@ -23,7 +23,6 @@ import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.other
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.math.roundToInt
@@ -33,7 +32,7 @@ import kotlin.time.Duration.Companion.seconds
 
 /** As long as the arrow takes to come to rest on a screen, which shows the call only then, and how long a player then has to land the finger called. */
 private val SPIN = 1200.milliseconds
-private val CALL = 20.seconds
+internal val CALL = 20.seconds
 
 /** The fingers whose quarters of the spinner follow one another clockwise from straight up, and the colors around each quarter, clockwise too. */
 private val QUARTERS = listOf(Finger.MIDDLE, Finger.PINKY, Finger.RING, Finger.INDEX)
@@ -76,12 +75,7 @@ object Twister : Game<TwisterState> {
 
     val board = PileId("board")
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Twister for two, on one phone lying flat between you, an end toward each of you. Play with one hand: your index, middle, ring and pinky fingers, never your thumb. No fingers start on the mat.",
-        "Each spin is for one of you in turn, and calls one of your fingers and a color. Put that finger on a free dot of that color within ${CALL.inWholeSeconds} seconds. If it's already on the mat, move it to another dot of that color, even if it's on that color already.",
-        "Only one finger fits on a dot. Where every dot of the color is covered, the arrow is spun again.",
-        "Lift any other finger, or run out of time, and you're out: the other player wins.",
-    )
+    override fun howToPlay(rules: Rules) = howToPlay
 
     override fun start(players: Int, rules: Rules, seed: Long) = TwisterState(spin(List(Mat.DOTS) { null }, Seat(0), seed, spins = 1), spins = 1, isSpinning = true, seed)
 

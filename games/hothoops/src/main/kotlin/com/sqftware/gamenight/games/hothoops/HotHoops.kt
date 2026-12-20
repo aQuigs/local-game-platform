@@ -22,7 +22,6 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.clock
 import com.sqftware.gamenight.table.count
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -37,7 +36,7 @@ private const val COUNT = 3
 private const val LOAD = 3
 
 /** All the balls there are. */
-private const val BALLS = 4
+internal const val BALLS = 4
 
 /**
  * How long at most the balls settle once a seated end has none left, before it is decided as they lie: longer than any settle seen, a shot flown
@@ -107,13 +106,7 @@ object HotHoops : Game<HoopsState> {
     internal val board = PileId("board")
     internal val pull = Move.Pull(board)
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Get rid of all your balls. Each of you has a lever at your end of the court, and a ball is put on it for you whenever it's empty and one is in your tray.",
-        "Put your finger on the lever, pull it down and let go: the further you pull, the harder it flings the ball. Drag aside as you pull to aim it left or right.",
-        "A basket drops through the net and rolls out on the other side of the court, down into the other player's tray. A miss rolls back down to you, and a ball that lands on the other side counts as gone too. Pull too hard and the ball may fly off the toy, and come back to your tray.",
-        "Both of you shoot at once, as fast as you like. Once a side has no balls left, the levers lock until every ball has come to rest: if that side is still empty, it wins, and if a ball came back to it, play goes on.",
-        "Alone, you have all $BALLS balls: get them all to the other side as fast as you can.",
-    )
+    override fun howToPlay(rules: Rules) = howToPlay
 
     override fun start(players: Int, rules: Rules, seed: Long): HoopsState {
         val balls = if (players == 1) {

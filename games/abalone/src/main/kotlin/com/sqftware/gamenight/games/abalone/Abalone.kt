@@ -7,7 +7,6 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Hex
-import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -30,7 +29,6 @@ import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.other
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
@@ -73,7 +71,7 @@ private class Shove(val way: Hex, val ours: List<Hex>, val theirs: List<Hex>) {
 }
 
 /** Where the marbles start, row by row from the far side as the black marbles' seat sees it. */
-private enum class Start(val word: String, val told: String, val rows: String) {
+internal enum class Start(val word: String, val told: String, val rows: String) {
     STANDARD("Standard", "in rows on your own side", "WWWWW WWWWWW ..WWW.. ........ ......... ........ ..BBB.. BBBBBB BBBBB"),
     BELGIAN("Belgian daisy", "in two groups of seven, in corners across from each other", "WW.BB WWWBBB .WW.BB. ........ ......... ........ .BB.WW. BBBWWW BB.WW"),
     GERMAN("German daisy", "in two groups of seven, one row in from the corners", "..... WW..BB WWW.BBB .WW..BB. ......... .BB..WW. BBB.WWW BB..WW ....."),
@@ -91,19 +89,10 @@ object Abalone : Game<AbaloneState> {
     override val inPlay = MidGame(25, deal = 2)
     override val hasHands = false
 
-    private const val TO_WIN = 6
+    internal const val TO_WIN = 6
     private const val MOST = 3
 
-    override fun howToPlay(rules: Rules): List<Lesson> = paragraphs(
-        "Push six of the other player's marbles off the board.",
-        "You each start with 14 marbles ${Start.entries[rules[startOption]].told}.",
-        "Black goes first. On your turn, move one, two or three of your marbles in a row one hole, all the same way: along the row, or sideways.",
-        "Along the row, tap the marble at the back and then the hole the line moves into, or drag it there. To move only the front two of three, start from the middle one.",
-        "Sideways, move one marble and then each other one beside it in the row, the same way, and tap Done.",
-        "A line moving along its row pushes a shorter line of theirs: two against one, or three against one or two. There has to be an empty hole behind theirs, or the edge, where the last one goes off. Tap your back marble and then their first.",
-        "Sideways moves never push, and you can't move your own marble off the board.",
-        "On your turn you can offer a draw or resign.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long): AbaloneState {
         val black = seats(players).random(Random(seed))

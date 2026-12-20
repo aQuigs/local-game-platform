@@ -1,7 +1,9 @@
+import { PRINTED } from './boards.js';
 import { h, style } from './dom.js';
+import { stillToy } from './draw.js';
 import { stillOf } from './example.js';
 import { keyOf } from './offer.js';
-import { drawPiece } from './pieces.js';
+import { drawPiece, lookOf } from './pieces.js';
 import { slanted } from './slant.js';
 
 // All as in the app's Lessons.kt
@@ -10,30 +12,45 @@ const BESIDE = .55;
 const FANNED = .5;
 const APART = 1.07;
 const GAP = 8;
+const BETWEEN = 12;
 const ARROW = 24;
 const FRAME = 10;
 const MOST_ABREAST = 4;
 const MOST_BOARDS_ABREAST = 3;
-// Letters that fit across a small phone, where the app measures its words
-const LETTERS = 34;
+const MOST_WIDE_ABREAST = 2;
+const WIDE = 4;
+const LEAST = 13;
+// Of what a small phone has, and of a letter, where the app measures both
+const NARROWEST = 260;
+const LETTER = 7.5;
 
-/** A part of How to play, under its title, with what shows it. */
-export const lesson = ({ says, title, shows }) => [
+/** A part of How to play, under its title, with what shows it, where any tables are of these `players`. */
+export const lesson = ({ says, title, shows }, players = []) => [
     title && h('h3', {}, title),
-    shows ? h('div', { class: 'lesson' }, illustrated(shows), h('p', {}, says)) : h('p', {}, says),
+    shows ? h('div', { class: 'lesson' }, illustrated(shows, players), h('p', {}, says)) : h('p', {}, says),
 ];
 
 /** A few scenes that show a rule, `described` for whoever cannot see them. */
-function illustrated({ scenes, described, inOrder }) {
+function illustrated({ scenes, described, inOrder }, players) {
     const isBeside = scenes.some(({ caption = '' }) => caption.length > LONGEST_UNDER);
-    const most = Math.min(scenes.some(({ table }) => table.piles.some(isOnBoard)) ? MOST_BOARDS_ABREAST : MOST_ABREAST, Math.floor(LETTERS / longestWord(scenes.map(({ caption = '' }) => caption))));
-    const abreast = isBeside ? 1 : Math.ceil(scenes.length / Math.ceil(scenes.length / most));
-    const all = scenes.map((scene, index) => h('div', { class: 'scene' }, inOrder && index % abreast > 0 && arrow('from-last'), drawn(scene), captioned(scene)));
+    const between = isBeside ? 0 : inOrder ? ARROW + GAP : BETWEEN;
+    const abreast = isBeside ? 1 : abreastOf(scenes, between);
+    const all = scenes.map((scene, index) => h('div', { class: 'scene' }, inOrder && index % abreast > 0 && arrow('from-last'), drawn(scene, players), captioned(scene)));
 
     return h('div', { class: 'shows', role: 'img', 'aria-label': described }, h('div', {
         class: isBeside ? 'scenes beside' : 'scenes',
-        style: style({ share: isBeside ? BESIDE : 1 / abreast, between: isBeside ? '0px' : inOrder ? `${ARROW + GAP}px` : '12px', each: `min(${scenes.map(eachOf)})` }),
+        style: style({ share: isBeside ? BESIDE : 1 / abreast, between: `${between}px`, each: `min(${scenes.map(roomOf).map(({ taken, across }) => `calc((var(--wide) - ${taken}px) / ${across})`)})`, widest: `min(var(--each) * ${WIDE}, 320px)` }),
     }, all));
+}
+
+/** How many scenes stand in a row, in rows as even as can be, for each word to stay whole and each piece to be large enough to tell. */
+function abreastOf(scenes, between) {
+    const most = scenes.some(({ table }) => isWide(table)) ? MOST_WIDE_ABREAST : scenes.some(({ table }) => table.piles.some(isOnBoard)) ? MOST_BOARDS_ABREAST : MOST_ABREAST;
+    const word = LETTER * longestWord(scenes.map(({ caption = '' }) => caption));
+    const smallest = Math.min(...scenes.map(({ table }) => smallestOf(table)));
+    const isRoomy = (wide) => wide >= word && scenes.map(roomOf).every(({ taken, across }) => (wide - taken) / across * smallest >= LEAST);
+
+    return [4, 3, 2, 1].slice(-most).map((many) => Math.ceil(scenes.length / Math.ceil(scenes.length / many))).find((many) => many === 1 || isRoomy((NARROWEST + between) / many - between));
 }
 
 /** How many letters the longest word among these has. */
@@ -45,44 +62,63 @@ const captioned = ({ caption = '', isAllowed }) => (caption || isAllowed !== und
 
 const isOnBoard = ({ place }) => place?.type === 'cell';
 
+const isToy = (pile) => !lookOf(pile).draw && pile.layout !== 'ASIDE';
+
+/** Whether a table has a toy, or a board that is a picture more than so many squares. */
+const isWide = ({ board, closely, piles }) => Boolean(board || closely || piles.some(isToy));
+
 const stepOf = ({ layout }) => ({ FAN: FANNED, STACK: 0 }[layout] ?? APART);
 
-/** The piles on the board of a table, and those beside it. */
-const partsOf = ({ piles }) => [piles.filter(isOnBoard), piles.filter((pile) => !isOnBoard(pile))];
+/** The piles on the board of a table, those that are toys, and those beside them. */
+const partsOf = ({ piles }) => [piles.filter(isOnBoard), piles.filter(isToy), piles.filter((pile) => !isOnBoard(pile) && !isToy(pile) && pile.layout !== 'ASIDE')];
+
+function columnsOf({ board, piles }) {
+    const places = piles.filter(isOnBoard).map(({ place }) => place);
+    const columns = PRINTED[board]?.columns ?? Math.max(0, ...places.map(({ column, columns = 1 }) => column + columns));
+
+    return places.some(({ shade }) => shade === 'SHEET') ? slanted(columns, 1).size.columns : columns;
+}
 
 /** How many pieces wide a table is, a square of its board as wide as one. */
 function acrossOf(table) {
-    const [cells, loose] = partsOf(table);
-    const columns = Math.max(0, ...cells.map(({ place }) => place.column + (place.columns ?? 1)));
-    const isSheet = cells.some(({ place }) => place.shade === 'SHEET');
+    const loose = partsOf(table).at(-1);
 
-    return (isSheet ? slanted(columns, 1).size.columns : columns) + loose.reduce((all, pile) => all + 1 + Math.max(pile.pieces.length - 1, 0) * stepOf(pile), 0);
+    return (isWide(table) ? WIDE : columnsOf(table)) + loose.reduce((all, pile) => all + 1 + Math.max(pile.pieces.length - 1, 0) * stepOf(pile), 0);
 }
 
-/** How wide a piece can be for a scene to fit in its width. */
-function eachOf({ table, next }) {
+/** How wide the smallest piece of a table is likewise: more than one only on a board of squares finer than its pieces, as Catan's. */
+function smallestOf(table) {
+    const [cells, , loose] = partsOf(table);
+
+    return isWide(table) || loose.length || !cells.length ? 1 : Math.min(...cells.map(({ place: { columns = 1 } }) => columns));
+}
+
+/** How many pieces wide a scene is, and how much of its width is taken by what is between them. */
+function roomOf({ table, next }) {
     const shown = [table, next].filter(Boolean);
     const taken = shown.reduce((all, one) => {
-        const [cells, loose] = partsOf(one);
+        const [cells, toys, loose] = partsOf(one);
 
-        return all + (cells.length ? FRAME + loose.length * GAP : (loose.length - 1) * GAP);
+        return all + (cells.length ? FRAME : 0) + (Math.min(cells.length, 1) + Math.min(toys.length, 1) + loose.length - 1) * GAP;
     }, (shown.length - 1) * (ARROW + 2 * GAP));
 
-    return `calc((var(--wide) - ${taken}px) / ${shown.reduce((all, one) => all + acrossOf(one), 0)})`;
+    return { taken, across: shown.reduce((all, one) => all + acrossOf(one), 0) };
 }
 
 /** What a scene shows, and after an arrow what comes of it, with a mark where a piece goes and on what it takes. */
-const drawn = ({ table, next, goes = [], takes = [] }) => h('div', { class: 'drawn' }, laid(table, goes, takes), next && [arrow(), ...laid(next)]);
+const drawn = ({ table, next, goes = [], takes = [] }, players) => h('div', { class: 'drawn' }, laid(table, players, goes, takes), next && [arrow(), ...laid(next, players)]);
 
-function laid({ deck = '', ...table }, goes = [], takes = []) {
+function laid({ deck = '', ...table }, players, goes = [], takes = []) {
     // Not of the deck at the table under this
     const piles = table.piles.map((pile) => ({ ...pile, deck: pile.deck ?? deck }));
-    const [cells, loose] = partsOf({ piles });
+    const [cells, toys, loose] = partsOf({ piles });
 
     return [
-        ...(cells.length ? [boardOf({ ...table, piles: cells }, goes, takes)] : []),
-        ...loose.map((pile) => h('span', { class: 'pieces', style: style({ step: stepOf(pile) }) }, pile.pieces.length ? pile.pieces.map((_, position) => drawPiece(pile, position, pile.glow?.[position]?.toLowerCase())) : h('div', { class: 'card empty' }))),
-    ].map(unfound);
+        // A page draws only one toy of a kind, so each has a window to itself
+        ...(toys.length ? [stillToy({ view: { ...table, deck, piles: toys }, players: seated(players) })] : []),
+        ...(cells.length ? [unfound(boardOf({ ...table, piles: cells }, players, goes, takes))] : []),
+        ...loose.map((pile) => unfound(h('span', { class: 'pieces', style: style({ step: stepOf(pile) }) }, pile.pieces.length ? pile.pieces.map((_, position) => drawPiece(pile, position, pile.glow?.[position]?.toLowerCase())) : h('div', { class: 'card empty' })))),
+    ];
 }
 
 /** `drawn` without what a table's pieces are found by, or those of the table under this would seem to come from it. */
@@ -94,9 +130,15 @@ function unfound(drawn) {
     return drawn;
 }
 
-function boardOf(view, goes, takes) {
-    const board = stillOf({ view, players: ['', ''] }).querySelector('.board');
+/** At least two of these, since there is always someone across a table. */
+const seated = (players) => [...players, '', ''].slice(0, Math.max(players.length, 2));
 
+function boardOf(view, players, goes, takes) {
+    const table = stillOf({ view, players: seated(players) });
+    const board = table.querySelector('.part') ?? table.querySelector('.board');
+
+    if (isWide(view)) board.style.setProperty('--square', `calc(var(--widest) / ${view.closely?.columns ?? columnsOf(view)})`);
+    board.querySelector('.nearness')?.remove();
     for (const [ids, mark] of [[goes, 'goes'], [takes, 'takes']]) {
         for (const id of ids) board.querySelector(`[data-at="${keyOf(id)}"]`)?.classList.add(mark);
     }

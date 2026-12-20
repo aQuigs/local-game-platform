@@ -6,6 +6,8 @@ import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Illustration
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -16,6 +18,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Quaternion
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
@@ -26,9 +29,9 @@ import com.sqftware.gamenight.table.Tube
 import com.sqftware.gamenight.table.Vector3
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.later
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.quarter
 import com.sqftware.gamenight.table.seats
@@ -106,11 +109,27 @@ object KerPlunk : Game<KerPlunkState> {
     /** For a stick by its place among them, which are all after the tube itself. */
     internal fun pull(stick: Int) = Move.Play(tube, listOf(stick + 1), aside, word = "Pull")
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Drop the fewest marbles. They rest on the sticks in the ${dyes[rules[tubeOption]].word} tube, and each stick you pull may let some go.",
-        "On your turn, drag the tube to turn it and look for a safe stick. Tap one to pick it, then pull it out. Until you pull, you can pick another.",
-        "Every marble that falls on your turn lands in your tray.",
-        "The game ends when all $MARBLES marbles have fallen, and whoever has the fewest wins.",
+    override fun howToPlay(rules: Rules) = listOf(
+        Lesson("Drop the fewest marbles. They rest on the sticks in the ${dyes[rules[tubeOption]].word} tube, and each stick you pull may let some go."),
+        Lesson(
+            "On your turn, drag the tube to turn it and look for a safe stick. Tap one to pick it, then pull it out. Until you pull, you can pick another. Every marble that falls on your turn lands in your tray.",
+            title = "Your turn",
+            shows = pulled(rules),
+        ),
+        Lesson("The game ends when all $MARBLES marbles have fallen, and whoever has the fewest wins."),
+    )
+
+    private fun pulled(rules: Rules) = Illustration(
+        later {
+            fun KerPlunkState.settled() = generateSequence(this) { onward(it) }.last()
+
+            val before = start(players.first, rules, seed = 1).settled()
+            val after = generateSequence(before) { it.pulling(0).settled() }.first { state -> state.seats.sumOf(state::score) > 2 }
+
+            listOf(Scene(view(before, Seat(0)), "Pull sticks"), Scene(view(after, Seat(0)), "Marbles fall"))
+        },
+        "The sticks hold the marbles up in the tube. With some of the sticks pulled, marbles drop past the others into the trays around the foot of the tube.",
+        inOrder = true,
     )
 
     override fun start(players: Int, rules: Rules, seed: Long): KerPlunkState {

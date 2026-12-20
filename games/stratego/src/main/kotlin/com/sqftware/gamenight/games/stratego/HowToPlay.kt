@@ -3,13 +3,20 @@ package com.sqftware.gamenight.games.stratego
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
+import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Soldier
 import com.sqftware.gamenight.table.SoldierRole
+import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.captioned
 import com.sqftware.gamenight.table.laid
+import com.sqftware.gamenight.table.part
+import com.sqftware.gamenight.table.seats
+
+private val red = Seat(0)
 
 internal fun lessons(rules: Rules): List<Lesson> {
     val lowIsBest = rules[Stratego.lowOption]
@@ -28,9 +35,10 @@ internal fun lessons(rules: Rules): List<Lesson> {
             ),
         ),
         Lesson(
-            "Red goes first. On your turn, move one piece one square forward, backward or sideways, but not into the lakes. Flags and bombs never move. Scouts (${mark(SoldierRole.SCOUT)}) can go any distance in a straight line. " +
-                "You can't move a piece back and forth between the same two squares more than three times in a row.",
+            "Red goes first. On your turn, move one piece one square forward, backward or sideways, but not into the lakes. Scouts (${mark(SoldierRole.SCOUT)}) can go any distance in a straight line. Flags and bombs never move. " +
+                "The dots show where the scout and the sergeant (${mark(SoldierRole.SERGEANT)}) here can go. You can't move a piece back and forth between the same two squares more than three times in a row.",
             title = "Your turn",
+            shows = steps(rules),
         ),
         Lesson(
             "Move onto one of the other player's pieces to attack it. Both are shown, the ${if (lowIsBest) "lower" else "higher"} number wins, and the other is out. If they match, both are out. A winner is hidden again.",
@@ -51,6 +59,17 @@ internal fun lessons(rules: Rules): List<Lesson> {
             ),
         ),
         Lesson("You also win if the other player can't move. After ${Stratego.QUIET / 2} turns each without an attack, it's a draw.", title = "Other endings"),
+    )
+}
+
+private fun steps(rules: Rules): Illustration {
+    val men = mapOf(Square(4, 4) to SoldierRole.SCOUT, Square(8, 4) to SoldierRole.SERGEANT).mapValues { (_, role) -> Man(red, role) }
+    val state = StrategoState(red, rules, men, seed = 0, ready = seats(2).toSet())
+    val goes = Stratego.choices(state, red).mapNotNull { (it.move as? Move.Play)?.to }
+
+    return Illustration(
+        listOf(Scene(Stratego.view(state, red).part(0..9, 0..9), goes = goes.toSet())),
+        "A scout between the two lakes can go any distance forward or backward, but only one square to the right, before a lake. A sergeant to the right of them can go one square, but not into the lake.",
     )
 }
 

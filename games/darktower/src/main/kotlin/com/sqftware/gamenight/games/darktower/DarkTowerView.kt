@@ -37,7 +37,7 @@ private fun token(index: Int, name: String) = Token(TokenSheet.DARKTOWERPAWNS.pi
 
 private val Kingdom.pawn get() = token(ordinal, "Warrior of $title")
 private val Kingdom.flag get() = token(Kingdom.entries.size + ordinal, "Flag of $title")
-private val Key.token get() = token(2 * Kingdom.entries.size + ordinal, "$title Key")
+internal val Key.token get() = token(2 * Kingdom.entries.size + ordinal, "$title Key")
 private val pegasus = token(11, "Pegasus")
 private val dragon = token(12, "Dragon")
 
@@ -94,12 +94,12 @@ private fun DarkTowerState.board(viewer: Seat): List<PileView> {
     }
 }
 
-private fun pile(id: PileId, label: String, pieces: List<Token>, place: PilePlace.Cell) = PileView(id, label, PileLayout.SPREAD, pieces, place.copy(shade = Shade.OUTLINED), kind = PieceKind.TOKEN)
+internal fun pile(id: PileId, label: String, pieces: List<Token>, place: PilePlace.Cell) = PileView(id, label, PileLayout.SPREAD, pieces, place.copy(shade = Shade.OUTLINED), kind = PieceKind.TOKEN)
 
 /** So many side by side, with their feet on this point, as close as they stand. */
-private fun Point.standing(count: Int = 1) = cell((TALL * TokenSheet.DARKTOWERPAWNS.wide(count)).toInt(), TALL, up = HEAD)
+internal fun Point.standing(count: Int = 1) = cell((TALL * TokenSheet.DARKTOWERPAWNS.wide(count)).toInt(), TALL, up = HEAD)
 
-private fun Point.around() = cell(SPACE, SPACE, up = SPACE / 2)
+internal fun Point.around() = cell(SPACE, SPACE, up = SPACE / 2)
 
 private fun Point.cell(columns: Int, rows: Int, up: Int): PilePlace.Cell = with(PrintedBoard.DARKTOWER) {
     fun cells(thousandths: Int) = thousandths * this.columns / 1_000

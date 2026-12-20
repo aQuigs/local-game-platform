@@ -25,7 +25,6 @@ import com.sqftware.gamenight.table.Teams
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.outcomeAt
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sides
 import com.sqftware.gamenight.table.sum
@@ -35,7 +34,7 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 
-private const val TARGET = 500
+internal const val TARGET = 500
 private const val EACH = 4
 
 /** Red's and Blue's, as the pucks and score slides of the game are. */
@@ -94,16 +93,7 @@ object Rebound : Game<ReboundState> {
     internal val board = PileId("board")
     internal val push = Move.Shoot(board, from = 0, behind = 0)
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Be the first to $TARGET points. Each side has four pucks, red or blue. With three or four players, two of you are a team and take turns with its pucks.",
-        "On your turn, put your finger on your puck behind the foul line in the right alley, push it up the alley and let go: it goes the way your finger went, " +
-            "and the faster your finger, the faster it goes. If you are still holding it when your finger reaches the foul line, you take the shot over.",
-        "The puck bounces off the two rubber cushions at the far end and rolls back down the left alley. Where it stops, it scores the number on the line " +
-            "it is on, or the last line it passed: 10, 20, 50 or 100. Short of the 10, or in the pit at the end, it scores nothing.",
-        "Every puck stays where it stops until the round is over, so knock your opponent's into the pit, or your own on to a better line. Once all eight " +
-            "are played, the round is scored, and whoever scored more in it goes first in the next, or after a tie, whoever went second.",
-        "If both sides pass $TARGET in the same round, the higher score wins, and if it's a tie, you play another round.",
-    )
+    override fun howToPlay(rules: Rules) = howToPlay
 
     override fun start(players: Int, rules: Rules, seed: Long) = ReboundState(first = Random(seed).nextInt(2), scores = sides(players).associateWith { 0 }).firstUp()
 

@@ -16,8 +16,9 @@ Go in order. Keep the notes from steps 1 to 4 in one short file outside the repo
    Then plan the pictures among its rules, `howToPlay`, as in Chess, Shithead and Yahtzee:
    - Draw what a newcomer would otherwise have to work out or memorize: how a piece moves, what goes on what, what each hand or card does, what happens in which order. One picture for each such rule, of the fewest pieces that show it.
    - Keep the text for what a picture can't show, as exceptions and what a turn is. Don't say what the picture shows, but leave out no rule.
-   - Write full, plain sentences for someone who has never heard of the game, and name each thing before saying "it" or "neither". Give each rule that has a name, or that someone would come back to look up, a `title`.
-   - Get what a picture shows from the game's own code, as its legal moves or its scores, so that it can't be wrong or go out of date.
+   - Write full, plain sentences for someone who has never heard of the game, and name each thing before saying "it" or "neither". Give a `title` to each part with a picture and to each rule that has a name or that someone would come back to look up, but not to a lone sentence: at most about six a game.
+   - A printed board shows only the part that the rule is about, as Candy Land does. A toy or a game show shows itself before and after, as KerPlunk and Jeopardy! do, at most two abreast.
+   - Get what a picture shows from the game's own code, as its legal moves or its scores, so that it can't be wrong or go out of date, with `later` where physics has to play it out.
    Settle which moves a guest's screen shows at once, before the host answers: every one where the piece lands where the gesture put it. Where the host shows something else first, as a roll, an attack or a hop at a time, `showsAtOnce` says no for just that move, so that a guest over a slow line still sees the rest at once.
 5. **Design review,** by an agent that didn't write the design, given the notes and not your conclusions:
    - Correct: does it play as the sources say, with every item of the real table in it?
@@ -42,7 +43,7 @@ Play whole games yourself, move by move, against players run from the Mac, looki
 
 **Does it work, and as a player expects?**
 
-- Could someone play who has read only its How to play? Does the picture it opens with show the game at its most typical, rather than a board that has hardly changed? With the text covered, do the pictures among its rules still make sense?
+- Could someone play who has read only its How to play? Does the picture it opens with show the game at its most typical, rather than a board that has hardly changed? With the text covered, do the pictures among its rules still make sense, both in the app and in the browser, which draws them with code of its own?
 - Try the wrong piece, a double tap, and leaving and coming back mid-game.
 - Reach the rare cases: a pile that runs out, a tie, a player who is out early, the last move, then a second game.
 

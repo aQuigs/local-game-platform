@@ -161,10 +161,12 @@ a { color: var(--gold); }
 .scene { display: grid; justify-items: center; gap: 4px; width: var(--wide); }
 .beside > .scene { grid-template-columns: var(--wide) 1fr; align-items: center; justify-items: start; gap: 12px; width: 100%; }
 .drawn, .drawn .pieces { display: flex; align-items: center; }
-.drawn { --card: min(var(--each), 46px); gap: 8px; }
+.drawn { --card: min(var(--each), 46px); gap: 8px; color: var(--cream); overflow-wrap: normal; }
 .drawn .card { flex: none; }
 .drawn .card + .card { margin: 0 0 0 calc(var(--card) * (var(--step) - 1)); }
-.shows .drawn .board { --card: min(var(--each), 40px); flex: none; }
+.shows .drawn .board { --card: var(--square, min(var(--each), 40px)); flex: none; }
+.shows .drawn .board.unframed { margin: var(--past, 0); border: 0; border-radius: 0; box-shadow: none; }
+.drawn .part { margin: 0; }
 /* Without the dice */
 .shows .board.box { grid-template-rows: var(--tile); }
 .then { flex: none; width: 24px; color: var(--gold); font-size: 1.5rem; line-height: 1; text-align: center; }
@@ -182,7 +184,9 @@ a { color: var(--gold); }
 .cell.takes::after { inset: 4%; border: calc(var(--card) * .09) solid #ff7a6b; background: none; }
 /* A phone's window held upright, which draw.js scales down to fit, with a table only to look at in it */
 .example { width: min(100%, 30dvh); aspect-ratio: 1 / 2; margin: 0 auto; overflow: hidden; border-radius: 12px; pointer-events: none; }
-.example iframe { width: 400px; height: 800px; border: 0; transform: scale(var(--scale, 0)); transform-origin: 0 0; }
+:is(.example, .toy) iframe { width: 400px; height: 800px; border: 0; transform: scale(var(--scale, 0)) translate(var(--left, 0), var(--top, 0)); transform-origin: 0 0; }
+/* Only the toy in it, with nothing around that */
+.toy { flex: none; width: min(var(--widest), 400px * var(--shape, 1)); aspect-ratio: var(--shape, 1); overflow: hidden; pointer-events: none; }
 .guide .watch { justify-self: center; }
 .guide .watch::before { width: 18px; height: 18px; margin: -2px 8px 0 0; }
 .worths { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 10px; color: var(--cream); overflow-wrap: normal; }
@@ -743,6 +747,7 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .dealt .cell.can::after { content: none; }
 .tray .portrait.picked { z-index: 1; }
 .tray .cell.won .portrait { box-shadow: 0 0 0 4px var(--gold), 0 0 14px 6px var(--gold); }
+.tray .cell.won .odd { z-index: 1; box-shadow: 0 0 0 3px var(--gold), 0 0 0 4px #0006; }
 .card.portrait {
     width: calc(var(--card) * .94);
     height: calc(var(--card) * 1.24);

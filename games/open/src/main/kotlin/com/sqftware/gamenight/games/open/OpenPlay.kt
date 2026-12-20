@@ -23,7 +23,6 @@ import com.sqftware.gamenight.table.Total
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.drawn
 import com.sqftware.gamenight.table.drawsFrom
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
@@ -53,16 +52,7 @@ object OpenPlay : CardGame<OpenState> {
     override val hasHands = true
     override val takesTurns = false
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Play any card game you know, with ${listOf("a deck", "two decks", "three decks")[rules[decks] - 1]}${if (rules[jokers]) " and the jokers" else ""}. " +
-            "The app keeps the cards and you keep the rules: nobody has a turn, and anyone can do anything at any time.",
-        "Touch the deck to draw a card. Pick a card from your hand, then choose where it goes: on the table, face up in front of you, " +
-            "face down on the cards you keep, back on the deck, or to another player.",
-        "Pick a card from the table, or one you have laid in front of you, to put it in your hand. You can also take everything on the table, " +
-            "to your hand or to the cards you keep.",
-        "Use the buttons to turn a card from the deck onto the table, deal to everyone, or gather all the cards and shuffle them. " +
-            "When you're done, end the game. Nobody wins or loses: that's up to you.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     private val gather = Move.Say("Gather and shuffle")
 

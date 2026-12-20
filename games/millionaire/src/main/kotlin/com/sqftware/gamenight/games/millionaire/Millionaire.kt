@@ -22,7 +22,6 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.drawn
 import com.sqftware.gamenight.table.lastWord
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -155,16 +154,7 @@ object Millionaire : Stocked<MillionaireState> {
     internal fun final(at: Int) = Move.Play(answer(at), listOf(0), seat, word = "Final answer")
     internal fun use(lifeline: Lifeline) = Move.Play(pile(lifeline), listOf(0), seat, word = lifeline.word)
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Everyone answers the same ${sums.size} questions at the same time, each for their own money. Every question is harder than the last and worth more, from ${sums.first().dollars} to ${sums.last().dollars}.",
-        "Tap an answer, and make it final. Nobody sees it until everyone still in has answered. If you're right, you go on. If you're wrong, you're out with nothing, " +
-            "but with ${safe.joinToString(" or ") { sums[it - 1].dollars }} once you've got that far. You can also walk away with what you have, instead of answering." +
-            if (rules[timedOption]) " You have ${clock(1).inWholeSeconds} seconds for each of the first questions, then ${clock(6).inWholeSeconds}, and ${clock(11).inWholeSeconds} for the last. When your time is up, you walk away." else "",
-        "Once you're out, you're the audience. Keep answering: it wins you nothing, but the others may ask what you say. Help them, or bluff!",
-        "You have three lifelines, each for one use, and only you see what they show. 50:50 takes away two wrong answers. Ask the Audience shows how everyone else's answers split. " +
-            "Phone a Friend shows what one of them answers. If they're still thinking, wait for them, or answer anyway.",
-        "The most money wins. A tie for first place goes to the fastest finger: tap four answers in the order you're asked for, and lock them in. Tap one again to take it back, and any after it.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long, had: List<String>): MillionaireState {
         val random = Random(seed)
@@ -233,7 +223,7 @@ object Millionaire : Stocked<MillionaireState> {
         if (state.phase == Phase.RACING) state.ranked() else state.copy(replies = state.replies + state.awaited.associateWith { null }).locked(Notice("Time's up.", sound = Sound.TIME_UP))
 
     /** How long there is for the question numbered [number]. */
-    private fun clock(number: Int) = (if (number <= 5) 15 else if (number <= 10) 30 else 45).seconds
+    internal fun clock(number: Int) = (if (number <= 5) 15 else if (number <= 10) 30 else 45).seconds
 
     override fun outcome(state: MillionaireState): Outcome? = if (state.isOver) ending(state) else null
 

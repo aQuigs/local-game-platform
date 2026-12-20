@@ -95,7 +95,7 @@ private val sites: Illustration get() = bareIsland.run {
 
 /** Only these [places] on the island, as a board of their own. */
 private fun CatanState.part(places: Set<PileId>): TableView {
-    val view = seenBy(me).run { copy(piles = piles.filter { it.id in places }) }
+    val view = seenBy(me).run { copy(piles = piles.filter { it.id in places }, board = null) }
     val cells = view.piles.map { it.place as PilePlace.Cell }
 
     return view.part(cells.minOf { it.column }..cells.maxOf { it.column }, cells.minOf { it.row }..cells.maxOf { it.row })

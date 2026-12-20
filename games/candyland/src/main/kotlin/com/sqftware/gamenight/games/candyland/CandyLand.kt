@@ -24,7 +24,6 @@ import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -75,14 +74,7 @@ object CandyLand : Game<CandyLandState> {
     // Some apps of version 86 have its first board, with the spaces elsewhere
     override val wire = 87
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Be the first to reach Home Sweet Home, past the end of the path.",
-        "Draw a card on your turn, and your pawn goes ahead to the next space of its color. With two squares on the card, it goes to the second one.",
-        "A card with candy on it takes you straight to the space with that candy" + if (rules[back]) ", even if that is behind you." else ". If that is behind you, you draw again instead.",
-        "Stop at the start of the Rainbow Trail or the Mountain Pass, and you take it to its other end.",
-        "Stop on a space with a black dot, and you're stuck there. Draw one card each turn until one has the color of your space, which takes you on.",
-        "Any number of pawns can share a space. When no space of your color is left ahead, you're home.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     internal val pack = PileId("pack")
     internal val discards = PileId("discards")
@@ -135,11 +127,11 @@ object CandyLand : Game<CandyLandState> {
         most("Farthest sent back") { seat -> (-added { it.spaces[seat.index] }).takeIf { it > 0 } },
     )
 
-    private fun CandyLandState.drew() = copy(table = table.moveTop(pack, 1, discards), isDrawn = true).let { it.copy(said = Notice("draws ${it.card.told}", turn)) }
+    internal fun CandyLandState.drew() = copy(table = table.moveTop(pack, 1, discards), isDrawn = true).let { it.copy(said = Notice("draws ${it.card.told}", turn)) }
 
     private val Print.told get() = if (this in SIGHTS) "the ${word.lowercase()}" else word.lowercase()
 
-    private fun CandyLandState.followed(): CandyLandState {
+    internal fun CandyLandState.followed(): CandyLandState {
         val sight = SIGHTS[card]
 
         return when {

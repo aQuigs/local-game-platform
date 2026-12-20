@@ -35,8 +35,8 @@ private const val AWAY = 1.5
 private const val HALF = 0.0535
 private const val FINGER = 0.0625
 private const val HANDS = 0.13
-private const val THUMBS = 0.052
-private const val FINGERTIPS = 0.14
+internal const val THUMBS = 0.052
+internal const val FINGERTIPS = 0.14
 
 private const val KICKED = 50 * PI / 180
 

@@ -23,7 +23,6 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.drawn
 import com.sqftware.gamenight.table.named
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
@@ -107,7 +106,7 @@ object TheMole : Stocked<MoleState> {
 
     /** How many things everyone is asked about themselves, and how many questions a quiz has. */
     internal const val TRAITS = 5
-    private const val QUESTIONS = 5
+    internal const val QUESTIONS = 5
 
     private const val MOST_QUIZZES = 5
 
@@ -120,15 +119,7 @@ object TheMole : Stocked<MoleState> {
 
     internal fun answer(question: Int, index: Int) = PileId("answer$question-$index")
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "One of you is the Mole, who secretly ruins the challenges. Everyone else tries to work out who that is, and to be the last one standing. Peek at your journal to see whether you're the Mole, and never show it to anyone.",
-        "First, answer ${TRAITS.inWords} quick questions about yourself before the time is up. The quizzes ask what the Mole answered, so find out what everyone said. You may lie about yours out loud.",
-        "Then come the challenges. Each can put ${WORTH.dollars} in the pot, and every mistake gives some of that to the Mole. The table tells you what to do, and what a mistake costs, before each one starts. Each has a time limit. In Order shows no clock, but it ends after 2 minutes. Anyone can make a mistake, so it may have been the Mole, or not.",
-        "After each challenge, talk about who went wrong. It goes on once more than half of those still in are ready.",
-        "From the second challenge on, a quiz follows: ${QUESTIONS.inWords} questions about the Mole. Answer them for whoever you think it is. Any that you don't answer in time are guessed for you. Then your thumbprints come up one by one. Green is safe, and red goes home. That's whoever knew the least, and if that's a tie, whoever finished later. The Mole takes the quiz too, but never goes home.",
-        "If you've gone home, you still play the challenges. Everyone knows that you aren't the Mole, and you come out ahead of the Mole if the pot wins.",
-        "Once only one player is left with the Mole, the Mole is unmasked, and you see what was right in the last quiz. Each quiz in which more than half of the others named the Mole adds ${BONUS.dollars} to the pot. If the pot is then more than what the Mole has, the last one standing wins. If not, the Mole wins.",
-    )
+    override fun howToPlay(rules: Rules) = howToPlay
 
     override fun start(players: Int, rules: Rules, seed: Long, had: List<String>): MoleState {
         val random = Random(seed)
@@ -225,7 +216,7 @@ object TheMole : Stocked<MoleState> {
 
     internal fun quizzesFor(players: Int) = (players - 2).coerceAtMost(MOST_QUIZZES)
 
-    private val Int.inWords get() = listOf("no", "one", "two", "three", "four", "five")[this]
+    internal val Int.inWords get() = listOf("no", "one", "two", "three", "four", "five")[this]
 
     /** The [next] state, in which what is random is new each time. */
     private fun MoleState.drawing(next: MoleState.(Random) -> MoleState): MoleState = Random(seed).let { copy(seed = it.nextLong()).next(it) }

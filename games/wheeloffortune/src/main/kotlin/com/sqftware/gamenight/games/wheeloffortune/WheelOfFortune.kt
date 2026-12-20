@@ -23,7 +23,6 @@ import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.drawn
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -114,13 +113,13 @@ object WheelOfFortune : Stocked<WheelState> {
     override val isPassedAround = true
 
     internal const val VOWELS = "AEIOU"
-    private const val VOWEL_PRICE = 250
-    private const val LEAST_WON = 1_000
+    internal const val VOWEL_PRICE = 250
+    internal const val LEAST_WON = 1_000
 
     /** What is called for the leader in the bonus round, and how many consonants they add to it, besides a vowel. */
-    private const val GIVEN = "RSTLNE"
+    internal const val GIVEN = "RSTLNE"
     private const val EXTRA = 3
-    private val TO_SOLVE = 30.seconds
+    internal val TO_SOLVE = 30.seconds
 
     /** How often the wheel goes around at least. In more turns its pins pass too fast for it to be heard slowing down. */
     private const val TURNS = 1
@@ -137,15 +136,7 @@ object WheelOfFortune : Stocked<WheelState> {
     /** Only what is missing from [line] is typed. */
     internal fun solve(line: String) = line.count { it == '_' }.let { Move.Write("Solve it", it, it, blanks = line) }
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Solve the puzzle on the board. You're told only what it's about and how long each word is. There are ${rules[puzzlesOption]} puzzles, each a round of its own, and then a bonus round.",
-        "On your turn, spin the wheel and call a consonant. You earn what you spun for each time it's in the puzzle, and go again. If it isn't there, your turn is over.",
-        "You can buy a vowel for ${VOWEL_PRICE.dollars} of what you've earned in this round. Once only vowels are left, they're free.",
-        "Bankrupt takes everything you've earned in this round, and your turn. Lose a Turn takes only your turn.",
-        "Think you know it? Solve it on your turn, by typing the letters that are missing. You keep what you've earned in this round, ${LEAST_WON.dollars} at the least, and nobody else does. If you're wrong, your turn is over.",
-        "After the last puzzle, whoever has the most plays the bonus round, or of those who tie, whoever solved a puzzle last. They spin for a prize that nobody sees, and get the letters ${GIVEN.toList().joinToString()}. They pick 3 more consonants and a vowel, and have ${TO_SOLVE.inWholeSeconds} seconds to solve it, with as many tries as they like.",
-        "The most money wins.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long, had: List<String>): WheelState {
         val random = Random(seed)
