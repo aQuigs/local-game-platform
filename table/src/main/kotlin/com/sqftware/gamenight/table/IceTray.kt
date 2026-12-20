@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 /**
  * A square frame on four legs that holds a sheet of ice, seen from its front: the [IceBlock]s that follow it in its pile, pressed in side by side, each always
  * in the same place there. A bear stands in a slot of the big one, and goes where it goes. The block at [target] in the pile has been struck, and is the
- * only one to strike until it has fallen through. A mallet has come down [strikes] times, last at [x] and [y], as a block's place is measured, for a finger
+ * only one to strike until a block falls through. A mallet has come down [strikes] times, last at [x] and [y], as a block's place is measured, for a finger
  * that went so [fast], as a [Move.Strike] has it. Each of the [hits] is a small block that came down on the table under the frame, so many milliseconds into
  * the tick that brought all here, and the [crash] is when the big one did, with the bear. So many blocks have [landed] in all, which tells the hits of one
  * tick from the same ones of the next.

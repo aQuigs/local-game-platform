@@ -119,7 +119,7 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
         }
     }
 
-    /** A turn that got its block through: what it started from, how many taps it took, and what it left. */
+    /** A turn that got a block through: what it started from, how many taps it took, and what it left. */
     private class Turn(val before: IceState, val block: Int, val taps: Int, val after: IceState)
 
     private fun List<Struck>.turns(): List<Turn> = filter { it.after.stage == Stage.AIMING && it.after.target == null }.map { last ->
@@ -148,7 +148,7 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
     /** The films count 4 to 16 taps to a block. One with a gap beside it is held by less, and one that already hangs takes a tap or two. */
     @Test
     fun aBlockGoesDownInStepsOverSeveralTaps() {
-        val taps = carefully.flatMap { it.turns() }.groupBy({ it.before.beside(it.block).size }, { it.taps })
+        val taps = carefully.flatMap { it.turns() }.filter { it.after.ice.bodies[it.block].isOut }.groupBy({ it.before.beside(it.block).size }, { it.taps })
         val (whole, beside) = taps.getValue(4) to taps.getValue(3)
 
         assertTrue("held on every side: $whole", whole.all { it in 4..20 } && whole.average() in 6.0..13.0)
@@ -201,7 +201,7 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
     }
 
     @Test
-    fun aBlockOnceStruckIsTheOnlyOneToStrikeUntilItHasFallenThrough() {
+    fun aBlockOnceStruckIsTheOnlyOneToStrikeUntilOneFallsThrough() {
         val fresh = ice()
         assertEquals((0 until BIG).map(DontBreakTheIce::strike), DontBreakTheIce.legalMoves(fresh, ann))
         assertEquals(emptyList<Move>(), DontBreakTheIce.legalMoves(fresh, bob))
@@ -217,6 +217,17 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
         assertEquals((0 until BIG).filter { it != 7 }.map(DontBreakTheIce::strike), DontBreakTheIce.legalMoves(through, bob))
     }
 
+    @Test
+    fun aTurnIsOverOnceAnyBlockFallsThoughTheOneItWasForStillHangs() {
+        // For the block in the near left corner, but on the middle of the next one across
+        val missed = ice().struck(0, HARDEST, aside = IceTray.BLOCK, away = IceTray.BLOCK)
+
+        assertEquals(listOf(7), (0 until BIG) - missed.left().toSet())
+        assertEquals("knocks out a block" to ann, missed.said?.run { text to seat })
+        assertEquals("with no rings around the one it was for", bob to null, missed.turn to missed.tray().target)
+        assertEquals(missed.left().map(DontBreakTheIce::strike), DontBreakTheIce.legalMoves(missed, bob))
+    }
+
     /** A guest may say anything, and a sloppy flick is still a hit: on the seam, or on the near half of the next block. */
     @Test
     fun aMalletComesDownNoFartherFromItsBlockThanTheMiddleOfTheNextWhereverItIsSaidTo() {
@@ -225,9 +236,6 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
         val far = ice().struck(Move.Strike(DontBreakTheIce.tray, 1, 5_500, 5_500, HARDEST))
         assertEquals(corner.x + IceTray.BLOCK to corner.y + IceTray.BLOCK, far.tray().run { x to y })
         assertTrue("the block that was said to be hit is ${far.down(31)} down", far.down(31) < 10)
-        // The one for which it was is still the only one to strike, though another fell
-        assertEquals(listOf(7), (0 until BIG) - far.left().toSet())
-        assertEquals(ann to listOf(DontBreakTheIce.strike(0)), far.turn to DontBreakTheIce.legalMoves(far, ann))
 
         val edge = ice().struck(31, FIRM, aside = 400, away = 900)
         assertEquals("as it was said within reach, and in the frame", 5_900 to 6_000, edge.tray().run { x to y })
