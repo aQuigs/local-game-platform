@@ -25,7 +25,7 @@ internal val howToPlay = listOf(
     ),
     Lesson(
         "From the second challenge on, a quiz follows: ${QUESTIONS.inWords} questions about the Mole. Answer them for whoever you think it is. Any that you don't answer in time are guessed for you. Then your thumbprints come up one by one. " +
-            "Green is safe, and red goes home. That's whoever knew the least, and if that's a tie, whoever finished later. The Mole takes the quiz too, but never goes home.",
+            "Green is safe, and red goes home. That's whoever knew the least, and if that's a tie, whoever finished later. With more than seven players, two go home at a time at first. The Mole takes the quiz too, but never goes home.",
         title = "The quiz",
         shows = round,
     ),
@@ -40,9 +40,9 @@ internal val howToPlay = listOf(
 private val round: Illustration get() {
     val everyone = seats(4)
     val (ann, bea, cy, dee) = everyone
-    val challenge = InOrder(mistakeAmong(everyone.size), hands = mapOf(bea to listOf(64), cy to listOf(48), dee to listOf(57, 90)), down = listOf(Down(12, ann), Down(20, cy, isPassed = true), Down(31, bea)))
+    val challenge = InOrder(mistakeAmong(everyone.size), hands = mapOf(ann to listOf(77), bea to listOf(64), cy to listOf(48), dee to listOf(57, 90)), down = listOf(Down(12, ann), Down(20, cy, isPassed = true), Down(31, bea)))
     val questions = List(QUESTIONS) { Question.who("Who is the Mole?", everyone).copy(about = "Last question") }
-    val playing = MoleState(seed = 0, players = everyone.size, mole = bea, traits = emptyList(), kinds = Kind.entries, challenges = listOf(challenge), quizzes = listOf(Quiz(questions, everyone.associateWith { List(QUESTIONS - 1) { 0 } })))
+    val playing = MoleState(seed = 0, players = everyone.size, mole = bea, traits = emptyList(), kinds = Kind.entries, challenges = listOf(challenge.copy(hands = emptyMap()), challenge), quizzes = listOf(Quiz(questions, everyone.associateWith { List(QUESTIONS - 1) { 0 } })))
     val printed = playing.copy(phase = Phase.PRINTS, prints = listOf(ann, cy), leaving = listOf(cy))
 
     fun MoleState.shown(caption: String) = Scene(view(Seat(0)).unpeeked.part(0 until PrintedBoard.STUDIO.columns, 0 until PrintedBoard.STUDIO.rows), caption)

@@ -34,7 +34,7 @@ private val basket = run {
     // No two shots fly the same
     val scored = generateSequence(1L) { it + 1 }.map(::shot).first { HotHoops.timeUp(it.last()).balls[0].lying is Lying.Chute }
     val falling = scored.last()
-    val rising = scored.first { it.balls[0].at.z > falling.balls[0].at.z / 2 }
+    val rising = scored.first { it.balls[0].at.z > falling.balls[0].at.z }
 
     fun HoopsState.shown(caption: String) = Scene(TableView(HotHoops.view(this, Seat(0)).piles), caption)
 

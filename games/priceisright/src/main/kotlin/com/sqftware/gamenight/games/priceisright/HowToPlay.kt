@@ -23,10 +23,10 @@ internal val howToPlay = listOf(
         title = "On stage",
     ),
     Lesson("Plinko: you start with one chip. Then you see four small prizes, each with a price where only one digit is right. Pick that digit, and you win the prize and another chip. Drop your chips over any slot, and watch them fall through the pegs to a sum of money."),
-    Lesson("Cliff Hangers: type the price of three small prizes. For every dollar that you're off, the climber takes a step up the mountain. If he takes more than ${Climb.STEPS} in all he falls off the cliff, and if he doesn't, you win a trip."),
+    Lesson("Cliff Hangers: type the price of three small prizes. For every dollar that you're off, the climber takes a step up the mountain. If he takes more than ${Climb.STEPS} in all he falls off the cliff, and if he doesn't, you win a trip. Each small prize that he survives is yours too."),
     Lesson("Hi Lo: of six groceries, pick the ${HiLo.HIGH} that cost the most. If each of them costs more than all the others, you win the prize."),
     Lesson(
-        "Then everyone spins the Big Wheel, whoever has won least first. Stay with what you get, or spin again and add it. The two closest to a dollar go on, but over a dollar you're out. Exactly a dollar wins ${BigWheel.PERFECT.dollars}, and a spin for more.",
+        "Then everyone spins the Big Wheel, whoever has won least first. Stay with what you get, or spin again and add it. The two closest to a dollar go on, but a sum over a dollar counts as nothing. Those who tie for a place spin once more. Exactly a dollar wins ${BigWheel.PERFECT.dollars}, and a spin for more.",
         title = "The Big Wheel",
     ),
     Lesson(

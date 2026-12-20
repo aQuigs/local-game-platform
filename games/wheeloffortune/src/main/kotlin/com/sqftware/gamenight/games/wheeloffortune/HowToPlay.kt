@@ -22,8 +22,8 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
             "The most money wins.",
     ),
     Lesson(
-        "On your turn, spin the wheel and call a consonant. You earn what you spun for each time it's in the puzzle, and go again. If it isn't there, your turn is over. " +
-            "You can buy a vowel for ${VOWEL_PRICE.dollars} of what you've earned in this round. Once only vowels are left, they're free.",
+        "On your turn, spin the wheel and call a consonant. You earn what you spun for each time it's in the puzzle. Or buy a vowel, for ${VOWEL_PRICE.dollars} of what you've earned in this round. " +
+            "If your letter is in the puzzle, you go again. If it isn't, your turn is over. Once only vowels are left, they're free.",
         title = "Your turn",
         shows = turn,
     ),
@@ -47,7 +47,7 @@ private val turn: Illustration get() {
     val solved = bought.after(WheelOfFortune.toSolve).run { after(WheelOfFortune.solve(line).copy(text = puzzle.text.filterIndexed { at, _ -> line[at] == '_' })) }
 
     val scenes = listOf(
-        Scene(spun.view(Seat(0)).part(0 until PrintedBoard.STUDIO.columns, 40 until PrintedBoard.STUDIO.rows), "Spin: every letter that you find now is worth ${spun.spun.dollars}."),
+        Scene(spun.view(Seat(0)).part(0 until PrintedBoard.STUDIO.columns, 40 until PrintedBoard.STUDIO.rows), "Spin: every consonant that you find now is worth ${spun.spun.dollars}."),
         called.shown("Call T. There are ${puzzle.text.count { it == 'T' }}, for ${called.earned[0].dollars}."),
         bought.shown("Buy an E for ${(called.earned[0] - bought.earned[0]).dollars}."),
         solved.shown("Solve it, and keep ${solved.kept[0].dollars}."),
