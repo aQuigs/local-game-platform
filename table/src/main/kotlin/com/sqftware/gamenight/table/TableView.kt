@@ -28,7 +28,7 @@ enum class PileLayout {
     /** Side by side and apart, so that any one piece can be picked out: a hand, or pieces laid out to choose from. */
     SPREAD,
 
-    /** Side by side on a board, one of each that there are always more of, or as many as its counts say. The one picked stays so, however often it is played, until its player touches it again or picks another, or if they are counted, until it can't be played. */
+    /** Side by side on a board, one of each that there are always more of, or as many as its counts say. The one picked stays so, however often it is played, until its player touches it again or picks another, unless they are counted. */
     SUPPLY,
 
     /**
