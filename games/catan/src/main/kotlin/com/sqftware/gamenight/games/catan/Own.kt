@@ -4,6 +4,8 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Seat
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 /** What only one scenario has going on, and its rules for that. */
 sealed interface Own {
@@ -13,11 +15,23 @@ sealed interface Own {
     /** The [state] with what came of the move that whoever's turn it was [before] has made, once that is paid for, which may have passed the turn on. */
     fun reached(state: CatanState, before: CatanState): CatanState = state
 
-    /** The [state] with what the roll does here, before the lands give anything. */
-    fun rolled(state: CatanState): CatanState = state
+    /** What comes next by itself of a roll, once everyone has seen how things lie, until the lands have given what they do. */
+    fun unfolded(state: CatanState): CatanState = state.produced()
+
+    /** How long everyone sees how things lie before that. */
+    fun pause(state: CatanState): Duration = 1500.milliseconds
+
+    /** What a knight the mover has played does, if it does anything. */
+    fun knighted(state: CatanState): CatanState? = state.withLargestArmy().robbing()
 
     /** Where the ships of [seat] have come to something, which ends a route there as a building of its own does. */
     fun landings(state: CatanState, seat: Seat): Set<Corner> = emptySet()
+
+    /** The only places for the next ship of [seat], whoever has built where they begin, if not every one by its others will do. */
+    fun course(state: CatanState, seat: Seat): List<Side>? = null
+
+    /** Where [seat] may settle though nobody else does. */
+    fun foothold(seat: Seat): Corner? = null
 
     /** Where nobody may start. */
     val closed: Set<Corner> get() = emptySet()

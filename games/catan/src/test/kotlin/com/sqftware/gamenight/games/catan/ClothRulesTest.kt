@@ -50,7 +50,7 @@ class ClothRulesTest {
 
     @Test
     fun everyoneStartsWithThreeSettlementsAndTheCardsOfTheThird() {
-        var state = start(Scenario.CLOTH).copy(phase = Phase.Placing(Seat(1)), turn = Seat(1))
+        var state = start(Scenario.CLOTH).startedBy(Seat(1))
         val movers = mutableListOf<Int>()
 
         while (state.phase is Phase.Placing) {
@@ -84,7 +84,7 @@ class ClothRulesTest {
     fun aFirstShipGetsItsClothToo() {
         val corner = open.startCorners.first { corner -> open.island.sidesAt(corner).any { it.other(corner) in open.cloth.villages } }
         val way = open.island.sidesAt(corner).first { it.other(corner) in open.cloth.villages }
-        val placed = open.copy(phase = Phase.Placing(me)).places(Build.SETTLEMENT, Piles.corner(corner)).run { plays(build(Build.SHIP, Piles.ship(way))) }
+        val placed = open.copy(phase = Phase.Placing(me, later = listOf(other))).places(Build.SETTLEMENT, Piles.corner(corner)).run { plays(build(Build.SHIP, Piles.ship(way))) }
 
         assertEquals(other, placed.turn)
         assertEquals(listOf(1, 0, 0), placed.bolts())
@@ -168,7 +168,7 @@ class ClothRulesTest {
 
         // The robber takes only cards
         val land = robbing.buildings.entries.single { it.value.seat == other }.key.hexes.first { it in robbing.robberTargets() }
-        assertEquals(Phase.Playing, robbing.having(1).plays(Move.Play(Piles.number(robbing.robber), listOf(1), Piles.number(land))).phase)
+        assertEquals(Phase.Playing, robbing.having(1).plays(Move.Play(Piles.number(robbing.robber!!), listOf(1), Piles.number(land))).phase)
     }
 
     @Test

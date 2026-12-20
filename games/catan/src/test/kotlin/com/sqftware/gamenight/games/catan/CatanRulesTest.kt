@@ -82,7 +82,7 @@ class CatanRulesTest {
 
     private fun CatanState.rolling(one: Int, other: Int) = Catan.settled(copy(dice = listOf(one, other), phase = Phase.Rolled, hasRolled = true))
 
-    private fun CatanState.robbing(to: Hex) = Catan.play(this, turn, Move.Play(Piles.number(robber), listOf(if (robber in island.numbers) 1 else 0), Piles.number(to)))
+    private fun CatanState.robbing(to: Hex) = Catan.play(this, turn, Move.Play(Piles.number(robber!!), listOf(if (robber in island.numbers) 1 else 0), Piles.number(to)))
 
     private fun CatanState.setOut(seat: Seat, vararg positions: Int) = Catan.play(this, seat, Move.Play(Piles.hand(seat), positions.toList(), Piles.setOut(seat), most = hand(seat).size))
 

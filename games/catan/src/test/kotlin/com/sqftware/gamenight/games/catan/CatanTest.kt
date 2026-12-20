@@ -16,7 +16,15 @@ import org.junit.Assert.assertTrue
 
 class CatanTest : SettlingContract(Catan)
 
-class SeafarersTest : SettlingContract(Seafarers)
+class SeafarersTest : SettlingContract(Seafarers) {
+    override fun checks(playthrough: Playthrough<CatanState>) = super.checks(playthrough) + ::everyoneCanStillSailToTheirFortress
+
+    private fun everyoneCanStillSailToTheirFortress(match: Match<CatanState>, told: String) = with(match.state) {
+        for ((seat, quest) in seats.zip((own as? Pirates)?.quests.orEmpty())) {
+            assertTrue("$told: $seat is stuck", quest.fortress in own.landings(this, seat) || quest.lairs == 0 || copy(pirate = null).openSides(seat, Build.SHIP).isNotEmpty())
+        }
+    }
+}
 
 abstract class SettlingContract(game: Settling) : GameContract<CatanState>(game) {
     // Games are long
@@ -48,7 +56,8 @@ abstract class SettlingContract(game: Settling) : GameContract<CatanState>(game)
 
 /**
  * A player that comes to the end, by the island and its own cards: it builds a city before a settlement, each where the numbers come up most, or half the
- * time on a coast, then buys a development card, and builds a road or a ship toward a corner it could settle once it has none, abroad if it can. It plays
+ * time on a coast, then buys a development card, and builds a road or a ship toward a corner it could settle once it has none, abroad if it can, or on to its fortress, which
+ * it attacks the sooner the stronger it is. It plays
  * what it holds, robs others, trades with the bank for what it lacks, and now and then moves a ship, or offers the others a card for one, asking one of
  * them or trading with whoever accepts.
  */
@@ -66,16 +75,19 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
     val buy = Move.Flip(Piles.deck, Piles.held(seat))
     val wonder = moves.firstOrNull { it is Move.Play && it.to.name.startsWith("builder") || it is Move.Flip && it.from.name.startsWith("wonder") }
 
+    val attack = moves.firstOrNull { it is Move.Flip && it.from.name.startsWith("corner") }?.takeIf { (own as Pirates).strength(this, seat) > random.nextInt(6) }
+
     return when {
         phase is Phase.Discarding -> plays.single().let { it.copy(positions = it.positions.shuffled(random).take(it.most!!).sorted()) }
         aimed != null -> plays.first { it.to == aimed }
         wonder != null -> wonder
         builds(Build.CITY).isNotEmpty() -> best(builds(Build.CITY))
         builds(Build.SETTLEMENT).isNotEmpty() -> best(builds(Build.SETTLEMENT).run { if (random.nextBoolean()) filter { isCoast(it.to) }.ifEmpty { this } else this })
-        phase == Phase.Robbing -> plays.maxBy { play -> hexAt(play.to).corners.sumOf { buildings[it]?.let { building -> if (building.seat == seat) -5 else 1 } ?: 0 } * 10 + random.nextInt(10) + if (play.from == Piles.number(robber)) 0 else 5 }
+        phase == Phase.Robbing -> plays.maxBy { play -> hexAt(play.to).corners.sumOf { buildings[it]?.let { building -> if (building.seat == seat) -5 else 1 } ?: 0 } * 10 + random.nextInt(10) + if (play.from == Piles.number(robber!!)) 0 else 5 }
         cards.isNotEmpty() && random.nextInt(3) == 0 -> cards.random(random)
         roll != null -> roll
         buy in moves -> buy
+        attack != null -> attack
         sails.isNotEmpty() && random.nextInt(20) == 0 -> sails.random(random)
         routes.isNotEmpty() && (phase !is Phase.Playing || (settlementCorners(seat).isEmpty() || abroad(seat).isNotEmpty()) && random.nextInt(2) == 0) -> toward(routes, seat, random)
         seat == turn && phase == Phase.Playing -> trading(seat, moves, random)
@@ -83,8 +95,9 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
     }
 }
 
-/** Where [seat] could settle in an area it has yet to, or come to by ship where nobody settles. */
+/** Where [seat] could settle in an area it has yet to, or come to by ship where nobody settles, or by the only way it has. */
 private fun CatanState.abroad(seat: Seat): List<Corner> {
+    own.course(this, seat)?.let { course -> return course.flatMap { it.ends } }
     val areas = island.areas.filter { area -> buildings.none { (at, building) -> building.seat == seat && at.hexes.any(area::contains) } }
 
     return if (areas.isEmpty()) emptyList() else freeCorners.filter { corner -> areas.any { area -> corner.hexes.any(area::contains) } }

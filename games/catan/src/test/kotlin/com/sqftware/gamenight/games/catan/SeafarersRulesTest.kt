@@ -45,6 +45,8 @@ class SeafarersRulesTest {
             (Scenario.TRIBE to 5) to listOf(7, 7, 7, 7, 6, 4, 3, 24, 0, 29),
             (Scenario.CLOTH to 3) to listOf(4, 4, 5, 3, 4, 2, 2, 20, 0, 20),
             (Scenario.CLOTH to 5) to listOf(6, 5, 6, 4, 5, 4, 2, 26, 0, 26),
+            (Scenario.PIRATES to 3) to listOf(5, 5, 5, 5, 5, 3, 2, 21, 0, 24),
+            (Scenario.PIRATES to 5) to listOf(6, 6, 5, 4, 7, 5, 4, 28, 0, 32),
             (Scenario.WONDERS to 3) to listOf(5, 5, 5, 5, 5, 3, 2, 21, 0, 27),
             (Scenario.WONDERS to 5) to listOf(7, 7, 6, 6, 6, 4, 3, 26, 0, 35),
         )
@@ -55,7 +57,8 @@ class SeafarersRulesTest {
                 val told = "$voyage with $players, varied: $isVaried"
 
                 counts[voyage to players]?.let { expected -> assertEquals(told, expected, island.counts + island.numbers.size) }
-                assertEquals(told, island.open.filterTo(mutableSetOf()) { island.terrain[it] != Terrain.DESERT }, island.numbers.keys)
+                // The book leaves a few of the pirates' lands without one
+                assertTrue(told, voyage == Scenario.PIRATES || island.open.filterTo(mutableSetOf()) { island.terrain[it] != Terrain.DESERT } == island.numbers.keys)
                 assertTrue(told, island.harbors.keys.all { side -> side in island.sides && side in island.seaways })
                 assertTrue(told, Resource.entries.all { it in island.harbors.values })
                 assertEquals(told, if (voyage == Scenario.WONDERS) null else Terrain.SEA, island.pirate?.let(island.terrain::get))
@@ -81,9 +84,9 @@ class SeafarersRulesTest {
 
     @Test
     fun everyoneInTurnPlacesTheHarborsOfANewWorldAndThenTheFirstSettles() {
-        val opening = start(Scenario.NEW_WORLD).copy(phase = Phase.Opening(setOf(other), emptySet(), List(3) { listOf(1, it) }, List(3) { 1 }))
-        val harbors = opening.island.unplaced
-        var state = Seafarers.onward(opening)!!
+        val start = start(Scenario.NEW_WORLD)
+        val harbors = start.island.unplaced
+        var state = start.startedBy(other)
         val order = mutableListOf<Seat>()
 
         while (state.phase is Phase.Harboring) {
@@ -170,7 +173,7 @@ class SeafarersRulesTest {
     fun aStartingSettlementOnTheCoastTakesAShipOrARoad() {
         val hex = hexes[10]
         val coast = hex.corners[0]
-        val placed = open.copy(phase = Phase.Placing(me, settlement = coast)).with(coast to me)
+        val placed = open.copy(phase = Phase.Placing(me, later = listOf(other), settlement = coast)).with(coast to me)
         val ships = placed.spots.filter { it.build == Build.SHIP }
 
         assertNull(placed.placing(me))
@@ -357,7 +360,7 @@ class SeafarersRulesTest {
     fun aStartingOrAMovedShipFindsWhatIsInTheFogToo() {
         val before = beforeTheFog(Terrain.GOLD)
         val (corner, _) = before.buildings.entries.single()
-        val placing = before.copy(phase = Phase.Placing(me, settlement = corner), hands = List(3) { emptyList() })
+        val placing = before.copy(phase = Phase.Placing(me, later = listOf(other), settlement = corner), hands = List(3) { emptyList() })
         val placed = placing.sailsIntoTheFog()
 
         assertEquals(Phase.Mining(mapOf(me to 1), then = Phase.Placing(me)), placed.phase)
@@ -375,8 +378,7 @@ class SeafarersRulesTest {
         val before = beforeTheFog(Terrain.MOUNTAINS)
         val placing = before.copy(phase = Phase.Placing(me, settlement = before.buildings.keys.single()), hands = List(3) { emptyList() })
         val found = placing.sailsIntoTheFog()
-        val others = found.island.sides(Build.ROAD).filter { it !in found.routes }.take(2).associateWith { Laid(other, Build.ROAD) }
-        val second = found.copy(turn = me, phase = Phase.Placing(me), routes = found.routes + others)
+        val second = found.copy(turn = me, phase = Phase.Placing(me))
         val corner = second.startCorners.first { second.island.yields(it).size == 3 }
         val settling = second.build(Build.SETTLEMENT, Piles.corner(corner))
 
@@ -454,7 +456,7 @@ class SeafarersRulesTest {
     @Test
     fun eachScenarioIsWonWithItsOwnPoints() {
         // Where points alone do
-        for (voyage in voyages - Scenario.WONDERS) {
+        for (voyage in voyages - Scenario.WONDERS - Scenario.PIRATES) {
             val state = start(voyage).copy(phase = Phase.Playing, hasRolled = true)
             val corner = state.island.corners.first()
             fun worth(points: Int) = state.copy(buildings = mapOf(corner to Building(me, chits = points - 1)))

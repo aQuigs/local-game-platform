@@ -58,7 +58,7 @@ const COLORS = ['red', 'blue', 'white', 'orange', 'green', 'brown'];
 
 // How large each is printed, in the frame's pixels: a token's width, the robber's height, a settlement's and a city's width, a road's length. The stones of
 // paired players stand beside the board, as tall as fits.
-const SIZE = { token: 92, robber: 128, settlement: 70, city: 88, road: 100, stone: 130, ship: 130, harbor: 157, chit: 85, mark: 81 };
+const SIZE = { token: 92, robber: 128, settlement: 70, city: 88, road: 100, stone: 130, ship: 130, harbor: 157, chit: 85, mark: 81, circle: 80 };
 
 // How many of the frame's pixels the picture of a token spans, and of a road, settlement or city: the board's place for one is 14 or 12 cells
 // wide, of which the app leaves 6 in 100 around it
@@ -97,11 +97,16 @@ async function tiles(terrains, cells, more = 0, larger = 1) {
     for (const [index, terrain] of terrains.entries()) g.drawImage(await load(`${art}/hexes/${terrain}.png`), (index + .5) * wide - across / 2, (tall - down) / 2, across, down);
 }
 
+/** Moves to the middle of the square [at] that place, of so many [across]. */
+function toMiddle(g, at, across) {
+    g.translate((at % across + .5) * EACH, (Math.floor(at / across) + .5) * EACH);
+}
+
 /** [picture] centered in the square [at] that place, [wide] of the frame's pixels across where the square spans [square] of them, [squashed] to so much of its height once turned clockwise by [turn] degrees, and mirrored where [isMirrored], on a sheet of so many [across]. */
 function put(g, at, picture, wide, { square = SQUARE, across = 7, squashed = 1, turn = 0, isMirrored = false } = {}) {
     const scale = EACH / square, tall = wide * picture.height / picture.width;
     g.save();
-    g.translate((at % across + .5) * EACH, (Math.floor(at / across) + .5) * EACH);
+    toMiddle(g, at, across);
     g.scale(isMirrored ? -1 : 1, squashed);
     g.rotate(turn * Math.PI / 180);
     g.drawImage(picture, -wide * scale / 2, -tall * scale / 2, wide * scale, tall * scale);
@@ -171,7 +176,7 @@ async function tokens() {
 /** An exclamation point as the book prints one over a corner, red with a black line around it, in the square at [at]. */
 function warning(g, at) {
     g.save();
-    g.translate((at + .5) * EACH, EACH / 2);
+    toMiddle(g, at, 9);
     g.scale(EACH / PIECE * .85, EACH / PIECE * .85);
     g.beginPath();
     g.moveTo(-15, -46);
@@ -191,13 +196,38 @@ function warning(g, at) {
     g.restore();
 }
 
+/** A flat circle in the paint of that color's [ship], which its hull has in the middle. */
+function circle(g, at, ship) {
+    const paint = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d');
+    paint.drawImage(ship, -ship.width / 2, -ship.height * .85);
+
+    g.save();
+    toMiddle(g, at, 9);
+    g.beginPath();
+    g.arc(0, 0, SIZE.circle, 0, 2 * Math.PI);
+    g.fillStyle = `rgb(${paint.getImageData(0, 0, 1, 1).data.slice(0, 3)})`;
+    g.fill();
+    g.lineWidth = 6;
+    g.strokeStyle = 'rgb(0 0 0 / 35%)';
+    g.stroke();
+    g.restore();
+}
+
 async function seaTokens() {
-    const g = sheet(12 * EACH, EACH);
-    for (const [index, color] of [...COLORS, 'black'].entries()) put(g, index, await load(`${art}/ships/${color}.png`), SIZE.ship, { across: 12 });
-    put(g, 7, await load(`${art}/harbors/parts/plate.png`), SIZE.harbor, { square: HARBOR, across: 12 });
-    put(g, 8, await load(`${art}/chit.png`), SIZE.chit, { square: PIECE, across: 12 });
-    for (const [index, color] of ['purple', 'brown'].entries()) put(g, 9 + index, await load(`${art}/marks/${color}.png`), SIZE.mark, { square: PIECE, across: 12 });
+    const g = sheet(9 * EACH, 3 * EACH);
+    const ships = await Promise.all([...COLORS, 'black'].map((color) => load(`${art}/ships/${color}.png`)));
+    for (const [index, ship] of ships.entries()) put(g, index, ship, SIZE.ship, { across: 9 });
+    put(g, 7, await load(`${art}/harbors/parts/plate.png`), SIZE.harbor, { square: HARBOR, across: 9 });
+    put(g, 8, await load(`${art}/chit.png`), SIZE.chit, { square: PIECE, across: 9 });
+    for (const [index, color] of ['purple', 'brown'].entries()) put(g, 9 + index, await load(`${art}/marks/${color}.png`), SIZE.mark, { square: PIECE, across: 9 });
     warning(g, 11);
+    for (const index of COLORS.keys()) {
+        circle(g, 12 + index, ships[index]);
+        // With a dark edge, since a ship that stands is seen from the side too
+        g.filter = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => `drop-shadow(${4 * x}px ${4 * y}px 0 rgb(35, 31, 32))`).join(' ');
+        put(g, 18 + index, ships[index], SIZE.ship * .92, { across: 9, turn: 90 });
+        g.filter = 'none';
+    }
 }
 
 /** The five wonders' cards, each in one of 360 by 558 pixels with round corners. */

@@ -15,11 +15,14 @@ object Seafarers : Settling() {
     val scenario = RuleOption.Pick("seafarers.scenario", "Scenario", voyages.map { it.number }, Scenario.NEW_SHORES.number, words = voyages.associate { it.number to it.title })
     val varied = RuleOption.Switch("seafarers.varied", "Random map", default = false, onlyWith = Chosen(scenario) { number -> voyages.single { it.number == number }.random != null })
 
+    /** But where there is no robber. */
+    override val friendly = super.friendly.copy(key = "seafarers.friendly", onlyWith = Chosen(scenario) { it != Scenario.PIRATES.number })
+
     override val name = "Catan: Seafarers"
     override val route = "route"
     override val options = listOf(scenario, varied, friendly, allBuild)
     override val inPlay = MidGame(600, deal = 3)
-    override val wire = 163
+    override val wire = 164
 
     override fun howToPlay(rules: Rules) = lessons(rules)
 
@@ -30,5 +33,5 @@ object Seafarers : Settling() {
 
     override fun start(players: Int, rules: Rules, seed: Long) = scenario(rules).waters(players).begun(super.start(players, rules, seed))
 
-    override fun island(players: Int, rules: Rules, random: Random) = scenario(rules).waters(players).dealt(random, isVaried = rules[varied])
+    override fun island(players: Int, rules: Rules, random: Random) = scenario(rules).run { waters(players).dealt(random, isVaried = rules[varied] && this.random != null) }
 }

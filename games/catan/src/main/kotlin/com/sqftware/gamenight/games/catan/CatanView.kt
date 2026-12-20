@@ -28,6 +28,8 @@ private const val MARKERS = 41
 private const val PIRATE = 6
 private const val CHIT = 8
 private const val MARKS = 9
+private const val LANDINGS = 12
+private const val WARSHIPS = 18
 
 private fun token(picture: Int, name: String, turn: Int = 0, sheet: TokenSheet = TokenSheet.CATANTOKENS) = Token(sheet.picture(picture), name, turn)
 
@@ -37,6 +39,7 @@ private val robberToken = token(ROBBER, "Robber")
 private val pirateToken = token(PIRATE, "Pirate", sheet = TokenSheet.SEAFARERTOKENS)
 private val chitToken = token(CHIT, "1 point", sheet = TokenSheet.SEAFARERTOKENS)
 private val clothToken = chitToken.copy(name = "Cloth")
+private val lairToken = chitToken.copy(name = "Pirates")
 
 /** The ship of a harbor with what it trades on its sail, drawn as most are or [isOver] the other way round. */
 internal fun trading(resource: Resource?, turn: Int = 0, isOver: Boolean = false) =
@@ -45,6 +48,9 @@ internal fun trading(resource: Resource?, turn: Int = 0, isOver: Boolean = false
 internal fun piece(color: Color, build: Build, turn: Int = 0) = "${color.title} ${build.title.lowercase()}".let { name ->
     if (build == Build.SHIP) token(color.ordinal, name, turn, TokenSheet.SEAFARERTOKENS) else token(BUILDINGS + 3 * color.ordinal + build.ordinal, name, turn)
 }
+
+/** A ship on its side, where one that stands is turned so far. */
+private fun warship(color: Color, turn: Int) = token(WARSHIPS + color.ordinal, "${color.title} warship", turn, TokenSheet.SEAFARERTOKENS)
 
 /** What marks whose turn it is and who plays after them in it, where 5 or 6 players are paired. */
 internal fun CatanState.stone(seat: Seat) = paired?.let { listOf(roller, it).indexOf(seat) }?.takeIf { it >= 0 }?.let { token(MARKERS + it, "Player ${it + 1}") }
@@ -88,6 +94,7 @@ private fun CatanState.extras(): List<PileView> = when (own) {
     is Tribe -> gifts(own)
     is Cloth -> villages(own)
     is Wonders -> wonders(own)
+    is Pirates -> fortresses(own)
     Plain -> emptyList()
 }
 
@@ -117,6 +124,19 @@ private fun CatanState.wonders(wonders: Wonders): List<PileView> = wonders.run {
     } + closed.filter { it !in buildings && (it in strait || it in wasteland || !isSetUp) }.map { corner ->
         pile(Piles.mark(corner), "Mark", if (corner in strait) marks[0] else if (corner in wasteland) marks[1] else marks[2], frame.mark(corner))
     }
+}
+
+/** Each seat's circle, until it settles there, its fortress, as a settlement on a chit for each lair, with how many are left, and what marks where the fleet raids nobody. */
+private fun CatanState.fortresses(pirates: Pirates): List<PileView> = buildList {
+    for ((color, quest) in colors.zip(pirates.quests)) {
+        if (quest.landing !in buildings) add(pile(Piles.mark(quest.landing), "Landing", token(LANDINGS + color.ordinal, "${color.title} landing", sheet = TokenSheet.SEAFARERTOKENS), frame.mark(quest.landing)))
+        if (quest.lairs > 0) {
+            add(counted(Piles.chits(quest.fortress), lairToken, quest.lairs, PileLayout.SPREAD, frame.chits(quest.fortress)))
+            add(pile(Piles.corner(quest.fortress), "Fortress", piece(color, Build.SETTLEMENT), frame.building(quest.fortress)))
+        }
+    }
+
+    pirates.calm?.takeIf { it != pirate }?.let { add(pile(Piles.calm, "No raids here", marks[2].copy(name = "No raids here"), frame.number(it))) }
 }
 
 internal fun card(wonder: Wonder) = Token(TokenSheet.WONDERCARDS.picture(wonder.ordinal), wonder.title)
@@ -151,10 +171,12 @@ private fun CatanState.sides(reach: Set<PileId>): List<PileView> {
     return scenario.routes.flatMap { build ->
         island.sides(build).filter { routes[it]?.build == build || Piles.route(it, build) in reach }.map { side ->
             val owner = routes[side]?.seat
-            val lying = piece(color(owner ?: turn), build, frame.turn(side, build))
+            val isWarship = (own as? Pirates)?.warships?.contains(side) == true
+            val turned = frame.turn(side, build)
+            val lying = if (isWarship) warship(color(owner), turned) else piece(color(owner ?: turn), build, turned)
 
             PileView(
-                Piles.route(side, build), build.title, PileLayout.STACK, if (owner == null) emptyList() else listOf(lying), frame.route(side, build), kind = PieceKind.TOKEN,
+                Piles.route(side, build), build.title, PileLayout.STACK, if (owner == null) emptyList() else listOf(lying), if (isWarship) frame.warship(side) else frame.route(side, build), kind = PieceKind.TOKEN,
                 turned = if (owner == null) mapOf((if (isPicked) 0 else scenario.builds.indexOf(build)) to lying) else emptyMap(),
             )
         }
@@ -214,7 +236,7 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
             PileView(Piles.kept(seat), "", layout, this.own.kept[seat.index].map { trading(it) }, own(frame.kept), kind = PieceKind.TOKEN),
         )
         is Cloth -> listOf(counted(Piles.won(seat), clothToken, this.own.bolts[seat.index], layout, own(frame.won)))
-        is Wonders, Plain -> emptyList()
+        is Wonders, is Pirates, Plain -> emptyList()
     }
 }
 
@@ -232,10 +254,11 @@ private fun CatanState.pieces(seat: Seat): PileView {
         )
 }
 
-/** Points that everyone can see, and once the game is over all of them, and who would take the trade offered. */
+/** Points that everyone can see, and once the game is over all of them, how strong each is against the pirates, and who would take the trade offered. */
 private fun CatanState.facts(): List<Fact> = seats.flatMap { seat ->
     listOfNotNull(
         Fact("Points", "${if (isOver) points(seat) else publicPoints(seat)}", setOf(seat)),
+        (own as? Pirates)?.let { Fact("Warships", "${it.strength(this, seat)}", setOf(seat)) },
         Fact("Accepts", seats = setOf(seat)).takeIf { seat in trade.accepted },
     )
 }
@@ -246,7 +269,7 @@ private fun CatanState.ask(viewer: Seat): String {
     if (isOver) return ""
     if (phase is Phase.Opening) return if (viewer in phase.rolling) "Roll for who starts" else ""
     if (phase is Phase.Discarding) return phase.owed[viewer]?.let { "Give back $it ${if (it == 1) "card" else "cards"}" }.orEmpty()
-    if (phase is Phase.Mining) return if (viewer == miner(phase)) phase.owed.getValue(viewer).let { "Take any ${if (it == 1) "card" else "$it cards"} for your gold" } else ""
+    if (phase is Phase.Mining) return if (viewer == miner(phase)) phase.owed.getValue(viewer).let { "Take any ${if (it == 1) "card" else "$it cards"} ${phase.why}" } else ""
     if (viewer == trade.putTo) return if (mayAccept(viewer)) "Take this trade?" else "You don't have what they ask for"
     if (viewer != turn) return ""
 

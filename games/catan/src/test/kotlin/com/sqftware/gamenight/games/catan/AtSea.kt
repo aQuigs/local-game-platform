@@ -15,6 +15,9 @@ internal val other = Seat(1)
 internal fun start(voyage: Scenario = Scenario.NEW_SHORES, players: Int = 3, seed: Long = 1, isVaried: Boolean = false) =
     Seafarers.start(players, Rules.DEFAULT.with(Seafarers.scenario, voyage.number).with(Seafarers.varied, isVaried), seed)
 
+/** With the [first] to place anything having rolled the highest. */
+internal fun CatanState.startedBy(first: Seat) = Seafarers.onward(copy(phase = Phase.Opening(setOf(first), emptySet(), seats.map { listOf(1, 1) }, seats.map { 1 })))!!
+
 internal fun CatanState.moves(seat: Seat = turn) = Seafarers.legalMoves(this, seat)
 
 internal fun CatanState.plays(move: Move, seat: Seat = turn) = Seafarers.play(this, seat, move)
