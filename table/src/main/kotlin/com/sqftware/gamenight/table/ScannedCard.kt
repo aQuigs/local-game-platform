@@ -1,0 +1,29 @@
+package com.sqftware.gamenight.table
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/** A card printed with more than its picture, such as words to read, each on a picture of its own: the [card] of a [set], called [name]. */
+@Serializable
+@SerialName("scan")
+data class ScannedCard(val set: CardSet, val card: String, val name: String) : Piece {
+    init {
+        // It names a file, and may come from another device
+        require(NAMED.matches(card)) { "No card is called $card" }
+    }
+
+    override fun toString() = name
+
+    companion object {
+        private val NAMED = Regex("[a-z0-9_-]+(/[a-z0-9_-]+)?")
+    }
+}
+
+/** The cards that are scanned for one game, which its module has under `cards/` and the name of the set, in small letters. */
+enum class CardSet {
+    FOUR_SOULS,
+    ;
+
+    /** Where the picture of [card] is on the class path. */
+    fun picture(card: String): String = "cards/${name.lowercase()}/$card.webp"
+}

@@ -39,6 +39,32 @@ class PickingTest {
     private fun touching(moves: List<Move>, vararg positions: Int, pile: PileId = hand, view: TableView = view()): Offer =
         positions.fold(Offer(view, moves)) { offer, position -> Offer(view, moves, offer.touch(pile, position)) }
 
+    @Test
+    fun aTouchOnWhatIsAskedForPointsAtItAtOnce() {
+        val pointsAt = Move.PointAt(heap, 0)
+        val offer = Offer(view(), listOf(pointsAt, play(1)))
+
+        assertEquals(pointsAt, offer.playing(heap, 0))
+        assertNull("which is no way to play one", offer.playing(hand, 1))
+        assertEquals("nor is the whole of its pile touched", emptyMap<PileId, Move>(), offer.touches)
+    }
+
+    @Test
+    fun aPieceWithWordsForItIsPickedAndHasAButtonForEach() {
+        val words = listOf("Give 1", "Give 5").map { Move.PointAt(unseen, 1, it) }
+        val offered = words + Move.PointAt(unseen, 2, "Use") + play(1) + play(2)
+        val picked = touching(offered, 1, pile = unseen)
+
+        assertEquals(emptyList<Move>(), Offer(view(), offered).wanted)
+        assertNull(Offer(view(), offered).playing(unseen, 1))
+        assertFalse(Offer(view(), offered).canTouch(unseen, 0))
+        assertEquals(words, picked.wanted)
+        assertEquals("touching it again puts it back", emptyList<Move>(), touching(offered, 1, 1, pile = unseen).wanted)
+        assertEquals("another is picked in its place", listOf("Use"), touching(offered, 1, 2, pile = unseen).wanted.map { it.word })
+        assertEquals("as is a card that is played", setOf(1), Offer(view(), offered, picked.touch(hand, 1)).pick?.positions)
+        assertNull("it stays picked only while there is a word for it", Offer(view(), offered - words.toSet(), picked.pick).pick)
+    }
+
     private val write = Move.Write("Guess", least = 2, most = 4, spaced = true)
 
     /** Types keys one after another, each after what the last one left typed. */

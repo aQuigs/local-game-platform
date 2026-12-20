@@ -361,9 +361,9 @@ private fun isDropped(now: TableView, came: Set<PiecePlace>) = came.any { now.is
 
 /**
  * Whether the table waits on [seat] alone, or while another still in the game, as far as its piles tell, is not waited on.
- * Where every seat is, as to turn a card each, nobody is kept waiting.
+ * Where every seat is, as to turn a card each, nobody is kept waiting. Nor is it its turn where all it can do is raced, as when it may respond to what another does.
  */
-private fun Snapshot.isTurnOf(seat: Seat): Boolean = seat in toAct && (toAct.size == 1 || view.seatsWithPieces.any { it !in toAct })
+private fun Snapshot.isTurnOf(seat: Seat): Boolean = seat in toAct && (moves.isEmpty() || moves.any { it !in raced }) && (toAct.size == 1 || view.seatsWithPieces.any { it !in toAct })
 
 /** Whether the table has come to wait on [seat], and no longer does on another, where no piles tell of any. */
 private fun Snapshot.hasPassedTo(seat: Seat, before: Snapshot): Boolean = view.seatsWithPieces.isEmpty() && seat in toAct - before.toAct && (before.toAct - toAct).isNotEmpty()

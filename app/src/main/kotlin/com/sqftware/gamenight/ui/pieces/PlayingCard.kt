@@ -103,6 +103,7 @@ internal fun CardFrame(isBack: Boolean, width: Dp, modifier: Modifier, said: Str
             !isBack -> face()
             LocalDeck.current == Deck.PLAYING -> BackPattern(colors.cardBack, width)
             LocalDeck.current in Print.sheets -> PrintFace(LocalDeck.current, print = null)
+            LocalDeck.current.back != null -> LocalDeck.current.back?.let { ScannedFace(it, width) }
             else -> DeckCard(card = null)
         }
 

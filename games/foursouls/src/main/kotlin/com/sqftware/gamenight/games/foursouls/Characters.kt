@@ -13,7 +13,7 @@ internal fun Deeds.characters() {
         taps("Discard 1, loot 1") { discard(1); loot(1) }
         whenHurt { recharge(self) }
     }
-    "incubus" { taps(aPlayer, "Look at a hand") { swapFromHand(it) }; taps("Loot 1, put 1 back") { loot(1); putBack() } }
+    "incubus" { taps(anotherPlayer, "Look at a hand") { swapFromHand(it) }; taps("Loot 1, put 1 back") { loot(1); putBack() } }
     "lazarus_rags" { afterMyPenalty { treasure() } }
     "sleight_of_hand" { taps { reorder(chooseStock(), 5) } }
     "the_bone" {

@@ -225,6 +225,14 @@ sealed interface Move {
     data class Point(val seat: Seat) : Move
 
     /**
+     * Points at the piece at [position] of [pile], which stays where it is, as at what is asked for. A touch on it does so at once, unless there is a
+     * [word] for what its player wants of it: then a touch picks it, and each word that there is for it has a button.
+     */
+    @Serializable
+    @SerialName("pointat")
+    data class PointAt(val pile: PileId, val position: Int, val word: String? = null) : Move
+
+    /**
      * Writes [text] that its player thinks up: capital letters and any of the [signs], or if [spaced] words of them, [least] to [most] long with the spaces. It is offered
      * with none, or with some to start from, and made with any such text. Where that only fills in what is there, each `_` of the [blanks] is
      * for one letter of it. [word] is what a table's button for it reads. Without [letters] it is of signs alone, as a number is.

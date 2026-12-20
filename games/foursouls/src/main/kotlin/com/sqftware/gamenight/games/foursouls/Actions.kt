@@ -92,9 +92,14 @@ private fun Opening.actions(seat: Seat): List<Action> = when {
 private fun Table.plays(seat: Seat): List<Action> =
     (if (mayPlayLoot(seat)) this[seat].hand.filter { canPlay(seat, it.card) }.map(Action::Plays) else emptyList()) + uses(seat).map { Action.Uses(it.number) }
 
-/** What nobody has to wait for. */
-private fun Table.anytime(seat: Seat): List<Action> = if (opening != null) emptyList() else
-    listOf(Action.LetsGo(seat !in letting)) + (around(seat) - seat - away).flatMap { to -> GIFTS.filter { it <= this[seat].cents }.map { Action.Gives(to, it) } }
+/** What nobody has to wait for. Whoever is asked something does nothing else meanwhile, so that touching a player only ever answers it. */
+private fun Table.anytime(seat: Seat): List<Action> {
+    if (opening != null || asked?.question?.seat == seat) return emptyList()
+    val gifts = (around(seat) - seat - away).flatMap { to -> GIFTS.filter { it <= this[seat].cents }.map { Action.Gives(to, it) } }
+
+    // On their own turn there is nothing to let go but what they did themself
+    return listOfNotNull(Action.LetsGo(seat !in letting).takeIf { !it.isOn || seat != active }) + gifts
+}
 
 private val GIFTS = listOf(1, 5)
 

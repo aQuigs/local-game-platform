@@ -143,7 +143,7 @@ private fun Modifier.lowered(least: Dp?, deepest: Dp): Modifier = if (least == n
 /** Any game's table, with the hand in [order], or what looms over it. Its [menu] may have a [heading], and a mark beside it to read [how to play][onGuide]. */
 @Composable
 fun GameTable(
-    ui: TableUi,
+    shown: TableUi,
     onMove: (Seat, Move) -> Unit,
     modifier: Modifier = Modifier,
     menu: List<MenuItem> = emptyList(),
@@ -154,33 +154,38 @@ fun GameTable(
     onNotebook: (() -> Unit)? = null,
     onGuide: (() -> Unit)? = null,
     animated: Boolean = ValueAnimator.areAnimatorsEnabled(),
-) = CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated, own = ui.seats.singleOrNull { it.here }?.seat), LocalUnsure provides rememberUnsure(ui.unsure), LocalDeck provides ui.view.deck, LocalTicks provides ui.view.ticks, LocalPremoves provides ui.premoves) {
-    val rising = rememberRising(ui, animated)
-    val past = toRail()
-    val tables = listOfNotNull(rising.before, ui)
-    val looms = tables.any { it.view.looming != null }
-    val items by rememberUpdatedState(menu)
-    val title by rememberUpdatedState(heading)
-    val guide by rememberUpdatedState(onGuide)
-    // One for either table, or an open one would close as a tower gets up or lies down
-    val menuMark = remember {
-        movableContentOf { place: Modifier ->
-            Row(place, Arrangement.spacedBy(Gap)) {
-                guide?.let { Mark(stringResource(R.string.how_to_play), "?", it) }
-                if (items.isNotEmpty()) TableMenu(items, heading = title)
+) {
+    val reading = rememberReading(shown)
+    val ui = shown.copy(view = shown.view.reading(reading.pile))
+
+    CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated, own = ui.seats.singleOrNull { it.here }?.seat), LocalUnsure provides rememberUnsure(ui.unsure), LocalDeck provides ui.view.deck, LocalTicks provides ui.view.ticks, LocalPremoves provides ui.premoves, LocalReading provides reading) {
+        val rising = rememberRising(ui, animated)
+        val past = toRail()
+        val tables = listOfNotNull(rising.before, ui)
+        val looms = tables.any { it.view.looming != null }
+        val items by rememberUpdatedState(menu)
+        val title by rememberUpdatedState(heading)
+        val guide by rememberUpdatedState(onGuide)
+        // One for either table, or an open one would close as a tower gets up or lies down
+        val menuMark = remember {
+            movableContentOf { place: Modifier ->
+                Row(place, Arrangement.spacedBy(Gap)) {
+                    guide?.let { Mark(stringResource(R.string.how_to_play), "?", it) }
+                    if (items.isNotEmpty()) TableMenu(items, heading = title)
+                }
             }
         }
-    }
 
-    Box(modifier.fillMaxSize().then(if (looms) Modifier.cutByRail(past) else Modifier)) {
-        tables.firstOrNull { it.view.looming == null }?.let { table ->
-            Seen(table === ui) { OpenTable(table, onMove, it.beneath(rising), { place -> if (!looms) menuMark(place) }, if (onGuide == null) Corner else Corner + Beside, order, onOrder, racks, onNotebook, seesWhole = rising.before != null) }
+        Box(modifier.fillMaxSize().then(if (looms) Modifier.cutByRail(past) else Modifier)) {
+            tables.firstOrNull { it.view.looming == null }?.let { table ->
+                Seen(table === ui) { OpenTable(table, onMove, it.beneath(rising), { place -> if (!looms) menuMark(place) }, if (onGuide == null) Corner else Corner + Beside, order, onOrder, racks, onNotebook, seesWhole = rising.before != null) }
+            }
+            if (rising.before != null) RisingTower({ rising.part }, { rising.now?.run { copy(at = at - rising.corner) } }, Modifier.matchParentSize())
+            tables.firstOrNull { it.view.looming != null && (it === ui || rising.isUpright) }?.let { table ->
+                Seen(table === ui) { LoomingTable(table, onMove, rising, it) }
+            }
+            if (looms) MarksOver(menuMark)
         }
-        if (rising.before != null) RisingTower({ rising.part }, { rising.now?.run { copy(at = at - rising.corner) } }, Modifier.matchParentSize())
-        tables.firstOrNull { it.view.looming != null && (it === ui || rising.isUpright) }?.let { table ->
-            Seen(table === ui) { LoomingTable(table, onMove, rising, it) }
-        }
-        if (looms) MarksOver(menuMark)
     }
 }
 

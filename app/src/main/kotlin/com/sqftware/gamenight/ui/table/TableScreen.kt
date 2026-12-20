@@ -445,7 +445,7 @@ private fun settled(snapshot: Snapshot?): Settled {
     var offered by remember(snapshot == null) { mutableStateOf(Offered()) }
     var seen by remember(snapshot == null) { mutableIntStateOf(Offered.NONE) }
     var glimpsed by remember(snapshot == null) { mutableIntStateOf(Offered.NONE) }
-    val now = if (snapshot == null || snapshot.isAhead) offered else offered.then(snapshot.offeredSince, snapshot.moves, snapshot.raced)
+    val now = if (snapshot == null || snapshot.isAhead) offered else offered.then(snapshot.offeredSince, snapshot.moves, snapshot.prompted)
     // What the phone makes of a premove is made as a tap makes it, so a tap that lands as it goes cannot make it again
     val premoved = snapshot?.queued?.moves?.lastOrNull { move -> snapshot.raced.isEmpty() && snapshot.moves.any { it.covers(move) } }
 

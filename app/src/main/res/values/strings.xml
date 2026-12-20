@@ -375,6 +375,8 @@
     <string name="bid_fewer">Fewer</string>
     <string name="bid_more">More</string>
     <string name="bid_no_trump">No trump</string>
+    <string name="pile_read">Read the cards</string>
+    <string name="pile_shut">Put them back</string>
     <string name="pile_owned">%1$s: %2$s</string>
     <string name="table_aside">%1$s: %2$d</string>
     <string name="table_play">Play</string>

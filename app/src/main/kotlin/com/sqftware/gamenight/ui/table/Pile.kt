@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -22,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -36,6 +39,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -46,6 +50,8 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -53,6 +59,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.round
+import androidx.compose.ui.util.lerp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Block
 import com.sqftware.gamenight.table.Die
@@ -67,6 +74,7 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.inHand
 import com.sqftware.gamenight.table.Prop
+import com.sqftware.gamenight.table.ScannedCard
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.ui.pieces.ChipStacks
 import com.sqftware.gamenight.ui.pieces.LocalDeck
@@ -82,6 +90,18 @@ internal val Lift = 10.dp
 
 /** The ring around what can be touched, drawn twice as heavy around a card that is picked. */
 internal val Ring = 2.dp
+
+/** How much smaller a card is drawn that lies sideways, for its place to be as wide as it was with little of it over those beside it. */
+private const val SIDEWAYS = 0.8f
+
+/** Where a tally is on a card with words to read under its picture, and how much smaller it is there. */
+private val AmidPicture = BiasAlignment(0f, -0.2f)
+private const val AMID_PICTURE = 0.5f
+
+/** Of the counters on a card, and what is written on them. */
+private val CounterGold = Color(0xFFF2C230)
+private val CounterInk = Color(0xFF2B1D00)
+private val CounterSize = 18.dp
 
 fun pileTag(id: PileId) = "pile:${id.name}:${id.seat?.index ?: "table"}"
 
@@ -227,6 +247,7 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
 
                 if (pile.place is PilePlace.Cell) CountOver(count, card, over.size(card, card * pile.kind.look.aspect)) else if (count > 1) Count(count, over.offset(Gap, -Gap).width(card))
             }
+            pile.counters[position]?.let { Counters(it, Modifier.offset { at(index).round() }.offset(-Gap, -Gap)) }
         }
 
         when {
@@ -236,7 +257,7 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
             pile.pieces.size > 1 -> Count(pile.pieces.size, (if (pile.isHollow) Modifier.offset(Gap, -Gap) else Modifier).width(countedIn).readOutWithItsPile())
         }
 
-        if (pile.kind == PieceKind.CARD) FootTally(pile.tally, card, Modifier.align(Alignment.BottomCenter)) else Tally(pile.tally, tallyAbove)
+        if (pile.pieces.lastOrNull() is ScannedCard) FootTally(pile.tally, card * AMID_PICTURE, Modifier.align(AmidPicture)) else if (pile.kind == PieceKind.CARD) FootTally(pile.tally, card, Modifier.align(Alignment.BottomCenter)) else Tally(pile.tally, tallyAbove)
         if (pile.isToBetOn) {
             Bets(pile, card, Modifier.matchParentSize())
         } else if (!pile.isForChips) {
@@ -267,7 +288,7 @@ fun Modifier.pile(pile: PileView, owner: SeatUi?, touch: Touch?, card: Dp): Modi
         }
         // Even where nothing around a pile shows that it can be touched: this one is unlike the others
         .then(if (aimedAt != null && pile.ringedCard == null) Modifier.ringed(pile, card, Ahead, bold = true) else Modifier)
-        .then(if (touch is Touch.Whole) Modifier.touched(touch, pile, card) else Modifier)
+        .then(if (touch is Touch.Whole) Modifier.touched(touch, pile, card) else Modifier.read(pile))
 }
 
 @Composable
@@ -377,14 +398,15 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     }
     val step = tumble?.step ?: 0
     // On a board a ring tells what can be picked, if any does, and the pieces under that one are its own
-    val dimmed = position in pile.faded || unplayable && (pile.place !is PilePlace.Cell || pile.layout == PileLayout.SUPPLY)
+    val dimmed = position in pile.faded || unplayable && offer.dims(pile.id) && (pile.place !is PilePlace.Cell || pile.layout == PileLayout.SUPPLY)
 
     pile.Face(
         if (offer?.isPicked(pile.id, position) == true) face?.inHand else face,
         width,
         modifier
             .offset(width * lean, width * lean * -0.8f - lift)
-            .then(if (unplayable && !canTouch && pile.place !is PilePlace.Cell) Modifier.refusing(PiecePlace(pile.id, position)) else Modifier)
+            .then(sideways(position in pile.sideways))
+            .then(if (unplayable && !canTouch && pile.place !is PilePlace.Cell && !pile.isToRead) Modifier.refusing(PiecePlace(pile.id, position)) else Modifier)
             .drawnAs(PiecePlace(pile.id, position))
             .testTag(pieceTag(pile.id, position))
             .then(if (isAside || isCarried && !offer.isPicked(pile.id, position)) Modifier.ringed(Ring * 2, if (isAside) Ahead else touchable, width * pile.kind.look.corner) else Modifier)
@@ -400,6 +422,18 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
         dimmed,
         step,
     )
+}
+
+/** Turned a quarter in its place, or back, for all to see it go. */
+@Composable
+private fun sideways(isSideways: Boolean): Modifier {
+    val turned = animateFloatAsState(if (isSideways) 1f else 0f)
+
+    return if (!isSideways && turned.value == 0f) Modifier else Modifier.graphicsLayer {
+        rotationZ = 90 * turned.value
+        scaleX = lerp(1f, SIDEWAYS, turned.value)
+        scaleY = scaleX
+    }
 }
 
 /** A piece that is to be looked at, where no board under it shows that. What is written on it keeps its color, and one that is dimmed by some [shade] is tinted under that. */
@@ -419,8 +453,10 @@ private fun Modifier.tinted(glow: Glow?, shape: Shape, shade: Color?): Modifier 
 @Composable
 internal fun Modifier.picking(pieces: Touch.Pieces, pile: PileView, position: Int, width: Dp): Modifier {
     val picked = pieces.offer.isPicked(pile.id, position)
+    // What there are only words for among what lies before someone else, as a gift to them, nobody has to be told of all the time
+    val isQuiet = pile.id.seat.let { it != null && it != pieces.seat } && !pieces.offer.dims(pile.id) && pieces.offer.playing(pile.id, position) == null
 
-    return (if (!pile.isOutlined && (picked || pieces.offer.showsMoves && pile.kind.look.rack == null && pile.layout != PileLayout.SUPPLY)) ringed(if (picked) Ring * 2 else Ring, touchable, width * pile.kind.look.corner, shape = (pile.pieces[position] as? Block)?.outline ?: pile.outline) else this).toPick(pieces, pile, position)
+    return (if (!pile.isOutlined && (picked || !isQuiet && pieces.offer.showsMoves && pile.kind.look.rack == null && pile.layout != PileLayout.SUPPLY)) ringed(if (picked) Ring * 2 else Ring, touchable, width * pile.kind.look.corner, shape = (pile.pieces[position] as? Block)?.outline ?: pile.outline) else this).toPick(pieces, pile, position)
 }
 
 /** Touched to pick the piece at [position], or to put it back. */
@@ -463,6 +499,18 @@ private fun CountBeside(pieces: Int, modifier: Modifier) {
 @Composable
 private fun CountOver(count: Int, piece: Dp, modifier: Modifier) {
     Box(modifier.readOutWithItsPile(), Alignment.BottomCenter) { OutlinedLine("$count", piece * 0.54f) }
+}
+
+/** How many counters lie on a card, in the corner that no card beside it covers. */
+@Composable
+private fun Counters(count: Int, modifier: Modifier) {
+    Text(
+        "$count",
+        modifier.sizeIn(minWidth = CounterSize, minHeight = CounterSize).background(CounterGold, CircleShape).border(1.dp, CounterInk, CircleShape).padding(horizontal = 4.dp),
+        color = CounterInk,
+        style = MaterialTheme.typography.pileName.copy(fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+        softWrap = false,
+    )
 }
 
 /** How many cards a pile holds. On cards too small for it, it stands out past them. */

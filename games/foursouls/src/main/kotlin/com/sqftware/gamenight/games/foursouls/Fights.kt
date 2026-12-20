@@ -56,7 +56,9 @@ internal fun Table.withoutFight(): Table = copy(turn = turn.copy(fight = null), 
 
 // The shop
 
-internal val Table.canBuy: Boolean get() = !owesAttack && turn.bought < 1 + sum(Stat.PURCHASES, active.target) && affordable().isNotEmpty()
+internal val Table.purchasesLeft: Int get() = 1 + sum(Stat.PURCHASES, active.target) - turn.bought
+
+internal val Table.canBuy: Boolean get() = !owesAttack && purchasesLeft > 0 && affordable().isNotEmpty()
 
 /** Only what lies in the shop is ever cheaper. */
 private fun Table.price(of: Target): Int = Table.PRICE - if (of is Target.OfThing) sum(Stat.DISCOUNT, active.target) else 0

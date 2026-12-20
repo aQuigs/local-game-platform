@@ -29,7 +29,10 @@ data class Snapshot(
     val queued: Premove? = null,
     val hold: Hold? = null,
 ) {
-    val raced: Set<Move> get() = moves.filterIndexedTo(mutableSetOf()) { index, _ -> promptedSince.getOrNull(index) != null }
+    /** The moves that seats race to make, each with the version that prompted it. */
+    val prompted: Map<Move, Int> get() = moves.zip(promptedSince).mapNotNull { (move, since) -> since?.let { move to it } }.toMap()
+
+    val raced: Set<Move> get() = prompted.keys
 
     val isAhead: Boolean get() = unsure != null
 

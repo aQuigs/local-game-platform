@@ -25,8 +25,8 @@ sealed interface Waiting {
         override val by get() = cause.me
     }
 
-    /** A die that shows [value], in the [fight] with the monster of that number if it is for one, and else for what [then] says. */
-    data class Roll(override val number: Int, override val by: Seat, val value: Int, val fight: Int?, val then: Cause?, val hasBeenSeen: Boolean = false) : Waiting {
+    /** A die that shows [value] after so many [throws], in the [fight] with the monster of that number if it is for one, and else for what [then] says. */
+    data class Roll(override val number: Int, override val by: Seat, val value: Int, val fight: Int?, val then: Cause?, val throws: Int = 1, val hasBeenSeen: Boolean = false) : Waiting {
         override val cause get() = then ?: super.cause
     }
 

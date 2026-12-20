@@ -164,9 +164,11 @@ private suspend fun Doing.resolves(loot: Waiting.Loot) {
     if (card.card.isTrinket) gains(card, me) else putInDiscard(card)
 }
 
+/** What [roll] comes to, by all that adds to it. */
+internal fun Table.countedAs(roll: Waiting.Roll): Int = (roll.value + sum(Stat.ROLL, roll.by.target) + if (roll.fight == null) 0 else sum(Stat.ATTACK_ROLL, roll.by.target)).coerceIn(1, 6)
+
 private suspend fun Doing.counts(roll: Waiting.Roll) {
-    val more = table.sum(Stat.ROLL, roll.by.target) + if (roll.fight == null) 0 else table.sum(Stat.ATTACK_ROLL, roll.by.target)
-    val number = (roll.value + more).coerceIn(1, 6)
+    val number = table.countedAs(roll)
 
     if (roll.fight != null) {
         strikes(roll.fight, number)

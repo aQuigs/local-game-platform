@@ -254,7 +254,7 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
     fun rerollDie(roll: Waiting.Roll) {
         val (value, left) = table.random { it.nextInt(1, 7) }
         table = left
-        waits(roll.copy(value = value, hasBeenSeen = false))
+        waits(roll.copy(value = value, throws = roll.throws + 1, hasBeenSeen = false))
     }
 
     fun setDie(roll: Waiting.Roll, to: Int) {

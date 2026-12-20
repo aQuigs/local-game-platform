@@ -819,11 +819,11 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .board.laid .cell { display: grid; }
 .board.laid .cell:has(.filling) { grid: minmax(0, 1fr) / minmax(0, 1fr); }
 .laid .slot { grid-area: 1 / 1; }
-.board.laid .cell.spread { display: flex; }
+.board.laid .cell:is(.spread, .supply) { display: flex; }
 .board.laid .cell.spread:has(.slot:empty) { align-content: flex-start; }
-.laid .spread .slot { grid-area: auto; min-width: var(--card); }
+.laid :is(.spread, .supply) .slot { grid-area: auto; min-width: var(--card); }
 /* Each on the one before, for its rank to show, and closer where there is no room for that */
-.board.laid:has(.fan) { grid-template-rows: repeat(var(--above), calc(var(--card) * var(--tall))) 1fr; height: max(var(--card) * var(--tall) * var(--rows), 100dvh - 320px); }
+.board.laid:has(.to-end) { grid-template-rows: repeat(var(--above), calc(var(--card) * var(--tall))) 1fr; height: max(var(--card) * var(--tall) * var(--rows), 100dvh - 320px); }
 .board.laid .cell.fan { display: flex; flex-flow: column; align-items: flex-start; justify-content: flex-start; padding: calc(var(--space) * .042) calc(var(--space) * .03); }
 .board.laid .cell.fan.along { flex-flow: row; }
 .board .cell.fan .slot { flex: 0 1 calc(var(--card) * .58); align-items: flex-start; margin: 0; }
@@ -1442,6 +1442,30 @@ body > svg { position: absolute; width: 0; height: 0; }
 /* Of a deck whose cards are pictures from edge to edge */
 .card.printed { border: 0; background: #fff; color: var(--dye, var(--ink)); }
 
+/* Printed with words to read, each on a picture of its own, over its name until that has come */
+.card.scanned { border: 0; background: #1d1713; box-shadow: var(--ring, 0 1px 3px #0006); color: var(--cream); font-size: calc(var(--card) * .13); }
+.scanned b { position: absolute; inset: 0; display: grid; place-items: center; padding: 4%; text-align: center; }
+.scanned i { position: absolute; inset: 0; border-radius: inherit; background: 50% / 100% 100%; }
+.scanned.dim i { filter: brightness(.6); }
+/* Turned a quarter in its place, and no longer than that is high */
+.card.sideways { rotate: 90deg; scale: .8; }
+.slot:has(> .counters) { position: relative; }
+.slot > .counters { position: absolute; z-index: 2; inset: -5px auto auto -5px; min-width: 18px; padding: 0 4px; border: 1px solid #4a3000; border-radius: 99px; background: #f5c542; color: #3a2600; font: 700 12px/17px system-ui; text-align: center; -webkit-text-stroke: 0; }
+/* Under the name, clear of its numbers */
+.cell > .tally { position: absolute; z-index: 2; top: 40%; left: 50%; translate: -50% -50%; padding: 0 .4em; border-radius: 99px; background: var(--gold); box-shadow: 0 1px 3px #0008; color: var(--ink); font-size: calc(var(--space) * var(--each) * .15); line-height: 1.35; white-space: nowrap; }
+.laid .cell.threatened > .slot > .card, .row .slot.threatened > .card { box-shadow: 0 0 0 4px #d8342b, 0 0 0 5px #0007; }
+
+/* Nothing on a board of cards to read lies off it, so those at the seats have the height */
+.table:has(.board) .far .group:has(.scanned) { --card: calc(clamp(30px, 6vh, 60px) * var(--shrunk, 1)); }
+.table:has(.board) .near > .group:has(.scanned) { --card: calc(clamp(38px, 8vh, 84px) * var(--shrunk, 1)); }
+
+/* What the card does that is told of, in a place of its own, however many lines it takes */
+.notice > small { display: block; min-height: 2.5em; color: var(--soft); font-size: .95rem; font-weight: 400; line-height: 1.25; text-wrap: balance; }
+.table:has(.notice > small) .far .facts { text-wrap: balance; }
+
+/* Drained as the time runs in which it can be said */
+button.main.draining { background: linear-gradient(90deg, var(--gold) calc(var(--left) * 100%), #8d7238 0); }
+
 /* A handful in two rows, as in the app's TablePlan */
 .pile.loose { --card: calc(var(--base) * .42); }
 .loose .cards { display: grid; grid: repeat(2, calc(var(--card) * .8)) / auto-flow calc(var(--card) * .56); padding: 0 calc(var(--card) * .6) calc(var(--card) * .3) 0; min-width: calc(var(--card) * 2); justify-content: center; }
@@ -1740,7 +1764,13 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
         .notice.cheered { font-size: 1.15rem; }
     }
     @media (orientation: landscape) and (max-height: 520px) {
-        :is(.far .group, header strong, .sort, .hint) { display: none; }
+        :is(header strong, .sort) { display: none; }
+        /* But for cards to read, which are what a seat can do */
+        &:not(:has(.scanned)) :is(.far .group, .hint) { display: none; }
+        &:has(.scanned) .far { flex-wrap: nowrap; }
+        &:has(.scanned) .far > .seat { flex: 1 1 0; }
+        &:has(.scanned) .far .facts { font-size: .7rem; line-height: 1.15; }
+        .notice > small { min-height: 1.25em; }
         .hand:has(.mahjongs .slot) { --card: 30px; }
         .far .name { font-size: .85rem; white-space: nowrap; }
     }
@@ -1865,8 +1895,8 @@ button.strewn .card { pointer-events: auto; }
 .crown { position: absolute; inset: 24%; width: 52%; height: 52%; fill: #e2b347; stroke: #9a6b14; stroke-width: 5; stroke-linejoin: round; filter: drop-shadow(1px 2px 1px #000a); }
 .stack .deep .card.checker { box-shadow: 0 calc(var(--card) * .09) 0 -1px var(--cut), 0 calc(var(--card) * .14) calc(var(--card) * .1) #000a; }
 .card.checker.BLACK { --cut: #000c; --lip: #7e7a8066; --hollow: #3f3b3c, #1f1c1e; --body: #66605f, #332f31 40%, #171517 80%, #0b0a0b; }
-.cell :is(.man, .portrait, .headshot, .badge).can { --ring: 0 0 0 2px var(--gold), 0 0 0 3px #0007; }
-.cell :is(.man, .portrait, .headshot, .badge).picked { --ring: 0 0 0 4px var(--gold), 0 0 0 5px #0007; transform: translateY(-8px); }
+.cell :is(.man, .portrait, .headshot, .badge, .scanned).can { --ring: 0 0 0 2px var(--gold), 0 0 0 3px #0007; }
+.cell :is(.man, .portrait, .headshot, .badge, .scanned).picked { --ring: 0 0 0 4px var(--gold), 0 0 0 5px #0007; transform: translateY(-8px); }
 .squares .man.picked, .tray .portrait.picked, .poster .headshot.picked, .laid .badge.picked { transform: scale(1.1); }
 :is(.squares, .slanted) .man:is(.can, .untold, .picked) { cursor: grab; }
 

@@ -1,6 +1,9 @@
 package com.sqftware.gamenight.ui.table
 
 import android.icu.text.ListFormatter
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -46,10 +49,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -92,10 +100,12 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.isNamed
 import com.sqftware.gamenight.table.pieces
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.pieces.ink
+import com.sqftware.gamenight.ui.pieces.left
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
@@ -229,7 +239,7 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
         val line = (width - if (ui.peek == null) 0.dp else PeekSize) * 4 / 5
         val wording = LocalWording.current
         val bidding = offer.bids[offer.bid]
-        val says = offer.says.map { Press(wording.of(it.word), offer, it, onMove, lesser = offer.picks || bidding != null || ui.view.hasKeyboard || offer.write != null) }
+        val says = offer.says.map { Press(wording.of(it.word), offer, it, onMove, lesser = it.word != ui.view.silence && (ui.view.silence.isNotEmpty() || offer.picks || bidding != null || ui.view.hasKeyboard || offer.write != null), timer = ui.timer.takeIf { _ -> it.word == ui.view.silence }) }
         val others = presses(seat, ui, offer, onMove) + listOfNotNull(bidding?.let { Press(wording.of(it.word), offer, it, onMove) })
         // Ahead of the rest, which stay where they are as it comes and goes
         val turn = listOfNotNull(offer.turn?.let { Press(ui.view.turning(it), offer, it, onMove) })
@@ -259,7 +269,7 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
 
                 Row(Modifier.height(56.dp), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
                     ui.peek?.let { key(it.presses) { PeekButton(it, Modifier.align(Alignment.Bottom)) } }
-                    Column(Modifier.weight(1f).pointing(onPoint)) {
+                    Column(Modifier.weight(1f).testTag(seatTag(seat.seat)).pointing(onPoint)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(Gap), verticalAlignment = Alignment.CenterVertically) {
                             mark()
                             Box(Modifier.ringed(isPointedAt = onPoint != null)) { SeatName(seat, lines = if (onlyNamed) 2 else 1) }
@@ -343,7 +353,7 @@ private fun WordPages(pages: List<List<Press>>, line: Dp, rows: Int) {
 private fun SayButton(press: Press) {
     val ahead = LocalPremoves.current.look(press.move)
 
-    FilledTonalButton(press.onClick, Modifier.widthIn(min = LeastWord).testTag(press.tag), press.live, colors = ahead?.first ?: ButtonDefaults.filledTonalButtonColors().of(press.say?.color), border = ahead?.second, contentPadding = PaddingValues(horizontal = WordPadding)) { Text(press.words) }
+    FilledTonalButton(press.onClick, Modifier.widthIn(min = LeastWord).testTag(press.tag).draining(press.timer), press.live, colors = ahead?.first ?: ButtonDefaults.filledTonalButtonColors().of(press.say?.color), border = ahead?.second, contentPadding = PaddingValues(horizontal = WordPadding)) { Text(press.words) }
 }
 
 /** Pixels to spare beside each word, for anything in how a row lays them out that [inLines] does not foresee. */
@@ -415,6 +425,7 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
         offer.score != null -> ""
         seat.toAct && offer.scores.isNotEmpty() -> stringResource(if (offer.keeps) R.string.table_keep_or_score else R.string.table_score_hint)
         // Until a pick is a whole play there is nothing to press, which a player new to the table should not have to guess
+        !seat.toAct && moves.all { it is Move.PointAt || it is Move.Say } -> waitingWords(waitingOn)
         offer.picks -> if (offer.ready.isEmpty() && !offer.staysPicked) ui.view.piles.first { it.id in offer.sources }.kind.let { stringResource(if (touchesPiles && it.isCard) R.string.table_pick_or_tap_pile else it.look.pick) } else ""
         seat.toAct && offer.turns.isNotEmpty() && turn != null -> stringResource(turn)
         seat.toAct && offer.turns.isNotEmpty() && null !in offer.turns -> stringResource(R.string.table_tap_named, oneOf(offer.turns.filterNotNull()))
@@ -443,12 +454,31 @@ private fun Modifier.keepingHeight(kept: Boolean, during: Any): Modifier {
     }
 }
 
-/** A button that does something, which may be the [lesser] choice. One that is to [say] a word may have a color, or look like a key. */
-private class Press(val words: String, val lesser: Boolean, val tag: String = "", val live: Boolean = true, val move: Move? = null, val onClick: () -> Unit) {
-    constructor(words: String, offer: Offer, move: Move, onMove: (Move) -> Unit, lesser: Boolean = false) : this(words, lesser, buttonTag(move), offer.isLive(move), move, { onMove(move) })
+/** A button that does something, which may be the [lesser] choice. One that is to [say] a word may have a color, or look like a key, and one that says itself once a [timer] is up drains as that runs. */
+private class Press(val words: String, val lesser: Boolean, val tag: String = "", val live: Boolean = true, val move: Move? = null, val timer: Timer? = null, val onClick: () -> Unit) {
+    constructor(words: String, offer: Offer, move: Move, onMove: (Move) -> Unit, lesser: Boolean = false, timer: Timer? = null) : this(words, lesser, buttonTag(move), offer.isLive(move), move, timer, { onMove(move) })
 
     val say = move as? Move.Say
     val key = say?.takeIf { it.token != null }
+}
+
+/** Over the part of a button whose time has run. */
+private val Drained = Color.Black.copy(alpha = 0.4f)
+
+/** Darkens a button from its end on, by as much of a [timer] as has run. */
+@Composable
+private fun Modifier.draining(timer: Timer?): Modifier {
+    if (timer == null) return this
+    val left = animateFloatAsState(timer.left().value, tween(easing = LinearEasing))
+
+    return drawWithContent {
+        drawContent()
+
+        // As high as the button is drawn, which a finger may touch from a little beside it
+        val high = minOf(size.height, ButtonDefaults.MinHeight.toPx())
+        val button = Path().apply { addRoundRect(RoundRect(Rect(Offset(0f, (size.height - high) / 2), Size(size.width, high)), CornerRadius(high / 2))) }
+        clipPath(button) { drawRect(Drained, Offset(size.width * left.value, 0f)) }
+    }
 }
 
 private fun ButtonColors.of(color: CardColor?): ButtonColors =
@@ -470,6 +500,7 @@ private fun presses(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> U
     }
     offer.pressed.forEach { add(Press(ui.view.taking(it), offer, it, onMove, lesser = offer.picks)) }
     offer.played?.let { add(Press(ui.playing(it, seat.seat), offer, it, onMove)) }
+    offer.wanted.forEach { add(Press(LocalWording.current.of(checkNotNull(it.word)), offer, it, onMove)) }
     offer.rolling?.let { add(Press(stringResource(R.string.table_roll), offer, it, onMove, lesser = offer.score != null)) }
     offer.score?.let { add(Press(stringResource(R.string.table_score, it.points), offer, it, onMove)) }
     offer.onlyTurn?.let { add(Press(ui.view.turning(it), offer, it, onMove)) }
@@ -509,7 +540,7 @@ private fun Buttons(presses: List<Press>, room: Dp, modifier: Modifier = Modifie
             }
 
             // As much of the line as its words need of it, so that all of them shrink alike
-            val fit = Modifier.testTag(press.tag).weight((words + margin * 2).value, fill = false).widthIn(min = ButtonWidth)
+            val fit = Modifier.testTag(press.tag).weight((words + margin * 2).value, fill = false).widthIn(min = ButtonWidth).draining(press.timer)
             val margins = PaddingValues(horizontal = margin)
             val label: @Composable RowScope.() -> Unit = { Text(press.words, softWrap = false, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = largest)) }
 
