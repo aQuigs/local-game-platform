@@ -2186,8 +2186,8 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
 /* As tall as there is room, and no wider than leaves as much above the felt as monkeys.js has to show at the least */
 .monkeys canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.4); height: calc(100cqh - 2.4rem); cursor: grab; }
 .table:has(.maze) .shared { justify-content: flex-start; }
-/* Every seat's maze, as wide to its height as maze.webp, over how far it got: one's own as large as fits under the row of the others', each at most a third of the width */
-.maze { --aspect: calc(1216 / 1036); --line: 1.3rem; --caption: var(--line); --row: 0px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+/* Every seat's maze, as wide to its height as maze.webp, over how far it got: one's own as large as fits under the row of the others', each at most a third of the width, or beside them */
+.maze { --aspect: calc(1216 / 1036); --line: 1.3rem; --caption: var(--line); --row: 0px; --side: 0px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .maze:has(.others) { --small: min((100cqw - 20px) / 3, (100cqw - (var(--others) - 1) * 10px) / var(--others)); --row: calc(var(--small) / var(--aspect) + var(--caption) + 10px); }
 .maze figure { margin: 0; }
 .maze canvas { display: block; width: 100%; border-radius: 4px; box-shadow: 0 3px 8px #0007; background: url(maze.webp) 0 0 / 100% 100%; }
@@ -2199,9 +2199,15 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
 .maze .others { display: flex; justify-content: center; gap: 10px; }
 .maze .others figure { width: var(--small); }
 /* With room around it for its lean, which looks as deep however large it is */
-.maze .own { container-type: inline-size; width: min(94cqw, (100cqh - 2.4rem - var(--row) - var(--line)) * var(--aspect) * .94); touch-action: none; -webkit-tap-highlight-color: transparent; }
+.maze .own { container-type: inline-size; width: min((100cqw - var(--side)) * .94, (100cqh - 2.4rem - var(--row) - var(--line)) * var(--aspect) * .94); touch-action: none; -webkit-tap-highlight-color: transparent; }
 .maze .own canvas { transform: perspective(200cqw) rotateX(var(--ahead)) rotateY(var(--aside)); transition: transform 50ms linear; }
 .maze .own figcaption { height: var(--line); line-height: var(--line); }
+/* Where a row of the others' would leave one's own little of the height, they are in columns of up to three beside it, each at most a third as high */
+@container (min-aspect-ratio: 1) {
+    .maze:has(.others) { --columns: 1; --small: min(20cqw, ((100cqh - 2.4rem - 20px) / 3 - var(--caption)) * var(--aspect)); --row: 0px; --side: calc((var(--small) + 10px) * var(--columns)); flex-direction: row; justify-content: center; }
+    .maze:has(.others > :nth-child(4)) { --columns: 2; }
+    .maze .others { display: grid; grid-template-columns: repeat(var(--columns), auto); }
+}
 .maze.watched { display: grid; grid-template-columns: repeat(var(--across), auto); justify-content: center; }
 .maze.watched figure { width: min((100cqw - (var(--across) - 1) * 10px) / var(--across), ((100cqh - 2.4rem + 10px) / var(--down) - var(--caption) - 10px) * var(--aspect)); }
 /* Twister's spinner, read off this screen while hands are on the host's mat, as MatBoard.kt draws it, in the colors of the real mat */
