@@ -273,6 +273,9 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
 
     /** The sea around an island of hexes, with its harbors printed on it, and bare table at its corners for a player's pieces, the dice and what is yet to be won, and under it for the bank and a player's cards. */
     CATAN(188, 224, isFramed = false),
+
+    /** Three clear shelves over one another, seen from in front and above, each with nine hollows for marbles. */
+    SHELVES(200, 290, isFramed = false, abreast = 8),
 }
 
 /** Where something lies on a picture of a board, which shows through. */

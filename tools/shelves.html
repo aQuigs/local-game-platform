@@ -1,0 +1,173 @@
+<!doctype html>
+<!--
+Models the board of 3D tic-tac-toe as it is sold in clear plastic, after a photo of one of glass (3D_Tic_Tac_Toe.jpg on commons.wikimedia.org): three
+shelves over one another on posts at their corners, each with the lines of its nine spaces etched in it, and a hollow in each for a marble. They stand
+farther apart than real ones, for none to hide another from this high. Open this and save the canvas, whose background is clear, as
+app/src/main/res/drawable-nodpi/shelves.webp, and `outlines` as table/src/main/resources/board/shelves.txt: each space by its shelf from the top, its
+row from the back and its column, with its corners in thousandths of how wide the picture is, down from the upper left corner of the square at its foot.
+All is measured in spaces, and the picture in the cells of `PrintedBoard.SHELVES`.
+-->
+<meta charset="utf-8">
+<style>body { margin: 0; background: #1d5c3f; } canvas { display: block; max-width: 100%; }</style>
+<canvas></canvas>
+<script type="module">
+const COLUMNS = 200, ROWS = 290, PIXELS = 6;
+
+const SHELVES = 3, SIDE = 3;
+const EDGE = SIDE / 2 + .2, CORNER = .22, THICK = .085;
+const RISE = 1.94;
+const POST = .075, POST_AT = EDGE - .13;
+const HOLLOW = .27;
+
+// Seen from in front and above, by someone who sits at the table
+const PITCH = 26 * Math.PI / 180, AWAY = 34;
+const [SIN, COS] = [Math.sin(PITCH), Math.cos(PITCH)];
+const MIDDLE = RISE * (SHELVES - 1) / 2;
+const ZOOM = 1858, DOWN = 144;
+
+const canvas = document.querySelector('canvas');
+canvas.width = COLUMNS * PIXELS;
+canvas.height = ROWS * PIXELS;
+const pen = canvas.getContext('2d');
+pen.scale(PIXELS, PIXELS);
+pen.lineJoin = pen.lineCap = 'round';
+
+/** Where a point so far right of the middle, back from it and up is seen, in cells. */
+function seen([right, back, up]) {
+    const high = up - MIDDLE;
+    const far = AWAY + back * COS - high * SIN;
+
+    return [COLUMNS / 2 + ZOOM * right / far, DOWN - ZOOM * (back * SIN + high * COS) / far];
+}
+
+function trace(points, isOpen = false) {
+    pen.beginPath();
+    for (const point of points) pen.lineTo(...seen(point));
+    if (!isOpen) pen.closePath();
+}
+
+function fill(style) {
+    pen.fillStyle = style;
+    pen.fill();
+}
+
+function stroke(style, wide) {
+    pen.strokeStyle = style;
+    pen.lineWidth = wide;
+    pen.stroke();
+}
+
+/** From one point of the picture to another. */
+function gradient(from, to, stops) {
+    const made = pen.createLinearGradient(...from, ...to);
+    stops.forEach((stop) => made.addColorStop(...stop));
+
+    return made;
+}
+
+const range = (count, each) => Array.from({ length: count }, (_, at) => each(at));
+
+const ring = (right, back, up, radius) => range(48, (at) => at / 48 * 2 * Math.PI).map((turn) => [right + radius * Math.cos(turn), back + radius * Math.sin(turn), up]);
+
+/** A shelf's edge at a height, counterclockwise from its right side. */
+const edge = (up, out = EDGE) => [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([right, back], quarter) =>
+    range(9, (at) => (quarter + at / 8) * Math.PI / 2).map((turn) => [right * (out - CORNER) + CORNER * Math.cos(turn), back * (out - CORNER) + CORNER * Math.sin(turn), up]));
+
+function shadow() {
+    pen.save();
+    pen.filter = `blur(${2.2 * PIXELS}px)`;
+    trace(edge(-.2, EDGE + .04).map(([right, back, up]) => [right + .08, back - .06, up]));
+    fill('rgba(0, 12, 10, .42)');
+    pen.restore();
+}
+
+function hollow(right, back, up) {
+    const [x, y] = seen([right, back, up]);
+    const reach = Math.abs(seen([right + HOLLOW, back, up])[0] - x);
+
+    trace(ring(right, back, up, HOLLOW));
+    // Its near side turns to the light, and its far side away from it
+    fill(gradient([x, y - reach * SIN], [x, y + reach * SIN], [[0, 'rgba(8, 34, 38, .34)'], [.45, 'rgba(8, 34, 38, .12)'], [.62, 'rgba(255, 255, 255, .06)'], [1, 'rgba(255, 255, 255, .42)']]));
+    stroke('rgba(255, 255, 255, .5)', .35);
+}
+
+function shelf(up) {
+    const [top, bottom] = [edge(up), edge(up - THICK)];
+
+    // What of its rim is seen is under its near half
+    trace([...top.slice(18), ...bottom.slice(18).reverse()]);
+    pen.globalAlpha = .88;
+    fill(gradient(seen([-EDGE, -EDGE, up]), seen([EDGE, -EDGE, up]), [[0, '#d9f3f0'], [.12, '#8fc4c2'], [.32, '#eefcfa'], [.5, '#a5d3d0'], [.74, '#f4fffd'], [.9, '#8cc0be'], [1, '#dff6f3']]));
+    pen.globalAlpha = 1;
+
+    trace(top);
+    fill(gradient(seen([0, EDGE, up]), seen([0, -EDGE, up]), [[0, 'rgba(196, 232, 232, .34)'], [.5, 'rgba(210, 238, 238, .2)'], [1, 'rgba(226, 246, 246, .3)']]));
+
+    pen.save();
+    trace(top);
+    pen.clip();
+    for (const [at, wide, bright] of [[-1.15, .42, .1], [-.55, .14, .08], [.95, .6, .07]]) {
+        trace([[at + .5, EDGE, up], [at + wide + .5, EDGE, up], [at + wide - .5, -EDGE, up], [at - .5, -EDGE, up]]);
+        fill(`rgba(255, 255, 255, ${bright})`);
+    }
+    pen.restore();
+
+    for (let row = 0; row < SIDE; row++) for (let column = 0; column < SIDE; column++) hollow(column - 1, 1 - row, up);
+
+    for (const at of [-.5, .5]) {
+        for (const line of [[[at, SIDE / 2 + .04, up], [at, -SIDE / 2 - .04, up]], [[-SIDE / 2 - .04, at, up], [SIDE / 2 + .04, at, up]]]) {
+            for (const [wide, color] of [[1.7, 'rgba(6, 40, 42, .3)'], [1, 'rgba(255, 255, 255, .92)']]) {
+                trace(line, true);
+                stroke(color, wide);
+            }
+        }
+    }
+
+    trace(top);
+    stroke('rgba(255, 255, 255, .8)', .5);
+}
+
+/** A clear rod from one height to another. */
+function post(right, back, from, to) {
+    const [low, high] = [seen([right, back, from]), seen([right, back, to])];
+    const wide = seen([right + POST, back, from])[0] - low[0];
+
+    pen.beginPath();
+    pen.moveTo(low[0] - wide, low[1]);
+    pen.lineTo(high[0] - wide, high[1]);
+    pen.lineTo(high[0] + wide, high[1]);
+    pen.lineTo(low[0] + wide, low[1]);
+    pen.ellipse(...low, wide, wide * SIN, 0, 0, Math.PI);
+    fill(gradient([low[0] - wide, 0], [low[0] + wide, 0], [[0, 'rgba(255, 255, 255, .85)'], [.2, 'rgba(120, 170, 170, .5)'], [.42, 'rgba(255, 255, 255, .75)'], [.6, 'rgba(190, 225, 225, .3)'], [.84, 'rgba(90, 140, 142, .55)'], [1, 'rgba(255, 255, 255, .8)']]));
+}
+
+/** What holds a shelf to a post. */
+function collar(right, back, up) {
+    const radius = POST * 1.75;
+
+    trace(ring(right, back, up, radius));
+    fill(gradient(seen([right - radius, back, up]), seen([right + radius, back, up]), [[0, '#f7fdfc'], [.5, '#c4d8d7'], [1, '#f0f8f7']]));
+    stroke('rgba(20, 60, 62, .5)', .3);
+}
+
+shadow();
+for (let level = 0; level < SHELVES; level++) {
+    const up = level * RISE;
+    shelf(up);
+
+    for (const back of [POST_AT, -POST_AT]) for (const right of [-POST_AT, POST_AT]) {
+        if (level < SHELVES - 1) post(right, back, up, up + RISE - THICK);
+        collar(right, back, up);
+    }
+}
+
+/** From the upper left corner of the square at the foot of the picture. */
+const point = (at) => seen(at).map((cells, down) => Math.round((cells - down * (ROWS - COLUMNS)) / COLUMNS * 1000)).join();
+
+window.outlines = range(SHELVES, (shelf) => range(SIDE, (row) => range(SIDE, (column) => {
+    const [left, far, up] = [column - 1.5, 1.5 - row, (SHELVES - 1 - shelf) * RISE];
+    const corners = [[left, far, up], [left + 1, far, up], [left + 1, far - 1, up], [left, far - 1, up]];
+
+    return `${shelf + 1}${row + 1}${column + 1} ${corners.map(point).join(' ')}`;
+}))).flat(2).join('\n') + '\n';
+</script>

@@ -420,3 +420,4 @@
 151 type HoopsBall HoopsHits hoops pull
 152 Ball spin:list<Int>= turned:list<Int>=
 152 RingMarble spin:list<Int>= turned:list<Int>=
+153 PrintedBoard SHELVES

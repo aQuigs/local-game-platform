@@ -378,7 +378,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             const isAdded = shade === 'ADDED';
             const isGrid = shade === 'GRID';
             const isBare = isChoosing || ['BARE', 'OUTLINED', 'SPACE'].includes(shade) || isAdded || isGrid || isColored;
-            const corners = onclick && outlineOf(pile, view.turned);
+            const corners = outlineOf(pile, view.turned);
             const look = lookOf(pile);
             const spoken = (piece) => (piece ? look.spoken(piece) : 'face down');
             const isWhole = looks.startsWith('whole');
