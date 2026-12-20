@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -76,6 +77,7 @@ object Bridge : CardGame<BridgeState> {
     override val name = "Bridge"
     override val players = 4..4
     override val options = listOf(isRubber)
+    override val inPlay = MidGame(25, deal = 2)
     override val hasHands = true
     override val isSortedBySuit = true
 

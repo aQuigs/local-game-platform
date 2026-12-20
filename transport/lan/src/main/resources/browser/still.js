@@ -7,7 +7,7 @@ import { laySets } from './sets.js';
 import { table } from './table.js';
 
 // Nothing on it is clicked, which its window does not let through
-const act = new Proxy({}, { get: () => () => {} });
+const idle = { get: (made, name) => made[name] ?? (() => {}) };
 
 const pictures = keepPictures();
 
@@ -15,7 +15,8 @@ const pictures = keepPictures();
 addEventListener('message', async ({ origin, source, data }) => {
     if (origin !== location.origin || source !== parent || !data) return;
 
-    const { dealt: { view, players }, look } = data;
+    const { dealt: { view, players, drawings }, look } = data;
+    const act = new Proxy({ isExample: true, drawings: () => drawings, tone: () => () => {} }, idle);
     const page = document.getElementById('page');
     const drawn = () => h('main', { id: 'page' }, table({ place: { game: '', players, seat: 0 }, showing: { view, moves: [], toAct: [] }, chat: {} }, new Offer(view, []), { order: usualOrder(view), told: [], played: [] }, act));
 

@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.MahjongSuit
 import com.sqftware.gamenight.table.MahjongTile
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -116,6 +117,7 @@ object Mahjong : Game<MahjongState> {
     override val players = 4..4
     override val options = listOf(leastOption, roundsOption, flowersOption, staysOption)
     override val category = GameCategory.TILES
+    override val inPlay = MidGame(90)
     override val hasHands = true
     override val deals = true
     override val takesTurns = false

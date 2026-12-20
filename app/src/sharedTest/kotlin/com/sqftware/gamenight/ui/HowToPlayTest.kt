@@ -34,6 +34,7 @@ import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.example
 import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.show
+import com.sqftware.gamenight.table.Recording
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.ui.table.LocalHeard
 import com.sqftware.gamenight.ui.table.ReplayBar
@@ -49,7 +50,7 @@ class HowToPlayTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val picture = "The table just after the deal"
+    private val picture = "The table in the middle of a game"
     private val watch = "Watch an example"
     private val usualRules = "Played with the usual house rules"
 
@@ -150,7 +151,7 @@ class HowToPlayTest {
     /** Each in room kept for the longest of its recording, so that the table over the bar stays where it is from one to the next. */
     @Test
     fun everyLineOfEveryRecordingFitsUnderTheTableOnASmallPhoneInLargeText() {
-        val recorded = Catalog.mapNotNull { game -> game.example(Rules.DEFAULT)?.takeIf { it.steps.isNotEmpty() } }.map { listOf(it.said.orEmpty()) + it.steps.map { step -> step.said.orEmpty() } }
+        val recorded = Catalog.filter { it.inPlay is Recording }.mapNotNull { it.example(Rules.DEFAULT) }.map { listOf(it.said.orEmpty()) + it.steps.map { step -> step.said.orEmpty() } }
         var all by mutableStateOf(recorded.first())
         var shown by mutableIntStateOf(0)
         compose.show {

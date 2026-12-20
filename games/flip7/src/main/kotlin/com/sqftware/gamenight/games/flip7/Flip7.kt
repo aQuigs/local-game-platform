@@ -12,6 +12,7 @@ import com.sqftware.gamenight.table.Chosen
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -88,6 +89,7 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
     override val players = 3..8
     override val playedWith = Deck.DECO
     override val options = listOf(targetOption, vengeance, brutal)
+    override val inPlay = MidGame(20, deal = 2)
     override val hasHands = false
 
     /** A phone between eight players would have no room for what each can do. */

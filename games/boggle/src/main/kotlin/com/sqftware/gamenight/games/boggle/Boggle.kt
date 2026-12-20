@@ -83,6 +83,7 @@ object Boggle : Game<BoggleState> {
     override val players = 1..8
     override val options = listOf(pointsOption)
     override val category = GameCategory.WORDS
+    override val inPlay get() = recorded
     override val hasHands = true
     override val takesTurns = false
     // Each writes words on a paper of their own, which every seat is shown under the same name

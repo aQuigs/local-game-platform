@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Coin
 import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -121,6 +122,7 @@ object Coup : DeckGame<CoupState, Piece> {
     override val name = "Coup"
     override val players = 2..6
     override val category = GameCategory.SOCIAL
+    override val inPlay = MidGame(18, deal = 1)
     override val playedWith = Deck.COURT
     override val options = emptyList<RuleOption<*>>()
     override val hasHands = true

@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Climb
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Measure
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -56,6 +57,7 @@ object PriceIsRight : Stocked<PriceState> {
     override val players = 2..8
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.SHOWS
+    override val inPlay = MidGame(10)
     override val wire = 69
     override val hasHands = false
     override val isPassedAround = true

@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.pig
 
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.RuleOption
@@ -13,6 +14,7 @@ object Pig : PushYourLuck("pig", PieceKind.DIE, hold = "Hold", held = "holds") {
 
     override val name = "Pig"
     override val options = listOf(targetOption, twoDiceOption)
+    override val inPlay = MidGame(10, deal = 1)
 
     override fun howToPlay(rules: Rules): List<String> {
         val two = rules[twoDiceOption]

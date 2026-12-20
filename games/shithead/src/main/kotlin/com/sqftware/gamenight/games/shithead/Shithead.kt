@@ -73,7 +73,7 @@ object Shithead : CardGame<ShitheadState> {
     override val name = "Shithead"
     override val players = 2..8
     override val options = listOf(chooseFaceUp, twoResets, tenBurns, fourOfAKindBurns, playUnder, underOnAnything, eightSkips, jokers, decks)
-    override val recording = recorded
+    override val inPlay get() = recorded
     override val hasHands = true
 
     /** How many cards a seat is dealt blind, face up and in hand, and what a hand is drawn back up to. */

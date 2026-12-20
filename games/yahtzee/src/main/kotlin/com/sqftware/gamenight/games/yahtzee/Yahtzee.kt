@@ -78,7 +78,7 @@ object Yahtzee : Game<YahtzeeState> {
     override val name = "Yahtzee"
     override val players = 1..6
     override val options = listOf(extrasOption)
-    override val recording = recorded
+    override val inPlay get() = recorded
     override val category = GameCategory.DICE
     override val hasHands = false
 

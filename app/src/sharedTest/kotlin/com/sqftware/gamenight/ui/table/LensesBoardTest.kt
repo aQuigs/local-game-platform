@@ -47,7 +47,7 @@ class LensesBoardTest {
     private val redAt = Offset(0.8f, 0.2f)
     private var lenses by mutableStateOf(Lenses(on = 480, off = 90))
 
-    private fun show(vararg moves: Move) = compose.show {
+    private fun show(vararg moves: Move, isExample: Boolean = false) = compose.show {
         val held = { heard: Heard ->
             sounded += heard to true
             { sounded += heard to false }
@@ -56,7 +56,7 @@ class LensesBoardTest {
         CompositionLocalProvider(LocalHeld provides held) {
             val pile = PileView(id, "", PileLayout.STACK, listOf(lenses), kind = PieceKind.LENSES)
 
-            GameTable(TableUi(TableView(listOf(pile), holdsTaps = false), listOf(SeatUi(ann, "Ann", toAct = true, here = true)), mapOf(ann to moves.toList())), onMove = { _, move -> played += move })
+            GameTable(TableUi(TableView(listOf(pile), holdsTaps = false), listOf(SeatUi(ann, "Ann", toAct = true, here = true)), mapOf(ann to moves.toList()), isExample = isExample), onMove = { _, move -> played += move })
         }
     }
 
@@ -67,6 +67,23 @@ class LensesBoardTest {
     }
 
     private fun isLit(color: String) = compose.shows(hasStateDescription(color))
+
+    @Test
+    fun aPictureOfAGameHasTheLensLitThatWasPressedLast() {
+        lenses = lenses.copy(presses = listOf(Lenses.Press(0, bea), Lenses.Press(1, bea)), pressed = 2)
+        show(isExample = true)
+
+        toy.assert(hasStateDescription("Red"))
+        assertEquals(emptyList<Pair<Heard, Boolean>>(), sounded)
+    }
+
+    @Test
+    fun aPressInAGameThatIsReplayedLightsWhoeverMadeIt() {
+        show(isExample = true)
+
+        lenses = lenses.copy(presses = listOf(Lenses.Press(1, ann)), pressed = 1)
+        compose.waitUntil("the lens to light", 5_000) { isLit("Red") }
+    }
 
     @Test
     fun aPressLightsAndSoundsItsLensFromWhenTheFingerComesDownUntilItIsUpAndIsSentAtOnce() {

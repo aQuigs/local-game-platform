@@ -7,6 +7,7 @@ import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -48,6 +49,7 @@ object Speed : CardGame<SpeedState> {
     override val name = "Speed"
     override val players = 2..2
     override val options = listOf(sameRank, acesOnKings, jokers)
+    override val inPlay = MidGame(10)
     override val hasHands = true
     override val takesTurns = false
 

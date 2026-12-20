@@ -2,9 +2,9 @@ package com.sqftware.gamenight.tools.nights
 
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.InPlay
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Prompt
-import com.sqftware.gamenight.table.Recording
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -169,7 +169,7 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
     override val hasChoices: Boolean get() = game.hasChoices
     override val isPlayedOnTheHost: Boolean get() = game.isPlayedOnTheHost
     override val wire: Int get() = game.wire
-    override val recording: Recording? get() = game.recording
+    override val inPlay: InPlay get() = game.inPlay
 
     override fun howToPlay(rules: Rules) = game.howToPlay(rules)
 

@@ -125,6 +125,7 @@ object Millionaire : Stocked<MillionaireState> {
     override val players = 2..8
     override val options = listOf(timedOption)
     override val category = GameCategory.SHOWS
+    override val inPlay get() = recorded
     override val wire = 66
     override val hasHands = true
     override val takesTurns = false

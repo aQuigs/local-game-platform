@@ -80,8 +80,8 @@ function step() {
     for (const one of lights) if (!one.order && one.from <= now) one.order = ++order;
     speak(now);
     clearTimeout(edge);
-    const ahead = lights.filter(({ until }) => until > now);
-    if (ahead.length) edge = setTimeout(onEdge, Math.min(...ahead.map(({ from, until }) => (from > now ? from : until))) - now);
+    const next = Math.min(...lights.filter(({ until }) => until > now).map(({ from, until }) => (from > now ? from : until)));
+    if (next < Infinity) edge = setTimeout(onEdge, next - now);
     redraw();
 }
 
@@ -129,11 +129,15 @@ function letGo(pointer) {
 export function lenses({ label, pieces: [piece] }, seat, presses, act) {
     // Lenses first seen, as in a game resumed, light nothing, as on the app
     if (!document.querySelector('.lenses')) [said, lights] = [undefined, []];
+    // But for an example of a game, which opens on the lens lit last
+    const last = lit({}, piece).at(-1)?.lens;
+    if (!said && act.isExample && last !== undefined) lights = [{ lens: last, from: 0, until: Infinity }];
     const buzzes = !!(piece.isBuzzing && said && !said.isBuzzing);
 
     // A buzz takes the speaker from any tone
     if (buzzes) buzzed = ++order;
-    light(lit(said, piece, seat), performance.now(), piece.off ?? 0, buzzes, !piece.isBuzzing);
+    // Nor did anyone here press what is pressed in one
+    light(lit(said, piece, act.isExample ? undefined : seat), performance.now(), piece.off ?? 0, buzzes, !piece.isBuzzing);
     [said, offered, here] = [piece, presses, act];
     step();
 

@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -50,6 +51,7 @@ object Whist : CardGame<WhistState> {
     override val name = "Knockout Whist"
     override val players = 2..5
     override val options = listOf(cardsOption, winnerNames)
+    override val inPlay = MidGame(50)
     override val hasHands = true
     override val isSortedBySuit = true
 

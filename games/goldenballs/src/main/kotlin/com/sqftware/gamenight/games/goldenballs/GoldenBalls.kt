@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Measure
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.ORDINALS
@@ -112,6 +113,7 @@ object GoldenBalls : Game<GoldenState> {
     override val players = 3..6
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.SHOWS
+    override val inPlay = MidGame(25)
     override val wire = 68
     override val hasHands = true
     override val takesTurns = false

@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.blackjack
 
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Limits
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 
@@ -29,6 +30,7 @@ object Blackjack : TwentyOne() {
 
     override val name = "Blackjack"
     override val players = 1..5
+    override val inPlay = MidGame(12, deal = 2)
     override val options = limits.options + listOf(
         decksOption,
         shuffleOption,

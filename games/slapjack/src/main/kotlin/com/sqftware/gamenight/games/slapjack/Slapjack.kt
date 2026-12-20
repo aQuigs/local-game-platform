@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.slapjack
 import com.sqftware.gamenight.cards.SlapGame
 import com.sqftware.gamenight.cards.SlapTable
 import com.sqftware.gamenight.cards.pack
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -22,6 +23,7 @@ object Slapjack : SlapGame<SlapTable>() {
     override val name = "Slapjack"
     override val players = 2..5
     override val options = listOf(jokers, penalty)
+    override val inPlay = MidGame(26, deal = 6)
 
     override fun howToPlay(rules: Rules) = howToPlay(if (rules[jokers]) "jack or joker" else "jack", rules)
 

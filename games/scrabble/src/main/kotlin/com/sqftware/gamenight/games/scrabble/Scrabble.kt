@@ -100,6 +100,7 @@ object Scrabble : Game<ScrabbleState> {
     override val players = 2..4
     override val options = listOf(wrongOption)
     override val category = GameCategory.WORDS
+    override val inPlay get() = recorded
     override val hasHands = true
     override val deals = true
 

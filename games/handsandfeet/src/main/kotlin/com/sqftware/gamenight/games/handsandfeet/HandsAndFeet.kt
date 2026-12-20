@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -94,6 +95,7 @@ object HandsAndFeet : CardGame<HandsAndFeetState> {
     override val wire = 60
     override val players = 2..6
     override val options = listOf(partnersOption, showMoves)
+    override val inPlay = MidGame(90, deal = 3)
     override val hasHands = true
 
     private const val GRABBED = 22

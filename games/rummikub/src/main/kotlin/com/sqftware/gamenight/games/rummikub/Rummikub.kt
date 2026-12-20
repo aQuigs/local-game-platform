@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.NumberTile
@@ -85,6 +86,7 @@ object Rummikub : Game<RummikubState> {
     override val players = 2..4
     override val options = listOf(handsOption, showMoves)
     override val category = GameCategory.TILES
+    override val inPlay = MidGame(90)
     override val hasHands = true
     override val deals = true
 

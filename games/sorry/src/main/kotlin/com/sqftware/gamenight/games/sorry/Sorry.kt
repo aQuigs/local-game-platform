@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PieceKind
@@ -76,6 +77,7 @@ object Sorry : Game<SorryState> {
     override val players = 2..4
     override val options = listOf(pawns)
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(90, deal = 2)
     override val hasHands = false
     override val wire = 82
 

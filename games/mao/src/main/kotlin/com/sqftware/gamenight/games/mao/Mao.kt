@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Feature
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -109,6 +110,7 @@ object Mao : CardGame<MaoState> {
     override val name = "Mao"
     override val players = 2..8
     override val options = listOf(rounds)
+    override val inPlay = MidGame(10)
     override val hasHands = true
     override val takesTurns = false
     override val isSortedBySuit = true

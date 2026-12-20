@@ -86,6 +86,7 @@ object Pictionary : Game<PictionaryState> {
     override val players = 4..8
     override val options = listOf(squaresOption)
     override val category = GameCategory.WORDS
+    override val inPlay get() = recorded
     override val hasHands = true
 
     /** In an All Play, two draw at once. */

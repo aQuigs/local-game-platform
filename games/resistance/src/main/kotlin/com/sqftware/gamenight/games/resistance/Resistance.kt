@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Piece
@@ -78,6 +79,7 @@ object Resistance : Game<ResistanceState> {
     override val players = 5..10
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.SOCIAL
+    override val inPlay = MidGame(25)
     override val hasHands = true
     override val takesTurns = false
 

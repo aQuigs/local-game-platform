@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -65,6 +66,7 @@ object Spades : CardGame<SpadesState> {
     override val name = "Spades"
     override val players = 4..4
     override val options = listOf(targetOption, nilOption, bagsOption, breakFirst, jokersOption)
+    override val inPlay = MidGame(27)
     override val hasHands = true
     override val isSortedBySuit = true
     override fun teams(state: SpadesState) = partners

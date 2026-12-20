@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.cards
 
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
@@ -54,6 +55,8 @@ object Turnover : CardGame<Turnover.State> {
 
         return if (everyone.all { state.table[hand(it)].isEmpty() }) drawn(state.players) else null
     }
+
+    override val inPlay = MidGame(2)
 
     override val stats: Stats<State> = Stats(count("Cards turned") { seat -> this.seat == seat })
 }

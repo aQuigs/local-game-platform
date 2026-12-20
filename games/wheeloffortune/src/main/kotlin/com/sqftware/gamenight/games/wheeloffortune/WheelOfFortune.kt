@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Measure
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -106,6 +107,7 @@ object WheelOfFortune : Stocked<WheelState> {
     override val players = 2..6
     override val options = listOf(puzzlesOption)
     override val category = GameCategory.SHOWS
+    override val inPlay = MidGame(90, deal = 3)
     override val wire = 62
     override val hasHands = false
     override val isPassedAround = true

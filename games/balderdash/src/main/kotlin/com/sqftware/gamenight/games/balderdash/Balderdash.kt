@@ -100,6 +100,7 @@ object Balderdash : Stocked<BalderdashState> {
     override val players = 3..6
     override val options = emptyList<Nothing>()
     override val category = GameCategory.WORDS
+    override val inPlay get() = recorded
     override val hasHands = true
     override val takesTurns = false
 

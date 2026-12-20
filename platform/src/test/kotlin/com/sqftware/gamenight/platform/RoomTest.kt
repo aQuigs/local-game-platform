@@ -5,7 +5,10 @@ import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.Dwindling
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Hold
+import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Piece
+import com.sqftware.gamenight.table.Recorded
+import com.sqftware.gamenight.table.Recording
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -23,7 +26,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
-import com.sqftware.gamenight.table.Move
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -277,6 +279,20 @@ class RoomTest {
         guestEnd.send(FromGuest.AskExample(2).written())
 
         assertEquals(2, guestEnd.incoming.map(::readFromHost).filterIsInstance<FromHost.ExampleFor>().first().asked)
+    }
+
+    @Test
+    fun anOlderAppThatCannotReplayAGameIsSentOnlyThePictureItOpensWith() = runTest {
+        val recorded = object : Game<Countdown.State> by Countdown {
+            override val inPlay = Recording(seats = 2, seed = 0, still = 1, "", listOf(Recorded(Seat(0), taking(1), ""), Recorded(Seat(1), taking(2), "")))
+        }
+        room.change(recorded, Rules.DEFAULT)
+        val older = joinWith(PROTOCOL, REPLAYING - 1)
+        older.send(FromGuest.AskExample(1).written())
+
+        val sent = older.incoming.map(::readFromHost).filterIsInstance<FromHost.ExampleFor>().first().example
+        val whole = checkNotNull(recorded.example(Rules.DEFAULT))
+        assertEquals(Example(whole.views[whole.still], whole.players), sent)
     }
 
     @Test

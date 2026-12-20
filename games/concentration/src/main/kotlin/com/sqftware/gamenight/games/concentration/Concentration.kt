@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -70,6 +71,7 @@ object Concentration : CardGame<ConcentrationState> {
     override val name = "Concentration"
     override val players = 1..6
     override val options = listOf(sameColor, goAgain)
+    override val inPlay = MidGame(120, deal = 2)
     override val hasHands = false
 
     val taken = PileId("taken")

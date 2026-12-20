@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -90,6 +91,7 @@ object Uno : DeckGame<UnoState, ColorCard> {
     override val players = 2..8
     override val playedWith = Deck.OVAL
     override val options = listOf(stack, drawUntil, sevenZero, target)
+    override val inPlay = MidGame(10)
     override val hasHands = true
     override val isSortedBySuit = true
     override val takesTurns = false

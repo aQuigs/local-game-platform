@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Limits
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -59,6 +60,7 @@ object Roulette : Game<RouletteState> {
     override val players = 1..8
     override val options = limits.options + listOf(zerosOption, halfOption)
     override val category = GameCategory.GAMBLING
+    override val inPlay = MidGame(25, deal = 1)
     override val hasHands = false
     override val takesTurns = false
     // The first whose ball bounces its own way each spin

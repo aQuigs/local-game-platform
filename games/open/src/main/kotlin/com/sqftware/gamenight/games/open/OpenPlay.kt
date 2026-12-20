@@ -8,6 +8,7 @@ import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -47,6 +48,7 @@ object OpenPlay : CardGame<OpenState> {
     override val name = "Open Table"
     override val players = 1..5
     override val options = listOf(decks, jokers)
+    override val inPlay = MidGame(10, deal = 1)
     override val hasHands = true
     override val takesTurns = false
 

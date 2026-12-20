@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Match
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.RuleOption
@@ -67,6 +68,8 @@ class RaceTest {
 
         override fun outcome(state: State): Outcome? = null
 
+        override val inPlay = MidGame(1)
+
         override val stats = Stats.none<State>()
 
         fun showing(numbers: List<Int>) = TableView(emptyList(), facts = numbers.map { Fact("$it") })
@@ -101,6 +104,8 @@ class RaceTest {
         override fun view(state: List<Int>, seat: Seat) = Buzz.showing(state)
 
         override fun outcome(state: List<Int>): Outcome? = null
+
+        override val inPlay = MidGame(1)
 
         override val stats = Stats.none<List<Int>>()
     }

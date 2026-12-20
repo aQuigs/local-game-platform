@@ -1,6 +1,5 @@
 import { h } from './dom.js';
 import { showExample, stillTable } from './draw.js';
-import { keyOf } from './offer.js';
 
 /**
  * Plays the game of the host's `example` over the page from its deal, a step at a time, each after as long as it says, and pauses at the end, as
@@ -8,9 +7,7 @@ import { keyOf } from './offer.js';
  * played by the usual house rules where the table's `rules` are others, and pauses, steps or closes it. Nothing on it is clicked, sent or set.
  */
 export function watch(example, look, rules) {
-    const steps = example.steps;
-    const views = steps.reduce((all, step) => [...all, then(all.at(-1), step)], [example.view]);
-    const dealt = views.map((view) => ({ view, players: example.players }));
+    const { steps, tables } = example;
     const lines = [example.said ?? '', ...steps.map((step) => step.said ?? '')];
     let shown = 0;
     let playing = true;
@@ -44,7 +41,7 @@ export function watch(example, look, rules) {
     );
     const over = h('div', { class: 'replay' }, phone, bar);
 
-    const fit = () => showExample(frame, dealt[shown], look);
+    const fit = () => showExample(frame, tables[shown], look);
 
     function close() {
         clearTimeout(timer);
@@ -74,14 +71,4 @@ export function watch(example, look, rules) {
     addEventListener('resize', fit);
     document.body.append(over);
     go();
-}
-
-/** The table after `step`, from the one before it, as the app's `Example.views` has it: its piles that changed take the place of those with their ids, and those gone go. */
-function then(table, step) {
-    const changed = new Map(step.view.piles.map((pile) => [keyOf(pile.id), pile]));
-    const gone = new Set((step.gone ?? []).map(keyOf));
-    const kept = table.piles.filter((pile) => !gone.has(keyOf(pile.id))).map((pile) => changed.get(keyOf(pile.id)) ?? pile);
-    const there = new Set(kept.map((pile) => keyOf(pile.id)));
-
-    return { ...step.view, piles: [...kept, ...step.view.piles.filter((pile) => !there.has(keyOf(pile.id)))] };
 }

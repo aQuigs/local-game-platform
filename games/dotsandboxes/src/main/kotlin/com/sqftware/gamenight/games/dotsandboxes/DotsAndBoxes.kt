@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Initial
 import com.sqftware.gamenight.table.Line
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -81,6 +82,7 @@ object DotsAndBoxes : Game<DotsState> {
     override val players = 2..4
     override val options = listOf(boxesOption)
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(50)
     override val hasHands = false
 
     internal fun pen(seat: Seat) = PileId("pen", seat)

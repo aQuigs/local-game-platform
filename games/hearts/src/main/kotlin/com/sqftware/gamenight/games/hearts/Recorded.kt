@@ -4,7 +4,7 @@ import com.sqftware.gamenight.table.Recording
 import com.sqftware.gamenight.table.moved
 
 /** The pass and one hand of Hearts, for a newcomer to watch. Made by `./gradlew -q :tools:recorder:run --args='hearts 4 68 12..100000 "takes the queen of spades"'`, with each line written from what it printed. */
-internal val recorded = Recording(seats = 4, seed = 12, "Everyone is dealt 13 cards. First, each passes three to the left.", listOf(
+internal val recorded = Recording(seats = 4, seed = 12, still = 23, "Everyone is dealt 13 cards. First, each passes three to the left.", listOf(
     moved(0, """{"type":"play","from":{"name":"hand","seat":0},"positions":[1,6,8],"to":{"name":"passed","seat":0},"word":"Pass"}""", "Ann passes the queen of clubs, the 10 of hearts and the 5 of diamonds to Bea."),
     moved(2, """{"type":"play","from":{"name":"hand","seat":2},"positions":[1,8,12],"to":{"name":"passed","seat":2},"word":"Pass"}""", "Cy passes three cards to Dee."),
     moved(3, """{"type":"play","from":{"name":"hand","seat":3},"positions":[3,5,12],"to":{"name":"passed","seat":3},"word":"Pass"}""", "Dee passes three cards to Ann."),

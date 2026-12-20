@@ -10,14 +10,14 @@ class Deal<S>(val game: Game<S>, val players: Int, val rules: Rules, val seed: L
     val match: Match<S> = Match.start(game, players, rules, seed, had)
 }
 
-/** Deals games, and keeps in [store], if there is one, what this device has had of each that is [Stocked], for the next to be new. */
+/** Deals games, and keeps in [store], if there is one, what this device has had of each that is [Stocked], for the next to be new. What How to play [shows][drewForExample] of it is not. */
 class Stock(private val store: KeyValueStore? = null) {
     fun <S> deal(game: Game<S>, players: Int, rules: Rules, seed: Long): Deal<S> {
         if (store == null || game !is Stocked<S>) return Deal(game, players, rules, seed)
 
         val key = "had.${game.name}"
         val had = store[key]?.lines().orEmpty()
-        val deal = Deal(game, players, rules, seed, had)
+        val deal = Deal(game, players, rules, seed, had + game.drewForExample())
         val drew = game.drew(deal.match.state)
 
         store[key] = (had - drew.toSet() + drew).joinToString("\n")

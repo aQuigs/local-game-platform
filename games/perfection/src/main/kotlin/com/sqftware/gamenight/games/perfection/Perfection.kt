@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Panel
@@ -63,6 +64,7 @@ object Perfection : Game<PerfectionState> {
     override val players = 1..6
     override val options = listOf(showMoves)
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(25)
     // Each has a tray that only they see, or they could copy one another
     override val hasHands = true
     override val takesTurns = false

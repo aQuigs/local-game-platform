@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Measure
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Premove
@@ -34,6 +35,7 @@ object Life : Game<LifeState> {
     override val players = 2..6
     override val options = listOf(callingOut, takingTiles)
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(90)
     override val hasHands = false
     override val isPassedAround = true
 

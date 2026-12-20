@@ -138,6 +138,7 @@ object Simon : Game<SimonState> {
     override val players = 1..8
     override val options = listOf(game, skill)
     override val category = GameCategory.BOARD
+    override val inPlay get() = recorded
     override val hasHands = false
     override val wire = 136
 

@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.DiscSize
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PieceKind
@@ -83,6 +84,7 @@ object BoobyTrap : Game<BoobyTrapState> {
     override val players = 1..8
     override val options = listOf(pointsOption, passingOption, smallestOption)
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(50)
     override val hasHands = false
     override val wire = 116
 

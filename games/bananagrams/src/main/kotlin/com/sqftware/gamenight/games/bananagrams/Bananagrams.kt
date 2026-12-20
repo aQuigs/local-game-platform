@@ -83,6 +83,7 @@ object Bananagrams : Game<BananagramsState> {
     override val players = 1..8
     override val options = listOf(peelOption, rottenOption)
     override val category = GameCategory.WORDS
+    override val inPlay get() = recorded
     override val hasHands = true
     override val deals = true
     override val takesTurns = false

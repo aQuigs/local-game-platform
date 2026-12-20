@@ -50,9 +50,9 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Example
+import com.sqftware.gamenight.platform.drawingsAfter
 import com.sqftware.gamenight.platform.views
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.LocalFirstTime
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.chat.LocalChat
@@ -81,8 +81,8 @@ fun StillTable(example: Example, onWatch: () -> Unit) {
 
         Box(Modifier.size(Phone * scale).clip(Corners)) {
             ExampleTable(
-                example.players,
-                example.view,
+                example,
+                example.still,
                 animated = false,
                 Modifier
                     .clearAndSetSemantics { contentDescription = described }
@@ -113,7 +113,6 @@ fun StillTable(example: Example, onWatch: () -> Unit) {
 @Composable
 fun Replay(example: Example, byUsualRules: Boolean, onClose: () -> Unit) {
     val steps = example.steps
-    val views = remember(example) { example.views }
     val said = remember(example) { listOf(example.said.orEmpty()) + steps.map { it.said.orEmpty() } }
     var shown by rememberSaveable(example) { mutableIntStateOf(0) }
     var playing by rememberSaveable(example) { mutableStateOf(true) }
@@ -128,7 +127,7 @@ fun Replay(example: Example, byUsualRules: Boolean, onClose: () -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         // The bar is what lies over the foot of the screen
-        ExampleTable(example.players, views[shown], animated = true, Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars))
+        ExampleTable(example, shown, animated = true, Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars))
         ReplayBar(said[shown], said, { shown / steps.size.toFloat() }, byUsualRules) {
             IconButton({ if (isOver) shown = 0.also { playing = true } else playing = !playing }) {
                 val (icon, label) = when {
@@ -180,12 +179,14 @@ internal fun ReplayBar(said: String, all: List<String>, come: () -> Float, byUsu
     }
 }
 
-/** A table of [players] showing [view], where nothing answers a touch: the picture of an example and its replay are both drawn with it. */
+/** The table of [example] after so many [steps], where nothing answers a touch: its picture and its replay are both drawn with it. */
 @Composable
-private fun ExampleTable(players: List<String>, view: TableView, animated: Boolean, modifier: Modifier) {
+private fun ExampleTable(example: Example, steps: Int, animated: Boolean, modifier: Modifier) {
+    val players = example.players
     val wording = LocalWording.current
     val named = remember(wording, players) { wording.copy(names = players) }
-    val table = remember(players, view) { TableUi(view, players.mapIndexed { index, name -> SeatUi(Seat(index), name, toAct = false, here = index == 0) }, moves = emptyMap()) }
+    val views = remember(example) { example.views }
+    val table = remember(example, steps) { TableUi(views[steps], players.mapIndexed { index, name -> SeatUi(Seat(index), name, toAct = false, here = index == 0) }, moves = emptyMap(), drawings = Drawings(mutableStateOf(example.drawingsAfter(steps))), isExample = true) }
 
     Box(modifier) {
         // Not this phone's chat, nor its tips, which would be spent on an example

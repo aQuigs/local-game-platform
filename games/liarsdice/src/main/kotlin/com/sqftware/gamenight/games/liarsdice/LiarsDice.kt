@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -65,6 +66,7 @@ object LiarsDice : Game<LiarsDiceState> {
     override val players = 2..6
     override val options = listOf(diceOption, wildOption, onesOption, spotOnOption)
     override val category = GameCategory.DICE
+    override val inPlay = MidGame(25, deal = 1)
     override val hasHands = true
 
     internal val liar = Move.Say("Liar!")
