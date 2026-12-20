@@ -96,12 +96,18 @@ data class Island(
     val sides: Set<Side> = land.flatMapTo(linkedSetOf()) { it.sides }
 
     /** Where a ship may, along the coast or out at sea, but not where there is no more of that than the frame. */
-    val seaways: Set<Side> = if (land.size == terrain.size) emptySet() else terrain.keys.flatMapTo(linkedSetOf()) { it.sides } - land.flatMap { it.sides }.groupBy { it }.filterValues { it.size > 1 }.keys
+    val seaways: Set<Side> = if (land.size == terrain.size) emptySet() else terrain.keys.flatMap { it.sides }.filterNotTo(linkedSetOf()) { it.hexes.all(land::contains) }
+
+    /** The most hexes in a row. */
+    val widest = terrain.keys.groupingBy { it.down }.eachCount().values.max()
 
     val deserts: List<Hex> = land.filter { terrain[it] == Terrain.DESERT }
 
     // Kept, since every road is looked for by them
     private val sidesAt = (sides + seaways).flatMap { side -> side.ends.map { it to side } }.groupBy({ it.first }, { it.second })
+
+    /** Where a road may lie, or a ship. */
+    fun sides(build: Build): Set<Side> = if (build == Build.SHIP) seaways else sides
 
     fun sidesAt(corner: Corner): List<Side> = sidesAt.getValue(corner)
 
@@ -124,7 +130,7 @@ internal fun rows(wide: List<Int>): List<Hex> = wide.flatMapIndexed { row, count
 internal fun Random.laid(terrain: Map<Hex, Terrain>, numbers: List<Int>, isFair: Boolean = false): Map<Hex, Int> {
     val places = terrain.filterValues { it != Terrain.SEA && it != Terrain.DESERT }.keys
     // The most particular first, as what is left would seldom do for them
-    val each = numbers.sortedBy { listOf(RED_NUMBERS, POOR_NUMBERS).indexOfFirst { group -> it in group }.mod(3) }
+    val each = numbers.sortedBy { if (it in RED_NUMBERS) 0 else if (it in POOR_NUMBERS) 1 else 2 }
 
     fun Map<Hex, Int>.takes(hex: Hex, number: Int) = hex !in this && when (number) {
         in RED_NUMBERS -> terrain[hex] != Terrain.GOLD && hex.beside.none { this[it] in RED_NUMBERS }
@@ -171,11 +177,10 @@ class Layout(rows: List<Int>, private val letters: List<Int>, hexes: String, har
     fun dealt(random: Random, shuffled: Boolean): Island {
         val terrain = land.zip(first.terrain.values.shuffled(random)).toMap()
         val harbors = first.harbors.keys.zip(first.harbors.values.shuffled(random)).toMap()
-        val numbered = land.filter { terrain[it] != Terrain.DESERT }
         val numbers = if (shuffled) {
             random.laid(terrain, letters)
         } else {
-            spiral(land.filter { hex -> hex.beside.count(land::contains) == 3 }.random(random)).filter(numbered::contains).zip(letters).toMap()
+            spiral(land.filter { hex -> hex.beside.count(land::contains) == 3 }.random(random)).filter { terrain[it] != Terrain.DESERT }.zip(letters).toMap()
         }
 
         return Island(terrain, numbers, harbors)

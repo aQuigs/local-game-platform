@@ -38,7 +38,7 @@ object Catan : Settling() {
         return seats.fold(copy(buildings = idle.associate { it.first to Building(null) })) { state, seat ->
             val its = starts.getValue(color(seat))
 
-            state.copy(buildings = state.buildings + its.associate { it.first to Building(seat) }, roads = state.roads + its.associate { it.second to seat }).holding(seat, island.yields(its.last().first))
+            state.copy(buildings = state.buildings + its.associate { it.first to Building(seat) }, routes = state.routes + its.associate { it.second to Laid(seat, Build.ROAD) }).holding(seat, island.yields(its.last().first))
         }
     }
 }

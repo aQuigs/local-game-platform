@@ -46,14 +46,7 @@ internal fun Catan.lessons(rules: Rules): List<Lesson> = listOf(
 /** Likewise across the sea. */
 internal fun Seafarers.lessons(rules: Rules): List<Lesson> = listOf(
     aim("Settle Catan and the islands around it, by road and by ship.", scenario(rules)),
-    Lesson(
-        when (scenario(rules)) {
-            Scenario.ISLANDS -> "You start on any of the islands. Your first settlement on each of the others is worth ${Scenario.ISLANDS.reward} more points."
-            Scenario.DESERT -> "You start on the main island. Your first settlement on the strip beyond the desert, and on each small island, is worth ${Scenario.DESERT.reward} more points."
-            else -> "You start on the main island. Your first settlement on each small island is worth ${Scenario.NEW_SHORES.reward} more points."
-        },
-        title = scenario(rules).title,
-    ),
+    Lesson(scenario(rules).about, title = scenario(rules).title),
     Lesson(
         (if (rules[varied]) "The islands lie as in the book, but their lands, numbers and harbors are at random, never a 6 or an 8 beside another or on gold. " else "The map is the book's, with its harbors at random. ") + placing("a road or a ship"),
         title = SETTING_UP,
@@ -65,16 +58,16 @@ internal fun Seafarers.lessons(rules: Rules): List<Lesson> = listOf(
         "Ships lie at sea and along the coast, where each side takes a road or a ship. They go on from your buildings and other ships as roads do, but a road and a ship meet only at a building of yours. " +
             "Once a turn after the roll, you may move a ship from the open end of a route, unless you built it this turn.",
         title = "Ships",
-        shows = voyages,
+        shows = crossing,
     ),
     Lesson(
         "$SEVEN Then the roller moves the robber or the pirate. The robber goes to another land, which yields nothing while it is there, and takes a card at random from someone with a building beside it. " +
-            "The pirate goes to another part of the sea and takes one from someone with a ship beside it. No ship is built or moved beside the pirate.${friendliness(rules)}",
+            "The pirate goes to another part of the sea and takes one from someone with a ship beside it. No ship is built or moved beside the pirate.${friendliness(rules, "Neither ever goes")}",
         title = "The robber and the pirate",
     ),
     Lesson("$DEVELOPMENT A knight moves the robber or the pirate, and Road Building builds roads or ships. Victory point cards stay hidden and count at once.", title = "Development cards"),
     Lesson("The first with a route of 5 or more roads and ships in a row gets the Longest Road, $LARGEST", title = AWARDS),
-    paired(rules),
+    paired(rules, build = "build, move a ship"),
 )
 
 private const val SETTING_UP = "Setting up"
@@ -105,14 +98,14 @@ private fun building() = Lesson(
     shows = sites,
 )
 
-private fun Settling.friendliness(rules: Rules) = if (rules[friendly]) " The robber never goes beside anyone with only 2 points that everyone can see." else ""
+private fun Settling.friendliness(rules: Rules, who: String = "The robber never goes") = if (rules[friendly]) " $who beside anyone with only 2 points that everyone can see." else ""
 
-private fun Settling.paired(rules: Rules, idle: String? = null) = Lesson(
+private fun Settling.paired(rules: Rules, build: String = "build", idle: String? = null) = Lesson(
     listOfNotNull(
         if (rules[allBuild]) {
             "Between turns, everyone else with at least 2 cards may build and buy development cards, in turn. They can't trade or play a card then, and nobody wins before their own turn."
         } else {
-            "The stone with the 1 marks whoever's turn it is. The third player to their left gets the 2 and goes next, in the same turn. They don't roll, and trade only with the bank, but they can build, play a development card and even win."
+            "The stone with the 1 marks whoever's turn it is. The third player to their left gets the 2 and goes next, in the same turn. They don't roll, and trade only with the bank, but they can $build, play a development card and even win."
         },
         idle,
     ).joinToString(" "),
@@ -126,14 +119,14 @@ private val me = Seat(0)
 private val bareIsland get() = Catan.start(Catan.players.first, Rules.DEFAULT.with(Catan.board, Catan.BEGINNER), seed = 0).bare
 private val bareSea get() = Seafarers.start(Seafarers.players.first, Rules.DEFAULT, seed = 0).bare
 
-private val CatanState.bare get() = copy(buildings = emptyMap(), roads = emptyMap(), hands = hands.map { emptyList() }, pirate = null, hasRolled = true, phase = Phase.Playing)
+private val CatanState.bare get() = copy(buildings = emptyMap(), routes = emptyMap(), hands = hands.map { emptyList() }, pirate = null, hasRolled = true, phase = Phase.Playing)
 
 private val CatanState.yields: Illustration get() {
     val lands = Terrain.entries.filter { it.resource != null }
     val gold = listOfNotNull(Terrain.GOLD.takeIf { it in island.terrain.values })
 
     return Illustration(
-        lands.map { yielding(it, it.title) } + gold.map { yielding(it, "Gold, any 1 of these") } + yielding(Terrain.MOUNTAINS, "To a city", isCity = true),
+        later { lands.map { yielding(it, it.title) } + gold.map { yielding(it, "Gold, any 1 of these") } + yielding(Terrain.MOUNTAINS, "To a city", isCity = true) },
         lands.joinToString(", ", postfix = ".") { "${it.title} ${if (it.title.endsWith("s")) "give" else "gives"} ${it.resource!!.word.lowercase()}" } + gold.joinToString("") { " Gold gives any card you like." } + " A city gets two cards.",
     )
 }
@@ -148,44 +141,48 @@ private fun CatanState.yielding(terrain: Terrain, caption: String, isCity: Boole
     return Scene(built.part(setOf(Piles.tile(hex), Piles.number(hex), Piles.corner(hex.corners.first()))), caption, next = TableView(gained, deck = Deck.RESOURCE))
 }
 
+private val sites: Illustration get() = Illustration(
+    later { bareIsland.building },
+    "From a settlement with two roads in a row, the next road can go on from any of their ends, a settlement can go only at the far end of the second road, and a city can go only where the settlement is.",
+)
+
 /** Three lands that meet, with a settlement and two roads from it to where they do. */
-private val sites: Illustration get() = bareIsland.run {
+private val CatanState.building: List<Scene> get() {
     val hexes = listOf(3, 4, 8).map(island.land.toList()::get)
     val around = hexes.flatMapTo(mutableSetOf()) { hex -> hex.corners.map(Piles::corner) + hex.sides.map(Piles::side) }
-    val built = copy(buildings = mapOf(hexes[0].corners[0] to Building(me)), roads = hexes[0].sides.take(2).associateWith { me })
-    val standing = hexes.map(Piles::tile) + built.buildings.keys.map(Piles::corner) + built.roads.keys.map(Piles::side)
+    val built = copy(buildings = mapOf(hexes[0].corners[0] to Building(me)), routes = hexes[0].sides.take(2).associateWith { Laid(me, Build.ROAD) })
+    val standing = hexes.map(Piles::tile) + built.buildings.keys.map(Piles::corner) + built.routes.keys.map(Piles::side)
 
-    Illustration(
-        listOf(Build.ROAD, Build.SETTLEMENT, Build.CITY).map { build ->
-            val goes = built.spots.filter { it.build == build && it.to in around }.mapTo(mutableSetOf()) { it.to }
+    return listOf(Build.ROAD, Build.SETTLEMENT, Build.CITY).map { build ->
+        val goes = built.spots.filter { it.build == build && it.to in around }.mapTo(mutableSetOf()) { it.to }
 
-            Scene(built.part(goes + standing), build.title, goes = goes)
-        },
-        "From a settlement with two roads in a row, the next road can go on from any of their ends, a settlement can go only at the far end of the second road, and a city can go only where the settlement is.",
-    )
+        Scene(built.part(goes + standing), build.title, goes = goes)
+    }
 }
 
+private val crossing: Illustration get() = Illustration(
+    later { bareSea.sailing },
+    "From a settlement with two ships in a row to another island, the next ship can go on from the settlement or from either end of the ships. The last ship can move to any of those places, and a settlement can go where it ends.",
+)
+
 /** Two lands across a strait, with a settlement on one and two ships from it to the other. */
-private val voyages: Illustration get() = bareSea.run {
+private val CatanState.sailing: List<Scene> get() {
     val (far, near) = listOf(1, 11).map(island.terrain.keys.toList()::get)
     val strait = near.beside.filter { it in far.beside }
     val home = near.corners.single { corner -> strait.all(corner.hexes::contains) }
     val first = strait[0].sides.single { it in strait[1].sides }
     val last = far.sides.first { first.other(home) in it.ends }
-    val sailed = copy(buildings = mapOf(home to Building(me)), ships = listOf(first, last).associateWith { me })
+    val sailed = copy(buildings = mapOf(home to Building(me)), routes = listOf(first, last).associateWith { Laid(me, Build.SHIP) })
     val hexes = strait + near + far
     val around = hexes.flatMapTo(mutableSetOf()) { hex -> hex.sides.map(Piles::ship) + hex.corners.map(Piles::corner) }
-    val standing = hexes.map(Piles::tile) + Piles.corner(home) + sailed.ships.keys.map(Piles::ship)
+    val standing = hexes.map(Piles::tile) + Piles.corner(home) + sailed.routes.keys.map(Piles::ship)
 
     fun scene(caption: String, places: List<PileId>, takes: Set<PileId> = emptySet()) =
         places.filterTo(mutableSetOf(), around::contains).let { goes -> Scene(sailed.part(goes + standing), caption, goes = goes, takes = takes) }
 
     fun built(build: Build) = scene(build.title, sailed.spots.filter { it.build == build }.map { it.to })
 
-    Illustration(
-        listOf(built(Build.SHIP), scene("Moved ship", sailed.sailings.getValue(last).map(Piles::ship), takes = setOf(Piles.ship(last))), built(Build.SETTLEMENT)),
-        "From a settlement with two ships in a row to another island, the next ship can go on from the settlement or from either end of the ships. The last ship can move to any of those places, and a settlement can go where it ends.",
-    )
+    return listOf(built(Build.SHIP), scene("Moved ship", sailed.sailings.getValue(last).map(Piles::ship), takes = setOf(Piles.ship(last))), built(Build.SETTLEMENT))
 }
 
 /** Everyone around a table, whose turns go clockwise, with the stones before the first of them and whoever that pairs them with. */

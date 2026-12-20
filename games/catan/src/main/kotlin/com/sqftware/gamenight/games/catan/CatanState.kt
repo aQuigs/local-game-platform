@@ -63,6 +63,9 @@ enum class Build(val title: String, val cost: List<Resource>, val points: String
     DEVELOPMENT("Development card", listOf(WOOL, GRAIN, ORE), "? points"),
 }
 
+/** A road or a ship, whichever its [build] is, of a [seat]. */
+data class Laid(val seat: Seat, val build: Build)
+
 /** Of a [seat], or of the color that sits out a first game for 5 players, with so many [chits] under it, each worth a point. */
 data class Building(val seat: Seat?, val isCity: Boolean = false, val chits: Int = 0) {
     val points get() = chits + if (isCity) 2 else 1
@@ -104,8 +107,7 @@ data class CatanState(
     val hasPlayed: Boolean = false,
     val knights: List<Int> = hands.map { 0 },
     val buildings: Map<Corner, Building> = emptyMap(),
-    val roads: Map<Side, Seat> = emptyMap(),
-    val ships: Map<Side, Seat> = emptyMap(),
+    val routes: Map<Side, Laid> = emptyMap(),
     /** Where the mover has built ships this turn, which it may not move yet, and whether it has moved one, which it may once. */
     val launched: Set<Side> = emptySet(),
     val hasSailed: Boolean = false,
@@ -162,8 +164,7 @@ data class CatanState(
 
     /** How many of [build] [seat] has yet to put on the board, of 15 roads, 15 ships, 5 settlements and 4 cities, or can still buy. */
     fun left(seat: Seat, build: Build) = when (build) {
-        Build.ROAD -> 15 - roads.values.count { it == seat }
-        Build.SHIP -> 15 - ships.values.count { it == seat }
+        Build.ROAD, Build.SHIP -> 15 - routes.values.count(Laid(seat, build)::equals)
         Build.SETTLEMENT -> 5 - built(seat, isCity = false).size
         Build.CITY -> 4 - built(seat, isCity = true).size
         Build.DEVELOPMENT -> deck.size
@@ -201,5 +202,5 @@ data class CatanState(
     val startCorners: List<Corner> get() = freeCorners.filter { corner -> corner.hexes.any { it in island.start } }
 
     /** Where [seat] may build a settlement after that: on one of its roads, or where one of its ships lands. */
-    fun settlementCorners(seat: Seat) = freeCorners.filter { corner -> island.sidesAt(corner).any { roads[it] == seat || ships[it] == seat } }
+    fun settlementCorners(seat: Seat) = freeCorners.filter { corner -> island.sidesAt(corner).any { routes[it]?.seat == seat } }
 }

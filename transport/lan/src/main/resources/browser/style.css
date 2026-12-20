@@ -860,7 +860,7 @@ div.cell.fan { pointer-events: none; }
 .cell.bare .card.man { width: var(--card); height: var(--card); margin: 0; }
 .cell.bare.round.can::after { border-radius: 50%; }
 /* A piece stands wider than its place, and so over the middle of the next one, which is to be tapped */
-.board:has(.man.picked, .picked > .slot > .man) .cell.bare.can:not(:has(> .slot:not(.preview) > .card)) { z-index: 2; }
+.cell.bare.goal:not(.framed) { z-index: 2; }
 /* Most can be picked, so that a ring around each would say nothing */
 .cell .card.casino-chip.can { --ring: none; }
 .cell.bare .card.casino-chip { height: calc(var(--card) * 1.12); border: 0; border-radius: 99px; background: none; box-shadow: var(--ring, none); }
@@ -879,7 +879,7 @@ div.cell.fan { pointer-events: none; }
 .card.filling.can { outline: 2px solid var(--gold); outline-offset: -2px; }
 .card.filling.picked, .cell.picked .card.filling { outline: 5px solid var(--gold); outline-offset: -3px; }
 .card.filling.dim { opacity: .22; filter: none; }
-/* A section that nothing is played from or to lets a touch through to what lies along its edges */
+/* A section or a token that nothing is played from or to lets a touch through to what lies along its edges */
 .board div.cell.stack:has(> .slot > :is(.section, .token)) { pointer-events: none; }
 .panel > div { position: absolute; inset: calc(100% * var(--above)) calc(50% * (1 - var(--across))) auto; display: flex; flex-direction: column; align-items: center; justify-content: center; height: calc(100% * var(--high)); text-align: center; text-wrap: balance; }
 .card.panel.SUM { border: 1px solid #6b4e00; background: linear-gradient(135deg, #f0c800, #fff9cf 50%, #f7d820); color: #000; }

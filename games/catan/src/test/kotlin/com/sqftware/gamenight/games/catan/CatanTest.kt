@@ -54,7 +54,7 @@ abstract class SettlingContract(game: Settling) : GameContract<CatanState>(game)
  */
 internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random): Move {
     val plays = moves.filterIsInstance<Move.Play>()
-    fun builds(build: Build) = plays.filter { it.from == Piles.supply(seat) && it.positions == listOf(supplied.indexOf(build)) || it.from == Piles.placing(seat) && placing(seat) == build }
+    fun builds(build: Build) = plays.filter { it.from == Piles.supply(seat) && it.positions == listOf(scenario.builds.indexOf(build)) || it.from == Piles.placing(seat) && placing(seat) == build }
     fun hexAt(pile: PileId) = island.terrain.keys.first { Piles.number(it) == pile }
     fun pips(pile: PileId) = island.corners.first { Piles.corner(it) == pile }.hexes.sumOf { hex -> island.numbers[hex]?.let { 6 - abs(7 - it) } ?: 0 }
     fun best(those: List<Move.Play>) = those.maxBy { pips(it.to) * 10 + random.nextInt(10) }
@@ -104,10 +104,10 @@ private fun CatanState.toward(routes: List<Move.Play>, seat: Seat, random: Rando
 private fun CatanState.trading(seat: Seat, moves: List<Move>, random: Random): Move {
     val target = when {
         random.nextInt(3) == 0 && left(seat, Build.SHIP) > 0 && abroad(seat).isNotEmpty() -> Build.SHIP
-        buildings.containsValue(Building(seat)) && left(seat, Build.CITY) > 0 -> Build.CITY
+        built(seat, isCity = false).isNotEmpty() && left(seat, Build.CITY) > 0 -> Build.CITY
         settlementCorners(seat).isNotEmpty() && left(seat, Build.SETTLEMENT) > 0 -> Build.SETTLEMENT
         deck.isNotEmpty() -> Build.DEVELOPMENT
-        else -> listOf(Build.ROAD, Build.SHIP).filter { it in supplied && left(seat, it) > 0 }.randomOrNull(random) ?: Build.ROAD
+        else -> scenario.routes.filter { left(seat, it) > 0 }.randomOrNull(random) ?: Build.ROAD
     }
     val all = hand(seat) + given
     val missing = target.cost.without(all)

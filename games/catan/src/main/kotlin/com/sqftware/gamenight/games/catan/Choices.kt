@@ -63,6 +63,8 @@ internal object Piles {
 
     fun ship(side: Side) = shipIds.computeIfAbsent(side) { PileId("ship ${at(it)}") }
 
+    fun route(side: Side, build: Build) = if (build == Build.SHIP) ship(side) else side(side)
+
     fun chits(corner: Corner) = PileId("chits ${corner.x},${corner.y}")
 
     fun harbor(side: Side) = PileId("harbor ${at(side)}")
@@ -106,40 +108,43 @@ internal fun CatanState.choices(seat: Seat): List<Choice<CatanState>> = when {
 private fun CatanState.taking(seat: Seat, taken: (Resource) -> CatanState) = Resource.entries.filter { bank(it) > 0 }.map { resource -> Move.Flip(Piles.stack(resource), Piles.hand(seat)).then { taken(resource) } }
 
 /** Where the robber may go: any other land, but with the friendly robber none beside anyone who has only 2 points that all can see. */
-internal fun CatanState.robberTargets() = island.land.filter { hex -> hex != robber && isOpen(builtBy(hex)) }
+internal fun CatanState.robberTargets() = island.land.filter { hex -> hex != robber && builtBy(hex).none(::isSpared) }
 
 /** Where the pirate may, if there is one: anywhere else at sea, but likewise not beside such a player's ships. */
-internal fun CatanState.pirateTargets() = if (pirate == null) emptyList() else (island.terrain.keys - island.land - pirate).filter { hex -> isOpen(sailedBy(hex)) }
+internal fun CatanState.pirateTargets() = if (pirate == null) emptyList() else (island.terrain.keys - island.land - pirate).filter { hex -> sailedBy(hex).none(::isSpared) }
 
-private fun CatanState.isOpen(those: List<Seat>) = !isFriendly || those.none { publicPoints(it) <= 2 }
+/** With the friendly robber, for having only 2 points that all can see. */
+private fun CatanState.isSpared(seat: Seat) = isFriendly && publicPoints(seat) <= 2
 
 private fun CatanState.builtBy(hex: Hex) = hex.corners.mapNotNull { buildings[it]?.seat }.distinct()
 
-private fun CatanState.sailedBy(hex: Hex) = hex.sides.mapNotNull(ships::get).distinct()
+private fun CatanState.sailedBy(hex: Hex) = hex.sides.mapNotNull { routes[it]?.takeIf { laid -> laid.build == Build.SHIP }?.seat }.distinct()
 
 /** A piece the mover may put on the board, where it goes, and what that does. */
-internal class Spot(val build: Build, val to: PileId, val effect: () -> CatanState)
+internal class Spot(val build: Build, val to: PileId, val effect: () -> CatanState) {
+    fun then(next: (CatanState, Build) -> CatanState) = Spot(build, to) { next(effect(), build) }
+}
 
 /** Where the rules let the mover put a piece now, whatever cards it holds, so that the board tells nobody what those are. */
 internal fun CatanState.openSpots(): List<Spot> = when (phase) {
     is Phase.Placing -> placing(phase)
-    is Phase.RoadBuilding -> laying(roadSides(turn), shipSides(turn)).filter { left(turn, it.build) > 0 }.map { spot -> Spot(spot.build, spot.to) { spot.effect().freed(spot.build, phase.left) } }
-    Phase.Playing -> if (hasRolled) building() else emptyList()
+    is Phase.RoadBuilding -> scenario.routes.flatMap { laying(it) }.filter { left(turn, it.build) > 0 }.map { spot -> spot.then { now, build -> now.freed(build, phase.left) } }
+    Phase.Playing -> if (hasRolled) building().filter { left(turn, it.build) > 0 }.map { it.then(CatanState::built) } else emptyList()
     else -> emptyList()
 }
 
-/** A road on each of these [sides], and a ship on each of the [seaways]. */
-private fun CatanState.laying(sides: List<Side>, seaways: List<Side>): List<Spot> =
-    sides.map { side -> Spot(Build.ROAD, Piles.side(side)) { withRoad(side) } } + seaways.map { side -> Spot(Build.SHIP, Piles.ship(side)) { withShip(side) } }
+private fun CatanState.laying(build: Build) = openSides(turn, build).map { side -> Spot(build, Piles.route(side, build)) { withRoute(side, build) } }
 
-/** What a seat builds with, in its supply in this order. */
-internal val CatanState.supplied get() = listOfNotNull(Build.SHIP.takeIf { scenario.isAtSea }, Build.ROAD, Build.SETTLEMENT, Build.CITY)
+private fun CatanState.building() = laying(Build.ROAD) +
+    settlementCorners(turn).map { corner -> Spot(Build.SETTLEMENT, Piles.corner(corner)) { withBuilding(corner) } } +
+    built(turn, isCity = false).keys.map { corner -> Spot(Build.CITY, Piles.corner(corner)) { withCity(corner) } } +
+    laying(Build.SHIP)
 
 /** The one piece the mover must place while that is all it may do, which lies apart from its supply, for it to be picked already as a supply's never is. */
 internal fun CatanState.placing(seat: Seat): Build? = if (seat == turn && (phase is Phase.Placing || phase is Phase.RoadBuilding)) spots.map { it.build }.distinct().singleOrNull() else null
 
 private fun CatanState.put(those: List<Spot>) = those.map { spot ->
-    (if (placing(turn) == null) Move.Play(Piles.supply(turn), listOf(supplied.indexOf(spot.build)), spot.to) else Move.Play(Piles.placing(turn), listOf(0), spot.to)).then { spot.effect() }
+    (if (placing(turn) == null) Move.Play(Piles.supply(turn), listOf(scenario.builds.indexOf(spot.build)), spot.to) else Move.Play(Piles.placing(turn), listOf(0), spot.to)).then { spot.effect() }
 }
 
 private fun CatanState.affords(build: Build) = build.cost.without(hand(turn) + given).isEmpty()
@@ -172,33 +177,30 @@ private fun CatanState.placing(phase: Phase.Placing): List<Spot> {
         Spot(Build.SETTLEMENT, Piles.corner(corner)) { if (corner == phase.aimed) settled(phase, corner) else copy(phase = phase.copy(aimed = corner)) }
     }
 
-    val beside = island.sidesAt(settlement)
+    val beside = island.sidesAt(settlement).flatMap { side -> scenario.routes.map { Piles.route(side, it) } }
 
-    return laying(beside.filter(island.sides::contains), beside.filter(shipSides(turn)::contains)).map { spot -> Spot(spot.build, spot.to) { spot.effect().placed(phase.first, spot.build) } }
+    return scenario.routes.flatMap { laying(it) }.filter { it.to in beside }.map { spot -> spot.then { now, build -> now.placed(phase.first, build) } }
 }
 
 /** The second settlement of each seat earns a card of each hex around it. */
 private fun CatanState.settled(phase: Phase.Placing, corner: Corner): CatanState {
     val now = withBuilding(corner).copy(phase = phase.copy(settlement = corner, aimed = null), notice = Notice("places a settlement", turn))
 
-    return if (roads.size + ships.size < seats.size) now else now.holding(turn, island.yields(corner))
+    return if (routes.size < seats.size) now else now.holding(turn, island.yields(corner))
 }
 
 /** On to the next seat in turn, and then back the other way, the first placing last and then taking the first turn. */
 private fun CatanState.placed(first: Seat, build: Build): CatanState {
     val now = copy(launched = emptySet(), notice = Notice("places a ${build.title.lowercase()}", turn))
-    val placed = roads.size + ships.size
     val all = 2 * seats.size
 
-    return when (placed) {
+    return when (val placed = routes.size) {
         all -> now.copy(turn = first, phase = Phase.Playing)
         else -> now.copy(turn = first.after(seats.size, steps = minOf(placed, all - 1 - placed)), phase = Phase.Placing(first))
     }
 }
 
-private fun CatanState.withRoad(side: Side) = copy(roads = roads + (side to turn))
-
-private fun CatanState.withShip(side: Side) = copy(ships = ships + (side to turn), launched = launched + side)
+private fun CatanState.withRoute(side: Side, build: Build) = copy(routes = routes + (side to Laid(turn, build)), launched = if (build == Build.SHIP) launched + side else launched)
 
 /** A seat's first settlement in an area earns it chits, but not one it starts from. */
 private fun CatanState.withBuilding(corner: Corner): CatanState {
@@ -231,11 +233,10 @@ internal fun CatanState.produced(): CatanState {
 
     val owed = island.numbers.filter { (hex, number) -> number == roll && hex != robber }.keys.flatMap { hex ->
         hex.corners.mapNotNull(buildings::get).flatMap { building -> List(if (building.isCity) 2 else 1) { building.seat?.to(island.terrain.getValue(hex).resource) } }
-    }.filterNotNull()
-    val (gold, lands) = owed.partition { it.second == null }
-    val paid = lands.groupBy { it.second!! }.filter { (resource, each) -> each.size <= bank(resource) || each.distinctBy { it.first }.size == 1 }.flatMap { (resource, each) -> each.take(bank(resource)).map { it.first to resource } }
+    }.filterNotNull().groupBy({ it.second }, { it.first })
+    val paid = owed.flatMap { (resource, each) -> if (resource == null || each.size > bank(resource) && each.distinct().size > 1) emptyList() else each.take(bank(resource)).map { it to resource } }
 
-    return paid.fold(this) { state, (seat, resource) -> state.holding(seat, state.hand(seat) + resource) }.mining(gold.groupingBy { it.first }.eachCount())
+    return paid.fold(this) { state, (seat, resource) -> state.holding(seat, state.hand(seat) + resource) }.mining(owed[null].orEmpty().groupingBy { it }.eachCount())
 }
 
 /** Whoever is still [owed] a card for gold, while the bank has any. */
@@ -244,17 +245,12 @@ private fun CatanState.mining(owed: Map<Seat, Int>) = copy(phase = if (owed.isEm
 /** Whose choice it is, for the last card of a kind to go to nobody by being quicker. */
 internal fun CatanState.miner(phase: Phase.Mining) = (listOf(roller) + seats.inTurnAfter(roller)).first { it in phase.owed }
 
-private fun CatanState.mined(phase: Phase.Mining, seat: Seat, resource: Resource): CatanState {
-    val left = phase.owed.getValue(seat) - 1
+private fun CatanState.mined(phase: Phase.Mining, seat: Seat, resource: Resource) = holding(seat, hand(seat) + resource).mining(phase.owed.less(seat, 1))
 
-    return holding(seat, hand(seat) + resource).mining(if (left == 0) phase.owed - seat else phase.owed + (seat to left))
-}
+private fun CatanState.discarded(phase: Phase.Discarding, seat: Seat, positions: List<Int>) = settingOut(seat, positions).copy(phase = Phase.Discarding(phase.owed.less(seat, positions.size)))
 
-private fun CatanState.discarded(phase: Phase.Discarding, seat: Seat, positions: List<Int>): CatanState {
-    val left = phase.owed.getValue(seat) - positions.size
-
-    return settingOut(seat, positions).copy(phase = Phase.Discarding(if (left == 0) phase.owed - seat else phase.owed + (seat to left)))
-}
+/** Once [seat] owes so many fewer, and is no longer among them if that leaves none. */
+private fun Map<Seat, Int>.less(seat: Seat, count: Int) = (this + (seat to getValue(seat) - count)).filterValues { it > 0 }
 
 /** The robber moves, or with the friendly robber and nowhere it may go, stays on a desert or goes to one by itself. */
 internal fun CatanState.robbing(): CatanState = when {
@@ -268,7 +264,7 @@ private fun CatanState.raided(hex: Hex) = copy(pirate = hex, notice = Notice("mo
 
 /** From whichever of [those] beside it has any cards, but with the friendly robber not from anyone with only 2 points. */
 private fun CatanState.stealing(those: List<Seat>): CatanState {
-    val victims = those.filter { it != turn && hand(it).isNotEmpty() && (!isFriendly || publicPoints(it) > 2) }
+    val victims = those.filter { it != turn && hand(it).isNotEmpty() && !isSpared(it) }
 
     return when (victims.size) {
         0 -> copy(phase = Phase.Playing)
@@ -302,7 +298,7 @@ private fun CatanState.playing(at: Int, card: Print): CatanState {
 
     return when (card) {
         Print.KNIGHT -> now.copy(knights = knights.with(turn, knights[turn.index] + 1)).withLargestArmy().robbing()
-        Print.ROAD_BUILDING -> now.copy(phase = Phase.RoadBuilding(minOf(2, left(turn, Build.ROAD) + if (scenario.isAtSea) left(turn, Build.SHIP) else 0)))
+        Print.ROAD_BUILDING -> now.copy(phase = Phase.RoadBuilding(minOf(2, scenario.routes.sumOf { left(turn, it) })))
         Print.YEAR_OF_PLENTY -> now.copy(phase = Phase.YearOfPlenty(minOf(2, Resource.entries.sumOf(::bank))))
         else -> now.copy(phase = Phase.Monopoly)
     }
@@ -332,26 +328,15 @@ private fun CatanState.monopolized(resource: Resource): CatanState {
     return emptied.holding(turn, hand(turn) + List(taken) { resource }).copy(phase = Phase.Playing, notice = Notice("takes every ${resource.word.lowercase()}", turn))
 }
 
-/** Where it has pieces left to build, which it pays for with the cards it has set out back in hand. */
-private fun CatanState.building(): List<Spot> {
-    fun <T> each(build: Build, places: Collection<T>, pile: (T) -> PileId, placed: CatanState.(T) -> CatanState) =
-        if (left(turn, build) > 0) places.map { place -> Spot(build, pile(place)) { built(build) { placed(place) } } } else emptyList()
-
-    return each(Build.ROAD, roadSides(turn), Piles::side) { withRoad(it) } +
-        each(Build.SETTLEMENT, settlementCorners(turn), Piles::corner) { withBuilding(it) } +
-        each(Build.CITY, built(turn, isCity = false).keys, Piles::corner) { withCity(it) } +
-        each(Build.SHIP, shipSides(turn), Piles::ship) { withShip(it) }
-}
-
 private fun CatanState.sailing(): List<Choice<CatanState>> = sailings.flatMap { (from, places) -> places.map { to -> Move.Play(Piles.ship(from), listOf(0), Piles.ship(to)).then { sailed(from, to) } } }
 
 private fun CatanState.sailed(from: Side, to: Side) =
-    withdrawn().copy(ships = ships - from + (to to turn), hasSailed = true).withLongestRoad().copy(notice = Notice("moves a ship", turn))
+    withdrawn().copy(routes = routes - from, hasSailed = true).withRoute(to, Build.SHIP).withLongestRoad().copy(notice = Notice("moves a ship", turn))
 
 private fun CatanState.buying() = if (affords(Build.DEVELOPMENT) && deck.isNotEmpty()) listOf(Move.Flip(Piles.deck, Piles.held(turn)).then { bought() }) else emptyList()
 
-private fun CatanState.built(build: Build, placed: CatanState.() -> CatanState) =
-    withdrawn().paid(build).placed().withLongestRoad().copy(notice = Notice("builds a ${build.title.lowercase()}", turn))
+/** Paid for with the cards it has set out back in hand. */
+private fun CatanState.built(build: Build) = withdrawn().paid(build).withLongestRoad().copy(notice = Notice("builds a ${build.title.lowercase()}", turn))
 
 private fun CatanState.bought() = withdrawn().paid(Build.DEVELOPMENT).copy(deck = deck.drop(1), held = held.with(turn, heldBy(turn) + deck.first()), bought = bought + 1, notice = Notice("buys a development card", turn))
 

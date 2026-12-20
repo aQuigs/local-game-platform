@@ -30,6 +30,9 @@ abstract class Settling : Game<CatanState> {
     /** With 5 or 6 players, as the extension had it before it paired players. */
     val allBuild = RuleOption.Switch("catan.allBuild", "Special building phase", default = false)
 
+    /** What roads and the like in a row are called. */
+    protected open val route = "road"
+
     override val players = 3..6
     override val category = GameCategory.BOARD
     override val hasHands = true
@@ -42,7 +45,7 @@ abstract class Settling : Game<CatanState> {
     /** The color of each seat. */
     protected open fun colors(players: Int, rules: Rules, random: Random): List<Color> = COLORS.takeLast(players)
 
-    override fun worths(rules: Rules) = Build.entries.filter { it != Build.SHIP || scenario(rules).isAtSea }.map { build -> Worth(build.title, build.points, PieceKind.CARD, build.cost.map { it.card }) }
+    override fun worths(rules: Rules) = Build.entries.filter { it == Build.DEVELOPMENT || it in scenario(rules).builds }.map { build -> Worth(build.title, build.points, PieceKind.CARD, build.cost.map { it.card }) }
 
     override fun start(players: Int, rules: Rules, seed: Long): CatanState {
         val random = Random(seed)
@@ -105,7 +108,7 @@ abstract class Settling : Game<CatanState> {
         count("Cards stolen") { seat -> after.turn == seat && after.notice != before.notice && after.notice?.text?.startsWith(STOLE) == true },
         count("Trades made") { seat -> seat in before.traders(this.seat, move) },
         count("Knights played") { seat -> after.knights[seat.index] > before.knights[seat.index] },
-        atTheEnd("Longest road") { seat -> longestRoad(seat) },
+        atTheEnd("Longest $route") { seat -> longestRoad(seat) },
         rounds = Rounds("turn", label = "Points after each turn", points = { state -> state.seats.associate { setOf(it) to state.points(it) } }) {
             before.isSetUp && after.roller != before.roller || starts { it.winner != null }
         },

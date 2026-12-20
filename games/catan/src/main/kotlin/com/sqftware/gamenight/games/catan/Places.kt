@@ -37,7 +37,7 @@ internal class Under(board: PrintedBoard, pieces: Pair<Int, Int>, stone: Pair<In
     private val row = board.rows - 2 * (CARD_TALL + 2)
     private val own = board.rows - CARD_TALL - 2
 
-    override val bank = (List(5) { 4 + 22 * it } + 114).map { card(it, row) }
+    override val bank = List(6) { card(4 + 22 * it, row) }
     override val specials = board.corners(margin = 2)
     override val dice = bare(board.columns - 26, row - 17, 24, 12)
     override val stone = PilePlace.Cell(board.columns - stone.first, row - stone.second, Shade.SPACE, minOf(stone.first, stone.second), minOf(stone.first, stone.second))

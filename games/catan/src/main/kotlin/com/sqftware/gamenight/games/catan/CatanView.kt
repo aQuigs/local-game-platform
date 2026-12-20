@@ -47,19 +47,16 @@ internal fun piece(color: Color, build: Build, turn: Int = 0) = "${color.title} 
 /** What marks whose turn it is and who plays after them in it, where 5 or 6 players are paired. */
 internal fun CatanState.stone(seat: Seat) = paired?.let { listOf(roller, it).indexOf(seat) }?.takeIf { it >= 0 }?.let { token(MARKERS + it, "Player ${it + 1}") }
 
-private val CatanState.frame get() = Frame.of(scenario, seats.size)
+private val CatanState.frame get() = Frame.of(island)
 
 /** The island, the bank and the dice alike for every seat, and each seat's hand and development cards face up only to its own player until the game is over. */
 internal fun CatanState.seenBy(viewer: Seat): TableView {
     val reach = spots.mapTo(mutableSetOf()) { it.to } + sailings.values.flatten().map(Piles::ship)
     // The bank first, since a pile is looked up from the front
-    val board = bank() + dicePiles() + tiles() + numbers() + frame.harbors(island) + chits() + corners(reach) + sides(reach)
+    val board = bank() + dicePiles() + island.terrain.map { (hex, terrain) -> frame.tile(hex, terrain) } + numbers() + frame.harbors(island) + chits() + corners(reach) + sides(reach)
 
     return TableView(board + seats.flatMap { seat(it, viewer) }, notice(), facts(), deck = Deck.RESOURCE, board = frame.printed, ask = ask(viewer))
 }
-
-/** The sea first, for the land to lie on it. */
-private fun CatanState.tiles() = (island.terrain.keys - island.land + island.land).map { frame.tile(it, island.terrain.getValue(it)) }
 
 /** The number on each hex with the robber standing on it, and the desert or the sea only while the robber or the pirate is there or may go there. */
 private fun CatanState.numbers() = island.terrain.filterKeys { it in island.numbers || it == robber || it == pirate || phase == Phase.Robbing && (it in island.land || pirate != null) }.map { (hex, terrain) ->
@@ -90,13 +87,17 @@ private fun CatanState.corners(reach: Set<PileId>): List<PileView> {
 private fun CatanState.sides(reach: Set<PileId>): List<PileView> {
     val isPicked = placing(turn) != null
 
-    fun lying(id: PileId, place: PilePlace.Cell, owner: Seat?, build: Build, angle: Int) = PileView(
-        id, build.title, PileLayout.STACK, listOfNotNull(owner?.let { piece(color(it), build, angle) }), place, kind = PieceKind.TOKEN,
-        turned = if (owner == null) mapOf((if (isPicked) 0 else supplied.indexOf(build)) to piece(color(turn), build, angle)) else emptyMap(),
-    )
+    return scenario.routes.flatMap { build ->
+        island.sides(build).filter { routes[it]?.build == build || Piles.route(it, build) in reach }.map { side ->
+            val owner = routes[side]?.seat
+            val lying = piece(color(owner ?: turn), build, frame.turn(side, build))
 
-    return island.sides.filter { it in roads || Piles.side(it) in reach }.map { lying(Piles.side(it), frame.road(it), roads[it], Build.ROAD, frame.roadTurn(it)) } +
-        island.seaways.filter { it in ships || Piles.ship(it) in reach }.map { lying(Piles.ship(it), frame.ship(it), ships[it], Build.SHIP, frame.shipTurn(it)) }
+            PileView(
+                Piles.route(side, build), build.title, PileLayout.STACK, if (owner == null) emptyList() else listOf(lying), frame.route(side, build), kind = PieceKind.TOKEN,
+                turned = if (owner == null) mapOf((if (isPicked) 0 else scenario.builds.indexOf(build)) to lying) else emptyMap(),
+            )
+        }
+    }
 }
 
 /** The bank's five stacks, the development cards yet to be bought, what the mover asks for, and the Longest Road and Largest Army while nobody has them. */
@@ -150,11 +151,11 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
  * or in their place the one it must place now, picked already.
  */
 private fun CatanState.pieces(seat: Seat): PileView {
-    val left = supplied.map { left(seat, it) }
+    val left = scenario.builds.map { left(seat, it) }
 
     return placing(seat)?.let { build -> PileView(Piles.placing(seat), "Piece", PileLayout.STACK, listOf(piece(color(seat), build)), frame.pieces, kind = PieceKind.TOKEN) }
         ?: PileView(
-            Piles.supply(seat), "Pieces", PileLayout.SUPPLY, supplied.map { piece(color(seat), it) }, frame.pieces,
+            Piles.supply(seat), "Pieces", PileLayout.SUPPLY, scenario.builds.map { piece(color(seat), it) }, frame.pieces,
             kind = PieceKind.TOKEN, faded = left.indices.filterTo(mutableSetOf()) { left[it] == 0 }, counts = left,
         )
 }
@@ -193,7 +194,7 @@ private fun CatanState.ask(viewer: Seat): String {
         }
         Phase.Robbing -> if (pirate == null) "Move the robber" else "Move the robber or the pirate"
         is Phase.Stealing -> "Choose whom to take a card from"
-        is Phase.RoadBuilding -> (if (scenario.isAtSea) "road or ship" else "road").let { if (phase.left == 1) "Build a free $it" else "Build ${phase.left} free ${it.replace("road", "roads").replace("ship", "ships")}" }
+        is Phase.RoadBuilding -> scenario.routes.map { it.title.lowercase() }.let { if (phase.left == 1) "Build a free ${it.joinToString(" or ")}" else "Build ${phase.left} free ${it.joinToString(" or ") { each -> "${each}s" }}" }
         is Phase.YearOfPlenty -> if (phase.left == 1) "Take a card from the bank" else "Take ${phase.left} cards from the bank"
         Phase.Monopoly -> "Name a resource to take from everyone"
         else -> ""

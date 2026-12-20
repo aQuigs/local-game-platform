@@ -46,16 +46,12 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     /** Sticking out from behind a building, which lies over it for being lower on the board. */
     fun chits(corner: Corner) = cell(at(corner) + Vector(3.0, -3.0), PIECE)
 
-    fun road(side: Side) = cell(at(side.middle), PIECE)
+    /** For a road, or for a ship beyond the side that its hull lies along, for its sail, which on the outermost of the sea has to stay on the board. */
+    fun route(side: Side, build: Build) = if (build == Build.ROAD) cell(at(side.middle), PIECE) else cell(at(side.middle) + Vector(0.0, -SAIL).spun(turn(side, build) * PI / 180), SHIP)
+        .run { copy(column = column.coerceIn(0, printed.columns - columns), row = row.coerceIn(0, printed.rows - rows)) }
 
-    /** Beyond the side that its hull lies along, for its sail. */
-    fun ship(side: Side) = cell(at(side.middle) + Vector(0.0, -SAIL).spun(shipTurn(side) * PI / 180), SHIP)
-
-    /** How far a road on [side] is turned clockwise from level. */
-    fun roadTurn(side: Side): Int = side.ends.map(::at).let { (one, other) -> turn(other - one) }.mod(180)
-
-    /** Likewise a ship, with its sail up. */
-    fun shipTurn(side: Side): Int = roadTurn(side).let { if (it > 90) it - 180 else it }
+    /** How far a road on [side] is turned clockwise from level, and a ship with its sail up. */
+    fun turn(side: Side, build: Build): Int = side.ends.map(::at).let { (one, other) -> turn(other - one) }.mod(180).let { if (build == Build.SHIP && it > 90) it - 180 else it }
 
     private fun at(corner: Corner) = at(Vector(corner.x.toDouble(), corner.y.toDouble()))
 
@@ -73,7 +69,7 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
         /** How far from its hull the middle of a ship's picture is. */
         private const val SAIL = 3.7
 
-        fun of(scenario: Scenario, players: Int): Frame = if (scenario.isAtSea) SEAS.getValue(scenario.chart(players).widest) else ISLANDS.getValue(Box.of(players))
+        fun of(island: Island): Frame = FRAMES.getValue(island.widest)
     }
 }
 
@@ -108,7 +104,7 @@ private class SeaFrame(printed: PrintedBoard, tall: Int) : Frame(
         val land = side.hexes.first(island.land::contains)
         val out = at(side.middle) - at(land.middle)
 
-        harbor(side, listOf(Token(TokenSheet.SEAFARERTOKENS.picture(HARBOR), "Harbor", turn(out) + 90), trading(resource)), cell(at(side.middle) + out * (PIERS / out.length), HARBOR_WIDE))
+        harbor(side, listOf(Token(TokenSheet.SEAFARERTOKENS.picture(HARBOR), "Harbor", turn(out) + 90), trading(resource)), cell(at(side.middle) + out.to(PIERS), HARBOR_WIDE))
     }
 
     private companion object {
@@ -130,10 +126,9 @@ private val SHIPS = listOf(
     Ship(0.29, 1.21, 0), Ship(-0.34, 1.07, 60), Ship(-0.95, -0.07, 56, isOver = true), Ship(-0.66, -0.32, 116, isOver = true),
 )
 
-private val ISLANDS = mapOf(
-    Box.BASE to IslandFrame(PrintedBoard.CATAN, Vector(94.0, 81.0), SHIPS),
+/** By how many hexes the widest row of its island has. */
+private val FRAMES = mapOf(
+    5 to IslandFrame(PrintedBoard.CATAN, Vector(94.0, 81.0), SHIPS),
     // The larger frame has the same ones but for a piece more on two of its sides
-    Box.EXTENDED to IslandFrame(PrintedBoard.CATAN_LARGE, Vector(94.0, 105.0), SHIPS.take(5) + Ship(0.84, -0.02, -60) + SHIPS.subList(5, 8) + Ship(-0.8, 0.07, 60) + SHIPS.last()),
-)
-
-private val SEAS = listOf(PrintedBoard.SEA_7, PrintedBoard.SEA_8, PrintedBoard.SEA_9, PrintedBoard.SEA_10, PrintedBoard.SEA_11).withIndex().associate { (at, printed) -> 7 + at to SeaFrame(printed, tall = 7 + at) }
+    6 to IslandFrame(PrintedBoard.CATAN_LARGE, Vector(94.0, 105.0), SHIPS.take(5) + Ship(0.84, -0.02, -60) + SHIPS.subList(5, 8) + Ship(-0.8, 0.07, 60) + SHIPS.last()),
+) + (7..11).associateWith { tall -> SeaFrame(PrintedBoard.valueOf("SEA_$tall"), tall) }

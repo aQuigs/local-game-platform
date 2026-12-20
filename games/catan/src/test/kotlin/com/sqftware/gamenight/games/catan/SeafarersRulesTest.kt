@@ -11,7 +11,6 @@ import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.settled
-import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -21,32 +20,27 @@ import org.junit.Test
 class SeafarersRulesTest {
     private val me = Seat(0)
     private val other = Seat(1)
-    private val voyages = Scenario.entries.filter { it.isAtSea }
+    private val voyages = Seafarers.voyages
     private val tables = voyages.flatMap { voyage -> Seafarers.players.map { voyage to it } }
 
     private fun start(voyage: Scenario = Scenario.NEW_SHORES, players: Int = 3, seed: Long = 1, isVaried: Boolean = false) =
-        Seafarers.start(players, Rules.DEFAULT.with(Seafarers.scenario, voyage.ordinal).with(Seafarers.varied, isVaried), seed)
+        Seafarers.start(players, Rules.DEFAULT.with(Seafarers.scenario, voyage.number).with(Seafarers.varied, isVaried), seed)
 
     /** The map of New Shores for 3 players with nothing on it, and the first to move, holding nothing, after the roll. */
     private val open = start().copy(phase = Phase.Playing, hasRolled = true)
     private val hexes = open.island.terrain.keys.toList()
 
-    private fun CatanState.holds(seat: Seat, text: String) = holding(seat, text.split(' ').map { Resource.valueOf(it.uppercase()) })
-
     private fun CatanState.moves(seat: Seat = turn) = Seafarers.legalMoves(this, seat)
 
     private fun CatanState.plays(move: Move, seat: Seat = turn) = Seafarers.play(this, seat, move)
-
-    private fun CatanState.shipping(to: Side) = Move.Play(Piles.supply(turn), listOf(supplied.indexOf(Build.SHIP)), Piles.ship(to))
 
     private fun sail(from: Side, to: Side) = Move.Play(Piles.ship(from), listOf(0), Piles.ship(to))
 
     private fun CatanState.with(vararg buildings: Pair<Corner, Seat>) = copy(buildings = this.buildings + buildings.associate { (corner, seat) -> corner to Building(seat) })
 
-    private fun CatanState.sailing(sides: List<Side>, seat: Seat = me) = copy(ships = ships + sides.associateWith { seat })
+    private fun CatanState.laying(build: Build, sides: List<Side>, seat: Seat = me) = copy(routes = routes + sides.associateWith { Laid(seat, build) })
 
-    /** The sides of the [hex] from one of its corners to another, clockwise. */
-    private fun around(hex: Hex, corners: IntRange) = corners.map { hex.sides[it % 6] }
+    private fun CatanState.sailing(sides: List<Side>, seat: Seat = me) = laying(Build.SHIP, sides, seat)
 
     @Test
     fun everyMapHasTheLandsAndNumbersOfItsBook() {
@@ -78,12 +72,16 @@ class SeafarersRulesTest {
     }
 
     @Test
-    fun aRandomMapPutsNoSixOrEightBesideAnotherOrOnGold() {
+    fun aRandomMapPutsNoSixOrEightBesideAnotherOrOnGoldAndAmongIslandsNoSeldomNumberOnForestOrPasture() {
         for ((voyage, players) in tables) for (seed in 1L..10L) {
             val island = start(voyage, players, seed, isVaried = true).island
             val red = island.numbers.filterValues { it == 6 || it == 8 }.keys
 
-            assertTrue("$voyage with $players, seed $seed", red.none { hex -> island.terrain[hex] == Terrain.GOLD || hex.beside.any { it in red } })
+            val seldom = island.numbers.filterValues { it in setOf(2, 3, 11, 12) }.keys
+            val told = "$voyage with $players, seed $seed"
+
+            assertTrue(told, red.none { hex -> island.terrain[hex] == Terrain.GOLD || hex.beside.any { it in red } })
+            assertTrue(told, voyage != Scenario.ISLANDS || seldom.none { island.terrain[it] in setOf(Terrain.FOREST, Terrain.PASTURE) })
         }
     }
 
@@ -112,7 +110,7 @@ class SeafarersRulesTest {
         assertEquals(placed.spots.size, placed.moves().size)
 
         val next = ships.first().effect()
-        assertEquals(1, next.ships.size)
+        assertEquals(1, next.routes.size)
         assertEquals(Phase.Placing(me), next.phase)
         assertEquals(other, next.turn)
 
@@ -125,18 +123,18 @@ class SeafarersRulesTest {
     fun aShipCostsLumberAndWoolAndGoesOnFromABuildingOrAShip() {
         val coast = open.island.corners.first { corner -> open.island.sidesAt(corner).count { it in open.island.sides && it in open.island.seaways } == 2 }
         val state = open.with(coast to me).holds(me, "lumber lumber wool wool")
-        val first = state.shipSides(me).first()
-        val built = state.plays(state.shipping(first))
+        val first = state.openSides(me, Build.SHIP).first()
+        val built = state.plays(state.build(Build.SHIP, Piles.ship(first)))
 
         assertEquals(listOf(LUMBER, Resource.WOOL), built.hand(me))
-        assertEquals(me, built.ships[first])
+        assertEquals(Laid(me, Build.SHIP), built.routes[first])
 
         val end = first.other(coast)
-        assertTrue(built.island.sidesAt(end).filter { it != first && it in built.island.seaways }.all { it in built.shipSides(me) })
+        assertTrue(built.island.sidesAt(end).filter { it != first && it in built.island.seaways }.all { it in built.openSides(me, Build.SHIP) })
         // A road does not go on from a ship, nor a ship from a road
-        assertTrue(built.roadSides(me).all { coast in it.ends })
-        val road = state.roadSides(me).first()
-        assertTrue(state.copy(roads = mapOf(road to me)).shipSides(me).all { coast in it.ends })
+        assertTrue(built.openSides(me, Build.ROAD).all { coast in it.ends })
+        val road = state.openSides(me, Build.ROAD).first()
+        assertTrue(state.laying(Build.ROAD, listOf(road)).openSides(me, Build.SHIP).all { coast in it.ends })
     }
 
     @Test
@@ -144,19 +142,19 @@ class SeafarersRulesTest {
         val coast = open.island.sides.first { it in open.island.seaways }
         val at = open.with(coast.ends.first() to me)
 
-        assertTrue(coast in at.roadSides(me) && coast in at.shipSides(me))
-        assertFalse(coast in at.sailing(listOf(coast), other).roadSides(me))
-        assertFalse(coast in at.copy(roads = mapOf(coast to other)).shipSides(me))
+        assertTrue(coast in at.openSides(me, Build.ROAD) && coast in at.openSides(me, Build.SHIP))
+        assertFalse(coast in at.sailing(listOf(coast), other).openSides(me, Build.ROAD))
+        assertFalse(coast in at.laying(Build.ROAD, listOf(coast), other).openSides(me, Build.SHIP))
         assertTrue(open.island.seaways.all { side -> open.island.land.count { side in it.sides } < 2 })
     }
 
     /** The same with nothing but sea in the middle, for a ring of ships to lie around a hex there, and only the first two hexes land. */
     private val deep = open.copy(island = open.island.run { Island(terrain.mapValues { (hex, _) -> if (hex in hexes.take(2)) Terrain.FIELDS else Terrain.SEA }, emptyMap(), emptyMap(), robber = hexes[0]) }, pirate = null)
     private val middle = Hex(0, 0)
+    private val ring = middle.sides
 
     @Test
     fun onlyTheShipAtTheEndOfARouteMovesAndOnlyOnceATurnAndNotTheTurnItIsBuilt() {
-        val ring = around(middle, 0..5)
         val state = deep.with(middle.corners[0] to me).sailing(ring.take(3))
 
         assertEquals(setOf(ring[2]), state.sailings.keys)
@@ -165,14 +163,13 @@ class SeafarersRulesTest {
         assertEquals(emptySet<Side>(), state.copy(launched = setOf(ring[2])).sailings.keys)
 
         val moved = state.plays(sail(ring[2], ring[5]))
-        assertEquals(setOf(ring[0], ring[1], ring[5]), moved.ships.keys)
+        assertEquals(setOf(ring[0], ring[1], ring[5]), moved.routes.keys)
         assertEquals(emptySet<Side>(), moved.sailings.keys)
         assertFalse(moved.plays(endTurn).hasSailed)
     }
 
     @Test
     fun noShipOfARouteBetweenTwoBuildingsMovesWhoeverHasBuiltAlongIt() {
-        val ring = around(middle, 0..5)
         val closed = deep.with(middle.corners[0] to me, middle.corners[3] to me).sailing(ring.take(3))
 
         assertEquals(emptySet<Side>(), closed.sailings.keys)
@@ -184,8 +181,6 @@ class SeafarersRulesTest {
 
     @Test
     fun aRouteThatComesAroundMayBeOpenedBesideItsBuildingOrAnywhereWithNone() {
-        val ring = around(middle, 0..5)
-
         assertEquals(ring.toSet(), deep.sailing(ring).sailings.keys)
         assertEquals(setOf(ring[0], ring[5]), deep.with(middle.corners[0] to me).sailing(ring).sailings.keys)
         assertEquals(emptySet<Side>(), deep.with(middle.corners[0] to me, middle.corners[2] to me).sailing(ring).sailings.keys)
@@ -193,17 +188,15 @@ class SeafarersRulesTest {
 
     @Test
     fun thePirateHoldsTheShipsAroundItAndKeepsOthersAway() {
-        val ring = around(middle, 0..5)
         val state = deep.with(middle.corners[0] to me).sailing(ring.take(2)).copy(pirate = middle)
 
         assertEquals(emptySet<Side>(), state.sailings.keys)
-        assertTrue(state.shipSides(me).none { it in ring })
-        assertTrue(state.shipSides(me).isNotEmpty())
+        assertTrue(state.openSides(me, Build.SHIP).none { it in ring })
+        assertTrue(state.openSides(me, Build.SHIP).isNotEmpty())
     }
 
     @Test
     fun aSevenMovesTheRobberOrThePirateWhichTakesFromAShipBesideIt() {
-        val ring = around(middle, 0..5)
         val state = deep.copy(phase = Phase.Robbing, pirate = hexes.last()).sailing(ring.take(3), other).with(middle.corners[5] to Seat(2)).holds(other, "ore").holds(Seat(2), "wool")
         val to = Move.Play(Piles.number(hexes.last()), listOf(0), Piles.number(middle))
         val robber = Move.Play(Piles.number(hexes[0]), listOf(0), Piles.number(hexes[1]))
@@ -223,13 +216,13 @@ class SeafarersRulesTest {
         val coast = open.island.corners.first { corner -> open.island.sidesAt(corner).let { sides -> sides.count { it !in open.island.seaways } == 1 } }
         val road = open.island.sidesAt(coast).single { it !in open.island.seaways }
         val ship = open.island.sidesAt(coast).first { it in open.island.seaways }
-        val apart = open.copy(roads = mapOf(road to me)).sailing(listOf(ship))
+        val apart = open.laying(Build.ROAD, listOf(road)).sailing(listOf(ship))
 
         assertEquals(1, apart.longestRoad(me))
         assertEquals(2, apart.with(coast to me).longestRoad(me))
         assertEquals(1, apart.with(coast to other).longestRoad(me))
-        assertEquals(6, deep.sailing(around(middle, 0..5)).withLongestRoad().longestRoad(me))
-        assertEquals(me, deep.sailing(around(middle, 0..4)).withLongestRoad().longest)
+        assertEquals(6, deep.sailing(ring).withLongestRoad().longestRoad(me))
+        assertEquals(me, deep.sailing(ring.take(5)).withLongestRoad().longest)
     }
 
     @Test
@@ -256,8 +249,8 @@ class SeafarersRulesTest {
         val corners = open.island.corners.filter { corner -> corner.hexes.any(area::contains) }
         val first = corners.first()
         val far = corners.first { corner -> corner != first && corner !in first.beside && first.beside.none { it in corner.beside } }
-        fun CatanState.settles(corner: Corner) = copy(ships = island.sidesAt(corner).filter { it in island.seaways && it !in ships }.take(1).associateWith { turn } + ships).holds(turn, "brick lumber wool grain")
-            .run { plays(Move.Play(Piles.supply(turn), listOf(supplied.indexOf(Build.SETTLEMENT)), Piles.corner(corner))) }
+        fun CatanState.settles(corner: Corner) = sailing(island.sidesAt(corner).filter { it in island.seaways && it !in routes }.take(1), turn).holds(turn, "brick lumber wool grain")
+            .run { plays(build(Build.SETTLEMENT, Piles.corner(corner))) }
 
         val settled = open.settles(first)
         assertEquals(3, settled.publicPoints(me))
@@ -265,7 +258,7 @@ class SeafarersRulesTest {
         assertEquals(3, settled.copy(turn = other).settles(far).publicPoints(other))
 
         // A city keeps what was under the settlement
-        val city = settled.holds(me, "grain grain ore ore ore").run { plays(Move.Play(Piles.supply(me), listOf(supplied.indexOf(Build.CITY)), Piles.corner(first))) }
+        val city = settled.holds(me, "grain grain ore ore ore").run { plays(build(Build.CITY, Piles.corner(first))) }
         assertEquals(4, city.publicPoints(me))
     }
 
@@ -285,11 +278,12 @@ class SeafarersRulesTest {
     @Test
     fun thePlayerPairedWithTheRollerMayMoveAShipToo() {
         val six = start(players = 6).copy(phase = Phase.Playing, hasRolled = true, hasSailed = true, pirate = null)
-        val next = six.plays(endTurn)
+        val ship = six.island.seaways.first()
+        val next = six.sailing(listOf(ship), six.paired!!).with(ship.ends.first() to six.paired!!).plays(endTurn)
 
         assertEquals(me, next.partIn)
-        assertFalse(next.hasSailed)
-        assertEquals(emptyMap<Side, List<Side>>(), next.copy(allBuild = true).sailings)
+        assertEquals(setOf(ship), next.sailings.keys)
+        assertEquals(emptySet<Side>(), next.copy(allBuild = true).sailings.keys)
     }
 
     @Test
@@ -301,16 +295,6 @@ class SeafarersRulesTest {
 
             assertNull(worth(voyage.winning - 1).winner)
             assertEquals(me, worth(voyage.winning).winner)
-        }
-    }
-
-    @Test
-    fun numbersAreLaidAtRandomEvenWhereFewPlacesDo() {
-        repeat(20) { seed ->
-            val island = Scenario.ISLANDS.chart(6).dealt(Random(seed.toLong()), isVaried = true)
-            val poor = island.numbers.filterValues { it in setOf(2, 3, 11, 12) }.keys
-
-            assertTrue(poor.none { island.terrain[it] == Terrain.FOREST || island.terrain[it] == Terrain.PASTURE })
         }
     }
 }

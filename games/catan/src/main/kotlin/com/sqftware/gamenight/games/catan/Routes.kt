@@ -2,19 +2,20 @@ package com.sqftware.gamenight.games.catan
 
 import com.sqftware.gamenight.table.Seat
 
-private fun CatanState.isFree(side: Side) = side !in roads && side !in ships
+/**
+ * Where [seat] may put a road or a ship: on a free side by its own building, or by another of the same of its own where no other seat has built. One goes
+ * on from the other only by way of a building. A ship lies at sea, and not by the pirate.
+ */
+fun CatanState.openSides(seat: Seat, build: Build): List<Side> {
+    val laid = Laid(seat, build)
+    fun isJoined(side: Side) = side.ends.any { end -> buildings[end]?.seat == seat || !isBlocked(end, seat) && island.sidesAt(end).any { routes[it] == laid } }
 
-/** Where [seat] may build a road: a free side by its own building, or by its own road where no other seat has built. */
-fun CatanState.roadSides(seat: Seat): List<Side> = island.sides.filter { isFree(it) && isJoined(it, seat, roads) }
-
-/** Where [seat] may put a ship: a free side at sea, but not by the pirate, by its own building, or by its own ship where no other seat has built. */
-fun CatanState.shipSides(seat: Seat): List<Side> = island.seaways.filter { isFree(it) && isJoined(it, seat, ships) && pirate !in it.hexes }
-
-/** Whether [side] goes on from a building of [seat], or from another of [those] of its own. A road goes on from a ship, or the other way around, only by way of a building. */
-private fun CatanState.isJoined(side: Side, seat: Seat, those: Map<Side, Seat>) =
-    side.ends.any { end -> buildings[end]?.seat == seat || !isBlocked(end, seat) && island.sidesAt(end).any { those[it] == seat } }
+    return island.sides(build).filter { it !in routes && isJoined(it) && (build != Build.SHIP || pirate !in it.hexes) }
+}
 
 private fun CatanState.isBlocked(corner: Corner, seat: Seat) = buildings[corner]?.let { it.seat != seat } == true
+
+private fun CatanState.sidesOf(seat: Seat, build: Build) = Laid(seat, build).let { laid -> routes.filterValues(laid::equals).keys }
 
 /**
  * The ships the mover may move, and where each may go: one a turn that it did not build this turn, and that is loose. It goes wherever a new one could
@@ -23,45 +24,45 @@ private fun CatanState.isBlocked(corner: Corner, seat: Seat) = buildings[corner]
 internal fun CatanState.openSailings(): Map<Side, List<Side>> {
     if (phase != Phase.Playing || !hasRolled || onlyBuilds || hasSailed) return emptyMap()
 
-    val routes by lazy { routes(turn) }
+    val passages by lazy { passages() }
 
-    return ships.keys.filter { ships[it] == turn && it !in launched && pirate !in it.hexes && isLoose(it) { routes } }
-        .associateWith { copy(ships = ships - it).shipSides(turn) - it }.filterValues { it.isNotEmpty() }
+    return sidesOf(turn, Build.SHIP).filter { it !in launched && pirate !in it.hexes && isLoose(it) { passages } }
+        .associateWith { copy(routes = routes - it).openSides(turn, Build.SHIP) - it }.filterValues { it.isNotEmpty() }
 }
 
+private fun CatanState.isOwn(corner: Corner) = buildings[corner]?.seat == turn
+
 /**
- * Whether a ship may be moved: from the end of a route, where nothing else of its owner's is beside it, or from one that comes around to where it began.
- * There any will do, or with one building of theirs on it either of the two beside that. None may that is part of a route from one of their buildings to
- * another. All their [routes] take a while to find, and are seldom needed.
+ * Whether a ship of the mover's may be moved: from the end of a route, where nothing else of its own is beside it, or from one that comes around to where
+ * it began. There any will do, or with one building of its own on it either of the two beside that. None may that is part of a route from one of its
+ * buildings to another. All its [passages] take a while to find, and are seldom needed.
  */
-private fun CatanState.isLoose(ship: Side, routes: () -> List<Route>): Boolean {
-    val seat = ships.getValue(ship)
-    fun isOwn(corner: Corner) = buildings[corner]?.seat == seat
-    fun hasMore(end: Corner) = isOwn(end) || island.sidesAt(end).any { it != ship && (roads[it] == seat || ships[it] == seat) }
+private fun CatanState.isLoose(ship: Side, passages: () -> List<Passage>): Boolean {
+    fun hasMore(end: Corner) = isOwn(end) || island.sidesAt(end).any { it != ship && routes[it]?.seat == turn }
 
     if (ship.ends.any { !hasMore(it) }) return true
 
-    val through = routes().filter { ship in it.sides }
+    val through = passages().filter { ship in it.sides }
 
-    return through.none { it.joins } && through.any { it.isRound && (ship.ends.any(::isOwn) || it.corners.none(::isOwn)) }
+    return through.none { !it.isRound && isOwn(it.corners.first()) } && through.any { it.isRound && (ship.ends.any(::isOwn) || it.corners.none(::isOwn)) }
 }
 
-/** Ships in a row, through these [corners] in order, from one building of their owner's to another where it [joins] them, or [isRound] where it ends as it began. */
-private class Route(val sides: Set<Side>, val corners: List<Corner>, val joins: Boolean) {
+/** Ships in a row, through these [corners] in order. */
+private class Passage(val sides: List<Side>, val corners: List<Corner>) {
+    /** Whether it ends as it began. */
     val isRound get() = corners.first() == corners.last()
 }
 
-/** Every way along the ships of [seat], whoever has built on them, from one of its buildings to the next, or around to where it began. */
-private fun CatanState.routes(seat: Seat): List<Route> {
-    val own = ships.filterValues { it == seat }.keys
-    fun isOwn(corner: Corner) = buildings[corner]?.seat == seat
+/** Every way along the mover's ships, whoever has built on them, from anywhere to the next of its buildings, or around to where it began. */
+private fun CatanState.passages(): List<Passage> {
+    val own = sidesOf(turn, Build.SHIP)
 
-    fun from(sides: List<Side>, corners: List<Corner>): List<Route> {
+    fun from(sides: List<Side>, corners: List<Corner>): List<Passage> {
         val at = corners.last()
         val hasCome = sides.isNotEmpty() && (at == corners.first() || isOwn(at))
 
         return if (hasCome) {
-            listOf(Route(sides.toSet(), corners, joins = at != corners.first() && isOwn(corners.first())))
+            listOf(Passage(sides, corners))
         } else {
             island.sidesAt(at).filter { it in own && it !in sides && (it.other(at) == corners.first() || it.other(at) !in corners) }.flatMap { from(sides + it, corners + it.other(at)) }
         }
@@ -75,7 +76,7 @@ private fun CatanState.routes(seat: Seat): List<Route> {
  * follow each other only by way of a building of its own.
  */
 fun CatanState.longestRoad(seat: Seat): Int {
-    val kinds = listOf(roads, ships).map { it.filterValues(seat::equals).keys }
+    val kinds = scenario.routes.map { sidesOf(seat, it) }
 
     fun from(corner: Corner, used: Set<Side>, by: List<Set<Side>>): Int = by.maxOfOrNull { kind ->
         island.sidesAt(corner).filter { it in kind && it !in used }.maxOfOrNull { side ->
