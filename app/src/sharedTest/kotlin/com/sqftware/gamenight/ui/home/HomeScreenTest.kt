@@ -153,8 +153,10 @@ class HomeScreenTest {
     @Test
     fun onlyTheGamesForAsManyAsArePlayingAreShown() {
         show()
+        compose.onNodeWithText("Search 2 games").assertExists()
 
         compose.onNodeWithText("1").performClick()
+        compose.onNodeWithText("Search 1 game").assertExists()
         compose.onNodeWithText("War").assertDoesNotExist()
         compose.onNodeWithText("Solitaire").assertExists()
         compose.onNodeWithText("2").performClick()
