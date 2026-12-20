@@ -57,7 +57,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
             if (rules[Catan.allBuild]) {
                 "Between turns, everyone else with at least 2 cards may build and buy development cards, in turn. They can't trade or play a card then, and nobody wins before their own turn."
             } else {
-                "Whoever's turn it is has the 1. The third player to their left has the 2, and goes next in the same turn: they don't roll, and trade only with the bank, but can build, play a development card and win."
+                "The stone with the 1 marks whoever's turn it is. The third player to their left gets the 2 and goes next, in the same turn. They don't roll, and trade only with the bank, but they can build, play a development card and even win."
             },
             "With 5, the color nobody plays keeps its settlements on the island, where they get nothing.".takeIf { rules[Catan.board] == Catan.BEGINNER },
         ).joinToString(" "),
