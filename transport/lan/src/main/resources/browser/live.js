@@ -21,11 +21,17 @@ export const cross = ([ax, ay, az], [bx, by, bz]) => [ay * bz - az * by, az * bx
 export const length = (a) => Math.sqrt(dot(a, a));
 const unit = (a) => times(a, 1 / length(a));
 
-/** A board seen from so many `degrees` down from level: where a point of it is seen, how near it is, the nearest the most, and where a point seen lies on its level, as the app's `Tilt`. */
+/** A board seen from so many `degrees` down from level: where a point of it is seen, how near it is, the nearest the most, how a way on it shows to the right, up and toward the eye, and where a point seen lies on its level, as the app's `Tilt`. */
 export function tilt(degrees) {
     const [sin, cos] = [Math.sin(degrees * Math.PI / 180), Math.cos(degrees * Math.PI / 180)];
 
-    return { cos, seen: ([x, y, z]) => [x, -z * cos - y * sin], nearness: ([, y, z]) => z * sin - y * cos, onFloor: ([x, y]) => [x, -y / sin] };
+    return {
+        cos,
+        seen: ([x, y, z]) => [x, -z * cos - y * sin],
+        nearness: ([, y, z]) => z * sin - y * cos,
+        straightOn: ([x, y, z]) => [x, z * cos + y * sin, z * sin - y * cos],
+        onFloor: ([x, y]) => [x, -y / sin],
+    };
 }
 
 /** Looks from `eye` at `target` onto a picture `wide` and `high`, which sees `fov` degrees from top to bottom, with its sides upright, as the app's `CourtCamera`. */
@@ -49,7 +55,7 @@ export function camera(eye, target, fov, [wide, high]) {
             const toward = unit(minus(eye, point));
             const across = unit(cross([0, 0, 1], toward));
             const up = cross(toward, across);
-            return (out) => [[dot(out, across), -dot(out, up)], dot(out, toward)];
+            return (way) => [dot(way, across), dot(way, up), dot(way, toward)];
         },
         flatness: (point) => clamp(eye[2] / length(minus(point, eye)), .1, 1),
     };

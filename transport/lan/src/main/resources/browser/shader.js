@@ -1,0 +1,36 @@
+const made = new WeakMap();
+
+/**
+ * What puts each uniform in a shader that covers all of `gl`'s viewport as `text` has it, each of which `takes` so many numbers for each thing it is a
+ * list of, and what was last `drawn` with it: made again after the browser has taken it away, as it may from a page in the background, when the last `redraw` given is called.
+ */
+export function painter(gl, text, takes, redraw) {
+    if (!made.has(gl)) {
+        const program = gl.createProgram();
+
+        for (const [type, source] of [[gl.VERTEX_SHADER, 'attribute vec2 corner; void main() { gl_Position = vec4(corner, 0.0, 1.0); }'], [gl.FRAGMENT_SHADER, `precision highp float;\n${text}`]]) {
+            const shader = gl.createShader(type);
+            gl.shaderSource(shader, source);
+            gl.compileShader(shader);
+            gl.attachShader(program, shader);
+        }
+        gl.linkProgram(program);
+        gl.useProgram(program);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(gl.getAttribLocation(program, 'corner'));
+        gl.vertexAttribPointer(gl.getAttribLocation(program, 'corner'), 2, gl.FLOAT, false, 0, 0);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.ONE, gl.ONE);
+
+        gl.canvas.addEventListener('webglcontextlost', (lost) => lost.preventDefault(), { once: true });
+        gl.canvas.addEventListener('webglcontextrestored', () => {
+            const { redraw } = made.get(gl);
+            made.delete(gl);
+            redraw();
+        }, { once: true });
+        made.set(gl, { put: Object.fromEntries(Object.entries(takes).map(([name, each]) => [name, gl[`uniform${each}fv`].bind(gl, gl.getUniformLocation(program, name))])) });
+    }
+
+    return Object.assign(made.get(gl), { redraw });
+}

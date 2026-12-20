@@ -19,6 +19,9 @@ import com.sqftware.gamenight.table.IceView.FOCAL
 import com.sqftware.gamenight.table.IceView.MIDDLE_X
 import com.sqftware.gamenight.table.IceView.MIDDLE_Y
 import com.sqftware.gamenight.table.IceView.SIN
+import com.sqftware.gamenight.table.Quaternion
+import com.sqftware.gamenight.table.Vector3
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -63,8 +66,11 @@ internal data class Floe(val middle: Aloft, val turn: Turn, val isBig: Boolean, 
     fun toward(to: Floe, by: Float) = if (isOut && !to.isOut) to else to.copy(middle = between(middle, to.middle, by), turn = turn.toward(to.turn, by))
 }
 
+/** So many tenths of a degree. */
+private fun about(axis: Vector3, tenths: Int) = Quaternion.about(axis, tenths * PI / 1800)
+
 internal fun IceBlock.floe(): Floe {
-    val turned = Turn.about(Aloft(1f, 0f, 0f), -tip) * Turn.about(Aloft(0f, 1f, 0f), lean) * Turn.about(Aloft(0f, 0f, 1f), turn)
+    val turned = (about(Vector3(1.0, 0.0, 0.0), -tip) * about(Vector3(0.0, 1.0, 0.0), lean) * about(Vector3(0.0, 0.0, 1.0), turn)).turn
 
     return Floe(Aloft(x / BLOCK, y / BLOCK, -down / BLOCK) + turned.of(Aloft(0f, 0f, -0.5f)), turned, isBig, isOut)
 }

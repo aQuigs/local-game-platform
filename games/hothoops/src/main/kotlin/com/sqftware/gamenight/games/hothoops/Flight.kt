@@ -33,6 +33,7 @@ import com.sqftware.gamenight.table.Hoops.Companion.WALL_HIGH
 import com.sqftware.gamenight.table.Hoops.Companion.ahead
 import com.sqftware.gamenight.table.Hoops.Companion.floor
 import com.sqftware.gamenight.table.Hoops.Hits
+import com.sqftware.gamenight.table.Quaternion
 import com.sqftware.gamenight.table.Vector3
 import kotlin.math.PI
 import kotlin.math.abs
@@ -159,30 +160,6 @@ sealed interface Lying {
     data class Chute(val toward: Int, val left: Int = CHUTE_TICKS, val across: Double = 0.0) : Lying
 
     data class Out(val end: Int, val isShot: Boolean) : Lying
-}
-
-/** Which way a ball is turned from how it was molded, as a unit quaternion. */
-data class Quaternion(val w: Double, val x: Double, val y: Double, val z: Double) {
-    /** Turned further about the way [ax], [ay] and [az] point, by as many radians as they are long. */
-    fun turned(ax: Double, ay: Double, az: Double): Quaternion {
-        val angle = sqrt(ax * ax + ay * ay + az * az)
-        if (angle == 0.0) return this
-
-        val along = sin(angle / 2) / angle
-        val bw = cos(angle / 2)
-        val bx = ax * along
-        val by = ay * along
-        val bz = az * along
-        val turned = Quaternion(bw * w - bx * x - by * y - bz * z, bw * x + bx * w + by * z - bz * y, bw * y + by * w + bz * x - bx * z, bw * z + bz * w + bx * y - by * x)
-        // Made whole again, or rounding would skew it over thousands of steps
-        val long = sqrt(turned.w * turned.w + turned.x * turned.x + turned.y * turned.y + turned.z * turned.z)
-
-        return Quaternion(turned.w / long, turned.x / long, turned.y / long, turned.z / long)
-    }
-
-    companion object {
-        val NONE = Quaternion(1.0, 0.0, 0.0, 0.0)
-    }
 }
 
 /**

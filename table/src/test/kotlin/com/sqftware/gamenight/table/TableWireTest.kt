@@ -325,7 +325,7 @@ class TableWireTest {
 
     @Test
     fun aTubeAndItsSticksAreWrittenLikeThis() {
-        assertEquals("""{"type":"tube","marbles":[{"x":-12,"y":300,"z":-1080}],"sides":[0,null,1,null],"dye":"BLUE"}""", written(Tube(listOf(Tube.Ball(-12, 300, -1080)), listOf(Seat(0), null, Seat(1), null), Dye.BLUE)))
+        assertEquals("""{"type":"tube","marbles":[{"x":-12,"y":300,"z":-1080,"turned":[707,0,707,0],"spin":[0,-35,0]}],"sides":[0,null,1,null],"dye":"BLUE"}""", written(Tube(listOf(Tube.Ball(-12, 300, -1080, listOf(707, 0, 707, 0), listOf(0, -35, 0))), listOf(Seat(0), null, Seat(1), null), Dye.BLUE)))
         assertEquals("""{"type":"stick","from":{"column":3,"row":0},"to":{"column":22,"row":4},"dye":"RED","out":200}""", written(Stick(Stick.Hole(3, 0), Stick.Hole(22, 4), Dye.RED, out = 200)))
     }
 
@@ -342,10 +342,10 @@ class TableWireTest {
 
     @Test
     fun aRingIsWrittenLikeThis() {
-        val shooter = Ring.Marble(-15_240, 3, Seat(1), Ring.Shot(-15_340, 0, toward = 900), number = 14, isRolling = true)
+        val shooter = Ring.Marble(-15_240, 3, Seat(1), Ring.Shot(-15_340, 0, toward = 900), number = 14, isRolling = true, turned = listOf(707, 0, 707, 0), spin = listOf(2, 0, 0))
 
         assertEquals(
-            """{"type":"ring","marbles":[{"x":0,"y":0},{"x":-15240,"y":3,"seat":1,"shot":{"x":-15340,"y":0,"toward":900},"number":14,"isRolling":true}],"shooting":1,"strikes":2,"knocks":1}""",
+            """{"type":"ring","marbles":[{"x":0,"y":0},{"x":-15240,"y":3,"seat":1,"shot":{"x":-15340,"y":0,"toward":900},"number":14,"isRolling":true,"turned":[707,0,707,0],"spin":[2,0,0]}],"shooting":1,"strikes":2,"knocks":1}""",
             written(Ring(listOf(Ring.Marble(0, 0), shooter), Seat(1), strikes = 2, knocks = 1)),
         )
     }

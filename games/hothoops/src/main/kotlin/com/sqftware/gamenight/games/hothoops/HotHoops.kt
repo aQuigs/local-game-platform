@@ -26,6 +26,7 @@ import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.toldAsSpin
 import com.sqftware.gamenight.table.with
 import kotlin.math.roundToInt
 import kotlin.random.Random
@@ -243,6 +244,6 @@ private fun Ball.shown() = Hoops.Ball(
         is Lying.Carried -> if (lying.isToLever) Hoops.BallState.LOADING else Hoops.BallState.FREE
         Lying.Loose, is Lying.Tray, is Lying.Out -> Hoops.BallState.FREE
     },
-    listOf(turned.w, turned.x, turned.y, turned.z).map { (it * Hoops.TURNED).roundToInt() },
-    listOf(spins.x, spins.y, spins.z).map { (it * Hoops.SPIN).roundToInt() },
+    turned.told,
+    spins.toldAsSpin,
 )

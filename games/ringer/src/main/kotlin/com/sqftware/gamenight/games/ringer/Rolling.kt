@@ -1,13 +1,17 @@
 package com.sqftware.gamenight.games.ringer
 
+import com.sqftware.gamenight.table.Quaternion
 import com.sqftware.gamenight.table.Ring
+import com.sqftware.gamenight.table.Round
+import com.sqftware.gamenight.table.Spun
 import com.sqftware.gamenight.table.Vector
+import com.sqftware.gamenight.table.Vector3
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.sign
 
 /** How long a tick is, in seconds, and in how many steps it is worked out: enough that no marble rolls through another between two. */
-internal const val TICK = 0.066
+internal const val TICK = Spun.TICK / 1000.0
 private const val STEPS = 40
 private const val STEP = TICK / STEPS
 
@@ -18,6 +22,18 @@ private const val SLOWING = 0.35
 /** Of how fast two marbles come together, once they part, and of how fast one comes at the border. */
 private const val GLASS = 0.9
 private const val WOOD = 0.4
+
+/** How much painted concrete, wood and glass grip a marble that slides on them, for how hard it is pressed to them. */
+private const val GROUND_GRIPS = 0.3
+private const val WOOD_GRIPS = 0.3
+private const val GLASS_GRIPS = 0.1
+private const val GRAVITY = 9.81
+
+/** How much a marble that spins in place slows each second, in radians a second, by friction over the spot it stands on. */
+private const val PIVOTING = 80.0
+
+/** How slowly the surface of one that has stopped may still go, in meters a second, before it is at rest. */
+private const val STILL = 0.002
 
 /** How fast two must come together, or one come at the border, to be heard. */
 private const val LOUD = 0.15
@@ -31,17 +47,46 @@ private const val HARDEST = 4.0
 /** How fast a finger that went [fast] sends a shooter, as a [Move.Shoot] has it. */
 internal fun sent(fast: Int) = minOf(MEDIUM * (fast / MEDIUM_FINGER).pow(EVENER), HARDEST)
 
-/** A marble so large: where it is and how fast it rolls, in meters east and north of the middle of the ring, and meters a second. One that [isHeld] in a rack stays put. */
-data class Marble(val radius: Double, val at: Vector, val speed: Vector = Vector.NONE, val isHeld: Boolean = false) {
-    val isRolling: Boolean get() = speed != Vector.NONE
+internal val Down = Vector3(0.0, 0.0, -1.0)
+
+private fun Vector.level() = Vector3(x, y, 0.0)
+
+/**
+ * A marble so large: where it is and how fast it goes, in meters east and north of the middle of the ring, and meters a second, how it [spins], and how it is
+ * [turned]. One that [isHeld] in a rack stays put. Friction turns it wherever it touches anything, but what that does to its path is in how it slows and bounces.
+ */
+data class Marble(
+    val radius: Double,
+    val at: Vector,
+    val speed: Vector = Vector.NONE,
+    val isHeld: Boolean = false,
+    val spins: Vector3 = Vector3.NONE,
+    val turned: Quaternion = Quaternion.NONE,
+) {
+    val isRolling: Boolean get() = speed != Vector.NONE || spins != Vector3.NONE
 
     private val weight get() = if (isHeld) 0.0 else 1 / radius.pow(3)
 
-    internal fun rolled(time: Double): Marble {
-        val fast = speed.length
-        val left = fast - SLOWING * time
+    private val round get() = Round(radius)
 
-        return copy(at = at + speed * time, speed = if (left > 0) speed * (left / fast) else Vector.NONE)
+    /** How fast its surface goes on the side that faces [toward]. */
+    internal fun surface(toward: Vector3) = round.surface(toward, speed.level(), spins)
+
+    /** Turned by what lies [toward] it, over which its surface is [sliding], and which is pressed to it so hard that it grips it by [most] for each unit of its mass. */
+    private fun rubbed(toward: Vector3, sliding: Vector3, most: Double) = copy(spins = spins + round.spunBy(toward, sliding, most))
+
+    internal fun rolled(time: Double): Marble {
+        val on = rubbed(Down, surface(Down), GROUND_GRIPS * GRAVITY * time)
+        val fast = speed.length
+        val left = maxOf(fast - SLOWING * time, 0.0)
+        if (left == 0.0 && on.spins.length * radius < STILL) return copy(at = at + speed * time, speed = Vector.NONE, spins = Vector3.NONE)
+
+        // Rolling, it turns as much slower as it goes
+        val slowed = if (fast > 0) left / fast else 1.0
+        val upright = on.spins.z
+        val spins = Vector3(on.spins.x * slowed, on.spins.y * slowed, upright - upright.sign * minOf(PIVOTING * time, abs(upright)))
+
+        return copy(at = at + speed * time, speed = if (left > 0) speed * slowed else Vector.NONE, spins = spins, turned = turned.turned(spins * time))
     }
 
     /** Back off the border, if it is over it, and whether it was. */
@@ -53,8 +98,12 @@ data class Marble(val radius: Double, val at: Vector, val speed: Vector = Vector
 
         val (x, across) = off(at.x, speed.x)
         val (y, along) = off(at.y, speed.y)
+        val back = Vector(across, along) - speed
+        val off = copy(at = Vector(x, y), speed = Vector(across, along))
+        if (back == Vector.NONE) return off
 
-        return copy(at = Vector(x, y), speed = Vector(across, along))
+        val wall = back.to(-1.0).level()
+        return off.rubbed(wall, off.surface(wall), WOOD_GRIPS * back.length)
     }
 
     /** Both, once they part, if they meet, and how fast they came together. */
@@ -70,10 +119,14 @@ data class Marble(val radius: Double, val at: Vector, val speed: Vector = Vector
         val share = weight / (weight + other.weight)
         val coming = maxOf((speed - other.speed) dot way, 0.0)
         val push = (1 + GLASS) * coming
+        val one = copy(at = at - way * (deep * share), speed = speed - way * (push * share))
+        val next = other.copy(at = other.at + way * (deep * (1 - share)), speed = other.speed + way * (push * (1 - share)))
+        val toward = way.level()
+        val sliding = (one.surface(toward) - next.surface(toward * -1.0)) * 0.5
 
         return Triple(
-            copy(at = at - way * (deep * share), speed = speed - way * (push * share)),
-            other.copy(at = other.at + way * (deep * (1 - share)), speed = other.speed + way * (push * (1 - share))),
+            one.rubbed(toward, sliding, GLASS_GRIPS * push * share),
+            next.rubbed(toward * -1.0, sliding * -1.0, GLASS_GRIPS * push * (1 - share)),
             coming,
         )
     }

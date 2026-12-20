@@ -57,17 +57,15 @@ import com.sqftware.gamenight.table.Hoops.Companion.RIM
 import com.sqftware.gamenight.table.Hoops.Companion.RIM_TUBE
 import com.sqftware.gamenight.table.Hoops.Companion.RIM_Y
 import com.sqftware.gamenight.table.Hoops.Companion.RIM_Z
-import com.sqftware.gamenight.table.Hoops.Companion.SPIN
 import com.sqftware.gamenight.table.Hoops.Companion.SWIVEL
-import com.sqftware.gamenight.table.Hoops.Companion.TURNED
 import com.sqftware.gamenight.table.Hoops.Companion.WALL
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.spunBetween
 import com.sqftware.gamenight.ui.pieces.PictureSheet
 import com.sqftware.gamenight.ui.pieces.put
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.acos
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -103,9 +101,6 @@ private const val BARELY = 0.08f
 
 /** Just over the farthest a ball flies in a tick, at a full pull: one that went farther was fetched, and is put in place at once rather than glide through the toy. */
 private const val JUMP = 180f
-
-/** How slowly a ball may spin, in radians a second, to be turned between views the shortest way. */
-private const val SPINNING = 0.5f
 
 /** How near the cup of the near lever, at rest, a ball a hand puts on it starts to go into the cup as held instead, and goes there wholly. */
 private const val PUTS_FROM = 100f
@@ -203,50 +198,8 @@ private fun between(from: Hoops, to: Hoops, by: Float): Hoops {
         // One a hand takes up for a lever goes on into its hand, and on down into its cup
         val isAlike = was.state == now.state || was.state == BallState.FREE && now.state == BallState.LOADING || was.state == BallState.LOADING && now.state == BallState.CUP
         val isGlide = isAlike && hypot(hypot((was.x - now.x).toFloat(), (was.y - now.y).toFloat()), (was.z - now.z).toFloat()) < JUMP
-        if (isGlide) now.copy(x = lerp(was.x, now.x, by), y = lerp(was.y, now.y, by), z = lerp(was.z, now.z, by), turned = spunBetween(was.turned, now.turned, was.spin, by)) else now
+        if (isGlide) now.copy(x = lerp(was.x, now.x, by), y = lerp(was.y, now.y, by), z = lerp(was.z, now.z, by), turned = spunBetween(was, now, by)) else now
     })
-}
-
-/**
- * So far [by] from one way a ball is turned, [from], to the next, [to]: spinning on as its host says it spun at the first, [spin], for a tick, and
- * turned besides at an even pace by whatever more it takes to land on the next. So the turns of a ball that spins fast show as they are, where the
- * shortest way from one to the next may be backward.
- */
-internal fun spunBetween(from: List<Int>, to: List<Int>, spin: List<Int>, by: Float): List<Int> {
-    val start = turnOf(from)
-    val end = turnOf(to)
-    val fast = if (spin.size == 3) sqrt(spin.sumOf { it.toDouble() * it }).toFloat() / SPIN else 0f
-    if (start == null || end == null || !(fast >= SPINNING)) return turnBetween(from, to, by)
-
-    val axis = spin.map { it / (fast * SPIN) }.let { (x, y, z) -> Aloft(x, y, z) }
-    val needed = end * start.inverse
-    // How far it turns about its spin from the one to the other, by as many more whole turns as its spin comes nearest
-    val about = 2 * atan2(needed.i * axis.x + needed.j * axis.y + needed.k * axis.z, needed.w)
-    val turns = ((fast * GLIDE_MILLIS / 1000 - about) / (2 * PI.toFloat())).roundToInt()
-    val aside = needed * Turn.about(axis, about).inverse
-
-    val now = aside.part(by) * Turn.about(axis, (about + turns * 2 * PI.toFloat()) * by) * start
-    return listOf(now.w, now.i, now.j, now.k).map { (it * TURNED).roundToInt() }
-}
-
-/** As its host [told] it, or none if that makes no sense. */
-private fun turnOf(told: List<Int>): Turn? {
-    if (told.size != 4) return null
-
-    val (w, x, y, z) = told.map { it.toFloat() }
-    val long = sqrt(w * w + x * x + y * y + z * z)
-    return if (long > 0f) Turn(x / long, y / long, z / long, w / long) else null
-}
-
-/** So far [by] the shortest way from one way a ball is [from] to the next, [to], as its host turns it, at an even pace. */
-internal fun turnBetween(from: List<Int>, to: List<Int>, by: Float): List<Int> {
-    val cos = from.zip(to) { one, other -> one.toFloat() * other }.sum() / (TURNED * TURNED)
-    // A quaternion and its opposite turn alike, so the shorter way is to whichever is nearer
-    val toward = if (cos < 0) -1f else 1f
-    val angle = acos(abs(cos).coerceAtMost(1f))
-    val (part, rest) = if (angle < 0.001f) (1 - by) to by else sin((1 - by) * angle) / sin(angle) to sin(by * angle) / sin(angle)
-
-    return from.zip(to) { one, other -> (one * part + other * rest * toward).roundToInt() }
 }
 
 /**
@@ -318,16 +271,8 @@ private fun Aloft.seenFrom(end: Int) = Hoops.ahead(end).toFloat().let { ahead ->
 
 private fun Hoops.Ball.seenFrom(end: Int) = Aloft(x.toFloat(), y.toFloat(), z.toFloat()).seenFrom(end)
 
-/** Which way it is turned, seen from the near end of [end]: as it was molded, turned as its host says, or as molded if that makes no sense. */
-internal fun Hoops.Ball.orientation(end: Int): Orientation {
-    val told = turned.takeIf { it.size == 4 && it.any { part -> part != 0 } } ?: listOf(TURNED, 0, 0, 0)
-    val long = sqrt(told.sumOf { it * it }.toFloat())
-    val (w, i, j, k) = told.map { it / long }
-    val axis = Aloft(i, j, k)
-    fun Aloft.turned() = (axis cross this).let { twice -> this + twice * (2 * w) + (axis cross twice) * 2f }.seenFrom(end)
-
-    return Orientation(Rest.x.turned(), Rest.y.turned())
-}
+/** Which way it is turned, seen from the near end of [end]. */
+internal fun Hoops.Ball.orientation(end: Int): Orientation = Orientation(turn.of(Rest.x).seenFrom(end), turn.of(Rest.y).seenFrom(end))
 
 private fun Hoops.Ball.isOnNearLever(end: Int) = state == BallState.CUP && seenFrom(end).y < 0
 
@@ -399,12 +344,12 @@ private fun DrawScope.seams(at: Aloft, orientation: Orientation, radius: Float) 
     // Each seam filled apart, since where two cross, their bands may wind opposite ways and so leave a hole
     for ((one, other, axis) in orientation.let { listOf(Triple(it.x, it.y, it.z), Triple(it.y, it.z, it.x), Triple(it.z, it.x, it.y)) }) {
         // Each step of it is where its two other axes are seen, mixed by its angle, and its edges are off that toward the axis it goes around
-        val (a, aToward) = seen(one)
-        val (b, bToward) = seen(other)
-        val edge = seen(axis).first * (SEAM_WIDE / 2)
-        fun isSeen(step: Int) = SeamCos[step] * aToward + SeamSin[step] * bToward > 0
+        val a = seen(one)
+        val b = seen(other)
+        val edge = seen(axis) * (SEAM_WIDE / 2)
+        fun isSeen(step: Int) = SeamCos[step] * a.z + SeamSin[step] * b.z > 0
         fun Path.reach(step: Int, side: Float, isFirst: Boolean = false) {
-            val point = middle + (a * SeamCos[step] + b * SeamSin[step] + edge * side) * radius
+            val point = middle + (a * SeamCos[step] + b * SeamSin[step] + edge * side).run { Offset(x, -y) } * radius
             if (isFirst) moveTo(point.x, point.y) else lineTo(point.x, point.y)
         }
 

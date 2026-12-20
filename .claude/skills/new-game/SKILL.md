@@ -36,7 +36,7 @@ Play whole games yourself, move by move, against players run from the Mac, looki
 
 - Does the app do something a player would want to do themselves, such as taking the cards they won or laying down a set?
 - Does anything happen unseen, such as a first roll that is already rolled or cards that are never turned up?
-- Side by side with the photos, does it look like the real game?
+- Side by side with the photos, does it look like the real game? Next to a film of one played, does all that rolls, flies or falls turn as it goes?
 - Is anyone kept waiting or tapping for nothing, such as a delay with no choice to make or a hand that is already decided?
 - Is it always plain whose turn it is, what just happened, who is with whom and where a score came from?
 

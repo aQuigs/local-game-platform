@@ -80,6 +80,33 @@ class RingerTest : GameContract<RingerState>(Ringer) {
     }
 
     @Test
+    fun aFlickedMarbleSoonRollsTurningOnceAroundForEachOfItsCircumferencesItGoes() {
+        val shot = aiming().rolling(line(south, toward = 0, fast = 1_200), ann).mapNotNull { it.shooter(ann) }.takeWhile { it.isRolling }.toList()
+        // Slowly enough for the short way from each view to the next to be the way it turned
+        val slow = shot.filter { it.speed.length < 0.4 }
+
+        assertTrue("${shot.size} views, ${slow.size} of them slow", slow.size in 5 until shot.size)
+        for (marble in slow) assertEquals("$marble", 0.0, marble.surface(Down).length, 1e-9)
+
+        val gone = slow.zipWithNext { one, other -> (other.at - one.at).length }.sum() / Ring.SHOOTER
+        val turned = slow.zipWithNext { one, other -> (other.turned * one.turned.inverse).angle }.sum()
+        assertEquals(gone, turned, 0.02 * gone)
+    }
+
+    @Test
+    fun aMarbleThatIsStruckComesToRollAndAllThatMovedLieTurnedAnotherWayAndSpinNoMore() {
+        val start = aiming()
+        val views = start.rolling(line(south, toward = 0, fast = 3_000), ann).toList()
+        val struck = views.map { checkNotNull(it.marbles[0]) }.takeWhile { !it.isRolling || it.at.length < 1.0 }.last()
+
+        assertEquals("$struck", 0.0, struck.surface(Down).length, 1e-9)
+        for ((before, after) in start.marbles.take(TARGETS).zip(views.last().marbles)) {
+            assertEquals("$after", before?.at != after?.at, before?.turned != after?.turned)
+            assertEquals(false, after?.isRolling)
+        }
+    }
+
+    @Test
     fun aMissEndsTheTurnAndTheShooterIsPickedUp() {
         val missed = aiming().shot(line(south, toward = 1800, fast = 3_000)).seen()
 

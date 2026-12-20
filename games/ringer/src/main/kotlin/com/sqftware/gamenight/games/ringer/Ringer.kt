@@ -13,6 +13,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Quaternion
 import com.sqftware.gamenight.table.Ring
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -29,6 +30,7 @@ import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.toldAsSpin
 import com.sqftware.gamenight.table.with
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -123,7 +125,7 @@ object Ringer : Game<RingerState> {
     override val category = GameCategory.MARBLES
     override val inPlay = MidGame(14, deal = 3)
     override val hasHands = false
-    override val wire = 127
+    override val wire = 152
 
     internal val ring = PileId("ring")
     internal val fromThere = Move.Shoot(ring)
@@ -133,7 +135,7 @@ object Ringer : Game<RingerState> {
         "Knock the most marbles out of the ring. $TARGETS lie in an X in the middle, and everyone has a shooter of their own.",
         "First everyone lags: flick your shooter across the ring toward the far line. Whoever stops nearest the line, on either side of it, shoots first, " +
             "then the next nearest. A shooter that touches a marble or the border shoots last. Then everyone picks theirs up.",
-        "To shoot, drag your shooter anywhere around the ring's line, drag the court to aim, and flick the shooter away from you: the faster the flick, the harder the shot.",
+        "To shoot, drag your shooter anywhere around the ring's line, drag the court to aim, and flick the shooter away from you. It goes the way you flick it, and the faster the flick, the harder the shot.",
         "Knock a marble out of the ring and you shoot again, from where your shooter stopped. A miss ends your turn, and so does a shooter that rolls " +
             "out of the ring. You pick up the marbles you knocked out as your turn ends.",
         if (rules[killing]) {
@@ -148,7 +150,7 @@ object Ringer : Game<RingerState> {
         val rack = listOf(Vector.NONE) + listOf(1 to 1, 1 to -1, -1 to -1, -1 to 1).flatMap { (x, y) -> (1..3).map { Vector(x * 1.0, y * 1.0) * (it * SPACED / sqrt(2.0)) } }
 
         return RingerState(
-            marbles = rack.map { Marble(Ring.TARGET, it, isHeld = true) } + pitched(players),
+            marbles = rack.mapIndexed { number, at -> Marble(Ring.TARGET, at, isHeld = true, turned = Quaternion.strewn(number)) } + pitched(players),
             isKilling = rules[killing],
             lagged = List(players) { null },
             shots = List(players) { null },
@@ -297,7 +299,7 @@ object Ringer : Game<RingerState> {
 
     override fun view(state: RingerState, seat: Seat): TableView {
         val marbles = state.marbles.mapIndexedNotNull { index, marble ->
-            marble?.run { Ring.Marble(fine(at.x), fine(at.y), seatOf(index), seatOf(index)?.let { state.shots[it.index] }, number = index, isRolling = isRolling) }
+            marble?.run { Ring.Marble(fine(at.x), fine(at.y), seatOf(index), seatOf(index)?.let { state.shots[it.index] }, number = index, isRolling, turned.told, spins.toldAsSpin) }
         }
         val label = "${marbles(state.left)} in the ring"
 

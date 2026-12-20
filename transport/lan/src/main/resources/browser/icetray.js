@@ -3,6 +3,8 @@ import { SLOP, coalesced, flicked, follow } from './drag.js';
 import { ACROSS, BLOCK, COS, EYE, FOCAL, HIGH, MIDDLE_X, MIDDLE_Y, SHADER, SIN, SWING, WIDE } from './ice.js';
 import { clamp, live, mix } from './live.js';
 import { FASTEST, SLOWEST } from './offer.js';
+import { painter } from './shader.js';
+import { about, after, turned } from './spin.js';
 
 // All as in the app's IceTrayBoard.kt and IcePicture.kt, which say why, and seen as IceView has it
 
@@ -28,18 +30,14 @@ void main() { gl_FragColor = traced((vec2(gl_FragCoord.x, size.y - gl_FragCoord.
 
 const plus = (a, b, by = 1) => a.map((each, index) => each + by * b[index]);
 const dot = (a, b) => a.reduce((sum, each, index) => sum + each * b[index], 0);
-const cross = ([ax, ay, az], [bx, by, bz]) => [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
 
 const depth = ([, y, z]) => (y - EYE[1]) * COS - (z - EYE[2]) * SIN;
 const see = (at) => [MIDDLE_X + FOCAL * (at[0] - EYE[0]) / depth(at), MIDDLE_Y - FOCAL * ((at[1] - EYE[1]) * SIN + (at[2] - EYE[2]) * COS) / depth(at)];
 
-/** How something is turned, as a quaternion: so many tenths of a degree about an axis, one turn after another, and where that has a point. */
-const about = (axis, tenths = 0) => [...axis.map((each) => each * Math.sin(tenths * Math.PI / 3600)), Math.cos(tenths * Math.PI / 3600)];
-const after = ([i, j, k, w], [x, y, z, v]) => [w * x + i * v + j * z - k * y, w * y - i * z + j * v + k * x, w * z + i * y - j * x + k * v, w * v - i * x - j * y - k * z];
-const turned = ([i, j, k, w], at) => plus(at, cross([i, j, k], plus(cross([i, j, k], at), at, w)), 2);
-
-function lying({ x, y, down = 0, lean, tip, turn, isBig = false, isOut = false }) {
-    const way = after(after(about([1, 0, 0], -(tip ?? 0)), about([0, 1, 0], lean)), about([0, 0, 1], turn));
+function lying({ x, y, down = 0, lean = 0, tip = 0, turn = 0, isBig = false, isOut = false }) {
+    // Each in tenths of a degree
+    const [tipped, leant, spun] = [[[1, 0, 0], -tip], [[0, 1, 0], lean], [[0, 0, 1], turn]].map(([axis, tenths]) => about(axis, tenths * Math.PI / 1800));
+    const way = after(after(tipped, leant), spun);
 
     return { middle: plus([x / BLOCK, y / BLOCK, -down / BLOCK], turned(way, [0, 0, -.5])), way, half: isBig ? 1 : .5, isOut };
 }
@@ -169,38 +167,6 @@ function swings(now, seconds, shown) {
 
 // How many numbers each uniform of the shader takes
 const TAKES = { at: 4, turn: 4, mallet: 4, aimed: 1, mark: 3, finger: 3, size: 2, shift: 2, share: 1 };
-const made = new WeakMap();
-
-/** What puts each uniform in the shader, and what was last drawn with it: made again after the browser has taken it away, as it may from a page in the background. */
-function painter(gl) {
-    if (!made.has(gl)) {
-        const program = gl.createProgram();
-
-        for (const [type, text] of [[gl.VERTEX_SHADER, 'attribute vec2 corner; void main() { gl_Position = vec4(corner, 0.0, 1.0); }'], [gl.FRAGMENT_SHADER, `precision highp float;\n${SHADER}${MAIN}`]]) {
-            const shader = gl.createShader(type);
-            gl.shaderSource(shader, text);
-            gl.compileShader(shader);
-            gl.attachShader(program, shader);
-        }
-        gl.linkProgram(program);
-        gl.useProgram(program);
-        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-        gl.enableVertexAttribArray(gl.getAttribLocation(program, 'corner'));
-        gl.vertexAttribPointer(gl.getAttribLocation(program, 'corner'), 2, gl.FLOAT, false, 0, 0);
-        gl.enable(gl.BLEND);
-        gl.blendFunc(gl.ONE, gl.ONE);
-
-        gl.canvas.addEventListener('webglcontextlost', (lost) => lost.preventDefault(), { once: true });
-        gl.canvas.addEventListener('webglcontextrestored', () => {
-            made.delete(gl);
-            redraw();
-        }, { once: true });
-        made.set(gl, { put: Object.fromEntries(Object.entries(TAKES).map(([name, takes]) => [name, gl[`uniform${takes}fv`].bind(gl, gl.getUniformLocation(program, name))])) });
-    }
-
-    return made.get(gl);
-}
 
 /** Draws it all: smoothly once it lies still, or in a frame's time while it moves, with less detail. */
 function draw(gl) {
@@ -226,14 +192,14 @@ function draw(gl) {
     const scene = {
         size: [canvas.width, canvas.height],
         at: blocks.flatMap(({ middle, half }) => [...middle, half]),
-        turn: blocks.flatMap((block) => block.way),
+        turn: blocks.flatMap(({ way: [w, ...axis] }) => [...axis, w]),
         aimed: [(aimed() ?? shown?.position ?? 0) - 1],
         mallet: [...foot, foot === AWAY ? -1 : BACK * clamp(foot[2] / RAISED, 0, 1)],
         mark: [...mark.at, fresh],
         finger: [...(shown?.at ?? [0, 0]), shown?.shown ?? 0],
         share: [isStill ? .25 : 1],
     };
-    const by = painter(gl);
+    const by = painter(gl, SHADER + MAIN, TAKES, redraw);
     const all = JSON.stringify(scene);
     // What is drawn stays, and is a lot of work
     if (all === by.drawn) return;
