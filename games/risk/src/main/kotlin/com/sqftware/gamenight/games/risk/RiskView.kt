@@ -73,7 +73,7 @@ private fun RiskState.dice(id: PileId, label: String, faces: List<Int?>, wins: L
     return PileView(id, label, PileLayout.SPREAD, dice, diceCell(column, dice.size), kind = PieceKind.DIE, faded = faded, rolls = faces.filterNotNull().map { rolls })
 }
 
-private val RiskCard.face get() = PictureCard(CARDS + (territory?.arm?.ordinal ?: Arm.entries.size), territory?.title ?: "Wild")
+internal val RiskCard.face get() = PictureCard(CARDS + (territory?.arm?.ordinal ?: Arm.entries.size), territory?.title ?: "Wild")
 
 private fun RiskState.glows(viewer: Seat): Map<Territory, Glow> {
     fun battle(route: Route) = mapOf(route.from to Glow.MOVED, route.to to Glow.THREATENED)

@@ -43,7 +43,7 @@ Play whole games yourself, move by move, against players run from the Mac, looki
 
 **Does it work, and as a player expects?**
 
-- Could someone play who has read only its How to play? Does the picture it opens with show the game at its most typical, rather than a board that has hardly changed? With the text covered, do the pictures among its rules still make sense?
+- Could someone play who has read only its How to play? Does the picture it opens with show the game at its most typical, rather than a board that has hardly changed? With the text covered, do the pictures among its rules still make sense, both in the app and in the browser, which draws them with code of its own?
 - Try the wrong piece, a double tap, and leaving and coming back mid-game.
 - Reach the rare cases: a pile that runs out, a tie, a player who is out early, the last move, then a second game.
 

@@ -6,7 +6,6 @@ import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
-import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -26,7 +25,6 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.other
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
@@ -88,19 +86,9 @@ object Mancala : Game<MancalaState> {
     override val inPlay = MidGame(25, deal = 3)
     override val hasHands = false
 
-    private val colors = listOf(Dye.BLUE, Dye.GREEN, Dye.YELLOW, Dye.RED, Dye.WHITE, Dye.BLACK)
+    internal val colors = listOf(Dye.BLUE, Dye.GREEN, Dye.YELLOW, Dye.RED, Dye.WHITE, Dye.BLACK)
 
-    override fun howToPlay(rules: Rules): List<Lesson> = paragraphs(
-        "Get the most stones into your store. The six pits down the left are yours, or along the bottom of a wide screen, and your store is at the end of them. Every pit starts with ${rules[stonesOption]} stones.",
-        "On your turn, tap one of your pits to scoop up its stones. They drop one at a time down your side, into your store and up the other side, but never into the other player's store.",
-        "If the last one lands in your store, go again.",
-        if (rules[avalancheOption]) {
-            "If it lands in a pit with stones in it, on either side, you scoop them all up and keep going from there. Your turn ends when it lands in an empty pit. Nothing is captured."
-        } else {
-            "If it lands in an empty pit of yours, and there are stones across from it, you capture those and your own. Tap them to put them in your store."
-        },
-        "The game ends when either player's pits are all empty. The other player puts what is left in their own store.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long): MancalaState {
         val random = Random(seed)

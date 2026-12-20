@@ -8,7 +8,6 @@ import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
-import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Limits
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
@@ -41,7 +40,6 @@ import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.rack
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -70,6 +68,9 @@ data class CrapsState(
     val isOver: Boolean = false,
 )
 
+/** As they lie on the table. */
+internal val Throw.dice get() = listOf(first, second).map { OddDie(DieShape.LARGE, Dye.RED, "$it") }
+
 /** Craps: one seat throws the dice, and every seat bets on them against the house. The chips are play money, and whoever has the most once all have cashed out wins. */
 object Craps : Game<CrapsState> {
     internal val limits = Limits("craps")
@@ -93,25 +94,12 @@ object Craps : Game<CrapsState> {
     override val wire = 99
 
     /** Three times on 4 and 10, four on 5 and 9, and five on 6 and 8, which all win as much. */
-    private const val BY_POINT = 345
+    internal const val BY_POINT = 345
 
     internal val noBet = Move.Say("No bet")
     internal val roll = Move.Roll(Felt.dice)
 
-    override fun howToPlay(rules: Rules): List<Lesson> = limits.howToPlay(rules, round = "roll") + paragraphs(
-        "The puck is OFF: this is a come-out roll. The shooter bets on the Pass Line or Don't Pass, and throws. On a 7 or 11 the Pass Line wins. On a 2, 3 or 12 it loses. Any other number is the point, and the puck goes ON it.",
-        "Then the shooter throws until the point comes up again, and the Pass Line wins, or a 7 does, and it loses. That is a seven-out, and the dice pass to the next player.",
-        "Don't Pass is the other way around, but a 12 on the come-out roll wins nothing. Come and Don't Come are the same two bets, made while the puck is ON: the next roll is their come-out, and they move to a point of their own.",
-        "Once a bet has a point, tap it again to put odds on it, which pay what they are truly worth. " +
-            "With the shooter, their limit is ${rules[oddsOption].let { if (it == BY_POINT) "3 times your bet on 4 and 10, 4 times on 5 and 9, and 5 times on 6 and 8" else "$it times your bet" }}. Against, it is what wins as much as that. A Come bet is on its number by then. A Pass Line or Come bet with a point has to stay, but its odds can come back.",
-        "Tap a number to place a bet on it. It wins each time that number comes up before a 7, but not on a come-out roll. Winnings are rounded down, so to be paid in full, bet multiples of 5 on 4, 5, 9 and 10, and of 6 on 6 and 8.",
-        "The Field wins or loses on the next roll: 3, 4, 9, 10 and 11 pay 1:1, 2 pays 2:1 and 12 pays ${Bet.field(rules[fieldOption]).pays[12]}. Any Craps is on 2, 3 or 12 coming next, and the bets in the box are on the dice they show coming next, but for the white pairs. Those, the hardways, win if their number comes up as a pair before it does any other way or a 7 does, but not on a come-out roll.",
-        ("The Horn splits your bet between 2, 3, 11 and 12 on the next roll, the World between those and a 7, and C and E between any craps and 11. Each pays what one part wins less what the others lose, so on a 7 the World only keeps your bet. " +
-            "To be paid in full, bet multiples of 4 on the Horn, 5 on the World and 2 on C and E.").takeIf { rules[hornOption] },
-        "All Small wins if 2, 3, 4, 5 and 6 all come up before a 7, All Tall if 8, 9, 10, 11 and 12 do, and Make 'Em All if all ten do. Bet on them before the first roll of the game, or the first after a 7. Then they have to stay.".takeIf { rules[allOption] },
-        "Big 6 and Big 8 win when their number comes up before a 7, on a come-out roll too. They pay less than a bet placed on the same number.".takeIf { rules[bigOption] },
-        "A bet that wins stays where it is, for you to take back or leave, and only what it won goes to your chips. So the Pass Line stays for the next come-out roll. Odds, and Come bets that moved to a number, come back with what they won.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun worths(rules: Rules): List<Worth> {
         fun byPoint(name: String, pays: (Int) -> Pays) = POINTS.take(POINTS.size / 2).map { "$name $it or ${2 * SEVEN - it}" to "${pays(it)}" }
@@ -197,13 +185,12 @@ object Craps : Game<CrapsState> {
 
     override fun view(state: CrapsState, seat: Seat): TableView = with(state) {
         val places = Felt.spots(rules).map { stakes.spot(seat, it.pile, it.label, Felt.cellOf(it, point), it.shows) }
-        val thrown = listOf(dice.first, dice.second).map { OddDie(DieShape.LARGE, Dye.RED, "$it") }
         val puck = if (point == null) Token(TokenSheet.PUCK.picture(1), "OFF") else Token(TokenSheet.PUCK.picture(0), "ON")
 
         TableView(
             places + listOf(
                 PileView(Felt.puck, "Puck", PileLayout.STACK, listOf(puck), Felt.puckCell(point), kind = PieceKind.TOKEN),
-                PileView(Felt.dice, "Dice", PileLayout.SPREAD, thrown, Felt.diceCell, kind = PieceKind.DIE, rolls = thrown.map { throws }),
+                PileView(Felt.dice, "Dice", PileLayout.SPREAD, dice.dice, Felt.diceCell, kind = PieceKind.DIE, rolls = dice.dice.map { throws }),
                 stakes.rackAt(Felt.rackCell),
             ),
             outcome(state)?.lastWord(with = "${stakes.chips.getValue(seat).grouped} chips") ?: said,

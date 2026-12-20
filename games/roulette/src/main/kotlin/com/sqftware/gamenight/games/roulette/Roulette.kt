@@ -6,7 +6,6 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
-import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Limits
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
@@ -34,7 +33,6 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.paragraphs
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -51,6 +49,8 @@ data class RouletteState(
     /** How the ball bounces, once for every seat shown it. It is not part of the state, whose fingerprint a saved game is resumed by. */
     val strikes by lazy { RouletteWheel.thrown(Random(seed.inv())) }
 }
+
+internal val Rules.hasDoubleZero get() = this[Roulette.zerosOption] == 2
 
 /** Roulette: every seat bets on where a ball comes to rest in a wheel. The chips are play money, and whoever has the most once all have cashed out wins. */
 object Roulette : Game<RouletteState> {
@@ -75,14 +75,7 @@ object Roulette : Game<RouletteState> {
 
     internal val spin = Move.Say("Spin")
 
-    override fun howToPlay(rules: Rules): List<Lesson> = limits.howToPlay(rules, round = "spin") + paragraphs(
-        "A chip on a number is on that one alone. On the line between two it is on both, and where four meet it is on all of them. " +
-            "At the right end of a row it is on those three, and on the line between two rows there, on all six.",
-        "The fewer numbers a bet is on, the more it pays. The boxes on the left and at the bottom are a dozen numbers each, or half of them: red or black, odd or even, low or high.",
-        if (rules.hasDoubleZero) "0 and 00 are neither red nor black, odd nor even. Bets in those boxes lose to both." else "0 is neither red nor black, odd nor even. Bets in those boxes lose to it.",
-        "But a bet on half of the numbers then loses only half, and the odd chip if there is one.".takeIf { rules[halfOption] },
-        "Say Spin when you have bet, or want to sit one out. The wheel spins once everyone has. Bets that win stay where they are, for you to take back or leave, and Same bets has you bet just as you did on the last one.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun worths(rules: Rules): List<Worth> = listOfNotNull(
         "One number" to 1,
@@ -148,8 +141,6 @@ object Roulette : Game<RouletteState> {
     }
 
     private fun RouletteState.facts(): List<Fact> = listOf(Fact("Spin", "${if (isSpinning || isOver) spins else spins + 1}")) + stakes.facts
-
-    private val Rules.hasDoubleZero get() = this[zerosOption] == 2
 
     private val RouletteState.layout get() = layouts.getValue(rules.hasDoubleZero)
 

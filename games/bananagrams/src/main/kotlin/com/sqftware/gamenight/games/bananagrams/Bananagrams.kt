@@ -28,7 +28,6 @@ import com.sqftware.gamenight.table.clock
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.letterTiles
 import com.sqftware.gamenight.table.named
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -69,7 +68,7 @@ data class BananagramsState(
 /** Bananagrams: everyone at once makes a crossword of their own, and whoever has used up their tiles has everyone draw another, until there are too few. */
 object Bananagrams : Game<BananagramsState> {
     /** How many tiles are drawn for one that is dumped. */
-    private const val DUMPED_FOR = 3
+    internal const val DUMPED_FOR = 3
 
     /** How many wrong words are told of. */
     private const val TOLD = 3
@@ -91,22 +90,7 @@ object Bananagrams : Game<BananagramsState> {
     // Each builds words on a table of their own, and is asked to resign or join their words in a notice of their own
     override val isWatched = false
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Use up all your letters in a crossword of your own before anyone else does. Everyone plays at once, so be quick!",
-        "You each start with 21 tiles, or 15 with five or six players, or 11 with more. The rest are the bunch. When everyone's ready, anyone calls Split! and all your tiles turn over.",
-        "Drag tiles onto the table to make words that read across or down and all join up. Move them around as often as you like.",
-        if (rules[peelOption]) {
-            "When your last tile is down, call Peel! Everyone then takes another tile from the bunch, and so do you. Once there aren't enough left to go around, whoever uses up their tiles first calls Bananas! and wins. If you play alone, the first 21 tiles are all you need to use."
-        } else {
-            "When your last tile is down, call Bananas! and you win."
-        },
-        "Stuck with a letter? Drag it to the bunch to dump it, and you get $DUMPED_FOR others for it.",
-        if (rules[rottenOption]) {
-            "Everyone looks at the winner's words. If one isn't in the dictionary, such as a name, that player is a rotten banana and out of the game. Their tiles go back in the bunch, and the others play on."
-        } else {
-            "Your words are checked whenever you call. If one isn't in the dictionary, such as a name, it's marked in red for you to change."
-        },
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     val bunch = PileId("bunch")
     val split = Move.Say("Split!")
@@ -117,7 +101,7 @@ object Bananagrams : Game<BananagramsState> {
 
     fun pile(square: Square, seat: Seat) = PileId("${square.column},${square.row}", seat)
 
-    private fun dealt(players: Int) = if (players <= 4) 21 else if (players <= 6) 15 else 11
+    internal fun dealt(players: Int) = if (players <= 4) 21 else if (players <= 6) 15 else 11
 
     override fun start(players: Int, rules: Rules, seed: Long): BananagramsState {
         val tiles = TILES.shuffled(Random(seed))

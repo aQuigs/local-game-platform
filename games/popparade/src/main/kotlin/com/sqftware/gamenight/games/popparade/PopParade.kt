@@ -29,7 +29,6 @@ import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.listed
 import com.sqftware.gamenight.table.named
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.quarter
 import com.sqftware.gamenight.table.seats
@@ -79,15 +78,7 @@ object PopParade : Game<PopParadeState> {
     override val hasHands = false
     override val wire = 105
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Be the first to get all ${if (rules[pegs] == 4) "four" else "three"} of your pegs from Home, once around the road and into your Finish.",
-        "Press the bubble on your turn to pop the die, then move one of your pegs that many holes clockwise. If you can move, you have to. If you can't, your turn is over.",
-        "Only a 6 gets a peg out of Home, onto your Start. Whatever you do with a 6, you pop again.",
-        "A 1 moves nothing of yours. Instead, everyone else gets a peg from Home onto their Start, unless they have one there. If nobody can, you move 1 as usual.".takeIf { rules[onesStartOthers] },
-        "Land on someone else's peg and it goes back Home. You can jump over pegs, but you can't land on one of your own.",
-        "Once around, a peg turns down the lane of your color into your Finish, where nobody else can go. " +
-            if (rules[isExact]) "You need the exact number to get to an open hole there, and can move farther in later." else "Any number that gets it there will do, and it goes as far in as it can.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     internal val bubble = PileId("bubble")
     internal val pop = Move.Say("Pop", at = listOf(bubble))

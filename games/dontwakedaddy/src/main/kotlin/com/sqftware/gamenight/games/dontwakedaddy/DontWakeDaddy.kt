@@ -32,7 +32,6 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -82,13 +81,7 @@ object DontWakeDaddy : Game<DontWakeDaddyState> {
     override val hasHands = false
     override val wire = 76
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Tiptoe from your bed to the refrigerator, and don't wake Daddy! The first one there wins.",
-        "Spin on your turn. If it stops on a color, go ahead to the next space of that color that nobody is on. When there are none left, you're at the refrigerator. The star takes you to the space just ahead of the leader, and a leader who gets it spins again.",
-        "Most spaces are noisy. If the card of that noise is in front of you, you're safe. Plain spaces are safe for everyone, and so is the noise of a card that's on the table.",
-        "Otherwise, press the alarm clock beside Daddy's bed as many times as the space says. Everyone's presses add up, and nobody knows how many it takes to wake him.",
-        "If he wakes up, run back to bed! You also take the card of the noise that woke him, so it's safe for you from now on. Daddy goes back to sleep, and the next player spins.",
-    )
+    override fun howToPlay(rules: Rules) = lessons
 
     internal val spinner = PileId("spinner")
     internal val bed = PileId("bed")

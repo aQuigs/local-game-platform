@@ -29,7 +29,6 @@ import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.named
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -102,15 +101,7 @@ object CatchPhrase : Game<CatchPhraseState> {
     // The first with a timer that only ticks
     override val wire = 75
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Get your team to say the word on the disc, then pass it on. Don't be stuck with it when the timer goes off! On one phone, every other player is on your team.",
-        "When you have the disc, press its green button for a word. Use any gesture and say almost anything, but don't rhyme with the word, give its first letter, or say any part of it." +
-            if (rules[skips]) " If you don't like a word, press again for another." else "",
-        "Guess out loud! Once your team says the word, tap \"They got it!\" and the disc goes to the other team.",
-        "The timer ticks faster and faster, but nobody knows when it'll go off. The team without the disc then moves ahead a space and gets one guess at the word. If it's right, they move ahead again.",
-        "If the other team breaks a rule, touch the timer to stop it. Your team moves ahead a space, and the round is over.",
-        "The team that lost the round starts the next one. The first team to reach Finish, $FINISH spaces ahead, wins.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     internal val button = PileId("button")
     internal val clock = PileId("timer")

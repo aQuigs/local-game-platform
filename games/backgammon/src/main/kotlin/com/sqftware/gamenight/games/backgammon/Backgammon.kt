@@ -9,7 +9,6 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
-import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -36,7 +35,6 @@ import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.sum
@@ -134,24 +132,7 @@ object Backgammon : Game<BackgammonState> {
         else -> PileId("point${if (seat.index == 0) point else across(point)}")
     }
 
-    override fun howToPlay(rules: Rules): List<Lesson> {
-        val points = rules[pointsOption]
-
-        return paragraphs(
-            "Be the first to move all 15 of your checkers around the board and off it.",
-            "Your checkers go along the other player's side of the board, away from the tray, then back along your side to your home, the six points by the tray. The other player's go the opposite way. Points are numbered from each player's own tray, 1 to 24.",
-            "Roll one die each to see who goes first. Whoever rolls higher plays both dice. After that, take turns rolling two.",
-            "Each die moves a checker as many points as it shows. Both can move the same one. With doubles, you get four moves. Tap a checker, then where it goes. You have to use every die you can.",
-            "You can't land where the other player has two or more. If they have only one there, you hit it and it goes to the bar, in the middle.",
-            "A checker on the bar starts over from the other player's home, and you can't move any other until it is back in.",
-            "Once all your checkers are home, you can move them off the board, into the tray. A die that shows more than you need works only for those with the farthest to go.",
-            "You can take your moves back until you tap Done.",
-            ("Play until someone has $points points. A game is worth 1. It is worth 2 if the loser has none off yet, which is a gammon, " +
-                "and 3 if they also have one on the bar or in the winner's home, which is a backgammon.").takeIf { points > 1 },
-            ("Before you roll, you can offer to double what the game is worth. The other player accepts, or gives up the game for what it was worth. Whoever accepted last is the only one who can double next. " +
-                "Once someone is a point short of winning, the next game has no doubling.").takeIf { points > 1 && rules[cubeOption] },
-        )
-    }
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long): BackgammonState =
         BackgammonState(seed, seats(players).associate { setOf(it) to 0 }, rules[pointsOption], rules[cubeOption]).setUp()

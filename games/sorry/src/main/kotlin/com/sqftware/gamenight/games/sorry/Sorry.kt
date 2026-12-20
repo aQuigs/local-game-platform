@@ -34,7 +34,6 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.quarter
 import com.sqftware.gamenight.table.seats
@@ -82,17 +81,7 @@ object Sorry : Game<SorryState> {
     override val hasHands = false
     override val wire = 82
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Be the first to get all ${if (rules[pawns] == 4) "four" else "three"} of your pawns from Start to Home.",
-        "Draw a card on your turn and do what it says. If you can move, you have to, even if it hurts you. If you can't, your turn is over.",
-        "Only a 1 or a 2 gets a pawn out of Start, onto the circle outside it. After a 2, draw again.",
-        "Pawns go clockwise. A 4 goes backward, and a 10 can go back 1 instead. Once a pawn has backed up at least two spaces past its circle, it can go straight into its safety zone.",
-        "Land on someone else's pawn and it goes back to its Start. You can jump over pawns, but you can't land on one of your own.",
-        "Land on the triangle of a slide that isn't your color and you slide to its end. Every pawn in the way goes back to Start, even yours.",
-        "Nobody else can enter your safety zone. You need the exact number to get Home.",
-        "A 7 can be split between two pawns. An 11 can trade places with an opponent's pawn instead, and you can pass if you can't go 11 forward.",
-        "With a Sorry! card, a pawn from your Start takes the place of any opponent's pawn on the track, and that one goes back to its Start.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     internal val pack = PileId("pack")
     internal val card = PileId("card")

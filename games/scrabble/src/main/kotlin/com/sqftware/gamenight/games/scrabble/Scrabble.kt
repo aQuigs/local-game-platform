@@ -33,7 +33,6 @@ import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.letterTiles
 import com.sqftware.gamenight.table.most
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -105,19 +104,7 @@ object Scrabble : Game<ScrabbleState> {
     override val hasHands = true
     override val deals = true
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Score the most points by laying letter tiles on the board to make words.",
-        "Drag tiles from your rack onto the board, all in one line, across or down. The first word goes over the star. After that, yours must join what's there, and every row of letters you make or add to must be a word.",
-        "Each word you make or add to scores the points on its tiles. A colored square under a tile you just laid counts its letter (DL and TL) or the whole word (DW and TW) two or three times. Laying all seven tiles scores 50 more. You then draw back up to seven.",
-        "A blank tile can be any letter, and scores nothing.",
-        when (rules[wrongOption]) {
-            LOST -> "If you play something that isn't a word, you take your tiles back and lose your turn."
-            CHALLENGED -> "You can bluff! What you play counts once everyone else accepts it, word or not. But if someone challenges it and any word you made isn't one, you take your tiles back and lose your turn. If they all are, the challenger misses their next turn."
-            else -> "If you play something that isn't a word, you can change it."
-        },
-        "Instead of playing you can pass, or exchange any of your tiles while there are at least seven in the bag.",
-        "The game ends when the bag is empty and someone has played their last tile, or when nobody has scored for two rounds, or three with two players. Everyone loses the points of the tiles they have left, and whoever has none left gets them all. If that ties, whoever was ahead before it wins.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     val bag = PileId("bag")
     val exchange = Move.Say("Exchange or pass")
@@ -258,7 +245,7 @@ object Scrabble : Game<ScrabbleState> {
     private val ScrabbleState.hasGap get() = lines.all { it.size > 1 }
 
     /** Every word that the laid tiles make or add to, if they lie as they may: all in one line with no gap, and joined to the rest. */
-    private fun ScrabbleState.words(): List<List<Square>>? {
+    internal fun ScrabbleState.words(): List<List<Square>>? {
         val words = lines.flatten().filter { it.size > 1 }
         val isJoined = if (board.isEmpty()) CENTER in laid else words.flatten().any { it in board }
 
@@ -307,7 +294,7 @@ object Scrabble : Game<ScrabbleState> {
         }
     }
 
-    private fun ScrabbleState.wrong(words: List<List<Square>>) = words.filter { spelled(it) !in WordList }
+    internal fun ScrabbleState.wrong(words: List<List<Square>>) = words.filter { spelled(it) !in WordList }
 
     private fun ScrabbleState.verdict(words: List<List<Square>>, not: String = "n't") =
         "${words.joinToString(" and ") { spelled(it) }}, which ${if (words.size == 1) "is$not a word" else "are$not words"}"
@@ -381,7 +368,7 @@ object Scrabble : Game<ScrabbleState> {
         else -> Shade.LETTERS
     }
 
-    private val Square.letterTimes get() = if (shade == Shade.TRIPLE_LETTER) 3 else if (shade == Shade.DOUBLE_LETTER) 2 else 1
+    internal val Square.letterTimes get() = if (shade == Shade.TRIPLE_LETTER) 3 else if (shade == Shade.DOUBLE_LETTER) 2 else 1
 
-    private val Square.wordTimes get() = if (shade == Shade.TRIPLE_WORD) 3 else if (shade == Shade.DOUBLE_WORD || shade == Shade.STAR) 2 else 1
+    internal val Square.wordTimes get() = if (shade == Shade.TRIPLE_WORD) 3 else if (shade == Shade.DOUBLE_WORD || shade == Shade.STAR) 2 else 1
 }
