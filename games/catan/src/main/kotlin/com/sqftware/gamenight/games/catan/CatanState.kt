@@ -1,7 +1,6 @@
 package com.sqftware.gamenight.games.catan
 
 import com.sqftware.gamenight.games.catan.Resource.BRICK
-import com.sqftware.gamenight.games.catan.Resource.GOLD
 import com.sqftware.gamenight.games.catan.Resource.GRAIN
 import com.sqftware.gamenight.games.catan.Resource.LUMBER
 import com.sqftware.gamenight.games.catan.Resource.ORE
@@ -231,11 +230,10 @@ data class CatanState(
 
     fun hand(seat: Seat) = hands[seat.index]
 
-    /** The hand of [seat] without its gold, which is safe from the robber and a 7. */
-    fun cards(seat: Seat) = hand(seat).filter { it != GOLD }
+    /** How much gold each seat has, set out or not. */
+    val gold: List<Int> by lazy { seats.map { (hand(it) + setOutBy(it)).gold } }
 
-    /** All that [seat] has, set out or not. */
-    fun gold(seat: Seat) = (hand(seat) + setOutBy(seat)).count(GOLD::equals)
+    fun gold(seat: Seat) = gold[seat.index]
 
     fun setOutBy(seat: Seat) = setOut[seat.index]
 
@@ -261,8 +259,7 @@ data class CatanState(
 
     /** How many of [build] [seat] has yet to put on the board, of 15 roads, 15 ships, 3 bridges, 5 settlements, 4 cities, 3 walls and 2 knights of each strength, or can still buy. */
     fun left(seat: Seat, build: Build) = when (build) {
-        Build.ROAD, Build.SHIP -> 15 - sidesOf(seat, build).count { it !in own.crossings } - own.used(this, seat, build)
-        Build.BRIDGE -> 3 - sidesOf(seat, Build.ROAD).count(own.crossings::contains)
+        Build.ROAD, Build.SHIP, Build.BRIDGE -> (if (build == Build.BRIDGE) 3 else 15) - routes.count { (side, laid) -> laid.seat == seat && pieceOn(side, laid.build) == build } - own.used(this, seat, build)
         Build.SETTLEMENT -> 5 - built(seat, isCity = false).count { !it.value.isToppled } - own.used(this, seat, build)
         Build.CITY -> 4 - built(seat, isCity = true).size
         Build.DEVELOPMENT -> deck.size
@@ -305,7 +302,7 @@ data class CatanState(
     val paired: Seat? get() = roller.after(hands.size, steps = 3).takeIf { box == Box.EXTENDED && !allBuild }
 
     /** Who plays after the mover in the same turn: whoever the roller is paired with, or the next with as many cards as the least there is to build takes. */
-    private val follower: Seat? get() = if (allBuild) seats.inTurnAfter(turn).takeWhile { it != roller }.firstOrNull { cards(it).size >= own.leastCost } else paired.takeIf { partIn == null }
+    private val follower: Seat? get() = if (allBuild) seats.inTurnAfter(turn).takeWhile { it != roller }.firstOrNull { hand(it).cards.size >= own.leastCost } else paired.takeIf { partIn == null }
 
     /** Whether [seat], which is not to move now, next does in a turn of its own, which starts with a roll, rather than in another's. */
     fun rollsNext(seat: Seat) = when {

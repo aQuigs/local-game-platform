@@ -30,6 +30,18 @@ internal sealed class Expansion(val title: String) {
     open fun begun(state: CatanState, rules: Rules): CatanState = scenario(rules).waters(state.seats.size).begun(state)
 }
 
+/** One whose book has several [scenarios], of which a house rule picks one. */
+internal sealed class Book(title: String, key: String, val scenarios: List<Scenario>) : Expansion(title) {
+    val scenario = RuleOption.Pick(
+        "$key.scenario", "$title scenario", scenarios.map { it.number }, scenarios.first().number, words = scenarios.associate { it.number to it.title },
+        onlyWith = { Catan.expansion(it) == this },
+    )
+
+    override val options: List<RuleOption<*>> get() = listOf(scenario)
+
+    override fun scenario(rules: Rules) = scenarios.single { it.number == rules[scenario] }
+}
+
 /** The island by itself. */
 internal object Alone : Expansion("None") {
     override fun scenario(rules: Rules) = Scenario.CATAN

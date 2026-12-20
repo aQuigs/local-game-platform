@@ -155,7 +155,7 @@ private fun CatanState.trading(seat: Seat, moves: List<Move>, random: Random): M
         own is Realm && random.nextBoolean() -> Build.KNIGHT
         else -> scenario.routes.filter { left(seat, it) > 0 }.randomOrNull(random) ?: Build.ROAD
     }
-    val all = cards(seat) + given.filter { it != Resource.GOLD }
+    val all = (hand(seat) + given).cards
     val cost = (own as? Wonders)?.of(seat)?.wonder?.cost ?: (own as? Realm)?.let { Area.entries.filter(::mayImprove).randomOrNull(random)?.takeIf { random.nextBoolean() } }?.let(::price) ?: target.cost
     val missing = cost.without(all)
     val spare = all.without(cost)

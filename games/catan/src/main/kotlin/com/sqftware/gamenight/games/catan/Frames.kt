@@ -41,8 +41,8 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     fun tile(hex: Hex, terrain: Terrain, own: Token?) =
         PileView(Piles.tile(hex), terrain.title, PileLayout.STACK, listOf(own ?: Token(tiles.picture(terrain.ordinal), terrain.title)), cell(at(hex.middle), tile.first, tile.second, Shade.BARE), kind = PieceKind.SECTION)
 
-    /** In the middle of its hex, or where there are two, as the first of them or the other. */
-    fun number(hex: Hex, isFirst: Boolean? = null) = cell(at(hex.middle) + Vector(if (isFirst == null) 0.0 else if (isFirst) -APART else APART, 0.0), TOKEN)
+    /** In the middle of its hex, or where there are two, to the left or the right of it. */
+    fun number(hex: Hex, beside: Int = 0) = cell(at(hex.middle) + Vector(beside * APART, 0.0), TOKEN)
 
     /** A cell below its corner, for the walls of a building to be over that and not its roof, as from above. A knight has the same. */
     fun building(corner: Corner) = cell(at(corner) + Vector(0.0, 1.0), PIECE)

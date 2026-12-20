@@ -113,7 +113,7 @@ internal class FishRow(board: PrintedBoard) {
     val boot = bare(2, 32, 16, 16)
 }
 
-/** Likewise the coins of the viewing seat, what it is for having so many or so few, those of the bank, and those it asks for and sets out, beside the cards of each. */
+/** Likewise the coins of the viewing seat, what else it has, those of the bank, and those it asks for and sets out, beside the cards of each. */
 internal class GoldRow(board: PrintedBoard) {
     private val row = board.rows - 2 * ROW
 
@@ -123,7 +123,7 @@ internal class GoldRow(board: PrintedBoard) {
     val out = coin(141, row + 14, 14)
 
     /** Twice as wide as tall, in the middle of its place. */
-    val settler = coin(34, row - 11, 50)
+    val won = coin(34, row - 11, 50)
 
     private fun coin(column: Int, row: Int, wide: Int) = PilePlace.Cell(column, row, Shade.SPACE, wide, wide)
 }

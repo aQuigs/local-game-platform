@@ -23,7 +23,7 @@ enum class Resource {
     GOLD;
 
     val word = capitalized(name)
-    val card get() = PrintedCard(Print.valueOf(name))
+    val card by lazy { PrintedCard(Print.valueOf(name)) }
     val isCommodity get() = this in COMMODITIES
 
     companion object {
@@ -233,23 +233,19 @@ class Layout(rows: List<Int>, internal val letters: List<Int>, hexes: String, pr
     }
 
     /**
-     * Hexes and harbor tokens shuffled, and the numbers laid by their letters counterclockwise from a corner toward the middle, or where they are
-     * [shuffled] too, with no 6 or 8 beside another.
+     * Hexes shuffled, but where they are given their [terrain], and harbor tokens, and the numbers laid by these [letters] counterclockwise from a corner
+     * toward the middle, or where they are [shuffled] too, with no 6 or 8 beside another.
      */
-    fun dealt(random: Random, shuffled: Boolean): Island {
-        val terrain = land.zip(first.terrain.values.shuffled(random)).toMap()
+    fun dealt(random: Random, shuffled: Boolean, terrain: Map<Hex, Terrain> = land.zip(first.terrain.values.shuffled(random)).toMap(), letters: List<Int> = this.letters): Island {
+        val harbors = first.harbors.keys.zip(first.harbors.values.shuffled(random)).toMap()
+        val numbers = if (shuffled) {
+            random.laid(terrain, letters)
+        } else {
+            spiral(land.filter { hex -> hex.beside.count(land::contains) == 3 }.random(random)).filter { terrain.getValue(it).isNumbered }.zip(letters).toMap()
+        }
 
-        return if (shuffled) harbored(terrain, random).copy(numbers = random.laid(terrain, letters)) else dealt(terrain, random, letters)
+        return Island(terrain, numbers, harbors)
     }
-
-    /** Of this [terrain], with the harbor tokens shuffled and the numbers laid by these [letters]. */
-    fun dealt(terrain: Map<Hex, Terrain>, random: Random, letters: List<Int>): Island {
-        val spiral = spiral(land.filter { hex -> hex.beside.count(land::contains) == 3 }.random(random))
-
-        return harbored(terrain, random).copy(numbers = spiral.filter { terrain.getValue(it).isNumbered }.zip(letters).toMap())
-    }
-
-    private fun harbored(terrain: Map<Hex, Terrain>, random: Random) = Island(terrain, emptyMap(), first.harbors.keys.zip(first.harbors.values.shuffled(random)).toMap())
 
     /** The hexes from the one at a corner of the island, counterclockwise along the coast and on around toward the middle. */
     private fun spiral(corner: Hex): List<Hex> = buildList {

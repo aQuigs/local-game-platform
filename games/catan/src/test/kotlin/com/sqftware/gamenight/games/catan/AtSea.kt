@@ -20,6 +20,12 @@ internal val other = Seat(1)
 internal fun start(voyage: Scenario = Scenario.NEW_SHORES, players: Int = 3, seed: Long = 1, isVaried: Boolean = false) =
     Catan.start(players, Seafarers.rules.with(Seafarers.scenario, voyage.number).with(Seafarers.varied, isVaried), seed)
 
+/** The rules of Traders & Barbarians by this scenario of its book. */
+internal val Scenario.told get() = TradersBarbarians.rules.with(TradersBarbarians.scenario, number)
+
+/** Its first player having rolled, with nothing on the board yet. */
+internal fun tale(scenario: Scenario, players: Int = 3, seed: Long = 1, rules: Rules = scenario.told) = Catan.start(players, rules, seed).copy(turn = me, phase = Phase.Playing, hasRolled = true)
+
 /** With the [first] to place anything having rolled the highest. */
 internal fun CatanState.startedBy(first: Seat) = Catan.onward(copy(phase = Phase.Opening(setOf(first), emptySet(), seats.map { listOf(1, 1) }, seats.map { 1 })))!!
 

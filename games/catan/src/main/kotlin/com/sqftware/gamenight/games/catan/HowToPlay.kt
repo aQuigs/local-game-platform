@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.later
@@ -23,23 +24,16 @@ import kotlin.math.PI
 import kotlin.math.roundToInt
 
 /** What to do on an island alone. */
-internal fun Alone.lessons(rules: Rules): List<Lesson> = listOf(
+internal fun Alone.lessons(rules: Rules): List<Lesson> = ashore(
     aim("Settle the island of Catan.", Scenario.CATAN),
-    Lesson(
-        laidOut(rules) + if (rules[Catan.board] == Catan.BEGINNER) ", with everyone's first two settlements and roads on it and their starting cards dealt." else ". ${placing("a road")}",
-        title = SETTING_UP,
-    ),
-    yielded(bareIsland),
-    TRADING,
-    building(),
-    Lesson(
-        "$SEVEN Then the roller moves the robber to another land, which yields nothing while the robber is there, and takes a card at random from someone with a building beside it.${friendliness(rules)}",
-        title = "The robber",
-    ),
-    CARDS,
-    HONORS,
-    paired(rules, also = "With 5, the color nobody plays keeps its settlements on the island, where they get nothing.".takeIf { rules[Catan.board] == Catan.BEGINNER }),
+    laidOut(rules) + if (rules[Catan.board] == Catan.BEGINNER) ", with everyone's first two settlements and roads on it and their starting cards dealt." else ". ${placing("a road")}",
+    robber = robber(rules),
+    paired = paired(rules, also = "With 5, the color nobody plays keeps its settlements on the island, where they get nothing.".takeIf { rules[Catan.board] == Catan.BEGINNER }),
 )
+
+/** What everyone is told who plays on the one island, with what this game has of its [own]. */
+private fun ashore(aim: Lesson, setUp: String, own: List<Lesson> = emptyList(), robber: Lesson, paired: Lesson) =
+    listOf(aim, Lesson(setUp, title = SETTING_UP), yielded(bareIsland)) + own + listOf(TRADING, building(), robber, CARDS, HONORS, paired)
 
 /** Likewise across the sea. */
 internal fun Seafarers.lessons(rules: Rules): List<Lesson> {
@@ -110,67 +104,55 @@ internal fun CitiesKnights.lessons(rules: Rules): List<Lesson> = listOf(
 )
 
 /** Likewise by the scenario of its book. */
-internal fun TradersBarbarians.lessons(rules: Rules): List<Lesson> = if (scenario(rules) == Scenario.RIVERS) alongRivers(rules) else withFish(rules)
+internal fun TradersBarbarians.lessons(rules: Rules): List<Lesson> = when (val tale = scenario(rules)) {
+    Scenario.FISHERMEN -> withFish(rules)
+    Scenario.RIVERS -> alongRivers(rules)
+    else -> error("Nothing says how ${tale.title} is played")
+}
 
-private fun withFish(rules: Rules) = listOf(
+private fun withFish(rules: Rules) = ashore(
     aim("Settle the island of Catan, and catch the fish around it and in its lake.", Scenario.FISHERMEN),
-    Lesson(
-        "The island is laid out at random, with its numbers in a spiral from a corner and a lake in place of each desert. ${placing("a road")} With fish by it, it earns a fish token too. The robber waits beside the board.",
-        title = SETTING_UP,
+    "The island is laid out at random, with its numbers in a spiral from a corner and a lake in place of each desert. ${placing("a road")} With fish by it, it earns a fish token too. The robber waits beside the board.",
+    own = listOf(
+        Lesson(
+            "On the number of a fishing ground or a lake, each settlement at one of its corners catches a fish token, and each city two. You may have 7. With 7 already, you may swap one for the next instead. If there are too few tokens for everyone, nobody gets any.",
+            title = "Fishing",
+            shows = fishing,
+        ),
+        Lesson(
+            "After your roll, tap what you want for your fish, as often as you can pay. You get no change for a token with too many. Nobody can take your fish or trade for them.",
+            title = "What fish are good for",
+            shows = favors,
+        ),
+        Lesson(
+            "One of the tokens is an old boot. Whoever has it needs 11 points to win. On your turn, after the roll, you may give it to anyone with at least as many points as you that everyone can see: pick the boot and then their cards.",
+            title = "The old boot",
+            shows = oldBoot,
+        ),
     ),
-    yielded(bareIsland),
-    Lesson(
-        "On the number of a fishing ground or a lake, each settlement at one of its corners catches a fish token, and each city two. You may have 7. With 7 already, you may swap one for the next instead. If there are too few tokens for everyone, nobody gets any.",
-        title = "Fishing",
-        shows = fishing,
-    ),
-    Lesson(
-        "After your roll, tap what you want for your fish, as often as you can pay. You get no change for a token with too many. Nobody can take your fish or trade for them.",
-        title = "What fish are good for",
-        shows = favors,
-    ),
-    Lesson(
-        "One of the tokens is an old boot. Whoever has it needs 11 points to win. On your turn, after the roll, you may give it to anyone with at least as many points as you that everyone can see: pick the boot and then their cards.",
-        title = "The old boot",
-        shows = oldBoot,
-    ),
-    TRADING,
-    building(),
-    Lesson("$SEVEN Then the roller moves the robber, which comes in with the first 7 or knight. $ROBBER On a lake, it keeps everyone there from fishing.${friendliness(rules)}", title = "The robber"),
-    CARDS,
-    HONORS,
-    paired(rules, build = "build, spend fish", also = "They can't spend fish then either.".takeIf { rules[Catan.allBuild] }),
+    robber = Lesson("$SEVEN Then the roller moves the robber, which comes in with the first 7 or knight. $ROBBER On a lake, it keeps everyone there from fishing.${friendliness(rules)}", title = "The robber"),
+    paired = paired(rules, build = "build, spend fish", also = "They can't spend fish then either.".takeIf { rules[Catan.allBuild] }),
 )
 
-private fun alongRivers(rules: Rules) = listOf(
+private fun alongRivers(rules: Rules) = ashore(
     aim("Settle the island of Catan, and bridge the rivers that run through it.", Scenario.RIVERS),
-    Lesson(
-        "The rivers always run the same way through an island that is otherwise laid out at random, with its numbers in a spiral from a corner. With 3 or 4 players, the land with the 12 has the 2 as well. " +
-            "${placing("a road")} The robber starts on a swamp, which yields nothing.",
-        title = SETTING_UP,
+    "The rivers always run the same way through an island that is otherwise laid out at random, with its numbers in a spiral from a corner. With 3 or 4 players, the land with the 12 has the 2 as well. " +
+        "${placing("a road")} The robber starts on a swamp, which yields nothing.",
+    own = listOf(
+        Lesson(
+            "A road or a settlement beside a river's lands earns 1 gold, those you start with too, but a city none. A bridge goes only on a dashed line, where no road can, and earns 3. It counts as a road.",
+            title = "Rivers and bridges",
+            shows = bridging,
+        ),
+        GOLD,
+        Lesson(
+            "Whoever has more gold than anyone else is the Wealthiest Settler. Everyone with the least is a Poor Settler. That changes as soon as anyone gets or pays gold, on another's turn too.",
+            title = "Rich and poor",
+            shows = standing,
+        ),
     ),
-    yielded(bareIsland),
-    Lesson(
-        "A road or a settlement beside a river's lands earns 1 gold, those you start with too, but a city none. A bridge takes 2 brick and a lumber, goes only on a dashed line, where no road can, and earns 3. It counts as a road, and you have 3 of them.",
-        title = "Rivers and bridges",
-        shows = bridging,
-    ),
-    Lesson(
-        "Twice a turn, 2 gold buys any card from the bank: tap your gold twice to set it out, tap the card, and trade. For a gold, the bank takes as many cards as for another card, and players may trade it too. It is no card, so nobody can steal it, and it doesn't count on a 7.",
-        title = "What gold is good for",
-        shows = spending,
-    ),
-    Lesson(
-        "Whoever has more gold than anyone else is the Wealthiest Settler. Everyone with the least is a Poor Settler. That changes as soon as anyone gets or pays gold, on another's turn too.",
-        title = "Rich and poor",
-        shows = standing,
-    ),
-    TRADING,
-    building(),
-    Lesson("$SEVEN Then the roller moves the robber. $ROBBER${friendliness(rules)}", title = "The robber"),
-    CARDS,
-    HONORS,
-    paired(rules),
+    robber = robber(rules),
+    paired = paired(rules),
 )
 
 private fun laidOut(rules: Rules) = "The island is laid out " + when (rules[Catan.board]) {
@@ -197,7 +179,7 @@ private fun Seafarers.voyages(rules: Rules, voyage: Scenario): List<Lesson> {
                 title = "The robber and the pirate",
             )
         } else {
-            Lesson("$SEVEN Then the roller moves the robber. $ROBBER There is no pirate.${friendliness(rules)}", title = "The robber")
+            robber(rules, also = " There is no pirate.")
         },
         Lesson("$DEVELOPMENT A knight moves the robber${if (hasPirate) " or the pirate" else ""}, and Road Building builds roads or ships. Victory point cards stay hidden and count at once.", title = "Development cards"),
         if (Print.LONGEST_ROAD in voyage.awards) {
@@ -245,6 +227,15 @@ private val TRADING = Lesson(
     title = "Trading",
 )
 
+private val GOLD get() = Lesson(
+    "Twice a turn, 2 gold buys any card from the bank: tap your gold twice to set it out, tap the card, and trade. For a gold, the bank takes as many cards as for another card, and players may trade it too. " +
+        "It is no card, so nobody can steal it, and it doesn't count on a 7.",
+    title = "What gold is good for",
+    shows = Illustration(later { listOf(Scene(tokens(List(2) { coinToken }), "Any 1 of these", next = gained(Resource.RAW.map { it.card }))) }, "2 gold buys 1 brick, lumber, wool, grain or ore."),
+)
+
+private fun robber(rules: Rules, also: String = "") = Lesson("$SEVEN Then the roller moves the robber. $ROBBER$also${friendliness(rules)}", title = "The robber")
+
 private val CARDS = Lesson("$DEVELOPMENT A knight moves the robber. Victory point cards stay hidden and count at once.", title = "Development cards")
 private val HONORS = Lesson("The first with a road of 5 or more in a row gets the Longest Road, $LARGEST", title = AWARDS)
 
@@ -268,7 +259,7 @@ private fun building() = Lesson(
     shows = sites,
 )
 
-private fun friendliness(rules: Rules, who: String = "The robber never goes") = if (rules[Catan.friendly]) " $who beside anyone with only 2 points that everyone can see." else ""
+private fun friendliness(rules: Rules, who: String = "The robber never goes") = if (rules[Catan.friendly]) " $who beside anyone with 2 or fewer points that everyone can see." else ""
 
 private fun paired(rules: Rules, build: String = "build", also: String? = null, cards: String = "a development card", between: String = "at least 2 cards may build and buy development cards") = Lesson(
     listOfNotNull(
@@ -288,10 +279,12 @@ private val me = Seat(0)
 /** The game with this expansion, as it starts for the fewest players. */
 internal fun Expansion.first(rules: Rules = Rules.DEFAULT) = Catan.start(Catan.players.first, rules.with(Catan.expansion, EXPANSIONS.indexOf(this)), seed = 0)
 
+internal fun Book.first(tale: Scenario) = first(Rules.DEFAULT.with(scenario, tale.number))
+
 /** The first map with nothing built on it, once its first player has rolled. */
 private val bareIsland get() = Alone.first(Rules.DEFAULT.with(Catan.board, Catan.BEGINNER)).bare
 private fun bareSea(voyage: Scenario = Scenario.NEW_SHORES) = sea(voyage).bare
-private fun sea(voyage: Scenario) = Seafarers.first(Rules.DEFAULT.with(Seafarers.scenario, voyage.number))
+private fun sea(voyage: Scenario) = Seafarers.first(voyage)
 
 internal val CatanState.bare get() = copy(buildings = emptyMap(), routes = emptyMap(), hands = hands.map { emptyList() }, pirate = null, hasRolled = true, phase = Phase.Playing)
 
@@ -321,6 +314,9 @@ internal fun CatanState.yielding(terrain: Terrain, caption: String, isCity: Bool
 /** These cards beside a scene that brings them. */
 internal fun gained(cards: List<Piece>) =
     TableView(cards.mapIndexed { at, card -> PileView(PileId("gained $at"), "", PileLayout.STACK, listOf(card), bare(CARD_WIDE / 2 * at, 0, CARD_WIDE, CARD_WIDE)) }, deck = Deck.RESOURCE)
+
+/** These tokens beside each other. */
+internal fun tokens(tokens: List<Token>) = TableView(tokens.mapIndexed { at, token -> beside("token $at", token, column = at * TOKEN) })
 
 private val sites: Illustration get() = Illustration(
     later { bareIsland.building },

@@ -33,9 +33,9 @@ private val CatanState.fishing: List<Scene> get() {
 /** Those [places], with a building at [home], and what the [number] brings it. */
 private fun CatanState.catching(caption: String, home: Corner, number: Int, places: List<PileId>, isCity: Boolean = false): Scene {
     val built = copy(buildings = mapOf(home to Building(me, isCity)))
-    val caught = own.unfolded(built.copy(dice = listOf(number))).fishery.catches[me.index].mapIndexed { at, fish -> beside("caught $at", fishToken(fish), column = at * TOKEN) }
+    val caught = own.unfolded(built.copy(dice = listOf(number))).fishery.catches[me.index].map(::fishToken)
 
-    return Scene(built.part(places.toSet() + Piles.corner(home)), caption, next = TableView(caught))
+    return Scene(built.part(places.toSet() + Piles.corner(home)), caption, next = tokens(caught))
 }
 
 internal val favors: Illustration get() = later { Favor.entries.map { Scene(TableView(listOf(beside("favor", it.card, kind = PieceKind.SECTION, wide = 22, tall = CARD_TALL))), it.title) } }

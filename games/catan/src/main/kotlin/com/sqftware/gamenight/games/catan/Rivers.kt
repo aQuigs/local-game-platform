@@ -5,23 +5,14 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Token
 import kotlin.random.Random
 
-/** What the scenario pays for a bridge, and takes for having the least gold. */
+/** What the scenario pays for a bridge. */
 private const val FOR_A_BRIDGE = 3
-private const val POVERTY = 2
 
 /** The rivers through these hexes, as each has its picture, and the [crossings] at their mouths and between one hex of them and the next. */
 data class Rivers(private val hexes: Map<Hex, Token>, override val crossings: Set<Side>) : Own {
     override fun tile(hex: Hex) = hexes[hex]
 
-    override fun told(state: CatanState, seat: Seat) = "Gold" to state.gold(seat)
-
-    override fun points(state: CatanState, seat: Seat) = (if (isWealthiest(state, seat)) 1 else 0) - if (isPoor(state, seat)) POVERTY else 0
-
-    /** As everyone is who has the least gold, from the first turn on. */
-    internal fun isPoor(state: CatanState, seat: Seat) = state.isSetUp && state.gold(seat) == state.seats.minOf(state::gold)
-
-    /** As only one can be. */
-    internal fun isWealthiest(state: CatanState, seat: Seat) = state.isSetUp && (state.seats - seat).all { state.gold(it) < state.gold(seat) }
+    override fun points(state: CatanState, seat: Seat) = state.settler(seat)?.points ?: 0
 
     override fun spots(state: CatanState) = state.laying(Build.BRIDGE)
 
@@ -35,6 +26,17 @@ data class Rivers(private val hexes: Map<Hex, Token>, override val crossings: Se
     }
 }
 
+/** What the most gold and the least are worth. */
+internal enum class Settler(val points: Int) { WEALTHIEST(1), POOR(-2) }
+
+/** From the first turn on, as everyone is poor who has the least, but only one can be the wealthiest. */
+internal fun CatanState.settler(seat: Seat): Settler? = when {
+    !isSetUp -> null
+    gold(seat) == gold.min() -> Settler.POOR
+    gold.count { it >= gold(seat) } == 1 -> Settler.WEALTHIEST
+    else -> null
+}
+
 /** The three there are, by the [lands] of each from its mouth, as its tile has it: on to the left, from a [mouth] at that side of the first, with its pictures from the [first] on. */
 internal enum class River(val lands: String, val mouth: Int, val first: Int) {
     LONG("wphm", mouth = 2, first = 0),
@@ -46,9 +48,9 @@ internal enum class River(val lands: String, val mouth: Int, val first: Int) {
 internal class Course(private val river: River, private val at: Int, private val turned: Int) {
     private fun hexes(land: List<Hex>) = generateSequence(land[at]) { it + Hex(-1, 0).turned(SIXTHS - turned) }.take(river.lands.length).toList()
 
-    fun terrain(land: List<Hex>): Map<Hex, Terrain> = hexes(land).zip(river.lands.map(Terrain::of)).toMap()
+    fun terrain(land: List<Hex>): List<Pair<Hex, Terrain>> = hexes(land).zip(river.lands.map(Terrain::of))
 
-    fun tokens(land: List<Hex>): Map<Hex, Token> = hexes(land).withIndex().associate { (index, hex) -> hex to riverToken(river.first + index, turned * 360 / SIXTHS) }
+    fun tokens(land: List<Hex>): List<Pair<Hex, Token>> = hexes(land).mapIndexed { index, hex -> hex to riverToken(river.first + index, turned * 360 / SIXTHS) }
 
     fun crossings(land: List<Hex>): List<Side> = hexes(land).let { hexes -> listOf(hexes.first().sides[(river.mouth + turned) % SIXTHS]) + hexes.zipWithNext { one, next -> one.sides.single { it in next.sides } } }
 
@@ -64,13 +66,12 @@ internal class Valley(private val box: Box, private val courses: List<Course>, p
     override val hasPirate get() = false
 
     override fun dealt(random: Random, isVaried: Boolean): Island {
-        val fixed = courses.map { it.terrain(land) }.reduce { one, other -> one + other }
+        val fixed = courses.flatMap { it.terrain(land) }.toMap()
         val terrain = fixed + (land - fixed.keys).zip(rest.map(Terrain::of).shuffled(random))
-        val island = box.layout.run { dealt(terrain, random, if (doubles) letters - 2 else letters) }
+        val island = box.layout.run { dealt(random, shuffled = false, terrain, if (doubles) letters - 2 else letters) }
 
-        return island.copy(robber = fixed.filterValues { it == Terrain.SWAMP }.keys.random(random), also = if (doubles) mapOf(island.numbers.entries.single { it.value == 12 }.key to 2) else emptyMap())
+        return island.copy(robber = island.deserts.random(random), also = if (doubles) island.numbers.filterValues { it == 12 }.mapValues { 2 } else emptyMap())
     }
 
-    override fun begun(state: CatanState): CatanState =
-        state.copy(own = Rivers(courses.map { it.tokens(land) }.reduce { one, other -> one + other }, courses.flatMapTo(mutableSetOf()) { it.crossings(land) }))
+    override fun begun(state: CatanState): CatanState = state.copy(own = Rivers(courses.flatMap { it.tokens(land) }.toMap(), courses.flatMapTo(mutableSetOf()) { it.crossings(land) }))
 }

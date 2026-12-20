@@ -1,9 +1,7 @@
 package com.sqftware.gamenight.games.catan
 
-import com.sqftware.gamenight.games.catan.Resource.BRICK
 import com.sqftware.gamenight.games.catan.Resource.GOLD
 import com.sqftware.gamenight.games.catan.Resource.GRAIN
-import com.sqftware.gamenight.games.catan.Resource.LUMBER
 import com.sqftware.gamenight.games.catan.Resource.ORE
 import com.sqftware.gamenight.games.catan.Resource.WOOL
 import com.sqftware.gamenight.table.Hex
@@ -18,16 +16,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RiversRulesTest {
-    private val rules = TradersBarbarians.rules.with(TradersBarbarians.scenario, Scenario.RIVERS.number)
+    private val rules = Scenario.RIVERS.told
 
-    private fun river(players: Int = 3, seed: Long = 1) = Catan.start(players, rules, seed).copy(turn = me, phase = Phase.Playing, hasRolled = true)
+    private fun river(players: Int = 3, seed: Long = 1) = tale(Scenario.RIVERS, players, seed)
 
     private val open = river()
-    private val third = Seat(2)
 
     private val CatanState.crossings get() = own.crossings.toList()
 
-    private fun CatanState.gold(vararg each: Int) = each.foldIndexed(this) { at, state, count -> state.holding(Seat(at), state.cards(Seat(at)) + List(count) { GOLD }) }
+    private fun CatanState.gold(vararg each: Int) = each.foldIndexed(this) { at, state, count -> state.holding(Seat(at), state.hand(Seat(at)).cards + List(count) { GOLD }) }
 
     private fun CatanState.isRiver(hex: Hex) = own.tile(hex) != null
 
@@ -96,11 +93,11 @@ class RiversRulesTest {
     @Test
     fun onlyABridgeCrossesARiver() {
         val crossing = open.crossings[1]
-        val rich = open.at(crossing).holding(me, List(2) { BRICK } + LUMBER)
+        val rich = open.at(crossing).holds(me, "brick brick lumber")
 
         assertFalse(Piles.side(crossing) in rich.sites(Build.ROAD))
         assertEquals(setOf(Piles.side(crossing)), rich.sites(Build.BRIDGE))
-        assertEquals("not for the cards of a road", emptySet<Any>(), rich.holding(me, listOf(BRICK, LUMBER)).sites(Build.BRIDGE))
+        assertEquals("not for the cards of a road", emptySet<Any>(), rich.holds(me, "brick lumber").sites(Build.BRIDGE))
         assertEquals("nor from nowhere", emptySet<Any>(), open.holding(me, rich.hand(me)).sites(Build.BRIDGE))
 
         val built = rich.builds(Build.BRIDGE, crossing)
@@ -113,7 +110,7 @@ class RiversRulesTest {
 
     @Test
     fun aSeatHasThreeBridges() {
-        val built = open.laying(Build.ROAD, open.crossings.take(3)).at(open.crossings[4]).holding(me, List(2) { BRICK } + LUMBER)
+        val built = open.laying(Build.ROAD, open.crossings.take(3)).at(open.crossings[4]).holds(me, "brick brick lumber")
 
         assertEquals(0, built.left(me, Build.BRIDGE))
         assertEquals(emptySet<Any>(), built.sites(Build.BRIDGE))
@@ -137,18 +134,18 @@ class RiversRulesTest {
         val crossing = open.crossings[1]
         val corner = crossing.ends.first()
         val along = open.island.sidesAt(corner).first { side -> side != crossing && side.hexes.any { open.isRiver(it) } }
-        val rich = open.at(crossing).holding(me, listOf(BRICK, LUMBER))
+        val rich = open.at(crossing).holds(me, "brick lumber")
 
         assertEquals(1, rich.builds(Build.ROAD, along).gold(me))
 
         val away = open.island.sides.first { side -> side.around.none { open.isRiver(it) } }
-        assertEquals("away from the rivers", 0, open.with(away.ends.first() to me).holding(me, listOf(BRICK, LUMBER)).builds(Build.ROAD, away).gold(me))
+        assertEquals("away from the rivers", 0, open.with(away.ends.first() to me).holds(me, "brick lumber").builds(Build.ROAD, away).gold(me))
 
         val free = open.at(crossing).with(Print.ROAD_BUILDING).run { plays(Move.Play(Piles.held(me), listOf(0), Piles.played(me))) }
         assertFalse("a free road is no bridge", Piles.side(crossing) in free.spots.map { it.to })
         assertEquals("but by a river, it pays", 1, free.plays(free.moves().first { it is Move.Play && it.to == Piles.side(along) }).gold(me))
 
-        val road = open.laying(Build.ROAD, listOf(along)).holding(me, listOf(BRICK, LUMBER, WOOL, GRAIN))
+        val road = open.laying(Build.ROAD, listOf(along)).holds(me, "brick lumber wool grain")
         val settled = road.plays(road.build(Build.SETTLEMENT, Piles.corner(corner)))
         assertEquals("one, by two hexes of it too", 1, settled.gold(me))
         assertEquals(0, settled.gold(0).holding(me, Build.CITY.cost).run { plays(build(Build.CITY, Piles.corner(corner))) }.gold(me))
@@ -177,7 +174,7 @@ class RiversRulesTest {
         assertEquals(listOf(ORE) + List(5) { GOLD }, bought.hand(me))
 
         val twice = bought.pays(2).asks(WOOL).plays(Say.bank)
-        assertEquals(listOf(WOOL, ORE), twice.cards(me))
+        assertEquals(listOf(WOOL, ORE), twice.hand(me).cards)
         assertFalse(Say.bank in twice.pays(2).asks(WOOL).moves())
         assertTrue("again in the next turn", Say.bank in twice.plays(endTurn).copy(turn = me, hasRolled = true).pays(2).asks(WOOL).moves())
 
@@ -192,19 +189,19 @@ class RiversRulesTest {
             val side = open.island.harbors.entries.first { it.value == harbor }.key
             val there = (if (hasHarbor) open.with(side.ends.first() to me) else open).holding(me, List(count) { WOOL })
 
-            return Say.bank in there.settingOut(me, there.cards(me).indices.toList()).asks(GOLD).moves()
+            return Say.bank in there.settingOut(me, there.hand(me)).asks(GOLD).moves()
         }
 
         assertTrue(gives(null, 4, hasHarbor = false))
         assertFalse(gives(null, 3, hasHarbor = false))
         assertTrue(gives(null, 3))
         assertTrue(gives(WOOL, 2))
-        assertEquals(1, open.holding(me, List(4) { WOOL }).settingOut(me, (0..3).toList()).asks(GOLD).plays(Say.bank).gold(me))
+        assertEquals(1, open.holds(me, "wool wool wool wool").run { settingOut(me, hand(me)) }.asks(GOLD).plays(Say.bank).gold(me))
     }
 
     @Test
     fun goldIsTradedWithOthersForCards() {
-        val offered = open.gold(3).holding(other, listOf(GRAIN)).pays(2).asks(GRAIN)
+        val offered = open.gold(3).holds(other, "grain").pays(2).asks(GRAIN)
         assertEquals("what is set out is still one's own", 3, offered.gold(me))
 
         val taken = offered.plays(Move.Point(other)).run { plays(Say.deal(gives = trade.asked, gets = given), other) }
@@ -212,7 +209,7 @@ class RiversRulesTest {
         assertEquals(listOf(GOLD, GOLD), taken.hand(other))
         assertEquals("a trade with another is no purchase", 0, taken.purchases)
 
-        val asked = open.gold(0, 2).holding(me, listOf(ORE)).settingOut(me, listOf(0)).asks(GOLD, GOLD)
+        val asked = open.gold(0, 2).holds(me, "ore").settingOut(me, listOf(ORE)).asks(GOLD, GOLD)
         assertTrue(asked.mayAccept(other))
         assertEquals("taken back as it was", emptyList<Resource>(), asked.plays(Piles.goldAsked.touched).trade.asked)
         assertEquals(open.gold(3).hand(me), offered.plays(Piles.goldOut(me).touched).plays(Piles.goldOut(me).touched).hand(me))
@@ -250,7 +247,7 @@ class RiversRulesTest {
     fun beingNoLongerPoorCanWin() {
         val cities = open.island.corners.filterIndexed { at, corner -> at % 7 == 0 && corner !in open.crossings[1].ends }.take(5).associateWith { Building(me, isCity = true) }
         val state = open.copy(buildings = cities).laying(Build.ROAD, listOf(open.crossings[1].ends.first().let { corner -> open.island.sidesAt(corner).first { it != open.crossings[1] } }))
-            .gold(0, 1, 2).run { holding(me, listOf(BRICK, BRICK, LUMBER)) }
+            .gold(0, 1, 2).holds(me, "brick brick lumber")
 
         assertEquals(8, state.points(me))
         assertFalse(state.isOver)

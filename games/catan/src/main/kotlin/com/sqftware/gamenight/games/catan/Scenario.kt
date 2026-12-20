@@ -11,13 +11,14 @@ private const val RANDOM = "The islands lie as in the book, but their lands, num
 /**
  * What a game sets out to do, of which its book has the [number] and [title]: how many points win it, how many a seat's first settlement in each area
  * away from home earns it, what there is to know [about] that, what a seat [builds] with, in its supply in this order, and by sea, how many [settlements]
- * it starts with, the last of them a city where it [startsWithCity], which [awards] there are and [kinds] of card, whether it [hasDevelopments] to buy and [hasGold], the [goal] where more than points wins, how its map is [laid] out, and a [random] one, if there may be, and
- * which maps it has for 3, 4, and 5 or 6 players, which are read only once one is played, since every game is made as the app starts.
+ * it starts with, the last of them a city where it [startsWithCity], which [awards] there are and [kinds] of resource to trade, whether it [hasDevelopments]
+ * to buy, the [goal] where more than points wins, how its map is [laid] out, and a [random] one, if there may be, and which maps it has for 3, 4, and 5 or 6
+ * players, which are read only once one is played, since every game is made as the app starts.
  */
 enum class Scenario(
     val number: Int, val title: String, val winning: Int, val reward: Int = 0, val about: String = "",
     val builds: List<Build> = ASHORE, val settlements: Int = 2, val startsWithCity: Boolean = false,
-    val awards: List<Print> = listOf(Print.LONGEST_ROAD, Print.LARGEST_ARMY), val kinds: List<Resource> = Resource.RAW, val hasDevelopments: Boolean = true, val hasGold: Boolean = false, val goal: String = "The first to $winning points on their own turn wins.", val laid: String = "The map is the book's, with its harbors at random.",
+    val awards: List<Print> = listOf(Print.LONGEST_ROAD, Print.LARGEST_ARMY), val kinds: List<Resource> = Resource.RAW, val hasDevelopments: Boolean = true, val goal: String = "The first to $winning points on their own turn wins.", val laid: String = "The map is the book's, with its harbors at random.",
     val random: String? = "$RANDOM.", private val charts: () -> List<Waters> = { emptyList() },
 ) {
     CATAN(0, "Catan", winning = 10),
@@ -26,8 +27,7 @@ enum class Scenario(
         awards = listOf(Print.LONGEST_ROAD), kinds = Resource.RAW + Resource.COMMODITIES, hasDevelopments = false,
     ),
     FISHERMEN(
-        1, "The Fishermen of Catan", winning = 10, about = "The coasts and the lakes of Catan are full of fish, which are good for more than eating.",
-        goal = "The first to 10 points on their own turn wins, or to 11 with the old boot.", random = null,
+        1, "The Fishermen of Catan", winning = 10, goal = "The first to 10 points on their own turn wins, or to 11 with the old boot.", random = null,
         charts = {
             val small = Shoals(Box.BASE, numbers = listOf(4, 5, 6, 8, 9, 10), tokens = listOf(11, 10, 8))
 
@@ -35,8 +35,7 @@ enum class Scenario(
         },
     ),
     RIVERS(
-        2, "The Rivers of Catan", winning = 10, about = "Two rivers run through Catan, and there is gold for everyone who builds along them.",
-        builds = ASHORE + Build.BRIDGE, hasGold = true, random = null,
+        2, "The Rivers of Catan", winning = 10, builds = ASHORE + Build.BRIDGE, kinds = Resource.RAW + Resource.GOLD, random = null,
         charts = {
             val small = Valley(Box.BASE, listOf(Course(River.LONG, at = 3, turned = 3), Course(River.SHORT, at = 12, turned = 3)), rest = "ffffggggpphm", doubles = true)
 
@@ -399,6 +398,8 @@ enum class Scenario(
 
     /** What of that lies on the sides of the hexes. */
     val routes: List<Build> = listOf(Build.ROAD, Build.SHIP).filter(builds::contains)
+
+    val hasGold: Boolean get() = Resource.GOLD in kinds
 
     fun waters(players: Int): Waters = charts()[minOf(players, 5) - 3]
 }

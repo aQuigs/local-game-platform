@@ -30,7 +30,7 @@ fun CatanState.ratio(seat: Seat, resource: Resource): Int {
 val CatanState.isOffered: Boolean get() = given.isNotEmpty() && trade.asked.isNotEmpty() && trade.asked.none { it in given }
 
 /** How many cards the mover has set out gold for. */
-private val CatanState.buying get() = given.count(Resource.GOLD::equals) / PRICE
+private val CatanState.buying get() = given.gold / PRICE
 
 /** Whether the bank takes it: each resource given in whole groups at the mover's [ratio], one asked for each group, the bank has what is asked, and sells no more for gold than it does. */
 val CatanState.isMaritime: Boolean get() {
@@ -49,18 +49,10 @@ fun CatanState.mayAccept(seat: Seat) = tradesWithAll && isOffered && seat !in tr
 /** With what is set out or asked changed, which nobody has accepted or been asked yet. */
 private fun CatanState.changed(asked: List<Resource> = trade.asked) = copy(trade = Trade(asked.sorted()))
 
-/** With the cards at [positions] of [seat]'s hand set out. */
-fun CatanState.settingOut(seat: Seat, positions: List<Int>): CatanState {
-    val cards = positions.map(hand(seat)::get)
+/** With these [cards] of [seat]'s hand set out. */
+fun CatanState.settingOut(seat: Seat, cards: List<Resource>) = holding(seat, hand(seat).without(cards)).copy(setOut = setOut.with(seat, (setOutBy(seat) + cards).sorted())).changed()
 
-    return holding(seat, hand(seat).without(cards)).copy(setOut = setOut.with(seat, (setOutBy(seat) + cards).sorted())).changed()
-}
-
-fun CatanState.takingBack(positions: List<Int>): CatanState {
-    val cards = positions.map(given::get)
-
-    return gaining(turn, cards).copy(setOut = setOut.with(turn, given.without(cards))).changed()
-}
+fun CatanState.takingBack(cards: List<Resource>) = gaining(turn, cards).copy(setOut = setOut.with(turn, given.without(cards))).changed()
 
 fun CatanState.asking(resource: Resource) = changed(trade.asked + resource)
 

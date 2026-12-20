@@ -17,7 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SeafarersRulesTest {
-    private val voyages = Seafarers.voyages
+    private val voyages = Seafarers.scenarios
     private val tables = (voyages - Scenario.NEW_WORLD).flatMap { voyage -> Catan.players.map { voyage to it } }
 
     /** The map of New Shores for 3 players with nothing on it, and the first to move, holding nothing, after the roll. */
