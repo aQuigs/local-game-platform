@@ -280,6 +280,9 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
 
     /** Three clear shelves over one another, seen from in front and above, each with nine hollows for marbles. */
     SHELVES(200, 290, isFramed = false, abreast = 8),
+
+    /** A track around a cross with a circle in each corner, and a red path along each arm of it to the middle. */
+    PARCHEESI(206, 206, isFramed = false, abreast = 17),
 }
 
 /** Where something lies on a picture of a board, which shows through. */

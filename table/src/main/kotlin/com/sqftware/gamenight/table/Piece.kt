@@ -515,6 +515,9 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
      * paired players 1 and 2.
      */
     CATANTOKENS(7, 7),
+
+    /** A round wooden pawn in each color of a [PrintedBoard.PARCHEESI], seen from above, with room around it for its shadow. */
+    PARCHEESIPAWNS(4, breadth = 0.84f),
     ;
 
     /** How many pictures wide so many are, side by side. */
