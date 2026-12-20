@@ -28,7 +28,7 @@ object FourSouls : Game<Table> {
     override val name = "Four Souls"
     override val players = 2..6
     override val category = GameCategory.CARDS
-    override val wire = 181
+    override val wire = 182
     override val hasHands = true
     override val deals = true
     override val takesTurns = false
@@ -51,14 +51,15 @@ object FourSouls : Game<Table> {
     val clock = RuleOption.Pick("foursouls.clock", "Time to respond", listOf(3, 5, 8, NO_CLOCK), default = 5, words = mapOf(3 to "3 s", 5 to "5 s", 8 to "8 s", NO_CLOCK to "No clock"))
     val bonusSouls = RuleOption.Switch("foursouls.bonusSouls", "Bonus souls", default = false)
 
-    override val options = listOf(characters, clock, bonusSouls) + Box.entries.mapNotNull { it.rule }
+    // Rooms is offered once its cards do something
+    override val options = listOf(characters, clock, bonusSouls) + (Box.entries - Box.ROOMS).mapNotNull { it.rule }
 
     override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long): Table {
         val random = Random(seed)
         val boxes = Box.entries.filter { it.isIn(rules) }.toSet()
-        val copies = allCards.filter { !it.isForThree || players > 2 }.flatMap { it.copies(boxes) }.groupBy { it.card.kind }
+        val copies = allCards.filter { !it.isOutside && (!it.isForThree || players > 2) }.flatMap { it.copies(boxes) }.groupBy { it.card.kind }
         val offered = copies.getValue(Kind.CHARACTER).map { it.card }.shuffled(random).chunked(rules[characters]).take(players)
 
         val piles = Stock.entries.associateWith { stock -> Pile(copies.getValue(stock.kind).shuffled(random)) }

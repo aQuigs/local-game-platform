@@ -14,7 +14,7 @@ class BoxesTest {
     @Test
     fun eachIsInTheDecksOnlyByItsRule() {
         assertEquals(setOf(Box.BASE), dealt(Rules.DEFAULT))
-        for (box in Box.entries - Box.BASE) assertEquals(setOf(Box.BASE, box), dealt(Rules.DEFAULT.with(checkNotNull(box.rule), true)))
+        for (box in Box.entries - Box.BASE - Box.ROOMS) assertEquals(setOf(Box.BASE, box), dealt(Rules.DEFAULT.with(checkNotNull(box.rule), true)))
     }
 
     private fun dealt(rules: Rules): Set<Box> = FourSouls.start(3, rules, seed = 1).run { piles.values.flatMap { it.deck } }.map { it.card.boxes[it.number - 1] }.toSet()

@@ -224,7 +224,7 @@ data class Table(
     /** Puts [copy] into play at [at], and tells of it. */
     fun placed(copy: Copy, at: Spot, change: Thing.() -> Thing = { this }): Pair<Thing, Table> {
         val does = copy.card.does
-        val thing = Thing(born, copy, at, isUsed = does.startsUsed, counters = does.startsWithCounters, most = copy.card.health, isMadeEternal = copy.card.kind in setOf(Kind.CHARACTER, Kind.STARTING)).change()
+        val thing = Thing(born, copy, at, isUsed = does.startsUsed, counters = does.startsWithCounters, most = copy.card.health, isMadeEternal = copy.card.isEternal).change()
 
         return thing to copy(things = things + thing, born = born + 1)
     }

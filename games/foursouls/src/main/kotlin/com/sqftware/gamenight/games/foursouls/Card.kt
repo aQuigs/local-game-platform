@@ -12,13 +12,15 @@ enum class Box(val pictures: CardSet, val rule: RuleOption.Switch? = null, val s
     BASE(CardSet.FOUR_SOULS),
     GOLD_BOX(CardSet.FOUR_SOULS_GOLD_BOX, RuleOption.Switch("foursouls.goldBox", "Gold Box", default = false), listOf("the_lost", "hush", "skeleton_key")),
     PLUS(CardSet.FOUR_SOULS_PLUS, RuleOption.Switch("foursouls.fourSoulsPlus", "Four Souls+", default = false), listOf("guppy", "moms_heart", "mutant_spider")),
+    REQUIEM(CardSet.FOUR_SOULS_REQUIEM, RuleOption.Switch("foursouls.requiem", "Requiem", default = false), listOf("bethany", "mother", "mega_bomb")),
+    ROOMS(CardSet.FOUR_SOULS_REQUIEM, RuleOption.Switch("foursouls.rooms", "Rooms", default = false), listOf("blessing_of_greed", "beggar", "gus")),
     ;
 
     fun isIn(rules: Rules): Boolean = rule == null || rules[rule]
 }
 
 /** What a card is one of. Those of a [Stock] share its back. */
-enum class Kind { CHARACTER, STARTING, LOOT, TREASURE, MONSTER, SOUL }
+enum class Kind { CHARACTER, STARTING, LOOT, TREASURE, MONSTER, SOUL, ROOM }
 
 /** What a killed monster pays: so many of it, or as many as a die shows where that is null. */
 data class Reward(val of: Prize, val many: Int?)
@@ -47,6 +49,13 @@ class Card(
     val isGuppy get() = "guppy" in marks
     val isBoss get() = kind == Kind.MONSTER && health > 0 && souls > 0
 
+    /** Whether it is printed so, as the items that characters start with all are. */
+    val isEternal get() = kind == Kind.CHARACTER || kind == Kind.STARTING || "eternal" in marks
+
+    /** What it is once turned over, and whether it is in no deck, as only a card brings it into play or it is the back of another. */
+    val otherSide: Card? get() = (named("turns") ?: named("back"))?.let(::card)
+    val isOutside get() = "outside" in marks || named("back") != null
+
     /** Whether it is left out with two players. */
     val isForThree get() = "3+" in marks
 
@@ -57,7 +66,10 @@ class Card(
     val stock: Stock? get() = if (kind == Kind.STARTING) Stock.TREASURE else Stock.entries.firstOrNull { it.kind == kind }
 
     /** The item a character starts with, but for Eden, who chooses one. */
-    val startsWith: Card? get() = marks.firstNotNullOfOrNull { it.substringAfter("with:", "").ifEmpty { null } }?.let(::card)
+    val startsWith: Card? get() = named("with")?.let(::card)
+
+    /** What is said after [mark], if it has that. */
+    private fun named(mark: String): String? = marks.firstNotNullOfOrNull { it.substringAfter("$mark:", "").ifEmpty { null } }
 
     val does: Does by lazy { Does().apply { deeds[id]?.invoke(this) }.also { it.printed(this) } }
 
