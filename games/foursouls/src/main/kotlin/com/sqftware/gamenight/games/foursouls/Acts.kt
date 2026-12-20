@@ -190,8 +190,8 @@ private suspend fun Doing.counts(roll: Waiting.Roll) {
 }
 
 private suspend fun Doing.picksDie(roll: Waiting.Roll) {
-    val picked = ask(Question(me, "Which one counts?", roll.picks.distinct().map(Target::OfNumber), dice = roll.picks, isShownToAll = true)) as Target.OfNumber
-    waits(roll.copy(value = picked.number, picks = emptyList(), picker = null))
+    val picked = ask(Question(me, "Which one counts?", roll.picks.indices.map(Target::OfNumber), dice = roll.picks, isShownToAll = true)) as Target.OfNumber
+    waits(roll.copy(value = roll.picks[picked.number], picks = emptyList()))
 }
 
 /** The damage comes, to the dead too, but for what is prevented of it. In whichever order comes out best, whoever takes it chooses where that differs. */

@@ -21,8 +21,8 @@ sealed interface Waiting {
     data class WentOff(override val number: Int, override val cause: Cause) : Waiting
 
     /**
-     * A die that shows [value] after so many [throws], in the [fight] with the monster of that number if it is for one. While someone is to pick it from several, [picks] are
-     * what those show. What may turn it but once and has is among [turnedBy].
+     * A die that shows [value] after so many [throws], in the [fight] with the monster of that number if it is for one. Where a [picker] picks it from several, [picks] are what those
+     * show until then. What may turn it but once and has is among [turnedBy].
      */
     data class Roll(
         override val number: Int, override val cause: Cause, val value: Int, val fight: Int? = null, val throws: Int = 1, val picks: List<Int> = emptyList(), val picker: Seat? = null, val turnedBy: Set<Int> = emptySet(),
@@ -95,7 +95,7 @@ internal fun Table.next(): Table? {
 
     val top = stack.lastOrNull() ?: return nextPhase()
     if (top is Waiting.Step) return copy(stack = stack.dropLast(1)).run(Act.Happens(top))
-    if (top is Waiting.Roll && top.picker != null) return run(Act.PicksDie(top.picker, top))
+    if (top is Waiting.Roll && top.picker != null && top.picks.isNotEmpty()) return run(Act.PicksDie(top.picker, top))
     if (window == null) return opened(top)
     if (window.okayed.size < seats.size) return null
 

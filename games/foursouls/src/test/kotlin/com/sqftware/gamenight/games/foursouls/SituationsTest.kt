@@ -368,7 +368,7 @@ private class SituationPlayed(private val situation: JsonObject) {
 
     private fun Table.means(label: String, target: Target, question: Question? = null): Boolean = when (target) {
         is Target.OfPlayer -> label.startsWith("player ${target.seat.index + 1} ")
-        is Target.OfNumber -> label.removePrefix("-") == "${target.number}"
+        is Target.OfNumber -> label.removePrefix("-") == "${question?.dice?.getOrNull(target.number) ?: target.number}"
         is Target.OfStock -> label == "ask.deck.${target.stock.word}"
         is Target.OfCard -> label == target.copy.card.id
         is Target.OfBoth -> error("Asked one at a time")

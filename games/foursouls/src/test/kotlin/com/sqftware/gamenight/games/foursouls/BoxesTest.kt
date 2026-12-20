@@ -1,6 +1,9 @@
 package com.sqftware.gamenight.games.foursouls
 
+import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.named
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -105,5 +108,41 @@ class BoxesTest {
 
         assertEquals(setOf(You), table.winners)
         assertEquals(listOf(setOf(You), setOf(Me), setOf(Third)), checkNotNull(FourSouls.outcome(table)).places.map { it.toSet() })
+    }
+
+    @Test
+    fun guppysEyeOpensEveryHandButItsHoldersOwn() = played(players = 3, hands = listOf("bomb a_dime", "two_cents pills", "a_nickel"), items = listOf("guppys_eye")).run {
+        fun open(by: Seat) = table.seen(by).piles.filter { it.id.name == "hand" && it.id.seat != by }.associate { it.id.seat to it.pieces.map(Any?::toString) }
+
+        assertEquals(mapOf(You to listOf("2 Cents!", "Pills!"), Third to listOf("A Nickel!")), open(Me))
+        assertEquals("all see it, but nobody sees Mine", mapOf(Third to listOf("A Nickel!")), open(You))
+    }
+
+    @Test
+    fun ofTheDiceOfMutantSpiderItsPlayerTouchesTheOneThatCounts() = played(items = listOf("", "mutant_spider"), monsters = "fatty dip").run {
+        Me.does(Action.Declares(Declaration.ATTACK))
+        You.uses("mutant_spider")
+        goesOn()
+        answers("fatty")
+        goesOn()
+        attackRoll(3)
+
+        val dice = table.seen(Me).piles.filter { it.id.name.startsWith("laid out ") && it.pieces.single() is Die }
+        assertEquals("all four are there for everyone to see", dice, table.seen(You).piles.filter { it in dice })
+        assertEquals(4, dice.size)
+        assertEquals("not for Me to pick", emptyList<Action>(), table.actions(Me).filterIsInstance<Action.Answers>())
+        assertEquals("each of them, equal or not", 4, table.actions(You).filterIsInstance<Action.Answers>().map { table.moveFor(You, it) }.toSet().size)
+
+        val last = checkNotNull(table.asked).question.dice.last()
+        You.does(Action.Answers(Target.OfNumber(3)))
+        assertEquals(last, (waiting.last() as Waiting.Roll).value)
+        assertEquals("one die, that lies as it was picked", listOf(0), table.seen(Me).piles.single { it.id.name == "die" }.rolls)
+    }
+
+    @Test
+    fun aCardUsedAsAnotherSaysSo() = played(hands = listOf("questionmark_card"), items = listOf("", "mystery_sack")).run {
+        Me.plays("questionmark_card")
+
+        assertEquals("Seat 1 plays ? Card as Mystery Sack", table.told.replace(Me.named, "Seat 1"))
     }
 }
