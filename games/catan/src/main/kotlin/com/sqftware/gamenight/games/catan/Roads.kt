@@ -3,8 +3,8 @@ package com.sqftware.gamenight.games.catan
 import com.sqftware.gamenight.table.Seat
 
 /** Where [seat] may build a road: an empty side by its own building, or by its own road where no other seat has built. */
-fun CatanState.roadSides(seat: Seat): List<Side> = allSides.filter { side ->
-    side !in roads && side.ends.any { end -> buildings[end]?.seat == seat || !isBlocked(end, seat) && end.sides.any { roads[it] == seat } }
+fun CatanState.roadSides(seat: Seat): List<Side> = island.sides.filter { side ->
+    side !in roads && side.ends.any { end -> buildings[end]?.seat == seat || !isBlocked(end, seat) && island.sidesAt(end).any { roads[it] == seat } }
 }
 
 private fun CatanState.isBlocked(corner: Corner, seat: Seat) = buildings[corner]?.let { it.seat != seat } == true
@@ -13,7 +13,7 @@ private fun CatanState.isBlocked(corner: Corner, seat: Seat) = buildings[corner]
 fun CatanState.longestRoad(seat: Seat): Int {
     val own = roads.filterValues { it == seat }.keys
 
-    fun from(corner: Corner, used: Set<Side>): Int = corner.sides.filter { it in own && it !in used }.maxOfOrNull { side ->
+    fun from(corner: Corner, used: Set<Side>): Int = island.sidesAt(corner).filter { it in own && it !in used }.maxOfOrNull { side ->
         val next = side.other(corner)
 
         1 + if (isBlocked(next, seat)) 0 else from(next, used + side)

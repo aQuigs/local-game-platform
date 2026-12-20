@@ -5,12 +5,12 @@ import com.sqftware.gamenight.games.catan.Resource.GRAIN
 import com.sqftware.gamenight.games.catan.Resource.LUMBER
 import com.sqftware.gamenight.games.catan.Resource.ORE
 import com.sqftware.gamenight.games.catan.Resource.WOOL
-import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.after
+import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.with
 import com.sqftware.gamenight.table.without
@@ -58,25 +58,29 @@ enum class Build(val title: String, val cost: List<Resource>, val points: String
     DEVELOPMENT("Development card", listOf(WOOL, GRAIN, ORE), "? points"),
 }
 
-data class Building(val seat: Seat, val isCity: Boolean = false)
+/** Of a [seat], or of the color that sits out a first game for 5 players. */
+data class Building(val seat: Seat?, val isCity: Boolean = false)
 
-/** Of each resource. */
-const val CARDS = 19
 const val WINNING = 10
 
 val POINT_CARDS = setOf(Print.LIBRARY, Print.MARKET, Print.CHAPEL, Print.GREAT_HALL, Print.UNIVERSITY)
 
-val DEVELOPMENT_CARDS = List(14) { Print.KNIGHT } + listOf(Print.ROAD_BUILDING, Print.YEAR_OF_PLENTY, Print.MONOPOLY).flatMap { listOf(it, it) } + POINT_CARDS
-
-/** The colors of the pieces of each seat in turn: three players leave out red. */
-internal val COLORS = listOf(Dye.RED, Dye.BLUE, Dye.WHITE, Dye.ORANGE)
+/** The colors of the seats in turn, of which fewer players leave out the first: brown and green come with the extension, and three leave out red. */
+internal val COLORS = listOf(Color.BROWN, Color.GREEN, Color.RED, Color.BLUE, Color.WHITE, Color.ORANGE)
 
 data class CatanState(
     val island: Island,
+    /** The color of each seat's pieces. */
+    val colors: List<Color>,
     val isFriendly: Boolean,
+    /** Whether, with 5 or 6 players, everyone builds after each turn, rather than one of them trading with the bank and building. */
+    val allBuild: Boolean,
     /** Feeds each roll and theft, and moves on with every use. */
     val seed: Long,
+    /** Who moves, which may be in the turn of the [roller]. */
     val turn: Seat,
+    /** The seat in whose turn the mover has a part, if this is not its own. */
+    val partIn: Seat? = null,
     val phase: Phase,
     val robber: Hex,
     /** The resource cards of each seat, in order, and those it has set out to trade or give back. */
@@ -101,7 +105,18 @@ data class CatanState(
 ) {
     val seats get() = seats(hands.size)
 
-    fun color(seat: Seat) = COLORS.takeLast(hands.size)[seat.index]
+    val box get() = Box.of(hands.size)
+
+    fun color(seat: Seat?) = seat?.let { colors[it.index] } ?: (COLORS - colors).single()
+
+    /** Whose turn it is, though another may move in it. */
+    val roller get() = partIn ?: turn
+
+    /** Whether everyone's first settlements are there, and turns have begun. */
+    val isSetUp get() = phase !is Phase.Opening && phase !is Phase.Placing
+
+    /** Whether the mover may do no more than build, and cannot win, as it is not its turn. */
+    val onlyBuilds get() = partIn != null && allBuild
 
     fun hand(seat: Seat) = hands[seat.index]
 
@@ -110,14 +125,14 @@ data class CatanState(
     fun heldBy(seat: Seat) = held[seat.index]
 
     /** What the bank has left of [resource]: all that no seat holds or has set out. */
-    fun bank(resource: Resource) = CARDS - hands.sumOf { it.count(resource::equals) } - setOut.sumOf { it.count(resource::equals) }
+    fun bank(resource: Resource) = box.cards - hands.sumOf { it.count(resource::equals) } - setOut.sumOf { it.count(resource::equals) }
 
     fun publicPoints(seat: Seat) = buildings.values.sumOf { if (it.seat != seat) 0 else if (it.isCity) 2 else 1 } + 2 * listOf(longest, largest).count { it == seat }
 
     fun points(seat: Seat) = publicPoints(seat) + heldBy(seat).count { it in POINT_CARDS }
 
-    /** Whoever has 10 points on their own turn, which a seat that reached them on another's has once its own comes. */
-    val winner: Seat? get() = turn.takeIf { points(it) >= WINNING }
+    /** Whoever has 10 points on their own turn, which a seat that reached them on another's has once its own comes, and of two who share a turn, the one who rolled. */
+    val winner: Seat? get() = if (onlyBuilds) null else listOf(roller, turn).firstOrNull { points(it) >= WINNING }
 
     /** How many of [build] [seat] has yet to put on the island, of 15 roads, 5 settlements and 4 cities, or can still buy. */
     fun left(seat: Seat, build: Build) = when (build) {
@@ -132,12 +147,29 @@ data class CatanState(
 
     fun paid(build: Build) = holding(turn, hand(turn).without(build.cost))
 
-    /** The seat whose turn is next, which wins at once if it has the points. */
-    fun turnOver() = withdrawn().copy(turn = turn.after(hands.size), phase = Phase.Playing, hasRolled = false, hasPlayed = false, bought = 0)
+    /** The seat whose turn is next, which wins at once if it has the points, or before that any that has a part in this one. */
+    fun turnOver(): CatanState {
+        val over = withdrawn().copy(phase = Phase.Playing, hasPlayed = false, bought = 0)
+
+        return follower?.let { over.copy(turn = it, partIn = roller) } ?: over.copy(turn = roller.after(hands.size), partIn = null, hasRolled = false)
+    }
+
+    /** Who plays after the roller in its turn, the third to its left, where 5 or 6 players are paired. */
+    val paired: Seat? get() = roller.after(hands.size, steps = 3).takeIf { box == Box.EXTENDED && !allBuild }
+
+    /** Who plays after the mover in the same turn: whoever the roller is paired with, or the next with the 2 cards that the least there is to build takes. */
+    private val follower: Seat? get() = if (allBuild) seats.inTurnAfter(turn).takeWhile { it != roller }.firstOrNull { hand(it).size >= 2 } else paired.takeIf { partIn == null }
+
+    /** Whether [seat], which is not to move now, next does in a turn of its own, which starts with a roll, rather than in another's. */
+    fun rollsNext(seat: Seat) = when {
+        box == Box.BASE -> true
+        allBuild -> partIn != null && seat == roller.after(hands.size)
+        else -> seat in seats.inTurnAfter(roller).takeWhile { it != paired }
+    }
 
     /** The empty corners with nothing built beside them, any of which will do for a settlement while the island is set up. */
-    val freeCorners: List<Corner> get() = allCorners.filter { corner -> corner !in buildings && corner.beside.none { it in buildings } }
+    val freeCorners: List<Corner> get() = island.corners.filter { corner -> corner !in buildings && corner.beside.none { it in buildings } }
 
     /** Where [seat] may build a settlement after that: on one of its roads. */
-    fun settlementCorners(seat: Seat) = freeCorners.filter { corner -> corner.sides.any { roads[it] == seat } }
+    fun settlementCorners(seat: Seat) = freeCorners.filter { corner -> island.sidesAt(corner).any { roads[it] == seat } }
 }

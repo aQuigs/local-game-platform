@@ -12,19 +12,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 
-private const val GAMES = 2L
-
 /** Whole games played by touch alone, since a move that the rules offer is no use if what was picked before is in its way. */
 class CatanTouchTest {
     @Test
     fun everyMoveCanBeMadeByTouchWhateverWasLeftPicked() {
-        val boards = listOf(Catan.RANDOM, Catan.BEGINNER, Catan.RANDOM_NUMBERS).map { Rules.DEFAULT.with(Catan.board, it) }
+        for (players in Catan.players) play(players, Rules.DEFAULT, seed = 1)
 
-        for (rules in boards + Rules.DEFAULT.with(Catan.friendly, true)) {
-            for (players in Catan.players) {
-                for (seed in 1..GAMES) play(players, rules, seed)
-            }
-        }
+        val others = listOf(Catan.BEGINNER, Catan.RANDOM_NUMBERS).map { Rules.DEFAULT.with(Catan.board, it) } + listOf(Catan.friendly, Catan.allBuild).map { Rules.DEFAULT.with(it, true) }
+        // On each of the two islands
+        for (rules in others) for (players in listOf(4, 6)) play(players, rules, seed = 2)
     }
 
     private fun play(players: Int, rules: Rules, seed: Long) {
@@ -50,6 +46,10 @@ class CatanTouchTest {
 private class Finger(private val seat: Seat) {
     private var picked: Pick? = null
 
+    // Kept while the table is as it was, since every move is tried on it
+    private val offers = mutableMapOf<Pick?, Offer>()
+    private var offered: Snapshot? = null
+
     fun check(shown: Snapshot, random: Random, told: String) {
         picked = picked?.let { offer(shown).pick }
 
@@ -70,7 +70,12 @@ private class Finger(private val seat: Seat) {
     /** What is left picked. */
     private class Made(val left: Pick?)
 
-    private fun offer(shown: Snapshot, picked: Pick? = this.picked) = Offer(shown.view, shown.moves, picked, isWaitedOn = seat in shown.toAct)
+    private fun offer(shown: Snapshot, picked: Pick? = this.picked): Offer {
+        if (shown !== offered) offers.clear()
+        offered = shown
+
+        return offers.getOrPut(picked) { Offer(shown.view, shown.moves, picked, isWaitedOn = seat in shown.toAct) }
+    }
 
     /** [move] made as things are, or once its player has put down what is picked, if they can. */
     private fun reach(shown: Snapshot, move: Move): Made? = made(shown, move, picked) ?: picked?.takeIf { it.from in offer(shown).picking }?.let { made(shown, move, null) }

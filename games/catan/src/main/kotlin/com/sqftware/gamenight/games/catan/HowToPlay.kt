@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.catan
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
@@ -10,9 +11,14 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.bare
+import com.sqftware.gamenight.table.later
 import com.sqftware.gamenight.table.part
+import kotlin.math.PI
+import kotlin.math.roundToInt
 
 internal fun lessons(rules: Rules): List<Lesson> = listOf(
     Lesson("Settle the island of Catan. Settlements are worth 1 point and cities 2, and the first to 10 points on their own turn wins."),
@@ -46,6 +52,18 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
     ),
     Lesson("A development card can be played on your turn, one a turn and never the turn you bought it. A knight moves the robber. Victory point cards stay hidden and count at once.", title = "Development cards"),
     Lesson("The first with a road of 5 or more in a row gets the Longest Road, and the first to play 3 knights the Largest Army, each worth 2 points until someone else has more.", title = "Longest Road and Largest Army"),
+    Lesson(
+        listOfNotNull(
+            if (rules[Catan.allBuild]) {
+                "Between turns, everyone else with at least 2 cards may build and buy development cards, in turn. They can't trade or play a card then, and nobody wins before their own turn."
+            } else {
+                "The stone with the 1 marks whoever's turn it is. The third player to their left gets the 2 and goes next, in the same turn. They don't roll, and trade only with the bank, but they can build, play a development card and even win."
+            },
+            "With 5, the color nobody plays keeps its settlements on the island, where they get nothing.".takeIf { rules[Catan.board] == Catan.BEGINNER },
+        ).joinToString(" "),
+        title = "With 5 or 6 players",
+        shows = if (rules[Catan.allBuild]) null else pairs,
+    ),
 )
 
 private const val PLACING = "Everyone then places a settlement and a road beside it, in turn and then back the other way. The second settlement earns a card of each land around it."
@@ -68,7 +86,7 @@ private val yields: Illustration get() {
 
 /** A land of this [terrain], and the cards that its number brings whoever has built at its top. */
 private fun yielding(terrain: Terrain, caption: String, isCity: Boolean = false): Scene = bareIsland.run {
-    val hex = land.first { island.terrain[it] == terrain }
+    val hex = island.land.first { island.terrain[it] == terrain }
     val built = copy(buildings = mapOf(hex.corners.first() to Building(me, isCity)))
     val cards = built.copy(dice = listOf(island.numbers.getValue(hex))).produced().hand(me).map { it.card }
     val gained = cards.mapIndexed { at, card -> PileView(PileId("gained $at"), "", PileLayout.STACK, listOf(card), bare(CARD_WIDE / 2 * at, 0, CARD_WIDE, CARD_WIDE)) }
@@ -78,7 +96,7 @@ private fun yielding(terrain: Terrain, caption: String, isCity: Boolean = false)
 
 /** Three lands that meet, with a settlement and two roads from it to where they do. */
 private val sites: Illustration get() = bareIsland.run {
-    val hexes = listOf(land[3], land[4], land[8])
+    val hexes = listOf(3, 4, 8).map(island.land.toList()::get)
     val around = hexes.flatMapTo(mutableSetOf()) { hex -> hex.corners.map(Piles::corner) + hex.sides.map(Piles::side) }
     val built = copy(buildings = mapOf(hexes[0].corners[0] to Building(me)), roads = hexes[0].sides.take(2).associateWith { me })
     val standing = hexes.map(Piles::tile) + built.buildings.keys.map(Piles::corner) + built.roads.keys.map(Piles::side)
@@ -92,6 +110,27 @@ private val sites: Illustration get() = bareIsland.run {
         "From a settlement with two roads in a row, the next road can go on from any of their ends, a settlement can go only at the far end of the second road, and a city can go only where the settlement is.",
     )
 }
+
+/** Everyone around a table, whose turns go clockwise, with the stones before the first of them and whoever that pairs them with. */
+private val pairs: Illustration get() = Illustration(
+    later { listOf(5, 6).map { Scene(Catan.start(it, Rules.DEFAULT, seed = 0).around(), "$it players") } },
+    "The player with the 2 is the third in turn after the player with the 1.",
+)
+
+/** How far the players sit from the middle of that table, in cells. */
+private const val ROUND = 30
+
+private fun CatanState.around() = TableView(
+    seats.flatMap { seat ->
+        fun place(away: Int) = Vector(0.0, away.toDouble()).spun(2 * PI * seat.index / seats.size)
+            .let { (x, y) -> PilePlace.Cell((ROUND + x).roundToInt(), (ROUND + y).roundToInt(), Shade.SPACE, TOKEN, TOKEN) }
+
+        listOfNotNull(
+            PileView(PileId("player", seat), "", PileLayout.STACK, listOf(piece(color(seat), Build.SETTLEMENT)), place(ROUND), kind = PieceKind.TOKEN),
+            stone(seat)?.let { PileView(Piles.stone(seat), "", PileLayout.STACK, listOf(it), place(ROUND / 2), kind = PieceKind.TOKEN) },
+        )
+    },
+)
 
 /** Only these [places] on the island, as a board of their own. */
 private fun CatanState.part(places: Set<PileId>): TableView {

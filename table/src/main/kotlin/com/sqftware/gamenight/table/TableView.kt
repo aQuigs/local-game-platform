@@ -196,9 +196,10 @@ enum class Shade {
 /**
  * A board with a picture printed on all of it, so many cells across and down, of which only those in use need be piles. Where that has bare table in it too,
  * it is not [isFramed]. The pieces that are moved about it are at most as wide as leaves room for so many [abreast],
- * and the chips bet on it are as wide as leaves room for so many of those.
+ * and the chips bet on it are as wide as leaves room for so many of those. A hand under one that [isSteady] keeps one height, for the board to stay where
+ * it is: it is wide enough to leave some to spare on a phone held upright, or its game's hands grow and shrink all the time.
  */
-enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean = true, val abreast: Int = 12, val chipsAbreast: Int = 17) {
+enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean = true, val abreast: Int = 12, val chipsAbreast: Int = 17, val isSteady: Boolean = columns > rows) {
     MANSION(24, 25),
     STREETS(24, 24),
     WORLD(60, 34),
@@ -272,7 +273,10 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     BALDERDASH(120, 60, isFramed = false, abreast = 8),
 
     /** The sea around an island of hexes, with its harbors printed on it, and bare table at its corners for a player's pieces, the dice and what is yet to be won, and under it for the bank and a player's cards. */
-    CATAN(188, 224, isFramed = false),
+    CATAN(188, 224, isFramed = false, isSteady = true),
+
+    /** Likewise around the larger island for 5 and 6 players. */
+    CATAN_LARGE(216, 272, isFramed = false, isSteady = true),
 
     /** Three clear shelves over one another, seen from in front and above, each with nine hollows for marbles. */
     SHELVES(200, 290, isFramed = false, abreast = 8),
