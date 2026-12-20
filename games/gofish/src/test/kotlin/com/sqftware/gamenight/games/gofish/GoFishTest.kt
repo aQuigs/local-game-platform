@@ -20,10 +20,10 @@ import org.junit.Test
 
 class GoFishContractTest : CardGameContract<GoFishState>(GoFish) {
     @Test
-    fun onlyTheSeatWhoseTurnItIsActsAndNoHandHoldsABook() = everyMatch { match, told ->
+    fun onlyTheSeatInTurnOrTheOneItAskedActsAndNoHandHoldsABook() = everyMatch { match, told ->
         if (match.onward != null) return@everyMatch
 
-        assertEquals(told, if (match.outcome == null) setOf(match.state.turn) else emptySet(), match.toAct)
+        assertEquals(told, if (match.outcome == null) setOf(match.state.ask?.of ?: match.state.turn) else emptySet(), match.toAct)
 
         for (seat in match.seats) {
             assertTrue(told, match.state.table[GoFish.hand(seat)].groupBy { it.rank }.values.none { it.size >= match.state.rules[GoFish.bookOption] })
@@ -41,7 +41,10 @@ class GoFishTest {
 
     private fun GoFishState.making(seat: Seat, move: Move) = GoFish.making(this, seat, move)
 
-    private fun GoFishState.asking(seat: Seat, other: Seat, with: String) =
+    /** As it is once [other] has answered too, which it has one way to. */
+    private fun GoFishState.asking(seat: Seat, other: Seat, with: String) = asks(seat, other, with).let { it.making(other, GoFish.legalMoves(it, other).single()) }
+
+    private fun GoFishState.asks(seat: Seat, other: Seat, with: String) =
         making(seat, Move.Play(GoFish.hand(seat), listOf(table[GoFish.hand(seat)].indexOf(card(with))), GoFish.hand(other)))
 
     private fun fish(seat: Seat) = Move.Flip(GoFish.deck, GoFish.hand(seat))
@@ -79,7 +82,21 @@ class GoFishTest {
 
         assertEquals(listOf("Pick a rank and a player", "", ""), game("7C KC", "9C", "2C", deck = "3C").asked())
         assertEquals(listOf("Pick a rank to ask for", ""), game("7C KC", "9C", deck = "3C").asked())
+        assertEquals(listOf("", ""), game("7C KC", "9C", deck = "3C").asks(a, b, with = "7C").asked())
         assertEquals(listOf("", ""), game("7C KC", "9C", deck = "3C").asking(a, b, with = "7C").asked())
+    }
+
+    @Test
+    fun anAskWaitsForTheSeatAskedToAnswer() {
+        val game = game("7C KC", "9C 7D 7H", "QC", deck = "3C")
+
+        for ((other, answer) in mapOf(b to "Give two 7s", c to "Go fish")) {
+            val asked = game.asks(a, other, with = "7C")
+
+            assertEquals(game.table, asked.table)
+            asked.assertTold("asks {${other.index}} for 7s", a)
+            assertEquals(mapOf(other to listOf(Move.Say(answer))), seats(3).associateWith { GoFish.legalMoves(asked, it) }.filterValues { it.isNotEmpty() })
+        }
     }
 
     @Test
@@ -143,7 +160,7 @@ class GoFishTest {
 
     @Test
     fun theCardsThatMakeABookAreSeenInTheHandFirst() {
-        val got = GoFish.play(game("7C 7D KC", "9C 7H 7S", deck = "3C"), a, Move.Play(GoFish.hand(a), listOf(0), GoFish.hand(b)))
+        val got = GoFish.play(game("7C 7D KC", "9C 7H 7S", deck = "3C").asks(a, b, with = "7C"), b, Move.Say("Give two 7s"))
 
         got.assertPile("7C 7D KC 7H 7S", GoFish.hand(a))
         got.assertTold("gives up two 7s", b)
