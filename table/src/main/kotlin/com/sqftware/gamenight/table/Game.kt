@@ -159,6 +159,12 @@ interface Game<S> {
      */
     fun start(players: Int, rules: Rules, seed: Long): S
 
+    /** The teams that so many [players] pick from before the deal, or null where each plays alone, or who is with whom is a secret. */
+    fun teams(players: Int, rules: Rules): Teams? = null
+
+    /** [state], just dealt, with each seat in turn on that one of its [teams]. Not needed with [teamsAcross], whose teams have nothing to tell them apart. */
+    fun teamed(state: S, teams: List<Int>): S = state
+
     /** Everything [seat] may do now. It is not asked once the game is over, nor while something is to happen by itself. */
     fun choices(state: S, seat: Seat): List<Choice<S>>
 

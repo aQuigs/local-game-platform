@@ -402,3 +402,8 @@
 148 Lesson says:String shows:Illustration?= title:String=
 148 Scene caption:String= goes:list<PileId>= isAllowed:Boolean?= next:TableView?= table:TableView takes:list<PileId>=
 148 type Illustration Lesson Scene
+149 FromGuest.picks game:String pick:Pick
+149 FromHost.seated picks:list<Int?>= teams:Teams?=
+149 Pick sitsOut:Boolean= team:Int?=
+149 Teams across:Boolean= most:Int names:list<String>
+149 type FromGuest.picks Pick Teams

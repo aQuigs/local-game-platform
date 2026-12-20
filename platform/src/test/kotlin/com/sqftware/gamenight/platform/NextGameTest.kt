@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.left
+import com.sqftware.gamenight.table.teamsAcross
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -98,24 +99,112 @@ class NextGameTest {
         seated("Cy")
         room.change(duel, Rules.DEFAULT)
 
-        room.sitOut("Bea", out = true)
+        room.pick("Bea", Pick(sitsOut = true))
         val out = bea.guest.visit.first { it.place?.sitsOut == true }.place!!
         assertEquals(listOf("Ann", "Cy"), out.players)
         assertFalse(out.isNext)
 
         room.deal()
-        room.sitOut("Cy", out = true)
+        room.pick("Cy", Pick(sitsOut = true))
         room.gather()
         room.deal()
         assertEquals(listOf("Ann", "Cy"), room.place.first().players)
 
         room.gather()
-        room.sitOut("Cy", out = true)
-        room.sitOut("Ann", out = true)
+        room.pick("Cy", Pick(sitsOut = true))
+        room.pick("Ann", Pick(sitsOut = true))
         assertEquals(listOf("Ann"), room.place.first().players)
-        room.sitOut("Bea", out = false)
+        room.pick("Bea", Pick(sitsOut = false))
         assertEquals(listOf("Ann", "Bea"), room.place.first().players)
         assertEquals(Seat(1), bea.guest.visit.first { it.place?.seat != null }.place?.seat)
+    }
+
+    /** Four play in pairs across from each other, as [paired] tells, and three play alone. */
+    private inner class Pairs(override val name: String = "Pairs") : Game<Countdown.State> by Countdown {
+        val paired = mutableListOf<List<Int>>()
+
+        override val players = 3..4
+
+        override fun teams(players: Int, rules: Rules) = if (players == 4) teamsAcross(2, each = 2) else null
+
+        override fun teamed(state: Countdown.State, teams: List<Int>) = state.also { paired += teams }
+    }
+
+    @Test
+    fun whoeverPicksATeamIsDealtInAcrossFromTheirPartnerAndTheRestFillTheOther() = runTest {
+        val pairs = Pairs()
+        val bea = seated("Bea")
+        seated("Cy")
+        seated("Dee")
+        room.change(pairs, Rules.DEFAULT)
+        assertEquals(pairs.teams(4, Rules.DEFAULT), bea.guest.visit.first { it.place?.game == "Pairs" }.place?.teams)
+
+        room.pick("Ann", Pick(team = 1))
+        bea.guest.pick("Pairs", Pick(team = 1))
+        assertEquals(listOf(1, 1, null, null), bea.guest.visit.first { it.place?.picks?.filterNotNull()?.size == 2 }.place?.picks)
+
+        assertTrue(room.deal())
+        val place = room.place.first()
+        assertEquals(listOf("Ann", "Bea"), listOf(place.players[0], place.players[2]))
+        assertEquals(Seat(2), bea.guest.visit.first { it.place?.match != null }.place?.seat)
+        room.hostLink()
+        assertEquals(listOf(listOf(1, 0, 1, 0)), pairs.paired)
+    }
+
+    @Test
+    fun noGameIsDealtWhileMorePickATeamThanMayBeOnIt() = runTest {
+        for (name in listOf("Bea", "Cy", "Dee")) seated(name)
+        room.change(Pairs(), Rules.DEFAULT)
+        for (name in listOf("Ann", "Bea", "Cy")) room.pick(name, Pick(team = 0))
+
+        assertFalse(room.deal())
+        assertEquals("Team 1", room.place.first().overfull)
+
+        room.pick("Cy", Pick())
+        assertTrue(room.deal())
+    }
+
+    @Test
+    fun aGuestWhoSitsOutAGameWithTeamsMakesRoomAndPicksOneToComeBack() = runTest {
+        val bea = seated("Bea")
+        for (name in listOf("Cy", "Dee", "Eve")) seated(name)
+        room.change(Pairs(), Rules.DEFAULT)
+
+        bea.guest.pick("Pairs", Pick(sitsOut = true))
+        bea.guest.visit.first { it.place?.sitsOut == true }
+        assertEquals(listOf("Ann", "Cy", "Dee", "Eve"), room.place.first().players)
+
+        room.pick("Eve", Pick(sitsOut = true))
+        bea.guest.visit.first { it.place?.teams == null }
+        bea.guest.pick("Pairs", Pick(team = 1))
+        bea.guest.visit.first { it.place?.seat != null }
+        assertEquals(listOf("Ann", "Cy", "Dee", "Bea") to listOf(null, null, null, 1), room.place.first().run { players to picks })
+    }
+
+    @Test
+    fun picksLastFromGameToGameButNotForAnother() = runTest {
+        for (name in listOf("Bea", "Cy", "Dee")) seated(name)
+        room.change(Pairs(), Rules.DEFAULT)
+        room.pick("Bea", Pick(team = 0))
+        room.deal()
+        room.gather()
+        assertEquals(0, room.place.first().run { picks[players.indexOf("Bea")] })
+
+        room.change(Pairs("Other pairs"), Rules.DEFAULT)
+        assertEquals(List(4) { null }, room.place.first().picks)
+    }
+
+    @Test
+    fun aPickForAGameNoLongerOnTheTableChangesNothing() = runTest {
+        val bea = seated("Bea")
+        for (name in listOf("Cy", "Dee")) seated(name)
+        room.change(Pairs(), Rules.DEFAULT)
+
+        bea.guest.pick("Countdown", Pick(sitsOut = true))
+        bea.guest.pick("Pairs", Pick(team = 1))
+        bea.guest.visit.first { it.place?.picks?.contains(1) == true }
+
+        assertEquals("or she would be back in the last seat", listOf("Ann", "Bea", "Cy", "Dee"), room.place.first().players)
     }
 
     @Test
@@ -126,7 +215,7 @@ class NextGameTest {
         room.gather()
         seated("Cy")
 
-        room.sitOut("Bea", out = true)
+        room.pick("Bea", Pick(sitsOut = true))
         room.deal()
 
         assertEquals(listOf("Ann", "Bea"), room.place.first().standings.map { it.player }.sorted())
@@ -136,7 +225,7 @@ class NextGameTest {
     fun everyoneWhoSatOutIsBackInOnceTheGameChangesButNotForItsHouseRules() = runTest {
         seated("Bea")
         seated("Cy")
-        room.sitOut("Bea", out = true)
+        room.pick("Bea", Pick(sitsOut = true))
 
         room.change(Countdown, Rules.DEFAULT.with(Countdown.startOption, 21))
         assertEquals(setOf("Bea"), room.place.first().out)

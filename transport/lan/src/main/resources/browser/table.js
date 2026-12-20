@@ -174,7 +174,7 @@ const isSet = (pile) => pile.layout === 'JOINED' && pile.id.seat === undefined;
 /** Whether reading how to play is a move among these, as in Mao. */
 export const paysToRead = (moves) => moves.some(({ type, feature }) => type === 'use' && feature === 'GUIDE');
 
-/** Whether this browser watches because the host has it sit out, as the app's `Place.sitsOut` has it. */
+/** Whether this browser watches because its player sits out, as the app's `Place.sitsOut` has it. */
 export const sitsOut = (place) => place.watching != null && (place.out ?? []).includes(me(place));
 
 /** What one who watches is told of the next game, as the app works it out from `Place.sitsOut` and `Place.isNext`. */

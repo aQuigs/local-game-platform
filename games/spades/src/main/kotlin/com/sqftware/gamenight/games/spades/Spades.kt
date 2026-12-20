@@ -37,6 +37,7 @@ import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
+import com.sqftware.gamenight.table.teamsAcross
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.tieAt
 import com.sqftware.gamenight.table.together
@@ -70,6 +71,9 @@ object Spades : CardGame<SpadesState> {
     override val inPlay = MidGame(27)
     override val hasHands = true
     override val isSortedBySuit = true
+
+    override fun teams(players: Int, rules: Rules) = teamsAcross(2, each = 2)
+
     override fun teams(state: SpadesState) = partners
 
     private const val HAND = 13
@@ -96,7 +100,7 @@ object Spades : CardGame<SpadesState> {
         if (rules[jokersOption]) standardDeck() - listOf(Suit.CLUBS, Suit.DIAMONDS).map { Card(Rank.TWO, it) }.toSet() + twoJokers else standardDeck()
 
     override fun howToPlay(rules: Rules) = paragraphs(
-        "Two against two: the first and third players to join are partners, and so are the second and fourth.",
+        "Two against two, with partners across from each other.",
         "First, everyone bids how many tricks they think they'll take. Your side needs to take what the two of you bid, added together.",
         "Each trick, everyone plays one card. Play the suit that was led if you have it, or any card if you don't. " +
             "The highest spade wins the trick, or if there is none, the highest card of the suit led. Aces are high. The winner leads the next trick.",

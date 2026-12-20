@@ -40,6 +40,7 @@ import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
+import com.sqftware.gamenight.table.teamsAcross
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
@@ -145,6 +146,8 @@ object Cribbage : CardGame<CribbageState> {
     }
 
     override fun table(state: CribbageState) = state.table
+
+    override fun teams(players: Int, rules: Rules) = if (players == 4) teamsAcross(2, each = 2) else null
 
     override fun teams(state: CribbageState) = state.pegs.keys.filter { it.size > 1 }
 

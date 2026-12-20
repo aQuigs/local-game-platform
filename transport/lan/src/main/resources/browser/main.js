@@ -243,6 +243,8 @@ const act = {
 
     vote: (game, isFor) => line.vote(game, isFor),
 
+    pick: (game, pick) => line.pick(game, pick),
+
     list(change) {
         browsing = { ...browsing, ...change };
         show();

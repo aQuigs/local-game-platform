@@ -305,6 +305,11 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
         outbox.trySend(FromGuest.Vote(game, isFor).written())
     }
 
+    /** Asks to be what they [pick] in this [game], if it is still on the table. */
+    fun pick(game: String, pick: Pick) {
+        outbox.trySend(FromGuest.Picks(game, pick).written())
+    }
+
     private suspend fun untilParted(key: String?, visit: suspend () -> Unit) {
         try {
             visit()
@@ -363,6 +368,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
                 val place = Place(
                     message.game.shown(LONGEST_GAME_NAME), players, seat, listOfNotNull(link), message.away, message.guide.shown(), message.standings.shown(), match, message.look, message.ballot?.shown(), message.goal,
                     message.watchers.map { it.shown() }, message.free, watching, out = message.out.map { it.shown() }.toSet(),
+                    teams = message.teams?.run { copy(names = names.map { it.shown() }) }, picks = message.picks,
                 )
                 standing.value = Visit(place, message.key)
                 message.moved?.let { moved.value = it }

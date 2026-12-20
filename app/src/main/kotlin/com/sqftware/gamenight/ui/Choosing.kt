@@ -68,32 +68,37 @@ fun SwitchRow(label: String, on: Boolean, tag: String, enabled: Boolean = true, 
 private fun Modifier.switching(on: Boolean, tag: String, enabled: Boolean = true, onSwitch: (Boolean) -> Unit) =
     heightIn(min = 48.dp).testTag(tag).toggleable(on, enabled, Role.Switch, onValueChange = onSwitch)
 
-/** One of a few [choices] to pick from a menu, which shows beside its [label] the one [chosen]. One that [isGray] can still be touched, to be told why. */
+/** A [ChoiceMenu] beside its [label]. */
 @Composable
 fun <T> MenuRow(label: String, tag: String, choices: List<T>, chosen: T, title: (T) -> String, enabled: Boolean = true, isGray: (T) -> Boolean = { false }, onChoose: (T) -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f).alpha(if (enabled) 1f else GRAY), style = MaterialTheme.typography.titleMedium)
+        ChoiceMenu(tag, choices, chosen, title, enabled, isGray, onChoose)
+    }
+}
+
+/** One of a few [choices] to pick from a menu, which shows the one [chosen]. One that [isGray] can still be touched, to be told why. */
+@Composable
+fun <T> ChoiceMenu(tag: String, choices: List<T>, chosen: T, title: (T) -> String, enabled: Boolean = true, isGray: (T) -> Boolean = { false }, onChoose: (T) -> Unit) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
     val gray = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.onSurface.copy(alpha = GRAY))
 
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f).alpha(if (enabled) 1f else GRAY), style = MaterialTheme.typography.titleMedium)
-
-        Box {
-            TextButton(onClick = { isOpen = true }, Modifier.testTag(tag), enabled = enabled) {
-                Text(title(chosen))
-                ExposedDropdownMenuDefaults.TrailingIcon(expanded = isOpen)
-            }
-            DropdownMenu(isOpen, onDismissRequest = { isOpen = false }) {
-                for (choice in choices) {
-                    DropdownMenuItem(
-                        text = { Text(title(choice)) },
-                        onClick = {
-                            isOpen = false
-                            onChoose(choice)
-                        },
-                        Modifier.testTag("$tag:$choice"),
-                        colors = if (isGray(choice)) gray else MenuDefaults.itemColors(),
-                    )
-                }
+    Box {
+        TextButton(onClick = { isOpen = true }, Modifier.testTag(tag), enabled = enabled) {
+            Text(title(chosen))
+            ExposedDropdownMenuDefaults.TrailingIcon(expanded = isOpen)
+        }
+        DropdownMenu(isOpen, onDismissRequest = { isOpen = false }) {
+            for (choice in choices) {
+                DropdownMenuItem(
+                    text = { Text(title(choice)) },
+                    onClick = {
+                        isOpen = false
+                        onChoose(choice)
+                    },
+                    Modifier.testTag("$tag:$choice"),
+                    colors = if (isGray(choice)) gray else MenuDefaults.itemColors(),
+                )
             }
         }
     }
