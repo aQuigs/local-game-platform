@@ -1213,6 +1213,8 @@ div.cell.fan { pointer-events: none; }
     &:has(.chutes, .candyland) { --rest: 282px; }
     &:has(.catan, .catan_large, [class*=' sea_']) {
         --rest: calc(104px + 33dvh);
+        /* However many cards anyone has, the page never slides sideways */
+        overflow-x: clip;
 
         /* Who is to do what has a line of its own over the buttons, which keep to one */
         .controls { flex-wrap: wrap; row-gap: 2px; }
@@ -1222,6 +1224,9 @@ div.cell.fan { pointer-events: none; }
         /* What another seat sets out lies beside the rest, for the board to stay where it is as trades come and go */
         .far > .seat { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, auto)); justify-content: center; column-gap: 6px; }
         .far > .seat > .name { grid-column: 1 / -1; }
+        .far .row .slot:last-child { flex: none; }
+        /* Smaller on a phone where there is more for a seat to win */
+        @media (orientation: portrait) { .far.far:has(.pile + .pile + .pile):not(:has(> :nth-child(4))) .group.group:not(.middle) { gap: 8px; --card: clamp(20px, 3.2dvh, 32px); } }
         /* Smaller while each rolls for who starts, for its dice to lie beside its hand */
         .far.far .group.group:has(> .dice), .far.far .group > .dice.row { --card: clamp(14px, 2.6dvh, 26px); }
         .far.far .group > :is(.dice, .stack) { flex: none; }
@@ -1248,6 +1253,7 @@ div.cell.fan { pointer-events: none; }
             .spread { grid-area: 2 / 1 / auto / -1; }
             :is(.dice, .stack) { grid-area: 2 / 1; justify-self: auto; }
             :is(.dice, .stack) ~ .spread { grid-column-start: 2; }
+            .slot:not(:last-child) { min-width: 0; }
         }
         @media (orientation: landscape) {
             --rest: 84px;

@@ -59,16 +59,17 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
     fun pips(pile: PileId) = island.corners.first { Piles.corner(it) == pile }.hexes.sumOf { hex -> island.numbers[hex]?.let { 6 - abs(7 - it) } ?: 0 }
     fun best(those: List<Move.Play>) = those.maxBy { pips(it.to) * 10 + random.nextInt(10) }
     fun isCoast(pile: PileId) = island.corners.first { Piles.corner(it) == pile }.let(island::sidesAt).any(island.seaways::contains)
-    val aimed = (phase as? Phase.Placing)?.aimed
     val routes = builds(Build.ROAD) + builds(Build.SHIP)
     val sails = plays.filter { it.from.name.startsWith("ship") }
     val cards = plays.filter { it.from == Piles.held(seat) }
     val roll = moves.firstOrNull { it is Move.Roll }
     val buy = Move.Flip(Piles.deck, Piles.held(seat))
+    val wonder = moves.firstOrNull { it is Move.Play && it.to.name.startsWith("builder") || it is Move.Flip && it.from.name.startsWith("wonder") }
 
     return when {
         phase is Phase.Discarding -> plays.single().let { it.copy(positions = it.positions.shuffled(random).take(it.most!!).sorted()) }
         aimed != null -> plays.first { it.to == aimed }
+        wonder != null -> wonder
         builds(Build.CITY).isNotEmpty() -> best(builds(Build.CITY))
         builds(Build.SETTLEMENT).isNotEmpty() -> best(builds(Build.SETTLEMENT).run { if (random.nextBoolean()) filter { isCoast(it.to) }.ifEmpty { this } else this })
         phase == Phase.Robbing -> plays.maxBy { play -> hexAt(play.to).corners.sumOf { buildings[it]?.let { building -> if (building.seat == seat) -5 else 1 } ?: 0 } * 10 + random.nextInt(10) + if (play.from == Piles.number(robber)) 0 else 5 }
@@ -82,14 +83,14 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
     }
 }
 
-/** Where [seat] could settle in an area it has yet to. */
+/** Where [seat] could settle in an area it has yet to, or come to by ship where nobody settles. */
 private fun CatanState.abroad(seat: Seat): List<Corner> {
     val areas = island.areas.filter { area -> buildings.none { (at, building) -> building.seat == seat && at.hexes.any(area::contains) } }
 
     return if (areas.isEmpty()) emptyList() else freeCorners.filter { corner -> areas.any { area -> corner.hexes.any(area::contains) } }
 }
 
-/** The ship that ends nearest a corner abroad that [seat] could settle, or the road or ship nearest any, or now and then one at random. */
+/** The ship that ends nearest a corner abroad for [seat], or the road or ship nearest any, or now and then one at random. */
 private fun CatanState.toward(routes: List<Move.Play>, seat: Seat, random: Random): Move {
     val abroad = abroad(seat)
     val goals = abroad.ifEmpty { freeCorners }
@@ -110,8 +111,9 @@ private fun CatanState.trading(seat: Seat, moves: List<Move>, random: Random): M
         else -> scenario.routes.filter { left(seat, it) > 0 }.randomOrNull(random) ?: Build.ROAD
     }
     val all = hand(seat) + given
-    val missing = target.cost.without(all)
-    val spare = all.without(target.cost)
+    val cost = (own as? Wonders)?.of(seat)?.wonder?.cost ?: target.cost
+    val missing = cost.without(all)
+    val spare = all.without(cost)
     val tradable = Resource.entries.firstOrNull { resource -> spare.count(resource::equals) >= ratio(seat, resource) }
     fun setOut(positions: List<Int>) = moves.filterIsInstance<Move.Play>().first { it.to == Piles.setOut(seat) }.copy(positions = positions)
 

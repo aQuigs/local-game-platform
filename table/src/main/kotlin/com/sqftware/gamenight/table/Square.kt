@@ -47,7 +47,7 @@ class SquareBoard(private val columns: Int, private val rows: Int = columns) {
 }
 
 /** This and all that can be reached from it, one after another, by way of what lies [beside] each. */
-internal fun <T> T.reached(beside: (T) -> List<T>): Set<T> {
+fun <T> T.reached(beside: (T) -> List<T>): Set<T> {
     val found = linkedSetOf(this)
     val next = ArrayDeque(found)
 

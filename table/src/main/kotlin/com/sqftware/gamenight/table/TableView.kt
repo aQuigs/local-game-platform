@@ -285,6 +285,10 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     SEA_10(254, 300, isFramed = false, isSteady = true),
     SEA_11(254, 328, isFramed = false, isSteady = true),
 
+    /** The same with a row of cards on the table over them. */
+    SEA_9_CARDS(254, 344, isFramed = false, isSteady = true),
+    SEA_11_CARDS(254, 386, isFramed = false, isSteady = true),
+
     /** Three clear shelves over one another, seen from in front and above, each with nine hollows for marbles. */
     SHELVES(200, 290, isFramed = false, abreast = 8),
 

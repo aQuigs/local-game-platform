@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
@@ -46,11 +47,12 @@ internal fun Catan.lessons(rules: Rules): List<Lesson> = listOf(
 /** Likewise across the sea. */
 internal fun Seafarers.lessons(rules: Rules): List<Lesson> {
     val voyage = scenario(rules)
+    val hasPirate = voyage.waters(players.first).hasPirate
 
     return listOf(
         aim("Settle Catan and the islands around it, by road and by ship.", voyage),
-        Lesson(voyage.about, title = voyage.title, shows = exploring.takeIf { voyage == Scenario.FOG }),
-        Lesson("${voyage.random?.takeIf { rules[varied] } ?: voyage.laid} ${placing("a road or a ship")}", title = SETTING_UP),
+        Lesson(voyage.about, title = voyage.title, shows = voyage.picture),
+        Lesson("${voyage.random?.takeIf { rules[varied] } ?: voyage.laid} ${placing("a road or a ship", voyage.settlements)}", title = SETTING_UP),
         yielded(bareSea()),
         TRADING,
         building(),
@@ -60,20 +62,37 @@ internal fun Seafarers.lessons(rules: Rules): List<Lesson> {
             title = "Ships",
             shows = crossing,
         ),
-        Lesson(
-            "$SEVEN Then the roller moves the robber or the pirate. The robber goes to another land, which yields nothing while it is there, and takes a card at random from someone with a building beside it. " +
-                "The pirate goes to another part of the sea and takes one from someone with a ship beside it. No ship is built or moved beside the pirate.${friendliness(rules, "Neither ever goes")}",
-            title = "The robber and the pirate",
-        ),
-        Lesson("$DEVELOPMENT A knight moves the robber or the pirate, and Road Building builds roads or ships. Victory point cards stay hidden and count at once.", title = "Development cards"),
-        Lesson("The first with a route of 5 or more roads and ships in a row gets the Longest Road, $LARGEST", title = AWARDS),
+        if (hasPirate) {
+            Lesson(
+                "$SEVEN Then the roller moves the robber or the pirate. $ROBBER The pirate goes to another part of the sea and takes one from someone with a ship beside it. No ship is built or moved beside the pirate." +
+                    friendliness(rules, "Neither ever goes"),
+                title = "The robber and the pirate",
+            )
+        } else {
+            Lesson("$SEVEN Then the roller moves the robber. $ROBBER There is no pirate.${friendliness(rules)}", title = "The robber")
+        },
+        Lesson("$DEVELOPMENT A knight moves the robber${if (hasPirate) " or the pirate" else ""}, and Road Building builds roads or ships. Victory point cards stay hidden and count at once.", title = "Development cards"),
+        if (Print.LONGEST_ROAD in voyage.awards) {
+            Lesson("The first with a route of 5 or more roads and ships in a row gets the Longest Road, $LARGEST", title = AWARDS)
+        } else {
+            Lesson("The first to play 3 knights gets the Largest Army, worth 2 points until someone else has more. There is no Longest Road.", title = "Largest Army")
+        },
         paired(rules, build = "build, move a ship"),
     )
+}
+
+private val Scenario.picture: Illustration? get() = when (this) {
+    Scenario.FOG -> exploring
+    Scenario.TRIBE -> gifts
+    Scenario.CLOTH -> weaving
+    Scenario.WONDERS -> wonders
+    else -> null
 }
 
 private const val SETTING_UP = "Setting up"
 private const val AWARDS = "Longest Road and Largest Army"
 private const val SEVEN = "On a 7, anyone with more than 7 cards gives back half."
+private const val ROBBER = "The robber goes to another land, which yields nothing while it is there, and takes a card at random from someone with a building beside it."
 private const val DEVELOPMENT = "A development card can be played on your turn, one a turn and never the turn you bought it."
 private const val LARGEST = "and the first to play 3 knights the Largest Army, each worth 2 points until someone else has more."
 
@@ -83,9 +102,13 @@ private val TRADING = Lesson(
     title = "Trading",
 )
 
-private fun aim(what: String, scenario: Scenario) = Lesson("$what Settlements are worth 1 point and cities 2, and the first to ${scenario.winning} points on their own turn wins.")
+private fun aim(what: String, scenario: Scenario) = Lesson("$what Settlements are worth 1 point and cities 2. ${scenario.goal}")
 
-private fun placing(route: String) = "Everyone then places a settlement and $route beside it, in turn and then back the other way. The second settlement earns a card of each land around it."
+private fun placing(route: String, settlements: Int = 2): String {
+    val (order, last) = if (settlements == 2) "in turn and then back the other way" to "second" else "in turn, then back the other way, and then in turn once more" to "third"
+
+    return "Everyone then places a settlement and $route beside it, $order. The $last settlement earns a card of each land around it."
+}
 
 private fun yielded(map: CatanState) = Lesson(
     "Start your turn by rolling the dice. Every land with the number rolled gives a card to each settlement at its corners, and two cards to each city, whoever's turn it is.",
@@ -196,11 +219,49 @@ private val CatanState.finding: Scene get() {
     val (way, home) = island.seaways.firstNotNullOf { side ->
         side.ends.firstOrNull { it.hexes.any(island.land::contains) && side.other(it).hexes.count(island.fog::contains) == 1 }?.let { side to it }
     }
-    val settled = copy(island = island.copy(hidden = listOf(Terrain.MOUNTAINS to 9)), buildings = mapOf(home to Building(me)))
-    val shown = (way.around.map(Piles::tile) + way.around.map(Piles::number) + Piles.corner(home) + Piles.ship(way)).toSet()
 
-    return Scene(settled.part(shown), goes = setOf(Piles.ship(way)), next = settled.withRoute(way, Build.SHIP).part(shown))
+    return copy(island = island.copy(hidden = listOf(Terrain.MOUNTAINS to 9))).arriving(way, home)
 }
+
+/** A settlement at [home] with the lands around the [way] from it, and [more], before a ship goes there and after. */
+private fun CatanState.arriving(way: Side, home: Corner, vararg more: PileId): Scene {
+    val settled = copy(buildings = mapOf(home to Building(me)))
+    val shown = (way.around.map(Piles::tile) + way.around.map(Piles::number) + Piles.corner(home) + Piles.ship(way) + more).toSet()
+
+    return Scene(settled.part(shown), goes = setOf(Piles.ship(way)), next = settled.withRoute(way, Build.SHIP).run { own.reached(this, settled) }.part(shown))
+}
+
+private val gifts: Illustration get() = Illustration(
+    later { listOf(bareSea(Scenario.TRIBE).gifts) },
+    "Around a small island lie a token worth a point, a development card and a harbor. A ship beside the card can go on to it.",
+)
+
+/** The corner of the map where one of each kind of gift lies around a hex, with a ship that has come to it. */
+private val CatanState.gifts: Scene get() {
+    val hex = island.terrain.keys.first()
+    val card = (own as Tribe).cards.keys.single { it in hex.sides }
+    val way = card.ends.flatMap(island::sidesAt).first { it != card && it !in hex.sides }
+    val shown = (hex.beside.filter(island.terrain::contains) + hex).map(Piles::tile) + hex.sides.flatMap { listOf(Piles.gift(it), Piles.harbor(it)) } + Piles.ship(way) + Piles.ship(card)
+
+    return Scene(copy(routes = mapOf(way to Laid(me, Build.SHIP))).part(shown.toSet()), goes = setOf(Piles.ship(card)))
+}
+
+private val weaving: Illustration get() = Illustration(
+    later { listOf(bareSea(Scenario.CLOTH).weaving) },
+    "A ship joins a settlement to a village across the water, and one of the village's 5 cloth goes to its player.",
+)
+
+/** A settlement a ship away from a village, before that ship goes there and after. */
+private val CatanState.weaving: Scene get() {
+    val (way, village) = (own as Cloth).villages.keys.firstNotNullOf { village -> island.sidesAt(village).firstOrNull { it.other(village) in startCorners }?.let { it to village } }
+
+    return arriving(way, way.other(village), Piles.village(village), Piles.cloth(village))
+}
+
+private val wonders: Illustration get() = Illustration(
+    later { Wonder.entries.map { Scene(TableView(listOf(PileView(PileId("card"), "", PileLayout.STACK, listOf(card(it)), bare(0, 0, 40, 62), kind = PieceKind.SECTION)))) } },
+    Wonder.entries.joinToString(". ", postfix = ".") { wonder -> "The ${wonder.title} takes ${wonder.needs}, and ${wonder.cost.joinToString { it.word.lowercase() }} for each of its 4 levels" },
+)
 
 /** Everyone around a table, whose turns go clockwise, with the stones before the first of them and whoever that pairs them with. */
 private val pairs: Illustration get() = Illustration(

@@ -18,7 +18,6 @@ import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
-import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -78,7 +77,7 @@ abstract class Settling : Game<CatanState> {
 
     /** The roll that starts its next turn, for a seat that owes nothing now, not even an answer, and has no part in another's before that. */
     override fun premoves(state: CatanState, seat: Seat): List<Premove> = with(state) {
-        val waits = winner == null && seat != turn && rollsNext(seat) && seat != trade.putTo && isSetUp && seat !in owing
+        val waits = !isOver && seat != turn && rollsNext(seat) && seat != trade.putTo && isSetUp && seat !in owing
 
         if (waits) listOf(Premove(Move.Roll(Piles.dice))) else emptyList()
     }
@@ -89,9 +88,9 @@ abstract class Settling : Game<CatanState> {
     /** The dice once they lie still, who starts, and the discards once all are given back. */
     override fun onward(state: CatanState): CatanState? = with(state) {
         when {
-            winner != null -> null
+            isOver -> null
             phase is Phase.Opening && phase.rolling.isEmpty() -> openingDecided(phase)
-            phase == Phase.Rolled -> produced()
+            phase == Phase.Rolled -> own.rolled(this).produced()
             phase is Phase.Discarding && phase.owed.isEmpty() -> copy(setOut = setOut.map { emptyList() }).robbing()
             else -> null
         }
@@ -101,7 +100,7 @@ abstract class Settling : Game<CatanState> {
 
     override fun view(state: CatanState, seat: Seat): TableView = state.seenBy(seat)
 
-    override fun outcome(state: CatanState): Outcome? = state.winner?.let { wonBy(setOf(it), state.seats.size) }
+    override fun outcome(state: CatanState): Outcome? = state.ending?.outcome
 
     override val stats: Stats<CatanState> get() = Stats(
         sum("Resources produced") { seat -> if (before.isYielding) added { it.hand(seat).size } else 0 },
@@ -110,7 +109,7 @@ abstract class Settling : Game<CatanState> {
         count("Knights played") { seat -> after.knights[seat.index] > before.knights[seat.index] },
         atTheEnd("Longest $route") { seat -> longestRoad(seat) },
         rounds = Rounds("turn", label = "Points after each turn", points = { state -> state.seats.associate { setOf(it) to state.points(it) } }) {
-            before.isSetUp && after.roller != before.roller || starts { it.winner != null }
+            before.isSetUp && after.roller != before.roller || starts { it.isOver }
         },
     )
 }

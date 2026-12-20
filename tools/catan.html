@@ -5,7 +5,8 @@ hexes/<terrain>.png, tokens/<number>.png, robber.png, harbors/<kind>.png, pieces
 frame.png and frame-large.png, named as below. Open this from a server, with #catantiles, #catantokens, #resource, #development, #catan or
 #catan_large, and save the canvas, with a clear background, as the file of that name in app/src/main/res/drawable-nodpi.
 Those of its Seafarers come likewise from a folder of their own, with hexes/<terrain>.png, frames/frame-<7 to 11>.png, ships/<color>.png,
-harbors/parts/plate.png and chit.png, as #seafarertiles, #seafarertokens and #sea_7 to #sea_11.
+harbors/parts/plate.png, chit.png, marks/<color>.png and wonders/<wonder>.png, as #seafarertiles, #seafarertokens, #wondercards, #sea_7 to #sea_11, and
+#sea_9_cards and #sea_11_cards with room for those cards.
 Every piece is drawn as large as it is printed on the frame, at the scale the board lays out its places by.
 -->
 <meta charset="utf-8">
@@ -30,7 +31,9 @@ const FRAMES = {
 // The frames of Seafarers, around maps of so many hexes from top to bottom, whose hexes have a side at the top and are as far apart as on the others
 const SEAS = [7, 8, 9, 10, 11];
 const SHORE = 10;
-const seaBoard = (tall) => (tall > 8 ? { columns: 254, rows: BOARD.across * tall + 2 * SHORE } : { columns: 210, rows: BOARD.across * tall + 84 });
+// How many rows of table are over those that have cards there
+const CARDS = { 9: 72, 11: 58 };
+const seaBoard = (tall, over) => (tall > 8 ? { columns: 254, rows: BOARD.across * tall + 2 * SHORE + over } : { columns: 210, rows: BOARD.across * tall + 84 });
 
 const TERRAIN = ['forest', 'pasture', 'fields', 'hills', 'mountains', 'desert'];
 const NUMBERS = [2, 3, 4, 5, 6, 8, 9, 10, 11, 12];
@@ -55,7 +58,7 @@ const COLORS = ['red', 'blue', 'white', 'orange', 'green', 'brown'];
 
 // How large each is printed, in the frame's pixels: a token's width, the robber's height, a settlement's and a city's width, a road's length. The stones of
 // paired players stand beside the board, as tall as fits.
-const SIZE = { token: 92, robber: 128, settlement: 70, city: 88, road: 100, stone: 130, ship: 130, harbor: 157, chit: 85 };
+const SIZE = { token: 92, robber: 128, settlement: 70, city: 88, road: 100, stone: 130, ship: 130, harbor: 157, chit: 85, mark: 81 };
 
 // How many of the frame's pixels the picture of a token spans, and of a road, settlement or city: the board's place for one is 14 or 12 cells
 // wide, of which the app leaves 6 in 100 around it
@@ -165,11 +168,45 @@ async function tokens() {
     }
 }
 
+/** An exclamation point as the book prints one over a corner, red with a black line around it, in the square at [at]. */
+function warning(g, at) {
+    g.save();
+    g.translate((at + .5) * EACH, EACH / 2);
+    g.scale(EACH / PIECE * .85, EACH / PIECE * .85);
+    g.beginPath();
+    g.moveTo(-15, -46);
+    g.quadraticCurveTo(0, -62, 15, -46);
+    g.quadraticCurveTo(12, -10, 5, 18);
+    g.quadraticCurveTo(0, 23, -5, 18);
+    g.quadraticCurveTo(-12, -10, -15, -46);
+    g.closePath();
+    g.moveTo(13, 40);
+    g.arc(0, 40, 13, 0, 2 * Math.PI);
+    g.lineJoin = 'round';
+    g.lineWidth = 9;
+    g.strokeStyle = 'rgb(35, 31, 32)';
+    g.fillStyle = 'rgb(190, 30, 45)';
+    g.stroke();
+    g.fill();
+    g.restore();
+}
+
 async function seaTokens() {
-    const g = sheet(9 * EACH, EACH);
-    for (const [index, color] of [...COLORS, 'black'].entries()) put(g, index, await load(`${art}/ships/${color}.png`), SIZE.ship, { across: 9 });
-    put(g, 7, await load(`${art}/harbors/parts/plate.png`), SIZE.harbor, { square: HARBOR, across: 9 });
-    put(g, 8, await load(`${art}/chit.png`), SIZE.chit, { square: PIECE, across: 9 });
+    const g = sheet(12 * EACH, EACH);
+    for (const [index, color] of [...COLORS, 'black'].entries()) put(g, index, await load(`${art}/ships/${color}.png`), SIZE.ship, { across: 12 });
+    put(g, 7, await load(`${art}/harbors/parts/plate.png`), SIZE.harbor, { square: HARBOR, across: 12 });
+    put(g, 8, await load(`${art}/chit.png`), SIZE.chit, { square: PIECE, across: 12 });
+    for (const [index, color] of ['purple', 'brown'].entries()) put(g, 9 + index, await load(`${art}/marks/${color}.png`), SIZE.mark, { square: PIECE, across: 12 });
+    warning(g, 11);
+}
+
+/** The five wonders' cards, each in one of 360 by 558 pixels with round corners. */
+async function wonders() {
+    const [wide, tall] = [360, 558], g = sheet(5 * wide, tall);
+    g.beginPath();
+    for (let at = 0; at < 5; at++) g.roundRect(at * wide, 0, wide, tall, 16);
+    g.clip();
+    for (const [at, name] of ['cathedral', 'bridge', 'wall', 'monument', 'theater'].entries()) g.drawImage(await load(`${art}/wonders/${name}.png`), at * wide, 0, wide, tall);
 }
 
 /** Each card as tall as the app's, cut to its width where it is narrower or wider, as the decks of 300 by 420 pixels are. */
@@ -202,17 +239,17 @@ async function board({ file, at, columns, rows, middle, hexes }) {
     }
 }
 
-/** Likewise one of Seafarers for a map so many hexes [tall], which is nothing but sea in the middle. */
-async function sea(tall) {
-    const { columns, rows } = seaBoard(tall);
+/** Likewise one of Seafarers for a map so many hexes [tall], which is nothing but sea in the middle, with so many rows of table [over] it. */
+async function sea(tall, over = 0) {
+    const { columns, rows } = seaBoard(tall, over);
     const frame = await load(`${art}/frames/frame-${tall}.png`), g = sheet(columns * BOARD.cell, rows * BOARD.cell);
     const wide = frame.width * BOARD.down * BOARD.cell / FRAME.down;
-    g.drawImage(frame, columns * BOARD.cell / 2 - wide / 2, (SHORE + BOARD.across * tall / 2) * BOARD.cell - frame.height / 2, wide, frame.height);
+    g.drawImage(frame, columns * BOARD.cell / 2 - wide / 2, (over + SHORE + BOARD.across * tall / 2) * BOARD.cell - frame.height / 2, wide, frame.height);
 }
 
 const frame = FRAMES[location.hash];
-const seas = Object.fromEntries(SEAS.map((tall) => [`#sea_${tall}`, () => sea(tall)]));
-await { ...seas, '#catantiles': () => tiles(TERRAIN, [28, 32]), '#seafarertiles': () => tiles([...TERRAIN, 'gold', 'sea', 'fog'], [32, 28], 2, 1.05), '#catantokens': tokens, '#seafarertokens': seaTokens, '#resource': () => cards(RESOURCES), '#development': () => cards(DEVELOPMENTS) }[location.hash]?.();
+const seas = Object.fromEntries([...SEAS.map((tall) => [`#sea_${tall}`, () => sea(tall)]), ...Object.entries(CARDS).map(([tall, over]) => [`#sea_${tall}_cards`, () => sea(Number(tall), over)])]);
+await { ...seas, '#catantiles': () => tiles(TERRAIN, [28, 32]), '#seafarertiles': () => tiles([...TERRAIN, 'gold', 'sea', 'fog'], [32, 28], 2, 1.05), '#catantokens': tokens, '#seafarertokens': seaTokens, '#wondercards': wonders, '#resource': () => cards(RESOURCES), '#development': () => cards(DEVELOPMENTS) }[location.hash]?.();
 if (frame) await board(frame);
 document.body.dataset.done = 'true';
 </script>

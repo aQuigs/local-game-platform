@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.catan
 
 import com.sqftware.gamenight.table.Hex
+import com.sqftware.gamenight.table.Print
 import kotlin.random.Random
 
 private val AT_SEA = listOf(Build.SHIP, Build.ROAD, Build.SETTLEMENT, Build.CITY)
@@ -8,13 +9,14 @@ private const val RANDOM = "The islands lie as in the book, but their lands, num
 
 /**
  * What a game sets out to do, of which its book has the [number] and [title]: how many points win it, how many a seat's first settlement in each area
- * away from home earns it, what there is to know [about] that, what a seat [builds] with, in its supply in this order, and by sea, how its map is
- * [laid] out, and a [random] one, if there may be, and which maps it has for 3, 4, and 5 or 6 players, which are read only once one is played, since every
- * game is made as the app starts.
+ * away from home earns it, what there is to know [about] that, what a seat [builds] with, in its supply in this order, and by sea, how many [settlements]
+ * it starts with, which [awards] there are, the [goal] where more than points wins, how its map is [laid] out, and a [random] one, if there may be, and
+ * which maps it has for 3, 4, and 5 or 6 players, which are read only once one is played, since every game is made as the app starts.
  */
 enum class Scenario(
     val number: Int, val title: String, val winning: Int, val reward: Int = 0, val about: String = "",
-    val builds: List<Build> = listOf(Build.ROAD, Build.SETTLEMENT, Build.CITY), val laid: String = "The map is the book's, with its harbors at random.",
+    val builds: List<Build> = listOf(Build.ROAD, Build.SETTLEMENT, Build.CITY), val settlements: Int = 2,
+    val awards: List<Print> = listOf(Print.LONGEST_ROAD, Print.LARGEST_ARMY), val goal: String = "The first to $winning points on their own turn wins.", val laid: String = "The map is the book's, with its harbors at random.",
     val random: String? = "$RANDOM.", private val charts: () -> List<Waters> = { emptyList() },
 ) {
     CATAN(0, "Catan", winning = 10),
@@ -196,6 +198,123 @@ enum class Scenario(
             )
         },
     ),
+    TRIBE(
+        5, "The Forgotten Tribe", winning = 13,
+        about = "Nobody settles on the small islands, and the robber never goes there, but the tribe on them has gifts for whoever comes by ship: a point, a development card, or a harbor to place by a building of yours.",
+        builds = AT_SEA,
+        random = "The small islands are the book's, with their harbors at random. The main island's lands and numbers are at random, never a 6 or an 8 beside another, nor a good number at its narrow end.",
+        charts = {
+            val small = Chart(
+                """
+                a m s d m g
+                s s s s s s s
+                g6 f9 m11 h5 f6 m4 s p
+                s p10 h8 p4 g12 f5 p2 s s
+                f11 g9 m3 p8 h10 g3 s f
+                s s s s s s s
+                d h s h d a
+                """,
+                harbors = "0:5 3:5 20:0 37:2 45:3 48:2", pirate = 2, robber = 49, foreign = listOf(0, 1, 3, 4, 5, 20, 37, 45, 46, 48, 49, 50), abroad = Abroad.BARREN,
+                barred = listOf(18, 27, 35) to setOf(5, 6, 8, 9), begins = tribe(chits = "0:0 3:0 5:0 20:1 37:1 45:2 48:3 50:2", cards = "0:4 5:1 45:4 50:1"),
+            )
+
+            listOf(
+                small, small,
+                Chart(
+                    """
+                    d d s a a s p p
+                    s s s s s s s s s
+                    g3 h5 m11 p8 h4 f10 g4 h3 f8 m5
+                    s f11 p12 f5 g10 p5 h9 g2 p9 h10 s
+                    f6 m4 g9 h8 f11 m3 p4 g6 f3 m6
+                    s s s s s s s s s
+                    d d s m h s g a
+                    """,
+                    harbors = "1:0 3:5 6:0 7:0 57:3 58:2 61:2 63:3", pirate = 59, robber = 58, foreign = listOf(0, 1, 3, 4, 6, 7, 57, 58, 60, 61, 63, 64), abroad = Abroad.BARREN,
+                    barred = listOf(26, 36, 47) to setOf(5, 6, 8, 9), begins = tribe(chits = "0:5 1:5 3:0 4:5 6:5 58:3 60:2 61:3 63:2 64:2", cards = "0:4 4:0 7:1 57:4 60:3 64:1"),
+                ),
+            )
+        },
+    ),
+    CLOTH(
+        6, "Cloth for Catan", winning = 14,
+        about = "The villages on the small islands, where nobody settles and the robber never goes, trade cloth, and 2 cloth are worth a point. You get one as your ships first join a building of yours to a village, and one each time its number is rolled. " +
+            "The ships on the way there stay. The pirate moves only for someone who trades with a village, and takes a card or a cloth. Once only 3 villages have any cloth, whoever has the most points wins.",
+        builds = AT_SEA, settlements = 3, awards = listOf(Print.LARGEST_ARMY),
+        random = "The small islands are the book's. The lands and numbers of the two large ones are at random, never a 6 or an 8 beside another.",
+        charts = {
+            val small = Chart(
+                """
+                f4 p6 h5 p11 g8
+                g3 f12 s s f3 m9
+                g12 s s a s s s
+                s s d s s d s s
+                s s s a s s m2
+                h9 g2 s s p11 m4
+                p10 f6 m5 g10 h8
+                """,
+                harbors = "0:0 3:5 5:4 10:1 32:1 33:4 38:2 40:3 42:2", pirate = 25, robber = 11, foreign = listOf(14, 20, 23, 29), abroad = Abroad.BARREN,
+                begins = cloth(14 to (8 to 11), 20 to (9 to 10), 23 to (5 to 4), 29 to (3 to 6)),
+            )
+
+            listOf(
+                small, small,
+                Chart(
+                    """
+                    f4 p6 h5 g12 h3 p11 g8
+                    g3 f12 s s s s f3 m9
+                    g11 s s d s d s s p3
+                    s s a s s s s a s s
+                    m8 s s d s d s s m2
+                    h9 g2 s s s s p11 m4
+                    p10 f6 m5 f11 f8 g10 h6
+                    """,
+                    harbors = "0:0 3:5 5:5 7:4 14:1 42:1 43:4 50:2 52:3 53:2 56:2", pirate = 33, robber = 15, foreign = listOf(18, 20, 26, 31, 37, 39), abroad = Abroad.BARREN,
+                    begins = cloth(18 to (5 to 2), 20 to (8 to 10), 26 to (9 to 4), 31 to (5 to 4), 37 to (12 to 6), 39 to (10 to 9)),
+                ),
+            )
+        },
+    ),
+    WONDERS(
+        8, "The Wonders of Catan", winning = 10, reward = 1,
+        about = "Everyone may build one wonder. Once you have what its card asks for, play one of your ships onto the card, and that wonder is yours alone. Then tap the card to pay for a level, as many a turn as you can. " +
+            "You start on the main island, but on no corner with a mark. Your first settlement on each small island is worth 1 more point.",
+        builds = AT_SEA, goal = "Whoever finishes the 4th level of a wonder on their own turn wins, as does anyone there with 10 points and more levels than anyone else.",
+        random = "The small islands and the deserts are the book's. The rest of the main island is at random, never with a 6 or an 8 beside another or the last of the deserts.",
+        charts = {
+            val small = Chart(
+                """
+                a8 h2 s m10 s s
+                s s s f11 s d s
+                m12 g6 h11 g10 p3 f9 d s
+                s m3 g4 m6 p5 h4 d s s
+                h8 p9 s s h10 s s a6
+                s f3 s f8 g9 s f4
+                m5 s p11 p2 s g5
+                """,
+                harbors = "14:5 16:5 17:0 22:4 23:2 39:4 42:0 42:2 47:2", pirate = null, robber = 19, foreign = listOf(0, 1, 37, 44, 50), abroad = Abroad.FIXED,
+                barred = listOf(18, 26) to setOf(6, 8), begins = wonders(strait = "39:2 47:5", wasteland = "18:0 18:1 18:2 26:1 26:2", others = "39:1 39:3 47:0 47:4"),
+            )
+
+            listOf(
+                small, small,
+                Chart(
+                    """
+                    a8 s p10 s g12 s s s
+                    s s h11 s f11 s s d d
+                    s h2 p5 g6 h5 g3 p8 f11 d s
+                    s s g9 m3 f4 m6 g10 p9 h10 d s
+                    s s h8 p5 s h4 f8 m12 s s
+                    a6 s f10 m3 s m9 g4 s f4
+                    s m5 f9 s p2 p11 s a6
+                    """,
+                    harbors = "18:4 19:5 20:0 22:0 31:2 40:4 45:2 50:4 54:2 58:2 61:2", pirate = null, robber = 16, foreign = listOf(0, 48, 56, 64), abroad = Abroad.FIXED,
+                    barred = listOf(24, 35) to setOf(6, 8),
+                    begins = wonders(strait = "2:2 12:5 51:2 61:5", wasteland = "24:0 24:1 24:2 35:1 35:2", others = "2:1 2:3 12:0 12:4 51:1 51:3 61:0 61:4"),
+                ),
+            )
+        },
+    ),
     NEW_WORLD(
         9, "New World", winning = 12, reward = 1, about = "Wherever you start is home, on one island or two. Your first settlement on each other island is worth 1 more point.", builds = AT_SEA,
         laid = "The map is new each time, never with a 6 or an 8 beside another or on gold. In turn, everyone places its harbors, never right beside each other.", random = null,
@@ -215,9 +334,19 @@ enum class Scenario(
 
 /** Where a scenario is played, by so many players. */
 interface Waters {
+    val hasPirate: Boolean get() = true
+
     /** With its harbors at random, or where it [isVaried] all of it. */
     fun dealt(random: Random, isVaried: Boolean): Island
+
+    /** With what only this scenario lays out before play. */
+    fun begun(state: CatanState): CatanState = state
 }
+
+/** What becomes of the lands abroad where a map is varied: they are shuffled too, or stay as they are, in some scenarios with nobody ever settling there. */
+enum class Abroad { VARIED, FIXED, BARREN }
+
+private val POOR_NUMBERS = setOf(2, 3, 11, 12)
 
 /** What so many harbors trade: each resource, with wool twice where there are more than ten, and any for the rest. */
 private fun trades(harbors: Int): List<Resource?> = (Resource.entries + listOfNotNull(Resource.WOOL.takeIf { harbors > 10 })).let { kinds -> kinds + List(harbors - kinds.size) { null } }
@@ -243,32 +372,50 @@ class Uncharted(private val rows: List<Int>, private val hexes: String, private 
 
 /**
  * A map of the book: its hexes in rows, from the top left of the page as it lies with its right side up, each by its terrain's letter and its number, or a
- * dot where the island of the box itself goes. Each harbor is on one side of a hex, and the pirate starts on one too.
+ * dot where the island of the box itself goes. Each harbor is on one side of a hex, and the pirate starts on one, if there is one, as does the [robber], on whichever has its
+ * number where that is at random, or else on a desert or a 12.
  *
  * Settlements start on what is not [foreign], and where nothing is, anywhere. The [areas] that a first settlement earns points in are so many hexes each,
  * or if none are said, each island there is, or that deserts make of one. What is [hidden] is shuffled, lands and numbers apart. Where its numbers are
- * at random, and it [isFair], those that seldom come up keep off the forests and pastures.
+ * at random, and it [isFair], those that seldom come up keep off the forests and pastures, and in any case off some hexes the numbers [barred] there. The
+ * scenario then [begins] with whatever else it lays out.
  */
 class Chart(
-    map: String, harbors: String, private val pirate: Int, private val foreign: List<Int> = emptyList(), private val areas: List<List<Int>> = emptyList(),
-    private val hidden: String = "", private val isFair: Boolean = false,
+    map: String, harbors: String, private val pirate: Int?, private val robber: Int? = null, private val foreign: List<Int> = emptyList(), private val abroad: Abroad = Abroad.VARIED,
+    private val areas: List<List<Int>> = emptyList(), private val hidden: String = "", private val isFair: Boolean = false,
+    private val barred: Pair<List<Int>, Set<Int>> = emptyList<Int>() to emptySet(), private val begins: Chart.(CatanState) -> CatanState = { it },
 ) : Waters {
     private val rows = map.trim().lines().map { it.trim().split(' ') }
-    private val hexes = rows(rows.map { it.size })
+    internal val hexes = rows(rows.map { it.size })
     private val printed = hexes.zip(rows.flatten())
-    private val harbors = harbors.split(' ').map { it.split(':').map(String::toInt) }.map { (hex, side) -> hexes[hex].sides[side] }
+    private val harbors = sides(harbors)
     private val away = foreign.mapTo(mutableSetOf(), hexes::get)
+    private val poor = barred.first.map(hexes::get)
 
-    /** As it is printed, or where it is varied, with the lands at home and those abroad, with the sea around them, each shuffled among themselves, and then the numbers. The harbors are always shuffled. */
+    override val hasPirate get() = pirate != null
+
+    /** Each by a hex and which of its sides it is, or of its corners. */
+    internal fun sides(each: String) = at(each, Hex::sides)
+
+    internal fun corners(each: String) = at(each, Hex::corners)
+
+    private fun <T> at(each: String, parts: (Hex) -> List<T>): List<T> = each.split(' ').map { it.split(':').map(String::toInt) }.map { (hex, part) -> parts(hexes[hex])[part] }
+
+    override fun begun(state: CatanState) = begins(state)
+
+    /** As it is printed, or where it is varied, with the lands at home and those abroad, with the sea around them, each shuffled among themselves, and then the numbers, but not those abroad that stay as they are. The harbors are always shuffled. */
     override fun dealt(random: Random, isVaried: Boolean): Island {
         val rest = printed.filter { it.second != "." }.associate { (hex, it) -> hex to Terrain.of(it[0]) }
         // Both are laid out around the same middle, so its hexes are where the dots are
         val main = if (rest.size == hexes.size) null else Box.EXTENDED.layout.dealt(random, shuffled = isVaried)
         val numbers = printed.mapNotNull { (hex, it) -> it.drop(1).toIntOrNull()?.let { number -> hex to number } }.toMap()
         // The deserts that part one land from another stay where they are, as does the sea about the islands
-        val groups = listOf(rest.keys.filter { it !in away && rest.getValue(it).isLand && it !in parting(rest) }, away.toList())
-        val terrain = if (isVaried) rest + groups.flatMap { group -> group.zip(group.map(rest::getValue).shuffled(random)) } else rest
-        val laid = if (isVaried) groups.fold(emptyMap()) { laid, group -> laid + random.laid(terrain.filterKeys(group::contains), group.mapNotNull(numbers::get), isFair) } else numbers
+        val home = rest.keys.filter { it !in away && rest.getValue(it).isLand && it !in parting(rest) }
+        val groups = if (!isVaried) emptyList() else if (abroad == Abroad.VARIED) listOf(home, away.toList()) else listOf(home.filter { it in numbers })
+        val terrain = rest + groups.flatMap { group -> group.zip(group.map(rest::getValue).shuffled(random)) }
+        val laid = groups.fold(numbers - groups.flatten().toSet()) { laid, group ->
+            laid + random.laid(terrain.filterKeys(group::contains), group.mapNotNull(numbers::get)) { hex, number -> isApt(terrain.getValue(hex), number) && (hex !in poor || number !in barred.second) }
+        }
 
         val all = hexes.associateWith { terrain[it] ?: main!!.terrain.getValue(it) }
         val land = all.filterValues { it.isLand }.keys
@@ -277,11 +424,14 @@ class Chart(
             all, laid + main?.numbers.orEmpty(), harbors.zip(trades(harbors.size).shuffled(random)).toMap(),
             start = land - away - parting(all),
             areas = areas.map { area -> area.map(hexes::get).filterTo(mutableSetOf(), land::contains) }.ifEmpty { masses(if (away.isEmpty()) land else land intersect away) },
-            robber = rest.keys.firstOrNull { terrain[it] == Terrain.DESERT } ?: rest.keys.first { laid[it] == 12 },
-            pirate = hexes[pirate],
+            robber = robber?.let(hexes::get)?.let { marked -> if (isVaried && marked in numbers) home.first { laid[it] == numbers[marked] } else marked } ?: rest.keys.firstOrNull { terrain[it] == Terrain.DESERT } ?: rest.keys.first { laid[it] == 12 },
+            pirate = pirate?.let(hexes::get),
             hidden = under(random),
+            barren = if (abroad == Abroad.BARREN) away else emptySet(),
         )
     }
+
+    private fun isApt(terrain: Terrain, number: Int) = !isFair || number !in POOR_NUMBERS || terrain != Terrain.FOREST && terrain != Terrain.PASTURE
 
     /** What lies under the fog, the next to turn up first. */
     private fun under(random: Random): List<Pair<Terrain, Int?>> {
