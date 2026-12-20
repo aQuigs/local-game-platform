@@ -140,7 +140,7 @@ private class SituationPlayed(private val situation: JsonObject) {
 
         val declared = setup.text("declared")?.let { if (it == "attack") Declaration.ATTACK else Declaration.BUY }
         val owing = with.monsters.filter { it.card.id in setup.words("must_attack_one_of") }.map { it.number }.toSet()
-        val said = with.copy(turn = turn.copy(owedTo = owing)).let { if (declared == null) it else it.pushed { Waiting.Declared(it, Cause(active), declared) } }
+        val said = with.copy(turn = turn.copy(owedTo = listOf(owing))).let { if (declared == null) it else it.pushed { Waiting.Declared(it, Cause(active), declared) } }
 
         return setup.list("stack").fold(said) { table, waiting -> table.withWaiting(waiting) }.let { if (setup["phase"] == null) it.settled() else it }
     }
@@ -259,15 +259,18 @@ private class SituationPlayed(private val situation: JsonObject) {
     /** Goes on to [next], whose die shows what the situation says it does. */
     private fun changes(next: Table) {
         val before = table
+        val several = next.asked?.takeIf { it.question.dice.isNotEmpty() }
+        if (several != null) return several.run { table = from.throwing(List(question.dice.size) { dice.removeFirst() }).run(act, said) }
+
         val top = before.stack.lastOrNull()?.takeIf { (before.window != null || it is Waiting.Step) && next.window == null && next.stack.none { left -> left.number == it.number } }
         if (top != null && top !is Waiting.Declared) resolved += nameOf(top)
         if (top is Waiting.Roll) rolled += before.countedAs(top)
 
         val rolls = next.stack.filterIsInstance<Waiting.Roll>()
-        val thrown = rolls.firstOrNull { roll -> before.stack.none { it.number == roll.number } } ?: rolls.firstOrNull { top != null && nameOf(top) in REROLLERS && before.seed != next.seed && next.asked == null }
+        val thrown = rolls.firstOrNull { roll -> roll.throws > 0 && before.stack.none { it.number == roll.number } } ?: rolls.firstOrNull { top != null && nameOf(top) in REROLLERS && before.seed != next.seed && next.asked == null }
         if (thrown != null && before.stack.any { it.number == thrown.number }) isRolledAgain = true
-        val values = List(if (thrown == null) 0 else thrown.picks.size.coerceAtLeast(1)) { dice.removeFirstOrNull() }.filterNotNull()
-        table = if (values.isEmpty()) next else next.copy(stack = next.stack.map { if (it == thrown) thrown.copy(value = values.first(), picks = values.takeIf { thrown.picks.isNotEmpty() }.orEmpty()) else it })
+        val value = if (thrown == null) null else dice.removeFirstOrNull()
+        table = if (value == null) next else next.copy(stack = next.stack.map { if (it == thrown) thrown.copy(value = value) else it })
 
         for (seat in seats(table.seats.size)) {
             if (next[seat].isDead && !before[seat].isDead) happened += "died" to seat.index
@@ -304,7 +307,7 @@ private class SituationPlayed(private val situation: JsonObject) {
 
         for (player in expected.list("after")) {
             val seat = Seat(checkNotNull(player.number("player")))
-            val (used, upright) = table.things(seat).partition { it.isUsed }
+            val used = table.things(seat).filter { it.isUsed }
             fun names(things: List<Thing>) = things.map { if (it.card.kind == Kind.CHARACTER) "character" else it.copy.card.id }.sorted()
 
             check("$seat's ¢", player.number("cents"), table[seat].cents)

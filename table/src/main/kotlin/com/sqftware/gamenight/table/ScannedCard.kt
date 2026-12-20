@@ -21,7 +21,7 @@ data class ScannedCard(val set: CardSet, val card: String, val name: String) : P
 
 /** The cards that are scanned for a game, or for what adds to it, which its module has under `cards/` and the name of the set, in small letters. */
 enum class CardSet {
-    FOUR_SOULS, GOLD_BOX, FOUR_SOULS_PLUS,
+    FOUR_SOULS, FOUR_SOULS_GOLD_BOX, FOUR_SOULS_PLUS,
     ;
 
     /** Where the picture of [card] is on the class path. */

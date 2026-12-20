@@ -45,7 +45,7 @@ val aLootCard = Aim<Waiting>("Which card?") { table.stack.filter { it is Waiting
 val aUseOrLoot = Aim<Waiting>("Which card or ability?") { table.stack.filter { it is Waiting.Use || it is Waiting.Loot } }
 
 /** One that is aimed at an item of mine, or at a roll of mine. */
-val aUseOrLootOnMine = aUseOrLoot.where { waiting -> listOf(waiting.cause.aim).flatMap { if (it is Target.OfBoth) listOf(it.one, it.other) else listOf(it) }.any { it in items(me).map(::target) + every(aRoll).filter { roll -> roll.by == me }.map(::target) } }
+val aUseOrLootOnMine = aUseOrLoot.where { waiting -> waiting.cause.aim?.each.orEmpty().any { it in (items(me) + every(aRoll).filter { roll -> roll.by == me }).map(::target) } }
 
 val aDeck = Aim<Stock>("Which deck?") { Stock.entries }
 val aNumber = Aim<Int>("Which number?") { Die.faces.toList() }

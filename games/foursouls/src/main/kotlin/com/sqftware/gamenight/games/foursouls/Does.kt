@@ -7,16 +7,16 @@ sealed interface Event {
     data class TurnStarted(val seat: Seat) : Event
     data class TurnEnded(val seat: Seat) : Event
 
-    /** That a roll counted as [number], in the fight with the monster numbered [fight] if it was in one, whom it may have missed. */
-    data class Rolled(val by: Seat, val number: Int, val fight: Int?, val isMiss: Boolean = false) : Event
+    /** That a roll counted as [number], in the fight with the monster numbered [fight] if it was in one. */
+    data class Rolled(val by: Seat, val number: Int, val fight: Int?) : Event
 
     /** That [by] did it, or that no player did, as a monster's own damage. */
     data class Hurt(val who: Target, val amount: Int, val by: Seat?, val from: Int?, val isCombat: Boolean, val roll: Int?) : Event
     data class Died(val who: Target, val killer: Seat?, val roll: Int?) : Event
     data class Gained(val seat: Seat) : Event
 
-    /** That a dead monster is now a player's soul. */
-    data class WonSoul(val thing: Int) : Event
+    /** That [thing] kept so many ¢ back from whoever was to gain them. */
+    data class KeptBack(val thing: Int?, val cents: Int) : Event
 
     /** That a dead player has paid for it, or that a dead monster's rewards are paid. */
     data class Paid(val who: Target) : Event
@@ -35,7 +35,7 @@ data class Part(val card: Card, val number: Int) {
     val ability: Ability get() = card.does.abilities[number]
 }
 
-/** On whose behalf something happens, by which part of which thing, at what it was aimed, and the numbers that were fixed as it was. The [copy] is of an item that was used, which may be gone. */
+/** On whose behalf something happens, by which part of which thing, at what it was aimed, and the numbers that were fixed as it was. The [copy] is of the thing it comes from, which may be gone. */
 data class Cause(
     val me: Seat,
     val source: Int? = null,
@@ -45,9 +45,6 @@ data class Cause(
     val event: Event? = null,
     val copy: Copy? = null,
 ) {
-    /** Whether it is of a monster, an event or a curse, and so nobody's doing. */
-    val isTheGames get() = part?.card?.kind == Kind.MONSTER
-
     /** What this sets off once what it does now is over. */
     val next: Cause? get() = part?.run { ability.then?.let { copy(part = Part(card, it)) } }
 }
@@ -99,12 +96,8 @@ class Always(val stat: Stat, val more: Int, val isOf: Scope.(Target) -> Boolean)
 /** What is changed before it happens. */
 enum class Coming { GAIN, LOOT, DAMAGE }
 
-/** Something that comes to its holder in another number, or while an ability [within] lasts, to whom that is about. */
-class Change(val of: Coming, val within: Int?, val isLast: Boolean, val change: Doing.(Int) -> Int) {
-    /** What it [sets off][Doing.setsOff] in place of what was to come. */
-    var then: Int? = null
-        internal set
-}
+/** Something that comes to its holder in another number, or while an ability [within] lasts, to whom that is about. Those of a lower [order] come first. */
+class Change(val of: Coming, val within: Int?, val order: Int, val change: Doing.(Int) -> Int)
 
 private typealias Effect = suspend Doing.() -> Unit
 private typealias Aimed<T> = suspend Doing.(T) -> Unit
@@ -141,9 +134,9 @@ class Does private constructor(val abilities: MutableList<Ability>, val changes:
     var mustBeAttacked = false
     var mustAttack = false
 
-    /** The most cards its holder may keep, and the most items they may turn upright as their turn begins. */
-    var handAtMost: Int? = null
-    var rechargesAtMost: Int? = null
+    /** The most cards its holder may keep, and whether they turn but one item upright as their turn begins, or not their character. */
+    var handAtMost = Table.HAND
+    var rechargesOneItem = false
     var keepsCharacterUsed = false
 
     /** The items that it may be used as any of. */
@@ -194,11 +187,8 @@ class Does private constructor(val abilities: MutableList<Ability>, val changes:
     operator fun <T : Any> Moment.invoke(aim: Aim<T>, may: String? = null, onlyIf: Scope.() -> Boolean = { true }, by: Scope.() -> Seat = { me }, effect: Aimed<T>) =
         add(Ability(abilities.size, How.GOES_OFF, moment = this, onlyIf = onlyIf, may = may, by = by, aim = aim, within = within, effect = effect as Aimed<Any>))
 
-    /** What follows once the die that this rolled has counted, with its number, or the damage it did has come, with how much, or the shield it gave is used, or what it sets off. */
-    infix fun Ability.then(effect: suspend Doing.(Int) -> Unit): Ability = following(effect).also { then = it.number }
-    infix fun Change.then(effect: suspend Doing.(Int) -> Unit): Ability = following(effect).also { then = it.number }
-
-    private fun following(effect: suspend Doing.(Int) -> Unit) = add(Ability(abilities.size, How.THEN, within = within) { effect(it as? Int ?: 0) })
+    /** What follows once the die that this rolled has counted, with its number, or the damage it did has come, with how much, or the shield it gave is used. */
+    infix fun Ability.then(effect: suspend Doing.(Int) -> Unit): Ability = add(Ability(abilities.size, How.THEN, within = within) { effect(it as? Int ?: 0) }).also { then = it.number }
 
     /** As that, aimed once it does. */
     @Suppress("UNCHECKED_CAST")
@@ -252,20 +242,21 @@ class Does private constructor(val abilities: MutableList<Ability>, val changes:
         if (more != 0) always += Always(stat, more, isOf)
     }
 
-    private fun changes(of: Coming, isLast: Boolean = false, change: Doing.(Int) -> Int) = Change(of, within, isLast, change).also { changes += it }
+    private fun changes(of: Coming, order: Int = 0, change: Doing.(Int) -> Int) {
+        changes += Change(of, within, order, change)
+    }
 
-    /** One that leaves nothing to change comes [last][isLast], as its player would have it. */
-    fun changesGain(isLast: Boolean = false, change: Doing.(Int) -> Int) = changes(Coming.GAIN, isLast, change)
+    fun changesGain(order: Int = 0, change: Doing.(Int) -> Int) = changes(Coming.GAIN, order, change)
     fun changesLoot(change: Doing.(Int) -> Int) = changes(Coming.LOOT, change = change)
     fun changesDamage(change: Doing.(Int) -> Int) = changes(Coming.DAMAGE, change = change)
 }
 
-/** The cards that do something, by the name of each in the card list. */
-internal val deeds: Map<String, Does> by lazy { mutableMapOf<String, Does>().apply { Deeds(this).run { characters(); loot(); monsters(); treasure() } } }
+/** What each card that does something says it does, by its name in the card list. */
+internal val deeds: Map<String, Does.() -> Unit> by lazy { mutableMapOf<String, Does.() -> Unit>().apply { Deeds(this).run { characters(); loot(); monsters(); treasure() } } }
 
 /** Writes each card's deeds under its id. */
-class Deeds(private val all: MutableMap<String, Does>) {
+class Deeds(private val all: MutableMap<String, Does.() -> Unit>) {
     operator fun String.invoke(says: Does.() -> Unit) {
-        check(all.put(this, Does().apply(says)) == null) { "$this is written twice" }
+        check(all.put(this, says) == null) { "$this is written twice" }
     }
 }

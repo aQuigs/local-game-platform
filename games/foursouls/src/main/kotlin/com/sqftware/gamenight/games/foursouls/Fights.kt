@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.games.foursouls
 
-import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.named
 
 /** The attacks that whoever's turn it is has left on anything, but for those on the deck alone. */
@@ -11,10 +10,11 @@ private val Table.dueMonsters: Set<Int> get() = monsters.filter { it.card.does.m
 
 /** What may be attacked now: a monster, or the top of the deck. What a card has them attack comes before all else, then whatever else must be. */
 internal fun Table.attackable(): List<Target> {
+    val named = turn.owedTo.flatten()
     val fought = if (attacksLeft > 0) monsters.filter { it.card.does.isAttackable }.map { it.target } else emptyList()
     val deck = listOf(Target.OfStock(Stock.MONSTERS)).filter { attacksLeft > 0 || turn.moreDeckAttacks > 0 }.filter { piles.getValue(Stock.MONSTERS).run { deck + discard }.isNotEmpty() }
 
-    return fought.filter { it.number in turn.owedTo }.ifEmpty { fought.filter { it.number in dueMonsters } + deck.takeIf { turn.owedToDeck > 0 }.orEmpty() }.ifEmpty { fought + deck }
+    return fought.filter { it.number in named }.ifEmpty { fought.filter { it.number in dueMonsters } + deck.takeIf { turn.owedToDeck > 0 }.orEmpty() }.ifEmpty { fought + deck }
 }
 
 /** Whether an attack must come at once, before anything is bought: an additional one, not one that is only to be made this turn. */
@@ -25,7 +25,7 @@ internal val Table.owesAttack: Boolean get() {
     val open = attackable().ifEmpty { return false }
     val isIdle = turn.attacks + turn.deckAttacks == 0
 
-    return owesNow || turn.owedToDeck > 0 || open.any { it is Target.OfThing && it.number in turn.owedTo + dueMonsters } || isIdle && things(active).any { it.card.does.mustAttack }
+    return owesNow || turn.owedToDeck > 0 || open.any { it is Target.OfThing && it.number in turn.owedTo.flatten() + dueMonsters } || isIdle && things(active).any { it.card.does.mustAttack }
 }
 
 /** The turn with one more attack made, of those on the deck alone where there are no others. */
@@ -42,7 +42,7 @@ internal suspend fun Doing.attacks() {
     val at = ask(Question(me, "Attack what?", table.attackable().ifEmpty { return })).let { if (it is Target.OfThing) turnedAside(it) else it }
 
     if (at is Target.OfThing) {
-        table = table.copy(turn = table.attacked().run { copy(owedTo = if (at.number in owedTo) emptySet() else owedTo) })
+        table = table.copy(turn = table.attacked().run { copy(owedTo = owedTo.filterNot { at.number in it }) })
         return fights(at.number)
     }
 
@@ -55,26 +55,23 @@ internal suspend fun Doing.attacks() {
 /** The monster that is attacked in the end, once whoever has a say in it has had it. That is never one that must be attacked for another. */
 private suspend fun Doing.turnedAside(at: Target.OfThing): Target.OfThing {
     val others = table.attackable().filterIsInstance<Target.OfThing>() - at
-    val by = table.around(me).drop(1).firstOrNull { seat -> items(seat).any { it.card.does.turnsAttacks } }
-    if (by == null || others.isEmpty() || at.number in table.turn.owedTo) return at
+    val by = table.nextWith(me, Does::turnsAttacks)
+    if (by == null || at.number in table.turn.owedTo.flatten()) return at
 
-    return ask(Question(by, "Have ${me.named} attack another one?", others + Doing.NO, silence = Doing.NO)) as? Target.OfThing ?: at
+    return mayChoose(others, "Have ${me.named} attack another one?", by = by, not = Doing.NO) ?: at
 }
 
 private fun Doing.fights(monster: Int) {
     table = table.run { copy(turn = turn.copy(fight = monster, attacked = turn.attacked + monster)) }.happens(Event.Attacks(me, monster))
 }
 
-/** What an attack roll that counted as [number] does: one of the two is hurt, by as much as the other hits for. Whether it hit. */
-internal fun Doing.fightsOn(fought: Int, number: Int): Boolean {
-    val monster = table.monsters.firstOrNull { it.number == fought && table.turn.fight == fought } ?: return true
-    val isHit = number >= table.dice(monster)
-    if (isHit) return true.also { strike(monster, number) }
+/** What an attack roll that counted as [number] does: one of the two is hurt, by as much as the other hits for. */
+internal fun Doing.fightsOn(fought: Int, number: Int) {
+    val monster = table.monsters.firstOrNull { it.number == fought && table.turn.fight == fought } ?: return
+    if (number >= table.dice(monster)) return strike(monster, number)
 
     val amount = monster.card.does.hitsFor(table.attack(monster.target), number)
     if (amount > 0 && items(me).none { number in it.card.does.unhurtBy }) table = table.pushed { Waiting.Hit(it, Cause(me), me.target, amount, from = fought, isCombat = true, roll = number) }
-
-    return false
 }
 
 /** Has their attack hurt [monster], by an attack roll that counted as [number]. */
@@ -108,7 +105,6 @@ internal suspend fun Doing.buys() {
     lose(table.price(what))
     if (what !is Target.OfThing) return treasure()
 
-    // What makes but one cheaper is used up by it
-    table = table.run { copy(turn = turn.copy(hasShopped = true), lasting = lasting.filterNot { it.what == Stat.DISCOUNT && it.isOnce }) }
-        .with(what.number) { copy(at = Spot.With(me)) }.happens(Event.Arrived(what.number))
+    usesUp(Stat.DISCOUNT)
+    table = table.run { copy(turn = turn.copy(hasShopped = true)) }.with(what.number) { copy(at = Spot.With(me)) }.happens(Event.Arrived(what.number))
 }

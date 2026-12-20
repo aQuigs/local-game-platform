@@ -12,17 +12,15 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.captioned
 
-internal fun lessons(rules: Rules): List<Lesson> = base(rules) + FourSouls.added.filterValues { rules[it] }.map { (box, option) -> added(box, option.label) }
+internal fun lessons(rules: Rules): List<Lesson> = base(rules) + Box.entries.filter { it.isIn(rules) }.mapNotNull { box -> box.rule?.let { added(box, it.label) } }
 
-/** What [box] adds, by three cards of it. */
 private fun added(box: Box, name: String): Lesson {
-    val many = allCards.flatMap { it.copies(setOf(box)) }.groupingBy { it.card.kind }.eachCount()
-    val shown = if (box == Box.GOLD_BOX) listOf("the_lost", "hush", "skeleton_key") else listOf("guppy", "moms_heart", "mutant_spider")
+    val (characters, cards) = allCards.flatMap { it.copies(setOf(box)) }.filter { it.card.kind != Kind.STARTING }.partition { it.card.kind == Kind.CHARACTER }
 
     return Lesson(
-        "$name adds ${many[Kind.CHARACTER]} characters to pick from, and ${Stock.entries.sumOf { many.getValue(it.kind) }} cards to the decks.",
+        "$name adds ${characters.size} characters to pick from, and ${cards.size} cards to the decks.",
         title = name,
-        shows = shown.map(::card).map { Scene(it.alone, it.name) }.captioned("Three of its cards:"),
+        shows = box.shown.map(::card).map { Scene(it.alone, it.name) }.captioned("Three of its cards:"),
     )
 }
 

@@ -29,11 +29,11 @@ internal fun Deeds.characters() {
             }
         }
     }
-    "holy_mantle" { taps(aPlayer).onceThisTurn { theyWouldDie { preventDeath(); if (them == whoeverTurnItIs) cutShort() } }; myTurnEnds { recharge(self) } }
+    "holy_mantle" { taps(aPlayer).onceThisTurn { theyWouldDie { preventDeathAndEndTurn() } }; myTurnEnds { recharge(self) } }
     "incubus" { taps(anotherPlayer, "Look at a hand") { swapFromHand(it) }; taps("Loot 1, put 1 back") { loot(1); putBack() } }
     "infestation" { taps { loot(2); discard(1) } }
     "lazarus_rags" { afterMyPenalty { treasure() } }
-    "lord_of_the_pit" { taps(onlyIf = { isAttacking }) { if (cancelAttack()) addAttacks(1) } }
+    "lord_of_the_pit" { taps(onlyIf = { isAttacking }) { if (isAttacking) { cancelAttack(); addAttacks(1) } } }
     "sleight_of_hand" { taps { reorder(chooseStock(), 5) } }
     "the_bone" {
         taps("Add a counter") { addCounters(self, 1) }

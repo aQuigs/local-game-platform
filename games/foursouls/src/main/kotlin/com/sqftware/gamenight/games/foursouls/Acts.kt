@@ -25,17 +25,12 @@ sealed interface Act {
         override val cause get() = Cause(seat, thing)
     }
 
-    /** The item that Eden starts with. */
-    data class PicksItem(val seat: Seat) : Act {
+    /** The first turn begins, once [seat] has picked an item to start with if they are Eden. */
+    data class Starts(val seat: Seat) : Act {
         override val cause get() = Cause(seat)
     }
 
-    /** Which of several dice [roll] is. */
-    data class PicksDie(val seat: Seat, val roll: Waiting.Roll) : Act {
-        override val cause get() = Cause(seat)
-    }
-
-    data class BeginsTurn(val seat: Seat) : Act {
+    data class RollsAttack(val seat: Seat) : Act {
         override val cause get() = Cause(seat)
     }
 
@@ -49,9 +44,8 @@ internal suspend fun Doing.happens(act: Act) = when (act) {
     is Act.Happens -> happens(act.waiting)
     is Act.Plays -> plays(act.card)
     is Act.Uses -> uses(checkNotNull(self))
-    is Act.PicksItem -> picksStartingItem()
-    is Act.PicksDie -> picksDie(act.roll)
-    is Act.BeginsTurn -> begins(act.seat)
+    is Act.Starts -> starts()
+    is Act.RollsAttack -> throwsDie(fight = table.turn.fight)
     is Act.EndsTurn -> endsTurn()
 }
 
@@ -97,7 +91,7 @@ internal suspend fun Doing.plays(card: Copy, must: Boolean = false) {
     val aim = part?.let { aimed(it, canGoBack = !must) }
 
     table = table.with(me) { copy(hand = hand - card) }
-    if (!must) table = if (table.lootPlaysLeft(me) > 0) table.with(me) { copy(played = played + 1) } else table.with(character(me).number) { copy(isUsed = true) }
+    if (!must) table = if (table.lootPlaysLeft(me) > 0) table.with(me) { copy(played = played + 1) } else table.with(me.target) { copy(isUsed = true) }
 
     val (thing, placed) = table.placed(card, Spot.Between)
     val cause = Cause(me, thing.number, part, aim, fixed(part?.ability, aim, thing.number), copy = card)
@@ -108,7 +102,7 @@ private suspend fun Doing.uses(thing: Thing) {
     val part = checkNotNull(picked(thing.card, table.usable(me, thing)))
     val aim = aimed(part)
 
-    if (part.ability.how == How.TAPPED) table = table.with(thing.number) { copy(isUsed = true) }
+    if (part.ability.how == How.TAPPED) deactivate(thing)
     part.ability.price?.let { price -> price.pay(this) }
 
     table = table.pushed { Waiting.Use(it, Cause(me, thing.number, part, aim, fixed(part.ability, aim, thing.number), copy = thing.copy)) }.happens(Event.Used(me, thing.number))
@@ -181,17 +175,14 @@ internal fun Table.countedAs(roll: Waiting.Roll): Int = (roll.value + sum(Stat.R
 
 private suspend fun Doing.counts(roll: Waiting.Roll) {
     val number = table.countedAs(roll)
+    val rolled = Event.Rolled(roll.by, number, roll.fight)
 
-    val rolled = Event.Rolled(roll.by, number, roll.fight, isMiss = roll.fight != null && !fightsOn(roll.fight, number))
-
-    if (roll.fight != null) table = table.copy(lasting = table.lasting.filterNot { it.isOnce && it.what == Stat.ATTACK_ROLL && it.about == roll.by.target })
+    if (roll.fight != null) {
+        fightsOn(roll.fight, number)
+        usesUp(Stat.ATTACK_ROLL)
+    }
     table = table.run { copy(turn = turn.copy(rolls = turn.rolls + rolled)) }.happens(rolled)
     follows(number)
-}
-
-private suspend fun Doing.picksDie(roll: Waiting.Roll) {
-    val picked = ask(Question(me, "Which one counts?", roll.picks.indices.map(Target::OfNumber), dice = roll.picks, isShownToAll = true)) as Target.OfNumber
-    waits(roll.copy(value = roll.picks[picked.number], picks = emptyList()))
 }
 
 /** The damage comes, to the dead too, but for what is prevented of it. In whichever order comes out best, whoever takes it chooses where that differs. */
@@ -265,7 +256,7 @@ private suspend fun Doing.goesOn(step: Waiting.Step) {
             val monster = table.thing((step.who as Target.OfThing).number) ?: return
             if (monster.card.souls == 0) return putInDiscard(monster)
 
-            table = table.without(monster.number).placed(monster.copy, Spot.Between).let { (soul, left) -> left.asSoul(soul.number, table.active).happens(Event.WonSoul(soul.number)) }
+            table = table.without(monster.number).placed(monster.copy, Spot.Between).let { (soul, left) -> left.asSoul(soul.number, table.active).happens(Event.Arrived(soul.number)) }
         }
     }
 }
@@ -285,7 +276,7 @@ fun Doing.pays(prize: Prize, many: Int) = when (prize) {
 }
 
 private suspend fun Doing.paysForDying() {
-    val taker = table.around(me).drop(1).firstOrNull { seat -> table.items(seat).any { it.card.does.takesPenalties } }
+    val taker = table.nextWith(me, Does::takesPenalties)
 
     table.things(me).filter { it.card.isCurse }.forEach(::putInDiscard)
     destroy(choose(items(me).nonEternal, by = taker ?: me, says = "You died: destroy which item?"))
@@ -298,7 +289,7 @@ private suspend fun Doing.paysForDying() {
         minOf(cents(me), 1).let { lost -> lose(lost).also { gain(lost, taker) } }
     }
 
-    table.things(me).filter { it.isTapped }.forEach { thing -> table = table.with(thing.number) { copy(isUsed = true) } }
+    deactivateAll()
 }
 
 /** Whether it can still be hurt or killed. */

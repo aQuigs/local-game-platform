@@ -2,11 +2,20 @@ package com.sqftware.gamenight.games.foursouls
 
 import com.sqftware.gamenight.table.CardSet
 import com.sqftware.gamenight.table.Piece
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.ScannedCard
 import com.sqftware.gamenight.table.stock
 
-/** What cards come in: the game, or what adds to it. */
-enum class Box(val pictures: CardSet) { BASE(CardSet.FOUR_SOULS), GOLD_BOX(CardSet.GOLD_BOX), PLUS(CardSet.FOUR_SOULS_PLUS) }
+/** What cards come in: the game, or what adds to it by a [rule] of its own, some cards of which are [shown] in How to play. */
+enum class Box(val pictures: CardSet, val rule: RuleOption.Switch? = null, val shown: List<String> = emptyList()) {
+    BASE(CardSet.FOUR_SOULS),
+    GOLD_BOX(CardSet.FOUR_SOULS_GOLD_BOX, RuleOption.Switch("foursouls.goldBox", "Gold Box", default = false), listOf("the_lost", "hush", "skeleton_key")),
+    PLUS(CardSet.FOUR_SOULS_PLUS, RuleOption.Switch("foursouls.fourSoulsPlus", "Four Souls+", default = false), listOf("guppy", "moms_heart", "mutant_spider")),
+    ;
+
+    fun isIn(rules: Rules): Boolean = rule == null || rules[rule]
+}
 
 /** What a card is one of. Those of a [Stock] share its back. */
 enum class Kind { CHARACTER, STARTING, LOOT, TREASURE, MONSTER, SOUL }
@@ -50,7 +59,7 @@ class Card(
     /** The item a character starts with, but for Eden, who chooses one. */
     val startsWith: Card? get() = marks.firstNotNullOfOrNull { it.substringAfter("with:", "").ifEmpty { null } }?.let(::card)
 
-    val does: Does by lazy { (deeds[id] ?: Does()).also { it.printed(this) } }
+    val does: Does by lazy { Does().apply { deeds[id]?.invoke(this) }.also { it.printed(this) } }
 
     /** For a saved game to be known by its state's text. */
     override fun toString() = id

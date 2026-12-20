@@ -92,10 +92,10 @@ data class Turn(
     val attacked: Set<Int> = emptySet(),
     /** More than a turn has. */
     val moreDeckAttacks: Int = 0,
-    /** Attacks that must be made before anything is bought or the turn ends, of them so many on the deck, and one on any of which monsters. */
+    /** Attacks that must be made before anything is bought or the turn ends, of them so many on the deck, and one on any of each of these monsters. */
     val owed: Int = 0,
     val owedToDeck: Int = 0,
-    val owedTo: Set<Int> = emptySet(),
+    val owedTo: List<Set<Int>> = emptyList(),
 )
 
 /** As many as anyone likes, as with a Box. */
@@ -170,7 +170,7 @@ data class Table(
     fun souls(seat: Seat): List<Thing> = things.filter { it.at == Spot.SoulOf(seat) }
 
     /** What their souls come to, that of a character who is one among them. */
-    fun score(seat: Seat): Int = (souls(seat) + things(seat).filter { it.card.kind == Kind.CHARACTER }).sumOf { it.card.souls }
+    fun score(seat: Seat): Int = things.filter { it.at.seat == seat && (it.isSoul || it.card.kind == Kind.CHARACTER) }.sumOf { it.card.souls }
 
     /** What anyone may read and what it does counts: not what is covered, for sale or out of play. */
     val inPlay: List<Thing> by lazy(LazyThreadSafetyMode.PUBLICATION) {
@@ -184,6 +184,9 @@ data class Table(
 
     /** Whom what [thing] says calls "you": whoever has it, and of a monster whoever's turn it is. */
     fun holder(thing: Thing): Seat = thing.at.seat ?: active
+
+    /** The next player after [seat] with an item that does [what]. */
+    fun nextWith(seat: Seat, what: (Does) -> Boolean): Seat? = around(seat).drop(1).firstOrNull { other -> items(other).any { what(it.card.does) } }
 
     fun isEternal(thing: Thing) = thing.isMadeEternal && !thing.isBlank && thing.copying == null
 
@@ -266,6 +269,9 @@ val Seat.target: Target.OfPlayer get() = Target.OfPlayer(this)
 
 /** What something may be aimed at, or a question answered with. */
 sealed interface Target {
+    /** Both where it is two, or else it alone. */
+    val each: List<Target> get() = listOf(this)
+
     data class OfPlayer(val seat: Seat) : Target
     data class OfThing(val number: Int) : Target
 
@@ -279,7 +285,9 @@ sealed interface Target {
     data class OfWord(val word: String) : Target
 
     /** Two of them, picked one after the other. */
-    data class OfBoth(val one: Target, val other: Target) : Target
+    data class OfBoth(val one: Target, val other: Target) : Target {
+        override val each get() = listOf(one, other)
+    }
 }
 
 /** What can be more or less for a while. */

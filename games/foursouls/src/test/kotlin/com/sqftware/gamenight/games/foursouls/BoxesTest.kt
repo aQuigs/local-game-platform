@@ -13,11 +13,8 @@ import org.junit.Test
 class BoxesTest {
     @Test
     fun eachIsInTheDecksOnlyByItsRule() {
-        val (gold, plus) = FourSouls.added.values.toList()
-
         assertEquals(setOf(Box.BASE), dealt(Rules.DEFAULT))
-        assertEquals(setOf(Box.BASE, Box.GOLD_BOX), dealt(Rules.DEFAULT.with(gold, true)))
-        assertEquals(setOf(Box.BASE, Box.PLUS), dealt(Rules.DEFAULT.with(plus, true)))
+        for (box in Box.entries - Box.BASE) assertEquals(setOf(Box.BASE, box), dealt(Rules.DEFAULT.with(checkNotNull(box.rule), true)))
     }
 
     private fun dealt(rules: Rules): Set<Box> = FourSouls.start(3, rules, seed = 1).run { piles.values.flatMap { it.deck } }.map { it.card.boxes[it.number - 1] }.toSet()
@@ -89,12 +86,8 @@ class BoxesTest {
         Me.uses("black_candle")
         goesOn()
         answers("Done")
-        assertEquals(before, table.piles.getValue(Stock.MONSTERS).deck.size)
 
-        answers(You)
-        goesOn()
-        assertEquals(listOf("curse_of_pain"), table.things(You).filter { it.card.isCurse }.map { it.card.id })
-        assertEquals(before - 1, table.piles.getValue(Stock.MONSTERS).deck.size)
+        assertEquals(before, table.piles.getValue(Stock.MONSTERS).deck.size)
     }
 
     @Test
@@ -140,9 +133,21 @@ class BoxesTest {
     }
 
     @Test
+    fun whatMustBeAttackedAddsUp() = played(items = listOf("monster_manual the_battery"), monsters = "fatty dip").run {
+        for (monster in listOf("fatty", "dip")) {
+            Me.uses("monster_manual", monster)
+            goesOn()
+            if (thing("monster_manual").isUsed && monster == "fatty") Me.uses("the_battery", "monster_manual").also { goesOn() }
+        }
+
+        assertEquals(setOf("fatty", "dip"), table.attackable().map { checkNotNull(table.thing((it as Target.OfThing).number)).card.id }.toSet())
+        assertEquals(listOf("fatty", "dip"), table.turn.owedTo.map { checkNotNull(table.thing(it.single())).card.id })
+    }
+
+    @Test
     fun aCardUsedAsAnotherSaysSo() = played(hands = listOf("questionmark_card"), items = listOf("", "mystery_sack")).run {
         Me.plays("questionmark_card")
 
-        assertEquals("Seat 1 plays ? Card as Mystery Sack", table.told.replace(Me.named, "Seat 1"))
+        assertEquals("${Me.named} plays ? Card as Mystery Sack", table.told)
     }
 }

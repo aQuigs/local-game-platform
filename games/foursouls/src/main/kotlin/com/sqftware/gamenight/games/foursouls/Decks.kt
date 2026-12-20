@@ -46,11 +46,10 @@ suspend fun Doing.keepOneOnTop(stock: Stock, many: Int) {
     putOnTop(stock, listOf(kept))
 }
 
-/** The top cards of [stock], of which the only one may go to the bottom or the discard. */
-suspend fun Doing.lookAtTop(stock: Stock, many: Int = 1, mayGoUnder: Boolean = false, mayDiscard: Boolean = false) {
+/** The top cards of [stock], of which the only one may go to the bottom. */
+suspend fun Doing.lookAtTop(stock: Stock, many: Int = 1, mayGoUnder: Boolean = false) {
     val cards = top(stock, many)
     if (cards.isEmpty()) return
-    if (mayDiscard) return if (ask(Question(me, "The top of the ${stock.word} deck", listOf(PUT_BACK, DISCARD), silence = PUT_BACK, cards = cards)) == DISCARD) mill(stock) else Unit
     if (!mayGoUnder) return look(cards, "The top of the ${stock.word} deck")
 
     if (choose(listOf("Keep it on top", UNDER), says = "The top of the ${stock.word} deck", cards = cards) == UNDER) {
@@ -61,11 +60,11 @@ suspend fun Doing.lookAtTop(stock: Stock, many: Int = 1, mayGoUnder: Boolean = f
 
 private const val UNDER = "Put it on the bottom"
 
-/** Turns up the top of [stock] for all to see, to stay or to go to the discard. */
-suspend fun Doing.reveal(stock: Stock) {
+/** Turns up the top of [stock] for all to see, or them alone, to stay or to go to the discard. */
+suspend fun Doing.reveal(stock: Stock, isShownToAll: Boolean = true) {
     val cards = top(stock)
 
-    if (cards.isNotEmpty() && ask(Question(me, "The top of the ${stock.word} deck", listOf(PUT_BACK, DISCARD), silence = PUT_BACK, cards = cards, isShownToAll = true)) == DISCARD) mill(stock)
+    if (cards.isNotEmpty() && ask(Question(me, "The top of the ${stock.word} deck", listOf(PUT_BACK, DISCARD), silence = PUT_BACK, cards = cards, isShownToAll = isShownToAll)) == DISCARD) mill(stock)
 }
 
 private val PUT_BACK = Target.OfWord("Put it back on top")
@@ -122,12 +121,11 @@ private const val EMPTY = "The empty slot"
 suspend fun Doing.findEvent(many: Int) {
     val cards = top(Stock.MONSTERS, many)
     val events = cards.filter { it.card.isEvent }
-    val picked = ask(Question(me, if (events.isEmpty()) "No event" else "Which event happens?", events.map(::target) + Doing.DONE, silence = Doing.DONE, cards = cards, isShownToAll = true))
-    val event = events.firstOrNull { target(it) == picked }
+    val event = mayChoose(events, if (events.isEmpty()) "No event" else "Which event happens?", cards = cards, isShownToAll = true)
 
     takesAway(Stock.MONSTERS, cards)
     putUnder(Stock.MONSTERS, cards - setOfNotNull(event))
-    if (event != null) table = table.happensNow(event)
+    if (event != null) table = table.wentOff(event).second
 }
 
 /** Turns up the top [many] monsters for all to see, gives each curse among them to whom they like, and puts the rest under the deck. */
@@ -144,18 +142,15 @@ suspend fun Doing.givesCurses(many: Int) {
 /** Turns up the monster deck as far as so [many] bosses, which they put over monsters that nobody attacks. The rest go to the discard. */
 suspend fun Doing.findBosses(many: Int): List<Thing> {
     val seen = mutableListOf<Copy>()
-    while (seen.count { it.card.isBoss } < many) seen += table.drawn(Stock.MONSTERS, 1).let { (cards, left) -> cards.singleOrNull()?.also { table = left } } ?: break
+    while (seen.count { it.card.isBoss } < many) seen += table.drawn(Stock.MONSTERS, 1).taken().singleOrNull() ?: break
     table = table.with(Stock.MONSTERS) { copy(discard = discard + seen) }
     look(seen, "The bosses, and what lay over them", isShownToAll = true)
 
-    val bosses = seen.filter { it.card.isBoss }
-    val open = monsters.filterNot { it.isAttacked }
-    val spots = bosses.associateWith { boss -> choose(open, says = "Put ${boss.card.name} on which?")?.at }.filterValues { it != null }
-    val top = if (spots.size > 1 && spots.values.distinct().size == 1) choose(spots.keys.toList(), says = "Which one lies on top?") else null
+    val open = monsters.filterNot { it.isAttacked }.ifEmpty { return emptyList() }
+    val spots = seen.filter { it.card.isBoss }.associateWith { boss -> checkNotNull(choose(open, says = "Put ${boss.card.name} on which?")).at }
+    val top = if (spots.values.distinct().size == 1) choose(spots.keys.toList(), says = "Which one lies on top?") else null
 
-    return spots.entries.sortedBy { it.key == top }.map { (boss, spot) ->
-        table.with(Stock.MONSTERS) { copy(discard = discard - boss) }.placed(boss, checkNotNull(spot)).let { (thing, left) -> thing.also { table = left } }
-    }
+    return spots.entries.sortedBy { it.key == top }.map { (boss, spot) -> table.with(Stock.MONSTERS) { copy(discard = discard - boss) }.placed(boss, spot).taken() }
 }
 
 /** Puts [monster] in the discard and the top of the deck in its place. */
@@ -208,9 +203,9 @@ fun Doing.mustAttackDeck(times: Int) {
     table = table.run { copy(turn = turn.copy(moreDeckAttacks = turn.moreDeckAttacks + more, owedToDeck = turn.owedToDeck + more)) }
 }
 
-/** One of [monsters]. */
+/** One of [monsters], besides whatever else they must. */
 fun Doing.mustAttack(monsters: List<Thing>) {
-    table = table.run { copy(turn = turn.copy(owedTo = monsters.map { it.number }.toSet())) }
+    table = table.run { copy(turn = turn.copy(owedTo = turn.owedTo.plusElement(monsters.map { it.number }.toSet()))) }
 }
 
 /** Has a player have more or less for the next attack roll of this turn. */
@@ -226,7 +221,10 @@ fun Doing.extraTurn() {
 
 // What they do among players
 
-fun Doing.everyone(does: (Seat) -> Unit) = table.around(me).forEach(does)
+inline fun Doing.everyone(does: (Seat) -> Unit) = table.around(me).forEach(does)
+
+/** One that [who] picks. */
+suspend fun Doing.losesSoul(who: Seat) = destroy(choose(souls(who).nonEternal, by = who, says = "Destroy which soul?"))
 
 /** One that whoever has it picks, if they have any. */
 suspend fun Doing.isGivenLootBy(who: Seat): Copy? = choose(hand(who), by = who, says = "Give ${me.named} which card?")?.also { giveLoot(it, from = who, to = me) }

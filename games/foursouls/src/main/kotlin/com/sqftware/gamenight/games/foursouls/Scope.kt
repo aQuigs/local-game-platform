@@ -19,11 +19,12 @@ open class Scope(open val table: Table, val cause: Cause) {
     val isFirstAttackRoll: Boolean get() = isMyTurn && table.turn.fight != null && table.turn.rolls.none { it.fight != null }
 
     /** Whether an attack was said or is under way. */
-    val isAttacking: Boolean get() = table.turn.fight != null || table.stack.any { it is Waiting.Declared && it.what == Declaration.ATTACK }
+    val isAttacking: Boolean get() = table.turn.fight != null || saidAttack != null
+    val saidAttack: Waiting? get() = table.stack.firstOrNull { it is Waiting.Declared && it.what == Declaration.ATTACK }
 
-    /** The player this is aimed at, and who does what this does, if any player does. */
+    /** The player this is aimed at, and who does what this does: what a monster, an event or a curse does is nobody's doing. */
     val them: Seat get() = (cause.aim as Target.OfPlayer).seat
-    val doer: Seat? get() = me.takeUnless { cause.isTheGames }
+    val doer: Seat? get() = me.takeUnless { cause.part?.card?.kind == Kind.MONSTER }
 
     /** The players a card may pick: the dead only where nobody else is left. */
     val players: List<Seat> get() = table.around(me).toPick
@@ -104,7 +105,11 @@ open class Scope(open val table: Table, val cause: Cause) {
 
     /** What is about to happen. */
     val coming: Waiting? get() = (event as? Event.AboutTo)?.let { about -> table.stack.firstOrNull { it.number == about.waiting } }
+    val theRoll: Waiting.Roll get() = coming as Waiting.Roll
 }
+
+/** For what only an item can do, which a loot card used as one is not. */
+val asAnItem: Scope.() -> Boolean = { self != null }
 
 /** A moment for each number of a die. */
 class Rolls(private val isNow: Scope.(Int) -> Boolean) {

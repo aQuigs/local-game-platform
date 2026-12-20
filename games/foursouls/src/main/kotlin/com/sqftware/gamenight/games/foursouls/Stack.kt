@@ -21,12 +21,11 @@ sealed interface Waiting {
     data class WentOff(override val number: Int, override val cause: Cause) : Waiting
 
     /**
-     * A die that shows [value] after so many [throws], in the [fight] with the monster of that number if it is for one. Where a [picker] picks it from several, [picks] are what those
-     * show until then. What may turn it but once and has is among [turnedBy].
+     * A die that shows [value] after so many [throws], none where it was picked from several, in the [fight] with the monster of that number if it is for one. What may turn it but
+     * once and has is among [turnedBy].
      */
     data class Roll(
-        override val number: Int, override val cause: Cause, val value: Int, val fight: Int? = null, val throws: Int = 1, val picks: List<Int> = emptyList(), val picker: Seat? = null, val turnedBy: Set<Int> = emptySet(),
-        val hasBeenSeen: Boolean = false,
+        override val number: Int, override val cause: Cause, val value: Int, val fight: Int? = null, val throws: Int = 1, val turnedBy: Set<Int> = emptySet(), val hasBeenSeen: Boolean = false,
     ) : Waiting
 
     /** Damage that comes [from] a thing and is some player's doing, where that is so. */
@@ -59,14 +58,14 @@ data class Window(val number: Int, val okayed: Set<Seat>, val holding: Set<Seat>
 
 /** The table with all that has gone off with [event] due to go on the stack. */
 fun Table.happens(event: Event): Table {
-    fun Thing.goesOff(card: Card = this.card): List<Due> {
+    fun Thing.goesOff(): List<Due> {
         val scope = Scope(this@happens, Cause(holder(this), number, event = event))
 
         return card.does.abilities.filter { it.within == null && it.moment?.isNow?.invoke(scope) == true && it.onlyIf(scope) }
-            .map { Due(Cause(scope.me, number, Part(card, it.number), event = event), isTheGames = at.seat == null) }
+            .map { Due(Cause(scope.me, number, Part(card, it.number), event = event, copy = copy), isTheGames = at.seat == null) }
     }
-    // What lies between two places is nobody's yet, or no longer: it has something to say only to its own coming and going
-    val gone = things.filter { it.at == Spot.Between && (event == Event.Arrived(it.number) || event == Event.Paid(it.target)) || event == Event.WonSoul(it.number) }
+    // What is not in play, as a monster that is dying or is a soul, has something to say only to its own coming and going
+    val gone = things.filter { (event == Event.Arrived(it.number) || event == Event.Paid(it.target)) && it !in inPlay }
     val lasting = lasting.flatMap { lasts ->
         val part = lasts.cause.part ?: return@flatMap emptyList()
         val scope = Scope(this, lasts.cause.copy(event = event))
@@ -95,7 +94,6 @@ internal fun Table.next(): Table? {
 
     val top = stack.lastOrNull() ?: return nextPhase()
     if (top is Waiting.Step) return copy(stack = stack.dropLast(1)).run(Act.Happens(top))
-    if (top is Waiting.Roll && top.picker != null && top.picks.isNotEmpty()) return run(Act.PicksDie(top.picker, top))
     if (window == null) return opened(top)
     if (window.okayed.size < seats.size) return null
 
@@ -179,11 +177,9 @@ fun Table.turnedUp(stock: Stock, slot: Spot.Slot): Pair<Thing, Table> {
 }
 
 /** With [event] gone off, a curse among them, which waits to be given to someone. */
-private fun Table.wentOff(event: Copy): Pair<Thing, Table> {
+internal fun Table.wentOff(event: Copy): Pair<Thing, Table> {
     val (thing, table) = placed(event, Spot.Between)
     val gone = table.happens(Event.Arrived(thing.number))
 
-    return thing to if (event.card.isCurse) gone else gone.without(thing.number).with(checkNotNull(event.card.stock)) { copy(discard = discard + event) }
+    return thing to if (event.card.isCurse) gone else gone.without(thing.number).with(Stock.MONSTERS) { copy(discard = discard + event) }
 }
-
-fun Table.happensNow(event: Copy): Table = wentOff(event).second

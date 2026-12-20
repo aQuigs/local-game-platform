@@ -126,7 +126,7 @@ fun Table.after(seat: Seat, action: Action): Table = done(seat, action).settled(
 internal fun Table.done(seat: Seat, action: Action): Table = when (action) {
     is Action.Picks -> picked(seat, action.character)
     Action.RollsToStart -> rolledToStart(seat)
-    Action.RollsAttack -> Doing(this, Cause(seat)).apply { throwsDie(fight = turn.fight) }.table
+    Action.RollsAttack -> run(Act.RollsAttack(seat))
 
     is Action.Plays -> run(Act.Plays(seat, action.card))
     is Action.Uses -> run(Act.Uses(seat, action.thing))

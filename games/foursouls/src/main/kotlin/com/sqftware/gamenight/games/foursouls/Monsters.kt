@@ -68,7 +68,7 @@ internal fun Deeds.monsters() {
     "moms_dead_hand" { dies(anothersItem.nonEternal, may = "steal an item") { steal(it) } }
     "moms_eye" { dies(aPlayer, may = "look at a hand") { look(hand(it), "Their hand") } }
     "moms_hand" { attackerRolls[6] { cutShort() } }
-    "moms_heart" { isWon(whoeverHasMostSouls) { wins(it) } }
+    "moms_heart" { arrives(whoeverHasMostSouls) { wins(it) } }
     "monstro_ii" { thisHurtsInCombat { roll() } then { damage(if (it <= 3) toTheRight(me) else toTheLeft(me), 1) } }
     "mulliboom" { dies(aPlayer) { damage(it, 3) } }
     "mulligan" { dies { moreSlots(Stock.MONSTERS, 1) } }
@@ -88,7 +88,7 @@ internal fun Deeds.monsters() {
     "roundy" { thisHurtsInCombat { monstersAreHurt(1, but = self?.target) } }
     "satan" { attackerRolls[6](aLivingPlayer) { kill(it.target) } }
     "scolex" { thisHurtsInCombat { discard(1, who = victim) } }
-    "sloth" { dies { killer?.let { hand(it).forEach { card -> discard(card, it) } } } }
+    "sloth" { dies { killer?.let { discardHand(it) } } }
     "steven" { attackerRolls[2] { damage(roller, 2) }; attackerRolls[6] { cutShort() } }
     "sucker" { dies { everyoneIsHurt(1) } }
     "swarmer" { dies { moreSlots(Stock.MONSTERS, 2) } }
@@ -101,7 +101,7 @@ internal fun Deeds.monsters() {
     "the_lamb" { dies(anotherPlayer, may = "be given a soul") { pass(choose(souls(it), by = it, says = "Give which soul?"), to = me) } }
     "tumor" { thisIsHurt { everyoneIsHurt(1, everyoneElse) } }
     "war" { thisIsHurt { boost(self, atk = 1) } }
-    "wizoob" { dies(aPlayer) { destroy(choose(souls(it).nonEternal, by = it, says = "Destroy which soul?")) } }
+    "wizoob" { dies(aPlayer) { losesSoul(it) } }
     "wrath" { dies { roll() } then { everyoneIsHurt(if (it <= 3) 1 else 2) } }
 
     "angel_room" { turnsUp { roll() } then { when (it) { 1 -> treasure(2); in 2..3 -> treasure(); else -> loot(2) } } }
@@ -138,9 +138,9 @@ internal fun Deeds.monsters() {
 
     "curse_of_amnesia" { myTurnEnds { discard(2) } }
     "curse_of_blood_lust" { mustAttack = true }
-    "curse_of_fatigue" { rechargesAtMost = 1 }
+    "curse_of_fatigue" { rechargesOneItem = true }
     "curse_of_greed" { myTurnEnds { lose(4) } }
-    "curse_of_impulse" { myTurnEnds { (items(me).filter { it.isTapped } + character(me)).forEach(::deactivate) } }
+    "curse_of_impulse" { myTurnEnds { deactivateAll() } }
     "curse_of_loss" { iDie(mySoul) { destroy(it) } }
     "curse_of_pain" { myTurnStarts { damage(me, 1) } }
     "curse_of_tiny_hands" { handAtMost = 2 }

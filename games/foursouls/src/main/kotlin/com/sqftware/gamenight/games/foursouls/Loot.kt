@@ -7,7 +7,7 @@ internal fun Deeds.loot() {
     "four_cents" { plays { gain(4) } }
     "a_nickel" { plays { gain(5) } }
     "a_dime" { plays { gain(10) } }
-    "charged_penny" { plays { gain(1); recharge(choose(every(aUsedItem))) } }
+    "charged_penny" { plays { gain(1); recharge(choose(aUsedItem)) } }
     "a_sack" { plays { loot(3) } }
     "bomb" { plays(anyone) { damage(it, 1) } }
     "gold_bomb" { plays(anyone) { damage(it, 3) } }
@@ -21,7 +21,7 @@ internal fun Deeds.loot() {
     "ehwaz" { plays { monsters.filterNot { it.isAttacked }.forEach(::replace) } }
     "jera" { plays(fixes = { listOf(hand(me).size) }) { loot(cause.fixed.single()) } }
     "perthro" { plays(anItem) { reroll(it) } }
-    "black_rune" { plays { roll() } then { when (it) { in 1..2 -> monstersAreHurt(1); in 3..4 -> choose(every(anItem))?.let(::reroll); else -> { discardHand(); loot(3) } } } }
+    "black_rune" { plays { roll() } then { when (it) { in 1..2 -> monstersAreHurt(1); in 3..4 -> choose(anItem)?.let(::reroll); else -> { discardHand(); loot(3) } } } }
     "blank_rune" {
         plays { roll() } then { rolled ->
             when (rolled) {
@@ -40,15 +40,15 @@ internal fun Deeds.loot() {
     "pills_3" { plays { roll() } then { when (it) { in 1..2 -> boost(me, atk = 1); in 3..4 -> boost(me, hp = 1); else -> damage(me, 1) } } }
 
     "pills_g2" { plays { roll() } then { if (it <= 2) items(me).forEach(::recharge) else lasts(Lasting(cause, me.target, Stat.FOUGHT_DICE, if (it <= 4) -1 else 2)) } }
-    "pills_fsp2" { plays { roll() } then { if (it <= 2) choose(every(aLootCard))?.let(::cancel) else if (it <= 4) everyoneElse.forEach { other -> discard(1, who = other) } } }
-    "pills_2_fsp2" { plays { roll() } then { when (it) { in 1..2 -> choose(items(me))?.let(::reroll); in 3..4 -> choose(every(anItem))?.let(::reroll); else -> items(me).forEach(::reroll) } } }
+    "pills_fsp2" { plays { roll() } then { if (it <= 2) choose(aLootCard)?.let(::cancel) else if (it <= 4) everyoneElse.forEach { other -> discard(1, who = other) } } }
+    "pills_2_fsp2" { plays { roll() } then { when (it) { in 1..2 -> choose(myItem)?.let(::reroll); in 3..4 -> choose(anItem)?.let(::reroll); else -> items(me).forEach(::reroll) } } }
     "pills_3_fsp2" { plays { roll() } then { when (it) { in 1..2 -> damage(choosePlayer(), 1); in 3..4 -> damage(chooseMonster(), 1); else -> damage(me, 1) } } }
 
     "credit_card" { plays { if (!table.turn.hasShopped) lasts(Lasting(cause, whoeverTurnItIs.target, Stat.DISCOUNT, ANY, isOnce = true)) } }
     "get_out_of_jail_card" { plays { lasts(Lasting(cause, what = Stat.SILENCE)) } }
     "gold_key" { plays { addDeckAttacks(ANY) } }
-    "holy_card" { plays(aPlayer).onceThisTurn { theyWouldDie { preventDeath(); if (them == whoeverTurnItIs) cutShort() } } }
-    "joker" { plays(anotherPlayer) { stealLoot(from = it, may = true) } }
+    "holy_card" { plays(aPlayer).onceThisTurn { theyWouldDie { preventDeathAndEndTurn() } } }
+    "joker" { plays(anotherPlayer) { from -> mayChoose(hand(from), "Steal which card?", cards = hand(from))?.let { giveLoot(it, from, to = me) } } }
     "questionmark_card" { usesOf = anItem.tapped }
     "two_of_diamonds" { plays(aPlayer, fixes = { listOf(cents(it)) }) { gain(cause.fixed.single(), it) } }
 
@@ -68,16 +68,16 @@ internal fun Deeds.loot() {
     "xiii_death" { plays(aPlayer) { kill(it.target) } }
     "xiv_temperance" { plays("1 damage for 4¢") { damage(me, 1); gain(4) }; plays("2 damage for 8¢") { damage(me, 2); gain(8) } }
     "xv_the_devil" { plays(myItem) { if (destroy(it)) steal(choose(every(anothersOrShopItem.nonEternal), says = "Steal which item?")) } }
-    "xvi_the_tower" { plays { roll() } then { when (it) { in 1..2 -> everyoneIsHurt(1); in 3..4 -> monsters.asReversed().forEach { monster -> damage(monster, 1) }; else -> everyoneIsHurt(2) } } }
+    "xvi_the_tower" { plays { roll() } then { when (it) { in 1..2 -> everyoneIsHurt(1); in 3..4 -> monstersAreHurt(1); else -> everyoneIsHurt(2) } } }
     "xvii_the_stars" { plays { treasure() } }
     "xviii_the_moon" { plays { keepOneOnTop(Stock.LOOT, 5) } }
     "xix_the_sun" { plays { if (putSelfInDeck(Stock.LOOT, under = ANY) && isMyTurn) extraTurn() } }
-    "xx_judgement" { plays(whoeverHasMostSouls) { destroy(choose(souls(it).nonEternal, by = it, says = "Destroy which soul?")) } }
+    "xx_judgement" { plays(whoeverHasMostSouls) { losesSoul(it) } }
     "xxi_the_world" { plays { everyoneElse.forEach { look(hand(it), "Their hand") }; loot(2) } }
 
-    "aaa_battery" { myTurnEnds { roll() } then { if (it >= 4) recharge(choose(every(aUsedItem))) } }
+    "aaa_battery" { myTurnEnds { roll() } then { if (it >= 4) recharge(choose(aUsedItem)) } }
     "bloody_penny" { anyPlayerDies { loot(1) } }
-    "broken_ankh" { wouldDie { roll() } then { if (it == 6) { preventDeath(); if (isMyTurn) cutShort() } } }
+    "broken_ankh" { wouldDie { roll() } then { if (it == 6) preventDeathAndEndTurn() } }
     "cancer" { gives(firstRoll = 1) }
     "cains_eye" { myTurnStarts { lookAtTop(Stock.LOOT, mayGoUnder = true) } }
     "golden_horseshoe" { myTurnStarts { lookAtTop(Stock.TREASURE, mayGoUnder = true) } }
@@ -86,8 +86,12 @@ internal fun Deeds.loot() {
     "curved_horn" { gives(firstAttackAtk = 1) }
     "guppys_hairball" { iWouldBeHurt { roll() } then { if (it == 6) prevent(1) } }
     "lost_soul" { arrives { becomeSoul(self) } }
-    "pink_eye" { iAmHurtInCombatOn[1] { damage(hurt?.from?.let(table::thing), 1) } }
-    "poker_chip" { changesGain { cents -> if (isMyTurn && isFirstThisTurn()) 0.also { setsOff(cents) } else cents }.then { roll() } then { gain(if (it <= 3) 1 else 2 * cause.fixed.single()) } }
+    "pink_eye" { whenHurt(onlyIf = { hurt?.roll == 1 }) { damage(hurt?.from?.let(table::thing), 1) } }
+    // First, for what adds to a gain to add only to what comes of this
+    "poker_chip" {
+        changesGain(order = -1) { cents -> if (isMyTurn && isFirstThisTurn()) 0.also { table = table.happens(Event.KeptBack(source, cents)) } else cents }
+        thisKeptBack { roll() } then { gain(if (it <= 3) 1 else 2 * (event as Event.KeptBack).cents) }
+    }
     "swallowed_penny" { whenHurt { gain(1) } }
     "tape_worm" { iMiss(anotherPlayer) { damage(it, 1) } }
     "the_left_hand" { anotherPlayerDies(aUsedItem, may = "recharge an item") { recharge(it) } }
