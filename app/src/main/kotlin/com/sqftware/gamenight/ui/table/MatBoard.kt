@@ -47,6 +47,7 @@ import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -116,14 +117,15 @@ private fun Held(pile: PileView, spin: Spin, ui: TableUi, touches: Touches, modi
     }
 
     var size by remember { mutableStateOf(Size.Zero) }
-    val grips = remember { Grips(pile.id, DotsOf { size }) }
+    val slop = LocalViewConfiguration.current.touchSlop
+    val grips = remember { Grips(pile.id, DotsOf { size }, slop) }
     var due by remember { mutableStateOf<Long?>(null) }
     val settle by rememberUpdatedState {
-        for ((seat, move) in grips.moves(spin.mat, spin.isCalled, ui.live, now())) touches.onMove(seat, move)
+        for ((seat, move) in grips.moves(spin.mat, ui.live, now())) touches.onMove(seat, move)
         due = grips.due
     }
-    LaunchedEffect(spin.mat, spin.isCalled, ui.live) { settle() }
-    // A finger given time to come back has it only so long
+    LaunchedEffect(spin.mat, ui.live) { settle() }
+    // A finger given time to come back has it only so long, and one that slid has landed once it stops
     LaunchedEffect(due) {
         val until = due ?: return@LaunchedEffect
         while (now() < until) delay(until - now())
@@ -149,7 +151,7 @@ private fun Held(pile: PileView, spin: Spin, ui: TableUi, touches: Touches, modi
                                 when {
                                     change.changedToDown() -> grips.down(change.id.value, change.position, time)
                                     change.changedToUp() -> lifted += change.id.value
-                                    else -> grips.moved(change.id.value, change.position)
+                                    else -> grips.moved(change.id.value, change.position, time)
                                 }
                                 change.consume()
                             }

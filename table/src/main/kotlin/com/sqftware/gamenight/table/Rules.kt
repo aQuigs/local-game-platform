@@ -10,20 +10,8 @@ sealed interface RuleOption<T : Any> {
     /** The choice of another rule that this one makes a difference only with, if any: otherwise it is beside the point, and cannot be changed. */
     val onlyWith: Chosen<*>?
 
-    /** The most players [choice] is enough for, if that is fewer than [players]. */
-    fun limit(choice: T, players: Int): Int?
-
-    /** [most] is how many players it can be on for, if not any number. */
-    data class Switch(
-        override val key: String,
-        override val label: String,
-        override val default: Boolean,
-        private val most: Int? = null,
-        override val onlyWith: Chosen<*>? = null,
-    ) : RuleOption<Boolean> {
+    data class Switch(override val key: String, override val label: String, override val default: Boolean, override val onlyWith: Chosen<*>? = null) : RuleOption<Boolean> {
         override val choices get() = listOf(false, true)
-
-        override fun limit(choice: Boolean, players: Int): Int? = most?.takeIf { choice && it < players }
     }
 
     /** [words] are for the choices that a number does not say, and [most] is how many players a choice is enough for, if not any number. */
@@ -38,7 +26,8 @@ sealed interface RuleOption<T : Any> {
     ) : RuleOption<Int> {
         fun said(choice: Int): String = words[choice] ?: choice.grouped
 
-        override fun limit(choice: Int, players: Int): Int? = most[choice]?.takeIf { it < players }
+        /** The most players [choice] is enough for, if that is fewer than [players]. */
+        fun limit(choice: Int, players: Int): Int? = most[choice]?.takeIf { it < players }
 
         init {
             require(default in choices) { "$key defaults to $default, which is not among $choices" }
@@ -68,10 +57,9 @@ data class Rules private constructor(private val chosen: Map<String, Any>) {
     }
 
     /** What [players] play by: of [options], a choice that is not enough for them gives way to the first that is. */
-    fun fitted(options: List<RuleOption<*>>, players: Int): Rules = options.fold(this) { rules, option -> rules.fitted(option, players) }
-
-    private fun <T : Any> fitted(option: RuleOption<T>, players: Int): Rules =
-        if (option.limit(this[option], players) == null) this else with(option, option.choices.first { option.limit(it, players) == null })
+    fun fitted(options: List<RuleOption<*>>, players: Int): Rules = options.filterIsInstance<RuleOption.Pick>().fold(this) { rules, option ->
+        if (option.limit(rules[option], players) == null) rules else rules.with(option, option.choices.first { option.limit(it, players) == null })
+    }
 
     companion object {
         val DEFAULT = Rules(emptyMap())

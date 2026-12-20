@@ -35,10 +35,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.nonInteractiveScrollbar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -46,7 +52,9 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
@@ -56,7 +64,9 @@ import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.ui.theme.insideRail
 import kotlin.math.abs
@@ -78,7 +88,7 @@ fun Page(title: String, back: (() -> Unit)? = null, beside: @Composable () -> Un
         Column(Modifier.readable()) {
             Box(Modifier.padding(start = 16.dp, top = Margin, end = 16.dp)) { PageTitle(title, back, beside) }
             Column(
-                Modifier.weight(1f).fillMaxWidth().fadingScroll(scroll).padding(horizontal = 16.dp, vertical = Margin).onPlaced { view.content = it },
+                Modifier.weight(1f).fillMaxWidth().fadingScroll(scroll, view).padding(horizontal = 16.dp, vertical = Margin).onPlaced { view.content = it },
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 CompositionLocalProvider(LocalPageView provides view) { content() }
@@ -105,7 +115,7 @@ private val Fade = 32.dp
 
 /** Scrolls what does not fit, with [fadingEdges]. A bar beside it stays in view, since a fade alone is easy to miss. */
 @Composable
-private fun Modifier.fadingScroll(scroll: ScrollState): Modifier {
+private fun Modifier.fadingScroll(scroll: ScrollState, view: PageView): Modifier {
     val bar = MaterialTheme.colorScheme.onSurfaceVariant
 
     return nonInteractiveScrollbar(
@@ -118,13 +128,19 @@ private fun Modifier.fadingScroll(scroll: ScrollState): Modifier {
         mainAxisTrackInset = 24.dp,
         crossAxisTrackInset = 4.dp,
     )
-        .fadingEdges(scroll, Orientation.Vertical)
+        .fadingEdges(scroll, Orientation.Vertical) { view.fading.toFloat() }
         .verticalScroll(scroll)
 }
 
 /** How a [Page] is scrolled, for what comes last on it to change its height without moving what is above. Places on it are counted from its top [margin]. */
 class PageView(private val scroll: ScrollState, private val margin: Int, private val fade: Int) {
     internal var content: LayoutCoordinates? = null
+
+    /** Where on it what [staysInView] begins, if anything does. */
+    internal var staying: Int? by mutableStateOf(null)
+
+    /** How far in from its top edge it fades, which is never over what stays in view there. */
+    internal val fading: Int by derivedStateOf { staying?.let { (margin + it - scroll.value).coerceIn(0, fade) } ?: fade }
 
     /** How much of it is in view at once. */
     val height: Int get() = scroll.viewportSize
@@ -134,8 +150,8 @@ class PageView(private val scroll: ScrollState, private val margin: Int, private
     /** How tall the last of it, from [top] on, has to be at least for the page to stay where it is. */
     fun heightToStay(top: Int): Int = scroll.value + scroll.viewportSize - 2 * margin - top
 
-    /** How much farther it is scrolled than for what is at [top] to be the first in view, clear of the fade. */
-    fun past(top: Int): Int = (scroll.value - (margin + top - fade)).coerceAtLeast(0)
+    /** How much farther it is scrolled than for what is at [top] to be the first in view. */
+    fun past(top: Int): Int = (scroll.value - (margin + top)).coerceAtLeast(0)
 
     fun backTo(top: Int) {
         scroll.dispatchRawDelta(-past(top).toFloat())
@@ -144,8 +160,25 @@ class PageView(private val scroll: ScrollState, private val margin: Int, private
 
 val LocalPageView = staticCompositionLocalOf<PageView> { error("Not on a Page") }
 
-/** Fades what [scroll] moves at an edge there is more of it past. */
-fun Modifier.fadingEdges(scroll: ScrollState, orientation: Orientation): Modifier = graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
+/** Keeps what is at [top] of a [Page] in view once the page scrolls past it. The rest is cut away under it, for the cloth to show there. */
+@Composable
+fun Modifier.staysInView(top: Int): Modifier {
+    val view = LocalPageView.current
+
+    DisposableEffect(view, top) {
+        view.staying = top
+        onDispose { view.staying = null }
+    }
+
+    return zIndex(1f)
+        .offset { IntOffset(0, view.past(top)) }
+        // Or a touch between what is on it would go through to what is under it
+        .pointerInput(Unit) {}
+        .drawBehind { drawRect(Color.Black, blendMode = BlendMode.Clear) }
+}
+
+/** Fades what [scroll] moves at an edge there is more of it past, for [atStart] in from the first. */
+fun Modifier.fadingEdges(scroll: ScrollState, orientation: Orientation, atStart: DrawScope.() -> Float = { Fade.toPx() }): Modifier = graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
     drawContent()
 
     val colors = listOf(Color.Transparent, Color.Black)
@@ -161,7 +194,7 @@ fun Modifier.fadingEdges(scroll: ScrollState, orientation: Orientation): Modifie
         }
     }
 
-    if (scroll.canScrollBackward) fade(from = 0f, to = Fade.toPx())
+    if (scroll.canScrollBackward) fade(from = 0f, to = atStart())
     if (scroll.canScrollForward) fade(from = end, to = end - Fade.toPx())
 }
 

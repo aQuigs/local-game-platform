@@ -3,7 +3,10 @@ package com.sqftware.gamenight.ui.table
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onChild
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
@@ -22,6 +25,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Yard
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -99,6 +103,18 @@ class YardTest {
 
         tap(buttonAt(0))
         assertEquals("and then hard", listOf<Heard>(Cue.PRESS, Cue.PRESS, Cue.PRESS, Cue.FLIP), heard)
+    }
+
+    @Test
+    fun eachRacerHasItsPlayersNameBehindIt() {
+        show(hard, racer = Yard.Racer(6, presses = 6))
+
+        val tags = listOf(0, 1).map { compose.onNodeWithTag(racerTag(it)) }
+        tags.zip(listOf("Ann", "Bea")).forEach { (tag, name) -> tag.onChild().assertTextEquals(name) }
+
+        val (up, back) = tags.map { it.getUnclippedBoundsInRoot() }
+        assertTrue("on its own track", up.right < back.left)
+        assertTrue("below one going up, and above one as far up that is coming back", up.top > back.bottom)
     }
 
     @Test

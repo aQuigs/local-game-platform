@@ -29,7 +29,7 @@ data class SeatUi(val seat: Seat, val name: String, val toAct: Boolean, val here
 
 /**
  * Everything the table draws, with the [moves] each seat played on this device is offered, of which it can make those that
- * are [live], the [peek] it takes to see its hand, the [timer] that is running, if any, what is drawn, and whether it [isRace] to move. The [newest] snapshot may
+ * are [live], the version they were last [offered] at, the [peek] it takes to see its hand, the [timer] that is running, if any, what is drawn, and whether it [isRace] to move. The [newest] snapshot may
  * be newer than [view], for a pile that changes too often for the whole table to be drawn again. A touch on what the game says is an [onNotice].
  * A device with no seat here is [watching], which says what next, and is told when the seats are [apart], each at a table of its own that it is shown none of.
  * Pieces that a move here has put where the host has yet to confirm are [unsure].
@@ -41,6 +41,7 @@ data class TableUi(
     val moves: Map<Seat, List<Move>>,
     val holdup: Holdup? = null,
     val live: Map<Seat, List<Move>> = moves,
+    val offered: Map<Seat, Int> = emptyMap(),
     val peek: Peek? = null,
     val timer: Timer? = null,
     val drawings: Drawings = Drawings(),
@@ -91,11 +92,11 @@ class Touches(val offers: Map<Seat, Offer>, val piles: Map<PileId, Touch>, val o
 fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
     val picked = remember { mutableStateMapOf<Seat, Pick>() }
     val chosen = remember { mutableStateMapOf<Seat, Move>() }
-    // The table each seat last played a pick on, which is gone on the next. Where there are always more of it, as of a color of peg, it would otherwise stay picked,
-    // as would one refused twice, which may change no more than what can be touched
-    val spent = remember { mutableMapOf<Seat, Pair<TableView, List<Move>?>>() }
+    // The table each seat last played a pick on, which is gone on the next, or once its moves are offered anew: a try refused again changes nothing else.
+    // Where there are always more of it, as of a color of peg, it would otherwise stay picked
+    val spent = remember { mutableMapOf<Seat, Pair<TableView, Int?>>() }
     val table = ui.view.withoutFacts
-    fun isGone(seat: Seat) = spent[seat].let { it != null && it != table to ui.live[seat] }
+    fun isGone(seat: Seat) = spent[seat].let { it != null && it != table to ui.offered[seat] }
     fun offer(seat: Seat) = Offer(ui.view, ui.moves[seat].orEmpty(), picked[seat].takeUnless { isGone(seat) }, ui.live[seat].orEmpty(), chosen[seat], isWaitedOn = ui.holdup?.words == null && ui.seats.any { it.seat == seat && it.toAct })
     val offers = ui.seats.filter { it.here }.associate { it.seat to offer(it.seat) }
 
@@ -118,7 +119,7 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
     fun make(seat: Seat, move: Move) {
         // A score was chosen for the dice as they lay, and what was typed may be a secret
         if (move is Move.Roll || move is Move.Write) chosen.remove(seat)
-        if ((move is Move.Play || move is Move.Take && move.from == picked[seat]?.from) && !offer(seat).staysPicked) spent[seat] = table to ui.live[seat]
+        if ((move is Move.Play || move is Move.Take && move.from == picked[seat]?.from) && !offer(seat).staysPicked) spent[seat] = table to ui.offered[seat]
         onMove(seat, move)
     }
 

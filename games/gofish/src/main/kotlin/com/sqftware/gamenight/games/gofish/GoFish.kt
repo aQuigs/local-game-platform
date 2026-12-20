@@ -33,10 +33,15 @@ import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
+/** The seat whose turn it is asks another, [of], for a [rank]. */
+data class Ask(val of: Seat, val rank: Rank)
+
 data class GoFishState(
     val table: Table,
     val players: Int,
     val turn: Seat,
+    /** What the seat whose turn it is has asked for, until it is answered. */
+    val ask: Ask?,
     /** The rank the seat whose turn it is asked for in vain, while it has yet to fish for it. */
     val fishingFor: Rank?,
     val notice: Notice?,
@@ -91,7 +96,7 @@ object GoFish : CardGame<GoFishState> {
         }
         val laid = everyone.fold(Table(piles)) { table, seat -> table.withBooksLaid(seat, rules[bookOption]) }
 
-        return GoFishState(laid, hands.size, everyone.first(), fishingFor = null, notice = null, rules).turnTo(everyone.first())
+        return GoFishState(laid, hands.size, everyone.first(), ask = null, fishingFor = null, notice = null, rules).turnTo(everyone.first())
     }
 
     override fun table(state: GoFishState) = state.table
@@ -105,7 +110,7 @@ object GoFish : CardGame<GoFishState> {
 
     override fun view(state: GoFishState, seat: Seat): TableView {
         val ask = when {
-            seat != state.turn || state.toAsk.isEmpty() -> ""
+            seat != state.turn || state.ask != null || state.toAsk.isEmpty() -> ""
             state.toAsk.size == 1 -> "Pick a rank to ask for"
             else -> "Pick a rank and a player"
         }
@@ -114,6 +119,7 @@ object GoFish : CardGame<GoFishState> {
     }
 
     override fun choices(state: GoFishState, seat: Seat): List<Choice<GoFishState>> = when {
+        state.ask != null -> if (seat == state.ask.of) listOf(state.answering(state.ask)) else emptyList()
         seat != state.turn -> emptyList()
         state.toAsk.isEmpty() -> listOf(Move.Flip(deck, hand(seat)).then { state.fished(seat) })
         else -> state.toAsk.flatMap { state.asks(seat, it) }
@@ -138,14 +144,14 @@ object GoFish : CardGame<GoFishState> {
     }
 
     override val stats: Stats<GoFishState> = Stats(
-        sum("Cards taken") { seat -> if (this.seat == seat) given else 0 },
-        sum("Cards given up") { seat -> if ((move as? Move.Play)?.to == hand(seat)) given else 0 },
+        sum("Cards taken") { seat -> if (before.turn == seat) given else 0 },
+        sum("Cards given up") { seat -> if (this.seat == seat) given else 0 },
         drawsFrom(deck, "Cards fished"),
         count("Lucky catches") { seat -> moveOf(seat) is Move.Flip && before.table[deck].last().rank == before.fishingFor },
     )
 
-    /** How many cards an ask got. */
-    private val Change<GoFishState>.given: Int get() = (move as? Move.Play)?.let { before.table[it.to].size - after.table[it.to].size }?.coerceAtLeast(0) ?: 0
+    /** How many cards were given. */
+    private val Change<GoFishState>.given: Int get() = before.ask?.takeIf { after.ask == null }?.let { before.held(it).size } ?: 0
 
     private fun GoFishState.bookCount(seat: Seat) = table[books(seat)].size / rules[bookOption]
 
@@ -155,13 +161,24 @@ object GoFish : CardGame<GoFishState> {
     private fun GoFishState.asks(seat: Seat, other: Seat) =
         table[hand(seat)].mapIndexed { position, card -> Move.Play(hand(seat), listOf(position), hand(other)).then { asked(seat, other, card.rank) } }
 
-    private fun GoFishState.asked(seat: Seat, other: Seat, rank: Rank): GoFishState {
-        val given = table[hand(other)].positionsOf(rank)
+    private fun GoFishState.asked(seat: Seat, other: Seat, rank: Rank) = copy(ask = Ask(other, rank), notice = Notice("asks ${other.named} for ${rank.plural}", seat))
 
-        return when {
-            given.isNotEmpty() -> copy(table = table.move(hand(other), given, hand(seat)), notice = Notice("gives up ${rank.counted(given.size)}", other)).turnTo(seat)
-            table[deck].isEmpty() -> copy(notice = Notice("has ${rank.counted(0)} for ${seat.named}", other)).turnTo(after(seat))
-            else -> copy(notice = Notice("has ${rank.counted(0)}: go fish!", other), fishingFor = rank)
+    /** What [ask] is for, by position in the hand of the seat asked. */
+    private fun GoFishState.held(ask: Ask): List<Int> = table[hand(ask.of)].positionsOf(ask.rank)
+
+    /** The only answer there is, since nobody lies: to give every card asked for, or to have none. */
+    private fun GoFishState.answering(ask: Ask): Choice<GoFishState> {
+        val given = held(ask)
+        val cards = ask.rank.counted(given.size)
+
+        return Move.Say(if (given.isEmpty()) "Go fish" else "Give $cards").then {
+            val answered = copy(ask = null)
+
+            when {
+                given.isNotEmpty() -> answered.copy(table = table.move(hand(ask.of), given, hand(turn)), notice = Notice("gives up $cards", ask.of)).turnTo(turn)
+                table[deck].isEmpty() -> answered.copy(notice = Notice("has $cards for ${turn.named}", ask.of)).turnTo(after(turn))
+                else -> answered.copy(notice = Notice("has $cards: go fish!", ask.of), fishingFor = ask.rank)
+            }
         }
     }
 

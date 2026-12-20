@@ -139,6 +139,16 @@ class GameListTest {
     }
 
     @Test
+    fun theTabsStayInReachHoweverFarTheGamesAreScrolled() {
+        showFrom(GameCategory.CARDS)
+
+        compose.onNodeWithText("Uno").scrollIntoView()
+        tab(GameCategory.DICE).assertIsDisplayed().performClick().assertIsSelected()
+
+        assertTrue("the games start under the tabs", compose.onNodeWithText("Yahtzee").getUnclippedBoundsInRoot().top >= tab(GameCategory.DICE).getUnclippedBoundsInRoot().bottom)
+    }
+
+    @Test
     fun aSearchFindsGamesOfEveryCategoryUntilItIsClearedBackToTheTabThatWasOpen() {
         showFrom(GameCategory.CARDS)
         tab(GameCategory.DICE).performScrollTo().performClick()

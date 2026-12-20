@@ -68,13 +68,16 @@ class AtOnceTest {
     }
 
     @Test
-    fun aPiecePastTheSpacesOfACardLiesAsideFromThem() {
-        val spots = checkNotNull(TokenSheet.MAKUTACARDS.spots)
-        val (past, next) = listOf(spots.at(spots.spaces.size), spots.at(spots.spaces.size + 1))
+    fun aPiecePastTheSpacesOfACardLiesAsideFromThemHoweverTheCardIsTurned() {
+        val lying = checkNotNull(TokenSheet.MAKUTACARDS.spots)
 
-        assertEquals(spots.spaces[0], spots.at(0))
-        assertTrue("$past on no space", spots.spaces.all { (across, down) -> abs(across - past.first) >= spots.space || abs(down - past.second) >= spots.space / spots.tall })
-        assertTrue("$next below $past", next.second > past.second)
+        for (spots in listOf(lying, lying.upright)) {
+            val (past, next) = listOf(spots.at(spots.spaces.size), spots.at(spots.spaces.size + 1))
+
+            assertEquals(spots.spaces[0], spots.at(0))
+            assertTrue("$past on no space", spots.spaces.all { (across, down) -> abs(across - past.first) >= spots.space || abs(down - past.second) >= spots.space / spots.tall })
+            assertTrue("$next below $past", next.second > past.second)
+        }
     }
 
     @Test

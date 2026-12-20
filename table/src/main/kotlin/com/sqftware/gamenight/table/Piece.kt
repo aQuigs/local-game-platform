@@ -532,6 +532,11 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
 class Spots(val tall: Float, val spaces: List<Pair<Float, Float>>, val space: Float, private val aside: Pair<Float, Float>) {
     /** The middle of a piece at [place]: on a space printed for it, or past them, as one held over before it is given up. */
     fun at(place: Int) = spaces.getOrElse(place) { aside.first to aside.second + (place - spaces.size) * space / tall / 3 }
+
+    /** With the card turned a quarter counterclockwise, which stands one upright that is printed on its side. */
+    val upright: Spots get() = Spots(1 / tall, spaces.map { it.upright }, space / tall, aside.upright)
+
+    private val Pair<Float, Float>.upright get() = second to 1 - first
 }
 
 /**

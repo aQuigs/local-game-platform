@@ -118,21 +118,23 @@ class ShutTheBoxTest : GameContract<ShutTheBoxState>(ShutTheBox) {
     }
 
     @Test
-    fun aSeatThatIsStuckScoresWhatIsUpWhichStaysUntilTheNextSeatRaisesTheTiles() {
+    fun aSeatThatIsStuckScoresWhatIsUpWhichStaysUntilItIsDone() {
         val stuck = turn(1, 9).rolling(2, 6)
         assertEquals(Notice("rolls 8, is stuck, and scores 10", ann, Sound.BUST), ShutTheBox.view(stuck, bob).notice)
         assertEquals(setOf(1, 9), stuck.up)
-        assertEquals(listOf<Move>(ShutTheBox.raise), ShutTheBox.legalMoves(stuck, bob))
+        assertEquals(listOf<Move>(ShutTheBox.done), ShutTheBox.legalMoves(stuck, ann))
+        assertEquals(emptyList<Move>(), ShutTheBox.legalMoves(stuck, bob))
 
-        val next = ShutTheBox.play(stuck, bob, ShutTheBox.raise)
+        val next = ShutTheBox.play(stuck, ann, ShutTheBox.done)
         assertEquals((1..9).toSet(), next.up)
+        assertEquals(emptyList<Move>(), ShutTheBox.legalMoves(next, ann))
         assertEquals(listOf(roll), ShutTheBox.legalMoves(next, bob))
         assertEquals(listOf(Fact("Score", "10", setOf(ann)), Fact("Score", "–", setOf(bob))), ShutTheBox.view(next, bob).facts)
     }
 
     @Test
     fun theLowestScoreWins() {
-        val second = ShutTheBox.play(turn(1, 9).rolling(2, 6), bob, ShutTheBox.raise)
+        val second = ShutTheBox.play(turn(1, 9).rolling(2, 6), ann, ShutTheBox.done)
         assertNull(ShutTheBox.outcome(second))
 
         val stuck = second.copy(up = setOf(2, 3)).rolling(6, 6)
@@ -157,7 +159,7 @@ class ShutTheBoxTest : GameContract<ShutTheBoxState>(ShutTheBox) {
         val shut = turn(3, 5, rules = rounds(3)).rolling(2, 6).touching(3, 5)
 
         assertNull(ShutTheBox.outcome(shut))
-        assertEquals(bob, shut.turn)
+        assertEquals(listOf(ann, bob), listOf(shut, ShutTheBox.play(shut, ann, ShutTheBox.done)).map { it.turn })
         assertEquals(listOf(Fact("Round", "1 of 3"), Fact("Score", "0", setOf(ann)), Fact("Score", "–", setOf(bob))), ShutTheBox.view(shut, bob).facts)
     }
 
@@ -169,14 +171,28 @@ class ShutTheBoxTest : GameContract<ShutTheBoxState>(ShutTheBox) {
     }
 
     @Test
-    fun inACumulativeGameASeatGoesOnWithTheTilesItLeftUp() {
-        val annStuck = turn(1, 9, rules = cumulative).rolling(2, 6)
-        assertEquals(listOf<Move>(ShutTheBox.setUp), ShutTheBox.legalMoves(annStuck, bob))
+    fun aRoundLastsUntilItsLastSeatIsDone() {
+        val anns = turn(1, 9, rules = rounds(3)).rolling(2, 6)
+        val stuck = ShutTheBox.play(anns, ann, ShutTheBox.done).copy(up = setOf(1, 9)).rolling(2, 6)
 
-        val bobs = ShutTheBox.play(annStuck, bob, ShutTheBox.setUp)
+        assertEquals(listOf("1 of 3", "2 of 3"), listOf(stuck, ShutTheBox.play(stuck, bob, ShutTheBox.done)).map { ShutTheBox.view(it, ann).facts.first().value })
+    }
+
+    @Test
+    fun aSeatThatWaitsMaySetAsideTheRollItsTilesLeaveIt() {
+        fun ShutTheBoxState.setAside() = listOf(ann, bob).map { seat -> ShutTheBox.premoves(this, seat).map { it.first } }
+
+        val stuck = turn(3, 5, rules = cumulative).rolling(6, 6)
+        assertEquals(listOf(emptyList(), listOf(roll)), stuck.setAside())
+        assertEquals(listOf(listOf(ShutTheBox.rollOne, ShutTheBox.rollTwo), emptyList()), ShutTheBox.play(stuck, ann, ShutTheBox.done).setAside())
+    }
+
+    @Test
+    fun inACumulativeGameASeatGoesOnWithTheTilesItLeftUp() {
+        val bobs = ShutTheBox.play(turn(1, 9, rules = cumulative).rolling(2, 6), ann, ShutTheBox.done)
         assertEquals((1..9).toSet(), bobs.up)
 
-        val anns = ShutTheBox.play(bobs.copy(up = setOf(2, 3)).rolling(6, 6), ann, ShutTheBox.setUp)
+        val anns = ShutTheBox.play(bobs.copy(up = setOf(2, 3)).rolling(6, 6), bob, ShutTheBox.done)
         assertEquals(setOf(1, 9), anns.up)
         assertEquals(listOf(Fact("Score", "10", setOf(ann)), Fact("Score", "5", setOf(bob))), ShutTheBox.view(anns, bob).facts)
 
@@ -187,7 +203,7 @@ class ShutTheBoxTest : GameContract<ShutTheBoxState>(ShutTheBox) {
     @Test
     fun theFirstToShutTheirBoxWinsACumulativeGame() {
         val three = ShutTheBox.start(3, cumulative.with(ShutTheBox.roundsOption, 3), seed = 1).copy(first = ann)
-        val bobs = ShutTheBox.play(three.copy(up = setOf(1, 9)).rolling(2, 6), bob, ShutTheBox.setUp)
+        val bobs = ShutTheBox.play(three.copy(up = setOf(1, 9)).rolling(2, 6), ann, ShutTheBox.done)
         val shut = bobs.copy(up = setOf(3, 5)).rolling(2, 6).touching(3, 5, seat = bob)
 
         assertEquals(outcomeOf(listOf(setOf(bob), setOf(ann), setOf(Seat(2)))), ShutTheBox.outcome(checkNotNull(ShutTheBox.onward(shut))))

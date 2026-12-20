@@ -120,7 +120,7 @@ fun SeatName(seat: SeatUi, partner: Boolean = false, lines: Int = 1) {
 }
 
 /** On a tag that reaches past it on both sides, rather than take room from a name at a crowded table or move those beside it. */
-private fun Modifier.tagged(color: Color) = drawBehind {
+internal fun Modifier.tagged(color: Color) = drawBehind {
     val past = Gap.toPx()
 
     drawRoundRect(color, Offset(-past, 0f), Size(size.width + 2 * past, size.height), CornerRadius(past))
