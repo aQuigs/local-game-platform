@@ -21,19 +21,19 @@ const WIDE = 4;
 // Letters that fit across a small phone, where the app measures its words
 const LETTERS = 34;
 
-/** A part of How to play, under its title, with what shows it. */
-export const lesson = ({ says, title, shows }) => [
+/** A part of How to play, under its title, with what shows it, where any tables are of these `players`. */
+export const lesson = ({ says, title, shows }, players = []) => [
     title && h('h3', {}, title),
-    shows ? h('div', { class: 'lesson' }, illustrated(shows), h('p', {}, says)) : h('p', {}, says),
+    shows ? h('div', { class: 'lesson' }, illustrated(shows, players), h('p', {}, says)) : h('p', {}, says),
 ];
 
 /** A few scenes that show a rule, `described` for whoever cannot see them. */
-function illustrated({ scenes, described, inOrder }) {
+function illustrated({ scenes, described, inOrder }, players) {
     const isBeside = scenes.some(({ caption = '' }) => caption.length > LONGEST_UNDER);
     const room = scenes.some(({ table }) => isWide(table)) ? MOST_WIDE_ABREAST : scenes.some(({ table }) => table.piles.some(isOnBoard)) ? MOST_BOARDS_ABREAST : MOST_ABREAST;
     const most = Math.min(room, Math.floor(LETTERS / longestWord(scenes.map(({ caption = '' }) => caption))));
     const abreast = isBeside ? 1 : Math.ceil(scenes.length / Math.ceil(scenes.length / most));
-    const all = scenes.map((scene, index) => h('div', { class: 'scene' }, inOrder && index % abreast > 0 && arrow('from-last'), drawn(scene), captioned(scene)));
+    const all = scenes.map((scene, index) => h('div', { class: 'scene' }, inOrder && index % abreast > 0 && arrow('from-last'), drawn(scene, players), captioned(scene)));
 
     return h('div', { class: 'shows', role: 'img', 'aria-label': described }, h('div', {
         class: isBeside ? 'scenes beside' : 'scenes',
@@ -50,7 +50,7 @@ const captioned = ({ caption = '', isAllowed }) => (caption || isAllowed !== und
 
 const isOnBoard = ({ place }) => place?.type === 'cell';
 
-const isToy = (pile) => !lookOf(pile).draw;
+const isToy = (pile) => !lookOf(pile).draw && pile.layout !== 'ASIDE';
 
 /** Whether a table has a toy, or a board that is a picture more than so many squares. */
 const isWide = ({ board, closely, piles }) => Boolean(board || closely || piles.some(isToy));
@@ -58,7 +58,7 @@ const isWide = ({ board, closely, piles }) => Boolean(board || closely || piles.
 const stepOf = ({ layout }) => ({ FAN: FANNED, STACK: 0 }[layout] ?? APART);
 
 /** The piles on the board of a table, those that are toys, and those beside them. */
-const partsOf = ({ piles }) => [piles.filter(isOnBoard), piles.filter(isToy), piles.filter((pile) => !isOnBoard(pile) && !isToy(pile))];
+const partsOf = ({ piles }) => [piles.filter(isOnBoard), piles.filter(isToy), piles.filter((pile) => !isOnBoard(pile) && !isToy(pile) && pile.layout !== 'ASIDE')];
 
 function columnsOf({ board, piles }) {
     const places = piles.filter(isOnBoard).map(({ place }) => place);
@@ -87,17 +87,17 @@ function eachOf({ table, next }) {
 }
 
 /** What a scene shows, and after an arrow what comes of it, with a mark where a piece goes and on what it takes. */
-const drawn = ({ table, next, goes = [], takes = [] }) => h('div', { class: 'drawn' }, laid(table, goes, takes), next && [arrow(), ...laid(next)]);
+const drawn = ({ table, next, goes = [], takes = [] }, players) => h('div', { class: 'drawn' }, laid(table, players, goes, takes), next && [arrow(), ...laid(next, players)]);
 
-function laid({ deck = '', ...table }, goes = [], takes = []) {
+function laid({ deck = '', ...table }, players, goes = [], takes = []) {
     // Not of the deck at the table under this
     const piles = table.piles.map((pile) => ({ ...pile, deck: pile.deck ?? deck }));
     const [cells, toys, loose] = partsOf({ piles });
 
     return [
         // A page draws only one toy of a kind, so each has a window to itself
-        ...(toys.length ? [stillToy({ ...table, piles: toys })] : []),
-        ...(cells.length ? [unfound(boardOf({ ...table, piles: cells }, goes, takes))] : []),
+        ...(toys.length ? [stillToy({ view: { ...table, piles: toys }, players: seated(players) })] : []),
+        ...(cells.length ? [unfound(boardOf({ ...table, piles: cells }, players, goes, takes))] : []),
         ...loose.map((pile) => unfound(h('span', { class: 'pieces', style: style({ step: stepOf(pile) }) }, pile.pieces.length ? pile.pieces.map((_, position) => drawPiece(pile, position, pile.glow?.[position]?.toLowerCase())) : h('div', { class: 'card empty' })))),
     ];
 }
@@ -111,8 +111,11 @@ function unfound(drawn) {
     return drawn;
 }
 
-function boardOf(view, goes, takes) {
-    const table = stillOf({ view, players: ['', ''] });
+/** At least two of these, since there is always someone across a table. */
+const seated = (players) => [...players, '', ''].slice(0, Math.max(players.length, 2));
+
+function boardOf(view, players, goes, takes) {
+    const table = stillOf({ view, players: seated(players) });
     const board = table.querySelector('.part') ?? table.querySelector('.board');
 
     if (isWide(view)) board.style.setProperty('--square', `calc(var(--widest) / ${view.closely?.columns ?? columnsOf(view)})`);

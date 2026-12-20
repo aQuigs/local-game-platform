@@ -119,7 +119,8 @@ export function drawPanel(pile, position, looks = '') {
     const share = !lead ? 0 : words ? LEAD : 1;
     // Panels of a kind lie side by side, where one line must not dwarf another panel's two
     const whole = where && Math.min(sizeOf(words, wide, tall, lead), where === 'beside' ? tall / 2 : tall);
-    const stopped = make === 'DIAL' && !timer && { style: `--left: ${1 - words / DIAL_SECONDS}` };
+    // In a picture of a table, where no time runs, a light is on
+    const stopped = !timer && { DIAL: { style: `--left: ${1 - words / DIAL_SECONDS}` }, LIGHT: { style: '--left: 1' } }[make];
     const clock = stopped || (TIMED.includes(make) ? timed(timer) : { style: '' });
     const print = (text, part) => text && h('span', { style: `font-size: calc(var(--space) * ${whole || sizeOf(text, wide, tall * part)})` }, text);
 

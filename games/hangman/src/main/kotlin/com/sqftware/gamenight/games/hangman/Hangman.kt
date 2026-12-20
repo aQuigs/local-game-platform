@@ -102,18 +102,17 @@ object Hangman : Game<HangmanState> {
                 "If it isn't, they tap to draw another part of the ${if (rules[missesOption] == MAN) "man" else "gallows, then of the man"}. ${rules[missesOption]} misses and he hangs.",
             title = "Calling a letter",
             shows = Illustration(
-                listOf(sheet(rules, "A new word"), sheet(rules, "E is in it", "E"), sheet(rules, "S is not", "E", "S")),
-                "A new word is only a dash for each letter. Once E is called, every E in the word is written in. When S is called and is not in the word, it is crossed out and the drawing gets another part.",
-                inOrder = true,
+                listOf(sheet(rules, "1. A new word"), sheet(rules, "2. E is in it", "E"), sheet(rules, "3. S is not", "E", "S"), sheet(rules, "4. He hangs", "E", "SAITNLOUDC".take(rules[missesOption]))),
+                "A new word is only a dash for each letter. Once E is called, every E in the word is written in. S is not in the word, so it is crossed out, and the drawing gets another part. After ${rules[missesOption]} misses the whole man is drawn, and he hangs.",
             ),
         ),
         Lesson("Think you know the word? On your turn, you can guess all of it instead. A wrong guess is one miss.", title = "Guessing the word"),
         Lesson("Whoever gets the word scores a point. If the man hangs, whoever thought the word up scores the point."),
     )
 
-    private fun sheet(rules: Rules, caption: String, found: String = "", vararg missed: String): Scene {
+    private fun sheet(rules: Rules, caption: String, found: String = "", missed: String = ""): Scene {
         val word = "FREEZER"
-        val state = HangmanState(rules, seats(2).associate { setOf(it) to 0 }, setter = Seat(0), guesser = Seat(1), word = word, written = word.indices.filter { "${word[it]}" == found }.toSet(), missed = missed.toList())
+        val state = HangmanState(rules, seats(2).associate { setOf(it) to 0 }, setter = Seat(0), guesser = Seat(1), word = word, written = word.indices.filter { "${word[it]}" == found }.toSet(), missed = missed.map { "$it" })
 
         return Scene(TableView(view(state, Seat(1)).piles), caption)
     }

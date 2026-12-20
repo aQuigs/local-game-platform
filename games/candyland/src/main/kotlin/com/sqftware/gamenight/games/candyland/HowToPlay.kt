@@ -12,6 +12,7 @@ import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.part
 
 internal fun lessons(rules: Rules): List<Lesson> = listOf(
@@ -43,7 +44,7 @@ private const val MARGIN = 10
 private fun drawn(print: Print, from: Int, caption: String): Scene {
     val before = CandyLand.deal(listOf(PrintedCard(print)), listOf(from, 0), Seat(0))
     val to = before.drew().followed().run { spaces.first() + left }
-    val goal = PileView(PileId("goal"), "", PileLayout.STACK, emptyList(), PAWNS.place(SPACES[to - 1].foot))
+    val goal = PileView(PileId("goal"), "", PileLayout.STACK, emptyList(), SPACES[to - 1].foot.let { (across, down) -> bare(across.toInt() - 4, down.toInt() - 6, 8, 8) })
     val card = PileView(PileId("card"), "Card", PileLayout.STACK, listOf(PrintedCard(print)))
 
     val way = SPACES.subList(from - 1, to).map { it.foot }

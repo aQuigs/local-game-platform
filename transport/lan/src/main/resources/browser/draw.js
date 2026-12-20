@@ -166,6 +166,7 @@ function guide({ place: { guide: { howToPlay = [], rules = [], worths = [] } = {
     const choice = (rule) => rule.choice ?? (rule.on ? 'On' : 'Off');
     // In words alone until the pictures come
     const lessons = example()?.lessons ?? howToPlay.map((says) => ({ says }));
+    const told = (each) => lesson(each, example()?.players);
     const drawn = ({ kind, pieces }) => h('span', { class: 'pieces' }, pieces.map((_, position) => drawPiece({ id: { name: 'worth' }, kind, pieces }, position)));
 
     return h('div', { class: 'guide' },
@@ -174,9 +175,9 @@ function guide({ place: { guide: { howToPlay = [], rules = [], worths = [] } = {
             event.stopPropagation();
             watch(example(), look, rules);
         } }, 'Watch an example')],
-        lessons.slice(0, 1).flatMap(lesson),
+        lessons.slice(0, 1).flatMap(told),
         worths.length > 0 && h('div', { class: 'worths', style: style({ most: Math.max(...worths.map(({ pieces }) => pieces.length)), letters: longestWord(worths.map(({ name }) => name)) + longestWord(worths.map(({ worth }) => worth)) }) }, worths.flatMap((worth) => [drawn(worth), h('span', {}, worth.name), h('span', {}, worth.worth)])),
-        lessons.slice(1).flatMap(lesson),
+        lessons.slice(1).flatMap(told),
         rules.length > 0 && h('h3', {}, 'House rules at this table'),
         rules.map((rule) => h('p', { class: 'rule' }, h('span', {}, rule.label), h('span', {}, choice(rule)))),
     );
@@ -194,8 +195,8 @@ function stillFrame(attributes = {}) {
 /** An example of a table, described as `label`. */
 export const stillTable = (label = 'The table in the middle of a game') => h('div', { class: 'example', role: 'img', 'aria-label': label }, stillFrame());
 
-/** Only the toy of a table with this `view`. */
-export const stillToy = (view) => h('div', { class: 'toy' }, stillFrame({ loading: 'lazy', 'data-view': JSON.stringify(view) }));
+/** Only the toy of the table `dealt`. */
+export const stillToy = (dealt) => h('div', { class: 'toy' }, stillFrame({ loading: 'lazy', 'data-toy': JSON.stringify(dealt) }));
 
 /** Scales the window of a still table to fit what it is in, and tells it the table `dealt` to show with the host's `look`, unless it shows that already. */
 export function showExample(frame, dealt, look) {
@@ -217,8 +218,8 @@ function showToy(frame, look) {
         set({ scale: holder.clientWidth / width });
     };
     if (frame.seen) frame.onseen(frame.seen);
-    if (frame.shown?.view === frame.dataset.view) return;
-    frame.shown = { dealt: { view: JSON.parse(frame.dataset.view), players: ['', ''] }, look, view: frame.dataset.view };
+    if (frame.shown?.toy === frame.dataset.toy) return;
+    frame.shown = { dealt: JSON.parse(frame.dataset.toy), look, toy: frame.dataset.toy };
     frame.contentWindow.postMessage(frame.shown, location.origin);
 }
 

@@ -19,18 +19,18 @@ function seen() {
     return { left, top, width: right - left, height: bottom - top };
 }
 
-/** Draws each example of a table that the page it is in sends, as the first of its `players` sees it there with the host's `look`, in a phone's window of its own, or only the toy of a `view`. */
+/** Draws each example of a table that the page it is in sends, as the first of its `players` sees it there with the host's `look`, in a phone's window of its own, or only its `toy`. */
 addEventListener('message', async ({ origin, source, data }) => {
     if (origin !== location.origin || source !== parent || !data) return;
 
-    const { dealt, look, view: isAlone } = data;
+    const { dealt, look, toy } = data;
     const page = document.getElementById('page');
     const drawn = () => h('main', { id: 'page' }, stillOf(dealt));
 
     await pictures;
     // A table it cannot draw is left out, and How to play goes on without it
     try {
-        document.body.classList.toggle('alone', Boolean(isAlone));
+        document.body.classList.toggle('alone', Boolean(toy));
         Object.assign(document.documentElement.dataset, pageLooks(look, dealt.view, 0));
         // Its pieces go from one table to the next as the page's do, as one sent it after another is a replay
         flying(page, () => {
@@ -41,7 +41,7 @@ addEventListener('message', async ({ origin, source, data }) => {
             }
             laySets();
         }, { played: [], won: [] });
-        if (isAlone) frameElement.onseen(seen());
+        if (toy) frameElement.onseen(seen());
     } catch (error) {
         page.replaceChildren();
         console.error(error);

@@ -180,7 +180,7 @@ object Jeopardy : Stocked<JeopardyState> {
             Lesson(
                 "On your turn, pick a clue by its category and what it's worth. Everyone gets time to read it. Then the light under it comes on, and the first to buzz in has ${TO_ANSWER.inWholeSeconds} seconds to type an answer.",
                 title = "A clue",
-                shows = aClue(rules),
+                shows = aClue(),
             ),
             Lesson("If you're right, you win what the clue is worth, and pick the next one. If you're wrong or too slow, you lose as much, and the others can buzz in."),
             Lesson("$doubles. Only the player who finds one plays it. Before you see the clue, wager up to what you have, or up to what the round's hardest clues are worth if that's more.", title = "Daily Doubles"),
@@ -193,9 +193,10 @@ object Jeopardy : Stocked<JeopardyState> {
         )
     }
 
-    private fun aClue(rules: Rules): Illustration {
+    private fun aClue(): Illustration {
         val seat = Seat(0)
-        val board = start(players.first, rules, seed = 1, had = emptyList()).copy(picker = seat)
+        // Of clues that count as known to whoever has read How to play
+        val board = start(players.first, Rules.DEFAULT, inPlay.seed, had = emptyList()).copy(picker = seat)
         val read = board.picked(clues.first { it !in board.doubles.first() })
         val lit = checkNotNull(onward(read))
         val right = lit.answering(setOf(seat), lit.notice).judged(seat, lit.clue.answers.first())

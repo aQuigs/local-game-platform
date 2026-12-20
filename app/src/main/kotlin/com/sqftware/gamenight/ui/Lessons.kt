@@ -92,9 +92,9 @@ private const val WIDE = 4f
 
 private val untouched = Touches(emptyMap(), emptyMap(), { _, _ -> }, { _, _ -> }, { _, _ -> })
 
-/** A part of How to play, under its title. What shows it is on a mat, with what is said of that. */
+/** A part of How to play, under its title. What shows it is on a mat, with what is said of that, and any tables there are of these [players]. */
 @Composable
-internal fun LessonOf(lesson: Lesson) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+internal fun LessonOf(lesson: Lesson, players: List<String> = emptyList()) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     val wording = LocalWording.current
     val says = @Composable { Text(wording.of(lesson.says), style = MaterialTheme.typography.bodyLarge) }
 
@@ -105,7 +105,9 @@ internal fun LessonOf(lesson: Lesson) = Column(verticalArrangement = Arrangement
         says()
     } else {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Mat).padding(Between), Arrangement.spacedBy(Between)) {
-            Illustrated(shows, Modifier.clearAndSetSemantics { contentDescription = wording.of(shows.described) })
+            CompositionLocalProvider(LocalWording provides wording.copy(names = players)) {
+                Illustrated(shows, Modifier.clearAndSetSemantics { contentDescription = wording.of(shows.described) })
+            }
             says()
         }
     }
@@ -199,7 +201,7 @@ private val TableView.cells: Map<PilePlace.Cell, PileView> get() = piles.cells
 private val TableView.toys: List<PileView> get() = piles.filter { it.isWhole }
 
 /** What lies beside its board or its toy, if it has one. */
-private val TableView.loose: List<PileView> get() = piles.filter { it.place !is PilePlace.Cell && !it.isWhole }
+private val TableView.loose: List<PileView> get() = piles.filter { it.place !is PilePlace.Cell && it.layout != PileLayout.ASIDE && !it.isWhole }
 
 /** Whether it has a toy, or a board that is a picture more than so many squares. */
 private val TableView.isWide: Boolean get() = board != null || closely != null || toys.isNotEmpty()

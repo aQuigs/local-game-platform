@@ -197,12 +197,12 @@ fun HowToPlay(game: String, guide: Guide, onClose: () -> Unit) {
             val lessons = example?.lessons.orEmpty().ifEmpty { guide.howToPlay.map { Lesson(it) } }
 
             // What to look up comes after what it is all for, but before the rest
-            lessons.firstOrNull()?.let { LessonOf(it) }
+            lessons.firstOrNull()?.let { LessonOf(it, example?.players.orEmpty()) }
             for (worth in guide.worths) {
                 WorthRow(worth)
             }
             for (lesson in lessons.drop(1)) {
-                LessonOf(lesson)
+                LessonOf(lesson, example?.players.orEmpty())
             }
 
             if (guide.rules.isNotEmpty()) {

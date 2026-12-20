@@ -51,7 +51,9 @@ fun TableView.part(columns: IntRange, rows: IntRange): TableView {
     val cells = piles.mapNotNull { pile -> (pile.place as? PilePlace.Cell)?.takeIf { it.column in columns && it.row in rows }?.let { pile to it } }
 
     return if (board != null) {
-        TableView(cells.map { it.first }, deck = deck, board = board, turned = turned, closely = bare(columns.first, rows.first, columns.count(), rows.count()))
+        val (left, top) = maxOf(columns.first, 0) to maxOf(rows.first, 0)
+
+        TableView(cells.map { it.first }, deck = deck, board = board, turned = turned, closely = bare(left, top, minOf(columns.last + 1, board.columns) - left, minOf(rows.last + 1, board.rows) - top))
     } else {
         TableView(cells.map { (pile, cell) -> pile.copy(place = cell.copy(column = cell.column - columns.first, row = cell.row - rows.first)) }, deck = deck)
     }
