@@ -12,14 +12,17 @@ const BESIDE = .55;
 const FANNED = .5;
 const APART = 1.07;
 const GAP = 8;
+const BETWEEN = 12;
 const ARROW = 24;
 const FRAME = 10;
 const MOST_ABREAST = 4;
 const MOST_BOARDS_ABREAST = 3;
 const MOST_WIDE_ABREAST = 2;
 const WIDE = 4;
-// Letters that fit across a small phone, where the app measures its words
-const LETTERS = 34;
+const LEAST = 12;
+// Of what a small phone has, and of a letter, where the app measures both
+const NARROWEST = 260;
+const LETTER = 7.5;
 
 /** A part of How to play, under its title, with what shows it, where any tables are of these `players`. */
 export const lesson = ({ says, title, shows }, players = []) => [
@@ -30,15 +33,23 @@ export const lesson = ({ says, title, shows }, players = []) => [
 /** A few scenes that show a rule, `described` for whoever cannot see them. */
 function illustrated({ scenes, described, inOrder }, players) {
     const isBeside = scenes.some(({ caption = '' }) => caption.length > LONGEST_UNDER);
-    const room = scenes.some(({ table }) => isWide(table)) ? MOST_WIDE_ABREAST : scenes.some(({ table }) => table.piles.some(isOnBoard)) ? MOST_BOARDS_ABREAST : MOST_ABREAST;
-    const most = Math.min(room, Math.floor(LETTERS / longestWord(scenes.map(({ caption = '' }) => caption))));
-    const abreast = isBeside ? 1 : Math.ceil(scenes.length / Math.ceil(scenes.length / most));
+    const between = isBeside ? 0 : inOrder ? ARROW + GAP : BETWEEN;
+    const abreast = isBeside ? 1 : abreastOf(scenes, between);
     const all = scenes.map((scene, index) => h('div', { class: 'scene' }, inOrder && index % abreast > 0 && arrow('from-last'), drawn(scene, players), captioned(scene)));
 
     return h('div', { class: 'shows', role: 'img', 'aria-label': described }, h('div', {
         class: isBeside ? 'scenes beside' : 'scenes',
-        style: style({ share: isBeside ? BESIDE : 1 / abreast, between: isBeside ? '0px' : inOrder ? `${ARROW + GAP}px` : '12px', each: `min(${scenes.map(eachOf)})`, widest: `min(var(--each) * ${WIDE}, 320px)` }),
+        style: style({ share: isBeside ? BESIDE : 1 / abreast, between: `${between}px`, each: `min(${scenes.map(roomOf).map(({ taken, across }) => `calc((var(--wide) - ${taken}px) / ${across})`)})`, widest: `min(var(--each) * ${WIDE}, 320px)` }),
     }, all));
+}
+
+/** How many scenes stand in a row, in rows as even as can be, for each word to stay whole and each piece to be large enough to tell. */
+function abreastOf(scenes, between) {
+    const most = scenes.some(({ table }) => isWide(table)) ? MOST_WIDE_ABREAST : scenes.some(({ table }) => table.piles.some(isOnBoard)) ? MOST_BOARDS_ABREAST : MOST_ABREAST;
+    const word = LETTER * longestWord(scenes.map(({ caption = '' }) => caption));
+    const isRoomy = (wide) => wide >= word && scenes.map(roomOf).every(({ taken, across }) => (wide - taken) / across >= LEAST);
+
+    return [4, 3, 2, 1].slice(-most).map((many) => Math.ceil(scenes.length / Math.ceil(scenes.length / many))).find((many) => many === 1 || isRoomy((NARROWEST + between) / many - between));
 }
 
 /** How many letters the longest word among these has. */
@@ -74,8 +85,8 @@ function acrossOf(table) {
     return (isWide(table) ? WIDE : columnsOf(table)) + loose.reduce((all, pile) => all + 1 + Math.max(pile.pieces.length - 1, 0) * stepOf(pile), 0);
 }
 
-/** How wide a piece can be for a scene to fit in its width. */
-function eachOf({ table, next }) {
+/** How many pieces wide a scene is, and how much of its width is taken by what is between them. */
+function roomOf({ table, next }) {
     const shown = [table, next].filter(Boolean);
     const taken = shown.reduce((all, one) => {
         const [cells, toys, loose] = partsOf(one);
@@ -83,7 +94,7 @@ function eachOf({ table, next }) {
         return all + (cells.length ? FRAME : 0) + (Math.min(cells.length, 1) + Math.min(toys.length, 1) + loose.length - 1) * GAP;
     }, (shown.length - 1) * (ARROW + 2 * GAP));
 
-    return `calc((var(--wide) - ${taken}px) / ${shown.reduce((all, one) => all + acrossOf(one), 0)})`;
+    return { taken, across: shown.reduce((all, one) => all + acrossOf(one), 0) };
 }
 
 /** What a scene shows, and after an arrow what comes of it, with a mark where a piece goes and on what it takes. */

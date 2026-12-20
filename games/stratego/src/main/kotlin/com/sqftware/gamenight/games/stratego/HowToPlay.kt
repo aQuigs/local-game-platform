@@ -13,6 +13,7 @@ import com.sqftware.gamenight.table.SoldierRole
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.captioned
 import com.sqftware.gamenight.table.laid
+import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.part
 import com.sqftware.gamenight.table.seats
 

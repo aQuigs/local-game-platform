@@ -83,6 +83,9 @@ private const val APART = 1.07f
 private const val LONGEST_UNDER = 14
 private const val BESIDE = 0.55f
 
+/** How wide a piece is at least, or fewer scenes stand abreast. */
+private val Least = 12.dp
+
 private const val MOST_ABREAST = 4
 private const val MOST_BOARDS_ABREAST = 3
 private const val MOST_WIDE_ABREAST = 2
@@ -134,7 +137,7 @@ private fun Illustrated(shown: Illustration, modifier: Modifier) = BoxWithConstr
         val between = if (shown.inOrder) ArrowWidth else Between
         val word = widestWord(scenes)
         // Less than its share, or the last of them could be rounded off the row
-        val (abreast, width) = (most downTo 1).map { scenes.size.split(scenes.size.split(it)) }.map { it to (maxWidth - between * (it - 1)) / it - 1.dp }.first { (many, each) -> many == 1 || each >= word }
+        val (abreast, width) = (most downTo 1).map { scenes.size.split(scenes.size.split(it)) }.map { it to (maxWidth - between * (it - 1)) / it - 1.dp }.first { (many, wide) -> many == 1 || wide >= word && scenes.each(wide) >= Least }
         val each = scenes.each(width)
 
         FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(between, Alignment.CenterHorizontally), Arrangement.spacedBy(Between), maxItemsInEachRow = abreast) {
