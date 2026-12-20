@@ -22,7 +22,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 // Well under the most a guest takes in one message
-private const val LARGEST = 40_000
+private const val LARGEST = 60_000
 
 /** The example of a table that a game's guide opens with. */
 class GuideExampleTest {

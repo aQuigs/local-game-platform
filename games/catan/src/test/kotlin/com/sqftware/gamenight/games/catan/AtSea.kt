@@ -1,0 +1,32 @@
+package com.sqftware.gamenight.games.catan
+
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.play
+
+// What the tests of Seafarers' scenarios set up alike
+
+internal val me = Seat(0)
+internal val other = Seat(1)
+
+internal fun start(voyage: Scenario = Scenario.NEW_SHORES, players: Int = 3, seed: Long = 1, isVaried: Boolean = false) =
+    Seafarers.start(players, Rules.DEFAULT.with(Seafarers.scenario, voyage.number).with(Seafarers.varied, isVaried), seed)
+
+/** With the [first] to place anything having rolled the highest. */
+internal fun CatanState.startedBy(first: Seat) = Seafarers.onward(copy(phase = Phase.Opening(setOf(first), emptySet(), seats.map { listOf(1, 1) }, seats.map { 1 })))!!
+
+internal fun CatanState.moves(seat: Seat = turn) = Seafarers.legalMoves(this, seat)
+
+internal fun CatanState.plays(move: Move, seat: Seat = turn) = Seafarers.play(this, seat, move)
+
+/** By a second tap of the same place, as the first only aims there. */
+internal fun CatanState.places(piece: Build, to: PileId) = build(piece, to).let { plays(it).plays(it) }
+
+internal fun CatanState.with(vararg buildings: Pair<Corner, Seat>) = copy(buildings = this.buildings + buildings.associate { (corner, seat) -> corner to Building(seat) })
+
+internal fun CatanState.laying(build: Build, sides: List<Side>, seat: Seat = me) = copy(routes = routes + sides.associateWith { Laid(seat, build) })
+
+internal fun CatanState.sailing(sides: List<Side>, seat: Seat = me) = laying(Build.SHIP, sides, seat)

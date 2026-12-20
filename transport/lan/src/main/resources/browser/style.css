@@ -853,10 +853,14 @@ div.cell.fan { pointer-events: none; }
 .cell.small.can::after { border: 1.5px solid #4a2a00; border-radius: 0; background: #ffb300f2; }
 :is(.choices .cell, .to-bet-on).can::after { content: none; }
 .choices .cell.moved .card { box-shadow: 0 0 0 3px var(--gold); }
+/* Each on the one before, as the robber on a number */
+.cell.bare.stack:has(.token) { display: grid; }
+.cell.bare.stack > .slot:has(> .token) { grid-area: 1 / 1; }
 .cell.bare .slot:empty { width: var(--card); height: var(--card); }
 .cell.bare .card.man { width: var(--card); height: var(--card); margin: 0; }
+.cell.bare.round.can::after { border-radius: 50%; }
 /* A piece stands wider than its place, and so over the middle of the next one, which is to be tapped */
-.board:has(.man.picked) .cell.bare.can:not(:has(.card)) { z-index: 2; }
+.cell.bare.goal:not(.framed) { z-index: 2; }
 /* Most can be picked, so that a ring around each would say nothing */
 .cell .card.casino-chip.can { --ring: none; }
 .cell.bare .card.casino-chip { height: calc(var(--card) * 1.12); border: 0; border-radius: 99px; background: none; box-shadow: var(--ring, none); }
@@ -875,8 +879,8 @@ div.cell.fan { pointer-events: none; }
 .card.filling.can { outline: 2px solid var(--gold); outline-offset: -2px; }
 .card.filling.picked, .cell.picked .card.filling { outline: 5px solid var(--gold); outline-offset: -3px; }
 .card.filling.dim { opacity: .22; filter: none; }
-/* A section that nothing is played from or to lets a touch through to what lies along its edges */
-.board div.cell:has(> .slot > .section) { pointer-events: none; }
+/* A section or a token that nothing is played from or to lets a touch through to what lies along its edges */
+.board div.cell.stack:has(> .slot > :is(.section, .token)) { pointer-events: none; }
 .panel > div { position: absolute; inset: calc(100% * var(--above)) calc(50% * (1 - var(--across))) auto; display: flex; flex-direction: column; align-items: center; justify-content: center; height: calc(100% * var(--high)); text-align: center; text-wrap: balance; }
 .card.panel.SUM { border: 1px solid #6b4e00; background: linear-gradient(135deg, #f0c800, #fff9cf 50%, #f7d820); color: #000; }
 .panel:is(.apart, .beside) > div { flex-direction: row; justify-content: space-between; }
@@ -1207,8 +1211,10 @@ div.cell.fan { pointer-events: none; }
     &:has(.far > :nth-child(7)) { --rest: 370px; }
     /* With no cards and one row of players */
     &:has(.chutes, .candyland) { --rest: 282px; }
-    &:has(.catan) {
-        --rest: 400px;
+    &:has(.catan, .catan_large, [class*=' sea_']) {
+        --rest: calc(104px + 33dvh);
+        /* However many cards anyone has, the page never slides sideways */
+        overflow-x: clip;
 
         /* Who is to do what has a line of its own over the buttons, which keep to one */
         .controls { flex-wrap: wrap; row-gap: 2px; }
@@ -1218,9 +1224,12 @@ div.cell.fan { pointer-events: none; }
         /* What another seat sets out lies beside the rest, for the board to stay where it is as trades come and go */
         .far > .seat { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, auto)); justify-content: center; column-gap: 6px; }
         .far > .seat > .name { grid-column: 1 / -1; }
+        .far .row .slot:last-child { flex: none; }
+        /* Smaller on a phone where there is more for a seat to win */
+        @media (orientation: portrait) { .far.far:has(.pile + .pile + .pile):not(:has(> :nth-child(4))) .group.group:not(.middle) { gap: 8px; --card: clamp(20px, 3.2dvh, 32px); } }
         /* Smaller while each rolls for who starts, for its dice to lie beside its hand */
         .far.far .group.group:has(> .dice), .far.far .group > .dice.row { --card: clamp(14px, 2.6dvh, 26px); }
-        .far.far .group > .dice.row { flex: none; }
+        .far.far .group > :is(.dice, .stack) { flex: none; }
         .far.far .group > .fanned { min-width: calc(var(--card) * 1.5); }
         .group .row .cards, .hand .cards { flex-wrap: nowrap; padding-right: 0; }
         .group .row .slot:not(:last-child) { width: calc(var(--card) + var(--gap)); }
@@ -1233,10 +1242,24 @@ div.cell.fan { pointer-events: none; }
         .far .pile > small { display: none; }
         /* The first seat's cards, for whoever watches: a player's own lie on the board and in their hand */
         .near > .group.group { flex-wrap: nowrap; --card: clamp(26px, 5dvh, 44px); }
+        /* With four or five others, a row for its stone or dice and its hand, and one for the rest */
+        .far:has(> :nth-child(4)) > .seat {
+            --each: clamp(20px, 3.2dvh, 100vw / var(--seats) / 3);
+            grid-template: auto repeat(2, calc(var(--each) * 1.4)) / repeat(3, minmax(0, auto));
+            gap: 2px;
+
+            & > .group.group.group { display: contents; --card: var(--each); }
+            .pile { grid-row: 3; justify-self: center; }
+            .spread { grid-area: 2 / 1 / auto / -1; }
+            :is(.dice, .stack) { grid-area: 2 / 1; justify-self: auto; }
+            :is(.dice, .stack) ~ .spread { grid-column-start: 2; }
+            .slot:not(:last-child) { min-width: 0; }
+        }
         @media (orientation: landscape) {
             --rest: 84px;
 
             .far.far .group.group:not(.middle) { --card: clamp(28px, 7dvh, 56px); }
+            .far:has(> :nth-child(4)) > .seat { --each: clamp(28px, 7dvh, min(56px, 50vw / var(--seats) / 2.7)); }
             .near > .group.group { --card: clamp(36px, 10dvh, 80px); }
         }
     }
@@ -1974,6 +1997,8 @@ button.card.can:hover { transform: translateY(-4px); }
 .dragged.pile .cards .card.picked { transform: none; }
 :is(.cards .card, .cell.spread button.card).picked { transform: translateY(-12px); box-shadow: 0 0 0 4px var(--gold), 0 6px 12px #0008; }
 .card.dim { filter: brightness(.6); }
+/* One faded where it lies, as one aimed at, is to be made out over the board */
+.cell.stack .card.token.dim { opacity: .8; filter: none; }
 /* Where a move here has put it, once the host is slow to confirm that, as in the app's Unsure.kt */
 .unsure { animation: unsure .2s forwards; }
 @keyframes unsure { to { opacity: .65; } }

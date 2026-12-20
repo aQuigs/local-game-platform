@@ -115,7 +115,7 @@ function laid({ deck = '', ...table }, players, goes = [], takes = []) {
 
     return [
         // A page draws only one toy of a kind, so each has a window to itself
-        ...(toys.length ? [stillToy({ view: { ...table, deck, piles: toys }, players: seated(players) })] : []),
+        ...(toys.length ? [stillToy({ view: { ...table, deck, piles: toys }, players: seated(players, toys) })] : []),
         ...(cells.length ? [unfound(boardOf({ ...table, piles: cells }, players, goes, takes))] : []),
         ...loose.map((pile) => unfound(h('span', { class: 'pieces', style: style({ step: stepOf(pile) }) }, pile.pieces.length ? pile.pieces.map((_, position) => drawPiece(pile, position, pile.glow?.[position]?.toLowerCase())) : h('div', { class: 'card empty' })))),
     ];
@@ -130,11 +130,11 @@ function unfound(drawn) {
     return drawn;
 }
 
-/** At least two of these, since there is always someone across a table. */
-const seated = (players) => [...players, '', ''].slice(0, Math.max(players.length, 2));
+/** These `players`, and someone in every other seat with a pile, since a scene may be of more than are here: at least two, as there is always someone across a table. */
+const seated = (players, piles) => Array.from({ length: Math.max(players.length, 2, ...piles.map(({ id }) => (id.seat ?? 0) + 1)) }, (_, seat) => players[seat] ?? '');
 
 function boardOf(view, players, goes, takes) {
-    const table = stillOf({ view, players: seated(players) });
+    const table = stillOf({ view, players: seated(players, view.piles) });
     const board = table.querySelector('.part') ?? table.querySelector('.board');
 
     if (isWide(view)) board.style.setProperty('--square', `calc(var(--widest) / ${view.closely?.columns ?? columnsOf(view)})`);

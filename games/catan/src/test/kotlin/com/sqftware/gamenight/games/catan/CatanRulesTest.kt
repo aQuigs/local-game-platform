@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
@@ -28,6 +29,17 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+internal fun cards(text: String) = text.split(' ').map { Resource.valueOf(it.uppercase()) }.sorted()
+
+internal fun CatanState.holds(seat: Seat, text: String) = holding(seat, cards(text))
+
+/** How many hexes there are of each terrain, in order. */
+internal val Island.counts get() = Terrain.entries.map { each -> terrain.values.count(each::equals) }
+
+/** The mover's, from its supply or as the one piece it must place now. */
+internal fun CatanState.build(build: Build, to: PileId) =
+    if (placing(turn) == null) Move.Play(Piles.supply(turn), listOf(scenario.builds.indexOf(build)), to) else Move.Play(Piles.placing(turn), listOf(0), to)
+
 class CatanRulesTest {
     private val red = Seat(0)
     private val blue = Seat(1)
@@ -35,31 +47,33 @@ class CatanRulesTest {
     private val orange = Seat(3)
 
     /** The beginner map with every color's first two settlements and roads, and red to move with nobody holding a card. */
-    private val beginner = Catan.start(4, Rules.DEFAULT.with(Catan.board, Catan.BEGINNER), 1)
-    private val playing = beginner.copy(turn = red, phase = Phase.Playing, hands = List(4) { emptyList() })
-    private val rolled = playing.copy(hasRolled = true)
+    private val beginner = first(4)
+    private val rolled = rolled(4)
+    private val playing = rolled.copy(hasRolled = false)
+
+    private val land = Box.BASE.layout.first.land.toList()
+
+    /** Where the rulebook has a first game of so many start, and then with nobody holding a card and the first seat having rolled. */
+    private fun first(players: Int, seed: Long = 1) = Catan.start(players, Rules.DEFAULT.with(Catan.board, Catan.BEGINNER), seed)
+
+    private fun rolled(players: Int) = first(players).copy(turn = Seat(0), phase = Phase.Playing, hasRolled = true, hands = List(players) { emptyList() })
 
     /** A random island with nothing on it yet, blue to move. */
     private val bare = Catan.start(4, Rules.DEFAULT, 1).copy(turn = blue, phase = Phase.Playing, hasRolled = true)
 
-    private fun cards(text: String) = text.split(' ').map { Resource.valueOf(it.uppercase()) }.sorted()
-
-    private fun CatanState.holds(seat: Seat, text: String) = holding(seat, cards(text))
-
-    private fun holding(seat: Seat, vararg prints: Print) = List(4) { if (it == seat.index) prints.toList() else emptyList() }
+    private fun holding(seat: Seat, vararg prints: Print, players: Int = 4) = List(players) { if (it == seat.index) prints.toList() else emptyList() }
 
     /** Where these hexes of the island meet, each by its place in reading order. */
     private fun corner(vararg hexes: Int) = hexes.map { land[it].corners.toSet() }.reduce(Set<Corner>::intersect).single()
 
     private fun side(one: Int, other: Int) = Side(land[one].corners.toSet() intersect land[other].corners.toSet())
 
-    private fun trail(vararg corners: Pair<Int, Int>) = corners.map { (x, y) -> Corner(x, y) }.zipWithNext { one, other -> Side(setOf(one, other)) }.onEach { assertTrue("$it", it in allSides) }
+    private fun trail(vararg corners: Pair<Int, Int>) = corners.map { (x, y) -> Corner(x, y) }.zipWithNext { one, other -> Side(setOf(one, other)) }.onEach { assertTrue("$it", it in bare.island.sides) }
 
-    private val fiveOfRed = trail(-5 to -1, -4 to -2, -3 to -1, -2 to -2, -1 to -1, 0 to -2).associateWith { red }
-    private val fiveOfWhite = trail(-3 to 7, -2 to 8, -1 to 7, 0 to 8, 1 to 7, 2 to 8).associateWith { white }
+    private fun Iterable<Side>.of(seat: Seat) = associateWith { Laid(seat, Build.ROAD) }
 
-    /** The mover's, from its supply or as the one piece it must place now. */
-    private fun CatanState.build(build: Build, to: PileId) = if (placing(turn) == null) Move.Play(Piles.supply(turn), listOf(build.ordinal), to) else Move.Play(Piles.placing(turn), listOf(0), to)
+    private val fiveOfRed = trail(-5 to -1, -4 to -2, -3 to -1, -2 to -2, -1 to -1, 0 to -2).of(red)
+    private val fiveOfWhite = trail(-3 to 7, -2 to 8, -1 to 7, 0 to 8, 1 to 7, 2 to 8).of(white)
 
     /** What a seat's screen has picked up already, so that a touch on the board puts it down. */
     private fun CatanState.picked(seat: Seat) = Offer(Catan.view(this, seat), Catan.legalMoves(this, seat)).pick?.from
@@ -68,7 +82,7 @@ class CatanRulesTest {
 
     private fun CatanState.rolling(one: Int, other: Int) = Catan.settled(copy(dice = listOf(one, other), phase = Phase.Rolled, hasRolled = true))
 
-    private fun CatanState.robbing(to: Hex) = Catan.play(this, turn, Move.Play(Piles.number(robber), listOf(if (robber in island.numbers) 1 else 0), Piles.number(to)))
+    private fun CatanState.robbing(to: Hex) = Catan.play(this, turn, Move.Play(Piles.number(robber!!), listOf(if (robber in island.numbers) 1 else 0), Piles.number(to)))
 
     private fun CatanState.setOut(seat: Seat, vararg positions: Int) = Catan.play(this, seat, Move.Play(Piles.hand(seat), positions.toList(), Piles.setOut(seat), most = hand(seat).size))
 
@@ -79,24 +93,37 @@ class CatanRulesTest {
 
     @Test
     fun theIslandHasItsCornersSidesAndHarborsOnTheCoast() {
-        val coast = allSides.filter { side -> land.count { side in it.sides } == 1 }
+        val counts = mapOf(Box.BASE to listOf(19, 54, 72, 30), Box.EXTENDED to listOf(30, 80, 109, 38))
+        val harbors = mapOf(Box.BASE to List(4) { null } + Resource.entries, Box.EXTENDED to List(5) { null } + listOf(BRICK, LUMBER, WOOL, WOOL, GRAIN, ORE))
 
-        assertEquals(listOf(19, 54, 72, 30), listOf(land.size, allCorners.size, allSides.size, coast.size))
-        assertTrue(Island.beginner.harbors.keys.all { it in coast })
-        assertEquals(listOf(null, null, null, null) + Resource.entries, Island.beginner.harbors.values.sortedBy { it?.ordinal ?: -1 })
+        for (box in Box.entries) {
+            val island = box.layout.first
+            val coast = island.sides.filter { side -> island.land.count { side in it.sides } == 1 }
+
+            assertEquals(counts[box], listOf(island.land.size, island.corners.size, island.sides.size, coast.size))
+            assertTrue(island.harbors.keys.all { it in coast })
+            assertEquals(harbors[box], island.harbors.values.sortedBy { it?.ordinal ?: -1 })
+            assertTrue(island.sides.all { side -> side.ends.all { side in island.sidesAt(it) } })
+            assertTrue(island.land.all { hex -> hex.corners.all { hex in it.hexes } } && island.corners.all { corner -> corner.hexes.all { corner in it.corners } })
+        }
     }
 
     @Test
     fun aRandomIslandHasEveryHexAndNumberOfTheBox() {
-        for (seed in 1L..20L) {
-            for (shuffled in listOf(false, true)) {
-                val island = Island.dealt(Random(seed), shuffled)
-                val red = island.numbers.filterValues { it == 6 || it == 8 }.keys
+        val hexes = mapOf(Box.BASE to listOf(4, 4, 4, 3, 3, 1, 0, 0, 0), Box.EXTENDED to listOf(6, 6, 6, 5, 5, 2, 0, 0, 0))
+        val numbers = mapOf(Box.BASE to 2, Box.EXTENDED to 3).mapValues { (_, each) -> ((2..12) - 7).flatMap { number -> List(if (number == 2 || number == 12) each - 1 else each) { number } } }
 
-                assertEquals(Terrain.entries.associateWith { it.count }, island.terrain.values.groupingBy { it }.eachCount())
-                assertEquals(listOf(2, 3, 3, 4, 4, 5, 5, 6, 6, 8, 8, 9, 9, 10, 10, 11, 11, 12), island.numbers.values.sorted())
-                assertFalse(island.desert in island.numbers)
-                assertTrue(!shuffled || red.none { hex -> hex.beside.any { it in red } })
+        for (box in Box.entries) {
+            for (seed in 1L..20L) {
+                for (shuffled in listOf(false, true)) {
+                    val island = box.layout.dealt(Random(seed), shuffled)
+                    val red = island.numbers.filterValues { it == 6 || it == 8 }.keys
+
+                    assertEquals(hexes[box], island.counts)
+                    assertEquals(numbers[box], island.numbers.values.sorted())
+                    assertTrue(island.deserts.none { it in island.numbers })
+                    assertTrue(!shuffled || red.none { hex -> hex.beside.any { it in red } })
+                }
             }
         }
     }
@@ -106,13 +133,17 @@ class CatanRulesTest {
     fun theNumbersAreLaidByTheirLettersFromTheCoastTowardTheMiddle() {
         val letters = listOf(5, 2, 6, 3, 8, 10, 9, 12, 11, 4, 8, 10, 9, 4, 5, 6, 3, 11)
 
-        for (seed in 1L..20L) {
-            val island = Island.dealt(Random(seed), shuffled = false)
-            val rings = listOf(2, 1, 0).map { far -> land.filter { it.distance == far && it != island.desert } }
-            val laid = rings.runningFold(0) { at, ring -> at + ring.size }
+        for (seed in 1L..20L) Box.BASE.layout.dealt(Random(seed), shuffled = false).assertLaid(letters, listOf(2, 1, 0).map { far -> land.filter { it.distance == far } })
+    }
 
-            rings.forEachIndexed { at, ring -> assertEquals(letters.subList(laid[at], laid[at + 1]).sorted(), ring.map(island.numbers::getValue).sorted()) }
+    /** With the first of the [letters] on the first of these [rings], in whatever order, and the next on each after it. */
+    private fun Island.assertLaid(letters: List<Int>, rings: List<List<Hex>>) {
+        val left = rings.map { it.mapNotNull(numbers::get) }.fold(letters) { left, laid ->
+            assertEquals(left.take(laid.size).sorted(), laid.sorted())
+            left.drop(laid.size)
         }
+
+        assertEquals(emptyList<Int>(), left)
     }
 
     @Test
@@ -124,7 +155,7 @@ class CatanRulesTest {
         assertEquals(listOf(2, 2, 2, 2), beginner.seats.map(beginner::publicPoints))
 
         // Nobody plays red
-        val three = Catan.start(3, Rules.DEFAULT.with(Catan.board, Catan.BEGINNER), 1)
+        val three = first(3)
         assertEquals(cards("brick lumber ore"), three.hand(Seat(0)))
         assertEquals(6, three.buildings.size)
     }
@@ -157,9 +188,9 @@ class CatanRulesTest {
             assertEquals(Piles.placing(seat), state.picked(seat))
             val aimed = Catan.play(state, seat, state.build(Build.SETTLEMENT, Piles.corner(corner)))
 
-            assertEquals(2 * order.size, aimed.buildings.size + aimed.roads.size)
+            assertEquals(2 * order.size, aimed.buildings.size + aimed.routes.size)
             state = Catan.play(aimed, seat, aimed.build(Build.SETTLEMENT, Piles.corner(corner)))
-            assertEquals(if (order.size < 3) emptyList() else corner.hexes.mapNotNull { state.island.terrain.getValue(it).resource }.sorted(), state.hand(seat))
+            assertEquals(if (order.size < 3) emptyList() else state.island.yields(corner).sorted(), state.hand(seat))
             assertEquals(Piles.placing(seat), state.picked(seat))
             assertEquals(Notice("places a settlement", seat), state.notice)
             state = Catan.play(state, seat, Catan.legalMoves(state, seat).first())
@@ -277,48 +308,48 @@ class CatanRulesTest {
 
         assertEquals(emptyList<Corner>(), state.settlementCorners(red))
 
-        val reaching = state.copy(roads = state.roads + (side(4, 5) to red))
+        val reaching = state.copy(routes = state.routes + listOf(side(4, 5)).of(red))
         assertEquals(listOf(corner(4, 5, 9)), reaching.settlementCorners(red))
         assertTrue(reaching.build(Build.SETTLEMENT, Piles.corner(corner(4, 5, 9))) in Catan.legalMoves(reaching, red))
-        assertTrue(side(4, 9) in reaching.roadSides(red))
+        assertTrue(side(4, 9) in reaching.openSides(red, Build.ROAD))
 
         val blocked = reaching.copy(buildings = reaching.buildings + (corner(4, 5, 9) to Building(blue)))
-        assertFalse(side(4, 9) in blocked.roadSides(red) || side(5, 9) in blocked.roadSides(red))
+        assertFalse(side(4, 9) in blocked.openSides(red, Build.ROAD) || side(5, 9) in blocked.openSides(red, Build.ROAD))
     }
 
     @Test
     fun theLongestRoadGoesToTheFirstWithFiveInARowAndARivalMustBeLonger() {
-        val five = bare.copy(roads = fiveOfRed).withLongestRoad()
+        val five = bare.copy(routes = fiveOfRed).withLongestRoad()
 
         assertEquals(5, five.longestRoad(red))
         assertEquals(red, five.longest)
 
-        val tied = five.copy(roads = five.roads + fiveOfWhite).withLongestRoad()
+        val tied = five.copy(routes = five.routes + fiveOfWhite).withLongestRoad()
         assertEquals(red, tied.longest)
 
-        val longer = tied.copy(roads = tied.roads + trail(2 to 8, 3 to 7).associateWith { white }).withLongestRoad()
+        val longer = tied.copy(routes = tied.routes + trail(2 to 8, 3 to 7).of(white)).withLongestRoad()
         assertEquals(white, longer.longest)
         assertEquals(2, longer.publicPoints(white))
     }
 
     @Test
     fun aRoadBrokenByAnotherSettlementLosesTheCardOnlyWhereTheRulesSay() {
-        val sevenOfRed = fiveOfRed + trail(0 to -2, 1 to -1, 2 to -2).associateWith { red }
-        val fiveOfOrange = trail(-3 to -7, -2 to -8, -1 to -7, 0 to -8, 1 to -7, 2 to -8).associateWith { orange }
-        val held = bare.copy(roads = sevenOfRed, buildings = mapOf(Corner(-5, -1) to Building(red)), longest = red).holds(blue, "brick lumber wool grain")
+        val sevenOfRed = fiveOfRed + trail(0 to -2, 1 to -1, 2 to -2).of(red)
+        val fiveOfOrange = trail(-3 to -7, -2 to -8, -1 to -7, 0 to -8, 1 to -7, 2 to -8).of(orange)
+        val held = bare.copy(routes = sevenOfRed, buildings = mapOf(Corner(-5, -1) to Building(red)), longest = red).holds(blue, "brick lumber wool grain")
 
-        fun CatanState.broken(at: Corner, from: Corner) = Catan.play(copy(roads = roads + (Side(setOf(at, from)) to blue)), blue, build(Build.SETTLEMENT, Piles.corner(at)))
+        fun CatanState.broken(at: Corner, from: Corner) = Catan.play(copy(routes = routes + listOf(Side(setOf(at, from))).of(blue)), blue, build(Build.SETTLEMENT, Piles.corner(at)))
 
         assertEquals(7, held.longestRoad(red))
         assertNull("4 left, and nobody else has 5", held.broken(Corner(-1, -1), Corner(-1, 1)).longest)
-        assertEquals("5 left, as long as white's", red, held.copy(roads = held.roads + fiveOfWhite).broken(Corner(-3, -1), Corner(-3, 1)).longest)
-        assertNull("4 left, and white and orange tie", held.copy(roads = held.roads + fiveOfWhite + fiveOfOrange).broken(Corner(-1, -1), Corner(-1, 1)).longest)
-        assertEquals("4 left, and white has 5", white, held.copy(roads = held.roads + fiveOfWhite).broken(Corner(-1, -1), Corner(-1, 1)).longest)
+        assertEquals("5 left, as long as white's", red, held.copy(routes = held.routes + fiveOfWhite).broken(Corner(-3, -1), Corner(-3, 1)).longest)
+        assertNull("4 left, and white and orange tie", held.copy(routes = held.routes + fiveOfWhite + fiveOfOrange).broken(Corner(-1, -1), Corner(-1, 1)).longest)
+        assertEquals("4 left, and white has 5", white, held.copy(routes = held.routes + fiveOfWhite).broken(Corner(-1, -1), Corner(-1, 1)).longest)
     }
 
     @Test
     fun aSeatsOwnSettlementNeverBreaksItsRoad() {
-        assertEquals(5, bare.copy(roads = fiveOfRed, buildings = mapOf(Corner(-3, -1) to Building(red))).longestRoad(red))
+        assertEquals(5, bare.copy(routes = fiveOfRed, buildings = mapOf(Corner(-3, -1) to Building(red))).longestRoad(red))
     }
 
     @Test
@@ -377,8 +408,8 @@ class CatanRulesTest {
 
     @Test
     fun aHarborTradesTwoOfItsResourceOrThreeOfAnyForOne() {
-        val any = Island.beginner.harbors.entries.first { it.value == null }.key.ends.first()
-        val grain = Island.beginner.harbors.entries.first { it.value == GRAIN }.key.ends.first()
+        val any = beginner.island.harbors.entries.first { it.value == null }.key.ends.first()
+        val grain = beginner.island.harbors.entries.first { it.value == GRAIN }.key.ends.first()
         val atGrain = rolled.copy(buildings = rolled.buildings + (grain to Building(red, isCity = true)))
 
         assertEquals(4, rolled.ratio(red, BRICK))
@@ -496,7 +527,7 @@ class CatanRulesTest {
     @Test
     fun buildingOrEndingTheTurnTakesBackWhatWasSetOut() {
         val setOut = rolled.holds(red, "brick lumber wool").setOut(red, 1, 2).asking(ORE)
-        val built = Catan.play(setOut, red, setOut.build(Build.ROAD, Piles.side(setOut.roadSides(red).first())))
+        val built = Catan.play(setOut, red, setOut.build(Build.ROAD, Piles.side(setOut.openSides(red, Build.ROAD).first())))
 
         assertEquals(cards("wool"), built.hand(red))
         assertEquals(Trade(), built.trade)
@@ -505,13 +536,13 @@ class CatanRulesTest {
 
     @Test
     fun roadBuildingBuildsOnlyTheRoadsThereAreAndYearOfPlentyOnlyWhatTheBankHas() {
-        val fourteen = playing.copy(roads = playing.roads + (allSides - playing.roads.keys).take(12).associateWith { red }, held = holding(red, Print.ROAD_BUILDING))
+        val fourteen = playing.copy(routes = playing.routes + (playing.island.sides - playing.routes.keys).take(12).of(red), held = holding(red, Print.ROAD_BUILDING))
         val one = Catan.play(fourteen, red, card(red))
 
         assertEquals(Phase.RoadBuilding(1), one.phase)
         assertEquals(Piles.placing(red), one.picked(red))
-        assertEquals(Phase.Playing, Catan.play(one, red, one.build(Build.ROAD, Piles.side(one.roadSides(red).first()))).phase)
-        assertFalse(card(red) in Catan.legalMoves(fourteen.copy(roads = fourteen.roads + fourteen.roadSides(red).take(1).associateWith { red }), red))
+        assertEquals(Phase.Playing, Catan.play(one, red, one.build(Build.ROAD, Piles.side(one.openSides(red, Build.ROAD).first()))).phase)
+        assertFalse(card(red) in Catan.legalMoves(fourteen.copy(routes = fourteen.routes + fourteen.openSides(red, Build.ROAD).take(1).of(red)), red))
 
         val plenty = playing.copy(held = holding(red, Print.YEAR_OF_PLENTY)).holding(orange, Resource.entries.flatMap { resource -> List(19) { resource } } - WOOL)
         val last = Catan.play(plenty, red, card(red))
@@ -538,7 +569,160 @@ class CatanRulesTest {
 
         assertEquals(emptyList<Hex>(), nowhere.robberTargets())
         assertEquals(Phase.Playing, played.phase)
-        assertEquals(played.island.desert, played.robber)
+        assertEquals(played.island.deserts.single(), played.robber)
         assertEquals(cards("ore"), played.hand(blue))
+    }
+
+    @Test
+    fun fiveAndSixPlayersHaveTheExtensionsCardsAsWell() {
+        val (four, five, six) = listOf(4, 5, 6).map { Catan.start(it, Rules.DEFAULT, 1) }
+
+        assertEquals(listOf(19, 24, 24), listOf(four, five, six).map { it.bank(ORE) })
+        assertEquals(listOf(25, 34, 34), listOf(four, five, six).map { it.deck.size })
+        assertEquals(
+            mapOf(Print.KNIGHT to 20, Print.ROAD_BUILDING to 3, Print.YEAR_OF_PLENTY to 3, Print.MONOPOLY to 3) + POINT_CARDS.associateWith { 1 },
+            six.deck.groupingBy { it }.eachCount(),
+        )
+    }
+
+    @Test
+    fun theFirstGameOfSixDealsTheRulebooksPiecesAndStartingCards() {
+        val dealt = mapOf(
+            Color.GREEN to "ore lumber grain", Color.RED to "wool grain ore", Color.WHITE to "lumber grain ore",
+            Color.BLUE to "ore wool brick", Color.ORANGE to "grain ore wool", Color.BROWN to "wool brick lumber",
+        )
+        val start = first(6)
+
+        assertEquals(dealt.mapValues { (_, text) -> cards(text) }, start.seats.associate { start.color(it) to start.hand(it) })
+        assertEquals(List(6) { 2 }, start.seats.map(start::publicPoints))
+        assertEquals(12, start.routes.size)
+        assertTrue(start.robber in start.island.deserts)
+    }
+
+    @Test
+    fun theColorThatSitsOutAFirstGameOfFiveLeavesItsSettlementsThere() {
+        val starts = (1L..30L).map { first(5, it) }
+
+        assertEquals("any of them may", Color.entries.toSet(), starts.map { it.color(null) }.toSet())
+
+        for (start in starts) {
+            val idle = start.buildings.filterValues { it.seat == null }.keys
+            val its = Box.EXTENDED.layout.starts.getValue(start.color(null))
+
+            assertEquals(its.map { it.first }.toSet(), idle)
+            assertTrue(its.none { it.second in start.routes })
+            assertEquals(12, start.buildings.size)
+
+            // It is owed nothing, robbed of nothing and in the way
+            val hex = idle.last().hexes.first { it in start.island.numbers }
+            val produced = Catan.settled(start.copy(phase = Phase.Rolled, dice = listOf(start.island.numbers.getValue(hex)), hasRolled = true))
+            assertEquals(Phase.Playing, produced.phase)
+            assertTrue(idle.flatMap { it.beside }.none { it in start.freeCorners })
+        }
+    }
+
+    /** As the rulebook draws it from the upper right corner, each hex by its place in reading order. */
+    @Test
+    fun theLargerIslandsNumbersAreLaidAsTheRulebookDrawsThem() {
+        val drawn = listOf(2, 1, 0, 3, 7, 12, 18, 23, 27, 28, 29, 26, 22, 17, 11, 6, 5, 4, 8, 13, 19, 24, 25, 21, 16, 10, 9, 14, 20, 15).map(Box.EXTENDED.layout.first.land::elementAt)
+        val letters = listOf(2, 5, 4, 6, 3, 9, 8, 11, 11, 10, 6, 3, 8, 4, 8, 10, 11, 12, 10, 5, 4, 9, 5, 9, 12, 3, 2, 6)
+        val islands = (1L..60L).map { Box.EXTENDED.layout.dealt(Random(it), shuffled = false) }
+
+        assertTrue(islands.any { island -> drawn.mapNotNull(island.numbers::get) == letters })
+
+        // From any corner, the coast has the first of them, the next hexes in the next, and the middle the last
+        for (island in islands) island.assertLaid(letters, listOf(drawn.take(16), drawn.subList(16, 26), drawn.drop(26)))
+    }
+
+    @Test
+    fun theThirdToTheLeftOfTheRollerHasAPartInItsTurn() {
+        for ((players, roller, other) in listOf(Triple(6, 0, 3), Triple(6, 4, 1), Triple(5, 0, 3), Triple(5, 4, 2))) {
+            val turn = first(players).copy(turn = Seat(roller), phase = Phase.Playing, hasRolled = true, hasPlayed = true, bought = 1)
+            val part = Catan.play(turn, Seat(roller), endTurn)
+
+            assertEquals(Seat(other), turn.paired)
+            assertEquals(listOf(Seat(other), Seat(roller)), listOf(part.turn, part.roller))
+            assertTrue(part.hasRolled && !part.hasPlayed && part.bought == 0)
+
+            val next = Catan.play(part, Seat(other), endTurn)
+            assertEquals(Seat((roller + 1) % players), next.turn)
+            assertEquals(next.turn, next.roller)
+            assertFalse(next.hasRolled)
+        }
+
+        assertNull("four take turns alone", rolled.paired)
+        assertEquals(blue, Catan.play(rolled, red, endTurn).run { turn.takeIf { partIn == null } })
+    }
+
+    @Test
+    fun thePairedPlayerTradesWithTheBankAloneAndBuildsAndPlaysACard() {
+        val (roller, other) = Seat(0) to Seat(3)
+        val part = rolled(6).holds(other, "brick brick brick brick lumber").holds(Seat(1), "ore")
+            .copy(held = holding(other, Print.KNIGHT, players = 6)).let { Catan.play(it, roller, endTurn) }
+        val offer = part.setOut(other, 0, 1, 2, 3).asking(ORE)
+
+        assertTrue(Say.bank in Catan.legalMoves(offer, other))
+        assertEquals(emptyList<Move>(), Catan.legalMoves(offer, other).filterIsInstance<Move.Point>() + Catan.legalMoves(offer, Seat(1)))
+        assertEquals(cards("lumber ore"), Catan.play(offer, other, Say.bank).hand(other))
+        assertTrue(card(other) in Catan.legalMoves(part, other))
+        assertTrue(Catan.legalMoves(part, other).any { it is Move.Play && it.from == Piles.supply(other) })
+        assertTrue(Catan.legalMoves(part, other).none { it is Move.Roll })
+    }
+
+    @Test
+    fun eitherOfThePairWinsAndTheRollerFirst() {
+        val nearly = rolled(6).copy(longest = Seat(3), largest = Seat(3), held = holding(Seat(3), Print.CHAPEL, Print.MARKET, Print.UNIVERSITY, Print.LIBRARY, players = 6))
+
+        assertEquals(10, nearly.points(Seat(3)))
+        assertNull(nearly.winner)
+        val part = Catan.play(nearly, Seat(0), endTurn)
+        assertEquals(Seat(3), part.winner)
+
+        // As when what the other builds breaks a longer road than the roller's
+        val both = part.copy(longest = Seat(0), largest = Seat(0), held = List(6) { listOf(Print.CHAPEL, Print.MARKET, Print.UNIVERSITY, Print.LIBRARY) + List(if (it == 3) 4 else 0) { Print.GREAT_HALL } })
+        assertEquals(listOf(10, 10), listOf(Seat(0), Seat(3)).map(both::points))
+        assertEquals(Seat(0), both.winner)
+    }
+
+    @Test
+    fun aRollIsSetAsideOnlyByWhoeverHasNoPartInATurnBeforeTheirOwn() {
+        fun CatanState.setAside() = seats.filter { Catan.premoves(this, it).isNotEmpty() }.map { it.index }
+
+        assertEquals(listOf(1, 2, 3), rolled(4).setAside())
+        assertEquals(listOf(1, 2), rolled(5).setAside())
+        assertEquals(listOf(1, 2), rolled(6).setAside())
+        assertEquals(listOf(1, 2), Catan.play(rolled(6), Seat(0), endTurn).setAside())
+
+        // The next to roll builds first, so only once that is done
+        val allBuild = rolled(6).copy(allBuild = true).holds(Seat(1), "brick lumber").holds(Seat(4), "ore ore")
+        assertEquals(emptyList<Int>(), allBuild.setAside())
+        assertEquals(listOf(1), Catan.play(Catan.play(allBuild, Seat(0), endTurn), Seat(1), endTurn).setAside())
+    }
+
+    @Test
+    fun inTheSpecialBuildingPhaseEveryoneWithTwoCardsBuildsInTurnAndNobodyWins() {
+        val held = holding(Seat(2), Print.CHAPEL, Print.MARKET, Print.UNIVERSITY, Print.LIBRARY, Print.KNIGHT, players = 6)
+        val turn = rolled(6).copy(turn = Seat(1), allBuild = true, longest = Seat(2), largest = Seat(2), held = held)
+            .holds(Seat(0), "brick lumber").holds(Seat(2), "brick brick brick brick lumber").holds(Seat(3), "ore").holds(Seat(5), "wool grain ore")
+        val building = generateSequence(Catan.play(turn, Seat(1), endTurn)) { state -> if (state.partIn == null) null else Catan.play(state, state.turn, endTurn) }.toList()
+
+        assertEquals(listOf(2, 5, 0, 2).map(::Seat), building.map { it.turn })
+        assertEquals(listOf(null, null, null, Seat(2)), building.map { it.winner })
+        assertTrue(building.dropLast(1).all { it.roller == Seat(1) && it.paired == null })
+
+        // Roads and no more: no trade, and no card played
+        val moves = Catan.legalMoves(building.first(), Seat(2))
+        assertTrue(moves.any { it is Move.Play } && moves.all { it is Move.Play && it.from == Piles.supply(Seat(2)) || it == endTurn })
+        assertTrue(Move.Flip(Piles.deck, Piles.held(Seat(5))) in Catan.legalMoves(building[1], Seat(5)))
+    }
+
+    @Test
+    fun theStonesLieBeforeThePairedPlayers() {
+        fun CatanState.marked() = Catan.view(this, Seat(0)).piles.filter { it.id.name == "stones" }.associate { it.id.seat to (it.pieces.single() as Token).name }
+
+        assertEquals(mapOf(Seat(0) to "Player 1", Seat(3) to "Player 2"), rolled(6).marked())
+        assertEquals(rolled(6).marked(), Catan.play(rolled(6), Seat(0), endTurn).marked())
+        assertEquals(emptyMap<Seat, String>(), rolled.marked())
+        assertEquals(emptyMap<Seat, String>(), rolled(6).copy(allBuild = true).marked())
     }
 }

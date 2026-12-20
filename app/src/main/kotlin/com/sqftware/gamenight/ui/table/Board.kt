@@ -246,8 +246,8 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     /** Its spaces that are lit and touched as they are printed. */
     val outlines = cells.filterKeys { it.shade == Shade.OUTLINED }.values.mapNotNull { pile -> printed?.outlines?.get(pile.id.name)?.let { pile.id to it.turned(turned) } }.toMap()
 
-    /** Whether a hand keeps one height under it, so that it stays where it is: it leaves some to spare on a phone held upright, or its game's hands grow and shrink all the time. */
-    val isSteady = print != null && (print.columns > print.rows || print == PrintedBoard.CATAN)
+    /** Whether a hand keeps one height under it, so that it stays where it is. */
+    val isSteady = print?.isSteady == true
 
     /** Whether it is laid a section at a time as it is explored, with no print for them to lie on, and so grows past any screen: it takes all the room there is, and its player moves about it and zooms in and out by hand. */
     val isMap = !isWhole && print == null && cells.values.any { it.kind == PieceKind.SECTION }
@@ -619,15 +619,17 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
                             // Once seen, it stays so while something else is on its way
                             val why = glow(cell, pile, since = remember(pile.glow[0]) { flight })
                             val isRinged = why != null && board.ground.hides && pile.pieces.isNotEmpty()
-                            val height = if (isDragged) 2f else if (isRinged || board.ground.hides && touches.piles[pile.id] is Touch.Whole) 1f else 0f
+                            // What is printed there is to be read, as is every card that lies there
+                            val isFramed = board.printed != null && (pile.isToBetOn || pile.kind.isCard)
+                            // Over the pieces beside it, which stand wider than their places
+                            val isGoal = board.printed != null && !isFramed && (touches.piles[pile.id] as? Touch.Whole)?.takesPick == true
+                            val height = if (isDragged) 2f else if (isRinged || isGoal || board.ground.hides && touches.piles[pile.id] is Touch.Whole) 1f else 0f
                             val color = why.color
                             val ring = if (isRinged) Modifier.ringed(if (why == Glow.MOVED) Ring else Ring * 2, color, size.width * pile.kind.look.corner) else Modifier
 
                             // Around a piece that covers what is printed, or along several
                             val round = if (pile.layout == PileLayout.STACK) Around else CircleShape
                             val rim = if (why == Glow.WON) Modifier.border(Ring * 1.5f, color, round) else Modifier.border(Ring, Color.White, round)
-                            // What is printed there is to be read, as is every card that lies there
-                            val isFramed = board.printed != null && (pile.isToBetOn || pile.kind.isCard)
                             val disc = when {
                                 board.printed == null || why == null -> Modifier
                                 isFramed -> Modifier.border(Ring * 2, color)
@@ -635,7 +637,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
                             }
 
                             BoardCell(pile, owner, touches.piles[pile.id], spread, drag, at(spread.all).zIndex(height).rotate(cell.turn.toFloat()).hopping(why.takeIf { !isFramed }, cell.column / cell.columns).then(ring).then(disc))
-                            if (board.outlines.isEmpty() && (touches.piles[pile.id] as? Touch.Pieces)?.offer?.isPicked(pile.id, pile.pieces.lastIndex) == true) {
+                            if (board.printed == null && (touches.piles[pile.id] as? Touch.Pieces)?.offer?.isPicked(pile.id, pile.pieces.lastIndex) == true) {
                                 for ((_, other, behind) in spreads) {
                                     val hidden = behind.cell.within(spread.all).takeIf { it.width > 1.dp && it.height > 1.dp }
 

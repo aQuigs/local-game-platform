@@ -17,6 +17,9 @@ data class Hex(val right: Int, val down: Int) {
 
     val beside: List<Hex> get() = ways.map { this + it }
 
+    /** This and all that can be reached from it, by way of others [beside] each other that are [inIt]. */
+    fun region(inIt: (Hex) -> Boolean): Set<Hex> = reached { it.beside.filter(inIt) }
+
     operator fun plus(other: Hex) = Hex(right + other.right, down + other.down)
 
     operator fun minus(other: Hex) = Hex(right - other.right, down - other.down)

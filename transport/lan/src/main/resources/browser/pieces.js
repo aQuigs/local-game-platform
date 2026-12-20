@@ -658,7 +658,7 @@ export const LOOKS = {
     SLIP: { draw: drawSlip, pile: 'slips', isCard: true, aspect: .6, pick: 'Pick a card', spoken: (card) => spokenPrint(card) ?? LOOKS.PHRASE.spoken(card) },
     CAR: { draw: drawCar, pile: '', pick: 'Click a piece', spoken: ({ color }) => `${color} car` },
     SPINNER: { draw: drawSpinner, pile: '', isBuiltIn: true, spoken: ({ number, on = number }) => `at ${on}` },
-    TOKEN: { draw: drawToken, pile: '', pick: 'Click a piece', spoken: ({ name }) => name },
+    TOKEN: { draw: drawToken, pile: '', isRound: true, pick: 'Click a piece', spoken: ({ name }) => name },
     MODEL: { draw: drawModel, pile: '', pick: 'Click a piece', spoken: ({ name }) => name },
     PICTURE_CARD: { draw: drawPictureCard, pile: 'pictureCards', isCard: true, aspect: 1.5, pick: 'Pick a card', spoken: ({ name }) => name },
     BADGE: { draw: drawBadge, pile: 'badges', isCard: true, aspect: .64, pick: 'Pick a card', spoken: ({ word, agent, name }) => [word ?? name, agent?.toLowerCase()].filter(Boolean).join(', ') },

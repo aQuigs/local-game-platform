@@ -5,7 +5,6 @@ import com.sqftware.gamenight.games.catan.Resource.GRAIN
 import com.sqftware.gamenight.games.catan.Resource.LUMBER
 import com.sqftware.gamenight.games.catan.Resource.ORE
 import com.sqftware.gamenight.games.catan.Resource.WOOL
-import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedCard
@@ -19,28 +18,67 @@ enum class Resource {
     val word get() = card.print.word
 }
 
-/** What a hex is, in the order of its pictures, with the letter it is written by, what it yields and how many the box has. */
-enum class Terrain(val letter: Char, val resource: Resource?, val count: Int) {
-    FOREST('f', LUMBER, 4),
-    PASTURE('p', WOOL, 4),
-    FIELDS('g', GRAIN, 4),
-    HILLS('h', BRICK, 3),
-    MOUNTAINS('m', ORE, 3),
-    DESERT('d', null, 1),
+/** What a hex is, in the order of its pictures, with the letter it is written by and what it yields, which for gold is whatever its player likes. */
+enum class Terrain(val letter: Char, val resource: Resource?) {
+    FOREST('f', LUMBER),
+    PASTURE('p', WOOL),
+    FIELDS('g', GRAIN),
+    HILLS('h', BRICK),
+    MOUNTAINS('m', ORE),
+    DESERT('d', null),
+    GOLD('a', null),
+    SEA('s', null),
+
+    /** Whatever lies there is yet to be found. */
+    FOG('?', null),
     ;
+
+    val title = capitalized(name)
+
+    val isLand get() = this != SEA && this != FOG
+
+    /** Whether it takes a number. */
+    val isNumbered get() = isLand && this != DESERT
+
+    companion object {
+        fun of(letter: Char) = entries.first { it.letter == letter }
+    }
+}
+
+/** What a player's pieces are painted, in the order of their pictures. */
+enum class Color {
+    RED, BLUE, WHITE, ORANGE, GREEN, BROWN;
 
     val title = capitalized(name)
 }
 
-/** Where hexes meet, so many half widths of a hex right of the middle of the island and quarter heights down. */
-data class Corner(val x: Int, val y: Int)
+/** Where three hexes meet, so many half widths of a hex right of the middle one and quarter heights down, whether or not there is land on all of them. */
+data class Corner(val x: Int, val y: Int) {
+    /** Down from the top of a hex, or up from the foot of one. */
+    private val inward get() = if (y.mod(3) == 1) 1 else -1
+
+    val beside: List<Corner> get() = listOf(Corner(x, y - 2 * inward), Corner(x - 1, y + inward), Corner(x + 1, y + inward))
+
+    val hexes: List<Hex> get() = listOf(x to y + 2 * inward, x - 1 to y - inward, x + 1 to y - inward).map { (across, middle) -> Hex((across - middle / 3) / 2, middle / 3) }
+}
 
 /** The edge between two corners. */
 data class Side(val ends: Set<Corner>) {
-    // Kept, since the roads and the piles' names are looked up by it all the time
-    private val hash = ends.hashCode()
+    // Twice its middle, which no other side has, since the roads and the piles' names are looked up by sides all the time
+    private val x = ends.sumOf { it.x }
+    private val y = ends.sumOf { it.y }
 
-    override fun hashCode() = hash
+    override fun equals(other: Any?) = other is Side && x == other.x && y == other.y
+
+    override fun hashCode() = 31 * x + y
+
+    /** The two it is between, whether or not they are on the map. */
+    val hexes: Set<Hex> get() = ends.map { it.hexes.toSet() }.reduce { one, other -> one intersect other }
+
+    /** All four around its ends. */
+    val around: Set<Hex> get() = ends.flatMapTo(linkedSetOf()) { it.hexes }
+
+    fun other(end: Corner): Corner = (ends - end).single()
 }
 
 private val AROUND = listOf(0 to -2, 1 to -1, 1 to 1, 0 to 2, -1 to 1, -1 to -1)
@@ -51,76 +89,191 @@ val Hex.corners: List<Corner> get() = AROUND.map { (x, y) -> Corner(across + x, 
 /** Its six sides, clockwise from its upper right. */
 val Hex.sides: List<Side> get() = (corners + corners.first()).zipWithNext { one, other -> Side(setOf(one, other)) }
 
-/** The hexes of the island, in rows of 3, 4, 5, 4 and 3 from the top left. */
-val land: List<Hex> = (-2..2).flatMap { down -> (-2..2).map { Hex(it, down) } }.filter { it.distance <= 2 }
+/**
+ * What each hex is, in rows from the top left, the number on each that yields anything, and what each harbor trades: a resource 2:1, or with none any 3:1.
+ * Settlements [start] beside some of the land, and a seat's first in any of the [areas] is worth more. The [robber] starts on one hex, as does the
+ * [pirate], if there is one. Under the fog is whatever is next of what is [hidden], each land with its number, and the harbors still [unplaced] are for the
+ * players to. Nobody settles on [barren] land or builds a road there, and the robber never goes there either.
+ */
+data class Island(
+    val terrain: Map<Hex, Terrain>,
+    val numbers: Map<Hex, Int>,
+    val harbors: Map<Side, Resource?>,
+    val start: Set<Hex> = terrain.keys,
+    val areas: List<Set<Hex>> = emptyList(),
+    val robber: Hex = terrain.keys.first { terrain[it] == Terrain.DESERT },
+    val pirate: Hex? = null,
+    val hidden: List<Pair<Terrain, Int?>> = emptyList(),
+    val unplaced: List<Resource?> = emptyList(),
+    val barren: Set<Hex> = emptySet(),
+) {
+    val land: Set<Hex> = terrain.filterValues { it.isLand }.keys
+    val open: Set<Hex> = land - barren
+    val sea: Set<Hex> = terrain.filterValues { it == Terrain.SEA }.keys
+    val fog: Set<Hex> = terrain.filterValues { it == Terrain.FOG }.keys
+    val corners: Set<Corner> = land.flatMapTo(linkedSetOf()) { it.corners }
 
-val allCorners: Set<Corner> = land.flatMapTo(linkedSetOf()) { it.corners }
-val allSides: Set<Side> = land.flatMapTo(linkedSetOf()) { it.sides }
+    val sides: Set<Side> = land.flatMapTo(linkedSetOf()) { it.sides }
 
-private val sidesAt = allCorners.associateWith { corner -> allSides.filter { corner in it.ends } }
-private val besideAt = sidesAt.mapValues { (corner, sides) -> sides.map { it.other(corner) } }
-private val hexesAt = allCorners.associateWith { corner -> land.filter { corner in it.corners } }
+    /** Where a road may lie. */
+    private val roadways: Set<Side> = open.flatMapTo(linkedSetOf()) { it.sides }
 
-val Corner.sides: List<Side> get() = sidesAt.getValue(this)
-val Corner.hexes: List<Hex> get() = hexesAt.getValue(this)
-val Corner.beside: List<Corner> get() = besideAt.getValue(this)
+    /** Where a ship may, along the coast or out at sea, but not where there is no more of that than the frame. */
+    val seaways: Set<Side> = if (land.size == terrain.size) emptySet() else terrain.keys.flatMap { it.sides }.filterNotTo(linkedSetOf()) { it.hexes.all(land::contains) }
 
-fun Side.other(end: Corner): Corner = (ends - end).single()
+    /** The most hexes in a row. */
+    val widest = terrain.keys.groupingBy { it.down }.eachCount().values.max()
 
-/** The harbors printed on the frame, clockwise from the top left, by the hex whose coast each is on and which of its sides, with what each trades on the beginner map. */
-private val PRINTED: Map<Side, Resource?> = listOf(0 to 5, 1 to 0, 6 to 0, 11 to 1, 15 to 2, 17 to 2, 16 to 3, 12 to 4, 3 to 4)
-    .map { (hex, side) -> land[hex].sides[side] }.zip(listOf(null, GRAIN, ORE, null, WOOL, null, null, BRICK, LUMBER)).toMap()
+    /** Where another harbor may go: along the coast, but not right beside one. */
+    val openCoast: List<Side> get() = harbors.keys.flatMap { it.ends }.toSet().let { taken -> sides.filter { side -> side in seaways && side.ends.none(taken::contains) } }
 
-private const val BEGINNER = "m10 p2 f9 g12 h6 p4 h10 g9 f11 d f3 m8 f8 m3 g4 p5 h5 g6 p11"
+    val deserts: List<Hex> = land.filter { terrain[it] == Terrain.DESERT }
 
-/** The number tokens by their letters from A to R. */
-private val LETTERS = listOf(5, 2, 6, 3, 8, 10, 9, 12, 11, 4, 8, 10, 9, 4, 5, 6, 3, 11)
+    // Kept, since every road is looked for by them
+    private val sidesAt = (sides + seaways).flatMap { side -> side.ends.map { it to side } }.groupBy({ it.first }, { it.second })
+
+    /** Where a road may lie, or a ship. */
+    fun sides(build: Build): Set<Side> = if (build == Build.SHIP) seaways else roadways
+
+    fun sidesAt(corner: Corner): List<Side> = sidesAt.getValue(corner)
+
+    /** Once someone has come to [hex] in the fog. */
+    fun explored(hex: Hex): Island {
+        val (found, number) = hidden.first()
+
+        return copy(terrain = terrain + (hex to found), numbers = if (number == null) numbers else numbers + (hex to number), hidden = hidden.drop(1))
+    }
+
+    /** What each hex around [corner] yields. */
+    fun yields(corner: Corner): List<Resource> = corner.hexes.mapNotNull { terrain[it]?.resource }
+}
 
 private val RED_NUMBERS = setOf(6, 8)
 
-/** Each color's settlements on the beginner map, each by the hexes around it, of which its road lies between the first two. The second pays its starting cards. */
-private val STARTS = mapOf(
-    Dye.RED to listOf(listOf(1, 4, 0), listOf(8, 12, 7)),
-    Dye.BLUE to listOf(listOf(14, 15, 18), listOf(13, 16, 12)),
-    Dye.WHITE to listOf(listOf(10, 11, 15), listOf(3, 8, 4)),
-    Dye.ORANGE to listOf(listOf(2, 5, 6), listOf(14, 17, 13)),
-)
+/** Rows of so many hexes, each in the middle under the one above, of which the widest has as many left of the middle one as right of it, or one less. */
+internal fun rows(wide: List<Int>): List<Hex> = wide.flatMapIndexed { row, count ->
+    val down = row - wide.size / 2
+    val left = (wide.max() - count - down) / 2 - (wide.max() - 1) / 2
 
-/** The hexes [far] from the middle, counterclockwise from the corner of the island that is so many sixths of a turn [from] its upper left. */
-private fun ring(far: Int, from: Int) = (from until from + 6).flatMap { turn -> (0 until far).map { Hex(-it, it - far).turned(turn) } }
+    List(count) { Hex(left + it, down) }
+}
 
-/** What each hex is, the number on each but the desert, and what each harbor trades: a resource 2:1, or with none any 3:1. */
-data class Island(val terrain: Map<Hex, Terrain>, val numbers: Map<Hex, Int>, val harbors: Map<Side, Resource?>) {
-    val desert: Hex get() = terrain.entries.first { it.value == Terrain.DESERT }.key
+/** Each of [numbers] on a land of this [terrain] that yields anything and [takes] it, but no 6 or 8 beside another or on gold. */
+internal fun Random.laid(terrain: Map<Hex, Terrain>, numbers: List<Int>, takes: (Hex, Int) -> Boolean = { _, _ -> true }): Map<Hex, Int> {
+    val places = terrain.filterValues { it.isNumbered }.keys
+    // The most particular first, as what is left would seldom do for them
+    val each = numbers.sortedWith(compareByDescending<Int> { it in RED_NUMBERS }.thenBy { number -> places.count { takes(it, number) } })
 
-    /** What each hex around [corner] yields. */
-    fun yields(corner: Corner): List<Resource> = corner.hexes.mapNotNull { terrain.getValue(it).resource }
+    fun Map<Hex, Int>.takes(hex: Hex, number: Int) = hex !in this && takes(hex, number) && (number !in RED_NUMBERS || terrain[hex] != Terrain.GOLD && hex.beside.none { this[it] in RED_NUMBERS })
+
+    return generateSequence(0) { it + 1 }.firstNotNullOf {
+        each.fold(emptyMap<Hex, Int>() as Map<Hex, Int>?) { laid, number -> laid?.let { places.filter { hex -> laid.takes(hex, number) }.randomOrNull(this)?.let { hex -> laid + (hex to number) } } }
+    }
+}
+
+/**
+ * How a box lays an island out: rows of so many hexes, each in the middle under the one above, and the number tokens in the order of their [letters].
+ * The rest is as the [first] game has it, for any other to shuffle: each of the [hexes] by its terrain's letter and its number, the [harbors] printed on
+ * the frame clockwise from the top left, each by a hex, which of its sides it is on and what it trades there, and each color's two settlements, each by
+ * the hexes around it, of which its road lies between the first two.
+ */
+class Layout(rows: List<Int>, private val letters: List<Int>, hexes: String, harbors: List<Triple<Int, Int, Resource?>>, starts: Map<Color, List<List<Int>>>) {
+    private val land = rows(rows)
+
+    /** The island of a first game. */
+    val first: Island = hexes.split(' ').let { each ->
+        Island(
+            land.zip(each) { hex, it -> hex to Terrain.of(it[0]) }.toMap(),
+            land.zip(each).mapNotNull { (hex, it) -> it.drop(1).toIntOrNull()?.let { number -> hex to number } }.toMap(),
+            harbors.associate { (hex, side, resource) -> land[hex].sides[side] to resource },
+        )
+    }
+
+    /** Each color's settlements and their roads on that, of which the second settlement pays its starting cards. */
+    val starts: Map<Color, List<Pair<Corner, Side>>> = starts.mapValues { (_, each) ->
+        each.map { around ->
+            val hexes = around.map(land::get)
+
+            first.corners.single { corner -> corner.hexes intersect first.land == hexes.toSet() } to hexes[0].sides.single { it in hexes[1].sides }
+        }
+    }
+
+    /**
+     * Hexes and harbor tokens shuffled, and the numbers laid by their letters counterclockwise from a corner toward the middle, or where they are
+     * [shuffled] too, with no 6 or 8 beside another.
+     */
+    fun dealt(random: Random, shuffled: Boolean): Island {
+        val terrain = land.zip(first.terrain.values.shuffled(random)).toMap()
+        val harbors = first.harbors.keys.zip(first.harbors.values.shuffled(random)).toMap()
+        val numbers = if (shuffled) {
+            random.laid(terrain, letters)
+        } else {
+            spiral(land.filter { hex -> hex.beside.count(land::contains) == 3 }.random(random)).filter { terrain[it] != Terrain.DESERT }.zip(letters).toMap()
+        }
+
+        return Island(terrain, numbers, harbors)
+    }
+
+    /** The hexes from the one at a corner of the island, counterclockwise along the coast and on around toward the middle. */
+    private fun spiral(corner: Hex): List<Hex> = buildList {
+        val left = land.toMutableSet()
+        var hex = corner
+        // With the sea on the right
+        var way = generateSequence(Hex(1, 0)) { it.turned(1) }.first { hex + it in left && hex + it.turned(5) !in left }
+
+        while (left.remove(hex)) {
+            add(hex)
+            way = (0..5).map(way::turned).firstOrNull { hex + it in left } ?: way
+            hex += way
+        }
+    }
+}
+
+/** What there is to play with, in the base game's box or with the extension's for 5 and 6 players: the island, so many [cards] of each resource, and the development cards. */
+enum class Box(val layout: Layout, val cards: Int, knights: Int, progress: Int) {
+    BASE(
+        Layout(
+            rows = listOf(3, 4, 5, 4, 3),
+            letters = listOf(5, 2, 6, 3, 8, 10, 9, 12, 11, 4, 8, 10, 9, 4, 5, 6, 3, 11),
+            hexes = "m10 p2 f9 g12 h6 p4 h10 g9 f11 d f3 m8 f8 m3 g4 p5 h5 g6 p11",
+            harbors = listOf(
+                Triple(0, 5, null), Triple(1, 0, GRAIN), Triple(6, 0, ORE), Triple(11, 1, null), Triple(15, 2, WOOL),
+                Triple(17, 2, null), Triple(16, 3, null), Triple(12, 4, BRICK), Triple(3, 4, LUMBER),
+            ),
+            starts = mapOf(
+                Color.RED to listOf(listOf(1, 4, 0), listOf(8, 12, 7)),
+                Color.BLUE to listOf(listOf(14, 15, 18), listOf(13, 16, 12)),
+                Color.WHITE to listOf(listOf(10, 11, 15), listOf(3, 8, 4)),
+                Color.ORANGE to listOf(listOf(2, 5, 6), listOf(14, 17, 13)),
+            ),
+        ),
+        cards = 19, knights = 14, progress = 2,
+    ),
+    EXTENDED(
+        Layout(
+            rows = listOf(3, 4, 5, 6, 5, 4, 3),
+            letters = listOf(2, 5, 4, 6, 3, 9, 8, 11, 11, 10, 6, 3, 8, 4, 8, 10, 11, 12, 10, 5, 4, 9, 5, 9, 12, 3, 2, 6),
+            hexes = "h10 p6 d h6 g2 m9 h11 f3 m11 f5 g10 p4 d p5 g4 m6 p3 g8 f12 m10 p2 h4 f11 f8 g3 f9 g5 h9 p12 m8",
+            harbors = listOf(
+                Triple(0, 5, null), Triple(1, 0, WOOL), Triple(6, 0, null), Triple(17, 1, null), Triple(22, 2, BRICK), Triple(29, 1, WOOL),
+                Triple(28, 2, LUMBER), Triple(27, 3, null), Triple(23, 4, GRAIN), Triple(18, 4, null), Triple(7, 4, ORE),
+            ),
+            starts = mapOf(
+                Color.GREEN to listOf(listOf(0, 1), listOf(8, 9, 14)),
+                Color.RED to listOf(listOf(3, 7), listOf(13, 19, 14)),
+                Color.WHITE to listOf(listOf(6, 11), listOf(9, 10, 15)),
+                Color.BLUE to listOf(listOf(17, 22), listOf(15, 16, 21)),
+                Color.ORANGE to listOf(listOf(23, 27), listOf(14, 20, 15)),
+                Color.BROWN to listOf(listOf(26, 29), listOf(21, 25, 20)),
+            ),
+        ),
+        cards = 24, knights = 20, progress = 3,
+    ),
+    ;
+
+    val developments = List(knights) { Print.KNIGHT } + listOf(Print.ROAD_BUILDING, Print.YEAR_OF_PLENTY, Print.MONOPOLY).flatMap { card -> List(progress) { card } } + POINT_CARDS
 
     companion object {
-        val beginner: Island = BEGINNER.split(' ').let { hexes ->
-            Island(land.zip(hexes) { hex, it -> hex to Terrain.entries.first { terrain -> terrain.letter == it[0] } }.toMap(), land.zip(hexes).mapNotNull { (hex, it) -> it.drop(1).toIntOrNull()?.let { hex to it } }.toMap(), PRINTED)
-        }
-
-        /**
-         * Hexes and harbor tokens shuffled, and the numbers laid by their letters counterclockwise from a corner toward the middle, or where they are
-         * [shuffled] too, with no 6 or 8 beside another.
-         */
-        fun dealt(random: Random, shuffled: Boolean): Island {
-            val terrain = land.zip(Terrain.entries.flatMap { terrain -> List(terrain.count) { terrain } }.shuffled(random)).toMap()
-            val harbors = PRINTED.keys.zip(PRINTED.values.shuffled(random)).toMap()
-            val numbered = land.filter { terrain[it] != Terrain.DESERT }
-            val numbers = if (shuffled) {
-                generateSequence { numbered.zip(LETTERS.shuffled(random)).toMap() }.first { numbers -> numbers.none { (hex, number) -> number in RED_NUMBERS && hex.beside.any { numbers[it] in RED_NUMBERS } } }
-            } else {
-                random.nextInt(6).let { corner -> ring(2, corner) + ring(1, corner) + Hex(0, 0) }.filter { it in numbered }.zip(LETTERS).toMap()
-            }
-
-            return Island(terrain, numbers, harbors)
-        }
-
-        /** Each color's settlements and their roads on the beginner map. */
-        val starts: Map<Dye, List<Pair<Corner, Side>>> = STARTS.mapValues { (_, starts) -> starts.map { hexes -> meeting(hexes).single() to Side(meeting(hexes.take(2))) } }
-
-        private fun meeting(hexes: List<Int>): Set<Corner> = hexes.map { land[it].corners.toSet() }.reduce(Set<Corner>::intersect)
+        fun of(players: Int) = if (players > 4) EXTENDED else BASE
     }
 }
