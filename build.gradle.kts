@@ -7,13 +7,18 @@ plugins {
     id("gamenight.kotlin-module") apply false
 }
 
-// The unit tests in the parts that CI runs side by side: the games in as many as it lists, then all but the app's
+// The unit tests in the parts that CI runs side by side: the games in as many as it lists, then the rest but for the app's and
+// the catalog's, which are in a part of their own as both need every game compiled
 val gameParts = providers.fileContents(layout.projectDirectory.file(".github/android_ci_parts.json")).asText.get().split("testGames").size - 1
-val (games, others) = subprojects.filter { it.buildFile.exists() && it.path != ":app" }.sortedBy { it.path }.partition { it.parent?.path == ":games" }
+val (games, others) = subprojects.filter { it.buildFile.exists() && it.path !in listOf(":app", ":games:catalog") }.sortedBy { it.path }.partition { it.parent?.path == ":games" }
+
+// Over a third of the games' test time is these ten's, slowest first, so they are dealt out before the rest
+val slowest = listOf("roulette", "risk", "barrelofmonkeys", "baccarat", "craps", "spoons", "darktower", "phase10", "mahjong", "boggle").map { project(":games:$it") }
+val dealt = slowest + (games - slowest)
 
 fun testsOf(part: String, modules: List<Project>) = tasks.register("test$part") {
     dependsOn(modules.map { "${it.path}:testDebugUnitTest" })
 }
 
-repeat(gameParts) { part -> testsOf("Games${part + 1}", games.filterIndexed { index, _ -> index % gameParts == part }) }
+repeat(gameParts) { part -> testsOf("Games${part + 1}", dealt.filterIndexed { index, _ -> index % gameParts == part }) }
 testsOf("Others", others)
