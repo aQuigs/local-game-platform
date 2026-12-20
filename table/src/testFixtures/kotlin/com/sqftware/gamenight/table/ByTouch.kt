@@ -37,6 +37,7 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
         is Move.Roll -> move == picking(move.pile, move.kept)?.rolling
         is Move.Score -> move == untouched.scores[move.line]
         is Move.Point -> move == untouched.points[move.seat]
+        is Move.PointAt -> move == untouched.playing(move.pile, move.position) || move in picking(move.pile, listOf(move.position))?.wanted.orEmpty()
         // Using the table's feature makes it, which no touch does
         is Move.Use -> true
         is Move.Flick -> untouched.flick?.covers(move) == true

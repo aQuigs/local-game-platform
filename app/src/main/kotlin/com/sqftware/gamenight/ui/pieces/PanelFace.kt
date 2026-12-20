@@ -125,6 +125,7 @@ internal val PanelMake.look get() = when (this) {
     PanelMake.DARK_SCREEN -> DarkScreen
     PanelMake.GREEN_SCREEN -> GreenScreen
     PanelMake.RED_SCREEN -> RedScreen
+    PanelMake.YELLOW_SCREEN -> YellowScreen
     PanelMake.PRINT -> GreenPrint
     PanelMake.DARK_PRINT -> DarkPrint
     PanelMake.TRAPDOOR -> Trapdoor

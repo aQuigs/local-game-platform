@@ -30,6 +30,15 @@ internal sealed interface Step {
         override fun toString() = "By itself"
     }
 
+    /** As [Match.resumed]. */
+    @Serializable
+    @SerialName("resumed")
+    data object Resumed : Step {
+        override fun from(match: Match<*>) = match.resumed()
+
+        override fun toString() = "Resumed"
+    }
+
     @Serializable
     @SerialName("timeUp")
     data object TimeUp : Step {

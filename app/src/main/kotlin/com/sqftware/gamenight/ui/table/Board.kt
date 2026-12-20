@@ -95,6 +95,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Shade
+import com.sqftware.gamenight.table.SlideBoard
 import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.outlines
@@ -157,7 +158,7 @@ internal val Dye.print: Color get() = when (this) {
 }
 
 /** Under what is attacked. */
-private val Danger = Color(0xFFD8342B)
+internal val Danger = Color(0xFFD8342B)
 
 /** A square of felt, and an upright board in its front and behind its holes. Each is so far from its middle to its edge, and to a ring around it, for the width of a square. */
 private val Felt = Color(0xFF1E8049)
@@ -234,8 +235,9 @@ class Spread(val all: DpRect, val cell: DpRect, val piece: Dp, val turn: Float =
  */
 class Ground(val edge: Color, val frame: Dp = Frame, val aspect: Float? = null, val hides: Boolean = false, val most: Dp = Dp.Infinity, val surface: @Composable (DpSize) -> Modifier = { Modifier })
 
-/** Those of these that lie on a board, by where they do. */
-internal val List<PileView>.cells: Map<PilePlace.Cell, PileView> get() = mapNotNull { pile -> (pile.place as? PilePlace.Cell)?.let { it to pile } }.toMap()
+/** Those of these that lie on a board, by where they do, or only those to choose from in place of all else. */
+internal val List<PileView>.cells: Map<PilePlace.Cell, PileView> get() =
+    mapNotNull { pile -> (pile.place as? PilePlace.Cell)?.let { it to pile } }.toMap().let { cells -> cells.filterKeys { it.shade == Shade.CHOICE }.ifEmpty { cells } }
 
 /** The piles that lie in the cells of a board, which may be a [print] that is so many quarters [turned], with a part of it to look at [closely]. One that [isWhole] has no more to come, as in How to play. */
 class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoard? = null, val turned: Int = 0, val closely: PilePlace.Cell? = null, isWhole: Boolean = false) {
@@ -272,7 +274,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     val pictured = cells.keys.firstNotNullOfOrNull { it.shade.pictured(columns) }
 
     /** Whether there is no board to see, only what is laid out in rows. */
-    val isLaid = printed == null && cells.keys.all { (it.shade == Shade.BARE || it.shade == Shade.SPACE) && it.dye == null }
+    val isLaid = printed == null && cells.keys.all { (it.shade == Shade.BARE || it.shade == Shade.SPACE || it.shade == Shade.CHOICE && print == null) && it.dye == null }
 
     val ground = when {
         outlines.isNotEmpty() -> Ground(Color.Transparent, frame = 0.dp, aspect = 1f)
@@ -334,10 +336,10 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         val across = if (pile.layout == PileLayout.ROW) whole.width else size.width * cell.columns
         val long = if (pile.layout == PileLayout.ROW || pile.isFannedToEnd(cell)) whole.height - corner.y else size.height * cell.rows
         val box = DpRect(corner, DpSize(across, long))
-        if (pile.layout == PileLayout.FAN) return fanned(pile, size, box)
+        if (pile.layout == PileLayout.FAN) return fanned(pile, size.width * minOf(cell.columns, cell.rows), box)
         if (marquee != null) return marquee.spread(cell, pile, size, box)
         if (cell.dye != null) return inRows(pile, size, box, above = PRINT)
-        if (cell.shade in listOf(Shade.BARE, Shade.SPACE, Shade.ADDED, Shade.GRID, Shade.OUTLINED, Shade.CHOICE)) return inRows(pile, size, box, isLarge = cell.shade == Shade.SPACE)
+        if (cell.shade in listOf(Shade.BARE, Shade.SPACE, Shade.ADDED, Shade.GRID, Shade.OUTLINED, Shade.CHOICE)) return inRows(pile, size, box, isLarge = cell.shade == Shade.SPACE || cell.shade == Shade.CHOICE && print == null)
         if (pictured != null) return pile.spreadOver(box, cell, if (pictured.hides) 0.98f else 0.9f)
 
         val piece = if (across == long || cell.isUpright) across * IN_SQUARE else across
@@ -349,13 +351,13 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         return Spread(box, box, piece, at = { DpOffset(inset, inset + if (isFar(cell)) step * it else long - each - step * it) })
     }
 
-    /** Each piece on the one before, from the top of its [box] down or along it, and all of them closer together where there would be no room. */
-    private fun fanned(pile: PileView, size: DpSize, box: DpRect): Spread {
+    /** Each piece on the one before, in a place so [wide], from the top of its [box] down or along it, and all of them closer together where there would be no room. */
+    private fun fanned(pile: PileView, wide: Dp, box: DpRect): Spread {
         val aspect = pile.kind.look.aspect
-        val piece = size.width * IN_ROW
-        val inset = (size.width - piece) / 2
+        val piece = wide * IN_ROW
+        val inset = (wide - piece) / 2
         val isAcross = box.width > box.height
-        val room = if (isAcross) box.width - size.width else box.height - size.width * aspect
+        val room = if (isAcross) box.width - wide else box.height - wide * aspect
         val starts = pile.pieces.dropLast(1).runningFold(0f) { start, under -> start + if (under == null) BACK_SHOWS else FACE_SHOWS }
         val step = if (starts.last() == 0f) piece else min(piece, room / starts.last())
 
@@ -376,7 +378,8 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         val places = if (isSpread) pile.places else emptyList()
         val count = (pile.pieces.size + pile.gaps.size).takeIf { isSpread && it > 0 } ?: 1
         val few = min(box.width / FEW, room / aspect)
-        val laps = pile.layout == PileLayout.SPREAD && pile.kind.isCard && count > FEW && few * count > box.width && few * aspect * 2 > room
+        // Where one is to be chosen or read, all of each is seen
+        val laps = pile.layout == PileLayout.SPREAD && pile.kind.isCard && (pile.place as? PilePlace.Cell)?.shade != Shade.CHOICE && count > FEW && few * count > box.width && few * aspect * 2 > room
         val breadth = if (laps) (box.width / few - 1) / (count - 1) else (pile.pieces.firstOrNull() as? Token)?.sheet?.breadth ?: 1f
 
         fun rows(across: Int) = (count + across - 1) / across
@@ -605,6 +608,8 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
 
                         if (say != null) {
                             LitKey(say, pressing(pile), at(spread.all))
+                        } else if (pile.pieces.singleOrNull() is SlideBoard) {
+                            SlideBoardCell(pile, touches, timer, at(spread.all))
                         } else if (pile.layout == PileLayout.ROW) {
                             BoardRow(pile, owner, touches.piles[pile.id], min(size.height * THROWN, TableCard), at(spread.all))
                         } else if (pile.kind.look.isFilling) {

@@ -18,7 +18,7 @@ sealed interface Piece {
             is OddDie -> face.isNotEmpty()
             is Portrait -> isUp && person != null
             is Soldier -> role != null
-            is Card, is ColorCard, is PrintedCard, is PictureCard, is Deed, is Badge, is Phrase, is Headshot, is WordCard -> true
+            is Card, is ColorCard, is PrintedCard, is PictureCard, is Deed, is Badge, is Phrase, is Headshot, is WordCard, is ScannedCard -> true
             is Die, is LetterDie, is Pig, is Domino, is NumberTile, is MahjongTile, is Triomino -> true
             is Checker, is Chessman, is Block, is Mark, is Token, is Coin, is CasinoChip, is Spoon, is Car, is Peg, is Spinner, is Arrow -> true
             is Written, is Gallows, is Sketch, is Pen, is Line, is Initial, is Pond, is Tube, is Stick, is SpringTray, is Disc, is Desk, is Yard, is Ring, is Maze, is Alley, is IceTray, is IceBlock, is Mat, is Monkeys, is Lenses, is Hoops, is Panel, is Prop -> true
@@ -533,6 +533,12 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
 
     /** The cards of its wonders: the cathedral, the great bridge and wall, the monument and the theater. */
     WONDERCARDS(5),
+
+    /** What the squares of a [SlideBoard] show: cash, Whammies, what moves the light and prizes, and last the bulbs around a lit one. */
+    SHOWSLIDES(10, 8),
+
+    /** The name of the show as it is lit up in the middle of its board. */
+    PRESSYOURLUCK(1),
 
     /**
      * The pieces of Catan's Cities & Knights: in red, blue, white, orange, green and brown, a basic, a strong and a mighty knight, each inactive and then

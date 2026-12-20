@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.isIdle
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
 import kotlin.time.Duration
@@ -75,6 +76,7 @@ suspend fun SeatLink.playEachOffer(players: List<String>, pause: Duration, rando
     untilOver.collectLatest { now ->
         val outcome = now.outcome
         if (outcome != null) say("Result: ${outcome.named(players)}")
+        if (now.isIdle(seat) && random.nextInt(8) > 0) return@collectLatest
 
         var move = now.sensibleMove(random)
         var goesOn = false

@@ -1,6 +1,6 @@
 import { sum } from './chips.js';
 import { DEEDS } from './deeds.js';
-import { ALL_FACE, PRINTS, SHEETS, TOKENS } from './prints.js';
+import { ALL_FACE, BACKS, PRINTS, SHEETS, TOKENS } from './prints.js';
 import { h } from './dom.js';
 import { isHand, keyOf } from './offer.js';
 import { drawPanel, spokenPanel } from './panels.js';
@@ -86,8 +86,8 @@ export const ORDERS = {
 /** Which of the `ORDERS` a hand at a table of `view` is sorted by, unless its player picked the other. */
 export const usualOrder = (view) => (view?.bySuit ? 'suit' : 'rank');
 
-/** Whether the orders of a hand differ, as they do not where no card of a deck has a color. */
-export const haveOrders = (hand) => hand.pieces.some((piece) => !isColored(piece) || piece.color);
+/** Whether the orders of a hand differ, as they do not where no card of a deck has a color, nor where its cards are read. */
+export const haveOrders = (hand) => hand.pieces.some((piece) => piece?.type !== 'scan' && (!isColored(piece) || piece.color));
 
 /** What a hand can be sorted by, as its player would say it. */
 export const orderWords = (hand) => (hand.pieces.some((piece) => isColored(piece) || isNumbered(piece)) ? { rank: 'number', suit: 'color' } : hand.pieces.some(isMahjong) ? { rank: 'number', suit: 'suit' } : { rank: 'rank', suit: 'suit' });
@@ -253,6 +253,11 @@ function drawDeckCard(pile, card, looks, onclick) {
     );
 }
 
+/** As the app's ScannedFace: its name, until its picture has come. */
+function drawScan(pile, { set, card, name }, looks, onclick) {
+    return h(onclick ? 'button' : 'div', { class: `card scanned ${looks}`, onclick, 'aria-label': name ?? 'face-down card', ...followed(pile, name) }, h('b', {}, name), h('i', { style: `background-image: url("cards/${set.toLowerCase()}/${card}.webp")` }));
+}
+
 /** As the app's DeedFace. */
 function drawDeed(pile, position, looks = '', onclick = undefined) {
     const { property, isMortgaged } = pile.pieces[position] ?? {};
@@ -280,6 +285,8 @@ function drawDeed(pile, position, looks = '', onclick = undefined) {
 
 export function drawCard(pile, position, looks = '', onclick = undefined, faces = document.documentElement.dataset.faces) {
     const card = pile.pieces[position];
+    const scan = card ? card.type === 'scan' && card : BACKS[deckOf(pile)];
+    if (scan) return drawScan(pile, scan, looks, onclick);
     if (card?.print || deckOf(pile)) return drawDeckCard(pile, card, looks, onclick);
 
     const joker = isJoker(card);
@@ -327,7 +334,7 @@ function drawTableDie(pile, position, looks = '', onclick = undefined) {
     const place = dieAt(pile, position);
     if (die?.type === 'oddDie') return drawOddDie(die, looks, onclick, place);
 
-    return drawDie(die?.face, looks, { onclick, pressed: onclick && `${looks === 'picked'}`, place });
+    return drawDie(die?.face, looks, { onclick, pressed: onclick && `${looks.split(' ').includes('picked')}`, place });
 }
 
 function drawDomino(pile, position, looks = '', onclick = undefined) {
@@ -402,7 +409,7 @@ function drawFlap(pile, position) {
 const POSES = { DOT: 'dot up', PLAIN: 'dot down', RAZORBACK: 'razorback', TROTTER: 'trotter', SNOUTER: 'snouter', JOWLER: 'leaning jowler' };
 
 /** Where a picture is among so many `across` and `down`. */
-export const pictureAt = (picture, across, down) => `${(picture % across) * 100 / (across - 1)}% ${(Math.floor(picture / across) % down) * 100 / Math.max(down - 1, 1)}%`;
+export const pictureAt = (picture, across, down) => `${(picture % across) * 100 / Math.max(across - 1, 1)}% ${(Math.floor(picture / across) % down) * 100 / Math.max(down - 1, 1)}%`;
 
 /** Shows one of the pictures of a `sheet`, which has so many `across` and `down`. */
 const sheetAt = (sheet, picture, across, down = 1) => `background: url(${sheet}.webp) ${pictureAt(picture, across, down)} / ${across * 100}% ${down * 100}%`;
@@ -632,7 +639,7 @@ function drawInk(pile, position, looks = '', onclick = undefined) {
 
 // How each kind of piece is shown, as the app's `PieceLook` has it, and how style.css knows a pile of them
 export const LOOKS = {
-    CARD: { draw: drawCard, pile: '', isCard: true, aspect: 1.4, pick: 'Pick cards', isSorted: true, spoken: (card) => spokenPrint(card) ?? 'card' },
+    CARD: { draw: drawCard, pile: '', isCard: true, aspect: 1.4, pick: 'Pick cards', isSorted: true, spoken: (card) => card.name ?? spokenPrint(card) ?? 'card' },
     DEED: { draw: drawDeed, pile: 'deeds', isCard: true, aspect: 1.14, pick: 'Pick cards', spoken: ({ property, isMortgaged }) => [DEEDS[property].title, DEEDS[property].group.replace('_', ' ').toLowerCase(), isMortgaged && 'mortgaged'].filter(Boolean).join(', ') },
     DIE: { draw: drawTableDie, pile: 'dice', pick: 'Pick a die', spoken: ({ face }) => `${face}` },
     DOMINO: { draw: drawDomino, pile: 'racked dominoes', aspect: 2, pick: 'Pick a tile', isRacked: true, spoken: ({ first, second }) => `domino with ${first} and ${second}` },
@@ -701,7 +708,7 @@ export const LOOKS = {
 export const lookOf = ({ kind = 'CARD' }) => LOOKS[kind];
 
 export function drawPiece(pile, position, looks = '', ...how) {
-    const piece = lookOf(pile).draw(pile, position, pile.faded?.includes(position) ? `${looks} dim` : looks, ...how);
+    const piece = lookOf(pile).draw(pile, position, `${looks} ${pile.faded?.includes(position) ? 'dim' : ''} ${pile.sideways?.includes(position) ? 'sideways' : ''}`, ...how);
     piece.dataset.position = position;
 
     return piece;

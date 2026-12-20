@@ -343,6 +343,11 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
 
         is Move.Point -> onNodeWithTag(seatTag(move.seat)).performClick()
 
+        is Move.PointAt -> {
+            touchPiece(move.pile, move.position)
+            if (move.word != null) press {}
+        }
+
         // Using the feature makes it, which no screen test does
         is Move.Use -> error("$move is made by using its feature")
 

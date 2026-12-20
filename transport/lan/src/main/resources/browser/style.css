@@ -819,11 +819,11 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .board.laid .cell { display: grid; }
 .board.laid .cell:has(.filling) { grid: minmax(0, 1fr) / minmax(0, 1fr); }
 .laid .slot { grid-area: 1 / 1; }
-.board.laid .cell.spread { display: flex; }
+.board.laid .cell:is(.spread, .supply) { display: flex; }
 .board.laid .cell.spread:has(.slot:empty) { align-content: flex-start; }
-.laid .spread .slot { grid-area: auto; min-width: var(--card); }
+.laid :is(.spread, .supply) .slot { grid-area: auto; min-width: var(--card); }
 /* Each on the one before, for its rank to show, and closer where there is no room for that */
-.board.laid:has(.fan) { grid-template-rows: repeat(var(--above), calc(var(--card) * var(--tall))) 1fr; height: max(var(--card) * var(--tall) * var(--rows), 100dvh - 320px); }
+.board.laid:has(.to-end) { grid-template-rows: repeat(var(--above), calc(var(--card) * var(--tall))) 1fr; height: max(var(--card) * var(--tall) * var(--rows), 100dvh - 320px); }
 .board.laid .cell.fan { display: flex; flex-flow: column; align-items: flex-start; justify-content: flex-start; padding: calc(var(--space) * .042) calc(var(--space) * .03); }
 .board.laid .cell.fan.along { flex-flow: row; }
 .board .cell.fan .slot { flex: 0 1 calc(var(--card) * .58); align-items: flex-start; margin: 0; }
@@ -980,6 +980,17 @@ div.cell.fan { pointer-events: none; }
 .card.prop { overflow: hidden; background: 0 0 / 100% 100%; }
 .prop.chipDrop { background-image: url(plinko.webp); }
 .prop.climb { background-image: url(cliff.webp); }
+.prop.litSum { display: grid; place-items: center; container-type: size; overflow: hidden; background: none; }
+.litSum .sign { display: grid; place-items: center; box-sizing: border-box; width: 100%; height: min(100cqh, 25cqw); border: solid #5b5557; border-width: min(7cqh, 1.75cqw); border-color: #b9b2b4 #5b5557 #2b2829; border-radius: min(10cqh, 2.6cqw); background: #16331d; }
+.litSum svg { width: 90cqw; height: min(70cqh, 17.5cqw); }
+.litSum svg.out { opacity: 0; }
+.litSum path:first-child { fill: #6b5a22; }
+.litSum path { fill: #fff0b4; }
+.litSum .bill { position: absolute; width: 86%; aspect-ratio: 600 / 272; background: url(whammybill.webp) 100% 0 / 300% 100%; opacity: 0; }
+.slideboard { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button.slideboard { cursor: pointer; }
+.slideboard canvas { display: block; width: 100%; height: 100%; }
+.slideboard > button { position: absolute; width: 15%; height: 19%; padding: 0; border: 0; border-radius: 1rem; background: none; translate: -50% -50%; cursor: pointer; }
 .prop i { position: absolute; width: 7.5%; aspect-ratio: 1; translate: -50% -50%; background: url(plinkochip.webp) 0 0 / 100% 100%; }
 .prop.climb i { width: 9.52%; aspect-ratio: 2 / 3; background-image: url(climber.webp); }
 /* Cut off only by the edge of the board, at its right */
@@ -1037,6 +1048,7 @@ div.cell.fan { pointer-events: none; }
 .card.panel.DARK_SCREEN { border: 1px solid #2c7a34; background: #000000d0; }
 .card.panel.GREEN_SCREEN { background: radial-gradient(farthest-side, #3fb649, #14701f 120%); }
 .card.panel.RED_SCREEN { background: radial-gradient(farthest-side, #f2544a, #b0090c 120%); }
+.card.panel.YELLOW_SCREEN { background: radial-gradient(farthest-side, #ddb02e, #8f6a0c 120%); }
 .card.panel:is(.PRINT, .DARK_PRINT) { background: url(thumbprint.webp) 0 0 / 200% 100%; }
 .card.panel.DARK_PRINT { background-position-x: 100%; }
 .card.panel.TRAPDOOR { border: calc(var(--space) * var(--space-high) * .06) solid #3a3a3e; background: repeating-linear-gradient(90deg, #0000 0 calc(20% - 1px), #2a170a 0 20%), linear-gradient(90deg, #8a5a30 20%, #6e4422 0 40%, #7d5029 0 60%, #8a5a30 0 80%, #6e4422 0); color: #fff3d6; }
@@ -1485,6 +1497,29 @@ body > svg { position: absolute; width: 0; height: 0; }
 /* Of a deck whose cards are pictures from edge to edge */
 .card.printed { border: 0; background: #fff; color: var(--dye, var(--ink)); }
 
+/* Printed with words to read, each on a picture of its own, over its name until that has come */
+.card.scanned { border: 0; background: #1d1713; box-shadow: var(--ring, 0 1px 3px #0006); color: var(--cream); font-size: calc(var(--card) * .13); }
+.scanned b { position: absolute; inset: 0; display: grid; place-items: center; padding: 4%; text-align: center; }
+.scanned i { position: absolute; inset: 0; border-radius: inherit; background: 50% / 100% 100%; }
+/* Turned a quarter in its place, and no longer than that is high */
+.card.sideways { rotate: 90deg; scale: .8; }
+.slot:has(> .counters) { position: relative; }
+.counters { position: absolute; z-index: 2; inset: -5px auto auto -5px; min-width: 18px; padding: 0 4px; border: 1px solid #4a3000; border-radius: 99px; background: #f5c542; color: #3a2600; font: 700 12px/17px system-ui; text-align: center; -webkit-text-stroke: 0; }
+/* Under the name, clear of its numbers */
+.cell > .tally { position: absolute; z-index: 2; top: 40%; left: 50%; translate: -50% -50%; padding: 0 .4em; border-radius: 99px; background: var(--gold); box-shadow: 0 1px 3px #0008; color: var(--ink); font-size: calc(var(--space) * var(--each) * .15); line-height: 1.35; white-space: nowrap; }
+.laid .cell.threatened > .slot > .card.scanned, .row .slot.threatened > .card.scanned { box-shadow: 0 0 0 4px #d8342b, 0 0 0 5px #0007; }
+
+/* Nothing on a board of cards to read lies off it, so those at the seats have the height */
+.table:has(.board) .far .group:has(.scanned) { --card: calc(clamp(30px, 6vh, 60px) * var(--shrunk, 1)); }
+.table:has(.board) .near > .group:has(.scanned) { --card: calc(clamp(38px, 8vh, 84px) * var(--shrunk, 1)); }
+
+/* What the card does that is told of, in a place of its own, however many lines it takes */
+.notice > small { display: block; min-height: 2.5em; color: var(--soft); font-size: .95rem; font-weight: 400; line-height: 1.25; text-wrap: balance; }
+.table:has(.notice > small) .far .facts { text-wrap: balance; }
+
+/* Drained as the time runs in which it can be said */
+button.main.draining { background: linear-gradient(90deg, var(--gold) calc(var(--left) * 100%), #8d7238 0); }
+
 /* A handful in two rows, as in the app's TablePlan */
 .pile.loose { --card: calc(var(--base) * .42); }
 .loose .cards { display: grid; grid: repeat(2, calc(var(--card) * .8)) / auto-flow calc(var(--card) * .56); padding: 0 calc(var(--card) * .6) calc(var(--card) * .3) 0; min-width: calc(var(--card) * 2); justify-content: center; }
@@ -1784,7 +1819,13 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
         .notice.cheered { font-size: 1.15rem; }
     }
     @media (orientation: landscape) and (max-height: 520px) {
-        :is(.far .group, header strong, .sort, .hint) { display: none; }
+        :is(header strong, .sort) { display: none; }
+        /* But for cards to read, which are what a seat can do */
+        &:not(:has(.scanned)) :is(.far .group, .hint) { display: none; }
+        &:has(.scanned) .far { flex-wrap: nowrap; }
+        &:has(.scanned) .far > .seat { flex: 1 1 0; }
+        &:has(.scanned) .far .facts { font-size: .7rem; line-height: 1.15; }
+        .notice > small { min-height: 1.25em; }
         .hand:has(.mahjongs .slot) { --card: 30px; }
         .far .name { font-size: .85rem; white-space: nowrap; }
     }
@@ -1909,8 +1950,8 @@ button.strewn .card { pointer-events: auto; }
 .crown { position: absolute; inset: 24%; width: 52%; height: 52%; fill: #e2b347; stroke: #9a6b14; stroke-width: 5; stroke-linejoin: round; filter: drop-shadow(1px 2px 1px #000a); }
 .stack .deep .card.checker { box-shadow: 0 calc(var(--card) * .09) 0 -1px var(--cut), 0 calc(var(--card) * .14) calc(var(--card) * .1) #000a; }
 .card.checker.BLACK { --cut: #000c; --lip: #7e7a8066; --hollow: #3f3b3c, #1f1c1e; --body: #66605f, #332f31 40%, #171517 80%, #0b0a0b; }
-.cell :is(.man, .portrait, .headshot, .badge).can { --ring: 0 0 0 2px var(--gold), 0 0 0 3px #0007; }
-.cell :is(.man, .portrait, .headshot, .badge).picked { --ring: 0 0 0 4px var(--gold), 0 0 0 5px #0007; transform: translateY(-8px); }
+.cell :is(.man, .portrait, .headshot, .badge, .scanned).can { --ring: 0 0 0 2px var(--gold), 0 0 0 3px #0007; }
+.cell :is(.man, .portrait, .headshot, .badge, .scanned).picked { --ring: 0 0 0 4px var(--gold), 0 0 0 5px #0007; transform: translateY(-8px); }
 .squares .man.picked, .tray .portrait.picked, .poster .headshot.picked, .laid .badge.picked { transform: scale(1.1); }
 :is(.squares, .slanted) .man:is(.can, .untold, .picked) { cursor: grab; }
 
@@ -1979,7 +2020,7 @@ button.strewn .card { pointer-events: auto; }
 .cell > .slot > b { inset: auto 0 0; z-index: 1; padding: 0; background: none; font: 700 calc(var(--card) * .54)/1.15 Jost, sans-serif; text-align: center; pointer-events: none; }
 .stack .deep .card { box-shadow: 1px 1px 0 #d8d2c0, 2px 2px 0 #8d8777, 3px 3px 0 #d8d2c0, 4px 4px 6px #0008; }
 
-.cards .card.can:where(:not(.racked *), .stack *), .cell.spread button.card.can, .chains .card.can, .track.can, .peg-board.can, .paper.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }
+.cards .card.can:where(:not(.racked *), .stack *), .cell.spread button.card.can, .laid .die.can, .chains .card.can, .track.can, .peg-board.can, .paper.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }
 .heap .slot:not(:last-child) .card.can { box-shadow: 0 1px 3px #0006; }
 button.card.can:hover { transform: translateY(-4px); }
 .dragged.pile .cards .card.picked { transform: none; }

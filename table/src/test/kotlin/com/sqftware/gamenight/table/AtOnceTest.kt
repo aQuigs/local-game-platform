@@ -171,4 +171,14 @@ class AtOnceTest {
 
         assertEquals("which names a card by where it was in the hand", emptyList<Premove>(), checkNotNull(waiting.ahead(play, seen = 4)).premoves)
     }
+
+    @Test
+    fun aPressStopsALightWhereItWasSeenAndNothingElse() {
+        val id = PileId("board")
+        val running = SlideBoard(List(SlideBoard.SQUARES) { square -> List(3) { square * 3 + it } }, seed = 7, after = null)
+        fun table(board: SlideBoard) = TableView(listOf(PileView(id, "Board", PileLayout.STACK, listOf(board), kind = PieceKind.PROP)))
+
+        assertEquals(table(running.stopped(5_000)), table(running).atOnce(Move.Press(id, after = 5_000))?.view)
+        assertNull(table(running.stopped(5_000)).atOnce(Move.Press(id, button = 3)))
+    }
 }

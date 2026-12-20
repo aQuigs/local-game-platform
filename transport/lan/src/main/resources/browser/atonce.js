@@ -2,6 +2,7 @@
 
 import { WORTHS, fewest, isToBetOn, sum } from './chips.js';
 import { covers, isSame, keyOf, piecesOf } from './offer.js';
+import { isRunning, stopped } from './slides.js';
 
 const pileOf = (view, id) => view.piles.find((pile) => keyOf(pile.id) === keyOf(id) && !pile.secret?.length);
 
@@ -94,11 +95,20 @@ function swapped(view, { from, position, with: beside, other }) {
     return { view: { ...view, piles }, unsure: [{ pile: from, position }, { pile: beside, position: other }] };
 }
 
+/** Only what runs stops at once: any other button does what its rules say. */
+function halted(view, { pile: id, after = 0 }) {
+    const pile = pileOf(view, id);
+    const [board] = pile?.pieces ?? [];
+
+    return board?.type === 'slideBoard' && isRunning(board) ? { view: { ...view, piles: view.piles.map((each) => (each === pile ? { ...pile, pieces: [stopped(board, after)] } : each)) }, unsure: [] } : undefined;
+}
+
 /** The table as `move` leaves it at once, with the places of the pieces it moved, or undefined where only the rules can tell what it does. */
 export function atOnce(view, move) {
     if (move.type === 'play') return moved(view, move.from, move.positions, move.to);
     if (move.type === 'take') return moved(view, move.from, [...(pileOf(view, move.from)?.pieces.keys() ?? [])], move.to);
     if (move.type === 'swap') return swapped(view, move);
+    if (move.type === 'press') return halted(view, move);
 
     return undefined;
 }

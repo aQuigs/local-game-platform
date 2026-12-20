@@ -53,6 +53,7 @@ const MAKES = {
     DARK_SCREEN: { across: .94, high: .9 },
     GREEN_SCREEN: { across: .94, high: .9 },
     RED_SCREEN: { across: .94, high: .9 },
+    YELLOW_SCREEN: { across: .94, high: .9 },
     PRINT: { across: 1, high: 1 },
     DARK_PRINT: { across: 1, high: 1 },
     TRAPDOOR: { across: .7, high: .8 },

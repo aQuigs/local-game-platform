@@ -9,14 +9,14 @@ import { FRESH, marking, seeing } from './fresh.js';
 import { chuteRolling, heard, later, rolling, ticking, wins } from './heard.js';
 import { launch, stayed } from './launch.js';
 import { Line } from './line.js';
-import { Offer, covers, keyOf, piecesOf } from './offer.js';
+import { Offer, covers, isWorded, keyOf, piecesOf } from './offer.js';
 import { deckOf, deckOfPrint, keepPictures, pageLooks, usualOrder } from './pieces.js';
 import { PRINTS } from './prints.js';
 import { arrange, shuffle } from './rack.js';
 import { roll, rolled, shake } from './roll.js';
 import { countLines, showDrawings } from './sketch.js';
 import { kept, sound } from './sound.js';
-import { isWide, listed, paysToRead, spoken } from './table.js';
+import { isOpen, isWide, listed, paysToRead, spoken } from './table.js';
 import { answers, hearing, isRefused, tellsWhy, triedAt } from './told.js';
 import { typedOn } from './tray.js';
 
@@ -78,6 +78,7 @@ const CUES = {
     BAR_JUMPED: sound('sprung', 1),
     TICK: sound('tick', 1),
     CLOCKWORK: sound('clockwork', 1),
+    PROP_HIT: sound('claves', 1),
     PRESS: sound('press', 1),
     FLIP: sound('flip', 1),
     RAZZ: sound('razz', 1),
@@ -148,6 +149,9 @@ let reading = null;
 let noting = false;
 // Whether the result has been put aside, once it has been or been brought back
 let isAside;
+// The pile whose cards are laid out over the middle to be read, and whether what lies there was clicked when it was
+let opened = null;
+let wasAsked = false;
 // Whether all of the board is seen in place of the part of it to look at closely, until that is another
 let isWhole = false;
 let chatting = false;
@@ -229,7 +233,7 @@ const act = {
         if (peeking) act.peek();
         // A score was chosen for the dice as they lay
         if (['roll', 'write'].includes(move.type)) chosen = null;
-        spent = !offer()?.staysPicked && (move.type === 'play' || (move.type === 'take' && picked?.from === keyOf(move.from)));
+        spent = !offer()?.staysPicked && (move.type === 'play' || (move.type === 'pointat' && move.word) || (move.type === 'take' && picked?.from === keyOf(move.from)));
         fresh = { ...fresh, hasMoved: true };
         const at = triedAt(move);
         tried = at ? { at: keyOf(at), on: showing } : null;
@@ -327,6 +331,11 @@ const act = {
         show();
     },
 
+    open(pile) {
+        opened = opened === pile ? null : pile;
+        show();
+    },
+
     note() {
         noting = !noting;
         show();
@@ -400,9 +409,11 @@ function changed() {
         // The buttons beside a word that has gone may now be where it was, with a click meant for it on its way
         const areMoved = [...before.keys()].some((move) => JSON.parse(move).type === 'say' && !written.includes(move));
 
-        const raced = new Set(written.filter((_, index) => promptedSince[index] != null));
-        // A piece that lay under another may now be where that was, with a click meant for that on its way
-        const isUncovered = (move, text) => move.type !== 'say' && raced.has(text) && !offered.raced?.has(text);
+        // Since when each has been prompted
+        const raced = new Map(written.map((text, index) => [text, promptedSince[index]]).filter(([, since]) => since != null));
+        const isPrompted = (text) => (offered.raced?.get(text) ?? raced.get(text)) !== raced.get(text);
+        // A piece that lay under another may now be where that was, with a click meant for that on its way, and a word may now answer something else
+        const isNew = (move, text) => raced.has(text) && (isWorded(move) ? isPrompted(text) : !offered.raced?.has(text));
 
         // What there is to arrange changes with every play, and is the same to its player
         const arranged = [...before].find(([text]) => JSON.parse(text).type === 'arrange')?.[1];
@@ -412,7 +423,7 @@ function changed() {
             if (move.type === 'arrange') return [text, arranged ?? now + settle];
 
             const held = (made && covers(move, made)) || (move.type === 'say' && (areMoved || (made?.type === 'play' && before.has(text) && !raced.has(text))));
-            const since = isUncovered(move, text) ? undefined : before.get(text);
+            const since = isNew(move, text) ? undefined : before.get(text);
 
             return [text, held ? now + settle : (since ?? now + (raced.has(text) ? glimpse : settle))];
         }));
@@ -425,6 +436,10 @@ function changed() {
     // A notebook is of one game
     if (!showing || showing.places || showing.match !== last?.match) noting = false;
     if (!showing?.places) isAside = undefined;
+    // Something that lies under it is to be clicked, or it would open again by itself with the next cards that lie there
+    const isAsked = moves.some(({ type, pile, word }) => type === 'pointat' && !word && view.piles.some(({ id, place }) => keyOf(id) === keyOf(pile) && place?.type === 'cell'));
+    if (isAsked !== wasAsked || !isOpen(view?.piles ?? [], opened)) opened = null;
+    wasAsked = isAsked;
     if (JSON.stringify(showing?.view.closely) !== JSON.stringify(last?.view.closely)) isWhole = false;
     let won = [];
     if (showing && last?.match === showing.match) {
@@ -632,7 +647,7 @@ function show(won = []) {
     const towers = piles.some(({ pieces }) => pieces[0]?.type === 'tower') ? TOWERS : [];
     for (const deck of [...decks, ...towers]) sheets[deck] ??= Object.assign(new Image(), { src: `${deck.toLowerCase()}.webp` });
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
-    draw(document.getElementById('page'), { ...line.state, showing, chat: chat(), example: () => line.example() }, now, { reading, chatting, order: order(), browsing, isAside, isWhole, notes: noting && notes().marks, told, played, won }, act);
+    draw(document.getElementById('page'), { ...line.state, showing, chat: chat(), example: () => line.example() }, now, { reading, chatting, order: order(), browsing, isAside, isWhole, notes: noting && notes().marks, told, played, won, opened }, act);
     if (!isRace() && !popped && !reading) tipHold(pileOf);
     // Faint once the host is slow to confirm them, from where the fade had got to before the page was drawn again
     for (const { pile, position } of showing?.unsure ?? []) {

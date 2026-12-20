@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Hold
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scramble
 import com.sqftware.gamenight.table.Seat
@@ -15,11 +16,13 @@ import com.sqftware.gamenight.table.left
 import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.takes
 import com.sqftware.gamenight.table.taking
+import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -300,6 +303,51 @@ class HostedMatchTest {
         assertEquals("with the time it had left", 1.minutes, -checkNotNull(going.timer).end.elapsedNow())
         due.removeFirst()()
         assertEquals(2, onTurn.snapshots.first().left)
+    }
+
+    @Test
+    fun aGameThatIsAnotherOnceItHasHeldGoesOnFromThatWithTheTimeItHadLeft() = runBlocking {
+        val changing = object : Game<Countdown.State> by onTheClock {
+            override fun resumed(state: Countdown.State) = state.copy(left = state.left - 1)
+        }
+        val clock = TestTimeSource()
+        val due = ArrayDeque<() -> Unit>()
+        var away = emptySet<Seat>()
+        val match = HostedMatch(Match.start(changing, players = 2, Rules.DEFAULT, seed = 0), clock, pace = { _, next -> due += next }, away = { away })
+
+        clock += 1.minutes
+        away = setOf(Seat(0))
+        match.awayChanged()
+        clock += 1.minutes
+        away = emptySet()
+        match.awayChanged()
+        assertEquals(10, match.links[0].snapshots.first().left)
+
+        due.removeLast()()
+        val going = match.links[0].snapshots.first()
+        assertEquals(9 to null, going.left to going.hold)
+        assertEquals(2.minutes, -checkNotNull(going.timer).end.elapsedNow())
+    }
+
+    @Test
+    fun whatIsStoppedHasRunForNoLongerThanItsTimeButMayComeLateOverASlowLine() = runBlocking {
+        val stop = Move.Press(PileId("light"))
+        val running = object : Game<Countdown.State> by Countdown {
+            override fun choices(state: Countdown.State, seat: Seat) = listOf(stop.then { state.copy(left = it.after) })
+
+            override fun timer(state: Countdown.State) = 1.minutes
+        }
+
+        fun stopped(after: Int): Int? {
+            val clock = TestTimeSource()
+            val match = HostedMatch(Match.start(running, players = 2, Rules.DEFAULT, seed = 0), clock, pace = { _, _ -> })
+            clock += 5.seconds
+            match.play(Seat(1), stop.copy(after = after), seen = 0, after = null)
+
+            return runBlocking { match.links[1].snapshots.first().left }
+        }
+
+        assertEquals(listOf(3_000, 5_000, 5_300), listOf(3_000, 5_000, 29_000).map(::stopped))
     }
 
     @Test

@@ -39,6 +39,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.ScannedCard
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.LocalPopUps
@@ -66,8 +67,8 @@ class Closeup {
     var on: Offset? by mutableStateOf(null)
 }
 
-/** The piece at this [place], if there is anything to see on it. */
-private fun TableView.faceAt(place: PiecePlace) = piles.firstOrNull { it.id == place.pile }?.pieces?.getOrNull(place.position)?.takeIf { it.isFaceSeen }
+/** The piece at this [place], if there is anything to see on it, which while seats race is only what has words to read. */
+private fun TableUi.faceAt(place: PiecePlace) = view[place]?.takeIf { it.isFaceSeen && (!isRace || it is ScannedCard) }
 
 /** Whether a piece of this pile that lies as [lie] does is under [at]. The box of a triangle covers half of those beside it. */
 private fun PileView.isUnder(at: Offset, lie: Lie): Boolean {
@@ -118,7 +119,7 @@ private suspend fun AwaitPointerEventScope.follow(down: PointerInputChange, clos
 
 /**
  * Lets a finger be held on a piece or a printed board for a [closeup] of it until it is let go, which then touches nothing. One that moves is a drag wherever it can be.
- * While seats race a touch may be slow, and nothing lies over the table.
+ * While seats race a touch may be slow, and nothing lies over the table but a card that is to be read before anyone can say what they do about it.
  */
 @Composable
 internal fun Modifier.lookingClosely(closeup: Closeup, ui: TableUi, plan: TablePlan, drawn: Drawn): Modifier {
@@ -131,9 +132,8 @@ internal fun Modifier.lookingClosely(closeup: Closeup, ui: TableUi, plan: TableP
             while (true) {
                 val down = awaitHeld()
                 val at = down.position
-                if (table.isRace) continue
 
-                val piece = table.view.topmost(at + drawn.corner, drawn, planned.hand)?.takeIf { table.view.faceAt(it) != null }
+                val piece = table.view.topmost(at + drawn.corner, drawn, planned.hand)?.takeIf { table.faceAt(it) != null }
 
                 if (piece?.let(table.view::isCard) != true && board()?.contains(at) == true) closeup.on = at else closeup.piece = piece ?: continue
 
@@ -175,7 +175,7 @@ internal fun BoxScope.HoldTip(ui: TableUi, drawn: Drawn, hand: Spot?) {
         // Once the pieces are laid out where they are shown
         withFrameNanos {}
 
-        val place = drawn.cards.keys.filter { ui.view.faceAt(it) != null }.minByOrNull { if (it.pile == hand?.pile?.id) 0 else 1 } ?: return@LaunchedEffect
+        val place = drawn.cards.keys.filter { ui.faceAt(it) != null }.minByOrNull { if (it.pile == hand?.pile?.id) 0 else 1 } ?: return@LaunchedEffect
 
         held = drawn.cards.getValue(place).box to ui.view.isCard(place)
     }
@@ -198,8 +198,8 @@ internal fun BoxScope.over(box: Rect, drawn: Drawn): Modifier {
 /** Draws the piece that is looked at, as it can be seen now, over the whole table. */
 @Composable
 internal fun PieceCloseup(closeup: Closeup, ui: TableUi) {
-    val place = closeup.piece?.takeIf { !ui.isRace } ?: return
-    val piece = ui.view.faceAt(place) ?: return
+    val place = closeup.piece ?: return
+    val piece = ui.faceAt(place) ?: return
     val pile = ui.view.piles.first { it.id == place.pile }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Behind).testTag(CLOSEUP_TAG), Alignment.Center) {

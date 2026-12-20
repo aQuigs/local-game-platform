@@ -5,9 +5,9 @@ const ABOVE = 8;
 const EDGE = 152;
 
 /** An element. Its children are elements or text, never markup: much of the text is what another player typed. */
-export function h(tag, { onclick = null, onsubmit = null, ...attributes } = {}, ...children) {
+export function h(tag, { onclick = null, onkeydown = null, onsubmit = null, ...attributes } = {}, ...children) {
     const space = SVG.includes(tag) ? 'http://www.w3.org/2000/svg' : 'http://www.w3.org/1999/xhtml';
-    const node = Object.assign(document.createElementNS(space, tag), { onclick, onsubmit });
+    const node = Object.assign(document.createElementNS(space, tag), { onclick, onkeydown, onsubmit });
 
     for (const [name, value] of Object.entries(attributes)) {
         if (value !== undefined && value !== false) node.setAttribute(name, value);
@@ -61,6 +61,7 @@ export function update(old, fresh) {
         if (old.getAttribute(name) !== value) old.setAttribute(name, value);
     }
     old.onclick = fresh.onclick;
+    old.onkeydown = fresh.onkeydown;
     old.onsubmit = fresh.onsubmit;
 
     const children = [...fresh.childNodes];

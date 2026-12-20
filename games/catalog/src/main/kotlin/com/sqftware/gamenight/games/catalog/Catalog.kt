@@ -44,6 +44,7 @@ import com.sqftware.gamenight.games.familyfeud.FamilyFeud
 import com.sqftware.gamenight.games.farkle.Farkle
 import com.sqftware.gamenight.games.flip7.Flip7
 import com.sqftware.gamenight.games.fourinarow.FourInARow
+import com.sqftware.gamenight.games.foursouls.FourSouls
 import com.sqftware.gamenight.games.fs.Fs
 import com.sqftware.gamenight.games.ginrummy.GinRummy
 import com.sqftware.gamenight.games.go.Go
@@ -85,6 +86,7 @@ import com.sqftware.gamenight.games.pictionary.Pictionary
 import com.sqftware.gamenight.games.pig.PassThePigs
 import com.sqftware.gamenight.games.pig.Pig
 import com.sqftware.gamenight.games.popparade.PopParade
+import com.sqftware.gamenight.games.pressyourluck.PressYourLuck
 import com.sqftware.gamenight.games.priceisright.PriceIsRight
 import com.sqftware.gamenight.games.puppyracers.PuppyRacers
 import com.sqftware.gamenight.games.ratscrew.RatScrew
@@ -171,6 +173,7 @@ val Catalog: List<Game<*>> = listOf(
     Farkle,
     Flip7,
     FourInARow,
+    FourSouls,
     Fs,
     GinRummy,
     Go,
@@ -210,6 +213,7 @@ val Catalog: List<Game<*>> = listOf(
     Pictionary,
     Pig,
     PopParade,
+    PressYourLuck,
     PriceIsRight,
     PsychologicalJiuJitsu,
     PuppyRacers,

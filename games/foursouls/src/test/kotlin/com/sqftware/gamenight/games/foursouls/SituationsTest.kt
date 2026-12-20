@@ -1,0 +1,417 @@
+package com.sqftware.gamenight.games.foursouls
+
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.seats
+import kotlin.random.Random
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/**
+ * What each card does, by the 424 situations that another version of the game is tested with, a table with what someone does there and what comes of it on each line of
+ * `situations.jsonl`. They are by HardDie, under the license beside them. Of what they expect, nothing is made of the numbers of rules, nor of most kinds of event.
+ */
+class SituationsTest {
+    @Test
+    fun everySituationComesOutAsItShould() {
+        val lines = checkNotNull(javaClass.getResource("/situations.jsonl")).readText().trim().lines()
+        val wrong = lines.map { Json.parseToJsonElement(it).jsonObject }.filter { situation -> OTHERWISE.keys.none { it in checkNotNull(situation.text("name")) } }.mapNotNull { situation ->
+            val amiss = runCatching { SituationPlayed(situation).amiss() }.getOrElse { listOf("$it at ${it.stackTrace.firstOrNull { at -> "foursouls" in at.className }}") }
+
+            if (amiss.isEmpty()) null else "${situation.text("name")}: ${situation.text("title")}\n    ${amiss.joinToString("\n    ")}"
+        }
+
+        assertEquals("${wrong.size} of ${lines.size}\n${wrong.joinToString("\n")}", 0, wrong.size)
+    }
+
+    private companion object {
+        /** Those that we play in another way, by part of their names, and why. */
+        val OTHERWISE = mapOf(
+            "extra-loot-play-in-response" to "A character turns sideways as the card is played that this is for",
+            "gold" to "No card of the base game puts a gold counter on anything",
+            "asks-which-6-to-remove" to "As above",
+            "a-mixed-cost-asks-which-counters" to "As above",
+            "bum_bo/bum-bo-first" to "The Penny comes before Bum-Bo!, unasked, since that is always better",
+            "bum_bo/counterfeit-penny-first" to "As above",
+            "hanger/adds-a-shop-slot" to "Nobody says they will buy what they can't pay for",
+            "shop_upgrade/adds-2-shop-slots-and-an-attack" to "As above",
+            "steamy_sale/full-price-for-the-treasure-deck" to "As above",
+            "trinity_shield/others-cant-activate-items" to "A character turns sideways only as a card is played",
+            "jawbone/steals-before-the-purchase-is-chosen" to "What can't be paid for is over before anything is picked",
+            "jawbone/steals-from-the-stack-before-the-purchase-is-chosen" to "As above",
+            "cursed_horf/rolling-a-2-deals-2-damage" to "What a die was rolled for comes before whatever it sets off, unasked",
+        )
+    }
+}
+
+private operator fun JsonElement.get(key: String): JsonElement? = jsonObject[key]
+private fun JsonElement.text(key: String): String? = this[key]?.jsonPrimitive?.content
+private fun JsonElement.number(key: String): Int? = this[key]?.jsonPrimitive?.int
+private fun JsonElement.isTrue(key: String): Boolean = this[key]?.jsonPrimitive?.boolean == true
+private fun JsonElement.list(key: String): List<JsonElement> = this[key]?.jsonArray.orEmpty()
+private fun JsonElement.words(key: String): List<String> = list(key).map { it.jsonPrimitive.content }
+
+/** A situation played from its table on. */
+private class SituationPlayed(private val situation: JsonObject) {
+    private val setup = checkNotNull(situation["setup"])
+
+    /** One thing alone is done, which is over once nothing more comes of it, or several, each of which plays on for as long as nobody has a choice. */
+    private val isAlone = situation["steps"] == null
+    private val steps = situation["steps"]?.jsonArray ?: JsonArray(listOf(checkNotNull(situation["action"])))
+
+    private val dice = setup.list("rolls").map { it.jsonPrimitive.int }.toMutableList()
+    private val choices = mutableListOf<String>()
+    private var table = laid()
+
+    // What has happened, since the last step began and in all
+    private val resolved = mutableListOf<String>()
+    private val rolled = mutableListOf<Int>()
+    private val happened = mutableListOf<Pair<String, Int?>>()
+    private var isRolledAgain = false
+
+    fun amiss(): List<String> {
+        val amiss = mutableListOf<String>()
+        var isAllowed = true
+
+        for ((index, step) in steps.withIndex()) {
+            val next = steps.getOrNull(index + 1)?.text("kind")
+            val asks = step["expect"]?.get("prompt") != null || index == steps.lastIndex && situation["expect"]?.get("prompt") != null
+            val since = Triple(resolved.size, rolled.size, happened.size)
+            val wasAllowed = takes(step)
+            if (wasAllowed) settles(stopsToAsk = asks || next == "choose", stopsToThrow = next == "throw")
+
+            step["expect"]?.let { expected -> amiss += missed(expected, wasAllowed, since).map { "step ${index + 1}: $it" } }
+            isAllowed = isAllowed && wasAllowed
+        }
+
+        return amiss + missed(checkNotNull(situation["expect"]), isAllowed, Triple(0, 0, 0)) + if (dice.isEmpty()) emptyList() else listOf("never rolls $dice")
+    }
+
+    // The table
+
+    private fun laid(): Table {
+        val players = setup.list("players")
+        val active = Seat(checkNotNull(setup.number("active")))
+        val random = Random(1)
+        val piles = Stock.entries.associateWith { stock ->
+            val on = setup["decks"]?.words(stock.word).orEmpty()
+            val cards = allCards.filter { it.kind == stock.kind }.flatMap { card -> List(card.copies) { Copy(card, it + 1) } }
+
+            Pile(cards.shuffled(random) + on.asReversed().map { Copy(card(it), 0) })
+        }
+        val turn = Turn(active, when (setup.text("phase")) { "end" -> Phase.END; "start" -> Phase.START; else -> Phase.ACTION }, attacks = 1 - (setup.number("attacks") ?: 1), bought = 1 - (setup.number("purchases") ?: 1))
+        val bare = Table(
+            seats = players.mapIndexed { index, player ->
+                val more = if (index == active.index) 1 - (setup.number("loot_plays") ?: 1) else -(player.number("extra_loot_plays") ?: 0)
+
+                Player(player.number("cents") ?: 0, player.words("hand").map { Copy(card(it), 0) }, isDead = player.isTrue("dead"), played = more)
+            },
+            things = emptyList(),
+            piles = piles,
+            slots = mapOf(Stock.MONSTERS to setup.words("monsters").size, Stock.TREASURE to setup.words("shop").size),
+            turn = turn,
+            seed = 1,
+        )
+
+        val laid = listOf(Stock.MONSTERS to "monsters", Stock.TREASURE to "shop").flatMap { (stock, key) -> setup.words(key).mapIndexed { slot, id -> id to Spot.Slot(stock, slot) } } +
+            setup.words("bonus_souls").map { it to Spot.Aside } +
+            players.flatMapIndexed { index, player -> (listOf(checkNotNull(player.text("character"))) + player.words("items")).map { it to Spot.With(Seat(index)) } + player.words("souls").map { it to Spot.SoulOf(Seat(index)) } }
+        val with = laid.fold(bare) { table, (id, spot) ->
+            val player = spot.seat?.let { players[it.index] }
+            val counters = player?.list("counters").orEmpty().filter { it.text("card") == id || it.text("card") == "character" && card(id).kind == Kind.CHARACTER }.map { checkNotNull(it.number("count")) }
+            val isUsed = player?.words("deactivated").orEmpty().let { id in it || "character" in it && card(id).kind == Kind.CHARACTER }
+
+            table.placed(Copy(card(id), 0), spot) { copy(isUsed = isUsed || spot is Spot.Slot && this.isUsed, counters = if (counters.isEmpty()) this.counters else counters.sum(), isMadeEternal = isMadeEternal || id in player?.words("eternal").orEmpty(), hurt = (if (card.kind == Kind.CHARACTER) player?.number("damage") else setup["monster_damage"]?.number(id)) ?: 0) }.second
+        }
+
+        val declared = setup.text("declared")?.let { if (it == "attack") Declaration.ATTACK else Declaration.BUY }
+        val said = if (declared == null) with else with.pushed { Waiting.Declared(it, Cause(active), declared) }
+
+        return setup.list("stack").fold(said) { table, waiting -> table.withWaiting(waiting) }.let { if (setup["phase"] == null) it.settled() else it }
+    }
+
+    private fun Table.withWaiting(waiting: JsonElement): Table {
+        val by = Seat(checkNotNull(waiting.number("owner")))
+        val card = waiting.text("card")?.let(::card)
+
+        return when (waiting.text("kind")) {
+            null -> pushed { Waiting.Roll(it, Cause(by), checkNotNull(waiting.number("dice_roll"))) }
+
+            "attack_roll" -> {
+                val fought = monsters.first { it.card == card }.number
+
+                copy(turn = turn.copy(attacks = turn.attacks + 1, fight = fought)).pushed { Waiting.Roll(it, Cause(by), checkNotNull(waiting.number("dice_roll")), fought) }
+            }
+
+            "trigger" -> things(by).first { it.card == card }.let { thing -> pushed { Waiting.WentOff(it, Cause(by, thing.number, Part(thing.card, thing.card.does.abilities.first { ability -> ability.moment != null }.number))) } }
+
+            else -> {
+                val isLoot = waiting.text("kind") == "play"
+                val (thing, table) = if (isLoot) placed(Copy(checkNotNull(card), 0), Spot.Between) else things(by).first { it.card == card } to this
+                val said = waiting.words("choices")
+                val uses = thing.card.does.abilities.filter { if (isLoot) it.how == How.PLAYED else it.isUse }
+                val ability = uses.firstOrNull { use -> said.any { means(it, Target.OfWord(use.word.orEmpty())) } } ?: uses.firstOrNull()
+                val aim = ability?.aim?.let { aim -> Scope(table, Cause(by, thing.number)).targets(aim).first { target -> said.any { table.means(it, target) } } }
+                val cause = Cause(by, thing.number, ability?.let { Part(thing.card, it.number) }, aim, copy = thing.copy)
+
+                table.pushed { if (isLoot) Waiting.Loot(it, cause) else Waiting.Use(it, cause) }
+            }
+        }
+    }
+
+    // What is done
+
+    /** Does what [step] says, or tells that it may not be done. */
+    private fun takes(step: JsonElement): Boolean {
+        val seat = Seat(step.number("player") ?: table.active.index)
+        choices.clear()
+        choices += step.words("choices")
+
+        val action = when (val kind = step.text("kind")) {
+            "choose", "pass" -> return true
+            "throw" -> return true.also { if (isToRoll) rolls() }
+            "play" -> Action.Plays(table[seat].hand.first { it.card.id == step.text("card") })
+            "activate" -> {
+                val thing = (table.things(seat) + table.souls(seat)).firstOrNull { it.copy.card.id == step.text("card") } ?: return false
+                val part = step.number("ability")?.let { number -> Part(thing.card, thing.card.does.abilities.filter { it.how != How.THEN && it.within == null }[number].number) }
+                if (part != null && part !in table.usable(seat, thing)) return false
+                part?.ability?.word?.let { choices.add(0, "word $it") }
+
+                Action.Uses(thing.number)
+            }
+
+            "attack" -> Action.Declares(Declaration.ATTACK)
+            "purchase" -> Action.Declares(Declaration.BUY)
+            "end_turn" -> Action.Declares(Declaration.END)
+
+            "reveal" -> {
+                table = table.with(Stock.MONSTERS) { copy(deck = deck + Copy(card(checkNotNull(step.text("card"))), 0)) }
+                choices.addAll(0, listOf("ask.deck.monster", "ask.slot 1"))
+                Action.Declares(Declaration.ATTACK)
+            }
+
+            else -> error("$kind is nothing anyone does")
+        }
+
+        // Whoever did what waits may respond to it there, and so may anyone as a turn starts or ends
+        val isIdle = table.stack.isEmpty() && seat == table.active && table.turn.phase == Phase.ACTION
+        val open = table.copy(isShowing = false, window = if (isIdle) null else Window(number = 0, okayed = emptySet()))
+        if (action !in open.actions(seat)) return false
+
+        changes(open.done(seat, action))
+        return true
+    }
+
+    /** Has everyone say OK and answer as was said, until there is nothing left but for whoever's turn it is to do something. */
+    private fun settles(stopsToAsk: Boolean, stopsToThrow: Boolean) {
+        while (table.winners.isEmpty()) {
+            val question = table.asked?.question
+            val next = table.next()
+
+            if (stopsToThrow && (isToRoll || isRolledAgain)) return Unit.also { isRolledAgain = false }
+            when {
+                isToRoll -> rolls()
+                table.isShowing -> changes(table.sawIt())
+                next != null -> if (isAlone && table.stack.isEmpty() && table.turn.phase == Phase.END && (next.turn.phase != Phase.END || next.asked != null)) return else changes(next)
+
+                question != null -> {
+                    val picked = choices.indexOfFirst { said -> question.options.any { table.means(said, it, question) } }
+                    if (picked < 0 && stopsToAsk) return
+                    if (choices.remove("ask.cancel")) {
+                        changes(table.done(question.seat, Action.PutsBack))
+                        continue
+                    }
+
+                    // What was said may be for what is asked next, if they would
+                    val unsaid = listOfNotNull(question.silence, Doing.DONE.takeIf { it in question.options }).firstOrNull().takeIf { it != Doing.NO || choices.isEmpty() }
+                    answers(if (picked < 0) unsaid ?: question.options.first() else choices.removeAt(picked).let { said -> question.options.first { table.means(said, it, question) } })
+                }
+
+                table.isOpen -> table.waitsFor.forEach { changes(table.done(it, Action.SaysOkay)) }
+                else -> return
+            }
+        }
+    }
+
+    /** Whether a die is up to its player, for a fight or what a card says. */
+    private val isToRoll get() = table.asked?.question?.options == listOf(Target.OfWord("Roll")) || table.next() == null && !table.isShowing && table.asked == null && !table.isOpen && table.turn.fight != null
+
+    private fun rolls() = if (table.asked == null) changes(table.done(table.active, Action.RollsAttack)) else answers(Target.OfWord("Roll"))
+
+    private fun answers(with: Target) = changes(table.done(checkNotNull(table.asked).question.seat, Action.Answers(with)))
+
+    /** Goes on to [next], whose die shows what the situation says it does. */
+    private fun changes(next: Table) {
+        val before = table
+        val top = before.stack.lastOrNull()?.takeIf { (before.window != null || it is Waiting.Step) && next.window == null && next.stack.none { left -> left.number == it.number } }
+        if (top != null && top !is Waiting.Declared) resolved += nameOf(top)
+        if (top is Waiting.Roll) rolled += before.countedAs(top)
+
+        val rolls = next.stack.filterIsInstance<Waiting.Roll>()
+        val thrown = rolls.firstOrNull { roll -> before.stack.none { it.number == roll.number } } ?: rolls.firstOrNull { top != null && nameOf(top) in REROLLERS && before.seed != next.seed && next.asked == null }
+        if (thrown != null && before.stack.any { it.number == thrown.number }) isRolledAgain = true
+        val value = if (thrown == null) null else dice.removeFirstOrNull()
+        table = if (value == null) next else next.copy(stack = next.stack.map { if (it == thrown) thrown.copy(value = value) else it })
+
+        for (seat in seats(table.seats.size)) {
+            if (next[seat].isDead && !before[seat].isDead) happened += "died" to seat.index
+            if (next.character(seat).timesHurt > before.character(seat).timesHurt) happened += "damaged" to seat.index
+        }
+    }
+
+    private fun nameOf(waiting: Waiting): String = when (waiting) {
+        is Waiting.Roll -> if (waiting.fight == null) "dice_roll" else "attack_roll"
+        is Waiting.Hit -> "damage"
+        is Waiting.Dying -> "death"
+        is Waiting.Step -> if (waiting.what == Rest.PENALTY) "death_penalty" else "death_step"
+        else -> waiting.cause.part?.card?.id ?: waiting.cause.copy?.card?.id.orEmpty()
+    }
+
+    // What comes of it
+
+    private fun missed(expected: JsonElement, wasAllowed: Boolean, since: Triple<Int, Int, Int>): List<String> {
+        val missed = mutableListOf<String>()
+        fun <T> check(what: String, wanted: T?, got: T) {
+            if (wanted != null && wanted != got) missed += "$what is $got, not $wanted"
+        }
+        fun ids(key: String, of: JsonElement) = if (of[key] == null) null else of.words(key).sorted()
+
+        check("allowed", expected.isTrue("allowed"), wasAllowed)
+        check("active", expected.number("active"), table.active.index)
+        check("loot plays", expected.number("loot_plays"), table.lootPlaysLeft(table.active))
+        check("attacks", expected.number("attacks"), table.attacksLeft + table.turn.moreDeckAttacks - if ((table.asked?.act as? Act.Happens)?.waiting.let { it is Waiting.Declared && it.what == Declaration.ATTACK }) 1 else 0)
+        check("rolls", expected["resolved_rolls"]?.jsonArray?.map { it.jsonPrimitive.int }, rolled.drop(since.second))
+        if (expected["resolved"] != null) {
+            val got = resolved.drop(since.first).iterator()
+            if (!expected.words("resolved").all { name -> got.asSequence().any { it == name } }) missed += "resolved ${resolved.drop(since.first)}, not ${expected.words("resolved")}"
+        }
+
+        for (player in expected.list("after")) {
+            val seat = Seat(checkNotNull(player.number("player")))
+            val (used, upright) = table.things(seat).partition { it.isUsed }
+            fun names(things: List<Thing>) = things.map { if (it.card.kind == Kind.CHARACTER) "character" else it.copy.card.id }.sorted()
+
+            check("$seat's ¢", player.number("cents"), table[seat].cents)
+            check("$seat's hand", player.number("hand"), table[seat].hand.size)
+            check("$seat's hand", ids("hand_cards", player), table[seat].hand.map { it.card.id }.sorted())
+            check("$seat's damage", player.number("damage"), table.character(seat).hurt)
+            check("$seat's health", player.number("hp"), table.health(seat.target))
+            check("$seat's attack", player.number("atk"), table.attack(seat.target))
+            check("$seat's death", player["dead"]?.jsonPrimitive?.boolean, table[seat].isDead)
+            check("$seat's souls", player.number("souls"), table.score(seat))
+            check("$seat's souls", ids("soul_cards", player), names(table.souls(seat)))
+            check("$seat's items", ids("items", player), names(used + upright).filter { it != "character" })
+            check("$seat's used", ids("deactivated", player), names(used))
+            for (counter in player.list("counters")) {
+                check("$seat's counters", counter.number("count"), (table.things(seat) + table.souls(seat)).first { it.copy.card.id == counter.text("card") || counter.text("card") == "character" && it.card.kind == Kind.CHARACTER }.counters)
+            }
+        }
+
+        for (monster in expected.list("monsters")) {
+            val id = monster.text("card")
+            val found = monster.number("slot")?.let { slot -> table.monsters.firstOrNull { it.at == Spot.Slot(Stock.MONSTERS, slot - 1) } } ?: table.monsters.firstOrNull { it.card.id == id }
+            val isGone = table.monsters.none { it.card.id == id } && (table.piles.getValue(Stock.MONSTERS).discard.any { it.card.id == id } || table.things.any { it.isSoul && it.card.id == id })
+            check("$id's death", monster["dead"]?.jsonPrimitive?.boolean, isGone)
+            if (monster.isTrue("dead")) continue
+
+            check("the monster", id, found?.card?.id)
+            check("$id's damage", monster.number("damage"), found?.hurt)
+            check("$id's health", monster.number("hp"), found?.let { table.health(it.target) })
+            check("$id's attack", monster.number("atk"), found?.let { table.attack(it.target) })
+            check("$id's number", monster.number("evasion"), found?.let(table::dice))
+        }
+
+        for (stock in Stock.entries) {
+            val key = stock.word
+            val pile = table.piles.getValue(stock)
+            expected["decks"]?.takeIf { it[key] != null }?.words(key)?.let { check("top of the $key deck", it, pile.deck.asReversed().take(it.size).map { copy -> copy.card.id }) }
+            expected["deck_bottoms"]?.takeIf { it[key] != null }?.words(key)?.let { check("bottom of the $key deck", it.sorted(), pile.deck.take(it.size).map { copy -> copy.card.id }.sorted()) }
+            expected["discards"]?.let { check("$key discard", ids(key, it), pile.discard.map { copy -> copy.card.id }.sorted()) }
+        }
+
+        for (event in expected.list("events").filter { it.text("kind") in setOf("died", "damaged") }) {
+            val isSo = happened.drop(since.third).any { (kind, player) -> kind == event.text("kind") && (event.number("player") ?: player) == player }
+            check("${event.text("kind")} ${event.number("player")}", !event.isTrue("none"), isSo)
+        }
+
+        expected["prompt"]?.let { prompt ->
+            val question = table.asked?.question
+            val wanted = prompt.words("options").filter { it != "ask.cancel" }
+            // Nobody is asked where there is but one answer
+            if (question != null || wanted.size != 1) check("the question", prompt.number("player"), question?.seat?.index)
+            if (question != null && prompt["options"] != null) {
+                val said = question.options.filter { option -> wanted.none { table.means(it, option, question) } && option !in listOf(Doing.DONE, Doing.NO) }
+                if (said.isNotEmpty() || wanted.any { label -> question.options.none { table.means(label, it, question) } }) missed += "asked ${question.says} ${question.options}, not $wanted"
+            }
+        }
+
+        return missed
+    }
+
+    // The names its options have there
+
+    private fun Table.means(label: String, target: Target, question: Question? = null): Boolean = when (target) {
+        is Target.OfPlayer -> label.startsWith("player ${target.seat.index + 1} ")
+        is Target.OfNumber -> label.removePrefix("-") == "${target.number}"
+        is Target.OfStock -> label == "ask.deck.${target.stock.word}"
+        is Target.OfCard -> label == target.copy.card.id
+        is Target.OfBoth -> error("Asked one at a time")
+
+        is Target.OfWaiting -> when (val waiting = stack.first { it.number == target.number }) {
+            is Waiting.Roll -> label == "ask.roll_of ${waiting.value}"
+            else -> label.substringBefore(':') == waiting.cause.part?.card?.id
+        }
+
+        is Target.OfThing -> thing(target.number).let { thing ->
+            val slot = (thing?.at as? Spot.Slot)?.number
+
+            label.removePrefix("card.restock.discard ") == thing?.card?.id || slot != null && (label == "ask.slot ${slot + 1}" || label.startsWith("ask.slot_card ${slot + 1} "))
+        }
+
+        is Target.OfWord -> when {
+            label in WORDS -> target.word == WORDS[label]
+            label.startsWith("word ") -> target.word == label.removePrefix("word ")
+            label.startsWith("ask.put_on_bottom") -> target.word == "Put it on the bottom" && question.shows(label)
+            label.startsWith("ask.keep_on_top") -> target.word == "Keep it on top" && question.shows(label)
+            label == "ask.yes" -> target != Doing.NO && target != Doing.DONE
+            label in setOf("ask.no", "ask.none") -> target == Doing.NO
+            label in setOf("ask.done", "ask.dont_swap") -> target == Doing.DONE
+            label in setOf("1", "6") -> target.word == "Make it a $label"
+            ':' in label -> target.word.startsWith(card(label.substringBefore(':')).name)
+            else -> false
+        }
+    }
+
+    private fun Question?.shows(label: String) = this == null || cards.any { it.card.id == label.substringAfterLast(' ') }
+
+    private companion object {
+        /** Whose use throws a die again that lies there already. */
+        val REROLLERS = setOf("the_d6", "dice_shard", "dads_lost_coin")
+
+        val WORDS = mapOf(
+            "Add 1 to a roll." to "Add 1",
+            "Subtract 1 from a roll." to "Subtract 1",
+            "Choose a player. Prevent the next 1 damage they would take this turn." to "Prevent 1 damage",
+            "Destroy an item or soul." to "Destroy an item or soul",
+            "Kill a player or monster." to "Kill a player or monster",
+            "Discard a loot card, then loot 1." to "Discard 1, loot 1",
+            "Look at a player's hand. You may swap a card from your hand with one of theirs." to "Look at a hand",
+            "Loot 1, then put a card from your hand on top of the loot deck." to "Loot 1, put 1 back",
+            "Put each monster not being attacked on the bottom of the monster deck." to "The monsters go under",
+            "Steal 1¢ from another player." to "Steal 1¢",
+            "Take 1 damage and gain 4¢." to "1 damage for 4¢",
+            "Take 2 damage and gain 8¢." to "2 damage for 8¢",
+            "card.cheese_grater.discard" to "Discard it",
+            "card.devil_deal.loot" to "Loot 2, take 1 damage",
+            "card.devil_deal.search" to "Take 2 damage, find a guppy item",
+        )
+    }
+}

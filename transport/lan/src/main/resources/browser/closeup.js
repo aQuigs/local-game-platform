@@ -38,22 +38,27 @@ function under(page, x, y) {
  * What lies under the pointer, large: a piece that is face up in the middle of the window, or a printed board about that point of it, unless that is a card. It is a
  * copy of the page with all else hidden, so it tells no more than that does. `aim` moves it along with the pointer, and `pileOf` finds a pile by its key.
  */
-function enlarged({ clientX, clientY }, pileOf) {
+function enlarged({ clientX, clientY }, isRace, pileOf) {
     const page = document.getElementById('page');
     const found = under(page, clientX, clientY);
     const piece = found?.closest(FACE_UP);
     const board = piece && isCard(piece, pileOf) ? null : found?.closest('.board.printed');
     const held = board ?? piece;
-    if (!held) return null;
+    if (!held || isRace && !held.matches('.scanned')) return null;
 
     const [{ left, top, width, height }, box] = [page, held].map((node) => node.getBoundingClientRect());
-    const size = board ? ZOOM : Math.min(innerWidth * ROOM.width / box.width, innerHeight * ROOM.height / box.height);
+    // One that lies sideways is shown upright
+    const [wide, high] = held.matches('.sideways') ? [held.offsetWidth, held.offsetHeight] : [box.width, box.height];
+    const size = board ? ZOOM : Math.min(innerWidth * ROOM.width / wide, innerHeight * ROOM.height / high);
     const copy = page.cloneNode(true);
     const { classList } = copy.querySelectorAll('*')[[...page.querySelectorAll('*')].indexOf(held)];
     classList.add('looked-at');
-    classList.remove('can', 'dim');
+    classList.remove('can', 'dim', 'sideways');
     // Not scaled, which would keep its small print as roughly set as that is when it is too small to read
     Object.assign(copy.style, { width: `${width}px`, height: `${height}px`, zoom: size });
+    const canvases = page.querySelectorAll('canvas');
+    // A copy of one is blank
+    copy.querySelectorAll('canvas').forEach((canvas, at) => canvas.getContext('2d')?.drawImage(canvases[at], 0, 0));
     const node = h('div', { class: 'closeup' }, h('div', {}, copy));
 
     function aim(x, y) {
@@ -83,7 +88,7 @@ export function tipHold(pileOf) {
 
 /**
  * Lets the pointer be held on a piece or a printed board to see it large until it is let go, which is then no click. One that moves is a drag wherever it can be.
- * While seats race, as `isRace` tells, a click may be slow, and nothing lies over the table.
+ * While seats race, as `isRace` tells, a click may be slow, and nothing lies over the table but a card with words to read.
  */
 export function lookClosely(isRace, pileOf) {
     // Or the browser takes a finger that moves for one that scrolls the page, and lets it go
@@ -99,7 +104,7 @@ export function lookClosely(isRace, pileOf) {
 
         function show() {
             closeup?.close();
-            closeup = isRace() ? null : enlarged(at, pileOf);
+            closeup = enlarged(at, isRace(), pileOf);
             hasLooked ||= Boolean(closeup);
         }
 

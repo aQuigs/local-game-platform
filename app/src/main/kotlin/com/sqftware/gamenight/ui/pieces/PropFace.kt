@@ -21,12 +21,15 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.ChipDrop
 import com.sqftware.gamenight.table.Climb
+import com.sqftware.gamenight.table.LitSum
 import com.sqftware.gamenight.table.PopDie
 import com.sqftware.gamenight.table.PrizeWheel
 import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.RouletteWheel
 import com.sqftware.gamenight.table.Sleeper
+import com.sqftware.gamenight.table.SlideBoard
 import com.sqftware.gamenight.table.Tower
+import com.sqftware.gamenight.table.dollars
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -98,6 +101,8 @@ private fun Prop.spoken() = when (this) {
     is PopDie -> "$face up"
     is PrizeWheel -> "wheel at ${wedges[stop].words}"
     is Tower -> "${picture?.word ?: "Dark"} $digits".trim()
+    is LitSum -> dollars.dollars
+    is SlideBoard -> if (isRunning) "running" else "stopped"
 }
 
 /** A [prop] with so much of the time [left], from 1 to 0, that what moves in it takes. */
@@ -113,6 +118,8 @@ internal fun PropFace(prop: Prop, left: () -> Float, modifier: Modifier) {
         is RouletteWheel -> RouletteFace(prop, left, said)
         is PopDie -> PopDieFace(prop, left, said)
         is Tower -> TowerFace(prop, left, said)
+        is LitSum -> LitSumFace(prop, millis, said)
+        is SlideBoard -> SlideBoardFace(prop, { prop.after ?: 0 }, hasButton = false, said)
         is PrizeWheel -> {
             val ahead = { left() * left() }
 

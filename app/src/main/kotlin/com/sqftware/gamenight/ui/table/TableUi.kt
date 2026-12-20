@@ -67,8 +67,8 @@ sealed interface Touch {
     /** The whole pile is touched, to make the one move that can mean, or to lift it. One that [isRinged] shows that it can be, and what is picked goes to one that [takesPick]. */
     class Whole(val lifted: Boolean = false, val isRinged: Boolean = true, val takesPick: Boolean = false, val onTouch: () -> Unit) : Touch
 
-    /** Its pieces are touched one by one, each picked or put back as [offer] allows. */
-    class Pieces(val offer: Offer, val onTouch: (position: Int) -> Unit) : Touch
+    /** Its pieces are touched one by one, each picked or put back as the [offer] to [seat] allows. */
+    class Pieces(val offer: Offer, val seat: Seat? = null, val onTouch: (position: Int) -> Unit) : Touch
 }
 
 /** Whether each piece is only touched by itself, as each of a supply is, and each card that is spread out. */
@@ -124,14 +124,14 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
     fun make(seat: Seat, move: Move) {
         // A score was chosen for the dice as they lay, and what was typed may be a secret
         if (move is Move.Roll || move is Move.Write) chosen.remove(seat)
-        if ((move is Move.Play || move is Move.Take && move.from == picked[seat]?.from) && !offer(seat).staysPicked) spent[seat] = table to ui.offered[seat]
+        if ((move is Move.Play || move is Move.PointAt && move.word != null || move is Move.Take && move.from == picked[seat]?.from) && !offer(seat).staysPicked) spent[seat] = table to ui.offered[seat]
         onMove(seat, move)
     }
 
     val turns = mutableSetOf<Move>()
     val bySeat = offers.map { (seat, offer) ->
         val picks = offer.picking.map { pile ->
-            pile to Touch.Pieces(offer) { position ->
+            pile to Touch.Pieces(offer, seat) { position ->
                 val aside = ui.premoves.queued?.first?.takeIf { ui.premoves.holds(PiecePlace(pile, position)) }
 
                 when {

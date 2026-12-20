@@ -29,7 +29,10 @@ data class Snapshot(
     val queued: Premove? = null,
     val hold: Hold? = null,
 ) {
-    val raced: Set<Move> get() = moves.filterIndexedTo(mutableSetOf()) { index, _ -> promptedSince.getOrNull(index) != null }
+    /** The moves that seats race to make, each with the version that prompted it. */
+    val prompted: Map<Move, Int> get() = moves.zip(promptedSince).mapNotNull { (move, since) -> since?.let { move to it } }.toMap()
+
+    val raced: Set<Move> get() = prompted.keys
 
     val isAhead: Boolean get() = unsure != null
 
@@ -52,7 +55,10 @@ data class Snapshot(
 }
 
 /** Time that seats have, which is so much in all, and up at [end]. */
-data class Timer(val lasts: Duration, val end: ComparableTimeMark)
+data class Timer(val lasts: Duration, val end: ComparableTimeMark) {
+    /** How much of it is gone. */
+    val gone: Duration get() = (lasts + end.elapsedNow()).coerceIn(Duration.ZERO, lasts)
+}
 
 /** A match that stands still, with nothing offered: [awaiting] seats whose lines are down, or once none is, until [goesOn] runs out. */
 data class Hold(val awaiting: Set<Seat>, val goesOn: Timer? = null)
@@ -120,9 +126,12 @@ class Match<S> private constructor(
     // Never where the next seat to play may be looking on, at one phone
     private val premoves = BySeat { if (isApart && outcome == null && it !in toAct) game.premoves(state, it) else emptyList() }
 
+    private val prompts: Map<Seat, Map<Move, Prompt?>> = choices.mapValues { (seat, offered) -> prompted(offered, previous?.prompts?.get(seat), version) }
+
     private val offeredSince: Map<Seat, Int> = seats.associateWith { seat ->
         // The mover is offered its moves afresh even when they read the same, since its own move changed what they would do
-        val unchanged = previous != null && seat != mover && previous.moves[seat] == moves[seat]
+        // So is it where a word reads the same but answers something else, as OK does once one more card has been played
+        val unchanged = previous != null && seat != mover && previous.moves[seat] == moves[seat] && previous.prompts.getValue(seat).worded == prompts.getValue(seat).worded
 
         if (unchanged) previous.offeredSince.getValue(seat) else version
     }
@@ -131,8 +140,6 @@ class Match<S> private constructor(
     private val arrangingSince: Map<Seat, Int> = moves.filterValues { offered -> offered.any { it is Move.Arrange } }.mapValues { (seat, _) -> previous?.arrangingSince?.get(seat) ?: version }
 
     private val lastMoved: Map<Seat, Int> = previous?.lastMoved.orEmpty() + listOfNotNull(mover).associateWith { version }
-
-    private val prompts: Map<Seat, Map<Move, Prompt?>> = choices.mapValues { (seat, offered) -> prompted(offered, previous?.prompts?.get(seat), version) }
 
     private val isPrompted: Boolean get() = prompts.values.any { offered -> offered.values.any { it != null } }
 
@@ -188,6 +195,9 @@ class Match<S> private constructor(
     /** The match once that time is up. */
     fun timeUp(): Match<S> =
         then(if (ready.isEmpty()) game.timeUp(state) else together.first().run { effect(move) }, isTimeUp = true, refusals = refusals)
+
+    /** The match as it goes on after it was cut short or held, as [Game.resumed], or null where that is as it was. */
+    fun resumed(): Match<S>? = game.resumed(state).takeIf { it != state }?.let { then(it) }
 
     private fun then(next: S, mover: Seat? = null, isTimeUp: Boolean = false, refusals: Map<Seat, String> = emptyMap(), ready: Set<Seat> = emptySet(), by: Pair<Seat, Move>? = null) =
         Match(game, seats, next, version + 1, hidesMoves, previous = this, mover, isTimeUp, refusals, isApart, ready, Past(Change(state, next, by?.first, by?.second, toAct.singleOrNull()), past))
@@ -308,6 +318,9 @@ class Match<S> private constructor(
 
 /** What a move offered answers, unchanged since the version numbered [since], so that one made off what was seen since then still means what it meant. */
 class Prompt internal constructor(val by: Any, val since: Int)
+
+/** Those with a [word][Move.isWorded]. */
+val Map<Move, Prompt?>.worded: Map<Move, Prompt?> get() = filterKeys { it.isWorded }
 
 /** What each of [offered] answers at [version], and since when: since the version before where it answered the same [before]. */
 fun <S> prompted(offered: List<Choice<S>>, before: Map<Move, Prompt?>?, version: Int): Map<Move, Prompt?> =
