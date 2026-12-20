@@ -3,6 +3,8 @@ package com.sqftware.gamenight.games.catan
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PieceKind
@@ -36,23 +38,11 @@ object Catan : Game<CatanState> {
     override val players = 3..4
     override val options = listOf(board, friendly)
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(250)
     override val hasHands = true
-    override val wire = 147
+    override val wire = 149
 
-    override fun howToPlay(rules: Rules) = listOf(
-        "Settle the island of Catan. Settlements are worth 1 point and cities 2, and the first to 10 points on their own turn wins.",
-        when (rules[board]) {
-            BEGINNER -> "The island is laid out as for a first game, with everyone's first two settlements and roads on it and their starting cards dealt."
-            RANDOM_NUMBERS -> "The island is laid out at random, and so are its numbers, but never a 6 or an 8 beside another. Everyone then places a settlement and a road beside it, in turn and then back the other way. The second settlement earns a card of each land around it."
-            else -> "The island is laid out at random, with its numbers in a spiral from a corner. Everyone then places a settlement and a road beside it, in turn and then back the other way. The second settlement earns a card of each land around it."
-        },
-        "Roll the dice at the start of your turn: every land with that number gives a card of what it yields to each settlement around it, and two to each city. Forests give lumber, pastures wool, fields grain, hills brick and mountains ore.",
-        "Then trade and build as you like. Set out cards and tap the bank's stacks to ask for what you want. Tap a player to offer it to them, or wait for someone to accept and tap them. Or trade with the bank: 4 of a kind for 1, 3 for 1 with a settlement on a 3:1 harbor, and 2 for 1 on a harbor of that resource.",
-        "Build a road beside your own road or building, and a settlement where a road of yours reaches, but never right beside another settlement. A city replaces one of your settlements. The building costs show what each takes.",
-        "On a 7, anyone with more than 7 cards gives back half. Then the roller moves the robber to another land, which yields nothing while it is there, and takes a card at random from someone with a building beside it.${if (rules[friendly]) " The robber never goes beside anyone with only 2 points that everyone can see." else ""}",
-        "A development card can be played on your turn, one a turn and never the turn you bought it. A knight moves the robber. Victory point cards stay hidden and count at once.",
-        "The first with a road of 5 or more in a row gets the Longest Road, and the first to play 3 knights the Largest Army, each worth 2 points until someone else has more.",
-    )
+    override fun howToPlay(rules: Rules): List<Lesson> = lessons(rules)
 
     override fun worths(rules: Rules) = Build.entries.map { build -> Worth(build.title, build.points, PieceKind.CARD, build.cost.map { it.card }) }
 

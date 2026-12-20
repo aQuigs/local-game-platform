@@ -3,8 +3,12 @@ package com.sqftware.gamenight.platform
 import com.sqftware.gamenight.table.Chosen
 import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Illustration
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Scene
+import com.sqftware.gamenight.table.laid
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -19,13 +23,23 @@ class GuideTest {
         val chosen = Rules.DEFAULT.with(jokers, true).with(Countdown.startOption, 5)
 
         assertEquals(
-            Guide(Countdown.howToPlay(Rules.DEFAULT), listOf(HouseRule.Switch("Jokers", on = false), HouseRule.Pick("Count to start from", "10")), hasExample = true),
+            Guide(Countdown.howToPlay(Rules.DEFAULT).map { it.says }, listOf(HouseRule.Switch("Jokers", on = false), HouseRule.Pick("Count to start from", "10")), hasExample = true),
             game.guide(Rules.DEFAULT),
         )
         assertEquals(
-            Guide(Countdown.howToPlay(chosen), listOf(HouseRule.Switch("Jokers", on = true), HouseRule.Pick("Count to start from", "5")), hasExample = true),
+            Guide(Countdown.howToPlay(chosen).map { it.says }, listOf(HouseRule.Switch("Jokers", on = true), HouseRule.Pick("Count to start from", "5")), hasExample = true),
             game.guide(chosen),
         )
+    }
+
+    @Test
+    fun aGuideSaysInWordsWhatThePicturesShowButForItsGoalWhichIsAlsoReadByItself() {
+        val lesson = Lesson("Count down.", title = "Your turn", Illustration(listOf(Scene(laid(emptyList()))), "From 5 to 4."))
+        val game = object : Game<Countdown.State> by Countdown {
+            override fun howToPlay(rules: Rules) = listOf(lesson, lesson)
+        }
+
+        assertEquals(listOf("Count down.", "Your turn: Count down. From 5 to 4."), game.guide(Rules.DEFAULT).howToPlay)
     }
 
     @Test

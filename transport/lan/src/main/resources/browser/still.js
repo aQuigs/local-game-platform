@@ -1,13 +1,9 @@
 import { h, update } from './dom.js';
+import { stillOf } from './example.js';
 import { fitTable } from './fit.js';
 import { flying } from './fly.js';
-import { Offer } from './offer.js';
-import { keepPictures, pageLooks, usualOrder } from './pieces.js';
+import { keepPictures, pageLooks } from './pieces.js';
 import { laySets } from './sets.js';
-import { table } from './table.js';
-
-// Nothing on it is clicked, which its window does not let through
-const act = new Proxy({}, { get: () => () => {} });
 
 const pictures = keepPictures();
 
@@ -15,14 +11,14 @@ const pictures = keepPictures();
 addEventListener('message', async ({ origin, source, data }) => {
     if (origin !== location.origin || source !== parent || !data) return;
 
-    const { dealt: { view, players }, look } = data;
+    const { dealt, look } = data;
     const page = document.getElementById('page');
-    const drawn = () => h('main', { id: 'page' }, table({ place: { game: '', players, seat: 0 }, showing: { view, moves: [], toAct: [] }, chat: {} }, new Offer(view, []), { order: usualOrder(view), told: [], played: [] }, act));
+    const drawn = () => h('main', { id: 'page' }, stillOf(dealt));
 
     await pictures;
     // A table it cannot draw is left out, and How to play goes on without it
     try {
-        Object.assign(document.documentElement.dataset, pageLooks(look, view, 0));
+        Object.assign(document.documentElement.dataset, pageLooks(look, dealt.view, 0));
         // Its pieces go from one table to the next as the page's do, as one sent it after another is a replay
         flying(page, () => {
             update(page, drawn());

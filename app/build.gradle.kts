@@ -10,7 +10,6 @@ android {
     defaultConfig {
         applicationId = "com.sqftware.gamenight"
         targetSdk = 37
-        versionName = "0.1.0"
     }
 
     buildFeatures {
@@ -41,6 +40,9 @@ tasks.withType<Test>().configureEach {
 }
 
 apply(from = "../scripts/android-app.gradle")
+
+// Tells builds apart in Android's App info and in a game log. Only here, since the script above numbers the build
+android.defaultConfig.versionName = "0.1.${android.defaultConfig.versionCode}"
 
 dependencies {
     implementation(project(":games:catalog"))

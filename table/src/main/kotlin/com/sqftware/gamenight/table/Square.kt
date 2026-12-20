@@ -52,3 +52,6 @@ class SquareBoard(private val columns: Int, private val rows: Int = columns) {
     fun cell(square: Square, isTurned: Boolean, shade: Shade = if (square.isDark) Shade.DARK else Shade.LIGHT): PilePlace.Cell =
         if (isTurned) PilePlace.Cell(columns - 1 - square.column, square.row, shade) else PilePlace.Cell(square.column, rows - 1 - square.row, shade)
 }
+
+/** The square a player would call this, such as "c4". */
+fun square(name: String) = Square(name[0].lowercaseChar() - 'a', name[1].digitToInt() - 1)

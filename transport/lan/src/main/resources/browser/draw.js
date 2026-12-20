@@ -4,6 +4,7 @@ import { watch } from './replay.js';
 import { fitTable } from './fit.js';
 import { flying } from './fly.js';
 import { toApp } from './launch.js';
+import { lesson } from './lessons.js';
 import { goalText, nightScores } from './night.js';
 import { invite, player } from './opened.js';
 import { drawPiece } from './pieces.js';
@@ -142,7 +143,8 @@ export const goalIn = ({ howToPlay = [] } = {}) => howToPlay[0];
 /** How to play the game at the table, which opens with the host's `example` of it, if it has one, as soon as it comes, and a way to watch it played where it has steps. */
 function guide({ place: { guide: { howToPlay = [], rules = [], worths = [] } = {}, look }, example }) {
     const choice = (rule) => rule.choice ?? (rule.on ? 'On' : 'Off');
-    const paragraphs = (all) => all.map((paragraph) => h('p', {}, paragraph));
+    // In words alone until the pictures come
+    const lessons = example()?.lessons ?? howToPlay.map((says) => ({ says }));
     const drawn = ({ kind, pieces }) => h('span', { class: 'pieces' }, pieces.map((_, position) => drawPiece({ id: { name: 'worth' }, kind, pieces }, position)));
 
     return h('div', { class: 'guide' },
@@ -151,16 +153,16 @@ function guide({ place: { guide: { howToPlay = [], rules = [], worths = [] } = {
             event.stopPropagation();
             watch(example(), look, rules);
         } }, 'Watch an example')],
-        paragraphs(howToPlay.slice(0, 1)),
+        lessons.slice(0, 1).flatMap(lesson),
         worths.length > 0 && h('div', { class: 'worths' }, worths.flatMap((worth) => [drawn(worth), h('span', {}, worth.name), h('span', {}, worth.worth)])),
-        paragraphs(howToPlay.slice(1)),
+        lessons.slice(1).flatMap(lesson),
         rules.length > 0 && h('h3', {}, 'House rules at this table'),
         rules.map((rule) => h('p', { class: 'rule' }, h('span', {}, rule.label), h('span', {}, choice(rule)))),
     );
 }
 
 /** A phone's window held upright, which still.html draws an example of a table in where nothing answers a click, described as `label`. */
-export function stillTable(label = 'The table just after the deal') {
+export function stillTable(label = 'The table in the middle of a game') {
     const frame = h('iframe', { src: 'still.html', sandbox: 'allow-scripts allow-same-origin', tabindex: '-1', 'aria-hidden': 'true' });
 
     // What it is to show is sent again once it is there to be told
@@ -176,9 +178,9 @@ export function showExample(frame, dealt, look) {
     frame.contentWindow.postMessage(frame.shown, location.origin);
 }
 
-/** Shows the host's `example` with its `look` in each still table on the page. */
+/** Shows the host's `example` as How to play opens with it, with its `look`, in each still table on the page. */
 function showExamples(page, { place, example }) {
-    for (const frame of page.querySelectorAll('.example iframe')) showExample(frame, example(), place.look);
+    for (const frame of page.querySelectorAll('.example iframe')) showExample(frame, example().tables[example().still ?? 0], place.look);
 }
 
 function parted({ place, parted: why }, act) {

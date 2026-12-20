@@ -233,7 +233,10 @@ class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> 
     fun alphaAt(place: PiecePlace): Float = if (arriving[place]?.from == null) progress.value else 0f
 }
 
-val LocalFlight = compositionLocalOf { Flight(Drawn(), emptyList()) }
+/** That of a picture of a table, where nothing moves and so nobody asks where anything lies. */
+private val Pictured = Flight(Drawn(), emptyList())
+
+val LocalFlight = compositionLocalOf { Pictured }
 
 @Composable
 fun rememberFlight(view: TableView, animated: Boolean, own: Seat? = null): Flight {
@@ -461,6 +464,8 @@ fun Modifier.drawnAs(card: PiecePlace): Modifier {
 
 @Composable
 private fun <T> Modifier.drawnIn(places: MutableMap<T, Lie>, place: T): Modifier {
+    if (LocalFlight.current === Pictured) return this
+
     DisposableEffect(places, place) { onDispose { places.remove(place) } }
 
     return onGloballyPositioned { places[place] = it.lie() }

@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.blackjack
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Limits
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
@@ -10,6 +11,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.grouped
+import com.sqftware.gamenight.table.paragraphs
 
 /** [TwentyOne] without the 10s, for which the house makes up by how freely it is played and what a 21 pays. */
 object Spanish21 : TwentyOne() {
@@ -23,6 +25,7 @@ object Spanish21 : TwentyOne() {
     override val name = "Spanish 21"
     override val players = 1..5
     override val options = limits.options + listOf(decksOption, matchOption, insuranceOption, softOption)
+    override val inPlay = MidGame(90, deal = 1)
 
     private fun matching(rules: Rules) = if (rules[decksOption] == 6) Matching(rank = 4, suited = 9) else Matching(rank = 3, suited = 12)
 
@@ -53,7 +56,7 @@ object Spanish21 : TwentyOne() {
         }
     }
 
-    override fun howToPlay(rules: Rules) = opening(rules) + listOfNotNull(
+    override fun howToPlay(rules: Rules) = opening(rules) + paragraphs(
         "It's blackjack without the 10s: only jacks, queens and kings count 10. Other cards count what they say, and aces 1 or 11, whichever is better.",
         betting(rules),
         "A $BEST of yours always wins, and at once. An ace with a face card, as your first two cards, is a blackjack and pays 3:2, even if the dealer has one too.",

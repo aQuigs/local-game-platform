@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -59,6 +60,7 @@ object Chess : Game<ChessState> {
     override val players = 2..2
     override val options = listOf(showMoves)
     override val category = GameCategory.BOARD
+    override val inPlay get() = recorded
     override val hasHands = false
 
     /** Fifty for each seat. */
@@ -67,16 +69,7 @@ object Chess : Game<ChessState> {
     /** What a pawn may become, the likeliest last, where the button for it stands out. */
     internal val promotions = listOf(ChessRole.KNIGHT, ChessRole.BISHOP, ChessRole.ROOK, ChessRole.QUEEN).associateWith { Move.Say(it.word) }
 
-    override fun howToPlay(rules: Rules): List<String> = listOf(
-        "Trap the other player's king: attack it so that it can't get away. That is checkmate.",
-        "White goes first. Move one piece a turn. Tap it and then where it goes, or drag it there. Landing on one of theirs takes it.",
-        "Rooks go straight, bishops diagonally and queens both ways, as far as the way is clear. Kings go one square any way. Knights go two squares straight and one to the side, and can jump over others.",
-        "Pawns go one square forward, or two on their first move, but take one square diagonally forward. One that reaches the far side becomes a queen, or a rook, bishop or knight if you like.",
-        "If your king is attacked, it is in check, and you have to stop that. You can never leave it in check.",
-        "To castle, move your king two squares toward a rook, which goes to its other side. Neither can have moved before, nothing can be between them, and the king can't be in check or cross a square that is attacked.",
-        "If a pawn goes two squares and lands beside one of yours, you can take it on your next move as if it had gone one. That is called en passant.",
-        "It's a draw if a player isn't in check but can't move, if neither has enough left to win, if the same position comes up three times, or after 50 moves each with no pawn moved and nothing taken.",
-    )
+    override fun howToPlay(rules: Rules): List<Lesson> = howToPlay
 
     override fun start(players: Int, rules: Rules, seed: Long) = ChessState(seats(players).random(Random(seed)))
 

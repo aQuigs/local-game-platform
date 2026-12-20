@@ -10,6 +10,8 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -34,6 +36,7 @@ import com.sqftware.gamenight.table.handsWon
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
@@ -89,6 +92,7 @@ object GinRummy : CardGame<GinRummyState> {
     override val wire = 60
     override val players = 2..2
     override val options = listOf(targetOption, knockOption, showMoves)
+    override val inPlay = MidGame(25)
     override val hasHands = true
 
     // The choices of what to knock with
@@ -118,14 +122,14 @@ object GinRummy : CardGame<GinRummyState> {
     /** As many as ten cards make. */
     fun melds(seat: Seat) = (1..3).map { PileId("meld$it", seat) }
 
-    override fun howToPlay(rules: Rules): List<String> {
+    override fun howToPlay(rules: Rules): List<Lesson> {
         val limit = when (rules[knockOption]) {
             TEN -> "10 or less"
             UPCARD -> "no more than the first card turned up"
             else -> null
         }
 
-        return listOfNotNull(
+        return paragraphs(
             "Be the first to ${rules[targetOption]} points.",
             "Each player is dealt ten cards. Collect melds: sets of three or four cards of one rank, and runs of three or more in a row of one suit. Aces are low.",
             "Cards in no meld are unmatched, and count against you: 10 for a king, queen or jack, 1 for an ace, and its number for any other.",

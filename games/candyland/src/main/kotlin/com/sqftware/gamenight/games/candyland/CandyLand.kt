@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PileId
@@ -23,6 +24,7 @@ import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -66,13 +68,14 @@ object CandyLand : Game<CandyLandState> {
     override val players = 2..4
     override val options = listOf(back)
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(25, deal = 1)
     override val hasHands = false
     override val hasChoices = false
 
     // Some apps of version 86 have its first board, with the spaces elsewhere
     override val wire = 87
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Be the first to reach Home Sweet Home, past the end of the path.",
         "Draw a card on your turn, and your pawn goes ahead to the next space of its color. With two squares on the card, it goes to the second one.",
         "A card with candy on it takes you straight to the space with that candy" + if (rules[back]) ", even if that is behind you." else ". If that is behind you, you draw again instead.",

@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Limits
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -36,6 +37,7 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
@@ -74,6 +76,7 @@ object CasinoWar : CardGame<CasinoWarState> {
     override val players = 1..6
     override val options = limits.options + listOf(decksOption, tieOption, bonusOption)
     override val category = GameCategory.GAMBLING
+    override val inPlay = MidGame(50, deal = 3)
     override val hasHands = false
     override val takesTurns = false
     // Each bets on an end of the table of their own, which every seat is shown under the same names
@@ -106,7 +109,7 @@ object CasinoWar : CardGame<CasinoWarState> {
 
     private val spots = listOf(Bet.CARD, Bet.TIE).associateBy(::pileOf)
 
-    override fun howToPlay(rules: Rules) = limits.howToPlay(rules, round = "hand") + listOfNotNull(
+    override fun howToPlay(rules: Rules) = limits.howToPlay(rules, round = "hand") + paragraphs(
         "Bet in your circle, then say Deal. You and the dealer each get a card, from ${if (rules[decksOption] == 1) "one deck" else "${rules[decksOption]} decks"}. The higher one wins as much as you bet. Aces are high, and suits don't matter.",
         "If you tie, you can surrender, which gives you half your bet back but not the odd chip, or go to war, with a second bet as big as your first. The dealer burns $BURNED cards, and you each get one more. With too few chips left to match your bet, you can only surrender.",
         "Beat the dealer's new card or tie it, and your second bet wins as much as it is, while your first only comes back. Get a lower one, and you lose both.",

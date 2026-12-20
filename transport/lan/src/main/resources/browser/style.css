@@ -152,6 +152,29 @@ a { color: var(--gold); }
 .numbers tr + tr th { color: var(--soft); font-weight: 400; }
 .numbers svg { display: block; width: 20px; height: 4px; margin: 0 0 4px auto; }
 .guide { display: grid; gap: 8px; color: var(--soft); }
+.lesson { display: grid; gap: 12px; padding: 12px; border-radius: 14px; background: #0004; }
+.shows { container-type: inline-size; }
+.scenes { --wide: calc((100cqw + var(--between)) * var(--share) - var(--between) - 1px); display: flex; flex-wrap: wrap; align-items: start; justify-content: center; gap: 12px var(--between); }
+.scene { display: grid; justify-items: center; gap: 4px; width: var(--wide); }
+.beside > .scene { grid-template-columns: var(--wide) 1fr; align-items: center; justify-items: start; gap: 12px; width: 100%; }
+.drawn, .drawn .pieces { display: flex; align-items: center; }
+.drawn { --card: min(var(--each), 46px); gap: 8px; }
+.drawn .card { flex: none; }
+.drawn .card + .card { margin: 0 0 0 calc(var(--card) * (var(--step) - 1)); }
+.shows .drawn .board { --card: min(var(--each), 40px); flex: none; }
+.then { flex: none; width: 24px; color: var(--gold); font-size: 1.5rem; line-height: 1; text-align: center; }
+/* In the gap before its scene, halfway down what is drawn there */
+.then.from-last { grid-area: 1 / 1; place-self: center start; margin-left: calc(-1 * var(--between)); width: var(--between); }
+.scenes:not(.beside) .drawn { grid-area: 1 / 1; }
+.caption { color: var(--cream); font-size: .875rem; font-weight: 500; overflow-wrap: normal; }
+.scenes:not(.beside) .caption { text-align: center; }
+.caption.allowed { color: #6fcf7c; }
+.caption.not-allowed { color: #ff7a6b; }
+.caption.allowed::before { content: "✓\a0"; }
+.caption.not-allowed::before { content: "✗\a0"; }
+/* Where a piece can go, and around what it can take there */
+.cell:is(.goes, .takes)::after { content: ""; position: absolute; inset: 30%; z-index: 1; border: 1px solid #fff; border-radius: 50%; background: #2e9e5b; }
+.cell.takes::after { inset: 4%; border: calc(var(--card) * .09) solid #ff7a6b; background: none; }
 /* A phone's window held upright, which draw.js scales down to fit, with a table only to look at in it */
 .example { width: min(100%, 30dvh); aspect-ratio: 1 / 2; margin: 0 auto; overflow: hidden; border-radius: 12px; pointer-events: none; }
 .example iframe { width: 400px; height: 800px; border: 0; transform: scale(var(--scale, 0)); transform-origin: 0 0; }

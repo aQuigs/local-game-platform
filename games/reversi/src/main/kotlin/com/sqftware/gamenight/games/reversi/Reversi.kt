@@ -7,6 +7,8 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -28,6 +30,7 @@ import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.sum
@@ -62,13 +65,14 @@ object Reversi : Game<ReversiState> {
     override val players = 2..2
     override val options = listOf(showMoves)
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(25)
     override val hasHands = false
 
     internal fun supply(seat: Seat) = PileId("discs", seat)
 
     internal fun flip(square: Square) = Move.Flip(square.pile, square.pile, "Flip")
 
-    override fun howToPlay(rules: Rules): List<String> = listOf(
+    override fun howToPlay(rules: Rules): List<Lesson> = paragraphs(
         "Have the most discs of your color when nobody can move.",
         "Black goes first. Place a disc so that one or more of the other player's are in a straight line between it and another of yours, with no gaps. It can be in any direction, or in several at once.",
         "Then tap each line you caught to flip it to your color.",

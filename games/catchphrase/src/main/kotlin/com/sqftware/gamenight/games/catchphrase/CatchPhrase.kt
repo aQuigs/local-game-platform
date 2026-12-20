@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Panel
@@ -27,6 +28,7 @@ import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -91,13 +93,14 @@ object CatchPhrase : Game<CatchPhraseState> {
     override val players = 4..16
     override val options = listOf(skips)
     override val category = GameCategory.WORDS
+    override val inPlay = MidGame(12, deal = 1)
     override val hasHands = true
     // Whoever holds the phone has the disc, and its window is blank until they press for a word
     override val isPeeked = false
     // The first with a timer that only ticks
     override val wire = 75
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Get your team to say the word on the disc, then pass it on. Don't be stuck with it when the timer goes off! Every other player is on your team.",
         "When you have the disc, press its green button for a word. Use any gesture and say almost anything, but don't rhyme with the word, give its first letter, or say any part of it." +
             if (rules[skips]) " If you don't like a word, press again for another." else "",

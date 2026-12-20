@@ -8,6 +8,8 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Hex
+import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Orb
@@ -26,6 +28,7 @@ import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
@@ -66,9 +69,10 @@ object ChineseCheckers : Game<ChineseCheckersState> {
     override val players = 2..6
     override val options = listOf(showMoves)
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(50, deal = 3)
     override val hasHands = false
 
-    override fun howToPlay(rules: Rules): List<String> = listOf(
+    override fun howToPlay(rules: Rules): List<Lesson> = paragraphs(
         "Be the first to move all ten of your marbles to the point of the star across from yours.",
         "On your turn, move one marble to any empty hole next to it, or hop it over a marble right beside it to the empty hole just past that one. It can be anyone's, and nothing is captured.",
         "After a hop, the same marble can hop again and again, in any direction. Tap it and then the hole where it ends up, or drag it there.",

@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Mat
 import com.sqftware.gamenight.table.Mat.Call
 import com.sqftware.gamenight.table.Mat.Fingertip
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PieceKind
@@ -22,6 +23,7 @@ import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.math.roundToInt
@@ -67,13 +69,14 @@ object Twister : Game<TwisterState> {
     override val players = 2..2
     override val options = emptyList<Nothing>()
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(6, deal = 3)
     override val hasHands = false
     override val isPlayedOnTheHost = true
     override val wire = 133
 
     val board = PileId("board")
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Twister for two, on one phone lying flat between you, an end toward each of you. Play with one hand: your index, middle, ring and pinky fingers, never your thumb. No fingers start on the mat.",
         "Each spin is for one of you in turn, and calls one of your fingers and a color. Put that finger on a free dot of that color within ${CALL.inWholeSeconds} seconds. If it's already on the mat, move it to another dot of that color, even if it's on that color already.",
         "Only one finger fits on a dot. Where every dot of the color is covered, the arrow is spun again.",

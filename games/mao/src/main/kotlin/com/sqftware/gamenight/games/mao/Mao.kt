@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Feature
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -32,6 +33,7 @@ import com.sqftware.gamenight.table.after
 import com.sqftware.gamenight.table.capitalized
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -109,6 +111,7 @@ object Mao : CardGame<MaoState> {
     override val name = "Mao"
     override val players = 2..8
     override val options = listOf(rounds)
+    override val inPlay = MidGame(10)
     override val hasHands = true
     override val takesTurns = false
     override val isSortedBySuit = true
@@ -150,7 +153,7 @@ object Mao : CardGame<MaoState> {
     private val guide = Move.Use(Feature.GUIDE)
 
     override fun howToPlay(rules: Rules) =
-        listOf("The only rule I can tell you is this one: " + if (rules[rounds] == 1) "the first to win a round wins." else "the first to win ${rules[rounds]} rounds wins.")
+        paragraphs("The only rule I can tell you is this one: " + if (rules[rounds] == 1) "the first to win a round wins." else "the first to win ${rules[rounds]} rounds wins.")
 
     override fun start(players: Int, rules: Rules, seed: Long) = laidOut(List(players) { emptyList() }, deck = packFor(players), rules = rules, seed = seed).dealt(by = null)
 

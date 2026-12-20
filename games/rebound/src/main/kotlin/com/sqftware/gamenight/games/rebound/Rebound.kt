@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -18,12 +19,13 @@ import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.sides
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.outcomeAt
+import com.sqftware.gamenight.table.paragraphs
+import com.sqftware.gamenight.table.sides
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.tieAt
@@ -84,13 +86,14 @@ object Rebound : Game<ReboundState> {
     override val players = 2..4
     override val options = emptyList<Nothing>()
     override val category = GameCategory.MARBLES
+    override val inPlay = MidGame(5, deal = 2)
     override val hasHands = false
     override val wire = 137
 
     internal val board = PileId("board")
     internal val push = Move.Shoot(board, from = 0, behind = 0)
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Be the first to $TARGET points. Each side has four pucks, red or blue. With three or four players, two of you are a team and take turns with its pucks.",
         "On your turn, put your finger on your puck behind the foul line in the right alley, push it up the alley and let go: it goes the way your finger went, " +
             "and the faster your finger, the faster it goes. If you are still holding it when your finger reaches the foul line, you take the shot over.",

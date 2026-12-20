@@ -6,6 +6,8 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -24,6 +26,7 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -53,13 +56,14 @@ object FourInARow : Game<FourInARowState> {
     override val players = 2..2
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(25)
     override val hasHands = false
 
     internal fun pile(column: Int) = PileId("column${column + 1}")
 
     internal fun discs(seat: Seat) = PileId("discs", seat)
 
-    override fun howToPlay(rules: Rules): List<String> = listOf(
+    override fun howToPlay(rules: Rules): List<Lesson> = paragraphs(
         "Be the first to get four of your discs in a line: across, up and down, or diagonally.",
         "Red goes first. On your turn, tap a column to drop a disc down it.",
         "If the board fills up first, it's a tie.",

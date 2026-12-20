@@ -7,6 +7,8 @@ import com.sqftware.gamenight.table.DiscSize
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PieceKind
@@ -24,6 +26,7 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.listed
 import com.sqftware.gamenight.table.mostInARow
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -83,6 +86,7 @@ object BoobyTrap : Game<BoobyTrapState> {
     override val players = 1..8
     override val options = listOf(pointsOption, passingOption, smallestOption)
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(50)
     override val hasHands = false
     override val wire = 116
 
@@ -94,10 +98,10 @@ object BoobyTrap : Game<BoobyTrapState> {
     /** For the disc at [place], by where it is in the tray's pile, after the tray itself and the discs before it that are still there. */
     internal fun BoobyTrapState.take(place: Int) = Move.Play(tray, listOf(1 + pack.present.subList(0, place).count { it }), kept(turn), word = "Touch")
 
-    override fun howToPlay(rules: Rules): List<String> {
+    override fun howToPlay(rules: Rules): List<Lesson> {
         val worths = DiscSize.entries.map { "${it.dye.word} ${rules.worth(it)}" }
 
-        return listOfNotNull(
+        return paragraphs(
             "Take pieces out of the tray without springing the trap. A spring bar presses them all together, and taking one that is held tight can make it jump.",
             "On your turn, pick a piece and touch it. A loose one comes right out, and is yours. One that is held tight stays put, and then you take it anyway.",
             "With others, you may pass instead, even after finding a piece held tight, until the whole table has passed twice in a row. Then the next player has to take whatever piece they pick.".takeIf { rules[passingOption] },

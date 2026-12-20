@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -26,6 +27,7 @@ import com.sqftware.gamenight.table.countRemembering
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.mostInARow
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -70,13 +72,14 @@ object Concentration : CardGame<ConcentrationState> {
     override val name = "Concentration"
     override val players = 1..6
     override val options = listOf(sameColor, goAgain)
+    override val inPlay = MidGame(120, deal = 2)
     override val hasHands = false
 
     val taken = PileId("taken")
 
     fun spot(at: Int) = PileId("spot$at")
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Find the most pairs. Every card lies face down.",
         "On your turn, turn up any card, then another, for everyone to see. If they're the same rank" +
             "${if (rules[sameColor]) " and color, like the 7 of hearts and the 7 of diamonds" else ""}, they're a pair: take them${if (rules[goAgain]) " and go again" else ""}.",

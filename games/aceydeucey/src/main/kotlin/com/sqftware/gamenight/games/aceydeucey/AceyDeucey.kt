@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -29,6 +30,7 @@ import com.sqftware.gamenight.table.inReds
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -71,11 +73,12 @@ object AceyDeucey : CardGame<AceyDeuceyState> {
     override val players = 2..8
     override val options = listOf(roundsOption, postPaysDouble)
     override val category = GameCategory.GAMBLING
+    override val inPlay = MidGame(10, deal = 2)
     override val hasHands = false
     // The first to tell of what each seat has in all
     override val wire = 99
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Bet that the next card falls between your two. Whoever has the most chips after ${rules[roundsOption]} rounds wins.",
         "Everyone starts with $CHIPS chips and antes $ANTE into the pot, and again whenever it's empty. On your turn, you get two cards face up. Bet from 1 chip up to the whole pot, or pass.",
         "If the third card falls between your two, take as much as you bet from the pot. If not, your bet goes into the pot. If it's the same rank as either, you hit the post: " +

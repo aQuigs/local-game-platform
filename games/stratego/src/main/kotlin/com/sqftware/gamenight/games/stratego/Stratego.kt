@@ -7,6 +7,8 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -29,6 +31,7 @@ import com.sqftware.gamenight.table.Talk
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -89,6 +92,7 @@ object Stratego : Game<StrategoState> {
     override val players = 2..2
     override val options = listOf(lowOption)
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(50)
     override val hasHands = true
 
     internal val shuffle = Move.Say("Shuffle")
@@ -99,10 +103,10 @@ object Stratego : Game<StrategoState> {
 
     internal fun lost(seat: Seat) = PileId("lost", seat)
 
-    override fun howToPlay(rules: Rules): List<String> {
+    override fun howToPlay(rules: Rules): List<Lesson> {
         fun mark(role: SoldierRole) = role.mark(rules[lowOption])
 
-        return listOf(
+        return paragraphs(
             "Capture the other player's flag. You each have 40 pieces, and can't see which is which of theirs.",
             "First arrange your army. Tap any two pieces to swap them, or shuffle them all.",
             "Red goes first. On your turn, move one piece one square forward, backward or sideways, but not into the lakes. Flags and bombs never move. Scouts (${mark(SoldierRole.SCOUT)}) can go any distance in a straight line.",

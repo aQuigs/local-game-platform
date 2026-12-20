@@ -12,6 +12,7 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -34,6 +35,7 @@ import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -71,6 +73,7 @@ object Euchre : CardGame<EuchreState> {
     override val name = "Euchre"
     override val players = 4..4
     override val options = listOf(stickTheDealer, aloneOption, sureWinners, jokerOption, targetOption)
+    override val inPlay = MidGame(25, deal = 2)
     override val hasHands = true
     override val isSortedBySuit = true
     override fun teams(state: EuchreState) = partners
@@ -86,7 +89,7 @@ object Euchre : CardGame<EuchreState> {
     /** The nines and higher of every suit. */
     internal fun packFor(rules: Rules): List<Card> = standardDeck().filter { it.rank >= Rank.NINE } + listOfNotNull(joker.takeIf { rules[jokerOption] })
 
-    override fun howToPlay(rules: Rules) = listOfNotNull(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Two against two: the first and third players to join are partners, and so are the second and fourth. The first side to ${rules[targetOption]} points wins.",
         "It's played with the 9s up to the aces${if (rules[jokerOption]) " and a joker" else ""}. Everyone gets five cards, and one more is turned up.",
         "First, pick the trump suit. In turn, order up the turned-up card to make its suit trump, or pass. If it's ordered up, the dealer takes it and " +
@@ -214,7 +217,7 @@ object Euchre : CardGame<EuchreState> {
 
     private fun EuchreState.waysToPlay() = listOf(Move.Say("With partner").then { started(isAlone = false) }, Move.Say("Alone").then { started(isAlone = true) })
 
-    private fun EuchreState.discards() = tricks.table[Tricks.hand(dealer)].indices.map { at -> Move.Play(Tricks.hand(dealer), listOf(at), Tricks.undealt).then { discarded(at) } }
+    private fun EuchreState.discards() = tricks.table[Tricks.hand(dealer)].indices.map { at -> Move.Play(Tricks.hand(dealer), listOf(at), Tricks.undealt, word = "Discard").then { discarded(at) } }
 
     private fun EuchreState.quickEnds() = listOf(Move.Say("Quick end").then { copy(calledOff = true).scored() }).filter { settled }
 

@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -34,6 +35,7 @@ import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
@@ -78,6 +80,7 @@ object Cribbage : CardGame<CribbageState> {
     override val name = "Cribbage"
     override val players = 2..4
     override val options = listOf(targetOption)
+    override val inPlay = MidGame(25)
     override val hasHands = true
 
     private const val HAND = 4
@@ -88,7 +91,7 @@ object Cribbage : CardGame<CribbageState> {
 
     private val tracks = listOf("Red", "Blue", "Green")
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Be the first to peg ${rules[targetOption]} points around the board. Four play as two sides, with partners across from each other.",
         "Cut for the deal: the lowest card deals first. Two players get six cards each and lay two away face down. Three or four get five and lay one away. " +
             "Those cards are the crib, an extra hand for the dealer. Then the deck is cut to turn up the starter. If it's a jack, the dealer pegs 2.",

@@ -242,6 +242,3 @@ private val Piece.height: Int? get() = when (this) {
 
 /** How many cards of the one rank these are plays of stay where they are after the largest: none, where all may be played together. */
 private val List<Move.Play>.leftBehind get() = flatMap { it.positions }.distinct().size - maxOf { it.positions.size }
-
-/** For whoever plays at random to have some sense. */
-val movesShown: Rules = Rules.DEFAULT.with(showMoves, true)

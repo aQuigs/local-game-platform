@@ -28,6 +28,7 @@ import com.sqftware.gamenight.table.clock
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.letterTiles
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -83,13 +84,14 @@ object Bananagrams : Game<BananagramsState> {
     override val players = 1..8
     override val options = listOf(peelOption, rottenOption)
     override val category = GameCategory.WORDS
+    override val inPlay get() = recorded
     override val hasHands = true
     override val deals = true
     override val takesTurns = false
     // Each builds words on a table of their own, and is asked to resign or join their words in a notice of their own
     override val isWatched = false
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Use up all your letters in a crossword of your own before anyone else does. Everyone plays at once, so be quick!",
         "You each start with 21 tiles, or 15 with five or six players, or 11 with more. The rest are the bunch. When everyone's ready, anyone calls Split! and all your tiles turn over.",
         "Drag tiles onto the table to make words that read across or down and all join up. Move them around as often as you like.",

@@ -371,6 +371,6 @@ class MaoTest {
     @Test
     fun theGuideTellsOneRuleOnly() = assertEquals(
         listOf("The only rule I can tell you is this one: the first to win 3 rounds wins.", "The only rule I can tell you is this one: the first to win a round wins."),
-        listOf(Rules.DEFAULT, Rules.DEFAULT.with(Mao.rounds, 1)).map { Mao.howToPlay(it).single() },
+        listOf(Rules.DEFAULT, Rules.DEFAULT.with(Mao.rounds, 1)).map { Mao.howToPlay(it).single().says },
     )
 }

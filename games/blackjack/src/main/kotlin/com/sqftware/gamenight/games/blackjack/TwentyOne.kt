@@ -39,6 +39,7 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.short
 import com.sqftware.gamenight.table.sum
@@ -140,7 +141,7 @@ abstract class TwentyOne : CardGame<TwentyOneState> {
     // The first to tell of what each seat has in all
     override val wire = 99
 
-    protected fun opening(rules: Rules) = listOf(
+    protected fun opening(rules: Rules) = paragraphs(
         "Have the most chips at the end. Everyone starts with ${limits.stack(rules).grouped} and plays against the dealer, not each other, so you can also play alone.",
         "There is no last hand. Before you bet, you can cash out with what you have, and buy back in while others still play. Until the deal, Clear bets takes your bet back. The game ends when everyone has cashed out.",
     )

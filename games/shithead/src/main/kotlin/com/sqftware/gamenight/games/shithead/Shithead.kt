@@ -73,46 +73,16 @@ object Shithead : CardGame<ShitheadState> {
     override val name = "Shithead"
     override val players = 2..8
     override val options = listOf(chooseFaceUp, twoResets, tenBurns, fourOfAKindBurns, playUnder, underOnAnything, eightSkips, jokers, decks)
-    override val recording = recorded
+    override val inPlay get() = recorded
     override val hasHands = true
 
     /** How many cards a seat is dealt blind, face up and in hand, and what a hand is drawn back up to. */
     private const val ROW = 3
 
     /** As many as one deck deals to. */
-    private const val MOST_AT_ONE_DECK = 5
+    internal const val MOST_AT_ONE_DECK = 5
 
-    override fun howToPlay(rules: Rules) = listOfNotNull(
-        "Get rid of all your cards. The last player still holding any is the Shithead.",
-        "You start with three cards face down that nobody has seen, three face up, and three in your hand." +
-            if (rules[chooseFaceUp]) " Before play, you can swap cards between your hand and your face-up cards. You'll play those near the end, so keep good ones there." else "",
-        "The lowest card in anyone's hand, usually a 3, starts. If several players have one, it's a race to play it.",
-        "On your turn, play a card that matches or beats the top of the pile. Aces are high. " +
-            "You can play several cards of the same rank from your hand together. Until the deck runs out, you draw back up to three. " +
-            "If you can't play, or don't want to, take the whole pile into your hand.",
-        specialCards(rules),
-        "When your hand is empty and the deck is gone, play your face-up cards, one at a time. After those, play your " +
-            "face-down cards one at a time, without looking. If one can't go on the pile, you take it and the pile.",
-        when (val decks = rules[decks]) {
-            1 -> "With more than $MOST_AT_ONE_DECK players, two decks are used."
-            else -> "${listOf("Two", "Three", "Four")[decks - 2]} decks are used."
-        },
-    )
-
-    /** What the special cards do, or null at a table that has none. */
-    private fun specialCards(rules: Rules): String? {
-        val burning = "those cards are out of the game, and you go again."
-        val fourBurn = if (rules[tenBurns]) "Four of a kind on top of the pile burns it too." else "Four of a kind on top of the pile burns it: $burning"
-
-        return listOfNotNull(
-            "A 2 can go on anything, and anything can go on a 2.".takeIf { rules[twoResets] },
-            "A 10 can go on anything and burns the pile: $burning".takeIf { rules[tenBurns] },
-            fourBurn.takeIf { rules[fourOfAKindBurns] },
-            rules.under?.symbol?.let { "After a $it, the next play must be $it or lower." + if (rules[underOnAnything]) " A $it can go on anything." else "" },
-            "An 8 skips the next player. With two players left, you play again if you can.".takeIf { rules[eightSkips] },
-            "A joker can go on anything and changes nothing: the next player plays on the card under it.".takeIf { rules[jokers] },
-        ).joinToString(" ").ifEmpty { null }
-    }
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     fun hand(seat: Seat) = PileId("hand", seat)
 
@@ -195,25 +165,27 @@ object Shithead : CardGame<ShitheadState> {
         if (mover == seat && after.table[pile].isEmpty() && after.table[burned] == before.table[burned]) before.table[pile].size else 0
 
     /** The rank that the next play must not beat, if any. */
-    private val Rules.under: Rank? get() = when (this[playUnder]) {
+    internal val Rules.under: Rank? get() = when (this[playUnder]) {
         5 -> Rank.FIVE
         7 -> Rank.SEVEN
         else -> null
     }
 
-    private val ShitheadState.wild get() = setOfNotNull(Rank.JOKER, Rank.TWO.takeIf { rules[twoResets] }, Rank.TEN.takeIf { rules[tenBurns] }, rules.under.takeIf { rules[underOnAnything] })
+    private val Rules.wild get() = setOfNotNull(Rank.JOKER, Rank.TWO.takeIf { this[twoResets] }, Rank.TEN.takeIf { this[tenBurns] }, under.takeIf { this[underOnAnything] })
 
-    private val ShitheadState.powers get() = wild + setOfNotNull(rules.under, Rank.EIGHT.takeIf { rules[eightSkips] })
+    private val Rules.powers get() = wild + setOfNotNull(under, Rank.EIGHT.takeIf { this[eightSkips] })
 
     /** What a play on these cards goes on, which no joker changes. */
     private val List<Card>.top: Rank? get() = lastOrNull { !it.isJoker }?.rank
 
-    private fun ShitheadState.accepts(rank: Rank, on: List<Card> = table[pile]): Boolean {
+    private fun ShitheadState.accepts(rank: Rank, on: List<Card> = table[pile]): Boolean = rules.accepts(rank, on)
+
+    internal fun Rules.accepts(rank: Rank, on: List<Card>): Boolean {
         val top = on.top
 
         return when {
             top == null || rank in wild -> true
-            top == rules.under -> rank <= top
+            top == under -> rank <= top
             else -> rank >= top
         }
     }
@@ -261,7 +233,7 @@ object Shithead : CardGame<ShitheadState> {
     }
 
     /** The lowest rank in any hand, which starts the game. A rank with a power is no low card. */
-    private val ShitheadState.lowest: Rank? get() = (seats(players).flatMap { table[hand(it)] }.map { it.rank } - powers).minOrNull()
+    private val ShitheadState.lowest: Rank? get() = (seats(players).flatMap { table[hand(it)] }.map { it.rank } - rules.powers).minOrNull()
 
     /** The plays that start the game, which every seat with such a card races to make. */
     private fun ShitheadState.starts(seat: Seat): List<Choice<ShitheadState>> {
@@ -300,10 +272,17 @@ object Shithead : CardGame<ShitheadState> {
         return copy(table = refilled).followed(seat, "plays", laid[pile].last().rank.counted(positions.size))
     }
 
+    /** Whether what was just laid on this pile burns it. */
+    internal fun Rules.burn(pile: List<Card>): Boolean {
+        val rank = pile.last().rank
+
+        return (rank == Rank.TEN && this[tenBurns]) || (this[fourOfAKindBurns] && pile.filterNot { it.isJoker }.takeLast(4).count { it.rank == rank } == 4)
+    }
+
     /** What comes of the [cards] of one rank that [seat] has laid on the pile. */
     private fun ShitheadState.followed(seat: Seat, verb: String, cards: String): ShitheadState {
         val rank = table[pile].last().rank
-        val burns = (rank == Rank.TEN && rules[tenBurns]) || (rules[fourOfAKindBurns] && table[pile].filterNot { it.isJoker }.takeLast(4).count { it.rank == rank } == 4)
+        val burns = rules.burn(table[pile])
         val after = if (source(seat) == null) copy(out = out + seat) else this
 
         val next = after.following(seat)

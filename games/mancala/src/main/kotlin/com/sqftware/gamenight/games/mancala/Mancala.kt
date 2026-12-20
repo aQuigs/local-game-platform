@@ -6,6 +6,8 @@ import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Orb
@@ -24,6 +26,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
@@ -82,11 +85,12 @@ object Mancala : Game<MancalaState> {
     override val players = 2..2
     override val options = listOf(stonesOption, avalancheOption)
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(25, deal = 3)
     override val hasHands = false
 
     private val colors = listOf(Dye.BLUE, Dye.GREEN, Dye.YELLOW, Dye.RED, Dye.WHITE, Dye.BLACK)
 
-    override fun howToPlay(rules: Rules): List<String> = listOf(
+    override fun howToPlay(rules: Rules): List<Lesson> = paragraphs(
         "Get the most stones into your store. The six pits down the left are yours, or along the bottom of a wide screen, and your store is at the end of them. Every pit starts with ${rules[stonesOption]} stones.",
         "On your turn, tap one of your pits to scoop up its stones. They drop one at a time down your side, into your store and up the other side, but never into the other player's store.",
         "If the last one lands in your store, go again.",

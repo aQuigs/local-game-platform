@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deck
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -23,6 +24,7 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.isWild
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -47,6 +49,7 @@ object SkipBo : DeckGame<SkipBoState, ColorCard> {
     override val wire = 73
     override val players = 2..6
     override val options = listOf(stockOption)
+    override val inPlay = MidGame(25)
     override val hasHands = true
     override val playedWith = Deck.NUMERAL
 
@@ -55,7 +58,7 @@ object SkipBo : DeckGame<SkipBoState, ColorCard> {
 
     internal val cards: List<ColorCard> = List(12) { (1..TOP).map { ColorCard(CardSign.NUMBER, it) } }.flatten() + List(18) { ColorCard(CardSign.WILD) }
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Be the first to play all ${rules[stockOption]} cards of your stock${if (rules[stockOption] == 30) ", or 20 with five or six players" else ""}. Only its top card is face up.",
         "Everyone builds up to four piles in the middle. Each starts with a 1 and goes up by one to 12, when it's cleared away. A pile's count is how high it has come.",
         "A Skip-Bo card is wild: it goes on any pile, as whatever number comes next.",

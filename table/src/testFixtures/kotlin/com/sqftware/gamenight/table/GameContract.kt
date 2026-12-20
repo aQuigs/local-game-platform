@@ -11,6 +11,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -216,8 +217,35 @@ abstract class GameContract<S>(private val game: Game<S>) {
         val said = ruleChoices().filterNot { (_, rules) -> rules[showMoves] }.map { (ruleName, rules) -> ruleName to game.howToPlay(rules) }
 
         for ((ruleName, text) in said) {
-            assertTrue("${game.name}, $ruleName: $text", text.isNotEmpty() && text.none { it.isBlank() })
+            assertTrue("${game.name}, $ruleName: $text", text.isNotEmpty() && text.none { it.says.isBlank() })
             assertEquals("${game.name}: played alike", listOf(ruleName), said.filter { it.second == text }.map { it.first })
+        }
+    }
+
+    @Test
+    fun whatShowsARuleIsDescribedAndMarksOnlyWhatIsThere() {
+        for ((ruleName, rules) in ruleChoices()) {
+            for (shown in game.howToPlay(rules).mapNotNull { it.shows }) {
+                assertTrue("${game.name}, $ruleName: $shown", shown.described.isNotBlank() && shown.scenes.isNotEmpty())
+                for (scene in shown.scenes) assertTrue("${game.name}, $ruleName: $scene", scene.table.piles.map { it.id }.run { isNotEmpty() && containsAll(scene.goes + scene.takes) })
+            }
+        }
+    }
+
+    /** By every house rule and for any number of players, since How to play shows the table it is read at. */
+    @Test
+    fun howToPlayOpensWithTheGameUnderWay() {
+        val shown = game.inPlay as? MidGame ?: return
+        // It shows moves by any rules
+        val others = ruleChoices().filterNot { (_, rules) -> rules == Rules.DEFAULT || rules[showMoves] }
+        val tables = game.players.map { Triple("$it players", it, Rules.DEFAULT) } + others.map { (ruleName, rules) -> Triple(ruleName, game.players.last, rules) }
+
+        for ((told, players, rules) in tables) {
+            val dealt = game.settledDeal(players, rules.with(showMoves, true), shown.seed).snapshot(Seat(0)).view
+            val played = game.played(shown, players, rules).snapshot(Seat(0)).view
+
+            // What is said of a table that has hardly changed is no picture of the game
+            assertNotEquals("${game.name}, $told: as it is dealt", dealt.piles.ifEmpty { dealt.facts }, played.piles.ifEmpty { played.facts })
         }
     }
 

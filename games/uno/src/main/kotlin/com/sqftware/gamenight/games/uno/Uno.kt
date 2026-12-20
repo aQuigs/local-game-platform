@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -32,6 +33,7 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -90,6 +92,7 @@ object Uno : DeckGame<UnoState, ColorCard> {
     override val players = 2..8
     override val playedWith = Deck.OVAL
     override val options = listOf(stack, drawUntil, sevenZero, target)
+    override val inPlay = MidGame(10)
     override val hasHands = true
     override val isSortedBySuit = true
     override val takesTurns = false
@@ -105,7 +108,7 @@ object Uno : DeckGame<UnoState, ColorCard> {
         numbers + numbers.drop(1) + actions + actions
     } + List(4) { listOf(ColorCard(CardSign.WILD), ColorCard(CardSign.WILD_DRAW, 4)) }.flatten()
 
-    override fun howToPlay(rules: Rules) = listOfNotNull(
+    override fun howToPlay(rules: Rules) = paragraphs(
         if (rules[target] == 0) {
             "Be the first to get rid of all your cards. The others place by what they still hold, the fewest points first: "
         } else {

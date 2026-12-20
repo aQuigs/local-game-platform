@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Contenders
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -24,6 +25,7 @@ import com.sqftware.gamenight.table.dealtOut
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
@@ -50,12 +52,13 @@ object Snap : CardGame<SnapState> {
     override val name = "Snap"
     override val players = 2..4
     override val options = listOf(decks, jokers, poolOption)
+    override val inPlay = MidGame(30, deal = 1)
     override val hasHands = false
     override val takesTurns = false
 
     val call = Move.Say("Snap!")
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Win all the cards. ${if (rules[decks] == 1) "The whole pack is" else "Two packs are"} dealt out face down, and nobody looks at their cards.",
         "Take turns turning over your top card onto a pile of your own. When your deck runs out, shuffle that pile and it's your new deck.",
         "When the top cards of two piles have the same rank, press Snap! The first to do it wins both piles." +

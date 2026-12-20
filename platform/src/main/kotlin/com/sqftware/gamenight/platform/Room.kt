@@ -121,7 +121,7 @@ class Room(
         fun answering(asked: Int, answer: Answer?): String {
             if (answer != null && wire >= TABLE_WIRE) return exampleFor(asked, answer.written)
 
-            val example = answer?.example?.let { if (wire < REPLAYING) Example(it.view, it.players) else it }
+            val example = answer?.example?.let { if (wire < REPLAYING) Example(it.views[it.still], it.players) else it }
             return FromHost.ExampleFor(asked, example?.takeIf { shown -> shown.views.all { it.wordsAfter(wire).isEmpty() } }).written()
         }
 
@@ -216,7 +216,7 @@ class Room(
         /** Its [rules], as they are played by as many as are at the table. */
         val played get() = rules.fitted(game.options, members.size)
 
-        val guide get() = game.guide(played)
+        val guide by lazy { game.guide(played) }
 
         /** Only games that every app here can show, or a vote could turn someone away. */
         val ballot get() = voting?.filter { game -> members.all { it.canShow(game) } }?.map { candidate ->

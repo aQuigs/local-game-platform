@@ -3,22 +3,25 @@ package com.sqftware.gamenight.table
 import kotlinx.serialization.json.Json
 
 // Far more than any deal or move takes to settle
-private const val MOST_ONWARD = 100
+internal const val MOST_ONWARD = 100
 
 /** The most that is said of a move of a [Recording], which fits under the table on the smallest phone. */
 const val LONGEST_SAID = 90
 
 /**
  * A game played once and kept, for a newcomer to watch: dealt to [seats] from [seed] by the default rules, with what is [said] of the deal,
- * then each of its [moves] made in turn.
+ * then each of its [moves] made in turn. How to play opens with a picture of it once so many of them are made, its [still].
  */
-class Recording(val seats: Int, val seed: Long, val said: String, val moves: List<Recorded>)
+class Recording(val seats: Int, override val seed: Long, val still: Int, val said: String, val moves: List<Recorded>) : InPlay
 
-/** A move of a [Recording], as [seat] made it, with what is [said] of it to whoever watches: what happens, and why where a rule decides it. */
-data class Recorded(val seat: Seat, val move: Move, val said: String)
+/**
+ * A move of a [Recording], as [seat] made it, with what is [said] of it to whoever watches: what happens, and why where a rule decides it, or nothing where what was said last still holds.
+ * With it comes what has been drawn by then on each [Sketch], by its number.
+ */
+data class Recorded(val seat: Seat, val move: Move, val said: String, val drawings: Map<Int, Drawing> = emptyMap())
 
 /** A [Recorded] move, written as devices write it. */
-fun moved(seat: Int, move: String, said: String) = Recorded(Seat(seat), Json.decodeFromString(Move.serializer(), move), said)
+fun moved(seat: Int, move: String, said: String, drawings: Map<Int, Drawing> = emptyMap()) = Recorded(Seat(seat), Json.decodeFromString(Move.serializer(), move), said, drawings)
 
 /** A match of this game dealt to so many [seats] from [seed], once what happens by itself after the deal has. */
 fun <S> Game<S>.settledDeal(seats: Int, rules: Rules, seed: Long): Match<S> = Match.start(this, seats, rules, seed).settled(MOST_ONWARD)

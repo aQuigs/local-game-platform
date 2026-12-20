@@ -17,7 +17,7 @@ object Countdown : Game<Countdown.State> {
     override val category = GameCategory.CARDS
     override val hasHands = false
 
-    override fun howToPlay(rules: Rules) = listOf("On your turn, take 1 or 2 from the ${rules[startOption]} there are. Whoever takes the last one wins.")
+    override fun howToPlay(rules: Rules) = paragraphs("On your turn, take 1 or 2 from the ${rules[startOption]} there are. Whoever takes the last one wins.")
 
     override fun start(players: Int, rules: Rules, seed: Long) = State(rules[startOption], Seat(seed.mod(players)), players)
 
@@ -27,9 +27,11 @@ object Countdown : Game<Countdown.State> {
         taking(count).then { state.copy(left = state.left - count, turn = Seat((seat.index + 1) % state.players), winner = seat.takeIf { count == state.left }) }
     }
 
-    override fun view(state: State, seat: Seat) = TableView(emptyList(), Notice("${state.left}"))
+    override fun view(state: State, seat: Seat) = TableView(emptyList(), Notice("${state.left}"), listOf(Fact("Left", "${state.left}")))
 
     override fun outcome(state: State) = state.winner?.let { wonBy(setOf(it), state.players) }
+
+    override val inPlay = MidGame(2)
 
     override val stats: Stats<State> = Stats(sum("Taken") { seat -> if (this.seat == seat) before.left - after.left else 0 })
 }

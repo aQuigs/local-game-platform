@@ -10,31 +10,29 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class StockTest {
-    private val drawn = mutableListOf<List<String>>()
+    private val questions = ('a'..'g').map { "$it" }
+    private val pairs = questions.flatMap { one -> (questions - one).map { listOf(one, it) } }
 
-    /** Draws two of five questions for each game. */
+    /** Draws two of the questions for each game, which its state tells by where they are among the [pairs]. */
     private val quiz = object : Stocked<Countdown.State>, Game<Countdown.State> by Countdown {
-        override fun start(players: Int, rules: Rules, seed: Long) = Countdown.start(players, rules, seed)
+        override fun start(players: Int, rules: Rules, seed: Long) = start(players, rules, seed, had = emptyList())
 
-        override fun start(players: Int, rules: Rules, seed: Long, had: List<String>): Countdown.State {
-            drawn += listOf("a", "b", "c", "d", "e").drawn(2, Random(seed), had) { it }
+        override fun start(players: Int, rules: Rules, seed: Long, had: List<String>) =
+            Countdown.start(players, rules, seed).copy(left = pairs.indexOf(questions.drawn(2, Random(seed), had) { it }))
 
-            return start(players, rules, seed)
-        }
-
-        override fun drew(dealt: Countdown.State) = drawn.last()
+        override fun drew(dealt: Countdown.State) = pairs[dealt.left]
     }
 
-    private fun Stock.dealing(games: Int) = repeat(games) { deal(quiz, players = 2, Rules.DEFAULT, seed = it.toLong()) }
+    private fun Stock.dealt() = quiz.drew(deal(quiz, players = 2, Rules.DEFAULT, seed = 0).match.state)
 
     @Test
-    fun nothingComesUpAgainUntilAllOfItHas() {
+    fun nothingComesUpAgainUntilAllOfItHasAndWhatHowToPlayShowsNotEvenThen() {
         val store = TestStore()
 
         // As when the app is opened anew for each
-        repeat(5) { Stock(store).dealing(1) }
+        val drawn = List(5) { Stock(store).dealt() }
 
-        assertEquals(setOf("a", "b", "c", "d", "e"), drawn.take(3).flatten().toSet())
+        assertEquals(questions.toSet() - quiz.drewForExample().toSet(), drawn.flatten().toSet())
         assertEquals(5, drawn.flatten().take(5).distinct().size)
         // Then what was had the longest ago
         assertEquals(drawn[0].toSet(), (drawn[2].drop(1) + drawn[3]).take(2).toSet())
@@ -43,8 +41,7 @@ class StockTest {
     @Test
     fun withNowhereToKeepItEachGameIsDealtAsIfItWereTheFirst() {
         val stock = Stock()
-        repeat(2) { stock.dealing(1) }
 
-        assertEquals(drawn[0], drawn[1])
+        assertEquals(stock.dealt(), stock.dealt())
     }
 }

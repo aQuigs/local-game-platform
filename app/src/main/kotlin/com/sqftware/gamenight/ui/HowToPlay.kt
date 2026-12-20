@@ -52,6 +52,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Example
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.HouseRule
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.table.Replay
@@ -176,7 +177,9 @@ val LocalExample = staticCompositionLocalOf<suspend () -> Example?> { { null } }
 fun HowToPlay(game: String, guide: Guide, onClose: () -> Unit) {
     val wording = LocalWording.current
     val deal = LocalExample.current
-    val example by produceState<Example?>(null, deal, guide) { value = deal() }
+    val dealt by produceState<Pair<String, Example>?>(null, deal, guide) { value = deal()?.let { game to it } }
+    // Not of the game before this one, while a slow line brings the next
+    val example = dealt?.takeIf { it.first == game }?.second
     var watching by rememberSaveable { mutableStateOf(false) }
 
     OverAll(onClose) {
@@ -190,12 +193,17 @@ fun HowToPlay(game: String, guide: Guide, onClose: () -> Unit) {
         Page(wording.of(game), onClose) {
             example?.let { StillTable(it) { watching = true } }
 
+            // In words alone until its pictures come, or from a host whose app has none
+            val lessons = example?.lessons.orEmpty().ifEmpty { guide.howToPlay.map { Lesson(it) } }
+
             // What to look up comes after what it is all for, but before the rest
-            Goal(guide)
+            lessons.firstOrNull()?.let { LessonOf(it) }
             for (worth in guide.worths) {
                 WorthRow(worth)
             }
-            Paragraphs(guide.howToPlay.drop(1))
+            for (lesson in lessons.drop(1)) {
+                LessonOf(lesson)
+            }
 
             if (guide.rules.isNotEmpty()) {
                 Text(stringResource(R.string.how_to_play_rules), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
@@ -209,13 +217,8 @@ fun HowToPlay(game: String, guide: Guide, onClose: () -> Unit) {
 
 /** What [guide]'s game is all for. */
 @Composable
-internal fun Goal(guide: Guide) = Paragraphs(listOfNotNull(guide.goal))
-
-@Composable
-private fun Paragraphs(paragraphs: List<String>) {
-    for (paragraph in paragraphs) {
-        Text(LocalWording.current.of(paragraph), style = MaterialTheme.typography.bodyLarge)
-    }
+internal fun Goal(guide: Guide) {
+    guide.goal?.let { Text(LocalWording.current.of(it), style = MaterialTheme.typography.bodyLarge) }
 }
 
 @Composable

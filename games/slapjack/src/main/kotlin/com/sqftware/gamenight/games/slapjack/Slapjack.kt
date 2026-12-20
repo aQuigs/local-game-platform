@@ -3,12 +3,14 @@ package com.sqftware.gamenight.games.slapjack
 import com.sqftware.gamenight.cards.SlapGame
 import com.sqftware.gamenight.cards.SlapTable
 import com.sqftware.gamenight.cards.pack
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.dealtOut
+import com.sqftware.gamenight.table.paragraphs
 import kotlin.random.Random
 
 /**
@@ -22,10 +24,11 @@ object Slapjack : SlapGame<SlapTable>() {
     override val name = "Slapjack"
     override val players = 2..5
     override val options = listOf(jokers, penalty)
+    override val inPlay = MidGame(26, deal = 6)
 
     override fun howToPlay(rules: Rules) = howToPlay(if (rules[jokers]) "jack or joker" else "jack", rules)
 
-    private fun howToPlay(target: String, rules: Rules) = listOf(
+    private fun howToPlay(target: String, rules: Rules) = paragraphs(
         "Win all the cards. The whole pack is dealt out face down, and nobody looks at their cards.",
         "Take turns turning over your top card onto the pile in the middle.",
         "When the card on top is a $target, slap the pile! The first to slap it takes the pile, and the player after them turns the next card.",

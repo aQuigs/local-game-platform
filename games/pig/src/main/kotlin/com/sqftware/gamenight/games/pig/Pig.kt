@@ -1,10 +1,13 @@
 package com.sqftware.gamenight.games.pig
 
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.paragraphs
 import kotlin.random.Random
 
 /** Pig: [PushYourLuck] with a die, whose 1 is the bad roll. */
@@ -13,11 +16,12 @@ object Pig : PushYourLuck("pig", PieceKind.DIE, hold = "Hold", held = "holds") {
 
     override val name = "Pig"
     override val options = listOf(targetOption, twoDiceOption)
+    override val inPlay = MidGame(10, deal = 1)
 
-    override fun howToPlay(rules: Rules): List<String> {
+    override fun howToPlay(rules: Rules): List<Lesson> {
         val two = rules[twoDiceOption]
 
-        return listOf(
+        return paragraphs(
             "Be the first to ${rules[targetOption]} points.",
             "On your turn, roll ${if (two) "both dice" else "the die"} as many times as you like. Each roll adds what you roll to your points for the turn.",
             "But if you roll a 1${if (two) " on either die" else ""}, you lose all your points for the turn, and it's the next player's turn." +

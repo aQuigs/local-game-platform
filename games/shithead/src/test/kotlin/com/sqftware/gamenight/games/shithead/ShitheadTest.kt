@@ -4,6 +4,7 @@ import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -26,7 +27,6 @@ import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ShitheadContractTest : CardGameContract<ShitheadState>(Shithead) {
@@ -206,7 +206,7 @@ class ShitheadTest {
     @Test
     fun aNewcomerIsToldOnceWhatBurningIsAndNothingOfSpecialCardsWhereThereAreNone() {
         fun told(vararg off: RuleOption.Switch) = Shithead.howToPlay(off.fold(Rules.DEFAULT) { rules, option -> rules.with(option, false) })
-        fun List<String>.sayWhatBurningIs() = joinToString().split("out of the game").size - 1
+        fun List<Lesson>.sayWhatBurningIs() = joinToString().split("out of the game").size - 1
 
         assertEquals(1, told().sayWhatBurningIs())
         assertEquals(1, told(Shithead.tenBurns).sayWhatBurningIs())

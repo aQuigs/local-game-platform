@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.OddDie
@@ -27,6 +28,7 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -105,10 +107,11 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
     override val players = 2..2
     override val options = listOf(diceOption, cardsOption, executionOption)
     override val category = GameCategory.DICE
+    override val inPlay = MidGame(50)
     override val hasHands = true
     override val wire = 124
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Win all the dice. You each start with the same ${rules[diceOption]} odd dice in a hat.",
         "In each bout you both pick a die in secret, then throw them. The higher number wins both dice, which go to your graveyard. When your hat is empty, your graveyard goes into it.",
         "A tie is war: you each throw another die, and the winner takes them all, as does anyone against a player who has run out. But of two dice with spots, the larger wins a tie." +

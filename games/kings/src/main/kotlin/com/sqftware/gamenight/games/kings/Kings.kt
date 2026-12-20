@@ -11,6 +11,7 @@ import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Direction
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -26,6 +27,7 @@ import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
@@ -58,9 +60,10 @@ object Kings : CardGame<KingsState> {
     override val wire = 60
     override val players = 2..4
     override val options = listOf(handOption, drawIfIdle, showMoves)
+    override val inPlay = MidGame(25, deal = 1)
     override val hasHands = true
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Be the first to get rid of your cards. You start with ${rules[handOption]}. Four cards lie face up around the deck, each the start of a pile.",
         if (rules[drawIfIdle]) {
             "On your turn, make as many moves as you like, and say when you're done. If you make none, you draw a card."

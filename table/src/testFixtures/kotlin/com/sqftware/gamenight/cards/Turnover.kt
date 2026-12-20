@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.cards
 
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
@@ -10,6 +11,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.drawn
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
@@ -32,7 +34,7 @@ object Turnover : CardGame<Turnover.State> {
     override val options = emptyList<RuleOption<*>>()
     override val hasHands = true
 
-    override fun howToPlay(rules: Rules) = listOf("Turn the top card of your hand onto the pile.")
+    override fun howToPlay(rules: Rules) = paragraphs("Turn the top card of your hand onto the pile.")
 
     override fun start(players: Int, rules: Rules, seed: Long): State {
         val cards = standardDeck().shuffled(Random(seed))
@@ -54,6 +56,8 @@ object Turnover : CardGame<Turnover.State> {
 
         return if (everyone.all { state.table[hand(it)].isEmpty() }) drawn(state.players) else null
     }
+
+    override val inPlay = MidGame(2)
 
     override val stats: Stats<State> = Stats(count("Cards turned") { seat -> this.seat == seat })
 }

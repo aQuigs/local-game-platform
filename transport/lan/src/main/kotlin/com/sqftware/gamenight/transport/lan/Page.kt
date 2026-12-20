@@ -39,6 +39,8 @@ private val FILES = mapOf(
     "still.html" to ContentType.Text.Html,
     "style.css" to ContentType.Text.CSS,
     "main.js" to ContentType.Text.JavaScript,
+    "example.js" to ContentType.Text.JavaScript,
+    "lessons.js" to ContentType.Text.JavaScript,
     "keyboard.js" to ContentType.Text.JavaScript,
     "letters.js" to ContentType.Text.JavaScript,
     "line.js" to ContentType.Text.JavaScript,

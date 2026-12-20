@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -23,6 +24,7 @@ import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -119,6 +121,7 @@ object Ringer : Game<RingerState> {
     override val players = 2..6
     override val options = listOf(killing)
     override val category = GameCategory.MARBLES
+    override val inPlay = MidGame(14, deal = 3)
     override val hasHands = false
     override val wire = 127
 
@@ -126,7 +129,7 @@ object Ringer : Game<RingerState> {
     internal val fromThere = Move.Shoot(ring)
     internal val fromLine = Move.Shoot(ring, from = 0)
 
-    override fun howToPlay(rules: Rules) = listOfNotNull(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Knock the most marbles out of the ring. $TARGETS lie in an X in the middle, and everyone has a shooter of their own.",
         "First everyone lags: flick your shooter across the ring toward the far line. Whoever stops nearest the line, on either side of it, shoots first, " +
             "then the next nearest. A shooter that touches a marble or the border shoots last. Then everyone picks theirs up.",

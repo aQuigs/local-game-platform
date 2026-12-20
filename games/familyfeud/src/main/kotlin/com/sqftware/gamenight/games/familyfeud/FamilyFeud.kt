@@ -20,6 +20,7 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.drawn
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -151,6 +152,7 @@ object FamilyFeud : Stocked<FeudState> {
     override val players = 4..10
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.SHOWS
+    override val inPlay get() = recorded
     override val wire = 67
     override val hasHands = false
     override val takesTurns = false
@@ -189,7 +191,7 @@ object FamilyFeud : Stocked<FeudState> {
     /** Each a move of its own, or a second tap would answer the next one too. */
     internal fun answer(number: Int) = answer.copy(word = "Answer ${number + 1}")
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Two families guess what 100 people said in a survey. The more of them said it, the more points it's worth. The surveys are made up, and the points are our guess at what 100 Americans would say.",
         "One from each family comes to the podium. Whoever buzzes in first answers first. The top answer wins the podium, or else the higher of the two. If neither is up there, the rest of you answer in turn, one family and then the other, and the first answer that's up there wins it. The winner decides: their family plays the board, or passes it to the other.",
         "The family that plays answers one at a time, with ${TO_ANSWER.inWholeSeconds} seconds each. No helping! An answer that isn't up there is a strike.",

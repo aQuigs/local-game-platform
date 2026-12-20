@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
@@ -14,6 +15,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import kotlin.math.max
@@ -34,9 +36,10 @@ object Risk : Game<RiskState> {
     override val players = 2..6
     override val options = listOf(thirty, rising, anywhere, defense, claim, fortieth)
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(50)
     override val hasHands = true
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         if (rules[thirty]) "Conquer the world. The first to hold 30 of its 42 territories wins." else "Conquer the world. The last player with any territory wins.",
         "${if (rules[claim]) "Take turns claiming a territory until they're all taken." else "The territories are dealt out."} Then everyone places the rest of their armies on their own.",
         "Your turn starts with new armies: one for every three territories you hold, but at least three, and more for each whole continent. Tap your territories to place them.",

@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Measure
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -22,6 +23,7 @@ import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.drawn
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -106,6 +108,7 @@ object WheelOfFortune : Stocked<WheelState> {
     override val players = 2..6
     override val options = listOf(puzzlesOption)
     override val category = GameCategory.SHOWS
+    override val inPlay = MidGame(90, deal = 3)
     override val wire = 62
     override val hasHands = false
     override val isPassedAround = true
@@ -134,7 +137,7 @@ object WheelOfFortune : Stocked<WheelState> {
     /** Only what is missing from [line] is typed. */
     internal fun solve(line: String) = line.count { it == '_' }.let { Move.Write("Solve it", it, it, blanks = line) }
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Solve the puzzle on the board. You're told only what it's about and how long each word is. There are ${rules[puzzlesOption]} puzzles, each a round of its own, and then a bonus round.",
         "On your turn, spin the wheel and call a consonant. You earn what you spun for each time it's in the puzzle, and go again. If it isn't there, your turn is over.",
         "You can buy a vowel for ${VOWEL_PRICE.dollars} of what you've earned in this round. Once only vowels are left, they're free.",

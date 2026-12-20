@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -30,6 +31,7 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dealtOut
 import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -114,6 +116,7 @@ object Clue : Game<ClueState> {
     override val players = 3..6
     override val options = listOf(diceOption)
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(60, deal = 1)
     override val hasHands = true
     override val deals = true
 
@@ -142,7 +145,7 @@ object Clue : Game<ClueState> {
     /** One of the cards to pick from. */
     fun choice(card: ClueCard) = PileId("pick ${card.name}")
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "There has been a murder in the mansion. Be the first to work out who did it, in which room and with which weapon. A card for each is hidden, and the rest are dealt out.",
         "On your turn, roll ${if (rules[diceOption] == 1) "the die" else "the dice"} and tap where to go. In the hallway you move exactly as far as you rolled, but you can go into a room with steps to spare. You can't pass another player, or go back into the room you came from. From a corner room you can take the secret passage to the opposite corner instead.",
         "When you get to a room, suggest a suspect and a weapon. They are brought into that room. Then, starting on your left, the first player with any of the three cards has to show you one, and only you see which. Whatever you've seen can't be hidden.",

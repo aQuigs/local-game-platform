@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Measure
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Premove
@@ -17,6 +18,7 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import kotlin.random.Random
@@ -33,12 +35,13 @@ object Monopoly : Game<MonopolyState> {
     override val players = 2..8
     override val options = listOf(auctions, parkingPot, shortGame)
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(250)
     override val hasHands = false
     // Who builds or trades sees a chooser in place of the board, which a watcher would see them close by the board catching up
     override val isWatched = false
     override val isPassedAround = true
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         if (rules[shortGame]) "Buy property and charge rent for it. Everyone starts with $1,500 and two properties. When the first player goes bankrupt, whoever is richest wins." else "Buy property, charge rent for it, and drive everyone else bankrupt. Everyone starts with $1,500, and the last one left wins.",
         "On your turn, roll the dice and move. You collect $200 when you land on GO or pass it. After doubles you go again, but three in a row send you to jail.",
         "Land on a property nobody owns, and you can buy it. ${if (rules[auctions]) "If you don't, it goes to whoever bids the most for it, which can still be you." else "If you don't, it stays with the bank."} Land on someone else's, and you pay them rent.",

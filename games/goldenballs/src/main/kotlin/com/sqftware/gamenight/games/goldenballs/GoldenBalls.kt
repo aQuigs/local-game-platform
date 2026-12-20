@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Measure
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.ORDINALS
@@ -25,6 +26,7 @@ import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.drawn
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
@@ -112,6 +114,7 @@ object GoldenBalls : Game<GoldenState> {
     override val players = 3..6
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.SHOWS
+    override val inPlay = MidGame(25)
     override val wire = 68
     override val hasHands = true
     override val takesTurns = false
@@ -143,7 +146,7 @@ object GoldenBalls : Game<GoldenState> {
     internal fun GoldenState.choose(seat: Seat, isStealing: Boolean) =
         Move.Play(choice(seat, if (isStealing) stealsAt(seat) else 1 - stealsAt(seat)), listOf(0), plate(seat), word = if (isStealing) "Steal" else "Split")
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Every gold ball has a sum of money in it, or it's a killer. Try to still be in at the end, when the last two play for the money.",
         "Everyone gets the same number of balls. Open your front row for all to see. Only you can peek at your back row.",
         "Now say what's in your back row. You can lie! Money is a reason to keep you, and killers are a reason to get rid of you. Then tap whoever you want out. You can change your vote until everyone has voted.",

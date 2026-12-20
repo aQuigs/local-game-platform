@@ -31,6 +31,7 @@ import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
@@ -83,12 +84,13 @@ object Boggle : Game<BoggleState> {
     override val players = 1..8
     override val options = listOf(pointsOption)
     override val category = GameCategory.WORDS
+    override val inPlay get() = recorded
     override val hasHands = true
     override val takesTurns = false
     // Each writes words on a paper of their own, which every seat is shown under the same name
     override val isWatched = false
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Find as many words as you can in the tray of letters before the sand runs out, in three minutes. " +
             if (rules[pointsOption] == ONE_ROUND) "Whoever has the most points wins. You can also play alone." else "Once someone has ${rules[pointsOption]} points, whoever has the most wins. You can also play alone, and get there in as few rounds as you can.",
         "Each letter of a word must touch the one before it, side by side or corner to corner. A word can't use the same die twice, and has at least three letters.",

@@ -31,6 +31,7 @@ import com.sqftware.gamenight.table.isAnswer
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
@@ -83,10 +84,11 @@ object DoodleBluff : Stocked<DoodleState> {
     override val players = 3..8
     override val options = listOf(drawingsOption, timeOption, adultOption)
     override val category = GameCategory.WORDS
+    override val inPlay get() = recorded
     override val hasHands = true
     override val takesTurns = false
 
-    override fun howToPlay(rules: Rules) = listOfNotNull(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Everyone gets an odd title of their own and draws it, all at the same time. You have ${rules[timeOption]} seconds. Keep your screen to yourself, and don't write any words.",
         "Half of the titles are for adults only.".takeIf { rules[adultOption] },
         "Then everyone looks at one drawing at a time. Unless it's yours, make up a title for it that the others will take for the real one.",

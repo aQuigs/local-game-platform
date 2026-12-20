@@ -45,3 +45,6 @@ fun <S> Game<S>.results(state: S, players: Int, vararg moves: Pair<Seat, Move>?,
 
 /** Null where it came to nothing for anyone, which is not told. */
 fun Results.line(label: String): List<Int?>? = lines.singleOrNull { it.label == label }?.numbers
+
+/** For whoever plays at random to have some sense. */
+val movesShown: Rules = Rules.DEFAULT.with(showMoves, true)

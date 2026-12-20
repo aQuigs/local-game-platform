@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Lenses
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -23,6 +24,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.quarter
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -138,6 +140,7 @@ object Simon : Game<SimonState> {
     override val players = 1..8
     override val options = listOf(game, skill)
     override val category = GameCategory.BOARD
+    override val inPlay get() = recorded
     override val hasHands = false
     override val wire = 136
 
@@ -151,24 +154,24 @@ object Simon : Game<SimonState> {
 
     private val Rules.mode get() = Mode.entries[this[game]]
 
-    override fun howToPlay(rules: Rules): List<String> {
+    override fun howToPlay(rules: Rules): List<Lesson> {
         val toWin = rules[skill]
         val missed = "Press a wrong lens, or take more than ${TO_PRESS.inWholeSeconds} seconds over one, and Simon razzes you"
 
         return when (rules.mode) {
-            Mode.SAYS -> listOf(
+            Mode.SAYS -> paragraphs(
                 "Simon Says: press START, and Simon plays a signal: a lens lights up with a tone of its own. Press it back. Then Simon plays it again and adds one, and you repeat both, and so on. It speeds up after the 5th, 9th and 13th signal.",
                 "With more players, you take turns, each repeating one sequence.",
                 "$missed. Whoever is razzed loses, and everyone else wins.",
                 "At skill level ${skill.said(toWin)}, repeat $toWin signals and Simon salutes you: everyone wins.",
             )
-            Mode.ADDS -> listOf(
+            Mode.ADDS -> paragraphs(
                 "Player Adds: press START, and Simon plays one signal: a lens lights up with a tone of its own. That's the only one it plays.",
                 "Press it back, then add a signal of your own on any lens. The next player repeats both and adds one, and so on around the table, each from memory.",
                 "$missed: you're out, and the next player presses START for a new sequence.",
                 "The last player left wins. Repeat all $LONGEST signals, and Simon salutes everyone still in.",
             )
-            Mode.COLORS -> listOf(
+            Mode.COLORS -> paragraphs(
                 "Choose Your Color, for up to 4 players: each has lenses of their own, the ones nearest them. One each for 3 or 4 players, though with 3 the fourth is left out, two each for 2, and all four alone.",
                 "Press START, and Simon plays a signal. Its owner presses it back. Then Simon plays it again and adds one, and each signal is pressed back by its owner, in order.",
                 "Press yours out of turn and Simon razzes you: that lens is out. If nobody presses the next within ${TO_PRESS.inWholeSeconds} seconds, its lens is out. Then Simon starts a new sequence by itself with the lenses left.",

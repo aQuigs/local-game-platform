@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Climb
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Measure
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -24,6 +25,7 @@ import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.fewest
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -56,6 +58,7 @@ object PriceIsRight : Stocked<PriceState> {
     override val players = 2..8
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.SHOWS
+    override val inPlay = MidGame(10)
     override val wire = 69
     override val hasHands = false
     override val isPassedAround = true
@@ -66,7 +69,7 @@ object PriceIsRight : Stocked<PriceState> {
     /** How often each player comes on stage. */
     private fun turns(players: Int) = (ROUNDS + players - 1) / players
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Know what things cost, and win them. Whoever has won the most by the end wins the game, with every prize counted at its price. Those are what things typically cost in US stores, so they're about right, not exact.",
         "Each round starts with a prize that everyone bids on in turn, in whole dollars. The closest bid wins it, but a bid over the price can't win. So if you're last, bidding a dollar more than somebody else can be clever. An exact bid wins ${ContestantsRow.EXACT.dollars} more.",
         "The winner comes on stage to play one of these games. Everyone comes on stage equally often, so if the winner has had their turns, the next closest goes. The rest of you are the audience: shout!",

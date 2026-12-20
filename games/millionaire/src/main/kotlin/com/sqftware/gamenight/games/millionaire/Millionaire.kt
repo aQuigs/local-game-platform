@@ -22,6 +22,7 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.drawn
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -125,6 +126,7 @@ object Millionaire : Stocked<MillionaireState> {
     override val players = 2..8
     override val options = listOf(timedOption)
     override val category = GameCategory.SHOWS
+    override val inPlay get() = recorded
     override val wire = 66
     override val hasHands = true
     override val takesTurns = false
@@ -153,7 +155,7 @@ object Millionaire : Stocked<MillionaireState> {
     internal fun final(at: Int) = Move.Play(answer(at), listOf(0), seat, word = "Final answer")
     internal fun use(lifeline: Lifeline) = Move.Play(pile(lifeline), listOf(0), seat, word = lifeline.word)
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Everyone answers the same ${sums.size} questions at the same time, each for their own money. Every question is harder than the last and worth more, from ${sums.first().dollars} to ${sums.last().dollars}.",
         "Tap an answer, and make it final. Nobody sees it until everyone still in has answered. If you're right, you go on. If you're wrong, you're out with nothing, " +
             "but with ${safe.joinToString(" or ") { sums[it - 1].dollars }} once you've got that far. You can also walk away with what you have, instead of answering." +

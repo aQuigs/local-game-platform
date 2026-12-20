@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.darktower
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rounds
@@ -15,6 +16,7 @@ import com.sqftware.gamenight.table.TowerPicture
 import com.sqftware.gamenight.table.TowerTune
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import kotlin.random.Random
@@ -40,12 +42,13 @@ object DarkTower : Game<DarkTowerState> {
     override val players = 1..4
     override val options = listOf(level, pegasus, isFast)
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(50)
     override val hasHands = true
     // The tower is turned to face whoever's turn it is, as one phone is handed to them
     override val isPeeked = false
     override val wire = 123
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         if (rules[level] == SHORT) "You're home with all three keys, and a Scout, a Healer, a Beast and a Sword. Be the first to solve the Riddle of the Keys and defeat the 16 Brigands in the Dark Tower."
         else "Travel through the three foreign kingdoms, to your right, and find a key in each: Brass, then Silver, then Gold. Then be the first to get home, solve the Riddle of the Keys and defeat the Brigands in the Dark Tower, ${garrisons[rules[level]]?.run { "$first to $last" } ?: "17 to 64"} of them.",
         "On your turn, step to a space that touches yours, or stay, and press the key that names it." +

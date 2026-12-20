@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -38,6 +39,7 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.sum
@@ -94,6 +96,7 @@ object HandsAndFeet : CardGame<HandsAndFeetState> {
     override val wire = 60
     override val players = 2..6
     override val options = listOf(partnersOption, showMoves)
+    override val inPlay = MidGame(90, deal = 3)
     override val hasHands = true
 
     private const val GRABBED = 22
@@ -129,7 +132,7 @@ object HandsAndFeet : CardGame<HandsAndFeetState> {
 
     fun place(number: Int) = PileId("meld$number")
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Score the most points over four rounds. Each round you get two stacks of 11 cards: your hand, which you play first, and then your foot.",
         if (rules[partnersOption]) "With 4 or 6 players, partners sit across from each other and share their books. With 2, 3 or 5, everyone plays alone." else "Everyone plays alone.",
         "To start a round, everyone grabs about 22 cards off the draw pile. Grab exactly 22 and your team scores $EXACT.",

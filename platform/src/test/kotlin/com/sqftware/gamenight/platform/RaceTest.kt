@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Match
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.RuleOption
@@ -12,6 +13,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.then
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -53,7 +55,7 @@ class RaceTest {
         override val category = GameCategory.CARDS
         override val hasHands = false
 
-        override fun howToPlay(rules: Rules) = listOf("Buzz first.")
+        override fun howToPlay(rules: Rules) = paragraphs("Buzz first.")
 
         override fun start(players: Int, rules: Rules, seed: Long) = State()
 
@@ -66,6 +68,8 @@ class RaceTest {
         override fun view(state: State, seat: Seat) = showing(state.order.map { it.index })
 
         override fun outcome(state: State): Outcome? = null
+
+        override val inPlay = MidGame(1)
 
         override val stats = Stats.none<State>()
 
@@ -92,7 +96,7 @@ class RaceTest {
         override val hasHands = false
         override val movesStandAlone = true
 
-        override fun howToPlay(rules: Rules) = listOf("Take them all.")
+        override fun howToPlay(rules: Rules) = paragraphs("Take them all.")
 
         override fun start(players: Int, rules: Rules, seed: Long) = emptyList<Int>()
 
@@ -101,6 +105,8 @@ class RaceTest {
         override fun view(state: List<Int>, seat: Seat) = Buzz.showing(state)
 
         override fun outcome(state: List<Int>): Outcome? = null
+
+        override val inPlay = MidGame(1)
 
         override val stats = Stats.none<List<Int>>()
     }

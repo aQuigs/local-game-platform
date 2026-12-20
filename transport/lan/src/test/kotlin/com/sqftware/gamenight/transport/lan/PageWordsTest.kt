@@ -6,10 +6,13 @@ import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Illustration
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.Scene
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.elementDescriptors
@@ -24,10 +27,12 @@ class PageWordsTest {
 
     private fun textOf(file: String) = checkNotNull(javaClass.getResource("/browser/$file")).readText()
 
-    private fun assertNamed(file: String, names: List<String>, written: (String) -> String) {
-        val text = textOf(file)
+    private fun assertNamed(file: String, names: List<String>, written: (String) -> String) = assertNamed(listOf(file), names, written)
 
-        assertEquals("not in $file", emptyList<String>(), names.filter { written(it) !in text })
+    private fun assertNamed(files: List<String>, names: List<String>, written: (String) -> String) {
+        val text = files.joinToString("\n") { textOf(it) }
+
+        assertEquals("not in $files", emptyList<String>(), names.filter { written(it) !in text })
     }
 
     @Test
@@ -35,7 +40,11 @@ class PageWordsTest {
 
     @OptIn(ExperimentalSerializationApi::class)
     @Test
-    fun everyPartOfAnExampleAndItsSteps() = assertNamed("replay.js", (Example.serializer().descriptor.elementNames + ExampleStep.serializer().descriptor.elementNames).distinct()) { ".$it" }
+    fun everyPartOfAnExampleAndItsSteps() = assertNamed(listOf("draw.js", "example.js", "replay.js"), (Example.serializer().descriptor.elementNames + ExampleStep.serializer().descriptor.elementNames).distinct()) { ".$it" }
+
+    @OptIn(ExperimentalSerializationApi::class)
+    @Test
+    fun everyPartOfALesson() = assertNamed("lessons.js", listOf(Lesson.serializer(), Illustration.serializer(), Scene.serializer()).flatMap { it.descriptor.elementNames }) { it }
 
     @Test
     fun everyKindOfPiece() = assertNamed("pieces.js", PieceKind.entries.map { it.name }) { " $it: {" }

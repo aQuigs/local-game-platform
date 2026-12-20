@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Panel
@@ -28,6 +29,7 @@ import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
@@ -63,6 +65,7 @@ object Perfection : Game<PerfectionState> {
     override val players = 1..6
     override val options = listOf(showMoves)
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(25)
     // Each has a tray that only they see, or they could copy one another
     override val hasHands = true
     override val takesTurns = false
@@ -79,7 +82,7 @@ object Perfection : Game<PerfectionState> {
 
     internal fun fit(shape: Shape, into: Shape = shape) = Move.Play(spot(shape), listOf(0), hole(into))
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Fit all ${Shape.entries.size} shapes into their holes before time runs out... or POP! goes Perfection.",
         "Everyone has the same tray and races at once. When you're all ready, the timer starts.",
         "Tap a shape and then its hole, or drag it there. Each shape fits only one hole.",

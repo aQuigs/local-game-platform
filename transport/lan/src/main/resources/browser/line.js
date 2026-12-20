@@ -1,4 +1,5 @@
 import { ahead } from './atonce.js';
+import { tablesOf } from './example.js';
 import { moveTo } from './move.js';
 import { covers } from './offer.js';
 import { invite, seat } from './opened.js';
@@ -211,7 +212,7 @@ export class Line {
         } else if (message.type === 'parted') {
             this.#part(message.why);
         } else if (message.type === 'exampleFor' && message.asked === this.#example.asked) {
-            this.#example.dealt = message.example;
+            this.#example.dealt = message.example && { ...message.example, tables: tablesOf(message.example) };
             this.#onChange();
         }
     }

@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -25,6 +26,7 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
@@ -50,10 +52,11 @@ object Whist : CardGame<WhistState> {
     override val name = "Knockout Whist"
     override val players = 2..5
     override val options = listOf(cardsOption, winnerNames)
+    override val inPlay = MidGame(50)
     override val hasHands = true
     override val isSortedBySuit = true
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Don't get knocked out. Take at least one trick in every hand, or you're out of the game.",
         "The first hand is ${rules[cardsOption]} cards each. Every hand after that is one card shorter, down to a single card.",
         "Each trick, everyone plays one card. Play the suit that was led if you have it, or any card if you don't. " +

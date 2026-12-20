@@ -11,6 +11,8 @@ import com.sqftware.gamenight.table.Count
 import com.sqftware.gamenight.table.Chosen
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Group
+import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -25,6 +27,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -115,6 +118,7 @@ object Fs : DeckGame<FsState, Piece> {
     override val name = "FS"
     override val players = 2..5
     override val options = listOf(properties, setOption, fishingScores, hiding, buriedCards)
+    override val inPlay = MidGame(50)
     override val hasHands = true
     override val takesTurns = false
     // The seat to act is told what it drew or is asked in place of the table's word, so a watcher's word would go blank once the others move on
@@ -135,11 +139,11 @@ object Fs : DeckGame<FsState, Piece> {
     private val goFish = Move.Say("Go fish")
     private val keep = Move.Say("Keep")
 
-    override fun howToPlay(rules: Rules): List<String> {
+    override fun howToPlay(rules: Rules): List<Lesson> {
         val pack = rules.pack
         val group = pack.group
 
-        return listOfNotNull(
+        return paragraphs(
             "It's Go Fish, but you can lie. Score the most points by collecting sets: a set is ${pack.set}, and each card in it is a point. " +
                 "At any time on your turn, even just after you go fish, you can lay a set down: pick its cards, then tap Lay down or your laid pile.",
             when (rules[buriedCards]) {

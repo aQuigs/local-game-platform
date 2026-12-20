@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -30,6 +31,7 @@ import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.sum
@@ -66,6 +68,7 @@ object Triominoes : Game<TriominoesState> {
     override val players = 2..4
     override val options = listOf(targetOption, extendOption, showMoves)
     override val category = GameCategory.TILES
+    override val inPlay = MidGame(25, deal = 3)
     override val hasHands = true
     override val deals = true
 
@@ -81,7 +84,7 @@ object Triominoes : Game<TriominoesState> {
     /** The table is at least this far across and down from [START], to either side. */
     private val REACH = Place(4, 2)
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Score points by laying three-sided tiles. " + if (rules[targetOption] == ONE_ROUND) "Whoever has the most after one round wins." else "Once someone has ${rules[targetOption]}, that round is the last, and whoever has the most wins.",
         "Whoever has the highest triple, like 5-5-5, starts with it and scores $OPENING extra. Starting with 0-0-0 scores $OPENING_ZEROS. With no triples, the highest tile starts.",
         "On your turn, lay a tile against one on the table. The numbers have to match at every corner that touches. You score the three numbers on your tile.",

@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.MahjongSuit
 import com.sqftware.gamenight.table.MahjongTile
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -33,6 +34,7 @@ import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
@@ -116,6 +118,7 @@ object Mahjong : Game<MahjongState> {
     override val players = 4..4
     override val options = listOf(leastOption, roundsOption, flowersOption, staysOption)
     override val category = GameCategory.TILES
+    override val inPlay = MidGame(90)
     override val hasHands = true
     override val deals = true
     override val takesTurns = false
@@ -129,7 +132,7 @@ object Mahjong : Game<MahjongState> {
 
     private val everyone = seats(players.last)
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Be the first to collect four sets and a pair. A set is a chow, three in a row of one suit, or a pung, three of a kind, or a kong, four of a kind.",
         "Build the wall, and take $DEALT tiles each. On your turn, draw a tile from the wall and discard one, which you can drag to the middle of the table.",
         "When someone discards a tile you need, call it: Pung or Kong if it makes one, whoever's turn it is, or Chow if you're next. Lay the set face up, and discard. Mahjong, to win, goes before a pung, and a pung before a chow.",

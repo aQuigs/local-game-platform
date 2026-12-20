@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PieceKind
@@ -23,6 +24,7 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.glide
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -65,13 +67,14 @@ object ChutesAndLadders : Game<ChutesAndLaddersState> {
     override val players = 2..4
     override val options = listOf(exact)
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(50, deal = 1)
     override val hasHands = false
     override val hasChoices = false
 
     // Its pawns glide along ladders and chutes
     override val wire = 130
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Be the first to reach square 100, at the top left.",
         "Spin on your turn, and your pawn goes that many squares. It starts beside square 1 and follows the numbers, right along one row and left along the next.",
         "Stop at the bottom of a ladder, and you climb to its top. Stop at the top of a chute, and you slide all the way down. If you only pass one, or stop at its other end, nothing happens.",

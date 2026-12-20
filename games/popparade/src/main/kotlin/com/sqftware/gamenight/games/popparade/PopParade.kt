@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PieceKind
@@ -28,6 +29,7 @@ import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.listed
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.quarter
 import com.sqftware.gamenight.table.seats
@@ -73,10 +75,11 @@ object PopParade : Game<PopParadeState> {
     override val players = 2..4
     override val options = listOf(pegs, isExact, onesStartOthers)
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(200, deal = 2)
     override val hasHands = false
     override val wire = 105
 
-    override fun howToPlay(rules: Rules) = listOfNotNull(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Be the first to get all ${if (rules[pegs] == 4) "four" else "three"} of your pegs from Home, once around the road and into your Finish.",
         "Press the bubble on your turn to pop the die, then move one of your pegs that many holes clockwise. If you can move, you have to. If you can't, your turn is over.",
         "Only a 6 gets a peg out of Home, onto your Start. Whatever you do with a 6, you pop again.",

@@ -140,7 +140,7 @@
     <string name="table_told">What happened</string>
     <string name="how_to_play">How to play</string>
     <string name="notebook">Notebook</string>
-    <string name="how_to_play_example">The table just after the deal</string>
+    <string name="how_to_play_example">The table in the middle of a game</string>
     <string name="how_to_play_watch">Watch an example</string>
     <string name="example_play">Play</string>
     <string name="example_pause">Pause</string>
@@ -290,7 +290,7 @@
     <string name="parted_under_way">A game is under way at %1$s.</string>
     <string name="parted_under_way_advice">You can join once %1$s is back in the lobby. If you were in this game, ask %1$s for your own link back to it.</string>
     <string name="parted_other_version">This phone and %1$s\'s have different versions of Game Night.</string>
-    <string name="parted_other_version_advice">Update Game Night on both phones.</string>
+    <string name="parted_other_version_advice">Update Game Night on both phones. This one has version %1$s.</string>
     <string name="parted_ended">%1$s closed the table.</string>
     <string name="parted_lost">Lost the connection to %1$s.</string>
     <string name="parted_lost_advice">Check that this phone is still on the same Wi-Fi as %1$s\'s, or on its hotspot, then rejoin.</string>
