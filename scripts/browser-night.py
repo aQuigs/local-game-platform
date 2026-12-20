@@ -379,9 +379,14 @@ def scripted(browser):
             page.wait_for_timeout(500)
             (line,) = lines
 
-            line.send(json.dumps(seated | {"match": None, "away": [], "ballot": [{"game": "Kings in the Corner", "votes": [0, 1, 2, 3, 4]}, {"game": "War"}, {"game": "Golf", "votes": [0, 2]}, {"game": "Yahtzee", "medium": "DIE"}]}))
+            line.send(json.dumps(seated | {"match": None, "away": [], "ballot": [{"game": "Kings in the Corner", "votes": [0, 1, 2, 3, 4]}, {"game": "War"}, {"game": "Speed", "fewest": 2, "most": 2}, {"game": "Golf", "votes": [0, 2], "fewest": 3}, {"game": "Yahtzee", "medium": "DIE"}]}))
             expect(page.get_by_role("checkbox", name="Kings")).to_be_checked()
+            expect(page.get_by_role("button", name="5", exact=True)).to_have_attribute("aria-pressed", "true")
+            expect(page.get_by_role("checkbox", name="Speed")).to_have_count(0)
             shot(page, f"vote-{size}")
+            page.get_by_role("button", name="2", exact=True).click()
+            expect(page.get_by_role("checkbox", name="Speed")).to_be_visible()
+            shot(page, f"vote-two-{size}")
             page.get_by_role("tab", name="Dice").click()
             expect(page.get_by_role("checkbox")).to_have_text(["Yahtzee"])
             shot(page, f"vote-dice-{size}")

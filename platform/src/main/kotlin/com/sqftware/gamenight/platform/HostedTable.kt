@@ -162,8 +162,6 @@ class HostedTable(
 
     fun takeVote(games: List<Game<*>>) = room.takeVote(games)
 
-    fun filterBallot(players: Int?) = room.filterBallot(players)
-
     fun callOffVote() = room.callOffVote()
 
     fun vote(game: String, isFor: Boolean) = room.vote(game, isFor)

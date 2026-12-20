@@ -7,7 +7,6 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Takings
-import com.sqftware.gamenight.table.isFor
 import com.sqftware.gamenight.table.wordsAfter
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -45,7 +44,7 @@ private val BETWEEN_STROKES = 60.milliseconds
  * Where one device stands at a table of [players], in seat order. [away] are the seats kept for guests whose lines have
  * dropped, and [standings] how everyone has done there tonight, which may be played for a [goal]. [match] tells the game dealt from any other, and is the
  * same each time the device comes back to it. [look] is how the host likes the table to look, in words only screens know.
- * [ballot] is what can be voted for while the table votes on its next game: games for as many as the host says, if they say. [watchers] are those here without a seat, in the order they are to
+ * [ballot] is what can be voted for while the table votes on its next game: every game that every app there can show. [watchers] are those here without a seat, in the order they are to
  * be seated, and the game on the table takes [free] more. A device with no [seat] is [watching] from that place in their line. [out] are those
  * of them whom the host has sit out, who take no seat until the host says or the game changes. [links] are to the seats played on the device,
  * none between games: its own, or on the host's, every seat of a game that is [played there][com.sqftware.gamenight.table.Game.isPlayedOnTheHost].
@@ -65,7 +64,6 @@ data class Place(
     val watchers: List<String> = emptyList(),
     val free: Int = 0,
     val watching: Int? = null,
-    val ballotFor: Int? = null,
     val out: Set<String> = emptySet(),
 ) {
     val host get() = players.first()
@@ -180,9 +178,6 @@ class Room(
         }
     }
 
-    /** The number of players a host has said a vote is on games for, where null is every game. */
-    private data class Chosen(val players: Int?)
-
     /**
      * Nobody joins or moves seat while a game is [dealt]: they watch it, and keep their place in line among the [watchers] until the next deal.
      * [voting] is on these games, where there is a vote.
@@ -197,12 +192,8 @@ class Room(
         val night: Night = Night(),
         val voting: List<Game<*>>? = null,
         val watchers: List<Member> = emptyList(),
-        val chosen: Chosen? = null,
     ) {
         val names get() = members.map { it.name }
-
-        /** How many players the games voted on are for: as many as are seated, until the host has [chosen]. Null is every game. */
-        val ballotFor get() = if (chosen == null) members.size else chosen.players
 
         /** Those who watch and are here, as everyone else knows of them. */
         val inLine get() = watchers.filter { it.here }
@@ -227,9 +218,9 @@ class Room(
 
         val guide get() = game.guide(played)
 
-        /** Only games for as many as [ballotFor] says, if it says, and that every app here can show, or a vote could turn someone away. */
-        val ballot get() = voting?.filter { game -> game.isFor(ballotFor) && members.all { it.canShow(game) } }?.map { candidate ->
-            Candidate(candidate.name, members.indices.filter { candidate.name in members[it].votes }.map(::Seat).toSet(), candidate.category.medium)
+        /** Only games that every app here can show, or a vote could turn someone away. */
+        val ballot get() = voting?.filter { game -> members.all { it.canShow(game) } }?.map { candidate ->
+            Candidate(candidate.name, members.indices.filter { candidate.name in members[it].votes }.map(::Seat).toSet(), candidate.category.medium, candidate.players.first, candidate.players.last)
         }
 
         fun seatOf(line: Line) = members.indexOfFirst { it.line === line }
@@ -302,7 +293,7 @@ class Room(
     val place: Flow<Place> = seating.map { now ->
         Place(
             now.game.name, now.names, Seat(0), now.dealt?.match?.links?.let { if (now.game.isPlayedOnTheHost) it else it.take(1) }.orEmpty(), now.away, now.guide, now.tonight.standings, now.dealt?.live?.kept?.id, now.look, now.ballot, now.night.goal,
-            now.inLine.map { it.name }, now.free, ballotFor = now.ballotFor.takeIf { now.voting != null }, out = now.out,
+            now.inLine.map { it.name }, now.free, out = now.out,
         )
     }.distinctUntilChanged()
 
@@ -452,14 +443,8 @@ class Room(
         copy(members = members.filter { it.canShow(game) }, watchers = if (game == this.game) showing else showing.map { it.backIn() })
     }.withoutVotes().copy(game = game).fitted().settled()
 
-    /**
-     * Puts any game away and has everyone vote on which of [games] to play next, of those for as many as are seated until [filterBallot] says
-     * otherwise. Those who sat out vote too, and are back in.
-     */
-    fun takeVote(games: List<Game<*>>) = seating.update { it.gathered().copy(voting = games, chosen = null).settled() }
-
-    /** Has the vote be on games for so many [players], or on every game where that is null. */
-    fun filterBallot(players: Int?) = seating.update { it.copy(chosen = Chosen(players)) }
+    /** Puts any game away and has everyone vote on which of [games] to play next. Those who sat out vote too, and are back in. */
+    fun takeVote(games: List<Game<*>>) = seating.update { it.gathered().copy(voting = games).settled() }
 
     /** Goes back to the lobby, and those the game has no seat for to the front of the line. The votes are kept, should the vote be taken again before the next deal. */
     fun callOffVote() = seating.update { it.copy(voting = null).fitted() }
