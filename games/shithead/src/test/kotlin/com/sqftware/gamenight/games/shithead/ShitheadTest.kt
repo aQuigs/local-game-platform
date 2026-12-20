@@ -366,7 +366,7 @@ class ShitheadTest {
     @Test
     fun theCardsOnTheTableStayInTheirPlacesAsOthersArePlayed() {
         val faceUp = game(seat(faceUp = "6D 9S 6H", blind = "KC QC JC"), seat("3C")).playing(a, "9S")
-        val blind = game(seat(blind = "KC QC JC"), seat("3C")).turningBlind(a, 0).copy(turn = a).turningBlind(a, 0)
+        val blind = game(seat(blind = "KC QC JC"), seat("3C")).turningBlind(a, 0).copy(turn = a).turningBlind(a, 0).taking(a)
 
         assertEquals(listOf(0, 2), faceUp.places(Shithead.faceUp(a)))
         assertEquals(listOf(0, 1, 2), faceUp.places(Shithead.blind(a)))
@@ -398,14 +398,22 @@ class ShitheadTest {
     }
 
     @Test
-    fun aBlindCardThatDoesNotGoOnThePileIsTakenWithThePileIntoTheHand() {
-        val turned = game(seat(blind = "KC 4D"), seat("3C"), pile = "5S 9H").turningBlind(a, 1)
+    fun aBlindCardThatDoesNotGoOnThePileLiesThereUntilItsSeatTakesThemAll() {
+        for (blind in listOf("4D KC", "4D")) {
+            val turned = game(seat(blind = blind), seat("3C"), pile = "5S 9H").turningBlind(a, 0)
 
-        turned.assertPile("5S 9H 4D", Shithead.hand(a))
-        turned.assertPile("KC", Shithead.blind(a))
-        turned.assertPile("", Shithead.pile)
-        assertEquals(b, turned.turn)
-        assertEquals(Notice("turns over 4♦ and takes the pile", a), Shithead.notice(turned, a))
+            turned.assertPile("5S 9H 4D", Shithead.pile)
+            assertEquals(Notice("turns over 4♦ and has to take the pile", a), Shithead.notice(turned, a))
+            assertEquals(listOf(listOf(take(a)), emptyList()), listOf(a, b).map { Shithead.legalMoves(turned, it) })
+            assertNull(Shithead.outcome(turned))
+
+            val took = turned.taking(a)
+
+            took.assertPile("5S 9H 4D", Shithead.hand(a))
+            took.assertPile("", Shithead.pile)
+            assertEquals(b, took.turn)
+            assertEquals(listOf(Move.Play(Shithead.hand(b), listOf(0), Shithead.pile, most = 1)), Shithead.legalMoves(took, b))
+        }
     }
 
     @Test
@@ -636,7 +644,7 @@ class ShitheadTest {
         assertEquals(Notice("is skipped by 8♣", b), Shithead.notice(turnedOver, a))
         for (again in listOf(played, turnedOver)) {
             assertEquals(a, again.turn)
-            again.turningBlind(a, 0).assertPile("8C 4D", Shithead.hand(a))
+            again.turningBlind(a, 0).taking(a).assertPile("8C 4D", Shithead.hand(a))
         }
     }
 

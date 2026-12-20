@@ -53,7 +53,14 @@ class FsTest {
     private fun FsState.saying(seat: Seat, word: String) = making(seat, Move.Say(word))
 
     /** [what] is the ask, the answer or the draw. */
-    private fun FsState.calling(seat: Seat, what: String) = saying(seat, "FS on the $what")
+    private fun FsState.calls(seat: Seat, what: String) = saying(seat, "FS on the $what")
+
+    /** As it is once everyone has given and drawn what they are to by it, too. */
+    private fun FsState.calling(seat: Seat, what: String) = generateSequence(calls(seat, what)) { it.settled() }.last()
+
+    private fun FsState.settled() = settling?.dues?.first()?.let { making(it.seat, Fs.legalMoves(this, it.seat).first()) }
+
+    private fun FsState.allWords() = seats(players).associateWith { words(it) }.filterValues { it.isNotEmpty() }
 
     private fun askOf(other: Seat) = Move.Take(Fs.hand(other), Fs.hand(a))
 
@@ -179,6 +186,31 @@ class FsTest {
         nothing.assertPile("7C KC", Fs.hand(a))
         nothing.assertPile("QC JC 5C 4C", Fs.hand(c))
         nothing.assertTurn(b)
+    }
+
+    @Test
+    fun whatACallTakesIsGivenAndThenWhatItPaysIsDrawnEachByItsPlayer() {
+        val caught = three().asking(b, "7s").giving(b, "7D").calls(a, "answer")
+        caught.assertPile("7H 9C", Fs.hand(b))
+        assertEquals(mapOf(b to listOf("Give a 7")), caught.allWords())
+        assertEquals(mapOf(a to listOf("Draw 1 card")), checkNotNull(caught.settled()).allWords())
+
+        val wrong = three().asking(b, "7s").giving(b, "7D 7H").calls(a, "answer")
+        wrong.assertPile("9C", Fs.hand(b))
+        assertEquals(mapOf(a to listOf("Give two 7s")), wrong.allWords())
+        assertEquals(mapOf(b to listOf("Draw 2 cards")), checkNotNull(wrong.settled()).allWords())
+
+        val denied = fishedForKings(deck = "2C KD").saying(a, "I didn't").calls(c, "draw")
+        assertEquals(mapOf(a to listOf("Give a king")), denied.allWords())
+    }
+
+    @Test
+    fun aDrawThatACallPaysComesBeforeTheAskIsAnswered() {
+        val called = fishedForKings(deck = "2C 3C KD").saying(a, "I drew a king").asking(b, "7s").calls(c, "draw")
+
+        assertEquals(mapOf(a to listOf("Draw 2 cards")), called.allWords())
+        assertEquals(List(3) { Notice("told the truth and draws two", a) }, seats(3).map { Fs.notice(called, it) })
+        assertEquals(Notice("asks you for 7s", a), Fs.notice(checkNotNull(called.settled()), b))
     }
 
     @Test
@@ -561,9 +593,10 @@ class FsTest {
     @Test
     fun everyKindOfLieIsToldAsItsTellersAndEachCallAsItsCallers() {
         fun say(seat: Seat, word: String) = seat to Move.Say(word)
+        fun draw(seat: Seat, cards: String = "2 cards") = seat to Move.Say("Draw $cards", at = listOf(Fs.deck))
 
         // b is wrong to doubt the ask, and caught keeping back its 7
-        val answers = Fs.results(game("7C", "7D"), players = 2, say(a, "7s"), say(b, "FS on the ask"), say(b, "Go fish"), say(a, "FS on the answer"))
+        val answers = Fs.results(game("7C", "7D"), players = 2, say(a, "7s"), say(b, "FS on the ask"), draw(a), say(b, "Go fish"), say(a, "FS on the answer"), say(b, "Give a 7"), draw(a, "1 card"))
 
         assertEquals(listOf(0, 1), answers.line("Lies told"))
         assertEquals(listOf(0, 1), answers.line("Times caught"))
@@ -574,7 +607,7 @@ class FsTest {
         val drew = say(a, "I drew ${Rank.KING.counted(1)}")
         val give = a to Move.Play(Fs.hand(a), listOf(0), Fs.hand(b), word = "Give")
         val start = game("7C", "7D", deck = "2C 3C 4C 5C")
-        val draws = Fs.results(start, players = 2, say(a, "kings"), say(b, "Go fish"), say(a, "Go fish"), drew, say(b, "FS on the draw"), say(b, "7s"), give, say(b, "Keep"), say(b, "5s"), give, say(b, "Keep"))
+        val draws = Fs.results(start, players = 2, say(a, "kings"), say(b, "Go fish"), say(a, "Go fish"), drew, say(b, "FS on the draw"), draw(b), say(b, "7s"), give, say(b, "Keep"), say(b, "5s"), give, say(b, "Keep"))
 
         assertEquals(listOf(2, 1), draws.line("Lies told"))
         assertEquals(listOf(1, 0), draws.line("Times caught"))
