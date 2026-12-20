@@ -502,6 +502,8 @@ data class TableView(
     val closely: PilePlace.Cell? = null,
     val silence: String = "",
 ) {
+    internal val sortedPiles by lazy { SortedPiles(piles) }
+
     /** The pile that is all there is to see beside the board, if one is. */
     val looming: PileView? get() = piles.firstOrNull { it.place == PilePlace.Looming }
 
