@@ -1,8 +1,10 @@
 package com.sqftware.gamenight.games.catan
 
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.play
 
 // What the tests of Seafarers' scenarios set up alike
@@ -13,7 +15,12 @@ internal val other = Seat(1)
 internal fun start(voyage: Scenario = Scenario.NEW_SHORES, players: Int = 3, seed: Long = 1, isVaried: Boolean = false) =
     Seafarers.start(players, Rules.DEFAULT.with(Seafarers.scenario, voyage.number).with(Seafarers.varied, isVaried), seed)
 
+internal fun CatanState.moves(seat: Seat = turn) = Seafarers.legalMoves(this, seat)
+
 internal fun CatanState.plays(move: Move, seat: Seat = turn) = Seafarers.play(this, seat, move)
+
+/** By a second tap of the same place, as the first only aims there. */
+internal fun CatanState.places(piece: Build, to: PileId) = build(piece, to).let { plays(it).plays(it) }
 
 internal fun CatanState.with(vararg buildings: Pair<Corner, Seat>) = copy(buildings = this.buildings + buildings.associate { (corner, seat) -> corner to Building(seat) })
 

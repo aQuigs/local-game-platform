@@ -8,7 +8,6 @@ import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.endTurn
-import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.settled
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -24,8 +23,6 @@ class SeafarersRulesTest {
     /** The map of New Shores for 3 players with nothing on it, and the first to move, holding nothing, after the roll. */
     private val open = start().copy(phase = Phase.Playing, hasRolled = true)
     private val hexes = open.island.terrain.keys.toList()
-
-    private fun CatanState.moves(seat: Seat = turn) = Seafarers.legalMoves(this, seat)
 
     private fun sail(from: Side, to: Side) = Move.Play(Piles.ship(from), listOf(0), Piles.ship(to))
 
@@ -130,6 +127,29 @@ class SeafarersRulesTest {
             // Whose small islands stay as they are in the book, with some
             assertTrue(told, voyage == Scenario.WONDERS || red.none { island.terrain[it] == Terrain.GOLD })
             assertTrue(told, voyage != Scenario.ISLANDS || seldom.none { island.terrain[it] in setOf(Terrain.FOREST, Terrain.PASTURE) })
+        }
+    }
+
+    @Test
+    fun aRandomMapLeavesSomeSmallIslandsAsTheyAreAndSomeNumbersOffSomePlaces() {
+        val spared = mapOf(
+            (Scenario.TRIBE to 3) to listOf(18, 27, 35), (Scenario.TRIBE to 6) to listOf(26, 36, 47), (Scenario.CLOTH to 3) to emptyList(), (Scenario.CLOTH to 6) to emptyList(),
+            (Scenario.WONDERS to 3) to listOf(18, 26), (Scenario.WONDERS to 6) to listOf(24, 35),
+        )
+
+        for ((table, places) in spared) for (seed in 1L..20L) {
+            val (voyage, players) = table
+            val book = start(voyage, players).island
+            val island = start(voyage, players, seed, isVaried = true).island
+            val hexes = island.terrain.keys.toList()
+            val good = if (voyage == Scenario.TRIBE) setOf(5, 6, 8, 9) else setOf(6, 8)
+            fun Island.abroad() = (book.land - book.start).map { terrain[it] to numbers[it] }
+
+            assertEquals(book.deserts, island.deserts)
+            assertEquals(book.abroad(), island.abroad())
+            assertEquals(book.numbers.values.sorted(), island.numbers.values.sorted())
+            assertEquals(book.numbers[book.robber], island.numbers[island.robber])
+            assertTrue("$voyage with $players, seed $seed", places.none { island.numbers[hexes[it]] in good })
         }
     }
 

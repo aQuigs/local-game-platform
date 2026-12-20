@@ -47,6 +47,7 @@ internal fun Catan.lessons(rules: Rules): List<Lesson> = listOf(
 /** Likewise across the sea. */
 internal fun Seafarers.lessons(rules: Rules): List<Lesson> {
     val voyage = scenario(rules)
+    val hasPirate = voyage.waters(players.first).hasPirate
 
     return listOf(
         aim("Settle Catan and the islands around it, by road and by ship.", voyage),
@@ -61,7 +62,7 @@ internal fun Seafarers.lessons(rules: Rules): List<Lesson> {
             title = "Ships",
             shows = crossing,
         ),
-        if (voyage.hasPirate) {
+        if (hasPirate) {
             Lesson(
                 "$SEVEN Then the roller moves the robber or the pirate. $ROBBER The pirate goes to another part of the sea and takes one from someone with a ship beside it. No ship is built or moved beside the pirate." +
                     friendliness(rules, "Neither ever goes"),
@@ -70,7 +71,7 @@ internal fun Seafarers.lessons(rules: Rules): List<Lesson> {
         } else {
             Lesson("$SEVEN Then the roller moves the robber. $ROBBER There is no pirate.${friendliness(rules)}", title = "The robber")
         },
-        Lesson("$DEVELOPMENT A knight moves the robber${if (voyage.hasPirate) " or the pirate" else ""}, and Road Building builds roads or ships. Victory point cards stay hidden and count at once.", title = "Development cards"),
+        Lesson("$DEVELOPMENT A knight moves the robber${if (hasPirate) " or the pirate" else ""}, and Road Building builds roads or ships. Victory point cards stay hidden and count at once.", title = "Development cards"),
         if (Print.LONGEST_ROAD in voyage.awards) {
             Lesson("The first with a route of 5 or more roads and ships in a row gets the Longest Road, $LARGEST", title = AWARDS)
         } else {
@@ -218,10 +219,16 @@ private val CatanState.finding: Scene get() {
     val (way, home) = island.seaways.firstNotNullOf { side ->
         side.ends.firstOrNull { it.hexes.any(island.land::contains) && side.other(it).hexes.count(island.fog::contains) == 1 }?.let { side to it }
     }
-    val settled = copy(island = island.copy(hidden = listOf(Terrain.MOUNTAINS to 9)), buildings = mapOf(home to Building(me)))
-    val shown = (way.around.map(Piles::tile) + way.around.map(Piles::number) + Piles.corner(home) + Piles.ship(way)).toSet()
 
-    return Scene(settled.part(shown), goes = setOf(Piles.ship(way)), next = settled.withRoute(way, Build.SHIP).part(shown))
+    return copy(island = island.copy(hidden = listOf(Terrain.MOUNTAINS to 9))).arriving(way, home)
+}
+
+/** A settlement at [home] with the lands around the [way] from it, and [more], before a ship goes there and after. */
+private fun CatanState.arriving(way: Side, home: Corner, vararg more: PileId): Scene {
+    val settled = copy(buildings = mapOf(home to Building(me)))
+    val shown = (way.around.map(Piles::tile) + way.around.map(Piles::number) + Piles.corner(home) + Piles.ship(way) + more).toSet()
+
+    return Scene(settled.part(shown), goes = setOf(Piles.ship(way)), next = settled.withRoute(way, Build.SHIP).run { own.reached(this, settled) }.part(shown))
 }
 
 private val gifts: Illustration get() = Illustration(
@@ -247,12 +254,8 @@ private val weaving: Illustration get() = Illustration(
 /** A settlement a ship away from a village, before that ship goes there and after. */
 private val CatanState.weaving: Scene get() {
     val (way, village) = (own as Cloth).villages.keys.firstNotNullOf { village -> island.sidesAt(village).firstOrNull { it.other(village) in startCorners }?.let { it to village } }
-    val home = way.other(village)
-    val settled = copy(buildings = mapOf(home to Building(me)))
-    val joined = settled.withRoute(way, Build.SHIP).run { own.reached(this, settled) }
-    val shown = (way.around.map(Piles::tile) + way.around.map(Piles::number) + Piles.corner(home) + Piles.ship(way) + Piles.village(village) + Piles.cloth(village)).toSet()
 
-    return Scene(settled.part(shown), goes = setOf(Piles.ship(way)), next = joined.part(shown))
+    return arriving(way, way.other(village), Piles.village(village), Piles.cloth(village))
 }
 
 private val wonders: Illustration get() = Illustration(

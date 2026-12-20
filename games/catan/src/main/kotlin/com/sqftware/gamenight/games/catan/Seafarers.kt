@@ -28,7 +28,7 @@ object Seafarers : Settling() {
 
     override fun scenario(rules: Rules) = voyages.single { it.number == rules[scenario] }
 
-    override fun begun(state: CatanState) = state.scenario.waters(state.seats.size).begun(state)
+    override fun start(players: Int, rules: Rules, seed: Long) = scenario(rules).waters(players).begun(super.start(players, rules, seed))
 
     override fun island(players: Int, rules: Rules, random: Random) = scenario(rules).waters(players).dealt(random, isVaried = rules[varied])
 }

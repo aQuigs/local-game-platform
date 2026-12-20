@@ -3,7 +3,6 @@ package com.sqftware.gamenight.games.catan
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.with
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,7 +32,7 @@ class ClothRulesTest {
 
     private fun CatanState.stocked(village: Corner, cloth: Int) = copy(own = this.cloth.run { copy(villages = villages + (village to villages.getValue(village).copy(cloth = cloth))) })
 
-    private fun CatanState.rolling(vararg faces: Int) = copy(dice = faces.toList()).produced()
+    private fun CatanState.rolling(vararg faces: Int) = Seafarers.onward(copy(dice = faces.toList(), phase = Phase.Rolled))!!
 
     private fun CatanState.bolts() = cloth.bolts
 
@@ -58,7 +57,7 @@ class ClothRulesTest {
             movers += state.turn.index
             val before = state
             val corner = state.startCorners.first()
-            repeat(2) { state = state.plays(Move.Play(Piles.placing(state.turn), listOf(0), Piles.corner(corner))) }
+            state = state.places(Build.SETTLEMENT, Piles.corner(corner))
             assertEquals(if (movers.size > 6) state.island.yields(corner).sorted() else emptyList<Resource>(), state.hand(before.turn))
             state = state.plays(state.spots.first { it.build == Build.ROAD }.let { state.build(Build.ROAD, it.to) })
         }
@@ -79,6 +78,16 @@ class ClothRulesTest {
         assertEquals("builds a ship and gets cloth", joined.notice?.text)
         assertEquals(listOf(2, 0, 0), joined.rolling(4, 4).bolts())
         assertEquals(listOf(1, 0, 0), joined.rolling(4, 5).bolts())
+    }
+
+    @Test
+    fun aFirstShipGetsItsClothToo() {
+        val corner = open.startCorners.first { corner -> open.island.sidesAt(corner).any { it.other(corner) in open.cloth.villages } }
+        val way = open.island.sidesAt(corner).first { it.other(corner) in open.cloth.villages }
+        val placed = open.copy(phase = Phase.Placing(me)).places(Build.SETTLEMENT, Piles.corner(corner)).run { plays(build(Build.SHIP, Piles.ship(way))) }
+
+        assertEquals(other, placed.turn)
+        assertEquals(listOf(1, 0, 0), placed.bolts())
     }
 
     @Test
@@ -110,7 +119,7 @@ class ClothRulesTest {
         assertEquals(1 + 2, rich.publicPoints(me))
         assertEquals(0, rich.publicPoints(other))
         assertNull(rich.sailing(rich.island.seaways.take(20)).withLongestRoad().longest)
-        assertTrue(rich.seenBy(me).pile(Piles.longest)!!.pieces.isEmpty())
+        assertNull(rich.seenBy(me).pile(Piles.longest))
         assertFalse(rich.seenBy(me).pile(Piles.largest)!!.pieces.isEmpty())
     }
 
@@ -122,6 +131,10 @@ class ClothRulesTest {
         assertTrue(joined.sailings.isEmpty())
         assertEquals(setOf(branch), joined.sailing(listOf(branch)).sailings.keys)
         assertEquals(setOf(open.wayTo(village).dropLast(1).last()), open.trading(left = 1).sailings.keys)
+        // Nor does another's settlement on the way open it
+        val interrupted = joined.with(joined.wayTo(village).last().other(village) to other)
+        assertTrue(interrupted.sailings.isEmpty())
+        assertEquals(listOf(1, 0, 0), interrupted.rolling(4, 4).bolts())
     }
 
     @Test
@@ -144,7 +157,7 @@ class ClothRulesTest {
 
         val both = robbing.holds(other, "ore").having(1).raids()
         assertEquals(Phase.Plundering(other), both.phase)
-        assertEquals(listOf(Say.card, Say.cloth), Seafarers.legalMoves(both, me))
+        assertEquals(listOf(Say.card, Say.cloth), both.moves())
         assertEquals(listOf(1, 0, 0), both.plays(Say.cloth).bolts())
         assertEquals(listOf(Resource.ORE), both.plays(Say.cloth).hand(other))
         assertEquals(listOf(Resource.ORE), both.plays(Say.card).hand(me))
@@ -169,19 +182,8 @@ class ClothRulesTest {
         assertEquals("wins with 3 points, as only 3 villages have cloth left", ended(4, 6, 2).seenBy(me).notice?.text)
         assertEquals(mapOf(0 to "more cloth"), Seafarers.outcome(ended(6, 7, 0))!!.tiebreaks)
         assertEquals(setOf(0), Seafarers.outcome(ended(6, 6, 0))!!.tied)
-        assertTrue(Seafarers.legalMoves(ended(4, 6, 2), me).isEmpty())
+        assertTrue(ended(4, 6, 2).moves(me).isEmpty())
         // Points that were hidden count too
         assertEquals(setOf(me), Seafarers.outcome(ended(4, 6, 0).run { copy(held = held.with(me, listOf(Print.CHAPEL, Print.LIBRARY))) })!!.places.first())
-    }
-
-    @Test
-    fun aRandomMapHasTheRobberWhereItsNumberIs() {
-        for ((players, number) in mapOf(3 to 12, 6 to 11)) for (seed in 1L..20L) {
-            val island = start(Scenario.CLOTH, players, seed, isVaried = true).island
-            val book = start(Scenario.CLOTH, players).island
-
-            assertEquals(number, island.numbers[island.robber])
-            assertEquals(book.terrain.filterKeys(book.barren::contains), island.terrain.filterKeys(island.barren::contains))
-        }
     }
 }

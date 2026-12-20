@@ -46,6 +46,9 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     /** Sticking out from behind a building, which lies over it for being lower on the board. */
     fun chits(corner: Corner) = cell(at(corner) + Vector(3.0, -3.0), PIECE)
 
+    /** For a harbor to be put on the coast, around any road there. */
+    fun quay(side: Side) = cell(at(side.middle), TOKEN)
+
     /** For a point on the coast, or a card. */
     fun gift(side: Side, isCard: Boolean = false) = if (isCard) cell(at(side.middle), GIFT_WIDE, GIFT_TALL) else cell(at(side.middle), PIECE)
 
@@ -87,8 +90,8 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
         private const val GIFT_WIDE = 15
         private const val GIFT_TALL = 21
 
-        /** For [island], or for one with the cards of so many wonders over it. */
-        fun of(island: Island, cards: Int): Frame = if (cards > 0) UNDER_CARDS.getValue(island.widest) else FRAMES.getValue(island.widest)
+        /** For [island], or where it [hasCards] with the cards of the wonders over it. */
+        fun of(island: Island, hasCards: Boolean): Frame = (if (hasCards) UNDER_CARDS else FRAMES).getValue(island.widest)
     }
 }
 

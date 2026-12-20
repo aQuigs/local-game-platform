@@ -77,29 +77,22 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
         roll != null -> roll
         buy in moves -> buy
         sails.isNotEmpty() && random.nextInt(20) == 0 -> sails.random(random)
-        routes.isNotEmpty() && (phase !is Phase.Playing || (settlementCorners(seat).isEmpty() || (abroad(seat) + sights(seat)).isNotEmpty()) && random.nextInt(2) == 0) -> toward(routes, seat, random)
+        routes.isNotEmpty() && (phase !is Phase.Playing || (settlementCorners(seat).isEmpty() || abroad(seat).isNotEmpty()) && random.nextInt(2) == 0) -> toward(routes, seat, random)
         seat == turn && phase == Phase.Playing -> trading(seat, moves, random)
         else -> moves.random(random)
     }
 }
 
-/** Where [seat] could settle in an area it has yet to. */
+/** Where [seat] could settle in an area it has yet to, or come to by ship where nobody settles. */
 private fun CatanState.abroad(seat: Seat): List<Corner> {
     val areas = island.areas.filter { area -> buildings.none { (at, building) -> building.seat == seat && at.hexes.any(area::contains) } }
 
     return if (areas.isEmpty()) emptyList() else freeCorners.filter { corner -> areas.any { area -> corner.hexes.any(area::contains) } }
 }
 
-/** Where a scenario has something for a ship of [seat]'s that comes there. */
-private fun CatanState.sights(seat: Seat): Collection<Corner> = when (own) {
-    is Tribe -> (own.chits + own.cards.keys).flatMap { it.ends }
-    is Cloth -> own.villages.filterValues { it.cloth > 0 }.keys - own.landings(this, seat)
-    is Wonders, Plain -> emptyList()
-}
-
-/** The ship that ends nearest a corner abroad that [seat] could settle or has something for it, or the road or ship nearest any, or now and then one at random. */
+/** The ship that ends nearest a corner abroad for [seat], or the road or ship nearest any, or now and then one at random. */
 private fun CatanState.toward(routes: List<Move.Play>, seat: Seat, random: Random): Move {
-    val abroad = abroad(seat) + sights(seat)
+    val abroad = abroad(seat)
     val goals = abroad.ifEmpty { freeCorners }
     val ships = island.seaways.associateBy(Piles::ship)
     val sides = island.sides.associateBy(Piles::side) + ships
@@ -111,7 +104,7 @@ private fun CatanState.toward(routes: List<Move.Play>, seat: Seat, random: Rando
 /** Toward what it means to build next: with the bank where it has enough to spare, or with the others now and then, and otherwise it ends its turn. */
 private fun CatanState.trading(seat: Seat, moves: List<Move>, random: Random): Move {
     val target = when {
-        random.nextInt(3) == 0 && left(seat, Build.SHIP) > 0 && (abroad(seat) + sights(seat)).isNotEmpty() -> Build.SHIP
+        random.nextInt(3) == 0 && left(seat, Build.SHIP) > 0 && abroad(seat).isNotEmpty() -> Build.SHIP
         built(seat, isCity = false).isNotEmpty() && left(seat, Build.CITY) > 0 -> Build.CITY
         settlementCorners(seat).isNotEmpty() && left(seat, Build.SETTLEMENT) > 0 -> Build.SETTLEMENT
         deck.isNotEmpty() -> Build.DEVELOPMENT

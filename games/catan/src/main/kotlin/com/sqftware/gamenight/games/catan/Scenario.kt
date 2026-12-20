@@ -238,7 +238,7 @@ enum class Scenario(
     ),
     CLOTH(
         6, "Cloth for Catan", winning = 14,
-        about = "The villages on the small islands, where nobody settles, trade cloth, and 2 cloth are worth a point. You get one as your ships first join a building of yours to a village, and one each time its number is rolled. " +
+        about = "The villages on the small islands, where nobody settles and the robber never goes, trade cloth, and 2 cloth are worth a point. You get one as your ships first join a building of yours to a village, and one each time its number is rolled. " +
             "The ships on the way there stay. The pirate moves only for someone who trades with a village, and takes a card or a cloth. Once only 3 villages have any cloth, whoever has the most points wins.",
         builds = AT_SEA, settlements = 3, awards = listOf(Print.LARGEST_ARMY),
         random = "The small islands are the book's. The lands and numbers of the two large ones are at random, never a 6 or an 8 beside another.",
@@ -329,13 +329,13 @@ enum class Scenario(
     /** What of that lies on the sides of the hexes. */
     val routes: List<Build> = listOf(Build.ROAD, Build.SHIP).filter(builds::contains)
 
-    val hasPirate get() = this != CATAN && this != WONDERS
-
     fun waters(players: Int): Waters = charts()[minOf(players, 5) - 3]
 }
 
 /** Where a scenario is played, by so many players. */
 interface Waters {
+    val hasPirate: Boolean get() = true
+
     /** With its harbors at random, or where it [isVaried] all of it. */
     fun dealt(random: Random, isVaried: Boolean): Island
 
@@ -392,10 +392,14 @@ class Chart(
     private val away = foreign.mapTo(mutableSetOf(), hexes::get)
     private val poor = barred.first.map(hexes::get)
 
-    /** Each by a hex and which of its sides it is, or of its corners. */
-    internal fun sides(each: String): List<Side> = each.split(' ').map { it.split(':').map(String::toInt) }.map { (hex, side) -> hexes[hex].sides[side] }
+    override val hasPirate get() = pirate != null
 
-    internal fun corners(each: String): List<Corner> = each.split(' ').map { it.split(':').map(String::toInt) }.map { (hex, corner) -> hexes[hex].corners[corner] }
+    /** Each by a hex and which of its sides it is, or of its corners. */
+    internal fun sides(each: String) = at(each, Hex::sides)
+
+    internal fun corners(each: String) = at(each, Hex::corners)
+
+    private fun <T> at(each: String, parts: (Hex) -> List<T>): List<T> = each.split(' ').map { it.split(':').map(String::toInt) }.map { (hex, part) -> parts(hexes[hex])[part] }
 
     override fun begun(state: CatanState) = begins(state)
 

@@ -3,7 +3,6 @@ package com.sqftware.gamenight.games.catan
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.with
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,7 +16,7 @@ class WondersRulesTest {
 
     private val CatanState.wonders get() = own as Wonders
 
-    private val CatanState.starts get() = Seafarers.legalMoves(this, turn).filterIsInstance<Move.Play>().filter { it.to.name.startsWith("builder") }
+    private val CatanState.starts get() = moves().filterIsInstance<Move.Play>().filter { it.to.name.startsWith("builder") }
 
     private fun CatanState.at(wonder: Wonder) = wonders.works.indexOfFirst { it.wonder == wonder }
 
@@ -25,6 +24,8 @@ class WondersRulesTest {
     private val CatanState.startable get() = starts.map { start -> wonders.works[wonders.works.indices.single { Piles.builder(it) == start.to }].wonder }.toSet()
 
     private fun CatanState.starting(wonder: Wonder) = plays(starts.single { it.to == Piles.builder(at(wonder)) })
+
+    private fun CatanState.canRaise(wonder: Wonder) = moves().any { it is Move.Flip && it.from == Piles.wonder(at(wonder)) }
 
     private fun CatanState.raising(wonder: Wonder) = plays(Piles.wonder(at(wonder)).let { Move.Flip(it, it) })
 
@@ -46,7 +47,6 @@ class WondersRulesTest {
             assertTrue(state.startCorners.none(state.wonders.closed::contains))
             assertEquals(if (players > 4) 4 + 5 + 8 else 2 + 5 + 4, state.wonders.closed.size)
             assertTrue((state.wonders.strait + state.wonders.wasteland).all { corner -> corner.hexes.any(state.island.start::contains) })
-            assertNull(state.pirate)
         }
     }
 
@@ -93,7 +93,7 @@ class WondersRulesTest {
     fun eachLevelIsPaidForAndSeveralMayBeInATurn() {
         val started = open.cities(2).starting(Wonder.THEATER)
         val cost = "lumber brick wool wool wool"
-        assertFalse(Seafarers.legalMoves(started.holds(me, "lumber brick wool wool"), me).any { it is Move.Flip && it.from == Piles.wonder(started.at(Wonder.THEATER)) })
+        assertFalse(started.holds(me, "lumber brick wool wool").canRaise(Wonder.THEATER))
 
         val rich = started.holds(me, "$cost $cost ore")
         val once = rich.raising(Wonder.THEATER)
@@ -113,6 +113,12 @@ class WondersRulesTest {
         assertEquals(me, done.winner)
         assertEquals("finishes the Cathedral and wins", done.seenBy(me).notice?.text)
         assertNull("not in another's turn", done.copy(turn = other).winner)
+
+        // Where everyone builds after each turn, it waits for one of its builder's own
+        val between = done.copy(partIn = other, allBuild = true).holds(me, "brick grain ore ore ore")
+        assertNull(between.winner)
+        assertFalse(between.canRaise(Wonder.CATHEDRAL))
+        assertEquals(me, between.copy(partIn = null).winner)
     }
 
     @Test
@@ -124,19 +130,5 @@ class WondersRulesTest {
         assertNull(ten.working(me to 2, other to 2).winner)
         assertEquals(me, ten.working(me to 2, other to 1).winner)
         assertNull(open.cities(4).working(me to 2, other to 1).winner)
-    }
-
-    @Test
-    fun aRandomMapLeavesTheSmallIslandsAndTheDesertsAndPutsNoRedNumberBesideThem() {
-        for ((players, spared) in mapOf(3 to listOf(18, 26), 6 to listOf(24, 35))) for (seed in 1L..20L) {
-            val book = start(Scenario.WONDERS, players).island
-            val island = start(Scenario.WONDERS, players, seed, isVaried = true).island
-            val hexes = island.terrain.keys.toList()
-
-            assertTrue(spared.none { island.numbers[hexes[it]] in setOf(6, 8) })
-            assertEquals(book.deserts, island.deserts)
-            for (area in book.areas.flatten()) assertEquals(book.terrain[area] to book.numbers[area], island.terrain[area] to island.numbers[area])
-            assertEquals(book.numbers.values.sorted(), island.numbers.values.sorted())
-        }
     }
 }

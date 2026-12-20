@@ -20,7 +20,7 @@ data class Tribe(val chits: Set<Side>, val cards: Map<Side, Print>, val taken: L
 
         return when {
             side in chits -> state.copy(own = copy(chits = chits - side, taken = taken.with(seat, taken[seat.index] + 1))).telling("gets a point")
-            side in cards -> state.copy(own = copy(cards = cards - side), held = state.held.with(seat, state.heldBy(seat) + cards.getValue(side)), bought = state.bought + 1).telling("gets a development card")
+            side in cards -> state.copy(own = copy(cards = cards - side)).drawing(cards.getValue(side)).telling("gets a development card")
             side in island.harbors && side.hexes.any(island.barren::contains) ->
                 state.copy(island = island.copy(harbors = island.harbors - side), own = copy(kept = kept.with(seat, kept[seat.index] + island.harbors[side]))).telling("gets a harbor")
             else -> state

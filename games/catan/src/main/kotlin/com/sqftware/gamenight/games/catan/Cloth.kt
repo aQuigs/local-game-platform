@@ -4,7 +4,9 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Tiebreaker
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.placedByHighest
+import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 
 /** The number on which a village pays, and how much [cloth] it has left. */
@@ -19,17 +21,15 @@ data class Cloth(val villages: Map<Corner, Village>, val supply: Int, val bolts:
 
     /** A village that the mover's ships have come to gives it a cloth at once. */
     override fun reached(state: CatanState, before: CatanState): CatanState {
-        val traded = (landings(state, state.turn) - landings(before, state.turn)).fold(this) { cloth, village -> cloth.paying(village, listOf(state.turn)) }
+        val mover = before.turn
+        val traded = (landings(state, mover) - landings(before, mover)).fold(this) { cloth, village -> cloth.paying(village, listOf(mover)) }
 
         return if (traded == this) state else state.copy(own = traded).telling("gets cloth")
     }
 
-    override fun rolled(state: CatanState): CatanState {
-        val landings = state.fromRoller.associateWith { landings(state, it) }
-        val paying = villages.filterValues { it.number == state.dice.sum() }.keys
-
-        return state.copy(own = paying.fold(this) { cloth, village -> cloth.paying(village, landings.filterValues { village in it }.keys.toList()) })
-    }
+    override fun rolled(state: CatanState) = state.copy(
+        own = villages.filterValues { it.number == state.dice.sum() }.keys.fold(this) { cloth, village -> cloth.paying(village, state.fromRoller.filter { village in landings(state, it) }) },
+    )
 
     /** With a cloth for each of [those] from the [village], and from the supply for any more than it has, or for none once it has none. */
     private fun paying(village: Corner, those: List<Seat>): Cloth {
@@ -40,28 +40,25 @@ data class Cloth(val villages: Map<Corner, Village>, val supply: Int, val bolts:
         return copy(villages = villages + (village to Village(number, maxOf(left, 0))), supply = supply + minOf(left, 0), bolts = bolts.mapIndexed { at, it -> if (Seat(at) in paid) it + 1 else it })
     }
 
-    /** With one of [from]'s for [to]. */
-    fun stolen(from: Seat, to: Seat) = copy(bolts = bolts.with(from, bolts[from.index] - 1).with(to, bolts[to.index] + 1))
-
     override fun landings(state: CatanState, seat: Seat): Set<Corner> = state.sailedFrom(seat) intersect villages.keys
 
     override fun freesPirate(state: CatanState) = landings(state, state.turn).isNotEmpty()
 
-    override fun ended(state: CatanState): Ending? {
-        val left = villages.values.count { it.cloth > 0 }
-        val most = Tiebreaker("more cloth") { bolts[it.index] }
+    override fun loot(state: CatanState, victim: Seat) = if (bolts[victim.index] == 0) null else Say.cloth.then {
+        val taken = bolts.with(victim, bolts[victim.index] - 1).with(state.turn, bolts[state.turn.index] + 1)
 
-        if (left > FEWEST) return null
-
-        val outcome = placedByHighest(state.seats.size, most, score = state::points)
-        val word = outcome.places.first().singleOrNull()?.let { Notice("${won(state, it)}, as only $left villages have cloth left", it) }
-
-        return Ending(outcome, word ?: outcome.lastWord())
+        state.copy(own = copy(bolts = taken), phase = Phase.Playing, notice = Notice("takes a cloth from ${victim.named}", state.turn))
     }
 
-    private companion object {
-        /** So few villages with any cloth end the game. */
-        const val FEWEST = 3
+    /** Once so few villages have any cloth. */
+    override fun ended(state: CatanState): Ending? {
+        val left = villages.values.count { it.cloth > 0 }
+        if (left > 3) return null
+
+        val outcome = placedByHighest(state.seats.size, Tiebreaker("more cloth") { bolts[it.index] }, score = state::points)
+        val word = outcome.places.first().singleOrNull()?.let { Notice("wins with ${state.points(it)} points, as only $left villages have cloth left", it) }
+
+        return Ending(outcome, word ?: outcome.lastWord())
     }
 }
 

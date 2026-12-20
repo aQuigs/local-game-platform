@@ -26,37 +26,36 @@ private fun CatanState.sidesOf(seat: Seat, build: Build) = Laid(seat, build).let
 internal fun CatanState.openSailings(): Map<Side, List<Side>> {
     if (phase != Phase.Playing || !hasRolled || onlyBuilds || hasSailed) return emptyMap()
 
-    val landings = own.landings(this, turn)
-    fun isEnd(corner: Corner) = isOwn(corner) || corner in landings
-    val passages by lazy { passages(::isEnd) }
+    val ends = buildings.keys.filterTo(mutableSetOf(), ::isOwn) + own.landings(this, turn)
+    val passages by lazy { passages(ends) }
 
-    return sidesOf(turn, Build.SHIP).filter { it !in launched && pirate !in it.hexes && isLoose(it, ::isEnd) { passages } }
+    return sidesOf(turn, Build.SHIP).filter { it !in launched && pirate !in it.hexes && isLoose(it, ends) { passages } }
         .associateWith { copy(routes = routes - it).openSides(turn, Build.SHIP) - it }.filterValues { it.isNotEmpty() }
 }
 
 internal fun CatanState.isOwn(corner: Corner) = buildings[corner]?.seat == turn
 
-/** Every corner that the ships of [seat] lead to from its buildings, but not past another seat's. */
+/** Every corner that the ships of [seat] lead to from its buildings, whoever has built on the way since, which opens no route once it is closed. */
 internal fun CatanState.sailedFrom(seat: Seat): Set<Corner> {
     val ships = sidesOf(seat, Build.SHIP)
-    fun next(corner: Corner) = if (isBlocked(corner, seat)) emptyList() else island.sidesAt(corner).filter(ships::contains).map { it.other(corner) }
+    fun next(corner: Corner) = island.sidesAt(corner).filter(ships::contains).map { it.other(corner) }
 
     return buildings.filterValues { it.seat == seat }.keys.flatMapTo(mutableSetOf()) { it.reached(::next) }
 }
 
 /**
  * Whether a ship of the mover's may be moved: from the open end of a route, where nothing else of its own is beside it, or from one that comes around to
- * where it began. There any will do, or with one [end][isEnd] of a route on it, as a building of its own is, either of the two beside that. None may that is
+ * where it began. There any will do, or with one of the [ends] of a route on it, as a building of its own is, either of the two beside that. None may that is
  * part of a route from one end to another. All its [passages] take a while to find, and are seldom needed.
  */
-private fun CatanState.isLoose(ship: Side, isEnd: (Corner) -> Boolean, passages: () -> List<Passage>): Boolean {
-    fun hasMore(end: Corner) = isEnd(end) || island.sidesAt(end).any { it != ship && routes[it]?.seat == turn }
+private fun CatanState.isLoose(ship: Side, ends: Set<Corner>, passages: () -> List<Passage>): Boolean {
+    fun hasMore(end: Corner) = end in ends || island.sidesAt(end).any { it != ship && routes[it]?.seat == turn }
 
     if (ship.ends.any { !hasMore(it) }) return true
 
     val through = passages().filter { ship in it.sides }
 
-    return through.none { !it.isRound && isEnd(it.corners.first()) } && through.any { it.isRound && (ship.ends.any(isEnd) || it.corners.none(isEnd)) }
+    return through.none { !it.isRound && it.corners.first() in ends } && through.any { it.isRound && (ship.ends.any(ends::contains) || it.corners.none(ends::contains)) }
 }
 
 /** Ships in a row, through these [corners] in order. */
@@ -65,13 +64,13 @@ private class Passage(val sides: List<Side>, val corners: List<Corner>) {
     val isRound get() = corners.first() == corners.last()
 }
 
-/** Every way along the mover's ships, whoever has built on them, from anywhere to the next [end][isEnd] of a route, or around to where it began. */
-private fun CatanState.passages(isEnd: (Corner) -> Boolean): List<Passage> {
+/** Every way along the mover's ships, whoever has built on them, from anywhere to the next of the [ends] of a route, or around to where it began. */
+private fun CatanState.passages(ends: Set<Corner>): List<Passage> {
     val own = sidesOf(turn, Build.SHIP)
 
     fun from(sides: List<Side>, corners: List<Corner>): List<Passage> {
         val at = corners.last()
-        val hasCome = sides.isNotEmpty() && (at == corners.first() || isEnd(at))
+        val hasCome = sides.isNotEmpty() && (at == corners.first() || at in ends)
 
         return if (hasCome) {
             listOf(Passage(sides, corners))

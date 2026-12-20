@@ -47,10 +47,10 @@ sealed interface Phase {
 
     data object Robbing : Phase
 
-    /** The robber or the pirate stands by several [victims], of whom its mover takes a card from one, or in some scenarios [orCloth]. */
-    data class Stealing(val victims: Set<Seat>, val orCloth: Boolean = false) : Phase
+    /** The robber, or the pirate if it [isPirate], stands by several [victims], of whom its mover takes something from one. */
+    data class Stealing(val victims: Set<Seat>, val isPirate: Boolean = false) : Phase
 
-    /** The mover takes a card or a cloth from the [victim], who has both. */
+    /** The mover takes a card from the [victim] or what else the pirate may, of which they have both. */
     data class Plundering(val victim: Seat) : Phase
 
     /** A card of progress lies played until all that it gives is taken. */
@@ -137,6 +137,9 @@ data class CatanState(
     internal val spots: List<Spot> by lazy { openSpots() }
     internal val sailings: Map<Side, List<Side>> by lazy { openSailings() }
 
+    /** How the game has ended, once it has. */
+    val ending: Ending? by lazy { winner?.let { Ending(wonBy(setOf(it), seats.size)!!, Notice(own.won(this, it)!!, it)) } ?: own.ended(this) }
+
     val seats get() = seats(hands.size)
 
     val box get() = Box.of(hands.size)
@@ -176,22 +179,19 @@ data class CatanState(
     fun points(seat: Seat) = publicPoints(seat) + heldBy(seat).count { it in POINT_CARDS }
 
     /** Whoever has what it takes to win on their own turn, which a seat that came to it on another's has once its own comes, and of two who share a turn, the one who rolled. */
-    val winner: Seat? get() = if (onlyBuilds) null else listOf(roller, turn).firstOrNull { own.hasWon(this, it) }
-
-    /** How the game has ended, once it has. */
-    val ending: Ending? get() = winner?.let { Ending(wonBy(setOf(it), seats.size)!!, Notice(own.won(this, it), it)) } ?: own.ended(this)
+    val winner: Seat? get() = if (onlyBuilds) null else listOf(roller, turn).firstOrNull { own.won(this, it) != null }
 
     val isOver get() = ending != null
 
     /** Everyone from whoever's turn it is on. */
-    val fromRoller get() = listOf(roller) + seats.inTurnAfter(roller)
+    val fromRoller get() = listOf(roller) + (seats - roller).inTurnAfter(roller)
 
     /** Its settlements, or its cities, by where they stand. */
     fun built(seat: Seat, isCity: Boolean) = buildings.filterValues { it.seat == seat && it.isCity == isCity }
 
     /** How many of [build] [seat] has yet to put on the board, of 15 roads, 15 ships, 5 settlements and 4 cities, or can still buy. */
     fun left(seat: Seat, build: Build) = when (build) {
-        Build.ROAD, Build.SHIP -> 15 - routes.values.count(Laid(seat, build)::equals) - if (build == Build.SHIP) own.ships(seat) else 0
+        Build.ROAD, Build.SHIP -> 15 - routes.values.count(Laid(seat, build)::equals) - own.used(seat, build)
         Build.SETTLEMENT -> 5 - built(seat, isCity = false).size
         Build.CITY -> 4 - built(seat, isCity = true).size
         Build.DEVELOPMENT -> deck.size
@@ -208,6 +208,9 @@ data class CatanState(
     fun telling(more: String) = copy(notice = notice?.run { copy(text = "$text and $more") })
 
     fun paid(cost: List<Resource>) = holding(turn, hand(turn).without(cost))
+
+    /** With a development [card] more for the mover, as one it has just bought. */
+    fun drawing(card: Print) = copy(held = held.with(turn, heldBy(turn) + card), bought = bought + 1)
 
     /** The seat whose turn is next, which wins at once if it has the points, or before that any that has a part in this one. */
     fun turnOver(): CatanState {
@@ -236,5 +239,5 @@ data class CatanState(
     val startCorners: List<Corner> get() = freeCorners.filter { corner -> corner !in own.closed && corner.hexes.any { it in island.start } }
 
     /** Where [seat] may build a settlement after that: on one of its roads, or where one of its ships lands. */
-    fun settlementCorners(seat: Seat) = freeCorners.filter { corner -> corner.hexes.any(island.open::contains) && island.sidesAt(corner).any { routes[it]?.seat == seat } }
+    fun settlementCorners(seat: Seat) = freeCorners.filter { corner -> island.sidesAt(corner).any { routes[it]?.seat == seat } && corner.hexes.any(island.open::contains) }
 }

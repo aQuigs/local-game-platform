@@ -29,15 +29,13 @@ data class Work(val wonder: Wonder, val builder: Seat? = null, val levels: Int =
 data class Wonders(val works: List<Work>, val strait: Set<Corner>, val wasteland: Set<Corner>, override val closed: Set<Corner>) : Own {
     fun of(seat: Seat) = works.firstOrNull { it.builder == seat }
 
-    override fun ships(seat: Seat) = if (of(seat) == null) 0 else 1
+    override fun used(seat: Seat, build: Build) = if (build == Build.SHIP && of(seat) != null) 1 else 0
 
-    override fun hasWon(state: CatanState, seat: Seat): Boolean {
-        val work = of(seat) ?: return false
+    override fun won(state: CatanState, seat: Seat): String? {
+        val work = of(seat) ?: return null
 
-        return work.isFinished || state.points(seat) >= state.scenario.winning && works.all { it == work || it.levels < work.levels }
+        return if (work.isFinished) "finishes the ${work.wonder.title} and wins" else super.won(state, seat)?.takeIf { works.all { it == work || it.levels < work.levels } }
     }
-
-    override fun won(state: CatanState, seat: Seat) = of(seat)?.takeIf { it.isFinished }?.let { "finishes the ${it.wonder.title} and wins" } ?: super.won(state, seat)
 
     /** A ship goes onto the card of a wonder nobody builds, to start it, and a touch of its own card pays for the next level. */
     override fun choices(state: CatanState): List<Choice<CatanState>> = with(state) {
@@ -46,8 +44,8 @@ data class Wonders(val works: List<Work>, val strait: Set<Corner>, val wasteland
         works.mapIndexedNotNull { at, work ->
             when {
                 own == null && work.builder == null && left(turn, Build.SHIP) > 0 && canStart(work.wonder) ->
-                    Move.Play(Piles.supply(turn), listOf(scenario.builds.indexOf(Build.SHIP)), Piles.builder(at)).then { working(at, work.copy(builder = turn), "starts the ${work.wonder.title}") }
-                work == own && affords(work.wonder.cost) ->
+                    supplied(Build.SHIP, Piles.builder(at)).then { working(at, work.copy(builder = turn), "starts the ${work.wonder.title}") }
+                work == own && !work.isFinished && affords(work.wonder.cost) ->
                     Move.Flip(Piles.wonder(at), Piles.wonder(at)).then { withdrawn().paid(work.wonder.cost).working(at, work.copy(levels = work.levels + 1), "builds level ${work.levels + 1} of the ${work.wonder.title}") }
                 else -> null
             }

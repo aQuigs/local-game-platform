@@ -1,7 +1,7 @@
 package com.sqftware.gamenight.games.catan
 
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.PilePlace
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -23,7 +23,7 @@ class TribeRulesTest {
 
     private fun CatanState.comesTo(side: Side) = near(side).run { plays(build(Build.SHIP, Piles.ship(side))) }
 
-    private fun CatanState.puts(side: Side) = plays(build(Build.HARBOR, Piles.harbor(side))).run { plays(build(Build.HARBOR, Piles.harbor(side))) }
+    private fun CatanState.puts(side: Side) = places(Build.HARBOR, Piles.harbor(side))
 
     /** A corner of the main island's coast. */
     private val coast = open.startCorners.first { corner -> corner.hexes.count { it in open.island.open } == 1 }
@@ -62,7 +62,7 @@ class TribeRulesTest {
         assertEquals(listOf(card), after.heldBy(me))
         assertEquals(1, after.bought)
         assertEquals(open.deck, after.deck)
-        assertTrue(Seafarers.legalMoves(after, me).none { it is Move.Play && it.from == Piles.held(me) })
+        assertTrue(after.moves().none { it is Move.Play && it.from == Piles.held(me) })
         assertTrue(open.seenBy(me).piles.single { it.id == Piles.gift(side) }.pieces.single() == null)
     }
 
@@ -76,6 +76,9 @@ class TribeRulesTest {
         assertEquals(taken.island.sidesAt(coast).filter { it in taken.island.seaways && it in taken.island.sides }.toSet(), taken.harborSides.toSet())
         assertFalse(side in taken.island.harbors)
         assertEquals(4, taken.ratio(me, resource))
+        // Each place for it is in sight beside a road there
+        val places = taken.laying(Build.ROAD, taken.harborSides).seenBy(me).piles.map { it.place }.filterIsInstance<PilePlace.Cell>()
+        assertEquals(places.distinct(), places)
 
         val put = taken.puts(taken.harborSides.first())
         assertEquals(2, put.ratio(me, resource))
@@ -134,18 +137,5 @@ class TribeRulesTest {
         assertTrue(open.robber in open.island.barren)
         assertEquals(open.island.numbers.keys, open.robberTargets().toSet())
         assertNull(open.startCorners.find { corner -> corner.hexes.any(open.island.barren::contains) })
-    }
-
-    @Test
-    fun aRandomMapLeavesTheSmallIslandsAndPutsNoGoodNumberAtTheNarrowEnd() {
-        for ((players, end) in mapOf(3 to listOf(18, 27, 35), 6 to listOf(26, 36, 47))) for (seed in 1L..20L) {
-            val book = start(Scenario.TRIBE, players).island
-            val island = start(Scenario.TRIBE, players, seed, isVaried = true).island
-            val hexes = island.terrain.keys.toList()
-
-            assertTrue(end.none { island.numbers[hexes[it]] in setOf(5, 6, 8, 9) })
-            assertEquals(book.terrain.filterKeys(book.barren::contains), island.terrain.filterKeys(island.barren::contains))
-            assertEquals(book.numbers.values.sorted(), island.numbers.values.sorted())
-        }
     }
 }

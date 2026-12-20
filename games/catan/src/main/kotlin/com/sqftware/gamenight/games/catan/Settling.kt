@@ -41,9 +41,6 @@ abstract class Settling : Game<CatanState> {
 
     protected abstract fun island(players: Int, rules: Rules, random: Random): Island
 
-    /** With what only its scenario lays out before play. */
-    protected open fun begun(state: CatanState): CatanState = state
-
     /** The color of each seat. */
     protected open fun colors(players: Int, rules: Rules, random: Random): List<Color> = COLORS.takeLast(players)
 
@@ -69,7 +66,7 @@ abstract class Settling : Game<CatanState> {
             pirate = island.pirate,
             hands = List(players) { emptyList() },
             deck = box.developments.shuffled(random),
-        ).let { begun(it) }
+        )
     }
 
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = state.choices(seat)
@@ -93,7 +90,7 @@ abstract class Settling : Game<CatanState> {
         when {
             isOver -> null
             phase is Phase.Opening && phase.rolling.isEmpty() -> openingDecided(phase)
-            phase == Phase.Rolled -> produced()
+            phase == Phase.Rolled -> own.rolled(this).produced()
             phase is Phase.Discarding && phase.owed.isEmpty() -> copy(setOut = setOut.map { emptyList() }).robbing()
             else -> null
         }
