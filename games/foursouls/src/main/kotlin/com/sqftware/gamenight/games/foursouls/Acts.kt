@@ -63,62 +63,70 @@ private suspend fun Doing.places(areTheGames: Boolean) {
 
 /** Puts one that has gone off on the stack, aimed, unless its player would rather not or it has nothing to be aimed at. */
 private suspend fun Doing.puts(due: Cause) {
-    val ability = checkNotNull(due.part).ability
+    val part = checkNotNull(due.part)
     val scope = Scope(table, due)
-    val by = ability.by(scope)
-    val targets = ability.aim?.let(scope::targets)
-    if (targets?.isEmpty() == true) return
+    val by = part.ability.by(scope)
+    val aim = part.ability.aim
+    val may = part.ability.may?.let { "${part.card.name}: you may $it" }
+    if (aim != null && scope.targets(aim).isEmpty()) return
 
-    val aim = when {
-        ability.may != null -> {
-            val yes = targets ?: listOf(Target.OfWord(ability.may.replaceFirstChar(Char::uppercase)))
-            val answer = ask(Question(by, "${due.part.card.name}: you may ${ability.may}", yes + Doing.NO, silence = Doing.NO.takeIf { by != table.active }))
-
-            if (answer == Doing.NO) return
-            answer.takeIf { targets != null }
-        }
-
-        targets != null -> ask(Question(by, "${due.part.card.name}: ${ability.aim.asks.replaceFirstChar(Char::lowercase)}", targets))
+    val answer = when {
+        aim != null && may != null -> asksAim(aim, by, "$may. ", or = Doing.NO, from = scope)
+        aim != null -> asksAim(aim, by, "${part.card.name}: ", from = scope)
+        may != null -> ask(Question(by, may, listOf(Target.OfWord(checkNotNull(part.ability.may).replaceFirstChar(Char::uppercase)), Doing.NO), silence = Doing.NO.takeIf { by != table.active }))
         else -> null
     }
 
-    table = table.pushed { Waiting.WentOff(it, due.copy(me = by, aim = aim)) }
+    if (answer != Doing.NO) table = table.pushed { Waiting.WentOff(it, due.copy(me = by, aim = answer.takeIf { aim != null })) }
 }
 
 private suspend fun Doing.plays(card: Copy) {
-    val ability = picked(card.card, table.playable(me, card.card))
-    val aim = ability?.let { aimed(card.card, it) }
+    val part = picked(card.card, table.playable(me, card.card))
+    val aim = part?.let { aimed(it) }
 
     table = table.with(me) { copy(hand = hand - card) }
     table = if (table.lootPlaysLeft(me) > 0) table.with(me) { copy(played = played + 1) } else table.with(character(me).number) { copy(isUsed = true) }
 
     val (thing, placed) = table.placed(card, Spot.Between)
-    val cause = Cause(me, thing.number, ability?.let { Part(card.card, it.number) }, aim, fixed(ability, aim, thing.number))
+    val cause = Cause(me, thing.number, part, aim, fixed(part?.ability, aim, thing.number), copy = card)
     table = placed.pushed { Waiting.Loot(it, thing.number, cause) }.let { it.happens(Event.PlayedLoot(me, it.stack.last().number)) }
 }
 
 private suspend fun Doing.uses(thing: Thing) {
-    val ability = checkNotNull(picked(thing.card, table.usable(me, thing)))
-    val aim = aimed(thing.card, ability)
+    val part = checkNotNull(picked(thing.card, table.usable(me, thing)))
+    val aim = aimed(part)
 
-    if (ability.how == How.TAPPED) table = table.with(thing.number) { copy(isUsed = true) }
-    ability.price?.let { price -> price.pay(this) }
+    if (part.ability.how == How.TAPPED) table = table.with(thing.number) { copy(isUsed = true) }
+    part.ability.price?.let { price -> price.pay(this) }
 
-    table = table.pushed { Waiting.Use(it, Cause(me, thing.number, Part(thing.card, ability.number), aim, fixed(ability, aim, thing.number))) }.happens(Event.Used(me, thing.number))
+    table = table.pushed { Waiting.Use(it, Cause(me, thing.number, part, aim, fixed(part.ability, aim, thing.number), copy = thing.copy)) }.happens(Event.Used(me, thing.number))
 }
 
-/** The one of the [abilities] of a [card] its player picks, by its word, or null where it only becomes an item. */
-private suspend fun Doing.picked(card: Card, abilities: List<Ability>): Ability? {
-    if (abilities.size < 2) return abilities.firstOrNull()
-    val word = ask(Question(me, "${card.name}: which one?", abilities.map { Target.OfWord(checkNotNull(it.word) { "${card.id} has uses without a word" }) }, canGoBack = true))
+/** The one of [parts] that the player of [card] picks, by its word, after the name of its card where that is another, or null where it only becomes an item. */
+private suspend fun Doing.picked(card: Card, parts: List<Part>): Part? {
+    if (parts.size < 2) return parts.firstOrNull()
+    val words = parts.associateBy { part -> Target.OfWord(listOfNotNull(part.card.name.takeIf { part.card != card }, part.ability.word).joinToString(": ")) }
 
-    return abilities.first { Target.OfWord(checkNotNull(it.word)) == word }
+    return words.getValue(ask(Question(me, "${card.name}: which one?", words.keys.toList(), canGoBack = true)) as Target.OfWord)
 }
 
-private suspend fun Doing.aimed(card: Card, ability: Ability): Target? =
-    ability.aim?.let { ask(Question(me, "${card.name}: ${it.asks.replaceFirstChar(Char::lowercase)}", targets(it), canGoBack = true)) }
+private suspend fun Doing.aimed(part: Part): Target? = part.ability.aim?.let { asksAim(it, me, "${part.card.name}: ", canGoBack = true) }
 
-private fun Doing.fixed(ability: Ability?, aim: Target?, source: Int): List<Int> {
+/** As for a copy, which can't be put back, or null where there is nothing to aim it at. */
+internal suspend fun Doing.aimsAnew(part: Part, aim: Aim<*>): Target? = if (targets(aim).isEmpty()) null else asksAim(aim, me, "${part.card.name} again: ")
+
+/** One of the targets of [aim] as seen [from] what is aimed, or that [or] none, and where those are two each, one after the other. */
+private suspend fun Doing.asksAim(aim: Aim<*>, by: Seat, before: String, canGoBack: Boolean = false, or: Target? = null, from: Scope = this): Target {
+    val targets = from.targets(aim)
+    val says = before + aim.asks.replaceFirstChar(Char::lowercase)
+    val pairs = targets.filterIsInstance<Target.OfBoth>()
+    val first = ask(Question(by, says, (if (pairs.isEmpty()) targets else pairs.map { it.one }.distinct()) + listOfNotNull(or), silence = or.takeIf { by != table.active }, canGoBack = canGoBack))
+    if (pairs.isEmpty() || first == or) return first
+
+    return Target.OfBoth(first, ask(Question(by, "And the other?", pairs.filter { it.one == first }.map { it.other }, canGoBack = canGoBack)))
+}
+
+internal fun Doing.fixed(ability: Ability?, aim: Target?, source: Int?): List<Int> {
     val fixes = ability?.fixes ?: return emptyList()
 
     return Scope(table, Cause(me, source)).run { fixes(checkNotNull(read(checkNotNull(ability.aim), aim))) }
@@ -127,7 +135,7 @@ private fun Doing.fixed(ability: Ability?, aim: Target?, source: Int): List<Int>
 private suspend fun Doing.happens(waiting: Waiting) = when (waiting) {
     is Waiting.Loot -> resolves(waiting)
     is Waiting.Use -> follows()
-    is Waiting.WentOff -> follows().also { putAwayCurse() }
+    is Waiting.WentOff -> follows().also { putAwayCurse(cause) }
     is Waiting.Roll -> counts(waiting)
     is Waiting.Hit -> hits(waiting)
     is Waiting.Dying -> dies(waiting)
@@ -140,17 +148,13 @@ private suspend fun Doing.happens(waiting: Waiting) = when (waiting) {
     }
 }
 
-/** Does what its [cause] says, unless what that was aimed at is gone. */
+/** Does what its [cause] says, unless what that was aimed at is gone, or what was to happen has changed since. */
 private suspend fun Doing.follows(with: Int? = null) {
     val ability = cause.part?.ability ?: return
+    if (event is Event.AboutTo && ability.moment?.isNow?.invoke(this) == false) return
     val aimed = ability.aim?.let { read(it, cause.aim) ?: return }
 
     ability.effect(this, aimed ?: with ?: Unit)
-}
-
-/** A curse that never found anyone goes to the discard. */
-private fun Doing.putAwayCurse() {
-    self?.takeIf { it.at == Spot.Between && it.card.isCurse }?.let(::putInDiscard)
 }
 
 private suspend fun Doing.resolves(loot: Waiting.Loot) {
@@ -172,9 +176,9 @@ private suspend fun Doing.counts(roll: Waiting.Roll) {
     if (roll.fight == null) follows(number)
 }
 
-/** The damage comes, but for what is prevented of it. In whichever order comes out best, whoever takes it chooses where that differs. */
+/** The damage comes, to the dead too, but for what is prevented of it. In whichever order comes out best, whoever takes it chooses where that differs. */
 private suspend fun Doing.hits(hit: Waiting.Hit) {
-    if (!table.isThere(hit.who)) return
+    if (hit.who is Target.OfThing && !table.isThere(hit.who)) return
     val amount = changedBy(ordered(table.changes(Coming.DAMAGE, hit.who), hit), hit.amount)
     if (amount == 0) return
 
@@ -215,8 +219,8 @@ private fun Doing.dies(dying: Waiting.Dying) {
         }
 
         is Target.OfThing -> {
-            val slot = checkNotNull(table.thing(who.number)).at
-            table = died.with(who.number) { copy(at = Spot.Between) }.next(dying, Rest.REWARDS, Rest.AFTER_REWARDS, Rest.REMAINS, slot = slot)
+            val monster = checkNotNull(table.thing(who.number))
+            table = died.with(who.number) { copy(at = Spot.Between) }.next(dying, Rest.REWARDS, Rest.AFTER_REWARDS, Rest.REMAINS, monster = monster)
             if (table.turn.fight?.monster == who.number) table = table.withoutFight()
         }
 
@@ -225,12 +229,12 @@ private fun Doing.dies(dying: Waiting.Dying) {
 }
 
 /** The [steps] of a death on the stack, the first to come first, below whatever it sets off. */
-private fun Table.next(dying: Waiting.Dying, vararg steps: Rest, slot: Spot? = null): Table =
-    steps.reversed().fold(this) { table, step -> table.pushed { Waiting.Step(it, dying.by, step, dying.who, slot, dying.roll) } }
+private fun Table.next(dying: Waiting.Dying, vararg steps: Rest, monster: Thing? = null): Table =
+    steps.reversed().fold(this) { table, step -> table.pushed { Waiting.Step(it, dying.by, step, dying.who, monster?.card, monster?.at, dying.roll) } }
 
 private suspend fun Doing.goesOn(step: Waiting.Step) {
     when (step.what) {
-        Rest.REWARDS -> paysRewards(checkNotNull(table.thing((step.who as Target.OfThing).number)), step.roll)
+        Rest.REWARDS -> paysRewards(checkNotNull(step.monster), (step.who as Target.OfThing).number, step.roll)
         Rest.PENALTY -> paysForDying()
         Rest.AFTER_REWARDS, Rest.AFTER_PENALTY -> table = table.happens(Event.Paid(step.who))
 
@@ -243,12 +247,12 @@ private suspend fun Doing.goesOn(step: Waiting.Step) {
     }
 }
 
-/** A reward that is rolled comes once its die has counted. */
-private suspend fun Doing.paysRewards(monster: Thing, roll: Int?) {
-    val times = if (roll != null && roll == monster.card.does.doublesRewardsOn) 2 else 1
-    monster.card.rewards.filter { it.many != null }.forEach { pays(it.of, checkNotNull(it.many) * times) }
+/** What a [monster] pays, wherever it has gone since. A reward that is rolled comes once its die has counted. */
+private suspend fun Doing.paysRewards(monster: Card, number: Int, roll: Int?) {
+    val times = if (roll != null && roll == monster.does.doublesRewardsOn) 2 else 1
+    monster.rewards.filter { it.many != null }.forEach { pays(it.of, checkNotNull(it.many) * times) }
 
-    monster.card.does.paysRolled?.let { roll(then = Cause(me, monster.number, Part(monster.card, it), fixed = listOf(times))) }
+    monster.does.paysRolled?.let { roll(then = Cause(me, number, Part(monster, it), fixed = listOf(times))) }
 }
 
 fun Doing.pays(prize: Prize, many: Int) = when (prize) {
@@ -261,7 +265,7 @@ private suspend fun Doing.paysForDying() {
     val taker = table.around(me).drop(1).firstOrNull { seat -> table.items(seat).any { it.card.does.takesPenalties } }
 
     table.things(me).filter { it.card.isCurse }.forEach(::putInDiscard)
-    destroy(choose(items(me).filter { !it.isEternal }, by = taker ?: me, says = "You died: destroy which item?"))
+    destroy(choose(items(me).nonEternal, by = taker ?: me, says = "You died: destroy which item?"))
 
     if (taker == null) {
         discard(1)

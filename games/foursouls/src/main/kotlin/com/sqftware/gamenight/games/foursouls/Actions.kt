@@ -39,13 +39,17 @@ private fun Table.isSilenced(seat: Seat): Boolean = seat != active && items(acti
 
 fun Table.mayPlayLoot(seat: Seat): Boolean = !isSilenced(seat) && (lootPlaysLeft(seat) > 0 || !character(seat).isUsed)
 
-/** The abilities of [card] that [seat] could play it for, of which a trinket has none. */
-fun Table.playable(seat: Seat, card: Card): List<Ability> = Scope(this, Cause(seat)).run { card.does.abilities.filter { it.how == How.PLAYED && isPossible(it) } }
+/** What [seat] could play [card] for, of which a trinket has nothing. */
+fun Table.playable(seat: Seat, card: Card): List<Part> = Scope(this, Cause(seat)).run { card.does.abilities.filter { it.how == How.PLAYED && isPossible(it) } }.map { Part(card, it.number) }
 
 private fun Table.canPlay(seat: Seat, card: Card): Boolean = card.isTrinket || playable(seat, card).isNotEmpty()
 
-fun Table.usable(seat: Seat, thing: Thing): List<Ability> = Scope(this, Cause(seat, thing.number)).run {
-    thing.card.does.abilities.filter { it.isUse && (it.how == How.PAID || !thing.isUsed) && isPossible(it) && it.price?.isPayable?.invoke(this) != false }
+/** What [seat] can use [thing] for, as itself or any other that it may be used as. */
+fun Table.usable(seat: Seat, thing: Thing): List<Part> = Scope(this, Cause(seat, thing.number)).run {
+    val own = thing.card.does.abilities.filter { it.isUse }.map { Part(thing.card, it.number) }
+    val others = thing.card.does.usesOf?.let(::every).orEmpty().map { it.card }.distinct().flatMap { card -> card.does.abilities.filter { it.how == How.TAPPED }.map { Part(card, it.number) } }
+
+    (own + others).filter { (it.ability.how == How.PAID || !thing.isUsed) && isPossible(it.ability) && it.ability.price?.isPayable?.invoke(this) != false }
 }
 
 /** What [seat] has that they can use. */
@@ -104,14 +108,17 @@ val Table.waitsFor: Set<Seat> get() = when {
 }
 
 /** The table once [seat] has done [action], as far as it then goes by itself. */
-fun Table.after(seat: Seat, action: Action): Table = when (action) {
+fun Table.after(seat: Seat, action: Action): Table = done(seat, action).settled()
+
+/** Right as [seat] has done [action], before anything comes of it. */
+internal fun Table.done(seat: Seat, action: Action): Table = when (action) {
     is Action.Picks -> picked(seat, action.character)
     Action.RollsToStart -> rolledToStart(seat)
     Action.RollsAttack -> Doing(this, Cause(seat)).apply { throwsDie(fight = checkNotNull(turn.fight).monster) }.table
 
     is Action.Plays -> run(Act.Plays(seat, action.card))
     is Action.Uses -> run(Act.Uses(seat, action.thing))
-    is Action.Declares -> pushed { Waiting.Declared(it, seat, action.what) }
+    is Action.Declares -> pushed { Waiting.Declared(it, seat, action.what) }.let { if (action.what == Declaration.ATTACK) it.happens(Event.DeclaredAttack(seat)) else it }
 
     is Action.Answers -> answered(Said.Answered(action.with))
     Action.PutsBack -> checkNotNull(asked).run { said.filterIsInstance<Said.Meanwhile>().fold(from) { table, meanwhile -> table.after(meanwhile.what) } }
@@ -122,7 +129,7 @@ fun Table.after(seat: Seat, action: Action): Table = when (action) {
 
     is Action.LetsGo -> meanwhile(Aside.LetsGo(seat, action.isOn)).run { if (isOpen && action.isOn) okayed(setOf(seat)) else this }
     is Action.Gives -> meanwhile(Aside.Gives(seat, action.to, action.cents))
-}.settled()
+}
 
 /** With the question open answered, or something done while it is. */
 private fun Table.answered(more: Said): Table = checkNotNull(asked).run { from.run(act, said + more) }

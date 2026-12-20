@@ -7,6 +7,8 @@ import com.sqftware.gamenight.table.Seat
 val aPlayer = Aim<Seat>("Which player?") { players }
 val anotherPlayer = Aim<Seat>("Which player?") { others }
 val aLivingPlayer = aPlayer.where { !table[it].isDead }
+val whoeverHasMostSouls = aPlayer.where { seat -> table.score(seat) == players.maxOf(table::score) }
+val whoeverHasMostCents = aPlayer.where { seat -> cents(seat) == players.maxOf(::cents) }
 val anyone = Aim<Target>("Which player or monster?") { monsters.map { it.target } + players.map { it.target } }
 val aMonster = Aim<Thing>("Which monster?") { monsters }
 
@@ -15,6 +17,7 @@ val anotherItem = anItem.where { it.number != source }
 val myItem = Aim<Thing>("Which of your items?") { items(me) }
 val myOtherItem = myItem.where { it.number != source }
 val anothersItem = Aim<Thing>("Whose item?") { table.around(me).drop(1).flatMap(::items) }
+val theRollersItem = Aim<Thing>("Which of theirs?") { items(roller) }
 val anothersOrShopItem = Aim<Thing>("Which item?") { anothersItem.finds(this) + table.shop }
 val aUsedItem = anItem.where { it.isUsed }
 
@@ -34,5 +37,8 @@ val aUseOrLoot = Aim<Waiting>("Which card or ability?") { table.stack.filter { i
 
 val aNumber = Aim<Int>("Which number?") { (1..6).toList() }
 val aStock = Aim<Stock>("Which deck?") { Stock.entries }
-val aDiscard = Aim<Copy>("Which card?") { Stock.entries.flatMap(::discard) }
+val topOfADiscard = Aim<Copy>("Which card?") { Stock.entries.mapNotNull { discard(it).lastOrNull() } }
 val aDeadMonster = Aim<Copy>("Which monster?") { discard(Stock.MONSTERS).filter { !it.card.isEvent } }
+
+/** Of what is to be done, one. */
+fun oneOf(vararg words: String) = Aim<String>("Which one?") { words.toList() }

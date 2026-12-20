@@ -61,7 +61,7 @@ data class Thing(
     /** Whether it lost all it could do, as The Bone does when it becomes a soul. */
     val isBlank: Boolean = false,
     /** Eden's, or one that is printed so. */
-    val isEternal: Boolean = false,
+    val isMadeEternal: Boolean = false,
 ) {
     /** What it is, which whatever asks of it goes by. */
     val card: Card get() = copying ?: copy.card
@@ -180,7 +180,7 @@ data class Table(
         else -> active
     }
 
-    fun isEternal(thing: Thing) = thing.isEternal && !thing.isBlank
+    fun isEternal(thing: Thing) = thing.isMadeEternal && !thing.isBlank && thing.copying == null
 
     /** The number that [stat] of [of] comes to, with all that adds to it. */
     fun sum(stat: Stat, of: Target): Int =
@@ -214,7 +214,7 @@ data class Table(
     /** Puts [copy] into play at [at], and tells of it. */
     fun placed(copy: Copy, at: Spot, change: Thing.() -> Thing = { this }): Pair<Thing, Table> {
         val does = copy.card.does
-        val thing = Thing(born, copy, at, isUsed = does.startsUsed, counters = does.startsWithCounters, most = copy.card.health, isEternal = copy.card.kind in setOf(Kind.CHARACTER, Kind.STARTING)).change()
+        val thing = Thing(born, copy, at, isUsed = does.startsUsed, counters = does.startsWithCounters, most = copy.card.health, isMadeEternal = copy.card.kind in setOf(Kind.CHARACTER, Kind.STARTING)).change()
 
         return thing to copy(things = things + thing, born = born + 1)
     }
@@ -268,7 +268,14 @@ sealed interface Target {
     data class OfStock(val stock: Stock) : Target
     data class OfNumber(val number: Int) : Target
     data class OfWord(val word: String) : Target
+
+    /** Two of them, picked one after the other. */
+    data class OfBoth(val one: Target, val other: Target) : Target
 }
 
 /** What can be more or less for a while. */
-enum class Stat { HEALTH, ATTACK, DICE, ATTACK_ROLL, ROLL, LOOT_PLAYS, ATTACKS, PURCHASES, LOOT_STEP, DISCOUNT }
+enum class Stat { HEALTH, ATTACK, DICE, ATTACK_ROLL, ROLL, LOOT_PLAYS, ATTACKS, PURCHASES, LOOT_STEP, DISCOUNT,
+
+    /** Whether loot comes from the top of the discard. */
+    LOOT_FROM_DISCARD,
+}

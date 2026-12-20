@@ -42,8 +42,8 @@ sealed interface Waiting {
     /** What whoever's turn it is says they will do, before they pick what to do it to. */
     data class Declared(override val number: Int, override val by: Seat, val what: Declaration) : Waiting
 
-    /** Part of the rest of a death, which nobody responds to. [slot] is the monster's, which is not filled before it is over. */
-    data class Step(override val number: Int, override val by: Seat, val what: Rest, val who: Target, val slot: Spot? = null, val roll: Int? = null) : Waiting
+    /** Part of the rest of a death, which nobody responds to. The [slot] is where that [monster] lay, which is not filled before it is over. */
+    data class Step(override val number: Int, override val by: Seat, val what: Rest, val who: Target, val monster: Card? = null, val slot: Spot? = null, val roll: Int? = null) : Waiting
 }
 
 enum class Declaration { ATTACK, BUY, END }
@@ -68,7 +68,8 @@ fun Table.happens(event: Event): Table {
         return card.does.abilities.filter { it.within == null && it.moment?.isNow?.invoke(scope) == true && it.onlyIf(scope) }
             .map { Due(Cause(scope.me, number, Part(card, it.number), event = event), isTheGames = at !is Spot.With && at !is Spot.SoulOf) }
     }
-    val gone = things.filter { it.at == Spot.Between }
+    // What lies between two places is nobody's yet, or no longer: it has something to say only to its own coming and going
+    val gone = things.filter { it.at == Spot.Between && (event == Event.Arrived(it.number) || event == Event.Paid(it.target)) }
     val lasting = lasting.flatMap { lasts ->
         val part = lasts.cause.part ?: return@flatMap emptyList()
         val scope = Scope(this, lasts.cause.copy(event = event))
@@ -85,8 +86,8 @@ fun Table.canRespond(seat: Seat): Boolean = this[seat].hand.isNotEmpty() && mayP
 /** The table as far as it goes without anyone: to a question, a moment to respond, something to see, a choice for whoever's turn it is, or the end. */
 fun Table.settled(): Table = generateSequence(this) { it.next() }.last()
 
-/** The first thing there is to do, or null while it waits for someone. */
-private fun Table.next(): Table? {
+/** The table with the first thing there is to do done, or null while it waits for someone. */
+internal fun Table.next(): Table? {
     if (isShowing || winners.isNotEmpty() || opening != null || away.size == seats.size) return null
     if (asked != null) return if (asked.question.seat in away) answeredFor(asked) else null
 

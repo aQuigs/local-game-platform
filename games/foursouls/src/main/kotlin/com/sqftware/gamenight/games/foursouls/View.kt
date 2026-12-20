@@ -25,7 +25,6 @@ private fun deck(stock: Stock) = PileId(stock.name.lowercase())
 private fun discard(stock: Stock) = PileId("${stock.name.lowercase()} discard")
 private fun slot(stock: Stock, number: Int) = PileId("${stock.name.lowercase()} $number")
 
-private val Stock.word get() = name.lowercase().replaceFirstChar(Char::uppercase)
 private val Card.piece: Piece get() = WordCard(listOf(WordLine("", Dye.WHITE, name)), at = 0)
 
 /** What [seat] is shown. */
@@ -34,10 +33,11 @@ internal fun Table.seen(by: Seat): TableView {
     fun stack(id: PileId, label: String, cards: List<Piece?>) = PileView(id, label, PileLayout.STACK, cards, PilePlace.InMiddle)
 
     val stocks = slots.keys.flatMap { stock -> inSlots(stock).map { stack(slot(stock, (it.at as Spot.Slot).number), healthOf(it), listOf(it.card.piece)) } }
-    val decks = piles.flatMap { (stock, pile) -> listOf(stack(deck(stock), stock.word, pile.deck.map { null }), stack(discard(stock), "", pile.discard.map { it.card.piece })) }
+    val seesTreasure = by == active && items(by).any { it.card.does.showsTopTreasure }
+    val decks = piles.flatMap { (stock, pile) -> listOf(stack(deck(stock), stock.word.replaceFirstChar(Char::uppercase), pile.deck.mapIndexed { index, copy -> if (seesTreasure && stock == Stock.TREASURE && index == pile.deck.lastIndex) copy.card.piece else null }), stack(discard(stock), "", pile.discard.map { it.card.piece })) }
     // Theirs alone to see, until they have aimed it
     val aimed = (asked?.act as? Act.Plays)?.takeIf { it.seat == by }?.card
-    val laidOut = asked?.question?.takeIf { it.seat == by }?.cards.orEmpty()
+    val laidOut = asked?.question?.takeIf { it.seat == by || it.isShownToAll }?.cards.orEmpty()
 
     val theirs = around(by).flatMap { seat ->
         listOf(
@@ -98,9 +98,10 @@ private fun Table.name(target: Target): String = when (target) {
     is Target.OfThing -> thing(target.number)?.card?.name ?: "what is gone"
     is Target.OfWaiting -> stack.firstOrNull { it.number == target.number }?.let { if (it is Waiting.Roll) "the ${it.value}" else name(it) } ?: "what is gone"
     is Target.OfCard -> target.copy.card.name
-    is Target.OfStock -> "the ${target.stock.word.lowercase()} deck"
+    is Target.OfStock -> "the ${target.stock.word} deck"
     is Target.OfNumber -> "${target.number}"
     is Target.OfWord -> target.word
+    is Target.OfBoth -> "${name(target.one)} and ${name(target.other)}"
 }
 
 /** How [seat] makes [action] at the table. */
@@ -123,7 +124,7 @@ internal fun Table.moveFor(seat: Seat, action: Action): Move = when (action) {
 private fun Table.answer(target: Target): String = when (target) {
     is Target.OfThing -> "${name(target)} (${target.number})"
     is Target.OfWaiting -> "${name(target)} (${target.number})"
-    is Target.OfCard -> "${name(target)} (${target.copy.number})"
+    is Target.OfCard -> "${name(target)} (${target.copy.card.id} ${target.copy.number})"
     else -> name(target).replaceFirstChar(Char::uppercase)
 }
 

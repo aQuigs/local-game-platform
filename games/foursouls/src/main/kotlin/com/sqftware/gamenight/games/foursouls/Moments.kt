@@ -16,8 +16,8 @@ val myTurnEnds = Moment { (event as? Event.TurnEnded)?.seat == me }
 val whenHurt = Moment { hurt?.who == me.target }
 val thisIsHurt = Moment { hurt?.who?.isSelf() == true }
 val thisIsHurtInCombat = Moment { hurt?.who?.isSelf() == true && hurt?.isCombat == true }
-val thisHurts = Moment { hurt?.from == source && victim != null }
-val thisHurtsInCombat = Moment { hurt?.from == source && victim != null && hurt?.isCombat == true }
+val thisHurts = Moment { hurt?.from == source && hurt?.who is Target.OfPlayer }
+val thisHurtsInCombat = Moment { hurt?.from == source && hurt?.who is Target.OfPlayer && hurt?.isCombat == true }
 val iHurtAMonsterInCombat = Moment { hurt?.run { isCombat && by == me && who is Target.OfThing } == true }
 
 val arrives = Moment { (event as? Event.Arrived)?.thing == source && self?.at != Spot.Between }
@@ -28,7 +28,7 @@ val attacked = Moment { (event as? Event.Attacks)?.monster == source }
 val iAttack = Moment { (event as? Event.DeclaredAttack)?.seat == me }
 val iUseAnItem = Moment { (event as? Event.Used)?.seat == me }
 val anyoneUsesAnItem = Moment { event is Event.Used }
-val iPlayLoot = Moment { (event as? Event.PlayedLoot)?.seat == me }
+val iPlayANonTrinket = Moment { (event as? Event.PlayedLoot)?.seat == me && playedLoot?.cause?.part != null }
 
 /** A roll that counts as a number, by anyone, or in the fight with this very monster. */
 val anyoneRolls = Rolls { rolled?.number == it }

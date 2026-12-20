@@ -110,7 +110,7 @@ internal suspend fun Doing.picksStartingItem() {
     val (cards, left) = table.drawn(Stock.TREASURE, character(me).card.does.startsWithOneOf)
     val item = checkNotNull(choose(cards, says = "Pick your starting item", cards = cards))
     table = left.with(Stock.TREASURE) { copy(deck = (cards - item) + deck) }
-    gains(item, me) { copy(isEternal = true) }
+    gains(item, me) { copy(isMadeEternal = true) }
 
     table = table.begun(table.active)
 }

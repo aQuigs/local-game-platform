@@ -51,7 +51,7 @@ class WholeGamesTest {
 
     /** Every card but the characters, which are not all played. */
     private fun Table.copies(): List<String> =
-        (things.map { it.copy } + piles.values.flatMap { it.deck + it.discard } + seats(seats.size).flatMap { this[it].hand } + stack.filterIsInstance<Waiting.Loot>().filter { it.thing == null }.map { error("$it is a copy") })
+        (things.map { it.copy } + piles.values.flatMap { it.deck + it.discard } + seats(seats.size).flatMap { this[it].hand })
             .filter { it.card.kind != Kind.CHARACTER && it.card.kind != Kind.STARTING }.map { "${it.card} ${it.number}" }.sorted()
 
     private companion object {

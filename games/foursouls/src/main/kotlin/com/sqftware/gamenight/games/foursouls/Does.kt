@@ -29,7 +29,7 @@ data class Part(val card: Card, val number: Int) {
     val ability: Ability get() = card.does.abilities[number]
 }
 
-/** On whose behalf something happens, by which part of which thing, at what it was aimed, and the numbers that were fixed as it was. */
+/** On whose behalf something happens, by which part of which thing, at what it was aimed, and the numbers that were fixed as it was. The [copy] is of an item that was used, which may be gone. */
 data class Cause(
     val me: Seat,
     val source: Int? = null,
@@ -37,6 +37,7 @@ data class Cause(
     val aim: Target? = null,
     val fixed: List<Int> = emptyList(),
     val event: Event? = null,
+    val copy: Copy? = null,
 )
 
 /** When an ability goes off by itself. */
@@ -45,6 +46,9 @@ class Moment(val isNow: Scope.() -> Boolean)
 /** What an ability may be aimed at: any one of those it [finds]. */
 class Aim<T : Any>(val asks: String, val finds: Scope.() -> List<T>) {
     fun where(isSo: Scope.(T) -> Boolean): Aim<T> = Aim(asks) { finds().filter { isSo(it) } }
+
+    /** At one of each. */
+    infix fun <U : Any> and(other: Aim<U>): Aim<Pair<T, U>> = Aim(asks) { finds().flatMap { one -> other.finds(this).map { one to it } } }
 }
 
 /** What an ability costs, but for turning its card sideways. */
@@ -84,7 +88,7 @@ class Always(val stat: Stat, val more: Int, val isOf: Scope.(Target) -> Boolean)
 enum class Coming { GAIN, LOOT, DAMAGE }
 
 /** Something that comes to its holder in another number, or while an ability [within] lasts, to whom that is about. */
-class Change(val of: Coming, val within: Int?, val change: Doing.(Int) -> Int)
+class Change(val of: Coming, val within: Int?, val isLast: Boolean, val change: Doing.(Int) -> Int)
 
 private typealias Effect = suspend Doing.() -> Unit
 private typealias Aimed<T> = suspend Doing.(T) -> Unit
@@ -110,7 +114,9 @@ class Does private constructor(val abilities: MutableList<Ability>, val changes:
     var silencesOthers = false
     var takesPenalties = false
     var showsTopTreasure = false
-    var lootsFromDiscard = false
+
+    /** The items that it may be used as any of. */
+    var usesOf: Aim<Thing>? = null
 
     /** The attack roll that kills it for twice its rewards. */
     var doublesRewardsOn: Int? = null
@@ -209,13 +215,14 @@ class Does private constructor(val abilities: MutableList<Ability>, val changes:
         if (more != 0) always += Always(stat, more, isOf)
     }
 
-    private fun changes(of: Coming, change: Doing.(Int) -> Int) {
-        changes += Change(of, within, change)
+    private fun changes(of: Coming, isLast: Boolean = false, change: Doing.(Int) -> Int) {
+        changes += Change(of, within, isLast, change)
     }
 
-    fun changesGain(change: Doing.(Int) -> Int) = changes(Coming.GAIN, change)
-    fun changesLoot(change: Doing.(Int) -> Int) = changes(Coming.LOOT, change)
-    fun changesDamage(change: Doing.(Int) -> Int) = changes(Coming.DAMAGE, change)
+    /** One that leaves nothing to change comes [last][isLast], as its player would have it. */
+    fun changesGain(isLast: Boolean = false, change: Doing.(Int) -> Int) = changes(Coming.GAIN, isLast, change)
+    fun changesLoot(change: Doing.(Int) -> Int) = changes(Coming.LOOT, change = change)
+    fun changesDamage(change: Doing.(Int) -> Int) = changes(Coming.DAMAGE, change = change)
 }
 
 /** The cards that do something, by the name of each in the card list. */

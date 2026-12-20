@@ -3,7 +3,7 @@ package com.sqftware.gamenight.games.foursouls
 import com.sqftware.gamenight.table.Seat
 
 /** The attacks [seat], whose turn it is, has left on anything, but for those on the deck alone. */
-private val Table.attacksLeft: Int get() = 1 + sum(Stat.ATTACKS, active.target) + turn.moreAttacks - turn.attacks
+internal val Table.attacksLeft: Int get() = 1 + sum(Stat.ATTACKS, active.target) + turn.moreAttacks - turn.attacks
 
 /** What may be attacked now: a monster, or the top of the deck. What must be comes before all else, a monster before the deck. */
 internal fun Table.attackable(): List<Target> {
@@ -56,16 +56,21 @@ internal fun Table.withoutFight(): Table = copy(turn = turn.copy(fight = null), 
 
 // The shop
 
-internal val Table.canBuy: Boolean get() = !owesAttack && turn.bought < 1 + sum(Stat.PURCHASES, active.target) && this[active].cents >= price && (shop.isNotEmpty() || piles.getValue(Stock.TREASURE).run { deck + discard }.isNotEmpty())
+internal val Table.canBuy: Boolean get() = !owesAttack && turn.bought < 1 + sum(Stat.PURCHASES, active.target) && affordable().isNotEmpty()
 
-private val Table.price: Int get() = (Table.PRICE - sum(Stat.DISCOUNT, active.target)).coerceAtLeast(0)
+/** Only what lies in the shop is ever cheaper. */
+private fun Table.price(of: Target): Int = Table.PRICE - if (of is Target.OfThing) sum(Stat.DISCOUNT, active.target) else 0
+
+private fun Table.affordable(): List<Target> {
+    val deck = listOf(Target.OfStock(Stock.TREASURE)).filter { piles.getValue(Stock.TREASURE).run { deck + discard }.isNotEmpty() }
+
+    return (shop.map { it.target } + deck).filter { price(it) <= this[active].cents }
+}
 
 internal suspend fun Doing.buys() {
     table = table.copy(turn = table.turn.copy(bought = table.turn.bought + 1))
-    val deck = listOf(Target.OfStock(Stock.TREASURE)).filter { table.piles.getValue(Stock.TREASURE).run { deck + discard }.isNotEmpty() }
-    if (cents(me) < table.price) return
 
-    val what = ask(Question(me, "Buy which?", table.shop.map { it.target } + deck))
-    lose(table.price)
+    val what = ask(Question(me, "Buy which?", table.affordable().ifEmpty { return }))
+    lose(table.price(what))
     if (what is Target.OfThing) table = table.with(what.number) { copy(at = Spot.With(me)) }.happens(Event.Arrived(what.number)) else treasure()
 }

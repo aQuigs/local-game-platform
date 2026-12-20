@@ -64,6 +64,7 @@ internal class Played(var table: Table) {
         is Target.OfStock -> stock == said
         is Target.OfNumber -> number == said
         is Target.OfWord -> word == said
+        is Target.OfBoth -> error("Asked one at a time")
     }
 
     fun attacks(what: Any, vararg more: Any) {
