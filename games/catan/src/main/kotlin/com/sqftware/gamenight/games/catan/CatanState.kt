@@ -36,8 +36,8 @@ sealed interface Phase {
     /** After a 7, those with more than 7 cards give back half, so many [owed] yet by each. */
     data class Discarding(val owed: Map<Seat, Int>) : Phase
 
-    /** A roll brought gold, or the fog had it, for which each seat in turn from the roller takes so many cards [owed] of its choice, and [then] play goes on. */
-    data class Mining(val owed: Map<Seat, Int>, val then: Phase = Playing) : Phase
+    /** A roll brought gold, or the fog had it in the midst of what [then] goes on, for which each seat in turn from the roller takes so many cards [owed] of its choice. */
+    data class Mining(val owed: Map<Seat, Int>, val then: Phase? = null) : Phase
 
     data object Robbing : Phase
 
@@ -134,10 +134,10 @@ data class CatanState(
     /** Whose turn it is, though another may move in it. */
     val roller get() = partIn ?: turn
 
-    /** Whether everyone's first settlements are there, and turns have begun. */
-    /** What goes on once nobody is owed a card for gold. */
+    /** With what gold from the fog came in the midst of in its place. */
     val underWay get() = (phase as? Phase.Mining)?.then ?: phase
 
+    /** Whether everyone's first settlements are there, and turns have begun. */
     val isSetUp get() = underWay.let { it !is Phase.Opening && it !is Phase.Placing }
 
     /** Those with cards to give back or to choose before anything else happens. */
@@ -180,6 +180,9 @@ data class CatanState(
 
     /** With [seat]'s [cards] in place of what it had, in order. */
     fun holding(seat: Seat, cards: List<Resource>) = copy(hands = hands.with(seat, cards.sorted()))
+
+    /** With [cards] more in [seat]'s. */
+    fun gaining(seat: Seat, cards: List<Resource>) = holding(seat, hand(seat) + cards)
 
     fun paid(build: Build) = holding(turn, hand(turn).without(build.cost))
 

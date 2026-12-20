@@ -53,7 +53,7 @@ private val CatanState.frame get() = Frame.of(island)
 internal fun CatanState.seenBy(viewer: Seat): TableView {
     val reach = spots.mapTo(mutableSetOf()) { it.to } + sailings.values.flatten().map(Piles::ship)
     // The bank first, since a pile is looked up from the front
-    val board = bank() + dicePiles() + island.terrain.map { (hex, terrain) -> frame.tile(hex, terrain) } + numbers() + harbors(reach) + chits() + corners(reach) + sides(reach)
+    val board = bank() + dicePiles() + island.terrain.map { (hex, terrain) -> frame.tile(hex, terrain) } + numbers() + harbors() + chits() + corners(reach) + sides(reach)
 
     return TableView(board + seats.flatMap { seat(it, viewer) }, notice(), facts(), deck = Deck.RESOURCE, board = frame.printed, ask = ask(viewer))
 }
@@ -66,14 +66,15 @@ private fun CatanState.numbers() = island.terrain.filterKeys { it in island.numb
 }
 
 /** With where the next may go, while there are any to place: on the coast, since out where they would lie, those of a bay are too close to tell apart. */
-private fun CatanState.harbors(reach: Set<PileId>): List<PileView> {
-    val open = island.openCoast.filter { Piles.harbor(it) in reach }.map { side ->
+private fun CatanState.harbors(): List<PileView> {
+    val placed = island.harbors.map { (side, resource) -> frame.harbor(island, side, resource) }
+    if (phase !is Phase.Placing || island.unplaced.isEmpty()) return placed
+
+    return placed + island.openCoast.map { side ->
         val next = frame.harbor(island, side, island.unplaced.first())
 
-        if (next.id == (phase as? Phase.Placing)?.aimed) next.copy(faded = next.pieces.indices.toSet()) else next.copy(pieces = emptyList(), place = frame.route(side, Build.ROAD))
+        if (next.id == phase.aimed) next.copy(faded = next.pieces.indices.toSet()) else next.copy(pieces = emptyList(), place = frame.route(side, Build.ROAD))
     }
-
-    return island.harbors.map { (side, resource) -> frame.harbor(island, side, resource) } + open
 }
 
 /** Under each settlement that earned any. */
@@ -193,7 +194,8 @@ private fun CatanState.ask(viewer: Seat): String {
         is Phase.Placing -> when {
             phase.settlement != null -> if (placing(turn) == null) "Place a road or a ship beside it" else "Place a road beside it"
             phase.aimed != null -> "Touch it again to place it there"
-            else -> if (island.unplaced.isEmpty()) "Place a settlement" else "Place a harbor"
+            island.unplaced.isNotEmpty() -> "Place a harbor"
+            else -> "Place a settlement"
         }
         Phase.Playing -> when {
             !hasRolled -> "Roll the dice"

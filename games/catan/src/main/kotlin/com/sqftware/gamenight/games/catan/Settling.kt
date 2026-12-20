@@ -116,4 +116,4 @@ abstract class Settling : Game<CatanState> {
 }
 
 /** Whether the lands are about to pay for a roll, or gold of theirs is, but not gold from the fog. */
-private val CatanState.isYielding get() = phase == Phase.Rolled && dice.sum() != 7 || phase is Phase.Mining && notice?.text?.startsWith(ROLLED) == true
+private val CatanState.isYielding get() = phase == Phase.Rolled && dice.sum() != 7 || phase is Phase.Mining && phase.then == null

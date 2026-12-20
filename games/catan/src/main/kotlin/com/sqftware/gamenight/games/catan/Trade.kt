@@ -54,7 +54,7 @@ fun CatanState.settingOut(seat: Seat, positions: List<Int>): CatanState {
 fun CatanState.takingBack(positions: List<Int>): CatanState {
     val cards = positions.map(given::get)
 
-    return holding(turn, hand(turn) + cards).copy(setOut = setOut.with(turn, given.without(cards))).changed()
+    return gaining(turn, cards).copy(setOut = setOut.with(turn, given.without(cards))).changed()
 }
 
 fun CatanState.asking(resource: Resource) = changed(trade.asked + resource)
@@ -88,4 +88,4 @@ fun CatanState.traded(seat: Seat? = null): CatanState {
 fun CatanState.withdrawn() = taking(given)
 
 /** With [cards] in the mover's hand for those it has set out, and nothing asked. */
-private fun CatanState.taking(cards: List<Resource>) = holding(turn, hand(turn) + cards).copy(setOut = setOut.with(turn, emptyList()), trade = Trade())
+private fun CatanState.taking(cards: List<Resource>) = gaining(turn, cards).copy(setOut = setOut.with(turn, emptyList()), trade = Trade())

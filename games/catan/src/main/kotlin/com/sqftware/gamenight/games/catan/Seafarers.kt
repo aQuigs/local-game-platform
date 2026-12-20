@@ -11,7 +11,7 @@ object Seafarers : Settling() {
     internal val voyages = Scenario.entries.filter { Build.SHIP in it.builds }
 
     val scenario = RuleOption.Pick("seafarers.scenario", "Scenario", voyages.map { it.number }, Scenario.NEW_SHORES.number, words = voyages.associate { it.number to it.title })
-    val varied = RuleOption.Switch("seafarers.varied", "Random map", default = false, onlyWith = Chosen(scenario) { it != Scenario.NEW_WORLD.number })
+    val varied = RuleOption.Switch("seafarers.varied", "Random map", default = false, onlyWith = Chosen(scenario) { number -> voyages.single { it.number == number }.random != null })
 
     override val name = "Catan: Seafarers"
     override val route = "route"

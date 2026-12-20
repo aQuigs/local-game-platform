@@ -44,35 +44,32 @@ internal fun Catan.lessons(rules: Rules): List<Lesson> = listOf(
 )
 
 /** Likewise across the sea. */
-internal fun Seafarers.lessons(rules: Rules): List<Lesson> = listOf(
-    aim("Settle Catan and the islands around it, by road and by ship.", scenario(rules)),
-    Lesson(scenario(rules).about, title = scenario(rules).title, shows = exploring.takeIf { scenario(rules) == Scenario.FOG }),
-    Lesson(
-        when {
-            scenario(rules) == Scenario.NEW_WORLD -> "The map is new each time, never with a 6 or an 8 beside another or on gold. In turn, everyone places its harbors, never right beside each other. "
-            rules[varied] -> "The islands lie as in the book, but their lands, numbers and harbors are at random, never a 6 or an 8 beside another or on gold${if (scenario(rules) == Scenario.FOG) ", except under the question marks" else ""}. "
-            else -> "The map is the book's, with its harbors at random. "
-        } + placing("a road or a ship"),
-        title = SETTING_UP,
-    ),
-    yielded(bareSea),
-    TRADING,
-    building(),
-    Lesson(
-        "Ships lie at sea and along the coast, where each side takes a road or a ship. They go on from your buildings and other ships as roads do, but a road and a ship meet only at a building of yours. " +
-            "Once a turn after the roll, you may move a ship from the open end of a route, unless you built it this turn.",
-        title = "Ships",
-        shows = crossing,
-    ),
-    Lesson(
-        "$SEVEN Then the roller moves the robber or the pirate. The robber goes to another land, which yields nothing while it is there, and takes a card at random from someone with a building beside it. " +
-            "The pirate goes to another part of the sea and takes one from someone with a ship beside it. No ship is built or moved beside the pirate.${friendliness(rules, "Neither ever goes")}",
-        title = "The robber and the pirate",
-    ),
-    Lesson("$DEVELOPMENT A knight moves the robber or the pirate, and Road Building builds roads or ships. Victory point cards stay hidden and count at once.", title = "Development cards"),
-    Lesson("The first with a route of 5 or more roads and ships in a row gets the Longest Road, $LARGEST", title = AWARDS),
-    paired(rules, build = "build, move a ship"),
-)
+internal fun Seafarers.lessons(rules: Rules): List<Lesson> {
+    val voyage = scenario(rules)
+
+    return listOf(
+        aim("Settle Catan and the islands around it, by road and by ship.", voyage),
+        Lesson(voyage.about, title = voyage.title, shows = exploring.takeIf { voyage == Scenario.FOG }),
+        Lesson("${voyage.random?.takeIf { rules[varied] } ?: voyage.laid} ${placing("a road or a ship")}", title = SETTING_UP),
+        yielded(bareSea()),
+        TRADING,
+        building(),
+        Lesson(
+            "Ships lie at sea and along the coast, where each side takes a road or a ship. They go on from your buildings and other ships as roads do, but a road and a ship meet only at a building of yours. " +
+                "Once a turn after the roll, you may move a ship from the open end of a route, unless you built it this turn.",
+            title = "Ships",
+            shows = crossing,
+        ),
+        Lesson(
+            "$SEVEN Then the roller moves the robber or the pirate. The robber goes to another land, which yields nothing while it is there, and takes a card at random from someone with a building beside it. " +
+                "The pirate goes to another part of the sea and takes one from someone with a ship beside it. No ship is built or moved beside the pirate.${friendliness(rules, "Neither ever goes")}",
+            title = "The robber and the pirate",
+        ),
+        Lesson("$DEVELOPMENT A knight moves the robber or the pirate, and Road Building builds roads or ships. Victory point cards stay hidden and count at once.", title = "Development cards"),
+        Lesson("The first with a route of 5 or more roads and ships in a row gets the Longest Road, $LARGEST", title = AWARDS),
+        paired(rules, build = "build, move a ship"),
+    )
+}
 
 private const val SETTING_UP = "Setting up"
 private const val AWARDS = "Longest Road and Largest Army"
@@ -121,7 +118,7 @@ private val me = Seat(0)
 
 /** The first map with nothing built on it, once its first player has rolled. */
 private val bareIsland get() = Catan.start(Catan.players.first, Rules.DEFAULT.with(Catan.board, Catan.BEGINNER), seed = 0).bare
-private val bareSea get() = Seafarers.start(Seafarers.players.first, Rules.DEFAULT, seed = 0).bare
+private fun bareSea(voyage: Scenario = Scenario.NEW_SHORES) = Seafarers.start(Seafarers.players.first, Rules.DEFAULT.with(Seafarers.scenario, voyage.number), seed = 0).bare
 
 private val CatanState.bare get() = copy(buildings = emptyMap(), routes = emptyMap(), hands = hands.map { emptyList() }, pirate = null, hasRolled = true, phase = Phase.Playing)
 
@@ -165,7 +162,7 @@ private val CatanState.building: List<Scene> get() {
 }
 
 private val crossing: Illustration get() = Illustration(
-    later { bareSea.sailing },
+    later { bareSea().sailing },
     "From a settlement with two ships in a row to another island, the next ship can go on from the settlement or from either end of the ships. The last ship can move to any of those places, and a settlement can go where it ends.",
 )
 
@@ -190,7 +187,7 @@ private val CatanState.sailing: List<Scene> get() {
 }
 
 private val exploring: Illustration get() = Illustration(
-    later { listOf(Seafarers.start(Seafarers.players.first, Rules.DEFAULT.with(Seafarers.scenario, Scenario.FOG.number), seed = 0).bare.finding) },
+    later { listOf(bareSea(Scenario.FOG).finding) },
     "A ship from a settlement comes to a corner of a hex with a question mark, which turns up as mountains with a 9.",
 )
 
@@ -199,9 +196,8 @@ private val CatanState.finding: Scene get() {
     val (way, home) = island.seaways.firstNotNullOf { side ->
         side.ends.firstOrNull { it.hexes.any(island.land::contains) && side.other(it).hexes.count(island.fog::contains) == 1 }?.let { side to it }
     }
-    val settled = copy(turn = me, island = island.copy(hidden = Hidden(listOf(Terrain.MOUNTAINS), listOf(9))), buildings = mapOf(home to Building(me)))
-    val hexes = way.ends.flatMap { it.hexes }
-    val shown = (hexes.map(Piles::tile) + hexes.map(Piles::number) + Piles.corner(home) + Piles.ship(way)).toSet()
+    val settled = copy(island = island.copy(hidden = listOf(Terrain.MOUNTAINS to 9)), buildings = mapOf(home to Building(me)))
+    val shown = (way.around.map(Piles::tile) + way.around.map(Piles::number) + Piles.corner(home) + Piles.ship(way)).toSet()
 
     return Scene(settled.part(shown), goes = setOf(Piles.ship(way)), next = settled.withRoute(way, Build.SHIP).part(shown))
 }

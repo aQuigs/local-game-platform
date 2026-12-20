@@ -4,15 +4,18 @@ import com.sqftware.gamenight.table.Hex
 import kotlin.random.Random
 
 private val AT_SEA = listOf(Build.SHIP, Build.ROAD, Build.SETTLEMENT, Build.CITY)
+private const val RANDOM = "The islands lie as in the book, but their lands, numbers and harbors are at random, never a 6 or an 8 beside another or on gold"
 
 /**
  * What a game sets out to do, of which its book has the [number] and [title]: how many points win it, how many a seat's first settlement in each area
- * away from home earns it, what there is to know [about] that, what a seat [builds] with, in its supply in this order, and by sea, on which maps for 3, 4,
- * and 5 or 6 players, which are read only once one is played, since every game is made as the app starts.
+ * away from home earns it, what there is to know [about] that, what a seat [builds] with, in its supply in this order, and by sea, how its map is
+ * [laid] out, and a [random] one, if there may be, and which maps it has for 3, 4, and 5 or 6 players, which are read only once one is played, since every
+ * game is made as the app starts.
  */
 enum class Scenario(
     val number: Int, val title: String, val winning: Int, val reward: Int = 0, val about: String = "",
-    val builds: List<Build> = listOf(Build.ROAD, Build.SETTLEMENT, Build.CITY), private val charts: () -> List<Waters> = { emptyList() },
+    val builds: List<Build> = listOf(Build.ROAD, Build.SETTLEMENT, Build.CITY), val laid: String = "The map is the book's, with its harbors at random.",
+    val random: String? = "$RANDOM.", private val charts: () -> List<Waters> = { emptyList() },
 ) {
     CATAN(0, "Catan", winning = 10),
     NEW_SHORES(
@@ -105,6 +108,7 @@ enum class Scenario(
     FOG(
         3, "The Fog Islands", winning = 12,
         about = "A road or a ship that comes to a question mark turns it up. A land found there pays you one of its cards at once, and gold any card.", builds = AT_SEA,
+        random = "$RANDOM, except under the question marks.",
         charts = {
             listOf(
                 Chart(
@@ -194,6 +198,7 @@ enum class Scenario(
     ),
     NEW_WORLD(
         9, "New World", winning = 12, reward = 1, about = "Wherever you start is home, on one island or two. Your first settlement on each other island is worth 1 more point.", builds = AT_SEA,
+        laid = "The map is new each time, never with a 6 or an 8 beside another or on gold. In turn, everyone places its harbors, never right beside each other.", random = null,
         charts = {
             val small = Uncharted(rows = listOf(5, 6, 7, 8, 7, 6, 5), "f5 p5 g5 h4 m4 s19", numbers = listOf(1, 3, 3, 3, 2, 2, 3, 3, 2, 1), harbors = 9)
 
@@ -224,14 +229,14 @@ private fun trades(harbors: Int): List<Resource?> = (Resource.entries + listOfNo
 class Uncharted(private val rows: List<Int>, private val hexes: String, private val numbers: List<Int>, private val harbors: Int) : Waters {
     override fun dealt(random: Random, isVaried: Boolean): Island {
         val all = rows(rows)
-        val frame = all.filter { it.down == 0 }.run { listOf(first(), last()) }
-        val terrain = (all - frame.toSet()).zip(hexes.split(' ').flatMap { each -> List(each.drop(1).toInt()) { Terrain.of(each[0]) } }.shuffled(random)).toMap()
-        val places = terrain.count { (_, it) -> it.isLand && it != Terrain.DESERT }
+        val (pirate, robber) = all.filter { it.down == 0 }.run { first() to last() }
+        val terrain = (all - pirate - robber).zip(hexes.split(' ').flatMap { each -> List(each.drop(1).toInt()) { Terrain.of(each[0]) } }.shuffled(random)).toMap()
+        val places = terrain.values.count { it.isNumbered }
         val each = ((2..12) - 7).zip(numbers).flatMap { (number, count) -> List(count) { number } }.shuffled(random).take(places)
 
         return Island(
             all.associateWith { terrain[it] ?: Terrain.SEA }, random.laid(terrain, each), harbors = emptyMap(),
-            areas = masses(terrain.filterValues { it.isLand }.keys), robber = frame.last(), pirate = frame.first(), unplaced = trades(harbors).shuffled(random),
+            areas = masses(terrain.filterValues { it.isLand }.keys), robber = robber, pirate = pirate, unplaced = trades(harbors).shuffled(random),
         )
     }
 }
@@ -242,7 +247,7 @@ class Uncharted(private val rows: List<Int>, private val hexes: String, private 
  *
  * Settlements start on what is not [foreign], and where nothing is, anywhere. The [areas] that a first settlement earns points in are so many hexes each,
  * or if none are said, each island there is, or that deserts make of one. What is [hidden] is shuffled, lands and numbers apart. Where its numbers are
- * at random, those that seldom come up may keep off the forests and pastures, for it to be fair, if it [isFair].
+ * at random, and it [isFair], those that seldom come up keep off the forests and pastures.
  */
 class Chart(
     map: String, harbors: String, private val pirate: Int, private val foreign: List<Int> = emptyList(), private val areas: List<List<Int>> = emptyList(),
@@ -274,8 +279,17 @@ class Chart(
             areas = areas.map { area -> area.map(hexes::get).filterTo(mutableSetOf(), land::contains) }.ifEmpty { masses(if (away.isEmpty()) land else land intersect away) },
             robber = rest.keys.firstOrNull { terrain[it] == Terrain.DESERT } ?: rest.keys.first { laid[it] == 12 },
             pirate = hexes[pirate],
-            hidden = hidden.split(' ').filter { it.isNotEmpty() }.let { all -> Hidden(all.map { Terrain.of(it[0]) }.shuffled(random), all.mapNotNull { it.drop(1).toIntOrNull() }.shuffled(random)) },
+            hidden = under(random),
         )
+    }
+
+    /** What lies under the fog, the next to turn up first. */
+    private fun under(random: Random): List<Pair<Terrain, Int?>> {
+        val all = hidden.split(' ').filter { it.isNotEmpty() }
+        val lands = all.map { Terrain.of(it[0]) }.shuffled(random)
+        val numbers = all.mapNotNull { it.drop(1).toIntOrNull() }.shuffled(random).iterator()
+
+        return lands.map { it to if (it.isNumbered) numbers.next() else null }
     }
 
     /** The deserts between home and what lies abroad. */
