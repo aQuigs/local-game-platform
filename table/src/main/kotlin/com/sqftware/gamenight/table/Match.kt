@@ -290,13 +290,13 @@ class Match<S> private constructor(
         /** How long a result stays for whoever has yet to put it away, who may have put their phone down or lost their line. */
         val PATIENCE = 30.seconds
 
-        /** Deals [game], on a device that has [had] so much of it before if it is [Stocked]. */
-        fun <S> start(game: Game<S>, players: Int, rules: Rules, seed: Long, had: List<String> = emptyList()): Match<S> {
+        /** Deals [game], on a device that has [had] so much of it before if it is [Stocked], to seats on these [teams] where they were picked. */
+        fun <S> start(game: Game<S>, players: Int, rules: Rules, seed: Long, had: List<String> = emptyList(), teams: List<Int>? = null): Match<S> {
             require(players in game.players) { "${game.name} takes ${game.players} players, not $players" }
 
             val dealt = if (game is Stocked<S>) game.start(players, rules, seed, had) else game.start(players, rules, seed)
 
-            return Match(game, seats(players), dealt, version = 0, hidesMoves = !rules[showMoves], previous = null, mover = null)
+            return Match(game, seats(players), if (teams == null) dealt else game.teamed(dealt, teams), version = 0, hidesMoves = !rules[showMoves], previous = null, mover = null)
         }
     }
 }

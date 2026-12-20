@@ -71,22 +71,43 @@ function welcome(act) {
 
 function lobby(state, act) {
     const { place, returning, chat } = state;
-    const { game, players, seat, watchers = [], watching, free = 0 } = place;
-    const roster = (names, own, looks = '') => h('ol', { class: `players ${looks}` }, names.map((name, at) => h('li', {}, h('span', {}, name), at === own && h('small', {}, 'You'))));
+    const { game, players, seat, watchers = [], watching, free = 0, teams, picks = [] } = place;
+    const roster = (names, own, looks = '') => h('ol', { class: `players ${looks}` }, names.map((name, at) => h('li', {}, h('span', {}, name), at === own && h('small', {}, 'You'), !looks && teams && h('em', {}, teams.names[picks[at]] ?? 'Random'))));
     const seats = players.length + free;
-    const watches = sitsOut(place) ? `${players[0]} has you sitting out ${game}, so you will watch.` : `${game} takes ${seats} player${seats === 1 ? '' : 's'}, so you will watch.`;
+    const canPlay = watching == null || free > 0;
+    const watches = sitsOut(place) ? `You're sitting out ${game}, so you will watch.` : `${game} takes ${seats} player${seats === 1 ? '' : 's'}, so you will watch.`;
 
     return h('section', { class: 'sheet' },
         h('h1', {}, game),
         h('h2', {}, `${players[0]}'s table`),
         roster(players, seat),
+        crowded(place),
         watchers.length > 0 && [h('h3', {}, 'Sitting out'), roster(watchers, watching, 'watchers')],
+        canPlay && (teams ? teamPicker(place, act) : sitsOut(place) && h('button', { onclick: () => act.pick(game, {}) }, 'Play')),
         h('p', { class: 'status' }, watching != null && [watches, h('br')], returning ? 'Reconnecting…' : `Waiting for ${players[0]} to start`),
         chatButton(chat, act),
         h('button', { onclick: act.leave }, 'Leave'),
         standings(place),
         guide(state),
     );
+}
+
+/** What too many are on one team for, as the app's `Teams.overfull` has it. */
+function crowded({ teams, picks = [] }) {
+    const team = teams?.names.find((_, at) => picks.filter((pick) => pick === at).length > teams.most);
+
+    return team && h('p', { class: 'wrong' }, `${team} can have only ${teams.most} players.`);
+}
+
+/** A line of buttons after what they are for, each with its words, whether it is the one chosen, and what a touch does. */
+const choices = (label, buttons) => h('div', { class: 'filter', role: 'group', 'aria-label': label }, h('span', {}, label), buttons.map(([words, isChosen, onclick]) => h('button', { 'aria-pressed': `${isChosen}`, onclick }, words)));
+
+/** The team this browser's player is to be on, each touched to pick it, and sitting out as one more. */
+function teamPicker({ game, teams, picks = [], seat, watching }, act) {
+    const isOut = watching != null;
+    const choice = (words, team = null) => [words, !isOut && (picks[seat] ?? null) === team, () => act.pick(game, { team })];
+
+    return choices('Your team', [choice('Random'), ...teams.names.map((name, team) => choice(name, team)), ['Sit out', isOut, () => act.pick(game, { sitsOut: true })]]);
 }
 
 // What each category of games is called, by the medium it goes by, as the app's `GameCategory` has them
@@ -105,10 +126,10 @@ function vote({ place, returning, chat }, browsing, act) {
     return h('section', { class: 'sheet' },
         h('h1', {}, 'Vote on next game'),
         h('p', { class: 'status' }, "Check every game you'd play."),
-        h('div', { class: 'filter', role: 'group', 'aria-label': 'Players' }, h('span', {}, 'Players'), [1, 2, 3, 4, 5, MANY].map((many) => {
+        choices('Players', [1, 2, 3, 4, 5, MANY].map((many) => {
             const isChosen = playing !== null && many === Math.min(playing, MANY);
 
-            return h('button', { 'aria-pressed': `${isChosen}`, onclick: () => act.list({ playing: isChosen ? null : many }) }, many === MANY ? `${many}+` : many);
+            return [many === MANY ? `${many}+` : many, isChosen, () => act.list({ playing: isChosen ? null : many })];
         })),
         categories.length > 1 && h('div', { class: 'tabs', role: 'tablist' }, [VOTED, ...categories].map((kind) => h('button', { role: 'tab', 'aria-selected': `${kind === open}`, onclick: () => act.list({ medium: kind }) }, CATEGORIES[kind] ?? 'Voted'))),
         open === VOTED && voted === 0 && h('p', {}, 'No votes yet.'),

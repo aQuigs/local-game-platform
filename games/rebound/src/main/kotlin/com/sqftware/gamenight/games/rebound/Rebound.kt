@@ -21,10 +21,12 @@ import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Teams
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.outcomeAt
 import com.sqftware.gamenight.table.paragraphs
+import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sides
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
@@ -48,7 +50,6 @@ enum class Step {
 }
 
 data class ReboundState(
-    val players: Int,
     /** The side that plays first this round, of [sides]. */
     val first: Int,
     val scores: Scores,
@@ -63,7 +64,7 @@ data class ReboundState(
     val said: Notice? = null,
 ) {
     /** Red's and then Blue's: a seat alone, or partners. */
-    val sides: List<Set<Seat>> get() = sides(players)
+    val sides: List<Set<Seat>> get() = scores.keys.toList()
 
     /** Of [sides], whose puck is played [nth] in the round, and who plays it. */
     fun side(nth: Int): Int = (first + nth) % 2
@@ -104,7 +105,11 @@ object Rebound : Game<ReboundState> {
         "If both sides pass $TARGET in the same round, the higher score wins, and if it's a tie, you play another round.",
     )
 
-    override fun start(players: Int, rules: Rules, seed: Long) = ReboundState(players, first = Random(seed).nextInt(2), scores = sides(players).associateWith { 0 }).firstUp()
+    override fun start(players: Int, rules: Rules, seed: Long) = ReboundState(first = Random(seed).nextInt(2), scores = sides(players).associateWith { 0 }).firstUp()
+
+    override fun teams(players: Int, rules: Rules) = if (players > 2) Teams(DYES.map { it.title }, most = 2) else null
+
+    override fun teamed(state: ReboundState, teams: List<Int>) = state.copy(scores = seats(teams.size).groupBy { teams[it.index] }.toSortedMap().values.associate { it.toSet() to 0 }).firstUp()
 
     private fun ReboundState.firstUp() = copy(said = Notice("goes first", shooter()))
 

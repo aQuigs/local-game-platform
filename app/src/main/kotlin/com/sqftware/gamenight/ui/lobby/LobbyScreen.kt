@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -59,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.KeptGame
+import com.sqftware.gamenight.platform.Pick
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.PublicAddress
 import com.sqftware.gamenight.platform.Resumption
@@ -66,8 +68,10 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Teams
 import com.sqftware.gamenight.ui.Buttons
 import com.sqftware.gamenight.ui.Caption
+import com.sqftware.gamenight.ui.ChoiceMenu
 import com.sqftware.gamenight.ui.Folding
 import com.sqftware.gamenight.ui.Goal
 import com.sqftware.gamenight.ui.GuideButton
@@ -96,6 +100,8 @@ import com.sqftware.gamenight.ui.text
 
 fun playerTag(seat: Seat) = "player:${seat.index}"
 
+fun pickTag(player: String) = "pick:$player"
+
 const val PUBLIC_ADDRESS_TAG = "public address"
 
 /**
@@ -111,7 +117,7 @@ class WaysIn(
     val onInvite: (PublicAddress?) -> Unit,
 )
 
-/** The lobby of a host, who sits at [game] with its guests on the page that set it up, where [onRules] changes the [rules] it is played by, and checks which of them play it, as [onSitOut] is told. */
+/** The lobby of a host, who sits at [game] with its guests on the page that set it up, where [onRules] changes the [rules] it is played by, and has each of them play it or not, and for which team, as [onPick] is told. */
 @Composable
 fun HostLobby(
     place: Place,
@@ -125,7 +131,7 @@ fun HostLobby(
     onVote: () -> Unit,
     onNight: () -> Unit,
     onDeal: () -> Unit,
-    onSitOut: (String, Boolean) -> Unit,
+    onPick: (String, Pick) -> Unit,
     onClear: () -> Unit,
     onClose: () -> Unit,
     onTell: (String) -> Unit,
@@ -161,12 +167,12 @@ fun HostLobby(
                     OutlinedButton(onClick = onChangeGame) { Text(stringResource(R.string.change_game)) }
                     OutlinedButton(onClick = onVote, enabled = seated > 1) { Text(stringResource(R.string.lobby_vote)) }
                 }
-                Button(onClick = onDeal, enabled = seated in takes) { Text(startOf(game)) }
+                Button(onClick = onDeal, enabled = seated in takes && place.overfull == null) { Text(startOf(game)) }
             }
         },
     ) {
         PausedGames(paused, onResume)
-        Seated(place, stringResource(R.string.setup_players), empty = takes.first - seated, onSitOut = onSitOut)
+        Seated(place, stringResource(R.string.setup_players), empty = takes.first - seated) { player -> { pick: Pick -> onPick(player, pick) }.takeIf { player != place.host || place.teams != null } }
         Tonight(place) {
             TextButton(onClick = onNight) { Text(stringResource(if (place.goal == null) R.string.lobby_keep_score else R.string.change)) }
             if (place.isScored) {
@@ -360,9 +366,9 @@ private fun FriendsElsewhere(invitation: Invitation?, onInvite: (PublicAddress?)
     }
 }
 
-/** While [returning], the guest has no line to its host. In a vote on the next game, those in [favorites] have a tab of their own. */
+/** While [returning], the guest has no line to its host. In a game with teams they pick their own, as [onPick] is told, and in any they may come back from sitting out. In a vote on the next game, those in [favorites] have a tab of their own. */
 @Composable
-fun GuestLobby(place: Place, returning: Boolean, favorites: Set<String>, onVote: (String, Boolean) -> Unit, onLeave: () -> Unit) {
+fun GuestLobby(place: Place, returning: Boolean, favorites: Set<String>, onVote: (String, Boolean) -> Unit, onPick: (Pick) -> Unit, onLeave: () -> Unit) {
     val host = place.host
     val ballot = place.ballot
     var category by rememberSaveable { mutableStateOf(GameCategory.CARDS) }
@@ -377,10 +383,10 @@ fun GuestLobby(place: Place, returning: Boolean, favorites: Set<String>, onVote:
     if (ballot == null) {
         KeepScreenOn()
         Page(named, leave, beside = { GuideButton(place.game, place.guide) }, footer = { Waiting(R.string.lobby_waiting) }) {
-            Seated(place, stringResource(R.string.table_of, host))
+            Seated(place, stringResource(R.string.table_of, host)) { player -> onPick.takeIf { player == place.me && (place.teams != null || place.sitsOut) } }
             Tonight(place)
             if (place.watching != null) {
-                val watching = if (place.sitsOut) stringResource(R.string.lobby_sitting_out, host, named) else pluralStringResource(R.plurals.lobby_will_watch, place.seats, named, place.seats)
+                val watching = if (place.sitsOut) stringResource(R.string.lobby_sitting_out, named) else pluralStringResource(R.plurals.lobby_will_watch, place.seats, named, place.seats)
 
                 Text(watching, style = MaterialTheme.typography.bodyLarge)
             }
@@ -407,23 +413,27 @@ fun GuestLobby(place: Place, returning: Boolean, favorites: Set<String>, onVote:
 }
 
 /**
- * Who sits at the table, under a [heading], with so many seats still [empty] that the game needs filled, and who waits for a seat. Where there
- * is [onSitOut], each guest is checked who plays, and one who does not may be checked while the game has a seat free.
+ * Who sits at the table, under a [heading], with so many seats still [empty] that the game needs filled, and who waits for a seat. What each
+ * is to be in the game can be picked where there is a [picking] of it, for one who does not play only while the game has a seat free.
  */
 @Composable
-private fun Seated(place: Place, heading: String, empty: Int = 0, onSitOut: ((String, Boolean) -> Unit)? = null) {
+private fun Seated(place: Place, heading: String, empty: Int = 0, picking: (player: String) -> ((Pick) -> Unit)?) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Heading(heading) { ChatButton() }
         place.players.forEachIndexed { index, name ->
-            PlayerRow(name, here = index == place.seat?.index, Modifier.testTag(playerTag(Seat(index))), onSitOut = onSitOut.takeIf { index > 0 })
+            // For an open menu to stay with its player as others come and go
+            key(name) {
+                PlayerRow(name, place, Pick(place.picks.getOrNull(index)), here = index == place.seat?.index, Modifier.testTag(playerTag(Seat(index))), picking(name))
+            }
         }
         repeat(empty) { EmptySeat() }
+        place.teams?.run { overfull(place.picks)?.let { Caption(stringResource(R.string.lobby_team_full, it, most), error = true) } }
     }
 
     if (place.watchers.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Heading(stringResource(R.string.lobby_watchers))
-            place.watchers.forEachIndexed { index, name -> PlayerRow(name, here = index == place.watching, isSeated = false, onSitOut = onSitOut, canPlay = place.free > 0) }
+            place.watchers.forEachIndexed { index, name -> key(name) { PlayerRow(name, place, Pick(sitsOut = true), here = index == place.watching, onPick = picking(name)) } }
         }
     }
 }
@@ -449,25 +459,48 @@ private fun Tonight(place: Place, actions: (@Composable RowScope.() -> Unit)? = 
 /** Whether the night is played for something, or has anything to tell of yet. */
 private val Place.isScored get() = goal != null || standings.isNotEmpty()
 
-/** One at the table, who [isSeated] or waits for a seat, and is [here] on this device. A guest is checked while they play, for the host to have them sit out, or play where they [canPlay]. */
+/**
+ * One at the table of [place], [here] on this device or another, who is to be what they [pick] in the game: on one of its teams if it has any,
+ * and else checked while they play. Where there is [onPick] it can be changed.
+ */
 @Composable
-private fun PlayerRow(name: String, here: Boolean, modifier: Modifier = Modifier, isSeated: Boolean = true, onSitOut: ((String, Boolean) -> Unit)? = null, canPlay: Boolean = true) {
-    val enabled = isSeated || canPlay
+private fun PlayerRow(name: String, place: Place, pick: Pick, here: Boolean, modifier: Modifier = Modifier, onPick: ((Pick) -> Unit)?) {
+    val teams = place.teams
+    val isSeated = !pick.sitsOut
+    val enabled = isSeated || place.free > 0
     // Read out as one thing, so that "You" is heard with the name it marks
     val merged = modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
-    val checked = if (onSitOut == null) merged else merged.checkable(isSeated, MaterialTheme.shapes.medium, enabled) { onSitOut(name, !it) }
+    val checked = if (onPick == null || teams != null) merged else merged.checkable(isSeated, MaterialTheme.shapes.medium, enabled) { onPick(Pick(sitsOut = !it)) }
 
     Card(checked, colors = if (isSeated) CardDefaults.cardColors() else CardDefaults.outlinedCardColors(containerColor = Color.Transparent), border = CardDefaults.outlinedCardBorder().takeUnless { isSeated }) {
-        Row(Modifier.padding(SeatPadding), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(if (teams != null && onPick != null) MenuPadding else SeatPadding), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
             if (here) {
                 Text(stringResource(R.string.lobby_you), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             }
-            if (onSitOut != null) {
+            if (teams != null) {
+                TeamOf(name, pick, teams, canSitOut = name != place.host, enabled, onPick)
+            } else if (onPick != null) {
                 Checkbox(isSeated, onCheckedChange = null, enabled = enabled)
             }
         }
+    }
+}
+
+/** Which of the [teams] a [player] is to be on, to change in a menu that sitting out is one more choice in, where there is [onPick]. */
+@Composable
+private fun TeamOf(player: String, pick: Pick, teams: Teams, canSitOut: Boolean, enabled: Boolean, onPick: ((Pick) -> Unit)?) {
+    val random = stringResource(R.string.lobby_random)
+    val sitOut = stringResource(R.string.lobby_sit_out)
+    val title = { choice: Pick -> if (choice.sitsOut) sitOut else choice.team?.let(teams.names::getOrNull) ?: random }
+
+    if (onPick != null) {
+        val choices = listOf(Pick()) + teams.names.indices.map { Pick(it) } + listOfNotNull(Pick(sitsOut = true).takeIf { canSitOut })
+
+        ChoiceMenu(pickTag(player), choices, pick, title, enabled, onChoose = onPick)
+    } else if (!pick.sitsOut) {
+        Text(title(pick), style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -494,6 +527,9 @@ private fun EmptySeat() {
 }
 
 private val SeatPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
+
+// A menu has space of its own around it
+private val MenuPadding = PaddingValues(start = 16.dp, end = 4.dp)
 
 /** How many the game on the table takes, which those waiting for a seat are told. */
 private val Place.seats get() = players.size + free

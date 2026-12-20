@@ -154,8 +154,8 @@ class HostedTable(
     /** As [Room.seatedIn]. */
     fun seatedIn(game: Game<*>): Int = room.seatedIn(game)
 
-    /** As [Room.sitOut]. */
-    fun sitOut(player: String, out: Boolean) = room.sitOut(player, out)
+    /** As [Room.pick]. */
+    fun pick(player: String, pick: Pick) = room.pick(player, pick)
 
     /** As [Room.leavesOut]. */
     fun leavesOut(game: Game<*>): Boolean = room.leavesOut(game)

@@ -55,7 +55,7 @@ class PictionaryTest : GameContract<PictionaryState>(Pictionary) {
     private val PictionaryState.next get() = checkNotNull(Pictionary.onward(this))
 
     private fun PictionaryState.view(seat: Seat) = Pictionary.view(this, seat)
-    private fun PictionaryState.movers() = seats(players).filter { Pictionary.legalMoves(this, it).isNotEmpty() }
+    private fun PictionaryState.movers() = seats(teams.size).filter { Pictionary.legalMoves(this, it).isNotEmpty() }
     private fun PictionaryState.notice() = view(ann).notice
 
     @Test

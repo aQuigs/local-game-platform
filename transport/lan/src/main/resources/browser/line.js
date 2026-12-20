@@ -123,6 +123,10 @@ export class Line {
         this.#send({ type: 'vote', game, isFor });
     }
 
+    pick(game, pick) {
+        this.#send({ type: 'picks', game, pick });
+    }
+
     say(text) {
         this.#send({ type: 'say', text });
     }

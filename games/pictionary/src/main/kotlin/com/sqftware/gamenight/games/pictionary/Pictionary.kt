@@ -26,6 +26,7 @@ import com.sqftware.gamenight.table.Sketch
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Teams
 import com.sqftware.gamenight.table.WordCard
 import com.sqftware.gamenight.table.WordLine
 import com.sqftware.gamenight.table.count
@@ -48,7 +49,8 @@ enum class Stage {
 
 data class PictionaryState(
     val rules: Rules,
-    val players: Int,
+    /** The team of each seat in turn. */
+    val teams: List<Int>,
     val seed: Long,
     /** The team whose turn it is. */
     val turn: Int,
@@ -94,7 +96,7 @@ object Pictionary : Game<PictionaryState> {
     override val takesTurns = false
 
     override fun howToPlay(rules: Rules) = paragraphs(
-        "Two teams race along a board of ${rules[squaresOption]} squares by guessing each other's drawings. Every other player is on your team, and you take turns drawing.",
+        "Two teams race along a board of ${rules[squaresOption]} squares by guessing each other's drawings. You and your teammates take turns drawing.",
         "When you draw, peek at your word, then start the timer. Your team has one minute to guess it. Don't talk or point, and don't draw letters or numbers.",
         "Guess out loud! Whoever is drawing taps \"They got it\" once someone has it, or close enough. If you aren't in the same room, type your guess instead.",
         "If your team gets it, roll, move and draw again. If not, it's the other team's turn.",
@@ -116,14 +118,18 @@ object Pictionary : Game<PictionaryState> {
     val guess = Move.Write("Guess", least = 1, most = 24, spaced = true)
     val roll = Move.Roll(die)
 
-    override fun start(players: Int, rules: Rules, seed: Long) = PictionaryState(rules, players, seed, turn = seed.mod(TEAMS.size))
+    override fun start(players: Int, rules: Rules, seed: Long) = PictionaryState(rules, List(players) { it % TEAMS.size }, seed, turn = seed.mod(TEAMS.size))
+
+    override fun teams(players: Int, rules: Rules) = Teams(TEAMS.map { it.word }, most = players - 2)
+
+    override fun teamed(state: PictionaryState, teams: List<Int>) = state.copy(teams = teams)
 
     override fun choices(state: PictionaryState, seat: Seat): List<Choice<PictionaryState>> = when (state.stage) {
         Stage.CARD -> if (seat != state.artist()) emptyList() else listOf(takeCard.then { state.copy(stage = Stage.LOOK, said = null) })
         Stage.LOOK -> if (seat !in state.artists - state.ready) emptyList() else listOf(start.then { state.readying(seat) })
         Stage.DRAW, Stage.LATE -> when {
             // A race, where both teams draw
-            seat in state.artists -> listOf(gotIt.then(prompt = state.cards.takeIf { state.isAllPlay }) { state.getting(seat.team) })
+            seat in state.artists -> listOf(gotIt.then(prompt = state.cards.takeIf { state.isAllPlay }) { state.getting(state.teamOf(seat)) })
             !state.isGuessing(seat) -> emptyList()
             seat in state.typing -> listOf(guess.then { state.guessing(seat, it.text) }, shout.then { state.copy(typing = state.typing - seat) })
             else -> listOf(type.then { state.copy(typing = state.typing + seat) })
@@ -163,15 +169,15 @@ object Pictionary : Game<PictionaryState> {
             else -> ""
         },
         hasKeyboard = !state.stage.isAtBoard && seat in state.typing && state.isGuessing(seat),
-        draws = if (state.stage == Stage.DRAW && seat in state.artists) state.sketch(seat.team).number else null,
+        draws = if (state.stage == Stage.DRAW && seat in state.artists) state.sketch(state.teamOf(seat)).number else null,
     )
 
     override fun outcome(state: PictionaryState) = if (state.stage == Stage.OVER) TEAMS.indices.map { state.members(it) }.wonBy(state.members(state.turn)) else null
 
     override val stats: Stats<PictionaryState> = Stats(
-        count("Drawings guessed") { seat -> isDrawn && seat in before.artists && after.got == seat.team },
-        count("Drawings missed") { seat -> isDrawn && seat in before.artists && after.got != seat.team },
-        count("All Plays won") { seat -> isDrawn && before.isAllPlay && after.got == seat.team },
+        count("Drawings guessed") { seat -> isDrawn && seat in before.artists && after.got == after.teamOf(seat) },
+        count("Drawings missed") { seat -> isDrawn && seat in before.artists && after.got != after.teamOf(seat) },
+        count("All Plays won") { seat -> isDrawn && before.isAllPlay && after.got == after.teamOf(seat) },
         rounds = Rounds("word", label = "Squares along", points = { state -> state.squares.withIndex().associate { (team, square) -> state.members(team).toSet() to square } }) {
             // Once the team that got it has moved
             starts { it.stage == Stage.CARD || it.stage == Stage.OVER }
@@ -180,7 +186,7 @@ object Pictionary : Game<PictionaryState> {
 
     private val Change<PictionaryState>.isDrawn get() = starts { it.stage == Stage.READ }
 
-    private val Seat.team get() = index % TEAMS.size
+    private fun PictionaryState.teamOf(seat: Seat) = teams[seat.index]
 
     private val Int.other get() = 1 - this
 
@@ -193,14 +199,14 @@ object Pictionary : Game<PictionaryState> {
 
     private val PictionaryState.isAllPlay get() = category == Category.ALL_PLAY
 
-    private fun PictionaryState.members(team: Int) = seats(players).filter { it.team == team }
+    private fun PictionaryState.members(team: Int) = seats(teams.size).filter { teamOf(it) == team }
 
     private fun PictionaryState.artist(team: Int = turn) = members(team).let { it[drew[team] % it.size] }
 
     /** Whoever draws this word, or is about to. */
     private val PictionaryState.artists get() = if (isAllPlay) listOf(artist(), artist(turn.other)) else listOf(artist())
 
-    private fun PictionaryState.isGuessing(seat: Seat) = seat !in artists && artists.any { it.team == seat.team }
+    private fun PictionaryState.isGuessing(seat: Seat) = seat !in artists && artists.any { teamOf(it) == teamOf(seat) }
 
     private fun PictionaryState.wordOf(category: Category) = category.words.shuffled(Random(seed + category.ordinal)).let { it[cards % it.size] }
 
@@ -215,13 +221,13 @@ object Pictionary : Game<PictionaryState> {
 
     private fun PictionaryState.getting(team: Int) = copy(stage = Stage.READ, got = team, said = Notice("${word.uppercase()}! ${TEAMS[team].word} got it", sound = Sound.CHEER))
 
-    private fun PictionaryState.guessing(seat: Seat, text: String) = if (text.meant == word.meant) getting(seat.team) else copy(said = Notice("says $text", seat))
+    private fun PictionaryState.guessing(seat: Seat, text: String) = if (text.meant == word.meant) getting(teamOf(seat)) else copy(said = Notice("says $text", seat))
 
     /** Goes on from a word that everyone has read. The turn is for whoever got it, or else the other team. */
     private fun PictionaryState.read(): PictionaryState {
         if (got == turn && squares[turn] == last) return copy(stage = Stage.OVER, said = Notice("${TEAMS[turn].word} wins the game"))
 
-        val drawn = drew.mapIndexed { team, times -> times + artists.count { it.team == team } }
+        val drawn = drew.mapIndexed { team, times -> times + artists.count { teamOf(it) == team } }
         val next = got ?: turn.other
 
         return copy(turn = next, drew = drawn, cards = cards + 1, stage = if (got != null && squares[next] < last) Stage.ROLL else Stage.CARD, got = null, said = null)
@@ -263,10 +269,10 @@ object Pictionary : Game<PictionaryState> {
     private fun path(first: Pair<Int, Int>, turns: String) = turns.map(ways::getValue).runningFold(first) { (column, row), way -> column + way.x to row + way.y }
 
     /** A pad for each team that draws, with that of [seat] first. Whoever draws on it finds their card there when they peek, and it lies on top until they start. */
-    private fun PictionaryState.pads(seat: Seat): List<PileView> = artists.sortedByDescending { it.team == seat.team }.map { artist ->
+    private fun PictionaryState.pads(seat: Seat): List<PileView> = artists.sortedByDescending { teamOf(it) == teamOf(seat) }.map { artist ->
         val card = if (seat == artist && stage != Stage.READ) listOf(WordCard(Category.entries.map { WordLine(it.mark, it.color, wordOf(it)) }, category.ordinal)) else emptyList()
 
-        PileView(pad(artist), "${TEAMS[artist.team].word} pad", PileLayout.STACK, listOf(sketch(artist.team).takeIf { stage != Stage.LOOK }), kind = PieceKind.PAD, secret = card)
+        PileView(pad(artist), "${TEAMS[teamOf(artist)].word} pad", PileLayout.STACK, listOf(sketch(teamOf(artist)).takeIf { stage != Stage.LOOK }), kind = PieceKind.PAD, secret = card)
     }
 }
 

@@ -76,6 +76,15 @@ class SequenceTest : GameContract<SequenceState>(Sequence) {
     }
 
     @Test
+    fun turnsGoAroundTheTableWhicheverSideSitsFirst() {
+        for (teams in listOf(listOf(1, 0, 1, 0), listOf(2, 0, 1, 2, 0, 1))) {
+            val state = Sequence.teamed(turn("2S", sides = teams.distinct().size, players = teams.size), teams)
+
+            assertEquals(seats(teams.size), teams.indices.map { state.copy(turns = it).turn })
+        }
+    }
+
+    @Test
     fun aTwoEyedJackGoesOnAnyOpenSpace() {
         for (jack in listOf("JC", "JD")) {
             val places = turn(jack, blue = "b2", green = "c3").places()

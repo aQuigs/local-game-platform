@@ -1008,7 +1008,7 @@ class RoomTest {
         val older = joinWith(PROTOCOL, WATCHING - 1)
         room.place.first { it.players.size == 2 }
 
-        room.sitOut("Old", out = true)
+        room.pick("Old", Pick(sitsOut = true))
 
         assertEquals(FromHost.Parted(Parting.OTHER_VERSION), older.incoming.map(::readFromHost).first { it is FromHost.Parted })
     }

@@ -35,6 +35,7 @@ import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.partners
+import com.sqftware.gamenight.table.teamsAcross
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
@@ -119,6 +120,8 @@ object Bridge : CardGame<BridgeState> {
     }
 
     override fun table(state: BridgeState) = state.tricks.table
+
+    override fun teams(players: Int, rules: Rules) = teamsAcross(2, each = 2)
 
     override fun teams(state: BridgeState) = partners
 

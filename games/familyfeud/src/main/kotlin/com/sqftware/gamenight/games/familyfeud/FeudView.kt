@@ -30,7 +30,7 @@ internal fun FeudState.view(seat: Seat): TableView = TableView(
     lines.flatMap { (family, line) -> line.map { Fact("${family.sign} ${family.word}", seats = setOf(it)) } } + if (isFast) Fact("Fast Money") else Fact("Round", "${number + 1} of ${rounds.size}"),
     board = PrintedBoard.STUDIO,
     ask = when (phase) {
-        Phase.TEAMING -> "Pick a family"
+        Phase.MEETING -> "Ready to start?"
         Phase.CHOOSING -> "Play the board, or pass it?"
         Phase.SETTLED -> "Was one of their misses right?"
         Phase.ASKED -> "Is that close enough to ${FamilyFeud.ENOUGH}?"
@@ -42,14 +42,14 @@ internal fun FeudState.view(seat: Seat): TableView = TableView(
 )
 
 private fun FeudState.question(): String = when (phase) {
-    Phase.TEAMING -> FamilyFeud.name
+    Phase.MEETING -> FamilyFeud.name
     Phase.RUSHING -> finals[fast.left.first()].ask
     Phase.TALLYING if fast.opened > 0 -> finals[(fast.opened - 1) % finals.size].ask
     else -> if (isFast) "Fast Money" else survey.ask
 }
 
 /** Down one column, and then the other. */
-private fun FeudState.board(): List<PileView> = if (phase == Phase.TEAMING) emptyList() else survey.answers.flatMapIndexed { at, answer ->
+private fun FeudState.board(): List<PileView> = if (phase == Phase.MEETING) emptyList() else survey.answers.flatMapIndexed { at, answer ->
     slot("$at", at + 1, answer.name.takeIf { at in round.open }, answer.points, column = at / 4, row = TOP + at % 4 * 8, high = 8)
 }
 

@@ -10,7 +10,6 @@ import com.sqftware.gamenight.games.familyfeud.FamilyFeud.goes
 import com.sqftware.gamenight.games.familyfeud.FamilyFeud.keep
 import com.sqftware.gamenight.games.familyfeud.FamilyFeud.pass
 import com.sqftware.gamenight.games.familyfeud.FamilyFeud.play
-import com.sqftware.gamenight.games.familyfeud.FamilyFeud.switch
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.MatchCheck
@@ -100,12 +99,10 @@ class FamilyFeudTest : GameContract<FeudState>(FamilyFeud) {
     private val stealing = playing.said(cat, "COW").said(ann, "BIRD").said(cat, "PIG")
 
     @Test
-    fun theFirstStartsOnceEachFamilyHasTwo() {
-        val alone = dealt.played(cat, switch)
+    fun aFamilyIsWhoeverPickedIt() {
+        val picked = FamilyFeud.teamed(dealt, listOf(1, 0, 1, 1))
 
-        assertEquals(listOf(bob, dan, cat), alone.lines[BLUE])
-        assertFalse(begin in alone.moves(ann))
-        assertTrue(begin in alone.played(dan, switch).moves(ann))
+        assertEquals(mapOf(RED to setOf(bob), BLUE to setOf(ann, cat, dan)), picked.lines.mapValues { (_, line) -> line.toSet() })
     }
 
     @Test

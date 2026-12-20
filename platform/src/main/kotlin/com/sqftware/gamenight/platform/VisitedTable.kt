@@ -24,6 +24,8 @@ class VisitedTable internal constructor(asked: OpenTable, private val held: Stri
 
     fun vote(game: String, isFor: Boolean) = guest.vote(game, isFor)
 
+    fun pick(game: String, pick: Pick) = guest.pick(game, pick)
+
     /** As [Guest.example]. */
     suspend fun example(): Example? = guest.example()
 

@@ -367,7 +367,7 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             onVote = model.unlessResuming(takeVote),
             onNight = model.unlessResuming { screen.isPickingGoal = true },
             onDeal = model.unlessResuming(table::deal),
-            onSitOut = table::sitOut,
+            onPick = table::pick,
             onClear = table::clearBoard,
             onClose = model::home,
             onTell = onTell,
@@ -415,7 +415,7 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel, cues: Cues) 
                     // Not their look, which is the host's here
                     WithSettings(model, cues, listOf(Setting.SOUND)) {
                         if (link == null) {
-                            GuestLobby(place, visit.returning, model.favorites, onVote = screen.visited::vote, onLeave = model::home)
+                            GuestLobby(place, visit.returning, model.favorites, onVote = screen.visited::vote, onPick = { screen.visited.pick(place.game, it) }, onLeave = model::home)
                         } else {
                             val watching = place.watching?.let {
                                 stringResource(

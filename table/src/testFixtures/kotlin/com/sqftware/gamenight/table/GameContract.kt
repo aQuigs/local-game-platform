@@ -35,6 +35,9 @@ abstract class GameContract<S>(private val game: Game<S>) {
     /** The choices of house rules that no game played at random comes to, each as the contract names it. The game's own tests show what they change. */
     protected open val beyondRandomPlay: Set<String> = emptySet()
 
+    /** Whether who is on a side is a secret, for nobody to pick one before the deal. */
+    protected open val hasSecretSides: Boolean = false
+
     /** A game still going after this many moves counts as one that never ends. */
     protected open val moveLimit = 100_000
 
@@ -65,6 +68,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         theSameSeedAndMovesGiveTheSameGame(playthrough),
         ::theEndPlacesEverySeatOnceAndLeavesNoMoves,
         ::aPlaceAheadOfOneThatCameToTheSameNamesItsTiebreaker,
+        thoseWhoWinTogetherCouldPickTo(playthrough),
         ::aGamePlayedForMoneyTellsWhatEachSeatIsLeftWith,
         ::theGameWaitsOnSomebodyWhoCanMoveUntilItIsOver,
         ::everySeatSeesTheSameCardsInAGameWithoutHands,
@@ -168,6 +172,30 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
         for ((place, score) in scores.dropLast(1).withIndex()) {
             assertTrue("$told: $score in both place $place and the next, with no Tiebreaker", score == null || score != scores[place + 1] || place in tiebreaks)
+        }
+    }
+
+    private fun thoseWhoWinTogetherCouldPickTo(playthrough: Playthrough<S>): MatchCheck<S> = { match, told ->
+        val hasSides = match.outcome?.run { places.withIndex().any { (place, seats) -> seats.size > 1 && place !in tied } } == true
+
+        assertTrue("$told: has sides that Game.teams says nothing of", !hasSides || hasSecretSides || game.teams(match.seats.size, playthrough.rules) != null)
+    }
+
+    /** With as many together as may be, for each team to be of other seats than where nobody picks. */
+    @Test
+    fun playersEndInOnePlaceWithTheTeamTheyPicked() {
+        for (players in game.players) {
+            for ((ruleName, rules) in ruleChoices().distinctBy { (_, rules) -> game.teams(players, rules) }) {
+                val teams = game.teams(players, rules) ?: continue
+                val drawn = teams.drawn(List(players) { if (it < teams.most) teams.names.lastIndex else null }, Random(players))
+                val picked = teams.seated(drawn).map(drawn::get)
+                val description = "${game.name}, $players players, $ruleName, teams $picked"
+
+                val places = checkNotNull(playAtRandom(description, players, rules, seeds.first, picked).last().outcome).places
+                val sides = seats(players).groupBy { picked[it.index] }.values
+
+                assertEquals("$description: split up", emptyList<List<Seat>>(), sides.filter { side -> places.none { it.containsAll(side) } })
+            }
         }
     }
 
@@ -580,9 +608,9 @@ abstract class GameContract<S>(private val game: Game<S>) {
      * Ends at the first match with an outcome, and fails rather than end any other way. It also fails a game whose move
      * changes the state it was given, which every walk would otherwise read as the same game played twice.
      */
-    private fun playAtRandom(description: String, players: Int, rules: Rules, seed: Long) = sequence {
+    private fun playAtRandom(description: String, players: Int, rules: Rules, seed: Long, teams: List<Int>? = null) = sequence {
         val random = Random(seed)
-        var match = Match.start(game, players, rules, seed)
+        var match = Match.start(game, players, rules, seed, teams = teams)
         yield(match)
 
         while (match.outcome == null) {
