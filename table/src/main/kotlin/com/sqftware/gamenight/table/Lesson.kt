@@ -22,8 +22,9 @@ fun List<Scene>.captioned(first: String = "", inOrder: Boolean = false) =
 
 /**
  * A small [table] as the table screen draws one, with an arrow to the table that comes of it [next], if any: its board, if any pile has a place
- * on one, and the others beside it. What is played can go to those it [goes] to, and [takes] what is at others. Its [caption] is marked for
- * whether the rules allow what it shows, where [isAllowed] says. A game has its own rules work all of this out, so that no scene can be wrong.
+ * on one, or only the part of that to look at closely, or its toy, and the others beside it. What is played can go to those it [goes] to, and
+ * [takes] what is at others. Its [caption] is marked for whether the rules allow what it shows, where [isAllowed] says. A game has its own rules
+ * work all of this out, so that no scene can be wrong.
  */
 @Serializable
 data class Scene(val table: TableView, val caption: String = "", val next: TableView? = null, val goes: Set<PileId> = emptySet(), val takes: Set<PileId> = emptySet(), val isAllowed: Boolean? = null)
@@ -45,12 +46,13 @@ fun endToEnd(tiles: List<Domino>): TableView {
     )
 }
 
-/** The part of a board with these [columns] and [rows], as a board of its own. */
-fun TableView.part(columns: IntRange, rows: IntRange) = TableView(
-    piles.mapNotNull { pile ->
-        (pile.place as? PilePlace.Cell)
-            ?.takeIf { it.column in columns && it.row in rows }
-            ?.let { pile.copy(place = it.copy(column = it.column - columns.first, row = it.row - rows.first)) }
-    },
-    deck = deck,
-)
+/** The part of a board with these [columns] and [rows]: of a printed one as a close look at it, and of any other as a board of its own. */
+fun TableView.part(columns: IntRange, rows: IntRange): TableView {
+    val cells = piles.mapNotNull { pile -> (pile.place as? PilePlace.Cell)?.takeIf { it.column in columns && it.row in rows }?.let { pile to it } }
+
+    return if (board != null) {
+        TableView(cells.map { it.first }, deck = deck, board = board, turned = turned, closely = bare(columns.first, rows.first, columns.count(), rows.count()))
+    } else {
+        TableView(cells.map { (pile, cell) -> pile.copy(place = cell.copy(column = cell.column - columns.first, row = cell.row - rows.first)) }, deck = deck)
+    }
+}

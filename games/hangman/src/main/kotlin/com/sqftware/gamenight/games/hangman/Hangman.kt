@@ -6,6 +6,8 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Gallows
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Illustration
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -16,6 +18,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
@@ -31,7 +34,6 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.words.WordList
@@ -88,15 +90,33 @@ object Hangman : Game<HangmanState> {
     /** Whoever thinks up a word types it where nobody else looks. */
     override val isPassedAround = true
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "One player secretly thinks up a word or a phrase. The others guess it, a letter at a time, before the man hangs. " +
-            "Everyone thinks up ${if (rules[wordsOption] == 1) "one" else "${rules[wordsOption]}"}, and whoever has the most points at the end wins.",
-        "A word can have numbers in it, which are called and written in one digit at a time.".takeIf { rules[numbersOption] },
-        "It can have the Batman symbol in it, which is called and written in as a letter is.".takeIf { rules[batOption] },
-        "Guessers take turns calling a letter. If it's in the word, whoever thought it up taps the paper to write it in, once for each place it goes. If it isn't, they tap to draw another part of the ${if (rules[missesOption] == MAN) "man" else "gallows, then of the man"}. ${rules[missesOption]} misses and he hangs.",
-        "Think you know it? On your turn, you can guess the whole word instead. A wrong guess is one miss.",
-        "Whoever gets the word scores a point. If the man hangs, whoever thought it up does.",
+    override fun howToPlay(rules: Rules) = listOfNotNull(
+        Lesson(
+            "One player secretly thinks up a word or a phrase. The others guess it, a letter at a time, before the man hangs. " +
+                "Everyone thinks up ${if (rules[wordsOption] == 1) "one" else "${rules[wordsOption]}"}, and whoever has the most points at the end wins.",
+        ),
+        Lesson("A word can have numbers in it, which are called and written in one digit at a time.").takeIf { rules[numbersOption] },
+        Lesson("It can have the Batman symbol in it, which is called and written in as a letter is.").takeIf { rules[batOption] },
+        Lesson(
+            "Guessers take turns calling a letter. If the letter is in the word, whoever thought the word up taps the paper to write it in, once for each place it goes. " +
+                "If it isn't, they tap to draw another part of the ${if (rules[missesOption] == MAN) "man" else "gallows, then of the man"}. ${rules[missesOption]} misses and he hangs.",
+            title = "Calling a letter",
+            shows = Illustration(
+                listOf(sheet(rules, "A new word"), sheet(rules, "E is in it", "E"), sheet(rules, "S is not", "E", "S")),
+                "A new word is only a dash for each letter. Once E is called, every E in the word is written in. When S is called and is not in the word, it is crossed out and the drawing gets another part.",
+                inOrder = true,
+            ),
+        ),
+        Lesson("Think you know the word? On your turn, you can guess all of it instead. A wrong guess is one miss.", title = "Guessing the word"),
+        Lesson("Whoever gets the word scores a point. If the man hangs, whoever thought the word up scores the point."),
     )
+
+    private fun sheet(rules: Rules, caption: String, found: String = "", vararg missed: String): Scene {
+        val word = "FREEZER"
+        val state = HangmanState(rules, seats(2).associate { setOf(it) to 0 }, setter = Seat(0), guesser = Seat(1), word = word, written = word.indices.filter { "${word[it]}" == found }.toSet(), missed = missed.toList())
+
+        return Scene(TableView(view(state, Seat(1)).piles), caption)
+    }
 
     val paper = PileId("paper")
 

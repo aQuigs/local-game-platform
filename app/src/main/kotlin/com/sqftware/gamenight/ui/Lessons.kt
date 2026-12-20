@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -47,8 +49,11 @@ import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.table.Board
 import com.sqftware.gamenight.ui.table.BoardCells
 import com.sqftware.gamenight.ui.table.PilePieces
+import com.sqftware.gamenight.ui.table.TableUi
 import com.sqftware.gamenight.ui.table.Touches
+import com.sqftware.gamenight.ui.table.Wholes
 import com.sqftware.gamenight.ui.table.cells
+import com.sqftware.gamenight.ui.table.isWhole
 import com.sqftware.gamenight.ui.table.slot
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 import kotlin.math.ceil
@@ -67,7 +72,8 @@ private val ArrowWidth = 24.dp
 /** The widest a piece is drawn, and a square of a board. */
 private val PieceWidth = 46.dp
 private val SquareWidth = 40.dp
-private val TallestBoard = 400.dp
+private val Widest = 320.dp
+private val Tallest = 400.dp
 
 /** How much of each piece shows in a fan but for the last, and how far apart they lie in a row, in their widths. */
 private const val FANNED = 0.5f
@@ -79,6 +85,10 @@ private const val BESIDE = 0.55f
 
 private const val MOST_ABREAST = 4
 private const val MOST_BOARDS_ABREAST = 3
+private const val MOST_WIDE_ABREAST = 2
+
+/** How many pieces wide a toy or a printed board is, however much of that is in sight. */
+private const val WIDE = 4f
 
 private val untouched = Touches(emptyMap(), emptyMap(), { _, _ -> }, { _, _ -> }, { _, _ -> })
 
@@ -118,7 +128,7 @@ private fun Illustrated(shown: Illustration, modifier: Modifier) = BoxWithConstr
             }
         }
     } else {
-        val most = if (scenes.any { it.table.cells.isNotEmpty() }) MOST_BOARDS_ABREAST else MOST_ABREAST
+        val most = if (scenes.any { it.table.isWide }) MOST_WIDE_ABREAST else if (scenes.any { it.table.cells.isNotEmpty() }) MOST_BOARDS_ABREAST else MOST_ABREAST
         val between = if (shown.inOrder) ArrowWidth else Between
         val word = widestWord(scenes)
         // Less than its share, or the last of them could be rounded off the row
@@ -181,16 +191,24 @@ private fun Drawn(scene: Scene, each: Dp) = Row(verticalAlignment = Alignment.Ce
 private fun List<Scene>.each(width: Dp): Dp = minOf { (table, _, next) ->
     val shown = listOfNotNull(table, next)
 
-    (width - shown.fold((ArrowWidth + Gap * 2) * (shown.size - 1)) { all, one -> all + Gap * (one.loose.size + one.cells.size.coerceAtMost(1) - 1) }) / shown.map { it.across }.sum()
+    (width - shown.fold((ArrowWidth + Gap * 2) * (shown.size - 1)) { all, one -> all + Gap * (one.loose.size + one.cells.size.coerceAtMost(1) + one.toys.size.coerceAtMost(1) - 1) }) / shown.map { it.across }.sum()
 }.coerceAtLeast(1.dp)
 
 private val TableView.cells: Map<PilePlace.Cell, PileView> get() = piles.cells
 
-/** What lies beside its board, if it has one. */
-private val TableView.loose: List<PileView> get() = piles.filter { it.place !is PilePlace.Cell }
+private val TableView.toys: List<PileView> get() = piles.filter { it.isWhole }
+
+/** What lies beside its board or its toy, if it has one. */
+private val TableView.loose: List<PileView> get() = piles.filter { it.place !is PilePlace.Cell && !it.isWhole }
+
+/** Whether it has a toy, or a board that is a picture more than so many squares. */
+private val TableView.isWide: Boolean get() = board != null || closely != null || toys.isNotEmpty()
+
+private val TableView.columns: Int get() = board?.columns ?: cells.keys.maxOfOrNull { it.column + it.columns } ?: 0
+private val TableView.rows: Int get() = board?.rows ?: cells.keys.maxOf { it.row + it.rows }
 
 /** How many pieces wide it is, a square of its board as wide as one. */
-private val TableView.across: Float get() = (cells.keys.maxOfOrNull { it.column + it.columns } ?: 0) + loose.map { it.across }.sum()
+private val TableView.across: Float get() = (if (isWide) WIDE else columns.toFloat()) + loose.map { it.across }.sum()
 
 private val PileView.across: Float get() = 1 + (pieces.size - 1).coerceAtLeast(0) * step
 
@@ -200,22 +218,31 @@ private val PileView.step: Float get() = when (layout) {
     else -> APART
 }
 
-/** The board of a [table], with a mark where a piece [goes] and on what it [takes], and its other piles beside it, each piece as wide as [each] allows. */
+/** The board or the toy of a [table], with a mark where a piece [goes] and on what it [takes], and its other piles beside it, each piece as wide as [each] allows. */
 @Composable
 private fun Laid(table: TableView, each: Dp, goes: Set<PileId> = emptySet(), takes: Set<PileId> = emptySet()) = CompositionLocalProvider(LocalDeck provides table.deck) {
-    val cells = table.cells
+    val width = if (table.isWide) minOf(each * WIDE, Widest) else minOf(each, SquareWidth) * table.columns
 
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Gap)) {
-        if (cells.isNotEmpty()) {
-            val board = remember(table) { Board(cells, table.board, table.turned, table.closely, isWhole = true) }
-            val width = minOf(each, SquareWidth) * cells.keys.maxOf { it.column + it.columns }
+        if (table.toys.isNotEmpty()) Wholes(table.toys, width, Tallest, here = null).Draw(TableUi(table, seats = emptyList(), moves = emptyMap(), isExample = true), untouched)
+        if (table.cells.isNotEmpty()) {
+            val board = remember(table) { Board(table.cells, table.board, table.turned, isWhole = true) }
+            val part = table.closely
 
-            BoardCells(board, seats = emptyList(), untouched, timer = null, Modifier.size(width, board.height(width, TallestBoard)), goes, takes)
+            if (part == null) {
+                BoardCells(board, seats = emptyList(), untouched, timer = null, Modifier.size(width, board.height(width, Tallest)), goes, takes)
+            } else {
+                val cell = width / part.columns
+
+                Box(Modifier.size(width, cell * part.rows).clipToBounds().wrapContentSize(Alignment.TopStart, unbounded = true).offset(-cell * part.column, -cell * part.row)) {
+                    BoardCells(board, seats = emptyList(), untouched, timer = null, Modifier.size(cell * table.columns, cell * table.rows), goes, takes)
+                }
+            }
         }
         for (pile in table.loose) {
-            val width = minOf(each, PieceWidth)
+            val piece = minOf(each, PieceWidth)
 
-            PilePieces(pile, pile.pieces.indices.toList(), owner = null, touch = null, width, Modifier.size(width * pile.across, width * pile.kind.look.aspect).slot(pile, width), countedIn = null, at = { Offset((width * (pile.step * it)).toPx(), 0f) })
+            PilePieces(pile, pile.pieces.indices.toList(), owner = null, touch = null, piece, Modifier.size(piece * pile.across, piece * pile.kind.look.aspect).slot(pile, piece), countedIn = null, at = { Offset((piece * (pile.step * it)).toPx(), 0f) })
         }
     }
 }

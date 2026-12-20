@@ -182,14 +182,20 @@ function guide({ place: { guide: { howToPlay = [], rules = [], worths = [] } = {
     );
 }
 
-/** A phone's window held upright, which still.html draws an example of a table in where nothing answers a click, described as `label`. */
-export function stillTable(label = 'The table in the middle of a game') {
-    const frame = h('iframe', { src: 'still.html', sandbox: 'allow-scripts allow-same-origin', tabindex: '-1', 'aria-hidden': 'true' });
+/** A phone's window held upright, which still.html draws a table in where nothing answers a click. */
+function stillFrame(attributes = {}) {
+    const frame = h('iframe', { src: 'still.html', sandbox: 'allow-scripts allow-same-origin', tabindex: '-1', 'aria-hidden': 'true', ...attributes });
 
     // What it is to show is sent again once it is there to be told
     frame.onload = () => frame.contentWindow.postMessage(frame.shown, location.origin);
-    return h('div', { class: 'example', role: 'img', 'aria-label': label }, frame);
+    return frame;
 }
+
+/** An example of a table, described as `label`. */
+export const stillTable = (label = 'The table in the middle of a game') => h('div', { class: 'example', role: 'img', 'aria-label': label }, stillFrame());
+
+/** Only the toy of a table with this `view`. */
+export const stillToy = (view) => h('div', { class: 'toy' }, stillFrame({ loading: 'lazy', 'data-view': JSON.stringify(view) }));
 
 /** Scales the window of a still table to fit what it is in, and tells it the table `dealt` to show with the host's `look`, unless it shows that already. */
 export function showExample(frame, dealt, look) {
@@ -199,9 +205,27 @@ export function showExample(frame, dealt, look) {
     frame.contentWindow.postMessage(frame.shown, location.origin);
 }
 
-/** Shows the host's `example` as How to play opens with it, with its `look`, in each still table on the page. */
+/** Has the window of a still toy show it, and once that has said where in it that is, only that, as wide as what it is in. */
+function showToy(frame, look) {
+    const holder = frame.parentElement;
+    const set = (values) => Object.entries(values).forEach(([name, value]) => holder.style.setProperty(`--${name}`, value));
+
+    frame.onseen = ({ left, top, width, height }) => {
+        frame.seen = { left, top, width, height };
+        // As wide as its shape allows, which its scale is worked out from
+        set({ left: `${-left}px`, top: `${-top}px`, shape: width / height });
+        set({ scale: holder.clientWidth / width });
+    };
+    if (frame.seen) frame.onseen(frame.seen);
+    if (frame.shown?.view === frame.dataset.view) return;
+    frame.shown = { dealt: { view: JSON.parse(frame.dataset.view), players: ['', ''] }, look, view: frame.dataset.view };
+    frame.contentWindow.postMessage(frame.shown, location.origin);
+}
+
+/** Shows the host's `example` as How to play opens with it, with its `look`, in each still table on the page, and each toy among its lessons. */
 function showExamples(page, { place, example }) {
     for (const frame of page.querySelectorAll('.example iframe')) showExample(frame, example().tables[example().still ?? 0], place.look);
+    for (const frame of page.querySelectorAll('.toy iframe')) showToy(frame, place.look);
 }
 
 function parted({ place, parted: why }, act) {

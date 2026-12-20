@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.jeopardy
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Measure
 import com.sqftware.gamenight.table.MidGame
@@ -10,9 +11,11 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
@@ -27,7 +30,6 @@ import com.sqftware.gamenight.table.isAnswer
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -173,14 +175,36 @@ object Jeopardy : Stocked<JeopardyState> {
         val rounds = if (isShort) "There's one round of $CATEGORIES categories" else "There are two rounds of $CATEGORIES categories"
         val doubles = if (isShort) "One clue is a Daily Double" else "One clue in the first round and two in the second are Daily Doubles"
 
-        return paragraphs(
-            "Know the answer, and be the first to buzz in. $rounds, with ${Category.DEEP} clues in each. The harder a clue is, the more it's worth${if (isShort) "" else ", and in the second round twice as much. Whoever has the least money picks first there"}.",
-            "On your turn, pick a clue by its category and what it's worth. Everyone gets time to read it. Then the light under it comes on, and the first to buzz in has ${TO_ANSWER.inWholeSeconds} seconds to type an answer.",
-            "If you're right, you win what the clue is worth, and pick the next one. If you're wrong or too slow, you lose as much, and the others can buzz in.",
-            "$doubles. Only the player who finds it plays it. Before you see it, wager up to what you have, or up to what the round's hardest clues are worth if that's more.",
-            "Then comes Final Jeopardy, one clue for everyone who has more than $0. You see its category, and have ${TO_ANSWER_LAST.inWholeSeconds} seconds to wager up to all you have. Then you see the clue, and have as long to type an answer. Nobody sees a wager or an answer until they're all in.",
-            "You don't have to answer with a question, and a small slip in spelling is fine. If the app took a right answer for wrong, anyone but the player who gave it can tap it once the clue is over. Then it counts as right.",
-            "The most money wins.",
+        return listOf(
+            Lesson("Know the answer, and be the first to buzz in. $rounds, with ${Category.DEEP} clues in each. The harder a clue is, the more it's worth${if (isShort) "" else ", and in the second round twice as much. Whoever has the least money picks first there"}."),
+            Lesson(
+                "On your turn, pick a clue by its category and what it's worth. Everyone gets time to read it. Then the light under it comes on, and the first to buzz in has ${TO_ANSWER.inWholeSeconds} seconds to type an answer.",
+                title = "A clue",
+                shows = aClue(rules),
+            ),
+            Lesson("If you're right, you win what the clue is worth, and pick the next one. If you're wrong or too slow, you lose as much, and the others can buzz in."),
+            Lesson("$doubles. Only the player who finds one plays it. Before you see the clue, wager up to what you have, or up to what the round's hardest clues are worth if that's more.", title = "Daily Doubles"),
+            Lesson(
+                "This is one clue for everyone who has more than $0. You see its category, and have ${TO_ANSWER_LAST.inWholeSeconds} seconds to wager up to all you have. Then you see the clue, and have as long to type an answer. " +
+                    "Nobody sees a wager or an answer until they're all in. After that, the most money wins.",
+                title = "Final Jeopardy",
+            ),
+            Lesson("You don't have to answer with a question, and a small slip in spelling is fine. If the app took a right answer for wrong, anyone but the player who gave it can tap it once the clue is over. Then it counts as right.", title = "Answers"),
+        )
+    }
+
+    private fun aClue(rules: Rules): Illustration {
+        val seat = Seat(0)
+        val board = start(players.first, rules, seed = 1, had = emptyList()).copy(picker = seat)
+        val read = board.picked(clues.first { it !in board.doubles.first() })
+        val lit = checkNotNull(onward(read))
+        val right = lit.answering(setOf(seat), lit.notice).judged(seat, lit.clue.answers.first())
+
+        fun shown(state: JeopardyState, caption: String) = Scene(TableView(view(state, seat).piles, board = PrintedBoard.STUDIO), caption)
+
+        return Illustration(
+            listOf(shown(board, "1. Pick a clue"), shown(read, "2. Read it"), shown(lit, "3. Buzz in"), shown(right, "4. Answer it")),
+            "Someone picks a clue from the board. Everyone reads it. Once the light under it is on, the first to buzz in answers, and a right answer wins what the clue is worth.",
         )
     }
 
