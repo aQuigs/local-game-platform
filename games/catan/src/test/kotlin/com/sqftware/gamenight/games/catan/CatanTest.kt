@@ -43,12 +43,12 @@ abstract class SettlingContract(game: Settling) : GameContract<CatanState>(game)
         if (match.outcome != null) return
 
         for (seat in match.seats) {
-            val held = (match.seats - seat).flatMap { listOf(Piles.hand(it), Piles.held(it)) }
+            val shown = (match.state.phase as? Taking)?.pile?.takeIf { seat == match.state.turn }
+            val held = (match.seats - seat).flatMap { listOf(Piles.hand(it), Piles.held(it)) } - setOfNotNull(shown)
             val seen = match.snapshot(seat).view.piles.filter { it.id in held }
-            val shown = match.state.phase.takeIf { seat == match.state.turn }.let { if (it is Picking) Piles.hand(it.victim) else if (it is Spying) Piles.held(it.victim) else null }
 
             assertEquals(told, held.size, seen.size)
-            assertTrue("$told: $seat sees $seen", seen.all { pile -> pile.id == shown || pile.pieces.all { it == null || it in backs } })
+            assertTrue("$told: $seat sees $seen", seen.all { pile -> pile.pieces.all { it == null || it in backs } })
         }
     }
 

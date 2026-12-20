@@ -44,7 +44,7 @@ internal fun CatanState.rolls(vararg dice: Int) = generateSequence(copy(dice = d
 
 internal fun touched(at: Int) = hills.corners[at].touched
 
-internal fun marker(area: Area, seat: Seat = me) = Piles.marker(seat, area).let { Move.Flip(it, it) }
+internal fun marker(area: Area, seat: Seat = me) = Piles.marker(seat, area).touched
 
 /** What a sensible player does next for its cities: improve one, or now and then activate a knight, act with one, or put one or a wall on the board. */
 internal fun CatanState.governing(seat: Seat, moves: List<Move>, random: Random): Move? {

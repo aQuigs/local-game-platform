@@ -23,7 +23,7 @@ private const val QUARTER = 8
 internal const val TOKEN = 14
 private const val PIECE = 12
 private const val SHIP = 14
-private const val WALL = 14
+private const val WALL = 16
 private const val METROPOLIS = 16
 
 private val Hex.middle get() = Vector(across.toDouble(), 3.0 * down)
@@ -70,7 +70,7 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     fun warship(side: Side) = cell(at(side.middle), SHIP)
 
     /** Under a city, a little wider than that. */
-    fun wall(corner: Corner) = cell(at(corner) + Vector(0.0, 6.0), WALL, WALL / 2)
+    fun wall(corner: Corner) = cell(at(corner) + Vector(0.0, 1.0), WALL)
 
     /** Around a city, higher than that. */
     fun metropolis(corner: Corner) = cell(at(corner) + Vector(0.0, -2.0), METROPOLIS)

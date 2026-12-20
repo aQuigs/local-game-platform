@@ -33,6 +33,7 @@ internal object Piles {
     fun voyage(at: Int) = PileId("barbarians $at")
 
     val merchant = PileId("merchant")
+    val offered = PileId("offered")
     val ask = PileId("ask")
     val longest = PileId("longest")
     val largest = PileId("largest")
@@ -47,6 +48,7 @@ internal object Piles {
 
     /** The next improvement of an area, or for all but its own player the last. */
     fun marker(seat: Seat, area: Area) = PileId(area.name.lowercase(), seat)
+    fun improvements(seat: Seat) = PileId("improvements", seat)
 
     fun held(seat: Seat) = PileId("held", seat)
 
@@ -115,6 +117,9 @@ internal object Piles {
 
     private fun at(side: Side) = "${side.ends.sumOf { it.x }},${side.ends.sumOf { it.y }}"
 }
+
+/** A touch on what lies there, which stays. */
+internal val PileId.touched get() = Move.Flip(this, this)
 
 internal object Say {
     val bank = Move.Say("Trade with the bank")

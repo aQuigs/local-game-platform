@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.catan
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.named
@@ -22,6 +23,11 @@ private val USES: Map<Print, Use> = SCIENCE + POLITICS + TRADE
 
 /** The mover, or whoever else it takes, is in the midst of what a card does, which is the one played last. */
 internal interface Using : Phase.Aside
+
+/** The mover sees what another has in this [pile], which is held out to it as [Piles.offered], and takes from that. */
+internal interface Taking : Using {
+    val pile: PileId
+}
 
 private inline fun <reified T : Use> CatanState.inUse() = USES.getValue(realm.played.last()) as T
 
@@ -95,12 +101,12 @@ internal data object Choosing : Using {
     override fun ask(state: CatanState, seat: Seat) = state.inUse<Against>().ask
 }
 
-/** One of [those] kinds of card is named, for what is [done] with that. */
+/** One of [those] kinds of card is named by a touch on it in the bank, for what is [done] with that. */
 internal class Named(val ask: String, val those: List<Resource>, isAny: CatanState.() -> Boolean, val done: CatanState.(Resource) -> CatanState) : Use(isAny, { copy(phase = Naming) })
 
 internal data object Naming : Using {
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
-        inUse<Named>().run { those.map { kind -> Move.Say(kind.word, listOf(Piles.stack(kind))).then { done(kind).copy(phase = Phase.Playing) } } }
+        inUse<Named>().run { those.map { kind -> Piles.stack(kind).touched.then { done(kind).copy(phase = Phase.Playing) } } }
     }
 
     override fun ask(state: CatanState, seat: Seat) = state.inUse<Named>().ask

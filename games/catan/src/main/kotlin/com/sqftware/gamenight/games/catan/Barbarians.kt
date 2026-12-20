@@ -43,8 +43,9 @@ internal fun CatanState.eventPause(): Duration? = when (phase) {
 private fun CatanState.sailed(): CatanState {
     val now = ruled { copy(ship = ship + 1) }
 
-    return if (now.realm.ship < VOYAGE) now.copy(phase = Yielding)
-    else now.copy(phase = Landed, notice = Notice("The barbarians land, $barbarians strong, against ${seats.sumOf(::strength)}"))
+    val isThere = now.realm.ship == VOYAGE
+
+    return now.copy(phase = if (isThere) Landed else Yielding, notice = Notice("The barbarians ${if (isThere) "land" else "sail on"}, $barbarians strong, against ${seats.sumOf(::strength)}"))
 }
 
 /** With whatever the lands give, and a card for whoever has an aqueduct and gets none of that. */

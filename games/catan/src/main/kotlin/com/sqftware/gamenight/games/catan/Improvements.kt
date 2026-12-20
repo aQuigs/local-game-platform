@@ -60,7 +60,7 @@ internal fun CatanState.mayImprove(area: Area) = level(turn, area).let { level -
 
 /** A touch on the marker of the next level buys it. */
 internal fun CatanState.improving(): List<Choice<CatanState>> =
-    Area.entries.filter { mayImprove(it) && affords(price(it)) }.map { area -> Piles.marker(turn, area).let { Move.Flip(it, it) }.then { improved(area) } }
+    Area.entries.filter { mayImprove(it) && affords(price(it)) }.map { area -> Piles.marker(turn, area).touched.then { improved(area) } }
 
 /** The first at the fourth level gets the metropolis, and the first at the fifth keeps it, or takes it from whoever has it. */
 private fun CatanState.improved(area: Area): CatanState {

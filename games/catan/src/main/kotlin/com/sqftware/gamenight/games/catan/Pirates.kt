@@ -91,7 +91,7 @@ data class Pirates(val quests: List<Quest>, val round: List<Hex>, val calm: Hex?
         val fortress = quests[turn.index].fortress
 
         if (!hasRolled || onlyBuilds || quests[turn.index].lairs == 0 || fortress !in landings(this, turn)) emptyList()
-        else listOf(Piles.corner(fortress).let { Move.Flip(it, it) }.then { withdrawn().thrown(1).copy(phase = Storming, notice = Notice("attacks the pirates", turn)) })
+        else listOf(fortress.touched.then { withdrawn().thrown(1).copy(phase = Storming, notice = Notice("attacks the pirates", turn)) })
     }
 
     override fun ask(state: CatanState) = if (choices(state).isEmpty()) "" else "Attack last"

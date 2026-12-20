@@ -70,7 +70,7 @@ internal fun CatanState.seenBy(viewer: Seat): TableView {
     // The bank first, since a pile is looked up from the front
     val board = bank() + dicePiles() + island.terrain.map { (hex, terrain) -> frame.tile(hex, terrain) } + numbers() + harbors() + extras() + chits() + corners(reach) + sides(reach)
 
-    return TableView(board + seats.flatMap { seat(it, viewer) }, ending?.word ?: notice, facts(), deck = Deck.RESOURCE, board = frame.printed, ask = ask(viewer))
+    return TableView(board + seats.flatMap { seat(it, viewer) }.map { if (it.id == shownTo(viewer)) it.copy(id = Piles.offered, layout = PileLayout.ROW, place = PilePlace.Owned(it.id.seat!!)) else it }, ending?.word ?: notice, facts(), deck = Deck.RESOURCE, board = frame.printed, ask = ask(viewer))
 }
 
 /** The number on each hex with the robber standing on it, and the desert or the sea only while the robber or the pirate is there or may go there. */
@@ -215,8 +215,11 @@ private fun CatanState.dicePiles(): List<PileView> = if (phase is Phase.Opening)
 
 private fun showing(faces: List<Int>) = listOf(Dye.YELLOW, Dye.RED).mapIndexed { at, dye -> OddDie(DieShape.LARGE, dye, faces.getOrNull(at)?.toString().orEmpty()) }
 
+/** The pile of another seat that [viewer] is to take from. */
+private fun CatanState.shownTo(viewer: Seat) = (phase as? Taking)?.pile?.takeIf { viewer == turn }
+
 private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
-    val isSeen = seat == viewer || isOver
+    fun isSeen(pile: PileId) = seat == viewer || isOver || pile == shownTo(viewer)
     // In front of the viewer is the board's bare table, so its roll for who starts lies where the dice do, and its cards there as large as the bank's,
     // which leaves its hand all the width
     val isOwn = seat == viewer
@@ -235,8 +238,8 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
 
     // Unnamed, as nothing marks where these lie until there is something there
     return listOfNotNull(opening, stone, pieces(seat).takeIf { isOwn }) + listOf(
-        PileView(Piles.hand(seat), "", PileLayout.SPREAD, hand(seat).map { if (isSeen || viewer == turn && (phase as? Picking)?.victim == seat) it.card else null }),
-        PileView(Piles.held(seat), "", layout, heldBy(seat).map { if (isSeen || viewer == turn && (phase as? Spying)?.victim == seat) PrintedCard(it) else hidden(it) }, own(frame.held), deck = Deck.DEVELOPMENT, faded = fresh),
+        PileView(Piles.hand(seat), "", PileLayout.SPREAD, hand(seat).map { if (isSeen(Piles.hand(seat))) it.card else null }),
+        PileView(Piles.held(seat), "", layout, heldBy(seat).map { if (isSeen(Piles.held(seat))) PrintedCard(it) else hidden(it) }, own(frame.held), deck = Deck.DEVELOPMENT, faded = fresh),
         PileView(Piles.played(seat), "", layout, played.map(::PrintedCard), own(frame.played), deck = Deck.DEVELOPMENT),
         PileView(Piles.setOut(seat), "", layout, setOutBy(seat).map { it.card }, own(frame.given, PilePlace.InMiddle)),
     ) + when (this.own) {
@@ -270,7 +273,7 @@ private fun CatanState.pieces(seat: Seat): PileView {
 }
 
 /** Points that everyone can see, and once the game is over all of them, how strong each is against the pirates, and who would take the trade offered. */
-private fun CatanState.facts(): List<Fact> = (own as? Realm)?.let { strengths() }.orEmpty() + seats.flatMap { seat ->
+private fun CatanState.facts(): List<Fact> = seats.flatMap { seat ->
     listOfNotNull(
         Fact("Points", "${if (isOver) points(seat) else publicPoints(seat)}", setOf(seat)),
         (own as? Pirates)?.let { Fact("Warships", "${it.strength(this, seat)}", setOf(seat)) },

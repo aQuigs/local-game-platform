@@ -52,7 +52,7 @@ internal fun CatanState.activating(): List<Choice<CatanState>> = if (!affords(AC
 
 internal val ACTIVATION = listOf(Resource.GRAIN)
 
-internal val Corner.touched get() = Piles.corner(this).let { Move.Flip(it, it) }
+internal val Corner.touched get() = Piles.corner(this).touched
 
 /** Every empty corner that the roads of [seat] lead to from this one, past nothing of anyone else's, and those that it could be if it were for a knight that [gives way][isFree]. */
 private fun CatanState.roadsFrom(from: Corner, seat: Seat, isFree: (Corner) -> Boolean = ::isEmpty): List<Corner> {

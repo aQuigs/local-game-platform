@@ -61,7 +61,7 @@ internal data class Enlisting(override val knight: Knight) : Using, Posting {
 /** An open road goes back to its player, and if that is the mover it may go somewhere else. */
 internal data object Recalling : Using {
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
-        openRoads().map { side -> Piles.side(side).let { Move.Flip(it, it) }.then { recalled(side) } }
+        openRoads().map { side -> Piles.side(side).touched.then { recalled(side) } }
     }
 
     private fun CatanState.recalled(side: Side): CatanState {
@@ -100,11 +100,13 @@ internal data object Plotting : Using {
 /** Half the cards of each with as many points as the mover, or more. */
 private fun CatanState.sabotaged() = others.filter { points(it) >= points(turn) }.associateWith { hand(it).size / 2 }.filterValues { it > 0 }
 
-/** The mover sees what [victim] holds, and may take one. */
-internal data class Spying(val victim: Seat) : Using {
+/** One of the progress cards of [victim], or none. */
+internal data class Spying(val victim: Seat) : Taking {
+    override val pile get() = Piles.held(victim)
+
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
         heldBy(victim).mapIndexed { at, card ->
-            Move.Play(Piles.held(victim), listOf(at), Piles.held(turn)).then {
+            Move.Play(Piles.offered, listOf(at), Piles.held(turn)).then {
                 copy(
                     held = held.with(victim, heldBy(victim).filterIndexed { index, _ -> index != at }).with(turn, heldBy(turn) + card),
                     phase = Phase.Playing, notice = Notice("takes a progress card from ${victim.named}", turn),
@@ -113,7 +115,7 @@ internal data class Spying(val victim: Seat) : Using {
         } + Say.no.then { copy(phase = Phase.Playing) }
     }
 
-    override fun ask(state: CatanState, seat: Seat) = "Take a progress card from ${victim.named}"
+    override fun ask(state: CatanState, seat: Seat) = "Take a card from ${victim.named}"
 }
 
 /** Two cards, or as many as they have, from each with more points than the mover. */

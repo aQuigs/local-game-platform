@@ -364,11 +364,15 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     private val rowCount = if (!isCrowded || sharesCorners) 1 else if (isTight && board?.isLaid == false) 2 else maxOf(2, ceil(across.size / MOST_ABREAST).toInt())
     private val rows = List(rowCount) { across.subList(across.size * it / rowCount, across.size * (it + 1) / rowCount) }
 
+    val shared = Strip(listOf(Group(seat = null, spots(seat = null) { it.place == PilePlace.AtSeat || it.place == PilePlace.InMiddle || it.place is PilePlace.Owned }.map { it.laidOut() })))
+
+    /** Whether beside a board one seat's cards are held out for another to choose from, which are in play as none at the seats are. */
+    private val isHeldOut = board != null && shared.groups.any { group -> group.spots.any { it.owner != null } }
+
     /** Those across the table. None of the rows is shorter than the first, which has the corner to keep clear of. */
     val farRows: List<Strip> = rows.map { atSeats(it) }
     val farTable = farRows.first()
     val farMiddle = Strip(far.map { group(it, PilePlace.InMiddle) })
-    val shared = Strip(listOf(Group(seat = null, spots(seat = null) { it.place == PilePlace.AtSeat || it.place == PilePlace.InMiddle || it.place is PilePlace.Owned }.map { it.laidOut() })))
     val nearMiddle = Strip(listOf(group(near, PilePlace.InMiddle)))
     val nearTable = atSeats(listOf(near), isLarge = if (near.here) hand?.isSpent != false else isAllToSee)
 
@@ -407,7 +411,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     private fun atSeats(seats: List<SeatUi>, isLarge: Boolean = isAllToSee): Strip {
         val groups = seats.map { group(it, PilePlace.AtSeat) }
 
-        return Strip(groups, if (board != null) if (groups.hasCards) CARDS_BESIDE_BOARD else BESIDE_BOARD else if (isLarge) 1f else 1 / NEARER)
+        return Strip(groups, if (board != null) if (groups.hasCards && !isHeldOut) CARDS_BESIDE_BOARD else BESIDE_BOARD else if (isLarge) 1f else 1 / NEARER)
     }
 
     private fun group(seat: SeatUi, place: PilePlace): Group {

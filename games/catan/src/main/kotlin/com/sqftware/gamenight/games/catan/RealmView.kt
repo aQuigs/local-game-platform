@@ -3,7 +3,6 @@ package com.sqftware.gamenight.games.catan
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.DieShape
 import com.sqftware.gamenight.table.Dye
-import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.OddDie
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
@@ -54,9 +53,13 @@ private val Area.dye get() = when (this) {
     Area.SCIENCE -> Dye.GREEN
 }
 
-/** The barbarians on their way, the progress cards yet to be drawn, and what stands on the island: walls, metropolises and the merchant. */
+/** The barbarians on their way with how strong they would be now, the progress cards yet to be drawn, and what stands on the island: walls, metropolises and the merchant. */
 internal fun CatanState.realmPiles(realm: Realm): List<PileView> =
-    frame.voyage.mapIndexed { at, place -> pile(Piles.voyage(at), "Barbarians", barbarianShip.takeIf { at == realm.ship }, place) } +
+    frame.voyage.mapIndexed { at, place ->
+        val isThere = at == realm.ship
+
+        PileView(Piles.voyage(at), "Barbarians", PileLayout.SPREAD, listOfNotNull(barbarianShip.takeIf { isThere }), place, kind = PieceKind.TOKEN, counts = listOf(barbarians).filter { isThere && it > 0 })
+    } +
         Area.entries.zip(frame.decks) { area, place ->
             PileView(Piles.deck(area), "${capitalized(area.name)} cards", PileLayout.STACK, List(realm.decks.getValue(area).size) { PrintedCard(area.back) }, place, deck = Deck.PROGRESS)
         } +
@@ -64,14 +67,13 @@ internal fun CatanState.realmPiles(realm: Realm): List<PileView> =
         realm.metropolises.map { (area, city) -> pile(Piles.metropolis(area), "Metropolis of ${area.name.lowercase()}", token(METROPOLIS, "Metropolis of ${area.name.lowercase()}"), frame.metropolis(city)) } +
         listOfNotNull(realm.merchant?.let { pile(Piles.merchant, "Merchant", token(MERCHANT, "${color(it.seat).title}'s merchant"), frame.merchant(it.hex)) })
 
-/** The next improvement for its own player to buy, faded once there is none, and for the others the last one that it has. */
-internal fun CatanState.markers(realm: Realm, seat: Seat, isOwn: Boolean): List<PileView> = Area.entries.mapNotNull { area ->
-    val level = realm.levels[seat.index].getValue(area)
-    val id = Piles.marker(seat, area)
+/** The next improvement of each area for its own player to buy, faded once there is none, and for the others the last ones that it has. */
+internal fun CatanState.markers(realm: Realm, seat: Seat, isOwn: Boolean): List<PileView> {
+    val levels = realm.levels[seat.index]
 
-    if (isOwn) pile(id, "", marker(area, minOf(level + 1, Area.GREATEST)), frame.markers[area.ordinal]).copy(faded = if (level == Area.GREATEST) setOf(0) else emptySet())
-    else if (level > 0) PileView(id, "", PileLayout.ROW, listOf(marker(area, level)), kind = PieceKind.TOKEN) else null
+    return if (isOwn) Area.entries.map { area ->
+        val level = levels.getValue(area)
+
+        pile(Piles.marker(seat, area), "", marker(area, minOf(level + 1, Area.GREATEST)), frame.markers[area.ordinal]).copy(faded = if (level == Area.GREATEST) setOf(0) else emptySet())
+    } else listOf(PileView(Piles.improvements(seat), "", PileLayout.ROW, levels.filterValues { it > 0 }.map { (area, level) -> marker(area, level) }, kind = PieceKind.TOKEN))
 }
-
-/** How strong the barbarians would be if they landed now, and Catan. */
-internal fun CatanState.strengths() = listOf(Fact("Barbarians", "$barbarians"), Fact("Catan's knights", "${seats.sumOf(::strength)}"))

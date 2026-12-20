@@ -13,9 +13,9 @@ internal val TRADE = mapOf(
     Print.COMMERCIAL_HARBOR to Use({ hand(turn).any { !it.isCommodity } && isAnyoneHolding }) { bartering(others.filterTo(mutableSetOf()) { hand(it).isNotEmpty() }) },
     Print.MASTER_MERCHANT to Against("Choose whose cards to see", { others.filter { points(it) > points(turn) && hand(it).isNotEmpty() } }) { picking(it, left = 2) },
     Print.MERCHANT to Use({ true }) { copy(phase = Venturing) },
-    Print.MERCHANT_FLEET to Named("Name what to trade 2 for 1", Resource.entries, { true }) { kind -> ruled { copy(fleets = fleets + kind) }.copy(notice = Notice("trades ${kind.word.lowercase()} 2 for 1", turn)) },
-    Print.RESOURCE_MONOPOLY to Named("Name a resource to take from everyone", Resource.RAW, { isAnyoneHolding }) { taking(it, most = 2) },
-    Print.TRADE_MONOPOLY to Named("Name a commodity to take from everyone", Resource.COMMODITIES, { isAnyoneHolding }) { taking(it, most = 1) },
+    Print.MERCHANT_FLEET to Named("Touch what to trade 2 for 1", Resource.entries, { true }) { kind -> ruled { copy(fleets = fleets + kind) }.copy(notice = Notice("trades ${kind.word.lowercase()} 2 for 1", turn)) },
+    Print.RESOURCE_MONOPOLY to Named("Touch a resource to take from everyone", Resource.RAW, { isAnyoneHolding }) { taking(it, most = 2) },
+    Print.TRADE_MONOPOLY to Named("Touch a commodity to take from everyone", Resource.COMMODITIES, { isAnyoneHolding }) { taking(it, most = 1) },
 )
 
 private val CatanState.isAnyoneHolding get() = others.any { hand(it).isNotEmpty() }
@@ -69,10 +69,12 @@ internal data class Repaying(val other: Seat, val resource: Resource, val left: 
 /** So many more cards of [victim]'s for the mover, with nothing to choose where that is all it has. */
 private fun CatanState.picking(victim: Seat, left: Int) = if (hand(victim).size <= left) giving(victim, hand(victim)).copy(phase = Phase.Playing) else copy(phase = if (left == 0) Phase.Playing else Picking(victim, left))
 
-/** The mover sees all that [victim] has, and takes any so many of them. */
-internal data class Picking(val victim: Seat, val left: Int) : Using {
+/** Any so many of all that [victim] has. */
+internal data class Picking(val victim: Seat, val left: Int) : Taking {
+    override val pile get() = Piles.hand(victim)
+
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
-        hand(victim).mapIndexed { at, card -> Move.Play(Piles.hand(victim), listOf(at), Piles.hand(turn)).then { giving(victim, listOf(card)).picking(victim, left - 1) } }
+        hand(victim).mapIndexed { at, card -> Move.Play(Piles.offered, listOf(at), Piles.hand(turn)).then { giving(victim, listOf(card)).picking(victim, left - 1) } }
     }
 
     override fun ask(state: CatanState, seat: Seat) = "Take ${if (left == 1) "another card" else "$left cards"} from ${victim.named}"

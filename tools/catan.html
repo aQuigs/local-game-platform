@@ -63,7 +63,7 @@ const COLORS = ['red', 'blue', 'white', 'orange', 'green', 'brown'];
 
 // How large each is printed, in the frame's pixels: a token's width, the robber's height, a settlement's and a city's width, a road's length. The stones of
 // paired players stand beside the board, as tall as fits.
-const SIZE = { token: 92, robber: 128, settlement: 70, city: 88, road: 100, stone: 130, ship: 130, harbor: 157, chit: 85, mark: 81, circle: 80, knight: 104, wall: 112, metropolis: 118, merchant: 54, barbarians: 80 };
+const SIZE = { token: 92, robber: 128, settlement: 70, city: 88, road: 100, stone: 130, ship: 130, harbor: 157, chit: 85, mark: 81, circle: 80, knight: 104, wall: 144, metropolis: 118, merchant: 54, barbarians: 80 };
 
 // How many of the frame's pixels the picture of a token spans, and of a road, settlement or city: the board's place for one is 14 or 12 cells
 // wide, of which the app leaves 6 in 100 around it
@@ -253,7 +253,7 @@ async function knightTokens() {
 
     for (const [index, color] of COLORS.entries()) {
         for (const [at, knight] of knights.entries()) await draw(7 * index + at, `knights/${color}-${knight}`, SIZE.knight, PIECE);
-        await draw(7 * index + 6, `pieces/${color}-wall`, SIZE.wall, SQUARE, 35);
+        await draw(7 * index + 6, `pieces/${color}-wall`, SIZE.wall, METROPOLIS, 32);
     }
     await draw(42, 'pieces/metropolis', SIZE.metropolis, METROPOLIS);
     await draw(43, 'pieces/merchant', SIZE.merchant, PIECE);
