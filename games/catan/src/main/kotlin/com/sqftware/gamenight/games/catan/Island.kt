@@ -64,10 +64,13 @@ data class Corner(val x: Int, val y: Int) {
 
 /** The edge between two corners. */
 data class Side(val ends: Set<Corner>) {
-    // Kept, since the roads and the piles' names are looked up by it all the time
-    private val hash = ends.hashCode()
+    // Twice its middle, which no other side has, since the roads and the piles' names are looked up by sides all the time
+    private val x = ends.sumOf { it.x }
+    private val y = ends.sumOf { it.y }
 
-    override fun hashCode() = hash
+    override fun equals(other: Any?) = other is Side && x == other.x && y == other.y
+
+    override fun hashCode() = 31 * x + y
 
     /** The two it is between, whether or not they are on the map. */
     val hexes: Set<Hex> get() = ends.map { it.hexes.toSet() }.reduce { one, other -> one intersect other }

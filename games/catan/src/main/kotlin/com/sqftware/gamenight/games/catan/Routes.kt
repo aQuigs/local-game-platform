@@ -14,7 +14,7 @@ fun CatanState.openSides(seat: Seat, build: Build): List<Side> {
 
     val course = if (build == Build.SHIP) own.course(this, seat) else null
 
-    return (course ?: island.sides(build).filter(::isJoined)).filter { it !in routes && (build != Build.SHIP || pirate !in it.hexes) }
+    return (course ?: island.sides(build)).filter { it !in routes && (course != null || isJoined(it)) && (build != Build.SHIP || pirate !in it.hexes) }
 }
 
 private fun CatanState.isBlocked(corner: Corner, seat: Seat) = buildings[corner]?.let { it.seat != seat } == true
