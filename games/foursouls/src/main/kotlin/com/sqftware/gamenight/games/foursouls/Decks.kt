@@ -352,7 +352,7 @@ suspend fun Doing.changesANumber() {
     val cards = (table.inPlay + table.stack.mapNotNull { (it as? Waiting.Loot)?.cause?.source?.let(table::thing) }).filter { it.number != source && it.numbers().isNotEmpty() }
 
     val card = choose(cards, says = "Change a number of which card?") ?: return
-    val (what, number) = card.numbers().run { this[map { (what, number) -> what.word(number) }.let { words -> words.indexOf(choose(words, says = "Which number?")) }] }
+    val (what, number) = card.numbers().run { this[map { (what, number) -> what.word(number) }.let { words -> words.indexOf(choose(words, says = "${card.card.name}: change which number?")) }] }
     val now = checkNotNull(choose(listOf(number - 1, number + 1).filter { it in Die.faces }, says = "Make it what?"))
 
     lasts(Lasting(cause.copy(fixed = listOf(what.ordinal, number)), card.target, Stat.MARKED, now - number))
