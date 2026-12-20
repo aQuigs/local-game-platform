@@ -2,7 +2,6 @@ package com.sqftware.gamenight.games.priceisright
 
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
-import com.sqftware.gamenight.table.Climb
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Measure
@@ -25,7 +24,6 @@ import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.fewest
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -69,16 +67,7 @@ object PriceIsRight : Stocked<PriceState> {
     /** How often each player comes on stage. */
     private fun turns(players: Int) = (ROUNDS + players - 1) / players
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Know what things cost, and win them. Whoever has won the most by the end wins the game, with every prize counted at its price. Those are what things typically cost in US stores, so they're about right, not exact.",
-        "Each round starts with a prize that everyone bids on in turn, in whole dollars. The closest bid wins it, but a bid over the price can't win. So if you're last, bidding a dollar more than somebody else can be clever. An exact bid wins ${ContestantsRow.EXACT.dollars} more.",
-        "The winner comes on stage to play one of these games. Everyone comes on stage equally often, so if the winner has had their turns, the next closest goes. The rest of you are the audience: shout!",
-        "Plinko: you start with one chip. Then see four small prizes with a price where only one digit is right. Pick that digit, and you win the prize and another chip. Drop your chips over any slot, and watch them fall through the pegs to a sum of money.",
-        "Cliff Hangers: type the price of three small prizes. For every dollar that you're off, the climber takes a step up the mountain. If he takes more than ${Climb.STEPS} in all he falls off the cliff, and if he doesn't, you win a trip.",
-        "Hi Lo: of six groceries, pick the ${HiLo.HIGH} that cost the most. If each of them costs more than all the others, you win the prize.",
-        "Then everyone spins the Big Wheel, whoever has won least first. Stay with what you get, or spin again and add it. The two closest to a dollar go on, but over a dollar you're out. Exactly a dollar wins ${BigWheel.PERFECT.dollars}, and a spin for more.",
-        "Last, the Showcase: two sets of big prizes, each with a car. The better spinner bids on the first or passes it to the other, and whoever is left bids on the second. Whoever is closer to the price of their own, without going over, wins it all. Within ${Showcases.BOTH.dollars}, they win both.",
-    )
+    override fun howToPlay(rules: Rules) = howToPlay
 
     override fun start(players: Int, rules: Rules, seed: Long, had: List<String>): PriceState {
         val random = Random(seed)

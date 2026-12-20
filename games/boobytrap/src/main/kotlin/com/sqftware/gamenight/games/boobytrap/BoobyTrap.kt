@@ -7,7 +7,6 @@ import com.sqftware.gamenight.table.DiscSize
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
-import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -26,7 +25,6 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.listed
 import com.sqftware.gamenight.table.mostInARow
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -36,7 +34,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /** How often a player alone may spring the trap and still win. */
-private const val SPRINGS_ALONE = 3
+internal const val SPRINGS_ALONE = 3
 
 data class BoobyTrapState(
     val players: Int,
@@ -98,18 +96,7 @@ object BoobyTrap : Game<BoobyTrapState> {
     /** For the disc at [place], by where it is in the tray's pile, after the tray itself and the discs before it that are still there. */
     internal fun BoobyTrapState.take(place: Int) = Move.Play(tray, listOf(1 + pack.present.subList(0, place).count { it }), kept(turn), word = "Touch")
 
-    override fun howToPlay(rules: Rules): List<Lesson> {
-        val worths = DiscSize.entries.map { "${it.dye.word} ${rules.worth(it)}" }
-
-        return paragraphs(
-            "Take pieces out of the tray without springing the trap. A spring bar presses them all together, and taking one that is held tight can make it jump.",
-            "On your turn, pick a piece and touch it. A loose one comes right out, and is yours. One that is held tight stays put, and then you take it anyway.",
-            "With others, you may pass instead, even after finding a piece held tight, until the whole table has passed twice in a row. Then the next player has to take whatever piece they pick.".takeIf { rules[passingOption] },
-            "All the yellow pieces go first, then the blue, then the red.".takeIf { rules[smallestOption] },
-            "A piece you take is yours, worth points by its size: ${worths.listed()}. If the bar jumps a mark of the ruler or more, you spring the trap: you lose ${rules.worth(DiscSize.LARGE)}, and that piece is out of play, with any that pop out.",
-            "The game ends when as many pieces are left as there are players, or fewer, and the highest score wins: points kept, less penalties. Alone, take all but one, springing the trap no more than three times.",
-        )
-    }
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long) =
         BoobyTrapState(players, rules, seats(players).random(Random(seed)), Pack.slammed(seed), shown = Pack.dropped(seed), said = Notice("In go the pieces"))

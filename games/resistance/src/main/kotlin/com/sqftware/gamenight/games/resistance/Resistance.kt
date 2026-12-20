@@ -26,7 +26,6 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Total
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -104,15 +103,7 @@ object Resistance : Game<ResistanceState> {
 
     internal fun spies(players: Int) = (players + 2) / 3
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Most of you are in the Resistance, and the rest are spies. Peek at your card to see which you are. The spies see who the other spies are, too.",
-        "There are five missions. The Resistance wins if three succeed, and the spies win if three fail.",
-        "The leader picks a team for the mission: the number on it says how many. Tap players to add them or take them off, yourself included. Talk about it first. You can say anything, and lie.",
-        "Then everyone votes on the team. If more than half approve, it goes. If not, the next player leads, and picks another. If five teams in a row are turned down, the spies win.",
-        "Everyone on the team peeks and plays a card in secret. The Resistance has to play Success. A spy can play Fail.",
-        "The cards are shuffled and turned up. One Fail, and the mission fails. With seven players or more, it takes two on the fourth mission.",
-        "The table keeps count: at the top, how many Fails each mission had, and under each name, which missions they were on.",
-    )
+    override fun howToPlay(rules: Rules) = howToPlay
 
     val missions = PileId("missions")
     val played = PileId("played")

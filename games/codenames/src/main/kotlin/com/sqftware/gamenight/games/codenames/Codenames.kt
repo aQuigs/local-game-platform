@@ -29,7 +29,6 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Teams
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -96,7 +95,7 @@ object Codenames : Game<CodenamesState> {
     override val options = emptyList<RuleOption<*>>()
 
     private const val ACROSS = 5
-    private const val SPYMASTER = "🕵️"
+    internal const val SPYMASTER = "🕵️"
 
     /** Of the team that starts, which has one more to find than the other. */
     private const val FIRST = 9
@@ -117,13 +116,7 @@ object Codenames : Game<CodenamesState> {
 
     internal fun stack(agent: Agent) = PileId("tokens${agent.ordinal}")
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "There are two teams, each with a spymaster $SPYMASTER. Until one of the two starts, anyone else can be spymaster for their team instead.",
-        "Some of the words on the table are red, and some are blue. Only the spymasters can peek at which. Find all of your team's words first.",
-        "If you're the spymaster, think of a one-word clue that fits as many of your words as you can, like “river”. Choose how many it fits, then type it, or say it aloud if you're all in one room. Tap Zero if it fits none, to warn them off some, or Unlimited to send them back for words they missed too. Don't use any word on the table, or part of one. Say nothing else, and keep a straight face!",
-        "The rest of the team talks it over. Tap a word, and guess it. If it's yours, you may guess again, up to one more than the number, or as often as you like after Zero or Unlimited. You can stop after the first.",
-        "If it's a bystander's, or the other team's, your turn is over. If it's the assassin, your team loses!",
-    )
+    override fun howToPlay(rules: Rules) = howToPlay
 
     override fun start(players: Int, rules: Rules, seed: Long): CodenamesState {
         val random = Random(seed)

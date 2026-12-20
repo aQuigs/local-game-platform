@@ -31,7 +31,6 @@ import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
@@ -70,7 +69,7 @@ data class BoggleState(
 /** Boggle: everyone looks for words among the same letter dice until the sand runs out, and those that only one of them found count. */
 object Boggle : Game<BoggleState> {
     private val TIME = 3.minutes
-    private const val ONE_ROUND = 0
+    internal const val ONE_ROUND = 0
 
     /** How many words are told of, of those that do not count. */
     private const val TOLD = 3
@@ -90,14 +89,7 @@ object Boggle : Game<BoggleState> {
     // Each writes words on a paper of their own, which every seat is shown under the same name
     override val isWatched = false
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Find as many words as you can in the tray of letters before the sand runs out, in three minutes. " +
-            if (rules[pointsOption] == ONE_ROUND) "Whoever has the most points wins. You can also play alone." else "Once someone has ${rules[pointsOption]} points, whoever has the most wins. You can also play alone, and get there in as few rounds as you can.",
-        "Each letter of a word must touch the one before it, side by side or corner to corner. A word can't use the same die twice, and has at least three letters.",
-        "Drag across the letters to write a word down, or tap them one by one. Nobody else sees your list. If everyone's done, time is up early.",
-        "When time is up, everyone's list is read out. A word that someone else found too is crossed off, and so is one that isn't a word. " +
-            "The rest score: 1 point for three or four letters, 2 for five, 3 for six, 5 for seven, and 11 for eight or more.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     val tray = PileId("tray")
     val paper = PileId("paper")
@@ -209,7 +201,7 @@ object Boggle : Game<BoggleState> {
 
     private fun BoggleState.counting(seat: Seat) = found[seat].orEmpty().filter { counts(it) }
 
-    private fun BoggleState.points(seat: Seat) = counting(seat).sumOf { worth(it) }
+    internal fun BoggleState.points(seat: Seat) = counting(seat).sumOf { worth(it) }
 
     private fun BoggleState.scored(seat: Seat): String {
         val (not, shared) = found.getValue(seat).filterNot { counts(it) }.partition { it in wrong }

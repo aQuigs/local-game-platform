@@ -30,7 +30,6 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.poured
 import com.sqftware.gamenight.table.then
@@ -91,15 +90,7 @@ object BarrelOfMonkeys : Game<BarrelState> {
     override val hasHands = false
     override val hasChoices = false
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Make the longest chain of monkeys you can, hooked arm in arm.",
-        "On your turn, touch a monkey to pick it up by the nearer arm, and lift it clear of the rest. Then hook the next one with its free hand, which is open at the top left: bring it down to the right of an arm, slide it left under the arm, and lift.",
-        "A hook takes an arm only through its opening. From above or from the side it just bumps into the arms that lie there, and dragging it against one can tip your last monkey off.",
-        "Keep your finger down: letting go drops the chain, and scores nothing. In a browser, hold the mouse button down.",
-        "Carry the chain with care: a jerk or a hard swing makes a monkey slide off its hook. When one drops, your turn is over, and you score a point for each monkey still on your chain once it has stopped swinging.",
-        "The monkeys lie where they fall. Once someone has $ALL points, everyone still to play in that round gets their turn. Then the most points win.",
-        "Alone, hook all $ALL against the clock: 1 minute or less is exceptional, 2 excellent, 3 very good, 4 good and 5 fair. A drop puts your chain down, and the clock runs on.",
-    )
+    override fun howToPlay(rules: Rules) = howToPlay
 
     override fun start(players: Int, rules: Rules, seed: Long) = BarrelState(List(players) { 0 }, seed)
 

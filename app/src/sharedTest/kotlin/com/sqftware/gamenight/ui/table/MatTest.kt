@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.test.TouchInjectionScope
@@ -41,15 +42,17 @@ class MatTest {
     private val annsIndex = 0
     private val mat = Mat(List(Mat.DOTS) { if (it == annsIndex) Fingertip(ann, Finger.INDEX) else null }, bea, Call(Finger.PINKY, Dye.GREEN), degrees = 124)
     private val greens = (0 until Mat.DOTS).filter { Mat.colorOf(it) == Dye.GREEN }
+    private val pile = PileView(board, "Twister mat", PileLayout.STACK, listOf(mat), kind = PieceKind.MAT, rolls = listOf(3))
+    private val timer get() = Timer(10.seconds, TimeSource.Monotonic.markNow() + 9.seconds)
     private val played = mutableListOf<Pair<Seat, Move>>()
 
     private fun show(here: Boolean) = compose.show {
         GameTable(
             TableUi(
-                TableView(listOf(PileView(board, "Twister mat", PileLayout.STACK, listOf(mat), kind = PieceKind.MAT, rolls = listOf(3)))),
+                TableView(listOf(pile)),
                 listOf(SeatUi(ann, "Ann", toAct = false, here = here), SeatUi(bea, "Bea", toAct = true, here = here)),
                 if (here) mapOf(bea to greens.map { Move.Touch(board, it) }, ann to listOf(Move.Touch(board, annsIndex, isDown = false))) else emptyMap(),
-                timer = Timer(10.seconds, TimeSource.Monotonic.markNow() + 9.seconds),
+                timer = timer,
             ),
             onMove = { seat, move -> played += seat to move },
         )
@@ -93,5 +96,14 @@ class MatTest {
 
         compose.onNodeWithText("PINKY").assertIsDisplayed()
         compose.onNodeWithText("Bea's spin").assertIsDisplayed()
+    }
+
+    @Test
+    fun aSpinAmongTheRulesIsNobodys() {
+        val ui = TableUi(TableView(listOf(pile)), seats = emptyList(), moves = emptyMap(), timer = timer)
+        compose.show { MatBoard.draw(pile, ui, Touches(emptyMap(), emptyMap(), { _, _ -> }, { _, _ -> }, { _, _ -> }), Modifier) }
+
+        compose.onNodeWithText("PINKY").assertIsDisplayed()
+        compose.onNodeWithText("'s spin", substring = true).assertDoesNotExist()
     }
 }

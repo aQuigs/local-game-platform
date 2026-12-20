@@ -22,7 +22,6 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.quarter
 import com.sqftware.gamenight.table.seats
@@ -73,12 +72,7 @@ object Hippos : Game<HipposState> {
     private val pond = PileId("pond")
     val chomp = Move.Say("Chomp", at = listOf(pond))
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Eat the most marbles. Your hippo is the one nearest you.",
-        "Once the count is down to Go, tap anywhere on the pond to chomp. Your hippo's head shoots out, slaps down and eats whatever is under it.",
-        "Everyone chomps at once, as fast as they like. Each chomp shakes the pond, which keeps the marbles rolling.",
-        "The game ends when they are all eaten." + if (rules[golden]) " The golden marble counts for two." else "",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long): HipposState {
         val random = Random(seed)

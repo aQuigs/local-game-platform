@@ -15,7 +15,8 @@ export function matBoard(pile, players, timer) {
     const dot = (spot, r, attributes) => h('circle', { cx: spot % ACROSS + .5, cy: ROWS - Math.floor(spot / ACROSS) - .5, r, ...attributes });
 
     return h('div', { class: 'mat live', 'aria-label': pile.label },
-        h('p', {}, `${players[turn]}'s spin`),
+        // Nobody's among the rules
+        players[turn] && h('p', {}, `${players[turn]}'s spin`),
         h('div', { class: 'face' }, h('div', { class: 'spinner', 'data-die': dieAt(pile, 0), 'data-face': spins }, h('i', { style: `rotate: ${degrees}deg` }))),
         h('p', { class: 'call' }, timer && [call.finger, h('i', { class: call.dye }), call.dye]),
         h('svg', { viewBox: `0 0 ${ACROSS} ${ROWS}` },

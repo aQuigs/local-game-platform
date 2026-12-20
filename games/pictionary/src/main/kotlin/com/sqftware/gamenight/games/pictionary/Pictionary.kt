@@ -31,7 +31,6 @@ import com.sqftware.gamenight.table.WordCard
 import com.sqftware.gamenight.table.WordLine
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.named
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -95,15 +94,7 @@ object Pictionary : Game<PictionaryState> {
     /** In an All Play, two draw at once. */
     override val takesTurns = false
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Two teams race along a board of ${rules[squaresOption]} squares by guessing each other's drawings. You and your teammates take turns drawing.",
-        "When you draw, peek at your word, then start the timer. Your team has one minute to guess it. Don't talk or point, and don't draw letters or numbers.",
-        "Guess out loud! Whoever is drawing taps \"They got it\" once someone has it, or close enough. If you aren't in the same room, type your guess instead.",
-        "If your team gets it, roll, move and draw again. If not, it's the other team's turn.",
-        "The color of your square says what you draw: " + Category.entries.dropLast(1).joinToString { "${it.mark} is ${it.called.lowercase()}" } +
-            ". On AP, All Play, someone from each team draws the same word at once, and the first team to get it takes the turn and rolls.",
-        "To win, reach the last square and get an All Play word there on your own turn.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     val die = PileId("die")
 

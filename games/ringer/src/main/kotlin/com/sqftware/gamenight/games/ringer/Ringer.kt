@@ -25,7 +25,6 @@ import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -131,20 +130,7 @@ object Ringer : Game<RingerState> {
     internal val fromThere = Move.Shoot(ring)
     internal val fromLine = Move.Shoot(ring, from = 0)
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Knock the most marbles out of the ring. $TARGETS lie in an X in the middle, and everyone has a shooter of their own.",
-        "First everyone lags: flick your shooter across the ring toward the far line. Whoever stops nearest the line, on either side of it, shoots first, " +
-            "then the next nearest. A shooter that touches a marble or the border shoots last. Then everyone picks theirs up.",
-        "To shoot, drag your shooter anywhere around the ring's line, drag the court to aim, and flick the shooter away from you. It goes the way you flick it, and the faster the flick, the harder the shot.",
-        "Knock a marble out of the ring and you shoot again, from where your shooter stopped. A miss ends your turn, and so does a shooter that rolls " +
-            "out of the ring. You pick up the marbles you knocked out as your turn ends.",
-        if (rules[killing]) {
-            "Shooters stay in the ring: after a miss your shooter stays where it stopped, and your next turn starts from there. Hit someone's shooter for a point, " +
-                "or knock it out of the ring to take all their marbles and put them out of the game. The game ends when the last marble is out, or one player is left."
-        } else {
-            "The game ends once nobody can catch whoever has the most, which with two players is the first to 7."
-        },
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long): RingerState {
         val rack = listOf(Vector.NONE) + listOf(1 to 1, 1 to -1, -1 to -1, -1 to 1).flatMap { (x, y) -> (1..3).map { Vector(x * 1.0, y * 1.0) * (it * SPACED / sqrt(2.0)) } }

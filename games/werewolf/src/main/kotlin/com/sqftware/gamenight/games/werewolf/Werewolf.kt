@@ -22,7 +22,6 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.named
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -101,18 +100,7 @@ object Werewolf : Game<WerewolfState> {
         return needed + extra + List(players - needed.size - extra.size) { Print.VILLAGER }
     }
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "There's one werewolf among you, or two from 7 players, or three from 12. The rest are villagers, and two of those are the seer and the doctor. Peek at your card to see what you are. The werewolves see who the others are, too.",
-        "At night, everyone picks a player, so that nobody can tell who does what. Tap one, and tap another to change it.",
-        "The werewolves pick whom to kill. Peek again to see whom the others picked, and agree. The seer picks someone, and sees in the morning whether they're a werewolf. The doctor picks someone to save. If you're just a villager, pick anyone.",
-        "With a witch, everyone then says whether to heal and picks again, but only the witch's answers count. The witch sees who was attacked, and can heal them. Whoever the witch picks is poisoned, unless it's the witch. Each works once a game.".takeIf { rules[witch] },
-        "In the morning, everyone peeks again, so that nobody can tell who has something to see. Then talk about who the werewolves are. You can say anything, and lie.",
-        "Tap a player to accuse them. Once two of you accuse the same one, everyone votes. They're out if more than half of you say yes, and night falls. If not, they're safe until tomorrow. You can vote to sleep, too.",
-        "The hunter takes someone along when they die.".takeIf { rules[hunter] },
-        "If you die, your card is turned up, and you can peek at everyone's. Don't tell!",
-        "The village wins once no werewolves are left, and the werewolves once they're half of those alive.",
-        "The hunter and the witch only play if there are enough of you for two plain villagers.".takeIf { rules[hunter] || rules[witch] },
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     internal fun role(seat: Seat) = PileId("role", seat)
 

@@ -217,10 +217,8 @@ class CatalogTest {
 
     /** But for Mao, whose rules nobody tells. */
     @Test
-    fun everyGameShowsItsRulesInPicturesButThoseYetToBeDrawn() {
-        val inWords = Catalog.filter { game -> game.howToPlay(Rules.DEFAULT).none { it.shows != null } }
-
-        assertEquals(YET_TO_BE_DRAWN, (inWords - Mao).map { it.name }.toSet())
+    fun everyGameShowsItsRulesInPictures() {
+        assertEquals(listOf(Mao), Catalog.filter { game -> game.howToPlay(Rules.DEFAULT).none { it.shows != null } })
     }
 
     @Test
@@ -254,13 +252,5 @@ class CatalogTest {
 
         // Moves in one game, past which nobody would wait for its end: a toy in hand makes 20 of them a second, so 25 minutes of that
         const val PATIENCE = 30_000
-
-        /** From before rules were drawn. It only gets shorter: a new game has its pictures from the start. */
-        val YET_TO_BE_DRAWN = setOf(
-            "Balderdash", "Barrel of Monkeys", "Boggle", "Booby Trap", "Codenames", "Deal or No Deal", "Don't Break the Ice", "Doodle Bluff",
-            "Family Feud", "Golden Balls", "Guess Who", "Hot Hoops", "Hungry Hungry Hippos", "Labyrinth", "Paper Football", "Pictionary",
-            "Puppy Racers", "Rebound", "Ringer", "Simon", "The Mole", "The Price Is Right", "The Resistance", "Twister", "Werewolf",
-            "Wheel of Fortune", "Who Wants to Be a Millionaire", "Whosit?",
-        )
     }
 }
