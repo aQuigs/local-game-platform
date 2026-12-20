@@ -369,7 +369,7 @@ private fun Snapshot.isTurnOf(seat: Seat): Boolean = seat in toAct && !goesOnWit
 private fun Snapshot.goesOnWithout(seat: Seat): Boolean = view.silence.isNotEmpty() && (toAct.isEmpty() || timer != null && (seat !in toAct || moves.all { it in raced }))
 
 /** Whether the table has come to wait on [seat], and no longer does on another, where no piles tell of any. */
-private fun Snapshot.hasPassedTo(seat: Seat, before: Snapshot): Boolean = view.seatsWithPieces.isEmpty() && seat in toAct - before.toAct && (before.toAct - toAct).isNotEmpty()
+private fun Snapshot.hasPassedTo(seat: Seat, before: Snapshot): Boolean = !goesOnWithout(seat) && view.seatsWithPieces.isEmpty() && seat in toAct - before.toAct && (before.toAct - toAct).isNotEmpty()
 
 private val TableView.seatsWithPieces: List<Seat> get() = solid.mapNotNull { it.id.seat }
 

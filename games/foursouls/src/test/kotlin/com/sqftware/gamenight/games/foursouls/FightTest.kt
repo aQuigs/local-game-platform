@@ -77,7 +77,7 @@ class FightTest {
     /** The monster first, so that it still pays, and then its attacker. */
     @Test
     fun bothMayDie() = played(monsters = "dip fatty", hands = listOf("", "bomb bomb"), items = listOf("golden_razor_blade meat"), cents = 5).run {
-        table = table.with(Me) { copy(hurt = 1) }
+        table = table.with(Me.target) { copy(hurt = 1) }
         attacks("dip")
         attackRoll(6)
         table = Doing(table, Cause(Me)).apply { kill(Me.target); kill(thing("dip").target) }.table.settled()
@@ -109,7 +109,7 @@ class FightTest {
     fun aMonsterFromTheDeckCoversOneUntilItIsGone() = played(monsters = "gurdy dip", deck = "clotty").run {
         attacks(Stock.MONSTERS, "gurdy")
         assertEquals(listOf("clotty", "dip"), table.monsters.map { it.card.id })
-        assertEquals(thing("clotty").number, table.turn.fight?.monster)
+        assertEquals(thing("clotty").number, table.turn.fight)
 
         repeat(card("clotty").health) { strikes(6) }
         assertEquals(listOf("gurdy", "dip"), table.monsters.map { it.card.id })

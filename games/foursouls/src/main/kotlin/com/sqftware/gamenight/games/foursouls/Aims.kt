@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.foursouls
 
+import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Seat
 
 // What a card may be aimed at, as a card words it
@@ -35,8 +36,7 @@ val aRollOutsideAFight = aRoll.where { it.fight == null }
 val aUse = Aim<Waiting>("Which ability?") { table.stack.filter { it is Waiting.Use } }
 val aUseOrLoot = Aim<Waiting>("Which card or ability?") { table.stack.filter { it is Waiting.Use || it is Waiting.Loot } }
 
-val aNumber = Aim<Int>("Which number?") { (1..6).toList() }
-val aStock = Aim<Stock>("Which deck?") { Stock.entries }
+val aNumber = Aim<Int>("Which number?") { Die.faces.toList() }
 val topOfADiscard = Aim<Copy>("Which card?") { Stock.entries.mapNotNull { discard(it).lastOrNull() } }
 val aDeadMonster = Aim<Copy>("Which monster?") { discard(Stock.MONSTERS).filter { !it.card.isEvent } }
 

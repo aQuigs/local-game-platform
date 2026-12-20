@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.foursouls
 
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.after
 
 /** What a card's text can see: the [table] as it is, and by its [cause] whose it is, from which thing it comes, and what set it off. */
 open class Scope(open val table: Table, val cause: Cause) {
@@ -25,7 +26,7 @@ open class Scope(open val table: Table, val cause: Cause) {
     /** All but [me], the dead too, whom nothing that picks nobody passes over. */
     val everyoneElse: List<Seat> get() = table.around(me) - me
     val monsters: List<Thing> get() = table.monsters
-    val attacker: Seat? get() = table.active.takeIf { table.turn.fight?.monster == source }
+    val attacker: Seat? get() = table.active.takeIf { table.turn.fight == source }
 
     fun hand(of: Seat): List<Copy> = table[of].hand
     fun cents(of: Seat): Int = table[of].cents
@@ -36,12 +37,12 @@ open class Scope(open val table: Table, val cause: Cause) {
     fun health(of: Seat): Int = table.health(of.target)
     fun counters(of: Thing?): Int = of?.counters ?: 0
     fun discard(of: Stock): List<Copy> = table.piles.getValue(of).discard
-    fun toTheLeft(of: Seat): Seat = table.around(of)[1]
-    fun toTheRight(of: Seat): Seat = table.around(of).last()
+    fun toTheLeft(of: Seat): Seat = of.after(table.seats.size)
+    fun toTheRight(of: Seat): Seat = of.after(table.seats.size, clockwise = false)
 
     val Thing.isEternal: Boolean get() = table.isEternal(this)
     val List<Thing>.nonEternal: List<Thing> get() = filterNot { it.isEternal }
-    val Thing.isAttacked: Boolean get() = table.turn.fight?.monster == number
+    val Thing.isAttacked: Boolean get() = table.turn.fight == number
 
     /** Whether it lies there to be used at no other price than being turned sideways, or can be used at all. */
     val Thing.isTapped: Boolean get() = card.does.run { abilities.any { it.how == How.TAPPED } || usesOf != null } || card.kind == Kind.CHARACTER

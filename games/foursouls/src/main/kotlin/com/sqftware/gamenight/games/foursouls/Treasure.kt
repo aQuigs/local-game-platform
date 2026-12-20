@@ -55,7 +55,7 @@ private fun Deeds.whenSomethingHappens() {
     "cambion_conception" { whenHurt { addCounters(self, amount); if (counters(self) >= 6) { addCounters(self, -6); treasure() } } }
     "curse_of_the_tower" { whenHurt { roll() } then { if (it <= 3) everyoneIsHurt(1, everyoneElse) else damage(chooseMonster(), 1) } }
     "fanny_pack" { whenHurt { loot(1) } }
-    "the_habit" { whenHurt(aUsedItem, may = "recharge an item", onlyIf = { table[me].timesHurt == 1 }) { recharge(it) } }
+    "the_habit" { whenHurt(aUsedItem, may = "recharge an item", onlyIf = { character(me).timesHurt == 1 }) { recharge(it) } }
     "the_poop" { whenHurt { addCounters(self, 1) }; pays(removing(1)) { shield(me, points = 1) } }
     "greeds_gullet" { iDie { gain(8) } }
     "suicide_king" { iDie { loot(3) } }
@@ -95,13 +95,13 @@ private fun Deeds.used() {
     "glass_cannon" { taps(anotherItem) { destroy(it); roll() } then { if (it <= 5) { destroy(self); loot(2) } else recharge(self) } }
     "godhead" { taps(aRoll, "Make it a 1") { setDie(it, 1) }; taps(aRoll, "Make it a 6") { setDie(it, 6) } }
     "guppys_head" { taps(anotherPlayer) { isGivenLootBy(it) } }
-    "guppys_paw" { taps { if (payHealth(1)) choosePlayer()?.let { shield(it.target, Shield(ofOneHit = 2)) } } }
+    "guppys_paw" { taps { if (payHealth(1)) choosePlayer()?.let { shield(it, points = 2) } } }
     "host_hat" { taps { shield(me, points = 1) }.then(anotherPlayer) { damage(it, 1) } }
     "jawbone" { taps(anotherPlayer) { stealCents(it, 3) } }
     "lucky_foot" { taps(aRollOutsideAFight) { turnDie(it, chooseNumber(1..2)) } }
     "mini_mush" { taps(aRoll) { turnDie(it, -chooseNumber(1..2)) } }
     "modeling_clay" { taps(anotherItem.nonEternal) { copy(it) } }
-    "moms_bra" { taps(anyone) { shield(it, Shield(allBut = 1)) } }
+    "moms_bra" { taps(anyone).onceThisTurn { changesDamage { minOf(it, 1) } } }
     "moms_shovel" { startsUsed = true; taps { if (destroy(self)) steal(choose(others.flatMap(::souls), says = "Steal which soul?")) } }
     "monster_manual" { taps(aMonster) { mustAttack(it) } }
     "mr_boom" { taps(aMonster) { damage(it, 1) } }

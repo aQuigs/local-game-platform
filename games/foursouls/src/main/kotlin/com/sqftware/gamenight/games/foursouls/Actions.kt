@@ -20,13 +20,14 @@ sealed interface Action {
     /** Puts back a card they have yet to aim. */
     data object PutsBack : Action
 
-    /** Has nothing to say to the top of the stack, or will want longer for it, or that no more. */
+    /** Has nothing to say to the top of the stack, or not any more, or will want longer for it. */
     data object SaysOkay : Action
     data object Waits : Action
-    data object GoesOn : Action
 
-    data class LetsGo(val isOn: Boolean) : Action
-    data class Gives(val to: Seat, val cents: Int) : Action
+    /** What anyone may do at any time, whoever is asked something. */
+    sealed interface Aside : Action
+    data class LetsGo(val isOn: Boolean) : Aside
+    data class Gives(val to: Seat, val cents: Int) : Aside
 }
 
 // What may be played and used
@@ -72,7 +73,7 @@ fun Table.actions(seat: Seat): List<Action> = when {
 
     window != null -> when (seat) {
         in window.okayed -> emptyList()
-        in window.holding -> plays(seat) + Action.GoesOn
+        in window.holding -> plays(seat) + Action.SaysOkay
         else -> plays(seat) + Action.SaysOkay + Action.Waits
     }
 
@@ -98,7 +99,7 @@ private fun Table.plays(seat: Seat): List<Action> =
 /** What nobody has to wait for. Whoever is asked something does nothing else meanwhile, so that touching a player only ever answers it. */
 private fun Table.anytime(seat: Seat): List<Action> {
     if (opening != null || asked?.question?.seat == seat) return emptyList()
-    val gifts = (around(seat) - seat - away).flatMap { to -> GIFTS.filter { it <= this[seat].cents }.map { Action.Gives(to, it) } }
+    val gifts = (around(seat) - seat).flatMap { to -> GIFTS.filter { it <= this[seat].cents }.map { Action.Gives(to, it) } }
 
     // On their own turn there is nothing to let go but what they did themself
     return listOfNotNull(Action.LetsGo(seat !in letting).takeIf { !it.isOn || seat != active }) + gifts
@@ -123,33 +124,28 @@ fun Table.after(seat: Seat, action: Action): Table = done(seat, action).settled(
 internal fun Table.done(seat: Seat, action: Action): Table = when (action) {
     is Action.Picks -> picked(seat, action.character)
     Action.RollsToStart -> rolledToStart(seat)
-    Action.RollsAttack -> Doing(this, Cause(seat)).apply { throwsDie(fight = checkNotNull(turn.fight).monster) }.table
+    Action.RollsAttack -> Doing(this, Cause(seat)).apply { throwsDie(fight = turn.fight) }.table
 
     is Action.Plays -> run(Act.Plays(seat, action.card))
     is Action.Uses -> run(Act.Uses(seat, action.thing))
-    is Action.Declares -> pushed { Waiting.Declared(it, seat, action.what) }.let { if (action.what == Declaration.ATTACK) it.happens(Event.DeclaredAttack(seat)) else it }
+    is Action.Declares -> pushed { Waiting.Declared(it, Cause(seat), action.what) }.let { if (action.what == Declaration.ATTACK) it.happens(Event.DeclaredAttack(seat)) else it }
 
     is Action.Answers -> answered(Said.Answered(action.with))
-    Action.PutsBack -> checkNotNull(asked).run { said.filterIsInstance<Said.Meanwhile>().fold(from) { table, meanwhile -> table.after(meanwhile.what) } }.run { if (isOpen) okayed(letting) else this }
+    Action.PutsBack -> checkNotNull(asked).run { said.filterIsInstance<Said.Meanwhile>().fold(from) { table, meanwhile -> table.after(meanwhile) } }.run { if (isOpen) okayed(letting) else this }
 
     Action.SaysOkay -> okayed(setOf(seat))
     Action.Waits -> copy(window = window?.run { copy(holding = holding + seat) })
-    Action.GoesOn -> okayed(setOf(seat))
 
-    is Action.LetsGo -> meanwhile(Aside.LetsGo(seat, action.isOn)).run { if (isOpen && action.isOn) okayed(setOf(seat)) else this }
-    is Action.Gives -> meanwhile(Aside.Gives(seat, action.to, action.cents))
+    is Action.Aside -> meanwhile(Said.Meanwhile(seat, action)).run { if (isOpen && action == Action.LetsGo(true)) okayed(setOf(seat)) else this }
 }
 
 /** With the question open answered, or something done while it is. */
 private fun Table.answered(more: Said): Table = checkNotNull(asked).run { from.run(act, said + more) }
 
-private fun Table.meanwhile(aside: Aside): Table = if (asked == null) after(aside) else answered(Said.Meanwhile(aside))
+private fun Table.meanwhile(done: Said.Meanwhile): Table = if (asked == null) after(done) else answered(done)
 
 /** With [who] having nothing more to say. Once nobody holds any longer, whoever is left has their whole time again. */
 private fun Table.okayed(who: Set<Seat>): Table = copy(window = window?.run { copy(okayed = okayed + who, holding = holding - who, turns = turns + if (holding.isNotEmpty() && who.containsAll(holding)) 1 else 0) })
-
-/** What someone who is gone is taken to answer: what silence comes to, or anything at random. */
-internal fun Table.answeredFor(asked: Asked): Table = asked.question.run { silence ?: options[(asked.from.seed + asked.said.size).mod(options.size)] }.let { answered(Said.Answered(it)) }
 
 // Time
 
@@ -158,6 +154,3 @@ val Table.isTimed: Boolean get() = opening == null && (if (asked != null) asked.
 
 /** The table once that is up. */
 fun Table.timeIsUp(): Table = (if (asked != null) answered(Said.Answered(checkNotNull(asked.question.silence))) else okayed(waitsFor)).settled()
-
-/** The table with [seats] gone from it, and everyone else there. */
-fun Table.without(seats: Set<Seat>): Table = meanwhile(Aside.Leaves(seats)).run { if (isOpen) okayed(seats) else this }.settled()

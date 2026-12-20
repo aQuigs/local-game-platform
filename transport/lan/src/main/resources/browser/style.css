@@ -1450,11 +1450,10 @@ body > svg { position: absolute; width: 0; height: 0; }
 .card.scanned { border: 0; background: #1d1713; box-shadow: var(--ring, 0 1px 3px #0006); color: var(--cream); font-size: calc(var(--card) * .13); }
 .scanned b { position: absolute; inset: 0; display: grid; place-items: center; padding: 4%; text-align: center; }
 .scanned i { position: absolute; inset: 0; border-radius: inherit; background: 50% / 100% 100%; }
-.scanned.dim i { filter: brightness(.6); }
 /* Turned a quarter in its place, and no longer than that is high */
 .card.sideways { rotate: 90deg; scale: .8; }
 .slot:has(> .counters) { position: relative; }
-.slot > .counters { position: absolute; z-index: 2; inset: -5px auto auto -5px; min-width: 18px; padding: 0 4px; border: 1px solid #4a3000; border-radius: 99px; background: #f5c542; color: #3a2600; font: 700 12px/17px system-ui; text-align: center; -webkit-text-stroke: 0; }
+.counters { position: absolute; z-index: 2; inset: -5px auto auto -5px; min-width: 18px; padding: 0 4px; border: 1px solid #4a3000; border-radius: 99px; background: #f5c542; color: #3a2600; font: 700 12px/17px system-ui; text-align: center; -webkit-text-stroke: 0; }
 /* Under the name, clear of its numbers */
 .cell > .tally { position: absolute; z-index: 2; top: 40%; left: 50%; translate: -50% -50%; padding: 0 .4em; border-radius: 99px; background: var(--gold); box-shadow: 0 1px 3px #0008; color: var(--ink); font-size: calc(var(--space) * var(--each) * .15); line-height: 1.35; white-space: nowrap; }
 .laid .cell.threatened > .slot > .card.scanned, .row .slot.threatened > .card.scanned { box-shadow: 0 0 0 4px #d8342b, 0 0 0 5px #0007; }
@@ -1969,7 +1968,7 @@ button.strewn .card { pointer-events: auto; }
 .cell > .slot > b { inset: auto 0 0; z-index: 1; padding: 0; background: none; font: 700 calc(var(--card) * .54)/1.15 Jost, sans-serif; text-align: center; pointer-events: none; }
 .stack .deep .card { box-shadow: 1px 1px 0 #d8d2c0, 2px 2px 0 #8d8777, 3px 3px 0 #d8d2c0, 4px 4px 6px #0008; }
 
-.cards .card.can:where(:not(.racked *), .stack *), .cell.spread button.card.can, .chains .card.can, .track.can, .peg-board.can, .paper.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }
+.cards .card.can:where(:not(.racked *), .stack *), .cell.spread button.card.can, .laid .die.can, .chains .card.can, .track.can, .peg-board.can, .paper.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }
 .heap .slot:not(:last-child) .card.can { box-shadow: 0 1px 3px #0006; }
 button.card.can:hover { transform: translateY(-4px); }
 .dragged.pile .cards .card.picked { transform: none; }

@@ -38,7 +38,7 @@ internal fun Deeds.loot() {
     "ii_the_high_priestess" { plays(anyone) { roll() } then { damage(cause.aim, it) } }
     "iii_the_empress" { plays(aPlayer) { boost(it, atk = 1, rolls = 1) } }
     "iv_the_emperor" { plays { keepOneOnTop(Stock.MONSTERS, 5) } }
-    "v_the_hierophant" { plays(anyone) { shield(it, Shield(ofOneHit = 2)) } }
+    "v_the_hierophant" { plays(anyone) { shield(it, points = 2) } }
     "vi_the_lovers" { plays(aPlayer) { boost(it, hp = 2) } }
     "vii_the_chariot" { plays(aPlayer) { boost(it, atk = 1, hp = 1) } }
     "viii_justice" { plays(aPlayer, fixes = { listOf(hand(it).size - hand(me).size, cents(it) - cents(me)) }) { cause.fixed.let { (cards, cents) -> loot(cards); gain(cents) } } }

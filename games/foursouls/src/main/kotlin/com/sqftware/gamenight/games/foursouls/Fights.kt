@@ -2,8 +2,8 @@ package com.sqftware.gamenight.games.foursouls
 
 import com.sqftware.gamenight.table.Seat
 
-/** The attacks [seat], whose turn it is, has left on anything, but for those on the deck alone. */
-internal val Table.attacksLeft: Int get() = 1 + sum(Stat.ATTACKS, active.target) + turn.moreAttacks - turn.attacks
+/** The attacks that whoever's turn it is has left on anything, but for those on the deck alone. */
+internal val Table.attacksLeft: Int get() = 1 + sum(Stat.ATTACKS, active.target) - turn.attacks
 
 /** What may be attacked now: a monster, or the top of the deck. What must be comes before all else, a monster before the deck. */
 internal fun Table.attackable(): List<Target> {
@@ -22,35 +22,35 @@ internal val Table.owesAttack: Boolean get() = owesNow || attackable().isNotEmpt
 internal suspend fun Doing.attacks() {
     val at = ask(Question(me, "Attack what?", table.attackable().ifEmpty { return }))
 
-    if (at is Target.OfThing) return fights(checkNotNull(table.thing(at.number)))
+    val turn = table.turn.run { copy(owed = (owed - 1).coerceAtLeast(0)) }
 
-    val slots = List(table.slots.getValue(Stock.MONSTERS)) { Spot.Slot(Stock.MONSTERS, it) }
-    val covers = checkNotNull(choose(table.monsters, says = "Put the new monster on which?"))
-    val (turnedUp, left) = table.turnedUp(Stock.MONSTERS, slots.first { it == covers.at })
-    table = left.run {
-        val onlyDeck = turn.moreDeckAttacks > 0
-        copy(turn = turn.copy(moreDeckAttacks = turn.moreDeckAttacks - if (onlyDeck) 1 else 0, attacks = turn.attacks + if (onlyDeck) 0 else 1, deckAttacks = turn.deckAttacks + 1, owedToDeck = (turn.owedToDeck - 1).coerceAtLeast(0), owed = (turn.owed - 1).coerceAtLeast(0)))
+    if (at is Target.OfThing) {
+        table = table.copy(turn = turn.run { copy(attacks = attacks + 1, owedTo = owedTo.takeIf { it != at.number }) })
+        return fights(at.number)
     }
 
-    val monster = table.thing(turnedUp.number) ?: return
-    if (monster.card.does.isAttackable) table = table.copy(turn = table.turn.copy(fight = Fight(monster.number))).happens(Event.Attacks(me, monster.number))
+    val covers = checkNotNull(choose(table.monsters, says = "Put the new monster on which?"))
+    val (turnedUp, left) = table.turnedUp(Stock.MONSTERS, covers.at as Spot.Slot)
+    val counted = if (turn.moreDeckAttacks > 0) turn.copy(moreDeckAttacks = turn.moreDeckAttacks - 1) else turn.copy(attacks = turn.attacks + 1)
+    table = left.copy(turn = counted.run { copy(deckAttacks = deckAttacks + 1, owedToDeck = (owedToDeck - 1).coerceAtLeast(0)) })
+    if (table.thing(turnedUp.number)?.card?.does?.isAttackable == true) fights(turnedUp.number)
 }
 
-private fun Doing.fights(monster: Thing) {
-    table = table.run { copy(turn = turn.copy(attacks = turn.attacks + 1, owed = (turn.owed - 1).coerceAtLeast(0), owedTo = turn.owedTo.takeIf { it != monster.number }, fight = Fight(monster.number))) }.happens(Event.Attacks(me, monster.number))
+private fun Doing.fights(monster: Int) {
+    table = table.run { copy(turn = turn.copy(fight = monster)) }.happens(Event.Attacks(me, monster))
 }
 
 /** What an attack roll that counted as [number] does: one of the two is hurt, by as much as the other hits for. */
 internal fun Doing.strikes(fought: Int, number: Int) {
-    val monster = table.monsters.firstOrNull { it.number == fought && table.turn.fight?.monster == fought } ?: return
+    val monster = table.monsters.firstOrNull { it.number == fought && table.turn.fight == fought } ?: return
     val does = monster.card.does
 
     if (number >= table.dice(monster)) {
         val amount = table.attack(me.target)
-        if (amount > 0 && number !in does.unhurtBy) table = table.pushed { Waiting.Hit(it, me, monster.target, amount, from = null, isCombat = true, roll = number) }
+        if (amount > 0 && number !in does.unhurtBy) table = table.pushed { Waiting.Hit(it, Cause(me), monster.target, amount, from = null, isCombat = true, roll = number) }
     } else {
         val amount = does.hitsFor(table.attack(monster.target), number)
-        if (amount > 0) table = table.pushed { Waiting.Hit(it, me, me.target, amount, from = fought, isCombat = true, roll = number) }
+        if (amount > 0) table = table.pushed { Waiting.Hit(it, Cause(me), me.target, amount, from = fought, isCombat = true, roll = number) }
     }
 }
 

@@ -25,7 +25,7 @@ fun Doing.putUnder(stock: Stock, cards: List<Copy>) {
 
 /** Shows them [cards], for as long as they like. */
 suspend fun Doing.look(cards: List<Copy>, says: String) {
-    if (cards.isNotEmpty()) ask(Question(me, says, listOf(Doing.DONE), silence = Doing.DONE.takeIf { !isMyTurn }, cards = cards))
+    if (cards.isNotEmpty()) ask(Question(me, says, listOf(Doing.DONE), silence = Doing.DONE, cards = cards))
 }
 
 suspend fun Doing.reorder(stock: Stock, many: Int) {
@@ -51,17 +51,19 @@ suspend fun Doing.lookAtTop(stock: Stock, mayGoUnder: Boolean = false) {
     if (cards.isEmpty()) return
     if (!mayGoUnder) return look(cards, "The top of the ${stock.word} deck")
 
-    if (pick("Keep it on top", "Put it on the bottom", says = "The top of the ${stock.word} deck", cards = cards) == 1) {
+    if (choose(listOf("Keep it on top", UNDER), says = "The top of the ${stock.word} deck", cards = cards) == UNDER) {
         takesAway(stock, cards)
         putUnder(stock, cards)
     }
 }
 
+private const val UNDER = "Put it on the bottom"
+
 /** Turns up the top of [stock] for all to see, to stay or to go to the discard. */
 suspend fun Doing.reveal(stock: Stock) {
     val cards = top(stock)
 
-    if (cards.isNotEmpty() && ask(Question(me, "The top of the ${stock.word} deck", listOf(PUT_BACK, DISCARD), silence = PUT_BACK.takeIf { !isMyTurn }, cards = cards, isShownToAll = true)) == DISCARD) mill(stock)
+    if (cards.isNotEmpty() && ask(Question(me, "The top of the ${stock.word} deck", listOf(PUT_BACK, DISCARD), silence = PUT_BACK, cards = cards, isShownToAll = true)) == DISCARD) mill(stock)
 }
 
 private val PUT_BACK = Target.OfWord("Put it back on top")
@@ -107,7 +109,7 @@ suspend fun Doing.findMonster(id: String) {
     if (found != null) {
         takesAway(Stock.MONSTERS, listOf(found))
         val spot = if (slot is Thing) slot.at else checkNotNull(table.stack.firstNotNullOf { (it as? Waiting.Step)?.takeIf { step -> step.who.isSelf() } }.slot)
-        table = table.placed(found, spot).let { (thing, table) -> table.happens(Event.Arrived(thing.number)) }
+        table = table.placed(found, spot).second
     }
     shuffle(Stock.MONSTERS)
 }
@@ -143,19 +145,14 @@ fun Doing.sweepUnder(stock: Stock, things: List<Thing>) {
     putUnder(stock, things.map { it.copy })
 }
 
-val Stock.word: String get() = when (this) {
-    Stock.LOOT -> "loot"
-    Stock.TREASURE -> "treasure"
-    Stock.MONSTERS -> "monster"
-}
-
 // What they do with the turn
 
 fun Doing.addLootPlays(more: Int) = lasts(Lasting(cause, me.target, Stat.LOOT_PLAYS, more))
 
 /** For whoever's turn it is, who [must] make them. */
 fun Doing.addAttacks(more: Int, must: Boolean = false) {
-    table = table.run { copy(turn = turn.copy(moreAttacks = turn.moreAttacks + more, owed = turn.owed + if (must) more else 0)) }
+    lasts(Lasting(cause, whoeverTurnItIs.target, Stat.ATTACKS, more))
+    if (must) table = table.run { copy(turn = turn.copy(owed = turn.owed + more)) }
 }
 
 fun Doing.addDeckAttack() {

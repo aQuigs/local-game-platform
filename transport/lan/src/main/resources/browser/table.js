@@ -274,7 +274,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         return (isToRead(pile) || key === opened) && { tabindex: 0, onclick: ({ target }) => target.closest('button') || open(), onkeydown: ({ key: pressed, target, currentTarget }) => pressed === 'Enter' && target === currentTarget && open() };
     };
 
-    const counters = (pile, position) => pile.counters?.[position] && h('b', { class: 'counters' }, `${pile.counters[position]}`);
+    const counters = (pile, position) => pile.counters?.[position] && h('span', { class: 'counters' }, `${pile.counters[position]}`);
 
     const isFanned = (pile) => isHand(pile) && pile !== hand && pile.pieces.every((card) => !card);
 
@@ -416,7 +416,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             const look = lookOf(pile);
             const spoken = (piece) => (piece ? look.spoken(piece) : 'face down');
             const isWhole = looks.startsWith('whole');
-            const [upright, across] = isBare ? [[wide, long], [long, wide]].map((sides) => inRows(pile, look, ...sides, shade === 'SPACE' ? Infinity : print ? print.columns / print.abreast : 2)) : [];
+            const [upright, across] = isBare ? [[wide, long], [long, wide]].map((sides) => inRows(pile, look, ...sides, shade === 'SPACE' || shade === 'CHOICE' && !print ? Infinity : print ? print.columns / print.abreast : 2)) : [];
             const laps = isBare && lapped(pile, look, wide, long);
             // The stylesheet draws any two .03 closer, for a full row not to wrap, which cards on each other never do
             const breadth = laps ? laps + .03 : breadthOf(pile.pieces[0]);

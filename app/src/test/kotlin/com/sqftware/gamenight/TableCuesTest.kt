@@ -487,8 +487,6 @@ class CueTest {
 
         assertCues(before = null, window)
         assertCues(theirs, turn, Cue.YOUR_TURN)
-        assertEquals("told of once", emptyList<Cue>(), cues(window, turn, me, turn = turn))
-        assertEquals("it was another's until now", listOf(Cue.YOUR_TURN), cues(window, turn, me, turn = theirs))
         assertCues(theirs, window.copy(timer = null), Cue.YOUR_TURN)
     }
 
@@ -871,6 +869,22 @@ class TableCuesTest {
 
         follow(link)
         assertEquals(listOf(Cue.YOUR_TURN), cues.heard)
+    }
+
+    @Test
+    fun aTurnIsToldOfOnceHoweverOftenThereIsTimeToRespondInIt() = runTest {
+        fun Snapshot.silenced() = copy(view = view.copy(silence = "OK"))
+        val turn = shown(mine = true).silenced()
+        val window = turn.copy(promptedSince = listOf(0), timer = Timer(5.seconds, TimeSource.Monotonic.markNow()))
+        val step = shown().silenced().copy(toAct = emptySet())
+        val link = WrittenLink(shown().silenced())
+        follow(link)
+
+        for (now in listOf(turn, window, step, turn)) show(link, now)
+        assertEquals(listOf(Cue.YOUR_TURN), cues.heard)
+
+        for (now in listOf(shown().silenced(), window, step, turn)) show(link, now)
+        assertEquals("another's was between", listOf(Cue.YOUR_TURN, Cue.YOUR_TURN), cues.heard)
     }
 
     @Test

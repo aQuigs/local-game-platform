@@ -24,7 +24,7 @@ internal fun Deeds.characters() {
     }
     "the_curse" { myTurnStarts { mill(chooseStock()) }; taps(topOfADiscard) { fromDiscardToTop(it) } }
     "the_d6" { taps(aRoll) { rerollDie(it) }; myTurnEnds { recharge(self) } }
-    "yum_heart" { taps(anyone) { shield(it, Shield(allBut = 0)) }; myTurnEnds { recharge(self) } }
+    "yum_heart" { taps(anyone) { shield(it, ANY) }; myTurnEnds { recharge(self) } }
 
     "soul_of_gluttony" { goesTo = { hand(it).size >= 10 } }
     "soul_of_greed" { goesTo = { cents(it) >= 25 } }

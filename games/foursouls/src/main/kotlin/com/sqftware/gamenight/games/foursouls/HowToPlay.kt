@@ -86,10 +86,10 @@ private fun example(items: List<String> = emptyList(), mine: List<String> = empt
     val rest = mapOf(Stock.LOOT to "a_penny", Stock.TREASURE to "breakfast", Stock.MONSTERS to "fly").mapValues { (_, id) -> Pile(List(CARD) { Copy(card(id), it + 2) }) }
 
     return midTurn(
-        listOf(Player(cents = 3, hand = copies(mine), hurt = hurt), Player(cents = 3, hand = copies(theirs))),
+        listOf(Player(cents = 3, hand = copies(mine)), Player(cents = 3, hand = copies(theirs))),
         listOf(copies(listOf("isaac", "the_d6") + items), copies(listOf("maggy", "yum_heart"))),
         copies(listOf("monstro")), emptyList(), rest,
-    )
+    ).with(me.target) { copy(hurt = hurt) }
 }
 
 /** As far as it goes until someone has more to choose than what a question asks first, with nobody responding. */
@@ -108,10 +108,10 @@ private val Card.alone: TableView get() = TableView(listOf(lying(PileId(id), lis
 
 /** [thing] at a place in a picture, with the health that is left where that is less than it has. */
 private fun Table.shown(thing: Thing, column: Int = 0, row: Int = 0): PileView {
-    val whose = if (thing.card.kind == Kind.CHARACTER) checkNotNull(thing.seat).target else thing.target
+    val whose = if (thing.card.kind == Kind.CHARACTER) checkNotNull(thing.at.seat).target else thing.target
 
     return lying(PileId(thing.card.id), listOf(thing.piece), bare(column * CARD, row * CARD, CARD, CARD))
-        .copy(tally = if (thing.card.health > 0 && hurt(whose) > 0) tally(whose) else "", sideways = if (thing.isUsed) setOf(0) else emptySet())
+        .copy(tally = if (thing.hurt > 0) tally(whose) else "", sideways = if (thing.isUsed) setOf(0) else emptySet())
 }
 
 /** A roll that hits, on Monstro, and one that misses, on whoever rolled it. */

@@ -4,54 +4,46 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.after
 import com.sqftware.gamenight.table.placedByHighest
+import com.sqftware.gamenight.table.with
 
 /** How a game starts: everyone picks one of the characters they were [offered], then rolls for who goes first, those who tied for the lowest again. */
 data class Opening(val offered: List<List<Card>>, val picked: List<Card?>, val rolling: Set<Seat>, val rolls: Map<Seat, Int> = emptyMap())
 
 /** The turn's next step once nothing waits, or null where that is up to whoever's turn it is. */
 internal fun Table.nextPhase(): Table? = when {
-    (this[active].isDead || active in away) && turn.phase < Phase.END -> withoutFight().ending()
-    turn.fight != null && monsters.none { it.number == turn.fight.monster } -> withoutFight()
-    turn.phase == Phase.START -> run(Act.Turns(active, TurnStep.LOOT))
+    this[active].isDead && turn.phase < Phase.END -> withoutFight().ending()
+    turn.fight != null && monsters.none { it.number == turn.fight } -> withoutFight()
+    turn.phase == Phase.START -> Doing(copy(turn = turn.copy(phase = Phase.ACTION)), Cause(active)).apply { loot(1 + table.sum(Stat.LOOT_STEP, me.target)) }.table
     turn.phase == Phase.ACTION -> null
-    turn.phase == Phase.END -> run(Act.Turns(active, TurnStep.HAND))
-    else -> passed()
+    else -> run(Act.EndsTurn(active))
 }
 
-private fun Table.ending(): Table = copy(turn = turn.copy(phase = Phase.END)).happens(Event.TurnEnded(active))
+internal fun Table.ending(): Table = copy(turn = turn.copy(phase = Phase.END)).happens(Event.TurnEnded(active))
 
-internal fun Doing.ends() {
-    table = table.copy(turn = table.turn.copy(phase = Phase.END)).happens(Event.TurnEnded(table.active))
-}
-
-internal fun Doing.lootStep() {
-    table = table.copy(turn = table.turn.copy(phase = Phase.ACTION))
-    loot(1 + table.sum(Stat.LOOT_STEP, me.target))
-}
-
-internal suspend fun Doing.handStep() {
+/** Whoever's turn it was keeps no more than so large a hand, and it is over. */
+internal suspend fun Doing.endsTurn() {
     discard(hand(me).size - Table.HAND)
-    table = table.copy(turn = table.turn.copy(phase = Phase.OVER))
+    table = table.passed()
 }
 
 /** Everyone heals, the dead too, what lasted till the end of the turn ends, and the next turn begins. */
 private fun Table.passed(): Table {
     val rested = copy(
-        seats = seats.map { it.copy(hurt = 0, isDead = false, timesHurt = 0, lastHit = null, played = 0) },
+        seats = seats.map { it.copy(isDead = false, played = 0) },
         things = things.map { it.copy(hurt = 0, timesHurt = 0, lastHit = null, copying = it.copying.takeUnless { _ -> it.copiesTonight }, copiesTonight = false) },
         lasting = lasting.filter { it.outlastsTurn },
     )
     var table = rested
     // An extra turn is their next, and so the one they skip if they are to
-    while (table[active].extraTurns > 0 && active !in away) {
+    while (table[active].extraTurns > 0) {
         table = table.with(active) { copy(extraTurns = extraTurns - 1) }
         if (table[active].skips == 0) return table.begun(active)
         table = table.with(active) { copy(skips = skips - 1) }
     }
 
     var next = active.after(seats.size)
-    while (next in away || table[next].skips > 0) {
-        if (next !in away) table = table.with(next) { copy(skips = skips - 1) }
+    while (table[next].skips > 0) {
+        table = table.with(next) { copy(skips = skips - 1) }
         next = next.after(seats.size)
     }
 
@@ -71,10 +63,10 @@ internal fun Table.withSlotsFilled(): Table = slots.flatMap { (stock, count) -> 
     table.with(slot.stock) { copy(deck = events + deck.dropLast(events.size + 1)) }.placed(deck[deck.lastIndex - events.size], slot).second
 }
 
-internal fun Table.picked(seat: Seat, character: Card): Table = checkNotNull(opening).run { copy(opening = copy(picked = picked.mapIndexed { index, card -> if (index == seat.index) character else card })) }.opened()
+internal fun Table.picked(seat: Seat, character: Card): Table = checkNotNull(opening).run { copy(opening = copy(picked = picked.with(seat, character))) }.opened()
 
 internal fun Table.rolledToStart(seat: Seat): Table {
-    val (value, left) = random { it.nextInt(1, 7) }
+    val (value, left) = thrown()
 
     return left.copy(opening = checkNotNull(left.opening).run { copy(rolls = rolls + (seat to value)) }).opened()
 }
@@ -100,14 +92,14 @@ private fun Table.dealt(characters: List<Card>): Table = characters.foldIndexed(
     val with = listOfNotNull(character, character.startsWith).fold(table) { on, card -> on.placed(Copy(card), Spot.With(seat)) { copy(isUsed = card == character) }.second }
     val (loot, left) = with.drawn(Stock.LOOT, 3)
 
-    left.with(seat) { copy(hand = loot, cents = 3, most = character.health) }
+    left.with(seat) { copy(hand = loot, cents = 3) }
 }
 
 private fun Table.starts(first: Seat): Table {
     val picker = around(Seat(0)).firstOrNull { character(it).card.does.startsWithOneOf > 0 }
     val ready = copy(opening = null, turn = Turn(first))
 
-    return if (picker == null) ready.begun(first) else ready.run(Act.Turns(picker, TurnStep.STARTING_ITEM))
+    return if (picker == null) ready.begun(first) else ready.run(Act.PicksItem(picker))
 }
 
 /** Eden's, from the top of the treasures. The rest go to the bottom. */

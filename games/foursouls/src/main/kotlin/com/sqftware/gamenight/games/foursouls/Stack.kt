@@ -1,55 +1,45 @@
 package com.sqftware.gamenight.games.foursouls
 
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.endTurn
 
 /** Something that waits to happen, which everyone may respond to first. */
 sealed interface Waiting {
     val number: Int
-    val by: Seat
 
-    /** On whose behalf it happens, and what of a card does. */
-    val cause: Cause get() = Cause(by)
+    /** On whose behalf it happens, and what of a card does, if anything. */
+    val cause: Cause
+    val by: Seat get() = cause.me
 
-    /** A loot card that is played, or a copy of one, which has no [thing]. */
-    data class Loot(override val number: Int, val thing: Int?, override val cause: Cause) : Waiting {
-        override val by get() = cause.me
-    }
+    /** A loot card that is played, or a copy of one, which comes from no thing. */
+    data class Loot(override val number: Int, override val cause: Cause) : Waiting
 
     /** An ability that was used. */
-    data class Use(override val number: Int, override val cause: Cause) : Waiting {
-        override val by get() = cause.me
-    }
+    data class Use(override val number: Int, override val cause: Cause) : Waiting
 
     /** One that went off by itself. */
-    data class WentOff(override val number: Int, override val cause: Cause) : Waiting {
-        override val by get() = cause.me
-    }
+    data class WentOff(override val number: Int, override val cause: Cause) : Waiting
 
-    /** A die that shows [value] after so many [throws], in the [fight] with the monster of that number if it is for one, and else for what [then] says. */
-    data class Roll(override val number: Int, override val by: Seat, val value: Int, val fight: Int?, val then: Cause?, val throws: Int = 1, val hasBeenSeen: Boolean = false) : Waiting {
-        override val cause get() = then ?: super.cause
-    }
+    /** A die that shows [value] after so many [throws], in the [fight] with the monster of that number if it is for one. */
+    data class Roll(override val number: Int, override val cause: Cause, val value: Int, val fight: Int? = null, val throws: Int = 1, val hasBeenSeen: Boolean = false) : Waiting
 
     data class Hit(
-        override val number: Int, override val by: Seat, val who: Target, val amount: Int, val from: Int?, val isCombat: Boolean = false, val roll: Int? = null,
-        val then: Cause? = null, val hasBeenSeen: Boolean = false,
-    ) : Waiting {
-        override val cause get() = then ?: super.cause
-    }
+        override val number: Int, override val cause: Cause, val who: Target, val amount: Int, val from: Int?, val isCombat: Boolean = false, val roll: Int? = null, val hasBeenSeen: Boolean = false,
+    ) : Waiting
 
-    data class Dying(override val number: Int, override val by: Seat, val who: Target, val killer: Seat?, val roll: Int?, val hasBeenSeen: Boolean = false) : Waiting
+    data class Dying(override val number: Int, override val cause: Cause, val who: Target, val killer: Seat?, val roll: Int?, val hasBeenSeen: Boolean = false) : Waiting
 
     /** What whoever's turn it is says they will do, before they pick what to do it to. */
-    data class Declared(override val number: Int, override val by: Seat, val what: Declaration) : Waiting
+    data class Declared(override val number: Int, override val cause: Cause, val what: Declaration) : Waiting
 
     /** Part of the rest of a death, which nobody responds to. The [slot] is where that [monster] lay, which is not filled before it is over. */
-    data class Step(override val number: Int, override val by: Seat, val what: Rest, val who: Target, val monster: Card? = null, val slot: Spot? = null, val roll: Int? = null) : Waiting
+    data class Step(override val number: Int, override val cause: Cause, val what: Rest, val who: Target, val monster: Card? = null, val slot: Spot? = null, val roll: Int? = null) : Waiting
 }
 
-enum class Declaration { ATTACK, BUY, END }
+enum class Declaration(val word: String, val told: String) { ATTACK("Attack", "is about to attack"), BUY("Buy", "is about to buy something"), END(endTurn.word, "ends their turn") }
 
-/** What follows a monster's death, and a player's. */
-enum class Rest { REWARDS, AFTER_REWARDS, REMAINS, PENALTY, AFTER_PENALTY }
+/** What follows a death: a monster's rewards and what remains of it, or a player's penalty. What waits for either to be paid comes right after. */
+enum class Rest { REWARDS, PENALTY, PAID, REMAINS }
 
 /** An ability that has gone off, and is yet to go on the stack. */
 data class Due(val cause: Cause, val isTheGames: Boolean)
@@ -66,7 +56,7 @@ fun Table.happens(event: Event): Table {
         val scope = Scope(this@happens, Cause(holder(this), number, event = event))
 
         return card.does.abilities.filter { it.within == null && it.moment?.isNow?.invoke(scope) == true && it.onlyIf(scope) }
-            .map { Due(Cause(scope.me, number, Part(card, it.number), event = event), isTheGames = at !is Spot.With && at !is Spot.SoulOf) }
+            .map { Due(Cause(scope.me, number, Part(card, it.number), event = event), isTheGames = at.seat == null) }
     }
     // What lies between two places is nobody's yet, or no longer: it has something to say only to its own coming and going
     val gone = things.filter { it.at == Spot.Between && (event == Event.Arrived(it.number) || event == Event.Paid(it.target)) }
@@ -88,8 +78,7 @@ fun Table.settled(): Table = generateSequence(this) { it.next() }.last()
 
 /** The table with the first thing there is to do done, or null while it waits for someone. */
 internal fun Table.next(): Table? {
-    if (isShowing || winners.isNotEmpty() || opening != null || away.size == seats.size) return null
-    if (asked != null) return if (asked.question.seat in away) answeredFor(asked) else null
+    if (isShowing || winners.isNotEmpty() || opening != null || asked != null) return null
     if (won != null) return copy(isShowing = true)
 
     checked()?.let { return it }
@@ -123,7 +112,7 @@ private fun Table.nextDue(): Act = if (due.any { it.isTheGames }) Act.Places(act
 /** Opens a window for [top], or shows it for a moment where nobody could respond, but for a declaration, which nobody then need see. */
 private fun Table.opened(top: Waiting): Table {
     val doer = top.by.takeIf { top is Waiting.Loot || top is Waiting.Use || top is Waiting.Declared }
-    val asked = around().filter { it != doer && it !in letting && it !in away && canRespond(it) }
+    val asked = around().filter { it != doer && it !in letting && canRespond(it) }
 
     return copy(window = Window(born, (around() - asked.toSet()).toSet()), born = born + 1, isShowing = asked.isEmpty() && top !is Waiting.Declared)
 }
@@ -139,27 +128,23 @@ private fun Table.checked(): Table? {
         return asSoul(soul.number, goesTo)
     }
 
-    val players = around().filter { this[it].most != mostHealth(it.target) }
-    val fought = monsters.filter { it.most != mostHealth(it.target) }
-    if (players.isEmpty() && fought.isEmpty()) return null
+    val changed = (around().map { it.target } + monsters.map { it.target }).filter { body(it)?.most != mostHealth(it) }
+    if (changed.isEmpty()) return null
 
-    fun left(hurt: Int, before: Int, now: Int) = (hurt - (before - now).coerceAtLeast(0)).coerceAtLeast(0)
-    val table = players.fold(this) { table, seat -> mostHealth(seat.target).let { now -> table.with(seat) { copy(hurt = left(hurt, most, now), most = now) } } }
-
-    return fought.fold(table) { on, monster -> mostHealth(monster.target).let { now -> on.with(monster.number) { copy(hurt = left(hurt, most, now), most = now) } } }
+    return changed.fold(this) { table, of -> mostHealth(of).let { now -> table.with(of) { copy(hurt = (hurt - (most - now).coerceAtLeast(0)).coerceAtLeast(0), most = now) } } }
 }
 
 /** The deaths of whatever has no health left put on the stack, a monster's above a player's, or null where there are none. */
 private fun Table.dying(): Table? {
     val dying = stack.filterIsInstance<Waiting.Dying>().map { it.who }
-    val players = around().filter { !this[it].isDead && it.target !in dying && health(it.target) == 0 }
-    val fought = monsters.filter { it.target !in dying && health(it.target) == 0 }
-    if (players.isEmpty() && fought.isEmpty()) return null
-
     // The last on the stack happens first: monsters, then players in turn
-    val deaths = players.asReversed().map { it to Waiting.Dying(0, it, it.target, this[it].lastHit?.by, this[it].lastHit?.roll) } + fought.map { active to Waiting.Dying(0, active, it.target, it.lastHit?.by, it.lastHit?.roll) }
+    val deaths = (around().filter { !this[it].isDead }.map { it.target }.asReversed() + monsters.map { it.target }).filter { it !in dying && health(it) == 0 }
+    if (deaths.isEmpty()) return null
 
-    return deaths.fold(this) { table, (_, death) -> table.pushed { death.copy(number = it) } }
+    return deaths.fold(this) { table, who ->
+        val hit = body(who)?.lastHit
+        table.pushed { Waiting.Dying(it, Cause((who as? Target.OfPlayer)?.seat ?: active), who, hit?.by, hit?.roll) }
+    }
 }
 
 /** Puts what [waiting] makes of its number on the stack. Whatever was being responded to is so again once that is over. */

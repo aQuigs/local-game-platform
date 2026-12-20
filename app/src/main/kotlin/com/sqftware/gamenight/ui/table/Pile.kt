@@ -12,17 +12,20 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Badge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
@@ -51,7 +54,6 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -101,7 +103,6 @@ private const val AMID_PICTURE = 0.5f
 /** Of the counters on a card, and what is written on them. */
 private val CounterGold = Color(0xFFF2C230)
 private val CounterInk = Color(0xFF2B1D00)
-private val CounterSize = 18.dp
 
 fun pileTag(id: PileId) = "pile:${id.name}:${id.seat?.index ?: "table"}"
 
@@ -403,6 +404,9 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     // On a board a ring tells what can be picked, if any does, and the pieces under that one are its own
     val dimmed = position in pile.faded || unplayable && offer.dims(pile.id) && (pile.place !is PilePlace.Cell || pile.layout == PileLayout.SUPPLY)
 
+    // A tint would not show on a picture
+    val isThreatened = piece is ScannedCard && pile.glow[position] == Glow.THREATENED
+
     pile.Face(
         if (offer?.isPicked(pile.id, position) == true) face?.inHand else face,
         width,
@@ -413,11 +417,12 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
             .drawnAs(PiecePlace(pile.id, position))
             .testTag(pieceTag(pile.id, position))
             .then(if (isAside || isCarried && !offer.isPicked(pile.id, position)) Modifier.ringed(Ring * 2, if (isAside) Ahead else touchable, width * pile.kind.look.corner) else Modifier)
+            .then(if (isThreatened) Modifier.ringed(Ring * 2, Danger, width * pile.kind.look.corner) else Modifier)
             .then(if (canTouch) Modifier.picking(touch, pile, position, width) else Modifier)
             .then(if (touch is Touch.Whole && pile.isAmongOthers) Modifier.clickable(onClick = touch.onTouch) else Modifier)
             .rotate(lean * 60)
             .then(tumble?.motion ?: turning?.motion ?: Modifier)
-            .then(if ((pile.place as? PilePlace.Cell)?.isTriangle == false && !pile.isLoose) Modifier else Modifier.tinted(pile.glow[position], pile.cut ?: RoundedCornerShape(width * pile.kind.look.corner), LocalTableColors.current.dimmed.takeIf { dimmed }))
+            .then(if ((pile.place as? PilePlace.Cell)?.isTriangle == false && !pile.isLoose) Modifier else Modifier.tinted(pile.glow[position].takeUnless { isThreatened }, pile.cut ?: RoundedCornerShape(width * pile.kind.look.corner), LocalTableColors.current.dimmed.takeIf { dimmed }))
             .then(if (touch is Touch.Whole && position == pile.ringedCard) Modifier.ringed(touch, pile, width) else Modifier)
             .then(if (position == pile.ringedCard && LocalPremoves.current.aims(pile.id)) Modifier.ringed(pile, width, Ahead, bold = true) else Modifier),
         // A back says nothing its pile's count does not, unless it is to be picked
@@ -431,8 +436,9 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
 @Composable
 private fun sideways(isSideways: Boolean): Modifier {
     val turned = animateFloatAsState(if (isSideways) 1f else 0f)
+    val lies by remember { derivedStateOf { turned.value > 0f } }
 
-    return if (!isSideways && turned.value == 0f) Modifier else Modifier.graphicsLayer {
+    return if (!isSideways && !lies) Modifier else Modifier.graphicsLayer {
         rotationZ = 90 * turned.value
         scaleX = lerp(1f, SIDEWAYS, turned.value)
         scaleY = scaleX
@@ -507,13 +513,7 @@ private fun CountOver(count: Int, piece: Dp, modifier: Modifier) {
 /** How many counters lie on a card, in the corner that no card beside it covers. */
 @Composable
 private fun Counters(count: Int, modifier: Modifier) {
-    Text(
-        "$count",
-        modifier.sizeIn(minWidth = CounterSize, minHeight = CounterSize).background(CounterGold, CircleShape).border(1.dp, CounterInk, CircleShape).padding(horizontal = 4.dp),
-        color = CounterInk,
-        style = MaterialTheme.typography.pileName.copy(fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
-        softWrap = false,
-    )
+    Badge(modifier.border(1.dp, CounterInk, CircleShape), CounterGold, CounterInk) { Text("$count", style = MaterialTheme.typography.pileName, fontWeight = FontWeight.Bold) }
 }
 
 /** How many cards a pile holds. On cards too small for it, it stands out past them. */

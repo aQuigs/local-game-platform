@@ -110,7 +110,7 @@ class StackTest {
         assertFalse(table.isTimed)
         assertEquals(setOf(You, Third), table.waitsFor)
 
-        You.does(Action.GoesOn)
+        You.does(Action.SaysOkay)
         assertTrue(table.isTimed)
         assertNotEquals(from, FourSouls.timerFrom(table))
         assertEquals(setOf(Third), table.waitsFor)
@@ -225,33 +225,6 @@ class StackTest {
 
         assertEquals("Roll the die", table.asked?.question?.says)
         assertFalse(table.isTimed)
-    }
-
-    @Test
-    fun nothingWaitsForSomeoneWhoIsGone() = played(players = 3, hands = listOf("a_penny a_dime bomb", "bomb", "")).run {
-        Me.plays("a_penny")
-        assertEquals(setOf(You), table.waitsFor)
-        table = table.without(setOf(You))
-        sees()
-        assertEquals(4, Me.cents)
-
-        endsTurn()
-        assertEquals("You are skipped", Third, table.active)
-
-        table = table.without(emptySet())
-        endsTurn()
-        endsTurn()
-        assertEquals("until you are back", You, table.active)
-    }
-
-    @Test
-    fun whoeverLeavesInTheirTurnEndsItAndIsAnsweredFor() = played(players = 3, hands = listOf("bomb"), items = listOf("", "")).run {
-        Me.does(Action.Plays(table[Me].hand.single()))
-        table = table.without(setOf(Me))
-        goesOn()
-
-        assertEquals(You, table.active)
-        assertEquals(listOf("bomb"), discarded(Stock.LOOT))
     }
 
     @Test

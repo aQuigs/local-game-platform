@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.foursouls
 
+import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Seat
 
 /** One thing that happens from beginning to end, with all it asks on the way. */
@@ -24,25 +25,23 @@ sealed interface Act {
         override val cause get() = Cause(seat, thing)
     }
 
-    /** What a turn does by itself, for whoever's it is. */
-    data class Turns(val seat: Seat, val step: TurnStep) : Act {
+    /** The item that Eden starts with. */
+    data class PicksItem(val seat: Seat) : Act {
+        override val cause get() = Cause(seat)
+    }
+
+    data class EndsTurn(val seat: Seat) : Act {
         override val cause get() = Cause(seat)
     }
 }
-
-enum class TurnStep { STARTING_ITEM, LOOT, HAND }
 
 internal suspend fun Doing.happens(act: Act) = when (act) {
     is Act.Places -> places(act.areTheGames)
     is Act.Happens -> happens(act.waiting)
     is Act.Plays -> plays(act.card)
     is Act.Uses -> uses(checkNotNull(self))
-
-    is Act.Turns -> when (act.step) {
-        TurnStep.STARTING_ITEM -> picksStartingItem()
-        TurnStep.LOOT -> lootStep()
-        TurnStep.HAND -> handStep()
-    }
+    is Act.PicksItem -> picksStartingItem()
+    is Act.EndsTurn -> endsTurn()
 }
 
 /** The one picked first is to happen first, so it goes on top. */
@@ -73,7 +72,7 @@ private suspend fun Doing.puts(due: Cause) {
     val answer = when {
         aim != null && may != null -> asksAim(aim, by, "$may. ", or = Doing.NO, from = scope)
         aim != null -> asksAim(aim, by, "${part.card.name}: ", from = scope)
-        may != null -> ask(Question(by, may, listOf(Target.OfWord(checkNotNull(part.ability.may).replaceFirstChar(Char::uppercase)), Doing.NO), silence = Doing.NO.takeIf { by != table.active }))
+        may != null -> ask(Question(by, may, listOf(Target.OfWord(checkNotNull(part.ability.may).replaceFirstChar(Char::uppercase)), Doing.NO), silence = Doing.NO))
         else -> null
     }
 
@@ -89,7 +88,7 @@ private suspend fun Doing.plays(card: Copy) {
 
     val (thing, placed) = table.placed(card, Spot.Between)
     val cause = Cause(me, thing.number, part, aim, fixed(part?.ability, aim, thing.number), copy = card)
-    table = placed.pushed { Waiting.Loot(it, thing.number, cause) }.let { it.happens(Event.PlayedLoot(me, it.stack.last().number)) }
+    table = placed.pushed { Waiting.Loot(it, cause) }.let { it.happens(Event.PlayedLoot(me, it.stack.last().number)) }
 }
 
 private suspend fun Doing.uses(thing: Thing) {
@@ -120,7 +119,7 @@ private suspend fun Doing.asksAim(aim: Aim<*>, by: Seat, before: String, canGoBa
     val targets = from.targets(aim)
     val says = before + aim.asks.replaceFirstChar(Char::lowercase)
     val pairs = targets.filterIsInstance<Target.OfBoth>()
-    val first = ask(Question(by, says, (if (pairs.isEmpty()) targets else pairs.map { it.one }.distinct()) + listOfNotNull(or), silence = or.takeIf { by != table.active }, canGoBack = canGoBack))
+    val first = ask(Question(by, says, (if (pairs.isEmpty()) targets else pairs.map { it.one }.distinct()) + listOfNotNull(or), silence = or, canGoBack = canGoBack))
     if (pairs.isEmpty() || first == or) return first
 
     return Target.OfBoth(first, ask(Question(by, "And the other?", pairs.filter { it.one == first }.map { it.other }, canGoBack = canGoBack)))
@@ -144,7 +143,7 @@ private suspend fun Doing.happens(waiting: Waiting) = when (waiting) {
     is Waiting.Declared -> when (waiting.what) {
         Declaration.ATTACK -> attacks()
         Declaration.BUY -> buys()
-        Declaration.END -> ends()
+        Declaration.END -> table = table.ending()
     }
 }
 
@@ -165,7 +164,7 @@ private suspend fun Doing.resolves(loot: Waiting.Loot) {
 }
 
 /** What [roll] comes to, by all that adds to it. */
-internal fun Table.countedAs(roll: Waiting.Roll): Int = (roll.value + sum(Stat.ROLL, roll.by.target) + if (roll.fight == null) 0 else sum(Stat.ATTACK_ROLL, roll.by.target)).coerceIn(1, 6)
+internal fun Table.countedAs(roll: Waiting.Roll): Int = (roll.value + sum(Stat.ROLL, roll.by.target) + if (roll.fight == null) 0 else sum(Stat.ATTACK_ROLL, roll.by.target)).coerceIn(Die.faces)
 
 private suspend fun Doing.counts(roll: Waiting.Roll) {
     val number = table.countedAs(roll)
@@ -175,7 +174,7 @@ private suspend fun Doing.counts(roll: Waiting.Roll) {
         table = table.copy(turn = table.turn.copy(attackRolls = table.turn.attackRolls + 1))
     }
     table = table.happens(Event.Rolled(roll.by, number, roll.fight))
-    if (roll.fight == null) follows(number)
+    follows(number)
 }
 
 /** The damage comes, to the dead too, but for what is prevented of it. In whichever order comes out best, whoever takes it chooses where that differs. */
@@ -186,7 +185,7 @@ private suspend fun Doing.hits(hit: Waiting.Hit) {
 
     val hurt = Event.Hurt(hit.who, amount, hit.by, hit.from, hit.isCombat, hit.roll)
     table = table.hurt(hit.who, amount, hurt).happens(hurt)
-    if (hit.then != null) follows(amount)
+    follows(amount)
 }
 
 private suspend fun Doing.ordered(changes: List<Changing>, hit: Waiting.Hit): List<Changing> {
@@ -212,18 +211,18 @@ private fun <T> List<T>.permuted(): List<List<T>> = when {
 
 private fun Doing.dies(dying: Waiting.Dying) {
     if (!table.isThere(dying.who)) return
-    val died = table.happens(Event.Died(dying.who, dying.killer, dying.roll))
+    val died = table.happens(Event.Died(dying.who, dying.killer))
 
     when (val who = dying.who) {
         is Target.OfPlayer -> {
-            table = died.with(who.seat) { copy(isDead = true) }.next(dying, Rest.PENALTY, Rest.AFTER_PENALTY)
+            table = died.with(who.seat) { copy(isDead = true) }.next(dying, Rest.PENALTY, Rest.PAID)
             if (who.seat == table.active) table = table.withoutFight().run { copy(stack = stack.filter { it !is Waiting.Declared }) }
         }
 
         is Target.OfThing -> {
             val monster = checkNotNull(table.thing(who.number))
-            table = died.with(who.number) { copy(at = Spot.Between) }.next(dying, Rest.REWARDS, Rest.AFTER_REWARDS, Rest.REMAINS, monster = monster)
-            if (table.turn.fight?.monster == who.number) table = table.withoutFight()
+            table = died.with(who.number) { copy(at = Spot.Between) }.next(dying, Rest.REWARDS, Rest.PAID, Rest.REMAINS, monster = monster)
+            if (table.turn.fight == who.number) table = table.withoutFight()
         }
 
         else -> error("$who can't die")
@@ -232,13 +231,13 @@ private fun Doing.dies(dying: Waiting.Dying) {
 
 /** The [steps] of a death on the stack, the first to come first, below whatever it sets off. */
 private fun Table.next(dying: Waiting.Dying, vararg steps: Rest, monster: Thing? = null): Table =
-    steps.reversed().fold(this) { table, step -> table.pushed { Waiting.Step(it, dying.by, step, dying.who, monster?.card, monster?.at, dying.roll) } }
+    steps.reversed().fold(this) { table, step -> table.pushed { Waiting.Step(it, dying.cause, step, dying.who, monster?.card, monster?.at, dying.roll) } }
 
 private suspend fun Doing.goesOn(step: Waiting.Step) {
     when (step.what) {
         Rest.REWARDS -> paysRewards(checkNotNull(step.monster), (step.who as Target.OfThing).number, step.roll)
         Rest.PENALTY -> paysForDying()
-        Rest.AFTER_REWARDS, Rest.AFTER_PENALTY -> table = table.happens(Event.Paid(step.who))
+        Rest.PAID -> table = table.happens(Event.Paid(step.who))
 
         Rest.REMAINS -> {
             val monster = table.thing((step.who as Target.OfThing).number) ?: return
@@ -288,39 +287,27 @@ private fun Table.isThere(who: Target): Boolean = when (who) {
 }
 
 /** With [amount] less health, by a [hit] of none where that is no damage. */
-fun Table.hurt(who: Target, amount: Int, hit: Event.Hurt): Table = mostHealth(who).let { most ->
-    when (who) {
-        is Target.OfPlayer -> with(who.seat) { copy(hurt = minOf(most, hurt + amount), timesHurt = timesHurt + hit.amount.coerceAtMost(1), lastHit = hit) }
-        is Target.OfThing -> with(who.number) { copy(hurt = minOf(most, hurt + amount), timesHurt = timesHurt + hit.amount.coerceAtMost(1), lastHit = hit) }
-        else -> this
-    }
+fun Table.hurt(who: Target, amount: Int, hit: Event.Hurt): Table {
+    val most = mostHealth(who)
+
+    return with(who) { copy(hurt = minOf(most, hurt + amount), timesHurt = timesHurt + hit.amount.coerceAtMost(1), lastHit = hit) }
 }
 
 /** With at least 1 health, as whoever's death was called off has, unless they are gone. */
-fun Table.revived(who: Target): Table = if (who is Target.OfThing && thing(who.number) == null) this else (mostHealth(who) - 1).coerceAtLeast(0).let { most ->
-    when (who) {
-        is Target.OfPlayer -> with(who.seat) { copy(hurt = minOf(most, hurt)) }
-        is Target.OfThing -> with(who.number) { copy(hurt = minOf(most, hurt)) }
-        else -> this
-    }
+fun Table.revived(who: Target): Table {
+    if (body(who) == null) return this
+    val most = (mostHealth(who) - 1).coerceAtLeast(0)
+
+    return with(who) { copy(hurt = minOf(most, hurt)) }
 }
 
-/** What the [shields][Shield] of [who] do to damage, each of which is used up by it. */
-fun List<Lasting>.shields(who: Target): List<Changing> = filter { it.about == who && it.shield != null }.map { lasting ->
-    val shield = checkNotNull(lasting.shield)
+/** What the shields of [who] do to damage, each of which is used up by it. */
+fun List<Lasting>.shields(who: Target): List<Changing> = filter { it.about == who && it.what == Stat.SHIELD }.map { shield ->
+    Changing(shield.cause.part?.card?.name ?: "Shield") { amount ->
+        val follows = listOf(Due(shield.cause, isTheGames = false)).filter { it.cause.part?.ability?.how == How.THEN }
+        table = table.copy(lasting = table.lasting - shield, due = table.due + follows)
 
-    Changing(lasting.cause.part?.card?.name ?: "Shield") { amount ->
-        val stops = when {
-            shield.points > 0 -> minOf(shield.points, amount)
-            shield.allBut != null -> (amount - shield.allBut).coerceAtLeast(0)
-            else -> minOf(shield.ofOneHit, amount)
-        }
-        val left = lasting.copy(shield = shield.copy(points = shield.points - stops)).takeIf { shield.points > stops }
-        // Another may be just like it, from the same card used twice
-        table = table.copy(lasting = table.lasting.run { indexOf(lasting).let { take(it) + listOfNotNull(left) + drop(it + 1) } })
-        if (stops > 0 && lasting.cause.part?.ability?.how == How.THEN) table = table.copy(due = table.due + Due(lasting.cause, isTheGames = false))
-
-        amount - stops
+        amount - shield.more
     }
 }
 

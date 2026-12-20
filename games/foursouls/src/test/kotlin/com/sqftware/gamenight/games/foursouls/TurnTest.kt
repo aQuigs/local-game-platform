@@ -36,7 +36,7 @@ class TurnTest {
 
     @Test
     fun handsAreCutToTenAndEveryoneHealsAsTheTurnEnds() = played(hands = listOf(List(12) { "a_penny" }.joinToString(" "))).run {
-        table = table.with(Me) { copy(hurt = 1) }.with(You) { copy(hurt = 1) }.with(thing("fatty").number) { copy(hurt = 1) }
+        table = table.with(Me.target) { copy(hurt = 1) }.with(You.target) { copy(hurt = 1) }.with(thing("fatty").number) { copy(hurt = 1) }
 
         endsTurn()
         repeat(2) { answers("a_penny") }

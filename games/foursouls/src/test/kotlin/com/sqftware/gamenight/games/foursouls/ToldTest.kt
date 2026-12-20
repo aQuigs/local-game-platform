@@ -33,11 +33,11 @@ class ToldTest {
         attackRoll(6)
         goesOnUntil { table.won != null }
 
-        assertEquals(Notice("wins a soul!", Me, Sound.CHEER), table.seen(You).notice)
+        assertEquals(Notice("wins a soul!", Me, Sound.CHEER), FourSouls.view(table, You).notice)
         assertFalse(Action.Declares(Declaration.END) in table.actions(Me))
 
         sees()
-        assertEquals(Notice("${Me.named}'s turn"), table.seen(You).notice)
+        assertEquals(Notice("${Me.named}'s turn"), FourSouls.view(table, You).notice)
     }
 
     @Test
@@ -53,12 +53,12 @@ class ToldTest {
 
     @Test
     fun aPlayerAboutToDieIsGroanedAt() = played(monsters = "monstro dip").run {
-        table = table.with(Me) { copy(hurt = 1) }
+        table = table.with(Me.target) { copy(hurt = 1) }
         attacks("monstro")
         attackRoll(1)
         goesOnUntil { table.stack.lastOrNull() is Waiting.Dying }
 
-        assertEquals(Notice("${Me.named} is about to die", sound = Sound.BUST), table.seen(You).notice)
+        assertEquals(Notice("${Me.named} is about to die", sound = Sound.BUST), FourSouls.view(table, You).notice)
     }
 
     private fun Played.goesOnUntil(isIt: () -> Boolean) {

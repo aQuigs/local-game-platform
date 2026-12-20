@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.foursouls
 
+import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.named
 import kotlin.coroutines.Continuation
@@ -10,8 +11,8 @@ import kotlin.coroutines.intrinsics.startCoroutineUninterceptedOrReturn
 import kotlin.coroutines.intrinsics.suspendCoroutineUninterceptedOrReturn
 
 /**
- * What [seat] is to pick one of [options] for. [silence] is what saying nothing comes to, for a question with a clock: one asked off its player's turn that
- * they may decline, or whose answer matters little. [cards] are what they are shown to pick from, or just to see, or everyone where it [isShownToAll].
+ * What [seat] is to pick one of [options] for. [silence] is what saying nothing comes to, for a question that they may decline or whose answer matters little:
+ * it has a clock then, unless it is their turn. [cards] are what they are shown to pick from, or just to see, or everyone where it [isShownToAll].
  */
 data class Question(val seat: Seat, val says: String, val options: List<Target>, val silence: Target? = null, val cards: List<Copy> = emptyList(), val isShownToAll: Boolean = false, val canGoBack: Boolean = false)
 
@@ -19,21 +20,14 @@ data class Question(val seat: Seat, val says: String, val options: List<Target>,
 sealed interface Said {
     data class Answered(val with: Target) : Said
 
-    /** Something else that was done while a question was open. */
-    data class Meanwhile(val what: Aside) : Said
+    /** Something else that [by] did while a question was open. */
+    data class Meanwhile(val by: Seat, val what: Action.Aside) : Said
 }
 
-/** What anyone may do at any time, which no card has to do with. */
-sealed interface Aside {
-    data class Gives(val from: Seat, val to: Seat, val cents: Int) : Aside
-    data class LetsGo(val seat: Seat, val isOn: Boolean) : Aside
-    data class Leaves(val away: Set<Seat>) : Aside
-}
-
-fun Table.after(aside: Aside): Table = when (aside) {
-    is Aside.Gives -> with(aside.from) { copy(cents = cents - aside.cents) }.with(aside.to) { copy(cents = cents + aside.cents) }
-    is Aside.LetsGo -> copy(letting = if (aside.isOn) letting + aside.seat else letting - aside.seat)
-    is Aside.Leaves -> copy(away = aside.away)
+/** The table after what was done [meanwhile], which no card has to do with. */
+internal fun Table.after(meanwhile: Said.Meanwhile): Table = when (val what = meanwhile.what) {
+    is Action.Gives -> with(meanwhile.by) { copy(cents = cents - what.cents) }.with(what.to) { copy(cents = cents + what.cents) }
+    is Action.LetsGo -> copy(letting = if (what.isOn) letting + meanwhile.by else letting - meanwhile.by)
 }
 
 /** That [act] has got as far as [question], having begun [from] a table and heard what was [said] since. */
@@ -68,10 +62,10 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
         while (true) {
             when (val next = said.getOrNull(heard++)) {
                 is Said.Answered -> return next.with
-                is Said.Meanwhile -> table = table.after(next.what)
+                is Said.Meanwhile -> table = table.after(next)
 
                 null -> suspendCoroutineUninterceptedOrReturn<Unit> {
-                    this.question = question
+                    this.question = if (question.seat == table.active) question.copy(silence = null) else question
                     COROUTINE_SUSPENDED
                 }
             }
@@ -84,7 +78,7 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
     suspend fun <T : Any> choose(options: List<T>, by: Seat = me, says: String = "Which one?", cards: List<Copy> = emptyList(), isQuick: Boolean = false): T? {
         if (options.size < 2) return options.firstOrNull()
         val targets = options.map(::target)
-        val answer = ask(Question(by, says, targets, silence = targets.first().takeIf { isQuick && by != table.active }, cards = cards))
+        val answer = ask(Question(by, says, targets, silence = targets.first().takeIf { isQuick }, cards = cards))
 
         return options[targets.indexOf(answer)]
     }
@@ -95,7 +89,7 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
 
         while (chosen.size < options.size) {
             val left = options - chosen.toSet()
-            val answer = ask(Question(me, says, left.map(::target) + DONE, silence = DONE.takeIf { !isMyTurn }))
+            val answer = ask(Question(me, says, left.map(::target) + DONE, silence = DONE))
             chosen += left.firstOrNull { target(it) == answer } ?: break
         }
 
@@ -106,9 +100,6 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
     suspend fun chooseMonster(): Thing? = choose(monsters, says = "Which monster?")
     suspend fun chooseNumber(from: IntRange): Int = checkNotNull(choose(from.toList(), says = "Which number?"))
     suspend fun chooseStock(): Stock = checkNotNull(choose(Stock.entries, says = "Which deck?"))
-
-    /** The place in [words] of the one they pick. */
-    suspend fun pick(vararg words: String, says: String = "Which one?", cards: List<Copy> = emptyList()): Int = words.indexOf(choose(words.toList(), says = says, cards = cards))
 
     // Cents and loot
 
@@ -164,7 +155,7 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
     /** Looks at the hand of [with], and may give one of their own for one of theirs. */
     suspend fun swapFromHand(with: Seat) {
         if (hand(me).isEmpty()) return look(hand(with), "Their hand")
-        val taken = ask(Question(me, "Take which card, for one of yours?", hand(with).map(::target) + DONE, silence = DONE.takeIf { !isMyTurn }, cards = hand(with))) as? Target.OfCard ?: return
+        val taken = ask(Question(me, "Take which card, for one of yours?", hand(with).map(::target) + DONE, silence = DONE, cards = hand(with))) as? Target.OfCard ?: return
         val given = checkNotNull(choose(hand(me), says = "Give which card?"))
 
         giveLoot(taken.copy, from = with, to = me)
@@ -184,18 +175,15 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
     /** Puts [amount] of damage on the stack, for the dead too: as combat damage where it passes on what was [like] that. */
     fun damage(who: Target?, amount: Int, like: Event.Hurt? = null, then: Cause? = following) {
         if (who == null || amount <= 0) return
-        table = table.pushed { Waiting.Hit(it, me, who, amount, source, isCombat = like?.isCombat == true, roll = like?.roll, then = then) }
+        table = table.pushed { Waiting.Hit(it, then ?: Cause(me), who, amount, source, isCombat = like?.isCombat == true, roll = like?.roll) }
     }
 
     /** One for each, to happen in turn order. */
     fun everyoneIsHurt(amount: Int, who: List<Seat> = table.around(me)) = who.asReversed().forEach { damage(it, amount) }
 
     fun heal(who: Target, amount: Int) {
-        table = when (who) {
-            is Target.OfPlayer -> if (table[who.seat].isDead) table else table.with(who.seat) { copy(hurt = (hurt - amount).coerceAtLeast(0)) }
-            is Target.OfThing -> table.with(who.number) { copy(hurt = (hurt - amount).coerceAtLeast(0)) }
-            else -> return
-        }
+        if (who is Target.OfPlayer && table[who.seat].isDead) return
+        table = table.with(who) { copy(hurt = (hurt - amount).coerceAtLeast(0)) }
     }
 
     fun heal(thing: Thing?, amount: Int) {
@@ -217,11 +205,9 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
         table = table.hurt(who, table.mostHealth(who), hit)
     }
 
-    fun shield(who: Target, shield: Shield) {
-        table = table.copy(lasting = table.lasting + Lasting(following ?: cause, who, shield = shield, isOnce = shield.points == 0))
-    }
-
-    fun shield(who: Seat, points: Int) = shield(who.target, Shield(points = points))
+    /** Prevents so many [points] of the next damage to come to [who] this turn. */
+    fun shield(who: Target, points: Int) = lasts(Lasting(following ?: cause, who, Stat.SHIELD, points, isOnce = true))
+    fun shield(who: Seat, points: Int) = shield(who.target, points)
 
     fun boost(who: Target, atk: Int = 0, hp: Int = 0, dc: Int = 0, rolls: Int = 0) = listOf(Stat.ATTACK to atk, Stat.HEALTH to hp, Stat.DICE to dc, Stat.ROLL to rolls)
         .filter { (_, more) -> more != 0 }.forEach { (stat, more) -> lasts(Lasting(cause, who, stat, more)) }
@@ -241,24 +227,25 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
     /** Throws a die, which counts once everyone has had a moment to change it. Its player throws it, unless they are slow to while others wait. */
     suspend fun roll(then: Cause? = following) {
         val throws = Target.OfWord("Roll")
-        ask(Question(me, "Roll the die", listOf(throws), silence = throws.takeIf { !isMyTurn }))
+        ask(Question(me, "Roll the die", listOf(throws), silence = throws))
 
         throwsDie(then = then)
     }
 
     fun throwsDie(fight: Int? = null, then: Cause? = null) {
-        val (value, left) = table.random { it.nextInt(1, 7) }
-        table = left.pushed { Waiting.Roll(it, me, value, fight, then) }
+        val (value, left) = table.thrown()
+        table = left.pushed { Waiting.Roll(it, then ?: Cause(me), value, fight) }
     }
 
     fun rerollDie(roll: Waiting.Roll) {
-        val (value, left) = table.random { it.nextInt(1, 7) }
+        val (value, left) = table.thrown()
         table = left
         waits(roll.copy(value = value, throws = roll.throws + 1, hasBeenSeen = false))
     }
 
     fun setDie(roll: Waiting.Roll, to: Int) {
-        if (to.coerceIn(1, 6) != roll.value) waits(roll.copy(value = to.coerceIn(1, 6), hasBeenSeen = false))
+        val value = to.coerceIn(Die.faces)
+        if (value != roll.value) waits(roll.copy(value = value, hasBeenSeen = false))
     }
 
     fun turnDie(roll: Waiting.Roll, by: Int) = setDie(roll, roll.value + by)
@@ -272,7 +259,7 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
     /** Takes [waiting] away as if it had never been: a loot card goes to the discard, and whoever was dying lives. */
     fun cancel(waiting: Waiting) {
         table = table.copy(stack = table.stack - waiting)
-        if (waiting is Waiting.Loot && waiting.thing != null) table.thing(waiting.thing)?.let(::putInDiscard)
+        if (waiting is Waiting.Loot) waiting.cause.source?.let(table::thing)?.let(::putInDiscard)
         if (waiting is Waiting.WentOff) putAwayCurse(waiting.cause)
         if (waiting is Waiting.Dying) table = table.revived(waiting.who)
     }
@@ -288,7 +275,7 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
         val part = checkNotNull(loot.cause.part)
         val aim = part.ability.aim?.let { aimsAnew(part, it) ?: return }
 
-        table = table.pushed { Waiting.Loot(it, null, Cause(me, null, part, aim, fixed(part.ability, aim, source = null))) }
+        table = table.pushed { Waiting.Loot(it, Cause(me, null, part, aim, fixed(part.ability, aim, source = null))) }
     }
 
     /** Cancels everything, but for the rest of a death, and goes on to the end of the turn. */
@@ -296,7 +283,7 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
         table.stack.filter { it !is Waiting.Step }.asReversed().forEach(::cancel)
         table.due.forEach { putAwayCurse(it.cause) }
         table = table.copy(due = emptyList()).withoutFight()
-        if (table.turn.phase < Phase.END) ends()
+        if (table.turn.phase < Phase.END) table = table.ending()
     }
 
     /** What is about to happen, but for so much of the damage it is, or none of it. */
@@ -331,7 +318,7 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
     /** Whether it was destroyed, which it is not once it is gone, as a card that destroyed itself first is. */
     fun destroy(thing: Thing?): Boolean {
         if (thing == null || thing.isEternal || table.thing(thing.number) == null) return false
-        if (thing.card.does.isSoulWhenDestroyed && thing.seat != null) return false.also { becomeSoul(thing) }
+        if (thing.card.does.isSoulWhenDestroyed && thing.at is Spot.With) return false.also { becomeSoul(thing) }
 
         putInDiscard(thing)
         return true
@@ -352,7 +339,7 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
 
     /** Destroys it, and whoever had it has the next treasure instead, as the shop does by itself. */
     fun reroll(item: Thing) {
-        val of = item.seat
+        val of = item.at.seat
         if (destroy(item) && of != null) treasure(who = of)
     }
 
@@ -408,7 +395,6 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
     companion object {
         val DONE = Target.OfWord("Done")
         val NO = Target.OfWord("No")
-        val BACK = Target.OfWord("Put it back")
     }
 }
 

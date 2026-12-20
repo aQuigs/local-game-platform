@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.games.foursouls
 
+import com.sqftware.gamenight.table.Deck
+import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.after
 import com.sqftware.gamenight.table.seats
@@ -7,20 +9,18 @@ import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 
 /** The three decks, whose cards are bought, fought or drawn. */
-enum class Stock(val kind: Kind) { LOOT(Kind.LOOT), TREASURE(Kind.TREASURE), MONSTERS(Kind.MONSTER) }
+enum class Stock(val kind: Kind, val word: String, val back: Deck) {
+    LOOT(Kind.LOOT, "loot", Deck.LOOT), TREASURE(Kind.TREASURE, "treasure", Deck.TREASURE), MONSTERS(Kind.MONSTER, "monster", Deck.MONSTER)
+}
 
 /** A deck and its discard pile, the last of each on top. */
 data class Pile(val deck: List<Copy>, val discard: List<Copy> = emptyList())
 
+/** What a player has but for the [things][Thing] before them, of which their character has their health. */
 data class Player(
     val cents: Int = 0,
     val hand: List<Copy> = emptyList(),
-    val hurt: Int = 0,
-    /** The most health they were last seen to have: when that falls, as much of what they are [hurt] goes with it. */
-    val most: Int = 0,
     val isDead: Boolean = false,
-    val timesHurt: Int = 0,
-    val lastHit: Event.Hurt? = null,
     /** Loot cards played this turn, without turning their character sideways. */
     val played: Int = 0,
     val skips: Int = 0,
@@ -29,10 +29,13 @@ data class Player(
 
 /** Where a [Thing] lies. */
 sealed interface Spot {
-    /** With a player's character, items and curses. */
-    data class With(val seat: Seat) : Spot
+    /** Whose it is, if anyone's. */
+    val seat: Seat? get() = null
 
-    data class SoulOf(val seat: Seat) : Spot
+    /** With a player's character, items and curses. */
+    data class With(override val seat: Seat) : Spot
+
+    data class SoulOf(override val seat: Seat) : Spot
 
     /** In the shop or among the monsters, over whatever lay there. */
     data class Slot(val stock: Stock, val number: Int) : Spot
@@ -52,6 +55,7 @@ data class Thing(
     val isUsed: Boolean = false,
     val counters: Int = 0,
     val hurt: Int = 0,
+    /** The most health it was last seen to have: when that falls, as much of what it is [hurt] goes with it. */
     val most: Int = 0,
     val timesHurt: Int = 0,
     val lastHit: Event.Hurt? = null,
@@ -66,14 +70,10 @@ data class Thing(
     /** What it is, which whatever asks of it goes by. */
     val card: Card get() = copying ?: copy.card
 
-    val seat: Seat? get() = (at as? Spot.With)?.seat
     val isSoul: Boolean get() = at is Spot.SoulOf
 }
 
-enum class Phase { START, ACTION, END, OVER }
-
-/** An attack on the monster numbered [monster]. */
-data class Fight(val monster: Int)
+enum class Phase { START, ACTION, END }
 
 data class Turn(
     val seat: Seat,
@@ -82,9 +82,9 @@ data class Turn(
     val deckAttacks: Int = 0,
     val bought: Int = 0,
     val attackRolls: Int = 0,
-    val fight: Fight? = null,
-    /** More than a turn has, till it ends. */
-    val moreAttacks: Int = 0,
+    /** The number of the monster that is under attack. */
+    val fight: Int? = null,
+    /** More than a turn has. */
     val moreDeckAttacks: Int = 0,
     /** Attacks that must be made before anything is bought or the turn ends, of them so many on the deck, and on which monster. */
     val owed: Int = 0,
@@ -96,7 +96,7 @@ data class Turn(
 const val ANY = 1_000
 
 /**
- * What lasts a while without a card for it: so much [more] of a number, a shield, or what a card's [part] says as if that were a card in play. It is
+ * What lasts a while without a card for it: so much [more] of a number, or what a card's [part] says as if that were a card in play. It is
  * [about] whom or what it was aimed at, ends with the turn unless [outlastsTurn], and is gone once used if [isOnce].
  */
 data class Lasting(
@@ -104,13 +104,9 @@ data class Lasting(
     val about: Target? = null,
     val what: Stat? = null,
     val more: Int = 0,
-    val shield: Shield? = null,
     val isOnce: Boolean = false,
     val outlastsTurn: Boolean = false,
 )
-
-/** Prevents [points] of damage as it comes, or up to so much [ofOneHit], or all of one hit but [allBut]. */
-data class Shield(val points: Int = 0, val ofOneHit: Int = 0, val allBut: Int? = null)
 
 /**
  * All of a game between two moves. It is plain data, with no function in it: what waits to happen is told by a [Part] of a card. So a saved
@@ -139,9 +135,8 @@ data class Table(
     val isShowing: Boolean = false,
     /** The number of the soul that someone just won, for everyone to see before anything else happens. */
     val won: Int? = null,
-    /** Who lets things go, and who has left the table. */
+    /** Who lets things go. */
     val letting: Set<Seat> = emptySet(),
-    val away: Set<Seat> = emptySet(),
     /** The next number for whatever needs one of its own. */
     val born: Int = 1,
     val winners: Set<Seat> = emptySet(),
@@ -180,11 +175,7 @@ data class Table(
     private val changing: List<Thing> by lazy(LazyThreadSafetyMode.PUBLICATION) { inPlay.filter { it.card.does.always.isNotEmpty() } }
 
     /** Whom what [thing] says calls "you": whoever has it, and of a monster whoever's turn it is. */
-    fun holder(thing: Thing): Seat = when (val at = thing.at) {
-        is Spot.With -> at.seat
-        is Spot.SoulOf -> at.seat
-        else -> active
-    }
+    fun holder(thing: Thing): Seat = thing.at.seat ?: active
 
     fun isEternal(thing: Thing) = thing.isMadeEternal && !thing.isBlank && thing.copying == null
 
@@ -195,25 +186,22 @@ data class Table(
 
     fun mostHealth(of: Target): Int = card(of).health + sum(Stat.HEALTH, of)
 
-    fun hurt(of: Target): Int = when (of) {
-        is Target.OfPlayer -> this[of.seat].hurt
-        is Target.OfThing -> thing(of.number)?.hurt ?: 0
-        else -> 0
-    }
-
-    fun health(of: Target): Int = (mostHealth(of) - hurt(of)).coerceAtLeast(0)
+    fun health(of: Target): Int = (mostHealth(of) - (body(of)?.hurt ?: 0)).coerceAtLeast(0)
     fun attack(of: Target): Int = (card(of).attack + sum(Stat.ATTACK, of)).coerceAtLeast(0)
-    fun dice(monster: Thing): Int = (monster.card.dice + sum(Stat.DICE, monster.target)).coerceIn(1, 6)
+    fun dice(monster: Thing): Int = (monster.card.dice + sum(Stat.DICE, monster.target)).coerceIn(Die.faces)
 
-    /** Whose numbers it goes by: a player's are their character's. */
-    private fun card(of: Target): Card = when (of) {
-        is Target.OfPlayer -> character(of.seat).card
-        is Target.OfThing -> checkNotNull(thing(of.number)) { "$of is gone" }.card
-        else -> error("$of has no health")
+    /** What has the health and the numbers of [of], as their character has a player's, unless it is gone. */
+    fun body(of: Target): Thing? = when (of) {
+        is Target.OfPlayer -> character(of.seat)
+        is Target.OfThing -> thing(of.number)
+        else -> null
     }
+
+    private fun card(of: Target): Card = checkNotNull(body(of)) { "$of is gone" }.card
 
     fun with(seat: Seat, change: Player.() -> Player): Table = copy(seats = seats.with(seat, this[seat].change()))
     fun with(number: Int, change: Thing.() -> Thing): Table = copy(things = things.map { if (it.number == number) it.change() else it })
+    fun with(of: Target, change: Thing.() -> Thing): Table = body(of)?.let { with(it.number, change) } ?: this
     fun with(stock: Stock, change: Pile.() -> Pile): Table = copy(piles = piles + (stock to piles.getValue(stock).change()))
     fun asSoul(number: Int, seat: Seat, change: Thing.() -> Thing = { this }): Table = with(number) { copy(at = Spot.SoulOf(seat)).change() }.copy(won = number)
 
@@ -252,6 +240,8 @@ data class Table(
 
     fun <T> shuffled(of: List<T>): Pair<List<T>, Table> = random { of.shuffled(it) }
 
+    fun thrown(): Pair<Int, Table> = random { Die.faces.random(it) }
+
     fun <T> random(of: (Random) -> T): Pair<T, Table> = Random(seed).let { random -> of(random) to copy(seed = random.nextLong()) }
 
     companion object {
@@ -286,6 +276,9 @@ sealed interface Target {
 
 /** What can be more or less for a while. */
 enum class Stat { HEALTH, ATTACK, DICE, ATTACK_ROLL, ROLL, LOOT_PLAYS, ATTACKS, PURCHASES, LOOT_STEP, DISCOUNT,
+
+    /** How much of the next damage is prevented. */
+    SHIELD,
 
     /** Whether loot comes from the top of the discard. */
     LOOT_FROM_DISCARD,

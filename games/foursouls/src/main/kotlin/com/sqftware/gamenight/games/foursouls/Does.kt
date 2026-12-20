@@ -10,7 +10,7 @@ sealed interface Event {
     /** That a roll counted as [number], in the fight with the monster numbered [fight] if it was in one. */
     data class Rolled(val by: Seat, val number: Int, val fight: Int?) : Event
     data class Hurt(val who: Target, val amount: Int, val by: Seat, val from: Int?, val isCombat: Boolean, val roll: Int?) : Event
-    data class Died(val who: Target, val killer: Seat?, val roll: Int?) : Event
+    data class Died(val who: Target, val killer: Seat?) : Event
 
     /** That a dead player has paid for it, or that a dead monster's rewards are paid. */
     data class Paid(val who: Target) : Event
@@ -143,17 +143,17 @@ class Does private constructor(val abilities: MutableList<Ability>, val changes:
     private fun add(ability: Ability) = ability.also { abilities += it }
 
     @Suppress("UNCHECKED_CAST")
-    private fun <T : Any> use(how: How, word: String?, price: Price?, needs: Scope.() -> Boolean, aim: Aim<T>?, fixes: (Scope.(T) -> List<Int>)?, effect: Aimed<T>) =
-        add(Ability(abilities.size, how, word, price, onlyIf = needs, aim = aim, fixes = fixes as (Scope.(Any) -> List<Int>)?, within = within, effect = effect as Aimed<Any>))
+    private fun <T : Any> use(how: How, word: String?, price: Price?, aim: Aim<T>?, fixes: (Scope.(T) -> List<Int>)?, effect: Aimed<T>) =
+        add(Ability(abilities.size, how, word, price, aim = aim, fixes = fixes as (Scope.(Any) -> List<Int>)?, within = within, effect = effect as Aimed<Any>))
 
-    fun plays(word: String? = null, needs: Scope.() -> Boolean = { true }, effect: Effect) = use<Any>(How.PLAYED, word, null, needs, null, null) { effect() }
-    fun <T : Any> plays(aim: Aim<T>, word: String? = null, fixes: (Scope.(T) -> List<Int>)? = null, effect: Aimed<T>) = use(How.PLAYED, word, null, { true }, aim, fixes, effect)
+    fun plays(word: String? = null, effect: Effect) = use<Any>(How.PLAYED, word, null, null, null) { effect() }
+    fun <T : Any> plays(aim: Aim<T>, word: String? = null, fixes: (Scope.(T) -> List<Int>)? = null, effect: Aimed<T>) = use(How.PLAYED, word, null, aim, fixes, effect)
 
-    fun taps(word: String? = null, needs: Scope.() -> Boolean = { true }, effect: Effect = {}) = use<Any>(How.TAPPED, word, null, needs, null, null) { effect() }
-    fun <T : Any> taps(aim: Aim<T>, word: String? = null, effect: Aimed<T> = {}) = use(How.TAPPED, word, null, { true }, aim, null, effect)
+    fun taps(word: String? = null, effect: Effect = {}) = use<Any>(How.TAPPED, word, null, null, null) { effect() }
+    fun <T : Any> taps(aim: Aim<T>, word: String? = null, effect: Aimed<T> = {}) = use(How.TAPPED, word, null, aim, null, effect)
 
-    fun pays(price: Price, word: String? = null, effect: Effect) = use<Any>(How.PAID, word, price, { true }, null, null) { effect() }
-    fun <T : Any> pays(price: Price, aim: Aim<T>, word: String? = null, effect: Aimed<T>) = use(How.PAID, word, price, { true }, aim, null, effect)
+    fun pays(price: Price, word: String? = null, effect: Effect) = use<Any>(How.PAID, word, price, null, null) { effect() }
+    fun <T : Any> pays(price: Price, aim: Aim<T>, word: String? = null, effect: Aimed<T>) = use(How.PAID, word, price, aim, null, effect)
 
     operator fun Moment.invoke(may: String? = null, onlyIf: Scope.() -> Boolean = { true }, effect: Effect) =
         add(Ability(abilities.size, How.GOES_OFF, moment = this, onlyIf = onlyIf, may = may, within = within) { effect() })

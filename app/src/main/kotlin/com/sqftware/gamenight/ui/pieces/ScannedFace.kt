@@ -41,16 +41,20 @@ private object Scans : LruCache<Scan, Bitmap>(48 * 1024 * 1024) {
     }
 }
 
-/** All of [card], [width] wide, or its name where there is no picture of it. It is read as large as it is drawn, which takes too long for a frame, so a card is blank until then. */
+/**
+ * All of [card], [width] wide, or its name where there is no picture of it. It is read as large as it is drawn, which takes too long for a frame, so until then a
+ * card is as it was drawn last, in whatever size, or blank.
+ */
 @Composable
 internal fun ScannedFace(card: ScannedCard, width: Dp) {
     val pixels = with(LocalDensity.current) { width.toPx() }
     val scan = Scan(card, listOf(4, 2).firstOrNull { SCANNED / it >= pixels } ?: 1)
-    var picture by remember(scan) { mutableStateOf(Scans.snapshot()[scan]) }
+    val last = remember(scan) { Scans.snapshot().filterKeys { it.card == card }.minByOrNull { (drawn, _) -> drawn.every } }
+    var picture by remember(scan) { mutableStateOf(last?.value) }
     var isRead by remember(scan) { mutableStateOf(picture != null) }
 
     LaunchedEffect(scan) {
-        if (isRead) return@LaunchedEffect
+        if (last != null && last.key.every <= scan.every) return@LaunchedEffect
         picture = withContext(Dispatchers.IO) { Scans[scan] }
         isRead = true
     }

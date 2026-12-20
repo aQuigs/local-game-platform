@@ -27,7 +27,7 @@ class WholeGamesTest {
             table = if (table.isShowing) checkNotNull(FourSouls.onward(table)) else table.moved(random, told)
 
             if (table.opening == null) assertEquals("$told: a card is lost or doubled", cards, table.copies())
-            assertTrue("$told: ${table.seats}", table.seats.all { it.cents >= 0 && it.hurt >= 0 })
+            assertTrue("$told: ${table.seats}", table.seats.all { it.cents >= 0 } && table.things.all { it.hurt >= 0 })
         }
         println("$players players, seed $seed: $moves moves")
     }
@@ -44,7 +44,7 @@ class WholeGamesTest {
     private val Action.weight get() = when (this) {
         is Action.Gives, is Action.LetsGo -> 1
         Action.Waits -> 20
-        Action.SaysOkay, Action.GoesOn -> 1_000
+        Action.SaysOkay -> 1_000
         is Action.Declares -> if (what == Declaration.END) 100 else 1_000
         else -> 300
     }

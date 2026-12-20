@@ -37,7 +37,7 @@ object FourSouls : Game<Table> {
         count("Monsters killed") { seat -> (happened as? Waiting.Dying)?.run { who is Target.OfThing && before.thing(who.number) != null && killer == seat } },
         count("Deaths") { seat -> (happened as? Waiting.Dying)?.who == seat.target },
         count("Items bought") { seat -> before.active == seat && added { it.turn.bought } > 0 },
-        count("Loot cards played") { seat -> after.stack.any { it is Waiting.Loot && it.number >= before.born && it.thing != null && it.by == seat } },
+        count("Loot cards played") { seat -> after.stack.any { it is Waiting.Loot && it.number >= before.born && it.cause.source != null && it.by == seat } },
         sum("Coins gained") { seat -> added { it[seat].cents }.coerceAtLeast(0) },
         rounds = Rounds("turn", label = "Souls after each turn", points = { table -> seats(table.seats.size).associate { setOf(it) to table.score(it) } }) { endsTurn || after.winners.isNotEmpty() },
     )

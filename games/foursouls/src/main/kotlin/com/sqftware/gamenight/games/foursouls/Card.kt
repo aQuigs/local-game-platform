@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.foursouls
 import com.sqftware.gamenight.table.CardSet
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.ScannedCard
+import com.sqftware.gamenight.table.stock
 
 /** What a card is one of. Those of a [Stock] share its back. */
 enum class Kind { CHARACTER, STARTING, LOOT, TREASURE, MONSTER, SOUL }
@@ -54,27 +55,21 @@ data class Copy(val card: Card, val number: Int = 1) {
 }
 
 private val cards: Map<String, Card> by lazy {
-    val lines = checkNotNull(Card::class.java.getResource("/cards/cards.txt")).readText().lines().filter { it.isNotEmpty() && !it.startsWith("#") }
+    stock("cards/cards.txt").filter { it.isNotEmpty() && !it.startsWith("#") }.map { line ->
+        // A line ends with the last column that says something
+        val columns = line.split('\t')
+        fun text(column: Int) = columns.getOrElse(column) { "" }
+        fun number(column: Int) = text(column).ifEmpty { "0" }.toInt()
 
-    // A line ends with the last column that says something
-    lines.map { it.split('\t') + List(COLUMNS) { "" } }.associate { (kind, id, name, copies, health, dice, attack, souls, rewards, marks, text) ->
-        val pays = rewards.split(' ').filter { it.isNotEmpty() }.map { said -> Reward(Prize.entries.first { it.sign == said[0] }, said.drop(1).toIntOrNull()) }
-
-        id to Card(id, name, Kind.valueOf(kind), copies.toInt(), health.orNone(), dice.orNone(), attack.orNone(), souls.orNone(), pays, marks.split(' ').toSet(), text)
-    }
+        Card(
+            kind = Kind.valueOf(text(0)), id = text(1), name = text(2), copies = number(3), health = number(4), dice = number(5), attack = number(6), souls = number(7),
+            rewards = text(8).split(' ').filter { it.isNotEmpty() }.map { said -> Reward(Prize.entries.first { it.sign == said[0] }, said.drop(1).toIntOrNull()) },
+            marks = text(9).split(' ').toSet(),
+            text = text(10),
+        )
+    }.associateBy { it.id }
 }
-
-private const val COLUMNS = 11
-
-private fun String.orNone() = if (isEmpty()) 0 else toInt()
 
 val allCards: Collection<Card> get() = cards.values
 
 fun card(id: String): Card = cards.getValue(id)
-
-private operator fun <T> List<T>.component6() = this[5]
-private operator fun <T> List<T>.component7() = this[6]
-private operator fun <T> List<T>.component8() = this[7]
-private operator fun <T> List<T>.component9() = this[8]
-private operator fun <T> List<T>.component10() = this[9]
-private operator fun <T> List<T>.component11() = this[10]

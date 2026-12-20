@@ -108,7 +108,7 @@ internal class Played(var table: Table) {
     /** Has the next dice show [numbers]. */
     fun nextRolls(vararg numbers: Int) {
         val seed = generateSequence(0L) { it + 1 }.first { seed ->
-            generateSequence(table.copy(seed = seed).random { it.nextInt(1, 7) }) { (_, table) -> table.random { it.nextInt(1, 7) } }.take(numbers.size).map { it.first }.toList() == numbers.toList()
+            generateSequence(table.copy(seed = seed).thrown()) { (_, table) -> table.thrown() }.take(numbers.size).map { it.first }.toList() == numbers.toList()
         }
         // What is under way starts from there again with each answer
         table = table.copy(seed = seed, asked = table.asked?.run { copy(from = from.copy(seed = seed)) })

@@ -102,17 +102,17 @@ private class SituationPlayed(private val situation: JsonObject) {
         val active = Seat(checkNotNull(setup.number("active")))
         val random = Random(1)
         val piles = Stock.entries.associateWith { stock ->
-            val on = setup["decks"]?.words(if (stock == Stock.MONSTERS) "monster" else stock.name.lowercase()).orEmpty()
+            val on = setup["decks"]?.words(stock.word).orEmpty()
             val cards = allCards.filter { it.kind == stock.kind }.flatMap { card -> List(card.copies) { Copy(card, it + 1) } }
 
             Pile(cards.shuffled(random) + on.asReversed().map { Copy(card(it), 0) })
         }
-        val turn = Turn(active, when (setup.text("phase")) { "end" -> Phase.END; "start" -> Phase.START; else -> Phase.ACTION }, moreAttacks = (setup.number("attacks") ?: 1) - 1, bought = 1 - (setup.number("purchases") ?: 1))
+        val turn = Turn(active, when (setup.text("phase")) { "end" -> Phase.END; "start" -> Phase.START; else -> Phase.ACTION }, attacks = 1 - (setup.number("attacks") ?: 1), bought = 1 - (setup.number("purchases") ?: 1))
         val bare = Table(
             seats = players.mapIndexed { index, player ->
                 val more = if (index == active.index) 1 - (setup.number("loot_plays") ?: 1) else -(player.number("extra_loot_plays") ?: 0)
 
-                Player(player.number("cents") ?: 0, player.words("hand").map { Copy(card(it), 0) }, player.number("damage") ?: 0, isDead = player.isTrue("dead"), played = more)
+                Player(player.number("cents") ?: 0, player.words("hand").map { Copy(card(it), 0) }, isDead = player.isTrue("dead"), played = more)
             },
             things = emptyList(),
             piles = piles,
@@ -125,15 +125,15 @@ private class SituationPlayed(private val situation: JsonObject) {
             setup.words("bonus_souls").map { it to Spot.Aside } +
             players.flatMapIndexed { index, player -> (listOf(checkNotNull(player.text("character"))) + player.words("items")).map { it to Spot.With(Seat(index)) } + player.words("souls").map { it to Spot.SoulOf(Seat(index)) } }
         val with = laid.fold(bare) { table, (id, spot) ->
-            val player = (spot as? Spot.With)?.seat?.let { players[it.index] } ?: (spot as? Spot.SoulOf)?.seat?.let { players[it.index] }
+            val player = spot.seat?.let { players[it.index] }
             val counters = player?.list("counters").orEmpty().filter { it.text("card") == id || it.text("card") == "character" && card(id).kind == Kind.CHARACTER }.map { checkNotNull(it.number("count")) }
             val isUsed = player?.words("deactivated").orEmpty().let { id in it || "character" in it && card(id).kind == Kind.CHARACTER }
 
-            table.placed(Copy(card(id), 0), spot) { copy(isUsed = isUsed || spot is Spot.Slot && this.isUsed, counters = if (counters.isEmpty()) this.counters else counters.sum(), isMadeEternal = isMadeEternal || id in player?.words("eternal").orEmpty(), hurt = setup["monster_damage"]?.number(id) ?: 0) }.second
+            table.placed(Copy(card(id), 0), spot) { copy(isUsed = isUsed || spot is Spot.Slot && this.isUsed, counters = if (counters.isEmpty()) this.counters else counters.sum(), isMadeEternal = isMadeEternal || id in player?.words("eternal").orEmpty(), hurt = (if (card.kind == Kind.CHARACTER) player?.number("damage") else setup["monster_damage"]?.number(id)) ?: 0) }.second
         }
 
         val declared = setup.text("declared")?.let { if (it == "attack") Declaration.ATTACK else Declaration.BUY }
-        val said = if (declared == null) with else with.pushed { Waiting.Declared(it, active, declared) }
+        val said = if (declared == null) with else with.pushed { Waiting.Declared(it, Cause(active), declared) }
 
         return setup.list("stack").fold(said) { table, waiting -> table.withWaiting(waiting) }.let { if (setup["phase"] == null) it.settled() else it }
     }
@@ -143,12 +143,12 @@ private class SituationPlayed(private val situation: JsonObject) {
         val card = waiting.text("card")?.let(::card)
 
         return when (waiting.text("kind")) {
-            null -> pushed { Waiting.Roll(it, by, checkNotNull(waiting.number("dice_roll")), null, null) }
+            null -> pushed { Waiting.Roll(it, Cause(by), checkNotNull(waiting.number("dice_roll"))) }
 
             "attack_roll" -> {
                 val fought = monsters.first { it.card == card }.number
 
-                copy(turn = turn.copy(attacks = turn.attacks + 1, fight = Fight(fought))).pushed { Waiting.Roll(it, by, checkNotNull(waiting.number("dice_roll")), fought, null) }
+                copy(turn = turn.copy(attacks = turn.attacks + 1, fight = fought)).pushed { Waiting.Roll(it, Cause(by), checkNotNull(waiting.number("dice_roll")), fought) }
             }
 
             "trigger" -> things(by).first { it.card == card }.let { thing -> pushed { Waiting.WentOff(it, Cause(by, thing.number, Part(thing.card, thing.card.does.abilities.first { ability -> ability.moment != null }.number))) } }
@@ -162,7 +162,7 @@ private class SituationPlayed(private val situation: JsonObject) {
                 val aim = ability?.aim?.let { aim -> Scope(table, Cause(by, thing.number)).targets(aim).first { target -> said.any { table.means(it, target) } } }
                 val cause = Cause(by, thing.number, ability?.let { Part(thing.card, it.number) }, aim, copy = thing.copy)
 
-                table.pushed { if (isLoot) Waiting.Loot(it, thing.number, cause) else Waiting.Use(it, cause) }
+                table.pushed { if (isLoot) Waiting.Loot(it, cause) else Waiting.Use(it, cause) }
             }
         }
     }
@@ -220,7 +220,7 @@ private class SituationPlayed(private val situation: JsonObject) {
             when {
                 isToRoll -> rolls()
                 table.isShowing -> changes(table.sawIt())
-                next != null -> if (isAlone && table.stack.isEmpty() && table.turn.phase == Phase.END && (next.turn.phase > Phase.END || next.asked != null)) return else changes(next)
+                next != null -> if (isAlone && table.stack.isEmpty() && table.turn.phase == Phase.END && (next.turn.phase != Phase.END || next.asked != null)) return else changes(next)
 
                 question != null -> {
                     val picked = choices.indexOfFirst { said -> question.options.any { table.means(said, it, question) } }
@@ -253,7 +253,7 @@ private class SituationPlayed(private val situation: JsonObject) {
         val before = table
         val top = before.stack.lastOrNull()?.takeIf { (before.window != null || it is Waiting.Step) && next.window == null && next.stack.none { left -> left.number == it.number } }
         if (top != null && top !is Waiting.Declared) resolved += nameOf(top)
-        if (top is Waiting.Roll) rolled += (top.value + before.sum(Stat.ROLL, top.by.target) + if (top.fight == null) 0 else before.sum(Stat.ATTACK_ROLL, top.by.target)).coerceIn(1, 6)
+        if (top is Waiting.Roll) rolled += before.countedAs(top)
 
         val rolls = next.stack.filterIsInstance<Waiting.Roll>()
         val thrown = rolls.firstOrNull { roll -> before.stack.none { it.number == roll.number } } ?: rolls.firstOrNull { top != null && nameOf(top) in REROLLERS && before.seed != next.seed && next.asked == null }
@@ -263,7 +263,7 @@ private class SituationPlayed(private val situation: JsonObject) {
 
         for (seat in seats(table.seats.size)) {
             if (next[seat].isDead && !before[seat].isDead) happened += "died" to seat.index
-            if (next[seat].timesHurt > before[seat].timesHurt) happened += "damaged" to seat.index
+            if (next.character(seat).timesHurt > before.character(seat).timesHurt) happened += "damaged" to seat.index
         }
     }
 
@@ -302,7 +302,7 @@ private class SituationPlayed(private val situation: JsonObject) {
             check("$seat's ¢", player.number("cents"), table[seat].cents)
             check("$seat's hand", player.number("hand"), table[seat].hand.size)
             check("$seat's hand", ids("hand_cards", player), table[seat].hand.map { it.card.id }.sorted())
-            check("$seat's damage", player.number("damage"), table[seat].hurt)
+            check("$seat's damage", player.number("damage"), table.character(seat).hurt)
             check("$seat's health", player.number("hp"), table.health(seat.target))
             check("$seat's attack", player.number("atk"), table.attack(seat.target))
             check("$seat's death", player["dead"]?.jsonPrimitive?.boolean, table[seat].isDead)
@@ -330,7 +330,7 @@ private class SituationPlayed(private val situation: JsonObject) {
         }
 
         for (stock in Stock.entries) {
-            val key = if (stock == Stock.MONSTERS) "monster" else stock.name.lowercase()
+            val key = stock.word
             val pile = table.piles.getValue(stock)
             expected["decks"]?.takeIf { it[key] != null }?.words(key)?.let { check("top of the $key deck", it, pile.deck.asReversed().take(it.size).map { copy -> copy.card.id }) }
             expected["deck_bottoms"]?.takeIf { it[key] != null }?.words(key)?.let { check("bottom of the $key deck", it.sorted(), pile.deck.take(it.size).map { copy -> copy.card.id }.sorted()) }
@@ -361,7 +361,7 @@ private class SituationPlayed(private val situation: JsonObject) {
     private fun Table.means(label: String, target: Target, question: Question? = null): Boolean = when (target) {
         is Target.OfPlayer -> label.startsWith("player ${target.seat.index + 1} ")
         is Target.OfNumber -> label.removePrefix("-") == "${target.number}"
-        is Target.OfStock -> label == "ask.deck.${if (target.stock == Stock.MONSTERS) "monster" else target.stock.name.lowercase()}"
+        is Target.OfStock -> label == "ask.deck.${target.stock.word}"
         is Target.OfCard -> label == target.copy.card.id
         is Target.OfBoth -> error("Asked one at a time")
 
