@@ -19,7 +19,7 @@ const MOST_ABREAST = 4;
 const MOST_BOARDS_ABREAST = 3;
 const MOST_WIDE_ABREAST = 2;
 const WIDE = 4;
-const LEAST = 12;
+const LEAST = 13;
 // Of what a small phone has, and of a letter, where the app measures both
 const NARROWEST = 260;
 const LETTER = 7.5;

@@ -85,7 +85,7 @@ private const val LONGEST_UNDER = 14
 private const val BESIDE = 0.55f
 
 /** How wide a piece is at least, or fewer scenes stand abreast. */
-private val Least = 12.dp
+private val Least = 13.dp
 
 private const val MOST_ABREAST = 4
 private const val MOST_BOARDS_ABREAST = 3
