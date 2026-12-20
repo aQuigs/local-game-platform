@@ -72,8 +72,8 @@ private fun able(area: Area, does: String, from: List<Piece>, to: Piece) = Scene
 
 private fun inRow(pieces: List<Piece>) = pieces.mapIndexed { at, piece -> beside("piece $at", piece, (at + 1) * ROW, 0, if (piece is Token) PieceKind.TOKEN else PieceKind.CARD) }
 
-private fun beside(name: String, piece: Piece, column: Int, row: Int, kind: PieceKind = PieceKind.TOKEN) =
-    PileView(PileId(name), "", PileLayout.STACK, listOf(piece), PilePlace.Cell(column, row, Shade.SPACE, SIDE, SIDE), kind = kind)
+internal fun beside(name: String, piece: Piece, column: Int = 0, row: Int = 0, kind: PieceKind = PieceKind.TOKEN, wide: Int = SIDE, tall: Int = wide) =
+    PileView(PileId(name), "", PileLayout.STACK, listOf(piece), PilePlace.Cell(column, row, Shade.SPACE, wide, tall), kind = kind)
 
 /** A city at the fourth level of an area, before and after. */
 internal val founding: Illustration get() = Illustration(later { listOf(bareRealm.founding) }, "A city gets a gate around it, and is worth 4 points in all.")

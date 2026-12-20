@@ -45,6 +45,9 @@ enum class Terrain(val letter: Char, val resource: Resource?, val commodity: Res
 
     /** Whatever lies there is yet to be found. */
     FOG('?', null),
+
+    /** With fish in it, but nothing that there is a card of. */
+    LAKE('l', null),
     ;
 
     val title = capitalized(name)
@@ -52,7 +55,7 @@ enum class Terrain(val letter: Char, val resource: Resource?, val commodity: Res
     val isLand get() = this != SEA && this != FOG
 
     /** Whether it takes a number. */
-    val isNumbered get() = isLand && this != DESERT
+    val isNumbered get() = resource != null || this == GOLD
 
     companion object {
         fun of(letter: Char) = entries.first { it.letter == letter }
@@ -105,9 +108,9 @@ val Hex.sides: List<Side> get() = (corners + corners.first()).zipWithNext { one,
 
 /**
  * What each hex is, in rows from the top left, the number on each that yields anything, and what each harbor trades: a resource 2:1, or with none any 3:1.
- * Settlements [start] beside some of the land, and a seat's first in any of the [areas] is worth more. The [robber] starts on one hex, as does the
- * [pirate], if there is one. Under the fog is whatever is next of what is [hidden], each land with its number, and the harbors still [unplaced] are for the
- * players to. Nobody settles on [barren] land or builds a road there, and the robber never goes there either.
+ * Settlements [start] beside some of the land, and a seat's first in any of the [areas] is worth more. The [robber] starts on one hex, or beside the board
+ * where there is none, and the [pirate], if there is one, at sea. Under the fog is whatever is next of what is [hidden], each land with its number, and the
+ * harbors still [unplaced] are for the players to. Nobody settles on [barren] land or builds a road there, and the robber never goes there either.
  */
 data class Island(
     val terrain: Map<Hex, Terrain>,
@@ -115,7 +118,7 @@ data class Island(
     val harbors: Map<Side, Resource?>,
     val start: Set<Hex> = terrain.keys,
     val areas: List<Set<Hex>> = emptyList(),
-    val robber: Hex = terrain.keys.first { terrain[it] == Terrain.DESERT },
+    val robber: Hex? = terrain.keys.firstOrNull { terrain[it] == Terrain.DESERT },
     val pirate: Hex? = null,
     val hidden: List<Pair<Terrain, Int?>> = emptyList(),
     val unplaced: List<Resource?> = emptyList(),
@@ -142,6 +145,9 @@ data class Island(
     val openCoast: List<Side> get() = harbors.keys.flatMap { it.ends }.toSet().let { taken -> sides.filter { side -> side in seaways && side.ends.none(taken::contains) } }
 
     val deserts: List<Hex> = land.filter { terrain[it] == Terrain.DESERT }
+
+    /** The sides of the coast that meet at [corner]. */
+    fun shore(corner: Corner): List<Side> = sidesAt(corner).filter { side -> side.hexes.count(land::contains) == 1 }
 
     // Kept, since every road is looked for by them
     private val sidesAt = (sides + seaways).flatMap { side -> side.ends.map { it to side } }.groupBy({ it.first }, { it.second })

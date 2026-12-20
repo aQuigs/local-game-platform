@@ -19,6 +19,8 @@ class CatanTest : SettlingContract(Catan)
 
 class CitiesKnightsTest : SettlingContract(CitiesKnights)
 
+class TradersBarbariansTest : SettlingContract(TradersBarbarians)
+
 class SeafarersTest : SettlingContract(Seafarers) {
     override fun checks(playthrough: Playthrough<CatanState>) = super.checks(playthrough) + ::everyoneCanStillSailToTheirFortress
 
@@ -67,7 +69,8 @@ abstract class SettlingContract(game: Settling) : GameContract<CatanState>(game)
  * A player that comes to the end, by the island and its own cards: it builds a city before a settlement, each where the numbers come up most, or half the
  * time on a coast, then buys a development card, and builds a road or a ship toward a corner it could settle once it has none, abroad if it can, or on to its fortress, which
  * it attacks the sooner the stronger it is. It plays what it holds, robs others, trades with the bank for what it lacks, and now and then moves a ship, or offers
- * the others a card for one, asking one of them or trading with whoever accepts. It improves its cities where it can, and keeps some knights and walls.
+ * the others a card for one, asking one of them or trading with whoever accepts. It improves its cities where it can, and keeps some knights and walls, spends
+ * its fish now and then and is rid of the old boot as soon as it can be.
  */
 internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random): Move {
     val plays = moves.filterIsInstance<Move.Play>()
@@ -75,7 +78,7 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
     fun hexAt(pile: PileId) = island.terrain.keys.first { Piles.number(it) == pile }
     fun pips(pile: PileId) = island.corners.first { Piles.corner(it) == pile }.hexes.sumOf { hex -> island.numbers[hex]?.let { 6 - abs(7 - it) } ?: 0 }
     fun best(those: List<Move.Play>) = those.maxBy { pips(it.to) * 10 + random.nextInt(10) }
-    fun isCoast(pile: PileId) = island.corners.first { Piles.corner(it) == pile }.let(island::sidesAt).any(island.seaways::contains)
+    fun isCoast(pile: PileId) = island.corners.first { Piles.corner(it) == pile }.let { corner -> island.sidesAt(corner).any(island.seaways::contains) || own is Fishery && island.shore(corner).isNotEmpty() }
     val routes = builds(Build.ROAD) + builds(Build.SHIP)
     val sails = plays.filter { it.from.name.startsWith("ship") }
     val cards = plays.filter { it.from == Piles.held(seat) }
@@ -84,7 +87,7 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
     val wonder = moves.firstOrNull { it is Move.Play && it.to.name.startsWith("builder") || it is Move.Flip && it.from.name.startsWith("wonder") }
 
     val attack = moves.firstOrNull { it is Move.Flip && Piles.isCorner(it.from) }?.takeIf { (own as? Pirates)?.let { it.strength(this, seat) > random.nextInt(6) } == true }
-    val governing = if (phase == Phase.Playing) governing(seat, moves, random) else null
+    val governing = if (phase == Phase.Playing) governing(seat, moves, random) ?: fishing(seat, moves, random) else null
 
     return when {
         phase is Phase.Discarding -> plays.single().some(random)
@@ -93,7 +96,7 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
         wonder != null -> wonder
         builds(Build.CITY).isNotEmpty() -> best(builds(Build.CITY))
         builds(Build.SETTLEMENT).isNotEmpty() -> best(builds(Build.SETTLEMENT).run { if (random.nextBoolean()) filter { isCoast(it.to) }.ifEmpty { this } else this })
-        phase == Phase.Robbing -> plays.maxBy { play -> hexAt(play.to).corners.sumOf { buildings[it]?.let { building -> if (building.seat == seat) -5 else 1 } ?: 0 } * 10 + random.nextInt(10) + if (play.from == Piles.number(robber!!)) 0 else 5 }
+        phase == Phase.Robbing -> plays.maxBy { play -> hexAt(play.to).corners.sumOf { buildings[it]?.let { building -> if (building.seat == seat) -5 else 1 } ?: 0 } * 10 + random.nextInt(10) + if (play.from == pirate?.let(Piles::number)) 5 else 0 }
         cards.isNotEmpty() && random.nextInt(3) == 0 -> cards.random(random)
         roll != null -> roll
         buy in moves -> buy
@@ -105,6 +108,9 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
         else -> moves.random(random)
     }
 }
+
+private fun CatanState.fishing(seat: Seat, moves: List<Move>, random: Random): Move? =
+    moves.firstOrNull { it is Move.Play && it.from == Piles.boot(seat) } ?: Favor.entries.map { Piles.favor(it).touched }.filter(moves::contains).randomOrNull(random)?.takeIf { random.nextInt(4) == 0 }
 
 /** With as many of its cards as it is to be of, where it says how many. */
 private fun Move.some(random: Random) = if (this is Move.Play && most != null) copy(positions = positions.shuffled(random).take(most!!).sorted()) else this

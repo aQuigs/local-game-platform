@@ -35,8 +35,8 @@ internal fun Catan.lessons(rules: Rules): List<Lesson> = listOf(
         "$SEVEN Then the roller moves the robber to another land, which yields nothing while the robber is there, and takes a card at random from someone with a building beside it.${friendliness(rules)}",
         title = "The robber",
     ),
-    Lesson("$DEVELOPMENT A knight moves the robber. Victory point cards stay hidden and count at once.", title = "Development cards"),
-    Lesson("The first with a road of 5 or more in a row gets the Longest Road, $LARGEST", title = AWARDS),
+    CARDS,
+    HONORS,
     paired(rules, also = "With 5, the color nobody plays keeps its settlements on the island, where they get nothing.".takeIf { rules[board] == Catan.BEGINNER }),
 )
 
@@ -106,6 +106,37 @@ internal fun CitiesKnights.lessons(rules: Rules): List<Lesson> = listOf(
     ),
     Lesson("The first with a road of 5 or more in a row gets the Longest Road, worth 2 points until someone else has a longer one. Another's knight breaks a road as a building does.", title = "Longest Road"),
     paired(rules, build = "build, act with their knights", cards = "progress cards", also = "They keep a fifth progress card until that is over.".takeIf { !rules[allBuild] }, between = "a card may build and activate knights"),
+)
+
+/** Likewise where there are fish to catch. */
+internal fun TradersBarbarians.lessons(rules: Rules): List<Lesson> = listOf(
+    aim("Settle the island of Catan, and catch the fish around it and in its lake.", scenario(rules)),
+    Lesson(
+        "The island is laid out at random, with its numbers in a spiral from a corner and a lake in place of each desert. ${placing("a road")} With fish by it, it earns a fish token too. The robber waits beside the board.",
+        title = SETTING_UP,
+    ),
+    yielded(bareIsland),
+    Lesson(
+        "On the number of a fishing ground or a lake, each settlement at one of its corners catches a fish token, and each city two. You may have 7. With 7 already, you may swap one for the next instead. If there are too few tokens for everyone, nobody gets any.",
+        title = "Fishing",
+        shows = fishing,
+    ),
+    Lesson(
+        "After your roll, tap what you want for your fish, as often as you can pay. You get no change for a token with too many. Nobody can take your fish or trade for them.",
+        title = "What fish are good for",
+        shows = favors,
+    ),
+    Lesson(
+        "One of the tokens is an old boot. Whoever has it needs 11 points to win. On your turn, after the roll, you may give it to anyone with at least as many points as you that everyone can see: pick the boot and then their cards.",
+        title = "The old boot",
+        shows = oldBoot,
+    ),
+    TRADING,
+    building(),
+    Lesson("$SEVEN Then the roller moves the robber, which comes in with the first 7 or knight. $ROBBER On a lake, it keeps everyone there from fishing.${friendliness(rules)}", title = "The robber"),
+    CARDS,
+    HONORS,
+    paired(rules, build = "build, spend fish", also = "They can't spend fish then either.".takeIf { rules[allBuild] }),
 )
 
 private fun laidOut(rules: Rules) = "The island is laid out " + when (rules[Catan.board]) {
@@ -179,6 +210,9 @@ private val TRADING = Lesson(
         "Or trade with the bank: 4 of a kind for 1, 3 for 1 with a settlement on a 3:1 harbor, and 2 for 1 on a harbor of that resource.",
     title = "Trading",
 )
+
+private val CARDS = Lesson("$DEVELOPMENT A knight moves the robber. Victory point cards stay hidden and count at once.", title = "Development cards")
+private val HONORS = Lesson("The first with a road of 5 or more in a row gets the Longest Road, $LARGEST", title = AWARDS)
 
 private fun aim(what: String, scenario: Scenario) = Lesson("$what Settlements are worth 1 point and cities 2. ${scenario.goal}")
 

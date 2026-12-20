@@ -282,6 +282,10 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     KNIGHTS(188, 254, isFramed = false, isSteady = true),
     KNIGHTS_LARGE(216, 302, isFramed = false, isSteady = true),
 
+    /** And both with that room alone. */
+    CATAN_TALL(188, 254, isFramed = false, isSteady = true),
+    CATAN_LARGE_TALL(216, 302, isFramed = false, isSteady = true),
+
     /** Likewise around nothing but sea, for maps from 7 to 11 hexes tall and 7 across, with harbors of their own, and beside the tallest more table instead. */
     SEA_7(210, 280, isFramed = false, isSteady = true),
     SEA_8(210, 308, isFramed = false, isSteady = true),

@@ -37,8 +37,9 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     /** A token over each harbor, for what it trades, or for one on [side] that is yet to be placed, where it would lie. */
     abstract fun harbor(island: Island, side: Side, resource: Resource?): PileView
 
-    fun tile(hex: Hex, terrain: Terrain) =
-        PileView(Piles.tile(hex), terrain.title, PileLayout.STACK, listOf(Token(tiles.picture(terrain.ordinal), terrain.title)), cell(at(hex.middle), tile.first, tile.second, Shade.BARE), kind = PieceKind.SECTION)
+    /** With the picture of its [terrain] where it has none of its [own]. */
+    fun tile(hex: Hex, terrain: Terrain, own: Token?) =
+        PileView(Piles.tile(hex), terrain.title, PileLayout.STACK, listOf(own ?: Token(tiles.picture(terrain.ordinal), terrain.title)), cell(at(hex.middle), tile.first, tile.second, Shade.BARE), kind = PieceKind.SECTION)
 
     fun number(hex: Hex) = cell(at(hex.middle), TOKEN)
 
@@ -59,11 +60,21 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
 
     fun cloth(corner: Corner, land: Set<Hex>) = cell(at(corner).let { it + (at(corner.hexes.first(land::contains).middle) - it).to(CLOTH) } + Vector(0.0, -CLOTH_UP), PIECE)
 
+    /** How far the fishing ground at a corner of the coast is turned clockwise from one that lies above its own. */
+    fun turn(island: Island, notch: Corner): Int = turn(at(notch.hexes.single { it !in island.land }.middle) - at(notch)) + 90
+
+    /** For one turned so far, with its tip at that corner, and for the number on it. */
+    fun ground(notch: Corner, turn: Int) = cell(at(notch) + Vector(0.0, -9.5).turnedBy(turn), GROUND)
+
+    fun groundNumber(notch: Corner, turn: Int) = cell(at(notch) + Vector(6.3, -8.3).turnedBy(turn), DISC)
+
+    private fun Vector.turnedBy(degrees: Int) = spun(degrees * PI / 180)
+
     /** What marks a corner of the map. */
     fun mark(corner: Corner) = cell(at(corner), PIECE)
 
     /** For a road, or for a ship beyond the side that its hull lies along, for its sail, which on the outermost of the sea has to stay on the board. */
-    fun route(side: Side, build: Build) = if (build == Build.ROAD) cell(at(side.middle), PIECE) else cell(at(side.middle) + Vector(0.0, -SAIL).spun(turn(side, build) * PI / 180), SHIP)
+    fun route(side: Side, build: Build) = if (build == Build.ROAD) cell(at(side.middle), PIECE) else cell(at(side.middle) + Vector(0.0, -SAIL).turnedBy(turn(side, build)), SHIP)
         .run { copy(column = column.coerceIn(0, printed.columns - columns), row = row.coerceIn(0, printed.rows - rows)) }
 
     /** On the side itself, along which its sail lies. */
@@ -101,6 +112,9 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
         private const val CLOTH = 10.0
         private const val CLOTH_UP = 4.0
 
+        private const val GROUND = 30
+        private const val DISC = 9
+
         private const val GIFT_WIDE = 15
         private const val GIFT_TALL = 21
 
@@ -108,6 +122,7 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
         fun of(island: Island, own: Own): Frame = when (own) {
             is Wonders -> UNDER_CARDS
             is Realm -> KNIGHTLY
+            is Fishery -> TALL
             else -> FRAMES
         }.getValue(island.widest)
     }
@@ -120,7 +135,7 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
 private class Ship(val x: Double, val y: Double, val turn: Int, val isOver: Boolean = false)
 
 /** A frame with the harbors printed on it, and a ship for each in turn, around an island whose hexes have a corner at the top. */
-private class IslandFrame(printed: PrintedBoard, middle: Vector, private val ships: List<Ship>, places: Places = Under(printed, pieces = 20 to 40, stone = 26 to 43)) :
+private class IslandFrame(printed: PrintedBoard, middle: Vector, private val ships: List<Ship>, places: Places) :
     Frame(printed, places, middle, quarters = 0, TokenSheet.CATANTILES, tile = 2 * HALF to 4 * QUARTER) {
     /** Each lies over the ship printed there, a cell wider or taller where that puts its middle nearer, to hide that one. */
     override fun harbor(island: Island, side: Side, resource: Resource?): PileView {
@@ -173,13 +188,15 @@ private val MORE_SHIPS = SHIPS.take(5) + Ship(0.84, -0.02, -60) + SHIPS.subList(
 private val MIDDLE = Vector(94.0, 81.0)
 private val LARGE_MIDDLE = Vector(94.0, 105.0)
 
-/** By how many hexes the widest row of its island has. */
-private val FRAMES = mapOf(5 to IslandFrame(PrintedBoard.CATAN, MIDDLE, SHIPS), 6 to IslandFrame(PrintedBoard.CATAN_LARGE, LARGE_MIDDLE, MORE_SHIPS)) + (7..11).associateWith { tall -> SeaFrame(PrintedBoard.valueOf("SEA_$tall"), tall) }
+/** The first game's, with what lies around each, by how many hexes the widest row of its island has. */
+private fun ashore(small: PrintedBoard, large: PrintedBoard, places: (PrintedBoard) -> Places): Map<Int, Frame> =
+    mapOf(5 to IslandFrame(small, MIDDLE, SHIPS, places(small)), 6 to IslandFrame(large, LARGE_MIDDLE, MORE_SHIPS, places(large)))
 
-private val KNIGHTLY = mapOf(
-    5 to IslandFrame(PrintedBoard.KNIGHTS, MIDDLE, SHIPS, UnderKnights(PrintedBoard.KNIGHTS)),
-    6 to IslandFrame(PrintedBoard.KNIGHTS_LARGE, LARGE_MIDDLE, MORE_SHIPS, UnderKnights(PrintedBoard.KNIGHTS_LARGE)),
-)
+private val FRAMES = ashore(PrintedBoard.CATAN, PrintedBoard.CATAN_LARGE) { Under(it) } + (7..11).associateWith { tall -> SeaFrame(PrintedBoard.valueOf("SEA_$tall"), tall) }
+
+private val TALL = ashore(PrintedBoard.CATAN_TALL, PrintedBoard.CATAN_LARGE_TALL) { Under(it, between = true) }
+
+private val KNIGHTLY = ashore(PrintedBoard.KNIGHTS, PrintedBoard.KNIGHTS_LARGE, ::UnderKnights)
 
 /** How many rows the cards of wonders have over the maps that have any. */
 internal val CARD_ROWS = mapOf(9 to 72, 11 to 58)

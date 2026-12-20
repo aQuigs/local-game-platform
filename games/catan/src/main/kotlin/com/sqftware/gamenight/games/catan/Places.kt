@@ -7,7 +7,10 @@ import com.sqftware.gamenight.table.bare
 import kotlin.math.roundToInt
 
 internal const val CARD_WIDE = 20
-private const val CARD_TALL = 28
+internal const val CARD_TALL = 28
+
+/** The rows that one of cards takes. */
+private const val ROW = CARD_TALL + 2
 
 /** Where all that is not on the map lies on the bare table around it. */
 internal interface Places {
@@ -36,6 +39,9 @@ internal interface Places {
     val markers: List<PilePlace.Cell> get() = emptyList()
     val decks: List<PilePlace.Cell> get() = emptyList()
     val voyage: List<PilePlace.Cell> get() = emptyList()
+
+    /** The robber while it waits to come in. */
+    val robber: PilePlace.Cell get() = specials.last().run { bare(column + columns - TOKEN, row + rows + 2, TOKEN, TOKEN) }
 }
 
 private fun card(column: Int, row: Int) = bare(column, row, CARD_WIDE, CARD_TALL)
@@ -57,9 +63,9 @@ internal class CardRow(board: PrintedBoard, over: Int, private val count: Int) {
     }
 }
 
-/** Under a map that takes all the width of a phone: a row for the bank, and one for the viewing seat, whose pieces and stone are so large, over them in the corners. */
-internal class Under(board: PrintedBoard, pieces: Pair<Int, Int>, stone: Pair<Int, Int>) : Places {
-    private val row = board.rows - 2 * (CARD_TALL + 2)
+/** Under a map that takes all the width of a phone: a row for the bank, and one for the viewing seat, with one [between] them where its scenario has any use for that, whose pieces and stone are so large, over them in the corners. */
+internal class Under(board: PrintedBoard, pieces: Pair<Int, Int> = 20 to 40, stone: Pair<Int, Int> = 26 to 43, between: Boolean = false) : Places {
+    private val row = board.rows - (if (between) 3 else 2) * ROW
     private val own = board.rows - CARD_TALL - 2
 
     override val bank = List(6) { card(4 + 22 * it, row) }
@@ -93,6 +99,18 @@ internal class Beside(board: PrintedBoard, over: Int) : Places {
     override val dice = bare(right, own - 13, 20, 10)
     override val held = bare(1, own, 50, CARD_TALL)
     override val played = bare(board.columns - 51, own, 50, CARD_TALL)
+}
+
+/** Where the fish of the viewing seat, those of nobody, face down and spent, and what they are good for lie in the row between those under a map, and its boot over that. */
+internal class FishRow(board: PrintedBoard) {
+    private val row = board.rows - 2 * ROW
+    private val wide = board.columns / 8
+    private val left = board.columns - 5 * wide - 1
+
+    val fish = bare(2, row, left - 18, CARD_TALL)
+    val pool = List(2) { bare(left - 15, row + 14 * it, 14, 14) }
+    val favors = List(5) { bare(left + wide * it, row, wide - 1, CARD_TALL) }
+    val boot = bare(2, 32, 16, 16)
 }
 
 /** Under a map likewise, for Cities & Knights: a row for the bank, one for the improvements, and one for the viewing seat, with the barbarians' way in the corner to the upper left. */

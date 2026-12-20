@@ -91,7 +91,7 @@ abstract class Settling : Game<CatanState> {
             isOver -> null
             phase is Phase.Opening && phase.rolling.isEmpty() -> openingDecided(phase)
             phase is Phase.Unfolding -> own.unfolded(this)
-            phase is Phase.Discarding && phase.owed.isEmpty() -> copy(setOut = setOut.map { emptyList() }, phase = Phase.Playing).let { if (phase.toRob) it.robbing() else it }
+            phase is Phase.Discarding && phase.owed.isEmpty() -> copy(setOut = setOut.map { emptyList() }, phase = Phase.Playing).let { if (phase.toRob) own.robbing(it) else it }
             else -> null
         }
     }
