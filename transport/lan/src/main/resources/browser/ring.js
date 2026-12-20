@@ -1,7 +1,10 @@
 import { h } from './dom.js';
 import { FLICK_END, coalesced, flicked, follow } from './drag.js';
-import { camera, length, live, minus, mix, plus, shadow, times } from './live.js';
+import { RING_LOOKS } from './glass.js';
+import { camera, clamp, length, live, minus, mix, plus, shadow, times } from './live.js';
+import { marblesDrawn } from './marbles.js';
 import { ALONG, FASTEST, SLOWEST, isSame, toward } from './offer.js';
+import { spinBetween, spunBetween } from './spin.js';
 
 // All as in the app's RingBoard.kt, which says why, in meters east and north of the middle of the ring, and up
 
@@ -18,8 +21,6 @@ const EDGE = .06;
 const NEAR = .05;
 const LEAST = 6;
 const MOST = 3;
-const TURNS = 6;
-const SHOOTERS = 6;
 
 const BORDER = .038;
 const WIDE = .089;
@@ -58,12 +59,16 @@ function nearest(marbles, at) {
 // How far up and back the camera has pulled to keep what a shot set rolling in sight, held until the shot is seen, as the app's `Pulled`
 let pulled = 0;
 
+// Which way the last shot from here was aimed, whatever way it went
+let aimed;
+
 /** Where a camera looks while nobody here aims, as the app's `Ring.look`. */
 function lookOf({ marbles, shooting }, seat) {
     const lens = shooting === undefined ? LAGGING : AIMING;
-    const shot = marbles.find((marble) => marble.shot && marble.seat === seat)?.shot ?? marbles.find((marble) => marble.shot)?.shot;
+    const own = marbles.find((marble) => marble.shot && marble.seat === seat)?.shot;
+    const shot = own ?? marbles.find((marble) => marble.shot)?.shot;
     const shooter = marbles.find((marble) => marble.seat !== undefined && marble.seat === (shooting ?? seat)) ?? marbles.find((marble) => shooting === undefined && marble.seat !== undefined);
-    const along = shot && { at: atOf(shot), toward: shot.toward * Math.PI / 1800, lens };
+    const along = shot && { at: atOf(shot), toward: (own && aimed) ?? shot.toward * Math.PI / 1800, lens };
     const rolling = marbles.filter(({ isRolling }) => isRolling).map(atOf);
 
     if (along && shooting === undefined) return framing(along, marbles.filter((marble) => marble.shot).flatMap((marble) => [atOf(marble), [atOf(marble)[0], RING]]));
@@ -102,9 +107,17 @@ function courtCamera({ at, toward, lens: { back, up, ahead, fov } }) {
 
     return {
         ...seen,
-        shows: (point) => {
+        shows: (point, clear = EDGE) => {
             const [across, down] = see(point);
-            return depth(point) > NEAR && across >= ACROSS * EDGE && across <= ACROSS * (1 - EDGE) && down >= HIGH * EDGE && down <= HIGH * (1 - EDGE);
+            return depth(point) > NEAR && across >= ACROSS * clear && across <= ACROSS * (1 - clear) && down >= HIGH * clear && down <= HIGH * (1 - clear);
+        },
+
+        /** Which way over the court a pointer goes that is seen to go `[x, y]` from `at`, as the app's `along`. */
+        along([x, y], at) {
+            const from = see(at);
+            const [[eastX, eastY], [northX, northY]] = [[.001, 0, 0], [0, .001, 0]].map((way) => minus(see(plus(at, way)), from));
+            const over = eastX * northY - eastY * northX;
+            return Math.atan2((x * northY - y * northX) / over, (eastX * y - eastY * x) / over);
         },
 
         /** Of a flat shape, what is in front of the camera, as it is seen. */
@@ -133,13 +146,14 @@ const between = (from, to, by) => ({
     lens: Object.fromEntries(Object.keys(to.lens).map((key) => [key, from.lens[key] + (to.lens[key] - from.lens[key]) * by])),
 });
 
-const { glide, gliding, picture, redraw } = live('.ring-board canvas', draw, (from, to, by) => {
+const { glide, gliding, redraw } = live('.ring-board canvas', draw, (from, to, by) => {
     // One picked up or put down is there at once
     if (!isSame(from.marbles.map(({ seat }) => seat), to.marbles.map(({ seat }) => seat))) return to;
 
     return { ...to, marbles: to.marbles.map((marble, at) => {
-        const [x, y] = mix([from.marbles[at].x, from.marbles[at].y], [marble.x, marble.y], by);
-        return { ...marble, x, y };
+        const was = from.marbles[at];
+        const [x, y] = mix([was.x, was.y], [marble.x, marble.y], by);
+        return { ...marble, x, y, turned: spunBetween(was, marble, by), spin: spinBetween(was, marble, by) };
     }) };
 });
 
@@ -163,7 +177,7 @@ const flat = (x, y) => [x, y, 0];
 const RIM = [...Array(180).keys()].map((at) => flat(...times(way(at * 2 * Math.PI / 180), RING)));
 
 function draw(pen, ring) {
-    const { see, depth, scale, faces, outline, flatness } = courtCamera(swing.now());
+    const { see, depth, scale, shows, faces, outline, flatness, straightOn } = courtCamera(swing.now());
 
     const fill = (points, ink) => {
         const path = outline(points);
@@ -185,16 +199,6 @@ function draw(pen, ring) {
 
     // As the app's LEAST, in pixels of the page
     const least = LEAST * ACROSS / (pen.canvas.clientWidth || ACROSS);
-    const marble = ({ at, radius, look }) => {
-        const size = radius * 2 * scale(at) * Math.min(Math.max(least / (scale(at) * TARGET * 2), 1), MOST);
-        const [x, y] = see(at);
-        const [groundX, groundY] = see([at[0], at[1], 0]);
-        shadow(pen, [groundX + size * .3, groundY], size * 1.24, flatness(at), SHADE);
-
-        const sheet = picture('ringmarbles');
-        if (sheet) pen.drawImage(sheet, look * sheet.height, 0, sheet.height, sheet.height, x - size / 2, y - size / 2, size, size);
-    };
-
     pen.fillStyle = SAND;
     pen.fillRect(0, 0, ACROSS, HIGH);
     fill([flat(-COURT, -COURT), flat(COURT, -COURT), flat(COURT, COURT), flat(-COURT, COURT)], PAINT);
@@ -203,17 +207,29 @@ function draw(pen, ring) {
 
     const sides = [[0, 1, 0], [1, 0, 0], [0, -1, 0], [-1, 0, 0]];
     const isNear = (out) => faces(times(out, COURT), out);
+    const isAimed = (each) => aim && each.seat === seat;
     const placed = [
-        ...ring.marbles.filter((each) => !aim || each.seat !== seat).map((each) => [atOf(each), each.seat, each.number]),
-        ...(aim ? [[aim.at, seat]] : []),
+        ...ring.marbles.filter((each) => !isAimed(each)).map((each) => [atOf(each), each]),
+        ...(aim ? [[aim.at, ring.marbles.find(isAimed) ?? { seat }]] : []),
     ];
-    const lying = placed.map(([at, owner, number = 0]) => {
-        const radius = owner === undefined ? TARGET : SHOOTER;
-        return { at: [...at, radius], radius, look: owner === undefined ? number % TURNS : TURNS + owner % SHOOTERS };
-    });
+    // Each in the picture as large as it is drawn, from the farthest to the nearest
+    const lying = placed.map(([place, spun]) => {
+        const isShooter = spun.seat !== undefined;
+        const size = isShooter ? SHOOTER : TARGET;
+        const at = [...place, size];
+
+        return { at, spun, seen: straightOn(at), look: RING_LOOKS[isShooter ? 1 + spun.seat % (RING_LOOKS.length - 1) : 0], radius: size * scale(at) * clamp(least / (scale(at) * TARGET * 2), 1, MOST) };
+    }).filter(({ at }) => shows(at, -EDGE)).sort((a, b) => depth(b.at) - depth(a.at));
+    const putMarble = marblesDrawn(lying, redraw);
+    const marble = (each) => {
+        const { at, radius } = each;
+        const [groundX, groundY] = see([at[0], at[1], 0]);
+        shadow(pen, [groundX + radius * .6, groundY], radius * 2.48, flatness(at), SHADE);
+        putMarble(pen, each, see(at));
+    };
 
     sides.filter((out) => !isNear(out)).forEach(border);
-    lying.sort((a, b) => depth(b.at) - depth(a.at)).forEach(marble);
+    lying.forEach(marble);
     sides.filter(isNear).forEach(border);
 }
 
@@ -282,9 +298,11 @@ addEventListener('pointerdown', (down) => {
         if (up.type !== 'pointerup' || !going || -going[1] < Math.abs(going[0]) || !shoot || !onshoot) return;
 
         trail.push(point(up));
-        const fast = Math.round(-flicked(trail)[1]);
-        if (fast < SLOWEST) return;
+        const flick = flicked(trail);
+        if (-flick[1] < SLOWEST) return;
 
-        onshoot({ ...shoot, toward: toward(aim.toward), fast: Math.min(fast, FASTEST), ...(aim.from !== undefined && { from: Math.round(aim.from) % ALONG }) });
+        aimed = aim.toward;
+        // As seen once it has swung around to the aim, so that straight up is always along that
+        onshoot({ ...shoot, toward: toward(courtCamera(lookNow(court)).along(flick, [...aim.at, 0])), fast: Math.min(Math.round(Math.hypot(...flick)), FASTEST), ...(aim.from !== undefined && { from: Math.round(aim.from) % ALONG }) });
     });
 });

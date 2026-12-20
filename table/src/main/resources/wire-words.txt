@@ -418,3 +418,5 @@
 151 hoops balls:list<HoopsBall> hits:HoopsHits= isRolling:Boolean= snaps:list<Int>=
 151 pull far:Int= pile:PileId turn:Int=
 151 type HoopsBall HoopsHits hoops pull
+152 Ball spin:list<Int>= turned:list<Int>=
+152 RingMarble spin:list<Int>= turned:list<Int>=

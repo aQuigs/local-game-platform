@@ -16,12 +16,21 @@ import kotlinx.serialization.Serializable
 data class Tube(val marbles: List<Ball>, val sides: List<Seat?>, val dye: Dye, val hits: List<Int> = emptyList()) : Piece {
     /** In hundredths of a marble's radius: to the right of the tube's middle and away from it, as seen from the first side, and up from where its holes start. */
     @Serializable
-    data class Ball(val x: Int, val y: Int, val z: Int)
+    data class Ball(val x: Int, val y: Int, val z: Int, override val turned: List<Int> = Spun.MADE, override val spin: List<Int> = Spun.STILL) : Spun
 
     companion object {
         /** How high one is at least that has yet to go in, and one on the floor of a tray, in a marble's radii. */
         const val TOP = 24
         const val FLOOR = -10.8
+
+        /** The cat's eyes that go in it, of which each marble has one by its place in the list. */
+        val LOOKS = listOf(
+            MarbleLook(0x95CA9C, 0x4AA356, 0x249133, isClear = true),
+            MarbleLook(0xC3D798, 0xEFD146, 0xEEC920, isClear = true),
+            MarbleLook(0xC3B997, 0xEF6844, 0xEE491D, isClear = true),
+            MarbleLook(0x94B7BD, 0x4662CB, 0x2042C2, isClear = true),
+            MarbleLook(0xA3D2C6, 0x7BC1E9, 0x61B6E6, isClear = true),
+        )
     }
 }
 

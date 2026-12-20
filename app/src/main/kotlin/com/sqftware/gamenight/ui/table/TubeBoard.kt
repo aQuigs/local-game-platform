@@ -38,6 +38,8 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Stick
 import com.sqftware.gamenight.table.Tube
+import com.sqftware.gamenight.table.spinBetween
+import com.sqftware.gamenight.table.spunBetween
 import com.sqftware.gamenight.ui.pieces.PictureSheet
 import com.sqftware.gamenight.ui.pieces.put
 import kotlin.math.PI
@@ -73,7 +75,6 @@ internal fun turn(by: Float, wide: Int) = by / (wide / Picture.width) / Stick.RA
 
 private val logo = PictureSheet(R.drawable.kerplunk)
 private val bases = PictureSheet(R.drawable.tubebase, columns = 2, rows = 2)
-private val balls = PictureSheet(R.drawable.catseyes, columns = 5, rows = 4)
 private val tubes = mapOf(Dye.YELLOW to R.drawable.tubeyellow, Dye.BLUE to R.drawable.tubeblue, Dye.PURPLE to R.drawable.tubepurple).mapValues { PictureSheet(it.value, columns = 2) }
 
 /** The trays' near rim, apart from their base, for a marble against it to be seen through it. */
@@ -142,9 +143,9 @@ private fun Standing(table: PileView, newest: State<Snapshot?>?, seat: Seat?, to
     val parts by remember(sticks, facing) {
         derivedStateOf { outs().let { outs -> sticks.flatMapIndexed { place, stick -> stick.parts(place, facing + turned, outs[stick.from] ?: 0f) } }.sortedBy { it.middle.nearness } }
     }
-    val marbles = gliding(tube.marbles.map { (x, y, z) -> Aloft(x / 100f, y / 100f, z / 100f) }) { from, to, by ->
+    val marbles = gliding(tube.marbles) { from, to, by ->
         // One that goes back up is there at once
-        from.zip(to) { was, now -> if (now.z > was.z + 10) now else between(was, now, by) }
+        from.zip(to) { was, now -> if (now.z > was.z + 1_000) now else between(was, now, by) }
     }
 
     val onTap by rememberUpdatedState { at: Offset, reach: Float ->
@@ -154,7 +155,8 @@ private fun Standing(table: PileView, newest: State<Snapshot?>?, seat: Seat?, to
     }
 
     val resources = LocalResources.current
-    val pictures = listOf(logo, bases, rim, balls, tubes.of(tube.dye)).associateWith { it.read(resources) }
+    val pictures = listOf(logo, bases, rim, tubes.of(tube.dye)).associateWith { it.read(resources) }
+    val glass = remember { MarblePicture() }
 
     Box(
         modifier
@@ -171,44 +173,55 @@ private fun Standing(table: PileView, newest: State<Snapshot?>?, seat: Seat?, to
             .graphicsLayer {}
             .drawBehind {
                 inPicture(Picture) {
-                    Drawing(this, pictures).draw(tube.dye, front, turned, marbles(), parts) { touch?.offer?.isPicked(pile.id, it + 1) == true }
+                    Drawing(this, pictures, glass, size.width / Picture.width).draw(tube.dye, front, turned, marbles(), parts) { touch?.offer?.isPicked(pile.id, it + 1) == true }
                 }
             },
     )
 }
 
-private class Drawing(private val scope: DrawScope, private val pictures: Map<PictureSheet, ImageBitmap>) {
+private val Tube.Ball.at get() = Aloft(x / 100f, y / 100f, z / 100f)
+
+private fun between(from: Tube.Ball, to: Tube.Ball, by: Float) =
+    Tube.Ball(lerp(from.x, to.x, by), lerp(from.y, to.y, by), lerp(from.z, to.z, by), spunBetween(from, to, by), spinBetween(from, to, by))
+
+/** The marble of that [place] among them, as its host has [spun] it, turned with the tube by [angle]. */
+private class DrawnMarble(val place: Int, val spun: Tube.Ball, val angle: Float) {
+    val at = spun.at.turned(angle)
+}
+
+/** Draws in a marble's radii, each so many [pixels]. */
+private class Drawing(private val scope: DrawScope, private val pictures: Map<PictureSheet, ImageBitmap>, private val glass: MarblePicture, private val pixels: Float) {
     private val path = Path()
 
     /** From the back to the front: what is seen through the tube, the tube, and what is before it, the trays' near rim last, with the [parts] of the sticks from the back to the front too. */
-    fun draw(dye: Dye, front: Int, turned: Float, marbles: List<Aloft>, parts: List<Part>, isPicked: (Int) -> Boolean) {
+    fun draw(dye: Dye, front: Int, turned: Float, marbles: List<Tube.Ball>, parts: List<Part>, isPicked: (Int) -> Boolean) {
         val facing = (front * PI / 2).toFloat()
-        val (trays, loose) = marbles.withIndex().filter { it.value.z < Tube.TOP }.partition { (_, at) -> hypot(at.x, at.y) > Stick.RADIUS }
-        val (behind, before) = trays.map { (index, at) -> index to at.turned(facing) }.sortedBy { it.second.nearness }.partition { it.second.y > 0 }
+        val (trays, loose) = marbles.withIndex().filter { it.value.at.z < Tube.TOP }.partition { (_, marble) -> hypot(marble.at.x, marble.at.y) > Stick.RADIUS }
+        val (behind, before) = trays.map { (place, marble) -> DrawnMarble(place, marble, facing) }.sortedBy { it.at.nearness }.partition { it.at.y > 0 }
         val (outside, among) = parts.partition { it.isOutside }
         // Each turns less the lower it has fallen, for it to come out at the tray
-        val inside = among.map { it.middle.nearness to { rod(it, isPicked(it.place)) } } + loose.map { (index, at) ->
-            at.turned(facing + turned * (1 - at.z / Tube.FLOOR.toFloat()).coerceIn(0f, 1f)).let { it.nearness to { ball(index, it) } }
+        val inside = among.map { it.middle.nearness to { rod(it, isPicked(it.place)) } } + loose.map { (place, marble) ->
+            DrawnMarble(place, marble, facing + turned * (1 - marble.at.z / Tube.FLOOR.toFloat()).coerceIn(0f, 1f)).let { it.at.nearness to { ball(it) } }
         }
 
         put(logo, LogoAt)
         put(bases, BaseAt, front % 2, front / 2)
-        behind.forEach { (index, at) -> ball(index, at) }
+        behind.forEach(::ball)
         outside.filter { it.middle.y > 0 }.forEach { rod(it, isPicked(it.place)) }
         put(tubes.of(dye), TubeAt)
         holes(facing + turned, isBehind = true)
         inside.sortedBy { it.first }.forEach { (_, draw) -> draw() }
         put(tubes.of(dye), TubeAt, column = 1)
         holes(facing + turned, isBehind = false)
-        before.forEach { (index, at) -> ball(index, at) }
+        before.forEach(::ball)
         put(rim, BaseAt)
         outside.filter { it.middle.y <= 0 }.forEach { rod(it, isPicked(it.place)) }
     }
 
     private fun put(sheet: PictureSheet, at: Rect, column: Int = 0, row: Int = 0) = scope.put(sheet, pictures.getValue(sheet), at, column, row)
 
-    // Each looks its own way, whatever its color
-    private fun ball(index: Int, at: Aloft) = (index * 7 % 20).let { put(balls, Rect(at.seen, 1f), it % 5, it / 5) }
+    private fun ball(marble: DrawnMarble) =
+        glass.draw(scope, Tube.LOOKS[marble.place % Tube.LOOKS.size], marble.spun, marble.at.seen, radius = 1f, pixels) { Pitch.straightOn(it.turned(marble.angle)) }
 
     private fun holes(turned: Float, isBehind: Boolean) {
         val high = 0.54f * Pitch.cos

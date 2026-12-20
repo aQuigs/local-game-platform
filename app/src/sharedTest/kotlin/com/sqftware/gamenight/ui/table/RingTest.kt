@@ -1,5 +1,9 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -34,7 +38,15 @@ class RingTest {
     private val played = mutableListOf<Pair<Seat, Move.Shoot>>()
     private val rack = listOf(Ring.Marble(0, 0)) + listOf(1 to 1, 1 to -1, -1 to -1, -1 to 1).flatMap { (x, y) -> (1..3).map { Ring.Marble(x * it * 539, y * it * 539) } }
 
-    private fun show(ring: Ring, offered: Move.Shoot?) = compose.show {
+    private var ring by mutableStateOf(Ring(rack))
+
+    private fun show(first: Ring, offered: Move.Shoot?) {
+        ring = first
+        compose.show { Shown(offered) }
+    }
+
+    @Composable
+    private fun Shown(offered: Move.Shoot?) {
         val view = TableView(listOf(PileView(id, "13 marbles in the ring", PileLayout.STACK, listOf(ring), kind = PieceKind.RING)), holdsTaps = false)
         val seats = listOf(ann to "Ann", bob to "Bob").map { (seat, name) -> SeatUi(seat, name, toAct = seat == ring.shooting, here = seat == ann) }
 
@@ -61,12 +73,44 @@ class RingTest {
     @Test
     fun aFlickUpFromTheShooterShootsItFromTheSouthOfTheLineAtTheMiddleAsFastAsTheFingerWentUp() {
         show(Ring(rack, ann), Move.Shoot(id, from = 0))
-        swipe(right = 60f, down = -300f)
+        swipe(right = 0f, down = -300f)
 
         val move = shot()
         assertEquals(500, move.from)
         assertEquals(0, move.toward)
         assertEquals("$move", 3_000f, move.fast.toFloat(), 400f)
+    }
+
+    @Test
+    fun aCrookedFlickVeersOffTheAimAsFarAsTheFingerIsSeenToGoOverTheCourt() {
+        show(Ring(rack, ann), Move.Shoot(id, from = 0))
+        swipe(right = 60f, down = -300f)
+
+        // One in five to the right, on a court seen from 20 degrees over it, so three times as deep as it looks
+        assertEquals("${shot()}", 39f, shot().toward.toFloat(), 3f)
+        assertEquals("${shot()}", 3_060f, shot().fast.toFloat(), 400f)
+    }
+
+    @Test
+    fun aFlickToTheLeftVeersLeftOfAnAimThatWasTurned() {
+        show(Ring(rack + Ring.Marble(0, -6_000, ann), ann), Move.Shoot(id))
+        swipe(right = -300f, down = 0f, fromShooter = false)
+        swipe(right = 0f, down = -300f)
+        swipe(right = -60f, down = -300f)
+
+        val (straight, crooked) = played.map { it.second.toward }
+        assertEquals("$played", straight - 39f, crooked.toFloat(), 3f)
+    }
+
+    @Test
+    fun aFlickWhileTheCourtStillSwingsAroundToTheNextAimGoesAlongThatAim() {
+        show(Ring(listOf(Ring.Marble(0, 0), Ring.Marble(0, -6_000, ann)), ann), Move.Shoot(id))
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { ring = Ring(listOf(Ring.Marble(0, 0), Ring.Marble(-6_000, 0, ann)), ann) }
+        compose.mainClock.advanceTimeBy(100)
+        swipe(right = 0f, down = -300f)
+
+        assertEquals("east", 900f, shot().toward.toFloat(), 1f)
     }
 
     @Test

@@ -64,6 +64,16 @@ class KerPlunkTest : GameContract<KerPlunkState>(KerPlunk) {
     }
 
     @Test
+    fun aMarbleIsTurnedByWhatItFallsAgainstAndLiesStillOnceItRests() {
+        val start = tube(rails, Vector3(0.3, 0.0, 8.0)).copy(isMoving = true)
+        val fallen = generateSequence(start) { KerPlunk.onward(it) }.map { it.marbles.single() }.toList()
+
+        assertTrue("$fallen", fallen.any { it.spins.length > 1 })
+        assertTrue("$fallen", fallen.last().turned != start.marbles.single().turned)
+        assertEquals(Vector3.NONE, fallen.last().spins)
+    }
+
+    @Test
     fun aMarbleIsHeardWhereItHitsSomethingAndNotWhereItLies() {
         val landing = generateSequence(tube(rails, Vector3(0.0, 0.0, 8.0)).copy(isMoving = true)) { KerPlunk.onward(it) }.map { it.hits }.toList()
 

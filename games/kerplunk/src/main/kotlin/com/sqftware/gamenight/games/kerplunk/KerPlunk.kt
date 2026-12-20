@@ -13,12 +13,14 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Quaternion
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Stick
+import com.sqftware.gamenight.table.Spun
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tube
 import com.sqftware.gamenight.table.Vector3
@@ -31,6 +33,7 @@ import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.quarter
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.toldAsSpin
 import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
@@ -47,14 +50,14 @@ internal const val PATIENCE = 200
 /** How many marbles in one turn have everyone shout. */
 private const val PLUNK = 5
 
-/** Where a marble is, in its radii to the right, away and up from where the holes of the tube start, and how far it falls in a second. It goes in at the top after its [wait], in ticks, and is out of play in a [tray]. */
-data class Marble(val at: Vector3, val speed: Vector3 = Vector3.NONE, val wait: Int = 0, val tray: Seat? = null) {
+/** Where a marble is, in its radii to the right, away and up from where the holes of the tube start, how far it falls in a second, how it [spins] and how it is [turned]. It goes in at the top after its [wait], in ticks, and is out of play in a [tray]. */
+data class Marble(val at: Vector3, val speed: Vector3 = Vector3.NONE, val wait: Int = 0, val tray: Seat? = null, val spins: Vector3 = Vector3.NONE, val turned: Quaternion = Quaternion.NONE) {
     internal val isLoose get() = wait == 0 && tray == null
 
     companion object {
         private val ready = Vector3(0.0, 0.0, 40.0)
 
-        internal fun waiting(ticks: Int) = Marble(ready, wait = ticks)
+        internal fun waiting(ticks: Int) = Marble(ready, wait = ticks, turned = Quaternion.strewn(ticks))
 
         internal fun poured(random: Random) = Marble(Vector3(random.nextDouble(-0.8, 0.8), random.nextDouble(-0.8, 0.8), 20.0), Vector3(0.0, 0.0, -35.0))
     }
@@ -95,7 +98,7 @@ object KerPlunk : Game<KerPlunkState> {
     override val category = GameCategory.MARBLES
     override val inPlay = MidGame(20, deal = 1)
     override val hasHands = false
-    override val wire = 96
+    override val wire = 152
 
     internal val tube = PileId("tube")
     internal val aside = PileId("pulled")
@@ -128,7 +131,7 @@ object KerPlunk : Game<KerPlunkState> {
 
     override fun onward(state: KerPlunkState) = if (state.isMoving) state.ticked() else null
 
-    override fun pause(state: KerPlunkState) = 66.milliseconds
+    override fun pause(state: KerPlunkState) = Spun.TICK.milliseconds
 
     private fun KerPlunkState.ticked(): KerPlunkState {
         val random = Random(seed + ticks)
@@ -136,7 +139,7 @@ object KerPlunk : Game<KerPlunkState> {
         if (isFilling && ticks >= PATIENCE) return filled(random)
 
         val left = sticks.filter { it.out < OUT }.map { if (it.out > 0) it.copy(out = it.out + DRAWN) else it }
-        val waited = marbles.map { if (it.wait == 1) Marble.poured(random) else it.copy(wait = maxOf(it.wait - 1, 0)) }
+        val waited = marbles.map { if (it.wait == 1) Marble.poured(random).copy(turned = it.turned) else it.copy(wait = maxOf(it.wait - 1, 0)) }
         val fall = waited.fallen(left)
         val next = copy(sticks = left, marbles = fall.marbles, ticks = ticks + 1, hits = fall.hits, said = said ?: Notice("In go the marbles")).landed()
         val isStill = next.marbles == marbles && left.none { it.out > 0 }
@@ -151,7 +154,7 @@ object KerPlunk : Game<KerPlunkState> {
             when {
                 !marble.isLoose || marble.at.z > Tube.FLOOR -> marble
                 isFilling -> Marble.waiting(++lying)
-                else -> Marble(spot(side(turn), lying++), tray = turn)
+                else -> Marble(spot(side(turn), lying++), tray = turn, turned = marble.turned)
             }
         }
         val dropped = lying - had
@@ -192,7 +195,7 @@ object KerPlunk : Game<KerPlunkState> {
     override fun showsAtOnce(move: Move, view: TableView) = false
 
     override fun view(state: KerPlunkState, seat: Seat): TableView {
-        val marbles = state.marbles.map { (at) -> Tube.Ball(hundredths(at.x), hundredths(at.y), hundredths(at.z)) }
+        val marbles = state.marbles.map { Tube.Ball(hundredths(it.at.x), hundredths(it.at.y), hundredths(it.at.z), it.turned.told, it.spins.toldAsSpin) }
         val sides = List(4) { side -> state.seats.firstOrNull { state.side(it) == side } }
 
         return TableView(

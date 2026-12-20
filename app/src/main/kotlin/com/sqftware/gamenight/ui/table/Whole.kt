@@ -43,10 +43,11 @@ import com.sqftware.gamenight.table.Gallows
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Quaternion
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.Spun
 import kotlin.math.PI
-import kotlin.math.acos
 import kotlin.math.atan
 import kotlin.math.cos
 import kotlin.math.sin
@@ -65,7 +66,7 @@ internal val PieceKind.isLive: Boolean get() = this in Live
 private val Live = setOf(PieceKind.POND, PieceKind.TUBE, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MAT, PieceKind.LENSES, PieceKind.MONKEYS, PieceKind.HOOPS)
 
 /** How long what is in one takes to get to where it is now, which is as long as until it is somewhere else. */
-internal const val GLIDE_MILLIS = 66
+internal const val GLIDE_MILLIS = Spun.TICK
 
 /** This pile as the [newest] snapshot has it. */
 internal fun PileView.latest(newest: State<Snapshot?>?): PileView = newest?.value?.view?.piles?.firstOrNull { it.id == id } ?: this
@@ -88,18 +89,8 @@ internal data class Aloft(val x: Float, val y: Float, val z: Float) {
 
 internal fun between(from: Aloft, to: Aloft, by: Float) = Aloft(lerp(from.x, to.x, by), lerp(from.y, to.y, by), lerp(from.z, to.z, by))
 
-/** How something is turned, as a unit quaternion, or a turn of it. */
+/** How something is turned, as a [Quaternion], for drawing it. */
 internal data class Turn(val i: Float, val j: Float, val k: Float, val w: Float) {
-    /** This turn after [first]. */
-    operator fun times(first: Turn) = Turn(
-        w * first.i + i * first.w + j * first.k - k * first.j,
-        w * first.j - i * first.k + j * first.w + k * first.i,
-        w * first.k + i * first.j - j * first.i + k * first.w,
-        w * first.w - i * first.i - j * first.j - k * first.k,
-    )
-
-    val inverse: Turn get() = Turn(-i, -j, -k, w)
-
     /** Where a point is once it is turned so. */
     fun of(at: Aloft): Aloft = Aloft(i, j, k).let { axis -> at + (axis cross ((axis cross at) + at * w)) * 2f }
 
@@ -112,28 +103,12 @@ internal data class Turn(val i: Float, val j: Float, val k: Float, val w: Float)
 
         return mixed.run { Turn(i / long, j / long, k / long, w / long) }
     }
-
-    /** So much [by] of this turn, the short way round. */
-    fun part(by: Float): Turn {
-        val sign = if (w < 0) -1f else 1f
-        val long = sqrt(i * i + j * j + k * k)
-        if (long < 1e-6f) return Turn(0f, 0f, 0f, 1f)
-
-        val half = acos((w * sign).coerceAtMost(1f)) * by
-        val scale = sign * sin(half) / long
-        return Turn(i * scale, j * scale, k * scale, cos(half))
-    }
-
-    companion object {
-        /** So many radians about an axis that is one long. */
-        fun about(axis: Aloft, angle: Float): Turn = halfAbout(axis, angle / 2)
-
-        /** So many tenths of a degree about an axis that is one long. */
-        fun about(axis: Aloft, tenths: Int): Turn = halfAbout(axis, (tenths * PI / 3600).toFloat())
-
-        private fun halfAbout(axis: Aloft, half: Float) = (axis * sin(half)).run { Turn(x, y, z, cos(half)) }
-    }
 }
+
+internal val Quaternion.turn: Turn get() = Turn(x.toFloat(), y.toFloat(), z.toFloat(), w.toFloat())
+
+/** How its host says it is turned, or as it was made if that makes no sense. */
+internal val Spun.turn: Turn get() = (Quaternion.of(turned) ?: Quaternion.NONE).turn
 
 /** A board seen from so many [degrees] down from level: where a point of it is [seen], and how near it is, the nearest the most. */
 internal class Tilt(degrees: Int) {
@@ -143,6 +118,9 @@ internal class Tilt(degrees: Int) {
     fun seen(at: Aloft) = Offset(at.x, -at.z * cos - at.y * sin)
 
     fun nearness(at: Aloft) = at.z * sin - at.y * cos
+
+    /** How a [way] on it shows on what is seen: to the right, up and toward the eye. */
+    fun straightOn(way: Aloft) = seen(way).let { (x, down) -> Aloft(x, -down, nearness(way)) }
 
     /** Where a point [seen] lies on the level the board is measured up from, to the right and away. */
     fun onFloor(seen: Offset) = Offset(seen.x, -seen.y / sin)
@@ -175,16 +153,13 @@ internal class CourtCamera(private val eye: Aloft, target: Aloft, fov: Float, va
     /** Whether what faces [out] there is seen from its front. */
     fun faces(at: Aloft, out: Aloft) = (eye - at) dot out > 0
 
-    /**
-     * How what faces each way on something round with its middle [at] shows on a picture of it seen straight on: where from its middle, in its
-     * radii, and how squarely, 1 head on, 0 at its edge and less behind.
-     */
-    fun straightOn(at: Aloft): (Aloft) -> Pair<Offset, Float> {
+    /** How a way shows on a picture of something round with its middle [at], seen straight on: to the right, up and toward the eye, as [Tilt.straightOn] has it. */
+    fun straightOn(at: Aloft): (Aloft) -> Aloft {
         val toward = (eye - at).unit()
         val across = (Aloft(0f, 0f, 1f) cross toward).unit()
         val up = toward cross across
 
-        return { out -> Offset(out dot across, -(out dot up)) to (out dot toward) }
+        return { way -> Aloft(way dot across, way dot up, way dot toward) }
     }
 
     /** How flat the level floor is seen there: what a circle on it is squashed to from top to bottom. */

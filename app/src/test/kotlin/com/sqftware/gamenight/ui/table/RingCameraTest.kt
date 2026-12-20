@@ -2,6 +2,7 @@ package com.sqftware.gamenight.ui.table
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Ring
 import com.sqftware.gamenight.table.Seat
 import org.junit.Assert.assertEquals
@@ -32,5 +33,21 @@ class RingCameraTest {
         assertFalse(behind.camera(size).shows(far))
         assertTrue(rolling.camera(size).shows(far))
         assertEquals(rolling, ring(isRolling = false).look(ann, size, pulled))
+    }
+
+    @Test
+    fun aShotIsWatchedAlongTheWayItWasAimedByWhoeverMadeItAndAlongTheWayItWentByOthers() {
+        val veered = Ring(listOf(Ring.Marble(0, 0, ann, shot.copy(toward = 50))), ann)
+
+        assertEquals(0.02f, veered.look(ann, size, Pulled(), aimed = 0.02f).toward)
+        assertEquals(Move.Shoot.radians(50).toFloat(), veered.look(Seat(1), size, Pulled(), aimed = 0.02f).toward)
+    }
+
+    @Test
+    fun aMarbleBesideTheCameraOrBehindItIsNotInThePictureHoweverMuchOfItsEdgesCounts() {
+        val camera = Sight(Offset(0f, 1.2f), 0f, Aiming).camera(size)
+
+        for (y in listOf(-1.5f, -1.7f)) assertFalse("$y", camera.shows(Aloft(0.1f, y, 0f), clear = -0.06f))
+        assertTrue(camera.shows(Aloft(0f, 1.2f, 0f), clear = -0.06f))
     }
 }

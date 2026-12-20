@@ -1,7 +1,8 @@
 import { h } from './dom.js';
 import { follow } from './drag.js';
-import { camera, clamp, cross, GLIDE, live, minus, mix, plus, shadow, times } from './live.js';
+import { camera, clamp, cross, live, minus, mix, plus, shadow, times } from './live.js';
 import { ALL } from './offer.js';
+import { spunBetween, turnOf, turned } from './spin.js';
 
 // All as in the app's HoopsBoard.kt, which says why, in millimeters across from the middle, toward the far end and up from the table, as seen from the near end
 
@@ -20,7 +21,6 @@ const [BLADE_MIDDLE, RIM_MIDDLE] = [[360.5, 1030.5], [360, 507.5]];
 
 const [FULL_PRESS, BARELY] = [110, .08];
 const JUMP = 180;
-const SPINNING = .5;
 const [PUTS_FROM, PUTS_IN] = [100, 50];
 const [SHADE, FELT_SHADE, FADES] = [[32, 24, 16, .4], [32, 24, 16, .8], 300];
 const [SUN_X, SUN_Y] = [-260 / 900, -320 / 900];
@@ -31,7 +31,7 @@ const [COS, SIN] = [Math.cos, Math.sin].map((of) => [...Array(SEAM_STEPS + 1).ke
 // As in Hoops.kt
 const [HALF_WIDE, HALF_LONG, WALL, END_HIGH, COURT_HIGH, TRAY_LOW] = [85, 245, 8, 44, 46, 24];
 const [PEDESTAL_HALF, PEDESTAL_END, HINGE, PIVOT_HIGH, BLADE, BLADE_REST, PRESSED, CUP_IN, SWIVEL] = [42, 300, 278, 58, 92, 16, -6, 14, 15];
-const [CAGE_FROM, CAGE_LOW, CAGE_HIGH, RIM_Y, RIM_Z, RIM, RIM_TUBE, NET_FOOT, NET_DOWN, BALL, TURNED, SPIN] = [115, 253, 280, 55, 175, 30, 2, 21, 50, 19, 1000, 10];
+const [CAGE_FROM, CAGE_LOW, CAGE_HIGH, RIM_Y, RIM_Z, RIM, RIM_TUBE, NET_FOOT, NET_DOWN, BALL] = [115, 253, 280, 55, 175, 30, 2, 21, 50, 19];
 const REST = [[.516, .585, -.625], [-.160, .783, .601]];
 const floor = (along) => TRAY_LOW + (COURT_HIGH - TRAY_LOW) * (HALF_LONG - WALL - Math.abs(along)) / (HALF_LONG - WALL);
 const roof = (along) => CAGE_LOW + (CAGE_HIGH - CAGE_LOW) * (CAGE_FROM - Math.abs(along)) / CAGE_FROM;
@@ -83,54 +83,12 @@ let held;
 const seen = ([x, y, z]) => (end === 0 ? [x, y, z] : [-x, -y, z]);
 const seenFrom = ({ x, y, z }) => seen([x, y, z]);
 
-/** Which way a ball is turned, seen from this end: as it was molded, turned as its host says, or as molded if that makes no sense, as the app's `orientation`. */
-function orientationOf({ turned }) {
-    const told = turned?.length === 4 && turned.some((part) => part) ? turned : [TURNED, 0, 0, 0];
-    const [w, ...axis] = times(told, 1 / Math.hypot(...told));
-    const turn = (each) => {
-        const twice = cross(axis, each);
-        return seen(plus(plus(each, times(twice, 2 * w)), times(cross(axis, twice), 2)));
-    };
-    const [x, y] = REST.map(turn);
+/** Which way a ball is turned, seen from this end, as the app's `orientation`. */
+function orientationOf(ball) {
+    const [x, y] = REST.map((each) => seen(turned(turnOf(ball), each)));
     return [x, y, cross(x, y)];
 }
 
-/** So far `by` the shortest way from one way a ball is turned to the next, as its host turns it, at an even pace, as the app's `turnBetween`. */
-function turnBetween(from = [TURNED, 0, 0, 0], to = [TURNED, 0, 0, 0], by) {
-    const cos = from.reduce((sum, each, at) => sum + each * to[at], 0) / (TURNED * TURNED);
-    // A quaternion and its opposite turn alike, so the shorter way is to whichever is nearer
-    const toward = cos < 0 ? -1 : 1;
-    const angle = Math.acos(Math.min(Math.abs(cos), 1));
-    const [part, rest] = angle < .001 ? [1 - by, by] : [Math.sin((1 - by) * angle) / Math.sin(angle), Math.sin(by * angle) / Math.sin(angle)];
-    return from.map((each, at) => Math.round(each * part + to[at] * rest * toward));
-}
-
-// Quaternions as [w, x, y, z]: one turn after another, the opposite turn, and so much of a turn the short way round, as the app's `Turn`
-const after = ([w, x, y, z], [ow, ox, oy, oz]) => [w * ow - x * ox - y * oy - z * oz, w * ox + x * ow + y * oz - z * oy, w * oy + y * ow + z * ox - x * oz, w * oz + z * ow + x * oy - y * ox];
-const inverse = ([w, x, y, z]) => [w, -x, -y, -z];
-const about = (axis, angle) => [Math.cos(angle / 2), ...times(axis, Math.sin(angle / 2))];
-function part([w, ...axis], by) {
-    const [sign, long] = [w < 0 ? -1 : 1, Math.hypot(...axis)];
-    if (long < 1e-6) return [1, 0, 0, 0];
-
-    const half = Math.acos(Math.min(w * sign, 1)) * by;
-    return [Math.cos(half), ...times(axis, sign * Math.sin(half) / long)];
-}
-const turnOf = (told) => (told?.length === 4 && told.some((each) => each) ? times(told, 1 / Math.hypot(...told)) : undefined);
-
-/** So far `by` from one way a ball is turned to the next, spinning on as its host says it spun at the first, as the app's `spunBetween`. */
-function spunBetween(from = [TURNED, 0, 0, 0], to = [TURNED, 0, 0, 0], spin = [0, 0, 0], by) {
-    const [start, end] = [turnOf(from), turnOf(to)];
-    const fast = spin.length === 3 ? Math.hypot(...spin) / SPIN : 0;
-    if (!start || !end || !(fast >= SPINNING)) return turnBetween(from, to, by);
-
-    const axis = times(spin, 1 / (fast * SPIN));
-    const needed = after(end, inverse(start));
-    const turned = 2 * Math.atan2(needed[1] * axis[0] + needed[2] * axis[1] + needed[3] * axis[2], needed[0]);
-    const turns = Math.round((fast * GLIDE / 1000 - turned) / (2 * Math.PI));
-    const aside = after(needed, inverse(about(axis, turned)));
-    return after(after(part(aside, by), about(axis, (turned + turns * 2 * Math.PI) * by)), start).map((each) => Math.round(each * TURNED));
-}
 const isOnNearLever = (ball) => ball.state === 'CUP' && seenFrom(ball)[1] < 0;
 
 const { glide, put, redraw, forgetLater } = live('.hoops canvas', draw, (from, to, by) => {
@@ -143,7 +101,7 @@ const { glide, put, redraw, forgetLater } = live('.hoops canvas', draw, (from, t
         // One a hand takes up for a lever goes on into its hand, and on down into its cup
         const isGlide = (state === wasState || (wasState === 'FREE' && state === 'LOADING') || (wasState === 'LOADING' && state === 'CUP')) && Math.hypot(...minus(then, now)) < JUMP;
         const [x, y, z] = isGlide ? mix(then, now, by) : now;
-        return isGlide ? { ...ball, x, y, z, turned: spunBetween(was.turned, ball.turned, was.spin, by) } : ball;
+        return isGlide ? { ...ball, x, y, z, turned: spunBetween(was, ball, by) } : ball;
     }) };
 });
 
@@ -211,12 +169,12 @@ function seams(pen, at, [x, y, z]) {
     const [middle, radius, seen] = [see(at), BALL * scale(at), straightOn(at)];
     pen.fillStyle = SEAM;
     for (const [one, other, axis] of [[x, y, z], [y, z, x], [z, x, y]]) {
-        const [[a, aToward], [b, bToward]] = [seen(one), seen(other)];
-        const edge = times(seen(axis)[0], SEAM_WIDE / 2);
-        const isSeen = (step) => COS[step] * aToward + SIN[step] * bToward > 0;
+        const [a, b] = [seen(one), seen(other)];
+        const edge = times(seen(axis), SEAM_WIDE / 2);
+        const isSeen = (step) => COS[step] * a[2] + SIN[step] * b[2] > 0;
         const reach = (step, side, how = 'lineTo') => {
             const [cos, sin] = [COS[step], SIN[step]];
-            pen[how](middle[0] + (a[0] * cos + b[0] * sin + edge[0] * side) * radius, middle[1] + (a[1] * cos + b[1] * sin + edge[1] * side) * radius);
+            pen[how](middle[0] + (a[0] * cos + b[0] * sin + edge[0] * side) * radius, middle[1] - (a[1] * cos + b[1] * sin + edge[1] * side) * radius);
         };
 
         pen.beginPath();

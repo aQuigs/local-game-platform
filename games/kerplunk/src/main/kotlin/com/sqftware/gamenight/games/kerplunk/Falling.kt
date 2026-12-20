@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.kerplunk
 
+import com.sqftware.gamenight.table.Round
 import com.sqftware.gamenight.table.Stick
 import com.sqftware.gamenight.table.Vector3
 import kotlin.math.abs
@@ -51,8 +52,14 @@ internal val Stick.rod: Rod get() {
     return Rod((start + end) * 0.5, across * (1 / across.length), out / 100.0 - Stick.HALF)
 }
 
-/** A marble on its way through the tube, or at rest in it. */
-private class Body(var at: Vector3, var speed: Vector3) {
+private val Ball = Round(1.0)
+
+/** A marble on its way through the tube, or at rest in it. Friction turns it wherever it touches anything, but what that does to its path is in how it is held back. */
+private class Body(marble: Marble) {
+    var at = marble.at
+    var speed = marble.speed
+    var spins = marble.spins
+    var turned = marble.turned
     private var was = at
 
     fun fall() {
@@ -61,20 +68,27 @@ private class Body(var at: Vector3, var speed: Vector3) {
         at += speed * STEP
     }
 
-    /** Out of what is [deep] in its way, the way that leads [off] it, which also holds it back along that. */
-    fun push(off: Vector3, deep: Double) {
+    /** How fast its surface goes on the side that faces [toward]. */
+    fun surface(toward: Vector3) = Ball.surface(toward, (at - was) * (1 / STEP), spins)
+
+    /** Out of what is [deep] in its way, the way that leads [off] it, which also holds it back along that, and turns it if its surface is [sliding] over that. */
+    fun push(off: Vector3, deep: Double, sliding: Vector3?) {
         at += off * deep
 
         val moved = at - was
         val along = moved - off * (moved dot off)
         val far = along.length
         if (far > 0) at -= along * minOf(1.0, GRIP * deep / far)
+
+        if (sliding != null) spins += Ball.spunBy(off * -1.0, sliding, GRIP * deep / STEP)
     }
 
     /** Whether it has hit something hard. */
     fun land(): Boolean {
         val fell = speed
         speed = (at - was) * (DRAG / STEP)
+        spins *= DRAG
+        turned = turned.turned(spins * STEP)
 
         return (speed - fell).length > HARD
     }
@@ -85,15 +99,18 @@ internal class Fall(val marbles: List<Marble>, val hits: List<Int>)
 
 /** These marbles a tick later, of which only those in the tube move. */
 internal fun List<Marble>.fallen(sticks: List<Stick>): Fall {
-    val all = map { marble -> Body(marble.at, marble.speed).takeIf { marble.isLoose } }
+    val all = map { marble -> Body(marble).takeIf { marble.isLoose } }
     val bodies = all.filterNotNull()
     val rods = sticks.map { it.rod }
 
     val hits = (0 until STEPS).filter {
         bodies.forEach { it.fall() }
-        repeat(ROUNDS) {
-            for (body in bodies) body.heldBy(rods)
-            for (i in bodies.indices) for (j in 0 until i) bodies[i].apartFrom(bodies[j])
+        repeat(ROUNDS) { round ->
+            // Only as it first meets something, when it is deepest in it: to turn it in every round would take as long as all the rest
+            val turns = round == 0
+
+            for (body in bodies) body.heldBy(rods, turns)
+            for (i in bodies.indices) for (j in 0 until i) bodies[i].apartFrom(bodies[j], turns)
         }
         // Every one of them is to land, however many have been heard
         bodies.map { it.land() }.any { it }
@@ -102,15 +119,17 @@ internal fun List<Marble>.fallen(sticks: List<Stick>): Fall {
     val marbles = zip(all) { marble, body ->
         when {
             body == null -> marble
-            (body.at - marble.at).length < STILL -> marble.copy(speed = Vector3.NONE)
-            else -> marble.copy(at = body.at, speed = body.speed)
+            (body.at - marble.at).length < STILL -> marble.copy(speed = Vector3.NONE, spins = Vector3.NONE)
+            else -> marble.copy(at = body.at, speed = body.speed, spins = body.spins, turned = body.turned)
         }
     }
 
     return Fall(marbles, hits.map { (it * STEP * 1_000).toInt() })
 }
 
-private fun Body.heldBy(rods: List<Rod>) {
+private fun Body.heldBy(rods: List<Rod>, turns: Boolean) {
+    fun push(off: Vector3, deep: Double) = push(off, deep, if (turns) surface(off * -1.0) else null)
+
     val far = hypot(at.x, at.y)
     val deep = far - (Stick.RADIUS - 1)
     if (deep > 0) push(Vector3(-at.x / far, -at.y / far, 0.0), deep)
@@ -127,15 +146,16 @@ private fun Body.heldBy(rods: List<Rod>) {
     }
 }
 
-private fun Body.apartFrom(other: Body) {
+private fun Body.apartFrom(other: Body, turns: Boolean) {
     if (abs(at.z - other.at.z) >= 2) return
 
     val between = at - other.at
     val length = between.length
     if (length in 1e-9..2.0) {
         val off = between * (1 / length)
+        val sliding = if (turns) (surface(off * -1.0) - other.surface(off)) * 0.5 else null
 
-        push(off, 1 - length / 2)
-        other.push(off * -1.0, 1 - length / 2)
+        push(off, 1 - length / 2, sliding)
+        other.push(off * -1.0, 1 - length / 2, sliding?.let { it * -1.0 })
     }
 }

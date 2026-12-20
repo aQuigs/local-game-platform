@@ -15,23 +15,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
-import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Move.Flick
@@ -39,8 +35,8 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Ring
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Vector
-import com.sqftware.gamenight.ui.pieces.PictureSheet
-import com.sqftware.gamenight.ui.pieces.put
+import com.sqftware.gamenight.table.spinBetween
+import com.sqftware.gamenight.table.spunBetween
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -90,12 +86,6 @@ private val Cream = Color(0xFFF1E7A8)
 private val Wood = listOf(Color(0xFF8A3330), Color(0xFF6E2724), Color(0xFF5A1F1D))
 private val Shade = Color(0x55203040)
 
-/** How many ways the marbles that are no one's are seen turned, each a picture of its own, and how many looks the shooters have after those. */
-private const val TURNS = 6
-private const val SHOOTERS = 6
-
-private val marbles = PictureSheet(R.drawable.ringmarbles, columns = TURNS + SHOOTERS)
-
 internal val RingBoard = Whole(aspect = 2f, isAsWide = true) { pile, ui, touches, modifier -> Court(pile, ui, touches, modifier) }
 
 /** How the camera looks: from so far back from where a shot starts and so high, at the court so far ahead of that, with so many degrees seen from top to bottom. */
@@ -138,13 +128,14 @@ private fun Ring.nearest(at: Offset) = nearestTo(Vector(at.x.toDouble(), at.y.to
 /**
  * Where a camera on a picture so large looks while nobody here aims: along the lag at every shooter and the line ahead of each, or along a
  * shot until it is seen, as far back as has kept all it set rolling in sight, or behind the shooter of whose shot it is at what it would aim
- * at, or behind a shooter in the lag.
+ * at, or behind a shooter in the lag. A shot of [seat]'s own is watched along the way that was [aimed], for its player to see it veer off that.
  */
-internal fun Ring.look(seat: Seat?, size: Size, pulled: Pulled): Sight {
+internal fun Ring.look(seat: Seat?, size: Size, pulled: Pulled, aimed: Float? = null): Sight {
     val lens = if (shooting == null) Lagging else Aiming
-    val shot = marbles.firstOrNull { it.shot != null && it.seat == seat }?.shot ?: marbles.firstNotNullOfOrNull { it.shot }
+    val own = marbles.firstOrNull { it.shot != null && it.seat == seat }?.shot
+    val shot = own ?: marbles.firstNotNullOfOrNull { it.shot }
     val shooter = marbles.firstOrNull { it.seat != null && it.seat == (shooting ?: seat) } ?: marbles.firstOrNull { shooting == null && it.seat != null }
-    val along = shot?.let { Sight(it.at.offset(), Move.Shoot.radians(it.toward).toFloat(), lens) }
+    val along = shot?.let { Sight(it.at.offset(), aimed.takeIf { own != null } ?: Move.Shoot.radians(it.toward).toFloat(), lens) }
     val rolling = marbles.filter { it.isRolling }.map { it.at.offset() }
 
     return when {
@@ -187,7 +178,7 @@ private fun between(from: Ring, to: Ring, by: Float): Ring {
     // One picked up or put down is there at once
     if (from.marbles.map { it.seat } != to.marbles.map { it.seat }) return to
 
-    return to.copy(marbles = from.marbles.zip(to.marbles) { was, now -> now.copy(x = lerp(was.x, now.x, by), y = lerp(was.y, now.y, by)) })
+    return to.copy(marbles = from.marbles.zip(to.marbles) { was, now -> now.copy(x = lerp(was.x, now.x, by), y = lerp(was.y, now.y, by), turned = spunBetween(was, now, by), spin = spinBetween(was, now, by)) })
 }
 
 /** Looks from behind where a shot starts at the court, onto a picture so large. */
@@ -213,8 +204,18 @@ private fun CourtCamera.outline(points: List<Aloft>): Path? {
     }
 }
 
-/** Whether [at] is in the picture, clear of its edges. */
-internal fun CourtCamera.shows(at: Aloft) = depth(at) > NEAR && see(at).let { (x, y) -> x in size.width * EDGE..size.width * (1 - EDGE) && y in size.height * EDGE..size.height * (1 - EDGE) }
+/** Which way over the court a finger goes that is seen to go so from [at], in radians clockwise from the north. */
+internal fun CourtCamera.along(way: Offset, at: Aloft): Float {
+    val from = see(at)
+    val east = see(at + Aloft(0.001f, 0f, 0f)) - from
+    val north = see(at + Aloft(0f, 0.001f, 0f)) - from
+    val over = east.x * north.y - east.y * north.x
+
+    return atan2((way.x * north.y - way.y * north.x) / over, (east.x * way.y - east.y * way.x) / over)
+}
+
+/** Whether [at] is in the picture, [clear] of its edges by such a share of it. */
+internal fun CourtCamera.shows(at: Aloft, clear: Float = EDGE) = depth(at) > NEAR && see(at).let { (x, y) -> x in size.width * clear..size.width * (1 - clear) && y in size.height * clear..size.height * (1 - clear) }
 
 private fun flat(x: Float, y: Float) = Aloft(x, y, 0f)
 
@@ -224,7 +225,7 @@ internal val ShooterDown: Float = Sight(Offset.Zero, 0f, Aiming).camera(Size(1f,
 /**
  * The court as the seat here whose shot it is sees it, from behind its shooter along its aim, or as anyone else sees it: along a shot that is
  * rolling, or behind whoever shoots next. Dragging the court turns the aim about the shooter, dragging the shooter along the line on a shot
- * from there slides it around the ring, and a finger that leaves the shooter going up flicks it, as fast as the finger went that way.
+ * from there slides it around the ring, and a finger that leaves the shooter going up flicks it, the way over the court that the finger went and as fast.
  */
 @Composable
 private fun Court(table: PileView, ui: TableUi, touches: Touches, modifier: Modifier) {
@@ -235,22 +236,28 @@ private fun Court(table: PileView, ui: TableUi, touches: Touches, modifier: Modi
         ?: ((ring.shooting?.takeIf { it in here } ?: here.firstOrNull()) to null)
 
     var aim by remember(seat, shoot, ring.marbles.firstOrNull { it.seat == seat }) { mutableStateOf(shoot?.let { ring.aim(checkNotNull(seat), it) }) }
+    // Which way the last shot from here was aimed, whatever way it went
+    var aimed by remember(seat) { mutableStateOf<Float?>(null) }
     var isFollowing by remember { mutableStateOf(false) }
     var drawn by remember { mutableStateOf(Size.Zero) }
     val isRolling = ring.marbles.any { it.isRolling }
     val pulled = remember(ring.marbles.any { it.shot != null }) { Pulled() }
-    val look = aim?.let { Sight(it.at, it.toward, if (ring.shooting == null) Lagging else Aiming) } ?: ring.look(seat, drawn, pulled)
+    val aiming = aim?.let { Sight(it.at, it.toward, if (ring.shooting == null) Lagging else Aiming) }
+    val look = aiming ?: ring.look(seat, drawn, pulled, aimed)
     // It swings around to where it looks next, but keeps up with a finger, and soon with what rolls
     val seen = gliding(look, millis = if (isFollowing) 0 else if (isRolling) FOLLOW else SWING, easing = EaseOutCubic, between = ::between)
-    val aimed by rememberUpdatedState(aim)
+    val sight by rememberUpdatedState(aiming)
     val now = gliding(ring, between = ::between)
 
-    val onShoot by rememberUpdatedState { fast: Float ->
+    val onShoot by rememberUpdatedState { toward: Float, fast: Float ->
         val made = shoot?.let { offered ->
-            aim?.let { offered.copy(toward = Move.Shoot.toward(it.toward.toDouble()), fast = fast.roundToInt().coerceAtMost(Flick.FASTEST), from = it.from?.roundToInt()?.mod(Move.Shoot.ALONG)) }?.takeIf(offered::covers)
+            aim?.let { offered.copy(toward = Move.Shoot.toward(toward.toDouble()), fast = fast.roundToInt().coerceAtMost(Flick.FASTEST), from = it.from?.roundToInt()?.mod(Move.Shoot.ALONG)) }?.takeIf(offered::covers)
         }
 
-        made?.let { touches.onMove(checkNotNull(seat), it) }
+        made?.let {
+            aimed = aim?.toward
+            touches.onMove(checkNotNull(seat), it)
+        }
     }
     val onTurn by rememberUpdatedState { by: Float -> aim = aim?.run { copy(toward = toward + by) } }
     val onSlide by rememberUpdatedState { aside: Float ->
@@ -262,7 +269,7 @@ private fun Court(table: PileView, ui: TableUi, touches: Touches, modifier: Modi
             ShotAim(spot(from), toward(spot(from), Offset.Zero), from)
         }
     }
-    val sheet = marbles.read(LocalResources.current)
+    val glass = remember { MarblePicture() }
 
     Box(
         modifier
@@ -273,8 +280,8 @@ private fun Court(table: PileView, ui: TableUi, touches: Touches, modifier: Modi
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
-                    val at = aimed?.at ?: return@awaitEachGesture
-                    val camera = seen().camera(size.run { Size(width.toFloat(), height.toFloat()) })
+                    val at = sight?.at ?: return@awaitEachGesture
+                    val camera = seen().camera(size.toSize())
                     val onShooter = (down.position - camera.see(Aloft(at.x, at.y, Ring.SHOOTER.toFloat()))).getDistance() < REACH * size.width
                     val trail = mutableListOf(down.uptimeMillis to down.position)
                     // Which way a finger on the shooter went, once it clearly went somewhere: sideways slides it, and only up flicks it
@@ -300,23 +307,27 @@ private fun Court(table: PileView, ui: TableUi, touches: Touches, modifier: Modi
                     if (!isLifted || going?.let { -it.y >= abs(it.x) } != true) return@awaitEachGesture
 
                     currentEvent.changes.firstOrNull { it.id == down.id }?.let { trail += it.uptimeMillis to it.position }
-                    val fast = -flicked(trail).y / size.width * 1000
-                    if (fast >= Flick.SLOWEST) onShoot(fast)
+                    val flick = flicked(trail) / size.width.toFloat() * 1000f
+                    // As seen once it has swung around to the aim, so that straight up is always along that
+                    sight?.let { if (-flick.y >= Flick.SLOWEST) onShoot(it.camera(size.toSize()).along(flick, flat(it.at.x, it.at.y)), flick.getDistance()) }
                 }
             }
             .graphicsLayer { clip = true }
-            .drawBehind { CourtDrawing(this, seen().camera(size), sheet, now(), aim?.let { checkNotNull(seat) to it }).draw() },
+            .drawBehind { CourtDrawing(this, seen().camera(size), glass, now(), aim?.let { checkNotNull(seat) to it }).draw() },
     )
 }
 
 /** The ring's line, as many points around it as make it look round. */
 private val Rim = List(180) { way(it * 2 * PI.toFloat() / 180).let { (x, y) -> flat(x * RING, y * RING) } }
 
-/** A marble where its middle is, how large it is, and which picture it has. */
-private class LyingMarble(val at: Aloft, val radius: Float, val look: Int)
+/** A marble as its host has [spun] it, but [at] where its middle is drawn. */
+private class LyingMarble(val spun: Ring.Marble, at: Offset = spun.at.offset()) {
+    val radius = (if (spun.seat == null) Ring.TARGET else Ring.SHOOTER).toFloat()
+    val at = Aloft(at.x, at.y, radius)
+}
 
 /** The court, with the shooter of a seat here that is [aimed] where that seat has it. */
-private class CourtDrawing(private val scope: DrawScope, private val camera: CourtCamera, private val sheet: ImageBitmap, private val ring: Ring, private val aimed: Pair<Seat, ShotAim>?) {
+private class CourtDrawing(private val scope: DrawScope, private val camera: CourtCamera, private val glass: MarblePicture, private val ring: Ring, private val aimed: Pair<Seat, ShotAim>?) {
     fun draw() {
         scope.drawRect(Sand)
         fill(listOf(flat(-COURT, -COURT), flat(COURT, -COURT), flat(COURT, COURT), flat(-COURT, COURT)), Paint)
@@ -329,17 +340,14 @@ private class CourtDrawing(private val scope: DrawScope, private val camera: Cou
         after.forEach(::border)
     }
 
-    /** Each one as it lies, with the shooter that is aimed where its seat has put it. */
+    /** Each one in the picture as it lies, with the shooter that is aimed where its seat has put it. */
     private fun lying(): List<LyingMarble> {
-        val placed = ring.marbles.filterNot { aimed != null && it.seat == aimed.first }.map { lying(it.at.offset(), it.seat, it.number) }
+        val (own, placed) = ring.marbles.partition { aimed != null && it.seat == aimed.first }
 
-        return placed + listOfNotNull(aimed?.let { (seat, aim) -> lying(aim.at, seat) })
-    }
+        val all = placed.map { LyingMarble(it) } + listOfNotNull(aimed?.let { (seat, aim) -> LyingMarble(own.firstOrNull() ?: Ring.Marble(0, 0, seat), aim.at) })
 
-    private fun lying(at: Offset, seat: Seat?, number: Int = 0): LyingMarble {
-        val radius = (if (seat == null) Ring.TARGET else Ring.SHOOTER).toFloat()
-
-        return LyingMarble(Aloft(at.x, at.y, radius), radius, seat?.let { TURNS + it.index % SHOOTERS } ?: (number % TURNS))
+        // Its shadow may show where it does not itself. Beside the camera or behind it, one would be larger than the picture or less than nothing
+        return all.filter { camera.shows(it.at, clear = -EDGE) }
     }
 
     private fun fill(points: List<Aloft>, ink: Color) = camera.outline(points)?.let { scope.drawPath(it, ink) }
@@ -366,6 +374,6 @@ private class CourtDrawing(private val scope: DrawScope, private val camera: Cou
         val shadow = camera.see(at.copy(z = 0f)) + Offset(size * 0.3f, 0f)
 
         scope.shadow(shadow, size * 1.24f, camera.flatness(at), Shade)
-        scope.put(marbles, sheet, Rect(camera.see(at), size / 2), column = marble.look)
+        glass.draw(scope, Ring.LOOKS[marble.spun.seat?.let { 1 + it.index % (Ring.LOOKS.size - 1) } ?: 0], marble.spun, camera.see(at), size / 2, size / 2, camera.straightOn(at))
     }
 }

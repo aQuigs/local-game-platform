@@ -22,11 +22,20 @@ data class Ring(val marbles: List<Marble>, val shooting: Seat? = null, val strik
      * A marble where it lies, in tenths of a millimeter east and north of the middle of the ring, and the [seat] whose shooter it is, if anyone's.
      * Until what a shooter set rolling has stopped, it says where it was [shot] from, for every screen to look along that, and whether it
      * [isRolling], for every screen to keep it in sight. Its [number] is its own all game, unlike its place among the others, which changes as
-     * others are picked up, so every screen shows it turned the same way.
+     * others are picked up, so every screen follows it as it rolls.
      */
     @Serializable
     @SerialName("RingMarble")
-    data class Marble(val x: Int, val y: Int, val seat: Seat? = null, val shot: Shot? = null, val number: Int = 0, val isRolling: Boolean = false) {
+    data class Marble(
+        val x: Int,
+        val y: Int,
+        val seat: Seat? = null,
+        val shot: Shot? = null,
+        val number: Int = 0,
+        val isRolling: Boolean = false,
+        override val turned: List<Int> = Spun.MADE,
+        override val spin: List<Int> = Spun.STILL,
+    ) : Spun {
         /** In meters. */
         val at: Vector get() = Vector(x.toDouble() / FINE, y.toDouble() / FINE)
     }
@@ -47,6 +56,17 @@ data class Ring(val marbles: List<Marble>, val shooting: Seat? = null, val strik
         /** Of a marble that is no one's, and of a shooter. */
         const val TARGET = 0.0079375
         const val SHOOTER = 0.009525
+
+        /** Of the marbles that are no one's, and then of each seat's shooter, after photos of real ones. */
+        val LOOKS = listOf(
+            MarbleLook(0x2346B0, 0x9CC4FF, 0x0D2163, 0xE8F0FF),
+            MarbleLook(0xF3EFE8, 0xE8501E, 0xF08A2A, 0xFFD44A),
+            MarbleLook(0x9DBDB8, 0xF29A0C, 0xE8400C, isClear = true),
+            MarbleLook(0x0D0D10, 0x34373D, 0x24262B),
+            MarbleLook(0xD8361C, 0xFF6A3C, 0x3A0C06, 0xD8361C),
+            MarbleLook(0x7FCFA4, 0x0F5C2C, 0x17743A, isClear = true),
+            MarbleLook(0xC9D82A, 0x5FB8E8, 0x7A3A10),
+        )
 
         /** As many as there are of a meter where a marble lies. */
         const val FINE = 10_000

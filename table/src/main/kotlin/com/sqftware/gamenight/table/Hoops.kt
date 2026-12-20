@@ -13,8 +13,7 @@ import kotlinx.serialization.Serializable
  * player, with the two hoops back to back between them under a handle. A basket drops through the net, a funnel, down a chute under the floor,
  * and rolls out onto the other court.
  * Its [balls] lie where their middles are, in whole millimeters across from the middle, along toward the second seat's end, and up from the
- * table, each turned from how it was molded as a unit quaternion's w, x, y and z say, in [TURNED]s, and spinning about the way its spin points,
- * in [SPIN]s of a radian a second. [snaps] count how often each end's lever has snapped up, and [hits] what a ball has been heard to hit. It
+ * table. [snaps] count how often each end's lever has snapped up, and [hits] what a ball has been heard to hit. It
  * [isRolling] while a ball is down a chute, or rolling out from one until it lies in its tray.
  */
 @Serializable
@@ -22,7 +21,7 @@ import kotlinx.serialization.Serializable
 data class Hoops(val balls: List<Ball>, val snaps: List<Int> = listOf(0, 0), val hits: Hits = Hits(), val isRolling: Boolean = false) : Piece {
     @Serializable
     @SerialName("HoopsBall")
-    data class Ball(val x: Int, val y: Int, val z: Int, val state: BallState = BallState.FREE, val turned: List<Int> = listOf(TURNED, 0, 0, 0), val spin: List<Int> = listOf(0, 0, 0))
+    data class Ball(val x: Int, val y: Int, val z: Int, val state: BallState = BallState.FREE, override val turned: List<Int> = Spun.MADE, override val spin: List<Int> = Spun.STILL) : Spun
 
     /** In the cup of a lever, in a hand putting it in one, loose in the toy, on the table or in a hand otherwise, or through a hoop, sinking down its funnel and then down a chute under the floor, where nobody sees it. */
     @Serializable
@@ -82,10 +81,8 @@ data class Hoops(val balls: List<Ball>, val snaps: List<Int> = listOf(0, 0), val
         const val NET_FOOT = 21
         const val NET_DOWN = 50
 
-        /** A ball's radius, and how many parts of one a ball's turn is told in, and of a radian a second its spin. */
+        /** A ball's radius. */
         const val BALL = 19
-        const val TURNED = 1000
-        const val SPIN = 10
 
         private val rest = BLADE_REST * PI / 180
 
