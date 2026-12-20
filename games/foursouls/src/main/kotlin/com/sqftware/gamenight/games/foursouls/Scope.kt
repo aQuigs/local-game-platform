@@ -1,0 +1,83 @@
+package com.sqftware.gamenight.games.foursouls
+
+import com.sqftware.gamenight.table.Seat
+
+/** What a card's text can see: the [table] as it is, and by its [cause] whose it is, from which thing it comes, and what set it off. */
+open class Scope(open val table: Table, val cause: Cause) {
+    val me: Seat get() = cause.me
+    val source: Int? get() = cause.source
+    val event: Event? get() = cause.event
+
+    /** The card this is on, unless it has left play. */
+    val self: Thing? get() = source?.let(table::thing)
+
+    fun Target.isSelf() = this is Target.OfThing && number == source
+
+    val whoeverTurnItIs: Seat get() = table.active
+    val isMyTurn: Boolean get() = me == table.active
+    val isFirstAttackRoll: Boolean get() = isMyTurn && table.turn.fight != null && table.turn.attackRolls == 0
+
+    /** The players a card may pick: the dead only where nobody else is left. */
+    val players: List<Seat> get() = table.around(me).let { all -> all.filterNot { table[it].isDead }.ifEmpty { all } }
+    val others: List<Seat> get() = players - me
+    val monsters: List<Thing> get() = table.monsters
+    val attacker: Seat? get() = table.active.takeIf { table.turn.fight?.monster == source }
+
+    fun hand(of: Seat): List<Copy> = table[of].hand
+    fun cents(of: Seat): Int = table[of].cents
+    fun items(of: Seat): List<Thing> = table.items(of)
+    fun souls(of: Seat): List<Thing> = table.souls(of)
+    fun character(of: Seat): Thing = table.character(of)
+    fun health(of: Thing?): Int = if (of == null) 0 else table.health(of.target)
+    fun health(of: Seat): Int = table.health(of.target)
+    fun counters(of: Thing?): Int = of?.counters ?: 0
+    fun discard(of: Stock): List<Copy> = table.piles.getValue(of).discard
+    fun toTheLeft(of: Seat): Seat = table.around(of).drop(1).firstOrNull { !table[it].isDead } ?: of
+    fun toTheRight(of: Seat): Seat = table.around(of).drop(1).lastOrNull { !table[it].isDead } ?: of
+
+    val Thing.isEternal: Boolean get() = table.isEternal(this)
+    val Thing.isAttacked: Boolean get() = table.turn.fight?.monster == number
+
+    /** Whether it lies there to be used at no other price than being turned sideways, or can be used at all. */
+    val Thing.isTapped: Boolean get() = card.does.abilities.any { it.how == How.TAPPED } || card.kind == Kind.CHARACTER
+    val Thing.isPassive: Boolean get() = card.does.abilities.none { it.isUse }
+
+    /** What [aim] finds, as what a question may be answered with. */
+    fun targets(aim: Aim<*>): List<Target> = aim.finds(this).map(::target)
+
+    /** What [aim] finds that [target] stands for, or null once it is gone or no longer to be picked. */
+    fun <T : Any> read(aim: Aim<T>, target: Target?): T? = aim.finds(this).firstOrNull { target(it) == target }
+
+    fun target(of: Any): Target = when (of) {
+        is Target -> of
+        is Seat -> of.target
+        is Thing -> of.target
+        is Waiting -> Target.OfWaiting(of.number)
+        is Copy -> Target.OfCard(of)
+        is Stock -> Target.OfStock(of)
+        is Int -> Target.OfNumber(of)
+        is String -> Target.OfWord(of)
+        else -> error("$of is nothing to aim at")
+    }
+
+    // What an event is about
+
+    internal val rolled get() = event as? Event.Rolled
+    internal val hurt get() = event as? Event.Hurt
+
+    val roller: Seat get() = checkNotNull(rolled).by
+    val number: Int get() = checkNotNull(rolled).number
+    val amount: Int get() = checkNotNull(hurt).amount
+
+    /** The player that was hurt, by or beside this. */
+    val victim: Seat? get() = (hurt?.who as? Target.OfPlayer)?.seat
+    val killer: Seat? get() = (event as? Event.Died)?.killer
+
+    /** What is about to happen. */
+    val coming: Waiting? get() = (event as? Event.AboutTo)?.let { about -> table.stack.firstOrNull { it.number == about.waiting } }
+}
+
+/** A moment for each number of a die. */
+class Rolls(private val isNow: Scope.(Int) -> Boolean) {
+    operator fun get(number: Int) = Moment { isNow(number) }
+}
