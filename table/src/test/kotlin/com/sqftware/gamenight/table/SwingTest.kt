@@ -45,13 +45,17 @@ class SwingTest {
      * 50 mm a second, and then held still.
      */
     private fun brought(from: Vector, way: Vector, isClear: Boolean = true): Monkeys {
-        val lies = Lying(Vector(100.0, 40.0), 0.4)
         val top = lies.hook(1) + from - hanging(0, 0, Vector.NONE).free
         val ticks = (way.length / 2.5).roundToInt()
         val held = Toy(mapOf(1 to lies), listOf(hanging(0, 0, top)), hand = Grip(top), isClear = isClear).shown(none)
 
         return (1..ticks).fold(held) { toy, tick -> toy.ticked(top + way * (tick.toDouble() / ticks)) }.held(top + way, 20)
     }
+
+    private val lies = Lying(Vector(100.0, 40.0), 0.4)
+
+    /** How far its higher arm is over the one that [brought] starts from. */
+    private val highest = maxOf(0.0, lies.hook(0).y - lies.hook(1).y)
 
     /** How many degrees the one monkey in hand is turned from how it hangs still. */
     private val Monkeys.lean: Double get() = abs(chain.single().turn - degrees(hanging(0, 0, Vector.NONE).body.turn)) / FINE
@@ -136,12 +140,11 @@ class SwingTest {
 
     @Test
     fun aHookIsAmongThoseThatLieOnlyOnceItHasBeenOverThemAll() {
-        val rising = brought(Vector(0.0, -15.0), Vector(0.0, 30.0), isClear = false)
-        val over = rising.raised(30)
+        fun risen(over: Double) = brought(Vector(0.0, -15.0), Vector(0.0, 15 + highest + over), isClear = false)
 
-        assertEquals("on its way up from among them", listOf<Any>(0, false), rising.run { listOf(catches, isClear) })
-        assertTrue(rising.lean < 5)
-        assertEquals(listOf<Any>(0, true), over.run { listOf(catches, isClear) })
+        assertEquals("on its way up from among them", listOf<Any>(0, false), risen(6.0).run { listOf(catches, isClear) })
+        assertTrue(risen(6.0).lean < 5)
+        assertEquals(listOf<Any>(0, true), risen(12.0).run { listOf(catches, isClear) })
     }
 
     @Test
@@ -171,8 +174,8 @@ class SwingTest {
 
     @Test
     fun aHookDraggedAgainstAnArmTipsTheLastMonkeyOff() {
-        val lies = Lying(Vector.NONE, 0.0)
-        val dragged = chain(4) { free -> mapOf(11 to lies.copy(at = free + Vector(16.0, 3.0) - lies.hook(1))) }.copy(isClear = true).carried(80.0, 100.0)
+        val flat = Lying(Vector.NONE, 0.0)
+        val dragged = chain(4) { free -> mapOf(11 to flat.copy(at = free + Vector(16.0, 3.0) - flat.hook(1))) }.copy(isClear = true).carried(80.0, 100.0)
 
         assertEquals("its chain is put down by now", 3, dragged.kept)
         assertEquals(0, dragged.catches)
@@ -267,6 +270,7 @@ class SwingTest {
         assertFalse("one that lies has moved", with { copy(x = x + 1) }.follows(held))
         assertFalse("one on the chain that no hook caught", with { copy(link = 4, floor = y) }.follows(held))
         assertTrue(with { copy(link = 4, floor = y) }.copy(catches = held.catches + 1).follows(held))
+        assertFalse("one neither on the chain nor off it", with { copy(link = -1) }.copy(catches = held.catches + 1).follows(held))
         assertFalse("fewer caught", held.follows(held.copy(catches = 1)))
         assertFalse("fewer landed", held.follows(held.copy(landings = 1)))
         assertFalse("one that lies elsewhere without landing", with { copy(x = x + 1) }.copy(catches = held.catches + 1).follows(held))

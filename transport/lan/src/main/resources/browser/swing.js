@@ -2,7 +2,7 @@ import { clamp, mix } from './live.js';
 
 // How a barrel of monkeys moves on the screen of whoever holds it, step for step as the app's Swing.kt, which says why: a change to one is a
 // change to both, and SwingAlikeTest fails where they part. All in millimeters, seconds and radians, to the right and up from the near left
-// corner of the felt. A piece tells where in thousandths of a millimeter and of a degree, and how fast, and a hook's lip, in whole ones
+// corner of the felt. A piece tells where in thousandths of a millimeter and of a degree, and how fast in whole ones
 
 // All that the companion of the app's Monkeys has, and what its piece says of itself
 export const [SECOND, HANGS] = [20, 30];
@@ -122,7 +122,7 @@ const dropped = (it, from) => ({
     falling: [...it.falling, ...it.chain.slice(from).map(({ monkey, body }) => ({ monkey, body, floor: clamp(middle(body)[1] - NEARER, EDGE, BACK) }))],
 });
 
-const putDown = (it, kept) => ({ ...dropped(it, 0), hand: null, hangs: 0, kept, isClear: false });
+const putDown = (it, kept) => ({ ...dropped(it, 0), hand: null, hangs: 0, kept });
 
 function grabbed(it, finger) {
     const [under] = [...it.lying].filter(([, lies]) => isUnder(lies, finger)).sort(([, one], [, other]) => one.at[1] - other.at[1]);
@@ -133,7 +133,7 @@ function grabbed(it, finger) {
     const lying = new Map(it.lying);
     lying.delete(monkey);
 
-    return { ...it, lying, chain: [hooked(lies, monkey, by, lyingHook(lies, by))], hand: { at: lyingHook(lies, by), speed: [0, 0] } };
+    return { ...it, lying, chain: [hooked(lies, monkey, by, lyingHook(lies, by))], hand: { at: lyingHook(lies, by), speed: [0, 0] }, isClear: false };
 }
 
 function laid(link, top, seconds) {

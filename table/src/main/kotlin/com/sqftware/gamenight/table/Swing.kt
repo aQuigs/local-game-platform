@@ -227,10 +227,10 @@ internal data class Toy(
         val (monkey, lies) = lying.entries.filter { it.value.isUnder(finger) }.minByOrNull { it.value.at.y } ?: return this
         val by = (0..1).minBy { (lies.hook(it) - finger).length }
 
-        return copy(lying = lying - monkey, chain = listOf(lies.hooked(monkey, by, lies.hook(by))), hand = Grip(lies.hook(by)))
+        return copy(lying = lying - monkey, chain = listOf(lies.hooked(monkey, by, lies.hook(by))), hand = Grip(lies.hook(by)), isClear = false)
     }
 
-    fun putDown(kept: Int): Toy = dropped(from = 0).copy(hand = null, hangs = 0, kept = kept, isClear = false)
+    fun putDown(kept: Int): Toy = dropped(from = 0).copy(hand = null, hangs = 0, kept = kept)
 
     fun poured(monkey: Int, random: Random): Toy {
         val body = Body(MOUTH, random.nextDouble(2 * PI), Vector(random.nextDouble(-SPILL, SPILL), 0.0), random.nextDouble(-TUMBLE, TUMBLE))

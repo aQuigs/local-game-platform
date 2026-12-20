@@ -68,7 +68,7 @@ data class Monkeys(val monkeys: List<Monkey>, val hand: Hand? = null, val tip: I
         val landed = pairs.count { (was, now) -> now.isLying && now != was }
         val isLetGo = kept == 0 && hand == null && (before.hand != null || taken > 0)
 
-        return before.isOpen && monkeys.size == before.monkeys.size && tip == before.tip && (hand == null) == (hanging == 0) &&
+        return before.isOpen && monkeys.size == before.monkeys.size && monkeys.all { it.link >= 0 } && tip == before.tip && (hand == null) == (hanging == 0) &&
             (hangs == 0 || hangs == HANGS && hand != null) && (kept == null || isLetGo) &&
             caught >= 0 && taken <= caught + (if (before.hand == null) 1 else 0) && landed <= landings - before.landings
     }

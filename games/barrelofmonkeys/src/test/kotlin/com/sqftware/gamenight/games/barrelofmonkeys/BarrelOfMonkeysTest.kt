@@ -144,6 +144,9 @@ class BarrelOfMonkeysTest : GameContract<BarrelState>(BarrelOfMonkeys) {
         assertEquals(listOf(setOf(bob), setOf(ann)), BarrelOfMonkeys.outcome(beaten)?.places)
         val level = BarrelOfMonkeys.settled(playing(table, ALL, 0).copy(turn = 1).told(whole))
         assertEquals(listOf(setOf(ann, bob)), BarrelOfMonkeys.outcome(level)?.places)
+
+        val round = generateSequence(BarrelOfMonkeys.settled(playing(table, 6, 0, 0).copy(turn = 3).told(whole))) { BarrelOfMonkeys.settled(it.copy(toy = chain(3)).told(chain(3).ticked(null))) }
+        assertEquals("of three, in their second round", listOf(false, false, true), round.take(3).map { BarrelOfMonkeys.outcome(it) != null }.toList())
     }
 
     @Test

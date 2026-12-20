@@ -136,7 +136,7 @@ private const val CARRIED = 5.0
 private const val BESIDE = 10.0
 private const val UNDER = 9.0
 private const val SLIPS = 100
-private const val SLIPPED = 40.0
+private const val SLIPPED = 25.0
 
 /**
  * Where a hand that has a chain puts its finger next: it lifts the chain clear, brings the hook at its end down to the right of the arm with the
