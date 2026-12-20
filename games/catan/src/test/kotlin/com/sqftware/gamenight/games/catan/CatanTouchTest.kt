@@ -35,6 +35,11 @@ class CatanTouchTest {
         for (players in listOf(3, 6)) play(CitiesKnights, players, Rules.DEFAULT.with(CitiesKnights.allBuild, players == 6), seed = 1)
     }
 
+    @Test
+    fun everyMoveOfTradersAndBarbariansCanBeMadeByTouchToo() {
+        for (players in listOf(3, 6)) play(TradersBarbarians, players, Rules.DEFAULT.with(TradersBarbarians.allBuild, players == 6), seed = 1)
+    }
+
     private fun play(game: Settling, players: Int, rules: Rules, seed: Long) {
         val random = Random(seed)
         var match = Match.start(game, players, rules, seed)

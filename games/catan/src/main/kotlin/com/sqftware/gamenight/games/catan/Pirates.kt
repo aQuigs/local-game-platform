@@ -26,6 +26,8 @@ data class Quest(val port: Corner, val landing: Corner, val fortress: Corner, va
  * every roll, and raids whoever has built where it stops, but not in the [calm].
  */
 data class Pirates(val quests: List<Quest>, val round: List<Hex>, val calm: Hex?, val warships: Set<Side> = emptySet()) : Own {
+    override val hasRobber get() = false
+
     fun strength(state: CatanState, seat: Seat) = warships.count { state.routes[it]?.seat == seat }
 
     /** The ships of [seat], in order from its port. */

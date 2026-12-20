@@ -81,15 +81,20 @@ sealed interface Phase {
     /** The mover takes a card from the [victim] or what else the pirate may, of which they have both. */
     data class Plundering(val victim: Seat) : Phase
 
-    /** A card of progress lies played until all that it gives is taken. */
-    sealed class Progress(val card: Print) : Phase
+    /** A [card] of progress, if it was one that gave this, lies played until all that it gives is taken. */
+    sealed interface Progress : Phase {
+        val card: Print?
+    }
 
     /** So many roads, or ships in place of any. */
-    data class RoadBuilding(val left: Int) : Progress(Print.ROAD_BUILDING)
+    data class RoadBuilding(val left: Int, override val card: Print? = Print.ROAD_BUILDING) : Progress
 
-    data class YearOfPlenty(val left: Int) : Progress(Print.YEAR_OF_PLENTY)
+    /** So many cards of any kind from the bank. */
+    data class YearOfPlenty(val left: Int, override val card: Print? = Print.YEAR_OF_PLENTY) : Progress
 
-    data object Monopoly : Progress(Print.MONOPOLY)
+    data object Monopoly : Progress {
+        override val card get() = Print.MONOPOLY
+    }
 }
 
 /** What a seat builds or buys, as the building costs card has it, and how that is [told]. */
@@ -144,7 +149,7 @@ data class CatanState(
     val phase: Phase,
     /** Where a first tap has aimed, at a place among so many that a piece goes there only by a second. */
     val aimed: PileId? = null,
-    /** Where the robber is, if there is one. */
+    /** Where the robber is, if it is not beside the board and there is one. */
     val robber: Hex?,
     /** Where the pirate is, if there is one: no ship is put beside it or moved from there. */
     val pirate: Hex? = null,
@@ -263,6 +268,9 @@ data class CatanState(
 
     /** With a development [card] more for the mover, as one it has just bought. */
     fun drawing(card: Print) = copy(held = held.with(turn, heldBy(turn) + card), bought = bought + 1)
+
+    /** The next of those yet to be bought. */
+    fun drawing() = drawing(deck.first()).copy(deck = deck.drop(1))
 
     /** Without the card at [at] of those that [seat] holds. */
     fun parting(seat: Seat, at: Int) = copy(held = held.with(seat, heldBy(seat).filterIndexed { index, _ -> index != at }))

@@ -35,7 +35,7 @@ private fun token(picture: Int, name: String, turn: Int = 0, sheet: TokenSheet =
 
 private fun numbered(number: Int) = token((2..12).filter { it != 7 }.indexOf(number), "$number")
 
-private val robberToken = token(ROBBER, "Robber")
+internal val robberToken = token(ROBBER, "Robber")
 private val pirateToken = token(PIRATE, "Pirate", sheet = TokenSheet.SEAFARERTOKENS)
 private val chitToken = token(CHIT, "1 point", sheet = TokenSheet.SEAFARERTOKENS)
 private val clothToken = chitToken.copy(name = "Cloth")
@@ -107,6 +107,7 @@ private fun CatanState.extras(): List<PileView> = when (own) {
     is Wonders -> wonders(own)
     is Pirates -> fortresses(own)
     is Realm -> realmPiles(own)
+    is Fishery -> fisheryPiles(own)
     Plain -> emptyList()
 }
 
@@ -159,7 +160,7 @@ private val marks = listOf("Purple square", "Brown square", "Nobody starts here"
 internal fun pile(id: PileId, label: String, token: Token?, place: PilePlace, kind: PieceKind = PieceKind.TOKEN) = PileView(id, label, PileLayout.STACK, listOfNotNull(token), place, kind = kind)
 
 /** So many alike, as one of them with how many there are. */
-private fun counted(id: PileId, token: Token, count: Int, layout: PileLayout, place: PilePlace) =
+internal fun counted(id: PileId, token: Token, count: Int, layout: PileLayout, place: PilePlace) =
     PileView(id, "", layout, listOfNotNull(token.takeIf { count > 0 }), place, kind = PieceKind.TOKEN, counts = listOf(count).filter { it > 0 })
 
 /** Under each settlement that earned any. */
@@ -253,6 +254,7 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
         )
         is Cloth -> listOf(counted(Piles.won(seat), clothToken, this.own.bolts[seat.index], layout, own(frame.won)))
         is Realm -> markers(this.own, seat, isOwn)
+        is Fishery -> catchPiles(this.own, seat, isOwn)
         is Wonders, is Pirates, Plain -> emptyList()
     }
 }
@@ -279,6 +281,7 @@ private fun CatanState.facts(): List<Fact> = seats.flatMap { seat ->
         Fact("Points", "${if (isOver) points(seat) else publicPoints(seat)}", setOf(seat)),
         (own as? Pirates)?.let { Fact("Warships", "${it.strength(this, seat)}", setOf(seat)) },
         (own as? Realm)?.let { Fact("Knights", "${strength(seat)}", setOf(seat)) },
+        (own as? Fishery)?.let { Fact("Tokens", "${it.catches[seat.index].size}", setOf(seat)) },
         Fact("Accepts", seats = setOf(seat)).takeIf { seat in trade.accepted },
     )
 }

@@ -7,7 +7,7 @@ import com.sqftware.gamenight.table.bare
 import kotlin.math.roundToInt
 
 internal const val CARD_WIDE = 20
-private const val CARD_TALL = 28
+internal const val CARD_TALL = 28
 
 /** Where all that is not on the map lies on the bare table around it. */
 internal interface Places {
@@ -36,6 +36,13 @@ internal interface Places {
     val markers: List<PilePlace.Cell> get() = emptyList()
     val decks: List<PilePlace.Cell> get() = emptyList()
     val voyage: List<PilePlace.Cell> get() = emptyList()
+
+    /** What only the Fishermen have: the tokens of the viewing seat, those face down and over those spent, what they are good for, the boot of the viewing seat, and the robber while it waits. */
+    val fish: PilePlace.Cell get() = won
+    val pool: List<PilePlace.Cell> get() = emptyList()
+    val favors: List<PilePlace.Cell> get() = emptyList()
+    val boot: PilePlace.Cell get() = kept
+    val robber: PilePlace.Cell get() = kept
 }
 
 private fun card(column: Int, row: Int) = bare(column, row, CARD_WIDE, CARD_TALL)
@@ -57,9 +64,9 @@ internal class CardRow(board: PrintedBoard, over: Int, private val count: Int) {
     }
 }
 
-/** Under a map that takes all the width of a phone: a row for the bank, and one for the viewing seat, whose pieces and stone are so large, over them in the corners. */
-internal class Under(board: PrintedBoard, pieces: Pair<Int, Int>, stone: Pair<Int, Int>) : Places {
-    private val row = board.rows - 2 * (CARD_TALL + 2)
+/** Under a map that takes all the width of a phone: a row for the bank, and one for the viewing seat, with so many rows [between] them, whose pieces and stone are so large, over them in the corners. */
+internal class Under(board: PrintedBoard, pieces: Pair<Int, Int>, stone: Pair<Int, Int>, between: Int = 0) : Places {
+    private val row = board.rows - 2 * (CARD_TALL + 2) - between
     private val own = board.rows - CARD_TALL - 2
 
     override val bank = List(6) { card(4 + 22 * it, row) }
@@ -93,6 +100,19 @@ internal class Beside(board: PrintedBoard, over: Int) : Places {
     override val dice = bare(right, own - 13, 20, 10)
     override val held = bare(1, own, 50, CARD_TALL)
     override val played = bare(board.columns - 51, own, 50, CARD_TALL)
+}
+
+/** Under a map likewise, for the Fishermen, with a row for the fish between those for the bank and the viewing seat. */
+internal class UnderFish(board: PrintedBoard, private val under: Under = Under(board, pieces = 20 to 40, stone = 26 to 43, between = CARD_TALL + 2)) : Places by under {
+    private val row = board.rows - 2 * (CARD_TALL + 2)
+    private val wide = board.columns / 8
+    private val left = board.columns - 5 * wide - 1
+
+    override val fish = bare(2, row, left - 18, CARD_TALL)
+    override val pool = List(2) { bare(left - 15, row + 14 * it, 14, 14) }
+    override val favors = List(5) { bare(left + wide * it, row, wide - 1, CARD_TALL) }
+    override val boot = bare(2, 32, 16, 16)
+    override val robber = bare(board.columns - 16, 32, TOKEN, TOKEN)
 }
 
 /** Under a map likewise, for Cities & Knights: a row for the bank, one for the improvements, and one for the viewing seat, with the barbarians' way in the corner to the upper left. */

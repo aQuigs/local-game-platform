@@ -108,6 +108,37 @@ internal fun CitiesKnights.lessons(rules: Rules): List<Lesson> = listOf(
     paired(rules, build = "build, act with their knights", cards = "progress cards", also = "They keep a fifth progress card until that is over.".takeIf { !rules[allBuild] }, between = "a card may build and activate knights"),
 )
 
+/** Likewise where there are fish to catch. */
+internal fun TradersBarbarians.lessons(rules: Rules): List<Lesson> = listOf(
+    aim("Settle the island of Catan, and catch the fish around it and in its lake.", scenario(rules)),
+    Lesson(
+        "The island is laid out at random, with its numbers in a spiral from a corner and a lake in place of each desert. ${placing("a road")} With fish by it, it earns a fish token too. The robber waits beside the board.",
+        title = SETTING_UP,
+    ),
+    yielded(bareIsland),
+    Lesson(
+        "On the number of a fishing ground or a lake, each settlement at one of its corners catches a fish token, and each city two. You may have 7. With 7 already, you may swap one for the next instead. If there are too few tokens for everyone, nobody gets any.",
+        title = "Fishing",
+        shows = fishing,
+    ),
+    Lesson(
+        "After your roll, tap what you want for your fish, as often as you can pay. You get no change for a token with too many. Nobody can take your fish or trade for them.",
+        title = "What fish are good for",
+        shows = favors,
+    ),
+    Lesson(
+        "One of the tokens is an old boot. Whoever has it needs 11 points to win. On your turn, after the roll, you may give it to anyone with at least as many points as you that everyone can see: pick the boot and then their cards.",
+        title = "The old boot",
+        shows = oldBoot,
+    ),
+    TRADING,
+    building(),
+    Lesson("$SEVEN Then the roller moves the robber, which comes in with the first 7 or knight. $ROBBER On a lake, it keeps everyone there from fishing.${friendliness(rules)}", title = "The robber"),
+    Lesson("$DEVELOPMENT A knight moves the robber. Victory point cards stay hidden and count at once.", title = "Development cards"),
+    Lesson("The first with a road of 5 or more in a row gets the Longest Road, $LARGEST", title = AWARDS),
+    paired(rules, build = "build, spend fish"),
+)
+
 private fun laidOut(rules: Rules) = "The island is laid out " + when (rules[Catan.board]) {
     Catan.BEGINNER -> "as for a first game"
     Catan.RANDOM_NUMBERS -> "at random, and so are its numbers, but never a 6 or an 8 beside another"

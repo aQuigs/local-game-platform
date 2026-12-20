@@ -548,6 +548,18 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
 
     /** What each of the five levels costs of trade, of politics and of science there. */
     IMPROVEMENTS(5, 3),
+
+    /** The hexes that only Catan's Traders & Barbarians has: the lake, and the one that comes with 5 and 6 players. */
+    TRADERTILES(2),
+
+    /**
+     * Its pieces: a fishing ground, as it lies above its corner, the numbers of those, 4, 5, 6, 8, 9 and 10, the tokens of 1, 2 and 3 fish and what those look
+     * like from behind, and the old boot.
+     */
+    TRADERTOKENS(9, 2),
+
+    /** What 2, 3, 4, 5 and 7 fish are good for there. */
+    FISHCARDS(5),
     ;
 
     /** How many pictures wide so many are, side by side. */

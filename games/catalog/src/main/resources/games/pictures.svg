@@ -216,6 +216,20 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#c8242c" stroke="#1e1b16" d="M42.5 36V17Q29.5 19.5 31 30Q31.6 33.4 33 36H27.5L31.5 45.5H52.5L57 36Z"/>
     </symbol>
 
+    <symbol id="CatanTradersBarbarians" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#3b7fc4" stroke="#1e1b16" d="M63 32L47.5 58.85L16.5 58.85L1 32L16.5 5.15L47.5 5.15Z"/>
+        <path fill="#9ccc5a" stroke="#1e1b16" stroke-width="1.5" d="M23.34 7L32 12L32 22L23.34 27L14.68 22L14.68 12Z"/>
+        <path fill="#c2683f" stroke="#1e1b16" stroke-width="1.5" d="M49.32 22L57.98 27L57.98 37L49.32 42L40.66 37L40.66 27Z"/>
+        <path fill="#8b9098" stroke="#1e1b16" stroke-width="1.5" d="M14.68 22L23.34 27L23.34 37L14.68 42L6.02 37L6.02 27Z"/>
+        <path fill="#fbf7ec" stroke="#1e1b16" d="M13 38C11 27 15 21 21 21H41C47 21 51 27 49 38Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="1.5" d="M23.5 38C22 31 22.5 25 25 21M38.5 38C40 31 39.5 25 37 21"/>
+        <path fill="#c8242c" stroke="#1e1b16" d="M10 38H52L49 46H13Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="2.4" d="M51 41L61 37.5"/>
+        <path fill="#b98a55" stroke="#1e1b16" d="M13 47A7 7 0 1 1 27 47A7 7 0 1 1 13 47ZM35 47A7 7 0 1 1 49 47A7 7 0 1 1 35 47Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="1.5" d="M20 40V54M13 47H27M42 40V54M35 47H49"/>
+        <path fill="#1e1b16" stroke="none" d="M18 47A2 2 0 1 1 22 47A2 2 0 1 1 18 47ZM40 47A2 2 0 1 1 44 47A2 2 0 1 1 40 47Z"/>
+    </symbol>
+
     <symbol id="CatchPhrase" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#2b2a2c" stroke="#1e1b16" d="M3 32C3 16.5 15.5 4 31 4C46.5 4 59 16.5 59 32C59 47.5 46.5 60 31 60C15.5 60 3 47.5 3 32Z"/>
         <path fill="#12a58f" stroke="#1e1b16" d="M47 11L53 11Q62 21 62 32Q62 43 53 53L47 53Z"/>

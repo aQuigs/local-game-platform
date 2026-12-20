@@ -25,6 +25,15 @@ enum class Scenario(
         0, "Cities & Knights", winning = 13, builds = ASHORE + listOf(Build.WALL, Build.KNIGHT, Build.STRONG_KNIGHT, Build.MIGHTY_KNIGHT), startsWithCity = true,
         awards = listOf(Print.LONGEST_ROAD), kinds = Resource.entries, hasDevelopments = false,
     ),
+    FISHERMEN(
+        1, "The Fishermen of Catan", winning = 10, about = "The coasts and the lakes of Catan are full of fish, which are good for more than eating.",
+        goal = "The first to 10 points on their own turn wins, or to 11 with the old boot.", random = null,
+        charts = {
+            val small = Shoals(Box.BASE, numbers = listOf(4, 5, 6, 8, 9, 10), tokens = listOf(11, 10, 8))
+
+            listOf(small, small, Shoals(Box.EXTENDED, numbers = listOf(4, 5, 5, 6, 8, 9, 9, 10), tokens = listOf(15, 15, 13)))
+        },
+    ),
     NEW_SHORES(
         1, "Heading for New Shores", winning = 14, reward = 2, about = "You start on the main island. Your first settlement on each small island is worth 2 more points.", AT_SEA,
         charts = {

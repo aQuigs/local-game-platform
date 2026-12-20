@@ -74,7 +74,8 @@ sealed interface Own {
     /** What comes of the mover's ending its part. */
     fun partOver(state: CatanState): CatanState = state.turnOver()
 
-    /** Whether anyone may move the robber yet, where there is one. */
+    /** Whether there is a robber, on the island or beside it, and whether anyone may move it yet. */
+    val hasRobber: Boolean get() = true
     val freesRobber: Boolean get() = true
 
     /** The cards that lie before [seat] for everyone to see, for good or for a while, as the one that the mover is in the midst of. */

@@ -37,8 +37,11 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     /** A token over each harbor, for what it trades, or for one on [side] that is yet to be placed, where it would lie. */
     abstract fun harbor(island: Island, side: Side, resource: Resource?): PileView
 
-    fun tile(hex: Hex, terrain: Terrain) =
-        PileView(Piles.tile(hex), terrain.title, PileLayout.STACK, listOf(Token(tiles.picture(terrain.ordinal), terrain.title)), cell(at(hex.middle), tile.first, tile.second, Shade.BARE), kind = PieceKind.SECTION)
+    fun tile(hex: Hex, terrain: Terrain): PileView {
+        val picture = if (terrain < Terrain.LAKE) tiles.picture(terrain.ordinal) else TokenSheet.TRADERTILES.picture(terrain.ordinal - Terrain.LAKE.ordinal)
+
+        return PileView(Piles.tile(hex), terrain.title, PileLayout.STACK, listOf(Token(picture, terrain.title)), cell(at(hex.middle), tile.first, tile.second, Shade.BARE), kind = PieceKind.SECTION)
+    }
 
     fun number(hex: Hex) = cell(at(hex.middle), TOKEN)
 
@@ -59,11 +62,21 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
 
     fun cloth(corner: Corner, land: Set<Hex>) = cell(at(corner).let { it + (at(corner.hexes.first(land::contains).middle) - it).to(CLOTH) } + Vector(0.0, -CLOTH_UP), PIECE)
 
+    /** How far the fishing ground at a corner of the coast is turned clockwise from one that lies above its own. */
+    fun turn(island: Island, notch: Corner): Int = turn(at(notch.hexes.single { it !in island.land }.middle) - at(notch)) + 90
+
+    /** For one turned so far, with its tip at that corner, and for the number on it. */
+    fun ground(notch: Corner, turn: Int) = cell(at(notch) + Vector(0.0, -9.5).turnedBy(turn), GROUND)
+
+    fun groundNumber(notch: Corner, turn: Int) = cell(at(notch) + Vector(6.3, -8.3).turnedBy(turn), DISC)
+
+    private fun Vector.turnedBy(degrees: Int) = spun(degrees * PI / 180)
+
     /** What marks a corner of the map. */
     fun mark(corner: Corner) = cell(at(corner), PIECE)
 
     /** For a road, or for a ship beyond the side that its hull lies along, for its sail, which on the outermost of the sea has to stay on the board. */
-    fun route(side: Side, build: Build) = if (build == Build.ROAD) cell(at(side.middle), PIECE) else cell(at(side.middle) + Vector(0.0, -SAIL).spun(turn(side, build) * PI / 180), SHIP)
+    fun route(side: Side, build: Build) = if (build == Build.ROAD) cell(at(side.middle), PIECE) else cell(at(side.middle) + Vector(0.0, -SAIL).turnedBy(turn(side, build)), SHIP)
         .run { copy(column = column.coerceIn(0, printed.columns - columns), row = row.coerceIn(0, printed.rows - rows)) }
 
     /** On the side itself, along which its sail lies. */
@@ -101,6 +114,9 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
         private const val CLOTH = 10.0
         private const val CLOTH_UP = 4.0
 
+        private const val GROUND = 30
+        private const val DISC = 9
+
         private const val GIFT_WIDE = 15
         private const val GIFT_TALL = 21
 
@@ -108,6 +124,7 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
         fun of(island: Island, own: Own): Frame = when (own) {
             is Wonders -> UNDER_CARDS
             is Realm -> KNIGHTLY
+            is Fishery -> FISHING
             else -> FRAMES
         }.getValue(island.widest)
     }
@@ -179,6 +196,11 @@ private val FRAMES = mapOf(5 to IslandFrame(PrintedBoard.CATAN, MIDDLE, SHIPS), 
 private val KNIGHTLY = mapOf(
     5 to IslandFrame(PrintedBoard.KNIGHTS, MIDDLE, SHIPS, UnderKnights(PrintedBoard.KNIGHTS)),
     6 to IslandFrame(PrintedBoard.KNIGHTS_LARGE, LARGE_MIDDLE, MORE_SHIPS, UnderKnights(PrintedBoard.KNIGHTS_LARGE)),
+)
+
+private val FISHING = mapOf(
+    5 to IslandFrame(PrintedBoard.CATAN_TALL, MIDDLE, SHIPS, UnderFish(PrintedBoard.CATAN_TALL)),
+    6 to IslandFrame(PrintedBoard.CATAN_LARGE_TALL, LARGE_MIDDLE, MORE_SHIPS, UnderFish(PrintedBoard.CATAN_LARGE_TALL)),
 )
 
 /** How many rows the cards of wonders have over the maps that have any. */
