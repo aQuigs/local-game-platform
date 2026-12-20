@@ -35,8 +35,11 @@ val CatanState.isMaritime: Boolean get() {
         groups.entries.sumOf { (resource, count) -> count / ratio(turn, resource) } == trade.asked.size && trade.asked.all { asked -> trade.asked.count(asked::equals) <= bank(asked) }
 }
 
+/** Whether the mover may trade with anyone but the bank, as only on its own turn. */
+val CatanState.tradesWithAll: Boolean get() = part == null
+
 /** Whether another [seat] than the mover may accept it, holding what is asked. */
-fun CatanState.mayAccept(seat: Seat) = isOffered && seat !in trade.accepted && trade.asked.without(hand(seat)).isEmpty()
+fun CatanState.mayAccept(seat: Seat) = tradesWithAll && isOffered && seat !in trade.accepted && trade.asked.without(hand(seat)).isEmpty()
 
 /** With what is set out or asked changed, which nobody has accepted or been asked yet. */
 private fun CatanState.changed(asked: List<Resource> = trade.asked) = copy(trade = Trade(asked.sorted()))

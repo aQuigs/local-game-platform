@@ -245,8 +245,8 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     /** Its spaces that are lit and touched as they are printed. */
     val outlines = cells.filterKeys { it.shade == Shade.OUTLINED }.values.mapNotNull { pile -> printed?.outlines?.get(pile.id.name)?.let { pile.id to it.turned(turned) } }.toMap()
 
-    /** Whether a hand keeps one height under it, so that it stays where it is: it leaves some to spare on a phone held upright, or its game's hands grow and shrink all the time. */
-    val isSteady = print != null && (print.columns > print.rows || print == PrintedBoard.CATAN)
+    /** Whether a hand keeps one height under it, so that it stays where it is. */
+    val isSteady = print?.isSteady == true
 
     /** Whether it is laid a section at a time as it is explored, with no print for them to lie on, and so grows past any screen: it takes all the room there is, and its player moves about it and zooms in and out by hand. */
     val isMap = !isWhole && print == null && cells.values.any { it.kind == PieceKind.SECTION }

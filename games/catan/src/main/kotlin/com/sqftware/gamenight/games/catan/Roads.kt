@@ -3,7 +3,7 @@ package com.sqftware.gamenight.games.catan
 import com.sqftware.gamenight.table.Seat
 
 /** Where [seat] may build a road: an empty side by its own building, or by its own road where no other seat has built. */
-fun CatanState.roadSides(seat: Seat): List<Side> = allSides.filter { side ->
+fun CatanState.roadSides(seat: Seat): List<Side> = island.sides.filter { side ->
     side !in roads && side.ends.any { end -> buildings[end]?.seat == seat || !isBlocked(end, seat) && end.sides.any { roads[it] == seat } }
 }
 

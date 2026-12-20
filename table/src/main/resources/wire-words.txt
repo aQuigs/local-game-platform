@@ -420,3 +420,5 @@
 151 type HoopsBall HoopsHits hoops pull
 152 Ball spin:list<Int>= turned:list<Int>=
 152 RingMarble spin:list<Int>= turned:list<Int>=
+153 PrintedBoard CATAN_LARGE
+153 token.picture 14035 14036 14037 14038 14039 14040 14041 14042 14043 14044 14045 14046 14047 14048

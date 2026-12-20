@@ -34,13 +34,16 @@ object Catan : Game<CatanState> {
     val board = RuleOption.Pick("catan.board", "Board", listOf(RANDOM, BEGINNER, RANDOM_NUMBERS), RANDOM, words = mapOf(RANDOM to "Random", BEGINNER to "Beginner", RANDOM_NUMBERS to "Random numbers"))
     val friendly = RuleOption.Switch("catan.friendly", "Friendly robber", default = false)
 
+    /** With 5 or 6 players, as the extension had it before it paired players. */
+    val allBuild = RuleOption.Switch("catan.allBuild", "Special building phase", default = false)
+
     override val name = "Catan"
-    override val players = 3..4
-    override val options = listOf(board, friendly)
+    override val players = 3..6
+    override val options = listOf(board, friendly, allBuild)
     override val category = GameCategory.BOARD
     override val inPlay = MidGame(600, deal = 3)
     override val hasHands = true
-    override val wire = 150
+    override val wire = 153
 
     override fun howToPlay(rules: Rules): List<Lesson> = lessons(rules)
 
@@ -48,34 +51,43 @@ object Catan : Game<CatanState> {
 
     override fun start(players: Int, rules: Rules, seed: Long): CatanState {
         val random = Random(seed)
-        val island = if (rules[board] == BEGINNER) Island.beginner else Island.dealt(random, shuffled = rules[board] == RANDOM_NUMBERS)
+        val box = Box.of(players)
+        val isFirst = rules[board] == BEGINNER
+        val island = if (isFirst) box.layout.first else box.layout.dealt(random, shuffled = rules[board] == RANDOM_NUMBERS)
         val everyone = seats(players).toSet()
         val state = CatanState(
             island,
+            colors = if (isFirst && players == 5) COLORS - COLORS.random(random) else COLORS.takeLast(players),
             isFriendly = rules[friendly],
+            allBuild = rules[allBuild],
             seed = random.nextLong(),
             turn = Seat(0),
             phase = Phase.Opening(everyone, everyone, List(players) { emptyList() }, List(players) { 0 }),
-            robber = island.desert,
+            robber = island.deserts.first(),
             hands = List(players) { emptyList() },
-            deck = DEVELOPMENT_CARDS.shuffled(random),
+            deck = box.developments.shuffled(random),
         )
 
-        return if (rules[board] == BEGINNER) state.withStarts() else state
+        return if (isFirst) state.withStarts() else state
     }
 
-    /** With the rulebook's settlements and roads of each color, and the starting cards of the second settlement. */
-    private fun CatanState.withStarts() = seats.fold(this) { state, seat ->
-        val starts = Island.starts.getValue(color(seat))
+    /** With the rulebook's settlements and roads of each color, and the starting cards of the second settlement. Of 6 colors, one left out keeps its settlements there. */
+    private fun CatanState.withStarts(): CatanState {
+        val starts = box.layout.starts
+        val idle = if (box == Box.EXTENDED) (starts - colors.toSet()).values.flatten() else emptyList()
 
-        state.copy(buildings = state.buildings + starts.associate { it.first to Building(seat) }, roads = state.roads + starts.associate { it.second to seat }).holding(seat, island.yields(starts.last().first))
+        return seats.fold(copy(buildings = idle.associate { it.first to Building(null) })) { state, seat ->
+            val its = starts.getValue(color(seat))
+
+            state.copy(buildings = state.buildings + its.associate { it.first to Building(seat) }, roads = state.roads + its.associate { it.second to seat }).holding(seat, island.yields(its.last().first))
+        }
     }
 
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = state.choices(seat)
 
     /** All but the first tap on a corner in setup, which only aims there. */
     override fun showsAtOnce(move: Move, view: TableView) =
-        !(move is Move.Play && move.from.seat?.let(Piles::placing) == move.from && move.to in Piles.corners && view.pile(move.to)?.pieces.isNullOrEmpty())
+        !(move is Move.Play && move.from.seat?.let(Piles::placing) == move.from && Piles.isCorner(move.to) && view.pile(move.to)?.pieces.isNullOrEmpty())
 
     /** The roll that starts its next turn, for a seat that owes nothing now, not even an answer. */
     override fun premoves(state: CatanState, seat: Seat): List<Premove> = with(state) {
@@ -111,7 +123,7 @@ object Catan : Game<CatanState> {
         count("Knights played") { seat -> after.knights[seat.index] > before.knights[seat.index] },
         atTheEnd("Longest road") { seat -> longestRoad(seat) },
         rounds = Rounds("turn", label = "Points after each turn", points = { state -> state.seats.associate { setOf(it) to state.points(it) } }) {
-            before.phase !is Phase.Opening && before.phase !is Phase.Placing && after.turn != before.turn || starts { it.winner != null }
+            before.phase !is Phase.Opening && before.phase !is Phase.Placing && after.roller != before.roller || starts { it.winner != null }
         },
     )
 }

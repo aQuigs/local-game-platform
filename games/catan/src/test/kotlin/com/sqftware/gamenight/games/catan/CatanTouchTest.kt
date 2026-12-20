@@ -20,7 +20,7 @@ class CatanTouchTest {
     fun everyMoveCanBeMadeByTouchWhateverWasLeftPicked() {
         val boards = listOf(Catan.RANDOM, Catan.BEGINNER, Catan.RANDOM_NUMBERS).map { Rules.DEFAULT.with(Catan.board, it) }
 
-        for (rules in boards + Rules.DEFAULT.with(Catan.friendly, true)) {
+        for (rules in boards + listOf(Catan.friendly, Catan.allBuild).map { Rules.DEFAULT.with(it, true) }) {
             for (players in Catan.players) {
                 for (seed in 1..GAMES) play(players, rules, seed)
             }

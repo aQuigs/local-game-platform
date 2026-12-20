@@ -511,9 +511,10 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
 
     /**
      * Its number tokens from 2 to 12, the robber, the harbors for any 3:1 and then 2:1 of brick, lumber, wool, grain and ore, each as the frame draws
-     * most of them and then the other way round, and a road, a settlement and a city in red, blue, white and orange.
+     * most of them and then the other way round, a road, a settlement and a city in red, blue, white, orange, green and brown, and the stones that mark
+     * paired players 1 and 2.
      */
-    CATANTOKENS(7, 5),
+    CATANTOKENS(7, 7),
     ;
 
     /** How many pictures wide so many are, side by side. */

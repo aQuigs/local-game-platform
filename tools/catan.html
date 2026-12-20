@@ -1,9 +1,9 @@
 <!doctype html>
 <!--
 Lays out the pictures of Catan, 5th edition, from the art cut from its rulebooks and photos of its cards, all in the folder named by ?art=:
-hexes/<terrain>.png, tokens/<number>.png, robber.png, harbors/<kind>.png, pieces/<color>-<piece>.png, cards/<card>.png and frame.png, named as
-below. Open this from a server, with #catantiles, #catantokens, #resource, #development or #catan, and save the canvas, with a clear
-background, as the file of that name in app/src/main/res/drawable-nodpi.
+hexes/<terrain>.png, tokens/<number>.png, robber.png, harbors/<kind>.png, pieces/<color>-<piece>.png, markers/marker-<one or two>.png, cards/<card>.png,
+frame.png and frame-large.png, named as below. Open this from a server, with #catantiles, #catantokens, #resource, #development, #catan or
+#catan_large, and save the canvas, with a clear background, as the file of that name in app/src/main/res/drawable-nodpi.
 Every piece is drawn as large as it is printed on the frame, at the scale the board lays out its places by.
 -->
 <meta charset="utf-8">
@@ -14,9 +14,16 @@ canvas { display: block; }
 <script type="module">
 const art = new URLSearchParams(location.search).get('art') ?? 'art';
 
-// The middle hex on the frame and how far apart the hexes are, in its pixels, and the board's size and middle in cells, of which a hex is 28 wide and its rows 24 apart
-const FRAME = { x: 933.3, y: 810.2, across: 280, down: 242.5 };
-const BOARD = { columns: 188, rows: 224, x: 94, y: 81, cell: 10 };
+// How far apart the hexes are on a frame, in its pixels, and on a board, in cells of so many pixels
+const FRAME = { across: 280, down: 242.5 };
+const BOARD = { across: 28, down: 24, cell: 10 };
+
+// Each frame with the middle hex on it, in its pixels, the size of its board and where that hex is there, in cells, and the hexes in each of its rows, of
+// which the middle row has as many left of that hex as right of it, or one less
+const FRAMES = {
+    '#catan': { file: 'frame', at: [933.3, 810.2], columns: 188, rows: 224, middle: [94, 81], hexes: [3, 4, 5, 4, 3] },
+    '#catan_large': { file: 'frame-large', at: [933.1, 1052.8], columns: 216, rows: 272, middle: [94, 105], hexes: [3, 4, 5, 6, 5, 4, 3] },
+};
 
 const TERRAIN = ['forest', 'pasture', 'fields', 'hills', 'mountains', 'desert'];
 const NUMBERS = [2, 3, 4, 5, 6, 8, 9, 10, 11, 12];
@@ -37,10 +44,11 @@ const SHIPS = [
 // How many times the frame's resolution the ships are cut at, from photos that are sharper than it
 const SHARPER = 3;
 
-const COLORS = ['red', 'blue', 'white', 'orange'];
+const COLORS = ['red', 'blue', 'white', 'orange', 'green', 'brown'];
 
-// How large each is printed, in the frame's pixels: a token's width, the robber's height, a settlement's and a city's width, a road's length
-const SIZE = { token: 92, robber: 128, settlement: 70, city: 88, road: 100 };
+// How large each is printed, in the frame's pixels: a token's width, the robber's height, a settlement's and a city's width, a road's length. The stones of
+// paired players stand beside the board, as tall as fits.
+const SIZE = { token: 92, robber: 128, settlement: 70, city: 88, road: 100, stone: 130 };
 
 // How many of the frame's pixels the picture of a token spans, and of a road, settlement or city: the board's place for one is 14 or 12 cells
 // wide, of which the app leaves 6 in 100 around it
@@ -122,7 +130,7 @@ function ship(g, at, picture, [, x, y, turn, left, top, isCutOver, [ox, oy, rx, 
 }
 
 async function tokens() {
-    const g = sheet(7 * EACH, 5 * EACH);
+    const g = sheet(7 * EACH, 7 * EACH);
     for (const [index, number] of NUMBERS.entries()) put(g, index, await load(`${art}/tokens/${number}.png`), SIZE.token);
 
     const robber = await load(`${art}/robber.png`);
@@ -141,6 +149,11 @@ async function tokens() {
         put(g, at + 1, settlement, SIZE.settlement, { square: PIECE, isMirrored: color === 'orange' });
         put(g, at + 2, city, SIZE.city, { square: PIECE });
     }
+
+    for (const [index, name] of ['one', 'two'].entries()) {
+        const stone = await load(`${art}/markers/marker-${name}.png`);
+        put(g, 23 + 3 * COLORS.length + index, stone, SIZE.stone * stone.width / stone.height);
+    }
 }
 
 /** Each card as tall as the app's, cut to its width where it is narrower or wider, as the decks of 300 by 420 pixels are. */
@@ -154,17 +167,18 @@ async function cards(names) {
     }
 }
 
-/** The frame, scaled for its hexes to lie on the board's cells, around the middle of the board's island, with bare table under it. */
-async function board() {
-    const frame = await load(`${art}/frame.png`), g = sheet(BOARD.columns * BOARD.cell, BOARD.rows * BOARD.cell);
-    const [across, down] = [28 * BOARD.cell / FRAME.across, 24 * BOARD.cell / FRAME.down];
-    g.drawImage(frame, BOARD.x * BOARD.cell - FRAME.x * across, BOARD.y * BOARD.cell - FRAME.y * down, frame.width * across, frame.height * down);
+/** A frame, scaled for its hexes to lie on the board's cells, around the middle of the board's island, with bare table under it. */
+async function board({ file, at, columns, rows, middle, hexes }) {
+    const frame = await load(`${art}/${file}.png`), g = sheet(columns * BOARD.cell, rows * BOARD.cell);
+    const [across, down] = [BOARD.across * BOARD.cell / FRAME.across, BOARD.down * BOARD.cell / FRAME.down];
+    g.drawImage(frame, middle[0] * BOARD.cell - at[0] * across, middle[1] * BOARD.cell - at[1] * down, frame.width * across, frame.height * down);
 
-    // Each hex of the island, in rows of 3, 4, 5, 4 and 3, 28 cells wide and 32 tall
+    // Each hex of the island, 28 cells wide and 32 tall
+    const widest = Math.max(...hexes), left = middle[0] - BOARD.across * Math.floor((widest - 1) / 2);
     g.fillStyle = SAND;
-    for (let down = -2; down <= 2; down++) {
-        for (let right = Math.max(-2, -2 - down); right <= Math.min(2, 2 - down); right++) {
-            const [x, y] = [(BOARD.x + 14 * (2 * right + down)) * BOARD.cell, (BOARD.y + 24 * down) * BOARD.cell];
+    for (const [row, wide] of hexes.entries()) {
+        for (let index = 0; index < wide; index++) {
+            const [x, y] = [(left + BOARD.across * (index + (widest - wide) / 2)) * BOARD.cell, (middle[1] + BOARD.down * (row - (hexes.length - 1) / 2)) * BOARD.cell];
             g.beginPath();
             [[0, -16], [14, -8], [14, 8], [0, 16], [-14, 8], [-14, -8]].forEach(([dx, dy]) => g.lineTo(x + dx * BOARD.cell, y + dy * BOARD.cell));
             g.fill();
@@ -172,6 +186,8 @@ async function board() {
     }
 }
 
-await { '#catantiles': tiles, '#catantokens': tokens, '#resource': () => cards(RESOURCES), '#development': () => cards(DEVELOPMENTS), '#catan': board }[location.hash]?.();
+const frame = FRAMES[location.hash];
+await { '#catantiles': tiles, '#catantokens': tokens, '#resource': () => cards(RESOURCES), '#development': () => cards(DEVELOPMENTS) }[location.hash]?.();
+if (frame) await board(frame);
 document.body.dataset.done = 'true';
 </script>

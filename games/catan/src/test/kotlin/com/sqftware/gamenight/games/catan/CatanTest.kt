@@ -50,10 +50,10 @@ class CatanTest : GameContract<CatanState>(Catan) {
 internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random): Move {
     val plays = moves.filterIsInstance<Move.Play>()
     fun builds(build: Build) = plays.filter { it.from == Piles.supply(seat) && it.positions == listOf(build.ordinal) || it.from == Piles.placing(seat) && placing(seat) == build }
-    fun hexAt(pile: PileId) = land.first { Piles.number(it) == pile }
-    fun pips(pile: PileId) = allCorners.first { Piles.corner(it) == pile }.hexes.sumOf { hex -> island.numbers[hex]?.let { 6 - abs(7 - it) } ?: 0 }
+    fun hexAt(pile: PileId) = island.land.first { Piles.number(it) == pile }
+    fun pips(pile: PileId) = island.corners.first { Piles.corner(it) == pile }.hexes.sumOf { hex -> island.numbers[hex]?.let { 6 - abs(7 - it) } ?: 0 }
     fun best(those: List<Move.Play>) = those.maxBy { pips(it.to) * 10 + random.nextInt(10) }
-    fun opens(road: Move.Play) = allSides.first { Piles.side(it) == road.to }.ends.any(freeCorners::contains)
+    fun opens(road: Move.Play) = island.sides.first { Piles.side(it) == road.to }.ends.any(freeCorners::contains)
 
     val aimed = (phase as? Phase.Placing)?.aimed?.let(Piles::corner)
     val roads = builds(Build.ROAD)
@@ -91,9 +91,10 @@ private fun CatanState.trading(seat: Seat, moves: List<Move>, random: Random): M
     fun setOut(positions: List<Int>) = moves.filterIsInstance<Move.Play>().first { it.to == Piles.setOut(seat) }.copy(positions = positions)
 
     return when {
+        onlyBuilds -> endTurn
         Say.bank in moves -> Say.bank
         trade.accepted.isNotEmpty() -> Move.Point(trade.accepted.first())
-        isOffered && trade.putTo == null && random.nextBoolean() -> moves.filterIsInstance<Move.Point>().random(random)
+        tradesWithAll && isOffered && trade.putTo == null && random.nextBoolean() -> moves.filterIsInstance<Move.Point>().random(random)
         missing.isEmpty() || trade.asked.isNotEmpty() -> endTurn
         given.isNotEmpty() -> Piles.stack(missing.first()).let { Move.Flip(it, it) }
         tradable != null -> setOut(hand(seat).indices.filter { hand(seat)[it] == tradable }.take(ratio(seat, tradable)))
