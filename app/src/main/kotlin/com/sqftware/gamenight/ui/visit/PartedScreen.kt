@@ -8,6 +8,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -17,6 +18,7 @@ import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.ui.Buttons
 import com.sqftware.gamenight.ui.KeepScreenOn
 import com.sqftware.gamenight.ui.Message
+import com.sqftware.gamenight.ui.appVersion
 import com.sqftware.gamenight.wordsFor
 
 /** The moment between asking for a seat at [table] and being given one. */
@@ -34,9 +36,9 @@ fun JoiningScreen(table: OpenTable, onLeave: () -> Unit) {
     }
 }
 
-/** Why this phone is not, or is no longer, at [table], with a way back to a seat it may still have there. */
+/** Why this phone is not, or is no longer, at [table], with a way back to a seat it may still have there, or to an update. */
 @Composable
-fun PartedScreen(table: OpenTable, why: Parting, onRejoin: () -> Unit, onLeave: () -> Unit) {
+fun PartedScreen(table: OpenTable, why: Parting, onRejoin: () -> Unit, onUpdate: () -> Unit, onLeave: () -> Unit) {
     val words = LocalResources.current.wordsFor(table)
 
     BackHandler(onBack = onLeave)
@@ -45,7 +47,7 @@ fun PartedScreen(table: OpenTable, why: Parting, onRejoin: () -> Unit, onLeave: 
         val (said, advice) = when (why) {
             Parting.FULL -> stringResource(R.string.parted_full, words.startingTable) to null
             Parting.UNDER_WAY -> stringResource(R.string.parted_under_way, words.table) to stringResource(R.string.parted_under_way_advice, words.host)
-            Parting.OTHER_VERSION -> stringResource(R.string.parted_other_version, words.host) to stringResource(R.string.parted_other_version_advice)
+            Parting.OTHER_VERSION -> stringResource(R.string.parted_other_version, words.host) to stringResource(R.string.parted_other_version_advice, LocalContext.current.appVersion)
             Parting.ENDED -> stringResource(R.string.parted_ended, words.startingHost) to null
             Parting.LOST -> stringResource(R.string.parted_lost, words.table) to stringResource(if (table.far) R.string.parted_lost_far_advice else R.string.parted_lost_advice, words.host)
             Parting.UNREACHABLE -> stringResource(R.string.parted_unreachable, words.table) to stringResource(if (table.far) R.string.parted_unreachable_far_advice else R.string.parted_unreachable_advice, words.host)
@@ -57,13 +59,18 @@ fun PartedScreen(table: OpenTable, why: Parting, onRejoin: () -> Unit, onLeave: 
             Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
 
-        if (why == Parting.LOST) {
-            Buttons(alignment = Alignment.CenterHorizontally) {
+        when (why) {
+            Parting.LOST -> Buttons(alignment = Alignment.CenterHorizontally) {
                 OutlinedButton(onClick = onLeave) { Text(stringResource(R.string.leave)) }
                 Button(onClick = onRejoin) { Text(stringResource(R.string.parted_rejoin)) }
             }
-        } else {
-            Button(onClick = onLeave) { Text(stringResource(R.string.parted_ok)) }
+
+            Parting.OTHER_VERSION -> Buttons(alignment = Alignment.CenterHorizontally) {
+                OutlinedButton(onClick = onLeave) { Text(stringResource(R.string.parted_ok)) }
+                Button(onClick = onUpdate) { Text(stringResource(R.string.update)) }
+            }
+
+            else -> Button(onClick = onLeave) { Text(stringResource(R.string.parted_ok)) }
         }
     }
 }

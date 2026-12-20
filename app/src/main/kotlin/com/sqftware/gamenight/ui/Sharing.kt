@@ -10,6 +10,9 @@ import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** The version of the app that is installed, which is the one that runs: Android restarts an app that it updates. */
+val Context.appVersion: String get() = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+
 fun Context.share(text: String) = send(Intent().putExtra(Intent.EXTRA_TEXT, text))
 
 /** As a text file called [name], for what is too long to send as a message. */

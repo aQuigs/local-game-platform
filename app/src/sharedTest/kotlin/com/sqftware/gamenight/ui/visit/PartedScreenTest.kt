@@ -1,17 +1,20 @@
 package com.sqftware.gamenight.ui.visit
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.back
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.show
+import com.sqftware.gamenight.ui.appVersion
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -24,6 +27,7 @@ class PartedScreenTest {
 
     private var rejoined = 0
     private var left = 0
+    private var updated = 0
 
     private val anns = OpenTable("a", Sign("Ann", "War"))
     private val typed = OpenTable("10.0.2.2", sign = null)
@@ -31,17 +35,18 @@ class PartedScreenTest {
 
     private fun show(why: Parting) {
         parted = anns to why
-        compose.show { PartedScreen(parted.first, parted.second, onRejoin = { rejoined++ }, onLeave = { left++ }) }
+        compose.show { PartedScreen(parted.first, parted.second, onRejoin = { rejoined++ }, onUpdate = { updated++ }, onLeave = { left++ }) }
     }
 
     @Test
     fun eachWayOfPartingIsSaidOfATableByItsHostsNameOrByWhereItIs() {
+        val version = ApplicationProvider.getApplicationContext<Context>().appVersion
         show(Parting.FULL)
 
         val said = listOf(
             (anns to Parting.FULL) to listOf("Ann's table is full."),
             (anns to Parting.UNDER_WAY) to listOf("A game is under way at Ann's table.", "You can join once Ann is back in the lobby. If you were in this game, ask Ann for your own link back to it."),
-            (anns to Parting.OTHER_VERSION) to listOf("This phone and Ann's have different versions of Game Night.", "Update Game Night on both phones."),
+            (anns to Parting.OTHER_VERSION) to listOf("This phone and Ann's have different versions of Game Night.", "Update Game Night on both phones. This one has version $version."),
             (anns to Parting.ENDED) to listOf("Ann closed the table."),
             (anns to Parting.UNREACHABLE) to listOf("Could not reach Ann's table."),
             (anns to Parting.LOST) to listOf("Lost the connection to Ann's table."),
@@ -83,6 +88,17 @@ class PartedScreenTest {
         assertEquals(1, rejoined)
 
         compose.onNodeWithText("Leave").performClick()
+        assertEquals(1, left)
+    }
+
+    @Test
+    fun aPhoneOfAnotherVersionCanBeUpdatedFromThere() {
+        show(Parting.OTHER_VERSION)
+
+        compose.onNodeWithText("Update").performClick()
+        assertEquals(1, updated)
+
+        compose.onNodeWithText("OK").performClick()
         assertEquals(1, left)
     }
 

@@ -69,6 +69,7 @@ import com.sqftware.gamenight.ui.LocalFirstTime
 import com.sqftware.gamenight.ui.LocalPopUps
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.PopUp
+import com.sqftware.gamenight.ui.appVersion
 import com.sqftware.gamenight.ui.chat.ChatButton
 import com.sqftware.gamenight.ui.chat.LocalChat
 import com.sqftware.gamenight.ui.pieces.left
@@ -299,7 +300,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                 Modifier.insideRail(),
                 // How to play is the mark beside it
                 menu = listOfNotNull((role as? Role.Host)?.let { MenuItem(R.string.invite_back, it.onInvite) }) + LocalSettings.current +
-                    listOfNotNull(links.first().log?.let { MenuItem(R.string.share_log) { scope.launch { context.share("game-log.txt", it) } } }, MenuItem(wayOut, leave)),
+                    listOfNotNull(links.first().log?.let { MenuItem(R.string.share_log) { scope.launch { context.share("game-log.txt", sequenceOf("Game Night ${context.appVersion}") + it) } } }, MenuItem(wayOut, leave)),
                 heading = if (watchers.isEmpty()) null else stringResource(R.string.table_watchers, allOf(watchers)),
                 order = order ?: if (shown.view.bySuit) HandOrder.SUIT else HandOrder.RANK,
                 onOrder = orders?.let { kept ->

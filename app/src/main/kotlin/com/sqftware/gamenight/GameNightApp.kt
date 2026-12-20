@@ -404,7 +404,7 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel, cues: Cues) 
         // Over the root's, for what pops up to be in the host's look too
         PoppingUp {
             when {
-                parted != null -> PartedScreen(table, parted, onRejoin = { model.visit(table) }, onLeave = { model.leave(screen) })
+                parted != null -> PartedScreen(table, parted, onRejoin = { model.visit(table) }, onUpdate = model::update, onLeave = { model.leave(screen) })
 
                 // Nor while a game that is dealt is yet to be shown, which is all there is to see of joining one under way
                 place == null || link == null && place.match != null && !isSeated -> JoiningScreen(table, onLeave = model::home)
