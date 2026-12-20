@@ -16,8 +16,10 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.change
 import com.sqftware.gamenight.drag
+import com.sqftware.gamenight.games.tictactoe3d.TicTacToe3D
 import com.sqftware.gamenight.pixels
 import com.sqftware.gamenight.show
+import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
@@ -25,6 +27,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrintedBoard
+import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
@@ -132,6 +135,32 @@ class OutlinedTest {
         assertEquals(emptyList<Move>(), played)
         tap(lowest + Offset(0f, 12 * dp))
         assertEquals(1, played.size)
+    }
+
+    /** On shelves, where the cell of a space reaches over the one behind it. */
+    @Test
+    fun aTapInASpaceThatCannotBeGoneToIsForNoneBesideIt() {
+        val match = Match.start(TicTacToe3D, players = 2, Rules.DEFAULT, seed = 1)
+        val (view, moves) = match.snapshot(match.toAct.single()).run { view to moves }
+        val shelves = PrintedBoard.SHELVES
+        val seats = listOf("Ann", "Bob").mapIndexed { index, name -> SeatUi(Seat(index), name, toAct = Seat(index) in match.toAct, here = Seat(index) in match.toAct) }
+        compose.show { GameTable(TableUi(view, seats, mapOf(match.toAct.single() to moves)), { _, move -> played += move }) }
+        val (box, lies) = view.piles.first { it.id.name == "232" }.let { bounds(it.id) to it.place as PilePlace.Cell }
+
+        fun goneTo(space: String): List<PileId> {
+            val (left, right, _, foot) = shelves.outlines.getValue(space).corners
+            played.clear()
+            for (across in listOf(0.2f, 0.5f, 0.8f)) for (down in listOf(0.1f, 0.3f, 0.5f, 0.7f, 0.9f)) {
+                val cell = Offset(left.x + (right.x - left.x) * across, left.y + (foot.y - left.y) * down) * (shelves.columns / 1_000f)
+
+                tap(box.topLeft + (cell - Offset(lies.column.toFloat(), (lies.row - shelves.rows + shelves.columns).toFloat())) * (box.width / lies.columns))
+            }
+
+            return played.map { (it as Move.Play).to }
+        }
+
+        assertEquals("the center, which nobody may start in", emptyList<PileId>(), goneTo("222"))
+        assertEquals(List(15) { PileId("232") }, goneTo("232"))
     }
 
     @Test

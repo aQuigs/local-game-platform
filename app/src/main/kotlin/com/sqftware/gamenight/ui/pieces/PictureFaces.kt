@@ -82,6 +82,7 @@ private val popper = PictureSheet(R.drawable.popper)
 private val battleship = PictureSheet(R.drawable.battleship)
 private val oceanGrid = PictureSheet(R.drawable.ocean_grid)
 private val abalone = PictureSheet(R.drawable.abalone)
+private val shelves = PictureSheet(R.drawable.shelves)
 private val darktower = PictureSheet(R.drawable.darktower)
 private val towerpad = PictureSheet(R.drawable.towerpad)
 
@@ -237,4 +238,5 @@ private fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
     PrintedBoard.BATTLESHIP -> pictured(battleship)
     PrintedBoard.OCEAN_GRID -> pictured(oceanGrid)
     PrintedBoard.ABALONE -> pictured(abalone)
+    PrintedBoard.SHELVES -> pictured(shelves)
 }

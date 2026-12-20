@@ -107,6 +107,7 @@ import com.sqftware.gamenight.games.spades.Spades
 import com.sqftware.gamenight.games.speed.Speed
 import com.sqftware.gamenight.games.spoons.Spoons
 import com.sqftware.gamenight.games.stratego.Stratego
+import com.sqftware.gamenight.games.tictactoe3d.TicTacToe3D
 import com.sqftware.gamenight.games.ultimate.UltimateTicTacToe
 import com.sqftware.gamenight.games.triominoes.Triominoes
 import com.sqftware.gamenight.games.twister.Twister
@@ -229,6 +230,7 @@ val Catalog: List<Game<*>> = listOf(
     Spanish21,
     Speed,
     Spoons,
+    TicTacToe3D,
     Triominoes,
     Twister,
     Stratego,

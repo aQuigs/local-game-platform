@@ -356,7 +356,7 @@ def scripted(browser):
     country = [pile(name, name, [{"type": "token", "picture": 22, "name": "Red"}], "SPREAD", place={"type": "cell", "column": column, "row": row, "shade": "BARE", "columns": 4, "rows": 4}, kind="TOKEN") for name, (column, row) in cells.items()]
     attack = {"type": "play", "from": {"name": "mine"}, "positions": [0], "to": {"name": "theirs"}}
 
-    spaces = [pile(name, name, pieces, "SPREAD", place={"type": "cell", "column": column, "row": row, "shade": "OUTLINED", "columns": size, "rows": size}, kind="TOKEN") for name, pieces, column, row, size in (("a19", [{"type": "token", "picture": 6000, "name": "Warrior"}], 44, 166, 26), ("a18", [], 60, 188, 10))]
+    spaces = [pile(name, name, pieces, "SPREAD", place={"type": "cell", "column": column, "row": row, "shade": "OUTLINED", "columns": size, "rows": size}, kind="TOKEN") for name, pieces, column, row, size in (("a19", [{"type": "token", "picture": 6000, "name": "Warrior"}], 44, 166, 26), ("a18", [], 60, 188, 10), ("a17", [], 75, 199, 10))]
     step = {"type": "play", "from": {"name": "a19"}, "positions": [0], "to": {"name": "a18"}}
     closely = {"type": "cell", "column": 18, "row": 131, "shade": "BARE", "columns": 80, "rows": 85}
 
@@ -449,7 +449,7 @@ def scripted(browser):
             settle(page)
             page.locator(BUTTON).click()
 
-            assert [message.get("move") for message in sent[1:]] == [says[-1], plays[2], lifts[1], slap, {**few, "positions": [2, 4]}, *turns, turns[0], says[0]], sent
+            assert [message["move"] for message in sent if "move" in message] == [says[-1], plays[2], lifts[1], slap, {**few, "positions": [2, 4]}, *turns, turns[0], says[0]], sent
 
             # What is done on one piece on a map is never for one beside it
             line.send(json.dumps(showing(7.5, [attack]) | {"view": {"piles": country, "board": "WORLD"}}))
@@ -488,8 +488,9 @@ def scripted(browser):
                 page.mouse.up()
                 page.wait_for_timeout(50)
 
-            # A pawn put down in its own space or where it was stays there, and a click that slides in a space behind it goes there
+            # A pawn put down in its own space or where it was stays there, and a click that slides in a space behind it goes there, but one in the space beside that goes nowhere
             made = len(sent)
+            slide((.374, .921), (.374, .921))
             slide((.205, .85), (.275, .88))
             slide((.3, .875), (.2, .7), (.3, .875))
             assert not any("move" in message for message in sent[made:]), sent[made:]
@@ -501,6 +502,8 @@ def scripted(browser):
             slide((.285, .905), (.285, .905))
             assert [message["move"] for message in sent[made:] if "move" in message] == [step], sent[made:]
             page.get_by_role("button", name="See all of the board").click()
+            # It zooms there
+            settle(page)
             assert page.locator(".board").bounding_box()["width"] < near["width"] / 2
             expect(page.get_by_role("button", name="Look closely")).to_be_visible()
 

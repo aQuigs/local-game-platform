@@ -1,0 +1,127 @@
+package com.sqftware.gamenight.games.tictactoe3d
+
+import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Dye
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.MidGame
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Orb
+import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.PrintedBoard
+import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stats
+import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sum
+import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.wonBy
+import com.sqftware.gamenight.table.wonByCount
+import kotlin.random.Random
+
+data class TicTacToe3DState(
+    /** The seat that goes first. */
+    val red: Seat,
+    /** Whether the first line wins, rather than the most. */
+    val endsAtLine: Boolean = false,
+    /** In the order they were placed. */
+    val marbles: Map<Space, Seat> = emptyMap(),
+    /** Both seats, if it is a tie. */
+    val winners: Set<Seat> = emptySet(),
+    val said: Notice? = Notice("starts outside the center", red),
+) {
+    val turn: Seat get() = if (marbles.size % 2 == 0) red else red.other
+
+    val last: Space? get() = marbles.keys.lastOrNull()
+
+    /** The center is in more lines than any other space, so whoever could start there would win most games. */
+    val open: List<Space> get() = spaces.filter { it !in marbles && (it != center || marbles.isNotEmpty()) }
+
+    /** The lines that the last marble finished. */
+    val made: List<Set<Space>> get() = last?.let { finished(marbles.getValue(it), it) }.orEmpty()
+
+    fun lines(seat: Seat): List<Set<Space>> = lines.filter { line -> line.all { marbles[it] == seat } }
+
+    /** The lines that are all [seat]'s with a marble of its in [space]. */
+    fun finished(seat: Seat, space: Space): List<Set<Space>> = lines.filter { line -> space in line && (line - space).all { marbles[it] == seat } }
+
+    /** How many marbles [seat] has yet to place. */
+    fun left(seat: Seat): Int = (spaces.size + if (seat == red) 1 else 0) / 2 - marbles.values.count { it == seat }
+}
+
+/** 3D Tic-Tac-Toe: two seats fill three clear shelves with marbles, each to get three of its own in a line as often as it can, on one shelf or through them all. */
+object TicTacToe3D : Game<TicTacToe3DState> {
+    val firstLineOption = RuleOption.Switch("tictactoe3d.firstLine", "First line wins", default = false)
+
+    override val name = "3D Tic-Tac-Toe"
+    override val wire = 153
+    override val players = 2..2
+    override val options = listOf(firstLineOption)
+    override val category = GameCategory.BOARD
+    override val inPlay = MidGame(13)
+    override val hasHands = false
+
+    internal fun supply(seat: Seat) = PileId("marbles", seat)
+
+    override fun howToPlay(rules: Rules): List<Lesson> = lessons(rules)
+
+    override fun start(players: Int, rules: Rules, seed: Long) = TicTacToe3DState(seats(players).random(Random(seed)), rules[firstLineOption])
+
+    override fun choices(state: TicTacToe3DState, seat: Seat): List<Choice<TicTacToe3DState>> {
+        if (seat != state.turn) return emptyList()
+
+        return state.open.map { space -> Move.Play(supply(seat), listOf(state.left(seat) - 1), space.pile).then { state.placed(space) } }
+    }
+
+    override fun outcome(state: TicTacToe3DState): Outcome? = wonBy(state.winners)
+
+    override val stats: Stats<TicTacToe3DState> = Stats(
+        most("Most lines at once") { seat -> after.made.size.takeIf { this.seat == seat && it > 0 } },
+        sum("Lines blocked") { seat -> if (this.seat == seat) before.finished(seat.other, checkNotNull(after.last)).size else 0 },
+        count("Lines missed") { seat -> this.seat == seat && after.made.isEmpty() && before.open.any { before.finished(seat, it).isNotEmpty() } },
+    )
+
+    /** Both seats look at it from the same side, so that what they say of where a space is holds for both. */
+    override fun view(state: TicTacToe3DState, seat: Seat): TableView {
+        // Once it is over, every line that won it
+        val lit = (state.winners.singleOrNull()?.let(state::lines) ?: state.made).flatten().toSet()
+        val board = spaces.map { space ->
+            val glow = if (space in lit) Glow.WON else Glow.MOVED.takeIf { space == state.last }
+            val marble = state.marbles[space]?.let { state.marble(it) }
+
+            PileView(space.pile, space.title, PileLayout.STACK, listOfNotNull(marble), space.cell, kind = PieceKind.MARBLE, glow = listOfNotNull(glow).associateBy { 0 })
+        }
+        val left = seats(2).map { PileView(supply(it), "", PileLayout.STACK, List(state.left(it)) { _ -> state.marble(it) }, kind = PieceKind.MARBLE) }
+        val colors = seats(2).map { Fact(state.marble(it).color.title, seats = setOf(it)) }
+        val counts = if (state.endsAtLine) emptyList() else seats(2).map { Fact("Lines", "${state.lines(it).size}", setOf(it)) }
+
+        return TableView(board + left, state.said, colors + counts, board = PrintedBoard.SHELVES)
+    }
+
+    private fun TicTacToe3DState.marble(seat: Seat) = Orb(if (seat == red) Dye.RED else Dye.BLUE)
+
+    private fun TicTacToe3DState.placed(space: Space): TicTacToe3DState {
+        val after = copy(marbles = marbles + (space to turn), said = null)
+        val made = after.made.size
+
+        return when {
+            endsAtLine && made > 0 -> after.copy(winners = setOf(turn), said = Notice("wins with three in a line", turn))
+            after.open.isEmpty() -> wonByCount { after.lines(it).size }.let { (winners, said) -> after.copy(winners = winners, said = said) }
+            made > 0 -> after.copy(said = Notice(if (made == 1) "makes a line" else "makes $made lines", turn))
+            else -> after
+        }
+    }
+}

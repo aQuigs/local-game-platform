@@ -3,6 +3,16 @@ A picture of each game, 64 wide and tall, called by the letters of its name.
 The app reads this file itself, so it holds only symbols made of paths that each give their own fill and stroke.
 -->
 <svg xmlns="http://www.w3.org/2000/svg">
+    <symbol id="DTicTacToe" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="none" stroke="#1e1b16" stroke-width="4.4" d="M7 18L7 56M57 18L57 56"/>
+        <path fill="none" stroke="#a9d3cf" stroke-width="1.8" d="M7 18L7 56M57 18L57 56"/>
+        <path fill="#cfe9e6" stroke="#1e1b16" d="M12 5L52 5L59 18L5 18ZM12 24.5L52 24.5L59 37.5L5 37.5ZM12 44L52 44L59 57L5 57Z"/>
+        <path fill="none" stroke="#6d9d99" stroke-width="1" d="M25.3 5L23 18M38.7 5L41 18M9.8 9L54.2 9M7.5 13.3L56.5 13.3M25.3 24.5L23 37.5M38.7 24.5L41 37.5M9.8 28.5L54.2 28.5M7.5 32.8L56.5 32.8M25.3 44L23 57M38.7 44L41 57M9.8 48L54.2 48M7.5 52.3L56.5 52.3"/>
+        <path fill="#d5301f" stroke="#1e1b16" stroke-width="1.4" d="M9.9 10A4.6 4.6 0 1 0 19.1 10A4.6 4.6 0 1 0 9.9 10ZM27.4 29.5A4.6 4.6 0 1 0 36.6 29.5A4.6 4.6 0 1 0 27.4 29.5ZM44.9 49A4.6 4.6 0 1 0 54.1 49A4.6 4.6 0 1 0 44.9 49Z"/>
+        <path fill="#2259c4" stroke="#1e1b16" stroke-width="1.4" d="M44.4 10A4.6 4.6 0 1 0 53.6 10A4.6 4.6 0 1 0 44.4 10ZM9.9 29.5A4.6 4.6 0 1 0 19.1 29.5A4.6 4.6 0 1 0 9.9 29.5ZM27.4 49A4.6 4.6 0 1 0 36.6 49A4.6 4.6 0 1 0 27.4 49Z"/>
+        <path fill="#ffffff" stroke="none" d="M12 8.4A1 1 0 1 0 14 8.4A1 1 0 1 0 12 8.4ZM29.5 27.9A1 1 0 1 0 31.5 27.9A1 1 0 1 0 29.5 27.9ZM47 47.4A1 1 0 1 0 49 47.4A1 1 0 1 0 47 47.4ZM46.5 8.4A1 1 0 1 0 48.5 8.4A1 1 0 1 0 46.5 8.4ZM12 27.9A1 1 0 1 0 14 27.9A1 1 0 1 0 12 27.9ZM29.5 47.4A1 1 0 1 0 31.5 47.4A1 1 0 1 0 29.5 47.4Z"/>
+    </symbol>
+
     <symbol id="Abalone" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#34363a" stroke="#1e1b16" d="M61.8 32L46.9 57.8L17.1 57.8L2.2 32L17.1 6.2L46.9 6.2Z"/>
         <path fill="none" stroke="#c99a63" stroke-width="2.6" d="M54.9 37.7L48.4 49M38.5 54.7L25.5 54.7M15.6 49L9.1 37.7M9.1 26.3L15.6 15M25.5 9.3L38.5 9.3M48.4 15L54.9 26.3"/>
