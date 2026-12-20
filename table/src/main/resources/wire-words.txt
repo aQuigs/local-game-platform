@@ -421,10 +421,12 @@
 152 Ball spin:list<Int>= turned:list<Int>=
 152 RingMarble spin:list<Int>= turned:list<Int>=
 153 PrintedBoard SHELVES
-154 CardSet FOUR_SOULS
-154 Deck LOOT MONSTER TREASURE
-154 PileView counters:map<Int,Int>= sideways:list<Int>=
-154 TableView silence:String=
-154 pointat pile:PileId position:Int word:String?=
-154 scan card:String name:String set:CardSet
-154 type pointat scan
+156 PrintedBoard PARCHEESI
+156 token.picture 15000 15001 15002 15003
+157 CardSet FOUR_SOULS
+157 Deck LOOT MONSTER TREASURE
+157 PileView counters:map<Int,Int>= sideways:list<Int>=
+157 TableView silence:String=
+157 pointat pile:PileId position:Int word:String?=
+157 scan card:String name:String set:CardSet
+157 type pointat scan

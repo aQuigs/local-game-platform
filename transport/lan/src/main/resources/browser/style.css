@@ -180,7 +180,7 @@ a { color: var(--gold); }
 .caption.allowed::before { content: "✓\a0"; }
 .caption.not-allowed::before { content: "✗\a0"; }
 /* Where a piece can go, and around what it can take there */
-.cell:is(.goes, .takes)::after { content: ""; position: absolute; inset: 30%; z-index: 1; border: 1px solid #fff; border-radius: 50%; background: #2e9e5b; }
+.cell:is(.goes, .takes)::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 50%; background: radial-gradient(circle closest-side, #2e9e5b calc(40% - 1px), #fff calc(40% - .5px) 40%, #0000 calc(40% + .5px)); }
 .cell.takes::after { inset: 4%; border: calc(var(--card) * .09) solid #ff7a6b; background: none; }
 /* A phone's window held upright, which draw.js scales down to fit, with a table only to look at in it */
 .example { width: min(100%, 30dvh); aspect-ratio: 1 / 2; margin: 0 auto; overflow: hidden; border-radius: 12px; pointer-events: none; }
@@ -1257,6 +1257,8 @@ div.cell.fan { pointer-events: none; }
             .near .facts { order: -1; flex: 0 0 100%; font-size: min(.8rem, 3.2vw); }
         }
     }
+    /* As large however many there are, for the board to stay where it is */
+    &:has(.parcheesi) .shared > .group > .dice.row { --card: 44px; }
     /* Two lines of it, for the board to stay where it is */
     &:not(:has(.hand)) .notice { min-height: 3.2rem; }
     &:not(:has(.hand)) .far:not(:has(> :nth-child(5))) > .seat { flex-basis: auto; }
@@ -1300,6 +1302,8 @@ div.cell.fan { pointer-events: none; }
 
             .shared { grid-area: 1 / 1 / 4; }
             .near { justify-content: flex-end; }
+            /* With its dice under it */
+            &:has(.parcheesi) { --rest: 124px; }
         }
     }
 }

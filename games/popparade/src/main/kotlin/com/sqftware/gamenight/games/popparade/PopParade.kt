@@ -32,6 +32,7 @@ import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.quarter
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sentBack
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
@@ -116,14 +117,13 @@ object PopParade : Game<PopParadeState> {
 
     override val stats: Stats<PopParadeState> = Stats(
         atTheEnd("Pegs in Finish") { seat -> finished(seat) },
-        sum("Sent others home") { seat -> if (moveOf(seat) is Move.Play) before.seats.sumOf { before.sentHome(it, after) } else null },
-        sum("Sent home") { seat -> before.sentHome(seat, after) },
+        sum("Sent others home") { seat -> if (moveOf(seat) is Move.Play) before.sentHome(after).size else null },
+        sum("Sent home") { seat -> before.sentHome(after).count { it.seat == seat } },
         count("Sixes popped") { seat -> moveOf(seat) == pop && after.die.face == 6 },
         count("Pops without a move") { seat -> before.turn == seat && before.stage == Stage.POPPING && after.stage == Stage.POP },
     )
 
-    /** How many pegs of [seat] went back home on the way to [now]. */
-    private fun PopParadeState.sentHome(seat: Seat, now: PopParadeState) = spots[seat.index].zip(now.spots[seat.index]).count { (from, to) -> from != HOME && to == HOME }
+    private fun PopParadeState.sentHome(now: PopParadeState) = spots.sentBack(now.spots, HOME)
 
     /** The seats go around the table as their colors go around the board, from the one at the bottom left. */
     private fun PopParadeState.side(seat: Seat) = Side.entries[(Side.BLUE.ordinal + seat.quarter(spots.size)) % Side.entries.size]
@@ -167,7 +167,7 @@ object PopParade : Game<PopParadeState> {
     }
 
     /** Whose pegs go back home on the way to [now], to end a notice with. */
-    private fun PopParadeState.sending(now: PopParadeState) = seats.filter { sentHome(it, now) > 0 }.let { sent -> if (sent.isEmpty()) "" else " and sends ${sent.map { it.named }.listed()} home" }
+    private fun PopParadeState.sending(now: PopParadeState) = sentHome(now).map { it.seat.named }.distinct().let { sent -> if (sent.isEmpty()) "" else " and sends ${sent.listed()} home" }
 
     /** Whoever a 1 can start a peg for. Without any it has to move one, or a peg that needs a 1 to finish could wait for it forever. */
     private val PopParadeState.starting get() = (seats - turn).filter { HOME in spots[it.index] && START !in spots[it.index] }

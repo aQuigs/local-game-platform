@@ -20,8 +20,8 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.hasGoneHome
-import com.sqftware.gamenight.table.isIdle
 import com.sqftware.gamenight.table.held
+import com.sqftware.gamenight.table.isIdle
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
 import java.io.IOException
@@ -107,6 +107,9 @@ internal class Night(private val seed: Long, private val world: World, private v
     /** By the number that guests are told each has, in the order dealt. */
     private val deals = mutableMapOf<Int, Deal<*>>()
     private val hostAsked = mutableListOf<Pair<Seat?, Asked>>()
+
+    /** The number of the match that each of the host's own links plays in, long after it is put away too. */
+    private val hostLinks = IdentityHashMap<SeatLink, Int>()
     private val oldLinks = mutableListOf<SeatLink>()
 
     /** The name at the table of whoever was given each key. */
@@ -434,7 +437,11 @@ internal class Night(private val seed: Long, private val world: World, private v
         val before = screens().map { it.second.link }
         val isWaited = here == 1 && place.players.size > 1
         val dealt = room.deal()
-        if (dealt) deals[place.match.hashCode()] = game.deal!!
+        if (dealt) {
+            val match = place.match.hashCode()
+            deals[match] = game.deal!!
+            place.links.forEach { hostLinks[it] = match }
+        }
         say("the host deals: $dealt")
 
         if (quiet && dealt != (seated in game.players && !isWaited)) throw AssertionError("$here are here, and dealing said $dealt")
@@ -525,8 +532,7 @@ internal class Night(private val seed: Long, private val world: World, private v
     }
 
     private fun ask(link: SeatLink, move: Move, seen: Int) {
-        // Only the host's own links keep the log
-        if (link.log != null) hostAsked += link.seat to Asked(deals.keys.last(), seen, move)
+        hostLinks[link]?.let { match -> hostAsked += link.seat to Asked(match, seen, move) }
         link.play(move, seen)
     }
 

@@ -8,14 +8,14 @@ import com.sqftware.gamenight.table.Prompt
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.prompted
 import com.sqftware.gamenight.table.seats
-import com.sqftware.gamenight.table.worded
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.watched
+import com.sqftware.gamenight.table.worded
 import java.util.TreeMap
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration

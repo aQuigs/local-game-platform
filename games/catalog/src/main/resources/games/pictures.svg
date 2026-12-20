@@ -789,6 +789,18 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#86abd3" stroke-width="1.8" d="M26.5 25L40.6 28.2M30.6 20L40 22.2M35 14.8L39.4 15.8"/>
     </symbol>
 
+    <symbol id="Parcheesi" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#f6f3ec" stroke="#1e1b16" d="M3 3L61 3L61 61L3 61Z"/>
+        <path fill="#e8402c" stroke="none" d="M28 4L36 4L36 60L28 60ZM4 28L60 28L60 36L4 36Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="1.6" d="M21 3L21 21L3 21M43 3L43 21L61 21M21 61L21 43L3 43M43 61L43 43L61 43M28 4L28 60M36 4L36 60M4 28L60 28M4 36L60 36M21 9L43 9M21 15L43 15M21 49L43 49M21 55L43 55M9 21L9 43M15 21L15 43M49 21L49 43M55 21L55 43"/>
+        <path fill="#f6f3ec" stroke="#e8402c" stroke-width="2.4" d="M22 22L42 22L42 42L22 42Z"/>
+        <path fill="#e8402c" stroke="none" d="M32 25.500L38.500 32L32 38.500L25.500 32Z"/>
+        <path fill="#2d63c8" stroke="#1e1b16" d="M4.500 12A7.500 7.500 0 1 0 19.500 12A7.500 7.500 0 1 0 4.500 12Z"/>
+        <path fill="#d8303a" stroke="#1e1b16" d="M44.500 12A7.500 7.500 0 1 0 59.500 12A7.500 7.500 0 1 0 44.500 12Z"/>
+        <path fill="#f7d61e" stroke="#1e1b16" d="M4.500 52A7.500 7.500 0 1 0 19.500 52A7.500 7.500 0 1 0 4.500 52Z"/>
+        <path fill="#5fb33c" stroke="#1e1b16" d="M44.500 52A7.500 7.500 0 1 0 59.500 52A7.500 7.500 0 1 0 44.500 52Z"/>
+    </symbol>
+
     <symbol id="PassthePigs" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="none" stroke="#1e1b16" stroke-width="2.4" d="M14 28Q4 25 7 16"/>
         <path fill="#e39a8c" stroke="#1e1b16" d="M20 40L16 57L24 57L29 42ZM40 42L44 57L52 57L49 38Z"/>
