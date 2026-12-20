@@ -59,7 +59,7 @@ object Catan : Game<CatanState> {
             island,
             colors = if (isFirst && players == 5) COLORS - COLORS.random(random) else COLORS.takeLast(players),
             isFriendly = rules[friendly],
-            allBuild = rules[allBuild],
+            allBuild = rules[allBuild] && box == Box.EXTENDED,
             seed = random.nextLong(),
             turn = Seat(0),
             phase = Phase.Opening(everyone, everyone, List(players) { emptyList() }, List(players) { 0 }),
@@ -91,7 +91,7 @@ object Catan : Game<CatanState> {
 
     /** The roll that starts its next turn, for a seat that owes nothing now, not even an answer, and has no part in another's before that. */
     override fun premoves(state: CatanState, seat: Seat): List<Premove> = with(state) {
-        val waits = winner == null && seat != turn && rollsNext(seat) && seat != trade.putTo && phase !is Phase.Opening && phase !is Phase.Placing && (phase as? Phase.Discarding)?.owed?.contains(seat) != true
+        val waits = winner == null && seat != turn && rollsNext(seat) && seat != trade.putTo && isSetUp && (phase as? Phase.Discarding)?.owed?.contains(seat) != true
 
         if (waits) listOf(Premove(Move.Roll(Piles.dice))) else emptyList()
     }
@@ -123,7 +123,7 @@ object Catan : Game<CatanState> {
         count("Knights played") { seat -> after.knights[seat.index] > before.knights[seat.index] },
         atTheEnd("Longest road") { seat -> longestRoad(seat) },
         rounds = Rounds("turn", label = "Points after each turn", points = { state -> state.seats.associate { setOf(it) to state.points(it) } }) {
-            before.phase !is Phase.Opening && before.phase !is Phase.Placing && after.roller != before.roller || starts { it.winner != null }
+            before.isSetUp && after.roller != before.roller || starts { it.winner != null }
         },
     )
 }

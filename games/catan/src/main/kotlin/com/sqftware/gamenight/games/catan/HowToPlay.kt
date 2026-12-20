@@ -13,12 +13,11 @@ import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.part
 import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 internal fun lessons(rules: Rules): List<Lesson> = listOf(
     Lesson("Settle the island of Catan. Settlements are worth 1 point and cities 2, and the first to 10 points on their own turn wins."),
@@ -119,12 +118,12 @@ private val pairs: Illustration get() = Illustration(
         Scene(
             TableView(
                 state.seats.flatMap { seat ->
-                    val angle = 2 * PI * seat.index / players
-                    fun place(away: Int) = PilePlace.Cell((ROUND - away * sin(angle)).roundToInt(), (ROUND + away * cos(angle)).roundToInt(), Shade.SPACE, TOKEN, TOKEN)
+                    fun place(away: Int) = Vector(0.0, away.toDouble()).spun(2 * PI * seat.index / players)
+                        .let { (x, y) -> PilePlace.Cell((ROUND + x).roundToInt(), (ROUND + y).roundToInt(), Shade.SPACE, TOKEN, TOKEN) }
 
                     listOfNotNull(
                         PileView(PileId("player", seat), "", PileLayout.STACK, listOf(piece(state.color(seat), Build.SETTLEMENT)), place(ROUND), kind = PieceKind.TOKEN),
-                        state.stone(seat)?.let { PileView(Piles.marker(seat), "", PileLayout.STACK, listOf(it), place(ROUND / 2), kind = PieceKind.TOKEN) },
+                        state.stone(seat)?.let { PileView(Piles.stone(seat), "", PileLayout.STACK, listOf(it), place(ROUND / 2), kind = PieceKind.TOKEN) },
                     )
                 },
             ),

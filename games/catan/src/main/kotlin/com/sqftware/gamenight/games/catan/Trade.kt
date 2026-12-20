@@ -36,7 +36,7 @@ val CatanState.isMaritime: Boolean get() {
 }
 
 /** Whether the mover may trade with anyone but the bank, as only on its own turn. */
-val CatanState.tradesWithAll: Boolean get() = part == null
+val CatanState.tradesWithAll: Boolean get() = partIn == null
 
 /** Whether another [seat] than the mover may accept it, holding what is asked. */
 fun CatanState.mayAccept(seat: Seat) = tradesWithAll && isOffered && seat !in trade.accepted && trade.asked.without(hand(seat)).isEmpty()

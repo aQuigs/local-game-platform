@@ -1220,7 +1220,7 @@ div.cell.fan { pointer-events: none; }
         .far > .seat > .name { grid-column: 1 / -1; }
         /* Smaller while each rolls for who starts, for its dice to lie beside its hand */
         .far.far .group.group:has(> .dice), .far.far .group > .dice.row { --card: clamp(14px, 2.6dvh, 26px); }
-        .far.far .group > :is(.dice.row, [data-at^=marker]) { flex: none; }
+        .far.far .group > :is(.dice, .stack) { flex: none; }
         .far.far .group > .fanned { min-width: calc(var(--card) * 1.5); }
         .group .row .cards, .hand .cards { flex-wrap: nowrap; padding-right: 0; }
         .group .row .slot:not(:last-child) { width: calc(var(--card) + var(--gap)); }
@@ -1231,9 +1231,6 @@ div.cell.fan { pointer-events: none; }
         & header span:empty, .group.middle:empty, .far .group.middle:not(:has(.card:not(.empty))) { display: none; }
         .far .pile:has(> .cards > .slot:only-child > .empty), .near .pile:has(> .cards > .slot:only-child > .empty.unnamed) { display: none; }
         .far .pile > small { display: none; }
-        /* A corner or a road's place takes a tap from as near as the next one is, and none where nothing can be put now, since the sides' places lie half under theirs */
-        .board button.cell:is([data-at^=corner], [data-at^=side]):not(.moved, .threatened, .won)::before { content: ""; inset: -16%; background: none; }
-        .board div.cell:not(:has(.card:not(.empty))) { pointer-events: none; }
         /* The first seat's cards, for whoever watches: a player's own lie on the board and in their hand */
         .near > .group.group { flex-wrap: nowrap; --card: clamp(26px, 5dvh, 44px); }
         /* With four or five others, a row for its stone or dice and its hand, and one for the rest */
@@ -1244,10 +1241,10 @@ div.cell.fan { pointer-events: none; }
                 gap: 2px;
 
                 & > .group.group.group { display: contents; --card: var(--each); }
-                [data-at^=marker], .dice.row { grid-area: 2 / 1; }
-                [data-at^=hand] { grid-area: 2 / 1 / auto / -1; justify-self: center; }
-                .group > :is([data-at^=marker], .dice.row) ~ [data-at^=hand] { grid-column-start: 2; }
-                [data-at^=held], [data-at^=played], [data-at^=shown] { grid-row: 3; justify-self: center; }
+                .pile { grid-row: 3; justify-self: center; }
+                .spread { grid-area: 2 / 1 / auto / -1; }
+                :is(.dice, .stack) { grid-area: 2 / 1; justify-self: auto; }
+                :is(.dice, .stack) ~ .spread { grid-column-start: 2; }
             }
         }
         @media (orientation: landscape) {

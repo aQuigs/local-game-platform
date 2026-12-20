@@ -37,8 +37,8 @@ private fun numbered(number: Int) = token((2..12).filter { it != 7 }.indexOf(num
 private val robberToken = token(ROBBER, "Robber")
 
 /**
- * A ship printed on the frame: its middle, in half widths and quarter heights of a hex from the middle of the island as a [Corner] is, how far it
- * is turned clockwise from upright, and whether it is drawn the other way round.
+ * A ship printed on the frame: its middle, in half widths and quarter heights of a hex from the middle of the side its harbor is on, how far it is
+ * turned clockwise from upright, and whether it is drawn the other way round.
  */
 private class Ship(val x: Double, val y: Double, val turn: Int, val isOver: Boolean = false)
 
@@ -48,7 +48,7 @@ private fun harbor(resource: Resource?, ship: Ship) =
 internal fun piece(color: Color, build: Build, turn: Int = 0) = token(BUILDINGS + 3 * color.ordinal + build.ordinal, "${color.title} ${build.title.lowercase()}", turn)
 
 /** What marks whose turn it is and who plays after them in it, where 5 or 6 players are paired. */
-internal fun CatanState.stone(seat: Seat) = listOf(roller, paired).indexOf(seat).takeIf { paired != null && it >= 0 }?.let { token(MARKERS + it, "Player ${it + 1}") }
+internal fun CatanState.stone(seat: Seat) = paired?.let { listOf(roller, it).indexOf(seat) }?.takeIf { it >= 0 }?.let { token(MARKERS + it, "Player ${it + 1}") }
 
 /** How a road lies along [side]: aslant down to the right, upright, or aslant down to the left. */
 private fun turnOf(side: Side): Int {
@@ -76,9 +76,8 @@ private const val PIECE = 12
 private const val STANDS = 1.0 / DOWN
 
 /**
- * A box's frame as it is [printed], with the middle hex of the island at a [column] and a [row], a ship for each harbor in turn, and the bare table around
- * it: at its corners the Longest Road and the Largest Army while nobody has them, the viewing seat's pieces, one over another, and the dice under its marker, and under it two
- * rows as tall as a card, the bank's with what the mover asks for, and then the viewing seat's own cards with what it gives.
+ * A box's frame as it is [printed], with the middle hex of the island at a [column] and a [row] and a ship for each harbor in turn, and what lies on the
+ * bare table around it and in the two rows under it: the bank's, with what the mover asks for, and the viewing seat's own, with what it gives.
  */
 private class Frame(val printed: PrintedBoard, private val column: Int, private val row: Int, val ships: List<Ship>) {
     val bank = printed.rows - 2 * (CARD_TALL + 2)
@@ -87,7 +86,7 @@ private class Frame(val printed: PrintedBoard, private val column: Int, private 
     val specials = listOf(2, printed.columns - CARD_WIDE - 2).map { bare(it, 2, CARD_WIDE, CARD_TALL) }
     val pieces = bare(2, bank - 43, CARD_WIDE, 40)
     val dice = bare(printed.columns - 26, bank - 17, 24, 12)
-    val marker = PilePlace.Cell(printed.columns - 26, bank - 43, Shade.SPACE, 24, 24)
+    val stone = PilePlace.Cell(printed.columns - 26, bank - 43, Shade.SPACE, 24, 24)
     val asked = bare(136, bank, printed.columns - 138, CARD_TALL)
     val held = bare(2, own, 60, CARD_TALL)
     val played = bare(64, own, 60, CARD_TALL)
@@ -96,29 +95,24 @@ private class Frame(val printed: PrintedBoard, private val column: Int, private 
     fun cell(middle: Pair<Double, Double>, columns: Int, rows: Int = columns, shade: Shade = Shade.SPACE) =
         PilePlace.Cell((column + ACROSS * middle.first - columns / 2.0).roundToInt(), (row + DOWN * middle.second - rows / 2.0).roundToInt(), shade, columns, rows)
 
-    /** A token's place around the middle of [ship], a cell wider or taller where that puts its middle nearer, for it to hide the one printed there. */
-    fun cell(ship: Ship): PilePlace.Cell {
+    /** A token's place around the middle of the [ship] at a harbor, a cell wider or taller where that puts its middle nearer, for it to hide the one printed there. */
+    fun cell(harbor: Side, ship: Ship): PilePlace.Cell {
         fun side(at: Double) = listOf(TOKEN, TOKEN + 1).minBy { cells -> abs((at - cells / 2.0).roundToInt() + cells / 2.0 - at) }
+        val middle = harbor.middle.let { (x, y) -> x + ship.x to y + ship.y }
 
-        return cell(ship.x to ship.y, side(column + ACROSS * ship.x), side(row + DOWN * ship.y))
+        return cell(middle, side(column + ACROSS * middle.first), side(row + DOWN * middle.second))
     }
 }
 
+private val SHIPS = listOf(
+    Ship(-0.32, -1.04, 176, isOver = true), Ship(0.45, -1.35, 180), Ship(0.49, -1.0, -120), Ship(0.69, -0.04, -64, isOver = true), Ship(0.47, 1.32, -60),
+    Ship(0.29, 1.21, 0), Ship(-0.34, 1.07, 60), Ship(-0.95, -0.07, 56, isOver = true), Ship(-0.66, -0.32, 116, isOver = true),
+)
+
 private val FRAMES = mapOf(
-    Box.BASE to Frame(
-        PrintedBoard.CATAN, 94, 81,
-        listOf(
-            Ship(-2.82, -8.54, 176, isOver = true), Ship(0.95, -8.85, 180), Ship(3.99, -5.5, -120), Ship(5.69, -0.04, -64, isOver = true), Ship(3.97, 5.82, -60),
-            Ship(0.79, 8.71, 0), Ship(-2.84, 8.57, 60), Ship(-4.95, 2.93, 56, isOver = true), Ship(-4.66, -3.32, 116, isOver = true),
-        ),
-    ),
-    Box.EXTENDED to Frame(
-        PrintedBoard.CATAN_LARGE, 94, 105,
-        listOf(
-            Ship(-1.82, -11.54, 176, isOver = true), Ship(1.95, -11.85, 180), Ship(4.99, -8.5, -120), Ship(7.69, -0.04, -64, isOver = true), Ship(5.97, 5.82, -60), Ship(4.84, 8.98, -60),
-            Ship(1.79, 11.71, 0), Ship(-1.84, 11.57, 60), Ship(-3.95, 5.93, 56, isOver = true), Ship(-4.8, 3.07, 60), Ship(-4.66, -3.32, 116, isOver = true),
-        ),
-    ),
+    Box.BASE to Frame(PrintedBoard.CATAN, 94, 81, SHIPS),
+    // The larger frame has the same ones but for a piece more on two of its sides
+    Box.EXTENDED to Frame(PrintedBoard.CATAN_LARGE, 94, 105, SHIPS.take(5) + Ship(0.84, -0.02, -60) + SHIPS.subList(5, 8) + Ship(-0.8, 0.07, 60) + SHIPS.last()),
 )
 
 private val CatanState.frame get() = FRAMES.getValue(box)
@@ -148,7 +142,7 @@ private fun CatanState.numbers() = island.land.filter { it in island.numbers || 
 
 /** A ship over each harbor printed on the frame, trading what it does. */
 private fun CatanState.harbors() = island.harbors.entries.zip(frame.ships) { (side, resource), ship ->
-    PileView(Piles.harbor(side), "Harbor", PileLayout.STACK, listOf(harbor(resource, ship)), frame.cell(ship), kind = PieceKind.TOKEN)
+    PileView(Piles.harbor(side), "Harbor", PileLayout.STACK, listOf(harbor(resource, ship)), frame.cell(side, ship), kind = PieceKind.TOKEN)
 }
 
 /** Only where something stands or the mover may build now. */
@@ -208,12 +202,11 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
         Print.LONGEST_ROAD.takeIf { longest == seat },
         Print.LARGEST_ARMY.takeIf { largest == seat },
     )
-    // From when the first turn starts, before which nobody is paired
-    val marker = stone(seat)?.takeIf { phase !is Phase.Opening && phase !is Phase.Placing }?.let { PileView(Piles.marker(seat), "", PileLayout.STACK, listOf(it), own(frame.marker), kind = PieceKind.TOKEN) }
+    val stone = stone(seat)?.takeIf { isSetUp }?.let { PileView(Piles.stone(seat), "", PileLayout.STACK, listOf(it), own(frame.stone), kind = PieceKind.TOKEN) }
     val fresh = if (isOwn && seat == turn) (heldBy(seat).size - bought until heldBy(seat).size).toSet() else emptySet()
 
     // Unnamed, as nothing marks where these lie until there is something there
-    return listOfNotNull(opening, marker, pieces(seat).takeIf { isOwn }) + listOf(
+    return listOfNotNull(opening, stone, pieces(seat).takeIf { isOwn }) + listOf(
         PileView(Piles.hand(seat), "", PileLayout.SPREAD, hand(seat).map { if (isSeen) it.card else null }),
         PileView(Piles.held(seat), "", layout, heldBy(seat).map { if (isSeen) PrintedCard(it) else null }, own(frame.held), deck = Deck.DEVELOPMENT, faded = fresh),
         PileView(Piles.played(seat), "", layout, played.map(::PrintedCard), own(frame.played), deck = Deck.DEVELOPMENT),

@@ -9,7 +9,6 @@ import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.capitalized
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
 
 enum class Resource {
@@ -47,8 +46,6 @@ data class Corner(val x: Int, val y: Int) {
     val beside: List<Corner> get() = listOf(Corner(x, y - 2 * inward), Corner(x - 1, y + inward), Corner(x + 1, y + inward))
 
     val hexes: List<Hex> get() = listOf(x to y + 2 * inward, x - 1 to y - inward, x + 1 to y - inward).map { (across, middle) -> Hex((across - middle / 3) / 2, middle / 3) }
-
-    val sides: List<Side> get() = sidesAt.computeIfAbsent(this) { corner -> corner.beside.map { Side(setOf(corner, it)) } }
 }
 
 /** The edge between two corners. */
@@ -60,9 +57,6 @@ data class Side(val ends: Set<Corner>) {
 
     fun other(end: Corner): Corner = (ends - end).single()
 }
-
-// Kept, since every road is looked for by them
-private val sidesAt = ConcurrentHashMap<Corner, List<Side>>()
 
 private val AROUND = listOf(0 to -2, 1 to -1, 1 to 1, 0 to 2, -1 to 1, -1 to -1)
 
@@ -79,6 +73,11 @@ data class Island(val terrain: Map<Hex, Terrain>, val numbers: Map<Hex, Int>, va
     val sides: Set<Side> = land.flatMapTo(linkedSetOf()) { it.sides }
     val deserts: List<Hex> = land.filter { terrain[it] == Terrain.DESERT }
 
+    // Kept, since every road is looked for by them
+    private val sidesAt = corners.associateWith { corner -> corner.beside.map { Side(setOf(corner, it)) }.filter(sides::contains) }
+
+    fun sidesAt(corner: Corner): List<Side> = sidesAt.getValue(corner)
+
     /** What each hex around [corner] yields. */
     fun yields(corner: Corner): List<Resource> = corner.hexes.mapNotNull { terrain[it]?.resource }
 }
@@ -94,10 +93,10 @@ private val RED_NUMBERS = setOf(6, 8)
 class Layout(rows: List<Int>, private val letters: List<Int>, hexes: String, harbors: List<Triple<Int, Int, Resource?>>, starts: Map<Color, List<List<Int>>>) {
     private val land = rows.flatMapIndexed { row, wide ->
         val down = row - rows.size / 2
-        // In half widths, where the middle row has as many hexes left of the middle one as right of it, or one less
-        val left = rows.max() - wide - (rows.max() - 1) / 2 * 2
+        // The widest has as many hexes left of the middle one as right of it, or one less
+        val left = (rows.max() - wide - down) / 2 - (rows.max() - 1) / 2
 
-        List(wide) { Hex((left - down) / 2 + it, down) }
+        List(wide) { Hex(left + it, down) }
     }
 
     /** The island of a first game. */
@@ -114,7 +113,7 @@ class Layout(rows: List<Int>, private val letters: List<Int>, hexes: String, har
         each.map { around ->
             val hexes = around.map(land::get)
 
-            first.corners.single { corner -> corner.hexes.filter { it in first.land }.toSet() == hexes.toSet() } to hexes[0].sides.single { it in hexes[1].sides }
+            first.corners.single { corner -> corner.hexes intersect first.land == hexes.toSet() } to hexes[0].sides.single { it in hexes[1].sides }
         }
     }
 
@@ -136,17 +135,17 @@ class Layout(rows: List<Int>, private val letters: List<Int>, hexes: String, har
     }
 
     /** The hexes from the one at a corner of the island, counterclockwise along the coast and on around toward the middle. */
-    private fun spiral(corner: Hex): List<Hex> {
-        val left = land.toMutableSet().apply { remove(corner) }
+    private fun spiral(corner: Hex): List<Hex> = buildList {
+        val left = land.toMutableSet()
+        var hex = corner
         // With the sea on the right
-        var way = generateSequence(Hex(1, 0)) { it.turned(1) }.first { corner + it in left && corner + it.turned(5) !in left }
+        var way = generateSequence(Hex(1, 0)) { it.turned(1) }.first { hex + it in left && hex + it.turned(5) !in left }
 
-        return generateSequence(corner) { hex ->
-            if (left.isEmpty()) return@generateSequence null
-            while (hex + way !in left) way = way.turned(1)
-
-            (hex + way).also(left::remove)
-        }.toList()
+        while (left.remove(hex)) {
+            add(hex)
+            way = (0..5).map(way::turned).firstOrNull { hex + it in left } ?: way
+            hex += way
+        }
     }
 }
 

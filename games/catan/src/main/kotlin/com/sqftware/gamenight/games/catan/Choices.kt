@@ -44,7 +44,7 @@ internal object Piles {
 
     fun placing(seat: Seat) = PileId("placing", seat)
 
-    fun marker(seat: Seat) = PileId("marker", seat)
+    fun stone(seat: Seat) = PileId("stones", seat)
 
     fun setOut(seat: Seat) = PileId("shown", seat)
 
@@ -146,7 +146,7 @@ private fun CatanState.placing(phase: Phase.Placing): List<Spot> {
         Spot(Build.SETTLEMENT, Piles.corner(corner)) { if (corner == phase.aimed) settled(phase, corner) else copy(phase = phase.copy(aimed = corner)) }
     }
 
-    return settlement.sides.filter(island.sides::contains).map { side -> Spot(Build.ROAD, Piles.side(side)) { roadPlaced(phase.first, side) } }
+    return island.sidesAt(settlement).map { side -> Spot(Build.ROAD, Piles.side(side)) { roadPlaced(phase.first, side) } }
 }
 
 /** The second settlement of each seat earns a card of each hex around it. */
