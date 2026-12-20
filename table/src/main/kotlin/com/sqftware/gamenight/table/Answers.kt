@@ -31,13 +31,18 @@ fun Iterable<Pair<Seat, String>>.alike(): List<Answer> = fold(emptyList()) { mad
 fun isAnswer(typed: String, answers: List<String>): Boolean {
     val said = typed.plain()
 
-    return said.letters.isNotEmpty() && answers.any { answer ->
-        val meant = answer.plain()
+    return said.letters.isNotEmpty() && answers.map { it.plain() }.any { meant ->
         val (ours, theirs) = said.words to meant.words
 
-        said.letters == meant.letters || ours.joinToString("") == theirs.joinToString("") || ours.size == theirs.size && ours.zip(theirs).all { (word, right) -> word.isNearly(right) }
+        said.isSame(meant) || ours.size == theirs.size && ours.zip(theirs).all { (word, right) -> word.isNearly(right) }
     }
 }
+
+/** Which of [answers], each in all the ways that it may be put, a player [typed]: the one that it is, before one that it is but a slip from. */
+fun answerOf(typed: String, answers: List<List<String>>): List<String>? =
+    answers.firstOrNull { ways -> ways.any { typed.plain().isSame(it.plain()) } } ?: answers.firstOrNull { isAnswer(typed, it) }
+
+private fun String.isSame(meant: String) = letters == meant.letters || words.joinToString("") == meant.words.joinToString("")
 
 private fun String.isNearly(right: String) = this == right || !Exact.matches(right) && slips(this, right) <= right.length / PER_SLIP
 

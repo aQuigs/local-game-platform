@@ -14,13 +14,21 @@ fun TableView.atOnce(move: Move): AtOnce? = when (move) {
     is Move.Swap -> swapped(move)
     // Made as one of its plays
     is Move.Arrange -> null
-    is Move.Flip, is Move.Say, is Move.Roll, is Move.Flick, is Move.Press, is Move.Shoot, is Move.Strike, is Move.Pull, is Move.Score, is Move.Point, is Move.PointAt, is Move.Write, is Move.Use -> null
+    is Move.Flip, is Move.Say, is Move.Roll, is Move.Flick, is Move.Shoot, is Move.Strike, is Move.Pull, is Move.Score, is Move.Point, is Move.PointAt, is Move.Write, is Move.Use -> null
+    is Move.Press -> stopped(move)
     // Its board leans by its player's own hand alone, which would only lag the host's answer if it were shown ahead of that
     is Move.Tilt -> null
     // The finger on the glass is where it went already
     is Move.Touch -> null
     // Its holder's own screen moves what is held, and shows that by itself
     is Move.Hold -> null
+}
+
+/** Only what runs stops at once: any other button does what its rules say. */
+private fun TableView.stopped(press: Move.Press): AtOnce? {
+    val board = (pile(press.pile)?.pieces?.singleOrNull() as? SlideBoard)?.takeIf { it.isRunning } ?: return null
+
+    return AtOnce(copy(piles = piles.map { if (it.id == press.pile) it.copy(pieces = listOf(board.stopped(press.after))) else it }), emptySet())
 }
 
 private fun TableView.unhidden(id: PileId): PileView? = pile(id)?.takeIf { it.secret.isEmpty() }

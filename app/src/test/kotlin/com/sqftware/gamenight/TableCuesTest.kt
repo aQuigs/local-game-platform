@@ -49,6 +49,7 @@ import com.sqftware.gamenight.table.Ring
 import com.sqftware.gamenight.table.RouletteWheel
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
+import com.sqftware.gamenight.table.SlideBoard
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.SpringTray
@@ -56,6 +57,7 @@ import com.sqftware.gamenight.table.Stakes
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.Token
+import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.TowerPicture
 import com.sqftware.gamenight.table.TowerTune
@@ -665,6 +667,15 @@ class TableCuesTest {
         wait(2)
 
         assertEquals(List(3) { Cue.CLOCKWORK }, cues.heard)
+    }
+
+    @Test
+    fun aLightClicksAsItJumpsInTimeWithTheTimer() = runTest {
+        val light = SlideBoard(List(SlideBoard.SQUARES) { square -> List(3) { TokenSheet.SHOWSLIDES.picture(square + it) } }, after = null).let { PileView(PileId("board"), "", PileLayout.STACK, listOf(it), bare(0, 0, 4, 4), kind = PieceKind.PROP) }
+        follow(WrittenLink(ticking(SlideBoard.JUMP).run { copy(view = view.copy(piles = view.piles + light)) }))
+        wait(2)
+
+        assertEquals(List(1 + 2_000 / SlideBoard.JUMP) { Cue.PROP_HIT }, cues.heard)
     }
 
     @Test

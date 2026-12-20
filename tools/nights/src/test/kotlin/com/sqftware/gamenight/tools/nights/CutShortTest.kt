@@ -18,7 +18,7 @@ import org.junit.Test
 
 private const val STEPS = 150
 
-/** Every game goes on as it was after the app was killed at any moment of it. */
+/** Every game goes on as it was after the app was killed at any moment of it, or from there by itself, where it is one that does ([Game.resumed]). */
 class CutShortTest {
     private val stock = Stock(TestStore())
 
@@ -49,9 +49,11 @@ class CutShortTest {
         val told = "${game.name}, $players players, after ${links.first().now().version} steps"
         val again = saved.unfinished().singleOrNull()?.let(saved::resume)?.hosted({ _, _ -> })
         val isOver = links.first().now().outcome != null
+        val log = again?.first()?.log?.toList().orEmpty()
+        val wentOn = log.lastOrNull()?.contains(" Resumed: ") == true
 
-        assertEquals(told, if (isOver) null else links.map { it.now() }, again?.map { it.now() })
-        if (again != null) assertEquals(told, links.first().log?.last(), again.first().log?.last())
+        if (!wentOn) assertEquals(told, if (isOver) null else links.map { it.now() }, again?.map { it.now() })
+        if (again != null) assertEquals(told, links.first().log?.last(), log[log.lastIndex - if (wentOn) 1 else 0])
     }
 
     // A timer starts over

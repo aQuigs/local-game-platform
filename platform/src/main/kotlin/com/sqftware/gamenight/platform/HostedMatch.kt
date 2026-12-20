@@ -205,13 +205,17 @@ internal class HostedMatch(
             runTimer(isBack = true)
             goOnward(isBack = true)
         } else if (hold.goesOn != null) {
-            goOnAfter(COUNTDOWN) { show(playing, null) }
+            goOnAfter(COUNTDOWN) {
+                take(Step.Resumed)
+                show(playing, null)
+            }
         }
     }
 
     /** As [SeatLink.play], for a move that another device says took [after] milliseconds. One it says nothing of is made as it gets here. */
-    fun play(seat: Seat, move: Move, seen: Int, after: Long?) = synchronized(lock) {
+    fun play(seat: Seat, sent: Move, seen: Int, after: Long?) = synchronized(lock) {
         val match = playing
+        val move = sent.possible()
         val late = overdue?.takeIf { seat !in it.seats || madeAt(seat, move, after) > it.end }
 
         when {
@@ -237,6 +241,10 @@ internal class HostedMatch(
     fun draw(seat: Seat, sketch: Int, from: Int, more: List<Int>) = synchronized(lock) {
         if (playing.snapshot(seat).view.draws == sketch) drawn.update { it + (sketch to (it[sketch] ?: Drawing()).with(from, more)) }
     }
+
+    /** What this stops, if anything, runs by the match's timer, and so for no longer than that has. A line that is slow makes it less, by however much. */
+    private fun Move.possible() =
+        if (this is Move.Press && after > 0) copy(after = minOf(after.toLong(), (shown[playing.timerSince].elapsedNow() + LONGEST_WAIT).inWholeMilliseconds).toInt()) else this
 
     /** When [seat] made [move], as another device says it did [after] milliseconds from when it was shown what it answers, or now. */
     private fun madeAt(seat: Seat, move: Move, after: Long?): ComparableTimeMark {

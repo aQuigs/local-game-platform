@@ -114,11 +114,12 @@ sealed interface Move {
 
     /**
      * Presses a button on [pile]: its seat's own, or of several there, the one numbered [button]. It is [isHard] or not, as where the finger
-     * lands on it tells, and is offered hard and made either way.
+     * lands on it tells, and is offered hard and made either way. One that stops what runs there comes [after] so many milliseconds of that,
+     * as its player's own screen showed it, so that no line, however slow, makes it another than they saw. It is offered without.
      */
     @Serializable
     @SerialName("press")
-    data class Press(val pile: PileId, val isHard: Boolean = true, val button: Int = 0) : Move {
+    data class Press(val pile: PileId, val isHard: Boolean = true, val button: Int = 0, val after: Int = 0) : Move {
         override fun covers(move: Move): Boolean = move is Press && pile == move.pile && button == move.button
     }
 

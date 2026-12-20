@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.IceTray
 import com.sqftware.gamenight.table.IceView
 import com.sqftware.gamenight.table.MarbleLook
 import com.sqftware.gamenight.table.Outline
+import com.sqftware.gamenight.table.LitSum
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Property
@@ -105,6 +106,8 @@ private val FILES = mapOf(
     "roll.js" to ContentType.Text.JavaScript,
     "sketch.js" to ContentType.Text.JavaScript,
     "slant.js" to ContentType.Text.JavaScript,
+    "slides.js" to ContentType.Text.JavaScript,
+    "slideboard.js" to ContentType.Text.JavaScript,
     "start.js" to ContentType.Text.JavaScript,
     "night.js" to ContentType.Text.JavaScript,
     "stats.js" to ContentType.Text.JavaScript,
@@ -115,7 +118,7 @@ private val FILES = mapOf(
     "replay.js" to ContentType.Text.JavaScript,
 )
 
-private val PICTURES = listOf("agents", "alley", "alleyparts", "arrow", "baccaratadded", "balderdashlogo", "barrel", "blocks", "boobytrap", "cars", "cliff", "climber", "crapsadded", "crossings13", "crossings19", "crossings9", "desk", "deskfinger", "deskgoal", "deskhands", "dial", "dimples", "field", "goldballs", "headshots", "hippos", "hoopsfar", "hoopsfront", "hoopsnear", "hoopsparts", "kerplunk", "mahjong", "maze", "mazeballs", "monkey", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "plinko", "plinkochip", "pond", "popdie", "popdome", "pouch", "roulettebowl", "roulettewheel", "roulettewheelsingle", "simon", "simonlit", "sleeper", "sleeperbutton", "sleeperup", "soldiers", "springbar", "springcoil", "springdiscs", "springtray", "tallblocks", "thumbprint", "towerbase", "towerdrum", "towerout", "towerrise", "towertop", "tubebase", "tubeblue", "tubepurple", "tuberim", "tubeyellow", "twisterarrow", "twisterhands", "twisterlogo", "twisterspinner", "wheel", "yard", "yardparts") + (PrintedBoard.entries - PrintedBoard.STUDIO + Print.sheets.keys + TokenSheet.entries).map { it.name.lowercase() }
+private val PICTURES = listOf("agents", "alley", "alleyparts", "arrow", "baccaratadded", "balderdashlogo", "barrel", "bigboard", "blocks", "boobytrap", "cars", "cliff", "climber", "crapsadded", "crossings13", "crossings19", "crossings9", "desk", "deskfinger", "deskgoal", "deskhands", "dial", "dimples", "field", "goldballs", "headshots", "hippos", "hoopsfar", "hoopsfront", "hoopsnear", "hoopsparts", "kerplunk", "mahjong", "maze", "mazeballs", "monkey", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "plinko", "plinkochip", "pond", "popdie", "popdome", "pouch", "roulettebowl", "roulettewheel", "roulettewheelsingle", "simon", "simonlit", "sleeper", "sleeperbutton", "sleeperup", "soldiers", "springbar", "springcoil", "springdiscs", "springtray", "tallblocks", "thumbprint", "towerbase", "towerdrum", "towerout", "towerrise", "towertop", "tubebase", "tubeblue", "tubepurple", "tuberim", "tubeyellow", "twisterarrow", "twisterhands", "twisterlogo", "twisterspinner", "whammybill", "wheel", "yard", "yardparts") + (PrintedBoard.entries - PrintedBoard.STUDIO + Print.sheets.keys + TokenSheet.entries).map { it.name.lowercase() }
 
 private val FONTS = listOf("jost.ttf", "chonburi.ttf")
 
@@ -197,6 +200,7 @@ internal val WRITTEN = mapOf(
             "export const [WIDE, HIGH, MIDDLE_X, MIDDLE_Y, FOCAL, SIN, COS] = [$WIDE, $HIGH, $MIDDLE_X, $MIDDLE_Y, $FOCAL, $SIN, $COS];\nexport const EYE = $EYE;\n"
     },
     "prints.js" to prints,
+    "bulbs.js" to "export const BULBS = ${Json.encodeToString(LitSum.BULBS)};\n",
     "tower.js" to "export const TOWER = ${StandingTower.written};\nexport const LIT = { ${TowerPicture.entries.joinToString { "$it: '${it.word}'" }} };\nexport const TUNES = [${TowerTune.entries.joinToString { "'$it'" }}];\nexport const GETS_UP = ${Tower.GETS_UP};\nexport const LIES_DOWN = ${Tower.LIES_DOWN};\nexport const AWAY = ${Tower.AWAY};\n",
 )
 

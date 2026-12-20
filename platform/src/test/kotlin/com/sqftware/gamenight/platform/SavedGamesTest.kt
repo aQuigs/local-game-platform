@@ -206,6 +206,16 @@ class SavedGamesTest {
     }
 
     @Test
+    fun aGameThatIsAnotherOnceResumedGoesOnFromThatEachTime() {
+        val changing = object : Game<Countdown.State> by Countdown {
+            override fun resumed(state: Countdown.State) = state.copy(left = state.left - 1)
+        }
+        deal(changing)[0].take(2, seen = 0)
+
+        assertEquals(listOf(7, 6), List(2) { resumed(saved(changing))?.hosted()?.left() })
+    }
+
+    @Test
     fun guestsComeBackToTheirSeatsAtATableThatWasCutShort() = runTest {
         val room = Room(Countdown, host = "Ann", seeds = { 0 }, saved = saved())
         backgroundScope.join(room, "Bea").place()

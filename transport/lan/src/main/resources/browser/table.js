@@ -22,6 +22,7 @@ import { PRINTS } from './prints.js';
 import { onRack } from './rack.js';
 import { pads, wordCard } from './sketch.js';
 import { levels, slanted } from './slant.js';
+import { slideBoard } from './slideboard.js';
 import { stats } from './stats.js';
 import { springTray } from './springtray.js';
 import { strips } from './strips.js';
@@ -398,6 +399,8 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             const { row, column, shade, rows: tall, columns: wide, part } = pile.place;
             const say = offer.inPlace.get(keyOf(pile.id));
             if (say) return litKey(say, `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}; --wide: ${wide}; `, say.word !== say.token.name && h('b', {}, named(say.word)));
+
+            if (pile.pieces[0]?.type === 'slideBoard') return h('div', { class: 'cell bare', style: `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`, 'data-at': keyOf(pile.id) }, slideBoard(pile, offer.presses, showing.timer, act));
 
             const long = tall * (tallest || (sort === 'laid' ? aspect : 1));
             if (pile.layout === 'ROW') return h('div', { class: 'cell lined', style: `grid-area: ${row + 1} / 1 / auto / -1` }, spot(pile));

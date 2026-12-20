@@ -85,6 +85,7 @@ import com.sqftware.gamenight.games.pictionary.Pictionary
 import com.sqftware.gamenight.games.pig.PassThePigs
 import com.sqftware.gamenight.games.pig.Pig
 import com.sqftware.gamenight.games.popparade.PopParade
+import com.sqftware.gamenight.games.pressyourluck.PressYourLuck
 import com.sqftware.gamenight.games.priceisright.PriceIsRight
 import com.sqftware.gamenight.games.puppyracers.PuppyRacers
 import com.sqftware.gamenight.games.ratscrew.RatScrew
@@ -210,6 +211,7 @@ val Catalog: List<Game<*>> = listOf(
     Pictionary,
     Pig,
     PopParade,
+    PressYourLuck,
     PriceIsRight,
     PsychologicalJiuJitsu,
     PuppyRacers,

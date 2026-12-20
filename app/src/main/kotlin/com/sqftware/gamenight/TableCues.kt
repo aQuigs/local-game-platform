@@ -27,6 +27,7 @@ import com.sqftware.gamenight.table.Ring
 import com.sqftware.gamenight.table.RouletteWheel
 import com.sqftware.gamenight.table.RouletteWheel.Companion.HOP
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.SlideBoard
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.SpringTray
@@ -144,11 +145,15 @@ internal fun later(was: TableView, shown: TableView, offered: List<Move> = empty
         wholes<Lenses>(before, now).filter { (then, lenses) -> lenses.isBuzzing && !then.isBuzzing }.map { Cue.RAZZ to 0 }
 }
 
-/** What the table's timer is heard to tick with, and every so many milliseconds, if it ticks, as `ticking` in `heard.js` has it. One wound up by hand sounds like clockwork. */
+/** What the table's timer is heard to tick with, and every so many milliseconds, if it ticks, as `ticking` in `heard.js` has it. One wound up by hand sounds like clockwork, and a light that jumps as it ticks clicks. */
 internal val TableView.ticking: Pair<Cue, Int>? get() = ticks?.let { every ->
-    val isWound = piles.flatMap { it.pieces }.any { it is Panel && it.make == PanelMake.DIAL }
+    val pieces = piles.flatMap { it.pieces }
 
-    (if (isWound) Cue.CLOCKWORK else Cue.TICK) to every
+    when {
+        pieces.any { it is Panel && it.make == PanelMake.DIAL } -> Cue.CLOCKWORK
+        pieces.any { it is SlideBoard } -> Cue.PROP_HIT
+        else -> Cue.TICK
+    } to every
 }
 
 /** What is heard of what has become of the pieces, but for what [seat] heard as it made it. The browser's page works out the same in `heard.js`. */

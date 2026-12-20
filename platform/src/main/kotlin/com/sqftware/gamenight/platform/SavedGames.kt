@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import java.time.Instant
 import java.util.UUID
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 import kotlinx.serialization.SerialName
@@ -164,8 +165,10 @@ class SavedGames(private val journals: Journals? = null, private val games: List
         val now = steps.fold(start.also { it.watching }) { match, (step, _, after, drew) -> checkNotNull(step.from(match)).also { it.watching; log.note(step, it, after.milliseconds, drew) } }
 
         check(steps.isEmpty() || steps.last().state == now.fingerprint)
+        // Kept as any other step, for the game to come to the same when it is resumed again
+        val resumed = now.takeIf { steps.isNotEmpty() }?.resumed()?.also { log.add(Step.Resumed, it, Duration.ZERO, log.drawn) }
 
-        return LiveGame(kept, now, log, seat = { writer.add(Seated(emptyMap(), it)) })
+        return LiveGame(kept, resumed ?: now, log, seat = { writer.add(Seated(emptyMap(), it)) })
     }
 
     // A state's own hash code may be another each time the app runs, as an enum's is
