@@ -1206,7 +1206,7 @@ div.cell.fan { pointer-events: none; }
     /* With no cards and one row of players */
     &:has(.chutes, .candyland) { --rest: 282px; }
     &:has(.catan, .catan_large) {
-        --rest: 400px;
+        --rest: calc(104px + 33dvh);
 
         /* Who is to do what has a line of its own over the buttons, which keep to one */
         .controls { flex-wrap: wrap; row-gap: 2px; }
@@ -1231,6 +1231,20 @@ div.cell.fan { pointer-events: none; }
         .far .pile > small { display: none; }
         /* The first seat's cards, for whoever watches: a player's own lie on the board and in their hand */
         .near > .group.group { flex-wrap: nowrap; --card: clamp(26px, 5dvh, 44px); }
+        /* With four or five others, a row for its stone or dice and its hand, and one for the rest */
+        @media (orientation: portrait) {
+            .far:has(> :nth-child(4)) > .seat {
+                --each: clamp(20px, 3.2dvh, 100vw / var(--seats) / 3);
+                grid-template: auto repeat(2, calc(var(--each) * 1.4)) / repeat(3, minmax(0, auto));
+                gap: 2px;
+
+                & > .group.group.group { display: contents; --card: var(--each); }
+                [data-at^=marker], .dice.row { grid-area: 2 / 1; }
+                [data-at^=hand] { grid-area: 2 / 1 / auto / -1; justify-self: center; }
+                .group > :is([data-at^=marker], .dice.row) ~ [data-at^=hand] { grid-column-start: 2; }
+                [data-at^=held], [data-at^=played], [data-at^=shown] { grid-row: 3; justify-self: center; }
+            }
+        }
         @media (orientation: landscape) {
             --rest: 84px;
 
