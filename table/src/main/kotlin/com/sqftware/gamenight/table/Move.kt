@@ -213,6 +213,19 @@ sealed interface Move {
         }
     }
 
+    /**
+     * Lays a piece of the [set] numbered so on the [Tiling] of [pile]. It is offered with the [shapes] that can go somewhere and the [room] there is for them,
+     * or where moves are hidden with every shape left and no room said, and made with one as it is [laid].
+     */
+    @Serializable
+    @SerialName("lay")
+    data class Lay(val pile: PileId, val set: Int, val shapes: List<Polyomino> = emptyList(), val room: List<String> = emptyList(), val laid: Laid? = null) : Move {
+        override fun covers(move: Move): Boolean = move is Lay && pile == move.pile && set == move.set &&
+            if (move.laid == null) room.isEmpty() && move.room.isNotEmpty() else move.laid.set == set && move.laid.shape in shapes && (room.isEmpty() || move.laid.fits(room))
+
+        fun with(laid: Laid): Lay = Lay(pile, set, laid = laid)
+    }
+
     /** Writes [points] on the [line] of the table's [Sheet] with that label, in its seat's column. */
     @Serializable
     @SerialName("score")

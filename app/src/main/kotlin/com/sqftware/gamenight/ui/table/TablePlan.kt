@@ -335,8 +335,11 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     private val piles = view.piles.filter { it.layout != PileLayout.ASIDE && it !in wholes } - lanes.flatMap { listOfNotNull(it.chain, it.hand?.pile) }.toSet() - sets.toSet()
     val board: Board? = piles.cells.ifEmpty { null }?.let { Board(it, view.board, view.turned, view.closely.takeUnless { seesWhole }) }
 
+    /** Whether it has a board drawn whole with its trays, whose squares are small enough to need all the room there is. */
+    val isTiled: Boolean = wholes.any { it.kind == PieceKind.TILING }
+
     /** Whether on a phone on its side it has one that is given all the height, with the seats beside it. */
-    val isBoardBeside: Boolean = board != null || wholes.any { it.kind.isLive }
+    val isBoardBeside: Boolean = board != null || isTiled || wholes.any { it.kind.isLive }
     private val covers = piles.mapNotNull { pile -> (pile.place as? PilePlace.Over)?.let { it.pile to pile } }.toMap()
     private val around = piles.filter { it.place is PilePlace.Around }.groupBy { (it.place as PilePlace.Around).pile }
 
@@ -352,7 +355,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     private val across = if ((view.sheet != null || lanes.isNotEmpty()) && seats.count { it.here } <= 1) emptyList() else far
 
     /** Whether what is drawn, and any words under it, is all that the middle of the table has to leave room for, with no more than a line to say of each player. */
-    val isAllDrawn: Boolean = wholes.any { it.kind == PieceKind.PAD } && piles.none { it.id.seat == null } && seats.all { seat -> view.facts.count { seat.seat in it.seats } <= 1 }
+    val isAllDrawn: Boolean = (isTiled || wholes.any { it.kind == PieceKind.PAD }) && piles.none { it.id.seat == null } && seats.all { seat -> view.facts.count { seat.seat in it.seats } <= 1 }
 
     /** Whether the names across the table have little room. */
     val isCrowded: Boolean = across.size > ABREAST

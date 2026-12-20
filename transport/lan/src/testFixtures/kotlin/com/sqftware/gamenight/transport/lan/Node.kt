@@ -8,14 +8,19 @@ import org.junit.Assume.assumeTrue
 import org.junit.rules.TemporaryFolder
 
 /**
- * Starts Node in this folder with [arguments], as [set]. It has [files] there, each a resource by what it is called there, in a package
- * whose scripts are modules, as the page's are. Where there is no Node, the test is skipped, except on CI.
+ * Starts Node in this folder with [arguments], as [set]. It has [files] there, each a resource by what it is called there, and what of the page they import, in a
+ * package whose scripts are modules, as the page's are. Where there is no Node, the test is skipped, except on CI.
  */
 fun TemporaryFolder.node(files: Map<String, String>, vararg arguments: String, set: ProcessBuilder.() -> Unit = {}): Process {
     File(root, "package.json").writeText("""{ "type": "module" }""")
-    for ((name, resource) in files) {
-        newFile(name).writeText(checkNotNull(Browsers::class.java.getResource(resource)).readText())
+
+    fun write(name: String, resource: String) {
+        val text = WRITTEN[resource.substringAfterLast('/')] ?: checkNotNull(Browsers::class.java.getResource(resource)).readText()
+
+        newFile(name).writeText(text)
+        Regex("""from '\./([a-z]+\.js)'""").findAll(text).map { it.groupValues[1] }.filter { it !in files && !File(root, it).exists() }.forEach { write(it, "/browser/$it") }
     }
+    files.forEach(::write)
 
     return try {
         ProcessBuilder("node", *arguments).directory(root).redirectError(ProcessBuilder.Redirect.INHERIT).apply(set).start()

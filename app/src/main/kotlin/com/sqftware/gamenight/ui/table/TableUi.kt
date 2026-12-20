@@ -111,7 +111,8 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
         offers.forEach { (seat, offer) ->
             val kept = offer.pick.takeUnless { isGone(seat) }
             if (kept == null) picked.remove(seat) else if (seat in picked && picked[seat] != kept) picked[seat] = kept
-            if (chosen[seat] !in ui.moves[seat].orEmpty() + offer.typed && ui.peek?.isOpen != false) chosen.remove(seat)
+            // What is held to be laid is kept as it waits for its turn, and for the host to say that it lies there
+            if (chosen[seat] !is Move.Lay && chosen[seat] !in ui.moves[seat].orEmpty() + offer.typed && ui.peek?.isOpen != false) chosen.remove(seat)
         }
     }
 

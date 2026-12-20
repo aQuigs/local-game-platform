@@ -459,6 +459,7 @@ function changed() {
         if (reading !== 'guide') reading = null;
         // What stays up of a game goes with it, as the app's goes with its table
         if (popped?.stays) popped = null;
+        chosen = null;
     }
     if (showing) told = hearing(told, before?.view.notice, showing.view);
     // Nobody has asked to see what is dealt next, or what another pile hides
@@ -637,7 +638,8 @@ function show(won = []) {
     // The next vote starts from as many as are seated then
     if (!place?.ballot) browsing.playing = undefined;
     picked = now?.pick ?? null;
-    chosen = now?.score ?? now?.bid ?? now?.typed ?? null;
+    // What is held over a tiling is kept as it waits for its turn, and for the host to say that it lies there
+    chosen = now?.score ?? now?.bid ?? now?.typed ?? (chosen?.type === 'lay' ? chosen : null);
     Object.assign(document.documentElement.dataset, pageLooks(place?.look, showing?.view, place?.seat));
     const piles = showing?.view.piles ?? [];
     // Fetched before the first card of a deck is in play

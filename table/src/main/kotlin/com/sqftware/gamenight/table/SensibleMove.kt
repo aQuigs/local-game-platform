@@ -27,6 +27,7 @@ fun Match<*>.sensiblePlay(random: Random): Pair<Seat, Move>? = movers(random).ra
  * nearly straight ahead where nobody's shot it is, as in a lag. It tilts a board as far as it goes, any way. It strikes a block of ice near its middle,
  * firmly. It puts a finger down where one is called, and lets go only where it has nothing else to do. Monkeys it picks up by an arm and carries
  * with some care, hooking one that lies with few in the way, but its hand slips now and then. It pulls half to all the way back, nearly straight ahead.
+ * Of a set of polyominoes it lays one of the largest that fit, and never passes, since it is not asked where none does.
  * Pieces to arrange it lays beside others from its hand, and then mostly says what that lets it, but may say anything in the end, since it never finds words. Chips it seldom takes back.
  * Late at a casino's table, it goes home. Where cards say in words what they do, it mostly lets things happen, and does nearly anything sooner than end its
  * turn or use a card there is a word for, which may be to give something away.
@@ -66,6 +67,7 @@ fun Snapshot.sensibleMove(random: Random): Move? {
         return settled.random(random)
     }
 
+    moves.firstNotNullOfOrNull { it as? Move.Lay }?.let { return laying(it, random) }
     moves.filter { it is Move.Touch && it.isDown }.randomOrNull(random)?.let { return it }
 
     if (view.isRead) return reading(random)
@@ -194,6 +196,19 @@ private fun Snapshot.carrying(hold: Move.Hold, random: Random): Move.Hold {
     }
 
     return hold.copy(held = toy.ticked(finger, isNew = hand == null))
+}
+
+/** Where moves are hidden, it tries where nothing lies and only a corner of the piece touches others of its own, or the first in a corner of the board. */
+private fun Snapshot.laying(lay: Move.Lay, random: Random): Move.Lay {
+    val room = lay.room.ifEmpty {
+        val (size, _, laid) = view.pile(lay.pile)?.pieces?.single() as Tiling
+        val own = laid.filter { it.set == lay.set }.flatMap { it.squares }
+        val ends = listOf(0, size - 1)
+
+        room(size, taken = laid.flatMap { it.squares } union own.flatMap { it.beside }, starts = own.flatMap { it.around }.ifEmpty { ends.flatMap { end -> ends.map { Square(end, it) } } }.toSet())
+    }
+
+    return lay.with(lay.shapes.shuffled(random).sortedByDescending { it.size }.firstNotNullOf { it.placed(lay.set, room).toList().randomOrNull(random) })
 }
 
 /** Mostly a piece of its hand, beside one that lies on the table if any does, and now and then one to a pile off the table. */

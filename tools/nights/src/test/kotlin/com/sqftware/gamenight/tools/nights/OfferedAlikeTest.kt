@@ -4,6 +4,7 @@ import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Feature
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Laid
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
@@ -14,6 +15,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.RuleOption
+import com.sqftware.gamenight.table.Polyomino
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
@@ -127,9 +129,12 @@ class OfferedAlikeTest {
         }
     }
 
+    private fun Random.laid(set: Int) = Laid(set, Polyomino.entries.random(this), nextInt(Laid.LIES), nextInt(-2, 22), nextInt(-2, 22))
+
     private fun <S> play(game: Game<S>, players: Int, seed: Long, steps: Int) {
         val random = Random(seed)
-        val rules = game.options.fold(Rules.DEFAULT) { rules, option -> rules.withAny(option, random) }.fitted(game.options, players)
+        // First by those that most tables have, which a few at random may all miss
+        val rules = (if (seed == 1L) Rules.DEFAULT else game.options.fold(Rules.DEFAULT) { rules, option -> rules.withAny(option, random) }).fitted(game.options, players)
         var last: Seat? = null
         var played = 0
 
@@ -170,7 +175,7 @@ class OfferedAlikeTest {
             val playable = now.picking.flatMap { pile -> pieces.getValue(pile).filter { now.canTouch(pile, it) && now.swap(pile, it) == null && now.playing(pile, it) == null }.map { pile to it } }
             val touches = playable.map { (pile, at) -> mapOf("touch" to listOf(pile, at)) to { picked = now.touch(pile, at) } } +
                 now.lifting.map { pile -> mapOf("lift" to pile) to { picked = now.lift(pile) } } +
-                (now.bids.values + now.scores.values + now.typed?.touched.orEmpty().values).map { move -> mapOf("choose" to move) to { chosen = move } } +
+                (now.bids.values + now.scores.values + now.typed?.touched.orEmpty().values + listOfNotNull(now.lay?.let { it.with(random.laid(it.set)) })).map { move -> mapOf("choose" to move) to { chosen = move } } +
                 (if (now.typed == null) emptyMap() else KEYS).map { (named, key) -> mapOf("type" to named) to { chosen = now.type(key) } }
             val (question, touch) = touches.randomOrNull(random) ?: return
 
@@ -203,6 +208,10 @@ class OfferedAlikeTest {
             "spots" to spots,
             "hold" to hold,
             "pull" to pull,
+            "lay" to lay,
+            "held" to held,
+            "canLay" to (lay != null && held?.let(::isLive) == true),
+            "holding" to listOf(Laid::turned, Laid::flipped).map { holding(it) },
             "pressed" to pressed,
             "bid" to bids[bid],
             "nearest" to bid?.let { (count) -> bidKinds.flatMap { kind -> (-1..1).map { bids[nearest(count + it, kind)] } } },

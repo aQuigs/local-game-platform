@@ -103,12 +103,23 @@ function halted(view, { pile: id, after = 0 }) {
     return board?.type === 'slideBoard' && isRunning(board) ? { view: { ...view, piles: view.piles.map((each) => (each === pile ? { ...pile, pieces: [stopped(board, after)] } : each)) }, unsure: [] } : undefined;
 }
 
+function laid(view, { pile: id, laid: piece }) {
+    const pile = pileOf(view, id);
+    const [board] = pile?.pieces ?? [];
+    if (board?.type !== 'tiling' || !piece) return undefined;
+
+    const sets = board.sets.map((set, at) => (at === piece.set ? { ...set, left: set.left.filter((shape) => shape !== piece.shape) } : set));
+
+    return { view: { ...view, piles: view.piles.map((each) => (each === pile ? { ...pile, pieces: [{ ...board, sets, laid: [...board.laid ?? [], piece] }] } : each)) }, unsure: [] };
+}
+
 /** The table as `move` leaves it at once, with the places of the pieces it moved, or undefined where only the rules can tell what it does. */
 export function atOnce(view, move) {
     if (move.type === 'play') return moved(view, move.from, move.positions, move.to);
     if (move.type === 'take') return moved(view, move.from, [...(pileOf(view, move.from)?.pieces.keys() ?? [])], move.to);
     if (move.type === 'swap') return swapped(view, move);
     if (move.type === 'press') return halted(view, move);
+    if (move.type === 'lay') return laid(view, move);
 
     return undefined;
 }
