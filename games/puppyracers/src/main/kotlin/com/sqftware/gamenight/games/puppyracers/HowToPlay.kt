@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Yard
+import com.sqftware.gamenight.table.later
 
 internal val howToPlay = listOf(
     Lesson("Send your puppy up its track to fetch balls from the yard. Once all ${dyes.size} balls are in the side yards, whoever fetched the most wins."),
@@ -22,24 +23,24 @@ internal val howToPlay = listOf(
     ),
 )
 
-private val lap: Illustration get() {
-    val you = Seat(0)
-    val go = generateSequence(PuppyRacers.start(2, Rules.DEFAULT, seed = 1), PuppyRacers::onward).last()
+private val lap get() = Illustration(
+    later {
+        val you = Seat(0)
+        val go = generateSequence(PuppyRacers.start(2, Rules.DEFAULT, seed = 1), PuppyRacers::onward).last()
 
-    fun pressed(state: RacersState) = PuppyRacers.choices(state, you).single().run { effect(move) }.let(PuppyRacers::timeUp).let(PuppyRacers::timeUp)
+        fun pressed(state: RacersState) = PuppyRacers.choices(state, you).single().run { effect(move) }.let(PuppyRacers::timeUp).let(PuppyRacers::timeUp)
 
-    // A puppy may run a few times without a ball
-    val run = generateSequence(go, ::pressed).takeWhile { it.home(you) == 0 }.toList()
+        // A puppy may run a few times without a ball
+        val run = generateSequence(go, ::pressed).takeWhile { it.home(you) == 0 }.toList()
 
-    fun last(caption: String, isIt: (Yard.Racer) -> Boolean) = Scene(TableView(PuppyRacers.view(run.last { isIt(it.racers[you.index]) }, you).piles), caption)
+        fun last(caption: String, isIt: (Yard.Racer) -> Boolean) = Scene(TableView(PuppyRacers.view(run.last { isIt(it.racers[you.index]) }, you).piles), caption)
 
-    return Illustration(
         listOf(
             last("1. Race up") { !it.isComingBack && it.step == Yard.STEPS / 2 },
             last("2. Flip over") { it.isComingBack && it.step == Yard.STEPS },
             Scene(TableView(PuppyRacers.view(run.first { it.fetched(you) > 0 }, you).piles), "3. Push back"),
             Scene(TableView(PuppyRacers.view(pressed(run.last()), you).piles), "4. Ball home"),
-        ),
-        "The yellow puppy races up its track, through the gate and into the yard, flips over to face the other way, and pushes a ball back through the gate and down its track. The ball rolls into the side yard on the left.",
-    )
-}
+        )
+    },
+    "The yellow puppy races up its track, through the gate and into the yard, flips over to face the other way, and pushes a ball back through the gate and down its track. The ball rolls into the side yard on the left.",
+)

@@ -18,7 +18,7 @@ Go in order. Keep the notes from steps 1 to 4 in one short file outside the repo
    - Keep the text for what a picture can't show, as exceptions and what a turn is. Don't say what the picture shows, but leave out no rule.
    - Write full, plain sentences for someone who has never heard of the game, and name each thing before saying "it" or "neither". Give a `title` to each part with a picture and to each rule that has a name or that someone would come back to look up, but not to a lone sentence: at most about six a game.
    - A printed board shows only the part that the rule is about, as Candy Land does. A toy or a game show shows itself before and after, as KerPlunk and Jeopardy! do, at most two abreast.
-   - Get what a picture shows from the game's own code, as its legal moves or its scores, so that it can't be wrong or go out of date.
+   - Get what a picture shows from the game's own code, as its legal moves or its scores, so that it can't be wrong or go out of date, with `later` where physics has to play it out.
    Settle which moves a guest's screen shows at once, before the host answers: every one where the piece lands where the gesture put it. Where the host shows something else first, as a roll, an attack or a hop at a time, `showsAtOnce` says no for just that move, so that a guest over a slow line still sees the rest at once.
 5. **Design review,** by an agent that didn't write the design, given the notes and not your conclusions:
    - Correct: does it play as the sources say, with every item of the real table in it?

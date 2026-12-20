@@ -13,11 +13,11 @@ internal fun lessons(rules: Rules) = listOfNotNull(
     Lesson("Be the first to get all ${if (rules[PopParade.pegs] == 4) "four" else "three"} of your pegs from Home, once around the road and into your Finish."),
     Lesson(
         "Press the bubble on your turn to pop the die, then move one of your pegs that many holes clockwise. If you can move, you have to. If you can't, your turn is over. " +
-            "Only a 6 gets a peg out of Home, onto your Start. Whatever you do with a 6, you pop again. " +
+            "On your turn, only a 6 gets a peg out of Home, onto your Start. Whatever you do with a 6, you pop again. " +
             "Land on someone else's peg and it goes back Home. You can jump over pegs, but you can't land on one of your own.",
         title = "Your turn",
         shows = Illustration(
-            going(rules, 6, from = HOME, "Pop a 6", "Start a peg") + going(rules, 2, from = START, "Pop a 2", "Red goes Home", other = 23),
+            going(rules, 6, from = HOME, "Pop a 6", "Start a peg", other = 23) + going(rules, 2, from = START, "Pop a 2", "Red goes Home", other = 23),
             "With a 6, a blue peg goes from Home to its Start. With a 2, it goes from there to a hole with a red peg in it, and the red peg goes back Home.",
             inOrder = true,
         ),

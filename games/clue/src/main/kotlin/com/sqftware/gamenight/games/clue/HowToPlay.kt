@@ -37,10 +37,10 @@ private val solution = listOf<ClueCard>(Suspect.PLUM, Weapon.WRENCH, Room.STUDY)
 private val hands: List<List<ClueCard>> = listOf(listOf(Suspect.GREEN, Weapon.PIPE), listOf(Suspect.WHITE, Room.HALL, Room.KITCHEN), listOf(Suspect.PEACOCK, Weapon.ROPE, Room.LIBRARY))
 
 /** Miss Scarlet's turn, with her [at] a room or a square of hallway, and every other suspect where they start. */
-private fun scarlet(at: Square) = ClueState(solution, hands, Mansion.starts + (Suspect.SCARLET to at.pile), first = Seat(0), seed = 0, dice = listOf(3, 4))
+private fun scarlet(at: Square) = ClueState(solution, hands, Mansion.starts + (Suspect.SCARLET to at.pile), first = Seat(0), seed = 0, dice = listOf(2, 4))
 
 private val walk: Illustration get() {
-    val start = scarlet(Square(16, 22))
+    val start = scarlet(Square(16, 21))
     val steps = start.dice.sum()
     val reached = Mansion.reach(start.spot, steps, taken = start.where.values.toSet() - start.spot)
     val view = Clue.view(start.copy(phase = Phase.Moving(start.spot, reached)), start.turn)

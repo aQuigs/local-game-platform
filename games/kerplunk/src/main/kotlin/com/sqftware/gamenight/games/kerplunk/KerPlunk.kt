@@ -29,6 +29,7 @@ import com.sqftware.gamenight.table.Tube
 import com.sqftware.gamenight.table.Vector3
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.later
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.placedByLowest
@@ -118,18 +119,18 @@ object KerPlunk : Game<KerPlunkState> {
         Lesson("The game ends when all $MARBLES marbles have fallen, and whoever has the fewest wins."),
     )
 
-    private fun pulled(rules: Rules): Illustration {
-        fun KerPlunkState.settled() = generateSequence(this) { onward(it) }.last()
+    private fun pulled(rules: Rules) = Illustration(
+        later {
+            fun KerPlunkState.settled() = generateSequence(this) { onward(it) }.last()
 
-        val before = start(players.first, rules, seed = 1).settled()
-        val after = generateSequence(before) { it.pulling(0).settled() }.first { state -> state.seats.sumOf(state::score) > 2 }
+            val before = start(players.first, rules, seed = 1).settled()
+            val after = generateSequence(before) { it.pulling(0).settled() }.first { state -> state.seats.sumOf(state::score) > 2 }
 
-        return Illustration(
-            listOf(Scene(view(before, Seat(0)), "Pull a stick"), Scene(view(after, Seat(0)), "Marbles fall")),
-            "The sticks hold the marbles up in the tube. With some of the sticks pulled, marbles drop past the others into the trays around the foot of the tube.",
-            inOrder = true,
-        )
-    }
+            listOf(Scene(view(before, Seat(0)), "Pull sticks"), Scene(view(after, Seat(0)), "Marbles fall"))
+        },
+        "The sticks hold the marbles up in the tube. With some of the sticks pulled, marbles drop past the others into the trays around the foot of the tube.",
+        inOrder = true,
+    )
 
     override fun start(players: Int, rules: Rules, seed: Long): KerPlunkState {
         val random = Random(seed)

@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.later
 
 internal val howToPlay get() = listOf(
     Lesson("Get rid of all your balls, by shooting them to the other side of the court. Both of you shoot at once, as fast as you like."),
@@ -30,20 +31,20 @@ internal val howToPlay get() = listOf(
 /** In thousandths of all the way down, about what scores most. */
 private const val PULLED = 775
 
-private val basket = run {
-    // No two shots fly the same
-    val scored = generateSequence(1L) { it + 1 }.map(::shot).first { HotHoops.timeUp(it.last()).balls[0].lying is Lying.Chute }
-    val falling = scored.last()
-    val rising = scored.first { it.balls[0].at.z > falling.balls[0].at.z }
+private val basket = Illustration(
+    later {
+        // No two shots fly the same
+        val scored = generateSequence(1L) { it + 1 }.map(::shot).first { HotHoops.timeUp(it.last()).balls[0].lying is Lying.Chute }
+        val falling = scored.last()
+        val rising = scored.first { it.balls[0].at.z > falling.balls[0].at.z }
 
-    fun HoopsState.shown(caption: String) = Scene(TableView(HotHoops.view(this, Seat(0)).piles), caption)
+        fun HoopsState.shown(caption: String) = Scene(TableView(HotHoops.view(this, Seat(0)).piles), caption)
 
-    Illustration(
-        listOf(rising.shown("Pull, let go"), falling.shown("Basket!")),
-        "Two hoops stand back to back in the middle of a small basketball court, one over each side, with a lever in front. A ball that the lever flung flies up toward the nearer hoop, and then drops into it.",
-        inOrder = true,
-    )
-}
+        listOf(rising.shown("Pull, let go"), falling.shown("Basket!"))
+    },
+    "Two hoops stand back to back in the middle of a small basketball court, one over each side, with a lever in front. A ball that the lever flung flies up toward the nearer hoop, and then drops into it.",
+    inOrder = true,
+)
 
 /** For as long as the ball is in the air. */
 private fun shot(seed: Long): List<HoopsState> {

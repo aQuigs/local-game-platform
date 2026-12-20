@@ -17,7 +17,7 @@ internal fun lessons(rules: Rules): List<Lesson> {
     val level = rules[DarkTower.level]
     val mode = rules.pegasusMode
 
-    return listOf(
+    return listOfNotNull(
         Lesson(
             if (level == DarkTower.SHORT) "You're home with all three keys, and a Scout, a Healer, a Beast and a Sword. Be the first to solve the Riddle of the Keys and defeat the 16 Brigands in the Dark Tower."
             else "Travel through the three foreign kingdoms and find a key in each. Then be the first to get home, solve the Riddle of the Keys and defeat the Brigands in the Dark Tower, ${DarkTower.garrisons[level]?.run { "$first to $last" } ?: "17 to 64"} of them.",
@@ -26,19 +26,19 @@ internal fun lessons(rules: Rules): List<Lesson> {
             "You travel from kingdom to kingdom, always to your right. The first of them has the Brass Key, the next the Silver Key, and the last the Gold Key. " +
                 "Once you have the key of the kingdom you're in, its Frontier takes you to the next one. You can't go back.",
             title = "The kingdoms",
-            shows = route.takeIf { level != DarkTower.SHORT },
-        ),
+            shows = route,
+        ).takeIf { level != DarkTower.SHORT },
         Lesson(
             "On your turn, step to a space that touches yours, or stay, and press the key that names it." +
                 (if (mode.isKept) " Or fly with Pegasus, who is always yours," else " Or fly once with Pegasus, if you've found it,") +
-                " anywhere in the kingdom you're in${if (mode.isOverFrontiers) ", or to a building in the next once you have this one's key" else ""}." +
+                " anywhere in the kingdom you're in${if (mode.isOverFrontiers && level != DarkTower.SHORT) ", or to a building in the next once you have this one's key" else ""}." +
                 " The tower shows what happens." + if (rules[DarkTower.isFast]) " It's quick about it." else "",
             title = "Your turn",
             shows = steps,
         ),
         Lesson("Each turn your band eats one food for every 15 warriors. Without enough, a warrior dies. A warrior carries 6 gold, and a Beast 50 more."),
         Lesson(
-            "In a Tomb or a Ruin, you fight Brigands for treasure, unless you find it with no fight, or find nothing. There's always gold, and maybe the key of that kingdom, a Sword, Pegasus, or the Wizard, who robs another player for you.",
+            "In a Tomb or a Ruin, you fight Brigands for treasure, unless you find it with no fight, or find nothing. There's always gold, and maybe ${if (level == DarkTower.SHORT) "" else "the key of that kingdom, "}a Sword, Pegasus, or the Wizard, who robs another player for you.",
             title = "The buildings",
             shows = buildings,
         ),

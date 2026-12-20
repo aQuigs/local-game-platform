@@ -7,6 +7,19 @@ class LessonTest {
     private fun pile(name: String, place: PilePlace = PilePlace.AtSeat) = PileView(PileId(name), name, PileLayout.STACK, emptyList(), place)
 
     @Test
+    fun scenesForLaterAreWorkedOutOnceAndNotForTheWords() {
+        var worked = 0
+        val scene = Scene(TableView(emptyList()), "Marbles fall")
+        val shows = Illustration(later { listOf(scene).also { worked++ } }, "The marbles drop.")
+
+        assertEquals("Pull a stick. The marbles drop.", Lesson("Pull a stick.", shows = shows).told)
+        assertEquals(0, worked)
+
+        repeat(2) { assertEquals(listOf(scene), shows.scenes) }
+        assertEquals(1, worked)
+    }
+
+    @Test
     fun aPartOfABoardOfSquaresIsABoardOfItsOwn() {
         val board = TableView(listOf(pile("in", PilePlace.Cell(3, 4)), pile("out", PilePlace.Cell(2, 4)), pile("beside")))
 

@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.laid
+import com.sqftware.gamenight.table.later
 
 internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
     Lesson("Take pieces out of the tray without springing the trap. A spring bar presses them all together, and taking one that is held tight can make the bar jump."),
@@ -33,18 +34,18 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
     ),
 )
 
-private val sprung = run {
-    // The smallest go first, until one pops others out
-    val (pack) = generateSequence(Pack.slammed(1)) { it.take(it.inTray.first()).pack }.zipWithNext().first { (before, after) -> before.left - after.left > 1 }
-    val before = BoobyTrap.start(2, Rules.DEFAULT, seed = 1).copy(pack = pack, shown = null, held = pack.inTray.first())
-    val after = checkNotNull(BoobyTrap.onward(BoobyTrap.choices(before, before.turn).first().run { effect(move) }))
+private val sprung = Illustration(
+    later {
+        // The smallest go first, until one pops others out
+        val (pack) = generateSequence(Pack.slammed(1)) { it.take(it.inTray.first()).pack }.zipWithNext().first { (before, after) -> before.left - after.left > 1 }
+        val before = BoobyTrap.start(2, Rules.DEFAULT, seed = 1).copy(pack = pack, shown = null, held = pack.inTray.first())
+        val after = checkNotNull(BoobyTrap.onward(BoobyTrap.choices(before, before.turn).first().run { effect(move) }))
 
-    Illustration(
-        listOf(before.tray("Held tight"), after.tray("The bar jumps")),
-        "A bar presses all the pieces against the far end of the tray. One of them, with a ring around it, is held tight. Once it is taken, the bar jumps toward the far end, and some other pieces pop out.",
-        inOrder = true,
-    )
-}
+        listOf(before.tray("Held tight"), after.tray("The bar jumps"))
+    },
+    "A bar presses all the pieces against the far end of the tray. One of them, with a ring around it, is held tight. Once it is taken, the bar jumps toward the far end, and some other pieces pop out.",
+    inOrder = true,
+)
 
 private fun BoobyTrapState.tray(caption: String) = Scene(TableView(listOfNotNull(BoobyTrap.view(this, turn).pile(BoobyTrap.tray))), caption)
 

@@ -40,8 +40,8 @@ internal val lessons = listOf(
             "If you lose, the player on your left puts one of your tokens under the Rahi. If you lose or tie, you step back.",
         title = "Challenging a Rahi",
         shows = Illustration(
-            listOf(challenge(Toa.TAHU, 4, Mask.HAU, Rahi(Beast.NUI_JAGA, 8)), challenge(Toa.TAHU, 2, Elder.VAKAMA, Rahi(Beast.MUAKA, 14))),
-            "A roll of 4 with Kanohi Hau, which adds 5, beats a Rahi of 8. For Tahu, a roll of 2 with Turaga Vakama, who adds 10, loses to a Rahi of 14.",
+            listOf(challenge(Toa.TAHU, 4, Mask.HAU, Rahi(Beast.NUI_JAGA, 8)), challenge(Toa.TAHU, 5, Elder.VAKAMA, Rahi(Beast.MUAKA, 14))),
+            "A roll of 4 with Kanohi Hau, which adds 5, beats a Rahi of 8. For Tahu, a roll of 5 with Turaga Vakama, who adds 10, beats a Rahi of 14.",
         ),
     ),
     Lesson(

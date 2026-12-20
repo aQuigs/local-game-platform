@@ -16,6 +16,15 @@ fun paragraphs(vararg said: String?): List<Lesson> = said.filterNotNull().map { 
 @Serializable
 data class Illustration(val scenes: List<Scene>, val described: String, val inOrder: Boolean = false)
 
+/** Scenes that physics plays out, which takes a while, so not before they are to be seen: the words around them are read wherever the guide is offered. */
+fun later(scenes: () -> List<Scene>): List<Scene> = object : AbstractList<Scene>() {
+    private val all by lazy(scenes)
+
+    override val size get() = all.size
+
+    override fun get(index: Int) = all[index]
+}
+
 /** These scenes where their own captions describe them in full, after what [first] says of them all. */
 fun List<Scene>.captioned(first: String = "", inOrder: Boolean = false) =
     Illustration(this, (listOf(first) + map { it.caption }).filter { it.isNotEmpty() }.joinToString(" "), inOrder)

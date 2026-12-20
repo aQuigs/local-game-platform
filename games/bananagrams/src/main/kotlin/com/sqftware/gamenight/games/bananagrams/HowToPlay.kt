@@ -20,7 +20,7 @@ internal fun lessons(rules: Rules) = listOf(
         title = "Making words",
         shows = Illustration(
             listOf(crossword("All joined", "APPLE", ".E...", ".A...", ".R..."), crossword("A loose word", "APPLE", ".....", "PEAR."), crossword("LR is no word", "APPLE", "PEAR.")),
-            "APPLE across, with PEAR going down through its P, is right. PEAR can't lie apart from APPLE, since all your words have to join up. PEAR can't lie right under APPLE either, since that makes LR and other pairs of letters that are not words.",
+            "APPLE across, with PEAR going down through its P, is right. PEAR can't lie apart from APPLE, since all your words have to join up. PEAR can't lie right under APPLE either, since that makes AP and LR, which are not words.",
         ),
     ),
     if (rules[Bananagrams.peelOption]) {

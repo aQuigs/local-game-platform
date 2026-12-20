@@ -22,7 +22,7 @@ internal fun lessons(rules: Rules) = listOf(
     Lesson(
         "Only a 1 or a 2 gets a pawn out of Start, onto the circle outside it. After a 2, draw again. A 7 can be split between two pawns. " +
             "An 11 can trade places with an opponent's pawn instead, and you can pass if you can't go 11 forward. " +
-            "With a Sorry! card, a pawn from your Start takes the place of any opponent's pawn on the track, and that one goes back to its Start. Every other card takes a pawn forward by its number.",
+            "With a Sorry! card, a pawn from your Start takes the place of any opponent's pawn on the track, and that one goes back to its Start. A 3, 5, 8 or 12 takes a pawn forward by its number.",
         title = "The cards",
         shows = Illustration(
             Print.sheets.getValue(Deck.PACE).associateWith { it.lets }.filter { (print, lets) -> lets != print.word }.map { (print, lets) -> Scene(laid(listOf(PrintedCard(print)), deck = Deck.PACE), lets) },

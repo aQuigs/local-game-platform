@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.later
 import com.sqftware.gamenight.table.seats
 
 internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
@@ -33,17 +34,17 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
     ).takeIf { rules[Ringer.killing] },
 )
 
-private val shot: Illustration get() {
-    val you = Seat(0)
-    val aiming = Ringer.start(2, Rules.DEFAULT, seed = 1).run { copy(step = Step.AIM, marbles = marbles.take(TARGETS).map { it?.copy(isHeld = false) } + List(players) { null }, order = seats(players), turn = you) }
-    val shooting = generateSequence(Ringer.choices(aiming, you).single().effect(Move.Shoot(Ringer.ring, fast = 3_000, from = Move.Shoot.ALONG / 2)), Ringer::onward)
+private val shot = Illustration(
+    later {
+        val you = Seat(0)
+        val aiming = Ringer.start(2, Rules.DEFAULT, seed = 1).run { copy(step = Step.AIM, marbles = marbles.take(TARGETS).map { it?.copy(isHeld = false) } + List(players) { null }, order = seats(players), turn = you) }
+        val shooting = generateSequence(Ringer.choices(aiming, you).single().effect(Move.Shoot(Ringer.ring, fast = 3_000, from = Move.Shoot.ALONG / 2)), Ringer::onward)
 
-    fun RingerState.shown(caption: String) = Scene(TableView(Ringer.view(this, you).piles), caption)
+        fun RingerState.shown(caption: String) = Scene(TableView(Ringer.view(this, you).piles), caption)
 
-    return Illustration(
         // As the shot begins, which is seen straight along its way, where one yet to be made is seen toward the nearest marble
-        listOf(shooting.first().shown("Aim, and flick"), shooting.first { it.lyingOut > 0 }.shown("Knock one out")),
-        "A shooter lies on the line around the ring, with small marbles in an X ahead of it. Once it has been shot, one of those marbles has rolled over the line on the far side.",
-        inOrder = true,
-    )
-}
+        listOf(shooting.first().shown("Aim, and flick"), shooting.first { it.lyingOut > 0 }.shown("Knock one out"))
+    },
+    "A shooter lies on the line around the ring, with small marbles in an X ahead of it. Once it has been shot, one of those marbles has rolled over the line on the far side.",
+    inOrder = true,
+)

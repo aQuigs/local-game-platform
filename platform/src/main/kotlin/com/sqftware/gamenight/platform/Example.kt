@@ -70,7 +70,10 @@ data class ExampleStep(val view: TableView, val after: Int, val said: String? = 
 fun Game<*>.example(rules: Rules, players: Int = EXAMPLE_SEATS): Example? = when (val shown = inPlay) {
     is Recording -> replay(shown)
     is MidGame -> shownBy(rules, players).let { (by, seats) -> Example(played(shown, seats, by).seen, EXAMPLE_PLAYERS.take(seats)) }
-}?.copy(lessons = howToPlay(rules))
+}?.copy(
+    // Each scene worked out here, rather than on the main thread once it is drawn
+    lessons = howToPlay(rules).onEach { it.shows?.scenes?.size },
+)
 
 /** The rules and seats that How to play shows the game with, at a table of these: a recording's own, and the usual ones for a [Stocked] game, for what is [drewForExample] to be known. */
 private fun Game<*>.shownBy(rules: Rules, players: Int): Pair<Rules, Int> = when (val shown = inPlay) {

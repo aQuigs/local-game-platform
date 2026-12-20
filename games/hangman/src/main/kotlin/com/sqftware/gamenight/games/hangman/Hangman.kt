@@ -96,7 +96,7 @@ object Hangman : Game<HangmanState> {
                 "Everyone thinks up ${if (rules[wordsOption] == 1) "one" else "${rules[wordsOption]}"}, and whoever has the most points at the end wins.",
         ),
         Lesson("A word can have numbers in it, which are called and written in one digit at a time.").takeIf { rules[numbersOption] },
-        Lesson("It can have the Batman symbol in it, which is called and written in as a letter is.").takeIf { rules[batOption] },
+        Lesson("A word can have the Batman symbol in it, which is called and written in as a letter is.").takeIf { rules[batOption] },
         Lesson(
             "Guessers take turns calling a letter. If the letter is in the word, whoever thought the word up taps the paper to write it in, once for each place it goes. " +
                 "If it isn't, they tap to draw another part of the ${if (rules[missesOption] == MAN) "man" else "gallows, then of the man"}. ${rules[missesOption]} misses and he hangs.",

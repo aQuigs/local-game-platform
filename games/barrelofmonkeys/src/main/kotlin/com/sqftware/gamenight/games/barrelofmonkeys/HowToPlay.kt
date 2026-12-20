@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.hooking
+import com.sqftware.gamenight.table.later
 import com.sqftware.gamenight.table.ticked
 
 internal val howToPlay = listOf(
@@ -34,13 +35,13 @@ internal val howToPlay = listOf(
 )
 
 /** A chain in a careful hand, as its last hook has just gone under an arm. */
-private val hooked: Illustration get() {
-    // Few enough, and far enough apart, to tell one from another
-    val table = Monkeys(listOf(100 to 60, 45 to 62, 45 to 25, 125 to 25, 160 to 55).map { (x, y) -> Monkeys.Monkey(x * 1000, y * 1000) })
-    val held = generateSequence(table.ticked(table.monkeys[0].hooks[0], isNew = true)) { it.ticked(it.hooking()) }.first { it.hanging == 3 }
+private val hooked get() = Illustration(
+    later {
+        // Few enough, and far enough apart, to tell one from another
+        val table = Monkeys(listOf(100 to 60, 45 to 62, 45 to 25, 125 to 25, 160 to 55).map { (x, y) -> Monkeys.Monkey(x * 1000, y * 1000) })
+        val held = generateSequence(table.ticked(table.monkeys[0].hooks[0], isNew = true)) { it.ticked(it.hooking()) }.first { it.hanging == 3 }
 
-    return Illustration(
-        listOf(Scene(TableView(BarrelOfMonkeys.view(BarrelState(listOf(0, 0), seed = 0, held, pour = null), Seat(0)).piles))),
-        "A finger holds the top monkey by one arm, and another hangs from it. The hook of that one has gone under the arm of a third, which lies on the table with two more.",
-    )
-}
+        listOf(Scene(TableView(BarrelOfMonkeys.view(BarrelState(listOf(0, 0), seed = 0, held, pour = null), Seat(0)).piles)))
+    },
+    "A finger holds the top monkey by one arm, and another hangs from it. The hook of that one has gone under the arm of a third, which lies on the table with two more.",
+)

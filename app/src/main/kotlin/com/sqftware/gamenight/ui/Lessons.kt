@@ -229,7 +229,13 @@ private fun Laid(table: TableView, each: Dp, goes: Set<PileId> = emptySet(), tak
     val width = if (table.isWide) minOf(each * WIDE, Widest) else minOf(each, SquareWidth) * table.columns
 
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Gap)) {
-        if (table.toys.isNotEmpty()) Wholes(table.toys, width, Tallest, here = null).Draw(TableUi(table, seats = emptyList(), moves = emptyMap(), isExample = true), untouched)
+        if (table.toys.isNotEmpty()) {
+            Box {
+                Wholes(table.toys, width, Tallest, here = null).Draw(TableUi(table, seats = emptyList(), moves = emptyMap(), isExample = true), untouched)
+                // Or a finger that starts on it would play with it rather than scroll the page
+                Box(Modifier.matchParentSize().pointerInput(Unit) {})
+            }
+        }
         if (table.cells.isNotEmpty()) {
             val board = remember(table) { Board(table.cells, table.board, table.turned, isWhole = true) }
             val part = table.closely
