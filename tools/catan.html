@@ -29,7 +29,8 @@ const FRAMES = {
 
 // The frames of Seafarers, around maps of so many hexes from top to bottom, whose hexes have a side at the top and are as far apart as on the others
 const SEAS = [7, 8, 9, 10, 11];
-const SEA_BOARD = { columns: 210, shore: 10, under: 74 };
+const SHORE = 10;
+const seaBoard = (tall) => (tall > 8 ? { columns: 254, rows: BOARD.across * tall + 2 * SHORE } : { columns: 210, rows: BOARD.across * tall + 84 });
 
 const TERRAIN = ['forest', 'pasture', 'fields', 'hills', 'mountains', 'desert'];
 const NUMBERS = [2, 3, 4, 5, 6, 8, 9, 10, 11, 12];
@@ -87,10 +88,10 @@ function sheet(width, height) {
     return canvas.getContext('2d');
 }
 
-/** The hexes of each terrain, in places of [cells]. */
-async function tiles(terrains, cells) {
-    const [wide, tall] = cells.map((cell) => cell * 15), g = sheet(terrains.length * wide, tall);
-    for (const [index, terrain] of terrains.entries()) g.drawImage(await load(`${art}/hexes/${terrain}.png`), index * wide, 0, wide, tall);
+/** The hexes of each terrain, for [cells] so many across and down, or so many times [larger] in places with so many [more]. */
+async function tiles(terrains, cells, more = 0, larger = 1) {
+    const [wide, tall] = cells.map((count) => (count + more) * 15), [across, down] = cells.map((count) => count * larger * 15), g = sheet(terrains.length * wide, tall);
+    for (const [index, terrain] of terrains.entries()) g.drawImage(await load(`${art}/hexes/${terrain}.png`), (index + .5) * wide - across / 2, (tall - down) / 2, across, down);
 }
 
 /** [picture] centered in the square [at] that place, [wide] of the frame's pixels across where the square spans [square] of them, [squashed] to so much of its height once turned clockwise by [turn] degrees, and mirrored where [isMirrored], on a sheet of so many [across]. */
@@ -203,15 +204,15 @@ async function board({ file, at, columns, rows, middle, hexes }) {
 
 /** Likewise one of Seafarers for a map so many hexes [tall], which is nothing but sea in the middle. */
 async function sea(tall) {
-    const { columns, shore, under } = SEA_BOARD, rows = shore + BOARD.across * tall + under;
+    const { columns, rows } = seaBoard(tall);
     const frame = await load(`${art}/frames/frame-${tall}.png`), g = sheet(columns * BOARD.cell, rows * BOARD.cell);
     const wide = frame.width * BOARD.down * BOARD.cell / FRAME.down;
-    g.drawImage(frame, columns * BOARD.cell / 2 - wide / 2, (shore + BOARD.across * tall / 2) * BOARD.cell - frame.height / 2, wide, frame.height);
+    g.drawImage(frame, columns * BOARD.cell / 2 - wide / 2, (SHORE + BOARD.across * tall / 2) * BOARD.cell - frame.height / 2, wide, frame.height);
 }
 
 const frame = FRAMES[location.hash];
 const seas = Object.fromEntries(SEAS.map((tall) => [`#sea_${tall}`, () => sea(tall)]));
-await { ...seas, '#catantiles': () => tiles(TERRAIN, [28, 32]), '#seafarertiles': () => tiles([...TERRAIN, 'gold', 'sea'], [32, 28]), '#catantokens': tokens, '#seafarertokens': seaTokens, '#resource': () => cards(RESOURCES), '#development': () => cards(DEVELOPMENTS) }[location.hash]?.();
+await { ...seas, '#catantiles': () => tiles(TERRAIN, [28, 32]), '#seafarertiles': () => tiles([...TERRAIN, 'gold', 'sea'], [32, 28], 2, 1.05), '#catantokens': tokens, '#seafarertokens': seaTokens, '#resource': () => cards(RESOURCES), '#development': () => cards(DEVELOPMENTS) }[location.hash]?.();
 if (frame) await board(frame);
 document.body.dataset.done = 'true';
 </script>

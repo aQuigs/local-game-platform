@@ -10,7 +10,6 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.Vector
-import com.sqftware.gamenight.table.bare
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -19,9 +18,6 @@ import kotlin.math.roundToInt
 /** So many cells of a board that half the breadth of a hex takes, from a side to the one across from it, and a quarter of its length from corner to corner. */
 private const val HALF = 14
 private const val QUARTER = 8
-
-internal const val CARD_WIDE = 20
-private const val CARD_TALL = 28
 
 /** How wide the place of a token is, of a road, settlement or city, and of a ship, which their pictures fill as printed, a number token two thirds of it. */
 internal const val TOKEN = 14
@@ -33,41 +29,22 @@ private val Side.middle get() = Vector(ends.sumOf { it.x } / 2.0, ends.sumOf { i
 
 /**
  * The frame of a map as it is [printed], around an island that is turned so many [quarters] clockwise from how the rules have it, with its middle hex at
- * [middle]. On the bare table around it and in the two rows under it lie the bank's cards, with what the mover asks for, and the viewing seat's own, with
- * what it gives.
+ * [middle] and a picture of each on the sheet of [tiles], in a place so large. The rest lies around it, each in its place.
  */
-internal abstract class Frame(val printed: PrintedBoard, private val middle: Vector, private val quarters: Int, private val tiles: TokenSheet) {
-    protected val bank = printed.rows - 2 * (CARD_TALL + 2)
-    private val own = printed.rows - CARD_TALL - 2
-
-    val specials = listOf(2, printed.columns - CARD_WIDE - 2).map { bare(it, 2, CARD_WIDE, CARD_TALL) }
-    val dice = bare(printed.columns - 26, bank - 17, 24, 12)
-    val asked = bare(136, bank, printed.columns - 138, CARD_TALL)
-    val held = bare(2, own, 60, CARD_TALL)
-    val played = bare(64, own, 60, CARD_TALL)
-    val given = bare(126, own, printed.columns - 128, CARD_TALL)
-    abstract val pieces: PilePlace.Cell
-    abstract val stone: PilePlace.Cell
-
-    /** The place of a card there. */
-    fun inBank(column: Int) = bare(column, bank, CARD_WIDE, CARD_TALL)
-
+internal abstract class Frame(val printed: PrintedBoard, places: Places, private val middle: Vector, private val quarters: Int, private val tiles: TokenSheet, private val tile: Pair<Int, Int>) : Places by places {
     /** A token over each harbor, for what it trades. */
     abstract fun harbors(island: Island): List<PileView>
 
-    fun tile(hex: Hex, terrain: Terrain): PileView {
-        val (columns, rows) = listOf(2 * HALF, 4 * QUARTER).run { if (quarters % 2 == 0) this else reversed() }
-
-        return PileView(Piles.tile(hex), terrain.title, PileLayout.STACK, listOf(Token(tiles.picture(terrain.ordinal), terrain.title)), cell(at(hex.middle), columns, rows, Shade.BARE), kind = PieceKind.SECTION)
-    }
+    fun tile(hex: Hex, terrain: Terrain) =
+        PileView(Piles.tile(hex), terrain.title, PileLayout.STACK, listOf(Token(tiles.picture(terrain.ordinal), terrain.title)), cell(at(hex.middle), tile.first, tile.second, Shade.BARE), kind = PieceKind.SECTION)
 
     fun number(hex: Hex) = cell(at(hex.middle), TOKEN)
 
     /** A cell below its corner, for the walls of a building to be over that and not its roof, as from above. */
     fun building(corner: Corner) = cell(at(corner) + Vector(0.0, 1.0), PIECE)
 
-    /** Sticking out from under a building. */
-    fun chits(corner: Corner) = cell(at(corner) + Vector(3.0, 5.0), PIECE)
+    /** Sticking out from behind a building, which lies over it for being lower on the board. */
+    fun chits(corner: Corner) = cell(at(corner) + Vector(3.0, -3.0), PIECE)
 
     fun road(side: Side) = cell(at(side.middle), PIECE)
 
@@ -107,10 +84,8 @@ internal abstract class Frame(val printed: PrintedBoard, private val middle: Vec
 private class Ship(val x: Double, val y: Double, val turn: Int, val isOver: Boolean = false)
 
 /** A frame with the harbors printed on it, and a ship for each in turn, around an island whose hexes have a corner at the top. */
-private class IslandFrame(printed: PrintedBoard, middle: Vector, private val ships: List<Ship>) : Frame(printed, middle, quarters = 0, TokenSheet.CATANTILES) {
-    override val pieces = bare(2, bank - 43, CARD_WIDE, 40)
-    override val stone = PilePlace.Cell(printed.columns - 26, bank - 43, Shade.SPACE, 24, 24)
-
+private class IslandFrame(printed: PrintedBoard, middle: Vector, private val ships: List<Ship>) :
+    Frame(printed, Under(printed, pieces = 20 to 40, stone = 26 to 43), middle, quarters = 0, TokenSheet.CATANTILES, tile = 2 * HALF to 4 * QUARTER) {
     /** Each lies over the ship printed there, a cell wider or taller where that puts its middle nearer, to hide that one. */
     override fun harbors(island: Island) = island.harbors.entries.zip(ships) { (side, resource), ship ->
         fun wide(at: Double) = listOf(TOKEN, TOKEN + 1).minBy { cells -> abs((at - cells / 2.0).roundToInt() + cells / 2.0 - at) }
@@ -120,11 +95,14 @@ private class IslandFrame(printed: PrintedBoard, middle: Vector, private val shi
     }
 }
 
-/** The frame of a map at sea so many hexes [tall], as its book prints it: with a side of each hex at the top, for a phone to have the most room for them, and harbors that are tokens of their own. */
-private class SeaFrame(printed: PrintedBoard, tall: Int) : Frame(printed, Vector(printed.columns / 2.0, SHORE + HALF * (2 * ((tall - 1) / 2) + 1.0)), quarters = 1, TokenSheet.SEAFARERTILES) {
-    override val pieces = bare(2, bank - 18, 60, 16)
-    override val stone = PilePlace.Cell(printed.columns - 48, bank - 22, Shade.SPACE, 20, 20)
-
+/**
+ * The frame of a map at sea so many hexes [tall], as its book prints it: with a side of each hex at the top, for a phone to have the most room for them,
+ * and harbors that are tokens of their own. Each hex is a little larger than its room, for no sea to show between two lands.
+ */
+private class SeaFrame(printed: PrintedBoard, tall: Int) : Frame(
+    printed, if (tall > UNDER) Beside(printed) else Under(printed, pieces = 60 to 16, stone = 48 to 22),
+    Vector(printed.columns / 2.0, SHORE + HALF * (2 * ((tall - 1) / 2) + 1.0)), quarters = 1, TokenSheet.SEAFARERTILES, tile = 4 * QUARTER + 2 to 2 * HALF + 2,
+) {
     /** Each lies on the sea with its piers to the coast, and the ship on it upright. */
     override fun harbors(island: Island) = island.harbors.map { (side, resource) ->
         val land = side.hexes.first(island.land::contains)
@@ -134,13 +112,16 @@ private class SeaFrame(printed: PrintedBoard, tall: Int) : Frame(printed, Vector
     }
 
     private companion object {
+        /** The tallest that is no smaller on a phone for what lies under it. */
+        const val UNDER = 8
+
         /** The rows above the highest hexes. */
         const val SHORE = 10
 
         /** Where on its sheet the token is, how wide its place is, and how far its middle is from the coast. */
         const val HARBOR = 7
         const val HARBOR_WIDE = 17
-        const val PIERS = 7.0
+        const val PIERS = 6.6
     }
 }
 

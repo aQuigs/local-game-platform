@@ -53,10 +53,13 @@ private val CatanState.frame get() = Frame.of(scenario, seats.size)
 internal fun CatanState.seenBy(viewer: Seat): TableView {
     val reach = spots.mapTo(mutableSetOf()) { it.to } + sailings.values.flatten().map(Piles::ship)
     // The bank first, since a pile is looked up from the front
-    val board = bank() + dicePiles() + island.terrain.map { (hex, terrain) -> frame.tile(hex, terrain) } + numbers() + frame.harbors(island) + chits() + corners(reach) + sides(reach)
+    val board = bank() + dicePiles() + tiles() + numbers() + frame.harbors(island) + chits() + corners(reach) + sides(reach)
 
     return TableView(board + seats.flatMap { seat(it, viewer) }, notice(), facts(), deck = Deck.RESOURCE, board = frame.printed, ask = ask(viewer))
 }
+
+/** The sea first, for the land to lie on it. */
+private fun CatanState.tiles() = (island.terrain.keys - island.land + island.land).map { frame.tile(it, island.terrain.getValue(it)) }
 
 /** The number on each hex with the robber standing on it, and the desert or the sea only while the robber or the pirate is there or may go there. */
 private fun CatanState.numbers() = island.terrain.filterKeys { it in island.numbers || it == robber || it == pirate || phase == Phase.Robbing && (it in island.land || pirate != null) }.map { (hex, terrain) ->
@@ -98,11 +101,11 @@ private fun CatanState.sides(reach: Set<PileId>): List<PileView> {
 
 /** The bank's five stacks, the development cards yet to be bought, what the mover asks for, and the Longest Road and Largest Army while nobody has them. */
 private fun CatanState.bank(): List<PileView> {
-    val stacks = Resource.entries.mapIndexed { at, resource -> PileView(Piles.stack(resource), resource.word, PileLayout.STACK, List(bank(resource)) { resource.card }, frame.inBank(4 + 22 * at)) }
+    val stacks = Resource.entries.mapIndexed { at, resource -> PileView(Piles.stack(resource), resource.word, PileLayout.STACK, List(bank(resource)) { resource.card }, frame.bank[at]) }
     val special = listOf(Piles.longest to Print.LONGEST_ROAD.takeIf { longest == null }, Piles.largest to Print.LARGEST_ARMY.takeIf { largest == null })
 
     return stacks + listOf(
-        PileView(Piles.deck, "Development cards", PileLayout.STACK, List(deck.size) { null }, frame.inBank(114), deck = Deck.DEVELOPMENT),
+        PileView(Piles.deck, "Development cards", PileLayout.STACK, List(deck.size) { null }, frame.bank.last(), deck = Deck.DEVELOPMENT),
         PileView(Piles.ask, "Asked for", PileLayout.SPREAD, trade.asked.map { it.card }, frame.asked),
     ) + special.zip(frame.specials) { (id, card), place -> PileView(id, card?.word.orEmpty(), PileLayout.STACK, listOfNotNull(card?.let(::PrintedCard)), place, deck = Deck.DEVELOPMENT) }
 }
@@ -170,7 +173,7 @@ private fun CatanState.ask(viewer: Seat): String {
     if (winner != null) return ""
     if (phase is Phase.Opening) return if (viewer in phase.rolling) "Roll for who starts" else ""
     if (phase is Phase.Discarding) return phase.owed[viewer]?.let { "Give back $it ${if (it == 1) "card" else "cards"}" }.orEmpty()
-    if (phase is Phase.Mining) return if (viewer == miner(phase)) phase.owed.getValue(viewer).let { "Take ${if (it == 1) "a card" else "$it cards"} from the bank for your gold" } else ""
+    if (phase is Phase.Mining) return if (viewer == miner(phase)) phase.owed.getValue(viewer).let { "Take any ${if (it == 1) "card" else "$it cards"} for your gold" } else ""
     if (viewer == trade.putTo) return if (mayAccept(viewer)) "Take this trade?" else "You don't have what they ask for"
     if (viewer != turn) return ""
 

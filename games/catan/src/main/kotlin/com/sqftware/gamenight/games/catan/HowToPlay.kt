@@ -140,9 +140,9 @@ private val CatanState.yields: Illustration get() {
 
 /** A land of this [terrain], and the cards that its number brings whoever has built on its first corner, or for gold each it may be. */
 private fun CatanState.yielding(terrain: Terrain, caption: String, isCity: Boolean = false): Scene {
-    val hex = island.land.first { island.terrain[it] == terrain }
+    val hex = island.land.first { island.terrain[it] == terrain && it != robber }
     val built = copy(buildings = mapOf(hex.corners.first() to Building(me, isCity)))
-    val cards = built.copy(dice = listOf(island.numbers.getValue(hex))).produced().hand(me).ifEmpty { Resource.entries }.map { it.card }
+    val cards = (if (terrain == Terrain.GOLD) Resource.entries else built.copy(dice = listOf(island.numbers.getValue(hex))).produced().hand(me)).map { it.card }
     val gained = cards.mapIndexed { at, card -> PileView(PileId("gained $at"), "", PileLayout.STACK, listOf(card), bare(CARD_WIDE / 2 * at, 0, CARD_WIDE, CARD_WIDE)) }
 
     return Scene(built.part(setOf(Piles.tile(hex), Piles.number(hex), Piles.corner(hex.corners.first()))), caption, next = TableView(gained, deck = Deck.RESOURCE))
@@ -165,26 +165,26 @@ private val sites: Illustration get() = bareIsland.run {
     )
 }
 
-/** Two lands across a strait, with a settlement on one and a ship from it. */
+/** Two lands across a strait, with a settlement on one and two ships from it to the other. */
 private val voyages: Illustration get() = bareSea.run {
-    val (near, far) = listOf(18, 13).map(island.terrain.keys.toList()::get)
+    val (far, near) = listOf(1, 11).map(island.terrain.keys.toList()::get)
     val strait = near.beside.filter { it in far.beside }
-    val home = near.corners.first { corner -> strait.all(corner.hexes::contains) }
-    val first = strait[0].sides.first { it in strait[1].sides }
-    val sailed = copy(buildings = mapOf(home to Building(me)), ships = mapOf(first to me))
+    val home = near.corners.single { corner -> strait.all(corner.hexes::contains) }
+    val first = strait[0].sides.single { it in strait[1].sides }
+    val last = far.sides.first { first.other(home) in it.ends }
+    val sailed = copy(buildings = mapOf(home to Building(me)), ships = listOf(first, last).associateWith { me })
     val hexes = strait + near + far
-    val around = hexes.flatMapTo(mutableSetOf()) { hex -> hex.sides.map(Piles::ship) }
-    val standing = hexes.map(Piles::tile) + Piles.corner(home) + Piles.ship(first)
+    val around = hexes.flatMapTo(mutableSetOf()) { hex -> hex.sides.map(Piles::ship) + hex.corners.map(Piles::corner) }
+    val standing = hexes.map(Piles::tile) + Piles.corner(home) + sailed.ships.keys.map(Piles::ship)
 
-    fun scene(sides: Collection<PileId>, caption: String, takes: Set<PileId> = emptySet()) =
-        sides.filterTo(mutableSetOf(), around::contains).let { goes -> Scene(sailed.part(goes + standing), caption, goes = goes, takes = takes) }
+    fun scene(caption: String, places: List<PileId>, takes: Set<PileId> = emptySet()) =
+        places.filterTo(mutableSetOf(), around::contains).let { goes -> Scene(sailed.part(goes + standing), caption, goes = goes, takes = takes) }
+
+    fun built(build: Build) = scene(build.title, sailed.spots.filter { it.build == build }.map { it.to })
 
     Illustration(
-        listOf(
-            scene(sailed.spots.filter { it.build == Build.SHIP }.map { it.to }, "The next ship"),
-            scene(sailed.sailings.getValue(first).map(Piles::ship), "Moving that one", takes = setOf(Piles.ship(first))),
-        ),
-        "From a settlement with a ship across to another island, the next ship can go beside the settlement or on from the ship, on either side of it. The ship can move to either side of the settlement.",
+        listOf(built(Build.SHIP), scene("Moved ship", sailed.sailings.getValue(last).map(Piles::ship), takes = setOf(Piles.ship(last))), built(Build.SETTLEMENT)),
+        "From a settlement with two ships in a row to another island, the next ship can go on from the settlement or from either end of the ships. The last ship can move to any of those places, and a settlement can go where it ends.",
     )
 }
 
