@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.labyrinth
 
 import com.sqftware.gamenight.table.Vector
+import com.sqftware.gamenight.table.nearest
 import com.sqftware.gamenight.table.stock
 import kotlin.math.abs
 
@@ -15,14 +16,6 @@ internal const val WALL = 3.0
 
 /** A wall, by the middles of the round ends of its bar. */
 internal class Wall(val from: Vector, val to: Vector)
-
-/** The point of the bar from [from] to [to] nearest [at], and how far along the bar that is, from 0 to 1. */
-internal fun nearest(from: Vector, to: Vector, at: Vector): Pair<Vector, Double> {
-    val way = to - from
-    val along = (((at - from) dot way) / (way dot way)).coerceIn(0.0, 1.0)
-
-    return from + way * along to along
-}
 
 /** A line printed on a board, by the points it turns at, from its start. */
 internal class Line(private val points: List<Vector>) {

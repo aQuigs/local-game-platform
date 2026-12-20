@@ -58,11 +58,13 @@ data class BarrelState(val scores: List<Int>, val seed: Long, val toy: Monkeys =
     /** Whether its seat has had all twelve on one chain. */
     val hasAll: Boolean get() = toy.isWhole || toy.kept == ALL
 
-    /** Won with all twelve on one chain, or with twelve points, once everything lies again. */
-    val isOver: Boolean get() = toy.isAtRest && (hasAll || !isAlone && scores.max() >= ALL)
+    val best: Int get() = scores.max()
+
+    /** Alone, once all twelve were on one chain. With others, once someone has twelve points and everyone has had as many turns. */
+    val isOver: Boolean get() = toy.isAtRest && toy.kept != null && (if (isAlone) hasAll else best >= ALL && seat.index == scores.lastIndex)
 
     /** Whether its seat holds the toy. */
-    val isPlayed: Boolean get() = pour == null && toy.isOpen && !isOver
+    val isPlayed: Boolean get() = pour == null && toy.isOpen
 
     val totals: Scores get() = scores.indices.associate { setOf(Seat(it)) to scores[it] }
 
@@ -79,7 +81,7 @@ object BarrelOfMonkeys : Game<BarrelState> {
     val pile = PileId("board")
 
     override val name = "Barrel of Monkeys"
-    override val wire = 140
+    override val wire = 144
     override val players = 1..6
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD
@@ -88,10 +90,11 @@ object BarrelOfMonkeys : Game<BarrelState> {
 
     override fun howToPlay(rules: Rules) = listOf(
         "Make the longest chain of monkeys you can, hooked arm in arm.",
-        "On your turn, touch a monkey to pick it up by the nearer arm. Lower its other arm onto the arm of a monkey that lies there to hook that one too, and keep going. A hook catches only once it's nearly still.",
+        "On your turn, touch a monkey to pick it up by the nearer arm, and lift it clear of the rest. Then hook the next one with its free hand, which is open at the top left: bring it down to the right of an arm, slide it left under the arm, and lift.",
+        "A hook takes an arm only through its opening. From above or from the side it just bumps into the arms that lie there, and dragging it against one can tip your last monkey off.",
         "Keep your finger down: letting go drops the chain, and scores nothing. In a browser, hold the mouse button down.",
-        "Carry the chain with care. A jerk or a hard swing makes a hook slip, sooner where it caught only by its tip. When a monkey drops, your turn is over, and you score a point for each monkey still on your chain once it has stopped swinging.",
-        "The monkeys lie where they fall. The first to $ALL points wins, so a chain of all $ALL wins at once.",
+        "Carry the chain with care: a jerk or a hard swing makes a monkey slide off its hook. When one drops, your turn is over, and you score a point for each monkey still on your chain once it has stopped swinging.",
+        "The monkeys lie where they fall. Once someone has $ALL points, everyone still to play in that round gets their turn. Then the most points win.",
         "Alone, hook all $ALL against the clock: 1 minute or less is exceptional, 2 excellent, 3 very good, 4 good and 5 fair. A drop puts your chain down, and the clock runs on.",
     )
 
@@ -140,12 +143,13 @@ object BarrelOfMonkeys : Game<BarrelState> {
                 toy.kept != null || toy.hangs > 0 -> Notice("A monkey dropped!")
                 else -> null
             },
-            facts = if (state.isAlone) listOf(Fact("Time", time)) else state.totals.facts("Points") + Fact("To win", "$ALL"),
+            facts = if (state.isAlone) listOf(Fact("Time", time)) else state.totals.facts("Points") + if (state.best < ALL) Fact("To win", "$ALL") else Fact("Last round, to beat", "${state.best}"),
             holdsTaps = false,
             ask = when {
                 seat != state.seat || !state.isPlayed -> ""
                 toy.hand == null -> "Pick up a monkey by an arm"
-                else -> "Hook the next monkey by its arm"
+                !toy.isClear -> "Lift the chain clear of the rest"
+                else -> "Bring the hook up under an arm"
             },
         )
     }
