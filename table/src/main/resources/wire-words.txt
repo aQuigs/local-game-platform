@@ -466,3 +466,6 @@
 184 fill line:Int= lines:Int most:Int pile:PileId text:String=
 184 form lines:list<FormLine> start:String= title:String=
 184 type FormLine fill form
+190 CardSet UNO_NO_MERCY
+190 CardSign DISCARD_ALL SKIP_ALL WILD_REVERSE_DRAW WILD_ROULETTE
+190 Deck MERCILESS

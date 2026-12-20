@@ -550,6 +550,9 @@ abstract class GameContract<S>(private val game: Game<S>) {
         }
     }
 
+    /** A piece as it lies in its pile, for one that a view marks, as a wild with the color named for it while it is on top. */
+    protected open fun unmarked(piece: Piece?): Piece? = piece
+
     /** Of the ways a game shows a move only from the host, whether each time one was made it was as the gesture alone would have shown it. */
     private val heldBack = mutableMapOf<String, Boolean>()
 
@@ -562,7 +565,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         val made = offered.view.atOnce(move)
         if (made == null || after.state == before.state || offered.promptedSince.isNotEmpty()) return
 
-        val isBorneOut = made.isBorneOutBy(offered.view, after.snapshot(seat).view)
+        val isBorneOut = made.isBorneOutBy(offered.view, after.snapshot(seat).view, ::unmarked)
 
         if (offered.ahead(move, before.version) != null) {
             assertTrue("$description: a guest that makes $move sees at once what the host then does not show: make it what happens first, or have Game.showsAtOnce leave it to the host", isBorneOut)
@@ -706,7 +709,8 @@ private val Move.piles: List<PileId> get() = when (this) {
  * pile the host left as it showed has each piece in the same place, a space of a board it put a piece on is as large, and every bet is as large.
  * What else the move does, as turning up the card that a run lay on, refilling a hand or sending a pawn it landed on home, may follow.
  */
-private fun AtOnce.isBorneOutBy(before: TableView, next: TableView): Boolean {
+private fun AtOnce.isBorneOutBy(before: TableView, next: TableView, unmarked: (Piece?) -> Piece?): Boolean {
+    fun TableView.faceUp(id: PileId) = pile(id)?.pieces.orEmpty().mapNotNull(unmarked)
     val changed = view.piles.filter { it.pieces != before.pile(it.id)?.pieces }.map { it.id }
     fun TableView.lost(id: PileId) = before.faceUp(id).without(faceUp(id))
     fun TableView.gained(id: PileId) = faceUp(id).without(before.faceUp(id))
@@ -723,8 +727,6 @@ private fun AtOnce.isBorneOutBy(before: TableView, next: TableView): Boolean {
 
     return pieces && isAsShown && placed && sized && bets
 }
-
-private fun TableView.faceUp(id: PileId) = pile(id)?.pieces.orEmpty().filterNotNull()
 
 // As on the line, where what is as usual is left out
 private val onTheLine = Json { explicitNulls = false }

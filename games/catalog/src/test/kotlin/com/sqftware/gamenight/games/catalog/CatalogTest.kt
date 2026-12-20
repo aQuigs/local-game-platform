@@ -117,6 +117,7 @@ import com.sqftware.gamenight.games.triominoes.Triominoes
 import com.sqftware.gamenight.games.twister.Twister
 import com.sqftware.gamenight.games.ultimate.UltimateTicTacToe
 import com.sqftware.gamenight.games.uno.Uno
+import com.sqftware.gamenight.games.uno.UnoNoMercy
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.werewolf.Werewolf
 import com.sqftware.gamenight.games.wheeloffortune.WheelOfFortune
@@ -195,7 +196,7 @@ class CatalogTest {
 
     @Test
     fun theGamesPlayedWithoutTurnsSaySo() {
-        assertEquals(listOf(Pickup, Bs, Baccarat, Balderdash, Bananagrams, Boggle, CasinoWar, Codenames, Coup, Craps, DoodleBluff, RatScrew, Fs, FamilyFeud, FourSouls, GoldenBalls, HotHoops, Hippos, Jeopardy, Labyrinth, Mahjong, Mao, Perfection, Pictionary, PressYourLuck, PuppyRacers, Roulette, Scattergories, Slapjack, Snap, Solitaire, Speed, Spoons, TheMole, Resistance, Uno, Werewolf, Millionaire, OpenPlay), Catalog.filterNot { it.takesTurns })
+        assertEquals(listOf(Pickup, Bs, Baccarat, Balderdash, Bananagrams, Boggle, CasinoWar, Codenames, Coup, Craps, DoodleBluff, RatScrew, Fs, FamilyFeud, FourSouls, GoldenBalls, HotHoops, Hippos, Jeopardy, Labyrinth, Mahjong, Mao, Perfection, Pictionary, PressYourLuck, PuppyRacers, Roulette, Scattergories, Slapjack, Snap, Solitaire, Speed, Spoons, TheMole, Resistance, Uno, UnoNoMercy, Werewolf, Millionaire, OpenPlay), Catalog.filterNot { it.takesTurns })
     }
 
     @Test
@@ -229,12 +230,16 @@ class CatalogTest {
 
     @Test
     fun theGamesThatAreRacesSaySo() {
-        assertEquals(listOf(Pickup, Bs, Coup, RatScrew, Fs, FamilyFeud, FourSouls, Jeopardy, Mahjong, Perfection, Pictionary, PressYourLuck, PuppyRacers, Shithead, Slapjack, Snap, Speed, Spoons, TheMole, Uno, Millionaire), Catalog.parallelStream().filter { it.comesToARace() }.toList())
+        assertEquals(listOf(Pickup, Bs, Coup, RatScrew, Fs, FamilyFeud, FourSouls, Jeopardy, Mahjong, Perfection, Pictionary, PressYourLuck, PuppyRacers, Shithead, Slapjack, Snap, Speed, Spoons, TheMole, Uno, UnoNoMercy, Millionaire), Catalog.parallelStream().filter { it.comesToARace() }.toList())
     }
 
     private fun <S> Game<S>.comesToARace(): Boolean {
-        val random = Random(1)
-        val matches = generateSequence(Match.start(this, players.first, movesShown, seed = 1)) { it.next(random) }
+        // In a few games, as one may end before it comes to that
+        val matches = (1L..3L).asSequence().flatMap { seed ->
+            val random = Random(1)
+
+            generateSequence(Match.start(this, players.first, movesShown, seed)) { it.next(random) }
+        }
 
         return matches.take(LONGEST).any { it.isRace }
     }
@@ -253,7 +258,7 @@ class CatalogTest {
     }
 
     private companion object {
-        // Moves in one game by which a race would have come
+        // Moves by which a race would have come
         const val LONGEST = 10_000
 
         // Moves in one game, past which nobody would wait for its end: a toy in hand makes 20 of them a second, so 25 minutes of that

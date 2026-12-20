@@ -8,13 +8,16 @@ enum class Deck(
     /** Whether a card has nothing in its corners, so that another beside it must not lie on it. */
     val isAllFace: Boolean = false,
 
-    /** What the back of a [ScannedCard] is a picture of. */
+    /** What the back of a card is a picture of, in a deck that is scanned rather than drawn. */
     val back: ScannedCard? = null,
 ) {
     PLAYING,
 
     /** Each in a color, with an oval on it. */
     OVAL,
+
+    /** As that, but in black and more brutal: Uno Show 'Em No Mercy. */
+    MERCILESS(back = ScannedCard(CardSet.UNO_NO_MERCY, "back", "Uno No Mercy")),
 
     /** White, with a band of color across the top and the foot. */
     BANDED,
@@ -97,9 +100,13 @@ enum class CardSign(val says: String, val counts: Boolean = false) {
     MINUS("−", counts = true),
     DIVIDE("÷", counts = true),
     SKIP("skip"),
+    SKIP_ALL("skip everyone"),
     REVERSE("reverse"),
+    DISCARD_ALL("discard all"),
     WILD("wild"),
+    WILD_REVERSE_DRAW("wild reverse +", counts = true),
     WILD_DRAW("wild +", counts = true),
+    WILD_ROULETTE("wild color roulette"),
     FREEZE("freeze"),
     FLIP("flip ", counts = true),
     HEART("second chance"),

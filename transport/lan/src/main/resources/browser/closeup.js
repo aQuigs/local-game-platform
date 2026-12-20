@@ -44,7 +44,7 @@ function enlarged({ clientX, clientY }, isRace, pileOf) {
     const piece = found?.closest(FACE_UP);
     const board = piece && isCard(piece, pileOf) ? null : found?.closest('.board.printed');
     const held = board ?? piece;
-    if (!held || isRace && !held.matches('.scanned')) return null;
+    if (!held || isRace && !held.matches('.worded')) return null;
 
     const [{ left, top, width, height }, box] = [page, held].map((node) => node.getBoundingClientRect());
     // One that lies sideways is shown upright
