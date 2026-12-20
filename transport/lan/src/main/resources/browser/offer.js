@@ -273,7 +273,8 @@ export class Offer {
         if (!first || this.#supplies.has(keyOf(first.from)) || !plays.every(({ from, positions }) => isSame([from, positions], [first.from, first.positions]))) return null;
 
         const cells = new Set(view.piles.filter(({ place }) => place?.type === 'cell').map(({ id }) => keyOf(id)));
-        const isOnBoard = first.positions.length === 1 && !this.#swaps.length && plays.every(({ to }) => cells.has(keyOf(to)));
+        const turned = new Set(moves.filter(({ type }) => type === 'flip').map((flip) => keyOf(flip.from)));
+        const isOnBoard = first.positions.length === 1 && !this.#swaps.length && plays.every(({ to }) => cells.has(keyOf(to)) && !turned.has(keyOf(to)));
         const isForegone = !view.piles.some((pile) => isHand(pile) && keyOf(pile.id) === keyOf(first.from)) && plays.length > 1 && plays.length === moves.length && plays.every(({ most }) => !most);
 
         return isOnBoard || isForegone ? { from: keyOf(first.from), positions: first.positions, among: this.#cards.get(keyOf(first.from)) } : null;

@@ -59,6 +59,60 @@ internal fun Seafarers.lessons(rules: Rules): List<Lesson> {
     ) + (if (isRaided) raids else voyages(rules, voyage)) + paired(rules, build = if (isRaided) "build, attack their fortress" else "build, move a ship")
 }
 
+/** Likewise with cities to improve and knights to keep them. */
+internal fun CitiesKnights.lessons(rules: Rules): List<Lesson> = listOf(
+    aim("Settle the island of Catan, improve its cities and hold them against the barbarians.", Scenario.KNIGHTS),
+    Lesson(
+        when (rules[Catan.board]) {
+            Catan.BEGINNER -> "The island is laid out as for a first game."
+            Catan.RANDOM_NUMBERS -> "The island is laid out at random, and so are its numbers, but never a 6 or an 8 beside another."
+            else -> "The island is laid out at random, with its numbers in a spiral from a corner."
+        } + " Everyone places a settlement and a road beside it, in turn, and then back the other way a city and a road. The city earns a card of each land around it.",
+        title = SETTING_UP,
+    ),
+    Lesson(
+        "Roll all three dice. Every land with the number that the red and the yellow one come to gives a card to each settlement at its corners, and two cards to each city. " +
+            "But of a pasture, a forest or mountains, a city's second card is a commodity: cloth, paper or coin.",
+        title = "What the lands give",
+        shows = bareIsland.yields,
+    ),
+    Lesson(TRADING.says + " Commodities trade like the rest, but have no harbors of their own.", title = "Trading"),
+    building(),
+    Lesson(
+        "Before the lands give anything, the third die is seen to. A gate opens in its color: whoever has improved their cities in that color draws a progress card if the red die is no more than one above their level. A ship moves the barbarians a space closer.",
+        title = "The third die",
+    ),
+    Lesson(
+        "While you have a city, tap the marker of trade, politics or science to build its next level, which costs as many cloth, coin or paper. The third level of trade lets you trade commodities 2 for 1, " +
+            "of politics makes your strong knights mighty, and of science gives you any resource when a roll gives you nothing.",
+        title = "Improving your cities",
+    ),
+    Lesson(
+        "The first to the fourth level of an area makes one of their cities its metropolis, for 2 more points. It moves to the first to the fifth level, for good. A city has one at most, and nobody goes past the third level without a city for it.",
+        title = "Metropolises",
+    ),
+    Lesson(
+        "Put a knight on any empty corner that your roads come to. Tap it to activate it for a grain, and from your next turn on it can do one thing before it needs another: go along your roads, drive a weaker knight away, or drive the robber from beside it. " +
+            "Put a strong knight on a basic one, or a mighty one on a strong one, to promote it, once a turn. Nobody builds past another's knight.",
+        title = "Knights",
+    ),
+    Lesson(
+        "At their seventh ship the barbarians land, as strong as there are cities. If the active knights of everyone together are weaker, whoever gave the least loses a city, which is a settlement again. " +
+            "Otherwise whoever gave the most is a Defender of Catan, worth a point, and if several did, each draws any progress card. Then every knight is inactive. A metropolis is never lost.",
+        title = "The barbarians",
+    ),
+    Lesson(
+        "$SEVEN A wall under a city lets you keep 2 more. Then the roller moves the robber to another land, which yields nothing while the robber is there, and takes a card at random from someone with a building beside it. Nobody moves the robber before the barbarians have landed once.",
+        title = "The robber",
+    ),
+    Lesson(
+        "Play as many as you like after your roll, or the Alchemist before it. Each says what it does. You may keep 4 at the end of your turn, and on another's you put a fifth back at once. Printer and Constitution lie open and are worth a point each.",
+        title = "Progress cards",
+    ),
+    Lesson("The first with a road of 5 or more in a row gets the Longest Road, worth 2 points until someone else has a longer one. Another's knight breaks a road as a building does.", title = "Longest Road"),
+    paired(rules, build = "build, act with their knights", cards = "progress cards"),
+)
+
 /** What ships, the robber, the pirate and the cards do in most scenarios. */
 private fun Seafarers.voyages(rules: Rules, voyage: Scenario): List<Lesson> {
     val hasPirate = voyage.waters(players.first).hasPirate
@@ -147,12 +201,12 @@ private fun building() = Lesson(
 
 private fun Settling.friendliness(rules: Rules, who: String = "The robber never goes") = if (rules[friendly]) " $who beside anyone with only 2 points that everyone can see." else ""
 
-private fun Settling.paired(rules: Rules, build: String = "build", idle: String? = null) = Lesson(
+private fun Settling.paired(rules: Rules, build: String = "build", idle: String? = null, cards: String = "a development card") = Lesson(
     listOfNotNull(
         if (rules[allBuild]) {
-            "Between turns, everyone else with at least 2 cards may build and buy development cards, in turn. They can't trade or play a card then, and nobody wins before their own turn."
+            "Between turns, everyone else with ${if (this === CitiesKnights) "a card may build and activate knights" else "at least 2 cards may build and buy development cards"}, in turn. They can't trade or play a card then, and nobody wins before their own turn."
         } else {
-            "The stone with the 1 marks whoever's turn it is. The third player to their left gets the 2 and goes next, in the same turn. They don't roll, and trade only with the bank, but they can $build, play a development card and even win."
+            "The stone with the 1 marks whoever's turn it is. The third player to their left gets the 2 and goes next, in the same turn. They don't roll, and trade only with the bank, but they can $build, play $cards and even win."
         },
         idle,
     ).joinToString(" "),
@@ -183,7 +237,7 @@ private val CatanState.yields: Illustration get() {
 private fun CatanState.yielding(terrain: Terrain, caption: String, isCity: Boolean = false): Scene {
     val hex = island.land.first { island.terrain[it] == terrain && it != robber }
     val built = copy(buildings = mapOf(hex.corners.first() to Building(me, isCity)))
-    val cards = (if (terrain == Terrain.GOLD) Resource.entries else built.copy(dice = listOf(island.numbers.getValue(hex))).produced().hand(me)).map { it.card }
+    val cards = (if (terrain == Terrain.GOLD) Resource.RAW else built.copy(dice = listOf(island.numbers.getValue(hex))).produced().hand(me)).map { it.card }
     val gained = cards.mapIndexed { at, card -> PileView(PileId("gained $at"), "", PileLayout.STACK, listOf(card), bare(CARD_WIDE / 2 * at, 0, CARD_WIDE, CARD_WIDE)) }
 
     return Scene(built.part(setOf(Piles.tile(hex), Piles.number(hex), Piles.corner(hex.corners.first()))), caption, next = TableView(gained, deck = Deck.RESOURCE))

@@ -3,6 +3,8 @@ package com.sqftware.gamenight.games.catan
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -10,7 +12,7 @@ import kotlin.time.Duration.Companion.milliseconds
 /** What only one scenario has going on, and its rules for that. */
 sealed interface Own {
     /** The points [seat] has from it, which everyone can see. */
-    fun points(seat: Seat): Int = 0
+    fun points(state: CatanState, seat: Seat): Int = 0
 
     /** The [state] with what came of the move that whoever's turn it was [before] has made, once that is paid for, which may have passed the turn on. */
     fun reached(state: CatanState, before: CatanState): CatanState = state
@@ -18,8 +20,20 @@ sealed interface Own {
     /** What comes next by itself of a roll, once everyone has seen how things lie, until the lands have given what they do. */
     fun unfolded(state: CatanState): CatanState = state.produced()
 
+    /** How many dice a turn starts with, of which the first two say what the lands give. */
+    val dice: Int get() = 2
+
     /** How long everyone sees how things lie before that. */
     fun pause(state: CatanState): Duration = 1500.milliseconds
+
+    /** What [building] gets for each time that a hex of [terrain] beside it yields, with none for whatever its player likes. */
+    fun yields(building: Building, terrain: Terrain): List<Resource?> = List(if (building.isCity) 2 else 1) { terrain.resource }
+
+    /** How many cards [seat] may hold on a 7 without giving any back. */
+    fun safe(state: CatanState, seat: Seat): Int = 7
+
+    /** How many of [resource] the bank takes from [seat] for one, if no harbor does better. */
+    fun ratio(state: CatanState, seat: Seat, resource: Resource): Int = 4
 
     /** What a knight the mover has played does, if it does anything. */
     fun knighted(state: CatanState): CatanState? = state.withLargestArmy().robbing()
@@ -33,17 +47,38 @@ sealed interface Own {
     /** Where [seat] may settle though nobody else does. */
     fun foothold(seat: Seat): Corner? = null
 
+    /** Who holds a [corner] that nothing is built on. */
+    fun holder(corner: Corner): Seat? = null
+
     /** Where nobody may start. */
     val closed: Set<Corner> get() = emptySet()
 
     /** How many of its pieces of a [build] [seat] has put to a use of this. */
-    fun used(seat: Seat, build: Build): Int = 0
+    fun used(state: CatanState, seat: Seat, build: Build): Int = 0
 
-    /** What else the mover may do once it has rolled. */
+    /** What else than the usual the mover may put on the board once it has rolled, for its cost. */
+    fun spots(state: CatanState): List<Spot> = emptyList()
+
+    /** The fewest cards that anything a seat may build takes. */
+    val leastCost: Int get() = 2
+
+    /** Where else than to one of those something may be moved. */
+    fun reach(state: CatanState): Set<PileId> = emptySet()
+
+    /** What else the mover may do in its turn. */
     fun choices(state: CatanState): List<Choice<CatanState>> = emptyList()
 
     /** What the mover is told of that. */
     fun ask(state: CatanState): String = ""
+
+    /** What comes of the mover's ending its part. */
+    fun partOver(state: CatanState): CatanState = state.turnOver()
+
+    /** Whether anyone may move the robber yet, where there is one. */
+    val freesRobber: Boolean get() = true
+
+    /** The cards the mover has played that lie there for everyone to see for a while, as the one it is in the midst of. */
+    fun played(state: CatanState): List<Print> = listOfNotNull((state.underWay as? Phase.Progress)?.card)
 
     /** Whether the mover may move the pirate, where there is one. */
     fun freesPirate(state: CatanState): Boolean = true

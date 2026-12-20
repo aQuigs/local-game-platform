@@ -30,6 +30,11 @@ class CatanTouchTest {
         for ((voyage, players) in rules.zip(listOf(3, 4, 6))) play(Seafarers, players, voyage, seed = 1)
     }
 
+    @Test
+    fun everyMoveOfCitiesAndKnightsCanBeMadeByTouchToo() {
+        for (players in listOf(3, 6)) play(CitiesKnights, players, Rules.DEFAULT.with(CitiesKnights.allBuild, players == 6), seed = 1)
+    }
+
     private fun play(game: Settling, players: Int, rules: Rules, seed: Long) {
         val random = Random(seed)
         var match = Match.start(game, players, rules, seed)
@@ -92,6 +97,7 @@ private class Finger(private val seat: Seat) {
 
         return when (move) {
             is Move.Play -> played(shown, move, from)
+            is Move.Swap -> Made(null).takeIf { offer(shown, offer.touch(move.from, move.position)).swap(move.with, move.other) == move }
             is Move.Flip -> Made(from).takeIf { offer.touches[move.from] == move }
             is Move.Say -> Made(from).takeIf { move in offer.says }
             is Move.Point -> Made(from).takeIf { offer.points[move.seat] == move }

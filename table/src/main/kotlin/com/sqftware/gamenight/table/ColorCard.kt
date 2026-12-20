@@ -55,11 +55,14 @@ enum class Deck(
     /** A square of a color, or two, or a piece of candy. */
     CANDY(isAllFace = true),
 
-    /** What a land yields, on a card for each, with a map of an island on the back. */
+    /** What a land yields, and what its cities make of it, on a card for each, with a map of an island on the back. */
     RESOURCE(isAllFace = true),
 
     /** Knights, buildings worth a point and works of progress, with a sun on the back, and the cards for the longest road and the largest army. */
     DEVELOPMENT(isAllFace = true),
+
+    /** What scholars, statesmen and merchants of the Middle Ages can do for a city, each kind in a frame of its own color. */
+    PROGRESS(isAllFace = true),
 
     /** Not printed but words to choose from, on white, each under a heading in an oval of its own color, with the name of the game in a speech balloon over them. */
     CLUES,

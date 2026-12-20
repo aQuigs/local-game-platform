@@ -9,7 +9,7 @@ import com.sqftware.gamenight.table.with
  * [cards], and any harbor there. Each seat has [taken] so many chits, and has [kept] the harbors that there is no room for by its buildings.
  */
 data class Tribe(val chits: Set<Side>, val cards: Map<Side, Print>, val taken: List<Int>, val kept: List<List<Resource?>>) : Own {
-    override fun points(seat: Seat) = taken[seat.index]
+    override fun points(state: CatanState, seat: Seat) = taken[seat.index]
 
     override fun reached(state: CatanState, before: CatanState): CatanState = ((state.routes.keys - before.routes.keys).singleOrNull()?.let { given(state, it) } ?: state).placingKept()
 

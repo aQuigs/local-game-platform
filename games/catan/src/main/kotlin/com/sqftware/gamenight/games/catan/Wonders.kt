@@ -29,7 +29,7 @@ data class Work(val wonder: Wonder, val builder: Seat? = null, val levels: Int =
 data class Wonders(val works: List<Work>, val strait: Set<Corner>, val wasteland: Set<Corner>, override val closed: Set<Corner>) : Own {
     fun of(seat: Seat) = works.firstOrNull { it.builder == seat }
 
-    override fun used(seat: Seat, build: Build) = if (build == Build.SHIP && of(seat) != null) 1 else 0
+    override fun used(state: CatanState, seat: Seat, build: Build) = if (build == Build.SHIP && of(seat) != null) 1 else 0
 
     override fun won(state: CatanState, seat: Seat): String? {
         val work = of(seat) ?: return null
@@ -39,6 +39,7 @@ data class Wonders(val works: List<Work>, val strait: Set<Corner>, val wasteland
 
     /** A ship goes onto the card of a wonder nobody builds, to start it, and a touch of its own card pays for the next level. */
     override fun choices(state: CatanState): List<Choice<CatanState>> = with(state) {
+        if (!hasRolled) return emptyList()
         val own = of(turn)
 
         works.mapIndexedNotNull { at, work ->

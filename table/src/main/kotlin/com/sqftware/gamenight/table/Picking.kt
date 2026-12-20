@@ -162,9 +162,9 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     /** What its pile says is picked already. */
     private val preset: Pick? = view.piles.filter { it.picked.isNotEmpty() }.map { Pick(it.id, it.picked, it.pieces) }.firstOrNull { pick -> playsFrom[pick.from].orEmpty().any { pick in it } }
 
-    /** The pieces that every play is of are picked already, on a board or where they lie in no hand and all there is to do is to say where they go. */
+    /** The pieces that every play is of are picked already, on a board where a touch means nothing else, or where they lie in no hand and all there is to do is to say where they go. */
     private val inHand: Pick? = playsFrom.values.singleOrNull()?.run { first().takeIf { first -> all { it.positions == first.positions } } }?.takeIf { it.from !in supplies }?.let { Pick(it.from, it.positions.toSet(), piles[it.from].orEmpty()) }?.takeIf { pick ->
-        val isOnBoard = pick.positions.size == 1 && swaps.isEmpty() && plays.all { it.to in cells }
+        val isOnBoard = pick.positions.size == 1 && swaps.isEmpty() && plays.all { it.to in cells && it.to !in turned }
         val isForegone = view.piles.none { it.id == pick.from && it.isHand } && plays.size > 1 && plays.size == moves.size && plays.all { it.most == null }
 
         isOnBoard || isForegone

@@ -203,6 +203,10 @@ data class OddDie(val shape: DieShape, val color: Dye, val face: String = "", va
 
         /** The face of one that shows all of its [colors], as it does where it lies to be picked. */
         const val COLORS = "colors"
+
+        /** Those of one with pictures on it: the longship of raiders, and the gate of a city in its ink. */
+        const val SHIP = "ship"
+        const val GATE = "gate"
     }
 }
 
@@ -527,6 +531,15 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
 
     /** The cards of its wonders: the cathedral, the great bridge and wall, the monument and the theater. */
     WONDERCARDS(5),
+
+    /**
+     * The pieces of Catan's Cities & Knights: in red, blue, white, orange, green and brown, a basic, a strong and a mighty knight, each inactive and then
+     * active, and a city wall, and then the metropolis, the merchant and the barbarians' ship.
+     */
+    KNIGHTTOKENS(9, 5),
+
+    /** What each of the five levels costs of trade, of politics and of science there. */
+    IMPROVEMENTS(5, 3),
     ;
 
     /** How many pictures wide so many are, side by side. */

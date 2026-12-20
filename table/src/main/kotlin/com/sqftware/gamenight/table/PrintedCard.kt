@@ -149,6 +149,9 @@ enum class Print(val deck: Deck, word: String? = null) {
     WOOL(Deck.RESOURCE),
     GRAIN(Deck.RESOURCE),
     ORE(Deck.RESOURCE),
+    PAPER(Deck.RESOURCE),
+    CLOTH(Deck.RESOURCE),
+    COIN(Deck.RESOURCE),
 
     KNIGHT(Deck.DEVELOPMENT),
     LIBRARY(Deck.DEVELOPMENT),
@@ -161,6 +164,38 @@ enum class Print(val deck: Deck, word: String? = null) {
     MONOPOLY(Deck.DEVELOPMENT),
     LONGEST_ROAD(Deck.DEVELOPMENT, "Longest Road"),
     LARGEST_ARMY(Deck.DEVELOPMENT, "Largest Army"),
+
+    ALCHEMIST(Deck.PROGRESS),
+    CRANE(Deck.PROGRESS),
+    ENGINEER(Deck.PROGRESS),
+    INVENTOR(Deck.PROGRESS),
+    IRRIGATION(Deck.PROGRESS),
+    MEDICINE(Deck.PROGRESS),
+    MINING(Deck.PROGRESS),
+    PRINTER(Deck.PROGRESS),
+    ROADS(Deck.PROGRESS, "Road Building"),
+    SMITH(Deck.PROGRESS),
+    BISHOP(Deck.PROGRESS),
+    CONSTITUTION(Deck.PROGRESS),
+    DESERTER(Deck.PROGRESS),
+    DIPLOMAT(Deck.PROGRESS),
+    INTRIGUE(Deck.PROGRESS),
+    SABOTEUR(Deck.PROGRESS),
+    SPY(Deck.PROGRESS),
+    WARLORD(Deck.PROGRESS),
+    WEDDING(Deck.PROGRESS),
+    COMMERCIAL_HARBOR(Deck.PROGRESS, "Commercial Harbor"),
+    MASTER_MERCHANT(Deck.PROGRESS, "Master Merchant"),
+    MERCHANT(Deck.PROGRESS),
+    MERCHANT_FLEET(Deck.PROGRESS, "Merchant Fleet"),
+    RESOURCE_MONOPOLY(Deck.PROGRESS, "Resource Monopoly"),
+    TRADE_MONOPOLY(Deck.PROGRESS, "Trade Monopoly"),
+    DEFENDER(Deck.PROGRESS, "Defender of Catan"),
+
+    /** The backs of three kinds, which tell anyone what sort of card it is. */
+    SCIENCE_CARD(Deck.PROGRESS, "Science card"),
+    POLITICS_CARD(Deck.PROGRESS, "Politics card"),
+    TRADE_CARD(Deck.PROGRESS, "Trade card"),
     ;
 
     /** As a player says it. */
