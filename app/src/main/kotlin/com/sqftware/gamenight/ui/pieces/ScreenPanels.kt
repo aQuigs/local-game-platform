@@ -16,6 +16,7 @@ private val Glass = Color(0xD0000000)
 private val GlassEdge = Color(0xFF2C7A34)
 private val GreenLight = listOf(Color(0xFF3FB649), Color(0xFF14701F))
 private val RedLight = listOf(Color(0xFFF2544A), Color(0xFFB0090C))
+private val YellowLight = listOf(Color(0xFFDDB02E), Color(0xFF8F6A0C))
 
 private val Planks = listOf(Color(0xFF8A5A30), Color(0xFF6E4422), Color(0xFF7D5029))
 private val Gap = Color(0xFF2A170A)
@@ -33,6 +34,7 @@ internal val DarkScreen = PanelLook(Color.White, across = 0.94f, high = 0.9f) {
 }
 internal val GreenScreen = lit(GreenLight)
 internal val RedScreen = lit(RedLight)
+internal val YellowScreen = lit(YellowLight)
 
 internal val GreenPrint = PanelLook(Color.White, across = 1f, high = 1f, sheet = Prints)
 internal val DarkPrint = PanelLook(Color.White, across = 1f, high = 1f, sheet = Prints, picture = 1)

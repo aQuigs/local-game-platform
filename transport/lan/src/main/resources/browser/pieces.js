@@ -409,7 +409,7 @@ function drawFlap(pile, position) {
 const POSES = { DOT: 'dot up', PLAIN: 'dot down', RAZORBACK: 'razorback', TROTTER: 'trotter', SNOUTER: 'snouter', JOWLER: 'leaning jowler' };
 
 /** Where a picture is among so many `across` and `down`. */
-export const pictureAt = (picture, across, down) => `${(picture % across) * 100 / (across - 1)}% ${(Math.floor(picture / across) % down) * 100 / Math.max(down - 1, 1)}%`;
+export const pictureAt = (picture, across, down) => `${(picture % across) * 100 / Math.max(across - 1, 1)}% ${(Math.floor(picture / across) % down) * 100 / Math.max(down - 1, 1)}%`;
 
 /** Shows one of the pictures of a `sheet`, which has so many `across` and `down`. */
 const sheetAt = (sheet, picture, across, down = 1) => `background: url(${sheet}.webp) ${pictureAt(picture, across, down)} / ${across * 100}% ${down * 100}%`;

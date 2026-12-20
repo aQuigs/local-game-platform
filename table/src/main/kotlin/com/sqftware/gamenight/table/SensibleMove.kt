@@ -106,7 +106,7 @@ fun Snapshot.sensibleMove(random: Random): Move? {
     return when (move) {
         is Move.Write -> move.copy(text = view.piles.firstOrNull { it.kind == PieceKind.LETTER_DIE }?.let { wordIn(it.pieces, random) } ?: List(random.nextInt(move.least, move.most + 1)) { Move.Write.keys(move.signs).filter(move::takes).random(random) }.joinToString(""))
         is Move.Flick -> move.copy(aside = random.nextInt(-300, 300), ahead = random.nextInt(1_000, 4_000))
-        is Move.Press -> move.copy(isHard = random.nextBoolean())
+        is Move.Press -> move.copy(isHard = random.nextBoolean(), after = if ((view[PiecePlace(move.pile, 0)] as? SlideBoard)?.isRunning == true) random.nextInt(SlideBoard.LONGEST) else 0)
         is Move.Shoot -> aiming(move, random)
         is Move.Tilt -> Move.Tilt(move.pile, random.nextInt(-1, 2) * Move.Tilt.MOST, random.nextInt(-1, 2) * Move.Tilt.MOST)
         is Move.Strike -> (view[PiecePlace(move.pile, move.position)] as? IceBlock).let { block ->

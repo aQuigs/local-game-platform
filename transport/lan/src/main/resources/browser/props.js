@@ -1,4 +1,5 @@
 // What moves on the set of a game show, as the app's PropFace and Prop have it. Lengths are in cells, of which all of a set is so many wide
+import { BULBS } from './bulbs.js';
 import { h } from './dom.js';
 import { COASTING, HITTING, STEPPING, STOPS, STRIKES, stopsOf, turning } from './heard.js';
 import { pictureAt } from './pieces.js';
@@ -66,6 +67,12 @@ const PRESSED = .08;
 const WAYS = 4;
 const IN_AIR = 12;
 const pictureOfDie = (picture) => pictureAt(picture, 6, 6);
+
+// How long the bill that takes a lit sum comes, laughs and goes, how long its Whammy pulls each face, and which of its pictures those are, as the app's LitSum and LitSumFace have it, and how far aside it is before and after, for how wide it is
+const [COMING, LAUGHING, LEAVING] = [1300, 3100, 900];
+const PULLS = 130;
+const LAUGHS = ['50%', '100%', '0%'];
+const ASIDE = `${100 * (1 + .86) / 2 / .86}%`;
 
 // How much is seen of a tower's film as that passes
 const UNLIT = .08;
@@ -162,7 +169,7 @@ const wayOf = ({ type, path = [], from = 0, to = from }) => (type === 'climb'
 
 const posed = ([x, y, turn], high) => ({ left: `${x / WIDE * 100}%`, top: `${y / high * 100}%`, rotate: `${turn}deg` });
 
-export const spokenProp = ({ type, path, rest, face, pocket = '0', from = 0, to = from, picture, digits = '' }) => (type === 'tower' ? `${LIT[picture] ?? 'Dark'} ${digits}`.trim() : type === 'roulette' ? `ball in ${pocket}` : type === 'popDie' ? `${face} up` : type === 'sleeper' ? (rest === 'AWAKE' ? 'awake' : 'asleep') : type === 'climb' ? (to > STEPS ? 'over the edge' : `at step ${to}`) : path ? `chip in slot ${path.at(-1) / 2 + 1}` : 'no chip');
+export const spokenProp = ({ type, dollars, path, rest, face, pocket = '0', from = 0, to = from, picture, digits = '' }) => (type === 'litSum' ? `$${dollars}` : type === 'tower' ? `${LIT[picture] ?? 'Dark'} ${digits}`.trim() : type === 'roulette' ? `ball in ${pocket}` : type === 'popDie' ? `${face} up` : type === 'sleeper' ? (rest === 'AWAKE' ? 'awake' : 'asleep') : type === 'climb' ? (to > STEPS ? 'over the edge' : `at step ${to}`) : path ? `chip in slot ${path.at(-1) / 2 + 1}` : 'no chip');
 
 const written = (look) => Object.entries(look).map((each) => each.join(': ')).join('; ');
 const percent = (length, all) => `${length / all * 100}%`;
@@ -188,11 +195,24 @@ function tower({ from = 0, to = from, picture, digits = '', isFlashing }) {
         lit && h('i', { class: 'light on-it' }));
 }
 
+/** A sum in light bulbs, which are out once it has been taken, with the bill that takes it. */
+function litSum({ dollars, isTaken }) {
+    const rows = [...`$${dollars}`].map((letter) => BULBS[letter]);
+    const lit = rows.flatMap((letter, index) => letter.flatMap((row, y) => [...row].flatMap((bulb, x) => (bulb === ' ' ? [] : [[index * (row.length + 1) + x, y]]))));
+    const round = (radius) => lit.map(([x, y]) => `M${x - radius} ${y}a${radius} ${radius} 0 1 0 ${2 * radius} 0a${radius} ${radius} 0 1 0 ${-2 * radius} 0`).join('');
+
+    return [
+        h('div', { class: 'sign' }, h('svg', { class: isTaken && 'out', viewBox: `-.5 -.5 ${rows.length * (rows[0][0].length + 1) - 1} ${rows[0].length}` }, h('path', { d: round(.5) }), h('path', { d: round(.4) }))),
+        isTaken && h('i', { class: 'bill' }),
+    ];
+}
+
 /** With what moves in it where that comes to rest. */
 export function drawProp(pile, position, looks, die) {
     const prop = pile.pieces[position];
     const set = (inside, look) => h('div', { class: `card filling prop ${prop.type} ${prop.rest ?? ''} ${looks}`, role: 'img', style: look, 'data-die': die, 'data-prop': JSON.stringify(prop) }, inside);
     if (prop.type === 'tower') return set(prop.isOut && tower(prop), `--faces: ${prop.faces ?? 0}`);
+    if (prop.type === 'litSum') return set(litSum(prop));
     if (prop.type === 'sleeper') return set(['bed', 'button', 'up'].map((part) => h('i', { class: part })));
 
     if (prop.type === 'roulette') {
@@ -223,6 +243,7 @@ function go(element, millis, look) {
 /** Has what moves in the `drawn` prop go its way to there. */
 export function act(drawn) {
     const prop = JSON.parse(drawn.dataset.prop);
+    if (prop.type === 'litSum') return prop.isTaken && take(drawn);
     if (prop.type === 'tower') return drawn.querySelector('.film')?.animate({ opacity: [UNLIT, UNLIT], translate: [percent(-stopsOf(prop) * TOWER.beside, TOWER.width), '0%'] }, { duration: turning(prop) });
     if (prop.type === 'sleeper') return sleep(prop.rest, [...drawn.children]);
     if (prop.type === 'prizeWheel') {
@@ -249,6 +270,17 @@ export function act(drawn) {
 
     const { millis, high, at } = wayOf(prop);
     go(drawn.firstChild, millis, (time) => posed(at(time), high));
+}
+
+/** As the app's LitSumFace. */
+function take(drawn) {
+    const duration = COMING + LAUGHING + LEAVING;
+    const [stands, goes] = [COMING / duration, (COMING + LAUGHING) / duration];
+    const bill = drawn.querySelector('.bill');
+
+    drawn.querySelector('svg').animate([{ opacity: 1 }, { opacity: 1, offset: goes }, { opacity: 0, offset: goes }, { opacity: 0 }], { duration });
+    bill.animate([{ opacity: 1, translate: `-${ASIDE}` }, { opacity: 1, translate: '0%', offset: stands }, { opacity: 1, translate: '0%', offset: goes }, { opacity: 1, translate: ASIDE }], { duration });
+    bill.animate([...LAUGHS, LAUGHS[0]].map((face) => ({ backgroundPosition: face, easing: 'step-end' })), { duration: PULLS * LAUGHS.length, iterations: (COMING + LAUGHING) / PULLS / LAUGHS.length });
 }
 
 /** As the app's SleeperFace. */

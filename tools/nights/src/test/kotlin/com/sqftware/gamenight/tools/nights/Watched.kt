@@ -218,6 +218,9 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
 
     override fun showsTimer(state: Step<S>) = false
 
+    override fun resumed(state: Step<S>) =
+        game.resumed(state.state).let { if (it == state.state) state else Step(state.deal, state.version + 1, it, seat = null, move = null, before = state) }
+
     override fun timeUp(state: Step<S>) = Step(state.deal, state.version + 1, game.timeUp(state.state), seat = null, move = null, before = state)
 
     override fun view(state: Step<S>, seat: Seat): TableView = game.view(state.state, seat)

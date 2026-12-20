@@ -527,6 +527,12 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
 
     /** The cards of its wonders: the cathedral, the great bridge and wall, the monument and the theater. */
     WONDERCARDS(5),
+
+    /** What the squares of a [SlideBoard] show: cash, Whammies, what moves the light and prizes, and last the bulbs around a lit one. */
+    SHOWSLIDES(10, 8),
+
+    /** The name of the show as it is lit up in the middle of its board. */
+    PRESSYOURLUCK(1),
     ;
 
     /** How many pictures wide so many are, side by side. */

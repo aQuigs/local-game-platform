@@ -188,12 +188,12 @@ export function later(was, shown, offered = []) {
         ...wholes('lenses', before, now).filter(([then, lenses]) => lenses.isBuzzing && !then.isBuzzing).map(() => ['RAZZ', 0])];
 }
 
-/** What the table's timer is heard to tick with, and every so many milliseconds, if it ticks, as the app's `ticking`. One wound up by hand sounds like clockwork. */
+/** What the table's timer is heard to tick with, and every so many milliseconds, if it ticks, as the app's `ticking`. One wound up by hand sounds like clockwork, and a light that jumps as it ticks clicks. */
 export function ticking({ piles, ticks }) {
     if (!ticks) return null;
-    const isWound = piles.some(({ pieces }) => pieces.some((piece) => piece?.make === 'DIAL'));
+    const has = (is) => piles.some(({ pieces }) => pieces.some((piece) => piece && is(piece)));
 
-    return [isWound ? 'CLOCKWORK' : 'TICK', ticks];
+    return [has(({ make }) => make === 'DIAL') ? 'CLOCKWORK' : has(({ type }) => type === 'slideBoard') ? 'PROP_HIT' : 'TICK', ticks];
 }
 
 /** The piece of `type` that a pile of a view is drawn as a whole of. */

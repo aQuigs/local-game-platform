@@ -53,6 +53,9 @@ function enlarged({ clientX, clientY }, isRace) {
     classList.remove('can', 'dim', 'sideways');
     // Not scaled, which would keep its small print as roughly set as that is when it is too small to read
     Object.assign(copy.style, { width: `${width}px`, height: `${height}px`, zoom: size });
+    const canvases = page.querySelectorAll('canvas');
+    // A copy of one is blank
+    copy.querySelectorAll('canvas').forEach((canvas, at) => canvas.getContext('2d')?.drawImage(canvases[at], 0, 0));
     const node = h('div', { class: 'closeup' }, h('div', {}, copy));
 
     function aim(x, y) {

@@ -980,6 +980,17 @@ div.cell.fan { pointer-events: none; }
 .card.prop { overflow: hidden; background: 0 0 / 100% 100%; }
 .prop.chipDrop { background-image: url(plinko.webp); }
 .prop.climb { background-image: url(cliff.webp); }
+.prop.litSum { display: grid; place-items: center; container-type: size; overflow: hidden; background: none; }
+.litSum .sign { display: grid; place-items: center; box-sizing: border-box; width: 100%; height: min(100cqh, 25cqw); border: solid #5b5557; border-width: min(7cqh, 1.75cqw); border-color: #b9b2b4 #5b5557 #2b2829; border-radius: min(10cqh, 2.6cqw); background: #16331d; }
+.litSum svg { width: 90cqw; height: min(70cqh, 17.5cqw); }
+.litSum svg.out { opacity: 0; }
+.litSum path:first-child { fill: #6b5a22; }
+.litSum path { fill: #fff0b4; }
+.litSum .bill { position: absolute; width: 86%; aspect-ratio: 600 / 272; background: url(whammybill.webp) 100% 0 / 300% 100%; opacity: 0; }
+.slideboard { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button.slideboard { cursor: pointer; }
+.slideboard canvas { display: block; width: 100%; height: 100%; }
+.slideboard > button { position: absolute; width: 15%; height: 19%; padding: 0; border: 0; border-radius: 1rem; background: none; translate: -50% -50%; cursor: pointer; }
 .prop i { position: absolute; width: 7.5%; aspect-ratio: 1; translate: -50% -50%; background: url(plinkochip.webp) 0 0 / 100% 100%; }
 .prop.climb i { width: 9.52%; aspect-ratio: 2 / 3; background-image: url(climber.webp); }
 /* Cut off only by the edge of the board, at its right */
@@ -1037,6 +1048,7 @@ div.cell.fan { pointer-events: none; }
 .card.panel.DARK_SCREEN { border: 1px solid #2c7a34; background: #000000d0; }
 .card.panel.GREEN_SCREEN { background: radial-gradient(farthest-side, #3fb649, #14701f 120%); }
 .card.panel.RED_SCREEN { background: radial-gradient(farthest-side, #f2544a, #b0090c 120%); }
+.card.panel.YELLOW_SCREEN { background: radial-gradient(farthest-side, #ddb02e, #8f6a0c 120%); }
 .card.panel:is(.PRINT, .DARK_PRINT) { background: url(thumbprint.webp) 0 0 / 200% 100%; }
 .card.panel.DARK_PRINT { background-position-x: 100%; }
 .card.panel.TRAPDOOR { border: calc(var(--space) * var(--space-high) * .06) solid #3a3a3e; background: repeating-linear-gradient(90deg, #0000 0 calc(20% - 1px), #2a170a 0 20%), linear-gradient(90deg, #8a5a30 20%, #6e4422 0 40%, #7d5029 0 60%, #8a5a30 0 80%, #6e4422 0); color: #fff3d6; }

@@ -1,0 +1,132 @@
+package com.sqftware.gamenight.games.pressyourluck
+
+import com.sqftware.gamenight.games.pressyourluck.PressYourLuck.spins
+import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.LitSum
+import com.sqftware.gamenight.table.Panel
+import com.sqftware.gamenight.table.PanelMake
+import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.PrintedBoard
+import com.sqftware.gamenight.table.Prop
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.SlideBoard
+import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Token
+import com.sqftware.gamenight.table.TokenSheet
+import com.sqftware.gamenight.table.at
+import com.sqftware.gamenight.table.bare
+import com.sqftware.gamenight.table.dollars
+import com.sqftware.gamenight.table.named
+
+/** How wide the set is, and the widest that a desk gets. */
+private val SET = PrintedBoard.STUDIO.columns
+private const val DESK = 28
+
+/** How many rows the board has, over the desks. */
+internal const val BOARD = 64
+
+/** What is beside each answer takes the rest of the set. */
+private const val ANSWER = 62
+
+/** The same to every seat, but for what it is asked and what it picked, until everyone has. */
+internal fun LuckState.view(seat: Seat): TableView = TableView(
+    (if (phase < Phase.READY) quiz(seat) else bigBoard(seat)) + seats.flatMap(::desk),
+    notice,
+    listOfNotNull(Fact("Round", "${round + 1} of ${Slide.boards.size}"), Fact("Question", "${at % perRound + 1} of $perRound").takeIf { phase < Phase.READY }),
+    board = PrintedBoard.STUDIO,
+    ask = when (phase) {
+        Phase.BUZZING -> "Buzz in if you know it"
+        Phase.ANSWERING -> "Type your answer"
+        Phase.PICKING -> "Pick the right answer"
+        Phase.TOLD -> if (isDisputed) "Was “$said” right?" else ""
+        Phase.READY -> if (this[seat].passed > 0) "You have to spin" else "Spin or pass?"
+        Phase.PASSING -> "Pick a player"
+        Phase.RUNNING -> "Stop the board!"
+        Phase.LANDED -> if (ways.isEmpty()) "" else "Pick a square"
+        Phase.DONE -> ""
+    },
+    hasKeyboard = phase == Phase.ANSWERING && seat == buzzer,
+    ticks = SlideBoard.JUMP.takeIf { phase == Phase.RUNNING },
+    signs = PressYourLuck.SIGNS,
+)
+
+/** The question over its answers, which are there once someone has buzzed in and said theirs. */
+private fun LuckState.quiz(seat: Seat): List<PileView> {
+    val name = Token(TokenSheet.PRESSYOURLUCK.picture(0), "Press Your Luck")
+
+    return listOfNotNull(
+        PileView(PileId("name"), "", PileLayout.STACK, listOf(name), bare((SET - 27) / 2, 0, 27, 19), kind = PieceKind.MODEL),
+        Panel(PanelMake.DARK_SCREEN, question.asked).at(bare(0, 20, SET, 15), PressYourLuck.asked, "Question"),
+        Panel(PanelMake.LIGHT).at(bare(0, 35, SET, 2), PileId("light"), "Time").takeIf { PressYourLuck.showsTimer(this) },
+    ) + answers.indices.flatMap { index -> answer(index, seat) }
+}
+
+/** One of the answers, and beside it who said it first, or once all are in, everyone who did. Until then only [seat] itself is shown which it picked. */
+private fun LuckState.answer(index: Int, seat: Seat): List<PileView> {
+    val top = 37 + index * 9
+    val isRight = phase == Phase.TOLD && isRight(index)
+    val isOwn = phase == Phase.PICKING && picks[seat] == index
+    val whose = listOfNotNull(buzzer?.takeIf { answers[index] == said }) + if (phase == Phase.TOLD) picks.filterValues { it == index }.keys else emptyList()
+
+    fun Panel.beside(id: PileId) = at(bare(ANSWER, top, SET - ANSWER, 8), id)
+
+    return listOfNotNull(
+        Panel(if (isRight) PanelMake.GREEN_SCREEN else PanelMake.DARK_SCREEN, answers[index]).at(bare(0, top, ANSWER, 8), PressYourLuck.answer(index), "Answer", isFaded = phase == Phase.TOLD && !isRight),
+        Panel(PanelMake.PLAIN, if (isOwn) "Your pick" else whose.named, lead = if (isOwn) whose.named else "").beside(PileId("said$index")).takeIf { isOwn || whose.isNotEmpty() },
+    )
+}
+
+/** The board, whose middle has the name of the show with room for words over and under "Your", but goes dark for what the light got someone, or took. */
+private fun LuckState.bigBoard(seat: Seat): List<PileView> {
+    val who = turn?.let(::listOf) ?: PressYourLuck.ending(this).places.first().toList()
+    val said = when {
+        phase <= Phase.PASSING -> this[who.single()].spins.spins
+        phase == Phase.RUNNING -> "No Whammies!".takeIf { seat != turn }
+        ways.isNotEmpty() -> "Which square?"
+        phase == Phase.DONE -> this[who.first()].money.dollars
+        else -> slide?.name
+    }
+    val won = slide?.takeIf { it.worth > 0 }
+
+    val dark = Panel(PanelMake.DARK_SCREEN).at(bare(19, 16, 46, 33), PileId("dark"))
+
+    fun words(text: String, name: String, top: Int) = Panel(PanelMake.PLAIN, text).at(bare(29, top, 26, 6), PileId(name))
+
+    return listOf(board.at(bare(0, 0, SET, BOARD), PressYourLuck.board, "The Big Board" + slide?.let { ", the light on ${it.name}" }.orEmpty())) + when {
+        // As high as the bill that takes it away
+        taken != null -> listOf(
+            dark,
+            LitSum(taken, isTaken = true).at(bare(19, 18, 46, 20), PileId("money"), "Money", rolls = contestants.sumOf { it.whammies }),
+            Panel(PanelMake.RED_SCREEN, "WHAMMY!").at(bare(22, 39, 40, 9), PileId("told")),
+        )
+        won != null -> listOf(dark, words(who.named, "player", top = 19), Panel(PanelMake.PRICE, "+${won.worth.dollars}", lead = if (won.hasSpin) "Cash and a spin" else if (won.isCash) "" else won.name).at(bare(22, 28, 40, 16), PileId("told")))
+        else -> listOfNotNull(words(who.named, "player", top = 22), said?.let { words(it, "told", top = 37) })
+    }
+}
+
+/** The desk of [seat]: what it has, its spins, and a card for each Whammy that it hit. */
+private fun LuckState.desk(seat: Seat): List<PileView> {
+    val wide = minOf(DESK, SET / seats.size)
+    val left = (SET - wide * seats.size) / 2 + wide * seat.index
+    val small = minOf(6, wide / PressYourLuck.MOST_WHAMMIES)
+    val own = this[seat]
+    val lost = taken?.takeIf { seat == turn }
+
+    fun id(name: String) = PileId("$name${seat.index}")
+    fun spins(make: PanelMake, name: String, many: Int, at: Int) = Panel(make, "$many", lead = name).at(bare(left + at * wide / 2, BOARD + 13, wide / 2, 8), id(name.lowercase()), isFaded = many == 0)
+
+    return listOf(
+        Panel(PanelMake.PLAIN, seat.named).at(bare(left, BOARD, wide, 5), PressYourLuck.name(seat)),
+        LitSum(lost ?: own.money, isTaken = lost != null).at(bare(left, BOARD + 5, wide, 8), PressYourLuck.money(seat), "Money", rolls = own.whammies),
+        spins(PanelMake.YELLOW_SCREEN, "Earned", own.earned, at = 0),
+        spins(PanelMake.RED_SCREEN, "Passed", own.passed, at = 1),
+    ) + (0 until own.whammies).map { each ->
+        PileView(id("whammy$each"), "", PileLayout.STACK, listOf(Token(Slide.whammy.picture, "Whammy")), bare(left + (wide - own.whammies * small) / 2 + each * small, BOARD + 22, small, small), kind = PieceKind.MODEL)
+    }
+}
+
+private fun Prop.at(place: PilePlace.Cell, id: PileId, label: String, rolls: Int = 0) = PileView(id, label, PileLayout.STACK, listOf(this), place, kind = PieceKind.PROP, rolls = listOf(rolls))

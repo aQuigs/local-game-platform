@@ -111,6 +111,7 @@ enum class PanelMake {
     DARK_SCREEN,
     GREEN_SCREEN,
     RED_SCREEN,
+    YELLOW_SCREEN,
 
     /** A thumbprint in green lines, and one in black lines, for a screen to show through. */
     PRINT,

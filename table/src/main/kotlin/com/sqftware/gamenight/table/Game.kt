@@ -231,6 +231,12 @@ interface Game<S> {
     /** Whether [seat] sees it too, where [showsTimer] says seats do: one done before the others may not. */
     fun showsTimerTo(state: S, seat: Seat): Boolean = true
 
+    /**
+     * [state] as it goes on after the game was cut short, when any time that was running starts over, or held for a line that was down. It is
+     * another only where a player may have seen what is to come, as a screen without its line runs on by itself.
+     */
+    fun resumed(state: S): S = state
+
     /** [state] once the time of a [timer] is up. */
     fun timeUp(state: S): S = state
 

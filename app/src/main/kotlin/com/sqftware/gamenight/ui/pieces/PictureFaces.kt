@@ -57,6 +57,8 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.SEAFARERTILES -> R.drawable.seafarertiles
         TokenSheet.SEAFARERTOKENS -> R.drawable.seafarertokens
         TokenSheet.WONDERCARDS -> R.drawable.wondercards
+        TokenSheet.SHOWSLIDES -> R.drawable.showslides
+        TokenSheet.PRESSYOURLUCK -> R.drawable.pressyourluck
     }
 
     PictureSheet(file, sheet.columns, sheet.rows)

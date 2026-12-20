@@ -78,6 +78,7 @@ const CUES = {
     BAR_JUMPED: sound('sprung', 1),
     TICK: sound('tick', 1),
     CLOCKWORK: sound('clockwork', 1),
+    PROP_HIT: sound('claves', 1),
     PRESS: sound('press', 1),
     FLIP: sound('flip', 1),
     RAZZ: sound('razz', 1),

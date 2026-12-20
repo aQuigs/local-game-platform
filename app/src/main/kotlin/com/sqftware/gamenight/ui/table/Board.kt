@@ -95,6 +95,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Shade
+import com.sqftware.gamenight.table.SlideBoard
 import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.outlines
@@ -607,6 +608,8 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
 
                         if (say != null) {
                             LitKey(say, pressing(pile), at(spread.all))
+                        } else if (pile.pieces.singleOrNull() is SlideBoard) {
+                            SlideBoardCell(pile, touches, timer, at(spread.all))
                         } else if (pile.layout == PileLayout.ROW) {
                             BoardRow(pile, owner, touches.piles[pile.id], min(size.height * THROWN, TableCard), at(spread.all))
                         } else if (pile.kind.look.isFilling) {

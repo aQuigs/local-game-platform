@@ -55,7 +55,10 @@ data class Snapshot(
 }
 
 /** Time that seats have, which is so much in all, and up at [end]. */
-data class Timer(val lasts: Duration, val end: ComparableTimeMark)
+data class Timer(val lasts: Duration, val end: ComparableTimeMark) {
+    /** How much of it is gone. */
+    val gone: Duration get() = (lasts + end.elapsedNow()).coerceIn(Duration.ZERO, lasts)
+}
 
 /** A match that stands still, with nothing offered: [awaiting] seats whose lines are down, or once none is, until [goesOn] runs out. */
 data class Hold(val awaiting: Set<Seat>, val goesOn: Timer? = null)
@@ -192,6 +195,9 @@ class Match<S> private constructor(
     /** The match once that time is up. */
     fun timeUp(): Match<S> =
         then(if (ready.isEmpty()) game.timeUp(state) else together.first().run { effect(move) }, isTimeUp = true, refusals = refusals)
+
+    /** The match as it goes on after it was cut short or held, as [Game.resumed], or null where that is as it was. */
+    fun resumed(): Match<S>? = game.resumed(state).takeIf { it != state }?.let { then(it) }
 
     private fun then(next: S, mover: Seat? = null, isTimeUp: Boolean = false, refusals: Map<Seat, String> = emptyMap(), ready: Set<Seat> = emptySet(), by: Pair<Seat, Move>? = null) =
         Match(game, seats, next, version + 1, hidesMoves, previous = this, mover, isTimeUp, refusals, isApart, ready, Past(Change(state, next, by?.first, by?.second, toAct.singleOrNull()), past))

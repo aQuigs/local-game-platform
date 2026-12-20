@@ -61,7 +61,7 @@ class AtOnceAlikeTest {
                 }
             }
         }
-        val answers = folder.answers(questions, mapOf("atonce.js" to "/browser/atonce.js", "offer.js" to "/browser/offer.js", "chips.js" to "/browser/chips.js", "atonces.mjs" to "/atonces.mjs"), "atonces.mjs")
+        val answers = folder.answers(questions, mapOf("atonce.js" to "/browser/atonce.js", "offer.js" to "/browser/offer.js", "chips.js" to "/browser/chips.js", "slides.js" to "/browser/slides.js", "atonces.mjs" to "/atonces.mjs"), "atonces.mjs")
 
         for ((question, answer) in questions.readLines() zip (expected zip answers.readLines())) {
             val (told, app) = answer.first
