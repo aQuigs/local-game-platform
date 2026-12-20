@@ -747,7 +747,7 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .dealt .cell.can::after { content: none; }
 .tray .portrait.picked { z-index: 1; }
 .tray .cell.won .portrait { box-shadow: 0 0 0 4px var(--gold), 0 0 14px 6px var(--gold); }
-.tray .cell.won .die { z-index: 1; box-shadow: 0 0 0 3px var(--gold), 0 0 0 4px #0006; }
+.tray .cell.won .odd { z-index: 1; box-shadow: 0 0 0 3px var(--gold), 0 0 0 4px #0006; }
 .card.portrait {
     width: calc(var(--card) * .94);
     height: calc(var(--card) * 1.24);
