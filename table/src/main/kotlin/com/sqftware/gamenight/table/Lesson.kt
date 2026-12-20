@@ -16,6 +16,10 @@ fun paragraphs(vararg said: String?): List<Lesson> = said.filterNotNull().map { 
 @Serializable
 data class Illustration(val scenes: List<Scene>, val described: String, val inOrder: Boolean = false)
 
+/** These scenes where their own captions describe them in full, after what [first] says of them all. */
+fun List<Scene>.captioned(first: String = "", inOrder: Boolean = false) =
+    Illustration(this, (listOf(first) + map { it.caption }).filter { it.isNotEmpty() }.joinToString(" "), inOrder)
+
 /**
  * A small [table] as the table screen draws one, with an arrow to the table that comes of it [next], if any: its board, if any pile has a place
  * on one, and the others beside it. What is played can go to those it [goes] to, and [takes] what is at others. Its [caption] is marked for
@@ -27,6 +31,19 @@ data class Scene(val table: TableView, val caption: String = "", val next: Table
 /** These [pieces] for a [Scene]: side by side, or each on the one before in a [PileLayout.FAN]. With none, it is where some would lie. */
 fun laid(pieces: List<Piece?>, layout: PileLayout = PileLayout.ROW, kind: PieceKind = PieceKind.CARD, deck: Deck = Deck.PLAYING) =
     TableView(listOf(PileView(PileId("laid"), "Laid", layout, pieces, kind = kind)), deck = deck)
+
+/** These dominoes for a [Scene]: end to end, with any double across the line. */
+fun endToEnd(tiles: List<Domino>): TableView {
+    val starts = tiles.runningFold(0) { at, tile -> at + if (tile.isDouble) 1 else 2 }
+
+    return TableView(
+        tiles.zip(starts) { tile, start ->
+            val place = PilePlace.Cell(start, 0, Shade.BARE, columns = if (tile.isDouble) 1 else 2, turn = if (tile.isDouble) 0 else 270)
+
+            PileView(PileId("$tile"), "", PileLayout.STACK, listOf(tile), place, kind = PieceKind.DOMINO)
+        },
+    )
+}
 
 /** The part of a board with these [columns] and [rows], as a board of its own. */
 fun TableView.part(columns: IntRange, rows: IntRange) = TableView(

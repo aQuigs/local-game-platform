@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Soldier
 import com.sqftware.gamenight.table.SoldierRole
+import com.sqftware.gamenight.table.captioned
 import com.sqftware.gamenight.table.laid
 
 internal fun lessons(rules: Rules): List<Lesson> {
@@ -53,7 +54,7 @@ internal fun lessons(rules: Rules): List<Lesson> {
     )
 }
 
-private fun fights(vararg fights: Scene) = Illustration(fights.toList(), "Red attacks blue. ${fights.joinToString(" ") { it.caption }}")
+private fun fights(vararg fights: Scene) = fights.toList().captioned("Red attacks blue.")
 
 /** A red piece that attacks a blue one, and what is left of the two. */
 private fun fight(attacker: SoldierRole, other: SoldierRole, lowIsBest: Boolean, says: String): Scene {

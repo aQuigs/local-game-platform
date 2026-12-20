@@ -2,19 +2,15 @@ package com.sqftware.gamenight.games.hearts
 
 import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.trick
 import com.sqftware.gamenight.games.hearts.Hearts.JACK
 import com.sqftware.gamenight.games.hearts.Hearts.MOON
 import com.sqftware.gamenight.games.hearts.Hearts.PASS
 import com.sqftware.gamenight.games.hearts.Hearts.points
-import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
-import com.sqftware.gamenight.table.PileId
-import com.sqftware.gamenight.table.PileLayout
-import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
-import com.sqftware.gamenight.table.TableView
 
 internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
     Lesson(
@@ -45,19 +41,11 @@ private fun tricks(rules: Rules): Illustration {
 
     return Illustration(
         listOfNotNull(
-            trick("9C KC 4C AD", "Clubs were led, so the king of clubs wins."),
-            trick(costly, "The king wins again, but this trick costs $cost points."),
-            trick("6D JD KD 2D", "The king wins the jack of diamonds, which takes $JACK points off.").takeIf { hasJack },
+            Scene(Hearts.order.trick("9C KC 4C AD"), "Clubs were led, so the king of clubs wins."),
+            Scene(Hearts.order.trick(costly), "The king wins again, but this trick costs $cost points."),
+            Scene(Hearts.order.trick("6D JD KD 2D"), "The king wins the jack of diamonds, which takes $JACK points off.").takeIf { hasJack },
         ),
         "The 9 of clubs is led, and the king of clubs wins the trick from it, the 4 of clubs and the ace of diamonds. In another trick it wins the 4 of hearts and the queen of spades, which cost $cost points." +
             if (hasJack) " In a third, the king of diamonds wins the jack of diamonds, which takes $JACK points off." else "",
     )
-}
-
-/** A trick of these cards in the order they were played, with the one that wins it lit. */
-private fun trick(played: String, caption: String): Scene {
-    val cards = cards(played)
-    val best = cards.indices.reduce { best, at -> if (Hearts.order.beats(cards[at], cards[best])) at else best }
-
-    return Scene(TableView(listOf(PileView(PileId("trick"), "Trick", PileLayout.ROW, cards, glow = mapOf(best to Glow.WON)))), caption)
 }

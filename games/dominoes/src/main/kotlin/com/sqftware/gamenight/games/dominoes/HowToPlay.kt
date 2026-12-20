@@ -3,15 +3,9 @@ package com.sqftware.gamenight.games.dominoes
 import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
-import com.sqftware.gamenight.table.PieceKind
-import com.sqftware.gamenight.table.PileId
-import com.sqftware.gamenight.table.PileLayout
-import com.sqftware.gamenight.table.PilePlace
-import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
-import com.sqftware.gamenight.table.Shade
-import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.endToEnd
 
 internal fun lessons(rules: Rules) = listOf(
     Lesson("Be the first to reach ${rules[Dominoes.targetOption]} points. Get rid of all your tiles, and you score a point for every dot on the tiles the others still hold."),
@@ -40,24 +34,11 @@ private val matching: Illustration get() {
     fun adding(tile: Domino, says: String): Scene {
         val turned = tile.from(line.last().second)
 
-        return Scene(inLine(line + (turned ?: tile)), says, isAllowed = turned != null)
+        return Scene(endToEnd(line + (turned ?: tile)), says, isAllowed = turned != null)
     }
 
     return Illustration(
         listOf(adding(Domino(4, 1), "A 4 goes against a 4."), adding(Domino(2, 5), "A 2 can't go against a 4.")),
         "The line ends in a 4. A tile with a 4 and a 1 can be added to it, with the 4s against each other. A tile with a 2 and a 5 can't.",
-    )
-}
-
-/** These [tiles] end to end, with any double across the line. */
-private fun inLine(tiles: List<Domino>): TableView {
-    val starts = tiles.runningFold(0) { at, tile -> at + if (tile.isDouble) 1 else 2 }
-
-    return TableView(
-        tiles.zip(starts) { tile, start ->
-            val place = PilePlace.Cell(start, 0, Shade.BARE, columns = if (tile.isDouble) 1 else 2, turn = if (tile.isDouble) 0 else 270)
-
-            PileView(PileId("$tile"), "", PileLayout.STACK, listOf(tile), place, kind = PieceKind.DOMINO)
-        },
     )
 }

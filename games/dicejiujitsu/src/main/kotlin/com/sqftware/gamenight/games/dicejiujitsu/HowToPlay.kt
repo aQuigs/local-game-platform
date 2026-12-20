@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.games.dicejiujitsu
 
-import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
@@ -10,6 +9,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.captioned
 import com.sqftware.gamenight.table.laid
 
 internal fun lessons(rules: Rules) = listOf(
@@ -71,7 +71,7 @@ internal fun lessons(rules: Rules) = listOf(
     ),
 )
 
-private fun shown(vararg scenes: Scene) = Illustration(scenes.toList(), scenes.joinToString(" ") { it.caption })
+private fun shown(vararg scenes: Scene) = scenes.toList().captioned()
 
 /** These dice, as they show, thrown against each other, with the one that loses dimmed. */
 private fun bout(one: Pair<Sort, String>, other: Pair<Sort, String>, says: String): Scene {

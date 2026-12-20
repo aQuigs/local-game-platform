@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PigPose
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
+import com.sqftware.gamenight.table.captioned
 import com.sqftware.gamenight.table.laid
 
 internal fun Pig.lessons(rules: Rules): List<Lesson> {
@@ -67,7 +68,7 @@ internal fun PassThePigs.lessons(rules: Rules): List<Lesson> = listOf(
     ),
 )
 
-private fun shown(vararg rolls: Scene?) = rolls.filterNotNull().let { scenes -> Illustration(scenes, scenes.joinToString(" ") { it.caption }) }
+private fun shown(vararg rolls: Scene?) = rolls.filterNotNull().captioned()
 
 /** Pigs that lie so, and what that [says] of the points it scores, if any. */
 private fun landed(one: PigPose, other: PigPose, isTouching: Boolean = false, says: (points: Int?) -> String): Scene {

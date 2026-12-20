@@ -1,20 +1,15 @@
 package com.sqftware.gamenight.games.spades
 
-import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.trick
 import com.sqftware.gamenight.games.spades.Spades.BAGS
 import com.sqftware.gamenight.games.spades.Spades.BAGS_COST
 import com.sqftware.gamenight.games.spades.Spades.NIL
 import com.sqftware.gamenight.games.spades.Spades.order
-import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
-import com.sqftware.gamenight.table.PileId
-import com.sqftware.gamenight.table.PileLayout
-import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Suit
-import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.laid
 
 internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
@@ -28,7 +23,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
             if (rules[Spades.breakFirst]) " Nobody may lead a spade until one has been played, unless they have nothing else." else "",
         title = "Tricks",
         shows = Illustration(
-            listOf(trick("9H KH 3H AD", "Hearts were led, so the king of hearts wins."), trick("9H KH 2S AD", "But any spade beats it, even the 2.")),
+            listOf(Scene(order.trick("9H KH 3H AD"), "Hearts were led, so the king of hearts wins."), Scene(order.trick("9H KH 2S AD"), "But any spade beats it, even the 2.")),
             "The 9 of hearts is led, and the king of hearts beats it, the 3 of hearts and the ace of diamonds. But when the 2 of spades is played in place of the 3 of hearts, it beats them all.",
         ),
     ),
@@ -49,11 +44,3 @@ private fun highest(rules: Rules) = Illustration(
     listOf(Scene(laid(Spades.packFor(rules).filter { order.suit(it) == Suit.SPADES }.sortedByDescending(order.height).take(5)), "High to low")),
     "The red joker is the highest spade, then the black joker, the ace, the king, the queen and so on down.",
 )
-
-/** A trick of these cards in the order they were played, with the one that wins it lit. */
-private fun trick(played: String, caption: String): Scene {
-    val cards = cards(played)
-    val best = cards.indices.reduce { best, at -> if (order.beats(cards[at], cards[best])) at else best }
-
-    return Scene(TableView(listOf(PileView(PileId("trick"), "Trick", PileLayout.ROW, cards, glow = mapOf(best to Glow.WON)))), caption)
-}

@@ -14,6 +14,7 @@ import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.endToEnd
 
 private val engine = Domino(HIGHEST, HIGHEST)
 
@@ -43,7 +44,7 @@ private val matching: Illustration get() {
     fun adding(tile: Domino, says: String): Scene {
         val turned = tile.from(train.last().second)
 
-        return Scene(inLine(train + (turned ?: tile)), says, isAllowed = turned != null)
+        return Scene(endToEnd(train + (turned ?: tile)), says, isAllowed = turned != null)
     }
 
     return Illustration(
@@ -65,7 +66,7 @@ private val trains: Illustration get() {
     )
     val allowed = MexicanTrain.choices(state, you).map { (it.move as Move.Play).to }
 
-    fun train(id: PileId, says: String) = Scene(inLine(listOf(engine) + state.trains.getValue(id), isOpen = id.seat in state.open), says, isAllowed = id in allowed)
+    fun train(id: PileId, says: String) = Scene(lane(listOf(engine) + state.trains.getValue(id), isOpen = id.seat in state.open), says, isAllowed = id in allowed)
 
     return Illustration(
         listOf(
@@ -79,19 +80,15 @@ private val trains: Illustration get() {
 }
 
 private val double get() = Illustration(
-    listOf(Scene(inLine(listOf(engine, Domino(HIGHEST, 4), Domino(4, 4), Domino(4, 9))), "The last tile covers the double four.")),
+    listOf(Scene(endToEnd(listOf(engine, Domino(HIGHEST, 4), Domino(4, 4), Domino(4, 9))), "The last tile covers the double four.")),
     "A double four lies across a train that ended in a 4. The tile after it, with a 4 and a 9, covers it.",
 )
 
-/** These [tiles] end to end, with any double across the line, and past a train that [isOpen] its marker. */
-private fun inLine(tiles: List<Domino>, isOpen: Boolean = false): TableView {
-    val starts = tiles.runningFold(0) { at, tile -> at + if (tile.isDouble) 1 else 2 }
-    val laid = tiles.zip(starts) { tile, start ->
-        val place = PilePlace.Cell(start, 0, Shade.BARE, columns = if (tile.isDouble) 1 else 2, turn = if (tile.isDouble) 0 else 270)
+/** A train of these [tiles], and past one that [isOpen] its marker. */
+private fun lane(tiles: List<Domino>, isOpen: Boolean): TableView {
+    val train = endToEnd(tiles)
+    val past = PilePlace.Cell(train.piles.sumOf { (it.place as PilePlace.Cell).columns }, 0, Shade.BARE)
+    val marker = PileView(PileId("marker"), "", PileLayout.STACK, emptyList(), past, chips = MexicanTrain.marker, kind = PieceKind.DOMINO)
 
-        PileView(PileId("$tile"), "", PileLayout.STACK, listOf(tile), place, kind = PieceKind.DOMINO)
-    }
-    val marker = PileView(PileId("marker"), "", PileLayout.STACK, emptyList(), PilePlace.Cell(starts.last(), 0, Shade.BARE), chips = MexicanTrain.marker, kind = PieceKind.DOMINO)
-
-    return TableView(laid + listOfNotNull(marker.takeIf { isOpen }))
+    return if (isOpen) train.copy(piles = train.piles + marker) else train
 }

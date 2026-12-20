@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.ginrummy
 
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.fan
 import com.sqftware.gamenight.games.ginrummy.GinRummy.BONUS
 import com.sqftware.gamenight.games.ginrummy.GinRummy.DEALT
 import com.sqftware.gamenight.games.ginrummy.GinRummy.GIN
@@ -11,7 +12,6 @@ import com.sqftware.gamenight.games.ginrummy.GinRummy.kinds
 import com.sqftware.gamenight.games.ginrummy.GinRummy.points
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
-import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.laid
@@ -67,5 +67,3 @@ private fun hand(isGin: Boolean): Illustration {
         "A hand has a set of three 8s, a run from the 4 to the 7 of hearts, and " + if (isGin) "another set of three jacks, so nothing is unmatched." else "a 5, a 2 and an ace, which are unmatched and come to $left.",
     )
 }
-
-private fun fan(text: String) = laid(cards(text), PileLayout.FAN)

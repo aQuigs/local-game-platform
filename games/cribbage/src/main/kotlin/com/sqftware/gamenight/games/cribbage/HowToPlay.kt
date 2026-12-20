@@ -2,17 +2,13 @@ package com.sqftware.gamenight.games.cribbage
 
 import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.fan
 import com.sqftware.gamenight.games.cribbage.Cribbage.MOST
 import com.sqftware.gamenight.games.cribbage.Cribbage.SKUNK
-import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
-import com.sqftware.gamenight.table.PileId
-import com.sqftware.gamenight.table.PileLayout
-import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
-import com.sqftware.gamenight.table.TableView
 
 internal fun lessons(rules: Rules): List<Lesson> = listOf(
     Lesson("Be the first to peg ${rules[Cribbage.targetOption]} points around the board, which wins on the spot. If you lose by more than $SKUNK, you've been skunked. Four play as two sides, with partners across from each other."),
@@ -69,5 +65,3 @@ private val count: Illustration get() {
             "The 6 and 7 make a run with either 8, for ${points["runs"]}. The jack is of the starter's suit, for ${points["nobs"]}.",
     )
 }
-
-private fun fan(vararg piles: List<Card>) = TableView(piles.mapIndexed { index, cards -> PileView(PileId("pile$index"), "Pile", PileLayout.FAN, cards) })

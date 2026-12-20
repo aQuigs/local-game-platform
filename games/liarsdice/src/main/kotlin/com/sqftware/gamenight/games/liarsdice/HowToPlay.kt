@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.captioned
 import com.sqftware.gamenight.table.laid
 
 private val bidder = Seat(0)
@@ -59,7 +60,7 @@ internal fun lessons(rules: Rules): List<Lesson> {
     )
 }
 
-private fun bids(vararg bids: Scene) = Illustration(bids.toList(), bids.joinToString(" ") { it.caption })
+private fun bids(vararg bids: Scene) = bids.toList().captioned()
 
 /** So many dice of a [face], marked for whether that may be bid [after] another bid. */
 private fun Rules.bid(count: Int, face: Int, says: String, after: Bid? = null) =

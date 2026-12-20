@@ -1,10 +1,9 @@
 package com.sqftware.gamenight.games.gofish
 
 import com.sqftware.gamenight.cards.cards
-import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.cards.fan
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
-import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.laid
@@ -36,6 +35,4 @@ internal fun lessons(rules: Rules): List<Lesson> {
 }
 
 /** A hand with a 7 in it, and then with what asking for more of them [got]. */
-private fun asked(got: String, caption: String) = Scene(fan(cards("7H")), caption, next = fan(cards("7H $got")))
-
-private fun fan(cards: List<Card>) = laid(cards, PileLayout.FAN)
+private fun asked(got: String, caption: String) = Scene(fan("7H"), caption, next = fan("7H $got"))

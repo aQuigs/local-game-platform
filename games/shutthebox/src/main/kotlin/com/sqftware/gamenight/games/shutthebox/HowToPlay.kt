@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
+import com.sqftware.gamenight.table.captioned
 import com.sqftware.gamenight.table.listed
 import com.sqftware.gamenight.table.part
 
@@ -49,5 +50,5 @@ private fun eight(rules: Rules): Illustration {
         Scene(ShutTheBox.view(shut, shut.turn).part(0 until shut.tiles, 0..0), "You could shut the ${numbers.map { "$it" }.listed()}.")
     }
 
-    return Illustration(scenes, "You roll a 5 and a 3, which make 8. ${scenes.joinToString(" ") { it.caption }}")
+    return scenes.captioned("You roll a 5 and a 3, which make 8.")
 }

@@ -1,19 +1,14 @@
 package com.sqftware.gamenight.games.bridge
 
 import com.sqftware.gamenight.cards.CardOrder
-import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.trick
 import com.sqftware.gamenight.table.Card
-import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
-import com.sqftware.gamenight.table.PileId
-import com.sqftware.gamenight.table.PileLayout
-import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Suit
-import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.laid
 
 internal fun lessons(rules: Rules): List<Lesson> = listOf(
@@ -69,15 +64,9 @@ private val lowToHigh get() = Illustration(
 )
 
 private val tricks get() = Illustration(
-    listOf(trick(trump = null, "With no trump, the ace of clubs wins, since clubs were led."), trick(Suit.HEARTS, "With hearts as trump, the 4 of hearts wins.")),
+    listOf(
+        Scene(CardOrder().trick("10C AC 4H KD"), "With no trump, the ace of clubs wins, since clubs were led."),
+        Scene(CardOrder(Suit.HEARTS).trick("10C AC 4H KD"), "With hearts as trump, the 4 of hearts wins."),
+    ),
     "The 10 of clubs is led, and then come the ace of clubs, the 4 of hearts and the king of diamonds. With no trump, the ace of clubs wins the trick. With hearts as trump, the 4 of hearts does.",
 )
-
-/** The same trick by any [trump], with the card that wins it lit. */
-private fun trick(trump: Suit?, caption: String): Scene {
-    val cards = cards("10C AC 4H KD")
-    val order = CardOrder(trump)
-    val best = cards.indices.reduce { best, at -> if (order.beats(cards[at], cards[best])) at else best }
-
-    return Scene(TableView(listOf(PileView(PileId("trick"), "Trick", PileLayout.ROW, cards, glow = mapOf(best to Glow.WON)))), caption)
-}

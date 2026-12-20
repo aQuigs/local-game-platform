@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.captioned
 
 /** The round that the rolls are shown in. */
 private const val ROUND = 3
@@ -33,7 +34,7 @@ private val rolls: Illustration get() {
         rolled(2, 4, 6) { "With no 3s, your turn is over." },
     )
 
-    return Illustration(scenes, "When you roll for 3s: ${scenes.joinToString(" ") { it.caption }}")
+    return scenes.captioned("When you roll for 3s:")
 }
 
 /** What a turn that starts with this roll [says] of its points, with the dice that count for nothing dimmed. */

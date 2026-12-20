@@ -3,16 +3,14 @@ package com.sqftware.gamenight.games.rummy
 import com.sqftware.gamenight.cards.Melds
 import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.fan
 import com.sqftware.gamenight.games.rummy.Rummy.HIGH_ACE_POINTS
 import com.sqftware.gamenight.games.rummy.Rummy.JOKER_POINTS
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
-import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
-import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
-import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.laid
 
 internal fun lessons(rules: Rules): List<Lesson> {
@@ -74,5 +72,3 @@ private fun Melds.adding() = Illustration(
 )
 
 private fun Melds.scene(text: String, caption: String) = Scene(fan(text), caption, isAllowed = isMeld(cards(text)))
-
-private fun fan(vararg piles: String) = TableView(piles.mapIndexed { index, text -> PileView(PileId("pile$index"), "Pile", PileLayout.FAN, cards(text)) })

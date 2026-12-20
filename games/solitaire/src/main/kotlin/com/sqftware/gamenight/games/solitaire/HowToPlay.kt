@@ -2,16 +2,14 @@ package com.sqftware.gamenight.games.solitaire
 
 import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.fan
 import com.sqftware.gamenight.cards.runsDownTo
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
-import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
-import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Suit
-import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.laid
 
 internal fun lessons(rules: Rules): List<Lesson> = listOf(
@@ -39,5 +37,3 @@ private val follows: Illustration get() {
 
     return Illustration(listOf(Scene(fan("7S"), "Column"), play("6H", "Red 6"), play("6C", "Black 6"), play("5D", "Red 5")), "On a black 7, you can play a red 6, but not a black 6 or a red 5.")
 }
-
-private fun fan(vararg piles: String) = TableView(piles.mapIndexed { index, text -> PileView(PileId("pile$index"), "Pile", PileLayout.FAN, cards(text)) })

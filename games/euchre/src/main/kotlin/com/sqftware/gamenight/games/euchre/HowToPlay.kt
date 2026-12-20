@@ -1,17 +1,13 @@
 package com.sqftware.gamenight.games.euchre
 
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.trick
 import com.sqftware.gamenight.games.euchre.Euchre.HAND
-import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
-import com.sqftware.gamenight.table.PileId
-import com.sqftware.gamenight.table.PileLayout
-import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Suit
-import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.laid
 
 /** By the pictures, hearts are trump. */
@@ -31,7 +27,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
         "Each trick, everyone plays one card. Play the suit that was led if you have it, or any card if you don't. The highest trump wins the trick, or if there is none, the highest card of the suit led. The winner leads the next trick.",
         title = "Tricks",
         shows = Illustration(
-            listOf(trick("KC AC 10C 9D", "Clubs were led, so the ace of clubs wins."), trick("KC AC 9H 9D", "But if hearts are trump, any heart beats it.")),
+            listOf(Scene(order.trick("KC AC 10C 9D"), "Clubs were led, so the ace of clubs wins."), Scene(order.trick("KC AC 9H 9D"), "But if hearts are trump, any heart beats it.")),
             "The king of clubs is led, and the ace of clubs beats it, the 10 of clubs and the 9 of diamonds. But when hearts are trump and the 9 of hearts is played in place of the 10, that 9 beats them all.",
         ),
     ),
@@ -53,12 +49,4 @@ private fun trumps(rules: Rules): Lesson {
         title = "Trumps",
         shows = Illustration(listOf(Scene(laid(trumps), "High to low")), "When hearts are trump, the trumps from high to low are ${trumps.joinToString()}."),
     )
-}
-
-/** A trick of these cards in the order they were played, with the one that wins it lit. */
-private fun trick(played: String, caption: String): Scene {
-    val cards = cards(played)
-    val best = cards.indices.reduce { best, at -> if (order.beats(cards[at], cards[best])) at else best }
-
-    return Scene(TableView(listOf(PileView(PileId("trick"), "Trick", PileLayout.ROW, cards, glow = mapOf(best to Glow.WON)))), caption)
 }

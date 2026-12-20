@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.oldmaid
 
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.fan
 import com.sqftware.gamenight.games.oldmaid.OldMaid.pairedBy
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
@@ -44,5 +45,3 @@ private fun pairs(rules: Rules): Illustration {
         "Two red queens are a pair${if (isByColor) ", but a black 5 and a red 5 aren't" else ", and so are a black 5 and a red 5"}. ${if (rules[OldMaid.joker]) "The joker" else "The queen left over"} has nothing to pair with, and is the Old Maid.",
     )
 }
-
-private fun fan(text: String) = laid(cards(text), PileLayout.FAN)

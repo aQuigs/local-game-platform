@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.handsandfeet
 
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.fan
 import com.sqftware.gamenight.games.handsandfeet.HandsAndFeet.EXACT
 import com.sqftware.gamenight.games.handsandfeet.HandsAndFeet.GRABBED
 import com.sqftware.gamenight.games.handsandfeet.HandsAndFeet.NEEDED
@@ -9,12 +10,8 @@ import com.sqftware.gamenight.games.handsandfeet.HandsAndFeet.TAKEN
 import com.sqftware.gamenight.games.handsandfeet.HandsAndFeet.minimums
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
-import com.sqftware.gamenight.table.PileId
-import com.sqftware.gamenight.table.PileLayout
-import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
-import com.sqftware.gamenight.table.TableView
 
 internal fun lessons(rules: Rules): List<Lesson> {
     val hasPartners = rules[HandsAndFeet.partnersOption]
@@ -78,5 +75,3 @@ private val pickup get() = Illustration(
     listOf(Scene(fan("9S 9C", "KH 4S JC 6D 9H"), "Match the top", next = fan("9S 9C 9H"))),
     "You hold the 9 of spades and the 9 of clubs, and the 9 of hearts is on top of the discards. The three 9s make a book.",
 )
-
-private fun fan(vararg piles: String) = TableView(piles.mapIndexed { index, text -> PileView(PileId("pile$index"), "Pile", PileLayout.FAN, cards(text)) })

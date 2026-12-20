@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.kings
 
 import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.fan
 import com.sqftware.gamenight.cards.runsDownTo
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
@@ -53,5 +54,3 @@ private val follows: Illustration get() {
 
     return Illustration(listOf(Scene(fan("7S"), "The pile"), play("6H", "Red 6"), play("6C", "Black 6"), play("5D", "Red 5")), "On a black 7, you can play a red 6, but not a black 6 or a red 5.")
 }
-
-private fun fan(vararg piles: String) = TableView(piles.mapIndexed { index, text -> PileView(PileId("pile$index"), "Pile", PileLayout.FAN, cards(text)) })
