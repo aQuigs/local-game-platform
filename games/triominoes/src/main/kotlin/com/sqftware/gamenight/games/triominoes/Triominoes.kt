@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -31,7 +32,6 @@ import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.sum
@@ -58,7 +58,7 @@ data class TriominoesState(
 
 /** Triominoes: three-sided tiles, which score what is on them, and more for a bridge or a hexagon. */
 object Triominoes : Game<TriominoesState> {
-    private const val ONE_ROUND = 0
+    internal const val ONE_ROUND = 0
 
     val targetOption = RuleOption.Pick("triominoes.target", "Points to win", choices = listOf(ONE_ROUND, 200, 400), default = 400, words = mapOf(ONE_ROUND to "One round"))
     val extendOption = RuleOption.Switch("triominoes.extend", "Adding to a bridge scores $BRIDGE", default = false)
@@ -73,25 +73,18 @@ object Triominoes : Game<TriominoesState> {
     override val deals = true
 
     private const val MOST_DRAWN = 3
-    private const val DRAWN = 5
-    private const val STUCK = 10
-    private const val OPENING = 10
-    private const val OPENING_ZEROS = 40
-    private const val OUT = 25
+    internal const val DRAWN = 5
+    internal const val STUCK = 10
+    internal const val OPENING = 10
+    internal const val OPENING_ZEROS = 40
+    internal const val OUT = 25
 
     private val START = Place(0, 0)
 
     /** The table is at least this far across and down from [START], to either side. */
     private val REACH = Place(4, 2)
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Score points by laying three-sided tiles. " + if (rules[targetOption] == ONE_ROUND) "Whoever has the most after one round wins." else "Once someone has ${rules[targetOption]}, that round is the last, and whoever has the most wins.",
-        "Whoever has the highest triple, like 5-5-5, starts with it and scores $OPENING extra. Starting with 0-0-0 scores $OPENING_ZEROS. With no triples, the highest tile starts.",
-        "On your turn, lay a tile against one on the table. The numbers have to match at every corner that touches. You score the three numbers on your tile.",
-        "Build a bridge for $BRIDGE more: match one side, and the corner across from it. Close a hexagon of six tiles for $HEXAGON more." + if (rules[extendOption]) " A tile that adds to a bridge by matching two sides, without closing a hexagon, scores $BRIDGE more too." else "",
-        "If nothing fits, draw a tile and lose $DRAWN points, up to three times. If the third doesn't fit either, lose $STUCK more and your turn is over.",
-        "Whoever runs out of tiles scores $OUT, plus the numbers on everyone else's. If nobody can play, everyone loses what's on their own tiles.",
-    )
+    override fun howToPlay(rules: Rules): List<Lesson> = lessons(rules)
 
     internal val pass = Move.Say("Pass")
 

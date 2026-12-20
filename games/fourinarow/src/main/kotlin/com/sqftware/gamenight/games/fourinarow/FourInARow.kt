@@ -26,7 +26,6 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.other
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -50,7 +49,7 @@ data class FourInARowState(
 object FourInARow : Game<FourInARowState> {
     internal const val COLUMNS = 7
     private const val ROWS = 6
-    private const val LINE = 4
+    internal const val LINE = 4
 
     override val name = "Four in a Row"
     override val players = 2..2
@@ -63,11 +62,7 @@ object FourInARow : Game<FourInARowState> {
 
     internal fun discs(seat: Seat) = PileId("discs", seat)
 
-    override fun howToPlay(rules: Rules): List<Lesson> = paragraphs(
-        "Be the first to get four of your discs in a line: across, up and down, or diagonally.",
-        "Red goes first. On your turn, tap a column to drop a disc down it.",
-        "If the board fills up first, it's a tie.",
-    )
+    override fun howToPlay(rules: Rules): List<Lesson> = howToPlay
 
     override fun start(players: Int, rules: Rules, seed: Long) = FourInARowState(seats(players).random(Random(seed)))
 

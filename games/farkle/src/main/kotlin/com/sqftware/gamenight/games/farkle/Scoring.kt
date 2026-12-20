@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.OddDie
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Worth
+import com.sqftware.gamenight.table.choices
 import com.sqftware.gamenight.table.grouped
 import com.sqftware.gamenight.table.listed
 
@@ -35,6 +36,12 @@ internal class Scoring(private val threeOnes: Int) {
 
         return Haul(alike.sumOf { it.points }, alike.map { it.name }.listed())
     }
+
+    /** All that may be kept of [dice], by their positions. */
+    fun hauls(dice: List<Int>): Map<List<Int>, Haul> = dice.choices().mapNotNull { positions -> of(positions.map(dice::get))?.let { positions to it } }.toMap()
+
+    /** The positions of all of [dice] that score, which can always be kept together. */
+    fun scorers(dice: List<Int>): Set<Int> = hauls(dice).keys.maxByOrNull { it.size }.orEmpty().toSet()
 
     private fun worth(name: String, vararg faces: Int) = Worth(name, checkNotNull(of(faces.asList())).points.grouped, PieceKind.DIE, faces.map(::orange))
 

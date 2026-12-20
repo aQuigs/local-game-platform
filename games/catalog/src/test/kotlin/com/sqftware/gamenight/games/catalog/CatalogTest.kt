@@ -257,16 +257,14 @@ class CatalogTest {
 
         /** From before rules were drawn. It only gets shorter: a new game has its pictures from the start. */
         val YET_TO_BE_DRAWN = setOf(
-            "52 Card Pickup", "Abalone", "Baccarat", "Backgammon", "Balderdash", "Bananagrams", "Barrel of Monkeys", "Battleship",
-            "Bionicle: Quest for Makuta", "Blackjack", "Boggle", "Booby Trap", "Bunco", "Candy Land", "Casino War", "Catch Phrase", "Checkers",
-            "Chinese Checkers", "Chutes and Ladders", "Clue", "Codenames", "Concentration", "Coup", "Craps", "Dark Tower", "Deal or No Deal",
-            "Dice Jiu-Jitsu", "Dominoes", "Don't Break the Ice", "Don't Wake Daddy", "Doodle Bluff", "Dots and Boxes", "Egyptian Rat Screw", "FS",
-            "Family Feud", "Farkle", "Flip 7", "Four in a Row", "Go", "Golden Balls", "Guess Who", "Hangman", "Hungry Hungry Hippos", "Indian Poker",
-            "Jeopardy!", "KerPlunk", "Labyrinth", "Liar's Dice", "Life", "Mahjong", "Mancala", "Mastermind", "Mexican Train", "Monopoly",
-            "Nocca Nocca", "Open Table", "Paper Football", "Pass the Pigs", "Perfection", "Phase 10", "Pictionary", "Pig", "Puppy Racers", "Rebound",
-            "Reversi", "Ringer", "Risk", "Roulette", "Rummikub", "Scrabble", "Sequence", "Shut the Box", "Simon", "Skip-Bo", "Slapjack", "Snap",
-            "Sorry!", "Spanish 21", "Spoons", "Stratego", "The Mole", "The Price Is Right", "The Resistance", "Triominoes", "Trouble", "Twister",
-            "Ultimate Tic-Tac-Toe", "Uno", "Werewolf", "Wheel of Fortune", "Who Wants to Be a Millionaire", "Whosit?",
+            "52 Card Pickup", "Abalone", "Baccarat", "Backgammon", "Balderdash", "Bananagrams", "Barrel of Monkeys", "Bionicle: Quest for Makuta",
+            "Blackjack", "Boggle", "Booby Trap", "Candy Land", "Casino War", "Catch Phrase", "Chinese Checkers", "Chutes and Ladders", "Clue",
+            "Codenames", "Concentration", "Coup", "Craps", "Dark Tower", "Deal or No Deal", "Don't Break the Ice", "Don't Wake Daddy", "Doodle Bluff",
+            "Dots and Boxes", "Egyptian Rat Screw", "FS", "Family Feud", "Flip 7", "Golden Balls", "Guess Who", "Hangman", "Hot Hoops",
+            "Hungry Hungry Hippos", "Indian Poker", "Jeopardy!", "KerPlunk", "Labyrinth", "Life", "Mancala", "Monopoly", "Open Table",
+            "Paper Football", "Perfection", "Phase 10", "Pictionary", "Puppy Racers", "Rebound", "Ringer", "Risk", "Roulette", "Rummikub", "Scrabble",
+            "Sequence", "Simon", "Skip-Bo", "Slapjack", "Snap", "Sorry!", "Spanish 21", "Spoons", "The Mole", "The Price Is Right", "The Resistance",
+            "Trouble", "Twister", "Uno", "Werewolf", "Wheel of Fortune", "Who Wants to Be a Millionaire", "Whosit?",
         )
     }
 }

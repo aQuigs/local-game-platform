@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MahjongSuit
 import com.sqftware.gamenight.table.MahjongTile
 import com.sqftware.gamenight.table.MidGame
@@ -34,7 +35,6 @@ import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
@@ -123,7 +123,7 @@ object Mahjong : Game<MahjongState> {
     override val deals = true
     override val takesTurns = false
 
-    private const val DEALT = 13
+    internal const val DEALT = 13
     private const val DICE = 3
 
     /** How long a tile can be called before anyone may draw, and how long a later call waits for a better one. */
@@ -132,17 +132,7 @@ object Mahjong : Game<MahjongState> {
 
     private val everyone = seats(players.last)
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Be the first to collect four sets and a pair. A set is a chow, three in a row of one suit, or a pung, three of a kind, or a kong, four of a kind.",
-        "Build the wall, and take $DEALT tiles each. On your turn, draw a tile from the wall and discard one, which you can drag to the middle of the table.",
-        "When someone discards a tile you need, call it: Pung or Kong if it makes one, whoever's turn it is, or Chow if you're next. Lay the set face up, and discard. Mahjong, to win, goes before a pung, and a pung before a chow.",
-        "A kong counts as three tiles, so draw another. If someone adds a fourth tile to a pung and you could win with it, you can call it.",
-        if (rules[flowersOption]) "Flowers are a bonus. Lay yours in front of you, and new tiles replace them." else "There are no flowers.",
-        "A hand is worth faan for what it has, as listed above. Only the winner is paid, and more faan pay more, from ${POINTS.first()} point to ${POINTS.last()}. Whoever discarded the winning tile pays double. If you drew it yourself, everyone does.",
-        if (rules[leastOption] == 0) "Any hand can win." else "Your hand needs ${rules[leastOption]} faan to win.",
-        "The dealer is East. " + (if (rules[staysOption]) "They deal again if they win, or nobody does. Otherwise the" else "After every hand, the") + " next player deals. " +
-            if (rules[roundsOption] == 1) "Once everyone has been East, the game is over." else "The game is over once everyone has been East ${rules[roundsOption]} times: the rounds of East, South, West and North.",
-    )
+    override fun howToPlay(rules: Rules): List<Lesson> = lessons(rules)
 
     override fun worths(rules: Rules) = (Faan.entries - if (rules[flowersOption]) emptySet() else setOf(Faan.OWN_FLOWER, Faan.NO_FLOWERS)).map { Worth(it.title, "${it.worth} faan", PieceKind.MAHJONG_TILE, tiles(it.example)) }
 

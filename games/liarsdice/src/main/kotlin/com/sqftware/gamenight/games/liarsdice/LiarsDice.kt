@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -26,7 +27,6 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
@@ -76,20 +76,7 @@ object LiarsDice : Game<LiarsDiceState> {
 
     private const val WILD = 1
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Be the last player with any dice.",
-        "Everyone rolls ${numeral(rules[diceOption])} dice, and you see only your own. Take turns bidding on how many dice of one number there are among everyone's, such as four 5s.",
-        "Each bid has to be higher than the last: more dice of any number, or just as many of a higher number.",
-        "1s are wild: they count as whatever number is bid${if (rules[onesOption]) "" else ", so nobody bids on 1s"}.".takeIf { rules[wildOption] },
-        (
-            "You can bid on 1s too. Half as many of them, rounded up, beat a bid on another number. " +
-                "To go back, bid more than twice as many. A round can't start with a bid on 1s, unless it's from a player with one die left."
-            ).takeIf { rules[wildOption] && rules[onesOption] },
-        "If you don't believe the last bid, call its player a liar instead of bidding. Everyone's dice are shown. If there are fewer than were bid, the bidder loses a die. " +
-            "If there are as many or more, you do.",
-        "Or call the bid spot on. If there are exactly as many as were bid, everyone else loses a die. If not, you do.".takeIf { rules[spotOnOption] },
-        "Whoever loses a die rolls everyone's again and bids first.${if (rules[spotOnOption]) " So does whoever was right to call a bid spot on." else ""}",
-    )
+    override fun howToPlay(rules: Rules): List<Lesson> = lessons(rules)
 
     fun dice(seat: Seat) = PileId("dice", seat)
 
@@ -223,5 +210,5 @@ object LiarsDice : Game<LiarsDiceState> {
     private val ones = "no one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ")
 
     /** In words, since beside the number on the dice a figure would be read as part of it. No table has forty dice. */
-    private fun numeral(count: Int): String = ones.getOrNull(count) ?: (listOf("twenty", "thirty")[count / 10 - 2] + if (count % 10 == 0) "" else "-${ones[count % 10]}")
+    internal fun numeral(count: Int): String = ones.getOrNull(count) ?: (listOf("twenty", "thirty")[count / 10 - 2] + if (count % 10 == 0) "" else "-${ones[count % 10]}")
 }

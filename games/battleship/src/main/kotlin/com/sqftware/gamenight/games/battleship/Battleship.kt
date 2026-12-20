@@ -30,7 +30,6 @@ import com.sqftware.gamenight.table.Talk
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.longestRun
 import com.sqftware.gamenight.table.other
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
@@ -114,19 +113,7 @@ object Battleship : Game<BattleshipState> {
 
     internal fun pile(ship: Ship, seat: Seat) = PileId(ship.word, seat)
 
-    override fun howToPlay(rules: Rules): List<Lesson> = paragraphs(
-        "Sink the other player's five ships before they sink yours: a carrier, 5 holes long, a battleship of 4, a cruiser and a submarine of 3, and a destroyer of 2.",
-        "First put your ships on your tray, across or down. Tap a ship, then where its first hole goes, or drag it there. Tap it again to turn it, or shuffle them all." +
-            if (rules[touchOption]) "" else " Ships can't touch, even at a corner.",
-        "Then take turns. " + when (rules[shotsOption]) {
-            SALVO -> "Fire one shot for each of your ships still afloat: put a peg in a hole of your grid for each, and fire them all at once."
-            UNTIL_A_MISS -> "Put a peg in a hole of your grid and fire. After a hit, fire again."
-            else -> "Put a peg in a hole of your grid and fire."
-        },
-        "The other player's answer comes by itself: a red peg for a hit, a white one for a miss. " +
-            if (rules[namingOption]) "They name the ship that is hit, and say when it is sunk." else "Once every hole of a ship is hit, it is sunk, and they say which one it was.",
-        "Sink the whole fleet to win.",
-    )
+    override fun howToPlay(rules: Rules): List<Lesson> = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long): BattleshipState {
         val random = Random(seed)

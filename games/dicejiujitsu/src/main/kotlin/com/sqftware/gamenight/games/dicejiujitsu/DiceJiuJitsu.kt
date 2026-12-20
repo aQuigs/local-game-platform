@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -28,7 +29,6 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.other
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -111,20 +111,7 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
     override val hasHands = true
     override val wire = 124
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Win all the dice. You each start with the same ${rules[diceOption]} odd dice in a hat.",
-        "In each bout you both pick a die in secret, then throw them. The higher number wins both dice, which go to your graveyard. When your hat is empty, your graveyard goes into it.",
-        "A tie is war: you each throw another die, and the winner takes them all, as does anyone against a player who has run out. But of two dice with spots, the larger wins a tie." +
-            if (rules[executionOption]) " Or the winner of a war executes the other player's dice from it, which leave the game." else "",
-        "A color counts as 0, but beats the highest face of another die. If it's the color of the other die, it's war. Orange counts as red, and purple as blue.",
-        "A consonant beats dice with spots and the doubling cube, and loses to the rest. With a vowel, you throw another die against the same one, and the winner takes them all. A vowel beats a consonant.",
-        "On a card die an ace is 1, a jack 11, a queen 12 and a king 13. If a jack, queen or king wins, but not in a war, more happens. " +
-            "Jack: the loser's graveyard is thrown, and you take the lowest, or a letter or a color if there is one. King: you pick the loser's next die, and then your own.",
-        "Queen: the loser's graveyard goes into their hat. You both pick a die from it, and the winner of that gets both. If you both pick the only one of its kind, nobody does. " +
-            "Whoever throws a letter throws another die too, and with a vowel so does the other. If the hat has only card dice, one is thrown: a queen turns it all around, and otherwise nobody gets anything. ${if (rules[cardsOption]) "Card dice only count as their number." else "Card dice can't be picked."}",
-        "If both dice are cards, the winner gets what both of them do. An ace beats any other card, and lets you swap hats or graveyards. " +
-            "With two aces, you each call what the other's dice will show, one at a time, and keep those you get right.",
-    )
+    override fun howToPlay(rules: Rules): List<Lesson> = lessons(rules)
 
     fun hand(seat: Seat) = PileId("hand", seat)
 

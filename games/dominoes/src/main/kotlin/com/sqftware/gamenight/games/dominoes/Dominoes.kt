@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -35,7 +36,6 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.sum
@@ -77,17 +77,7 @@ object Dominoes : Game<DominoesState> {
     /** How many tiles are never drawn, so that nobody can work out what the others hold. */
     private const val LEFT_LYING = 2
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Be the first to reach ${rules[targetOption]} points. Get rid of all your tiles, and you score a point for every dot on the tiles the others still hold.",
-        "Whoever has the highest double starts each hand with it.",
-        "On your turn, add a tile to either end of the line. The halves that touch have to match, like a 4 against a 4. If your tile fits both ends, tap the one you want.",
-        if (rules[drawOption]) {
-            "If you can't play, draw from the boneyard until you can. The last two tiles there are never drawn. Once only they are left, you pass instead."
-        } else {
-            "If you can't play, you pass. Tiles that weren't dealt stay out of the hand."
-        },
-        "If nobody can play, the hand is over, and whoever has the fewest dots wins it. They score everyone else's dots minus their own. If there's a tie for the fewest, nobody scores.",
-    )
+    override fun howToPlay(rules: Rules): List<Lesson> = lessons(rules)
 
     internal val pass = Move.Say("Pass")
 

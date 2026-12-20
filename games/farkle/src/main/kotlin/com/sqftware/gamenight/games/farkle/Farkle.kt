@@ -27,13 +27,11 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.adding
-import com.sqftware.gamenight.table.choices
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.grouped
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
@@ -93,22 +91,7 @@ object Farkle : Game<FarkleState> {
 
     private const val ALL = 6
 
-    override fun howToPlay(rules: Rules): List<Lesson> {
-        val target = rules[targetOption].grouped
-        val opening = rules[openingOption]
-
-        return paragraphs(
-            "Have the most points once someone has reached $target.",
-            "On your turn, roll the six dice. All that score start out picked, and a tap puts one back. Keep at least one and roll the rest, as many times as you like. What you keep adds to your points for the turn.",
-            "A 1 scores 100 and a 5 scores 50. Other numbers only score in sets: three of a kind score 100 times their number, but three 1s score ${rules[onesOption].grouped}. Four, five or six of a kind, a straight, three pairs and two triplets score more.",
-            "A set has to come in one roll. A 5 you kept earlier and two more from this roll are only single 5s.",
-            "If all six dice score, you have hot dice: keep them all, and you can roll all six again.",
-            "But if nothing you roll scores, that's a Farkle: you lose all your points for the turn, and it's the next player's turn.",
-            "Bank before that happens, and your points for the turn are added to your score, with everything that scores in your last roll.",
-            "The first time you bank, you need at least ${opening.grouped} points from that turn.".takeIf { opening > 0 },
-            "Once someone reaches $target, everyone else has one last turn to beat them.",
-        )
-    }
+    override fun howToPlay(rules: Rules): List<Lesson> = lessons(rules)
 
     override fun worths(rules: Rules): List<Worth> = rules.scoring.worths
 
@@ -157,7 +140,7 @@ object Farkle : Game<FarkleState> {
 
         val piles = listOf(
             row(kept, state.kept).copy(tally = if (state.points > 0) "+${state.points.grouped}" else ""),
-            row(dice, state.loose).copy(place = PilePlace.InMiddle, rolls = state.loose.map { state.rolls }, picked = if (state.stage == Stage.KEEPING) state.scorers() else emptySet()),
+            row(dice, state.loose).copy(place = PilePlace.InMiddle, rolls = state.loose.map { state.rolls }, picked = if (state.stage == Stage.KEEPING) state.rules.scoring.scorers(state.loose) else emptySet()),
         )
         val goals = listOfNotNull(
             if (state.leader == null) Fact("First to", state.target.grouped) else Fact("Last round, to beat", state.scores.values.max().grouped),
@@ -167,7 +150,7 @@ object Farkle : Game<FarkleState> {
         return TableView(piles, state.said, goals + state.scores.map { (side, score) -> Fact("Score", score.grouped, side) })
     }
 
-    private val Rules.scoring get() = Scoring(get(onesOption))
+    internal val Rules.scoring get() = Scoring(get(onesOption))
 
     private val FarkleState.target get() = rules[targetOption]
 
@@ -183,14 +166,7 @@ object Farkle : Game<FarkleState> {
     private val FarkleState.isHot get() = rules.scoring.of(loose) != null
 
     /** All that may be kept of the dice last rolled, by their positions. */
-    private fun FarkleState.hauls(): Map<List<Int>, Haul> {
-        val scoring = rules.scoring
-
-        return loose.choices().mapNotNull { positions -> scoring.of(positions.map(loose::get))?.let { positions to it } }.toMap()
-    }
-
-    /** The positions of all the dice last rolled that score, which can always be kept together. */
-    private fun FarkleState.scorers(): Set<Int> = hauls().keys.maxBy { it.size }.toSet()
+    private fun FarkleState.hauls(): Map<List<Int>, Haul> = rules.scoring.hauls(loose)
 
     private fun FarkleState.keepings(): List<Choice<FarkleState>> {
         val bank = Move.Say("Bank ${banking.grouped}").then { copy(points = banking).banked() }

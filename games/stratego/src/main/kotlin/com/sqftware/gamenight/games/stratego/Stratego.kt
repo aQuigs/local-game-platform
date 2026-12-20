@@ -31,7 +31,6 @@ import com.sqftware.gamenight.table.Talk
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.other
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -103,19 +102,7 @@ object Stratego : Game<StrategoState> {
 
     internal fun lost(seat: Seat) = PileId("lost", seat)
 
-    override fun howToPlay(rules: Rules): List<Lesson> {
-        fun mark(role: SoldierRole) = role.mark(rules[lowOption])
-
-        return paragraphs(
-            "Capture the other player's flag. You each have 40 pieces, and can't see which is which of theirs.",
-            "First arrange your army. Tap any two pieces to swap them, or shuffle them all.",
-            "Red goes first. On your turn, move one piece one square forward, backward or sideways, but not into the lakes. Flags and bombs never move. Scouts (${mark(SoldierRole.SCOUT)}) can go any distance in a straight line.",
-            "Move onto one of their pieces to attack it. Both are shown, the ${if (rules[lowOption]) "lower" else "higher"} number wins, and the other is out. If they match, both are out. A winner is hidden again.",
-            "A bomb blows up any attacker except a miner (${mark(SoldierRole.MINER)}), who takes it away. The spy (S) beats the marshal (${mark(SoldierRole.MARSHAL)}), but only if the spy attacks.",
-            "You also win if the other player can't move. After 100 turns each without an attack, it's a draw.",
-            "You can't move a piece back and forth between the same two squares more than three times in a row.",
-        )
-    }
+    override fun howToPlay(rules: Rules): List<Lesson> = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long): StrategoState {
         val random = Random(seed)

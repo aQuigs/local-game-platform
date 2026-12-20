@@ -1,0 +1,65 @@
+package com.sqftware.gamenight.games.reversi
+
+import com.sqftware.gamenight.table.Illustration
+import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Scene
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Square
+import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.part
+import com.sqftware.gamenight.table.square
+
+private val black = Seat(0)
+
+internal val howToPlay = listOf(
+    Lesson("Have the most discs of your color when nobody can move."),
+    Lesson(
+        "Black goes first. Place a disc so that one or more of the other player's are in a straight line between it and another of yours. Then tap each line you caught to flip it to your color.",
+        title = "Your turn",
+        shows = turn,
+    ),
+    Lesson("A line can go in any direction, and you can catch several at once. It can't have a gap in it. If there is nowhere you can catch any, your turn is skipped.", title = "Catching a line", shows = lines),
+)
+
+private val turn: Illustration get() {
+    val target = square("c3")
+    // The last two let white move next, or the game would be over
+    val before = ReversiState(black, discs(black, "f3 e5 h6") + discs(black.other, "d3 e3 d4 h7"))
+    val placed = Reversi.choices(before, black).single { (it.move as Move.Play).to == target.pile }.run { effect(move) }
+    val flipped = generateSequence(placed) { state -> if (state.caught.isEmpty()) null else Reversi.choices(state, black).first().run { effect(move) } }.last()
+
+    return Illustration(
+        listOf(before, placed, flipped).zip(listOf("Black's turn", "Place a disc", "Flip the lines")) { state, says -> Scene(state.part("c3", "f5"), says, goes = setOfNotNull(target.pile.takeIf { state == before })) },
+        "Two white discs lie in a row with a black one past them, and one more white disc has a black one past it on a diagonal. Black places a disc at the other end of both lines, and all three white discs flip to black.",
+        inOrder = true,
+    )
+}
+
+private val lines get() = Illustration(
+    listOf(
+        line("BWWB ", "This catches both white discs."),
+        line("BW WB", "There's a gap in the line."),
+        line("BWW  ", "There's no black disc at the other end."),
+    ),
+    "Black places a disc beside a white one. With two white discs in a row and then a black one, it catches both. With a gap between the white discs, or with no black one past them, it catches none.",
+)
+
+/** A disc that black places at the left of these, marked for whether it can go there. */
+private fun line(text: String, says: String): Scene {
+    val placed = Square(0, 0)
+    val others = text.withIndex().filter { (column, disc) -> column > 0 && disc != ' ' }.associate { (column, disc) -> Square(column, 0) to if (disc == 'B') black else black.other }
+    val isAllowed = Reversi.choices(ReversiState(black, others), black).any { (it.move as Move.Play).to == placed.pile }
+
+    return Scene(ReversiState(black, others + (placed to black), last = placed).part("a1", "e1"), says, isAllowed = isAllowed)
+}
+
+private fun discs(seat: Seat, squares: String) = squares.split(" ").associate { square(it) to seat }
+
+/** As black sees it from one corner to the other. */
+private fun ReversiState.part(from: String, to: String): TableView {
+    val (near, far) = listOf(from, to).map { board.cell(square(it), isTurned = false) }
+
+    return Reversi.view(this, black).part(near.column..far.column, far.row..near.row)
+}
