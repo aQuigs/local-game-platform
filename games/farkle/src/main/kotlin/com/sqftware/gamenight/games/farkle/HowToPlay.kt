@@ -25,7 +25,7 @@ internal fun lessons(rules: Rules): List<Lesson> {
             shows = scoring.turn(),
         ),
         Lesson(
-            "A 1 scores ${scoring.score(1)} and a 5 scores ${scoring.score(5)}. Any other number only scores as part of a set. Three of a kind score 100 times their number, but three 1s score ${scoring.score(1, 1, 1)}. " +
+            "A 1 scores ${scoring.score(1)} and a 5 scores ${scoring.score(5)}. Any other number only scores as part of a set. Three of a kind score 100 times their number, but three 1s score ${scoring.score(1, 1, 1).grouped}. " +
                 "Four, five or six of a kind, a straight, three pairs and two triplets score more, as listed above. A set has to come in one roll. Dice that you kept from an earlier roll never add to one.",
             title = "What scores",
             shows = scoring.sets(),

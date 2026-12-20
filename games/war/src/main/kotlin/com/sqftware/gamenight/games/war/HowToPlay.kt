@@ -23,7 +23,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
     ),
     Lesson(
         "If the highest cards tie, it's war! ${if (rules[War.everyoneOption]) "Everyone lays ${rules.stake} face down and turns" else "The tied players each lay ${rules.stake} face down and turn"} over one more. " +
-            "The highest of those wins everything on the table.${if (rules[War.executionOption]) " Or the winner of the war executes the other players' cards from it, which then leave the game." else ""}",
+            "The highest of those wins everything on the table.${if (rules[War.executionOption]) " Or the winner of the war executes the other players' cards from it, which then leave the game." else ""} If you run short of cards, the last one you have is the one you turn over.",
         title = "War",
         shows = war(rules),
     ),
@@ -32,7 +32,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
 private val Rules.stake get() = when (this[War.stakeOption]) {
     1 -> "a card"
     2 -> "two cards"
-    else -> "some cards"
+    else -> "three cards"
 }
 
 private fun round(rules: Rules): Illustration {

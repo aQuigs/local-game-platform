@@ -53,9 +53,9 @@ private val sets get() = Illustration(
     "A chow is three in a row of one suit, like 2, 3 and 4 of bamboo. A pung is three of a kind, like three 5s of circles. A kong is four of a kind, like four green dragons.",
 )
 
-/** With two columns and two rows to a tile. */
+/** All one suit and honors, which has the faan to win under any house rule. Each tile has two columns and two rows. */
 private val winning: Illustration get() {
-    val hand = Hand(tiles("c1 c2 c3 b4 b5 b6 o7 o7 o7 w1 w1 w1 d1 d1"), laid = emptyList(), flowers = null, ownWind = 1, roundWind = 1, isSelfDrawn = false)
+    val hand = Hand(tiles("o1 o2 o3 o4 o5 o6 o7 o7 o7 w1 w1 w1 d1 d1"), laid = emptyList(), flowers = null, ownWind = 1, roundWind = 1, isSelfDrawn = false)
     val piles = checkNotNull(hand.sets).mapIndexed { index, set ->
         val place = PilePlace.Cell(index % ABREAST * (SET_COLUMNS + 1), index / ABREAST * 2, Shade.BARE, columns = set.size * 2, rows = 2)
 
@@ -64,7 +64,7 @@ private val winning: Illustration get() {
 
     return Illustration(
         listOf(Scene(TableView(piles))),
-        "A winning hand: 1, 2 and 3 of characters, 4, 5 and 6 of bamboo, three 7s of circles, three east winds, and a pair of red dragons.",
+        "A winning hand: 1, 2 and 3 of circles, 4, 5 and 6 of circles, three 7s of circles, three east winds, and a pair of red dragons.",
     )
 }
 

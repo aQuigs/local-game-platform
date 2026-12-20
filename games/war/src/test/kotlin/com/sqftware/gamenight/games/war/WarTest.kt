@@ -333,7 +333,7 @@ class WarTest {
 
     @Test
     fun aNewcomerIsToldHowManyCardsAWarLaysFaceDown() {
-        for ((stake, laid) in listOf(1 to "a card", 2 to "two cards", 3 to "some cards")) {
+        for ((stake, laid) in listOf(1 to "a card", 2 to "two cards", 3 to "three cards")) {
             val told = War.howToPlay(Rules.DEFAULT.with(War.stakeOption, stake)).joinToString()
             assertTrue(told, "each lay $laid face down" in told)
         }

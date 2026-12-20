@@ -28,7 +28,7 @@ internal fun lessons(rules: Rules): List<Lesson> {
     return listOfNotNull(
         Lesson("Get one of your blocks into the goal past the far side of the board."),
         when (rules[NoccaNocca.setupOption]) {
-            NoccaNocca.RANDOM -> "Your five blocks start at random in the two rows nearest you, and theirs are set up the same way."
+            NoccaNocca.RANDOM -> "Your five blocks start at random in the two rows nearest you, and the other player's are set up the same way."
             NoccaNocca.OWN -> "First take turns placing your five blocks, each on an empty square in the two rows nearest you."
             else -> null
         }?.let { Lesson(it) },
@@ -45,7 +45,7 @@ private fun numbered(count: Int, limit: Int) =
 private fun steps(highest: Int): Illustration {
     val alone = Position(mapOf(middle to listOf(Cube(white))), white, highest)
 
-    return Illustration(listOf(Scene(alone.shown, "This block can go to any dot.", goes = alone.reached)), "A white block can go to any of the eight squares around it.")
+    return Illustration(listOf(Scene(alone.shown, "This block can go to any dot.", goes = alone.reached)), "A block can go to any of the eight squares around it.")
 }
 
 private fun climbing(highest: Int): Illustration {
@@ -54,9 +54,10 @@ private fun climbing(highest: Int): Illustration {
     val after = before.after(before.steps.single { it.to == middle })
     check(after.steps.isEmpty())
 
+    // Which are whose is not for words to say, since what color they are is up to the look of the table
     return Illustration(
-        listOf(Scene(before.shown, "White's turn"), Scene(after.shown, "Black is stuck")),
-        "A white block is next to a black one. White climbs onto it, and now the black block can't move.",
+        listOf(Scene(before.shown, "Your turn"), Scene(after.shown, "Stuck below")),
+        "Your block is next to one of the other player's. You climb onto it, and now the block below can't move.",
         inOrder = true,
     )
 }

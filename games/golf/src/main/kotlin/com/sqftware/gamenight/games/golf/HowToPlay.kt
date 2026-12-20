@@ -24,7 +24,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
         title = "Your turn",
     ),
     Lesson("Once someone's cards are all face up, everyone else gets one more turn. Then all the cards are turned over and scored."),
-    Lesson("A jack scores 10 like a queen, and every other card scores its number.", title = "What cards score", shows = worths(rules)),
+    Lesson("A jack scores 10 like a queen, and any card not shown here scores its number.", title = "What cards score", shows = worths(rules)),
     Lesson(
         "Add up the cards in each column. But two of the same rank in a column score nothing${if (rules[Golf.jokers]) ", unless they're jokers" else ""}.",
         title = "Scoring a column",

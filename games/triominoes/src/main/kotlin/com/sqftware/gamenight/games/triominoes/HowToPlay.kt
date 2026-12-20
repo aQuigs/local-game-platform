@@ -76,7 +76,7 @@ private val bonuses: Illustration get() {
     return Illustration(
         listOf(finished(bridge) { "Bridge: +$it" }, finished(hexagon) { "Hexagon: +$it" }),
         "To build a bridge, the last tile matches one side of a tile, and the corner across from that side matches another tile. That scores $BRIDGE more. " +
-            "To close a hexagon, the last tile fills the only gap between six tiles around a point. That scores $HEXAGON more.",
+            "To close a hexagon, the last tile fills the gap that five tiles leave around a point. That scores $HEXAGON more.",
     )
 }
 

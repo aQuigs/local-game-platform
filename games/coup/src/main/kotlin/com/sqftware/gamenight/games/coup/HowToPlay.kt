@@ -67,8 +67,8 @@ private val blocks: Illustration get() {
 
 private val challenge: Illustration get() {
     val shown = listOf(
-        Print.DUKE to "Someone claims the Duke, and turns it up: you lose a card.",
-        Print.CAPTAIN to "Someone claims the Duke, but turns up another card: they lose that card.",
+        Print.DUKE to "You challenge someone's Duke, and they turn it up: you lose a card.",
+        Print.CAPTAIN to "You challenge someone's Duke, but they turn up another card: they lose that card.",
     )
 
     return Illustration(shown.map { (card, then) -> Scene(row(listOf(card)), then) }, shown.joinToString(" ") { (_, then) -> then })

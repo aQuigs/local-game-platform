@@ -14,7 +14,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
     Lesson("Be the first to peg ${rules[Cribbage.targetOption]} points around the board, which wins on the spot. If you lose by more than $SKUNK, you've been skunked. Four play as two sides, with partners across from each other."),
     Lesson(
         "Cut for the deal: the lowest card deals first. Two players get six cards each and lay two away face down. Three or four players get five each and lay one away. " +
-            "Those cards are the crib, an extra hand for the dealer. Then the deck is cut to turn up the starter. If it's a jack, the dealer pegs 2.",
+            "Those cards are the crib, an extra hand for the dealer. With three players, a card from the deck goes in too. Then the deck is cut to turn up the starter. If it's a jack, the dealer pegs 2.",
         title = "The deal and the crib",
     ),
     Lesson(

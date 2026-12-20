@@ -59,7 +59,7 @@ internal fun lessons(rules: Rules) = listOf(
         ),
     ),
     Lesson(
-        "An ace beats any other card, and lets you swap hats or graveyards with the other player. If both dice are cards, the winner gets what both of them do. " +
+        "An ace beats any other card and, but not in a war, lets you swap hats or graveyards with the other player. If both dice are cards, the winner gets what both of them do. " +
             "With two aces, you each call what the dice in the other's hat will show, one die at a time, and keep those you get right.",
     ),
     Lesson(

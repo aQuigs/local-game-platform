@@ -48,7 +48,7 @@ internal fun PassThePigs.lessons(rules: Rules): List<Lesson> = listOf(
         title = "Your turn",
     ),
     Lesson(
-        "Each way that a pig can land scores what is listed above. Two pigs that land in different ways score for both. Two that land alike score double. A pig on its side adds nothing.",
+        "Each way that a pig can land scores what is listed above. Two pigs that land in different ways score for both. If both land the same way, what they score together is doubled, as with the two Trotters. A pig on its side adds nothing.",
         title = "How the pigs land",
         shows = shown(
             landed(PigPose.RAZORBACK, PigPose.DOT) { "A Razorback scores $it. The pig on its side adds nothing." },

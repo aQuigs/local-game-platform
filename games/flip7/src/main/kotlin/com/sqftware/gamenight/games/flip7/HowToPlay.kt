@@ -49,7 +49,7 @@ private fun vengeful(rules: Rules) = listOf(
         shows = cards(
             number(0) to "You score nothing unless you get seven, and can't stay.",
             action(CardSign.UNLUCKY, 7) to "You lose all your other cards.",
-            action(CardSign.LUCKY, 13) to "You can have another 13.",
+            action(CardSign.LUCKY, 13) to "You can have another 13, and both count toward seven.",
         ),
     ),
     Lesson(
@@ -66,7 +66,7 @@ private fun vengeful(rules: Rules) = listOf(
         shows = cards(
             action(CardSign.ONE_MORE) to "The player you give it to has to flip a card and then stay.",
             action(CardSign.FLIP, 4) to "The player you give it to has to flip four cards.",
-            action(CardSign.SWAP) to "Switch any two players' cards.",
+            action(CardSign.SWAP) to "Switch a card of any player's with a card of another's.",
             action(CardSign.STEAL) to "Take anyone's card, or give this to someone who then has to.",
             action(CardSign.DISCARD) to "Get rid of anyone's card.",
         ),
