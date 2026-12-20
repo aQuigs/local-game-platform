@@ -105,7 +105,10 @@ internal class Night(private val seed: Long, private val world: World, private v
 
     /** By the number that guests are told each has, in the order dealt. */
     private val deals = mutableMapOf<Int, Deal<*>>()
-    private val hostAsked = mutableListOf<Triple<Seat?, Move, Int>>()
+    private val hostAsked = mutableListOf<Pair<Seat?, Asked>>()
+
+    /** The number of the match that each of the host's own links plays in, long after it is put away too. */
+    private val hostLinks = IdentityHashMap<SeatLink, Int>()
     private val oldLinks = mutableListOf<SeatLink>()
 
     /** The name at the table of whoever was given each key. */
@@ -339,7 +342,7 @@ internal class Night(private val seed: Long, private val world: World, private v
 
     /** A move that was made though nobody asked for it, or that was made twice. */
     private fun unasked(): String? {
-        val byHost = hostAsked.groupBy { (_, move) -> move }
+        val byHost = hostAsked.groupBy { (_, it) -> it.match to it.move }
         val byGuests = ends.flatMap { end -> end.asked().map { end to it } }.groupBy { (_, it) -> it.match to it.move }
 
         // Each asking accounts for one move
@@ -352,7 +355,7 @@ internal class Night(private val seed: Long, private val world: World, private v
                 val (seat, move) = deal.moveTo(version) ?: continue
                 // A move answers what its seat saw since it last moved, unless more of that may be on its way, or where moves stand alone, anything since the deal. One who watches asks for none
                 val answers = (if (game.movesStandAlone) 0 else lastMoved.getOrDefault(seat, 0)) until version
-                val asked = (byHost[move].orEmpty().asSequence().filter { (by, _, seen) -> by == seat && seen in answers } +
+                val asked = (byHost[match to move].orEmpty().asSequence().filter { (by, it) -> by == seat && it.seen in answers } +
                     byGuests[match to move].orEmpty().asSequence().filter { (end, it) -> it.seen in answers && end.seats.getOrDefault(match, seat) == seat })
                     .firstOrNull { it !in used }
 
@@ -433,7 +436,11 @@ internal class Night(private val seed: Long, private val world: World, private v
         val before = screens().map { it.second.link }
         val isWaited = here == 1 && place.players.size > 1
         val dealt = room.deal()
-        if (dealt) deals[place.match.hashCode()] = game.deal!!
+        if (dealt) {
+            val match = place.match.hashCode()
+            deals[match] = game.deal!!
+            place.links.forEach { hostLinks[it] = match }
+        }
         say("the host deals: $dealt")
 
         if (quiet && dealt != (seated in game.players && !isWaited)) throw AssertionError("$here are here, and dealing said $dealt")
@@ -524,8 +531,7 @@ internal class Night(private val seed: Long, private val world: World, private v
     }
 
     private fun ask(link: SeatLink, move: Move, seen: Int) {
-        // Only the host's own links keep the log
-        if (link.log != null) hostAsked += Triple(link.seat, move, seen)
+        hostLinks[link]?.let { match -> hostAsked += link.seat to Asked(match, seen, move) }
         link.play(move, seen)
     }
 
