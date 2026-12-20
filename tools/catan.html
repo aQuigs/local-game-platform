@@ -86,10 +86,10 @@ const ROAD_THICKNESS = .8;
 const its = (name) => `cities-knights/${name}`;
 
 const RESOURCES = ['cards/brick', 'cards/lumber', 'cards/wool', 'cards/grain', 'cards/ore', its('commodities/paper'), its('commodities/cloth'), its('commodities/coin'), 'cards/resource-back'];
-const PROGRESS = [
+const PROGRESS = ['backs/science', 'backs/politics', 'backs/trade'].concat([
     'alchemist', 'crane', 'engineer', 'inventor', 'irrigation', 'medicine', 'mining', 'printer', 'road-building', 'smith', 'bishop', 'constitution', 'deserter', 'diplomat', 'intrigue', 'saboteur',
     'spy', 'warlord', 'wedding', 'commercial-harbor', 'master-merchant', 'merchant', 'merchant-fleet', 'resource-monopoly', 'trade-monopoly',
-].map((card) => its(`cards/${card}`)).concat(['defender/front', 'backs/science', 'backs/politics', 'backs/trade', 'defender/back'].map(its));
+].map((card) => `cards/${card}`), 'defender/front', 'defender/back').map(its);
 const DEVELOPMENTS = ['knight', 'library', 'market', 'chapel', 'great-hall', 'university', 'road-building', 'year-of-plenty', 'monopoly', 'longest-road', 'largest-army', 'development-back'].map((card) => `cards/${card}`);
 
 const load = (src) => new Promise((done, fail) => Object.assign(new Image(), { onload() { done(this); }, onerror: fail, src }));
@@ -288,17 +288,15 @@ async function wonders() {
     for (const [at, name] of ['cathedral', 'bridge', 'wall', 'monument', 'theater'].entries()) g.drawImage(await load(`${art}/wonders/${name}.png`), at * wide, 0, wide, tall);
 }
 
-// How many cards a deck's file has in a row, as `Print.ACROSS`
-const ACROSS = 17;
-
 /** Each card as tall as the app's, cut to its width where it is narrower or wider, as the decks of 300 by 420 pixels are, or larger for the words on it to be read. */
 async function cards(names, [wide, tall] = [300, 420]) {
-    const g = sheet(Math.min(names.length, ACROSS) * wide, Math.ceil(names.length / ACROSS) * tall);
+    // As `Print.sheet` has them
+    const rows = Math.ceil(names.length / 20), across = Math.ceil(names.length / rows), g = sheet(across * wide, rows * tall);
     for (const [index, name] of names.entries()) {
         const card = await load(`${art}/${name}.png`);
         const scale = Math.max(wide / card.width, tall / card.height);
         const [w, h] = [wide / scale, tall / scale];
-        g.drawImage(card, (card.width - w) / 2, (card.height - h) / 2, w, h, (index % ACROSS) * wide, Math.floor(index / ACROSS) * tall, wide, tall);
+        g.drawImage(card, (card.width - w) / 2, (card.height - h) / 2, w, h, (index % across) * wide, Math.floor(index / across) * tall, wide, tall);
     }
 }
 

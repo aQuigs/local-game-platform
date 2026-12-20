@@ -7,7 +7,6 @@ import androidx.compose.ui.Modifier
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Print
-import kotlin.math.min
 
 private val sheets = mapOf(
     Deck.COURT to R.drawable.court,
@@ -26,7 +25,7 @@ private val sheets = mapOf(
     Deck.RESOURCE to R.drawable.resource,
     Deck.DEVELOPMENT to R.drawable.development,
     Deck.PROGRESS to R.drawable.progress,
-).mapValues { (deck, id) -> (Print.sheets.getValue(deck).size + 1).let { PictureSheet(id, columns = min(it, Print.ACROSS), rows = (it + Print.ACROSS - 1) / Print.ACROSS, room = 1f) } }
+).mapValues { (deck, id) -> Print.sheet(deck).let { (across, down) -> PictureSheet(id, across, down) } }
 
 /** The whole of a card of [deck], or with no [print] its back. */
 @Composable

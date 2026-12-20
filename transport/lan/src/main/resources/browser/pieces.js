@@ -1,6 +1,6 @@
 import { sum } from './chips.js';
 import { DEEDS } from './deeds.js';
-import { ACROSS, ALL_FACE, PRINTS, TOKENS } from './prints.js';
+import { ALL_FACE, PRINTS, SHEETS, TOKENS } from './prints.js';
 import { h } from './dom.js';
 import { isHand, keyOf } from './offer.js';
 import { drawPanel, spokenPanel } from './panels.js';
@@ -234,11 +234,11 @@ export const deckOfPrint = (card) => card?.print && Object.keys(PRINTS).find((de
 
 const spokenPrint = (card) => PRINTS[deckOfPrint(card)]?.[card.print];
 
-/** In the order of a deck's pictures in a file called after it, which ends with its back, in rows of no more than `ACROSS`. */
+/** In the order of a deck's pictures in a file called after it, which ends with its back. */
 function printed(deck, print) {
     const all = [...Object.keys(PRINTS[deck]), undefined];
 
-    return h('i', { class: 'picture', style: sheetAt(deck.toLowerCase(), all.indexOf(print), Math.min(all.length, ACROSS), Math.ceil(all.length / ACROSS)) });
+    return h('i', { class: 'picture', style: sheetAt(deck.toLowerCase(), all.indexOf(print), ...SHEETS[deck]) });
 }
 
 /** Of a deck other than of playing cards, drawn with what the app's `symbolsOf` names. */
