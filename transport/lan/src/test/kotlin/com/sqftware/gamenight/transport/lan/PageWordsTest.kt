@@ -49,6 +49,10 @@ class PageWordsTest {
     @Test
     fun everyKindOfPiece() = assertNamed("pieces.js", PieceKind.entries.map { it.name }) { " $it: {" }
 
+    /** Or the page breaks where one is on a board, as in a picture in How to play. */
+    @Test
+    fun everyPieceItDrawsIsSpoken() = assertEquals(emptyList<String>(), Regex("(?m)^ {4}(\\w+): \\{ draw: (?!.*spoken: ).*").findAll(textOf("pieces.js")).map { it.groupValues[1] }.toList())
+
     /** In order too, for the tabs to be as in the app. */
     @Test
     fun everyCategoryOfGames() = assertNamed("draw.js", listOf(GameCategory.entries.joinToString { "${it.medium}: '${it.name.lowercase().replaceFirstChar(Char::uppercase)}'" })) { "const CATEGORIES = { $it };" }
