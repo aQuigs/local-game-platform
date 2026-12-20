@@ -528,10 +528,10 @@ class FsTest {
     }
 
     @Test
-    fun whatIsOutOfPlayIsSeenByNobodyAndWhatIsBuriedByItsOwnerUntilTheGameIsOver() {
+    fun nobodySeesWhatIsBuriedOrOutOfPlayUntilTheGameIsOver() {
         val buried = Fs.deal(listOf(cards("7C KC QH"), cards("7D JH 2S")), rules = outOfPlay, out = cards("AS")).burying(a, "KC QH").burying(b, "JH 2S")
         assertEquals(listOf(null, null), buried.seen(b, Fs.buried(a)))
-        assertEquals(cards("JH 2S"), buried.seen(b, Fs.buried(b)))
+        assertEquals("nor its own", listOf(null, null), buried.seen(b, Fs.buried(b)))
         assertEquals(listOf(null), buried.seen(a, Fs.out))
 
         val over = buried.saying(a, "7s").giving(b, "7D").saying(a, "Keep")

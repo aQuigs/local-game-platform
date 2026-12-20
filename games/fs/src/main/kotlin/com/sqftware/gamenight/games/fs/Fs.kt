@@ -111,8 +111,8 @@ object Fs : DeckGame<FsState, Piece> {
         return listOfNotNull(
             "It's Go Fish, but you can lie. Score the most points by collecting sets: a set is ${pack.set}, and each card in it is a point. " +
                 "At any time on your turn, even just after you go fish, you can lay a set down: pick its cards, then tap Lay down or your laid pile.",
-            "With two players, you're dealt $BURIED extra cards. Before anyone asks, bury $BURIED of your cards face down: pick them, then tap Bury. ${pack.outOfPlay} more are left out of play. " +
-                "Nobody sees those, or what the other player buried, until the game is over, so a set may never be complete.".takeIf { rules[outOfPlay] },
+            "With two players, you're dealt $BURIED extra cards. Before anyone asks, bury $BURIED of your cards face down: pick them, then tap Bury. ${pack.outOfPlay} more, picked at random, are left out of play. " +
+                "Nobody sees any of these until the game is over, not even the ones you buried, so a set may never be complete.".takeIf { rules[outOfPlay] },
             "On your turn, ask another player for a $group, even one you don't have: choose the $group, then tap the player. You can't ask the same player for the same $group twice in a row.",
             "If you're asked, give all, some or none of your cards of that $group. Or call FS if you think they have none themselves. " +
                 "If you're right, you draw two cards and their turn is over. If you're wrong, they draw two and you still have to answer.",
@@ -160,8 +160,8 @@ object Fs : DeckGame<FsState, Piece> {
             for (seat in everyone) {
                 put(hand(seat), PileOf(hands[seat.index], Faces.OWNER, "Hand", PileLayout.SPREAD, kind = kind))
                 put(sets(seat), PileOf(emptyList<Piece>(), Faces.UP, "Laid", kind = kind))
-                // Heaped, so that its owner sees every card of it
-                if (isOutOfPlay) put(buried(seat), PileOf(emptyList<Piece>(), Faces.OWNER, "Buried", PileLayout.HEAP, kind = kind))
+                // Heaped, so that every card of it shows once it is turned up
+                if (isOutOfPlay) put(buried(seat), PileOf(emptyList<Piece>(), Faces.DOWN, "Buried", PileLayout.HEAP, kind = kind))
             }
             put(Fs.deck, PileOf(deck, Faces.DOWN, "Deck", kind = kind))
             if (isOutOfPlay) put(Fs.out, PileOf(out, Faces.DOWN, "Out of play", PileLayout.ASIDE, kind = kind))
@@ -197,8 +197,8 @@ object Fs : DeckGame<FsState, Piece> {
         return ofTurn + listOfNotNull(call, state.hidingOrPeeking(seat))
     }
 
-    // Cards given go face down into a hand that their giver does not see
-    override fun showsAtOnce(move: Move, view: TableView) = (move as? Move.Play)?.word != "Give"
+    // Cards given or buried end face down, even for whoever moved them
+    override fun showsAtOnce(move: Move, view: TableView) = (move as? Move.Play)?.word !in setOf("Give", "Bury")
 
     override fun waitingOn(state: FsState, able: Set<Seat>) = if (state.isBurying) able else able intersect setOf(state.toAct)
 
