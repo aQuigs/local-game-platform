@@ -143,6 +143,8 @@ object Uno : DeckGame<UnoState, ColorCard> {
         copy(
             piles = piles.map { if (it.id == discard) it.copy(pieces = state.table[discard].dropLast(1) + listOfNotNull(state.top?.copy(color = state.color))) else it },
             ask = if (state.stage == Stage.NAME_COLOR && state.debt == null && seat == state.turn) "Name a color" else "",
+            // A tap too many can only draw what has to be drawn anyway
+            holdsTaps = choices(state, seat).singleOrNull()?.move?.isDraw != true,
         )
     }
 
@@ -178,7 +180,7 @@ object Uno : DeckGame<UnoState, ColorCard> {
     }
 
     override val stats: Stats<UnoState> = Stats(
-        count("Cards drawn") { seat -> (moveOf(seat) as? Move.Say)?.at == listOf(deck) },
+        count("Cards drawn") { seat -> moveOf(seat)?.isDraw == true },
         most("Most cards held") { seat -> after.table[hand(seat)].size },
         count("Draw cards played") { seat -> playedBy(seat, UnoState::table).any { it.sign == CardSign.PLUS || it.sign == CardSign.WILD_DRAW } },
         count("Bluffs") { seat -> this.seat == seat && starts { it.bluff == true } },
@@ -236,6 +238,8 @@ object Uno : DeckGame<UnoState, ColorCard> {
     private fun UnoState.drawOrPass(word: String, effect: () -> UnoState) = if (table[deck].isEmpty()) Move.Say("Pass").then { passing("passes") } else draw(word, effect)
 
     private fun draw(word: String, effect: () -> UnoState) = Move.Say(word, at = listOf(deck)).then { effect() }
+
+    private val Move.isDraw get() = this is Move.Say && at == listOf(deck)
 
     /** The cards that the seat in turn may play, with the word to say before its last but one. */
     private fun UnoState.plays(): List<Choice<UnoState>> {
