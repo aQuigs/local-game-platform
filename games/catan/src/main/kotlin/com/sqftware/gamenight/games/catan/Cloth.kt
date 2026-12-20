@@ -1,7 +1,9 @@
 package com.sqftware.gamenight.games.catan
 
+import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Tiebreaker
+import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.with
 
@@ -49,7 +51,12 @@ data class Cloth(val villages: Map<Corner, Village>, val supply: Int, val bolts:
         val left = villages.values.count { it.cloth > 0 }
         val most = Tiebreaker("more cloth") { bolts[it.index] }
 
-        return if (left > FEWEST) null else Ending(placedByHighest(state.seats.size, most, score = state::points), "as only $left villages have cloth left")
+        if (left > FEWEST) return null
+
+        val outcome = placedByHighest(state.seats.size, most, score = state::points)
+        val word = outcome.places.first().singleOrNull()?.let { Notice("${won(state, it)}, as only $left villages have cloth left", it) }
+
+        return Ending(outcome, word ?: outcome.lastWord())
     }
 
     private companion object {

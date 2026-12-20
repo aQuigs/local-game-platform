@@ -48,6 +48,8 @@ class SeafarersRulesTest {
             (Scenario.TRIBE to 5) to listOf(7, 7, 7, 7, 6, 4, 3, 24, 0, 29),
             (Scenario.CLOTH to 3) to listOf(4, 4, 5, 3, 4, 2, 2, 20, 0, 20),
             (Scenario.CLOTH to 5) to listOf(6, 5, 6, 4, 5, 4, 2, 26, 0, 26),
+            (Scenario.WONDERS to 3) to listOf(5, 5, 5, 5, 5, 3, 2, 21, 0, 27),
+            (Scenario.WONDERS to 5) to listOf(7, 7, 6, 6, 6, 4, 3, 26, 0, 35),
         )
 
         for ((voyage, players) in tables) {
@@ -59,7 +61,7 @@ class SeafarersRulesTest {
                 assertEquals(told, island.open.filterTo(mutableSetOf()) { island.terrain[it] != Terrain.DESERT }, island.numbers.keys)
                 assertTrue(told, island.harbors.keys.all { side -> side in island.sides && side in island.seaways })
                 assertTrue(told, Resource.entries.all { it in island.harbors.values })
-                assertEquals(told, Terrain.SEA, island.terrain[island.pirate])
+                assertEquals(told, if (voyage == Scenario.WONDERS) null else Terrain.SEA, island.pirate?.let(island.terrain::get))
                 assertTrue(told, island.robber in island.land)
             }
         }
@@ -124,14 +126,16 @@ class SeafarersRulesTest {
             val seldom = island.numbers.filterValues { it in setOf(2, 3, 11, 12) }.keys
             val told = "$voyage with $players, seed $seed"
 
-            assertTrue(told, red.none { hex -> island.terrain[hex] == Terrain.GOLD || hex.beside.any { it in red } })
+            assertTrue(told, red.none { hex -> hex.beside.any { it in red } })
+            // Whose small islands stay as they are in the book, with some
+            assertTrue(told, voyage == Scenario.WONDERS || red.none { island.terrain[it] == Terrain.GOLD })
             assertTrue(told, voyage != Scenario.ISLANDS || seldom.none { island.terrain[it] in setOf(Terrain.FOREST, Terrain.PASTURE) })
         }
     }
 
     @Test
     fun settlementsStartAtHomeAndEachAreaAbroadIsWorthPoints() {
-        val areas = mapOf(Scenario.NEW_SHORES to listOf(3, 3, 4, 4), Scenario.ISLANDS to listOf(4, 4, 6, 6), Scenario.DESERT to listOf(4, 4, 6, 6))
+        val areas = mapOf(Scenario.NEW_SHORES to listOf(3, 3, 4, 4), Scenario.ISLANDS to listOf(4, 4, 6, 6), Scenario.DESERT to listOf(4, 4, 6, 6), Scenario.WONDERS to listOf(2, 2, 3, 3))
 
         for ((voyage, players) in tables.filter { (voyage) -> voyage.reward > 0 }) {
             val state = start(voyage, players)
@@ -429,7 +433,8 @@ class SeafarersRulesTest {
 
     @Test
     fun eachScenarioIsWonWithItsOwnPoints() {
-        for (voyage in voyages) {
+        // Where points alone do
+        for (voyage in voyages - Scenario.WONDERS) {
             val state = start(voyage).copy(phase = Phase.Playing, hasRolled = true)
             val corner = state.island.corners.first()
             fun worth(points: Int) = state.copy(buildings = mapOf(corner to Building(me, chits = points - 1)))

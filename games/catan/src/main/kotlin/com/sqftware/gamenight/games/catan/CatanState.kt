@@ -175,11 +175,11 @@ data class CatanState(
 
     fun points(seat: Seat) = publicPoints(seat) + heldBy(seat).count { it in POINT_CARDS }
 
-    /** Whoever has the points to win on their own turn, which a seat that reached them on another's has once its own comes, and of two who share a turn, the one who rolled. */
-    val winner: Seat? get() = if (onlyBuilds) null else listOf(roller, turn).firstOrNull { points(it) >= scenario.winning }
+    /** Whoever has what it takes to win on their own turn, which a seat that came to it on another's has once its own comes, and of two who share a turn, the one who rolled. */
+    val winner: Seat? get() = if (onlyBuilds) null else listOf(roller, turn).firstOrNull { own.hasWon(this, it) }
 
     /** How the game has ended, once it has. */
-    val ending: Ending? get() = winner?.let { Ending(wonBy(setOf(it), seats.size)!!, "") } ?: own.ended(this)
+    val ending: Ending? get() = winner?.let { Ending(wonBy(setOf(it), seats.size)!!, Notice(own.won(this, it), it)) } ?: own.ended(this)
 
     val isOver get() = ending != null
 
@@ -191,7 +191,7 @@ data class CatanState(
 
     /** How many of [build] [seat] has yet to put on the board, of 15 roads, 15 ships, 5 settlements and 4 cities, or can still buy. */
     fun left(seat: Seat, build: Build) = when (build) {
-        Build.ROAD, Build.SHIP -> 15 - routes.values.count(Laid(seat, build)::equals)
+        Build.ROAD, Build.SHIP -> 15 - routes.values.count(Laid(seat, build)::equals) - if (build == Build.SHIP) own.ships(seat) else 0
         Build.SETTLEMENT -> 5 - built(seat, isCity = false).size
         Build.CITY -> 4 - built(seat, isCity = true).size
         Build.DEVELOPMENT -> deck.size
@@ -207,7 +207,7 @@ data class CatanState(
     /** With [more] said of the last move. */
     fun telling(more: String) = copy(notice = notice?.run { copy(text = "$text and $more") })
 
-    fun paid(build: Build) = holding(turn, hand(turn).without(build.cost))
+    fun paid(cost: List<Resource>) = holding(turn, hand(turn).without(cost))
 
     /** The seat whose turn is next, which wins at once if it has the points, or before that any that has a part in this one. */
     fun turnOver(): CatanState {
@@ -233,7 +233,7 @@ data class CatanState(
     val freeCorners: List<Corner> get() = island.corners.filter { corner -> corner !in buildings && corner.beside.none { it in buildings } }
 
     /** Any of them will do for a settlement while everyone sets up, at home. */
-    val startCorners: List<Corner> get() = freeCorners.filter { corner -> corner.hexes.any { it in island.start } }
+    val startCorners: List<Corner> get() = freeCorners.filter { corner -> corner !in own.closed && corner.hexes.any { it in island.start } }
 
     /** Where [seat] may build a settlement after that: on one of its roads, or where one of its ships lands. */
     fun settlementCorners(seat: Seat) = freeCorners.filter { corner -> corner.hexes.any(island.open::contains) && island.sidesAt(corner).any { routes[it]?.seat == seat } }

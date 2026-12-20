@@ -4,7 +4,6 @@ import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.DieShape
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
-import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.OddDie
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
@@ -17,7 +16,6 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
-import com.sqftware.gamenight.table.lastWord
 
 // Where each kind starts on Catan's token sheet, after the numbers
 private const val ROBBER = 10
@@ -28,6 +26,7 @@ private const val MARKERS = 41
 // And on that of Seafarers, after a ship in each color
 private const val PIRATE = 6
 private const val CHIT = 8
+private const val MARKS = 9
 
 private fun token(picture: Int, name: String, turn: Int = 0, sheet: TokenSheet = TokenSheet.CATANTOKENS) = Token(sheet.picture(picture), name, turn)
 
@@ -49,15 +48,15 @@ internal fun piece(color: Color, build: Build, turn: Int = 0) = "${color.title} 
 /** What marks whose turn it is and who plays after them in it, where 5 or 6 players are paired. */
 internal fun CatanState.stone(seat: Seat) = paired?.let { listOf(roller, it).indexOf(seat) }?.takeIf { it >= 0 }?.let { token(MARKERS + it, "Player ${it + 1}") }
 
-private val CatanState.frame get() = Frame.of(island)
+private val CatanState.frame get() = Frame.of(island, cards = (own as? Wonders)?.works?.size ?: 0)
 
 /** The island, the bank and the dice alike for every seat, and each seat's hand and development cards face up only to its own player until the game is over. */
 internal fun CatanState.seenBy(viewer: Seat): TableView {
     val reach = spots.mapTo(mutableSetOf()) { it.to } + sailings.values.flatten().map(Piles::ship)
     // The bank first, since a pile is looked up from the front
-    val board = bank() + dicePiles() + island.terrain.map { (hex, terrain) -> frame.tile(hex, terrain) } + numbers() + harbors() + gifts() + villages() + chits() + corners(reach) + sides(reach)
+    val board = bank() + dicePiles() + island.terrain.map { (hex, terrain) -> frame.tile(hex, terrain) } + numbers() + harbors() + gifts() + villages() + wonders() + chits() + corners(reach) + sides(reach)
 
-    return TableView(board + seats.flatMap { seat(it, viewer) }, notice(), facts(), deck = Deck.RESOURCE, board = frame.printed, ask = ask(viewer))
+    return TableView(board + seats.flatMap { seat(it, viewer) }, ending?.word ?: notice, facts(), deck = Deck.RESOURCE, board = frame.printed, ask = ask(viewer))
 }
 
 /** The number on each hex with the robber standing on it, and the desert or the sea only while the robber or the pirate is there or may go there. */
@@ -98,6 +97,27 @@ private fun CatanState.villages(): List<PileView> = (own as? Cloth)?.run {
         )
     } + counted(Piles.supply, clothToken, supply, PileLayout.SPREAD, frame.specials.first())
 }.orEmpty()
+
+/** The card of each wonder with its builder's ship and how far it has come on it, and what marks the corners where two of them are built, and while everyone sets up the rest where nobody starts. */
+private fun CatanState.wonders(): List<PileView> = (own as? Wonders)?.run {
+    val row = CardRow(frame.printed, CARD_ROWS.getValue(island.widest), works.size)
+    fun pile(id: PileId, label: String, token: Token?, place: PilePlace, kind: PieceKind = PieceKind.TOKEN) = PileView(id, label, PileLayout.STACK, listOfNotNull(token), place, kind = kind)
+
+    works.flatMapIndexed { at, work ->
+        val title = work.wonder.title
+
+        listOf(
+            pile(Piles.wonder(at), title, card(work.wonder), row.card(at), PieceKind.SECTION),
+            pile(Piles.builder(at), "$title's builder", work.builder?.let { piece(color(it), Build.SHIP) }, row.ship(at)),
+        ) + listOfNotNull(work.levels.takeIf { it > 0 }?.let { level -> pile(Piles.level(at), "$title's level", chitToken.copy(name = "Level $level"), row.level(at, level)) })
+    } + closed.filter { it !in buildings && (it in strait || it in wasteland || !isSetUp) }.map { corner ->
+        pile(Piles.mark(corner), "Mark", if (corner in strait) marks[0] else if (corner in wasteland) marks[1] else marks[2], frame.mark(corner))
+    }
+}.orEmpty()
+
+internal fun card(wonder: Wonder) = Token(TokenSheet.WONDERCARDS.picture(wonder.ordinal), wonder.title)
+
+private val marks = listOf("Purple square", "Brown square", "Nobody starts here").mapIndexed { at, name -> token(MARKS + at, name, sheet = TokenSheet.SEAFARERTOKENS) }
 
 /** So many alike, as one of them with how many there are. */
 private fun counted(id: PileId, token: Token, count: Int, layout: PileLayout, place: PilePlace) =
@@ -183,7 +203,7 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
             PileView(Piles.kept(seat), "", layout, this.own.kept[seat.index].map { trading(it) }, own(frame.kept), kind = PieceKind.TOKEN),
         )
         is Cloth -> listOf(counted(Piles.won(seat), clothToken, this.own.bolts[seat.index], layout, own(frame.won)))
-        Plain -> emptyList()
+        is Wonders, Plain -> emptyList()
     }
 }
 
@@ -200,10 +220,6 @@ private fun CatanState.pieces(seat: Seat): PileView {
             kind = PieceKind.TOKEN, faded = left.indices.filterTo(mutableSetOf()) { left[it] == 0 }, counts = left,
         )
 }
-
-private fun CatanState.notice(): Notice? = ending?.run {
-    outcome.places.first().singleOrNull()?.let { Notice(listOf("wins with ${points(it)} points", why).filter(String::isNotEmpty).joinToString(", "), it) } ?: outcome.lastWord()
-} ?: notice
 
 /** Points that everyone can see, and once the game is over all of them, and who would take the trade offered. */
 private fun CatanState.facts(): List<Fact> = seats.flatMap { seat ->
@@ -236,7 +252,7 @@ private fun CatanState.ask(viewer: Seat): String {
             !tradesWithAll -> "Trade with the bank and build"
             isOffered && trade.accepted.isEmpty() -> "Touch a player to ask them to trade"
             isOffered -> "Choose whom to trade with"
-            else -> ""
+            else -> own.ask(this)
         }
         Phase.Robbing -> if (pirateTargets().isEmpty()) "Move the robber" else "Move the robber or the pirate"
         is Phase.Stealing -> "Choose whom to take a card ${if (phase.orCloth) "or a cloth " else ""}from"

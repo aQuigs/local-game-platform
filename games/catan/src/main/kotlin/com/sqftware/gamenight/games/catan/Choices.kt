@@ -79,6 +79,15 @@ internal object Piles {
 
     val supply = PileId("supply")
 
+    /** The card of a wonder, where a ship of its builder's goes on that, and how far it has come. */
+    fun wonder(at: Int) = PileId("wonder $at")
+
+    fun builder(at: Int) = PileId("builder $at")
+
+    fun level(at: Int) = PileId("level $at")
+
+    fun mark(corner: Corner) = PileId("mark ${corner.x},${corner.y}")
+
     /** What only some scenarios have a seat win, and what they have it keep for later. */
     fun won(seat: Seat) = PileId("won", seat)
 
@@ -111,7 +120,7 @@ internal fun CatanState.choices(seat: Seat): List<Choice<CatanState>> = when {
     seat != turn -> if (phase == Phase.Playing) answers(seat) else emptyList()
     else -> when (phase) {
         is Phase.Placing, is Phase.Harboring, is Phase.RoadBuilding -> put(spots)
-        Phase.Playing -> cards() + if (hasRolled) put(spots.filter { affords(it.build) }) + sailing() + buying() + trading() + endTurn.then { turnOver() } else listOf(Move.Roll(Piles.dice).then { rolled() })
+        Phase.Playing -> cards() + if (hasRolled) put(spots.filter { affords(it.build.cost) }) + sailing() + own.choices(this) + buying() + trading() + endTurn.then { turnOver() } else listOf(Move.Roll(Piles.dice).then { rolled() })
         Phase.Robbing -> robberTargets().map { hex -> Move.Play(Piles.number(robber), listOf(if (robber in island.numbers) 1 else 0), Piles.number(hex)).then { robbed(hex) } } +
             pirateTargets().map { hex -> Move.Play(Piles.number(pirate!!), listOf(0), Piles.number(hex)).then { raided(hex) } }
         is Phase.Stealing -> phase.victims.map { victim -> Move.Point(victim).then { plundering(victim, phase.orCloth) } }
@@ -170,7 +179,7 @@ private fun CatanState.put(those: List<Spot>): List<Choice<CatanState>> {
     }
 }
 
-private fun CatanState.affords(build: Build) = build.cost.without(hand(turn) + given).isEmpty()
+internal fun CatanState.affords(cost: List<Resource>) = cost.without(hand(turn) + given).isEmpty()
 
 private fun CatanState.thrown(): Pair<CatanState, List<Int>> {
     val random = Random(seed)
@@ -400,12 +409,12 @@ private fun CatanState.sailing(): List<Choice<CatanState>> = sailings.flatMap { 
 private fun CatanState.sailed(from: Side, to: Side) =
     withdrawn().copy(routes = routes - from, hasSailed = true).withRoute(to, Build.SHIP).withLongestRoad().copy(notice = Notice("moves a ship", turn))
 
-private fun CatanState.buying() = if (affords(Build.DEVELOPMENT) && deck.isNotEmpty()) listOf(Move.Flip(Piles.deck, Piles.held(turn)).then { bought() }) else emptyList()
+private fun CatanState.buying() = if (affords(Build.DEVELOPMENT.cost) && deck.isNotEmpty()) listOf(Move.Flip(Piles.deck, Piles.held(turn)).then { bought() }) else emptyList()
 
 /** Paid for with the cards it has set out back in hand. */
-private fun CatanState.built(build: Build) = withdrawn().paid(build).withLongestRoad().copy(notice = Notice("builds a ${build.title.lowercase()}", turn))
+private fun CatanState.built(build: Build) = withdrawn().paid(build.cost).withLongestRoad().copy(notice = Notice("builds a ${build.title.lowercase()}", turn))
 
-private fun CatanState.bought() = withdrawn().paid(Build.DEVELOPMENT).copy(deck = deck.drop(1), held = held.with(turn, heldBy(turn) + deck.first()), bought = bought + 1, notice = Notice("buys a development card", turn))
+private fun CatanState.bought() = withdrawn().paid(Build.DEVELOPMENT.cost).copy(deck = deck.drop(1), held = held.with(turn, heldBy(turn) + deck.first()), bought = bought + 1, notice = Notice("buys a development card", turn))
 
 /** To an offer, by whoever could take it, and by whoever it was put to, who may say no with nothing to give as well. */
 private fun CatanState.answers(seat: Seat): List<Choice<CatanState>> = buildList {

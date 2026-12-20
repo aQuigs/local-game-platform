@@ -61,12 +61,16 @@ internal fun Seafarers.lessons(rules: Rules): List<Lesson> {
             title = "Ships",
             shows = crossing,
         ),
-        Lesson(
-            "$SEVEN Then the roller moves the robber or the pirate. The robber goes to another land, which yields nothing while it is there, and takes a card at random from someone with a building beside it. " +
-                "The pirate goes to another part of the sea and takes one from someone with a ship beside it. No ship is built or moved beside the pirate.${friendliness(rules, "Neither ever goes")}",
-            title = "The robber and the pirate",
-        ),
-        Lesson("$DEVELOPMENT A knight moves the robber or the pirate, and Road Building builds roads or ships. Victory point cards stay hidden and count at once.", title = "Development cards"),
+        if (voyage.hasPirate) {
+            Lesson(
+                "$SEVEN Then the roller moves the robber or the pirate. $ROBBER The pirate goes to another part of the sea and takes one from someone with a ship beside it. No ship is built or moved beside the pirate." +
+                    friendliness(rules, "Neither ever goes"),
+                title = "The robber and the pirate",
+            )
+        } else {
+            Lesson("$SEVEN Then the roller moves the robber. $ROBBER There is no pirate.${friendliness(rules)}", title = "The robber")
+        },
+        Lesson("$DEVELOPMENT A knight moves the robber${if (voyage.hasPirate) " or the pirate" else ""}, and Road Building builds roads or ships. Victory point cards stay hidden and count at once.", title = "Development cards"),
         if (Print.LONGEST_ROAD in voyage.awards) {
             Lesson("The first with a route of 5 or more roads and ships in a row gets the Longest Road, $LARGEST", title = AWARDS)
         } else {
@@ -80,12 +84,14 @@ private val Scenario.picture: Illustration? get() = when (this) {
     Scenario.FOG -> exploring
     Scenario.TRIBE -> gifts
     Scenario.CLOTH -> weaving
+    Scenario.WONDERS -> wonders
     else -> null
 }
 
 private const val SETTING_UP = "Setting up"
 private const val AWARDS = "Longest Road and Largest Army"
 private const val SEVEN = "On a 7, anyone with more than 7 cards gives back half."
+private const val ROBBER = "The robber goes to another land, which yields nothing while it is there, and takes a card at random from someone with a building beside it."
 private const val DEVELOPMENT = "A development card can be played on your turn, one a turn and never the turn you bought it."
 private const val LARGEST = "and the first to play 3 knights the Largest Army, each worth 2 points until someone else has more."
 
@@ -95,7 +101,7 @@ private val TRADING = Lesson(
     title = "Trading",
 )
 
-private fun aim(what: String, scenario: Scenario) = Lesson("$what Settlements are worth 1 point and cities 2, and the first to ${scenario.winning} points on their own turn wins.")
+private fun aim(what: String, scenario: Scenario) = Lesson("$what Settlements are worth 1 point and cities 2. ${scenario.goal}")
 
 private fun placing(route: String, settlements: Int = 2): String {
     val (order, last) = if (settlements == 2) "in turn and then back the other way" to "second" else "in turn, then back the other way, and then in turn once more" to "third"
@@ -248,6 +254,11 @@ private val CatanState.weaving: Scene get() {
 
     return Scene(settled.part(shown), goes = setOf(Piles.ship(way)), next = joined.part(shown))
 }
+
+private val wonders: Illustration get() = Illustration(
+    later { Wonder.entries.map { Scene(TableView(listOf(PileView(PileId("card"), "", PileLayout.STACK, listOf(card(it)), bare(0, 0, 40, 62), kind = PieceKind.SECTION)))) } },
+    Wonder.entries.joinToString(". ", postfix = ".") { wonder -> "The ${wonder.title} takes ${wonder.needs}, and ${wonder.cost.joinToString { it.word.lowercase() }} for each of its 4 levels" },
+)
 
 /** Everyone around a table, whose turns go clockwise, with the stones before the first of them and whoever that pairs them with. */
 private val pairs: Illustration get() = Illustration(

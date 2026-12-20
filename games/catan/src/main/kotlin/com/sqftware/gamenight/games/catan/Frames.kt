@@ -54,6 +54,9 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
 
     fun cloth(corner: Corner, land: Set<Hex>) = cell(at(corner).let { it + (at(corner.hexes.first(land::contains).middle) - it).to(CLOTH) } + Vector(0.0, -CLOTH_UP), PIECE)
 
+    /** What marks a corner of the map. */
+    fun mark(corner: Corner) = cell(at(corner), PIECE)
+
     /** For a road, or for a ship beyond the side that its hull lies along, for its sail, which on the outermost of the sea has to stay on the board. */
     fun route(side: Side, build: Build) = if (build == Build.ROAD) cell(at(side.middle), PIECE) else cell(at(side.middle) + Vector(0.0, -SAIL).spun(turn(side, build) * PI / 180), SHIP)
         .run { copy(column = column.coerceIn(0, printed.columns - columns), row = row.coerceIn(0, printed.rows - rows)) }
@@ -84,7 +87,8 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
         private const val GIFT_WIDE = 15
         private const val GIFT_TALL = 21
 
-        fun of(island: Island): Frame = FRAMES.getValue(island.widest)
+        /** For [island], or for one with the cards of so many wonders over it. */
+        fun of(island: Island, cards: Int): Frame = if (cards > 0) UNDER_CARDS.getValue(island.widest) else FRAMES.getValue(island.widest)
     }
 }
 
@@ -108,12 +112,12 @@ private class IslandFrame(printed: PrintedBoard, middle: Vector, private val shi
 }
 
 /**
- * The frame of a map at sea so many hexes [tall], as its book prints it: with a side of each hex at the top, for a phone to have the most room for them,
- * and harbors that are tokens of their own. Each hex is a little larger than its room, for no sea to show between two lands.
+ * The frame of a map at sea so many hexes [tall], as its book prints it, with so many rows of table [over] it: with a side of each hex at the top, for a
+ * phone to have the most room for them, and harbors that are tokens of their own. Each hex is a little larger than its room, for no sea to show between two lands.
  */
-private class SeaFrame(printed: PrintedBoard, tall: Int) : Frame(
-    printed, if (tall > UNDER) Beside(printed) else Under(printed, pieces = 60 to 16, stone = 48 to 22),
-    Vector(printed.columns / 2.0, SHORE + HALF * (2 * ((tall - 1) / 2) + 1.0)), quarters = 1, TokenSheet.SEAFARERTILES, tile = 4 * QUARTER + 2 to 2 * HALF + 2,
+private class SeaFrame(printed: PrintedBoard, tall: Int, over: Int = 0) : Frame(
+    printed, if (tall > UNDER) Beside(printed, over) else Under(printed, pieces = 60 to 16, stone = 48 to 22),
+    Vector(printed.columns / 2.0, over + SHORE + HALF * (2 * ((tall - 1) / 2) + 1.0)), quarters = 1, TokenSheet.SEAFARERTILES, tile = 4 * QUARTER + 2 to 2 * HALF + 2,
 ) {
     /** Each lies on the sea with its piers to the coast, and the ship on it upright. */
     override fun harbor(island: Island, side: Side, resource: Resource?): PileView {
@@ -148,3 +152,8 @@ private val FRAMES = mapOf(
     // The larger frame has the same ones but for a piece more on two of its sides
     6 to IslandFrame(PrintedBoard.CATAN_LARGE, Vector(94.0, 105.0), SHIPS.take(5) + Ship(0.84, -0.02, -60) + SHIPS.subList(5, 8) + Ship(-0.8, 0.07, 60) + SHIPS.last()),
 ) + (7..11).associateWith { tall -> SeaFrame(PrintedBoard.valueOf("SEA_$tall"), tall) }
+
+/** How many rows the cards of wonders have over the maps that have any. */
+internal val CARD_ROWS = mapOf(9 to 72, 11 to 58)
+
+private val UNDER_CARDS = CARD_ROWS.mapValues { (tall, over) -> SeaFrame(PrintedBoard.valueOf("SEA_${tall}_CARDS"), tall, over) }

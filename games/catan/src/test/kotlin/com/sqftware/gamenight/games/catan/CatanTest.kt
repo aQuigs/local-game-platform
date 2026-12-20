@@ -64,10 +64,12 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
     val cards = plays.filter { it.from == Piles.held(seat) }
     val roll = moves.firstOrNull { it is Move.Roll }
     val buy = Move.Flip(Piles.deck, Piles.held(seat))
+    val wonder = moves.firstOrNull { it is Move.Play && it.to.name.startsWith("builder") || it is Move.Flip && it.from.name.startsWith("wonder") }
 
     return when {
         phase is Phase.Discarding -> plays.single().let { it.copy(positions = it.positions.shuffled(random).take(it.most!!).sorted()) }
         aimed != null -> plays.first { it.to == aimed }
+        wonder != null -> wonder
         builds(Build.CITY).isNotEmpty() -> best(builds(Build.CITY))
         builds(Build.SETTLEMENT).isNotEmpty() -> best(builds(Build.SETTLEMENT).run { if (random.nextBoolean()) filter { isCoast(it.to) }.ifEmpty { this } else this })
         phase == Phase.Robbing -> plays.maxBy { play -> hexAt(play.to).corners.sumOf { buildings[it]?.let { building -> if (building.seat == seat) -5 else 1 } ?: 0 } * 10 + random.nextInt(10) + if (play.from == Piles.number(robber)) 0 else 5 }
@@ -92,7 +94,7 @@ private fun CatanState.abroad(seat: Seat): List<Corner> {
 private fun CatanState.sights(seat: Seat): Collection<Corner> = when (own) {
     is Tribe -> (own.chits + own.cards.keys).flatMap { it.ends }
     is Cloth -> own.villages.filterValues { it.cloth > 0 }.keys - own.landings(this, seat)
-    Plain -> emptyList()
+    is Wonders, Plain -> emptyList()
 }
 
 /** The ship that ends nearest a corner abroad that [seat] could settle or has something for it, or the road or ship nearest any, or now and then one at random. */
@@ -116,8 +118,9 @@ private fun CatanState.trading(seat: Seat, moves: List<Move>, random: Random): M
         else -> scenario.routes.filter { left(seat, it) > 0 }.randomOrNull(random) ?: Build.ROAD
     }
     val all = hand(seat) + given
-    val missing = target.cost.without(all)
-    val spare = all.without(target.cost)
+    val cost = (own as? Wonders)?.of(seat)?.wonder?.cost ?: target.cost
+    val missing = cost.without(all)
+    val spare = all.without(cost)
     val tradable = Resource.entries.firstOrNull { resource -> spare.count(resource::equals) >= ratio(seat, resource) }
     fun setOut(positions: List<Int>) = moves.filterIsInstance<Move.Play>().first { it.to == Piles.setOut(seat) }.copy(positions = positions)
 

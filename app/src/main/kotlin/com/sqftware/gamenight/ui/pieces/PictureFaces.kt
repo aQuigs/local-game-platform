@@ -56,6 +56,7 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.PARCHEESIPAWNS -> R.drawable.parcheesipawns
         TokenSheet.SEAFARERTILES -> R.drawable.seafarertiles
         TokenSheet.SEAFARERTOKENS -> R.drawable.seafarertokens
+        TokenSheet.WONDERCARDS -> R.drawable.wondercards
     }
 
     PictureSheet(file, sheet.columns, sheet.rows)
@@ -82,6 +83,8 @@ private val sea8 = PictureSheet(R.drawable.sea_8)
 private val sea9 = PictureSheet(R.drawable.sea_9)
 private val sea10 = PictureSheet(R.drawable.sea_10)
 private val sea11 = PictureSheet(R.drawable.sea_11)
+private val sea9Cards = PictureSheet(R.drawable.sea_9_cards)
+private val sea11Cards = PictureSheet(R.drawable.sea_11_cards)
 private val craps = PictureSheet(R.drawable.craps)
 private val roulette = PictureSheet(R.drawable.roulette)
 private val rouletteSingle = PictureSheet(R.drawable.roulette_single)
@@ -242,6 +245,8 @@ private fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
     PrintedBoard.SEA_9 -> pictured(sea9)
     PrintedBoard.SEA_10 -> pictured(sea10)
     PrintedBoard.SEA_11 -> pictured(sea11)
+    PrintedBoard.SEA_9_CARDS -> pictured(sea9Cards)
+    PrintedBoard.SEA_11_CARDS -> pictured(sea11Cards)
     PrintedBoard.CRAPS -> pictured(craps)
     PrintedBoard.ROULETTE -> pictured(roulette)
     PrintedBoard.ROULETTE_SINGLE -> pictured(rouletteSingle)
