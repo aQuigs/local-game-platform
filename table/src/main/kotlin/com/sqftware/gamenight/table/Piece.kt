@@ -514,6 +514,9 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
      * most of them and then the other way round, and a road, a settlement and a city in red, blue, white and orange.
      */
     CATANTOKENS(7, 5),
+
+    /** A round wooden pawn in each color of a [PrintedBoard.PARCHEESI], seen from above, with room around it for its shadow. */
+    PARCHEESIPAWNS(4, breadth = 0.84f),
     ;
 
     /** How many pictures wide so many are, side by side. */

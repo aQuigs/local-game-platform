@@ -421,3 +421,5 @@
 152 Ball spin:list<Int>= turned:list<Int>=
 152 RingMarble spin:list<Int>= turned:list<Int>=
 153 PrintedBoard SHELVES
+156 PrintedBoard PARCHEESI
+156 token.picture 15000 15001 15002 15003
