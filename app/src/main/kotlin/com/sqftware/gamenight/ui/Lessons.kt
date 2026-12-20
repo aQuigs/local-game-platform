@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -137,7 +138,7 @@ private fun Illustrated(shown: Illustration, modifier: Modifier) = BoxWithConstr
         val between = if (shown.inOrder) ArrowWidth else Between
         val word = widestWord(scenes)
         // Less than its share, or the last of them could be rounded off the row
-        val (abreast, width) = (most downTo 1).map { scenes.size.split(scenes.size.split(it)) }.map { it to (maxWidth - between * (it - 1)) / it - 1.dp }.first { (many, wide) -> many == 1 || wide >= word && scenes.each(wide) >= Least }
+        val (abreast, width) = (most downTo 1).map { scenes.size.split(scenes.size.split(it)) }.map { it to (maxWidth - between * (it - 1)) / it - 1.dp }.first { (many, wide) -> many == 1 || wide >= word && scenes.each(wide) * scenes.minOf { it.table.smallest } >= Least }
         val each = scenes.each(width)
 
         FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(between, Alignment.CenterHorizontally), Arrangement.spacedBy(Between), maxItemsInEachRow = abreast) {
@@ -214,6 +215,9 @@ private val TableView.rows: Int get() = board?.rows ?: cells.keys.maxOf { it.row
 
 /** How many pieces wide it is, a square of its board as wide as one. */
 private val TableView.across: Float get() = (if (isWide) WIDE else columns.toFloat()) + loose.map { it.across }.sum()
+
+/** How wide its smallest piece is likewise: more than one only on a board of squares finer than its pieces, as Catan's. */
+private val TableView.smallest: Int get() = if (isWide || loose.isNotEmpty()) 1 else cells.keys.minOfOrNull { it.columns } ?: 1
 
 private val PileView.across: Float get() = 1 + (pieces.size - 1).coerceAtLeast(0) * step
 

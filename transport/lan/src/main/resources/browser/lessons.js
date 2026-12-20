@@ -47,7 +47,8 @@ function illustrated({ scenes, described, inOrder }, players) {
 function abreastOf(scenes, between) {
     const most = scenes.some(({ table }) => isWide(table)) ? MOST_WIDE_ABREAST : scenes.some(({ table }) => table.piles.some(isOnBoard)) ? MOST_BOARDS_ABREAST : MOST_ABREAST;
     const word = LETTER * longestWord(scenes.map(({ caption = '' }) => caption));
-    const isRoomy = (wide) => wide >= word && scenes.map(roomOf).every(({ taken, across }) => (wide - taken) / across >= LEAST);
+    const smallest = Math.min(...scenes.map(({ table }) => smallestOf(table)));
+    const isRoomy = (wide) => wide >= word && scenes.map(roomOf).every(({ taken, across }) => (wide - taken) / across * smallest >= LEAST);
 
     return [4, 3, 2, 1].slice(-most).map((many) => Math.ceil(scenes.length / Math.ceil(scenes.length / many))).find((many) => many === 1 || isRoomy((NARROWEST + between) / many - between));
 }
@@ -85,6 +86,13 @@ function acrossOf(table) {
     return (isWide(table) ? WIDE : columnsOf(table)) + loose.reduce((all, pile) => all + 1 + Math.max(pile.pieces.length - 1, 0) * stepOf(pile), 0);
 }
 
+/** How wide the smallest piece of a table is likewise: more than one only on a board of squares finer than its pieces, as Catan's. */
+function smallestOf(table) {
+    const [cells, , loose] = partsOf(table);
+
+    return isWide(table) || loose.length || !cells.length ? 1 : Math.min(...cells.map(({ place: { columns = 1 } }) => columns));
+}
+
 /** How many pieces wide a scene is, and how much of its width is taken by what is between them. */
 function roomOf({ table, next }) {
     const shown = [table, next].filter(Boolean);
@@ -107,7 +115,7 @@ function laid({ deck = '', ...table }, players, goes = [], takes = []) {
 
     return [
         // A page draws only one toy of a kind, so each has a window to itself
-        ...(toys.length ? [stillToy({ view: { ...table, piles: toys }, players: seated(players) })] : []),
+        ...(toys.length ? [stillToy({ view: { ...table, deck, piles: toys }, players: seated(players) })] : []),
         ...(cells.length ? [unfound(boardOf({ ...table, piles: cells }, players, goes, takes))] : []),
         ...loose.map((pile) => unfound(h('span', { class: 'pieces', style: style({ step: stepOf(pile) }) }, pile.pieces.length ? pile.pieces.map((_, position) => drawPiece(pile, position, pile.glow?.[position]?.toLowerCase())) : h('div', { class: 'card empty' })))),
     ];
