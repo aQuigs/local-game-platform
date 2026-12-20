@@ -19,7 +19,7 @@ const NEAR = .37;
 const moverOf = (cell) => cell.querySelector('.card.picked') ?? cell.querySelector('.card:is(.can, .untold)') ?? cell.querySelector('.slot:last-child > .card');
 
 /** What a click or a drop on is never for a cell beside it, even where they are small, as in the app. */
-const SOLID = '.printed:not(.outlined) .cell:not(.small) .slot:not(:has(.die))';
+const SOLID = '.printed:not(.outlined) .cell:not(.small) .slot:not(:has(.die)), .cell > .space';
 
 function lay(piece, x, y, size = '') {
     if (!piece) return;

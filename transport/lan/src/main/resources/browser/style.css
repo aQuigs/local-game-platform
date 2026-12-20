@@ -671,6 +671,8 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .outlined button.cell .card { pointer-events: auto; }
 .outlined .cell .card.man { --ring: none; }
 .outlined .space { position: absolute; z-index: 3; pointer-events: auto; touch-action: none; }
+/* Where nothing can go, only what stands there is clicked, and never the space beside it */
+.outlined div.cell > .space { z-index: -1; touch-action: auto; }
 @media (hover: hover) { .outlined .goal .space:hover { background: #ffd54a40; } }
 /* What a part of it to look at closely is seen through, which is as large as all of it is */
 .part { --past: 0; position: relative; display: grid; margin-inline: -10px; }
@@ -1301,6 +1303,7 @@ div.cell.fan { pointer-events: none; }
         &:has(.slides) { --rest: 232px; }
         /* With no cards and one line for the other player, all the room there is */
         &:has(.battleship, .ocean_grid) { --rest: 248px; }
+        &:has(.shelves) { --rest: 308px; }
     }
     @media (orientation: landscape) {
         &.table.table { --rest: 58px; }

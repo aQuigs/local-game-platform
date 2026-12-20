@@ -277,6 +277,9 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
 
     /** Likewise around the larger island for 5 and 6 players. */
     CATAN_LARGE(216, 272, isFramed = false, isSteady = true),
+
+    /** Three clear shelves over one another, seen from in front and above, each with nine hollows for marbles. */
+    SHELVES(200, 290, isFramed = false, abreast = 8),
 }
 
 /** Where something lies on a picture of a board, which shows through. */
