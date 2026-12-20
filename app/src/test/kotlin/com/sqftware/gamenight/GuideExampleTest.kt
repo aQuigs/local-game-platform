@@ -21,9 +21,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// Well under the most a guest takes in one message
-private const val LARGEST = 60_000
-
 /** The example of a table that a game's guide opens with. */
 class GuideExampleTest {
     @Test
@@ -40,19 +37,15 @@ class GuideExampleTest {
         }
     }
 
-    /** As it is a recording that would be too large, which comes with the app, it is found here rather than at a table, where a guest would be cut off. */
+    /** One too large comes with the app, so it is found here rather than at a table, where a guest would be cut off. */
     @Test
     fun anExampleFitsInOneMessageEvenToAFriendElsewhere() {
         for (game in Catalog) {
             val example = checkNotNull(game.example(Rules.DEFAULT)) { "${game.name} has none" }
-            val written = Json.encodeToString(Example.serializer(), example)
+            val size = sealed(Json.encodeToString(Example.serializer(), example))
 
-            if (example.steps.isEmpty()) {
-                assertTrue("${game.name}: ${written.length}", written.length <= LARGEST)
-            } else {
-                // With room to spare for the few words around it in the answer
-                assertTrue("${game.name}: ${sealed(written)}", sealed(written) < LARGEST_MESSAGE * 3 / 4)
-            }
+            // With room to spare for the few words around it in the answer
+            assertTrue("${game.name}: $size", size < LARGEST_MESSAGE * 3 / 4)
         }
     }
 

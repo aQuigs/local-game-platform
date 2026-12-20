@@ -5,6 +5,7 @@ import com.sqftware.gamenight.games.catan.Resource.GRAIN
 import com.sqftware.gamenight.games.catan.Resource.LUMBER
 import com.sqftware.gamenight.games.catan.Resource.ORE
 import com.sqftware.gamenight.games.catan.Resource.WOOL
+import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PileId
@@ -19,12 +20,32 @@ import com.sqftware.gamenight.table.wonBy
 
 /** How far a turn has come, or play before the first. */
 sealed interface Phase {
+    /** Those who are to choose or to give something before anything else happens, if not the mover. */
+    val due: Set<Seat> get() = emptySet()
+
     /** The seats of the [round] roll for who starts, those [rolling] yet to: each last rolled its [faces], so many [times], and those tied for the highest roll again. */
     data class Opening(val round: Set<Seat>, val rolling: Set<Seat>, val faces: List<List<Int>>, val times: List<Int>) : Phase
 
     /** In the midst of what [then] goes on, or where that is not said, of play. */
     sealed interface Interim : Phase {
         val then: Phase?
+    }
+
+    /** What only one scenario has the mover, or those it is [due] from, in the midst of, with its own rules for that, by which the state it is given is already [past][CatanState.past] it. */
+    interface Aside : Interim {
+        override val then: Phase? get() = null
+
+        /** Whether anything may go on a hex. */
+        val isOnLand: Boolean get() = false
+
+        /** Where the mover may put a piece. */
+        fun spots(state: CatanState): List<Spot> = emptyList()
+
+        /** What else [seat] may do, which the phase waits on. */
+        fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = emptyList()
+
+        /** And is told. */
+        fun ask(state: CatanState, seat: Seat): String
     }
 
     /** The mover places a settlement and then, by that [settlement], a road or a ship, as those [later] do after it, before the [first] takes the first turn. */
@@ -42,11 +63,15 @@ sealed interface Phase {
     /** The dice roll, and what they bring comes once they lie still. */
     data object Rolled : Unfolding
 
-    /** After a 7, those with more than 7 cards give back half, so many [owed] yet by each. */
-    data class Discarding(val owed: Map<Seat, Int>) : Phase
+    /** Everyone with too many cards gives back half, so many [owed] yet by each, after a 7 [toRob] next, or by a card. */
+    data class Discarding(val owed: Map<Seat, Int>, val toRob: Boolean = true) : Phase {
+        override val due get() = owed.keys
+    }
 
     /** Each seat in turn from the roller takes so many cards [owed] of its choice, and is told [why]: for gold that a roll brought or that the fog had in the midst of something, or whatever else gives any. */
-    data class Mining(val owed: Map<Seat, Int>, override val then: Phase? = null, val why: String = "for your gold") : Interim
+    data class Mining(val owed: Map<Seat, Int>, override val then: Phase? = null, val why: String = "for your gold") : Interim {
+        override val due get() = owed.keys
+    }
 
     data object Robbing : Phase
 
@@ -56,34 +81,51 @@ sealed interface Phase {
     /** The mover takes a card from the [victim] or what else the pirate may, of which they have both. */
     data class Plundering(val victim: Seat) : Phase
 
-    /** A card of progress lies played until all that it gives is taken. */
-    sealed class Progress(val card: Print) : Phase
+    /** A [card] of progress, if it was one that gave this, lies played until all that it gives is taken. */
+    sealed interface Progress : Phase {
+        val card: Print?
+    }
 
     /** So many roads, or ships in place of any. */
-    data class RoadBuilding(val left: Int) : Progress(Print.ROAD_BUILDING)
+    data class RoadBuilding(val left: Int, override val card: Print? = Print.ROAD_BUILDING) : Progress
 
-    data class YearOfPlenty(val left: Int) : Progress(Print.YEAR_OF_PLENTY)
+    /** So many cards of any kind from the bank. */
+    data class YearOfPlenty(val left: Int) : Progress {
+        override val card get() = Print.YEAR_OF_PLENTY
+    }
 
-    data object Monopoly : Progress(Print.MONOPOLY)
+    data object Monopoly : Progress {
+        override val card get() = Print.MONOPOLY
+    }
 }
 
-/** What a seat builds or buys, as the building costs card has it. */
-enum class Build(val title: String, val cost: List<Resource>, val points: String) {
+/** What a seat builds or buys, as the building costs card has it, and how that is [told]. */
+enum class Build(val title: String, val cost: List<Resource>, val points: String, val told: String = "builds a ${title.lowercase()}") {
     ROAD("Road", listOf(BRICK, LUMBER), "0 points"),
     SETTLEMENT("Settlement", listOf(BRICK, LUMBER, WOOL, GRAIN), "1 point"),
     CITY("City", listOf(GRAIN, GRAIN, ORE, ORE, ORE), "2 points"),
     SHIP("Ship", listOf(LUMBER, WOOL), "0 points"),
     DEVELOPMENT("Development card", listOf(WOOL, GRAIN, ORE), "? points"),
 
+    WALL("City wall", listOf(BRICK, BRICK), "0 points"),
+    KNIGHT("Knight", listOf(WOOL, ORE), "0 points", told = "recruits a knight"),
+    STRONG_KNIGHT("Strong knight", listOf(WOOL, ORE), "0 points", told = "makes a knight strong"),
+    MIGHTY_KNIGHT("Mighty knight", listOf(WOOL, ORE), "0 points", told = "makes a knight mighty"),
+
     /** Never bought, but placed on a map that has none yet, or as a gift. */
     HARBOR("Harbor", emptyList(), "0 points"),
+    MERCHANT("Merchant", emptyList(), "1 point"),
+    METROPOLIS("Metropolis", emptyList(), "2 points"),
 }
 
 /** A road or a ship, whichever its [build] is, of a [seat]. */
 data class Laid(val seat: Seat, val build: Build)
 
-/** Of a [seat], or of the color that sits out a first game for 5 players, with so many [chits] under it, each worth a point. */
-data class Building(val seat: Seat?, val isCity: Boolean = false, val chits: Int = 0) {
+/**
+ * Of a [seat], or of the color that sits out a first game for 5 players, with so many [chits] under it, each worth a point. A city that has fallen is a
+ * settlement, and where its seat has no more of those to put there, it [isToppled]: the city on its side, which is the next to be a city again.
+ */
+data class Building(val seat: Seat?, val isCity: Boolean = false, val chits: Int = 0, val isToppled: Boolean = false) {
     val points get() = chits + if (isCity) 2 else 1
 }
 
@@ -109,7 +151,7 @@ data class CatanState(
     val phase: Phase,
     /** Where a first tap has aimed, at a place among so many that a piece goes there only by a second. */
     val aimed: PileId? = null,
-    /** Where the robber is, if there is one. */
+    /** Where the robber is, if it is not beside the board and there is one. */
     val robber: Hex?,
     /** Where the pirate is, if there is one: no ship is put beside it or moved from there. */
     val pirate: Hex? = null,
@@ -141,10 +183,16 @@ data class CatanState(
     internal val spots: List<Spot> by lazy { openSpots() }
     internal val sailings: Map<Side, List<Side>> by lazy { openSailings() }
 
+    /** Everywhere that the mover may put or move something. */
+    internal val reach: Set<PileId> by lazy { spots.mapTo(mutableSetOf()) { it.to } + sailings.values.flatten().map(Piles::ship) + own.reach(this) }
+
     /** How the game has ended, once it has. */
     val ending: Ending? by lazy { winner?.let { Ending(wonBy(setOf(it), seats.size)!!, Notice(own.won(this, it)!!, it)) } ?: own.ended(this) }
 
     val seats get() = seats(hands.size)
+
+    /** The seats but the mover's. */
+    val others get() = seats - turn
 
     val box get() = Box.of(hands.size)
 
@@ -154,17 +202,19 @@ data class CatanState(
     val roller get() = partIn ?: turn
 
     /** What goes on, or was going on before what is to be seen to first. */
-    val underWay get() = (phase as? Phase.Interim)?.then ?: phase
+    val underWay get() = generateSequence(phase) { (it as? Phase.Interim)?.then }.last()
+
+    /** What the lands go by. */
+    val roll get() = dice.take(2).sum()
 
     /** Whether everyone's first settlements are there, and turns have begun. */
     val isSetUp get() = underWay.let { it !is Phase.Opening && it !is Phase.Placing }
 
-    /** Those with cards to give back or to choose before anything else happens. */
-    val owing: Set<Seat> get() = when (phase) {
-        is Phase.Discarding -> phase.owed.keys
-        is Phase.Mining -> phase.owed.keys
-        else -> emptySet()
-    }
+    /** Once the phase is over, so that what it came in the midst of goes on, or else play. */
+    val past get() = copy(phase = (phase as? Phase.Interim)?.then ?: Phase.Playing)
+
+    /** Whether the phase waits on [seat]. */
+    fun isUpTo(seat: Seat) = seat in phase.due.ifEmpty { setOf(turn) }
 
     /** Whether the mover may do no more than build, and cannot win, as it is not its turn. */
     val onlyBuilds get() = partIn != null && allBuild
@@ -176,9 +226,9 @@ data class CatanState(
     fun heldBy(seat: Seat) = held[seat.index]
 
     /** What the bank has left of [resource]: all that no seat holds or has set out. */
-    fun bank(resource: Resource) = box.cards - hands.sumOf { it.count(resource::equals) } - setOut.sumOf { it.count(resource::equals) }
+    fun bank(resource: Resource) = box.cards(resource) - hands.sumOf { it.count(resource::equals) } - setOut.sumOf { it.count(resource::equals) }
 
-    fun publicPoints(seat: Seat) = buildings.values.filter { it.seat == seat }.sumOf { it.points } + 2 * listOf(longest, largest).count { it == seat } + own.points(seat)
+    fun publicPoints(seat: Seat) = buildings.values.filter { it.seat == seat }.sumOf { it.points } + 2 * listOf(longest, largest).count { it == seat } + own.points(this, seat)
 
     fun points(seat: Seat) = publicPoints(seat) + heldBy(seat).count { it in POINT_CARDS }
 
@@ -193,13 +243,15 @@ data class CatanState(
     /** Its settlements, or its cities, by where they stand. */
     fun built(seat: Seat, isCity: Boolean) = buildings.filterValues { it.seat == seat && it.isCity == isCity }
 
-    /** How many of [build] [seat] has yet to put on the board, of 15 roads, 15 ships, 5 settlements and 4 cities, or can still buy. */
+    /** How many of [build] [seat] has yet to put on the board, of 15 roads, 15 ships, 5 settlements, 4 cities, 3 walls and 2 knights of each strength, or can still buy. */
     fun left(seat: Seat, build: Build) = when (build) {
-        Build.ROAD, Build.SHIP -> 15 - routes.values.count(Laid(seat, build)::equals) - own.used(seat, build)
-        Build.SETTLEMENT -> 5 - built(seat, isCity = false).size - own.used(seat, build)
+        Build.ROAD, Build.SHIP -> 15 - routes.values.count(Laid(seat, build)::equals) - own.used(this, seat, build)
+        Build.SETTLEMENT -> 5 - built(seat, isCity = false).count { !it.value.isToppled } - own.used(this, seat, build)
         Build.CITY -> 4 - built(seat, isCity = true).size
         Build.DEVELOPMENT -> deck.size
-        Build.HARBOR -> 1
+        Build.WALL -> 3 - own.used(this, seat, build)
+        Build.KNIGHT, Build.STRONG_KNIGHT, Build.MIGHTY_KNIGHT -> 2 - own.used(this, seat, build)
+        Build.HARBOR, Build.MERCHANT, Build.METROPOLIS -> 1
     }
 
     /** With [seat]'s [cards] in place of what it had, in order. */
@@ -208,6 +260,9 @@ data class CatanState(
     /** With [cards] more in [seat]'s. */
     fun gaining(seat: Seat, cards: List<Resource>) = holding(seat, hand(seat) + cards)
 
+    /** With [cards] of [seat]'s in the hand of the mover, or of whoever else they go [to]. */
+    fun giving(seat: Seat, cards: List<Resource>, to: Seat = turn) = holding(seat, hand(seat).without(cards)).gaining(to, cards)
+
     /** With [more] said of the last move. */
     fun telling(more: String) = copy(notice = notice?.run { copy(text = "$text and $more") })
 
@@ -215,6 +270,12 @@ data class CatanState(
 
     /** With a development [card] more for the mover, as one it has just bought. */
     fun drawing(card: Print) = copy(held = held.with(turn, heldBy(turn) + card), bought = bought + 1)
+
+    /** The next of those yet to be bought. */
+    fun drawing() = drawing(deck.first()).copy(deck = deck.drop(1))
+
+    /** Without the card at [at] of those that [seat] holds. */
+    fun parting(seat: Seat, at: Int) = copy(held = held.with(seat, heldBy(seat).filterIndexed { index, _ -> index != at }))
 
     /** The seat whose turn is next, which wins at once if it has the points, or before that any that has a part in this one. */
     fun turnOver(): CatanState {
@@ -226,8 +287,8 @@ data class CatanState(
     /** Who plays after the roller in its turn, the third to its left, where 5 or 6 players are paired. */
     val paired: Seat? get() = roller.after(hands.size, steps = 3).takeIf { box == Box.EXTENDED && !allBuild }
 
-    /** Who plays after the mover in the same turn: whoever the roller is paired with, or the next with the 2 cards that the least there is to build takes. */
-    private val follower: Seat? get() = if (allBuild) seats.inTurnAfter(turn).takeWhile { it != roller }.firstOrNull { hand(it).size >= 2 } else paired.takeIf { partIn == null }
+    /** Who plays after the mover in the same turn: whoever the roller is paired with, or the next with as many cards as the least there is to build takes. */
+    private val follower: Seat? get() = if (allBuild) seats.inTurnAfter(turn).takeWhile { it != roller }.firstOrNull { hand(it).size >= own.leastCost } else paired.takeIf { partIn == null }
 
     /** Whether [seat], which is not to move now, next does in a turn of its own, which starts with a roll, rather than in another's. */
     fun rollsNext(seat: Seat) = when {
@@ -237,7 +298,12 @@ data class CatanState(
     }
 
     /** The empty corners with nothing built beside them. */
-    val freeCorners: List<Corner> get() = island.corners.filter { corner -> corner !in buildings && corner.beside.none { it in buildings } }
+    val freeCorners: List<Corner> get() = island.corners.filter { corner -> isEmpty(corner) && corner.beside.none { it in buildings } }
+
+    fun isEmpty(corner: Corner) = corner !in buildings && own.holder(corner) == null
+
+    /** Where the mover may build a city, a toppled one first. */
+    val cityCorners: Set<Corner> get() = built(turn, isCity = false).let { all -> all.filterValues { it.isToppled }.ifEmpty { all } }.keys
 
     /** Any of them will do for a settlement while everyone sets up, at home. */
     val startCorners: List<Corner> get() = freeCorners.filter { corner -> corner !in own.closed && corner.hexes.any { it in island.start } }

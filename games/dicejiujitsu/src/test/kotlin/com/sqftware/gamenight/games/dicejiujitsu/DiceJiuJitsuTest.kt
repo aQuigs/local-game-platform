@@ -332,6 +332,9 @@ class DiceJiuJitsuTest {
         assertTrue(lone.squareOff == null)
 
         assertEquals(listOf(1, 1), listOf(a, b).map { picked(FOUR, FOUR).side(it).thrown.size })
+
+        val last = won("Q", theirs = side(hat = listOf(FOUR))).picks(a, FOUR).run { plays(b, pick(b, FOUR)) }
+        assertEquals("and the hat it was the last of looks empty until then", Step.Picked to 0, last.step to last.seen(hand(b), by = a).size)
     }
 
     @Test

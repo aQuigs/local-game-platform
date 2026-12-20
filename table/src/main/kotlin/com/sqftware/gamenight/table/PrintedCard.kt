@@ -7,11 +7,13 @@ import kotlinx.serialization.Serializable
 @Serializable
 @SerialName("print")
 data class PrintedCard(val print: Print) : Piece {
+    override fun seenAlsoAs(other: Piece?): Piece? = if (other == this) this else print.back?.let(::PrintedCard) ?: super.seenAlsoAs(other)
+
     override fun toString() = print.word
 }
 
-/** Every picture on a card, in the order that those of a [deck] are on its sheet, which ends with its back. */
-enum class Print(val deck: Deck, word: String? = null) {
+/** Every picture on a card, in the order that those of a [deck] are on its sheet, which ends with its back. One of several kinds in a deck has a [back] of its own, which tells anyone which it is. */
+enum class Print(val deck: Deck, word: String? = null, val back: Print? = null) {
     DUKE(Deck.COURT),
     ASSASSIN(Deck.COURT),
     CAPTAIN(Deck.COURT),
@@ -149,6 +151,9 @@ enum class Print(val deck: Deck, word: String? = null) {
     WOOL(Deck.RESOURCE),
     GRAIN(Deck.RESOURCE),
     ORE(Deck.RESOURCE),
+    PAPER(Deck.RESOURCE),
+    CLOTH(Deck.RESOURCE),
+    COIN(Deck.RESOURCE),
 
     KNIGHT(Deck.DEVELOPMENT),
     LIBRARY(Deck.DEVELOPMENT),
@@ -161,6 +166,36 @@ enum class Print(val deck: Deck, word: String? = null) {
     MONOPOLY(Deck.DEVELOPMENT),
     LONGEST_ROAD(Deck.DEVELOPMENT, "Longest Road"),
     LARGEST_ARMY(Deck.DEVELOPMENT, "Largest Army"),
+
+    SCIENCE_CARD(Deck.PROGRESS, "Science card"),
+    POLITICS_CARD(Deck.PROGRESS, "Politics card"),
+    TRADE_CARD(Deck.PROGRESS, "Trade card"),
+    ALCHEMIST(Deck.PROGRESS, back = SCIENCE_CARD),
+    CRANE(Deck.PROGRESS, back = SCIENCE_CARD),
+    ENGINEER(Deck.PROGRESS, back = SCIENCE_CARD),
+    INVENTOR(Deck.PROGRESS, back = SCIENCE_CARD),
+    IRRIGATION(Deck.PROGRESS, back = SCIENCE_CARD),
+    MEDICINE(Deck.PROGRESS, back = SCIENCE_CARD),
+    MINING(Deck.PROGRESS, back = SCIENCE_CARD),
+    PRINTER(Deck.PROGRESS, back = SCIENCE_CARD),
+    ROADS(Deck.PROGRESS, "Road Building", back = SCIENCE_CARD),
+    SMITH(Deck.PROGRESS, back = SCIENCE_CARD),
+    BISHOP(Deck.PROGRESS, back = POLITICS_CARD),
+    CONSTITUTION(Deck.PROGRESS, back = POLITICS_CARD),
+    DESERTER(Deck.PROGRESS, back = POLITICS_CARD),
+    DIPLOMAT(Deck.PROGRESS, back = POLITICS_CARD),
+    INTRIGUE(Deck.PROGRESS, back = POLITICS_CARD),
+    SABOTEUR(Deck.PROGRESS, back = POLITICS_CARD),
+    SPY(Deck.PROGRESS, back = POLITICS_CARD),
+    WARLORD(Deck.PROGRESS, back = POLITICS_CARD),
+    WEDDING(Deck.PROGRESS, back = POLITICS_CARD),
+    COMMERCIAL_HARBOR(Deck.PROGRESS, "Commercial Harbor", back = TRADE_CARD),
+    MASTER_MERCHANT(Deck.PROGRESS, "Master Merchant", back = TRADE_CARD),
+    MERCHANT(Deck.PROGRESS, back = TRADE_CARD),
+    MERCHANT_FLEET(Deck.PROGRESS, "Merchant Fleet", back = TRADE_CARD),
+    RESOURCE_MONOPOLY(Deck.PROGRESS, "Resource Monopoly", back = TRADE_CARD),
+    TRADE_MONOPOLY(Deck.PROGRESS, "Trade Monopoly", back = TRADE_CARD),
+    DEFENDER(Deck.PROGRESS, "Defender of Catan"),
     ;
 
     /** As a player says it. */
@@ -169,5 +204,15 @@ enum class Print(val deck: Deck, word: String? = null) {
     companion object {
         /** Those of each deck that has any. */
         val sheets: Map<Deck, List<Print>> = entries.groupBy { it.deck }
+
+        private const val MOST_ACROSS = 20
+
+        /** How many pictures the sheet of [deck] has across and down, its back the last of them: rows as even as they go, none too long for an image to be read. */
+        fun sheet(deck: Deck): Pair<Int, Int> {
+            val pictures = sheets.getValue(deck).size + 1
+            val rows = (pictures + MOST_ACROSS - 1) / MOST_ACROSS
+
+            return (pictures + rows - 1) / rows to rows
+        }
     }
 }

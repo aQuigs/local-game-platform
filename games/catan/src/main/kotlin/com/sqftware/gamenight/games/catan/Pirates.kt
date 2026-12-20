@@ -26,13 +26,20 @@ data class Quest(val port: Corner, val landing: Corner, val fortress: Corner, va
  * every roll, and raids whoever has built where it stops, but not in the [calm].
  */
 data class Pirates(val quests: List<Quest>, val round: List<Hex>, val calm: Hex?, val warships: Set<Side> = emptySet()) : Own {
+    override val hasRobber get() = false
+
     fun strength(state: CatanState, seat: Seat) = warships.count { state.routes[it]?.seat == seat }
+
+    override fun told(state: CatanState, seat: Seat) = "Warships" to strength(state, seat)
+
+    /** Anyone may be robbed, wherever they have built. */
+    override fun robbing(state: CatanState) = state.stealing(state.seats)
 
     /** The ships of [seat], in order from its port. */
     fun line(state: CatanState, seat: Seat): List<Side> = state.shipsFrom(quests[seat.index].port, seat).map { it.first }
 
     /** The settlement that a fortress will be is one of its seat's. */
-    override fun used(seat: Seat, build: Build) = if (build == Build.SETTLEMENT && quests[seat.index].lairs > 0) 1 else 0
+    override fun used(state: CatanState, seat: Seat, build: Build) = if (build == Build.SETTLEMENT && quests[seat.index].lairs > 0) 1 else 0
 
     override fun course(state: CatanState, seat: Seat): List<Side> = quests[seat.index].run {
         val at = state.shipsFrom(port, seat).map { it.second }
@@ -90,8 +97,8 @@ data class Pirates(val quests: List<Quest>, val round: List<Hex>, val calm: Hex?
     override fun choices(state: CatanState): List<Choice<CatanState>> = with(state) {
         val fortress = quests[turn.index].fortress
 
-        if (onlyBuilds || quests[turn.index].lairs == 0 || fortress !in landings(this, turn)) emptyList()
-        else listOf(Piles.corner(fortress).let { Move.Flip(it, it) }.then { withdrawn().thrown(1).copy(phase = Storming, notice = Notice("attacks the pirates", turn)) })
+        if (!hasRolled || onlyBuilds || quests[turn.index].lairs == 0 || fortress !in landings(this, turn)) emptyList()
+        else listOf(fortress.touched.then { withdrawn().thrown(1).copy(phase = Storming, notice = Notice("attacks the pirates", turn)) })
     }
 
     override fun ask(state: CatanState) = if (choices(state).isEmpty()) "" else "Attack last"

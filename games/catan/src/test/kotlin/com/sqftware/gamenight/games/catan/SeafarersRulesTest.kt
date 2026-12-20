@@ -60,7 +60,7 @@ class SeafarersRulesTest {
                 // The book leaves a few of the pirates' lands without one
                 assertTrue(told, voyage == Scenario.PIRATES || island.open.filterTo(mutableSetOf()) { island.terrain[it] != Terrain.DESERT } == island.numbers.keys)
                 assertTrue(told, island.harbors.keys.all { side -> side in island.sides && side in island.seaways })
-                assertTrue(told, Resource.entries.all { it in island.harbors.values })
+                assertTrue(told, Resource.RAW.all { it in island.harbors.values })
                 assertEquals(told, if (voyage == Scenario.WONDERS) null else Terrain.SEA, island.pirate?.let(island.terrain::get))
                 assertTrue(told, island.robber in island.land)
             }

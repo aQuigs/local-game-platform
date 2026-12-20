@@ -28,7 +28,7 @@ object FourSouls : Game<Table> {
     override val name = "Four Souls"
     override val players = 2..6
     override val category = GameCategory.CARDS
-    override val wire = 168
+    override val wire = 181
     override val hasHands = true
     override val deals = true
     override val takesTurns = false

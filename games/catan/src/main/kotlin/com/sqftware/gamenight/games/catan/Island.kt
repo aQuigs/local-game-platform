@@ -1,9 +1,12 @@
 package com.sqftware.gamenight.games.catan
 
 import com.sqftware.gamenight.games.catan.Resource.BRICK
+import com.sqftware.gamenight.games.catan.Resource.CLOTH
+import com.sqftware.gamenight.games.catan.Resource.COIN
 import com.sqftware.gamenight.games.catan.Resource.GRAIN
 import com.sqftware.gamenight.games.catan.Resource.LUMBER
 import com.sqftware.gamenight.games.catan.Resource.ORE
+import com.sqftware.gamenight.games.catan.Resource.PAPER
 import com.sqftware.gamenight.games.catan.Resource.WOOL
 import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Print
@@ -11,26 +14,40 @@ import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.capitalized
 import kotlin.random.Random
 
+/** What there is a card of: what the lands yield, and then the commodities that the cities of Cities & Knights make of some of it. */
 enum class Resource {
-    BRICK, LUMBER, WOOL, GRAIN, ORE;
+    BRICK, LUMBER, WOOL, GRAIN, ORE, PAPER, CLOTH, COIN;
 
     val card = PrintedCard(Print.valueOf(name))
     val word get() = card.print.word
+    val isCommodity get() = this >= PAPER
+
+    companion object {
+        /** All but the commodities. */
+        val RAW = entries.filterNot { it.isCommodity }
+        val COMMODITIES = entries - RAW.toSet()
+    }
 }
 
-/** What a hex is, in the order of its pictures, with the letter it is written by and what it yields, which for gold is whatever its player likes. */
-enum class Terrain(val letter: Char, val resource: Resource?) {
-    FOREST('f', LUMBER),
-    PASTURE('p', WOOL),
+/**
+ * What a hex is, in the order of its pictures, with the letter it is written by and what it yields, which for gold is whatever its player likes, and the
+ * commodity that a city there makes, if it makes any.
+ */
+enum class Terrain(val letter: Char, val resource: Resource?, val commodity: Resource? = null) {
+    FOREST('f', LUMBER, PAPER),
+    PASTURE('p', WOOL, CLOTH),
     FIELDS('g', GRAIN),
     HILLS('h', BRICK),
-    MOUNTAINS('m', ORE),
+    MOUNTAINS('m', ORE, COIN),
     DESERT('d', null),
     GOLD('a', null),
     SEA('s', null),
 
     /** Whatever lies there is yet to be found. */
     FOG('?', null),
+
+    /** With fish in it, but nothing that there is a card of. */
+    LAKE('l', null),
     ;
 
     val title = capitalized(name)
@@ -38,7 +55,7 @@ enum class Terrain(val letter: Char, val resource: Resource?) {
     val isLand get() = this != SEA && this != FOG
 
     /** Whether it takes a number. */
-    val isNumbered get() = isLand && this != DESERT
+    val isNumbered get() = resource != null || this == GOLD
 
     companion object {
         fun of(letter: Char) = entries.first { it.letter == letter }
@@ -91,9 +108,9 @@ val Hex.sides: List<Side> get() = (corners + corners.first()).zipWithNext { one,
 
 /**
  * What each hex is, in rows from the top left, the number on each that yields anything, and what each harbor trades: a resource 2:1, or with none any 3:1.
- * Settlements [start] beside some of the land, and a seat's first in any of the [areas] is worth more. The [robber] starts on one hex, as does the
- * [pirate], if there is one. Under the fog is whatever is next of what is [hidden], each land with its number, and the harbors still [unplaced] are for the
- * players to. Nobody settles on [barren] land or builds a road there, and the robber never goes there either.
+ * Settlements [start] beside some of the land, and a seat's first in any of the [areas] is worth more. The [robber] starts on one hex, or beside the board
+ * where there is none, and the [pirate], if there is one, at sea. Under the fog is whatever is next of what is [hidden], each land with its number, and the
+ * harbors still [unplaced] are for the players to. Nobody settles on [barren] land or builds a road there, and the robber never goes there either.
  */
 data class Island(
     val terrain: Map<Hex, Terrain>,
@@ -101,7 +118,7 @@ data class Island(
     val harbors: Map<Side, Resource?>,
     val start: Set<Hex> = terrain.keys,
     val areas: List<Set<Hex>> = emptyList(),
-    val robber: Hex = terrain.keys.first { terrain[it] == Terrain.DESERT },
+    val robber: Hex? = terrain.keys.firstOrNull { terrain[it] == Terrain.DESERT },
     val pirate: Hex? = null,
     val hidden: List<Pair<Terrain, Int?>> = emptyList(),
     val unplaced: List<Resource?> = emptyList(),
@@ -128,6 +145,9 @@ data class Island(
     val openCoast: List<Side> get() = harbors.keys.flatMap { it.ends }.toSet().let { taken -> sides.filter { side -> side in seaways && side.ends.none(taken::contains) } }
 
     val deserts: List<Hex> = land.filter { terrain[it] == Terrain.DESERT }
+
+    /** The sides of the coast that meet at [corner]. */
+    fun shore(corner: Corner): List<Side> = sidesAt(corner).filter { side -> side.hexes.count(land::contains) == 1 }
 
     // Kept, since every road is looked for by them
     private val sidesAt = (sides + seaways).flatMap { side -> side.ends.map { it to side } }.groupBy({ it.first }, { it.second })
@@ -177,15 +197,18 @@ internal fun Random.laid(terrain: Map<Hex, Terrain>, numbers: List<Int>, takes: 
  * the frame clockwise from the top left, each by a hex, which of its sides it is on and what it trades there, and each color's two settlements, each by
  * the hexes around it, of which its road lies between the first two.
  */
-class Layout(rows: List<Int>, private val letters: List<Int>, hexes: String, harbors: List<Triple<Int, Int, Resource?>>, starts: Map<Color, List<List<Int>>>) {
+class Layout(rows: List<Int>, private val letters: List<Int>, hexes: String, private val harbors: List<Triple<Int, Int, Resource?>>, starts: Map<Color, List<List<Int>>>) {
     private val land = rows(rows)
 
     /** The island of a first game. */
-    val first: Island = hexes.split(' ').let { each ->
+    val first: Island = printed(hexes, harbors.map { it.third })
+
+    /** One of these [hexes], each as those of the first are said, whose harbors trade [these] in the order they are printed. */
+    fun printed(hexes: String, these: List<Resource?>): Island = hexes.split(' ').let { each ->
         Island(
             land.zip(each) { hex, it -> hex to Terrain.of(it[0]) }.toMap(),
             land.zip(each).mapNotNull { (hex, it) -> it.drop(1).toIntOrNull()?.let { number -> hex to number } }.toMap(),
-            harbors.associate { (hex, side, resource) -> land[hex].sides[side] to resource },
+            harbors.zip(these).associate { (at, resource) -> land[at.first].sides[at.second] to resource },
         )
     }
 
@@ -229,8 +252,8 @@ class Layout(rows: List<Int>, private val letters: List<Int>, hexes: String, har
     }
 }
 
-/** What there is to play with, in the base game's box or with the extension's for 5 and 6 players: the island, so many [cards] of each resource, and the development cards. */
-enum class Box(val layout: Layout, val cards: Int, knights: Int, progress: Int) {
+/** What there is to play with, in the base game's box or with the extension's for 5 and 6 players: the island, so many [cards] of each resource and [commodities] of each of those, and the development cards. */
+enum class Box(val layout: Layout, private val cards: Int, private val commodities: Int, knights: Int, progress: Int) {
     BASE(
         Layout(
             rows = listOf(3, 4, 5, 4, 3),
@@ -247,7 +270,7 @@ enum class Box(val layout: Layout, val cards: Int, knights: Int, progress: Int) 
                 Color.ORANGE to listOf(listOf(2, 5, 6), listOf(14, 17, 13)),
             ),
         ),
-        cards = 19, knights = 14, progress = 2,
+        cards = 19, commodities = 12, knights = 14, progress = 2,
     ),
     EXTENDED(
         Layout(
@@ -267,11 +290,13 @@ enum class Box(val layout: Layout, val cards: Int, knights: Int, progress: Int) 
                 Color.BROWN to listOf(listOf(26, 29), listOf(21, 25, 20)),
             ),
         ),
-        cards = 24, knights = 20, progress = 3,
+        cards = 24, commodities = 18, knights = 20, progress = 3,
     ),
     ;
 
     val developments = List(knights) { Print.KNIGHT } + listOf(Print.ROAD_BUILDING, Print.YEAR_OF_PLENTY, Print.MONOPOLY).flatMap { card -> List(progress) { card } } + POINT_CARDS
+
+    fun cards(resource: Resource) = if (resource.isCommodity) commodities else cards
 
     companion object {
         fun of(players: Int) = if (players > 4) EXTENDED else BASE

@@ -13,15 +13,11 @@ data class Trade(val asked: List<Resource> = emptyList(), val accepted: Set<Seat
 /** What the mover gives: the cards it has set out. */
 val CatanState.given: List<Resource> get() = setOutBy(turn)
 
-/** How many of [resource] [seat] gives the bank for one: 2 at a harbor of its own for it, 3 at any other harbor of its own, and otherwise 4. */
+/** How many of [resource] [seat] gives the bank for one: 2 at a harbor of its own for it, 3 at any other harbor of its own, and otherwise 4, unless the scenario has better. */
 fun CatanState.ratio(seat: Seat, resource: Resource): Int {
-    val own = island.harbors.filterKeys { side -> side.ends.any { buildings[it]?.seat == seat } }.values
+    val harbors = island.harbors.filterKeys { side -> side.ends.any { buildings[it]?.seat == seat } }.values
 
-    return when {
-        resource in own -> 2
-        null in own -> 3
-        else -> 4
-    }
+    return minOf(if (resource in harbors) 2 else if (null in harbors) 3 else 4, own.ratio(this, seat, resource))
 }
 
 /** Whether it is something for something else, none of it on both sides. */

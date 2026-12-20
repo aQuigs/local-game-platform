@@ -191,13 +191,13 @@ data class Die(val face: Int) : Piece {
 /**
  * A die of any make, as those of board games are, which is blank until it is rolled. A cube with spots has as many as its [face] says. Any other
  * has its face written on it, unless that is the word for a [Dye], which shows as a spot of it, or [COLORS], or it has an [ink]: then its face
- * is a [Rank] by its symbol, shown as on a poker die.
+ * is a [Rank] by its symbol, shown as on a poker die. One of any shape may have a picture on it, in its ink.
  */
 @Serializable
 @SerialName("oddDie")
 data class OddDie(val shape: DieShape, val color: Dye, val face: String = "", val ink: Dye? = null) : Piece {
     init {
-        require(face.isEmpty() || if (shape.isSpotted) face.toIntOrNull() in Die.faces else face.length <= COLORS.length) { "A die cannot show $face" }
+        require(face.isEmpty() || isPictured || if (shape.isSpotted) face.toIntOrNull() in Die.faces else face.length <= COLORS.length) { "A die cannot show $face" }
     }
 
     companion object {
@@ -206,7 +206,13 @@ data class OddDie(val shape: DieShape, val color: Dye, val face: String = "", va
 
         /** The face of one that shows all of its [colors], as it does where it lies to be picked. */
         const val COLORS = "colors"
+
+        /** Those of one with pictures on it: the longship of raiders, and the gate of a city in its ink. */
+        const val SHIP = "ship"
+        const val GATE = "gate"
     }
+
+    val isPictured get() = face == SHIP || face == GATE
 }
 
 /** What a die looks like from above. The first three are cubes with spots. */
@@ -536,6 +542,27 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
 
     /** The name of the show as it is lit up in the middle of its board. */
     PRESSYOURLUCK(1),
+
+    /**
+     * The pieces of Catan's Cities & Knights: in red, blue, white, orange, green and brown, a basic, a strong and a mighty knight, each inactive and then
+     * active, and a city wall, and then the metropolis, the merchant and the barbarians' ship.
+     */
+    KNIGHTTOKENS(9, 5),
+
+    /** What each of the five levels costs of trade, of politics and of science there. */
+    IMPROVEMENTS(5, 3),
+
+    /** The hexes that only Catan's Traders & Barbarians has: the lake, and the one that comes with 5 and 6 players. */
+    TRADERTILES(2),
+
+    /**
+     * Its pieces: a fishing ground, as it lies above its corner, the numbers of those, 4, 5, 6, 8, 9 and 10, the tokens of 1, 2 and 3 fish and what those look
+     * like from behind, and the old boot.
+     */
+    TRADERTOKENS(9, 2),
+
+    /** What 2, 3, 4, 5 and 7 fish are good for there. */
+    FISHCARDS(5),
     ;
 
     /** How many pictures wide so many are, side by side. */

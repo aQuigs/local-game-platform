@@ -2,12 +2,14 @@ package com.sqftware.gamenight.games.catan
 
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.with
 
-// What the tests of Seafarers' scenarios set up alike
+// What the tests of Seafarers' scenarios and of Cities & Knights set up alike
 
 internal val me = Seat(0)
 internal val other = Seat(1)
@@ -30,3 +32,9 @@ internal fun CatanState.with(vararg buildings: Pair<Corner, Seat>) = copy(buildi
 internal fun CatanState.laying(build: Build, sides: List<Side>, seat: Seat = me) = copy(routes = routes + sides.associateWith { Laid(seat, build) })
 
 internal fun CatanState.sailing(sides: List<Side>, seat: Seat = me) = laying(Build.SHIP, sides, seat)
+
+/** Holding only this card. */
+internal fun CatanState.with(card: Print) = copy(held = held.with(turn, listOf(card)))
+
+/** Each way things lie as they happen by themselves after these [dice]. */
+internal fun CatanState.rolls(vararg dice: Int) = generateSequence(copy(dice = dice.toList(), phase = Phase.Rolled)) { Seafarers.onward(it) }.toList()

@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -59,6 +60,11 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.WONDERCARDS -> R.drawable.wondercards
         TokenSheet.SHOWSLIDES -> R.drawable.showslides
         TokenSheet.PRESSYOURLUCK -> R.drawable.pressyourluck
+        TokenSheet.KNIGHTTOKENS -> R.drawable.knighttokens
+        TokenSheet.IMPROVEMENTS -> R.drawable.improvements
+        TokenSheet.TRADERTILES -> R.drawable.tradertiles
+        TokenSheet.TRADERTOKENS -> R.drawable.tradertokens
+        TokenSheet.FISHCARDS -> R.drawable.fishcards
     }
 
     PictureSheet(file, sheet.columns, sheet.rows)
@@ -80,6 +86,10 @@ private val candyland = PictureSheet(R.drawable.candyland)
 private val balderdash = PictureSheet(R.drawable.balderdash)
 private val catan = PictureSheet(R.drawable.catan)
 private val catanLarge = PictureSheet(R.drawable.catan_large)
+private val knights = PictureSheet(R.drawable.knights)
+private val knightsLarge = PictureSheet(R.drawable.knights_large)
+private val catanTall = PictureSheet(R.drawable.catan_tall)
+private val catanLargeTall = PictureSheet(R.drawable.catan_large_tall)
 private val sea7 = PictureSheet(R.drawable.sea_7)
 private val sea8 = PictureSheet(R.drawable.sea_8)
 private val sea9 = PictureSheet(R.drawable.sea_9)
@@ -119,7 +129,7 @@ internal object TokenLook : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.piec
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
         val token = piece as? Token ?: return
 
-        TokenFace(token, modifier.size(width), speaks)
+        TokenFace(token, modifier.size(width).alpha(if (dimmed) 0.7f else 1f), speaks)
     }
 }
 
@@ -242,6 +252,10 @@ private fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
     PrintedBoard.BALDERDASH -> pictured(balderdash)
     PrintedBoard.CATAN -> pictured(catan)
     PrintedBoard.CATAN_LARGE -> pictured(catanLarge)
+    PrintedBoard.KNIGHTS -> pictured(knights)
+    PrintedBoard.KNIGHTS_LARGE -> pictured(knightsLarge)
+    PrintedBoard.CATAN_TALL -> pictured(catanTall)
+    PrintedBoard.CATAN_LARGE_TALL -> pictured(catanLargeTall)
     PrintedBoard.SEA_7 -> pictured(sea7)
     PrintedBoard.SEA_8 -> pictured(sea8)
     PrintedBoard.SEA_9 -> pictured(sea9)
