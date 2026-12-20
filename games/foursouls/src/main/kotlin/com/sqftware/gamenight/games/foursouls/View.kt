@@ -106,7 +106,8 @@ internal fun Table.seen(by: Seat): TableView = TableView(
 private fun Table.asking(by: Seat): String = when {
     opening != null -> if (opening.picked[by.index] == null) "Who will you be?" else "Roll to go first"
     asked != null -> asked.question.says
-    window == null -> if (turn.fight != null) "Roll to attack" else if (owesAttack) "You must attack" else "Attack, buy or play a card"
+    window == null && turn.fight != null -> "Roll to attack"
+    window == null -> if (owesAttack) "You must attack${attackable().singleOrNull()?.let { " ${name(it)}" }.orEmpty()}" else "Attack, buy or play a card"
     by in window.holding -> "Play a card, or go on"
     else -> "Will you respond?"
 }

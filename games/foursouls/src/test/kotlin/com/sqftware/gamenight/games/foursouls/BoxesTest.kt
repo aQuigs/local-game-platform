@@ -159,6 +159,12 @@ class BoxesTest {
     }
 
     @Test
+    fun whoeverMustAttackIsToldWhat() {
+        assertEquals("You must attack Krampus", played(monsters = "krampus dip").table.seen(Me).ask)
+        assertEquals("You must attack", played(items = listOf("curse_of_blood_lust")).table.seen(Me).ask)
+    }
+
+    @Test
     fun aCardUsedAsAnotherSaysSo() = played(hands = listOf("questionmark_card"), items = listOf("", "mystery_sack")).run {
         Me.plays("questionmark_card")
 
