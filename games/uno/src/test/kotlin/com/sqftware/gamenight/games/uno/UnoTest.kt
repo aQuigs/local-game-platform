@@ -290,6 +290,28 @@ class UnoTest {
     }
 
     @Test
+    fun tapsAreHeldButWhereASeatCanOnlyDraw() {
+        fun UnoState.holdsTaps(seat: Seat = turn) = Uno.view(this, seat).holdsTaps
+
+        val two = game("R+ B1 B2", "R2 R+", "R6 R7").playing("R+")
+        assertFalse("a draw two", two.holdsTaps())
+        assertFalse("the rest of it", two.saying("Draw (2 to go)").holdsTaps(b))
+
+        val four = wildDrawFour("B1 B2")
+        assertTrue("four that may be challenged", four.holdsTaps())
+        assertFalse("the rest of them", four.saying("Draw (4 to go)").holdsTaps(b))
+        assertTrue("a draw two that may be stacked", game("R+ B1 B2", "B+ R3", rules = with(Uno.stack, true)).playing("R+").holdsTaps())
+
+        val none = game("B6 B7 B8", "R2 R3", deck = "R9 G1", rules = with(Uno.drawUntil, true))
+        assertFalse("nothing to play", none.holdsTaps())
+        assertFalse("nor yet", none.saying("Draw").holdsTaps())
+        assertTrue("a card that fits", none.saying("Draw").saying("Draw").holdsTaps())
+        assertTrue("one to play or keep", game("B6 B7 B8", "R2 R3", deck = "R9").saying("Draw").holdsTaps())
+
+        assertTrue("someone to catch", game("R1 B2", "B3 B4", "R6 R7").playing("R1").holdsTaps())
+    }
+
+    @Test
     fun aSevenSwapsHandsWithAnotherSeatUnderThatRule() {
         val rules = with(Uno.sevenZero, true)
         val laid = game("R7 B1 B2", "R2 R3", "R6 Y7 Y8", rules = rules).playing("R7")
