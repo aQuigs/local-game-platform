@@ -73,8 +73,10 @@ internal object Piles {
 
     fun gift(side: Side) = PileId("gift ${at(side)}")
 
-    /** What only one scenario has a seat win. */
+    /** What only some scenarios have a seat win, and what they have it keep for later. */
     fun won(seat: Seat) = PileId("won", seat)
+
+    fun kept(seat: Seat) = PileId("kept", seat)
 
     private fun at(side: Side) = "${side.ends.sumOf { it.x }},${side.ends.sumOf { it.y }}"
 }

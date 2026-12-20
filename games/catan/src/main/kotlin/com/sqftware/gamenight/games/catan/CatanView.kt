@@ -157,13 +157,17 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
         PileView(Piles.held(seat), "", layout, heldBy(seat).map { if (isSeen) PrintedCard(it) else null }, own(frame.held), deck = Deck.DEVELOPMENT, faded = fresh),
         PileView(Piles.played(seat), "", layout, played.map(::PrintedCard), own(frame.played), deck = Deck.DEVELOPMENT),
         PileView(Piles.setOut(seat), "", layout, setOutBy(seat).map { it.card }, own(frame.given, PilePlace.InMiddle)),
-    ) + listOfNotNull(won(seat)?.let { won -> PileView(Piles.won(seat), "", layout, won.map { it.first }, own(frame.won), kind = PieceKind.TOKEN, counts = won.map { it.second }) })
-}
+    ) + when (this.own) {
+        is Tribe -> {
+            val taken = this.own.taken[seat.index]
 
-/** What only this scenario lays before [seat], and how many of each. */
-private fun CatanState.won(seat: Seat): List<Pair<Token, Int>>? = when (own) {
-    is Tribe -> listOf(chitToken to own.points(seat)).filter { it.second > 0 } + own.kept[seat.index].map { trading(it) to 1 }
-    null -> null
+            listOf(
+                PileView(Piles.won(seat), "", layout, listOfNotNull(chitToken.takeIf { taken > 0 }), own(frame.won), kind = PieceKind.TOKEN, counts = listOf(taken).filter { it > 0 }),
+                PileView(Piles.kept(seat), "", layout, this.own.kept[seat.index].map { trading(it) }, own(frame.kept), kind = PieceKind.TOKEN),
+            )
+        }
+        null -> emptyList()
+    }
 }
 
 /**

@@ -45,9 +45,10 @@ class TribeRulesTest {
     @Test
     fun aShipThatComesToAPointTakesIt() {
         val chit = open.tribe.chits.first()
-        val after = open.comesTo(chit)
+        val after = open.with(coast to me).comesTo(chit)
 
-        assertEquals(1, after.publicPoints(me))
+        assertEquals(2, after.publicPoints(me))
+        assertEquals(0, after.publicPoints(other))
         assertFalse(chit in after.tribe.chits)
         assertEquals("builds a ship and gets a point", after.notice?.text)
         assertEquals(Phase.Playing, after.phase)

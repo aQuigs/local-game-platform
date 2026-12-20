@@ -15,21 +15,24 @@ sealed interface Own {
 
 /**
  * The forgotten tribe's gifts to whoever comes by ship to where they lie on the coasts of its islands: the [chits], each a point, the development
- * [cards], and any harbor there. Each seat has been given so many [points], and has [kept] the harbors that there is no room for by its buildings.
+ * [cards], and any harbor there. Each seat has [taken] so many chits, and has [kept] the harbors that there is no room for by its buildings.
  */
-data class Tribe(val chits: Set<Side>, val cards: Map<Side, Print>, val points: List<Int>, val kept: List<List<Resource?>>) : Own {
-    override fun points(seat: Seat) = points[seat.index]
+data class Tribe(val chits: Set<Side>, val cards: Map<Side, Print>, val taken: List<Int>, val kept: List<List<Resource?>>) : Own {
+    override fun points(seat: Seat) = taken[seat.index]
 
-    override fun reached(state: CatanState, before: CatanState): CatanState = given(state, (state.routes.keys - before.routes.keys).singleOrNull()).placingKept()
+    override fun reached(state: CatanState, before: CatanState): CatanState = ((state.routes.keys - before.routes.keys).singleOrNull()?.let { given(state, it) } ?: state).placingKept()
 
-    /** What lies on the [side] that a ship has come to, if it has: a card as if just bought. */
-    private fun given(state: CatanState, side: Side?): CatanState = with(state) {
-        when (side) {
-            in chits -> copy(own = this@Tribe.copy(chits = chits - side!!, points = points.with(turn, points(turn) + 1))).telling("gets a point")
-            in cards -> copy(own = this@Tribe.copy(cards = cards - side!!), held = held.with(turn, heldBy(turn) + cards.getValue(side)), bought = bought + 1).telling("gets a development card")
-            in island.harbors.filterKeys { it.hexes.any(island.barren::contains) } ->
-                copy(island = island.copy(harbors = island.harbors - side!!), own = this@Tribe.copy(kept = kept.with(turn, kept[turn.index] + island.harbors[side]))).telling("gets a harbor")
-            else -> this
+    /** What lies on the [side] that a ship has come to, a card as if just bought. */
+    private fun given(state: CatanState, side: Side): CatanState {
+        val seat = state.turn
+        val island = state.island
+
+        return when {
+            side in chits -> state.copy(own = copy(chits = chits - side, taken = taken.with(seat, taken[seat.index] + 1))).telling("gets a point")
+            side in cards -> state.copy(own = copy(cards = cards - side), held = state.held.with(seat, state.heldBy(seat) + cards.getValue(side)), bought = state.bought + 1).telling("gets a development card")
+            side in island.harbors && side.hexes.any(island.barren::contains) ->
+                state.copy(island = island.copy(harbors = island.harbors - side), own = copy(kept = kept.with(seat, kept[seat.index] + island.harbors[side]))).telling("gets a harbor")
+            else -> state
         }
     }
 }
@@ -46,5 +49,5 @@ private fun CatanState.placingKept(): CatanState {
 internal fun tribe(chits: String, cards: String): Chart.(CatanState) -> CatanState = { state ->
     val at = sides(cards)
 
-    state.copy(own = Tribe(sides(chits).toSet(), at.zip(state.deck).toMap(), points = state.seats.map { 0 }, kept = state.seats.map { emptyList() }), deck = state.deck.drop(at.size))
+    state.copy(own = Tribe(sides(chits).toSet(), at.zip(state.deck).toMap(), taken = state.seats.map { 0 }, kept = state.seats.map { emptyList() }), deck = state.deck.drop(at.size))
 }

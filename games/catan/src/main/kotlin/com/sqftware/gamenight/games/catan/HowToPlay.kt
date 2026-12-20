@@ -209,23 +209,18 @@ private val CatanState.finding: Scene get() {
 }
 
 private val gifts: Illustration get() = Illustration(
-    later { bareSea(Scenario.TRIBE).gifts },
-    "On the coast of a small island lies a token worth a point, a development card or a harbor, and a ship one side away can go on to where it is.",
+    later { listOf(bareSea(Scenario.TRIBE).gifts) },
+    "Around a small island lie a token worth a point, a development card and a harbor. A ship beside the card can go on to it.",
 )
 
-/** Each kind of gift of the forgotten tribe, with a ship just before it. */
-private val CatanState.gifts: List<Scene> get() {
-    val (chits, cards) = own as Tribe
-    val given = chits + cards.keys + island.harbors.keys
+/** The corner of the map where one of each kind of gift lies around a hex, with a ship that has come to it. */
+private val CatanState.gifts: Scene get() {
+    val hex = island.terrain.keys.first()
+    val card = (own as Tribe).cards.keys.single { it in hex.sides }
+    val way = card.ends.flatMap(island::sidesAt).first { it != card && it !in hex.sides }
+    val shown = (hex.beside.filter(island.terrain::contains) + hex).map(Piles::tile) + hex.sides.flatMap { listOf(Piles.gift(it), Piles.harbor(it)) } + Piles.ship(way) + Piles.ship(card)
 
-    fun before(gifts: Collection<Side>) = gifts.firstNotNullOf { gift -> gift.ends.flatMap(island::sidesAt).firstOrNull { it !in given }?.let { gift to it } }
-
-    return listOf("A point" to chits, "A development card" to cards.keys, "A harbor" to island.harbors.keys).map { (caption, gifts) ->
-        val (gift, way) = before(gifts)
-        val shown = (gift.around + way.around).map(Piles::tile) + listOf(Piles.gift(gift), Piles.harbor(gift), Piles.ship(way), Piles.ship(gift))
-
-        Scene(copy(routes = mapOf(way to Laid(me, Build.SHIP))).part(shown.toSet()), caption, goes = setOf(Piles.ship(gift)))
-    }
+    return Scene(copy(routes = mapOf(way to Laid(me, Build.SHIP))).part(shown.toSet()), goes = setOf(Piles.ship(card)))
 }
 
 /** Everyone around a table, whose turns go clockwise, with the stones before the first of them and whoever that pairs them with. */
