@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.with
 import com.sqftware.gamenight.table.without
+import com.sqftware.gamenight.table.wonBy
 
 /** How far a turn has come, or play before the first. */
 sealed interface Phase {
@@ -26,7 +27,7 @@ sealed interface Phase {
         val then: Phase?
     }
 
-    /** Each seat in turn from the [first] places a settlement and a road or a ship beside it, and then each again the other way around: the [settlement] waiting for that. */
+    /** Each seat in turn from the [first] places a settlement and a road or a ship beside it, and then each again the other way around, as often as there are any: the [settlement] waiting for that. */
     data class Placing(val first: Seat, val settlement: Corner? = null) : Phase
 
     /** The mover places a [harbor], of those a new map has none of yet or one it was given. */
@@ -46,8 +47,11 @@ sealed interface Phase {
 
     data object Robbing : Phase
 
-    /** The robber or the pirate stands by several [victims], of whom its mover takes a card from one. */
-    data class Stealing(val victims: Set<Seat>) : Phase
+    /** The robber or the pirate stands by several [victims], of whom its mover takes a card from one, or in some scenarios [orCloth]. */
+    data class Stealing(val victims: Set<Seat>, val orCloth: Boolean = false) : Phase
+
+    /** The mover takes a card or a cloth from the [victim], who has both. */
+    data class Plundering(val victim: Seat) : Phase
 
     /** A card of progress lies played until all that it gives is taken. */
     sealed class Progress(val card: Print) : Phase
@@ -127,7 +131,7 @@ data class CatanState(
     val dice: List<Int> = emptyList(),
     val rolls: Int = 0,
     val notice: Notice? = null,
-    val own: Own? = null,
+    val own: Own = Plain,
 ) {
     // Kept, since the choices and the view of every seat ask for them
     internal val spots: List<Spot> by lazy { openSpots() }
@@ -167,12 +171,20 @@ data class CatanState(
     /** What the bank has left of [resource]: all that no seat holds or has set out. */
     fun bank(resource: Resource) = box.cards - hands.sumOf { it.count(resource::equals) } - setOut.sumOf { it.count(resource::equals) }
 
-    fun publicPoints(seat: Seat) = buildings.values.filter { it.seat == seat }.sumOf { it.points } + 2 * listOf(longest, largest).count { it == seat } + (own?.points(seat) ?: 0)
+    fun publicPoints(seat: Seat) = buildings.values.filter { it.seat == seat }.sumOf { it.points } + 2 * listOf(longest, largest).count { it == seat } + own.points(seat)
 
     fun points(seat: Seat) = publicPoints(seat) + heldBy(seat).count { it in POINT_CARDS }
 
     /** Whoever has the points to win on their own turn, which a seat that reached them on another's has once its own comes, and of two who share a turn, the one who rolled. */
     val winner: Seat? get() = if (onlyBuilds) null else listOf(roller, turn).firstOrNull { points(it) >= scenario.winning }
+
+    /** How the game has ended, once it has. */
+    val ending: Ending? get() = winner?.let { Ending(wonBy(setOf(it), seats.size)!!, "") } ?: own.ended(this)
+
+    val isOver get() = ending != null
+
+    /** Everyone from whoever's turn it is on. */
+    val fromRoller get() = listOf(roller) + seats.inTurnAfter(roller)
 
     /** Its settlements, or its cities, by where they stand. */
     fun built(seat: Seat, isCity: Boolean) = buildings.filterValues { it.seat == seat && it.isCity == isCity }

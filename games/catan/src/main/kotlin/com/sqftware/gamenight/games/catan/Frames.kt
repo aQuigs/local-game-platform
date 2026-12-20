@@ -49,6 +49,11 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     /** For a point on the coast, or a card. */
     fun gift(side: Side, isCard: Boolean = false) = if (isCard) cell(at(side.middle), GIFT_WIDE, GIFT_TALL) else cell(at(side.middle), PIECE)
 
+    /** On the corner itself, with its cloth beside it on the land, high enough for a ship on the coast under it to leave that in sight. */
+    fun village(corner: Corner) = cell(at(corner), TOKEN)
+
+    fun cloth(corner: Corner, land: Set<Hex>) = cell(at(corner).let { it + (at(corner.hexes.first(land::contains).middle) - it).to(CLOTH) } + Vector(0.0, -CLOTH_UP), PIECE)
+
     /** For a road, or for a ship beyond the side that its hull lies along, for its sail, which on the outermost of the sea has to stay on the board. */
     fun route(side: Side, build: Build) = if (build == Build.ROAD) cell(at(side.middle), PIECE) else cell(at(side.middle) + Vector(0.0, -SAIL).spun(turn(side, build) * PI / 180), SHIP)
         .run { copy(column = column.coerceIn(0, printed.columns - columns), row = row.coerceIn(0, printed.rows - rows)) }
@@ -71,6 +76,10 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     companion object {
         /** How far from its hull the middle of a ship's picture is. */
         private const val SAIL = 3.7
+
+        /** How far from its village the middle of its cloth is, and how far up from there. */
+        private const val CLOTH = 10.0
+        private const val CLOTH_UP = 4.0
 
         private const val GIFT_WIDE = 15
         private const val GIFT_TALL = 21

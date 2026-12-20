@@ -46,6 +46,8 @@ class SeafarersRulesTest {
             (Scenario.DESERT to 5) to listOf(7, 7, 7, 7, 7, 5, 3, 22, 0, 38),
             (Scenario.TRIBE to 3) to listOf(5, 5, 5, 5, 5, 3, 2, 21, 0, 18),
             (Scenario.TRIBE to 5) to listOf(7, 7, 7, 7, 6, 4, 3, 24, 0, 29),
+            (Scenario.CLOTH to 3) to listOf(4, 4, 5, 3, 4, 2, 2, 20, 0, 20),
+            (Scenario.CLOTH to 5) to listOf(6, 5, 6, 4, 5, 4, 2, 26, 0, 26),
         )
 
         for ((voyage, players) in tables) {
