@@ -36,8 +36,8 @@ import kotlin.random.Random
 
 internal data class Dealt(val blind: List<Card>, val faceUp: List<Card>, val hand: List<Card>)
 
-/** What happens by itself once the table has seen the last move. */
-enum class Due { BURN, BLIND_CARD }
+/** What the last move has yet to come to: what happens by itself once the table has seen it, but for the pile, which the seat in turn takes. */
+enum class Due { BURN, BLIND_CARD, PILE_TAKEN }
 
 data class ShitheadState(
     val table: Table,
@@ -167,7 +167,7 @@ object Shithead : CardGame<ShitheadState> {
     }
 
     override fun onward(state: ShitheadState): ShitheadState? = when (state.due) {
-        null -> null
+        null, Due.PILE_TAKEN -> null
         Due.BURN -> state.copy(table = state.table.moveAll(pile, burned), due = null)
         Due.BLIND_CARD -> state.copy(due = null).withTheBlindCardPlayedBy(checkNotNull(state.turn))
     }
@@ -238,13 +238,15 @@ object Shithead : CardGame<ShitheadState> {
      * go one at a time, a blind one whatever it is.
      */
     private fun ShitheadState.plays(seat: Seat): List<Choice<ShitheadState>> {
+        val take = Move.Take(pile, hand(seat)).then { withThePileTakenBy(seat) }
+        if (due == Due.PILE_TAKEN) return listOf(take)
+
         val from = source(seat) ?: return emptyList()
         val plays = when (from) {
             hand(seat) -> playsFromHand(seat) { accepts(it) }
             blind(seat) -> table[from].indices.map { at -> Move.Play(from, listOf(at), pile).then { turnedOver(seat, at) } }
             else -> table[from].indices.filter { accepts(table[from][it].rank) }.map { at -> Move.Play(from, listOf(at), pile).then { played(seat, from, listOf(at)) } }
         }
-        val take = Move.Take(pile, hand(seat)).then { withThePileTakenBy(seat, "takes the pile") }
 
         return plays + listOf(take).filter { table[pile].isNotEmpty() }
     }
@@ -275,8 +277,8 @@ object Shithead : CardGame<ShitheadState> {
         return copy(ready = seats(players).toSet(), turn = Seat(0).takeIf { lowest == null }, notice = lowest?.let { Notice("First to play ${it.counted(1)} starts") })
     }
 
-    private fun ShitheadState.withThePileTakenBy(seat: Seat, said: String) =
-        copy(table = table.moveAll(pile, hand(seat)), turn = following(seat), notice = Notice(said, seat))
+    private fun ShitheadState.withThePileTakenBy(seat: Seat) =
+        copy(table = table.moveAll(pile, hand(seat)), turn = following(seat), notice = Notice("takes the pile", seat), due = null)
 
     /** A blind card lies on the pile for all to see before anything comes of it. */
     private fun ShitheadState.turnedOver(seat: Seat, position: Int): ShitheadState {
@@ -288,7 +290,7 @@ object Shithead : CardGame<ShitheadState> {
     private fun ShitheadState.withTheBlindCardPlayedBy(seat: Seat): ShitheadState {
         val card = table[pile].last()
 
-        return if (accepts(card.rank, on = table[pile].dropLast(1))) followed(seat, "turns over", "$card") else withThePileTakenBy(seat, "turns over $card and takes the pile")
+        return if (accepts(card.rank, on = table[pile].dropLast(1))) followed(seat, "turns over", "$card") else copy(notice = Notice("turns over $card and has to take the pile", seat), due = Due.PILE_TAKEN)
     }
 
     private fun ShitheadState.played(seat: Seat, from: PileId, positions: List<Int>): ShitheadState {

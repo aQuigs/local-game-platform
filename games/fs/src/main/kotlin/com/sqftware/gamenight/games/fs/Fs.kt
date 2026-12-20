@@ -7,6 +7,7 @@ import com.sqftware.gamenight.cards.TableOf
 import com.sqftware.gamenight.cards.choose
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Count
 import com.sqftware.gamenight.table.Chosen
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Group
@@ -55,11 +56,29 @@ data class Claim(val seat: Seat, val group: Group, val card: Piece, val caught: 
 /** The [cards] that [seat] let the others glimpse as it drew them: the first to peek sees them, unless they are [hidden] by then. */
 data class Exposed(val seat: Seat, val cards: List<Piece>, val hidden: Boolean = false, val seenBy: Seat? = null)
 
+/** What a call has [seat] do. */
+sealed interface Due {
+    val seat: Seat
+
+    /** It gives [to] the cards at these [positions] of its hand. */
+    data class Giving(override val seat: Seat, val to: Seat, val positions: List<Int>) : Due
+
+    data class Drawing(override val seat: Seat, val count: Int) : Due
+}
+
+/** Cards of [group] that [seat] takes, of which it held so many [before]. */
+data class Taking(val seat: Seat, val group: Group, val before: Int)
+
+/** What a call has yet to come to: each of the [dues] in turn, and what comes of the cards that a seat is [taking] by it. */
+data class Settling(val dues: List<Due>, val taking: Taking?)
+
 data class FsState(
     val table: TableOf<Piece>,
     val players: Int,
     val turn: Seat,
     val step: Step,
+    /** What comes before the [step] goes on. */
+    val settling: Settling?,
     /** The last word on a fished card, while it can be called. */
     val claim: Claim?,
     /** The cards that whoever draws them lets the others glimpse. */
@@ -167,7 +186,7 @@ object Fs : DeckGame<FsState, Piece> {
             if (isOutOfPlay) put(Fs.out, PileOf(out, Faces.DOWN, "Out of play", PileLayout.ASIDE, kind = kind))
         }
 
-        return FsState(TableOf(piles), hands.size, everyone.first(), Step.Asking(), claim = null, slippery = emptySet(), exposed = null, lastAsks = emptyMap(), undrawn = emptyMap(), notice = null, rules)
+        return FsState(TableOf(piles), hands.size, everyone.first(), Step.Asking(), settling = null, claim = null, slippery = emptySet(), exposed = null, lastAsks = emptyMap(), undrawn = emptyMap(), notice = null, rules)
     }
 
     override fun table(state: FsState) = if (state.rules[outOfPlay] && state.isOver) state.revealed else state.table
@@ -190,7 +209,7 @@ object Fs : DeckGame<FsState, Piece> {
     override fun choices(state: FsState, seat: Seat): List<Choice<FsState>> {
         if (state.isBurying) return state.burials(seat)
 
-        val ofTurn = if (seat == state.toAct) state.ofTurn() else emptyList()
+        val ofTurn = if (seat == state.toAct) state.settling?.let { listOf(state.settles(it)) } ?: state.ofTurn() else emptyList()
         // To be made before anyone else does, and before it is too late to
         val call = state.claim?.takeIf { it.seat != seat }?.let { callDraw.then(prompt = it) { state.drawCalled(caller = seat) } }
 
@@ -245,11 +264,11 @@ object Fs : DeckGame<FsState, Piece> {
     private fun FsState.keptBackAny(ask: Ask) = held(ask.asked, ask.group) > 0
 
     /** A seat that has just given its last cards may yet get them back. */
-    private val FsState.isOver get() = step !is Step.Weighing && step !is Step.Closing && anyHandIsEmpty
+    private val FsState.isOver get() = settling == null && step !is Step.Weighing && step !is Step.Closing && anyHandIsEmpty
 
     private val FsState.anyHandIsEmpty get() = seats(players).any { table[hand(it)].isEmpty() }
 
-    private val FsState.toAct get() = when (step) {
+    private val FsState.toAct get() = settling?.dues?.first()?.seat ?: when (step) {
         is Step.Answering -> step.ask.asked
         is Step.Closing -> step.seat
         is Step.Asking, is Step.Weighing, is Step.Telling -> turn
@@ -356,8 +375,9 @@ object Fs : DeckGame<FsState, Piece> {
         return copy(table = table.move(hand(seat), set, sets(seat)), step = next).noting(said)
     }
 
-    /** Where [seat], which held so many of [group] [before], has just taken cards. */
-    private fun FsState.taken(seat: Seat, group: Group, before: Int): FsState {
+    /** Once its seat has the cards. */
+    private fun FsState.taken(taking: Taking): FsState {
+        val (seat, group, before) = taking
         val size = rules.pack.setSize(group)
         val completed = held(seat, group) / size - before / size
 
@@ -367,7 +387,7 @@ object Fs : DeckGame<FsState, Piece> {
     /** What [seat] alone is told, of its own part in the turn. */
     private fun FsState.toldOnly(seat: Seat): Notice? = when {
         isBurying -> Notice("Bury $BURIED of your cards").takeIf { buries(seat) }
-        seat != toAct -> null
+        seat != toAct || settling != null -> null
         step is Step.Asking && step.group != null -> Notice("Tap the player to ask for ${step.group.plural}")
         step is Step.Answering && !step.called -> Notice("asks you for ${step.ask.group.plural}", turn)
         step is Step.Telling -> Notice("drew ${step.card}${if (step.card in seen?.cards.orEmpty()) ", and someone peeked" else ""}", turn)
@@ -398,7 +418,7 @@ object Fs : DeckGame<FsState, Piece> {
     }
 
     private fun FsState.accepted(step: Step.Weighing): FsState = when {
-        step.given > 0 -> turnTo(turn).taken(turn, step.ask.group, before = held(turn, step.ask.group) - step.given)
+        step.given > 0 -> turnTo(turn).taken(Taking(turn, step.ask.group, before = held(turn, step.ask.group) - step.given))
         table[deck].isNotEmpty() -> drawing(turn, 1).copy(step = Step.Telling(step.ask.group, table[deck].last()), notice = Notice("goes fishing", turn))
         else -> drawing(turn, if (rules[fishingScores]) 1 else 0).copy(notice = Notice("has no deck to fish in", turn)).turnTo(next)
     }
@@ -413,9 +433,9 @@ object Fs : DeckGame<FsState, Piece> {
         val (asked, group) = step.ask
 
         return if (holdsAny(group)) {
-            drawing(turn, PRIZE).copy(step = step.copy(called = true), notice = Notice("does have ${group.plural}, ${prize()} and still asks for them", turn))
+            copy(step = step.copy(called = true), notice = Notice("does have ${group.plural}, ${prize()} and still asks for them", turn)).settling(listOf(Due.Drawing(turn, PRIZE)))
         } else {
-            drawing(asked, PRIZE).copy(notice = Notice("is right to call FS on ${group.plural} and ${prize()}", asked)).turnTo(next)
+            copy(notice = Notice("is right to call FS on ${group.plural} and ${prize()}", asked)).turnTo(next).settling(listOf(Due.Drawing(asked, PRIZE)))
         }
     }
 
@@ -424,12 +444,12 @@ object Fs : DeckGame<FsState, Piece> {
         val kept = table[hand(asked)].positionsOf(group)
 
         return if (kept.isEmpty()) {
-            val given = table[hand(turn)].indices.toList().takeLast(step.given)
+            val back = Due.Giving(turn, asked, table[hand(turn)].indices.toList().takeLast(step.given)).takeIf { step.given > 0 }
 
-            copy(table = table.move(hand(turn), given, hand(asked)), notice = Notice("kept back no ${group.plural} and ${prize()}", asked)).drawing(asked, PRIZE).turnTo(next)
+            copy(notice = Notice("kept back no ${group.plural} and ${prize()}", asked)).turnTo(next).settling(listOfNotNull(back, Due.Drawing(asked, PRIZE)))
         } else {
-            copy(table = table.move(hand(asked), kept, hand(turn)), notice = Notice("is caught keeping back ${group.counted(kept.size)}", asked))
-                .drawing(turn, kept.size).turnTo(turn).taken(turn, group, before = held(turn, group) - step.given)
+            copy(notice = Notice("is caught keeping back ${group.counted(kept.size)}", asked)).turnTo(turn)
+                .settling(listOf(Due.Giving(asked, turn, kept), Due.Drawing(turn, kept.size)), Taking(turn, group, before = held(turn, group) - step.given))
         }
     }
 
@@ -439,10 +459,35 @@ object Fs : DeckGame<FsState, Piece> {
         val called = copy(claim = null)
 
         return when {
-            !claim.isLie -> called.drawing(seat, PRIZE).copy(notice = Notice("told the truth and ${prize()}", seat))
-            caught -> called.drawing(caller, PRIZE).copy(notice = Notice("is caught: it wasn't ${group.counted(1)}", seat)).turnTo(next)
-            else -> called.copy(table = table.move(hand(seat), listOf(table[hand(seat)].indexOf(card)), hand(caller)), notice = Notice("is caught and loses $card", seat))
-                .taken(caller, group, before = held(caller, group))
+            !claim.isLie -> called.copy(notice = Notice("told the truth and ${prize()}", seat)).settling(listOf(Due.Drawing(seat, PRIZE)))
+            caught -> called.copy(notice = Notice("is caught: it wasn't ${group.counted(1)}", seat)).turnTo(next).settling(listOf(Due.Drawing(caller, PRIZE)))
+            else -> called.copy(notice = Notice("is caught and loses $card", seat))
+                .settling(listOf(Due.Giving(seat, caller, listOf(table[hand(seat)].indexOf(card)))), Taking(caller, group, before = held(caller, group)))
+        }
+    }
+
+    /** With these [dues] to be done, but for a draw once there is no deck, whose points come by themselves. */
+    private fun FsState.settling(dues: List<Due>, taking: Taking? = null): FsState {
+        val due = dues.firstOrNull()
+
+        return when {
+            due == null -> copy(settling = null).run { if (taking == null) this else taken(taking) }
+            due is Due.Drawing && table[deck].isEmpty() -> drawing(due.seat, due.count).settling(dues.drop(1), taking)
+            else -> copy(settling = Settling(dues, taking))
+        }
+    }
+
+    private fun FsState.settles(settling: Settling): Choice<FsState> {
+        val (dues, taking) = settling
+        val left = dues.drop(1)
+
+        return when (val due = dues.first()) {
+            is Due.Giving -> {
+                val cards = table[hand(due.seat)][due.positions.first()].group.counted(due.positions.size)
+
+                Move.Say("Give $cards").then { copy(table = table.move(hand(due.seat), due.positions, hand(due.to))).settling(left, taking) }
+            }
+            is Due.Drawing -> Move.Say("Draw ${Count(due.count, "card", "cards")}", at = listOf(deck)).then { drawing(due.seat, due.count).settling(left, taking) }
         }
     }
 
