@@ -23,6 +23,7 @@ import com.sqftware.gamenight.table.Yard
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.countRemembering
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -78,7 +79,7 @@ object PuppyRacers : Game<RacersState> {
     private val yard = PileId("yard")
     val press = Move.Press(yard)
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Fetch the most balls. Your puppy is on your side: the yellow one on the left, the Dalmatian on the right.",
         "On THREE!, press your button as fast as you can. Each press moves your puppy up its track, through the gate and into the yard.",
         "There it flips over and pushes back down any ball that has rolled in front of it, through the gate and down past the wall, where the ball rolls into your side yard. Then it flips again at the bottom and races back up.",

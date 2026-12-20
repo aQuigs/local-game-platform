@@ -125,7 +125,7 @@ class GameContractTest {
 
     @Test
     fun aGameThatDoesNotSayHowItIsPlayedFails() {
-        for (nothing in listOf(emptyList(), listOf("Take 1 or 2.", " "))) {
+        for (nothing in listOf(paragraphs(), paragraphs("Take 1 or 2.", " "))) {
             val silent = object : Broken() {
                 override fun howToPlay(rules: Rules) = nothing
             }

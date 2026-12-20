@@ -22,6 +22,7 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -71,7 +72,7 @@ object PaperFootball : Game<PaperFootballState> {
     internal val flick = Move.Flick(desk)
     internal val fieldGoal = Move.Say("Field goal")
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Score the most points in ${rules[turnsOption]} turns each. Flick the paper ball with your finger: swipe it toward the far edge of the desk, and the faster you swipe, the farther it goes.",
         "You have $TRIES tries a turn, each from where the ball stopped. If it falls off the desk, that try is gone and the ball goes back to where you flicked it from.",
         "Stop it with a point hanging over the far edge for a touchdown, worth $TOUCHDOWN. Then kick it once through the other player's fingers for ${Shot.EXTRA.worth} more.",

@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.drawn
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
@@ -33,7 +34,7 @@ object Turnover : CardGame<Turnover.State> {
     override val options = emptyList<RuleOption<*>>()
     override val hasHands = true
 
-    override fun howToPlay(rules: Rules) = listOf("Turn the top card of your hand onto the pile.")
+    override fun howToPlay(rules: Rules) = paragraphs("Turn the top card of your hand onto the pile.")
 
     override fun start(players: Int, rules: Rules, seed: Long): State {
         val cards = standardDeck().shuffled(Random(seed))

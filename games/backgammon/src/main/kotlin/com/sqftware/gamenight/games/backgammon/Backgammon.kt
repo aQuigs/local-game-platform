@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -35,6 +36,7 @@ import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.sum
@@ -132,10 +134,10 @@ object Backgammon : Game<BackgammonState> {
         else -> PileId("point${if (seat.index == 0) point else across(point)}")
     }
 
-    override fun howToPlay(rules: Rules): List<String> {
+    override fun howToPlay(rules: Rules): List<Lesson> {
         val points = rules[pointsOption]
 
-        return listOfNotNull(
+        return paragraphs(
             "Be the first to move all 15 of your checkers around the board and off it.",
             "Your checkers go along the other player's side of the board, away from the tray, then back along your side to your home, the six points by the tray. The other player's go the opposite way. Points are numbered from each player's own tray, 1 to 24.",
             "Roll one die each to see who goes first. Whoever rolls higher plays both dice. After that, take turns rolling two.",

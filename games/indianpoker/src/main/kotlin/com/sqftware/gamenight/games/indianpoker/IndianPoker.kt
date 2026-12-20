@@ -29,6 +29,7 @@ import com.sqftware.gamenight.table.inReds
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -81,7 +82,7 @@ object IndianPoker : CardGame<IndianPokerState> {
     // The first to tell of what each seat has in all
     override val wire = 99
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Everyone can see your card but you. Bet that it's the highest, or scare the others into folding. " +
             if (rules[handsOption] == ENDLESS) "Win every chip to win the game." else "Whoever has the most chips after ${rules[handsOption]} hands wins.",
         "Everyone starts with ${rules[chipsOption]} chips. Each hand, put $ANTE in the pot, then take a card and hold it to your forehead without looking." +

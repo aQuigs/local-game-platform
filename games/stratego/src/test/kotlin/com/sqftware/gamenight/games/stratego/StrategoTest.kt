@@ -141,7 +141,7 @@ class StrategoTest : GameContract<StrategoState>(Stratego) {
         val own = Stratego.view(Stratego.start(2, rules, seed = 1), ann).piles.flatMap { it.pieces }.filterIsInstance<Soldier>().filter { it.role != null }
 
         assertEquals(listOf("", "S", "9", "8", "7", "6", "5", "4", "3", "2", "1", ""), own.distinct().sortedBy { it.role }.map { it.mark })
-        assertTrue(Stratego.howToPlay(rules).any { "the lower number wins" in it })
+        assertTrue(Stratego.howToPlay(rules).any { "the lower number wins" in it.says })
     }
 
     @Test

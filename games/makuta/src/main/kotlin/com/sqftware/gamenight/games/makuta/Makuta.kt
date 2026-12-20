@@ -19,6 +19,7 @@ import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.endTurn
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
@@ -49,7 +50,7 @@ object Makuta : Game<MakutaState> {
 
     fun pile(section: Section) = PileId(section.title)
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Makuta has taken over the island of Mata Nui. Lead your Toa across it to his temple and defeat him. The first to do it wins.",
         "On your turn, roll your die and move that many spaces up, down, left or right, never onto the same space twice. You can stop early on a token, a portal or a gate, or at the start where tokens lie, but you can't pass a Rahi, or stop where another Toa stands.",
         "Stop on a portal at the edge of the island to lay the next board, turned so that a portal of it meets yours. Toa cross from board to board only where two portals meet. A board that would leave no portal open goes to the bottom of the pile while another can be laid instead.",

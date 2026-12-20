@@ -33,6 +33,7 @@ import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.letterTiles
 import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -104,7 +105,7 @@ object Scrabble : Game<ScrabbleState> {
     override val hasHands = true
     override val deals = true
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Score the most points by laying letter tiles on the board to make words.",
         "Drag tiles from your rack onto the board, all in one line, across or down. The first word goes over the star. After that, yours must join what's there, and every row of letters you make or add to must be a word.",
         "Each word you make or add to scores the points on its tiles. A colored square under a tile you just laid counts its letter (DL and TL) or the whole word (DW and TW) two or three times. Laying all seven tiles scores 50 more. You then draw back up to seven.",

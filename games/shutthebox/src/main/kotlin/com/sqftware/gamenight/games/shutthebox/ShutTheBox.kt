@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -32,6 +33,7 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
@@ -120,12 +122,12 @@ object ShutTheBox : Game<ShutTheBoxState> {
 
     fun tile(number: Int) = PileId("tile$number")
 
-    override fun howToPlay(rules: Rules): List<String> {
+    override fun howToPlay(rules: Rules): List<Lesson> {
         val tiles = rules[tilesOption]
         val rounds = rules[roundsOption]
         val isCumulative = rules[cumulativeOption]
 
-        return listOf(
+        return paragraphs(
             if (isCumulative) {
                 "Everyone has their own $tiles tiles, and the first to shut them all wins. Your score is the total of your tiles still up. You can also play alone, in as few turns as you can."
             } else {

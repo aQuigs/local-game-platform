@@ -24,6 +24,7 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.isWild
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -57,7 +58,7 @@ object SkipBo : DeckGame<SkipBoState, ColorCard> {
 
     internal val cards: List<ColorCard> = List(12) { (1..TOP).map { ColorCard(CardSign.NUMBER, it) } }.flatten() + List(18) { ColorCard(CardSign.WILD) }
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Be the first to play all ${rules[stockOption]} cards of your stock${if (rules[stockOption] == 30) ", or 20 with five or six players" else ""}. Only its top card is face up.",
         "Everyone builds up to four piles in the middle. Each starts with a 1 and goes up by one to 12, when it's cleared away. A pile's count is how high it has come.",
         "A Skip-Bo card is wild: it goes on any pile, as whatever number comes next.",

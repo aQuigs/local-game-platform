@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -29,6 +30,7 @@ import com.sqftware.gamenight.table.Talk
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.longestRun
 import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
@@ -112,7 +114,7 @@ object Battleship : Game<BattleshipState> {
 
     internal fun pile(ship: Ship, seat: Seat) = PileId(ship.word, seat)
 
-    override fun howToPlay(rules: Rules): List<String> = listOfNotNull(
+    override fun howToPlay(rules: Rules): List<Lesson> = paragraphs(
         "Sink the other player's five ships before they sink yours: a carrier, 5 holes long, a battleship of 4, a cruiser and a submarine of 3, and a destroyer of 2.",
         "First put your ships on your tray, across or down. Tap a ship, then where its first hole goes, or drag it there. Tap it again to turn it, or shuffle them all." +
             if (rules[touchOption]) "" else " Ships can't touch, even at a corner.",

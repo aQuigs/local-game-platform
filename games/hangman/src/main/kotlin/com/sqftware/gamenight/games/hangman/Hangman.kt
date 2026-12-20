@@ -31,6 +31,7 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.words.WordList
@@ -87,7 +88,7 @@ object Hangman : Game<HangmanState> {
     /** Whoever thinks up a word types it where nobody else looks. */
     override val isPassedAround = true
 
-    override fun howToPlay(rules: Rules) = listOfNotNull(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "One player secretly thinks up a word or a phrase. The others guess it, a letter at a time, before the man hangs. " +
             "Everyone thinks up ${if (rules[wordsOption] == 1) "one" else "${rules[wordsOption]}"}, and whoever has the most points at the end wins.",
         "A word can have numbers in it, which are called and written in one digit at a time.".takeIf { rules[numbersOption] },

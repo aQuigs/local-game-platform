@@ -50,7 +50,7 @@ class Limits(game: String, fewest: Int = 200, smallest: List<Int> = listOf(1, 5,
     }
 
     /** How to play at a layout that chips are put on, for one [round] after another, as a spin. */
-    fun howToPlay(rules: Rules, round: String): List<String> = listOf(
+    fun howToPlay(rules: Rules, round: String): List<Lesson> = paragraphs(
         "Have the most chips at the end. Everyone starts with ${stack(rules).grouped} and bets against the house, not each other, so you can also play alone.",
         "There is no last $round. Once no bet of yours is on the table, you can cash out with what you have, and buy back in while others still play. The game ends when everyone has cashed out.",
         "No bet is smaller than ${rules[smallestBetOption].grouped}. With less than that left, you are out.",

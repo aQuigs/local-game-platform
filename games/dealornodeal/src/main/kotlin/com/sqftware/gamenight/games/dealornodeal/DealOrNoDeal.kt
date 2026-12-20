@@ -24,6 +24,7 @@ import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -153,7 +154,7 @@ object DealOrNoDeal : Game<DealState> {
     internal fun keep(stage: Stage) = Move.Say("Keep case ${stage.own}")
     internal fun trade(stage: Stage) = Move.Say("Trade for case ${stage.closed.single()}")
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Everyone is a contestant, with ${sums.size} cases of their own. You take turns on stage, a round at a time, and whoever wins the most money wins the game. You can also play alone.",
         "Each of your cases has a different sum in it, from a penny to a million dollars. Pick one to keep. Nobody knows what's in it.",
         "Then open 6 of the others, one at a time. Every sum you find is one that isn't in your case, so it goes dark on the board.",

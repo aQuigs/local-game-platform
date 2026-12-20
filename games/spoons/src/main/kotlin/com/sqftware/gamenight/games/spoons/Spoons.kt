@@ -31,6 +31,7 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.nextRound
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
@@ -74,7 +75,7 @@ object Spoons : CardGame<SpoonsState> {
 
     private const val HAND = 4
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Don't be the one without a spoon. There is always one spoon fewer than there are players.",
         "You hold four cards. There are no turns: as fast as you like, draw a card, then pass one on to the next player. " +
             "The dealer draws from the deck, and everyone else draws what is passed to them.",

@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import kotlin.random.Random
@@ -39,7 +40,7 @@ object Life : Game<LifeState> {
     override val hasHands = false
     override val isPassedAround = true
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Drive from your first job to retirement, and have the most money at the end. Everyone starts with $10,000.",
         "Start a career at once, with a career and a salary drawn at random. Or go to college first: it costs $40,000 in loans, but you then pick from three of each, and some careers take a degree.",
         "On your turn, spin the wheel, drive that far and do what the space says. Collect your salary whenever you land on a green Pay Day or pass it. You can skip what a blue space offers. Everyone stops at a red one, and then spins again.",

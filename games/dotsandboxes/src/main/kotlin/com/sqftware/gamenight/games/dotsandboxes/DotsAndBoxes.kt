@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Initial
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Line
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
@@ -28,6 +29,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -87,7 +89,7 @@ object DotsAndBoxes : Game<DotsState> {
 
     internal fun pen(seat: Seat) = PileId("pen", seat)
 
-    override fun howToPlay(rules: Rules): List<String> = listOf(
+    override fun howToPlay(rules: Rules): List<Lesson> = paragraphs(
         "Take turns drawing a line between two dots next to each other, across or down. The sheet has ${rules[boxesOption]} boxes each way.",
         "Draw the fourth side of a box and it's yours: your initial goes in it, and you draw again. One line can close two boxes at once.",
         "Once every line is drawn, whoever has the most boxes wins.",

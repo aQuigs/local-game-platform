@@ -17,7 +17,7 @@ object Countdown : Game<Countdown.State> {
     override val category = GameCategory.CARDS
     override val hasHands = false
 
-    override fun howToPlay(rules: Rules) = listOf("On your turn, take 1 or 2 from the ${rules[startOption]} there are. Whoever takes the last one wins.")
+    override fun howToPlay(rules: Rules) = paragraphs("On your turn, take 1 or 2 from the ${rules[startOption]} there are. Whoever takes the last one wins.")
 
     override fun start(players: Int, rules: Rules, seed: Long) = State(rules[startOption], Seat(seed.mod(players)), players)
 

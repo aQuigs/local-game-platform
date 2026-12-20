@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Limits
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.paragraphs
 
 /** [TwentyOne] as most know it. */
 object Blackjack : TwentyOne() {
@@ -61,7 +62,7 @@ object Blackjack : TwentyOne() {
 
     override fun pack(rules: Rules) = pack(rules[decksOption])
 
-    override fun howToPlay(rules: Rules) = opening(rules) + listOfNotNull(
+    override fun howToPlay(rules: Rules) = opening(rules) + paragraphs(
         betting(rules) + " Number cards count what they say, jacks, queens and kings 10, and aces 1 or 11, whichever is better.",
         "An ace with a 10 or a face card, as your first two cards, is a blackjack: it pays ${blackjackPaysOption.said(rules[blackjackPaysOption])} at once, unless the dealer has one too.",
         insuring(rules),

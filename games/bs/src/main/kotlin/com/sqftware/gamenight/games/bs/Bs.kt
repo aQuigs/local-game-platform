@@ -27,6 +27,7 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dealtOut
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -72,7 +73,7 @@ object Bs : CardGame<BsState> {
     private const val OF_A_RANK = 4
     private val opener = Card(Rank.ACE, Suit.SPADES)
 
-    override fun howToPlay(rules: Rules) = listOfNotNull(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Be the first to get rid of all your cards, by lying if you have to.",
         "All the cards${if (rules[decks] == 1) "" else " of two decks"} are dealt out. ${if (rules[decks] == 1) "The" else "A"} player with the ace of spades starts by playing aces, the next plays 2s, then 3s, " +
             "and so on up to kings and around again.",

@@ -43,6 +43,7 @@ import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.nextHand
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.sum
@@ -91,7 +92,7 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
     internal val cards: List<ColorCard> = List(2) { CardColor.entries.flatMap { color -> (1..HIGHEST).map { ColorCard(CardSign.NUMBER, it, color) } } }.flatten() +
         List(8) { ColorCard(CardSign.WILD) } + List(4) { ColorCard(CardSign.SKIP) }
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Be the first to make all ${rules[phasesOption]} phases, in order. You can make one each hand. If you don't, you try for it again in the next.",
         "A set is cards of one number. A run is cards in a row, like 3, 4, 5 and 6, in any colors. A wild is any card you like, but your phase needs at least one card that isn't wild, and so does a run. At the end of a run it goes on the high end if it can.",
         "Start your turn by drawing from the deck or taking the top discard. End it by discarding a card.",

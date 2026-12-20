@@ -24,6 +24,7 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.glide
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -73,7 +74,7 @@ object ChutesAndLadders : Game<ChutesAndLaddersState> {
     // Its pawns glide along ladders and chutes
     override val wire = 130
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Be the first to reach square 100, at the top left.",
         "Spin on your turn, and your pawn goes that many squares. It starts beside square 1 and follows the numbers, right along one row and left along the next.",
         "Stop at the bottom of a ladder, and you climb to its top. Stop at the top of a chute, and you slide all the way down. If you only pass one, or stop at its other end, nothing happens.",

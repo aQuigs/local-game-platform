@@ -23,6 +23,7 @@ import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.math.roundToInt
@@ -75,7 +76,7 @@ object Twister : Game<TwisterState> {
 
     val board = PileId("board")
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Twister for two, on one phone lying flat between you, an end toward each of you. Play with one hand: your index, middle, ring and pinky fingers, never your thumb. No fingers start on the mat.",
         "Each spin is for one of you in turn, and calls one of your fingers and a color. Put that finger on a free dot of that color within ${CALL.inWholeSeconds} seconds. If it's already on the mat, move it to another dot of that color, even if it's on that color already.",
         "Only one finger fits on a dot. Where every dot of the color is covered, the arrow is spun again.",

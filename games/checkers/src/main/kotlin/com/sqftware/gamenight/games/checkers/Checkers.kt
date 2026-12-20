@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -29,6 +30,7 @@ import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
@@ -86,14 +88,14 @@ object Checkers : Game<CheckersState> {
 
     internal fun king(square: Square) = Move.Flip(square.pile, square.pile, "King me")
 
-    override fun howToPlay(rules: Rules): List<String> {
+    override fun howToPlay(rules: Rules): List<Lesson> {
         val jumping = if (rules[jumpOption]) {
             "If you can jump, you have to, and you keep jumping with that checker as long as you can."
         } else {
             "You can keep jumping with that checker as long as there is another, or stop."
         }
 
-        return listOf(
+        return paragraphs(
             "Take all of the other player's checkers, or leave them with no move.",
             "Black goes first. Move one checker a turn, forward along a diagonal to the next dark square. Tap it and then where it goes, or drag it there.",
             "Jump over one of theirs to take it, if it is next to yours with an empty square past it. $jumping",

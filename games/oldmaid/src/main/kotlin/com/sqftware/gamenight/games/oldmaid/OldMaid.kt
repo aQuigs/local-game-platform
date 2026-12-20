@@ -28,6 +28,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dealtOut
 import com.sqftware.gamenight.table.inTurnAfter
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonByGoingOut
@@ -68,7 +69,7 @@ object OldMaid : CardGame<OldMaidState> {
     /** The hand that a seat chooses from, whosever it is. */
     internal val offered = PileId("offered")
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Don't be left with the Old Maid. " +
             if (rules[joker]) "It's a joker, which nothing pairs with." else "One queen is taken out of the pack, so one of the other three can never be paired.",
         "All the cards are dealt out. Two cards of the same rank${if (rules[colors]) " and color" else ""} are a pair, and pairs go face up in the middle as soon as you have them.",

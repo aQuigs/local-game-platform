@@ -105,6 +105,7 @@ import com.sqftware.gamenight.ui.pieces.LocalBoardTurned
 import com.sqftware.gamenight.ui.pieces.PrintedLine
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.pieces.pictured
+import com.sqftware.gamenight.ui.target
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 import com.sqftware.gamenight.ui.theme.felt
 import kotlin.math.PI
@@ -229,6 +230,9 @@ class Spread(val all: DpRect, val cell: DpRect, val piece: Dp, val turn: Float =
  * and what is on its [surface] for cells of a size. On some, a piece [hides] all of its cell, or they are no wider than [most].
  */
 class Ground(val edge: Color, val frame: Dp = Frame, val aspect: Float? = null, val hides: Boolean = false, val most: Dp = Dp.Infinity, val surface: @Composable (DpSize) -> Modifier = { Modifier })
+
+/** Those of these that lie on a board, by where they do. */
+internal val List<PileView>.cells: Map<PilePlace.Cell, PileView> get() = mapNotNull { pile -> (pile.place as? PilePlace.Cell)?.let { it to pile } }.toMap()
 
 /** The piles that lie in the cells of a board, which may be a [print] that is so many quarters [turned], with a part of it to look at [closely]. */
 class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoard? = null, val turned: Int = 0, val closely: PilePlace.Cell? = null) {
@@ -486,8 +490,9 @@ private class BoardGround(private val piles: List<Lying>, private val touches: M
         ?.takeIf { abs(it.box.left - moved.left) < it.box.width / 2 && abs(it.box.top - moved.top) < it.box.height / 2 }?.pile?.id
 }
 
+/** What lies on a [board], and how it answers [touches]. A picture of it marks where a piece [goes] and what it [takes]. */
 @Composable
-fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer?, modifier: Modifier = Modifier) {
+fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer?, modifier: Modifier = Modifier, goes: Set<PileId> = emptySet(), takes: Set<PileId> = emptySet()) {
     // In any language, for a piece to be dragged the way the finger goes
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr, LocalBoardTurned provides board.turned) {
         // What its player would rather see, all of it or where they moved it by hand, until what there is to look at closely is another
@@ -634,6 +639,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
                 CompositionLocalProvider(LocalViewConfiguration provides LocalViewConfiguration.current.exact()) {
                     for ((_, pile, spread) in spreads) touches.inPlace[pile.id]?.let { KeyTab(it, pressing(pile), at(spread.all)) }
                 }
+                for ((_, pile, spread) in spreads) if (pile.id in goes || pile.id in takes) Box(at(spread.all).target(takes = pile.id in takes))
                 // Over what is behind it
                 for ((cell, pile, spread) in spreads.filter { (cell, _) -> cell.isUpright }) {
                     Box(at(spread.cell).holed(cell.rows, pile.glow, isOpen = touches.piles[pile.id] is Touch.Whole))

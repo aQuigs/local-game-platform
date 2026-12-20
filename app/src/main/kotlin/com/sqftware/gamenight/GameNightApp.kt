@@ -273,8 +273,9 @@ private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel, cues: Cue
     val game = setup.game
     val players = screen.links.mapNotNull { it.seat }.map { Player(it, if (setup.players == 1) model.player.name else setup.nameOf(it)) }
     val role = Role.OnePhone(onPlayAgain = { model.deal(setup) }, onPause = model::home, onEnd = { model.end(screen) })
+    val guide = remember(setup) { game.guide(setup.played) }
     val table = @Composable { links: List<SeatLink>, onlookers: List<SeatLink> ->
-        TableScreen(players, links, role, game.name, game.guide(setup.played), model.handOrders, onlookers, model.told.notices) { model.notebooks[screen.game.id, it] }
+        TableScreen(players, links, role, game.name, guide, model.handOrders, onlookers, model.told.notices) { model.notebooks[screen.game.id, it] }
     }
 
     WithSettings(model, cues) {

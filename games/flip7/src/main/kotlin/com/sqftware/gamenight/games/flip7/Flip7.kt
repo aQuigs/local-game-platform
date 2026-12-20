@@ -34,6 +34,7 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.outcomeAt
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.tieAt
@@ -95,18 +96,18 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
     /** A phone between eight players would have no room for what each can do. */
     override val isPassedAround = true
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Be the first to ${rules[targetOption]} points, and if there's a tie for the most, play another round. Every round, flip cards to collect numbers, which score what they say. But get a number you already have and you bust: nothing for the round.",
         "On your turn, hit to flip a card or stay to keep what you have. There's one 1 in the deck, two 2s, and so on up to ${if (rules[vengeance]) "thirteen 13s" else "twelve 12s"}, so the bigger a number is, the likelier it comes up again. There's one 0.",
         "Get seven different numbers and the round ends at once, with $BONUS extra points for you. Otherwise it ends when nobody is still in.",
-    ) + if (rules[vengeance]) vengeful(rules) else listOf(
+    ) + if (rules[vengeance]) vengeful(rules) else paragraphs(
         "+2 to +10 add to your score, and ×2 doubles your numbers first. Neither counts toward seven.",
         "Freeze: give it to anyone still in, even yourself. They keep their points and are out of the round.",
         "Flip Three: give it to anyone still in, even yourself. They have to flip three cards. Any Freeze or Flip Three among those waits until all three are flipped.",
         "Second Chance: keep it. If you'd bust, lose it and the card that came up again instead. If you get another, give it to someone without one.",
     )
 
-    private fun vengeful(rules: Rules) = listOfNotNull(
+    private fun vengeful(rules: Rules) = paragraphs(
         "No cards are safe: others can get at yours until you bust, even after you stay.",
         "The 0: you score nothing unless you get seven, and can't stay. The Unlucky 7: you lose all your other cards. The Lucky 13: you can have another 13.",
         "−2 to −10 and ÷2: give it to ${if (rules.isBrutal) "anyone" else "anyone who hasn't bust"}. It comes off their score, which is halved first. ${if (rules.isBrutal) "A round can cost you points." else "A round never costs you points."}",

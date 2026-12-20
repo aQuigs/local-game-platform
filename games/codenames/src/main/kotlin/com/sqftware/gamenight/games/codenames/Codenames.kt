@@ -28,6 +28,7 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -116,7 +117,7 @@ object Codenames : Game<CodenamesState> {
 
     internal fun stack(agent: Agent) = PileId("tokens${agent.ordinal}")
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "There are two teams, each with a spymaster $SPYMASTER. Switch until you like yours, then a spymaster starts.",
         "Some of the words on the table are red, and some are blue. Only the spymasters can peek at which. Find all of your team's words first.",
         "If you're the spymaster, think of a one-word clue that fits as many of your words as you can, like “river”. Choose how many it fits, then type it, or say it aloud if you're all in one room. Tap Zero if it fits none, to warn them off some, or Unlimited to send them back for words they missed too. Don't use any word on the table, or part of one. Say nothing else, and keep a straight face!",

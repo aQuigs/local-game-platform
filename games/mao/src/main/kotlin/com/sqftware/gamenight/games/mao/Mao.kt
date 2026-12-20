@@ -33,6 +33,7 @@ import com.sqftware.gamenight.table.after
 import com.sqftware.gamenight.table.capitalized
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -152,7 +153,7 @@ object Mao : CardGame<MaoState> {
     private val guide = Move.Use(Feature.GUIDE)
 
     override fun howToPlay(rules: Rules) =
-        listOf("The only rule I can tell you is this one: " + if (rules[rounds] == 1) "the first to win a round wins." else "the first to win ${rules[rounds]} rounds wins.")
+        paragraphs("The only rule I can tell you is this one: " + if (rules[rounds] == 1) "the first to win a round wins." else "the first to win ${rules[rounds]} rounds wins.")
 
     override fun start(players: Int, rules: Rules, seed: Long) = laidOut(List(players) { emptyList() }, deck = packFor(players), rules = rules, seed = seed).dealt(by = null)
 

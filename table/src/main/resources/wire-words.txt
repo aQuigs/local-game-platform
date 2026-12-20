@@ -397,3 +397,8 @@
 147 Example still:Int=
 147 ExampleStep drawings:map<Int,Drawing>=
 147 type Drawing
+148 Example lessons:list<Lesson>=
+148 Illustration described:String inOrder:Boolean= scenes:list<Scene>
+148 Lesson says:String shows:Illustration?= title:String=
+148 Scene caption:String= goes:list<PileId>= isAllowed:Boolean?= next:TableView?= table:TableView takes:list<PileId>=
+148 type Illustration Lesson Scene

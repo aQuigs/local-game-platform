@@ -27,6 +27,7 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.fewest
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -44,7 +45,7 @@ object PsychologicalJiuJitsu : CardGame<JiuJitsuState> {
     override val inPlay = MidGame(25)
     override val hasHands = true
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Win the most points. The thirteen diamonds are the prizes, and everyone has the same thirteen cards to bid for them with.",
         "Each round, a prize is turned up and everyone lays a card face down. Then all are turned up at once, and the highest wins the prize. " +
             "An ace is low and worth 1 point, a jack is 11, a queen 12 and a king 13.",

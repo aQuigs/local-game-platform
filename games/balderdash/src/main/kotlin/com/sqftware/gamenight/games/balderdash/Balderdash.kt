@@ -31,6 +31,7 @@ import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.isAnswer
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -104,7 +105,7 @@ object Balderdash : Stocked<BalderdashState> {
     override val hasHands = true
     override val takesTurns = false
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Each round, one player is the Dasher. The Dasher rolls the die to choose one of the five questions on a card: Weird Words, Peculiar People, Incredible Initials, Marvelous Movies or Laughable Laws. On a 6, the Dasher chooses.",
         "Everyone else makes up an answer that the others will take for the real one, as silly or as serious as you like. Answers that are much the same are read out once, for all who wrote them.",
         "The Dasher sees the real answer, and sets aside any answer that is much the same. Whoever wrote it gets $CLOSE points and sits out the vote. If two or more did, they each get $CLOSE and the round starts again with a new card.",

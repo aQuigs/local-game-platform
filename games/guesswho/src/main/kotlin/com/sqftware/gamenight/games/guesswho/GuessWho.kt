@@ -26,6 +26,7 @@ import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -84,7 +85,7 @@ object GuessWho : Game<GuessWhoState> {
 
     fun tray(seat: Seat) = PileId("tray", seat)
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "You are each dealt a yellow card with a mystery person on it. Turn yours over to see who you are. Find out who the other player is before they find out who you are. You are never both the same person.",
         "On your turn, ask the other player one yes-or-no question out loud, like “Do you wear glasses?” They answer for the person on their card.",
         "Then tap everyone it can't be to flip them down, and end your turn. Tap one again to stand it back up. You see how many the other player has flipped down, but not who: which ones seem to fall is random.",

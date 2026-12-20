@@ -13,9 +13,9 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
-import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
@@ -26,6 +26,7 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
@@ -74,7 +75,7 @@ object Labyrinth : Game<LabyrinthState> {
 
     fun pile(seat: Seat) = PileId("board", seat)
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Tilt your phone to roll your steel ball along the line, from the arrow to ✱ 60, past the holes. Everyone plays the same board at once, each on their own phone. In a browser, press and hold your board to tilt it toward your finger.",
         "However you hold your phone as the count ends, that is level.",
         "If your ball falls into a hole, your round is over and you score the number by that hole. Where a hole has two numbers, it's the one for how far along the line you'd got. Reach ✱ to score 60.",

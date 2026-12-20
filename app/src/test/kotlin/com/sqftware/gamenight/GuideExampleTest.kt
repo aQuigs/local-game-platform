@@ -5,6 +5,7 @@ import com.sqftware.gamenight.games.doodlebluff.DoodleBluff
 import com.sqftware.gamenight.games.hearts.Hearts
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.platform.Example
+import com.sqftware.gamenight.platform.Examples
 import com.sqftware.gamenight.platform.drawingsAfter
 import com.sqftware.gamenight.platform.example
 import com.sqftware.gamenight.platform.views
@@ -13,6 +14,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.replayed
 import com.sqftware.gamenight.transport.socket.LARGEST_MESSAGE
+import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -81,6 +83,13 @@ class GuideExampleTest {
         val burned = checkNotNull(Shithead.example(Rules.DEFAULT)).steps.takeLast(2)
         assertEquals(1, burned.map { it.said }.distinct().size)
         assertEquals(listOf(2_000, 1_000), burned.map { it.after })
+    }
+
+    @Test
+    fun aRecordedGameIsShownWithTheRulesOfTheTableThatAsks() = runTest {
+        for (rules in listOf(Rules.DEFAULT, Rules.DEFAULT.with(Shithead.tenBurns, false))) {
+            assertEquals(Shithead.howToPlay(rules), checkNotNull(Examples.of(Shithead, rules)).lessons)
+        }
     }
 
     @Test

@@ -33,6 +33,7 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcomeAt
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -94,7 +95,7 @@ object Spades : CardGame<SpadesState> {
     internal fun packFor(rules: Rules): List<Card> =
         if (rules[jokersOption]) standardDeck() - listOf(Suit.CLUBS, Suit.DIAMONDS).map { Card(Rank.TWO, it) }.toSet() + twoJokers else standardDeck()
 
-    override fun howToPlay(rules: Rules) = listOfNotNull(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Two against two: the first and third players to join are partners, and so are the second and fourth.",
         "First, everyone bids how many tricks they think they'll take. Your side needs to take what the two of you bid, added together.",
         "Each trick, everyone plays one card. Play the suit that was led if you have it, or any card if you don't. " +

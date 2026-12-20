@@ -29,6 +29,7 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -90,7 +91,7 @@ object Bunco : Game<BuncoState> {
     internal const val TARGET = 21
     private const val BABY = 5
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Win the most of six rounds. In round 1 you roll for 1s, in round 2 for 2s, and so on up to 6s.",
         "On your turn, roll the three dice. Each die showing the round's number scores a point, and you roll again for as long as you score. When a roll scores nothing, the dice go to the next player.",
         "Three of the round's number is a Bunco, worth $TARGET points, and you take the fuzzy die. Three of any other number is a baby bunco, worth $BABY.",

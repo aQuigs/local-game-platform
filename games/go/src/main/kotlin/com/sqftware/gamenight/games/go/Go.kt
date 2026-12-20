@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -29,6 +30,7 @@ import com.sqftware.gamenight.table.Talk
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -113,7 +115,7 @@ object Go : Game<GoState> {
 
     internal fun mark(square: Square) = Move.Flip(square.pile, square.pile, "Mark")
 
-    override fun howToPlay(rules: Rules): List<String> = listOf(
+    override fun howToPlay(rules: Rules): List<Lesson> = paragraphs(
         "Surround more of the board than the other player. It has ${rules[sizeOption]} lines each way, and stones go where they cross.${if (rules[sizeOption] == boards.keys.first()) "" else " Tap where yours goes, then tap there again to place it."}",
         "Black goes first. Place one stone a turn. Once placed it never moves, unless it is captured.",
         "Stones of a color that are next to each other along the lines are a group. When the last empty point next to a group is taken, the group is captured. Tap it to take it off the board.",

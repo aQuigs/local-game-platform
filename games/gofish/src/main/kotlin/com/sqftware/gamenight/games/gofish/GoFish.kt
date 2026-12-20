@@ -28,6 +28,7 @@ import com.sqftware.gamenight.table.drawsFrom
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -63,7 +64,7 @@ object GoFish : CardGame<GoFishState> {
     override val inPlay = MidGame(105, deal = 2)
     override val hasHands = true
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Collect the most books. A book is ${if (rules[bookOption] == 4) "all four" else "two"} cards of one rank.",
         "On your turn, ask another player for a rank you hold: pick one of your cards of that rank, then choose the player. " +
             "If they have any, they give you all of them, and you go again.",
