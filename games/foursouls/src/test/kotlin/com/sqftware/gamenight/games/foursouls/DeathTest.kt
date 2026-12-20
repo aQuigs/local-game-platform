@@ -92,6 +92,20 @@ class DeathTest {
         assertEquals(emptyList<String>(), You.items())
     }
 
+    /** Its text has the active player deal the damage. */
+    @Test
+    fun whoeverKilledPestilenceKilledWhatThatKilled() = played(hands = listOf("bomb gold_bomb"), monsters = "pestilence sloth").run {
+        table = table.with(thing("pestilence").number) { copy(hurt = 3) }.with(thing("sloth").number) { copy(hurt = 1) }
+        Me.plays("bomb", "pestilence")
+        goesOn()
+        answers("sloth")
+        answers("sloth")
+        goesOn()
+
+        assertTrue(thing("sloth").isSoul)
+        assertFalse("discarded for Sloth", "gold_bomb" in Me.hand())
+    }
+
     @Test
     fun aShieldTakesDamageBeforeAnythingElseHearsOfIt() = played(items = listOf("", "guppys_hairball swallowed_penny"), hands = listOf("soul_heart bomb")).run {
         Me.plays("soul_heart", You)

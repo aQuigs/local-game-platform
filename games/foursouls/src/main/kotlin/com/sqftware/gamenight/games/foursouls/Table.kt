@@ -62,6 +62,8 @@ data class Thing(
     /** The card it has become a copy of, and whether only for this turn. */
     val copying: Card? = null,
     val copiesTonight: Boolean = false,
+    /** Whether it has done this turn what it does but once in each. */
+    val isDone: Boolean = false,
     /** Whether it lost all it could do, as The Bone does when it becomes a soul. */
     val isBlank: Boolean = false,
     /** Eden's, or one that is printed so. */
@@ -81,15 +83,19 @@ data class Turn(
     val attacks: Int = 0,
     val deckAttacks: Int = 0,
     val bought: Int = 0,
-    val attackRolls: Int = 0,
-    /** The number of the monster that is under attack. */
+    /** Whether any of that came from the shop. */
+    val hasShopped: Boolean = false,
+    /** The dice that have counted, the last one last. */
+    val rolls: List<Event.Rolled> = emptyList(),
+    /** The number of the monster that is under attack, and of each that was. */
     val fight: Int? = null,
+    val attacked: Set<Int> = emptySet(),
     /** More than a turn has. */
     val moreDeckAttacks: Int = 0,
-    /** Attacks that must be made before anything is bought or the turn ends, of them so many on the deck, and on which monster. */
+    /** Attacks that must be made before anything is bought or the turn ends, of them so many on the deck, and one on any of each of these monsters. */
     val owed: Int = 0,
     val owedToDeck: Int = 0,
-    val owedTo: Int? = null,
+    val owedTo: List<Set<Int>> = emptyList(),
 )
 
 /** As many as anyone likes, as with a Box. */
@@ -162,7 +168,9 @@ data class Table(
     fun items(seat: Seat): List<Thing> = things(seat).filter { it.card.kind != Kind.CHARACTER && !it.card.isCurse }
     fun character(seat: Seat): Thing = things(seat).first { it.card.kind == Kind.CHARACTER }
     fun souls(seat: Seat): List<Thing> = things.filter { it.at == Spot.SoulOf(seat) }
-    fun score(seat: Seat): Int = souls(seat).sumOf { it.card.souls }
+
+    /** What their souls come to, that of a character who is one among them. */
+    fun score(seat: Seat): Int = things.filter { it.at.seat == seat && (it.isSoul || it.card.kind == Kind.CHARACTER) }.sumOf { it.card.souls }
 
     /** What anyone may read and what it does counts: not what is covered, for sale or out of play. */
     val inPlay: List<Thing> by lazy(LazyThreadSafetyMode.PUBLICATION) {
@@ -177,6 +185,9 @@ data class Table(
     /** Whom what [thing] says calls "you": whoever has it, and of a monster whoever's turn it is. */
     fun holder(thing: Thing): Seat = thing.at.seat ?: active
 
+    /** The next player after [seat] with an item that does [what]. */
+    fun nextWith(seat: Seat, what: (Does) -> Boolean): Seat? = around(seat).drop(1).firstOrNull { other -> items(other).any { what(it.card.does) } }
+
     fun isEternal(thing: Thing) = thing.isMadeEternal && !thing.isBlank && thing.copying == null
 
     /** The number that [stat] of [of] comes to, with all that adds to it. */
@@ -188,7 +199,7 @@ data class Table(
 
     fun health(of: Target): Int = (mostHealth(of) - (body(of)?.hurt ?: 0)).coerceAtLeast(0)
     fun attack(of: Target): Int = (card(of).attack + sum(Stat.ATTACK, of)).coerceAtLeast(0)
-    fun dice(monster: Thing): Int = (monster.card.dice + sum(Stat.DICE, monster.target)).coerceIn(Die.faces)
+    fun dice(monster: Thing): Int = (monster.card.dice + sum(Stat.DICE, monster.target) + if (monster.number == turn.fight) sum(Stat.FOUGHT_DICE, active.target) else 0).coerceIn(Die.faces)
 
     /** What has the health and the numbers of [of], as their character has a player's, unless it is gone. */
     fun body(of: Target): Thing? = when (of) {
@@ -258,6 +269,9 @@ val Seat.target: Target.OfPlayer get() = Target.OfPlayer(this)
 
 /** What something may be aimed at, or a question answered with. */
 sealed interface Target {
+    /** Both where it is two, or else it alone. */
+    val each: List<Target> get() = listOf(this)
+
     data class OfPlayer(val seat: Seat) : Target
     data class OfThing(val number: Int) : Target
 
@@ -271,15 +285,26 @@ sealed interface Target {
     data class OfWord(val word: String) : Target
 
     /** Two of them, picked one after the other. */
-    data class OfBoth(val one: Target, val other: Target) : Target
+    data class OfBoth(val one: Target, val other: Target) : Target {
+        override val each get() = listOf(one, other)
+    }
 }
 
 /** What can be more or less for a while. */
 enum class Stat { HEALTH, ATTACK, DICE, ATTACK_ROLL, ROLL, LOOT_PLAYS, ATTACKS, PURCHASES, LOOT_STEP, DISCOUNT,
+
+    /** What it takes to hit a monster that a player attacks. */
+    FOUGHT_DICE,
 
     /** How much of the next damage is prevented. */
     SHIELD,
 
     /** Whether loot comes from the top of the discard. */
     LOOT_FROM_DISCARD,
+
+    /** How many dice are thrown for the next roll, for whoever did this to pick from. */
+    DICE_TO_PICK,
+
+    /** Whether only whoever did this may play or use anything. */
+    SILENCE,
 }
