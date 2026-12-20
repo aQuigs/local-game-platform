@@ -56,7 +56,7 @@ private const val FOLLOW = 30.0
 
 /**
  * How far from level each hook opens in the monkey's picture, the left one up to the right and the right one down to the left, and which way is
- * straight into its bend. An arm gets into a hook and out of it through that opening alone.
+ * straight into its bend. What hangs from it comes off through that opening alone.
  */
 private const val OPENS = 40 * PI / 180
 private val INWARD = listOf(1.0, -1.0).map { Vector(it, 0.0).spun(OPENS) }
@@ -68,7 +68,7 @@ private val INWARD = listOf(1.0, -1.0).map { Vector(it, 0.0).spun(OPENS) }
  */
 private const val HOLDS = 55 * PI / 180
 
-/** What an app before version 143 of the table's words goes by instead, in degrees, once it has a chain hang on. */
+/** The lip that an app before version 143 goes by, in degrees. */
 private const val LIP = 50
 
 /**
@@ -83,7 +83,7 @@ private val REACHES = THICK + BEND.maxOf { it.length }
 /** How near the inside of a hook an arm is caught, which is where one comes to that is let into its bend. */
 private const val SEAT = 3.0
 
-/** How far over all that lie a hook has to have been to be among them. One lifted from there with its monkey goes up in front of the others, so it catches none by luck. */
+/** How far over all that lie a hook has to be to be clear, as its plastic then is too. One lifted with its monkey goes up in front of the others, so it catches none by luck. */
 private const val OVER = 9.0
 
 /** How far from the line of its arms a monkey that lies is under a finger. */
@@ -115,9 +115,6 @@ private const val TUMBLE = 20.0
 
 private val UP = Vector(0.0, 1.0)
 
-/** Where the line from here to [other] comes nearest to a point. */
-private fun Vector.nearest(other: Vector, to: Vector) = (other - this).let { along -> this + along * (((to - this) dot along) / (along dot along)).coerceIn(0.0, 1.0) }
-
 /** Where the hand may be for a finger [at] a point: over the felt, as high as a chain of all of them needs. */
 private fun within(at: Vector) = Vector(at.x.coerceIn(0.0, WIDE.toDouble()), at.y.coerceIn(0.0, Monkeys.room(ALL)))
 
@@ -138,15 +135,19 @@ internal data class Body(val at: Vector, val turn: Double, val speed: Vector = V
     fun pushed(arm: Vector, along: Vector, by: Double) = copy(at = at + along * by, turn = turn + (arm cross along) * by / (GYRATION * GYRATION))
 
     /** With the hook of that number kept out of the [arms] that lie, wherever its plastic is. */
-    fun blocked(which: Int, arms: List<Vector>): Body = arms.filter { (it - hook(which)).length < REACHES }.fold(this) { body, at ->
-        val arm = at - body.at
-        val part = BENDS[which].map { it.spun(body.turn) }.zipWithNext { from, to -> from.nearest(to, arm) }.minBy { (it - arm).length }
-        val far = (part - arm).length
-        if (far >= THICK || far < 1e-9) return@fold body
+    fun blocked(which: Int, arms: List<Vector>): Body {
+        val end = hook(which)
 
-        val way = (part - arm).to(1.0)
+        return arms.filter { (it - end).length < REACHES }.fold(this) { body, at ->
+            val arm = at - body.at
+            val part = BENDS[which].map { it.spun(body.turn) }.zipWithNext { from, to -> nearest(from, to, arm).first }.minBy { (it - arm).length }
+            val far = (part - arm).length
+            if (far >= THICK) return@fold body
 
-        body.pushed(part, way, (THICK - far) / gives(part, way))
+            val way = (part - arm).to(1.0)
+
+            body.pushed(part, way, (THICK - far) / gives(part, way))
+        }
     }
 
     /** Turned so that the hook of that number is at a [top] with its weight where it is from there, by the nearest way from how it is turned. */
@@ -158,11 +159,11 @@ private fun gives(arm: Vector, along: Vector) = 1 + (arm cross along).let { it *
 
 /** A monkey where it lies on the felt, seen flatter than it is. */
 internal data class Lying(val at: Vector, val turn: Double) {
-    private val hooks = HOOKS.map { Monkeys.seen(at, it, turn, isFlat = true) }
+    val hooks = HOOKS.map { Monkeys.seen(at, it, turn, isFlat = true) }
 
     fun hook(which: Int): Vector = hooks[which]
 
-    fun isUnder(finger: Vector): Boolean = hooks.any { (finger - it.nearest(at, finger)).length < TOUCH }
+    fun isUnder(finger: Vector): Boolean = hooks.any { (finger - nearest(it, at, finger).first).length < TOUCH }
 
     fun hooked(monkey: Int, by: Int, top: Vector): Link {
         val weight = top + (Monkeys.seen(at, WEIGHT, turn, isFlat = true) - hook(by)).to(ARMS[by].length)
@@ -170,9 +171,6 @@ internal data class Lying(val at: Vector, val turn: Double) {
         return Link(monkey, Body(weight, turn).hung(by, top, weight), by, weight.y)
     }
 }
-
-/** An arm of a [monkey] that lies, its hook of the number [by], and where that is seen. */
-internal data class Arm(val monkey: Int, val by: Int, val at: Vector)
 
 /**
  * A monkey of the chain, which hangs [by] one of its hooks from the hand or from the free hook of the one before it. One just caught still [rests]
@@ -206,8 +204,7 @@ internal data class Grip(val at: Vector, val speed: Vector = Vector.NONE)
 
 /**
  * The monkeys in motion, by number: those that lie, the chain from the hand down, and those that fall. A chain that lost a monkey, or has them
- * all, [hangs] on for so many ticks more and is then put down, which [kept] so many: nothing is picked up or caught from then on. The hook at the
- * end of the chain [isClear] once it has been over all that lie, and is then among them: it catches their arms, and is stopped by them.
+ * all, [hangs] on for so many ticks more and is then put down, which [kept] so many: nothing is picked up or caught from then on.
  */
 internal data class Toy(
     val lying: Map<Int, Lying> = emptyMap(),
@@ -220,14 +217,14 @@ internal data class Toy(
     val kept: Int? = null,
     val isClear: Boolean = false,
 ) {
-    private val arms get() = lying.flatMap { (monkey, lies) -> (0..1).map { Arm(monkey, it, lies.hook(it)) } }
+    private val arms get() = lying.values.flatMap { it.hooks }
 
     /** With the monkey that lies under a [finger] picked up by the arm nearer to it: the one in front, where one lies on another. */
     fun grabbed(finger: Vector): Toy {
         val (monkey, lies) = lying.entries.filter { it.value.isUnder(finger) }.minByOrNull { it.value.at.y } ?: return this
         val by = (0..1).minBy { (lies.hook(it) - finger).length }
 
-        return copy(lying = lying - monkey, chain = listOf(lies.hooked(monkey, by, lies.hook(by))), hand = Grip(lies.hook(by)), isClear = false)
+        return copy(lying = lying - monkey, chain = listOf(lies.hooked(monkey, by, lies.hook(by))), hand = Grip(lies.hook(by)))
     }
 
     fun putDown(kept: Int): Toy = dropped(from = 0).copy(hand = null, hangs = 0, kept = kept)
@@ -262,7 +259,7 @@ internal data class Toy(
     }
 
     private fun dropped(from: Int): Toy =
-        copy(chain = chain.take(from), falling = falling + chain.drop(from).map { Faller(it.monkey, it.body, (it.body.middle.y - NEARER).coerceIn(EDGE, BACK)) })
+        copy(chain = chain.take(from), falling = falling + chain.drop(from).map { Faller(it.monkey, it.body, (it.body.middle.y - NEARER).coerceIn(EDGE, BACK)) }, isClear = false)
 
     private fun stepped(seconds: Double, goal: Vector): Toy {
         val held = hand?.run {
@@ -311,7 +308,7 @@ internal data class Toy(
             if (under > 0) bodies[at] = bodies[at].pushed(arm, UP, under / gives(arm, UP))
         }
 
-        if (isClear && hangs == 0 && bodies.isNotEmpty()) bodies[bodies.lastIndex] = bodies.last().blocked(1 - aloft.last().by, arms.map { it.at })
+        if (isClear && bodies.isNotEmpty()) bodies[bodies.lastIndex] = bodies.last().blocked(1 - aloft.last().by, arms)
 
         val spins = bodies.indices.mapTo(mutableListOf()) { (bodies[it].turn - aloft[it].body.turn) / seconds }
         val rubbed = 1 - exp(-RUB * seconds)
@@ -359,14 +356,16 @@ internal data class Toy(
         return from?.let { dropped(it).copy(hangs = if (hangs > 0) hangs else HANGS) } ?: this
     }
 
-    /** The free hook of the chain is clear once it is over every arm that lies, and from then on catches the nearest that gets to its inside. */
+    /** Once clear, the free hook of the chain catches an arm that gets to its inside. */
     private fun caught(): Toy {
         val free = chain.lastOrNull()?.takeUnless { it.rests }?.free ?: return this
-        if (!isClear) return if (arms.all { free.y > it.at.y + OVER }) copy(isClear = true) else this
+        if (!isClear) return copy(isClear = arms.all { free.y > it.y + OVER })
 
-        val (monkey, by) = arms.minByOrNull { (it.at - free).length }?.takeIf { (it.at - free).length <= SEAT } ?: return this
+        for ((monkey, lies) in lying) for (by in 0..1) if ((lies.hook(by) - free).length <= SEAT) {
+            return copy(lying = lying - monkey, chain = chain + lies.hooked(monkey, by, free), catches = catches + 1, isClear = false)
+        }
 
-        return copy(lying = lying - monkey, chain = chain + lying.getValue(monkey).hooked(monkey, by, free), catches = catches + 1, isClear = false)
+        return this
     }
 
     private fun landed(): Toy {

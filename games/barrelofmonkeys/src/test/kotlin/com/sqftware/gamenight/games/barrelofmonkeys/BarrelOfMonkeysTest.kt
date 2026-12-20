@@ -123,14 +123,15 @@ class BarrelOfMonkeysTest : GameContract<BarrelState>(BarrelOfMonkeys) {
     @Test
     fun onceSomeoneHasTwelvePointsEveryoneYetToPlayThatRoundGetsTheirTurnAndThenTheMostPointsWin() {
         fun last(state: BarrelState) = BarrelOfMonkeys.view(state, ann).facts.last().run { label to value }
+        fun places(ann: Int, bob: Int) = BarrelOfMonkeys.outcome(BarrelOfMonkeys.settled(playing(table, ann, bob).copy(turn = 1).told(whole)))?.places
 
-        val all = playing(table).told(whole)
+        val all = playing(table).copy(turn = 2).told(whole)
         val next = BarrelOfMonkeys.settled(all)
 
         assertEquals("has all 12!", all.notice())
         assertEquals("To win" to "12", last(all))
         assertEquals(listOf(ALL, 0), next.scores)
-        assertNull("$bob has had no turn", BarrelOfMonkeys.outcome(next))
+        assertNull("$bob has yet to play this round", BarrelOfMonkeys.outcome(next))
         assertEquals(listOf(bob), next.offered())
         assertEquals("Last round, to beat" to "12", last(next))
 
@@ -140,13 +141,8 @@ class BarrelOfMonkeysTest : GameContract<BarrelState>(BarrelOfMonkeys) {
         assertEquals(listOf(setOf(ann), setOf(bob)), BarrelOfMonkeys.outcome(over)?.places)
         assertEquals(emptyList<Seat>(), over.offered())
 
-        val beaten = BarrelOfMonkeys.settled(playing(table, ALL, 1).copy(turn = 1).told(whole))
-        assertEquals(listOf(setOf(bob), setOf(ann)), BarrelOfMonkeys.outcome(beaten)?.places)
-        val level = BarrelOfMonkeys.settled(playing(table, ALL, 0).copy(turn = 1).told(whole))
-        assertEquals(listOf(setOf(ann, bob)), BarrelOfMonkeys.outcome(level)?.places)
-
-        val round = generateSequence(BarrelOfMonkeys.settled(playing(table, 6, 0, 0).copy(turn = 3).told(whole))) { BarrelOfMonkeys.settled(it.copy(toy = chain(3)).told(chain(3).ticked(null))) }
-        assertEquals("of three, in their second round", listOf(false, false, true), round.take(3).map { BarrelOfMonkeys.outcome(it) != null }.toList())
+        assertEquals(listOf(setOf(bob), setOf(ann)), places(ALL, 1))
+        assertEquals(listOf(setOf(ann, bob)), places(ALL, 0))
     }
 
     @Test

@@ -138,6 +138,9 @@ private const val UNDER = 9.0
 private const val SLIPS = 100
 private const val SLIPPED = 25.0
 
+/** The free hook at the end of the chain. */
+val Monkeys.free: Vector get() = monkeys.filter { it.isOfChain }.maxBy { it.link }.run { hooks[1 - by] }
+
 /**
  * Where a hand that has a chain puts its finger next: it lifts the chain clear, brings the hook at its end down to the right of the arm with the
  * fewest others in the way, then left under it, and lifts, ever slower as it gets there, and slower the longer the chain, which swings after the hand.
@@ -146,7 +149,6 @@ fun Monkeys.hooking(): Vector {
     val hand = checkNotNull(hand).at
     if (!isClear) return hand + Vector(0.0, 3 * CARRIED)
 
-    val free = monkeys.filter { it.isOfChain }.maxBy { it.link }.run { hooks[1 - by] }
     val arms = monkeys.filter { it.isLying }.flatMap { it.hooks }
     val arm = arms.minByOrNull { arm -> arms.count { abs(it.x - arm.x - BESIDE) < BESIDE + 1 && it.y > arm.y - 2 * UNDER } } ?: return hand
     val aside = arm.x - free.x

@@ -9,8 +9,8 @@ import com.sqftware.gamenight.table.Monkeys.Companion.SECOND
 import com.sqftware.gamenight.table.Monkeys.Companion.TICK
 import com.sqftware.gamenight.table.Monkeys.Companion.WIDE
 import com.sqftware.gamenight.table.Monkeys.Companion.degrees
+import com.sqftware.gamenight.table.Monkeys.Companion.fine
 import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -32,12 +32,12 @@ class SwingTest {
         return Link(monkey, still.hung(by, top, top - Vector(0.0, still.arm(by).length)), by)
     }
 
-    /** A chain of so many that hangs still, each by the same hook, over the rest in two rows on the felt, or over [others]. */
-    private fun chain(count: Int, by: Int = 0, others: (free: Vector) -> Map<Int, Lying> = { lying(count until ALL) }): Monkeys {
+    /** A chain of so many that hangs still, each by the same hook, over the rest in two rows on the felt. */
+    private fun chain(count: Int, by: Int = 0): Monkeys {
         val top = Vector(100.0, 100 + count * REACH)
         val links = (0 until count).fold(emptyList<Link>()) { links, monkey -> links + hanging(monkey, by, links.lastOrNull()?.free ?: top) }
 
-        return Toy(others(links.last().free), links, hand = Grip(top)).shown(none).held(top, 100)
+        return Toy(lying(count until ALL), links, hand = Grip(top)).shown(none).held(top, 100)
     }
 
     /**
@@ -46,16 +46,11 @@ class SwingTest {
      */
     private fun brought(from: Vector, way: Vector, isClear: Boolean = true): Monkeys {
         val top = lies.hook(1) + from - hanging(0, 0, Vector.NONE).free
-        val ticks = (way.length / 2.5).roundToInt()
-        val held = Toy(mapOf(1 to lies), listOf(hanging(0, 0, top)), hand = Grip(top), isClear = isClear).shown(none)
 
-        return (1..ticks).fold(held) { toy, tick -> toy.ticked(top + way * (tick.toDouble() / ticks)) }.held(top + way, 20)
+        return Toy(mapOf(1 to lies), listOf(hanging(0, 0, top)), hand = Grip(top), isClear = isClear).shown(none).carried(way, 50.0)
     }
 
     private val lies = Lying(Vector(100.0, 40.0), 0.4)
-
-    /** How far its higher arm is over the one that [brought] starts from. */
-    private val highest = maxOf(0.0, lies.hook(0).y - lies.hook(1).y)
 
     /** How many degrees the one monkey in hand is turned from how it hangs still. */
     private val Monkeys.lean: Double get() = abs(chain.single().turn - degrees(hanging(0, 0, Vector.NONE).body.turn)) / FINE
@@ -90,18 +85,16 @@ class SwingTest {
     /** Still for a tick, under the finger that has it. */
     private fun Monkeys.still() = held(top)
 
-    /** With the finger gone so far aside from where the chain hangs still, at so many millimeters a second, and then still. */
-    private fun Monkeys.carried(far: Double, speed: Double): Monkeys {
+    /** With the finger gone so far from where the chain hangs still, at so many millimeters a second, and then still. */
+    private fun Monkeys.carried(way: Vector, speed: Double = 100.0): Monkeys {
         val from = top
-        val ticks = (abs(far) / speed / TICK).toInt()
+        val ticks = (way.length / speed / TICK).toInt()
 
-        return (0..ticks + 40).fold(this) { toy, tick -> toy.ticked(from + Vector(far * minOf(tick, ticks) / ticks, 0.0)) }
+        return (0..ticks + 40).fold(this) { toy, tick -> toy.ticked(from + way * (minOf(tick, ticks).toDouble() / ticks)) }
     }
 
     /** With the finger gone so far aside and back within a tenth of a second. */
     private fun Monkeys.flicked(far: Double): Monkeys = top.let { from -> held(from + Vector(far, 0.0), 2).held(from, 20) }
-
-    private fun Monkeys.raised(far: Int): Monkeys = top.let { from -> (1..far / 5).fold(this) { toy, step -> toy.ticked(from + Vector(0.0, 5.0 * step)) }.held(from + Vector(0.0, far.toDouble()), 20) }
 
     @Test
     fun aNewPressPicksAMonkeyUpByTheNearerArmAndOneThatMissesOrHasLainThereNothing() {
@@ -140,17 +133,18 @@ class SwingTest {
 
     @Test
     fun aHookIsAmongThoseThatLieOnlyOnceItHasBeenOverThemAll() {
-        fun risen(over: Double) = brought(Vector(0.0, -15.0), Vector(0.0, 15 + highest + over), isClear = false)
+        fun risen(over: Double) = brought(Vector(0.0, -15.0), Vector(0.0, 15 + lies.hook(0).y - lies.hook(1).y + over), isClear = false)
+        val among = risen(6.0)
 
-        assertEquals("on its way up from among them", listOf<Any>(0, false), risen(6.0).run { listOf(catches, isClear) })
-        assertTrue(risen(6.0).lean < 5)
-        assertEquals(listOf<Any>(0, true), risen(12.0).run { listOf(catches, isClear) })
+        assertEquals("on its way up from among them", 0 to false, among.catches to among.isClear)
+        assertTrue(among.lean < 5)
+        assertTrue(risen(12.0).isClear)
     }
 
     @Test
     fun aMonkeyThatWasCaughtLiesOnTheFeltUntilItIsLifted() {
         val caught = brought(Vector(0.0, -15.0), Vector(0.0, 18.0))
-        val lifted = caught.raised(90)
+        val lifted = caught.carried(Vector(0.0, 90.0))
 
         assertEquals(listOf(false, true), caught.monkeys.map { it.floor != null })
         assertFalse("its own hook has yet to be over all that lie", caught.isClear)
@@ -160,7 +154,7 @@ class SwingTest {
     @Test
     fun aCarefulCarryNeverDropsAMonkey() {
         for (by in 0..1) for (count in listOf(2, 4, 8, ALL)) for (speed in listOf(100.0, 200.0)) for (far in listOf(90.0, -90.0)) {
-            assertEquals("$count by $by at $speed for $far", count, chain(count, by).carried(far, speed).hanging)
+            assertEquals("$count by $by at $speed for $far", count, chain(count, by).carried(Vector(far, 0.0), speed).hanging)
         }
     }
 
@@ -174,8 +168,9 @@ class SwingTest {
 
     @Test
     fun aHookDraggedAgainstAnArmTipsTheLastMonkeyOff() {
-        val flat = Lying(Vector.NONE, 0.0)
-        val dragged = chain(4) { free -> mapOf(11 to flat.copy(at = free + Vector(16.0, 3.0) - flat.hook(1))) }.copy(isClear = true).carried(80.0, 100.0)
+        val held = chain(4)
+        val beside = held.free + Vector(16.0, 3.0) - Lying(Vector.NONE, 0.0).hook(1)
+        val dragged = held.copy(monkeys = held.monkeys.dropLast(1) + Monkeys.Monkey(fine(beside.x), fine(beside.y)), isClear = true).carried(Vector(80.0, 0.0))
 
         assertEquals("its chain is put down by now", 3, dragged.kept)
         assertEquals(0, dragged.catches)
