@@ -161,7 +161,7 @@ a { color: var(--gold); }
 .scene { display: grid; justify-items: center; gap: 4px; width: var(--wide); }
 .beside > .scene { grid-template-columns: var(--wide) 1fr; align-items: center; justify-items: start; gap: 12px; width: 100%; }
 .drawn, .drawn .pieces { display: flex; align-items: center; }
-.drawn { --card: min(var(--each), 46px); gap: 8px; }
+.drawn { --card: min(var(--each), 46px); gap: 8px; color: var(--cream); overflow-wrap: normal; }
 .drawn .card { flex: none; }
 .drawn .card + .card { margin: 0 0 0 calc(var(--card) * (var(--step) - 1)); }
 .shows .drawn .board { --card: var(--square, min(var(--each), 40px)); flex: none; }
