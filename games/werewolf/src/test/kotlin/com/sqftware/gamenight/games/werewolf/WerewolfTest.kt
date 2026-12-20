@@ -28,6 +28,8 @@ import org.junit.Test
 private val everyone = Rules.DEFAULT.with(Werewolf.hunter, true).with(Werewolf.witch, true)
 
 class WerewolfContractTest : GameContract<WerewolfState>(Werewolf) {
+    override val hasSecretSides = true
+
     override val seeds = 1L..2L
 
     /** The same game, but for which of those alive is what. */

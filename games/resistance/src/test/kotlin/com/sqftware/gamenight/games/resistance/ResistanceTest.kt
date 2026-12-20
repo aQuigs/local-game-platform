@@ -23,6 +23,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ResistanceContractTest : GameContract<ResistanceState>(Resistance) {
+    override val hasSecretSides = true
+
     @Test
     fun whoASeatIsChangesNothingThatShowsWithoutAPeek() = everyMatch { match, told ->
         if (match.state.stage !in setOf(Stage.Ending.REVEALED, Stage.Ending.OVER)) assertAlikeWithoutAPeek(match, match.state.copy(roles = match.state.roles.shuffled(Random(1)), seed = 1), told)

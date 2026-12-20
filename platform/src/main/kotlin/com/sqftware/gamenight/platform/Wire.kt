@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Results
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Teams
 import com.sqftware.gamenight.table.Timer
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -52,7 +53,7 @@ const val PROTOCOL = 4
  * the one before, so that a device can sit with any other that knows all its game needs, [com.sqftware.gamenight.table.Game.wire]. A
  * change that an older device could not bear in any game raises [PROTOCOL] instead.
  */
-const val TABLE_WIRE = 149
+const val TABLE_WIRE = 150
 
 /** The first version whose app can watch a game it has no seat in. */
 const val WATCHING = 106
@@ -86,6 +87,11 @@ internal sealed interface FromGuest {
     @Serializable
     @SerialName("vote")
     data class Vote(val game: String, val isFor: Boolean) : FromGuest
+
+    /** Asks to be what they [pick] in this [game], if it is still on the table. */
+    @Serializable
+    @SerialName("picks")
+    data class Picks(val game: String, val pick: Pick) : FromGuest
 
     /** Says [text] to everyone at the table. */
     @Serializable
@@ -124,7 +130,7 @@ internal sealed interface FromHost {
      * Where a guest stands, sent when it is seated and again whenever the table changes. [moved] is the invite to where the table is from now on.
      * [watchers] are those at the table without a seat, in the order they are to be seated. A guest that is one of them is [watching] from
      * that place, counting only those who are here, and from the host's [seat]. The game on the table takes [free] more. [out] are those
-     * of them whom the host has sit out.
+     * of them who sit out. Those seated are to be on one of the [teams] each, by their [picks].
      */
     @Serializable
     @SerialName("seated")
@@ -145,6 +151,8 @@ internal sealed interface FromHost {
         val watchers: List<String> = emptyList(),
         val watching: Int? = null,
         val out: Set<String> = emptySet(),
+        val teams: Teams? = null,
+        val picks: List<Int?> = emptyList(),
     ) : FromHost
 
     @Serializable

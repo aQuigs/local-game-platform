@@ -50,6 +50,7 @@ import com.sqftware.gamenight.breaksBetweenWords
 import com.sqftware.gamenight.closeOverAll
 import com.sqftware.gamenight.games.bridge.Bridge
 import com.sqftware.gamenight.games.clue.Clue
+import com.sqftware.gamenight.games.euchre.Euchre
 import com.sqftware.gamenight.games.hearts.Hearts
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
@@ -60,6 +61,8 @@ import com.sqftware.gamenight.platform.Candidate
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.HouseRule
 import com.sqftware.gamenight.platform.Invitation
+import com.sqftware.gamenight.platform.Pick
+import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.Standing
 import com.sqftware.gamenight.platform.Tally
 import com.sqftware.gamenight.platform.guide
@@ -70,6 +73,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.teamsAcross
 import com.sqftware.gamenight.tap
 import com.sqftware.gamenight.ui.SEARCH_TAG
 import com.sqftware.gamenight.ui.copiedText
@@ -87,7 +91,7 @@ class LobbyScreenTest {
     private var left = 0
     private var cleared = 0
     private var ruled = 0
-    private val satOut = mutableListOf<Pair<String, Boolean>>()
+    private val picked = mutableListOf<Pair<String, Pick>>()
 
     private val tonight = listOf(Standing("Bea", Tally(played = 3, won = 2)), Standing("Ann", Tally(played = 3, won = 1, lost = 2)))
 
@@ -115,6 +119,7 @@ class LobbyScreenTest {
         standings: List<Standing> = emptyList(),
         watchers: List<String> = emptyList(),
         out: Set<String> = emptySet(),
+        picks: List<Int?> = emptyList(),
         game: Game<*> = War,
         guide: Guide = this.guide,
         phone: DeviceConfigurationOverride = DeviceConfigurationOverride { it() },
@@ -124,7 +129,7 @@ class LobbyScreenTest {
             DeviceConfigurationOverride(phone) {
                 CompositionLocalProvider(LocalContext provides opening(LocalContext.current)) {
                     HostLobby(
-                        lobby(*players, guide = guide, standings = standings).copy(game = setup.game.name, watchers = watchers, free = (game.players.last - players.size).coerceAtLeast(0), out = out),
+                        lobby(*players, guide = guide, standings = standings).copy(game = setup.game.name, watchers = watchers, free = (game.players.last - players.size).coerceAtLeast(0), out = out, teams = game.teams(players.size.coerceIn(game.players), Rules.DEFAULT), picks = picks),
                         setup.game,
                         setup.rules,
                         WaysIn(reachable, typed, pages, code, invitation, onInvite = { invited += it?.text }),
@@ -138,7 +143,7 @@ class LobbyScreenTest {
                         onVote = {},
                         onNight = {},
                         onDeal = { dealt++ },
-                        onSitOut = { name, out -> satOut += name to out },
+                        onPick = { name, pick -> picked += name to pick },
                         onClear = { cleared++ },
                         onClose = { left++ },
                         onTell = {},
@@ -149,7 +154,10 @@ class LobbyScreenTest {
     }
 
     private fun guest(vararg players: String, seat: Int = 1, guide: Guide = this.guide, returning: Boolean = false, ballot: List<Candidate>? = null) =
-        compose.show { GuestLobby(lobby(*players, seat = seat, guide = guide).copy(ballot = ballot), returning, favorites = emptySet(), onVote = { _, _ -> }, onLeave = { left++ }) }
+        guest(lobby(*players, seat = seat, guide = guide).copy(ballot = ballot), returning)
+
+    private fun guest(place: Place, returning: Boolean = false) =
+        compose.show { GuestLobby(place, returning, favorites = emptySet(), onVote = { _, _ -> }, onPick = { picked += place.me to it }, onLeave = { left++ }) }
 
     private fun assertCopies(shown: String, address: String = shown) {
         compose.onNodeWithText(shown).performScrollTo().assertContentDescriptionContains("Copy").performClick()
@@ -396,7 +404,7 @@ class LobbyScreenTest {
 
     @Test
     fun aGuestWithNoSeatInTheGameIsListedAsWaitingForOneAndToldTheyWillWatch() {
-        compose.show { GuestLobby(lobby("Ann", "Bea").copy(seat = null, watchers = listOf("Eve"), watching = 0), returning = false, favorites = emptySet(), onVote = { _, _ -> }, onLeave = {}) }
+        guest(lobby("Ann", "Bea").copy(seat = null, watchers = listOf("Eve"), watching = 0))
 
         compose.onNodeWithTag(playerTag(Seat(0))).assertTextEquals("Ann")
         compose.onNodeWithTag(playerTag(Seat(1))).assertTextEquals("Bea")
@@ -408,9 +416,9 @@ class LobbyScreenTest {
 
     @Test
     fun aGuestTheHostHasSitOutIsToldSo() {
-        compose.show { GuestLobby(lobby("Ann", "Bea").copy(seat = null, watchers = listOf("Eve"), watching = 0, free = 1, out = setOf("Eve")), returning = false, favorites = emptySet(), onVote = { _, _ -> }, onLeave = {}) }
+        guest(lobby("Ann", "Bea").copy(seat = null, watchers = listOf("Eve"), watching = 0, free = 1, out = setOf("Eve")))
 
-        compose.onNodeWithText("Ann has you sitting out War, so you will watch.").assertExists()
+        compose.onNodeWithText("You're sitting out War, so you will watch.").assertExists()
     }
 
     @Test
@@ -423,7 +431,7 @@ class LobbyScreenTest {
         compose.onNodeWithText("Fay").performScrollTo().assertIsOff().assertIsNotEnabled()
 
         compose.onNodeWithTag(playerTag(Seat(1))).assertIsOn().performClick()
-        assertEquals(listOf("Bea" to true), satOut)
+        assertEquals(listOf("Bea" to Pick(sitsOut = true)), picked)
     }
 
     @Test
@@ -432,7 +440,52 @@ class LobbyScreenTest {
 
         compose.onNodeWithTag(playerTag(Seat(0))).assert(isToggleable().not())
         compose.onNodeWithText("Cy").performScrollTo().assertIsOff().performClick()
-        assertEquals(listOf("Cy" to false), satOut)
+        assertEquals(listOf("Cy" to Pick()), picked)
+    }
+
+    @Test
+    fun aHostPicksTheTeamOfEachPlayerOrHasAnyoneElseSitOut() {
+        host("Ann", "Bea", "Cy", "Dee", game = Euchre, picks = listOf(0, null, null, null))
+
+        compose.onNodeWithTag(pickTag("Ann")).performScrollTo().assertTextContains("Team 1").performClick()
+        compose.onNodeWithText("Sit out").assertDoesNotExist()
+        compose.onNodeWithText("Team 2").performClick()
+
+        compose.onNodeWithTag(pickTag("Bea")).performScrollTo().assertTextContains("Random").performClick()
+        compose.onNodeWithText("Sit out").performClick()
+
+        assertEquals(listOf("Ann" to Pick(team = 1), "Bea" to Pick(sitsOut = true)), picked)
+    }
+
+    @Test
+    fun aHostCannotDealWhileMoreAreOnATeamThanItMayHave() {
+        host("Ann", "Bea", "Cy", "Dee", game = Euchre, picks = listOf(0, 0, 0, null))
+
+        compose.onNodeWithText("Team 1 can have only 2 players.").assertExists()
+        compose.onNodeWithText("Deal").assertIsNotEnabled()
+    }
+
+    @Test
+    fun aGuestWhoSitsOutCanComeBackEvenOnceTheGameHasNoTeams() {
+        val place = lobby("Ann", "Cy", "Dee").copy(seat = null, watchers = listOf("Bea"), watching = 0, out = setOf("Bea"), free = 1)
+        guest(place)
+
+        compose.onNodeWithText("Bea").performScrollTo().assertIsOff().performClick()
+
+        assertEquals(listOf("Bea" to Pick()), picked)
+    }
+
+    @Test
+    fun aGuestPicksTheirOwnTeamAndIsShownTheOthers() {
+        val place = lobby("Ann", "Bea", "Cy", "Dee", seat = 1).copy(teams = teamsAcross(2, each = 2), picks = listOf(1, null, null, null))
+        guest(place)
+
+        compose.onNodeWithTag(playerTag(Seat(0))).assertTextContains("Team 2")
+        compose.onNodeWithTag(pickTag("Ann")).assertDoesNotExist()
+        compose.onNodeWithTag(pickTag("Bea")).performClick()
+        compose.onNodeWithText("Team 1").performClick()
+
+        assertEquals(listOf("Bea" to Pick(team = 0)), picked)
     }
 
     @Test
@@ -578,7 +631,7 @@ class LobbyScreenTest {
     @Test
     fun aVotesFilterGoesByThoseSeatedUntilAGuestChoosesAndAgainInTheNextVote() {
         var place by mutableStateOf(lobby("Ann", "Bea", seat = 1).copy(ballot = ballot))
-        compose.show { GuestLobby(place, returning = false, favorites = emptySet(), onVote = { _, _ -> }, onLeave = {}) }
+        compose.show { GuestLobby(place, returning = false, favorites = emptySet(), onVote = { _, _ -> }, onPick = {}, onLeave = {}) }
         compose.onNodeWithText("2").assertIsSelected()
 
         place = place.copy(players = listOf("Ann", "Bea", "Cy"))
@@ -620,7 +673,7 @@ class LobbyScreenTest {
     @Test
     fun howTheNightStandsIsShownOnceAGameHasBeenPlayed() {
         var standings by mutableStateOf(emptyList<Standing>())
-        compose.show { GuestLobby(lobby("Ann", "Bea", seat = 1, standings = standings), returning = false, favorites = emptySet(), onVote = { _, _ -> }, onLeave = {}) }
+        compose.show { GuestLobby(lobby("Ann", "Bea", seat = 1, standings = standings), returning = false, favorites = emptySet(), onVote = { _, _ -> }, onPick = {}, onLeave = {}) }
         compose.onNodeWithText("Tonight").assertDoesNotExist()
 
         standings = tonight

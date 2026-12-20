@@ -33,6 +33,7 @@ import com.sqftware.gamenight.table.SquareBoard
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Teams
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.outcome
@@ -57,9 +58,8 @@ enum class Step { PLAY, REPLACE, DRAW }
 
 data class SequenceState(
     val table: Table,
-    val players: Int,
-    /** How many sides there are. */
-    val sides: Int,
+    /** Of each seat in turn. */
+    val teams: List<Side>,
     /** For the next time the discards are shuffled. */
     val seed: Long,
     /** How many turns there have been, counted as if the first seat had gone first. */
@@ -71,7 +71,12 @@ data class SequenceState(
     val last: Square? = null,
     val notice: Notice? = null,
 ) {
-    val side get() = Side.entries[turns % sides]
+    /** In the order they go, which is that they sit in. */
+    private val order get() = teams.distinct()
+
+    val sides get() = order.size
+
+    val side get() = order[turns % sides]
 
     /** Sides take turns, and so do the seats of each, for a side that is one short to play as often as the other. */
     val turn get() = seatsOf(side).let { it[turns / sides % it.size] }
@@ -79,9 +84,9 @@ data class SequenceState(
     /** How many fives win. */
     val needed get() = if (sides == 2) 2 else 1
 
-    fun sideOf(seat: Seat) = Side.entries[seat.index % sides]
+    fun sideOf(seat: Seat) = teams[seat.index]
 
-    fun seatsOf(side: Side) = seats(players).filter { sideOf(it) == side }
+    fun seatsOf(side: Side) = seats(teams.size).filter { sideOf(it) == side }
 
     fun fivesOf(side: Side) = fives.filter { it.side == side }
 
@@ -169,12 +174,18 @@ object Sequence : Game<SequenceState> {
             else -> 3
         }
         val cards = pack(decks = 2).shuffled(random)
-        val sides = if (players % 3 == 0 && (players % 2 == 1 || rules[threeSides])) 3 else 2
 
-        val dealt = deal(cards.chunked(each).take(players), cards.drop(each * players), sides, random.nextLong()).copy(turns = random.nextInt(players))
-
-        return dealt.copy(notice = Notice("goes first", dealt.turn))
+        return deal(cards.chunked(each).take(players), cards.drop(each * players), sides(players, rules), random.nextLong()).copy(turns = random.nextInt(players)).opened()
     }
+
+    private fun sides(players: Int, rules: Rules) = if (players % 3 == 0 && (players % 2 == 1 || rules[threeSides])) 3 else 2
+
+    override fun teams(players: Int, rules: Rules) =
+        sides(players, rules).takeIf { it < players }?.let { sides -> Teams(Side.entries.take(sides).map { it.dye.title }, most = (players + sides - 1) / sides, across = true) }
+
+    override fun teamed(state: SequenceState, teams: List<Int>) = state.copy(teams = teams.map(Side.entries::get)).opened()
+
+    private fun SequenceState.opened() = copy(notice = Notice("goes first", turn))
 
     /** A game from cards as given, bottom card first, for [start] and for tests that need to know every card. */
     internal fun deal(hands: List<List<Card>>, deck: List<Card>, sides: Int = 2, seed: Long = 0, discarded: List<Card> = emptyList()): SequenceState {
@@ -184,7 +195,7 @@ object Sequence : Game<SequenceState> {
         )
         val held = seats(hands.size).associate { hand(it) to PileOf(hands[it.index], Faces.OWNER, "Hand", PileLayout.SPREAD) }
 
-        return SequenceState(TableOf(middle + held), hands.size, sides, seed)
+        return SequenceState(TableOf(middle + held), hands.indices.map { Side.entries[it % sides] }, seed)
     }
 
     /** On the table, to the right of what is printed. */
@@ -227,7 +238,7 @@ object Sequence : Game<SequenceState> {
 
     override fun view(state: SequenceState, seat: Seat): TableView = with(state) {
         // Short, for as many as twelve names to fit, and all that there is to tell of who is with whom
-        val colors = seats(players).map { Fact(sideOf(it).sign, seats = setOf(it)) }
+        val colors = seats(teams.size).map { Fact(sideOf(it).sign, seats = setOf(it)) }
         val scores = if (needed == 1) emptyList() else Side.entries.take(sides).map { Fact("${it.sign} ${it.dye.title}", "${fivesOf(it).size} of $needed") }
 
         TableView(

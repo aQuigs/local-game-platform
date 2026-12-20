@@ -175,6 +175,16 @@ class SavedGamesTest {
     }
 
     @Test
+    fun aGameGoesOnWithTheTeamsItWasDealtTo() {
+        val teamed = object : Game<Countdown.State> by Countdown {
+            override fun teamed(state: Countdown.State, teams: List<Int>) = state.copy(left = teams.sum())
+        }
+        saved(teamed).keep(Deal(teamed, players = 2, Rules.DEFAULT, seed = 0, teams = listOf(3, 4)), names)
+
+        assertEquals(7, resumed(saved(teamed))?.hosted()?.left())
+    }
+
+    @Test
     fun aGameThatCannotBeReadIsNoneToGoOnWith() {
         deal()
         deal()

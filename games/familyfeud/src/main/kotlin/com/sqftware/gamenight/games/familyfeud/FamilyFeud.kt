@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Stocked
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Takings
+import com.sqftware.gamenight.table.Teams
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.drawn
 import com.sqftware.gamenight.table.most
@@ -39,8 +40,8 @@ enum class Family(val word: String, val sign: String) {
 
 /** What the table waits for. */
 enum class Phase {
-    /** For everyone to be in the family they want. */
-    TEAMING,
+    /** For everyone to see who is in their family. */
+    MEETING,
 
     /** For everyone to read the survey before anyone can buzz. */
     READING,
@@ -113,14 +114,14 @@ data class FeudState(
     val finals: List<Survey>,
     /** Each family as it stands in line. */
     val lines: Map<Family, List<Seat>>,
-    val phase: Phase = Phase.TEAMING,
+    val phase: Phase = Phase.MEETING,
     val number: Int = 0,
     val scores: Map<Family, Int> = Family.entries.associateWith { 0 },
     val round: Round = Round(),
     val fast: FastMoney = FastMoney(),
     /** Whether what was just typed has been said before, so that its player is to say another. */
     val isAgain: Boolean = false,
-    val notice: Notice = Notice("Pick your families"),
+    val notice: Notice = Notice("Meet the families"),
 ) {
     val survey: Survey get() = rounds[number]
 
@@ -176,7 +177,6 @@ object FamilyFeud : Stocked<FeudState> {
     private val RUSHES = listOf(50.seconds, 60.seconds)
 
     internal val asked = PileId("question")
-    internal val switch = Move.Say("Switch families")
     internal val begin = Move.Say("Start")
     internal val buzz = Move.Say("Buzz in", at = listOf(asked))
     internal val play = Move.Say("Play")
@@ -208,16 +208,17 @@ object FamilyFeud : Stocked<FeudState> {
         return FeudState(surveys.take(times.size), surveys.drop(times.size), seats(players).shuffled(random).groupBy { Family.entries[it.index % 2] })
     }
 
+    override fun teams(players: Int, rules: Rules) = Teams(Family.entries.map { it.word }, most = players - 2)
+
+    override fun teamed(state: FeudState, teams: List<Int>) = state.copy(lines = state.lines.values.flatten().groupBy { Family.entries[teams[it.index]] })
+
     override fun drew(dealt: FeudState) = (dealt.rounds + dealt.finals).map { it.ask }
 
     override fun choices(state: FeudState, seat: Seat): List<Choice<FeudState>> = with(state) {
         val family = familyOf(seat)
 
         when (phase) {
-            Phase.TEAMING -> listOfNotNull(
-                switch.then { copy(lines = mapOf(family to lines.getValue(family) - seat, family.other to lines.getValue(family.other) + seat)) },
-                begin.then { reading(0) }.takeIf { lines.values.all { it.size > 1 } },
-            )
+            Phase.MEETING -> listOf(begin.then { reading(0) })
             Phase.BUZZING if seat == podium(family) -> listOf(buzz.then(prompt = number) { facing(seat, Notice("buzzes in!", seat, Sound.KNOCK)) })
             Phase.CHOOSING if seat == round.turn -> listOf(play.then { playing(family) }, pass.then { playing(family.other) })
             Phase.SETTLED if family == round.winner -> listOf(keep.then { nextUp() }, give.then { given() })

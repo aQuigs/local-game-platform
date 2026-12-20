@@ -40,7 +40,7 @@ object Catan : Game<CatanState> {
     override val category = GameCategory.BOARD
     override val inPlay = MidGame(600, deal = 3)
     override val hasHands = true
-    override val wire = 149
+    override val wire = 150
 
     override fun howToPlay(rules: Rules): List<Lesson> = lessons(rules)
 

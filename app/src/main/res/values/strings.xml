@@ -217,7 +217,10 @@
     <string name="lobby_for">%1$s is for %2$s. Friends join on their own phones.</string>
     <string name="lobby_waiting">Waiting for %1$s to start</string>
     <string name="lobby_watchers">Sitting out</string>
-    <string name="lobby_sitting_out">%1$s has you sitting out %2$s, so you will watch.</string>
+    <string name="lobby_sitting_out">You\'re sitting out %1$s, so you will watch.</string>
+    <string name="lobby_sit_out">Sit out</string>
+    <string name="lobby_random">Random</string>
+    <string name="lobby_team_full">%1$s can have only %2$d players.</string>
     <plurals name="lobby_will_watch">
         <item quantity="one">%1$s takes %2$d player, so you will watch.</item>
         <item quantity="other">%1$s takes %2$d players, so you will watch.</item>

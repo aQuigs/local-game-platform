@@ -180,6 +180,10 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
         return Step(deal, version = 0, game.start(players, rules, seed), seat = null, move = null, before = null)
     }
 
+    override fun teams(players: Int, rules: Rules) = game.teams(players, rules)
+
+    override fun teamed(state: Step<S>, teams: List<Int>) = Step(state.deal, state.version, game.teamed(state.state, teams), seat = null, move = null, before = null)
+
     override fun choices(state: Step<S>, seat: Seat) = game.choices(state.state, seat).map { choice ->
         choice.move.then(choice.prompt) { made -> Step(state.deal, state.version + 1, choice.effect(made), seat, made, before = state) }
     }

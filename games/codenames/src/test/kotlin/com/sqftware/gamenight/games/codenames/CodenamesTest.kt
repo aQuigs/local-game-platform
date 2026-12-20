@@ -6,7 +6,6 @@ import com.sqftware.gamenight.games.codenames.Codenames.begin
 import com.sqftware.gamenight.games.codenames.Codenames.give
 import com.sqftware.gamenight.games.codenames.Codenames.lead
 import com.sqftware.gamenight.games.codenames.Codenames.stop
-import com.sqftware.gamenight.games.codenames.Codenames.switch
 import com.sqftware.gamenight.games.codenames.Codenames.unlimited
 import com.sqftware.gamenight.games.codenames.Codenames.zero
 import com.sqftware.gamenight.table.Agent
@@ -83,15 +82,23 @@ class CodenamesTest {
     fun noTwoWordsAreAlike() = assertEquals(WORDS.size, WORDS.toSet().size)
 
     @Test
-    fun playersSwitchTeamsAndSpymastersUntilASpymasterStarts() {
-        val teaming = start.copy(stage = Stage.Teaming)
+    fun aTeamChangesItsSpymasterUntilASpymasterStarts() {
+        val leading = start.copy(stage = Stage.Leading)
 
-        assertEquals(mapOf(Team.RED to listOf(Seat(1), Seat(0)), Team.BLUE to start.teams.getValue(Team.BLUE)), teaming.making(1, lead).teams)
-        assertEquals(mapOf(Team.RED to listOf(Seat(1)), Team.BLUE to listOf(Seat(2), Seat(3), Seat(0))), teaming.making(0, switch).teams)
-        assertFalse("with nobody left to guess", begin in teaming.making(0, switch).moves(1))
-        assertFalse(begin in teaming.moves(3))
-        assertEquals(Stage.Clue, teaming.making(2, begin).stage)
+        assertEquals(mapOf(Team.RED to listOf(Seat(1), Seat(0)), Team.BLUE to start.teams.getValue(Team.BLUE)), leading.making(1, lead).teams)
+        assertFalse(begin in leading.moves(3))
+        assertEquals(Stage.Clue, leading.making(2, begin).stage)
     }
+
+    @Test
+    fun aTeamIsWhoeverPickedItWithAnotherSpymasterFromGameToGame() {
+        val games = (1L..40L).map { seed -> Codenames.teamed(Codenames.start(5, Rules.DEFAULT, seed), listOf(0, 1, 1, 1, 0)) }
+
+        assertEquals(setOf(mapOf(Team.RED to those(0, 4), Team.BLUE to those(1, 2, 3))), games.map { it.teams.mapValues { (_, team) -> team.toSet() } }.toSet())
+        assertEquals(those(0, 4) to those(1, 2, 3), games.map { it.teams.getValue(Team.RED).first() }.toSet() to games.map { it.teams.getValue(Team.BLUE).first() }.toSet())
+    }
+
+    private fun those(vararg indices: Int) = indices.map(::Seat).toSet()
 
     @Test
     fun aTeamMayGuessOnceMoreThanItsClueSays() {

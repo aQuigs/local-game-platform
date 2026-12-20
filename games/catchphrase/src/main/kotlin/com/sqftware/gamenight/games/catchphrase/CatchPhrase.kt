@@ -22,6 +22,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Teams
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.Total
 import com.sqftware.gamenight.table.at
@@ -56,7 +57,8 @@ enum class Stage { BOARD, READY, CLUES, STEAL }
 
 data class CatchPhraseState(
     val rules: Rules,
-    val players: Int,
+    /** Of each seat in turn. */
+    val teams: List<Team>,
     val seed: Long,
     /** The team that has the disc. */
     val turn: Team,
@@ -78,9 +80,9 @@ data class CatchPhraseState(
 
     val hasWinner get() = CatchPhrase.FINISH in spaces.values
 
-    fun teamOf(seat: Seat) = Team.entries[seat.index % Team.entries.size]
+    fun teamOf(seat: Seat) = teams[seat.index]
 
-    fun membersOf(team: Team) = seats(players).filter { teamOf(it) == team }
+    fun membersOf(team: Team) = seats(teams.size).filter { teamOf(it) == team }
 }
 
 /** Catch Phrase: two teams pass a disc back and forth as each gets its word said, and the one left with it when the timer goes off loses the round. */
@@ -101,7 +103,7 @@ object CatchPhrase : Game<CatchPhraseState> {
     override val wire = 75
 
     override fun howToPlay(rules: Rules) = paragraphs(
-        "Get your team to say the word on the disc, then pass it on. Don't be stuck with it when the timer goes off! Every other player is on your team.",
+        "Get your team to say the word on the disc, then pass it on. Don't be stuck with it when the timer goes off! On one phone, every other player is on your team.",
         "When you have the disc, press its green button for a word. Use any gesture and say almost anything, but don't rhyme with the word, give its first letter, or say any part of it." +
             if (rules[skips]) " If you don't like a word, press again for another." else "",
         "Guess out loud! Once your team says the word, tap \"They got it!\" and the disc goes to the other team.",
@@ -123,7 +125,11 @@ object CatchPhrase : Game<CatchPhraseState> {
     internal val guessed = Move.Say("They guessed it")
     internal val missed = Move.Say("They missed")
 
-    override fun start(players: Int, rules: Rules, seed: Long) = CatchPhraseState(rules, players, seed, Team.entries.random(Random(seed)))
+    override fun start(players: Int, rules: Rules, seed: Long) = CatchPhraseState(rules, List(players) { Team.entries[it % 2] }, seed, Team.entries.random(Random(seed)))
+
+    override fun teams(players: Int, rules: Rules) = Teams(Team.entries.map { it.title }, most = players - 2)
+
+    override fun teamed(state: CatchPhraseState, teams: List<Int>) = state.copy(teams = teams.map(Team.entries::get))
 
     override fun choices(state: CatchPhraseState, seat: Seat): List<Choice<CatchPhraseState>> {
         val pressing = press.then { state.copy(words = state.words + 1, stage = Stage.CLUES, pace = state.pace ?: Pace.SLOW) }
@@ -163,7 +169,7 @@ object CatchPhrase : Game<CatchPhraseState> {
         return TableView(
             if (hasDisc) disc(state) else score(state),
             state.said ?: Notice("has the disc", state.holder),
-            seats(state.players).map { Fact(state.teamOf(it).sign, seats = setOf(it)) } + Team.entries.map { Fact("${it.sign} ${it.title}", "${state.spaces.getValue(it)} of $FINISH") },
+            seats(state.teams.size).map { Fact(state.teamOf(it).sign, seats = setOf(it)) } + Team.entries.map { Fact("${it.sign} ${it.title}", "${state.spaces.getValue(it)} of $FINISH") },
             board = if (hasDisc) PrintedBoard.DISC else PrintedBoard.HORSESHOE,
             ticks = state.pace?.ticks,
         )

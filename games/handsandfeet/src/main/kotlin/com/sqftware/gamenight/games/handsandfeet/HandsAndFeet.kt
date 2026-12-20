@@ -43,6 +43,7 @@ import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.sum
+import com.sqftware.gamenight.table.teamsAcross
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.tryAny
@@ -161,11 +162,11 @@ object HandsAndFeet : CardGame<HandsAndFeetState> {
 
     private fun worth(name: String, worth: String, vararg cards: Card) = Worth(name, worth, PieceKind.CARD, cards.asList())
 
-    internal fun teams(players: Int, rules: Rules): List<Set<Seat>> =
+    private fun sides(players: Int, rules: Rules): List<Set<Seat>> =
         if (rules[partnersOption] && players in setOf(4, 6)) (0 until players / 2).map { setOf(Seat(it), Seat(it + players / 2)) } else seats(players).map(::setOf)
 
     /** Two decks a team and one more, each with its jokers. */
-    internal fun decks(players: Int, rules: Rules) = 2 * teams(players, rules).size + 1
+    internal fun decks(players: Int, rules: Rules) = 2 * sides(players, rules).size + 1
 
     override fun start(players: Int, rules: Rules, seed: Long) =
         shuffled(players, rules, seed, round = 1).copy(step = Step.CUT, cutting = seats(players).toSet(), notice = Notice("Flip a card. The highest starts"))
@@ -187,7 +188,7 @@ object HandsAndFeet : CardGame<HandsAndFeetState> {
         rules: Rules = Rules.DEFAULT,
         seed: Long = 0,
     ): HandsAndFeetState {
-        val teams = teams(hands.size, rules)
+        val teams = sides(hands.size, rules)
         val laid = teams.flatMapIndexed { index, team -> (books.getOrElse(index) { emptyList() } + listOf(emptyList())).map { team to it } }
         val piles = buildMap {
             put(HandsAndFeet.deck, Pile(deck, Faces.DOWN, "Draw pile"))
@@ -210,6 +211,8 @@ object HandsAndFeet : CardGame<HandsAndFeetState> {
     }
 
     override fun table(state: HandsAndFeetState) = state.table
+
+    override fun teams(players: Int, rules: Rules) = sides(players, rules).size.takeIf { it < players }?.let { teamsAcross(it, each = 2) }
 
     override fun teams(state: HandsAndFeetState) = state.teams.filter { it.size > 1 }
 
