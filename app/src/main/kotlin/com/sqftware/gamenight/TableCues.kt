@@ -32,6 +32,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.SpringTray
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Tiling
 import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.Tube
 import com.sqftware.gamenight.table.Yard
@@ -170,6 +171,7 @@ internal fun moves(was: TableView, shown: TableView, seat: Seat? = null): List<C
         Cue.PIECE_DROPPED.takeIf { isDropped(now, travels.keys) },
         // They vanish at once, unlike what else a court does
         Cue.MARBLES_PICKED_UP.takeIf { wholes<Ring>(before, now).any { (then, ring) -> ring.marbles.count { it.seat == null } < then.marbles.count { it.seat == null } } },
+        Cue.TILE_MOVED.takeIf { wholes<Tiling>(before, now).any { (then, tiling) -> tiling.laid.size > then.laid.size } },
         wholes<SpringTray>(before, now).firstNotNullOfOrNull { (then, tray) -> tray.heard(then) },
     ) + wholes<Yard>(before, now).flatMap { (then, yard) -> yard.heard(then, seat) } + wholes<Hoops>(before, now).mapNotNull { (then, hoops) -> hoops.snapped(then, seat) }
 }
@@ -328,7 +330,7 @@ private fun PieceKind.heard(dice: Int): Cue? = when (this) {
     PieceKind.PIG -> Cue.PIGS_ROLLED
     PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN
     PieceKind.SPINNER, PieceKind.MAT -> Cue.WHEEL_SPUN
-    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MONKEYS, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.PROP, PieceKind.WHEEL -> null
+    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MONKEYS, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.TILING, PieceKind.PROP, PieceKind.WHEEL -> null
 }
 
 private val Sound.cue: Cue get() = when (this) {

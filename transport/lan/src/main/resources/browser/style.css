@@ -536,6 +536,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
     .table .board:is(.tray, .cardboard, .painted:not(.pits), .dot-paper) { --least: 0px; --room: calc((100dvh - 64px) / var(--rows)); }
     .shared .paper { --rest: 80px; --more: 0px; max-width: 46vw; }
     .table:has(.shared .desk, .live) { grid-template-columns: 56% minmax(0, 1fr); }
+    .table:has(.shared .tiling) { grid-template-columns: 64% minmax(0, 1fr); }
     .table:has(.shared .desk):has(.keyboard) { grid-template-columns: 42% minmax(0, 1fr); }
     .table:has(.desk, .live, .cardboard, .laid) .far { flex-wrap: wrap; gap: 2px 8px; }
     .table:has(.desk, .live, .laid) header { flex-wrap: wrap; gap: 2px 8px; }
@@ -2258,6 +2259,10 @@ button.card.can:hover { transform: translateY(-4px); }
 .yard canvas { width: min(100cqw, (100cqh - 2.4rem) * 21.2 / 41); background: url(yard.webp) 0 0 / 100%; cursor: pointer; }
 button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius: 0; background: none; }
 .lenses canvas { width: min(100cqw, 100cqh - 2.4rem); background: url(simon.webp) 0 0 / 100%; cursor: pointer; touch-action: none; }
+/* As tall as there is room, or for a board alone as tall to its width as that is */
+.tiling canvas { width: 100cqw; height: min(100cqh - 2.4rem, 100cqw * var(--aspect)); }
+/* For the hint to have room beside all three */
+@media (max-width: 480px) { .table:has(.tiling) .buttons button { padding-inline: 10px; } }
 .desk-board canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.18); }
 /* As tall to its width as the canvas in ring.js */
 .ring-board canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.4); }

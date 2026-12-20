@@ -92,6 +92,7 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Domino
+import com.sqftware.gamenight.table.Laid
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.table.PieceKind
@@ -239,8 +240,9 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
         val line = (width - if (ui.peek == null) 0.dp else PeekSize) * 4 / 5
         val wording = LocalWording.current
         val bidding = offer.bids[offer.bid]
-        val says = offer.says.map { Press(wording.of(it.word), offer, it, onMove, lesser = it.word != ui.view.silence && (ui.view.silence.isNotEmpty() || offer.picks || bidding != null || ui.view.hasKeyboard || offer.write != null), timer = ui.timer.takeIf { _ -> it.word == ui.view.silence }) }
-        val others = presses(seat, ui, offer, onMove) + listOfNotNull(bidding?.let { Press(wording.of(it.word), offer, it, onMove) })
+        val says = offer.says.map { Press(wording.of(it.word), offer, it, onMove, lesser = it.word != ui.view.silence && (ui.view.silence.isNotEmpty() || offer.picks || bidding != null || ui.view.hasKeyboard || offer.write != null || offer.lay != null), timer = ui.timer.takeIf { _ -> it.word == ui.view.silence }) }
+        val turns = turns(offer, onChoose)
+        val others = (if (narrow) emptyList() else turns) + presses(seat, ui, offer, onMove) + listOfNotNull(bidding?.let { Press(wording.of(it.word), offer, it, onMove) })
         // Ahead of the rest, which stay where they are as it comes and goes
         val turn = listOfNotNull(offer.turn?.let { Press(ui.view.turning(it), offer, it, onMove) })
         // Seats side by side on one phone say their words over their names, and do so in every hand, as a seat that bids does in every round, and one with secrets in every turn
@@ -259,6 +261,10 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
             Column {
                 // Over the row, whose foot stays where it is: a finger may be holding the button there that brings these up
                 when {
+                    // On a line kept from the start, so that the board stays as it is when a piece is picked up
+                    narrow && ui.view.piles.any { it.kind == PieceKind.TILING } -> Box(Modifier.height(48.dp)) {
+                        Buttons(says + turns, width, Modifier.fillMaxWidth())
+                    }
                     narrow -> says.chunkedFromLast(NARROW_WORDS).forEach { Buttons(it, width, Modifier.fillMaxWidth()) }
                     // Last of all, so as to know what height is left them
                     !inline -> Words(says, width, reserve, if (reserve == null) Modifier else Modifier.weight(1f, fill = false)) { paged = it }
@@ -487,9 +493,17 @@ private fun ButtonColors.of(color: CardColor?): ButtonColors =
 /** One way out is enough for all the seats here. */
 private fun TableUi.wayOut(seat: SeatUi): Holdup? = holdup?.takeIf { seat.seat == here }
 
+/** How what is held to be laid can be turned. */
+@Composable
+private fun turns(offer: Offer, onChoose: (Move) -> Unit): List<Press> = if (offer.held == null) emptyList() else listOf(
+    Press(stringResource(R.string.table_turn_piece), lesser = true) { offer.holding(Laid::turned)?.let(onChoose) },
+    Press(stringResource(R.string.table_flip_piece), lesser = true) { offer.holding(Laid::flipped)?.let(onChoose) },
+)
+
 /** What a seat can do besides saying a word. Beside cards to pick, taking a pile is the lesser choice. With none, it is all there is to do, and says so. */
 @Composable
 private fun presses(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit): List<Press> = buildList {
+    offer.held?.let { add(Press(stringResource(R.string.table_place_piece), offer, it, onMove)) }
     offer.write?.let { write ->
         val written = offer.written?.takeIf(offer::isLive)
 
@@ -563,7 +577,7 @@ internal fun WordsBeside(ui: TableUi, touches: Touches, modifier: Modifier) {
             val offer = touches.offers.getValue(seat.seat)
             val onMove = { move: Move -> touches.onMove(seat.seat, move) }
 
-            for (press in offer.says.map { Press(LocalWording.current.of(it.word), offer, it, onMove) } + presses(seat, ui, offer, onMove)) WordButton(press)
+            for (press in offer.says.map { Press(LocalWording.current.of(it.word), offer, it, onMove) } + turns(offer) { touches.onChoose(seat.seat, it) } + presses(seat, ui, offer, onMove)) WordButton(press)
         }
         // Which a seat that is here has among its own
         if (ui.watching != null) ui.holdup?.let { WordButton(Press(it.wayOut, lesser = true, onClick = it.onWayOut)) }

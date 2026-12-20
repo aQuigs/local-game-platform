@@ -121,7 +121,7 @@ export function live(selector, paint, between, penOf = (canvas) => canvas.getCon
             isMoving: () => passed() < 1,
 
             glide(value, taking = millis) {
-                if (JSON.stringify(value) !== JSON.stringify(to)) [from, to, since, lasts] = [to ? now() : value, value, performance.now(), taking];
+                if (JSON.stringify(value) !== JSON.stringify(to)) [from, to, since, lasts] = [to === undefined ? value : now(), value, performance.now(), taking];
             },
         };
 

@@ -49,6 +49,9 @@ class TableWireTest {
             Move.Hold(PileId("toy"), Monkeys(listOf(Monkeys.Monkey(450, 300)), kept = 0)) to """{"type":"hold","pile":{"name":"toy"},"held":{"type":"monkeys","monkeys":[{"x":450,"y":300}],"kept":0}}""",
             Move.Pull(PileId("board")) to """{"type":"pull","pile":{"name":"board"}}""",
             Move.Pull(PileId("board"), turn = -85, far = 640) to """{"type":"pull","pile":{"name":"board"},"turn":-85,"far":640}""",
+            Move.Lay(PileId("board"), 2, listOf(Polyomino.I1, Polyomino.X)) to """{"type":"lay","pile":{"name":"board"},"set":2,"shapes":["I1","X"]}""",
+            Move.Lay(PileId("board"), 0, listOf(Polyomino.I2), room = listOf("*.", "##")) to """{"type":"lay","pile":{"name":"board"},"set":0,"shapes":["I2"],"room":["*.","##"]}""",
+            Move.Lay(PileId("board"), 1, laid = Laid(1, Polyomino.F, lie = 5, x = 3)) to """{"type":"lay","pile":{"name":"board"},"set":1,"laid":{"set":1,"shape":"F","lie":5,"x":3}}""",
             Move.Point(Seat(1)) to """{"type":"point","seat":1}""",
             Move.PointAt(PileId("shop"), 0) to """{"type":"pointat","pile":{"name":"shop"},"position":0}""",
             Move.PointAt(PileId("cards", Seat(1)), 2, "Use") to """{"type":"pointat","pile":{"name":"cards","seat":1},"position":2,"word":"Use"}""",
@@ -382,6 +385,16 @@ class TableWireTest {
     }
 
     @Test
+    fun aTilingIsWrittenLikeThis() {
+        val tiling = Tiling(20, listOf(TileSet(Dye.BLUE, Seat(0), listOf(Polyomino.V3)), TileSet(Dye.RED, Seat(1), emptyList(), isOut = true)), listOf(Laid(1, Polyomino.I1, y = 19)), turn = 0)
+
+        assertEquals(
+            """{"type":"tiling","size":20,"sets":[{"dye":"BLUE","seat":0,"left":["V3"]},{"dye":"RED","seat":1,"left":[],"isOut":true}],"laid":[{"set":1,"shape":"I1","y":19}],"turn":0}""",
+            written(tiling),
+        )
+    }
+
+    @Test
     fun aDeskIsWrittenLikeThis() {
         assertEquals("""{"type":"desk","near":1,"ball":{"x":-30,"y":700,"z":32,"turned":45}}""", written(Desk(Seat(1), Desk.Football(-30, 700, 32, turned = 45))))
         assertEquals("""{"type":"desk","near":0,"ball":{"x":0,"y":4000,"z":385,"tipped":57,"rolled":-9},"isGoal":true}""", written(Desk(Seat(0), Desk.Football(0, 4000, 385, tipped = 57, rolled = -9), isGoal = true)))
@@ -603,6 +616,19 @@ class TableWireTest {
             listOf(-1800 to 1, 1800 to 1000, 1801 to 500, 0 to 0, 0 to 1001).map { (turn, far) -> offered.covers(Move.Pull(PileId("board"), turn, far)) },
         )
         assertFalse(offered.covers(Move.Pull(PileId("ring"), 0, 500)))
+    }
+
+    @Test
+    fun aPieceIsLaidOnlyOfTheSetAndTheShapesOfferedAndWhereThereIsRoomIfThatIsTold() {
+        val board = PileId("board")
+        val anywhere = Move.Lay(board, 0, listOf(Polyomino.I2))
+        val inRoom = anywhere.copy(room = listOf("*.", "##"))
+        val laid = listOf(Laid(0, Polyomino.I2), Laid(0, Polyomino.I2, lie = 1), Laid(0, Polyomino.I2, y = 1), Laid(0, Polyomino.I1), Laid(1, Polyomino.I2)).map(anywhere::with)
+
+        assertEquals(listOf(true, true, true, false, false), laid.map(anywhere::covers))
+        assertEquals(listOf(true, false, false, false, false), laid.map(inRoom::covers))
+        assertEquals("a try is as good as what it is a try of", listOf(true, false), listOf(inRoom, anywhere).map(anywhere::covers))
+        assertFalse(anywhere.copy(pile = PileId("other")).covers(laid.first()))
     }
 
     @Test

@@ -20,7 +20,7 @@ data class Pick(val from: PileId, val positions: Set<Int>, val among: List<Piece
  * before they were what they are. Only those that are [live] can be made yet, but what a touch means follows from them all, and so
  * never from its timing. A pick may rest while its seat [isWaitedOn] with none. The browser's page works out the same in `offer.js`.
  */
-class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Collection<Move> = moves, chosen: Move? = null, isWaitedOn: Boolean = false) {
+class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Collection<Move> = moves, private val chosen: Move? = null, isWaitedOn: Boolean = false) {
     /** Whether it shows what can be touched, or leaves its player to find out. */
     val showsMoves = !view.hidesMoves
 
@@ -52,6 +52,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     private val tilts = mutableListOf<Move.Tilt>()
     private val holds = mutableListOf<Move.Hold>()
     private val pulls = mutableListOf<Move.Pull>()
+    private val lays = mutableListOf<Move.Lay>()
 
     /** The spots of a pile that a finger is put down on, or lifted from. */
     val spots = mutableListOf<Move.Touch>()
@@ -94,6 +95,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
                 is Move.Touch -> spots += move
                 is Move.Hold -> holds += move
                 is Move.Pull -> pulls += move
+                is Move.Lay -> lays += move
             }
         }
     }
@@ -107,8 +109,6 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
 
     /** What looks like a token where it is said, and so has no button. */
     val inPlace: Map<PileId, Move.Say> = said.filter { it.token != null }.flatMap { say -> say.at.map { it to say } }.toMap()
-
-    val says: List<Move.Say> = said.filter { it.bid == null && it !in keys.values && it !in inPlace.values }
 
     val write: Move.Write? = writes.firstOrNull()
 
@@ -124,6 +124,23 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     val tilt: Move.Tilt? = tilts.firstOrNull()
     val hold: Move.Hold? = holds.firstOrNull()
     val pull: Move.Pull? = pulls.firstOrNull()
+    val lay: Move.Lay? = lays.firstOrNull()
+
+    /**
+     * What is held over a [Tiling] to be laid, for as long as it is still in its tray, even while its seat waits: where to lay it may be thought out before its
+     * turn. One turned past an edge shows on the board, but is back where it was as it is turned on.
+     */
+    val held: Move.Lay? = (chosen as? Move.Lay)?.let { lay ->
+        val tiling = piles[lay.pile]?.singleOrNull() as? Tiling ?: return@let null
+
+        lay.laid?.takeIf { tiling.sets.getOrNull(it.set)?.run { !isOut && it.shape in left } == true }?.let { lay.with(it.on(tiling.size)) }
+    }
+
+    /** That, once it has [changed]. */
+    fun holding(changed: Laid.() -> Laid): Move.Lay? = held?.let { (chosen as Move.Lay).run { laid?.let { with(it.changed()) } } }
+
+    /** What there are buttons to say. While something is [held] there are none, as what turns it is tapped again and again, and a slip would lose a turn. */
+    val says: List<Move.Say> = if (held == null) said.filter { it.bid == null && it !in keys.values && it !in inPlace.values } else emptyList()
 
     /** What is said to make each bid, in the order the game gives them. They are chosen from, and only the one chosen has a button. */
     val bids: Map<Bid, Move.Say> = said.mapNotNull { say -> say.bid?.let { it to say } }.toMap()

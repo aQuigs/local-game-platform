@@ -388,6 +388,15 @@
     <string name="table_move">Move %1$s</string>
     <string name="table_lay">Lay %1$s</string>
     <string name="table_turn">Turn a card</string>
+    <string name="table_turn_piece">Turn</string>
+    <string name="table_flip_piece">Flip</string>
+    <string name="table_place_piece">Place</string>
+    <string name="table_held_at">%1$s, row %2$d, column %3$d</string>
+    <string name="table_put_back">Put back</string>
+    <string name="table_to_left">Left</string>
+    <string name="table_to_right">Right</string>
+    <string name="table_up">Up</string>
+    <string name="table_down">Down</string>
     <string name="table_draw">Draw a card</string>
     <string name="table_roll">Roll</string>
     <string name="table_score">Score %1$d</string>

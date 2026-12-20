@@ -26,6 +26,7 @@ import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Hoops
 import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.IceTray
+import com.sqftware.gamenight.table.Laid
 import com.sqftware.gamenight.table.Lenses
 import com.sqftware.gamenight.table.Maze
 import com.sqftware.gamenight.table.Monkeys
@@ -42,6 +43,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Polyomino
 import com.sqftware.gamenight.table.Pond
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Prop
@@ -55,6 +57,8 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.SpringTray
 import com.sqftware.gamenight.table.Stakes
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.TileSet
+import com.sqftware.gamenight.table.Tiling
 import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
@@ -317,6 +321,15 @@ class CueTest {
 
         assertCues(hoops(0, 0), hoops(0, 1), Cue.LEVER_SNAPPED)
         assertCues(hoops(0, 0), hoops(1, 0))
+    }
+
+    @Test
+    fun aPieceIsHeardAsItIsLaidOnATilingAndNotAsAColorIsPassedOver() {
+        val start = Tiling(size = 5, List(2) { TileSet(Dye.BLUE, Seat(it), Polyomino.entries) }, turn = 0)
+        fun tiled(tiling: Tiling) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(tiling), kind = PieceKind.TILING))))
+
+        assertCues(tiled(start), tiled(start.laying(Laid(0, Polyomino.I1))), Cue.TILE_MOVED)
+        assertCues(tiled(start), tiled(start.copy(turn = 1)))
     }
 
     @Test

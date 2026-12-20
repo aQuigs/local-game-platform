@@ -52,8 +52,8 @@ export function fitTable() {
     // A question that they would leave less than a letter of has a line of its own, and anywhere else stays as it is, cut short as it may be
     if (asked) asked.classList.toggle('apart', asked.clientWidth < parseFloat(getComputedStyle(asked).fontSize));
     if (paged(table, () => table.offsetHeight - most)) return true;
-    // Again while they are too wide, since what is around the words stays as it is
-    for (let words = 1; words > LEAST_WORDS && across(buttons) > buttons.clientWidth;) {
+    // Again while they are too wide, since what is around the words stays as it is. A row as wide as they are may leave out a part of a pixel
+    for (let words = 1; words > LEAST_WORDS && across(buttons) > buttons.clientWidth + 1;) {
         words = Math.max(LEAST_WORDS, words * (buttons.clientWidth - 1) / across(buttons));
         style.setProperty('--words', words);
     }
