@@ -94,13 +94,13 @@ private const val FASTEST_PACE = 2.0
 
 /**
  * What a player should know of, now that they are shown [now] and were last shown [before], if anything yet. It may be that it is
- * [seat]'s turn, which a phone everyone plays around tells nobody.
+ * [seat]'s turn, which a phone everyone plays around tells nobody, and which it was already where it was [at the last turn][turn].
  */
-fun cues(before: Snapshot?, now: Snapshot, seat: Seat?): List<Cue> = (before?.let { moves(it.view, now.view, seat) }.orEmpty() + listOfNotNull(
+fun cues(before: Snapshot?, now: Snapshot, seat: Seat?, turn: Snapshot? = before): List<Cue> = (before?.let { moves(it.view, now.view, seat) }.orEmpty() + listOfNotNull(
     now.view.notice?.takeIf { before != null && it != before.view.notice }?.sound?.cue,
     when {
         now.outcome != null -> Cue.GAME_OVER.takeIf { before != null && before.outcome == null }
-        seat != null && (now.isTurnOf(seat) && before?.isTurnOf(seat) != true || before != null && now.hasPassedTo(seat, before)) -> Cue.YOUR_TURN
+        seat != null && (now.isTurnOf(seat) && turn?.isTurnOf(seat) != true || before != null && now.hasPassedTo(seat, before)) -> Cue.YOUR_TURN
         else -> null
     },
 )).distinct()
@@ -361,12 +361,15 @@ private fun isDropped(now: TableView, came: Set<PiecePlace>) = came.any { now.is
 
 /**
  * Whether the table waits on [seat] alone, or while another still in the game, as far as its piles tell, is not waited on.
- * Where every seat is, as to turn a card each, nobody is kept waiting.
+ * Where every seat is, as to turn a card each, nobody is kept waiting. Nor is it while the game [goes on without][goesOnWithout] it.
  */
-private fun Snapshot.isTurnOf(seat: Seat): Boolean = seat in toAct && (toAct.size == 1 || view.seatsWithPieces.any { it !in toAct })
+private fun Snapshot.isTurnOf(seat: Seat): Boolean = seat in toAct && !goesOnWithout(seat) && (toAct.size == 1 || view.seatsWithPieces.any { it !in toAct })
+
+/** Whether the game soon goes on by itself unless [seat] speaks up, as while it may respond to what someone does. Nobody's turn comes with that, nor is anyone's over. */
+private fun Snapshot.goesOnWithout(seat: Seat): Boolean = view.silence.isNotEmpty() && (toAct.isEmpty() || timer != null && (seat !in toAct || moves.all { it in raced }))
 
 /** Whether the table has come to wait on [seat], and no longer does on another, where no piles tell of any. */
-private fun Snapshot.hasPassedTo(seat: Seat, before: Snapshot): Boolean = view.seatsWithPieces.isEmpty() && seat in toAct - before.toAct && (before.toAct - toAct).isNotEmpty()
+private fun Snapshot.hasPassedTo(seat: Seat, before: Snapshot): Boolean = !goesOnWithout(seat) && view.seatsWithPieces.isEmpty() && seat in toAct - before.toAct && (before.toAct - toAct).isNotEmpty()
 
 private val TableView.seatsWithPieces: List<Seat> get() = solid.mapNotNull { it.id.seat }
 
@@ -374,6 +377,7 @@ private val TableView.seatsWithPieces: List<Seat> get() = solid.mapNotNull { it.
 class TableCues(private val settings: () -> CueSettings) {
     // Kept between one follow and the next, since a line that is back or a screen that is rebuilt goes on with the same game
     private var last: Pair<SeatLink, Snapshot>? = null
+    private var lastTurn: Pair<SeatLink, Snapshot>? = null
 
     /** Follows the latest game of [games], each the links to its seats played here and empty between games, and gives its [cues], with those of its timer. What goes its own way is heard from when it is seen to set off, which is waited for with [setsOff]. */
     suspend fun follow(games: Flow<List<SeatLink>>, cues: Cues, setsOff: suspend () -> Unit = {}) = games.distinctUntilChanged().collectLatest { links ->
@@ -418,7 +422,10 @@ class TableCues(private val settings: () -> CueSettings) {
                 if (link.seat !in now.toAct) {
                     cues.callOff()
                 }
-                cues(before, now, own).forEach { cues.give(it) }
+                cues(before, now, own, lastTurn?.takeIf { it.first === link }?.second).forEach { cues.give(it) }
+                if (own == null || !now.goesOnWithout(own)) {
+                    lastTurn = link to now
+                }
 
                 fun hear(beats: List<Pair<Heard, Int>>, isStillSo: () -> Boolean = { true }) = beats.forEach { (heard, after) ->
                     launch {

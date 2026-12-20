@@ -19,6 +19,8 @@ export const isHand = ({ layout, id, place }) => layout === 'SPREAD' && id.seat 
 /** Whether the card at `position` of the pile with the key `pile` is one of the two a swap is of. */
 const isEnd = (swap, pile, position) => (keyOf(swap.from) === pile && swap.position === position) || (keyOf(swap.with) === pile && swap.other === position);
 const isPickOf = (swap, { from, positions }) => positions.length === 1 && isEnd(swap, from, positions[0]);
+/** Whether what is picked is the piece that this points at, for which there is a word. */
+const isWanted = ({ word, pile, position }, { from, positions }) => Boolean(word) && keyOf(pile) === from && positions.length === 1 && positions[0] === position;
 /** A piece that turns where it lies, which a word names. */
 const isTurn = (flip) => Boolean(flip.word) && keyOf(flip.to) === keyOf(flip.from);
 
@@ -47,6 +49,9 @@ const HALF_TURN = AROUND / 2;
 export const ALL = 1000;
 
 export const isSame = (one, other) => JSON.stringify(one) === JSON.stringify(other);
+
+/** Whether a button that says so makes it, by itself or for what is picked, as the app's `Move.isWorded` has it. */
+export const isWorded = ({ type, word }) => type === 'say' || (['pointat', 'play'].includes(type) && word != null);
 
 /** Whether a seat offered `offered` may make `move`, as the app's `Move.covers` has it. */
 export const covers = (offered, move) => ({ roll: coversRoll, write: coversWritten, flick: coversFlick, press: coversPress, shoot: coversShoot, tilt: coversTilt, strike: coversStrike, hold: coversHold, pull: coversPull, arrange: coversArranged }[offered.type] ?? coversOther)(offered, move);
@@ -97,6 +102,7 @@ export class Offer {
     #plays;
     #playsFrom = new Map();
     #swaps;
+    #pointed;
     #roll;
     #spread;
     #hidesMoves;
@@ -124,6 +130,7 @@ export class Offer {
             this.#playsFrom.get(from(play)).push(play);
         }
         this.#swaps = kind('swap');
+        this.#pointed = kind('pointat');
         this.keys = new Map(kind('say').filter(({ word }) => view.hasKeyboard && word.length === 1 && isKey(view, word)).map((say) => [say.word, say]));
         const words = kind('say').filter((say) => !say.bid && !this.keys.has(say.word));
         this.inPlace = new Map(words.filter(({ token }) => token).flatMap((say) => (say.at ?? []).map((pile) => [keyOf(pile), say])));
@@ -151,7 +158,7 @@ export class Offer {
         // Using the feature makes it, so it has no button
         this.uses = new Set(kind('use').map(({ feature }) => feature));
         this.keeps = this.#roll?.kept?.length > 0;
-        this.sources = new Set([...this.#playsFrom.keys(), ...this.#swaps.flatMap((swap) => [keyOf(swap.from), keyOf(swap.with)]), ...(this.keeps ? [keyOf(this.#roll.pile)] : []), ...(this.#supplies.has(picked?.from) ? [picked.from] : [])]);
+        this.sources = new Set([...this.#playsFrom.keys(), ...this.#swaps.flatMap((swap) => [keyOf(swap.from), keyOf(swap.with)]), ...this.#pointed.map(({ pile }) => keyOf(pile)), ...(this.keeps ? [keyOf(this.#roll.pile)] : []), ...(this.#supplies.has(picked?.from) ? [picked.from] : [])]);
         this.lifts = new Set(takes.map(from).filter((pile, at, all) => all.indexOf(pile) !== at && !this.sources.has(pile)));
 
         const whole = takes.filter((take) => !this.lifts.has(from(take)));
@@ -163,9 +170,10 @@ export class Offer {
         this.#preset = view.piles.filter((pile) => pile.picked?.length).map(({ id, picked: positions }) => ({ from: keyOf(id), positions, among: this.#cards.get(keyOf(id)) }))
             .find((pick) => (this.#playsFrom.get(pick.from) ?? []).some((play) => holds(play, pick)));
         const isFor = (move) => !picked.offered || picked.offered.some((was) => was === move || isSame(was, move) || (was.type === 'arrange' && covers(was, move)));
-        const pick = this.#kept(picked) ?? (picked && this.#isThere(picked) && (this.#supplies.has(picked.from) || this.lifts.has(picked.from) || (this.#playsFrom.get(picked.from) ?? []).some((play) => holds(play, picked) && isFor(play)) || this.#swaps.some((swap) => isPickOf(swap, picked) && isFor(swap))) ? picked : this.#preset ?? this.#inHand(view, moves));
+        const pick = this.#kept(picked) ?? (picked && this.#isThere(picked) && (this.#supplies.has(picked.from) || this.lifts.has(picked.from) || (this.#playsFrom.get(picked.from) ?? []).some((play) => holds(play, picked) && isFor(play)) || this.#swaps.some((swap) => isPickOf(swap, picked) && isFor(swap)) || this.#pointed.some((point) => isWanted(point, picked) && isFor(point))) ? picked : this.#preset ?? this.#inHand(view, moves));
         this.pick = pick && { ...pick, offered: moves.length ? moves : pick.offered };
         this.staysPicked = this.#supplies.has(this.pick?.from);
+        this.wanted = this.pick ? this.#pointed.filter((point) => isWanted(point, this.pick)) : [];
         const turn = this.pick && flips.find((flip) => from(flip) === this.pick.from);
         this.turn = turn && isTurn(turn) ? turn : null;
         this.rolling = this.#rolling(view);
@@ -212,7 +220,12 @@ export class Offer {
     }
 
     canPlay(pile, position) {
-        return (this.staysPicked && this.isPicked(pile, position)) || this.#canKeep(pile, position) || this.#playsOf(pile, position).length > 0 || this.#swapsOf(pile, position).length > 0;
+        return (this.staysPicked && this.isPicked(pile, position)) || this.#canKeep(pile, position) || this.#playsOf(pile, position).length > 0 || this.#swapsOf(pile, position).length > 0 || this.#pointsAt(pile, position).length > 0;
+    }
+
+    /** Whether those of a pile that no click picks are shown apart from the others. */
+    dims(pile) {
+        return !this.#pointed.some((point) => keyOf(point.pile) === pile);
     }
 
     canTouch(pile, position) {
@@ -224,8 +237,11 @@ export class Offer {
         return this.isPicked(pile, position) ? this.turn : null;
     }
 
-    /** The move that clicking a piece makes at once, where its pile plays at a touch. */
+    /** The move that clicking a piece makes at once, as pointing at it does where there is no word for that, and playing it where its pile plays at a touch. */
     playing(pile, position) {
+        const point = this.#pointsAt(pile, position).find(({ word }) => !word);
+        if (point) return point;
+
         const plays = this.#atTouch.has(pile) ? this.#playsOf(pile, position) : [];
 
         return plays.length === 1 && plays[0].positions.length === 1 ? plays[0] : null;
@@ -313,6 +329,10 @@ export class Offer {
 
     #swapsOf(pile, position) {
         return this.#swaps.filter((swap) => isEnd(swap, pile, position));
+    }
+
+    #pointsAt(pile, position) {
+        return this.#pointed.filter((point) => keyOf(point.pile) === pile && point.position === position);
     }
 
     #playsOf(pile, position) {

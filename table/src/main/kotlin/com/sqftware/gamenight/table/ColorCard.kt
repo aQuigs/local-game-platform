@@ -3,10 +3,13 @@ package com.sqftware.gamenight.table
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** The cards on a table: [PLAYING] cards, as its host likes them to look, or [ColorCard]s or [PrintedCard]s as one deck of them is printed. */
+/** The cards on a table: [PLAYING] cards, as its host likes them to look, or [ColorCard]s, [PrintedCard]s or [ScannedCard]s as one deck of them is printed. */
 enum class Deck(
     /** Whether a card has nothing in its corners, so that another beside it must not lie on it. */
     val isAllFace: Boolean = false,
+
+    /** What the back of a [ScannedCard] is a picture of. */
+    val back: ScannedCard? = null,
 ) {
     PLAYING,
 
@@ -63,6 +66,11 @@ enum class Deck(
 
     /** Not printed but words to choose from, on white, each under a heading in an oval of its own color, with the name of the game in a speech balloon over them. */
     CLUES,
+
+    /** What is played from a hand, bought from a shop and fought in Four Souls. */
+    LOOT(back = ScannedCard(CardSet.FOUR_SOULS, "loot/back", "Loot")),
+    TREASURE(back = ScannedCard(CardSet.FOUR_SOULS, "treasure/back", "Treasure")),
+    MONSTER(back = ScannedCard(CardSet.FOUR_SOULS, "monster/back", "Monster")),
 }
 
 enum class CardColor {

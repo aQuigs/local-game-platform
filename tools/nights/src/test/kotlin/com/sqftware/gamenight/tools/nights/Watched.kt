@@ -8,13 +8,14 @@ import com.sqftware.gamenight.table.Prompt
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.prompted
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.watched
+import com.sqftware.gamenight.table.worded
 import java.util.TreeMap
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
@@ -41,7 +42,9 @@ internal class Deal<S>(val game: Game<S>, players: Int) {
             val moves = choices.map { it.move }
             val was = before?.get(seat)
 
-            Offered(moves, if (was != null && seat != mover && was.moves == moves) was.since else version, prompted(choices, was?.prompts, version))
+            val prompts = prompted(choices, was?.prompts, version)
+
+            Offered(moves, if (was != null && seat != mover && was.moves == moves && was.prompts.worded == prompts.worded) was.since else version, prompts)
         }
     }
 

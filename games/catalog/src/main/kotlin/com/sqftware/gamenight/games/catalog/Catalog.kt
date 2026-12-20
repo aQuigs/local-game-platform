@@ -43,6 +43,7 @@ import com.sqftware.gamenight.games.familyfeud.FamilyFeud
 import com.sqftware.gamenight.games.farkle.Farkle
 import com.sqftware.gamenight.games.flip7.Flip7
 import com.sqftware.gamenight.games.fourinarow.FourInARow
+import com.sqftware.gamenight.games.foursouls.FourSouls
 import com.sqftware.gamenight.games.fs.Fs
 import com.sqftware.gamenight.games.ginrummy.GinRummy
 import com.sqftware.gamenight.games.go.Go
@@ -169,6 +170,7 @@ val Catalog: List<Game<*>> = listOf(
     Farkle,
     Flip7,
     FourInARow,
+    FourSouls,
     Fs,
     GinRummy,
     Go,

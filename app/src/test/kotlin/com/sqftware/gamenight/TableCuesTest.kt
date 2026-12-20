@@ -54,6 +54,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.SpringTray
 import com.sqftware.gamenight.table.Stakes
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.TowerPicture
@@ -70,6 +71,7 @@ import com.sqftware.gamenight.ui.table.GOES_ON
 import kotlin.math.round
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -477,6 +479,22 @@ class CueTest {
     fun aTurnThatPassesFromOneSeatToSeveralIsToldToEach() = assertCues(shown(), shown("7H", mine = true).copy(toAct = setOf(me, Seat(2))), Cue.CARD_MOVED, Cue.YOUR_TURN)
 
     @Test
+    fun aTurnGoesOnThroughTheTimeThereIsToRespondToIt() {
+        fun Snapshot.silenced(timer: Timer? = null) = copy(view = view.copy(silence = "OK"), timer = timer)
+        val turn = shown(mine = true).silenced()
+        val theirs = shown().silenced()
+        val window = shown(mine = true).silenced(Timer(5.seconds, TimeSource.Monotonic.markNow())).copy(promptedSince = listOf(0))
+
+        assertCues(before = null, window)
+        assertCues(theirs, turn, Cue.YOUR_TURN)
+        assertCues(theirs, window.copy(timer = null), Cue.YOUR_TURN)
+    }
+
+    /** As the draw of a tile that another may claim. */
+    @Test
+    fun whoeverTheTableWaitsForIsToldThoughOthersMayBeFaster() = assertCues(shown(), shown(mine = true).copy(promptedSince = listOf(0)), Cue.YOUR_TURN)
+
+    @Test
     fun aSeatThatIsOutOfCardsIsNotOneTheOthersCouldBeWaitingFor() {
         fun hand(seat: Seat, cards: String) = PileView(PileId("hand", seat), "Hand", PileLayout.SPREAD, cards(cards))
         fun withOneOut(now: Snapshot) = now.copy(view = TableView(listOf(hand(me, "7H"), hand(other, "8H"), hand(Seat(2), ""))))
@@ -851,6 +869,22 @@ class TableCuesTest {
 
         follow(link)
         assertEquals(listOf(Cue.YOUR_TURN), cues.heard)
+    }
+
+    @Test
+    fun aTurnIsToldOfOnceHoweverOftenThereIsTimeToRespondInIt() = runTest {
+        fun Snapshot.silenced() = copy(view = view.copy(silence = "OK"))
+        val turn = shown(mine = true).silenced()
+        val window = turn.copy(promptedSince = listOf(0), timer = Timer(5.seconds, TimeSource.Monotonic.markNow()))
+        val step = shown().silenced().copy(toAct = emptySet())
+        val link = WrittenLink(shown().silenced())
+        follow(link)
+
+        for (now in listOf(turn, window, step, turn)) show(link, now)
+        assertEquals(listOf(Cue.YOUR_TURN), cues.heard)
+
+        for (now in listOf(shown().silenced(), window, step, turn)) show(link, now)
+        assertEquals("another's was between", listOf(Cue.YOUR_TURN, Cue.YOUR_TURN), cues.heard)
     }
 
     @Test

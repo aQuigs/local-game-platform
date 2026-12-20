@@ -14,8 +14,8 @@ import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Property
 import com.sqftware.gamenight.table.Ring
-import com.sqftware.gamenight.table.StandingTower
 import com.sqftware.gamenight.table.Spots
+import com.sqftware.gamenight.table.StandingTower
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.TowerPicture
@@ -25,17 +25,20 @@ import com.sqftware.gamenight.table.outlines
 import com.sqftware.gamenight.transport.socket.hostOverSocket
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.encodeURLParameter
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.response.header
+import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
+import io.ktor.server.response.respondOutputStream
 import io.ktor.server.response.respondRedirect
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
-import kotlinx.serialization.json.Json
 import java.io.ByteArrayOutputStream
 import java.util.zip.GZIPOutputStream
+import kotlinx.serialization.json.Json
 
 private val FILES = mapOf(
     "index.html" to ContentType.Text.Html,
@@ -159,6 +162,14 @@ fun Route.page(browsers: Browsers) {
     send("/pictures.svg", ContentType.Image.SVG) { browsers.pictures.toByteArray() }
     WRITTEN.forEach { (file, text) -> send("/$file", ContentType.Text.JavaScript) { text.encodeToByteArray() } }
     send("/scripts", ContentType.Application.Json, ::scripts)
+    get("/cards/{set}/{card...}") {
+        val path = "${call.parameters["set"]}/${call.parameters.getAll("card").orEmpty().joinToString("/")}"
+        val picture = SCANNED.matchEntire(path)?.let { Browsers::class.java.classLoader?.getResource("cards/$path") } ?: return@get call.respond(HttpStatusCode.NotFound)
+
+        // Hundreds of them, each the same in every version that has it
+        call.response.header(HttpHeaders.CacheControl, "max-age=86400")
+        call.respondOutputStream(ContentType.Image.WEBP) { picture.openStream().use { it.copyTo(this) } }
+    }
     serve("/app.js", ContentType.Text.JavaScript) {
         """
         export const appLink = '${linkToApp(browsers).orEmpty()}';
@@ -169,6 +180,9 @@ fun Route.page(browsers: Browsers) {
 
     answer(JOIN) { respondRedirect(linkToApp(browsers)?.takeIf { opensAppsUnasked } ?: "/") }
 }
+
+// As CardSet.picture has them
+private val SCANNED = Regex("[a-z0-9_]+(/[a-z0-9_-]+){1,2}\\.webp")
 
 /** The page's modules that are written out here, the same for every browser, by name. */
 internal val WRITTEN = mapOf(
@@ -218,10 +232,11 @@ private fun recordings(): ByteArray {
     }.toByteArray()
 }
 
-/** What each picture on a card is called, in the order they are on their deck's sheet, the decks with nothing in the corners of their cards, and how many pictures of tokens each sheet of them has room for, across and down. */
+/** What each picture on a card is called, in the order they are on their deck's sheet, the decks with nothing in the corners of their cards, the backs that are scanned, and how many pictures of tokens each sheet of them has room for, across and down. */
 private val prints get() = """
     export const PRINTS = { ${Print.sheets.entries.joinToString { (deck, prints) -> "$deck: { ${prints.joinToString { "$it: \"${it.word}\"" }} }" }} };
     export const ALL_FACE = [${Deck.entries.filter { it.isAllFace }.joinToString { "'$it'" }}];
+    export const BACKS = { ${Deck.entries.mapNotNull { deck -> deck.back?.let { "$deck: { set: '${it.set}', card: '${it.card}' }" } }.joinToString()} };
     export const TOKENS = { room: ${TokenSheet.ROOM}, sheets: [${TokenSheet.entries.joinToString { "['${it.name.lowercase()}', ${it.columns}, ${it.rows}, ${it.breadth}, ${it.spots?.written}]" }}] };
 """.trimIndent()
 

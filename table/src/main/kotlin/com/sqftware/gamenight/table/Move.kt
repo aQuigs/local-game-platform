@@ -22,6 +22,9 @@ sealed interface Move {
      */
     val isOngoing: Boolean get() = this is Write || this is Tilt || this is Hold
 
+    /** Whether a button that says so makes it, by itself or for what is picked. */
+    val isWorded: Boolean get() = this is Say || this is PointAt && word != null || this is Play && word != null
+
     /**
      * Turns a piece from the top of [from] onto [to], or where the two are the same pile, turns it over where it lies. It
      * names no piece, since nobody sees the top of a face-down pile. [word] is as for [Take].
@@ -223,6 +226,14 @@ sealed interface Move {
     @Serializable
     @SerialName("point")
     data class Point(val seat: Seat) : Move
+
+    /**
+     * Points at the piece at [position] of [pile], which stays where it is, as at what is asked for. A touch on it does so at once, unless there is a
+     * [word] for what its player wants of it: then a touch picks it, and each word that there is for it has a button.
+     */
+    @Serializable
+    @SerialName("pointat")
+    data class PointAt(val pile: PileId, val position: Int, val word: String? = null) : Move
 
     /**
      * Writes [text] that its player thinks up: capital letters and any of the [signs], or if [spaced] words of them, [least] to [most] long with the spaces. It is offered

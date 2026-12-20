@@ -26,22 +26,22 @@ class OfferedTest {
 
     @Test
     fun aMoveSeatsRaceToMakeIsHeldOnlyUntilItCouldHaveBeenSeen() {
-        val raced = Offered().then(0, listOf(flip, slap), raced = setOf(slap))
+        val raced = Offered().then(0, listOf(flip, slap), raced = mapOf(slap to 0))
         assertEquals(emptyList<Move>(), raced.live(seen = Offered.NONE) { Offered.NONE })
         assertEquals(listOf(slap), raced.live(seen = Offered.NONE) { 0 })
 
         // Made already, it is held as long as any other, even if more is offered meanwhile
-        val again = raced.making(slap).then(1, listOf(slap), raced = setOf(slap)).then(2, listOf(flip, slap), raced = setOf(slap))
+        val again = raced.making(slap).then(1, listOf(slap), raced = mapOf(slap to 0)).then(2, listOf(flip, slap), raced = mapOf(slap to 0))
         assertEquals(emptyList<Move>(), again.live(seen = 0) { 2 })
     }
 
     @Test
     fun aPieceThatCouldOnlyBeTriedIsHeldAsNewOnceItIsRacedFor() {
-        val uncovered = Offered().then(0, listOf(flip, slap), raced = setOf(flip)).then(1, listOf(slap), raced = setOf(slap))
+        val uncovered = Offered().then(0, listOf(flip, slap), raced = mapOf(flip to 0)).then(1, listOf(slap), raced = mapOf(slap to 0))
 
         assertEquals(emptyList<Move>(), uncovered.live(seen = 0))
         assertEquals(listOf(slap), uncovered.live(seen = 0) { 1 })
-        assertEquals("only the first time", listOf(slap), uncovered.then(2, listOf(slap, flip), raced = setOf(slap, flip)).live(seen = 0) { 1 })
+        assertEquals("only the first time", listOf(slap), uncovered.then(2, listOf(slap, flip), raced = mapOf(slap to 0, flip to 0)).live(seen = 0) { 1 })
     }
 
     @Test
@@ -50,7 +50,7 @@ class OfferedTest {
     @Test
     fun theWordsBesideOneThatHasGoneAreHeld() {
         val (uno, draw) = listOf("Uno!", "Draw").map { Move.Say(it) }
-        val all = Offered().then(0, listOf(uno, draw, flip), raced = setOf(uno))
+        val all = Offered().then(0, listOf(uno, draw, flip), raced = mapOf(uno to 0))
 
         assertEquals(listOf(flip), all.then(1, listOf(draw, flip)).live(seen = 0))
         assertEquals(listOf(draw, flip), all.then(1, listOf(draw, flip)).live(seen = 1))
@@ -61,9 +61,28 @@ class OfferedTest {
     fun theWordsBesideAPlaysOwnButtonAreHeldButForARace() {
         val (done, uno) = listOf("Done", "Uno!").map { Move.Say(it) }
         val play = Move.Play(PileId("hand", Seat(0)), listOf(0), PileId("middle"))
-        val played = Offered().then(0, listOf(play, done, uno)).making(play).then(1, listOf(done, uno), raced = setOf(uno))
+        val played = Offered().then(0, listOf(play, done, uno)).making(play).then(1, listOf(done, uno), raced = mapOf(uno to 0))
 
         assertEquals(listOf(uno), played.live(seen = 0))
+    }
+
+    @Test
+    fun aWordRacedForIsNewOnceSomethingElsePromptsIt() {
+        val ok = Move.Say("OK")
+        val asked = Offered().then(0, listOf(ok), raced = mapOf(ok to 0))
+
+        assertEquals("while others answer", listOf(ok), asked.then(1, listOf(ok), raced = mapOf(ok to 0)).live(seen = 0))
+        assertEquals("to what came since", emptyList<Move>(), asked.then(1, listOf(ok), raced = mapOf(ok to 1)).live(seen = 0))
+        assertEquals("only until it could have been seen", listOf(ok), asked.then(1, listOf(ok), raced = mapOf(ok to 1)).live(seen = 0) { 1 })
+    }
+
+    @Test
+    fun soIsAPlayOrAUseThatHasAButton() {
+        val hand = PileId("hand", Seat(0))
+        val worded = listOf(Move.Play(hand, listOf(0), PileId("stack"), word = "Play"), Move.PointAt(hand, 0, "Use"))
+        val asked = Offered().then(0, worded, raced = worded.associateWith { 0 })
+
+        assertEquals(emptyList<Move>(), asked.then(1, worded, raced = worded.associateWith { 1 }).live(seen = 0))
     }
 
     @Test

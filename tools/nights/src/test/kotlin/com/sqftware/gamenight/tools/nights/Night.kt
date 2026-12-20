@@ -21,6 +21,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.hasGoneHome
 import com.sqftware.gamenight.table.held
+import com.sqftware.gamenight.table.isIdle
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
 import java.io.IOException
@@ -517,8 +518,8 @@ internal class Night(private val seed: Long, private val world: World, private v
     private fun everyonePlays(): Boolean {
         val able = screens().filter { (_, screen) -> screen.now.moves.isNotEmpty() && !screen.now.hasGoneHome }.shuffled(random)
 
-        for ((_, screen) in able) {
-            if (random.nextInt(8) == 0) continue
+        for ((seat, screen) in able) {
+            if (random.nextInt(8) == 0 || screen.now.isIdle(seat) && random.nextInt(8) > 0) continue
             val move = screen.now.sensibleMove(random)!!
             ask(screen.link, move, screen.now.version)
             if (troubled > 0 && random.nextInt(10) == 0) ask(screen.link, move, screen.now.version)

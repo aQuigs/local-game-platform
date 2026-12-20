@@ -182,6 +182,7 @@ class MatchTest {
         val matches = generateSequence(Match.start(race, players = 2, Rules.DEFAULT, seed = 0)) { it.play(Seat(0), taking(1), it.version) }
 
         assertEquals(listOf(0, 0, 2, 2, 4), matches.take(5).map { it.snapshot(Seat(1)).promptedSince.first() }.toList())
+        assertEquals("a word that answers something else is offered anew, though it reads the same", listOf(0, 0, 2, 2, 4), matches.take(5).map { it.snapshot(Seat(1)).offeredSince }.toList())
         assertEquals("only where a move is raced for", emptyList<Int>(), start.snapshot(Seat(0)).promptedSince)
     }
 
