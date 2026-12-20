@@ -283,7 +283,7 @@ private val Table.detail: String get() {
 
     return when (val top = stack.lastOrNull()) {
         null -> listOfNotNull("attack" to attacksLeft, ("deck attack" to turn.moreDeckAttacks).takeIf { it.second > 0 }, "purchase" to purchasesLeft, "loot play" to lootPlaysLeft(active)).joinToString(" · ") { (what, many) -> if (many >= ANY / 2) "any ${what}s" else "$many $what${if (many == 1) "" else "s"}" } + " left"
-        is Waiting.Roll -> if (top.picks.isNotEmpty()) "One of them counts" else if (top.fight == null) textOf(top) else hitting(top, top.fight)
+        is Waiting.Roll -> if (top.fight == null) textOf(top) else hitting(top, top.fight)
         else -> textOf(top)
     }
 }
@@ -293,6 +293,7 @@ private fun textOf(waiting: Waiting): String = waiting.cause.part?.run { ability
 
 private fun Table.hitting(roll: Waiting.Roll, fight: Int): String {
     val monster = thing(fight) ?: return ""
+    if (roll.picks.isNotEmpty()) return "${monster.card.name} takes ${dice(monster)} or more"
     val counted = countedAs(roll)
     val comes = if (counted == roll.value) "That" else "It counts as $counted, which"
 
