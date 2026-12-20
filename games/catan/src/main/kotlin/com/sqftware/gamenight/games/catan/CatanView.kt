@@ -65,10 +65,12 @@ private fun CatanState.numbers() = island.terrain.filterKeys { it in island.numb
     PileView(Piles.number(hex), island.numbers[hex]?.toString() ?: terrain.title, PileLayout.STACK, pieces, frame.number(hex), kind = PieceKind.TOKEN)
 }
 
-/** With where the next may go, while there are any to place. */
+/** With where the next may go, while there are any to place: on the coast, since out where they would lie, those of a bay are too close to tell apart. */
 private fun CatanState.harbors(reach: Set<PileId>): List<PileView> {
     val open = island.openCoast.filter { Piles.harbor(it) in reach }.map { side ->
-        frame.harbor(island, side, island.unplaced.first()).run { if (id == (phase as? Phase.Placing)?.aimed) copy(faded = pieces.indices.toSet()) else copy(pieces = emptyList()) }
+        val next = frame.harbor(island, side, island.unplaced.first())
+
+        if (next.id == (phase as? Phase.Placing)?.aimed) next.copy(faded = next.pieces.indices.toSet()) else next.copy(pieces = emptyList(), place = frame.route(side, Build.ROAD))
     }
 
     return island.harbors.map { (side, resource) -> frame.harbor(island, side, resource) } + open
