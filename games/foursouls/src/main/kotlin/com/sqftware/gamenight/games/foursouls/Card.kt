@@ -5,6 +5,9 @@ import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.ScannedCard
 import com.sqftware.gamenight.table.stock
 
+/** What cards come in: the game, or what adds to it. */
+enum class Box(val pictures: CardSet) { BASE(CardSet.FOUR_SOULS), GOLD_BOX(CardSet.GOLD_BOX), PLUS(CardSet.FOUR_SOULS_PLUS) }
+
 /** What a card is one of. Those of a [Stock] share its back. */
 enum class Kind { CHARACTER, STARTING, LOOT, TREASURE, MONSTER, SOUL }
 
@@ -13,12 +16,13 @@ data class Reward(val of: Prize, val many: Int?)
 
 enum class Prize(val sign: Char) { CENTS('¢'), LOOT('L'), TREASURE('T') }
 
-/** A card as it is printed, of which there are [copies]. What it does is in [does]. */
+/** A card as it is printed. What it does is in [does]. */
 class Card(
     val id: String,
     val name: String,
     val kind: Kind,
-    val copies: Int,
+    /** What each copy of it comes in. */
+    val boxes: List<Box>,
     val health: Int,
     /** The number that hits it. */
     val dice: Int,
@@ -36,6 +40,9 @@ class Card(
     /** Whether it is left out with two players. */
     val isForThree get() = "3+" in marks
 
+    /** Those of it that come in [these], each with the number it has among them all. */
+    fun copies(these: Set<Box>): List<Copy> = boxes.mapIndexedNotNull { index, box -> Copy(this, index + 1).takeIf { box in these } }
+
     /** The deck it is of, and whose discard it goes to. A bonus soul has none. */
     val stock: Stock? get() = if (kind == Kind.STARTING) Stock.TREASURE else Stock.entries.firstOrNull { it.kind == kind }
 
@@ -51,7 +58,7 @@ class Card(
 /** One of the copies of a [card], which each have a picture of their own. */
 data class Copy(val card: Card, val number: Int = 1) {
     /** Made once, since every view shows most of them. */
-    val piece: Piece by lazy(LazyThreadSafetyMode.PUBLICATION) { ScannedCard(CardSet.FOUR_SOULS, "${card.kind.name.lowercase()}/${card.id}${if (number > 1) "-$number" else ""}", card.name) }
+    val piece: Piece by lazy(LazyThreadSafetyMode.PUBLICATION) { ScannedCard((card.boxes.getOrNull(number - 1) ?: card.boxes.first()).pictures, "${card.kind.name.lowercase()}/${card.id}${if (number > 1) "-$number" else ""}", card.name) }
 }
 
 private val cards: Map<String, Card> by lazy {
@@ -62,7 +69,7 @@ private val cards: Map<String, Card> by lazy {
         fun number(column: Int) = text(column).ifEmpty { "0" }.toInt()
 
         Card(
-            kind = Kind.valueOf(text(0)), id = text(1), name = text(2), copies = number(3), health = number(4), dice = number(5), attack = number(6), souls = number(7),
+            kind = Kind.valueOf(text(0)), id = text(1), name = text(2), boxes = text(3).split('+').flatMapIndexed { box, copies -> List(copies.toInt()) { Box.entries[box] } }, health = number(4), dice = number(5), attack = number(6), souls = number(7),
             rewards = text(8).split(' ').filter { it.isNotEmpty() }.map { said -> Reward(Prize.entries.first { it.sign == said[0] }, said.drop(1).toIntOrNull()) },
             marks = text(9).split(' ').toSet(),
             text = text(10),

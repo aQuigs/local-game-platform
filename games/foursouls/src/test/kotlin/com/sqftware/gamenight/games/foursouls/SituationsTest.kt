@@ -103,7 +103,7 @@ private class SituationPlayed(private val situation: JsonObject) {
         val random = Random(1)
         val piles = Stock.entries.associateWith { stock ->
             val on = setup["decks"]?.words(stock.word).orEmpty()
-            val cards = allCards.filter { it.kind == stock.kind }.flatMap { card -> List(card.copies) { Copy(card, it + 1) } }
+            val cards = allCards.filter { it.kind == stock.kind }.flatMap { it.copies(setOf(Box.BASE)) }
 
             Pile(cards.shuffled(random) + on.asReversed().map { Copy(card(it), 0) })
         }

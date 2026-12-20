@@ -28,7 +28,7 @@ object FourSouls : Game<Table> {
     override val name = "Four Souls"
     override val players = 2..6
     override val category = GameCategory.CARDS
-    override val wire = 165
+    override val wire = 168
     override val hasHands = true
     override val deals = true
     override val takesTurns = false
@@ -57,10 +57,10 @@ object FourSouls : Game<Table> {
 
     override fun start(players: Int, rules: Rules, seed: Long): Table {
         val random = Random(seed)
-        val cards = allCards.filter { !it.isForThree || players > 2 }.groupBy { it.kind }
-        val offered = cards.getValue(Kind.CHARACTER).shuffled(random).chunked(rules[characters]).take(players)
+        val copies = allCards.filter { !it.isForThree || players > 2 }.flatMap { it.copies(setOf(Box.BASE)) }.groupBy { it.card.kind }
+        val offered = copies.getValue(Kind.CHARACTER).map { it.card }.shuffled(random).chunked(rules[characters]).take(players)
 
-        val piles = Stock.entries.associateWith { stock -> Pile(cards.getValue(stock.kind).flatMap { card -> List(card.copies) { Copy(card, it + 1) } }.shuffled(random)) }
+        val piles = Stock.entries.associateWith { stock -> Pile(copies.getValue(stock.kind).shuffled(random)) }
         val table = Table(
             seats = List(players) { Player() },
             things = emptyList(),
@@ -71,9 +71,9 @@ object FourSouls : Game<Table> {
             seconds = rules[clock].takeIf { it != NO_CLOCK },
             opening = Opening(offered, picked = List(players) { null }, rolling = seats(players).toSet()),
         )
-        val souls = if (rules[bonusSouls]) cards.getValue(Kind.SOUL) else emptyList()
+        val souls = if (rules[bonusSouls]) copies.getValue(Kind.SOUL) else emptyList()
 
-        return souls.fold(table.withSlotsFilled()) { on, soul -> on.placed(Copy(soul), Spot.Aside).second }.opened().settled()
+        return souls.fold(table.withSlotsFilled()) { on, soul -> on.placed(soul, Spot.Aside).second }.opened().settled()
     }
 
     override fun choices(state: Table, seat: Seat): List<Choice<Table>> {

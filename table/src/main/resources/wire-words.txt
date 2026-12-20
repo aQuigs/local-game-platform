@@ -451,3 +451,4 @@
 167 lay laid:Laid?= pile:PileId room:list<String>= set:Int shapes:list<Polyomino>=
 167 tiling laid:list<Laid>= sets:list<TileSet> size:Int turn:Int?=
 167 type Laid TileSet lay tiling
+168 CardSet FOUR_SOULS_PLUS GOLD_BOX
