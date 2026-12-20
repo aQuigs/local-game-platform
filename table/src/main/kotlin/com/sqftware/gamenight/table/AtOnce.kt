@@ -16,6 +16,7 @@ fun TableView.atOnce(move: Move): AtOnce? = when (move) {
     is Move.Arrange -> null
     is Move.Flip, is Move.Say, is Move.Roll, is Move.Flick, is Move.Shoot, is Move.Strike, is Move.Pull, is Move.Score, is Move.Point, is Move.PointAt, is Move.Write, is Move.Use -> null
     is Move.Press -> stopped(move)
+    is Move.Lay -> laid(move)
     // Its board leans by its player's own hand alone, which would only lag the host's answer if it were shown ahead of that
     is Move.Tilt -> null
     // The finger on the glass is where it went already
@@ -29,6 +30,13 @@ private fun TableView.stopped(press: Move.Press): AtOnce? {
     val board = (pile(press.pile)?.pieces?.singleOrNull() as? SlideBoard)?.takeIf { it.isRunning } ?: return null
 
     return AtOnce(copy(piles = piles.map { if (it.id == press.pile) it.copy(pieces = listOf(board.stopped(press.after))) else it }), emptySet())
+}
+
+private fun TableView.laid(lay: Move.Lay): AtOnce? {
+    val board = pile(lay.pile)?.pieces?.singleOrNull() as? Tiling ?: return null
+    val laid = lay.laid ?: return null
+
+    return AtOnce(copy(piles = piles.map { if (it.id == lay.pile) it.copy(pieces = listOf(board.laying(laid))) else it }), emptySet())
 }
 
 private fun TableView.unhidden(id: PileId): PileView? = pile(id)?.takeIf { it.secret.isEmpty() }

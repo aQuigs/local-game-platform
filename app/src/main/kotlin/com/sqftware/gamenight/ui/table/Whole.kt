@@ -47,6 +47,7 @@ import com.sqftware.gamenight.table.Quaternion
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Spun
+import com.sqftware.gamenight.table.Tiling
 import kotlin.math.PI
 import kotlin.math.atan
 import kotlin.math.cos
@@ -58,7 +59,7 @@ import kotlinx.coroutines.delay
 /** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. One that [isAsWide] takes all the width, however little its height. */
 internal class Whole(val aspect: Float, val share: Float = 1f, val isAsWide: Boolean = false, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
 
-internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MAT, PieceKind.MONKEYS, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.TRAY)
+internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MAT, PieceKind.MONKEYS, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.TILING, PieceKind.TRAY)
 
 /** Whether what is in a pile of these moves many times a second, so that it is drawn by itself from the newest snapshot, in all the height there is. */
 internal val PieceKind.isLive: Boolean get() = this in Live
@@ -284,6 +285,7 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here
         PieceKind.LENSES -> LensesBoard
         PieceKind.MONKEYS -> MonkeysBoard
         PieceKind.HOOPS -> HoopsBoard
+        PieceKind.TILING -> tilingBoard(pieces.first() as Tiling)
         PieceKind.PAD -> pads
         PieceKind.WORD_CARD -> WordCardWhole
         PieceKind.STRIP -> paperStrips(pieces.size)

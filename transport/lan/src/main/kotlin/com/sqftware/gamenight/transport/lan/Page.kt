@@ -8,9 +8,11 @@ import com.sqftware.gamenight.platform.WEB_ADDRESS
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.IceTray
 import com.sqftware.gamenight.table.IceView
+import com.sqftware.gamenight.table.Laid
 import com.sqftware.gamenight.table.MarbleLook
 import com.sqftware.gamenight.table.Outline
 import com.sqftware.gamenight.table.LitSum
+import com.sqftware.gamenight.table.Polyomino
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Property
@@ -79,12 +81,14 @@ private val FILES = mapOf(
     "paper.js" to ContentType.Text.JavaScript,
     "told.js" to ContentType.Text.JavaScript,
     "tray.js" to ContentType.Text.JavaScript,
+    "tiling.js" to ContentType.Text.JavaScript,
     "tube.js" to ContentType.Text.JavaScript,
     "springtray.js" to ContentType.Text.JavaScript,
     "desk.js" to ContentType.Text.JavaScript,
     "icetray.js" to ContentType.Text.JavaScript,
     "ring.js" to ContentType.Text.JavaScript,
     "yard.js" to ContentType.Text.JavaScript,
+    "laid.js" to ContentType.Text.JavaScript,
     "lenses.js" to ContentType.Text.JavaScript,
     "alley.js" to ContentType.Text.JavaScript,
     "mat.js" to ContentType.Text.JavaScript,
@@ -118,7 +122,7 @@ private val FILES = mapOf(
     "replay.js" to ContentType.Text.JavaScript,
 )
 
-private val PICTURES = listOf("agents", "alley", "alleyparts", "arrow", "baccaratadded", "balderdashlogo", "barrel", "bigboard", "blocks", "boobytrap", "cars", "cliff", "climber", "crapsadded", "crossings13", "crossings19", "crossings9", "desk", "deskfinger", "deskgoal", "deskhands", "dial", "dimples", "field", "goldballs", "headshots", "hippos", "hoopsfar", "hoopsfront", "hoopsnear", "hoopsparts", "kerplunk", "mahjong", "maze", "mazeballs", "monkey", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "plinko", "plinkochip", "pond", "popdie", "popdome", "pouch", "roulettebowl", "roulettewheel", "roulettewheelsingle", "simon", "simonlit", "sleeper", "sleeperbutton", "sleeperup", "soldiers", "springbar", "springcoil", "springdiscs", "springtray", "tallblocks", "thumbprint", "towerbase", "towerdrum", "towerout", "towerrise", "towertop", "tubebase", "tubeblue", "tubepurple", "tuberim", "tubeyellow", "twisterarrow", "twisterhands", "twisterlogo", "twisterspinner", "whammybill", "wheel", "yard", "yardparts") + (PrintedBoard.entries - PrintedBoard.STUDIO + Print.sheets.keys + TokenSheet.entries).map { it.name.lowercase() }
+private val PICTURES = listOf("agents", "alley", "alleyparts", "arrow", "baccaratadded", "balderdashlogo", "barrel", "bigboard", "blocks", "boobytrap", "cars", "cliff", "climber", "crapsadded", "crossings13", "crossings19", "crossings9", "desk", "deskfinger", "deskgoal", "deskhands", "dial", "dimples", "field", "goldballs", "headshots", "hippos", "hoopsfar", "hoopsfront", "hoopsnear", "hoopsparts", "kerplunk", "mahjong", "maze", "mazeballs", "monkey", "orbs", "pegholes", "picturecardback", "picturecards", "pigs", "pits", "plinko", "plinkochip", "pond", "popdie", "popdome", "pouch", "roulettebowl", "roulettewheel", "roulettewheelsingle", "simon", "simonlit", "sleeper", "sleeperbutton", "sleeperup", "soldiers", "springbar", "springcoil", "springdiscs", "springtray", "tallblocks", "thumbprint", "tiling", "towerbase", "towerdrum", "towerout", "towerrise", "towertop", "tubebase", "tubeblue", "tubepurple", "tuberim", "tubeyellow", "twisterarrow", "twisterhands", "twisterlogo", "twisterspinner", "whammybill", "wheel", "yard", "yardparts") + (PrintedBoard.entries - PrintedBoard.STUDIO + Print.sheets.keys + TokenSheet.entries).map { it.name.lowercase() }
 
 private val FONTS = listOf("jost.ttf", "chonburi.ttf")
 
@@ -198,6 +202,9 @@ internal val WRITTEN = mapOf(
     "ice.js" to with(IceView) {
         "export const SHADER = ${Json.encodeToString(IceTray.shader)};\nexport const [BLOCK, ACROSS, SWING] = [${IceTray.BLOCK}, ${IceTray.ACROSS}, ${IceTray.SWING}];\n" +
             "export const [WIDE, HIGH, MIDDLE_X, MIDDLE_Y, FOCAL, SIN, COS] = [$WIDE, $HIGH, $MIDDLE_X, $MIDDLE_Y, $FOCAL, $SIN, $COS];\nexport const EYE = $EYE;\n"
+    },
+    "polyominoes.js" to Polyomino.entries.joinToString(prefix = "export const SHAPES = { ", postfix = " };\n") { shape ->
+        "$shape: { wide: ${shape.wide.toList()}, tall: ${shape.tall.toList()}, lies: ${List(Laid.LIES) { lie -> shape.squares(lie).map { listOf(it.column, it.row) } }} }"
     },
     "prints.js" to prints,
     "bulbs.js" to "export const BULBS = ${Json.encodeToString(LitSum.BULBS)};\n",
