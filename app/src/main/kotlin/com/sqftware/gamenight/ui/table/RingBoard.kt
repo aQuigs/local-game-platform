@@ -17,12 +17,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -45,13 +43,10 @@ import com.sqftware.gamenight.ui.pieces.PictureSheet
 import com.sqftware.gamenight.ui.pieces.put
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.atan
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import kotlin.math.sqrt
-import kotlin.math.tan
 
 // All as in the page's ring.js, in meters east and north of the middle of the ring, and up
 
@@ -177,7 +172,7 @@ private fun Sight.framing(points: List<Offset>, size: Size, pulled: Pulled): Sig
     if (size.minDimension <= 0f) return this
     val whole = Sight(Offset.Zero, toward, Overall)
 
-    pulled.by = (0..PULLS).map { it.toFloat() / PULLS }.firstOrNull { by -> by >= pulled.by && CourtCamera(between(this, whole, by), size).run { points.all { shows(flat(it.x, it.y)) } } } ?: 1f
+    pulled.by = (0..PULLS).map { it.toFloat() / PULLS }.firstOrNull { by -> by >= pulled.by && between(this, whole, by).camera(size).run { points.all { shows(flat(it.x, it.y)) } } } ?: 1f
     return between(this, whole, pulled.by)
 }
 
@@ -196,53 +191,35 @@ private fun between(from: Ring, to: Ring, by: Float): Ring {
 }
 
 /** Looks from behind where a shot starts at the court, onto a picture so large. */
-internal class CourtCamera(look: Sight, private val size: Size) {
-    private val way = way(look.toward)
-    val eye = Aloft(look.at.x - way.x * look.lens.back, look.at.y - way.y * look.lens.back, look.lens.up)
-    private val forward = (Aloft(look.at.x + way.x * look.lens.ahead, look.at.y + way.y * look.lens.ahead, 0f) - eye).unit()
-    private val right = Aloft(way.y, -way.x, 0f)
-    private val upward = right cross forward
-    private val focal = size.height / 2 / tan(look.lens.fov / 2 * PI.toFloat() / 180)
+internal fun Sight.camera(size: Size): CourtCamera {
+    val way = way(toward)
 
-    /** How much of the court a camera sees across, in radians. */
-    val across = 2 * atan(size.width / 2 / focal)
-
-    fun depth(at: Aloft) = (at - eye) dot forward
-
-    /** How large a meter is drawn there. */
-    fun scale(at: Aloft) = focal / depth(at)
-
-    fun see(at: Aloft) = (at - eye).let { Offset(size.width / 2 + focal * (it dot right) / depth(at), size.height / 2 - focal * (it dot upward) / depth(at)) }
-
-    /** Of a flat shape, what is in front of the camera, as it is seen. */
-    fun outline(points: List<Aloft>): Path? {
-        val kept = points.indices.flatMap { index ->
-            val (one, next) = points[index] to points[(index + 1) % points.size]
-            val (near, nextNear) = depth(one) - NEAR to depth(next) - NEAR
-
-            listOfNotNull(one.takeIf { near >= 0 }, if (near >= 0 != nextNear >= 0) one + (next - one) * (near / (near - nextNear)) else null)
-        }
-        if (kept.size < 3) return null
-
-        return Path().apply {
-            kept.map(::see).forEachIndexed { index, at -> if (index == 0) moveTo(at.x, at.y) else lineTo(at.x, at.y) }
-            close()
-        }
-    }
-
-    /** Whether what faces [out] there is seen from its front. */
-    fun faces(at: Aloft, out: Aloft) = (eye - at) dot out > 0
-
-    /** Whether [at] is in the picture, clear of its edges. */
-    fun shows(at: Aloft) = depth(at) > NEAR && see(at).let { (x, y) -> x in size.width * EDGE..size.width * (1 - EDGE) && y in size.height * EDGE..size.height * (1 - EDGE) }
+    return CourtCamera(Aloft(at.x - way.x * lens.back, at.y - way.y * lens.back, lens.up), Aloft(at.x + way.x * lens.ahead, at.y + way.y * lens.ahead, 0f), lens.fov, size)
 }
 
-private fun Aloft.unit() = this * (1 / sqrt(this dot this))
+/** Of a flat shape, what is in front of the camera, as it is seen. */
+private fun CourtCamera.outline(points: List<Aloft>): Path? {
+    val kept = points.indices.flatMap { index ->
+        val (one, next) = points[index] to points[(index + 1) % points.size]
+        val (near, nextNear) = depth(one) - NEAR to depth(next) - NEAR
+
+        listOfNotNull(one.takeIf { near >= 0 }, if (near >= 0 != nextNear >= 0) one + (next - one) * (near / (near - nextNear)) else null)
+    }
+    if (kept.size < 3) return null
+
+    return Path().apply {
+        kept.map(::see).forEachIndexed { index, at -> if (index == 0) moveTo(at.x, at.y) else lineTo(at.x, at.y) }
+        close()
+    }
+}
+
+/** Whether [at] is in the picture, clear of its edges. */
+internal fun CourtCamera.shows(at: Aloft) = depth(at) > NEAR && see(at).let { (x, y) -> x in size.width * EDGE..size.width * (1 - EDGE) && y in size.height * EDGE..size.height * (1 - EDGE) }
 
 private fun flat(x: Float, y: Float) = Aloft(x, y, 0f)
 
 /** Where on the picture a shooter is seen as its player aims, which is where it always is: under the middle, a share of the way down. */
-internal val ShooterDown: Float = CourtCamera(Sight(Offset.Zero, 0f, Aiming), Size(1f, 1f)).see(Aloft(0f, 0f, Ring.SHOOTER.toFloat())).y
+internal val ShooterDown: Float = Sight(Offset.Zero, 0f, Aiming).camera(Size(1f, 1f)).see(Aloft(0f, 0f, Ring.SHOOTER.toFloat())).y
 
 /**
  * The court as the seat here whose shot it is sees it, from behind its shooter along its aim, or as anyone else sees it: along a shot that is
@@ -297,7 +274,7 @@ private fun Court(table: PileView, ui: TableUi, touches: Touches, modifier: Modi
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     val at = aimed?.at ?: return@awaitEachGesture
-                    val camera = CourtCamera(seen(), size.run { Size(width.toFloat(), height.toFloat()) })
+                    val camera = seen().camera(size.run { Size(width.toFloat(), height.toFloat()) })
                     val onShooter = (down.position - camera.see(Aloft(at.x, at.y, Ring.SHOOTER.toFloat()))).getDistance() < REACH * size.width
                     val trail = mutableListOf(down.uptimeMillis to down.position)
                     // Which way a finger on the shooter went, once it clearly went somewhere: sideways slides it, and only up flicks it
@@ -328,7 +305,7 @@ private fun Court(table: PileView, ui: TableUi, touches: Touches, modifier: Modi
                 }
             }
             .graphicsLayer { clip = true }
-            .drawBehind { CourtDrawing(this, CourtCamera(seen(), size), sheet, now(), aim?.let { checkNotNull(seat) to it }).draw() },
+            .drawBehind { CourtDrawing(this, seen().camera(size), sheet, now(), aim?.let { checkNotNull(seat) to it }).draw() },
     )
 }
 
@@ -387,9 +364,8 @@ private class CourtDrawing(private val scope: DrawScope, private val camera: Cou
         val size = radius * 2 * scale * (with(scope) { LEAST.toPx() } / (scale * Ring.TARGET.toFloat() * 2)).coerceIn(1f, MOST)
         // Lit from the left as the pictures are, and as flat as the court is seen from where the camera is
         val shadow = camera.see(at.copy(z = 0f)) + Offset(size * 0.3f, 0f)
-        val squash = (camera.eye.z / sqrt((at - camera.eye) dot (at - camera.eye))).coerceIn(0.1f, 1f)
 
-        scope.scale(1f, squash, shadow) { drawCircle(Brush.radialGradient(listOf(Shade, Color.Transparent), shadow, size * 0.62f), size * 0.62f, shadow) }
+        scope.shadow(shadow, size * 1.24f, camera.flatness(at), Shade)
         scope.put(marbles, sheet, Rect(camera.see(at), size / 2), column = marble.look)
     }
 }

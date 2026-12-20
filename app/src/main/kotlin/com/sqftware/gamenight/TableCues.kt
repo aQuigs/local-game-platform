@@ -7,6 +7,7 @@ import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.table.Alley
+import com.sqftware.gamenight.table.Hoops
 import com.sqftware.gamenight.table.IceTray
 import com.sqftware.gamenight.table.Lenses
 import com.sqftware.gamenight.table.Maze
@@ -137,7 +138,7 @@ internal fun later(was: TableView, shown: TableView, offered: List<Move> = empty
     val (before, now) = comparable(was, shown).toList().map { view -> view.copy(piles = view.piles.filterNot { it.id in held }) }
     val (were, are) = listOf(before, now).map { view -> view.piles.flatMap { it.pieces }.filterIsInstance<Tube>() }
     val goOn = paid(before, now).isNotEmpty()
-    val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + glided(before, now, Maze::heard) + glided(before, now, Pond::heard) + glided(before, now, Monkeys::heard) + glided(before, now, IceTray::heard)
+    val gliding = glided(before, now, Alley::heard) + glided(before, now, Ring::heard) + glided(before, now, Maze::heard) + glided(before, now, Pond::heard) + glided(before, now, Monkeys::heard) + glided(before, now, IceTray::heard) + glided(before, now, Hoops::heard)
 
     return (are - were.toSet()).flatMap { it.hits }.map { Cue.MARBLE_STRUCK to it } + listOfNotNull((Cue.CHIPS_MOVED to GOES_ON).takeIf { goOn }) + gliding.distinct() +
         wholes<Lenses>(before, now).filter { (then, lenses) -> lenses.isBuzzing && !then.isBuzzing }.map { Cue.RAZZ to 0 }
@@ -165,7 +166,7 @@ internal fun moves(was: TableView, shown: TableView, seat: Seat? = null): List<C
         // They vanish at once, unlike what else a court does
         Cue.MARBLES_PICKED_UP.takeIf { wholes<Ring>(before, now).any { (then, ring) -> ring.marbles.count { it.seat == null } < then.marbles.count { it.seat == null } } },
         wholes<SpringTray>(before, now).firstNotNullOfOrNull { (then, tray) -> tray.heard(then) },
-    ) + wholes<Yard>(before, now).flatMap { (then, yard) -> yard.heard(then, seat) }
+    ) + wholes<Yard>(before, now).flatMap { (then, yard) -> yard.heard(then, seat) } + wholes<Hoops>(before, now).mapNotNull { (then, hoops) -> hoops.snapped(then, seat) }
 }
 
 /** Each [T] that a pile is drawn as a whole of, as it was [before] and is [now]. */
@@ -239,6 +240,33 @@ internal fun rolling(was: TableView, shown: TableView): Double {
     return if (farthest > ROLLED) farthest / ROLLS_AS_RECORDED else 0.0
 }
 
+/**
+ * What is heard of a toy with hoops as it glides, as `hoopsHeard` in `heard.js` has it: each knock on a rim, spread over the glide, since a ball
+ * may rattle there, and a ball that hits the cage, lands on a court or knocks into a tray [HALFWAY].
+ */
+private fun Hoops.heard(then: Hoops): List<Pair<Cue, Int>> {
+    val knocks = hits.rim - then.hits.rim
+
+    return (0 until knocks).map { Cue.RIM_HIT to GLIDE_MILLIS * (2 * it + 1) / (2 * knocks) } + listOfNotNull(
+        Cue.CAGE_HIT.takeIf { hits.cage > then.hits.cage },
+        Cue.BALL_BOUNCED.takeIf { hits.court > then.hits.court },
+        Cue.TRAY_KNOCKED.takeIf { hits.tray > then.hits.tray },
+    ).map { it to HALFWAY }
+}
+
+/** A lever that has snapped up, as `hoopsSnapped` in `heard.js` has it, but for [seat]'s own, which is heard as it is pulled. */
+private fun Hoops.snapped(then: Hoops, seat: Seat?): Cue? = Cue.LEVER_SNAPPED.takeIf { snaps.indices.any { end -> end != seat?.index && snaps[end] > then.snaps.getOrElse(end) { 0 } } }
+
+/**
+ * Whether a ball is heard rolling down a chute, or out from one to its tray, as [was] comes to be shown as [shown], but not while the table stands
+ * still, as it is shown again while paused or waiting on a line, as `chuteRolling` in `heard.js` has it.
+ */
+internal fun chuteRolling(was: TableView, shown: TableView): Boolean {
+    val (before, now) = comparable(was, shown)
+
+    return wholes<Hoops>(before, now).any { (then, hoops) -> hoops.isRolling && hoops != then }
+}
+
 /** The bar's jump, or a disc lifted out that was held tight or was loose. */
 private fun SpringTray.heard(then: SpringTray): Cue? {
     val gone = then.discs.indices.filter { then.discs[it] != null && discs.getOrNull(it) == null }
@@ -295,7 +323,7 @@ private fun PieceKind.heard(dice: Int): Cue? = when (this) {
     PieceKind.PIG -> Cue.PIGS_ROLLED
     PieceKind.LETTER_DIE -> Cue.TRAY_SHAKEN
     PieceKind.SPINNER, PieceKind.MAT -> Cue.WHEEL_SPUN
-    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MONKEYS, PieceKind.LENSES, PieceKind.PROP, PieceKind.WHEEL -> null
+    PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DISC, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MONKEYS, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.PROP, PieceKind.WHEEL -> null
 }
 
 private val Sound.cue: Cue get() = when (this) {
@@ -424,7 +452,11 @@ class TableCues(private val settings: () -> CueSettings) {
         }
 
         launch { tick(link, cues) }
-        launch { roll(link, cues, setsOff) }
+        launch {
+            keepGoing(link, cues, setsOff, Cue.PUCK_ROLLING) { was, shown -> rolling(was, shown).let { fast -> min(fast, 1.0).toFloat() to sqrt(fast).coerceIn(SLOWEST_PACE, FASTEST_PACE).toFloat() } }
+        }
+        // As loud and as quick as recorded all the way, as on the toy
+        launch { keepGoing(link, cues, setsOff, Cue.CHUTE_ROLLING) { was, shown -> (if (chuteRolling(was, shown)) 1f else 0f) to 1f } }
     }
 
     private suspend fun tick(link: SeatLink, cues: Cues) = link.snapshots.map { it.view.ticking }.distinctUntilChanged().collectLatest { ticking ->
@@ -436,24 +468,27 @@ class TableCues(private val settings: () -> CueSettings) {
         }
     }
 
-    /** Keeps pucks heard rolling as fast as each view shows them, from when the board is seen to glide there until the next, or for want of one. */
-    private suspend fun roll(link: SeatLink, cues: Cues, setsOff: suspend () -> Unit) {
+    /**
+     * Keeps [heard] going as each view shows it, from when the board is seen to glide there until the next, or for want of one: at so much of as
+     * loud as recorded, and so many times as quick, as [kept] has it of how one view came to be shown as the next. Silent, it is stopped.
+     */
+    private suspend fun keepGoing(link: SeatLink, cues: Cues, setsOff: suspend () -> Unit, heard: Cue, kept: (TableView, TableView) -> Pair<Float, Float>) {
         var before = lastShown(link)
 
         try {
-            link.snapshots.map { now -> (before?.let { rolling(it.view, now.view) } ?: 0.0).also { before = now } }
-                .dropWhile { it == 0.0 }
-                .distinctUntilChanged { was, now -> was == 0.0 && now == 0.0 }
-                .collectLatest { fast ->
+            link.snapshots.map { now -> (before?.let { kept(it.view, now.view) } ?: (0f to 1f)).also { before = now } }
+                .dropWhile { it.first == 0f }
+                .distinctUntilChanged { was, now -> was.first == 0f && now.first == 0f }
+                .collectLatest { (part, going) ->
                     setsOff()
-                    cues.roll(fast)
-                    if (fast > 0) {
+                    cues.keep(heard, loudness(heard, part), going)
+                    if (part > 0) {
                         delay(STILL)
-                        cues.roll(0.0)
+                        cues.keep(heard, 0f, going)
                     }
                 }
         } finally {
-            cues.roll(0.0)
+            cues.keep(heard, 0f, 1f)
         }
     }
 
@@ -479,11 +514,6 @@ class TableCues(private val settings: () -> CueSettings) {
                 }
             }
         }
-    }
-
-    /** Keeps pucks heard rolling [fast], as `rolling` has it: louder as they go faster, up to as loud as recorded, and quicker, as the page's `main.js` has it. */
-    private fun Cues.roll(fast: Double) {
-        keep(Cue.PUCK_ROLLING, loudness(Cue.PUCK_ROLLING, min(fast, 1.0).toFloat()), sqrt(fast).coerceIn(SLOWEST_PACE, FASTEST_PACE).toFloat())
     }
 
     /** How loud [heard] is kept, at so much [part] of as loud as recorded, as the player's settings have it. */

@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stick
 import com.sqftware.gamenight.table.Stick.Hole
 import com.sqftware.gamenight.table.Tube
+import com.sqftware.gamenight.table.Vector3
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.play
@@ -32,12 +33,12 @@ class KerPlunkTest : GameContract<KerPlunkState>(KerPlunk) {
     private val across = Stick(Hole(5, 0), Hole(15, 0), Dye.YELLOW)
 
     /** Ann's turn, with marbles at rest [at] these places. */
-    private fun tube(sticks: List<Stick>, vararg at: Point, players: Int = 2) =
+    private fun tube(sticks: List<Stick>, vararg at: Vector3, players: Int = 2) =
         KerPlunk.start(players, Rules.DEFAULT, seed = 1).copy(turn = ann, sticks = sticks, marbles = at.map(::Marble), isFilling = false, isMoving = false)
 
     private fun KerPlunkState.pulled(seat: Seat, stick: Int) = KerPlunk.making(this, seat, KerPlunk.pull(stick))
 
-    private val over = Point(0.0, 0.0, 3.8)
+    private val over = Vector3(0.0, 0.0, 3.8)
 
     @Test
     fun aMarbleRestsOnTwoSticksUntilOneOfThemIsPulled() {
@@ -64,7 +65,7 @@ class KerPlunkTest : GameContract<KerPlunkState>(KerPlunk) {
 
     @Test
     fun aMarbleIsHeardWhereItHitsSomethingAndNotWhereItLies() {
-        val landing = generateSequence(tube(rails, Point(0.0, 0.0, 8.0)).copy(isMoving = true)) { KerPlunk.onward(it) }.map { it.hits }.toList()
+        val landing = generateSequence(tube(rails, Vector3(0.0, 0.0, 8.0)).copy(isMoving = true)) { KerPlunk.onward(it) }.map { it.hits }.toList()
 
         assertEquals("$landing", 1, landing.count { it.isNotEmpty() })
         assertEquals(emptyList<Int>(), landing.last())
@@ -72,7 +73,7 @@ class KerPlunkTest : GameContract<KerPlunkState>(KerPlunk) {
 
     @Test
     fun fiveInOneTurnAreAKerPlunk() {
-        val many = tube(rails, *Array(5) { Point(0.0, it * 2.0 - 4, 3.8) }).pulled(ann, 1)
+        val many = tube(rails, *Array(5) { Vector3(0.0, it * 2.0 - 4, 3.8) }).pulled(ann, 1)
 
         assertEquals("KerPlunk! {0} drops 5 marbles", many.said?.text)
         assertEquals(5, many.marbles.map { it.at }.distinct().size)

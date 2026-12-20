@@ -23,6 +23,7 @@ import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.DiscSize
 import com.sqftware.gamenight.table.Dye
+import com.sqftware.gamenight.table.Hoops
 import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.IceTray
 import com.sqftware.gamenight.table.Lenses
@@ -291,6 +292,27 @@ class CueTest {
         assertEquals(1.0, rolling(alley(puck), alley(puck.copy(x = 600 + 792, y = 2_620 + 1_056))), 0.0)
         assertEquals(0.5, rolling(alley(puck, puck), alley(puck.copy(y = 2_620 + 100), puck.copy(y = 2_620 - 660))), 0.0)
         assertEquals(0.0, rolling(alley(puck), alley()), 0.0)
+    }
+
+    @Test
+    fun hoopsAreHeardAtEachKnockOnARimAndHalfwayThroughTheGlideAsABallHitsTheCageLandsOrKnocksIntoATrayButNotAsItFlies() {
+        val ball = Hoops.Ball(0, -200, 150)
+        fun hoops(at: Hoops.Ball = ball, hits: Hoops.Hits = Hoops.Hits()) = shown().copy(
+            view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Hoops(listOf(at), hits = hits)), kind = PieceKind.HOOPS))),
+        )
+
+        assertHeardGliding(hoops(), hoops(ball.copy(y = -100)))
+        assertHeardGliding(hoops(), hoops(hits = Hoops.Hits(rim = 1)), Cue.RIM_HIT to 33)
+        assertHeardGliding(hoops(hits = Hoops.Hits(rim = 1)), hoops(hits = Hoops.Hits(rim = 3)), Cue.RIM_HIT to 16, Cue.RIM_HIT to 49)
+        assertHeardGliding(hoops(), hoops(hits = Hoops.Hits(cage = 2, court = 1, tray = 1)), Cue.CAGE_HIT to 33, Cue.BALL_BOUNCED to 33, Cue.TRAY_KNOCKED to 33)
+    }
+
+    @Test
+    fun aLeverIsHeardAsItSnapsUpButThisSeatsOwnAsItIsPulled() {
+        fun hoops(vararg snaps: Int) = shown().copy(view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Hoops(emptyList(), snaps.toList())), kind = PieceKind.HOOPS))))
+
+        assertCues(hoops(0, 0), hoops(0, 1), Cue.LEVER_SNAPPED)
+        assertCues(hoops(0, 0), hoops(1, 0))
     }
 
     @Test
@@ -594,9 +616,28 @@ class TableCuesTest {
         show(link, alley(puck))
         games.value = emptyList()
         runCurrent()
-        assertEquals(listOf(Cue.PUCK_ROLLING), cues.kept.map { it.heard }.distinct())
-        assertEquals(0f, cues.kept.last().volume)
+        assertEquals(listOf(Cue.PUCK_ROLLING), cues.kept.filter { it.volume > 0 }.map { it.heard }.distinct())
+        assertEquals(0f, cues.kept.last { it.heard == Cue.PUCK_ROLLING }.volume)
         assertEquals(emptyList<Heard>(), cues.heard)
+    }
+
+    @Test
+    fun aBallIsKeptHeardRollingDownAChuteAndOutToItsTrayAsLoudAndAsQuickAsRecordedButNotWhileTheTableStandsStill() = runTest {
+        settings = CueSettings(soundVolume = 0.5f)
+        fun hoops(z: Int, isRolling: Boolean, version: Int = 0) = shown().copy(
+            version = version,
+            view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Hoops(listOf(Hoops.Ball(0, -55, z, Hoops.BallState.CHUTE)), isRolling = isRolling)), kind = PieceKind.HOOPS))),
+        )
+        val link = WrittenLink(hoops(190, isRolling = false))
+        follow(link)
+        listOf(156, 116).forEach { z -> show(link, hoops(z, isRolling = true)) }
+        // Shown again as it was, as while the game is paused
+        show(link, hoops(116, isRolling = true, version = 1))
+        show(link, hoops(76, isRolling = false))
+
+        assertEquals(listOf(0.5f, 0.5f, 0f), cues.kept.map { it.volume })
+        assertEquals(listOf(Cue.CHUTE_ROLLING), cues.kept.map { it.heard }.distinct())
+        assertEquals(listOf(1f), cues.kept.map { it.pace }.distinct())
     }
 
     @Test

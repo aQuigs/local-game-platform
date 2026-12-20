@@ -23,8 +23,11 @@ async function recording(file) {
 // How long a sound that is kept going takes to come most of the way to how loud and how quick it is kept, in seconds, so that it changes without a click
 const EASED = .02;
 
-/** Lets a sound be kept going round and round, as loud as `volume` and `pace` times as quick as it was recorded, until it is kept at a volume of 0, as the app's `keep`. */
-export function kept(name) {
+/**
+ * Lets a sound be kept going round and round, as loud as `volume` and `pace` times as quick as it was recorded, until it is kept at a volume of 0,
+ * as the app's `keep`, from its start or from `anywhere` in it, which the app cannot.
+ */
+export function kept(name, anywhere = false) {
     let buffer;
     recording(`${name}_1.ogg`).then((it) => (buffer = it), () => {});
     let playing;
@@ -39,7 +42,7 @@ export function kept(name) {
             const gain = new GainNode(audio, { gain: volume });
             const source = new AudioBufferSourceNode(audio, { buffer, loop: true, playbackRate: pace });
             source.connect(gain).connect(audio.destination);
-            source.start();
+            source.start(0, anywhere ? Math.random() * buffer.duration : 0);
             playing = { source, gain };
         }
         playing.gain.gain.setTargetAtTime(volume, audio.currentTime, EASED);

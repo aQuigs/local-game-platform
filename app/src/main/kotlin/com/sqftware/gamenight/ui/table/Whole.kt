@@ -15,14 +15,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
@@ -40,18 +46,23 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import kotlin.math.PI
+import kotlin.math.acos
+import kotlin.math.atan
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.math.tan
+import kotlinx.coroutines.delay
 
 /** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. One that [isAsWide] takes all the width, however little its height. */
 internal class Whole(val aspect: Float, val share: Float = 1f, val isAsWide: Boolean = false, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
 
-internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MAT, PieceKind.MONKEYS, PieceKind.LENSES, PieceKind.TRAY)
+internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MAT, PieceKind.MONKEYS, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.TRAY)
 
 /** Whether what is in a pile of these moves many times a second, so that it is drawn by itself from the newest snapshot, in all the height there is. */
 internal val PieceKind.isLive: Boolean get() = this in Live
 
-private val Live = setOf(PieceKind.POND, PieceKind.TUBE, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MAT, PieceKind.LENSES, PieceKind.MONKEYS)
+private val Live = setOf(PieceKind.POND, PieceKind.TUBE, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MAT, PieceKind.LENSES, PieceKind.MONKEYS, PieceKind.HOOPS)
 
 /** How long what is in one takes to get to where it is now, which is as long as until it is somewhere else. */
 internal const val GLIDE_MILLIS = 66
@@ -77,6 +88,53 @@ internal data class Aloft(val x: Float, val y: Float, val z: Float) {
 
 internal fun between(from: Aloft, to: Aloft, by: Float) = Aloft(lerp(from.x, to.x, by), lerp(from.y, to.y, by), lerp(from.z, to.z, by))
 
+/** How something is turned, as a unit quaternion, or a turn of it. */
+internal data class Turn(val i: Float, val j: Float, val k: Float, val w: Float) {
+    /** This turn after [first]. */
+    operator fun times(first: Turn) = Turn(
+        w * first.i + i * first.w + j * first.k - k * first.j,
+        w * first.j - i * first.k + j * first.w + k * first.i,
+        w * first.k + i * first.j - j * first.i + k * first.w,
+        w * first.w - i * first.i - j * first.j - k * first.k,
+    )
+
+    val inverse: Turn get() = Turn(-i, -j, -k, w)
+
+    /** Where a point is once it is turned so. */
+    fun of(at: Aloft): Aloft = Aloft(i, j, k).let { axis -> at + (axis cross ((axis cross at) + at * w)) * 2f }
+
+    /** So far [by] of the shorter way to another. */
+    fun toward(to: Turn, by: Float): Turn {
+        val far = if (i * to.i + j * to.j + k * to.k + w * to.w < 0) -by else by
+        val near = 1 - by
+        val mixed = Turn(i * near + to.i * far, j * near + to.j * far, k * near + to.k * far, w * near + to.w * far)
+        val long = mixed.run { sqrt(i * i + j * j + k * k + w * w) }
+
+        return mixed.run { Turn(i / long, j / long, k / long, w / long) }
+    }
+
+    /** So much [by] of this turn, the short way round. */
+    fun part(by: Float): Turn {
+        val sign = if (w < 0) -1f else 1f
+        val long = sqrt(i * i + j * j + k * k)
+        if (long < 1e-6f) return Turn(0f, 0f, 0f, 1f)
+
+        val half = acos((w * sign).coerceAtMost(1f)) * by
+        val scale = sign * sin(half) / long
+        return Turn(i * scale, j * scale, k * scale, cos(half))
+    }
+
+    companion object {
+        /** So many radians about an axis that is one long. */
+        fun about(axis: Aloft, angle: Float): Turn = halfAbout(axis, angle / 2)
+
+        /** So many tenths of a degree about an axis that is one long. */
+        fun about(axis: Aloft, tenths: Int): Turn = halfAbout(axis, (tenths * PI / 3600).toFloat())
+
+        private fun halfAbout(axis: Aloft, half: Float) = (axis * sin(half)).run { Turn(x, y, z, cos(half)) }
+    }
+}
+
 /** A board seen from so many [degrees] down from level: where a point of it is [seen], and how near it is, the nearest the most. */
 internal class Tilt(degrees: Int) {
     private val sin = sin(degrees * PI / 180).toFloat()
@@ -96,6 +154,53 @@ internal fun outline(points: List<Offset>) = Path().apply {
     for (point in points.drop(1)) lineTo(point.x, point.y)
     close()
 }
+
+/** Looks from [eye] at [target] onto a picture so large, which sees [fov] degrees from top to bottom, with its sides upright, as a three.js camera with z up does. */
+internal class CourtCamera(private val eye: Aloft, target: Aloft, fov: Float, val size: Size) {
+    private val forward = (target - eye).unit()
+    private val right = (forward cross Aloft(0f, 0f, 1f)).unit()
+    private val upward = right cross forward
+    private val focal = size.height / 2 / tan(fov / 2 * PI.toFloat() / 180)
+
+    /** How much it sees across, in radians. */
+    val across = 2 * atan(size.width / 2 / focal)
+
+    fun depth(at: Aloft) = (at - eye) dot forward
+
+    /** How large a unit is drawn there. */
+    fun scale(at: Aloft) = focal / depth(at)
+
+    fun see(at: Aloft) = (at - eye).let { Offset(size.width / 2 + focal * (it dot right) / depth(at), size.height / 2 - focal * (it dot upward) / depth(at)) }
+
+    /** Whether what faces [out] there is seen from its front. */
+    fun faces(at: Aloft, out: Aloft) = (eye - at) dot out > 0
+
+    /**
+     * How what faces each way on something round with its middle [at] shows on a picture of it seen straight on: where from its middle, in its
+     * radii, and how squarely, 1 head on, 0 at its edge and less behind.
+     */
+    fun straightOn(at: Aloft): (Aloft) -> Pair<Offset, Float> {
+        val toward = (eye - at).unit()
+        val across = (Aloft(0f, 0f, 1f) cross toward).unit()
+        val up = toward cross across
+
+        return { out -> Offset(out dot across, -(out dot up)) to (out dot toward) }
+    }
+
+    /** How flat the level floor is seen there: what a circle on it is squashed to from top to bottom. */
+    fun flatness(at: Aloft) = (eye.z / sqrt((at - eye) dot (at - eye))).coerceIn(0.1f, 1f)
+}
+
+private fun Aloft.unit() = this * (1 / sqrt(this dot this))
+
+/** Which way a ball is turned: where two of its axes point, and the third square to both. */
+internal class Orientation(val x: Aloft, val y: Aloft) {
+    val z get() = x cross y
+}
+
+/** A soft round shadow [wide] across, drawn [at] its middle on a floor seen as [flat] as that. */
+internal fun DrawScope.shadow(at: Offset, wide: Float, flat: Float, ink: Color) =
+    scale(1f, flat, at) { drawCircle(Brush.radialGradient(listOf(ink, Color.Transparent), at, wide / 2), wide / 2, at) }
 
 /** Draws in the units of a [picture] as wide as this, from its corner. */
 internal fun DrawScope.inPicture(picture: Rect, draw: DrawScope.() -> Unit) = (size.width / picture.width).let { unit ->
@@ -154,6 +259,24 @@ internal fun <T> gliding(to: T, millis: Int = GLIDE_MILLIS, easing: Easing = Lin
     return ::now
 }
 
+/** How long a move let go is shown made until its host shows it, as one it refuses never is, in milliseconds. */
+private const val AHEAD = 1000L
+
+/** What a finger holds on a board, or let go, as [isLetGo] tells, which is forgotten once shown for [AHEAD]. */
+@Composable
+internal fun <T : Any> rememberHeld(isLetGo: (T) -> Boolean): MutableState<T?> {
+    val held = remember { mutableStateOf<T?>(null) }
+    val letGo = held.value?.takeIf(isLetGo)
+
+    LaunchedEffect(letGo) {
+        if (letGo == null) return@LaunchedEffect
+        delay(AHEAD)
+        if (held.value === letGo) held.value = null
+    }
+
+    return held
+}
+
 /**
  * How [all] the piles that are drawn whole share a place so wide and at most so high: side by side where it is much wider than high, or else one over another.
  * A seat played [here] has its own maze drawn larger.
@@ -185,6 +308,7 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here
         PieceKind.MAT -> MatBoard
         PieceKind.LENSES -> LensesBoard
         PieceKind.MONKEYS -> MonkeysBoard
+        PieceKind.HOOPS -> HoopsBoard
         PieceKind.PAD -> pads
         PieceKind.WORD_CARD -> WordCardWhole
         PieceKind.STRIP -> paperStrips(pieces.size)

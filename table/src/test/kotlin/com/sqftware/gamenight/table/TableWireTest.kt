@@ -47,6 +47,8 @@ class TableWireTest {
             Move.Strike(PileId("tray"), 4, x = 3480, y = 510, fast = 2600) to """{"type":"strike","pile":{"name":"tray"},"position":4,"x":3480,"y":510,"fast":2600}""",
             Move.Hold(PileId("toy")) to """{"type":"hold","pile":{"name":"toy"}}""",
             Move.Hold(PileId("toy"), Monkeys(listOf(Monkeys.Monkey(450, 300)), kept = 0)) to """{"type":"hold","pile":{"name":"toy"},"held":{"type":"monkeys","monkeys":[{"x":450,"y":300}],"kept":0}}""",
+            Move.Pull(PileId("board")) to """{"type":"pull","pile":{"name":"board"}}""",
+            Move.Pull(PileId("board"), turn = -85, far = 640) to """{"type":"pull","pile":{"name":"board"},"turn":-85,"far":640}""",
             Move.Point(Seat(1)) to """{"type":"point","seat":1}""",
             Move.Write("Guess", 2, 5) to """{"type":"write","word":"Guess","least":2,"most":5}""",
             Move.Write("Guess", 2, 5, spaced = true, text = "A B") to """{"type":"write","word":"Guess","least":2,"most":5,"spaced":true,"text":"A B"}""",
@@ -368,6 +370,16 @@ class TableWireTest {
     }
 
     @Test
+    fun hoopsAreWrittenLikeThis() {
+        val hoops = Hoops(listOf(Hoops.Ball(0, -353, 99, Hoops.BallState.CUP), Hoops.Ball(-12, 40, 140)), snaps = listOf(1, 0), hits = Hoops.Hits(rim = 2), isRolling = true)
+
+        assertEquals(
+            """{"type":"hoops","balls":[{"x":0,"y":-353,"z":99,"state":"CUP"},{"x":-12,"y":40,"z":140}],"snaps":[1,0],"hits":{"rim":2},"isRolling":true}""",
+            written(hoops),
+        )
+    }
+
+    @Test
     fun aDeskIsWrittenLikeThis() {
         assertEquals("""{"type":"desk","near":1,"ball":{"x":-30,"y":700,"z":32,"turned":45}}""", written(Desk(Seat(1), Desk.Football(-30, 700, 32, turned = 45))))
         assertEquals("""{"type":"desk","near":0,"ball":{"x":0,"y":4000,"z":385,"tipped":57,"rolled":-9},"isGoal":true}""", written(Desk(Seat(0), Desk.Football(0, 4000, 385, tipped = 57, rolled = -9), isGoal = true)))
@@ -577,6 +589,17 @@ class TableWireTest {
 
         assertTrue(offered.covers(Move.Hold(PileId("toy"), Monkeys(emptyList()))))
         assertFalse(offered.covers(Move.Hold(PileId("heap"))))
+    }
+
+    @Test
+    fun aPullIsOfAnyTurnAndAnyWayBack() {
+        val offered = Move.Pull(PileId("board"))
+
+        assertEquals(
+            listOf(true, true, false, false, false),
+            listOf(-1800 to 1, 1800 to 1000, 1801 to 500, 0 to 0, 0 to 1001).map { (turn, far) -> offered.covers(Move.Pull(PileId("board"), turn, far)) },
+        )
+        assertFalse(offered.covers(Move.Pull(PileId("ring"), 0, 500)))
     }
 
     @Test

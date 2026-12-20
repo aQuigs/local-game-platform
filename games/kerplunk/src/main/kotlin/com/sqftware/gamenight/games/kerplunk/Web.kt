@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Stick
 import com.sqftware.gamenight.table.Stick.Hole
 import com.sqftware.gamenight.table.Tube
+import com.sqftware.gamenight.table.Vector3
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
@@ -69,10 +70,10 @@ private val spots = (0..4).flatMap { layer ->
         List(many) {
             val aside = (it - (many - 1) / 2.0) * 2.05 / far
 
-            Point(sin(aside) * far, -cos(aside) * far, Tube.FLOOR + layer * HIGHER)
+            Vector3(sin(aside) * far, -cos(aside) * far, Tube.FLOOR + layer * HIGHER)
         }
     }.sortedBy { abs(it.x) }
 }
 
 /** The place of a marble in the tray at a side, of which the others are clockwise from the first. */
-internal fun spot(side: Int, index: Int): Point = (0 until side).fold(spots[index]) { at, _ -> Point(at.y, -at.x, at.z) }
+internal fun spot(side: Int, index: Int): Vector3 = (0 until side).fold(spots[index]) { at, _ -> Vector3(at.y, -at.x, at.z) }

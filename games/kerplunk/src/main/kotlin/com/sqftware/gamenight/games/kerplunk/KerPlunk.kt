@@ -21,6 +21,7 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.Stick
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tube
+import com.sqftware.gamenight.table.Vector3
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
@@ -46,16 +47,16 @@ internal const val PATIENCE = 200
 /** How many marbles in one turn have everyone shout. */
 private const val PLUNK = 5
 
-/** Where a marble is and how far it falls in a second. It goes in at the top after its [wait], in ticks, and is out of play in a [tray]. */
-data class Marble(val at: Point, val speed: Point = Point.NONE, val wait: Int = 0, val tray: Seat? = null) {
+/** Where a marble is, in its radii to the right, away and up from where the holes of the tube start, and how far it falls in a second. It goes in at the top after its [wait], in ticks, and is out of play in a [tray]. */
+data class Marble(val at: Vector3, val speed: Vector3 = Vector3.NONE, val wait: Int = 0, val tray: Seat? = null) {
     internal val isLoose get() = wait == 0 && tray == null
 
     companion object {
-        private val ready = Point(0.0, 0.0, 40.0)
+        private val ready = Vector3(0.0, 0.0, 40.0)
 
         internal fun waiting(ticks: Int) = Marble(ready, wait = ticks)
 
-        internal fun poured(random: Random) = Marble(Point(random.nextDouble(-0.8, 0.8), random.nextDouble(-0.8, 0.8), 20.0), Point(0.0, 0.0, -35.0))
+        internal fun poured(random: Random) = Marble(Vector3(random.nextDouble(-0.8, 0.8), random.nextDouble(-0.8, 0.8), 20.0), Vector3(0.0, 0.0, -35.0))
     }
 }
 
