@@ -155,6 +155,9 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     /** Whether there are piles to move that only a touch moves. */
     val touchesPiles: Boolean = lifts.isNotEmpty() || pressed.size < takes.size
 
+    /** What its pile says is picked already. */
+    private val preset: Pick? = view.piles.filter { it.picked.isNotEmpty() }.map { Pick(it.id, it.picked, it.pieces) }.firstOrNull { pick -> playsFrom[pick.from].orEmpty().any { pick in it } }
+
     /** The pieces that every play is of are picked already, on a board or where they lie in no hand and all there is to do is to say where they go. */
     private val inHand: Pick? = playsFrom.values.singleOrNull()?.run { first().takeIf { first -> all { it.positions == first.positions } } }?.takeIf { it.from !in supplies }?.let { Pick(it.from, it.positions.toSet(), piles[it.from].orEmpty()) }?.takeIf { pick ->
         val isOnBoard = pick.positions.size == 1 && swaps.isEmpty() && plays.all { it.to in cells }
@@ -164,7 +167,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     }
 
     /** A pick is dropped with the moves it was made for, whatever it could be for now, but not while those are not yet live. */
-    val pick: Pick? = (picked?.let(::kept) ?: picked?.takeIf { it.isThere() && (it.from in supplies || it.from in lifts || isFor(it) { move -> it.offered.isEmpty() || move in it.offered || it.offered.any { was -> was is Move.Arrange && was.covers(move) } }) } ?: inHand)?.run { copy(offered = moves.ifEmpty { offered }) }
+    val pick: Pick? = (picked?.let(::kept) ?: picked?.takeIf { it.isThere() && (it.from in supplies || it.from in lifts || isFor(it) { move -> it.offered.isEmpty() || move in it.offered || it.offered.any { was -> was is Move.Arrange && was.covers(move) } }) } ?: preset ?: inHand)?.run { copy(offered = moves.ifEmpty { offered }) }
 
     /** Whether what is picked stays so however often it is played. */
     val staysPicked: Boolean = pick?.from in supplies
@@ -224,7 +227,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     /** Whatever is picked now. */
     fun canPlay(pile: PileId, position: Int): Boolean = staysPicked && isPicked(pile, position) || canKeep(pile, position) || playsOf(pile, position).isNotEmpty() || swapsOf(pile, position).isNotEmpty()
 
-    fun canTouch(pile: PileId, position: Int): Boolean = swap(pile, position) != null || touch(pile, position) != pick
+    fun canTouch(pile: PileId, position: Int): Boolean = swap(pile, position) != null || isPicked(pile, position) || touch(pile, position) != pick
 
     /** The move that touching the piece picked makes, if it [turn]s it: which keeps it picked while it is not yet [isLive], rather than putting it back. */
     fun turning(pile: PileId, position: Int): Move.Flip? = turn?.takeIf { isPicked(pile, position) }
@@ -236,7 +239,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     fun swap(pile: PileId, position: Int): Move.Swap? {
         val both = pick?.places.orEmpty() + PiecePlace(pile, position)
 
-        return swapsOf(pile, position).firstOrNull { it.ends == both && isLive(it) }
+        return swapsOf(pile, position).firstOrNull { it.ends == both && !isPicked(pile, position) && isLive(it) }
     }
 
     /**
@@ -247,7 +250,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
         val plays = playsOf(pile, position)
 
         return when {
-            isPicked(pile, position) -> pick?.run { copy(positions = positions - position) }?.takeIf { it.positions.isNotEmpty() }
+            isPicked(pile, position) -> pick?.run { copy(positions = positions - position) }?.takeIf { it.positions.isNotEmpty() } ?: pick.takeIf { pile == preset?.from }
             canKeep(pile, position) -> Pick(pile, pick?.takeIf { it.from == pile }?.positions.orEmpty() + position, piles[pile].orEmpty())
             (plays + swapsOf(pile, position)).none(::isLive) -> pick
             plays.any { play -> play.most != 1 && play.positions.any { isPicked(pile, it) } } -> joined(pile, position) ?: pick

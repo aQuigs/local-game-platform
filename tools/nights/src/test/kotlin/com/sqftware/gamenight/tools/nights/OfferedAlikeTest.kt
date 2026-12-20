@@ -88,7 +88,7 @@ class OfferedAlikeTest {
         for (seed in 1..TABLES) {
             val random = Random(seed)
             val places = List(piles.size) { if (random.nextBoolean()) PilePlace.Cell(it, 0) else PilePlace.AtSeat }
-            val view = TableView(piles.zip(places) { (id, layout), place -> PileView(id, id.name, layout, List(3) { null }, place, playsAtTouch = random.nextBoolean()) }, hidesMoves = random.nextBoolean())
+            val view = TableView(piles.zip(places) { (id, layout), place -> PileView(id, id.name, layout, List(3) { null }, place, playsAtTouch = random.nextBoolean(), picked = List(random.nextInt(3)) { random.nextInt(3) }.toSortedSet()) }, hidesMoves = random.nextBoolean())
 
             // There are always more of a supply, so it never goes whole
             val moves = List(random.nextInt(1, 5)) { random.move(piles.map { it.first }) }.distinct().filterNot { it is Move.Take && it.from == PileId("rack") }
