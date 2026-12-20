@@ -106,8 +106,8 @@ export function mazeBoards(piles, players, seat, tilt) {
 
     const board = ({ id, label }, isOwn = false) => h('figure', { class: isOwn ? 'own' : '' },
         h('canvas', { width: WIDE * (isOwn ? 1 : SMALL), height: HIGH * (isOwn ? 1 : SMALL), 'data-seat': id.seat, role: 'img', 'aria-label': `${players[id.seat]} ${label}`, style: isOwn ? leaning() : undefined }),
-        // Whose it is only to one without a seat, as for everyone else the names over the boards already tell
-        h('figcaption', {}, !own && h('span', {}, players[id.seat]), h('span', {}, label)));
+        // Whose it is shows only where the names over the boards do not already tell, as style.css has it
+        h('figcaption', {}, !isOwn && h('span', {}, players[id.seat]), h('span', {}, label)));
 
     const offered = own && tilt;
     if (offered && !ontilt) waiting = setTimeout(send);
