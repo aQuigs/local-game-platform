@@ -246,8 +246,7 @@ private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
     var held by remember { mutableStateOf<Taken?>(null) }
     val isHeld by remember { derivedStateOf { held != null } }
     var hasSwung by remember { mutableStateOf(false) }
-    // The only one there is to strike is aimed at already
-    val aimed = tray.target ?: strikes.singleOrNull()?.position ?: picked
+    val aimed = picked ?: tray.target
 
     val example = if (hasSwung || isHeld || strikes.isEmpty()) null else aimed ?: strikes.minBy { blocks[it.position - 1].far(Example) }.position
     val lesson = example?.let { Lesson(blocks[it - 1], rememberInfiniteTransition().animateFloat(0f, 1f, infiniteRepeatable(tween(LESSON, easing = LinearEasing)))) }

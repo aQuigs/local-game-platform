@@ -106,13 +106,13 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
 
     private class Struck(val before: IceState, val move: Move.Strike, val after: IceState)
 
-    /** A round of flicks as a phone gets them, a little off the middle of a block that [pick] chooses: each strike of it, up to the one that drops the bear. */
-    private fun round(seed: Long, players: Int = 2, rules: Rules = Rules.DEFAULT, pick: IceState.(Random) -> Int = { left().random(it) }): List<Struck> = buildList {
+    /** A round of flicks as a phone gets them, a little off the middle of the block that [pick] chooses each time, up to the one that drops the bear. */
+    private fun round(seed: Long, players: Int = 2, rules: Rules = Rules.DEFAULT, pick: IceState.(Random) -> Int = { target ?: left().random(it) }): List<Struck> = buildList {
         val random = Random(seed)
         var state = ice(seed, players, rules)
 
         while (state.stage == Stage.AIMING) {
-            val move = strike(state, state.target ?: state.pick(random), random.nextInt(1_700, 4_800), random.nextInt(-250, 251), random.nextInt(-250, 251))
+            val move = strike(state, state.pick(random), random.nextInt(1_700, 4_800), random.nextInt(-250, 251), random.nextInt(-250, 251))
 
             add(Struck(state, move, state.struck(move)))
             state = last().after
@@ -129,9 +129,10 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
     }
 
     companion object {
-        /** Rounds where nobody strikes what holds the bear up while there is anything else, and rounds of blocks struck at random: played once for all the tests. */
-        private val carefully by lazy { with(DontBreakTheIceTest()) { (1L..8L).map { seed -> round(seed) { careful(it) } } } }
+        /** Rounds where nobody strikes what holds the bear up while there is anything else, and of blocks struck at random, each kept at or not: played once for all the tests. */
+        private val carefully by lazy { with(DontBreakTheIceTest()) { (1L..8L).map { seed -> round(seed) { target ?: careful(it) } } } }
         private val atRandom by lazy { with(DontBreakTheIceTest()) { (1L..8L).map { seed -> round(seed) } } }
+        private val switching by lazy { with(DontBreakTheIceTest()) { (1L..4L).map { seed -> round(seed) { left().random(it) } } } }
     }
 
     /** As in films of the toy, where a tap from a block or two up moves a block down a little, and by a quarter to a third of its height at most. */
@@ -171,7 +172,7 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
     /** The ice does not stay up by its corners: whatever holds a block squeezes it between two sides across from each other, over enough of its height to see. */
     @Test
     fun whateverStaysUpIsHeldFromTwoSidesAcrossFromEachOther() {
-        for (state in (carefully + atRandom).flatten().map { it.after }.filter { it.stage == Stage.AIMING }) for (block in state.left() + BIG) {
+        for (state in (carefully + atRandom + switching).flatten().map { it.after }.filter { it.stage == Stage.AIMING }) for (block in state.left() + BIG) {
             val (left, right, near, far) = state.ice.shared(block)
 
             assertTrue("seed ${state.seed}, ${state.ice.fallen} fallen, block $block at ${state.ice.pose(block)}: ${state.ice.shared(block)}", maxOf(minOf(left, right), minOf(near, far)) > 0.1)
@@ -201,17 +202,21 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
     }
 
     @Test
-    fun aBlockOnceStruckIsTheOnlyOneToStrikeUntilOneFallsThrough() {
+    fun aPlayerMayTurnToAnotherBlockUntilOneFallsThrough() {
         val fresh = ice()
         assertEquals((0 until BIG).map(DontBreakTheIce::strike), DontBreakTheIce.legalMoves(fresh, ann))
         assertEquals(emptyList<Move>(), DontBreakTheIce.legalMoves(fresh, bob))
 
         val sunk = fresh.struck(7, LIGHT)
         assertEquals(ann, sunk.turn)
-        assertEquals(listOf(DontBreakTheIce.strike(7)), DontBreakTheIce.legalMoves(sunk, ann))
-        assertEquals("Swipe down onto the rings", DontBreakTheIce.view(sunk, ann).ask)
+        assertEquals(DontBreakTheIce.legalMoves(fresh, ann), DontBreakTheIce.legalMoves(sunk, ann))
+        assertEquals("Swipe onto the rings or another block", DontBreakTheIce.view(sunk, ann).ask)
 
-        val through = sunk.struck(7, HARDEST)
+        val both = sunk.struck(29, LIGHT)
+        assertEquals("the rings go along", ann to DontBreakTheIce.strike(29).position, both.turn to both.tray().target)
+        assertEquals("the one left is as low as it was", sunk.down(7).toDouble(), both.down(7).toDouble(), 5.0)
+
+        val through = both.struck(7, HARDEST)
         assertEquals(bob, through.turn)
         assertEquals("knocks out a block" to ann, through.said?.run { text to seat })
         assertEquals((0 until BIG).filter { it != 7 }.map(DontBreakTheIce::strike), DontBreakTheIce.legalMoves(through, bob))
@@ -275,7 +280,7 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
 
     @Test
     fun nothingHangsInTheAirOnceATurnIsOver() {
-        for (struck in (carefully + atRandom).flatten()) {
+        for (struck in (carefully + atRandom + switching).flatten()) {
             assertEquals(emptyList<Int>(), struck.after.ice.bodies.indices.filter { block -> struck.after.ice.bodies[block].loose?.hasLanded == false })
         }
     }

@@ -63,7 +63,7 @@ data class IceState(
     val ticks: Int = 0,
     /** Those who dropped the bear, in the order they did. */
     val out: List<Seat> = emptyList(),
-    /** The block that whoever's turn it is has struck, and the only one they strike until any falls through, which ends their turn. */
+    /** The block last struck in this turn, which ends as any falls through. */
     val target: Int? = null,
     /** The last strike, and how many there have been. */
     val strike: Move.Strike? = null,
@@ -105,7 +105,7 @@ object DontBreakTheIce : Game<IceState> {
         "Don't be the one who drops the polar bear. He skates on the big block in the middle of the ice, and every block that is knocked out leaves less to hold it up.",
         "On your turn, swing the mallet: swipe toward a small block, and stop or lift your finger on it. The mallet comes down right where your finger ends.",
         "The faster you swipe, the harder it hits. A gentle swipe is a light tap that sinks the block a little, and a fast one can knock it straight through, but is harder to end on its middle. Off its middle, the mallet tilts the block, or hits the one beside it too.",
-        "Whichever block you hit first is yours, with rings around its middle. Keep at it until a block falls through, that one or any other. Then the next player takes a turn.",
+        "Rings mark the block you hit last. Keep at it or switch to another, until a block falls through, whichever it is. Then the next player takes a turn.",
         if (rules[oneRoundOption]) "The game ends when the bear falls: whoever dropped him loses, and everyone else wins."
         else "Whoever makes the bear fall is out, and the ice goes back in for the players left. The last one left wins.",
     )
@@ -115,9 +115,8 @@ object DontBreakTheIce : Game<IceState> {
 
     override fun choices(state: IceState, seat: Seat): List<Choice<IceState>> {
         if (seat != state.turn || state.stage != Stage.AIMING) return emptyList()
-        val blocks = state.target?.let(::listOf) ?: (0 until BIG).filterNot { state.ice.bodies[it].isOut }
 
-        return blocks.map { block -> strike(block).then { state.struck(it) } }
+        return (0 until BIG).filterNot { state.ice.bodies[it].isOut }.map { block -> strike(block).then { state.struck(it) } }
     }
 
     /**
@@ -166,7 +165,7 @@ object DontBreakTheIce : Game<IceState> {
 
     private fun IceState.dropping() = Notice(if (rules[oneRoundOption] || left.size == 2) "drops the bear" else "drops the bear, and is out", turn)
 
-    /** Now that all is still: the round is over, or the turn is as a block fell, or the one that was struck is there to strike again. */
+    /** Now that all is still: the round is over, or the turn is as a block fell, or it goes on. */
     private fun IceState.rested(): IceState {
         val knocked = ice.fallen - had
 
@@ -199,7 +198,7 @@ object DontBreakTheIce : Game<IceState> {
             ask = when {
                 state.stage != Stage.AIMING || seat != state.turn -> ""
                 state.target == null -> "Swipe the mallet down onto a block"
-                else -> "Swipe down onto the rings"
+                else -> "Swipe onto the rings or another block"
             },
         )
     }
