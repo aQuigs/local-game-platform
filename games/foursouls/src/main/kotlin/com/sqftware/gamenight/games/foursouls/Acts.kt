@@ -195,8 +195,13 @@ private suspend fun Doing.ordered(changes: List<Changing>, hit: Waiting.Hit): Li
 
     // Tried on a table of their own, since some use themselves up
     fun comesTo(order: List<Changing>) = Doing(table, cause).run { changedBy(order, hit.amount) to table }
-    while (left.size > 1 && left.permuted().map { comesTo(order + it) }.distinct().size > 1) {
-        val name = choose(left.map { it.name }.distinct(), by = whose, says = "What changes the damage first?", isQuick = true)
+    while (left.size > 1) {
+        val ways = left.permuted().map { it.first().name to comesTo(order + it) }
+        if (ways.distinctBy { (_, end) -> end }.size == 1) break
+
+        // Whoever says nothing is hurt the least, and keeps the most
+        val best = ways.sortedWith(compareBy({ (_, end) -> end.first }, { (_, end) -> -end.second.lasting.size }))
+        val name = choose(best.map { (first) -> first }.distinct(), by = whose, says = "What changes the damage first?", isQuick = true)
         order += left.first { it.name == name }.also(left::remove)
     }
 
@@ -311,5 +316,5 @@ fun List<Lasting>.shields(who: Target): List<Changing> = filter { it.about == wh
     }
 }
 
-/** Whether shields alone stop all of [hit], so that nothing has anything to say to it. */
-fun Table.isShieldedFrom(hit: Waiting.Hit): Boolean = Doing(this, Cause(hit.by)).changedBy(lasting.shields(hit.who), hit.amount) == 0
+/** Whether what was done before stops all of [hit], so that nothing has anything to say to it. */
+fun Table.isShieldedFrom(hit: Waiting.Hit): Boolean = Doing(this, Cause(hit.by)).changedBy(lastingChanges(Coming.DAMAGE, hit.who), hit.amount) == 0

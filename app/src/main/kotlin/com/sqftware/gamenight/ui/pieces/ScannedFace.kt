@@ -54,7 +54,7 @@ internal fun ScannedFace(card: ScannedCard, width: Dp) {
     var isRead by remember(scan) { mutableStateOf(picture != null) }
 
     LaunchedEffect(scan) {
-        if (last != null && last.key.every <= scan.every) return@LaunchedEffect
+        if (last?.key == scan) return@LaunchedEffect
         picture = withContext(Dispatchers.IO) { Scans[scan] }
         isRead = true
     }

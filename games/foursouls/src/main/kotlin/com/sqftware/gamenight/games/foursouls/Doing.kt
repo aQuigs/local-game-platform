@@ -403,13 +403,19 @@ class Changing(val name: String, private val change: Doing.(Int) -> Int) {
     operator fun invoke(doing: Doing, amount: Int): Int = doing.change(amount)
 }
 
+private fun Doing.by(me: Seat, source: Int?, change: Change, amount: Int) = Doing(table, Cause(me, source)).let { by -> change.change(by, amount).also { table = by.table } }
+
 /** All that changes what is [coming] to [who]. */
 fun Table.changes(coming: Coming, who: Target): List<Changing> {
-    fun Doing.by(me: Seat, source: Int?, change: Change, amount: Int) = Doing(table, Cause(me, source)).let { by -> change.change(by, amount).also { table = by.table } }
-
     val printed = inPlay.filter { holder(it).target == who && it.at !is Spot.Slot }.flatMap { thing -> thing.card.does.changes.filter { it.of == coming && it.within == null }.map { thing to it } }
         .sortedBy { (_, change) -> change.isLast }.map { (thing, change) -> Changing(thing.card.name) { by(holder(thing), thing.number, change, it) } }
-    val lasting = lasting.filter { it.about == null || it.about == who }.flatMap { lasts ->
+
+    return printed + lastingChanges(coming, who)
+}
+
+/** What was done before to change what is [coming] to [who], shields last. */
+fun Table.lastingChanges(coming: Coming, who: Target): List<Changing> {
+    val changes = lasting.filter { it.about == null || it.about == who }.flatMap { lasts ->
         val part = lasts.cause.part
         val said = part?.card?.does?.changes.orEmpty().filter { it.of == coming && it.within == part?.number }
 
@@ -420,5 +426,5 @@ fun Table.changes(coming: Coming, who: Target): List<Changing> {
         }
     }
 
-    return printed + lasting + if (coming == Coming.DAMAGE) this.lasting.shields(who) else emptyList()
+    return changes + if (coming == Coming.DAMAGE) lasting.shields(who) else emptyList()
 }

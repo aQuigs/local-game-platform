@@ -105,6 +105,37 @@ class DeathTest {
     }
 
     @Test
+    fun whatIsLeftOfDamageForAShieldToStopSetsNothingOffEither() = played(items = listOf("", "moms_bra guppys_hairball"), hands = listOf("soul_heart gold_bomb")).run {
+        Me.plays("soul_heart", You)
+        You.uses("moms_bra", You)
+        goesOn()
+        Me.plays("gold_bomb", You)
+        goesOn()
+        assertEquals("What changes the damage first?", table.asked?.question?.says)
+
+        answers("Mom's Bra")
+        goesOn()
+        assertEquals(2, You.health)
+    }
+
+    @Test
+    fun whoeverDoesNotSayWhatChangesDamageFirstIsHurtTheLeastAndKeepsTheMost() {
+        for ((bomb, kept) in listOf("bomb" to 1, "gold_bomb" to 0)) played(items = listOf("", "moms_bra"), hands = listOf("soul_heart $bomb")).run {
+            table = table.copy(seconds = 5)
+            Me.plays("soul_heart", You)
+            You.uses("moms_bra", You)
+            goesOn()
+            Me.plays(bomb, You)
+            goesOn()
+            table = table.timeIsUp()
+            goesOn()
+
+            assertEquals(bomb, 2, You.health)
+            assertEquals(bomb, kept, table.lasting.size)
+        }
+    }
+
+    @Test
     fun oneHitUsesUpOneOfTwoShieldsThatAreAlike() = played(items = listOf("", "the_poop"), hands = listOf("bomb")).run {
         table = table.with(thing("the_poop").number) { copy(counters = 2) }
         Me.plays("bomb", You)
