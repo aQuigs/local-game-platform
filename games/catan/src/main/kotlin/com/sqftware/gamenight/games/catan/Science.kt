@@ -55,7 +55,7 @@ internal data object Inventing : Using {
         open.flatMapIndexed { at, (one, number) ->
             open.drop(at + 1).filter { it.second != number }.map { (other, its) ->
                 Move.Swap(Piles.number(one), 0, Piles.number(other), 0).then {
-                    copy(island = island.copy(numbers = island.numbers + (one to its) + (other to number)), phase = Phase.Playing, notice = Notice("swaps a $number and ${if (its == 11) "an" else "a"} $its", turn))
+                    copy(island = island.copy(numbers = island.numbers + (one to its) + (other to number)), phase = Phase.Playing, notice = Notice("swaps the $number and the $its", turn))
                 }
             }
         }

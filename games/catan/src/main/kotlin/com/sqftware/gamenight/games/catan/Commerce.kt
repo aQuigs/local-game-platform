@@ -23,8 +23,9 @@ private val CatanState.isAnyoneHolding get() = others.any { hand(it).isNotEmpty(
 /** Up to [most] cards of a [kind] from everyone. */
 private fun CatanState.taking(kind: Resource, most: Int): CatanState {
     val given = others.associateWith { seat -> hand(seat).filter(kind::equals).take(most) }
+    val count = given.values.sumOf { it.size }
 
-    return given.entries.fold(this) { state, (seat, cards) -> state.giving(seat, cards) }.copy(notice = Notice("takes ${given.values.sumOf { it.size }} ${kind.word.lowercase()}", turn))
+    return given.entries.fold(this) { state, (seat, cards) -> state.giving(seat, cards) }.copy(notice = Notice(if (count == 0) "finds no ${kind.word.lowercase()}" else "takes $count ${kind.word.lowercase()}", turn))
 }
 
 /** While there is a resource to give, and one of [left] to give it to. */

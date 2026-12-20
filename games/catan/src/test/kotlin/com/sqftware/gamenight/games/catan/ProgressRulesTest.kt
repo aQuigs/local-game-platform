@@ -28,6 +28,7 @@ class ProgressRulesTest {
 
     private fun hand(cards: String) = open.holds(me, cards)
 
+    private fun takes(at: Int) = Move.Play(Piles.offered, listOf(at), Piles.hand(me))
     private fun CatanState.gives(from: Seat, vararg at: Int, most: Int? = null) = Move.Play(Piles.hand(from), at.toList(), Piles.hand(turn), most = most)
 
     private fun named(kind: Resource) = Piles.stack(kind).touched
@@ -106,7 +107,7 @@ class ProgressRulesTest {
         assertTrue(offered.none { it.from in fixed || it.with in fixed })
         val swapped = swapping.plays(Move.Swap(Piles.number(lands[2]), 0, Piles.number(lands[3]), 0))
         assertEquals(3 to 5, swapped.island.numbers[lands[2]] to swapped.island.numbers[lands[3]])
-        assertEquals("swaps a 5 and a 3", swapped.notice!!.text)
+        assertEquals("swaps the 5 and the 3", swapped.notice!!.text)
     }
 
     @Test
@@ -288,9 +289,9 @@ class ProgressRulesTest {
 
         assertTrue(picking.seenBy(me).pile(Piles.offered)!!.pieces.none { it == null })
         assertTrue(picking.seenBy(third).pile(Piles.hand(other))!!.pieces.all { it == null })
-        val second = picking.plays(picking.gives(other, 0))
+        val second = picking.plays(takes(0))
         assertEquals("Take another card from {1}", second.seenBy(me).ask)
-        val taken = second.plays(second.gives(other, 1))
+        val taken = second.plays(takes(1))
         assertEquals(cards("wool cloth") to listOf(ORE), taken.hand(me) to taken.hand(other))
         assertFalse(open.holds(other, "ore").isPlayable(Print.MASTER_MERCHANT))
     }
