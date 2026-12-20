@@ -100,15 +100,15 @@ class Match<S> private constructor(
     private val tries: Map<Seat, List<Try>> = choices.mapValues { (seat, offered) -> if (hidesMoves && offered.isNotEmpty()) game.tries(state, seat) else emptyList() }
 
     // Made once, as a table that ticks is sent them many times a second. Alike for every seat, since a phone that several share shows what one of them sees
-    private val shown: List<TableView> by lazy { seats.map { game.view(state, it).copy(hidesMoves = tries.values.any { tried -> tried.isNotEmpty() }, bankrolls = bankrolls) } }
-    private val views: List<TableView> by lazy { seats.map(::view) }
+    private val shown = BySeat { game.view(state, it).copy(hidesMoves = tries.values.any { tried -> tried.isNotEmpty() }, bankrolls = bankrolls) }
+    private val views = BySeat(::view)
 
     /**
      * What [watching] shows, made from what was shown of the match before where that was watched, and only once this is. Not from
      * what a seat tried, which only that seat is told of.
      */
     private val watched: Lazy<TableView> = previous?.watched?.takeIf { it.isInitialized() }?.value.let { before ->
-        lazy { if (isApart && seats.size > 1 && game.isWatched) watched(shown, before) else TableView(emptyList()) }
+        lazy { if (isApart && seats.size > 1 && game.isWatched) watched(seats.map(shown::get), before) else TableView(emptyList()) }
     }
 
     private val moves: Map<Seat, List<Move>> = choices.mapValues { (seat, offered) ->
@@ -118,7 +118,7 @@ class Match<S> private constructor(
     }
 
     // Never where the next seat to play may be looking on, at one phone
-    private val premoves: List<List<Premove>> by lazy { seats.map { if (isApart && outcome == null && it !in toAct) game.premoves(state, it) else emptyList() } }
+    private val premoves = BySeat { if (isApart && outcome == null && it !in toAct) game.premoves(state, it) else emptyList() }
 
     private val offeredSince: Map<Seat, Int> = seats.associateWith { seat ->
         // The mover is offered its moves afresh even when they read the same, since its own move changed what they would do
@@ -137,12 +137,10 @@ class Match<S> private constructor(
     private val isPrompted: Boolean get() = prompts.values.any { offered -> offered.values.any { it != null } }
 
     // None while seats race, where only the host can say who won, and where moves are hidden a race would tell the legal ones apart
-    private val atOnce: List<List<Int>> by lazy {
-        seats.map { seat ->
-            val offered = moves.getValue(seat)
+    private val atOnce = BySeat { seat ->
+        val offered = moves.getValue(seat)
 
-            if (isPrompted) emptyList() else offered.indices.filter { game.showsAtOnce(offered[it], shown[seat.index]) }
-        }
+        if (isPrompted) emptyList() else offered.indices.filter { game.showsAtOnce(offered[it], shown[seat]) }
     }
 
     /** Whether seats now race to make a move, so that the order of all their moves matters. */
@@ -206,7 +204,7 @@ class Match<S> private constructor(
         val offered = moves.getValue(seat)
         val promptedSince = if (isPrompted) offered.map { prompts.getValue(seat)[it]?.since } else emptyList()
 
-        return Snapshot(version, views[seat.index], offered, offeredSince.getValue(seat), toAct, outcome, promptedSince, atOnce = atOnce[seat.index], premoves = premoves[seat.index])
+        return Snapshot(version, views[seat], offered, offeredSince.getValue(seat), toAct, outcome, promptedSince, atOnce = atOnce[seat], premoves = premoves[seat])
     }
 
     /**
@@ -216,7 +214,7 @@ class Match<S> private constructor(
     val watching: Snapshot get() = Snapshot(version, watched.value, emptyList(), offeredSince = 0, toAct, outcome)
 
     private fun view(seat: Seat): TableView {
-        val view = shown[seat.index]
+        val view = shown[seat]
 
         // What was tried from a hand is nobody else's business, nor what was while they were all busy with their own
         val why = refusals[seat] ?: if (!game.hasHands && game.takesTurns) refusals.entries.firstOrNull()?.let { (other, why) -> "${other.named}: $why" } else null
@@ -284,6 +282,13 @@ class Match<S> private constructor(
     /** What prompted the move offered to [seat] that [move] is made as. */
     private fun prompt(seat: Seat, move: Move): Prompt? = prompts.getValue(seat).let { offered ->
         if (move in offered) offered[move] else offered.entries.firstOrNull { it.key.covers(move) }?.value
+    }
+
+    /** What [make] makes for each seat, once it is first asked for, since a game played ahead with nobody watching asks only for whoever moves. */
+    private inner class BySeat<T>(make: (Seat) -> T) {
+        private val made = seats.map { lazy { make(it) } }
+
+        operator fun get(seat: Seat): T = made[seat.index].value
     }
 
     companion object {
