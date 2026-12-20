@@ -282,11 +282,11 @@ function pondHeard(then, pond) {
 }
 
 // How long a mallet takes to come down on the ice, as the app's IceTray has it
-const ICE_SWING = 240;
+const ICE_SWING = 90;
 
 /**
  * What is heard of a frame of ice as it glides, as the app's `heard` of one: a mallet as it lands, and each block as it comes down on the table, when the
- * frame says it did, the big one with its figure apart. Those are new whenever more have landed, be it at the same moment of the next tick.
+ * frame says it did, the big one with its bear apart. Those are new whenever more have landed, be it at the same moment of the next tick.
  */
 function iceHeard(then, tray) {
     const hasLanded = (tray.landed ?? 0) > (then.landed ?? 0);

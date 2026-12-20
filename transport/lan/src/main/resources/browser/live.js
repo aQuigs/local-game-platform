@@ -20,15 +20,16 @@ export function tilt(degrees) {
     return { cos, seen: ([x, y, z]) => [x, -z * cos - y * sin], nearness: ([, y, z]) => z * sin - y * cos, onFloor: ([x, y]) => [x, -y / sin] };
 }
 
-/** What `paint` draws by itself on the canvas at `selector`, and if `between` is given, on its way to where it is now from wherever it was, as that has it. */
-export function live(selector, paint, between) {
+/** What `paint` draws by itself on the canvas at `selector`, with a pen that `penOf` has of it, and if `between` is given, on its way to where it is now from wherever it was, as that has it. */
+export function live(selector, paint, between, penOf = (canvas) => canvas.getContext('2d')) {
     const pictures = {};
     const ways = [];
     let isDue = false;
 
     function draw() {
         isDue = false;
-        const pen = document.querySelector(selector)?.getContext('2d');
+        const canvas = document.querySelector(selector);
+        const pen = canvas && penOf(canvas);
         if (!pen) return;
 
         paint(pen, way?.now());

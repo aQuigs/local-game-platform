@@ -322,14 +322,23 @@ The app reads this file itself, so it holds only symbols made of paths that each
     <symbol id="DontBreaktheIce" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#1a86dc" stroke="#1e1b16" d="M9 5L55 5Q59 5 59 9L59 55Q59 59 55 59L9 59Q5 59 5 55L5 9Q5 5 9 5Z"/>
         <path fill="#f4f7fa" stroke="#1e1b16" d="M11 11L53 11L53 53L11 53Z"/>
-        <path fill="#0f4f8a" stroke="none" d="M18 18L25 18L25 25L18 25ZM39 32L46 32L46 39L39 39ZM11 39L18 39L18 46L11 46Z"/>
+        <path fill="#0f4f8a" stroke="none" d="M11 32L18 32L18 39L11 39ZM46 25L53 25L53 32L46 32ZM39 46L46 46L46 53L39 53Z"/>
         <path fill="none" stroke="#8ea6ba" stroke-width="1" d="M18 11L18 53M25 11L25 53M39 11L39 53M46 11L46 53M32 11L32 25M32 39L32 53M11 18L53 18M11 25L53 25M11 39L53 39M11 46L53 46M11 32L25 32M39 32L53 32"/>
-        <path fill="none" stroke="#1e1b16" stroke-width="3.8" d="M28.6 31.8L24.5 29.6M35.4 31.8L39.5 29.6"/>
-        <path fill="none" stroke="#de241c" stroke-width="1.8" d="M28.6 31.8L24.5 29.6M35.4 31.8L39.5 29.6"/>
-        <path fill="#de241c" stroke="#1e1b16" stroke-width="1.4" d="M29 26.5A3 3 0 1 0 35 26.5A3 3 0 1 0 29 26.5ZM28.6 30.5L35.4 30.5L36.4 37.5L27.6 37.5Z"/>
-        <path fill="none" stroke="#1e1b16" stroke-width="5" d="M58 3L48 18.5"/>
-        <path fill="none" stroke="#fac81e" stroke-width="2.6" d="M58 3L48 18.5"/>
-        <path fill="#fac81e" stroke="#1e1b16" stroke-width="1.4" d="M43.5 20A4 2.6 0 1 0 51.5 20A4 2.6 0 1 0 43.5 20Z"/>
+        <path fill="#de241c" stroke="#1e1b16" stroke-width="1.4" d="M34 37L42.5 40.5L41 46.5L32 43Z"/>
+        <path fill="#de241c" stroke="#1e1b16" stroke-width="1.4" d="M41 38.5L46.5 38.5L46.5 49L42.5 49Q40.5 47 41 43Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="1.6" d="M48.6 39.5L48.6 48"/>
+        <path fill="#de241c" stroke="#1e1b16" stroke-width="1.4" d="M26.5 38L33 38L33 50L20.5 50Q20 46.5 26.5 45.5Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="1.6" d="M21.5 51.6L33 51.6"/>
+        <path fill="#de241c" stroke="#1e1b16" stroke-width="1.4" d="M27 28.5L19 25L20.5 20.5L29 24Z"/>
+        <path fill="#de241c" stroke="#1e1b16" stroke-width="1.4" d="M13.5 21.5A4 4 0 0 1 17.6 17.4L18 13.6Q19.5 12 20.8 13.6L21.3 20A4 4 0 0 1 13.5 21.5Z"/>
+        <path fill="#de241c" stroke="#1e1b16" stroke-width="1.4" d="M30.5 23Q38 23.5 38.5 32Q39 41 31 41.5Q23.5 41.5 24 32Q24.5 23.5 30.5 23Z"/>
+        <path fill="#de241c" stroke="#1e1b16" stroke-width="1.4" d="M36 24.5Q44 29 41.5 33L35 37A3.2 3.2 0 1 1 32.6 32L37 30Z"/>
+        <path fill="#de241c" stroke="#1e1b16" stroke-width="1.4" d="M23.7 13.5A2.6 2.6 0 1 1 26.5 10.2Q30.5 7.5 34.5 10.2A2.6 2.6 0 1 1 37.3 13.5Q39 24.5 30.5 25Q22 24.5 23.7 13.5Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="1.2" d="M26.2 20.5Q30.5 23.8 34.8 20.5M28 14.4L28 14.9M33 14.4L33 14.9"/>
+        <path fill="#1e1b16" stroke="none" d="M28.8 17.6A1.7 1.2 0 1 0 32.2 17.6A1.7 1.2 0 1 0 28.8 17.6Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="5" d="M60 4L49 17"/>
+        <path fill="none" stroke="#fac81e" stroke-width="2.6" d="M60 4L49 17"/>
+        <path fill="#fac81e" stroke="#1e1b16" stroke-width="1.4" d="M44.5 18.5A4 2.6 0 1 0 52.5 18.5A4 2.6 0 1 0 44.5 18.5Z"/>
     </symbol>
 
     <symbol id="DontWakeDaddy" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

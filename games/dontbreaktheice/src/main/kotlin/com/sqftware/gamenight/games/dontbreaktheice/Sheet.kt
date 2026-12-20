@@ -59,31 +59,3 @@ internal val sides: List<List<IntArray>> = List(BLOCKS) { block ->
     listOf<(Joint) -> Boolean>({ it.isAcross && it.high == block }, { it.isAcross && it.low == block }, { !it.isAcross && it.high == block }, { !it.isAcross && it.low == block })
         .map { isOn -> joints.indices.filter { isOn(joints[it]) }.toIntArray() }
 }
-
-/**
- * Where a block beside a gap is caught: the tabs push the block across a corner of the gap over into it, by the millimeter or so that they have
- * squeezed its line, and its corner then stands in the way of [block] on its [side], as a block of the next row does in a brick wall. That is
- * the block [on] which it presses, which moves over from its side [from] once nothing is there. The [gap] is the joint that [block] had there.
- */
-internal class Catch(val block: Int, val side: Int, val on: Int, val from: Int, val gap: Int)
-
-internal val catches: List<Catch> = buildList {
-    for (cell in cells.indices) for (side in 0..3) for (step in listOf(-1, 1)) {
-        val block = cells[cell]
-        val (aside, away) = listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)[side]
-        val (gapX, gapY) = cell % ACROSS + aside to cell / ACROSS + away
-        // Across the corner: beside the gap, along the side
-        val (x, y) = gapX + step * away * away to gapY + step * aside * aside
-        val on = blockAt(x, y)
-        val gone = blockAt(gapX, gapY)
-
-        // Not past a wall or within the big block, and not on what lies against the same side anyway, as beside the big block
-        if (gone in listOf(block, FRAME, on) || on == FRAME || blockAt(x - aside, y - away) == block) continue
-        add(Catch(block, side, on, from = (if (side < 2) 2 else 0) + if (step > 0) 0 else 1, gap = sides[block][side].first { joints[it].low == gone || joints[it].high == gone }))
-    }
-}
-
-/** What presses each side of each block: its joints there and then, numbered on from the joints, the catches. */
-internal val pressed: List<List<IntArray>> = List(BLOCKS) { block ->
-    List(4) { side -> sides[block][side] + catches.indices.filter { catches[it].run { this.block == block && this.side == side || on == block && this.side == (side xor 1) } }.map { joints.size + it } }
-}

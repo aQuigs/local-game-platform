@@ -9,20 +9,21 @@ import kotlin.random.Random
 // All in meters, kilograms, seconds and newtons, with a tilt as a slope, and worked out with + − × ÷ alone, in the same order every time, for
 // a saved game to be played again alike on any device
 
-/** A cube's side, 1 1/8 inches as in the classic set, and how far down the tabs of the frame and the table are, as an [IceTray] has them. */
+/** A cube's side, 1 1/8 inches as in the classic set, and how far down the tabs of the frame reach and the table is, as an [IceTray] has them. */
 internal const val SIDE = 0.0286
 private const val WALL = SIDE * IceTray.WALL / IceTray.BLOCK
-internal const val FLOOR = SIDE * IceTray.FLOOR / IceTray.BLOCK
+internal const val TABLE = SIDE * IceTray.TABLE / IceTray.BLOCK
 
-/** What a cube weighs, molded hollow, and the big block with the figure in its slot. */
-private const val MASS = 0.004
+/** What a cube weighs, molded hollow, and the big block with the bear in its slot. */
+internal const val MASS = 0.004
 private const val BIG_MASS = 0.014
+internal fun mass(block: Int) = if (block == BIG) BIG_MASS else MASS
 
-private const val GRAVITY = 9.81
+internal const val GRAVITY = 9.81
 
 /** How many steps a tick is worked out in, and how long each is: 66 milliseconds in all, as long as a tick is shown, so what falls is seen as fast as it falls. */
 private const val STEPS = 264
-private const val STEP = 0.00025
+internal const val STEP = 0.00025
 
 /**
  * How hard a joint is squeezed as the ice goes in, at least and at most: the springy tabs along the walls of the frame press each line of blocks
@@ -46,14 +47,18 @@ private const val SETTLED = 1e-9
  * next one down with it, and sliding still more than the last strip of ice weighs, or it would never stop once it gave a little.
  */
 private const val GRIP = 0.5
-private const val SLIDE = 0.3
+private const val SLIDE = 0.38
 
 /** The spring that a point where two sides rub holds with until it slips, stiff enough to give a quarter of a millimeter at most, and its damping. */
 private const val HOLD = 1500.0
 private const val HOLD_DAMPING = 1.5
 
-/** Two sides that share less of their height than this hold less: the top of a block is rounded at its edges. */
-private const val EDGE = 0.15
+/**
+ * Two sides that share no more of their height than the first are apart, as only the rounded edges of the blocks still touch, and hold in full only
+ * from the second on: a pinch near the top of a block tips it out of the squeeze.
+ */
+private const val BARELY = 0.12
+private const val FULLY = 0.4
 
 /**
  * A block that tilts between two neighbors spreads them, and the tabs behind them give: they press so much harder for each side of a block that
@@ -66,15 +71,18 @@ private const val WEDGED = 0.3
 private const val SCRAPE = 0.0005
 
 /**
- * A cube that hangs by an edge comes to rest with its middle under it, at 45 degrees, the steepest in films: how stiffly a block in the ice is held
- * from more, in newton meters for each of slope past it, and what it loses as it swings there, in newton meters for each of slope a second.
+ * A block that hangs in the ice by an edge comes to rest at about 35 degrees, as in films, where few hang steeper: how stiffly it is held from more, in
+ * newton meters for each of slope past it, and what it loses as it swings there, in newton meters for each of slope a second.
  */
-private const val HUNG = 1.0
+private const val HUNG = 0.7
 private const val STOP = 2.0
 private const val SWING = 0.001
 
 /** How far a block has sunk past a neighbor that is gone: as far as could be. */
 private const val FREE = 2.0
+
+/** So far down, a block is under the ice, though others that fall with it are still beside it. */
+private const val THROUGH = 1.3 * SIDE
 
 /**
  * The mallet: what its head weighs with what of the handle is behind it, how far its foot reaches from its middle, how high it starts over
@@ -92,11 +100,11 @@ private val FootX = doubleArrayOf(0.0, 0.7, -0.7, 0.0, 0.0)
 private val FootY = doubleArrayOf(0.0, 0.0, 0.0, 0.7, -0.7)
 
 /**
- * How fast the head of a mallet comes down for a finger that crosses a thousandth of the picture each second. An ordinary flick on a phone is
- * 3,000 to 8,000, which is 0.6 to 1.6 meters a second: the light tap of films of the toy, from a block or two up, that takes
- * 4 to 16 to get a block through. Only one well over 10,000 is a whack that drops a block at once.
+ * How fast the head of a mallet comes down for a finger that crosses a thousandth of the picture each second. A gentle swing on a phone is about
+ * 2,000, which is 0.7 meters a second: the light tap of films of the toy, from a block or two up, that sinks a block a little. An ordinary one of
+ * 4,000 sinks it by a sixth, and a hard one, from 10,000, is a whack that drops it at once.
  */
-private const val SWUNG = 0.0002
+private const val SWUNG = 0.00035
 
 /** Slower than this at the end of a tick, a block lies still: a millimeter a second, and a slope of a twentieth. */
 private const val STILL = 0.001
@@ -117,10 +125,21 @@ private val HighY = DoubleArray(2 * joints.size) { joints[it / 2].highY[it % 2] 
 /** How much of the sides of a joint come apart for each meter that one is lower: a tab of the frame reaches less far down than a block. */
 private val Apart = DoubleArray(joints.size) { if (Low[it] == FRAME || High[it] == FRAME) 1 / WALL else 1 / SIDE }
 
-/** A block as it lies: how far its top is [down] from the surface of the ice, how it leans down to its right and tips down away, and how fast each grows. */
-data class Body(val down: Double = 0.0, val lean: Double = 0.0, val tip: Double = 0.0, val sinking: Double = 0.0, val leaning: Double = 0.0, val tipping: Double = 0.0) {
-    val isOut get() = down >= FLOOR
-    val isStill get() = sinking == 0.0 && leaning == 0.0 && tipping == 0.0
+/**
+ * A block as it lies in the ice: how far its top is [down] from the surface, how it leans down to its right and tips down away, and how fast each grows.
+ * Once it has come out, it is [loose].
+ */
+data class Body(
+    val down: Double = 0.0,
+    val lean: Double = 0.0,
+    val tip: Double = 0.0,
+    val sinking: Double = 0.0,
+    val leaning: Double = 0.0,
+    val tipping: Double = 0.0,
+    val loose: Loose? = null,
+) {
+    val isOut get() = loose != null
+    val isStill get() = loose?.isAtRest ?: (sinking == 0.0 && leaning == 0.0 && tipping == 0.0)
 
     /** How far down its top is at a point so far from its middle, in meters. */
     internal fun downAt(x: Double, y: Double) = down + x * lean + y * tip
@@ -141,16 +160,22 @@ data class Ice(
 ) {
     val isStill get() = mallet == null && bodies.all { it.isStill }
 
-    /** How many small blocks lie on the table. */
+    /** How many small blocks have come out. */
     val fallen get() = bodies.take(BIG).count { it.isOut }
 
-    /** The figure stands in a slot of the big block, and falls with it. */
+    /** How many blocks, the big one too, have come down on the table. */
+    val landed get() = bodies.count { it.loose?.hasLanded == true }
+
+    /** The bear stands in a slot of the big block, and falls with it. */
     val isBroken get() = bodies[BIG].isOut
 
     internal val hasSlipped get() = bodies.any { it.down > SLIPPED }
 
-    /** Whether a block in the ice is pressed by nothing on any side, so that only the table will stop it. */
+    /** Whether a block is on its way down: pressed by nothing on any side, or out of the ice and not on the table yet. */
     internal val isFalling get() = Motion(this).isFalling()
+
+    /** With every block at rest where it is. */
+    internal fun rested() = if (isStill) this else copy(bodies = bodies.map { Body(it.down, it.lean, it.tip, loose = it.loose?.rested()) }, mallet = null)
 
     /**
      * With a mallet on its way down over a point so far from the left wall and the near one, in thousandths of a block, as fast as a finger that
@@ -169,17 +194,18 @@ data class Ice(
     }
 
     internal fun pose(block: Int): IceBlock = bodies[block].let {
-        IceBlock(thousandths(middleX[block]), thousandths(middleY[block]), thousandths(it.down / SIDE), tenths(it.lean), tenths(it.tip), isBig = block == BIG)
+        it.loose?.pose(isBig = block == BIG)
+            ?: IceBlock(thousandths(middleX[block]), thousandths(middleY[block]), thousandths(it.down / SIDE), tenths(it.lean), tenths(it.tip), isBig = block == BIG)
     }
 
-    /** A tick later, with when in it each small block that came down on the table did, in milliseconds, and when the big one did. */
-    internal fun ticked(): Ticked = Motion(this).run { Ticked(ticked(), hits, crash) }
+    /** A tick later, with when in it each small block that came out landed, in milliseconds, and when the big one did. */
+    internal fun ticked(): Ticked = Motion(this).ticked()
 
     companion object {
         /** Ice that fits as only [seed] tells. */
         fun packed(seed: Long): Ice = Random(seed).let { random -> Ice(List(joints.size) { random.nextDouble(LOOSEST, TIGHTEST) }) }
 
-        private fun thousandths(of: Double) = (of * IceTray.BLOCK).roundToInt()
+        internal fun thousandths(of: Double) = (of * IceTray.BLOCK).roundToInt()
 
         /** Of a degree, for a slope: its angle to within a third of a degree as far as a block tilts, without a function that devices work out unalike. */
         private fun tenths(of: Double) = (of / (1 + 0.28 * of * of) * 572.958).roundToInt()
@@ -211,17 +237,15 @@ private class Motion(private val ice: Ice) {
 
     /**
      * Of each joint: whether its sides share any of their height, by how much of it the low one is the lower of the two, how hard it is squeezed, and
-     * how much harder by a block that wedges. After the joints come the catches, with how hard each is pressed.
+     * how much harder by a block that wedges.
      */
     private val isShared = BooleanArray(joints.size)
     private val lower = DoubleArray(joints.size)
-    private val squeeze = DoubleArray(joints.size + catches.size)
+    private val squeeze = DoubleArray(joints.size)
     private val wedged = DoubleArray(joints.size)
 
     private var mallet = ice.mallet
-
-    val hits = mutableListOf<Int>()
-    var crash: Int? = null
+    private val heap = Heap(ice.bodies)
 
     init {
         for (joint in joints.indices) {
@@ -229,7 +253,7 @@ private class Motion(private val ice: Ice) {
             val other = lower(2 * joint + 1)
 
             lower[joint] = (one + other) / 2
-            isShared[joint] = !isOut(Low[joint]) && !isOut(High[joint]) && (abs(one) < 1 || abs(other) < 1)
+            isShared[joint] = !isOut(Low[joint]) && !isOut(High[joint]) && minOf(abs(one), abs(other)) < 1 - BARELY
         }
         squeezed()
     }
@@ -237,10 +261,10 @@ private class Motion(private val ice: Ice) {
     fun isFalling(): Boolean {
         wedge()
 
-        return (0 until BLOCKS).any { block -> !isOut(block) && sides[block].all { side -> side.all { squeeze[it] + wedged[it] == 0.0 } } }
+        return heap.isFalling || (0 until BLOCKS).any { block -> !isOut(block) && sides[block].all { side -> side.all { squeeze[it] + wedged[it] == 0.0 } } }
     }
 
-    fun ticked(): Ice {
+    fun ticked(): Ticked {
         for (step in 0 until STEPS) {
             push.fill(0.0)
             twistAside.fill(0.0)
@@ -252,21 +276,27 @@ private class Motion(private val ice: Ice) {
             wedge()
             if (rub()) squeezed()
             mallet = mallet?.let(::swung)
-            fall((step * STEP * 1000).toInt())
+            fall()
+            if (step % Heap.STEPS == 0) heap.step((step * STEP * 1000).toInt())
         }
+        heap.rest()
 
         val bodies = List(BLOCKS) { block ->
             val isStill = abs(sinking[block]) < STILL && abs(leaning[block]) < STILL_TILT && abs(tipping[block]) < STILL_TILT
 
-            if (isStill) Body(down[block], lean[block], tip[block]) else Body(down[block], lean[block], tip[block], sinking[block], leaning[block], tipping[block])
+            when {
+                isOut(block) -> Body(loose = heap.loose(block))
+                isStill -> Body(down[block], lean[block], tip[block])
+                else -> moving(block)
+            }
         }
 
-        return Ice(ice.fit, bodies, holds.toList(), mallet)
+        return Ticked(Ice(ice.fit, bodies, holds.toList(), mallet), heap.hits, heap.crash)
     }
 
-    private fun isOut(block: Int) = down[block] >= FLOOR
+    private fun isOut(block: Int) = block in heap
 
-    private fun mass(block: Int) = if (block == BIG) BIG_MASS else MASS
+    private fun moving(block: Int) = Body(down[block], lean[block], tip[block], sinking[block], leaning[block], tipping[block])
 
     /** How hard a block is to tilt about its middle: a cube, or a slab two cubes wide. */
     private fun inertia(block: Int) = if (block == BIG) BIG_MASS * SIDE * SIDE * 5 / 12 else MASS * SIDE * SIDE / 6
@@ -282,12 +312,10 @@ private class Motion(private val ice: Ice) {
     /**
      * How hard each joint is squeezed: as the ice went in, but a block is pressed from either side no harder than from the other and what pins it,
      * which is the friction on its other sides. So a line of blocks stays squeezed by the tabs at its ends while it is whole, and what is left of one
-     * for as long as something pins it or its end is caught on a corner across the gap, as hard as the block that is gone pressed it. That carries
-     * the line on a row over, so a block with a gap on two sides that meet is still held, by less.
+     * for as long as the lines across it pin it. A block with a gap on two sides that meet is squeezed by nothing, and falls.
      */
     private fun squeezed() {
         for (joint in joints.indices) squeeze[joint] = if (isShared[joint]) ice.fit[joint] else 0.0
-        for (at in catches.indices) squeeze[joints.size + at] = if (isCaught(catches[at])) ice.fit[catches[at].gap] else 0.0
 
         repeat(SWEEPS) {
             var hasGiven = false
@@ -295,19 +323,15 @@ private class Motion(private val ice: Ice) {
             for (block in 0 until BLOCKS) for (side in 0..2 step 2) {
                 if (isOut(block)) continue
 
-                val before = pressed[block][side]
-                val after = pressed[block][side + 1]
-                val pinned = PINNED * (pressed[block][2 - side].sumOf { squeeze[it] } + pressed[block][3 - side].sumOf { squeeze[it] })
+                val before = sides[block][side]
+                val after = sides[block][side + 1]
+                val pinned = PINNED * (sides[block][2 - side].sumOf { squeeze[it] } + sides[block][3 - side].sumOf { squeeze[it] })
 
                 hasGiven = given(before, after.sumOf { squeeze[it] } + pinned) || given(after, before.sumOf { squeeze[it] } + pinned) || hasGiven
             }
             if (!hasGiven) return
         }
     }
-
-    /** Whether the corner of a block has moved over into a gap, with nothing left on that side of it, and stands beside the block it catches. */
-    private fun isCaught(catch: Catch) =
-        !isOut(catch.block) && !isOut(catch.on) && abs(down[catch.block] - down[catch.on]) < SIDE && sides[catch.on][catch.from].none { isShared[it] }
 
     /** Lets the joints on a side of a block give until they press it no harder than what [holds] it. Whether they gave. */
     private fun given(side: IntArray, holds: Double): Boolean {
@@ -321,7 +345,8 @@ private class Motion(private val ice: Ice) {
     /**
      * A block that tilts between two neighbors swings out at the top of the side that goes down and at the bottom of the other: it spreads them by
      * as much of its height as lies between where it touches them there, so they press it harder and turn it back, the less the further it has sunk
-     * past either. One without a neighbor on both sides has room to tilt, and hangs by what holds it no steeper than [HUNG].
+     * past either. One without a neighbor on both sides, or beside one that has nothing behind it to press it back, has room to tilt, and hangs by what
+     * holds it no steeper than [HUNG].
      */
     private fun wedge() {
         for (block in 0 until BLOCKS) {
@@ -339,7 +364,7 @@ private class Motion(private val ice: Ice) {
                 var back = if (steep > 0) STOP * steep else 0.0
                 var scrape = if (steep > 0) SWING else 0.0
 
-                if (sunkBefore != FREE && sunkAfter != FREE) {
+                if (sunkBefore != FREE && sunkAfter != FREE && isBacked(block, side) && isBacked(block, side + 1)) {
                     val between = 1 - maxOf(0.0, if (tilt > 0) sunkBefore else sunkAfter) - maxOf(0.0, if (tilt > 0) -sunkAfter else -sunkBefore)
 
                     if (between > 0) {
@@ -357,6 +382,17 @@ private class Motion(private val ice: Ice) {
                 if (side == 0) scrapeAside[block] = scrape else scrapeAway[block] = scrape
             }
         }
+    }
+
+    /** Whether what is on a [side] of a block has the frame or more ice behind it. */
+    private fun isBacked(block: Int, side: Int): Boolean {
+        for (joint in sides[block][side]) {
+            val beside = if (Low[joint] == block) High[joint] else Low[joint]
+
+            if (beside == FRAME) return true
+            for (behind in sides[beside][side]) if (isShared[behind]) return true
+        }
+        return false
     }
 
     private fun isHeld(block: Int): Boolean {
@@ -381,13 +417,13 @@ private class Motion(private val ice: Ice) {
                 val lower = lower(point)
                 val here = 1 - abs(lower)
                 apart += lower
-                if (here > 0) isApart = false
-                if (here <= 0 || pressed <= 0) {
+                if (here > BARELY) isApart = false
+                if (here <= BARELY || pressed <= 0) {
                     holds[point] = 0.0
                     continue
                 }
 
-                val grip = if (here < EDGE) pressed * here / EDGE else pressed
+                val grip = pressed * minOf(1.0, (here - BARELY) / (FULLY - BARELY))
                 val slip = sinking[low] + LowX[point] * leaning[low] + LowY[point] * tipping[low] - sinking[high] - HighX[point] * leaning[high] - HighY[point] * tipping[high]
                 var hold = holds[point] + slip * STEP
                 var force = HOLD * hold + HOLD_DAMPING * slip
@@ -440,14 +476,11 @@ private class Motion(private val ice: Ice) {
         val speed = mallet.speed - lift / MALLET * STEP
         val high = mallet.high - speed * STEP
 
-        return mallet.copy(high = high, speed = speed).takeIf { speed > SPENT && high > -FLOOR }
+        return mallet.copy(high = high, speed = speed).takeIf { speed > SPENT && high > -TABLE }
     }
 
-    /**
-     * Every block a step on, under its weight and all that pushes it. One that comes down on the table is heard so many [millis] into the tick. A cube
-     * lies there as it fell, among the others, and the big block flat, with the figure upright, as films of the toy show it land.
-     */
-    private fun fall(millis: Int) {
+    /** Every block in the ice a step on, under its weight and all that pushes it. One with nothing beside it any more is loose. */
+    private fun fall() {
         for (block in 0 until BLOCKS) {
             if (isOut(block)) continue
 
@@ -458,19 +491,7 @@ private class Motion(private val ice: Ice) {
             lean[block] += leaning[block] * STEP
             tip[block] += tipping[block] * STEP
 
-            if (down[block] >= FLOOR) {
-                down[block] = FLOOR
-                sinking[block] = 0.0
-                leaning[block] = 0.0
-                tipping[block] = 0.0
-                if (block == BIG) {
-                    lean[block] = 0.0
-                    tip[block] = 0.0
-                    crash = millis
-                } else {
-                    hits += millis
-                }
-            }
+            if (!isHeld(block) || down[block] > THROUGH) heap.add(block, moving(block))
         }
     }
 }

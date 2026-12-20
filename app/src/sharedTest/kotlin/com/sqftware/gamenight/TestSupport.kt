@@ -65,6 +65,8 @@ import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Standing
 import com.sqftware.gamenight.platform.TestStore
+import com.sqftware.gamenight.table.IceTray
+import com.sqftware.gamenight.table.IceView
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.table.Notice
@@ -85,7 +87,8 @@ import com.sqftware.gamenight.ui.table.pieceTag
 import com.sqftware.gamenight.ui.table.seatTag
 import com.sqftware.gamenight.ui.table.pileTag
 import com.sqftware.gamenight.ui.table.ShooterDown
-import com.sqftware.gamenight.ui.table.iceSeenAt
+import com.sqftware.gamenight.ui.table.Aloft
+import com.sqftware.gamenight.ui.table.iceSeen
 import com.sqftware.gamenight.ui.table.pressedFor
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import java.io.File
@@ -282,6 +285,9 @@ fun ComposeTestRule.turnACard(seat: Seat): Boolean {
     return offered != null
 }
 
+/** Where a point of the ice is seen that is so far [down], in thousandths of a block as its tray has it, in widths of the board from its corner. */
+internal fun iceSeenAt(x: Int, y: Int, down: Int = 0): Offset = iceSeen(Aloft(x.toFloat(), y.toFloat(), -down.toFloat()) * (1f / IceTray.BLOCK)) / IceView.WIDE
+
 /**
  * Makes [move] at the table on screen as its player would: by touching each card it plays, or the pile it lifts, and then
  * the button that makes it, or where there is none the pile it goes to. [picked] is called once its cards are picked and
@@ -355,11 +361,12 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
             swipe(from, from + Offset(move.aside.toFloat(), -move.ahead.toFloat()) * (width / 10_000f), durationMillis = 100)
         }
 
-        // Down from where the mallet is to land, on the block it is for
+        // To where the mallet is to land, from whichever side has more room
         is Move.Strike -> onNodeWithTag(pileTag(move.pile)).performTouchInput {
-            val from = iceSeenAt(move.x, move.y) * width.toFloat()
+            val to = iceSeenAt(move.x, move.y) * width.toFloat()
+            val far = move.fast * (width / 1000f) * 0.05f
 
-            swipe(from, from + Offset(0f, move.fast * (width / 1000f) * 0.05f), durationMillis = 50)
+            swipe(to - Offset(0f, if (to.y > centerY) far else -far), to, durationMillis = 50)
         }
 
         // Hard as for TalkBack, since a finger presses hard only on its seat's own button, which the move does not tell
