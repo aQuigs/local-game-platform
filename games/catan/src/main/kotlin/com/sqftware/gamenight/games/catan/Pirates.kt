@@ -79,7 +79,7 @@ data class Pirates(val quests: List<Quest>, val round: List<Hex>, val calm: Hex?
         else listOf(Piles.corner(fortress).let { Move.Flip(it, it) }.then { withdrawn().thrown(1).copy(phase = Phase.Storming, notice = Notice("attacks the pirates", turn)) })
     }
 
-    override fun ask(state: CatanState) = if (choices(state).isEmpty()) "" else "Attack your fortress last"
+    override fun ask(state: CatanState) = if (choices(state).isEmpty()) "" else "Attack last"
 
     /**
      * With more warships than the die has, a lair is gone, and with the last of them the fortress is a settlement. Else the ships nearest it are, one for as

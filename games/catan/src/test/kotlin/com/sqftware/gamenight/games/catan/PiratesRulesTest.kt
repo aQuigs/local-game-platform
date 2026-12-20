@@ -220,7 +220,7 @@ class PiratesRulesTest {
 
         assertFalse(open.sailedOn(7).run { attack in moves() })
         assertFalse(ready.copy(hasRolled = false).run { attack in moves() })
-        assertEquals("Attack your fortress last", ready.seenBy(me).ask)
+        assertEquals("Attack last", ready.seenBy(me).ask)
 
         val storming = ready.plays(ready.attack)
         assertEquals(Phase.Storming, storming.phase)
