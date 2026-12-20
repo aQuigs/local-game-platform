@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.foursouls
 
+import com.sqftware.gamenight.table.ScannedCard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -7,6 +8,16 @@ import org.junit.Test
 
 /** What cards do that no situation of [SituationsTest] shows, or shows as we play it. */
 class CardsTest {
+    @Test
+    fun everyCopyHasAPictureOfItsOwn() {
+        val copies = Box.entries.associateWith { box -> allCards.flatMap { it.copies(setOf(box)) } }
+        val pictures = copies.values.flatten().map { it.piece as ScannedCard }.map { it.set.picture(it.card) }
+
+        assertEquals(listOf(340, 68, 98), copies.values.map { it.size })
+        assertEquals(pictures.size, pictures.toSet().size)
+        assertEquals("drawn nowhere", emptyList<String>(), pictures.filter { javaClass.getResource("/$it") == null })
+    }
+
     @Test
     fun everyCardDoesWhatItSays() {
         val silent = allCards.filter { it.kind != Kind.CHARACTER && it.text.isNotEmpty() && it.id !in deeds }.map { "${it.id}: ${it.text}" }

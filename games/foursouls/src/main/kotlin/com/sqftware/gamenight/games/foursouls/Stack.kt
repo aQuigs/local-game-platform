@@ -20,11 +20,17 @@ sealed interface Waiting {
     /** One that went off by itself. */
     data class WentOff(override val number: Int, override val cause: Cause) : Waiting
 
-    /** A die that shows [value] after so many [throws], in the [fight] with the monster of that number if it is for one. */
-    data class Roll(override val number: Int, override val cause: Cause, val value: Int, val fight: Int? = null, val throws: Int = 1, val hasBeenSeen: Boolean = false) : Waiting
+    /**
+     * A die that shows [value] after so many [throws], none where it was picked from several, in the [fight] with the monster of that number if it is for one. What may turn it but
+     * once and has is among [turnedBy].
+     */
+    data class Roll(
+        override val number: Int, override val cause: Cause, val value: Int, val fight: Int? = null, val throws: Int = 1, val turnedBy: Set<Int> = emptySet(), val hasBeenSeen: Boolean = false,
+    ) : Waiting
 
+    /** Damage that comes [from] a thing and is some player's doing, where that is so. */
     data class Hit(
-        override val number: Int, override val cause: Cause, val who: Target, val amount: Int, val from: Int?, val isCombat: Boolean = false, val roll: Int? = null, val hasBeenSeen: Boolean = false,
+        override val number: Int, override val cause: Cause, val who: Target, val amount: Int, val from: Int?, val doer: Seat? = null, val isCombat: Boolean = false, val roll: Int? = null, val hasBeenSeen: Boolean = false,
     ) : Waiting
 
     data class Dying(override val number: Int, override val cause: Cause, val who: Target, val killer: Seat?, val roll: Int?, val hasBeenSeen: Boolean = false) : Waiting
@@ -52,14 +58,14 @@ data class Window(val number: Int, val okayed: Set<Seat>, val holding: Set<Seat>
 
 /** The table with all that has gone off with [event] due to go on the stack. */
 fun Table.happens(event: Event): Table {
-    fun Thing.goesOff(card: Card = this.card): List<Due> {
+    fun Thing.goesOff(): List<Due> {
         val scope = Scope(this@happens, Cause(holder(this), number, event = event))
 
         return card.does.abilities.filter { it.within == null && it.moment?.isNow?.invoke(scope) == true && it.onlyIf(scope) }
-            .map { Due(Cause(scope.me, number, Part(card, it.number), event = event), isTheGames = at.seat == null) }
+            .map { Due(Cause(scope.me, number, Part(card, it.number), event = event, copy = copy), isTheGames = at.seat == null) }
     }
-    // What lies between two places is nobody's yet, or no longer: it has something to say only to its own coming and going
-    val gone = things.filter { it.at == Spot.Between && (event == Event.Arrived(it.number) || event == Event.Paid(it.target)) }
+    // What is not in play, as a monster that is dying or is a soul, has something to say only to its own coming and going
+    val gone = things.filter { (event == Event.Arrived(it.number) || event == Event.Paid(it.target)) && it !in inPlay }
     val lasting = lasting.flatMap { lasts ->
         val part = lasts.cause.part ?: return@flatMap emptyList()
         val scope = Scope(this, lasts.cause.copy(event = event))
@@ -166,11 +172,14 @@ private fun Table.filled(): Table? {
 fun Table.turnedUp(stock: Stock, slot: Spot.Slot): Pair<Thing, Table> {
     val (cards, drawn) = drawn(stock, 1)
     val copy = cards.single()
-    if (!copy.card.isEvent) return drawn.placed(copy, slot)
 
-    val (thing, table) = drawn.placed(copy, Spot.Between)
+    return if (copy.card.isEvent) drawn.wentOff(copy) else drawn.placed(copy, slot)
+}
+
+/** With [event] gone off, a curse among them, which waits to be given to someone. */
+internal fun Table.wentOff(event: Copy): Pair<Thing, Table> {
+    val (thing, table) = placed(event, Spot.Between)
     val gone = table.happens(Event.Arrived(thing.number))
 
-    // A curse waits to be given to someone
-    return thing to if (copy.card.isCurse) gone else gone.without(thing.number).with(stock) { copy(discard = discard + copy) }
+    return thing to if (event.card.isCurse) gone else gone.without(thing.number).with(Stock.MONSTERS) { copy(discard = discard + event) }
 }
