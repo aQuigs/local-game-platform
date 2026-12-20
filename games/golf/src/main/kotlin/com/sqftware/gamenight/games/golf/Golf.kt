@@ -127,9 +127,13 @@ object Golf : CardGame<GolfState> {
     override fun facts(state: GolfState, seat: Seat): List<Fact> = buildList {
         add(Fact("Hole", "${state.hole} of ${state.rules[holesOption]}"))
         for ((owner, score) in state.scores) {
-            add(Fact("Score", "$score", setOf(owner)))
+            val hole = state.holeScore(owner)
+
             if (state.isHoleOver) {
-                add(Fact("This hole", "${state.holeScore(owner)}", setOf(owner)))
+                add(Fact("Score", "$score", setOf(owner)))
+                add(Fact("This hole", "$hole", setOf(owner)))
+            } else {
+                add(Fact("Score", "$score (${if (hole < 0) "" else "+"}$hole)", setOf(owner)))
             }
         }
     }
@@ -166,10 +170,12 @@ object Golf : CardGame<GolfState> {
 
     private fun GolfState.hasToTurn(seat: Seat) = turn == null && rules[cardsOption] - faceDown(seat).size < TURNED_AT_FIRST
 
-    private fun GolfState.holeScore(seat: Seat): Int = columns(seat, rules).sumOf { (lower, upper) ->
-        val ranks = (table[lower] + table[upper]).map { it.rank }
+    /** What the cards of [seat] that are face up score. */
+    private fun GolfState.holeScore(seat: Seat): Int = columns(seat, rules).sumOf { column ->
+        val ranks = column.toList().filter { table.faces(it) == Faces.UP }.flatMap { table[it] }.map { it.rank }
+        val isPair = ranks.size == COLUMN && ranks.distinct().size == 1
 
-        if (ranks.distinct().size == 1 && Rank.JOKER !in ranks) 0 else ranks.sumOf { points(it) }
+        if (isPair && Rank.JOKER !in ranks) 0 else ranks.sumOf { points(it) }
     }
 
     private val GolfState.holeWinner: Seat? get() = placedByLowest(players) { holeScore(it) }.places.first().singleOrNull()
@@ -206,7 +212,7 @@ object Golf : CardGame<GolfState> {
         return after.copy(out = out, turn = next).run { if (isHoleOver) scored() else restocked() }
     }
 
-    private fun GolfState.scored() = copy(table = allTurned(Faces.UP), scores = scores.mapValues { (seat, score) -> score + holeScore(seat) })
+    private fun GolfState.scored() = copy(table = allTurned(Faces.UP)).run { copy(scores = scores.mapValues { (seat, score) -> score + holeScore(seat) }) }
 
     /** A deck that runs out is made again of the discards, all but the one on top. */
     private fun GolfState.restocked(): GolfState =
