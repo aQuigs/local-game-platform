@@ -293,7 +293,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
     @Test
     fun aHouseRuleOfferedOnlyWithAnothersChoiceChangesNothingWithoutIt() {
-        val busy = options.flatMap { option ->
+        val busy = game.options.flatMap { option ->
             val without = usualWhere(option, isOffered = false) ?: return@flatMap emptyList()
 
             // Nor may the guide tell of a rule that cannot be seen or changed
