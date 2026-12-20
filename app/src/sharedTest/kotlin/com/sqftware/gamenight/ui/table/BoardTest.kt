@@ -36,6 +36,9 @@ import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.drag
+import com.sqftware.gamenight.games.catan.Catan
+import com.sqftware.gamenight.games.catan.Phase as CatanPhase
+import com.sqftware.gamenight.games.catan.Resource
 import com.sqftware.gamenight.games.clue.Clue
 import com.sqftware.gamenight.games.clue.ClueState
 import com.sqftware.gamenight.games.clue.Deck
@@ -742,6 +745,27 @@ class BoardTest {
         val card = compose.onNodeWithTag(pieceTag(hand, position), useUnmergedTree = true).getUnclippedBoundsInRoot()
 
         assertTrue("$told: a card is $card", card.width >= 47.5.dp && card.right <= phone.width && card.bottom <= phone.height)
+    }
+
+    @Test
+    fun anIslandFitsWithAHandAndStaysAsCardsComeAndGo() {
+        val me = Seat(0)
+        val start = Catan.start(4, Rules.DEFAULT.with(Catan.board, Catan.BEGINNER), seed = 1).copy(turn = me, phase = CatanPhase.Playing, hasRolled = true)
+        fun holding(cards: Int) = Catan.matchAt(start.holding(me, List(cards) { Resource.entries[it % 5] }), 4)
+        var match by mutableStateOf(holding(0))
+        showMatch({ match })
+
+        onPhones(30, 38, 54, 39) { space, on ->
+            val lies = listOf(0, 1, 3, 4, 9).map { cards ->
+                match = holding(cards)
+                compose.waitForIdle()
+                match.assertCardsToTouch(PileId("hand", me), "$cards on $on")
+
+                compose.onNodeWithTag(pileTag(PileId("dice"))).getUnclippedBoundsInRoot()
+            }
+            assertEquals(on, lies.take(1), lies.distinct())
+            assertTrue("$on: a hex is ${lies.first().width * 28 / 24}", lies.first().width * 28 / 24 >= space)
+        }
     }
 
     private fun LifeState.match() = Life.matchAt(this, players.size)

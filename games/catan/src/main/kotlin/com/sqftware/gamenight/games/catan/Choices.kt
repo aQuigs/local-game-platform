@@ -145,14 +145,14 @@ private fun CatanState.placing(phase: Phase.Placing): List<Spot> {
 
 /** The second settlement of each seat earns a card of each hex around it. */
 private fun CatanState.settled(phase: Phase.Placing, corner: Corner): CatanState {
-    val now = withBuilding(corner).copy(phase = phase.copy(settlement = corner, aimed = null))
+    val now = withBuilding(corner).copy(phase = phase.copy(settlement = corner, aimed = null), notice = Notice("places a settlement", turn))
 
     return if (roads.size < seats.size) now else now.holding(turn, island.yields(corner))
 }
 
 /** On to the next seat in turn, and then back the other way, the first placing last and then taking the first turn. */
 private fun CatanState.roadPlaced(first: Seat, side: Side): CatanState {
-    val now = withRoad(side)
+    val now = withRoad(side).copy(notice = Notice("places a road", turn))
     val placed = now.roads.size
     val all = 2 * seats.size
 

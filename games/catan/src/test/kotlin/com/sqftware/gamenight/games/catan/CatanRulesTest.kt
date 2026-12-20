@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Print
@@ -160,7 +161,9 @@ class CatanRulesTest {
             state = Catan.play(aimed, seat, aimed.build(Build.SETTLEMENT, Piles.corner(corner)))
             assertEquals(if (order.size < 3) emptyList() else corner.hexes.mapNotNull { state.island.terrain.getValue(it).resource }.sorted(), state.hand(seat))
             assertEquals(Piles.placing(seat), state.picked(seat))
+            assertEquals(Notice("places a settlement", seat), state.notice)
             state = Catan.play(state, seat, Catan.legalMoves(state, seat).first())
+            assertEquals(Notice("places a road", seat), state.notice)
             order += seat
         }
 
