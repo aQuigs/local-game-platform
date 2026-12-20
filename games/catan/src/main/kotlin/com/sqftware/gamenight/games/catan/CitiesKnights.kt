@@ -18,7 +18,7 @@ import kotlin.random.Random
 object CitiesKnights : Settling() {
     override val name = "Catan: Cities & Knights"
     override val options = listOf(Catan.board, allBuild)
-    override val inPlay = MidGame(900, deal = 3)
+    override val inPlay = MidGame(500, deal = 29)
     override val wire = 170
 
     override fun howToPlay(rules: Rules) = lessons(rules)
