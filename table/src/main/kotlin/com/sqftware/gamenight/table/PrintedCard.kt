@@ -204,5 +204,8 @@ enum class Print(val deck: Deck, word: String? = null) {
     companion object {
         /** Those of each deck that has any. */
         val sheets: Map<Deck, List<Print>> = entries.groupBy { it.deck }
+
+        /** How many of a deck's pictures are side by side at most, in rows with its back after them. */
+        const val ACROSS = 17
     }
 }

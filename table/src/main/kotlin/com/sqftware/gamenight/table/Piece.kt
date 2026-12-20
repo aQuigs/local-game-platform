@@ -188,13 +188,13 @@ data class Die(val face: Int) : Piece {
 /**
  * A die of any make, as those of board games are, which is blank until it is rolled. A cube with spots has as many as its [face] says. Any other
  * has its face written on it, unless that is the word for a [Dye], which shows as a spot of it, or [COLORS], or it has an [ink]: then its face
- * is a [Rank] by its symbol, shown as on a poker die.
+ * is a [Rank] by its symbol, shown as on a poker die. One of any shape may have a picture on it, in its ink.
  */
 @Serializable
 @SerialName("oddDie")
 data class OddDie(val shape: DieShape, val color: Dye, val face: String = "", val ink: Dye? = null) : Piece {
     init {
-        require(face.isEmpty() || if (shape.isSpotted) face.toIntOrNull() in Die.faces else face.length <= COLORS.length) { "A die cannot show $face" }
+        require(face.isEmpty() || isPictured || if (shape.isSpotted) face.toIntOrNull() in Die.faces else face.length <= COLORS.length) { "A die cannot show $face" }
     }
 
     companion object {
@@ -208,6 +208,8 @@ data class OddDie(val shape: DieShape, val color: Dye, val face: String = "", va
         const val SHIP = "ship"
         const val GATE = "gate"
     }
+
+    val isPictured get() = face == SHIP || face == GATE
 }
 
 /** What a die looks like from above. The first three are cubes with spots. */

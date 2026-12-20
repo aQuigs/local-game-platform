@@ -221,6 +221,7 @@ private fun recordings(): ByteArray {
 /** What each picture on a card is called, in the order they are on their deck's sheet, the decks with nothing in the corners of their cards, and how many pictures of tokens each sheet of them has room for, across and down. */
 private val prints get() = """
     export const PRINTS = { ${Print.sheets.entries.joinToString { (deck, prints) -> "$deck: { ${prints.joinToString { "$it: \"${it.word}\"" }} }" }} };
+    export const ACROSS = ${Print.ACROSS};
     export const ALL_FACE = [${Deck.entries.filter { it.isAllFace }.joinToString { "'$it'" }}];
     export const TOKENS = { room: ${TokenSheet.ROOM}, sheets: [${TokenSheet.entries.joinToString { "['${it.name.lowercase()}', ${it.columns}, ${it.rows}, ${it.breadth}, ${it.spots?.written}]" }}] };
 """.trimIndent()

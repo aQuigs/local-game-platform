@@ -60,7 +60,7 @@ const val CLOSEUP_TAG = "closeup"
 
 private const val HOLD_TIP = "tip.hold"
 
-/** What a finger is held on, to see it large: the [piece] that lies there, or a printed board about that point [on] it. */
+/** What a finger is held on, to see it large: the [piece] that lies there, or a printed board about that point [on] it, unless that is a card. */
 class Closeup {
     var piece: PiecePlace? by mutableStateOf(null)
     var on: Offset? by mutableStateOf(null)
@@ -133,7 +133,10 @@ internal fun Modifier.lookingClosely(closeup: Closeup, ui: TableUi, plan: TableP
                 val at = down.position
                 if (table.isRace) continue
 
-                if (board()?.contains(at) == true) closeup.on = at else closeup.piece = table.view.topmost(at + drawn.corner, drawn, planned.hand)?.takeIf { table.view.faceAt(it) != null } ?: continue
+                val piece = table.view.topmost(at + drawn.corner, drawn, planned.hand)?.takeIf { table.view.faceAt(it) != null }
+                val isCard = piece != null && table.view.pile(piece.pile)?.kind?.isCard == true
+
+                if (!isCard && board()?.contains(at) == true) closeup.on = at else closeup.piece = piece ?: continue
 
                 try {
                     follow(down, closeup)

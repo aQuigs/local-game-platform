@@ -100,6 +100,10 @@ fun OddDieFace(die: OddDie, width: Dp, modifier: Modifier, said: String?, dimmed
     CarvedFace(drawing, width, modifier, said, Modifier.alpha(if (dimmed) 0.45f else 1f).scale(die.shape.scale)) {
         when {
             die.face.isEmpty() -> Unit
+            die.isPictured -> Image(
+                rememberVectorPainter(boardPictures.getValue("DIE_${die.face.uppercase()}").drawnIn(engraved ?: Unit) { Paints(SolidColor(engraved?.paint ?: Ink), stroke = null, width = 0f) }),
+                contentDescription = null, Modifier.size(width * 0.86f),
+            )
             rank != null && engraved != null -> PokerFace(rank, engraved, width)
             die.shape.isSpotted -> Box(Modifier.size(width).drawBehind { drawSpots(die.face.toInt(), center, ink) })
             colors.isNotEmpty() -> ColorsMark(Modifier.size(width / 2).border(width * 0.02f, Ink, CircleShape), colors.map { it.paint })

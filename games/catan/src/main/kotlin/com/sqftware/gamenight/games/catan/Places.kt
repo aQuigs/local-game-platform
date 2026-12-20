@@ -95,14 +95,14 @@ internal class Beside(board: PrintedBoard, over: Int) : Places {
     override val played = bare(board.columns - 51, own, 50, CARD_TALL)
 }
 
-/** Under a map likewise, for Cities & Knights: a row for the bank, one for the improvements, and one for the viewing seat, with the barbarians' way in the corner to the upper right. */
+/** Under a map likewise, for Cities & Knights: a row for the bank, one for the improvements, and one for the viewing seat, with the barbarians' way in the corner to the upper left. */
 internal class UnderKnights(board: PrintedBoard) : Places {
     private val row = board.rows - 3 * (CARD_TALL + 2)
     private val areas = row + CARD_TALL + 2
     private val own = areas + CARD_TALL + 2
 
     override val bank = List(8) { card(4 + (board.columns - 8) / 8 * it, row) }
-    override val specials = board.corners(margin = 2).take(1)
+    override val specials = board.corners(margin = 2).drop(1)
     override val dice = bare(board.columns - 38, row - 15, 36, 12)
     override val stone = PilePlace.Cell(board.columns - 26, row - 43, Shade.SPACE, 26, 26)
     override val pieces = bare(2, row - 58, 30, 56)
@@ -116,7 +116,7 @@ internal class UnderKnights(board: PrintedBoard) : Places {
     override val given = bare(130, own, board.columns - 132, CARD_TALL)
 
     /** On the tile printed in the corner, by where its spaces are there. */
-    override val voyage = SPACES.map { (across, down) -> PilePlace.Cell(board.columns - TILE_WIDE - 1 + (across * TILE_WIDE).roundToInt() - 4, 1 + (down * TILE_TALL).roundToInt() - 4, Shade.SPACE, 9, 9) }
+    override val voyage = SPACES.map { (across, down) -> PilePlace.Cell((across * TILE_WIDE).roundToInt() - 3, (down * TILE_TALL).roundToInt() - 3, Shade.SPACE, 9, 9) }
 
     private companion object {
         const val TILE_WIDE = 38

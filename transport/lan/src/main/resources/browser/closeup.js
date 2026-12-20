@@ -23,6 +23,8 @@ let isTipped = Boolean(localStorage.getItem(HOLD_TIP));
 // How long it shows, unless the pointer goes down first, as in the app
 const TIP = 5_000;
 
+const isCard = (piece, pileOf) => lookOf(pileOf(piece.closest('[data-pile]')?.dataset.pile) ?? {}).isCard;
+
 /** What is under that point of the page, even if clicks go through it. */
 function under(page, x, y) {
     page.classList.add('sought');
@@ -33,14 +35,15 @@ function under(page, x, y) {
 }
 
 /**
- * What lies under the pointer, large: a piece that is face up in the middle of the window, or a printed board about that point of it. It is a copy of the page
- * with all else hidden, so it tells no more than that does. `aim` moves it along with the pointer.
+ * What lies under the pointer, large: a piece that is face up in the middle of the window, or a printed board about that point of it, unless that is a card. It is a
+ * copy of the page with all else hidden, so it tells no more than that does. `aim` moves it along with the pointer, and `pileOf` finds a pile by its key.
  */
-function enlarged({ clientX, clientY }) {
+function enlarged({ clientX, clientY }, pileOf) {
     const page = document.getElementById('page');
     const found = under(page, clientX, clientY);
-    const board = found?.closest('.board.printed');
-    const held = board ?? found?.closest(FACE_UP);
+    const piece = found?.closest(FACE_UP);
+    const board = piece && isCard(piece, pileOf) ? null : found?.closest('.board.printed');
+    const held = board ?? piece;
     if (!held) return null;
 
     const [{ left, top, width, height }, box] = [page, held].map((node) => node.getBoundingClientRect());
@@ -75,15 +78,14 @@ export function tipHold(pileOf) {
 
     isTipped = true;
     localStorage.setItem(HOLD_TIP, 'shown');
-    const isCard = lookOf(pileOf(held.closest('[data-pile]')?.dataset.pile) ?? {}).isCard;
-    tip(held, `Hold a ${isCard ? 'card' : 'piece'} to see it large`, TIP);
+    tip(held, `Hold a ${isCard(held, pileOf) ? 'card' : 'piece'} to see it large`, TIP);
 }
 
 /**
  * Lets the pointer be held on a piece or a printed board to see it large until it is let go, which is then no click. One that moves is a drag wherever it can be.
  * While seats race, as `isRace` tells, a click may be slow, and nothing lies over the table.
  */
-export function lookClosely(isRace) {
+export function lookClosely(isRace, pileOf) {
     // Or the browser takes a finger that moves for one that scrolls the page, and lets it go
     addEventListener('touchmove', (event) => document.querySelector('.closeup') && event.preventDefault(), { passive: false });
 
@@ -97,7 +99,7 @@ export function lookClosely(isRace) {
 
         function show() {
             closeup?.close();
-            closeup = isRace() ? null : enlarged(at);
+            closeup = isRace() ? null : enlarged(at, pileOf);
             hasLooked ||= Boolean(closeup);
         }
 

@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.games.catan.Catan
 import com.sqftware.gamenight.games.chess.Chess
 import com.sqftware.gamenight.games.risk.Risk
 import com.sqftware.gamenight.pixels
@@ -194,5 +195,20 @@ class CloseupTest {
 
         letGo()
         assertEquals(whole, picture())
+    }
+
+    @Test
+    fun aCardOnAPrintedBoardIsLargeByItself() {
+        val match = Match.start(Catan, players = 3, Rules.DEFAULT, seed = 1)
+        ui = ui(match.snapshot(table.me).view, moves = emptyList())
+        showTable()
+        val (up, down) = ui.view.piles.filter { it.place is PilePlace.Cell && it.kind == PieceKind.CARD && it.pieces.isNotEmpty() }.partition { it.pieces.last() != null }
+
+        hold(boundsOf(pileTag(up.first().id)).center)
+        assertTrue(isLarge)
+
+        letGo()
+        hold(boundsOf(pileTag(down.first().id)).center)
+        assertFalse(isLarge)
     }
 }

@@ -134,7 +134,9 @@ const TONES = ['green', 'red', 'yellow', 'blue'].map((name) => kept(`lens_${name
 // Whether seats race to make a move
 const isRace = () => offered.raced?.size > 0;
 
-lookClosely(isRace);
+const pileOf = (key) => line.state.showing?.view.piles.find(({ id }) => keyOf(id) === key);
+
+lookClosely(isRace, pileOf);
 
 const line = new Line(changed, drawn);
 let picked = null;
@@ -631,7 +633,7 @@ function show(won = []) {
     for (const deck of [...decks, ...towers]) sheets[deck] ??= Object.assign(new Image(), { src: `${deck.toLowerCase()}.webp` });
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
     draw(document.getElementById('page'), { ...line.state, showing, chat: chat(), example: () => line.example() }, now, { reading, chatting, order: order(), browsing, isAside, isWhole, notes: noting && notes().marks, told, played, won }, act);
-    if (!isRace() && !popped && !reading) tipHold((key) => piles.find(({ id }) => keyOf(id) === key));
+    if (!isRace() && !popped && !reading) tipHold(pileOf);
     // Faint once the host is slow to confirm them, from where the fade had got to before the page was drawn again
     for (const { pile, position } of showing?.unsure ?? []) {
         const piece = document.querySelector(`#page [data-pile="${CSS.escape(keyOf(pile))}"][data-position="${position}"]:not(.preview *)`);

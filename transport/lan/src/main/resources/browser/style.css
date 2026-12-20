@@ -1211,7 +1211,7 @@ div.cell.fan { pointer-events: none; }
     &:has(.far > :nth-child(7)) { --rest: 370px; }
     /* With no cards and one row of players */
     &:has(.chutes, .candyland) { --rest: 282px; }
-    &:has(.catan, .catan_large, [class*=' sea_']) {
+    &:has(.catan, .catan_large, .knights, .knights_large, [class*=' sea_']) {
         --rest: calc(104px + 33dvh);
         /* However many cards anyone has, the page never slides sideways */
         overflow-x: clip;
@@ -1567,6 +1567,7 @@ symbol .dark { fill: #0003; }
 .odd .face.long { --fit: .86; }
 .odd .face.underlined { text-decoration: underline; }
 .odd .face.paint { width: 50%; height: 50%; border: 1px solid var(--ink); border-radius: 50%; background: var(--paint); }
+.odd .face.pictured > svg { width: 86%; height: 86%; fill: currentColor; }
 .odd .face.poker { font-size: calc(var(--card) * .24); --engraved: currentColor; --wash: 0; --thick: 18; }
 .poker .court { inset: 11% 24%; width: 52%; height: 78%; }
 .poker .spot.ACE { font-size: 3.2em; }

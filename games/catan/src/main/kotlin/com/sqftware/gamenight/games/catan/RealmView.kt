@@ -46,7 +46,7 @@ internal fun CatanState.token(knight: Knight) = knight(color(knight.seat), knigh
 private fun marker(area: Area, level: Int) = Token(TokenSheet.IMPROVEMENTS.picture(area.ordinal * Area.GREATEST + level - 1), "${area.titles[level - 1]}, level $level of ${area.name.lowercase()}")
 
 /** A gate or the barbarians' ship. */
-internal fun CatanState.eventDie() = OddDie(DieShape.CUBE, Dye.WHITE, if (dice.size < 3) "" else if (gate == null) OddDie.SHIP else OddDie.GATE, gate?.dye)
+internal fun CatanState.eventDie() = OddDie(DieShape.LARGE, Dye.WHITE, if (dice.size < 3) "" else if (gate == null) OddDie.SHIP else OddDie.GATE, gate?.dye)
 
 private val Area.dye get() = when (this) {
     Area.TRADE -> Dye.YELLOW
