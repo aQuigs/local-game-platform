@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.bare
+import com.sqftware.gamenight.table.later
 import com.sqftware.gamenight.table.part
 import kotlin.math.PI
 import kotlin.math.roundToInt
@@ -61,7 +62,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
             "With 5, the color nobody plays keeps its settlements on the island, where they get nothing.".takeIf { rules[Catan.board] == Catan.BEGINNER },
         ).joinToString(" "),
         title = "With 5 or 6 players",
-        shows = pairs.takeIf { !rules[Catan.allBuild] },
+        shows = if (rules[Catan.allBuild]) null else pairs,
     ),
 )
 
@@ -112,29 +113,24 @@ private val sites: Illustration get() = bareIsland.run {
 
 /** Everyone around a table, whose turns go clockwise, with the stones before the first of them and whoever that pairs them with. */
 private val pairs: Illustration get() = Illustration(
-    listOf(5, 6).map { players ->
-        val state = Catan.start(players, Rules.DEFAULT, seed = 0)
-
-        Scene(
-            TableView(
-                state.seats.flatMap { seat ->
-                    fun place(away: Int) = Vector(0.0, away.toDouble()).spun(2 * PI * seat.index / players)
-                        .let { (x, y) -> PilePlace.Cell((ROUND + x).roundToInt(), (ROUND + y).roundToInt(), Shade.SPACE, TOKEN, TOKEN) }
-
-                    listOfNotNull(
-                        PileView(PileId("player", seat), "", PileLayout.STACK, listOf(piece(state.color(seat), Build.SETTLEMENT)), place(ROUND), kind = PieceKind.TOKEN),
-                        state.stone(seat)?.let { PileView(Piles.stone(seat), "", PileLayout.STACK, listOf(it), place(ROUND / 2), kind = PieceKind.TOKEN) },
-                    )
-                },
-            ),
-            "$players players",
-        )
-    },
+    later { listOf(5, 6).map { Scene(Catan.start(it, Rules.DEFAULT, seed = 0).around(), "$it players") } },
     "The player with the 2 is the third in turn after the player with the 1.",
 )
 
 /** How far the players sit from the middle of that table, in cells. */
 private const val ROUND = 30
+
+private fun CatanState.around() = TableView(
+    seats.flatMap { seat ->
+        fun place(away: Int) = Vector(0.0, away.toDouble()).spun(2 * PI * seat.index / seats.size)
+            .let { (x, y) -> PilePlace.Cell((ROUND + x).roundToInt(), (ROUND + y).roundToInt(), Shade.SPACE, TOKEN, TOKEN) }
+
+        listOfNotNull(
+            PileView(PileId("player", seat), "", PileLayout.STACK, listOf(piece(color(seat), Build.SETTLEMENT)), place(ROUND), kind = PieceKind.TOKEN),
+            stone(seat)?.let { PileView(Piles.stone(seat), "", PileLayout.STACK, listOf(it), place(ROUND / 2), kind = PieceKind.TOKEN) },
+        )
+    },
+)
 
 /** Only these [places] on the island, as a board of their own. */
 private fun CatanState.part(places: Set<PileId>): TableView {

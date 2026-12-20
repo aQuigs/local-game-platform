@@ -74,7 +74,7 @@ data class Island(val terrain: Map<Hex, Terrain>, val numbers: Map<Hex, Int>, va
     val deserts: List<Hex> = land.filter { terrain[it] == Terrain.DESERT }
 
     // Kept, since every road is looked for by them
-    private val sidesAt = corners.associateWith { corner -> corner.beside.map { Side(setOf(corner, it)) }.filter(sides::contains) }
+    private val sidesAt = sides.flatMap { side -> side.ends.map { it to side } }.groupBy({ it.first }, { it.second })
 
     fun sidesAt(corner: Corner): List<Side> = sidesAt.getValue(corner)
 
