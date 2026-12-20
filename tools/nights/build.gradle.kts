@@ -12,8 +12,14 @@ dependencies {
 }
 
 tasks.withType<Test>().configureEach {
-    // However many nights are played, the rest of the machine has work of its own to do, such as running an emulator
-    jvmArgs("-XX:ActiveProcessorCount=2")
+    if (providers.environmentVariable("CI").isPresent) {
+        // By the end of a CI job nothing else runs beside these, so they take the whole machine
+        maxParallelForks = 2
+        jvmArgs("-XX:-UseSerialGC", "-XX:+UseParallelGC")
+    } else {
+        // However many nights are played, the rest of the machine has work of its own to do, such as running an emulator
+        jvmArgs("-XX:ActiveProcessorCount=2")
+    }
     // A night keeps all that its phones were sent, which is a lot when a game with a big board goes on and on
     maxHeapSize = "1g"
     // Every game in the catalog plays its nights here, so a run grows with each game added, past the limit a hung test is given
