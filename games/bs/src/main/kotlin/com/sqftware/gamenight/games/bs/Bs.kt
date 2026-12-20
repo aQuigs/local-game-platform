@@ -27,7 +27,6 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dealtOut
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -73,16 +72,7 @@ object Bs : CardGame<BsState> {
     private const val OF_A_RANK = 4
     private val opener = Card(Rank.ACE, Suit.SPADES)
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Be the first to get rid of all your cards, by lying if you have to.",
-        "All the cards${if (rules[decks] == 1) "" else " of two decks"} are dealt out. ${if (rules[decks] == 1) "The" else "A"} player with the ace of spades starts by playing aces, the next plays 2s, then 3s, " +
-            "and so on up to kings and around again.",
-        "On your turn, play one to ${if (rules[decks] == 1) "four" else "eight"} cards face down. The table is told they're the rank you have to play, but they can be anything.",
-        "Jokers are wild: one is always real, whatever rank it's played as.".takeIf { rules[jokers] },
-        "If you think someone lied, call BS before the next player plays. The cards are turned over. If any of them isn't what it should be, " +
-            "the player who lied takes the whole pile. If they're all real, you take it.",
-        "When you play your last cards, they're always turned over. If they're real, you win. If not, you take the pile.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     fun hand(seat: Seat) = PileId("hand", seat)
 
@@ -146,7 +136,7 @@ object Bs : CardGame<BsState> {
         },
     )
 
-    private fun Card.isReal(rank: Rank) = this.rank == rank || isJoker
+    internal fun Card.isReal(rank: Rank) = this.rank == rank || isJoker
 
     /** Whether the last play was a lie, once it lies turned over. */
     private val BsState.isLieShown get() = reveal != null && table[shown].any { !it.isReal(checkNotNull(claim).rank) }

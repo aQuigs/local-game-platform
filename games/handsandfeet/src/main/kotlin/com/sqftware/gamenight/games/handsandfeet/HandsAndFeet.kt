@@ -39,7 +39,6 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.sum
@@ -100,15 +99,15 @@ object HandsAndFeet : CardGame<HandsAndFeetState> {
     override val inPlay = MidGame(90, deal = 3)
     override val hasHands = true
 
-    private const val GRABBED = 22
-    private const val TAKEN = 5
-    private const val NEEDED = 3
-    private const val OUT = 300
-    private const val EXACT = 100
+    internal const val GRABBED = 22
+    internal const val TAKEN = 5
+    internal const val NEEDED = 3
+    internal const val OUT = 300
+    internal const val EXACT = 100
 
     // A team never needs more in practice, and one that runs out simply starts no new book
     private const val PLACES_PER_TEAM = 24
-    private val minimums = listOf(50, 90, 120, 150)
+    internal val minimums = listOf(50, 90, 120, 150)
 
     internal const val PICK_UP = "Pick up"
     private const val BOOK = "Book"
@@ -133,19 +132,7 @@ object HandsAndFeet : CardGame<HandsAndFeetState> {
 
     fun place(number: Int) = PileId("meld$number")
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Score the most points over four rounds. Each round you get two stacks of 11 cards: your hand, which you play first, and then your foot.",
-        if (rules[partnersOption]) "With 4 or 6 players, partners sit across from each other and share their books. With 2, 3 or 5, everyone plays alone." else "Everyone plays alone.",
-        "To start a round, everyone grabs about 22 cards off the draw pile. Grab exactly 22 and your team scores $EXACT.",
-        "Build books of 3 to 7 cards of one rank. Jokers and twos are wild, but a book needs at least two naturals, and its wilds can't outnumber them. Threes never go in books. " +
-            "At 7 a book closes: clean with no wilds, dirty with any. It takes more naturals after that, but no more wilds.",
-        "On your turn, draw two, play if you like, and discard one. Or, holding two naturals that match the top discard, pick up the top five and lay your pair and that card in one book. " +
-            "A three on top blocks that, and a wild discard sends the whole pile under the draw pile.",
-        "Your team's first play each round has to lay down at least ${minimums.dropLast(1).joinToString(", ")}, and ${minimums.last()} points in rounds 1 to 4, all in one turn. If you fall short, start over.",
-        "Empty your hand with a play and you pick up your foot and play on. Empty it with a discard and you pick up your foot for your next turn. In your foot, keep a card to discard.",
-        "To go out, your team needs $NEEDED clean and $NEEDED dirty books. " + (if (rules[partnersOption]) "If you have a partner, ask \"Can I go out?\" and wait for a yes. " else "") + "Then discard your last card.",
-        "Clean books score $CLEAN, dirty ones $DIRTY, unfinished ones what their cards are worth, and going out $OUT. Cards left in your hand and foot count against you, and a red three costs 300.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun worths(rules: Rules) = listOf(
         worth("Joker", "50", Card(Rank.JOKER, Suit.SPADES)),

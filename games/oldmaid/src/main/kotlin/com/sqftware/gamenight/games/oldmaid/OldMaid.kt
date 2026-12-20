@@ -28,7 +28,6 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dealtOut
 import com.sqftware.gamenight.table.inTurnAfter
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonByGoingOut
@@ -69,13 +68,7 @@ object OldMaid : CardGame<OldMaidState> {
     /** The hand that a seat chooses from, whosever it is. */
     internal val offered = PileId("offered")
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Don't be left with the Old Maid. " +
-            if (rules[joker]) "It's a joker, which nothing pairs with." else "One queen is taken out of the pack, so one of the other three can never be paired.",
-        "All the cards are dealt out. Two cards of the same rank${if (rules[colors]) " and color" else ""} are a pair, and pairs go face up in the middle as soon as you have them.",
-        "On your turn, ${if (rules[chooseOption]) "choose a card from the hand of the player before you, which you see only the backs of" else "take a card from the hand of the player before you, without seeing which"}. If it makes a pair, the pair goes too.",
-        "Once your hand is empty, you're safe. The player left holding the ${if (rules[joker]) "joker" else "last queen"} is the Old Maid and loses.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     fun hand(seat: Seat) = PileId("hand", seat)
 
@@ -155,7 +148,7 @@ object OldMaid : CardGame<OldMaidState> {
     private val OldMaidState.oldMaid: Card? get() = seats(players).flatMap { table[hand(it)] }.groupBy { rules.pairedBy(it) }.values.singleOrNull { it.size == 1 }?.single()
 
     /** What two cards have to share to be a pair. */
-    private fun Rules.pairedBy(card: Card) = card.rank to (this[colors] && card.suit.isRed)
+    internal fun Rules.pairedBy(card: Card) = card.rank to (this[colors] && card.suit.isRed)
 
     private fun OldMaidState.takingAny(from: PileId): OldMaidState {
         val random = Random(seed)

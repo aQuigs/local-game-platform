@@ -35,7 +35,6 @@ import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
@@ -69,31 +68,20 @@ object Hearts : CardGame<HeartsState> {
     override val inPlay get() = recorded
 
     /** How many cards a seat passes. */
-    private const val PASS = 3
+    internal const val PASS = 3
 
     /** What all the hearts and the queen of spades come to. */
-    private const val MOON = 26
+    internal const val MOON = 26
 
     /** What the jack of diamonds takes off, at a table that plays so. */
-    private const val JACK = 10
+    internal const val JACK = 10
 
     private val queenOfSpades = Card(Rank.QUEEN, Suit.SPADES)
     private val jackOfDiamonds = Card(Rank.JACK, Suit.DIAMONDS)
 
-    private val order = CardOrder()
+    internal val order = CardOrder()
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Score as few points as you can. Every heart you win costs you 1 point, and the queen of spades costs 13." +
-            if (rules[jackOption]) " Winning the jack of diamonds takes $JACK points off." else "",
-        "Before most hands, pick three cards to pass to another player. A different player gets them each time.".takeIf { rules[passingOption] },
-        "Each trick, everyone plays one card. Play the suit that was led if you have it, or any card if you don't. " +
-            "The highest card of the suit led wins the trick, and its winner leads the next. Aces are high.",
-        "The lowest club leads the first trick, and nobody may play a card that costs points on it. " +
-            "Nobody may lead a heart until one${if (rules[queenBreaks]) ", or the queen of spades," else ""} has been played. Both rules give way if you have nothing else.",
-        "Win every heart and the queen of spades and you shoot the moon: " +
-            if (rules[moonTakesOff]) "$MOON points come off your score, and nobody scores any." else "everyone else scores $MOON and you score nothing.",
-        "When someone reaches ${rules[targetOption]} points, the lowest score wins.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     /** The cards a seat is passing, until every seat has picked its own. */
     fun passed(seat: Seat) = PileId("passed", seat)
@@ -149,7 +137,7 @@ object Hearts : CardGame<HeartsState> {
 
     private val Change<HeartsState>.isHandOver get() = starts { it.tricks.over }
 
-    private fun points(card: Card) = when {
+    internal fun points(card: Card) = when {
         card.suit == Suit.HEARTS -> 1
         card == queenOfSpades -> 13
         else -> 0

@@ -35,7 +35,6 @@ import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
@@ -85,24 +84,14 @@ object Cribbage : CardGame<CribbageState> {
     override val hasHands = true
 
     private const val HAND = 4
-    private const val MOST = 31
+    internal const val MOST = 31
 
     /** A side this far short of the end is skunked. */
-    private const val SKUNK = 30
+    internal const val SKUNK = 30
 
     private val tracks = listOf("Red", "Blue", "Green")
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Be the first to peg ${rules[targetOption]} points around the board. Four play as two sides, with partners across from each other.",
-        "Cut for the deal: the lowest card deals first. Two players get six cards each and lay two away face down. Three or four get five and lay one away. " +
-            "Those cards are the crib, an extra hand for the dealer. Then the deck is cut to turn up the starter. If it's a jack, the dealer pegs 2.",
-        "Now take turns playing a card, adding up as you go. Face cards count 10 and aces 1. The count can't go over $MOST: if you can't play, say go. " +
-            "When nobody can, whoever played last pegs 1, or 2 if they hit $MOST exactly, and the count starts over.",
-        "Along the way, peg 2 for making the count 15, 2 for matching the last card, 6 for a third alike, 12 for a fourth, and 1 a card for three or more in a row, in any order.",
-        "Once every card is played, count your hand along with the starter: 2 for each set of cards that adds up to 15, 2 for each pair, 1 a card for each run of three or more, " +
-            "4 if your hand is all one suit, or 5 if the starter is too, and 1 for the jack of the starter's suit. The dealer counts last, and then counts the crib.",
-        "The first to the end wins on the spot. Lose by more than $SKUNK and you've been skunked.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     fun hand(seat: Seat) = PileId("hand", seat)
 

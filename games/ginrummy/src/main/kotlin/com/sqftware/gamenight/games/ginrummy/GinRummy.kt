@@ -10,7 +10,6 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
-import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -36,7 +35,6 @@ import com.sqftware.gamenight.table.handsWon
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
@@ -100,13 +98,13 @@ object GinRummy : CardGame<GinRummyState> {
     internal const val UPCARD = 1
     internal const val GIN = 0
 
-    private const val DEALT = 10
-    private const val BONUS = 25
+    internal const val DEALT = 10
+    internal const val BONUS = 25
 
     /** A hand that comes to this many cards in the deck is nobody's. */
-    private const val LAST = 2
+    internal const val LAST = 2
 
-    private val kinds = Melds()
+    internal val kinds = Melds()
 
     private const val JUST_TAKEN = "You just took that card"
 
@@ -122,30 +120,7 @@ object GinRummy : CardGame<GinRummyState> {
     /** As many as ten cards make. */
     fun melds(seat: Seat) = (1..3).map { PileId("meld$it", seat) }
 
-    override fun howToPlay(rules: Rules): List<Lesson> {
-        val limit = when (rules[knockOption]) {
-            TEN -> "10 or less"
-            UPCARD -> "no more than the first card turned up"
-            else -> null
-        }
-
-        return paragraphs(
-            "Be the first to ${rules[targetOption]} points.",
-            "Each player is dealt ten cards. Collect melds: sets of three or four cards of one rank, and runs of three or more in a row of one suit. Aces are low.",
-            "Cards in no meld are unmatched, and count against you: 10 for a king, queen or jack, 1 for an ace, and its number for any other.",
-            "Draw from the deck or take the top discard, then discard another card. The first card turned up is offered to each player before anyone draws.",
-            if (limit == null) {
-                "Once every card but your discard is in a meld, you have gin: lay your discard face down on Knock."
-            } else {
-                "Once your unmatched cards come to $limit, you can knock: lay your discard face down on Knock. With nothing unmatched, you have gin."
-            },
-            "Then your melds are laid for you. The other player lays theirs" + if (limit == null) "." else ", and can lay off unmatched cards by adding them to your melds, unless you have gin.",
-            "The knocker scores the difference between the two players' unmatched cards. But if the other player's come to no more than the knocker's, that's an undercut, and they score the difference plus $BONUS.".takeIf { limit != null },
-            "Gin scores $BONUS plus the other player's unmatched cards.",
-            "If the first card turned up is a spade, the hand counts double.".takeIf { rules[knockOption] == UPCARD },
-            "If only $LAST cards are left in the deck, nobody scores for the hand. The winner of a hand deals the next, and the other player goes first.",
-        )
-    }
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long): GinRummyState {
         val random = Random(seed)
@@ -258,7 +233,7 @@ object GinRummy : CardGame<GinRummyState> {
 
     private val Seat.other get() = Seat(1 - index)
 
-    private val Card.points get() = rank.aceLow.coerceAtMost(10)
+    internal val Card.points get() = rank.aceLow.coerceAtMost(10)
 
     private fun GinRummyState.left(seat: Seat) = table[hand(seat)].sumOf { it.points }
 

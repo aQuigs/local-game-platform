@@ -30,7 +30,6 @@ import com.sqftware.gamenight.table.clock
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
@@ -84,14 +83,7 @@ object Solitaire : Game<SolitaireState> {
     private val homes = List(HOMES) { Goal.Home(it) }
     private val columns = List(COLUMNS) { Goal.Column(it) }
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Get all your cards home: four piles at the top, each a suit in order from ace to king.",
-        "In the seven columns, play a card on one that's one rank higher and the other color, like a red 6 on a black 7. Any cards on top of it go along. Only a king can go in an empty column.",
-        "Tap the deck to turn over ${if (rules[drawOption] == 1) "a card" else "${rules[drawOption]} cards"}. You can play the last one turned over. When the deck runs out, tap its place to turn it all back over, as often as you like.",
-        "Each card or run you play is a move, and so is each tap on the deck. Once nothing is hidden, Finish sends the rest home, at a move a card.",
-        "With friends, everyone has the same deal. If more than one of you finishes, the fewest moves wins, and then the least time. If nobody does, the most cards home wins.",
-        "Tap a player's name to look at their cards. Any you haven't turned up yourself lie face down there, so that they don't give yours away. Resign if you're stuck.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     val finish = Move.Say("Finish")
     val back = Move.Say("Back to your cards")

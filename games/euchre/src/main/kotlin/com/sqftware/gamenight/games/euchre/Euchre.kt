@@ -35,7 +35,6 @@ import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.teamsAcross
@@ -82,7 +81,7 @@ object Euchre : CardGame<EuchreState> {
 
     override fun teams(state: EuchreState) = partners
 
-    private const val HAND = 5
+    internal const val HAND = 5
 
     private val everyone = seats(4)
     private val joker = twoJokers.single { it.suit == Suit.SPADES }
@@ -93,21 +92,7 @@ object Euchre : CardGame<EuchreState> {
     /** The nines and higher of every suit. */
     internal fun packFor(rules: Rules): List<Card> = standardDeck().filter { it.rank >= Rank.NINE } + listOfNotNull(joker.takeIf { rules[jokerOption] })
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Two against two, with partners across from each other. The first side to ${rules[targetOption]} points wins.",
-        "It's played with the 9s up to the aces${if (rules[jokerOption]) " and a joker" else ""}. Everyone gets five cards, and one more is turned up.",
-        "First, pick the trump suit. In turn, order up the turned-up card to make its suit trump, or pass. If it's ordered up, the dealer takes it and " +
-            "discards a card. If everyone passes, go around again: name one of the other suits or pass. " +
-            if (rules[stickTheDealer]) "If it comes back to the dealer, they have to name one." else "If everyone passes again, the next dealer deals a new hand.",
-        (if (rules[jokerOption]) "The joker is the highest trump. If it's the card turned up, its suit is spades. Next is the jack of trump, and then" else "The jack of trump is the highest card. Next is") +
-            " the other jack of the same color, which counts as a trump. Then ace, king, queen, 10, 9.",
-        "Each trick, everyone plays one card. Play the suit that was led if you have it, or any card if you don't. " +
-            "The highest trump wins the trick, or if there is none, the highest card of the suit led. The winner leads the next trick.",
-        "If it's your lead and no card you haven't seen can beat two or more of yours, you can play those all at once.".takeIf { rules[sureWinners] },
-        "The side that named trump needs three tricks to score 1 point, or all five to score 2. If they fall short, the other side scores 2." +
-            if (rules[aloneOption]) " Whoever named trump can play alone, without their partner, and then all five tricks score 4." else "",
-        "Once the tricks left can't change the score, anyone can end the hand.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long): EuchreState =
         deal(List(players) { emptyList() }, kitty = packFor(rules), turnedUp = emptyList(), rules, seed).dealtBy(Seat(0))

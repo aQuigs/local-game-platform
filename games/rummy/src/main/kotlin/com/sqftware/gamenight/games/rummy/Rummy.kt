@@ -35,7 +35,6 @@ import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
@@ -83,25 +82,10 @@ object Rummy : CardGame<RummyState> {
     override val inPlay = MidGame(50)
     override val hasHands = true
 
-    private const val JOKER_POINTS = 15
-    private const val HIGH_ACE_POINTS = 15
+    internal const val JOKER_POINTS = 15
+    internal const val HIGH_ACE_POINTS = 15
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Be the first to reach ${rules[targetOption]} points. Get rid of your whole hand, and you score for every card the others still hold: " +
-            "10 for a king, queen or jack, ${if (rules[acesHighOption]) HIGH_ACE_POINTS else 1} for an ace, and its number for any other." +
-            if (rules[doubleOption]) " Lay your whole hand in one turn, with nothing laid before it, and you score double." else "",
-        "You get rid of cards by laying melds on the table. A meld is a set, three or four cards of one rank, or a run, three or more in a row of one suit, " +
-            "like the 5, 6 and 7 of hearts. " +
-            if (rules[acesHighOption]) "Aces are low or high: A-2-3 is a run and so is Q-K-A, but K-A-2 isn't." else "Aces are low: A-2-3 is a run, but Q-K-A isn't.",
-        "Jokers are wild: one stands for any card in a meld, as long as two of the cards there are real. At the end of a run it goes on the high end if it can. A joker left in a hand counts $JOKER_POINTS."
-            .takeIf { rules[jokersOption] },
-        "There are two of every card, but a set can't have the same card twice.".takeIf { rules[twoPacksOption] },
-        "Start your turn by drawing from the deck or taking the top discard. Then lay any melds you have, and add cards one at a time to any meld on the table, yours or not." +
-            if (rules[meldFirst]) " You can't add to any until you've laid one of your own this hand." else "",
-        "End your turn by discarding a card, though not the one you just took from the discards if you have another. " +
-            if (rules[discardLast]) "You need a card left to discard, even to go out." else "If a meld uses up your last card, there's no need to discard.",
-        "If the deck runs out, the discards are turned over to make a new one. If that runs out too, nobody scores for the hand.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     val deck = PileId("deck")
     val discard = PileId("discard")
