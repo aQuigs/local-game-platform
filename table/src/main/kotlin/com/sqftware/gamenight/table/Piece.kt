@@ -516,8 +516,8 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
      */
     CATANTOKENS(7, 7),
 
-    /** The hexes of the maps of its Seafarers, with a side at the top: the same six, gold and sea. */
-    SEAFARERTILES(8),
+    /** The hexes of the maps of its Seafarers, with a side at the top: the same six, gold, sea and one yet to be found. */
+    SEAFARERTILES(9),
 
     /** Its ships in red, blue, white, orange, green and brown, the pirate, the piers of a harbor, and a chit worth a point. */
     SEAFARERTOKENS(9),

@@ -72,9 +72,9 @@ abstract class Settling : Game<CatanState> {
 
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = state.choices(seat)
 
-    /** All but the first tap on a corner in setup, which only aims there. */
+    /** All but the first tap on a corner or a coast in setup, which only aims there. */
     override fun showsAtOnce(move: Move, view: TableView) =
-        !(move is Move.Play && move.from.seat?.let(Piles::placing) == move.from && Piles.isCorner(move.to) && view.pile(move.to)?.pieces.isNullOrEmpty())
+        !(move is Move.Play && move.from.seat?.let(Piles::placing) == move.from && Piles.isAimedAt(move.to) && view.pile(move.to)?.pieces.isNullOrEmpty())
 
     /** The roll that starts its next turn, for a seat that owes nothing now, not even an answer, and has no part in another's before that. */
     override fun premoves(state: CatanState, seat: Seat): List<Premove> = with(state) {

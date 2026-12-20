@@ -7,6 +7,7 @@ import com.sqftware.gamenight.games.catan.Resource.ORE
 import com.sqftware.gamenight.games.catan.Resource.WOOL
 import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.after
@@ -21,10 +22,10 @@ sealed interface Phase {
     data class Opening(val round: Set<Seat>, val rolling: Set<Seat>, val faces: List<List<Int>>, val times: List<Int>) : Phase
 
     /**
-     * Each seat in turn from the [first] places a settlement and a road or a ship beside it, and then each again the other way around: the [settlement]
-     * waiting for that, or before it the corner [aimed] at by a first tap.
+     * Each seat in turn from the [first] places a harbor while there are any to place. Then each places a settlement and a road or a ship beside it, and
+     * then each again the other way around: the [settlement] waiting for that. A first tap on a corner or a coast only has it [aimed] at.
      */
-    data class Placing(val first: Seat, val settlement: Corner? = null, val aimed: Corner? = null) : Phase
+    data class Placing(val first: Seat, val settlement: Corner? = null, val aimed: PileId? = null) : Phase
 
     /** Its seat rolls, trades and builds, and may play a development card. */
     data object Playing : Phase
@@ -35,8 +36,8 @@ sealed interface Phase {
     /** After a 7, those with more than 7 cards give back half, so many [owed] yet by each. */
     data class Discarding(val owed: Map<Seat, Int>) : Phase
 
-    /** A roll brought gold, for which each seat in turn from the roller takes so many cards [owed] of its choice. */
-    data class Mining(val owed: Map<Seat, Int>) : Phase
+    /** A roll brought gold, or the fog had it, for which each seat in turn from the roller takes so many cards [owed] of its choice, and [then] play goes on. */
+    data class Mining(val owed: Map<Seat, Int>, val then: Phase = Playing) : Phase
 
     data object Robbing : Phase
 
@@ -61,6 +62,9 @@ enum class Build(val title: String, val cost: List<Resource>, val points: String
     CITY("City", listOf(GRAIN, GRAIN, ORE, ORE, ORE), "2 points"),
     SHIP("Ship", listOf(LUMBER, WOOL), "0 points"),
     DEVELOPMENT("Development card", listOf(WOOL, GRAIN, ORE), "? points"),
+
+    /** Never bought, but placed where the players make the map. */
+    HARBOR("Harbor", emptyList(), "0 points"),
 }
 
 /** A road or a ship, whichever its [build] is, of a [seat]. */
@@ -131,7 +135,7 @@ data class CatanState(
     val roller get() = partIn ?: turn
 
     /** Whether everyone's first settlements are there, and turns have begun. */
-    val isSetUp get() = phase !is Phase.Opening && phase !is Phase.Placing
+    val isSetUp get() = ((phase as? Phase.Mining)?.then ?: phase).let { it !is Phase.Opening && it !is Phase.Placing }
 
     /** Those with cards to give back or to choose before anything else happens. */
     val owing: Set<Seat> get() = when (phase) {
@@ -168,6 +172,7 @@ data class CatanState(
         Build.SETTLEMENT -> 5 - built(seat, isCity = false).size
         Build.CITY -> 4 - built(seat, isCity = true).size
         Build.DEVELOPMENT -> deck.size
+        Build.HARBOR -> island.unplaced.size
     }
 
     /** With [seat]'s [cards] in place of what it had, in order. */

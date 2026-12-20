@@ -107,7 +107,7 @@ class CatanRulesTest {
 
     @Test
     fun aRandomIslandHasEveryHexAndNumberOfTheBox() {
-        val hexes = mapOf(Box.BASE to listOf(4, 4, 4, 3, 3, 1, 0, 0), Box.EXTENDED to listOf(6, 6, 6, 5, 5, 2, 0, 0))
+        val hexes = mapOf(Box.BASE to listOf(4, 4, 4, 3, 3, 1, 0, 0, 0), Box.EXTENDED to listOf(6, 6, 6, 5, 5, 2, 0, 0, 0))
         val numbers = mapOf(Box.BASE to 2, Box.EXTENDED to 3).mapValues { (_, each) -> ((2..12) - 7).flatMap { number -> List(if (number == 2 || number == 12) each - 1 else each) { number } } }
 
         for (box in Box.entries) {

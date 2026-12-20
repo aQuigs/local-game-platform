@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.settled
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -21,7 +22,7 @@ class SeafarersRulesTest {
     private val me = Seat(0)
     private val other = Seat(1)
     private val voyages = Seafarers.voyages
-    private val tables = voyages.flatMap { voyage -> Seafarers.players.map { voyage to it } }
+    private val tables = (voyages - Scenario.NEW_WORLD).flatMap { voyage -> Seafarers.players.map { voyage to it } }
 
     private fun start(voyage: Scenario = Scenario.NEW_SHORES, players: Int = 3, seed: Long = 1, isVaried: Boolean = false) =
         Seafarers.start(players, Rules.DEFAULT.with(Seafarers.scenario, voyage.number).with(Seafarers.varied, isVaried), seed)
@@ -44,16 +45,19 @@ class SeafarersRulesTest {
 
     @Test
     fun everyMapHasTheLandsAndNumbersOfItsBook() {
-        // Forest, pasture, fields, hills, mountains, desert, gold and sea with the two of the frame, and then how many numbers
+        // Forest, pasture, fields, hills, mountains, desert, gold, sea with the two of the frame, and fog, and then how many numbers
         val counts = mapOf(
-            (Scenario.NEW_SHORES to 3) to listOf(3, 5, 4, 4, 4, 0, 2, 15, 22),
-            (Scenario.NEW_SHORES to 4) to listOf(5, 5, 5, 5, 5, 1, 2, 16, 27),
-            (Scenario.ISLANDS to 3) to listOf(4, 4, 4, 4, 4, 0, 0, 17, 20),
-            (Scenario.ISLANDS to 4) to listOf(5, 5, 5, 4, 4, 0, 0, 14, 23),
-            (Scenario.ISLANDS to 5) to listOf(7, 7, 6, 6, 6, 0, 0, 26, 32),
-            (Scenario.DESERT to 3) to listOf(5, 4, 4, 3, 4, 3, 2, 12, 22),
-            (Scenario.DESERT to 4) to listOf(5, 5, 5, 5, 5, 3, 2, 14, 27),
-            (Scenario.DESERT to 5) to listOf(7, 7, 7, 7, 7, 5, 3, 22, 38),
+            (Scenario.NEW_SHORES to 3) to listOf(3, 5, 4, 4, 4, 0, 2, 15, 0, 22),
+            (Scenario.NEW_SHORES to 4) to listOf(5, 5, 5, 5, 5, 1, 2, 16, 0, 27),
+            (Scenario.ISLANDS to 3) to listOf(4, 4, 4, 4, 4, 0, 0, 17, 0, 20),
+            (Scenario.ISLANDS to 4) to listOf(5, 5, 5, 4, 4, 0, 0, 14, 0, 23),
+            (Scenario.ISLANDS to 5) to listOf(7, 7, 6, 6, 6, 0, 0, 26, 0, 32),
+            (Scenario.FOG to 3) to listOf(4, 4, 2, 2, 2, 0, 0, 18, 12, 14),
+            (Scenario.FOG to 4) to listOf(4, 4, 3, 3, 3, 0, 0, 15, 12, 17),
+            (Scenario.FOG to 5) to listOf(4, 4, 5, 5, 5, 1, 2, 14, 25, 25),
+            (Scenario.DESERT to 3) to listOf(5, 4, 4, 3, 4, 3, 2, 12, 0, 22),
+            (Scenario.DESERT to 4) to listOf(5, 5, 5, 5, 5, 3, 2, 14, 0, 27),
+            (Scenario.DESERT to 5) to listOf(7, 7, 7, 7, 7, 5, 3, 22, 0, 38),
         )
 
         for ((voyage, players) in tables) {
@@ -72,8 +76,57 @@ class SeafarersRulesTest {
     }
 
     @Test
+    fun aNewWorldIsMadeOfTheWholeBoxWithItsThievesOnTheFrame() {
+        val counts = mapOf(false to listOf(5, 5, 5, 4, 4, 0, 0, 21, 0, 23), true to listOf(7, 7, 7, 7, 7, 3, 4, 23, 0, 39))
+
+        for (players in Seafarers.players) for (seed in 1L..10L) {
+            val island = start(Scenario.NEW_WORLD, players, seed).island
+
+            assertEquals(counts[players > 4], Terrain.entries.map { terrain -> island.terrain.values.count(terrain::equals) } + island.numbers.size)
+            assertEquals(island.land - island.deserts.toSet(), island.numbers.keys)
+            assertEquals(if (players > 4) 11 else 9, island.unplaced.size)
+            assertEquals(island.land, island.areas.flatten().toSet())
+            assertTrue(island.robber in island.sea && island.pirate in island.sea)
+        }
+    }
+
+    @Test
+    fun everyoneInTurnPlacesTheHarborsOfANewWorldAndThenTheFirstSettles() {
+        var state = start(Scenario.NEW_WORLD).copy(phase = Phase.Placing(other), turn = other)
+        val order = mutableListOf<Seat>()
+
+        while (state.island.unplaced.isNotEmpty()) {
+            val next = state.island.unplaced.first()
+            val side = state.island.openCoast.random(Random(order.size))
+            val aimed = state.plays(state.build(Build.HARBOR, Piles.harbor(side)))
+            assertEquals(state.island, aimed.island)
+
+            order += state.turn
+            state = aimed.plays(aimed.build(Build.HARBOR, Piles.harbor(side)))
+            assertEquals(next, state.island.harbors[side])
+        }
+
+        assertEquals(List(9) { Seat((it + 1) % 3) }, order)
+        assertEquals(other, state.turn)
+        assertEquals(Build.SETTLEMENT, state.placing(other))
+        assertTrue(state.island.harbors.keys.flatMap { it.ends }.groupBy { it }.all { it.value.size == 1 })
+    }
+
+    @Test
+    fun theFogHidesAHexForEachOfItsPlacesAndANumberForEachLandAmongThem() {
+        for (players in 3..6) {
+            val start = start(Scenario.FOG, players)
+            val hidden = start.island.hidden
+
+            assertEquals(start.island.fog.size, hidden.hexes.size)
+            assertEquals(hidden.hexes.count { it.isLand }, hidden.numbers.size)
+            assertTrue(start.startCorners.none { corner -> corner.hexes.any(start.island.fog::contains) })
+        }
+    }
+
+    @Test
     fun aRandomMapPutsNoSixOrEightBesideAnotherOrOnGoldAndAmongIslandsNoSeldomNumberOnForestOrPasture() {
-        for ((voyage, players) in tables) for (seed in 1L..10L) {
+        for ((voyage, players) in tables + Seafarers.players.map { Scenario.NEW_WORLD to it }) for (seed in 1L..10L) {
             val island = start(voyage, players, seed, isVaried = true).island
             val red = island.numbers.filterValues { it == 6 || it == 8 }.keys
 
@@ -89,7 +142,7 @@ class SeafarersRulesTest {
     fun settlementsStartAtHomeAndEachAreaAbroadIsWorthPoints() {
         val areas = mapOf(Scenario.NEW_SHORES to listOf(3, 3, 4, 4), Scenario.ISLANDS to listOf(4, 4, 6, 6), Scenario.DESERT to listOf(4, 4, 6, 6))
 
-        for ((voyage, players) in tables) {
+        for ((voyage, players) in tables.filter { (voyage) -> voyage.reward > 0 }) {
             val state = start(voyage, players)
             val abroad = state.island.areas.flatten().toSet()
 
@@ -241,6 +294,71 @@ class SeafarersRulesTest {
         val done = listOf(LUMBER, ORE).fold(next) { now, each -> now.plays(Move.Flip(Piles.stack(each), Piles.hand(other)), other) }
         assertEquals(listOf(LUMBER, ORE), done.hand(other))
         assertEquals(Phase.Playing, done.phase)
+    }
+
+    /** The Fog Islands with one ship of the first to move, whose far end is one side away from [fog] hexes that turn up as these in turn. */
+    private fun beforeTheFog(vararg found: Terrain): CatanState {
+        val foggy = start(Scenario.FOG).run { copy(phase = Phase.Playing, hasRolled = true, pirate = null, island = island.copy(hidden = Hidden(found.toList() + island.hidden.hexes, island.hidden.numbers + 2 + 2))) }
+        val reaching = foggy.island.seaways.first { side -> side.ends.count { end -> end.hexes.any(foggy.island.fog::contains) } == 1 }
+        val near = reaching.ends.first { end -> end.hexes.none(foggy.island.fog::contains) }
+
+        return foggy.with(near to me).holds(me, "lumber wool")
+    }
+
+    private val CatanState.reaching get() = openSides(me, Build.SHIP).filter { side -> side.ends.any { end -> end.hexes.any(island.fog::contains) } }
+
+    @Test
+    fun aShipThatComesToTheFogTurnsItUpAndIsPaidACardOfTheLand() {
+        val before = beforeTheFog(Terrain.MOUNTAINS, Terrain.SEA)
+        val side = before.reaching.first()
+        val hexes = side.ends.flatMap { it.hexes }.filter(before.island.fog::contains).distinct()
+        val after = before.plays(before.build(Build.SHIP, Piles.ship(side)))
+
+        assertEquals(listOf(Terrain.MOUNTAINS, Terrain.SEA).take(hexes.size), hexes.map(after.island.terrain::getValue))
+        assertEquals(before.island.hidden.numbers.first(), after.island.numbers[hexes.first()])
+        assertEquals(listOf(ORE), after.hand(me))
+        assertEquals("builds a ship and finds mountains" + if (hexes.size > 1) " and sea" else "", after.notice?.text)
+        assertEquals(Phase.Playing, after.phase)
+        assertEquals(before.island.fog - hexes.toSet(), after.island.fog)
+        // It goes on along what it has found
+        assertTrue(after.openSides(me, Build.SHIP).any { next -> next.hexes.any(hexes::contains) })
+    }
+
+    @Test
+    fun goldInTheFogPaysAnyCardAndThenPlayGoesOnWhereItWas() {
+        val before = beforeTheFog(Terrain.GOLD, Terrain.SEA).copy(phase = Phase.RoadBuilding(2))
+        val found = before.plays(Move.Play(Piles.placing(me), listOf(0), Piles.ship(before.reaching.first())).takeIf(before.moves()::contains) ?: before.build(Build.SHIP, Piles.ship(before.reaching.first())))
+
+        assertEquals(Phase.Mining(mapOf(me to 1), then = Phase.RoadBuilding(1)), found.phase)
+        val paid = found.plays(Move.Flip(Piles.stack(ORE), Piles.hand(me)))
+        assertEquals(listOf(LUMBER, Resource.WOOL, ORE), paid.hand(me))
+        assertEquals(Phase.RoadBuilding(1), paid.phase)
+        assertTrue(paid.spots.isNotEmpty())
+    }
+
+    @Test
+    fun aStartingOrAMovedShipFindsWhatIsInTheFogToo() {
+        val before = beforeTheFog(Terrain.GOLD, Terrain.SEA)
+        val (corner, _) = before.buildings.entries.single()
+        val placing = before.copy(phase = Phase.Placing(me, settlement = corner), hands = List(3) { emptyList() })
+        val placed = placing.plays(placing.build(Build.SHIP, Piles.ship(before.reaching.first())))
+
+        assertEquals(Phase.Mining(mapOf(me to 1), then = Phase.Placing(me)), placed.phase)
+        assertFalse(placed.isSetUp)
+        assertEquals(Phase.Placing(me), placed.plays(Move.Flip(Piles.stack(ORE), Piles.hand(me)), me).phase)
+
+        val away = before.openSides(me, Build.SHIP).first { it !in before.reaching }
+        val moved = before.sailing(listOf(away)).run { plays(sail(away, reaching.first())) }
+        assertTrue(moved.notice!!.text.startsWith("moves a ship and finds gold"))
+        assertTrue(moved.island.fog.size < before.island.fog.size)
+    }
+
+    @Test
+    fun nobodyPutsThePirateOrTheRobberInTheFog() {
+        val foggy = start(Scenario.FOG).copy(phase = Phase.Robbing)
+
+        assertTrue((foggy.robberTargets() + foggy.pirateTargets()).none(foggy.island.fog::contains))
+        assertEquals(foggy.island.sea.size - 1, foggy.pirateTargets().size)
     }
 
     @Test

@@ -48,7 +48,11 @@ internal fun Seafarers.lessons(rules: Rules): List<Lesson> = listOf(
     aim("Settle Catan and the islands around it, by road and by ship.", scenario(rules)),
     Lesson(scenario(rules).about, title = scenario(rules).title),
     Lesson(
-        (if (rules[varied]) "The islands lie as in the book, but their lands, numbers and harbors are at random, never a 6 or an 8 beside another or on gold. " else "The map is the book's, with its harbors at random. ") + placing("a road or a ship"),
+        when {
+            scenario(rules) == Scenario.NEW_WORLD -> "The map is new each time, never with a 6 or an 8 beside another or on gold. In turn, everyone places its harbors, never right beside each other. "
+            rules[varied] -> "The islands lie as in the book, but their lands, numbers and harbors are at random, never a 6 or an 8 beside another or on gold. "
+            else -> "The map is the book's, with its harbors at random. "
+        } + placing("a road or a ship"),
         title = SETTING_UP,
     ),
     yielded(bareSea),
