@@ -117,11 +117,15 @@ internal class FishRow(board: PrintedBoard) {
 internal class GoldRow(board: PrintedBoard) {
     private val row = board.rows - 2 * ROW
 
-    val own = bare(2, row, CARD_TALL, CARD_TALL)
-    val settler = bare(34, row, CARD_TALL, CARD_TALL)
-    val bank = bare(110, row, CARD_TALL, CARD_TALL)
-    val asked = bare(140, row, 14, 14)
-    val out = bare(140, row + 14, 14, 14)
+    val own = coin(3, row, 27)
+    val bank = coin(111, row, 27)
+    val asked = coin(141, row, 14)
+    val out = coin(141, row + 14, 14)
+
+    /** Twice as wide as tall, in the middle of its place. */
+    val settler = coin(34, row - 11, 50)
+
+    private fun coin(column: Int, row: Int, wide: Int) = PilePlace.Cell(column, row, Shade.SPACE, wide, wide)
 }
 
 /** Under a map likewise, for Cities & Knights: a row for the bank, one for the improvements, and one for the viewing seat, with the barbarians' way in the corner to the upper left. */

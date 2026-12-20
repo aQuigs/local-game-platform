@@ -38,9 +38,11 @@ enum class Scenario(
         2, "The Rivers of Catan", winning = 10, about = "Two rivers run through Catan, and there is gold for everyone who builds along them.",
         builds = ASHORE + Build.BRIDGE, hasGold = true, random = null,
         charts = {
-            val small = Valley(Box.BASE, listOf(River(5, "w3 p4 h5 m6"), River(3, "w12 h13 m14")), rest = "ffffggggpphm", doubles = true)
+            val small = Valley(Box.BASE, listOf(Course(River.LONG, at = 3, turned = 3), Course(River.SHORT, at = 12, turned = 3)), rest = "ffffggggpphm", doubles = true)
 
-            listOf(small, small, Valley(Box.EXTENDED, listOf(River(5, "w1 h4 m8"), River(3, "w28 p24 h19 m13"), River(0, "p17 p16 m15")), rest = "ffffffggggggppphhhmm", doubles = false))
+            val large = listOf(Course(River.SHORT, at = 1, turned = 5), Course(River.LONG, at = 28, turned = 1), Course(River.THIRD, at = 17, turned = 0))
+
+            listOf(small, small, Valley(Box.EXTENDED, large, rest = "ffffffggggggppphhhmm", doubles = false))
         },
     ),
     NEW_SHORES(
