@@ -43,6 +43,7 @@ import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Recording
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.offered
 import com.sqftware.gamenight.ui.table.LocalHeard
 import com.sqftware.gamenight.ui.table.ReplayBar
 import kotlinx.coroutines.CompletableDeferred
@@ -130,10 +131,14 @@ class HowToPlayTest {
         }
     }
 
-    /** By default, and with each other choice of a house rule. */
-    private fun Game<*>.everyRules(): List<Rules> = listOf(Rules.DEFAULT) + options.flatMap { it.others() }
+    /** By default, with each other choice of a house rule, and with each of any that such a choice offers. */
+    private fun Game<*>.everyRules(): List<Rules> {
+        val changed = options.flatMap { it.others(Rules.DEFAULT) }
 
-    private fun <T : Any> RuleOption<T>.others(): List<Rules> = choices.filter { it != default }.map { Rules.DEFAULT.with(this, it) }
+        return listOf(Rules.DEFAULT) + changed + changed.flatMap { rules -> (offered(rules) - offered(Rules.DEFAULT)).flatMap { it.others(rules) } }
+    }
+
+    private fun <T : Any> RuleOption<T>.others(than: Rules): List<Rules> = choices.filter { it != default }.map { than.with(this, it) }
 
     @Test
     fun aRecordedGameIsWatchedAStepAtATimeOnATableThatNothingTouches() {
