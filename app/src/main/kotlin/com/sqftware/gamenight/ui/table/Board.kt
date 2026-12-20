@@ -446,16 +446,18 @@ private class BoardGround(private val piles: List<Lying>, private val touches: M
 
         val sought = piles.filter { isSought(touches[it.pile.id]) }
         val hit = piles.filter { at in it.box && (it.far() == null || it.pile.pieces.isNotEmpty()) }
+        val space = piles.firstOrNull { it.far() == 0f }
         fun nearby() = if (solid.any { at in it }) null else sought.filter { it.isNear() }.minByOrNull { it.far() ?: (it.box.center - at).getDistance() }
 
-        return sought.firstOrNull { it.far() == 0f } ?: hit.lastOrNull { it in sought } ?: nearby() ?: hit.lastOrNull()
+        return space?.takeIf { it in sought } ?: hit.lastOrNull { it in sought } ?: space ?: nearby() ?: hit.lastOrNull()
     }
 
     /** What a tap there touches, and what that does. */
     fun touchedAt(at: Offset): Pair<PileId, () -> Unit>? {
         val lying = under(at) { it != null } ?: return null
         val touch = when (val touch = touches[lying.pile.id]) {
-            null -> return null
+            // Kept from the cell of a space beside it, which may reach over this one
+            null -> return if (outlines.far(lying.pile.id, at) == 0f) lying.pile.id to {} else null
             is Touch.Whole -> touch.onTouch
             is Touch.Pieces -> touch.mover(lying.pile)?.takeIf { touch.offer.canTouch(lying.pile.id, it) }?.let { { touch.onTouch(it) } } ?: return null
         }

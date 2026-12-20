@@ -28,17 +28,29 @@ data class Outline(val corners: List<Point>) {
     }
 }
 
-/** `tools/darktower.py` makes its file. */
-private val darktower by lazy {
-    stock("board/darktower.txt").associate { line ->
-        val words = line.split(' ')
+/** `tools/darktower.py` and `tools/shelves.html` make their files. */
+private val darktower by lazy { outlinesIn("board/darktower.txt") }
+private val shelves by lazy { outlinesIn("board/shelves.txt") }
 
-        words.first() to Outline(words.drop(1).map { corner -> corner.split(',').map(String::toInt).let { (x, y) -> Point(x, y) } })
-    }
+private fun outlinesIn(path: String): Map<String, Outline> = stock(path).associate { line ->
+    val words = line.split(' ')
+
+    words.first() to Outline(words.drop(1).map { corner -> corner.split(',').map(String::toInt).let { (x, y) -> Point(x, y) } })
 }
 
 /** Those of its spaces that are [Shade.OUTLINED], by the name of their pile. */
-val PrintedBoard.outlines: Map<String, Outline> get() = if (this == PrintedBoard.DARKTOWER) darktower else emptyMap()
+val PrintedBoard.outlines: Map<String, Outline> get() = when (this) {
+    PrintedBoard.DARKTOWER -> darktower
+    PrintedBoard.SHELVES -> shelves
+    else -> emptyMap()
+}
+
+/** So many cells of this board with a [point] of it in their middle, or [up] of them above it. */
+fun PrintedBoard.cellAt(point: Point, columns: Int, rows: Int, up: Int = rows / 2): PilePlace.Cell {
+    fun cells(thousandths: Int) = thousandths * this.columns / 1_000
+
+    return bare((cells(point.x) - columns / 2).coerceIn(0, this.columns - columns), this.rows - this.columns + cells(point.y) - up, columns, rows)
+}
 
 /** How many times as large as all of it a part of a board is at most, when that is looked at closely. */
 private const val CLOSEST = 2.5f

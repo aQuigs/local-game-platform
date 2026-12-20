@@ -14,6 +14,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.bare
+import com.sqftware.gamenight.table.cellAt
 import com.sqftware.gamenight.table.closeTo
 
 internal val tower = PileId("Tower")
@@ -101,11 +102,7 @@ internal fun Point.standing(count: Int = 1) = cell((TALL * TokenSheet.DARKTOWERP
 
 internal fun Point.around() = cell(SPACE, SPACE, up = SPACE / 2)
 
-private fun Point.cell(columns: Int, rows: Int, up: Int): PilePlace.Cell = with(PrintedBoard.DARKTOWER) {
-    fun cells(thousandths: Int) = thousandths * this.columns / 1_000
-
-    bare((cells(x) - columns / 2).coerceIn(0, this.columns - columns), this.rows - this.columns + cells(y) - up, columns, rows)
-}
+private fun Point.cell(columns: Int, rows: Int, up: Int): PilePlace.Cell = PrintedBoard.DARKTOWER.cellAt(this, columns, rows, up)
 
 private fun DarkTowerState.facts(viewer: Seat): List<Fact> {
     val level = "Level ${rules[DarkTower.level]}"
