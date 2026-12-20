@@ -53,8 +53,8 @@ data class Wonders(val works: List<Work>, val strait: Set<Corner>, val wasteland
     }
 
     override fun ask(state: CatanState) = when (choices(state).firstOrNull()?.move) {
-        is Move.Play -> "Put a ship on a wonder's card to start it"
-        is Move.Flip -> "Touch your wonder to build its next level"
+        is Move.Play -> "Put a ship on a wonder"
+        is Move.Flip -> "Build on your wonder"
         else -> ""
     }
 
