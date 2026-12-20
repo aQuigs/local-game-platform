@@ -105,10 +105,10 @@ internal class Night(private val seed: Long, private val world: World, private v
 
     /** By the number that guests are told each has, in the order dealt. */
     private val deals = mutableMapOf<Int, Deal<*>>()
+    private val hostAsked = mutableListOf<Pair<Seat?, Asked>>()
 
-    /** The host's own links, by the match each is to, which one put away still takes moves for. */
+    /** The number of the match that each of the host's own links plays in, long after it is put away too. */
     private val hostLinks = IdentityHashMap<SeatLink, Int>()
-    private val hostAsked = mutableListOf<Pair<SeatLink, Asked>>()
     private val oldLinks = mutableListOf<SeatLink>()
 
     /** The name at the table of whoever was given each key. */
@@ -355,7 +355,7 @@ internal class Night(private val seed: Long, private val world: World, private v
                 val (seat, move) = deal.moveTo(version) ?: continue
                 // A move answers what its seat saw since it last moved, unless more of that may be on its way, or where moves stand alone, anything since the deal. One who watches asks for none
                 val answers = (if (game.movesStandAlone) 0 else lastMoved.getOrDefault(seat, 0)) until version
-                val asked = (byHost[match to move].orEmpty().asSequence().filter { (link, it) -> link.seat == seat && it.seen in answers } +
+                val asked = (byHost[match to move].orEmpty().asSequence().filter { (by, it) -> by == seat && it.seen in answers } +
                     byGuests[match to move].orEmpty().asSequence().filter { (end, it) -> it.seen in answers && end.seats.getOrDefault(match, seat) == seat })
                     .firstOrNull { it !in used }
 
@@ -531,7 +531,7 @@ internal class Night(private val seed: Long, private val world: World, private v
     }
 
     private fun ask(link: SeatLink, move: Move, seen: Int) {
-        hostLinks[link]?.let { match -> hostAsked += link to Asked(match, seen, move) }
+        hostLinks[link]?.let { match -> hostAsked += link.seat to Asked(match, seen, move) }
         link.play(move, seen)
     }
 

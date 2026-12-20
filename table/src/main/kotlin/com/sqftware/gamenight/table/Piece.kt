@@ -516,7 +516,10 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
      */
     CATANTOKENS(7, 7),
 
-    /** The hexes of the maps of its Seafarers, with a side at the top: the same six, gold and sea. */
+    /** A round wooden pawn in each color of a [PrintedBoard.PARCHEESI], seen from above, with room around it for its shadow. */
+    PARCHEESIPAWNS(4, breadth = 0.84f),
+
+    /** The hexes of the maps of Catan's Seafarers, with a side at the top: the same six, gold and sea. */
     SEAFARERTILES(8),
 
     /** Its ships in red, blue, white, orange, green and brown, the pirate, the piers of a harbor, and a chit worth a point. */

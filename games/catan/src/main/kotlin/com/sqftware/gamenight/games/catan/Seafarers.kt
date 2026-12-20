@@ -16,7 +16,7 @@ object Seafarers : Settling() {
     override val route = "route"
     override val options = listOf(scenario, varied, friendly, allBuild)
     override val inPlay = MidGame(600, deal = 3)
-    override val wire = 155
+    override val wire = 161
 
     override fun howToPlay(rules: Rules) = lessons(rules)
 

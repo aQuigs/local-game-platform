@@ -13,6 +13,7 @@ import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Pawn
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
@@ -31,20 +32,20 @@ import com.sqftware.gamenight.table.Tiebreaker
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.get
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.pawns
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.quarter
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sentBack
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
-
-/** A pawn of [seat], by its place among those it has. */
-data class Pawn(val seat: Seat, val index: Int)
 
 data class SorryState(
     /** Feeds the next shuffle, and moves on with it. */
@@ -140,32 +141,25 @@ object Sorry : Game<SorryState> {
 
     override val stats: Stats<SorryState> = Stats(
         atTheEnd("Pawns home") { seat -> home(seat) },
-        sum("Sent others back") { seat -> if (before.turn == seat) before.seats.filter { it != seat }.sumOf { sentBack(it) } else null },
-        sum("Sent back to Start") { seat -> sentBack(seat) },
+        sum("Sent others back") { seat -> if (before.turn == seat) sentBack().count { it.seat != seat } else null },
+        sum("Sent back to Start") { seat -> sentBack().count { it.seat == seat } },
         count("Slides") { seat -> before.turn == seat && before.isSliding },
         count("Sorry! cards") { seat -> moveOf(seat) == draw && after.drawn == Print.PACE_SORRY },
         count("Nowhere to go") { seat -> moveOf(seat) == draw && after.steps().isEmpty() },
     )
 
-    /** How many pawns of [seat] this sent back to Start. */
-    private fun Change<SorryState>.sentBack(seat: Seat) = before.spots[seat.index].zip(after.spots[seat.index]).count { (from, to) -> from != START && to == START }
+    private fun Change<SorryState>.sentBack() = before.spots.sentBack(after.spots, START)
 
     private fun SorryState.home(seat: Seat) = spots[seat.index].count { it == HOME }
 
     /** The seats go around the table as their colors go around the board. */
     private fun SorryState.side(seat: Seat) = Side.entries[(Side.YELLOW.ordinal + seat.quarter(spots.size)) % Side.entries.size]
 
-    private val SorryState.everyone get() = seats.flatMap { seat -> spots[seat.index].indices.map { Pawn(seat, it) } }
-
-    private fun SorryState.spot(pawn: Pawn) = spots[pawn.seat.index][pawn.index]
-
     /** Which space of the track it is on, if it is on that. */
-    private fun SorryState.square(pawn: Pawn) = spot(pawn).takeIf { it in TRACK }?.let(side(pawn.seat)::square)
+    private fun SorryState.square(pawn: Pawn) = spots[pawn].takeIf { it in TRACK }?.let(side(pawn.seat)::square)
 
     /** Whether the pawn that [moved][SorryState.moved] has yet to slide. */
-    internal val SorryState.isSliding get() = moved?.let { side(it.seat).slide(spot(it)) > 0 } ?: false
-
-    private fun SorryState.putting(pawn: Pawn, spot: Int) = copy(spots = spots.with(pawn.seat, spots[pawn.seat.index].mapIndexed { index, each -> if (index == pawn.index) spot else each }))
+    internal val SorryState.isSliding get() = moved?.let { side(it.seat).slide(spots[it]) > 0 } ?: false
 
     /** Where [seat]'s pawns at a [spot] lie, which for one on the track is the same for every seat. */
     internal fun SorryState.pile(seat: Seat, spot: Int): PileId = side(seat).label(spot).let(::PileId)
@@ -185,7 +179,7 @@ object Sorry : Game<SorryState> {
         val side = side(turn)
         val out = mine.indexOf(START)
         val starting = if (out < 0 || 0 in mine) emptyList() else listOf(Step(out, to = 0))
-        val others = everyone.filter { it.seat != turn }.mapNotNull { square(it) }.map(side::spot)
+        val others = spots.pawns.filter { it.seat != turn }.mapNotNull { square(it) }.map(side::spot)
 
         fun going(by: Int) = mine.indices.filter { mine[it] in BEHIND until HOME }.map { Step(it, side.after(mine[it], by), by) }.filter { it.to == HOME || it.to < HOME && it.to !in mine }
 
@@ -219,15 +213,15 @@ object Sorry : Game<SorryState> {
 
     private fun SorryState.landed(step: Step): SorryState {
         val pawn = Pawn(turn, step.index)
-        val there = everyone.firstOrNull { it.seat != turn && pile(it.seat, spot(it)) == pile(turn, step.to) }
-        val back = if (there == null) this else putting(there, if (step.swaps) side(there.seat).spot(side(turn).square(spot(pawn))) else START)
+        val there = spots.pawns.firstOrNull { it.seat != turn && pile(it.seat, spots[it]) == pile(turn, step.to) }
+        val back = if (there == null) spots else spots.with(there, if (step.swaps) side(there.seat).spot(side(turn).square(spots[pawn])) else START)
         val words = when {
             step.swaps -> "trades places with ${there?.seat?.named}"
             drawn == Print.PACE_SORRY -> "says Sorry! to ${there?.seat?.named}"
             else -> step.said + there?.let { " and sends ${it.seat.named} back to Start" }.orEmpty()
         }
 
-        return back.putting(pawn, step.to).copy(left = if (drawn == Print.PACE_7 && left == 0) 7 - step.by else 0, moved = pawn, said = Notice(words, turn)).done()
+        return copy(spots = back.with(pawn, step.to), left = if (drawn == Print.PACE_7 && left == 0) 7 - step.by else 0, moved = pawn, said = Notice(words, turn)).done()
     }
 
     private val Step.said get() = when {
@@ -241,15 +235,15 @@ object Sorry : Game<SorryState> {
     private fun SorryState.slid(): SorryState {
         val pawn = checkNotNull(moved)
         val side = side(pawn.seat)
-        val from = spot(pawn)
+        val from = spots[pawn]
         val end = from + side.slide(from)
         val path = (from + 1..end).map(side::square)
-        val hit = everyone.filter { square(it) in path }
+        val hit = spots.pawns.filter { square(it) in path }
         val whose = hit.map { if (it.seat == turn) "their own pawn" else it.seat.named }.distinct()
         // With what it did where it landed, which was shown for a moment only
         val words = "${said.text}, then slides" + if (hit.isEmpty()) "" else " and sends ${whose.joinToString(" and ")} back to Start"
 
-        return hit.fold(this) { state, other -> state.putting(other, START) }.putting(pawn, end).copy(said = Notice(words, turn, Sound.SLIDE)).done()
+        return copy(spots = hit.fold(spots) { now, other -> now.with(other, START) }.with(pawn, end), said = Notice(words, turn, Sound.SLIDE)).done()
     }
 
     /** The card has been played, unless there is something left of it. */
@@ -268,8 +262,8 @@ object Sorry : Game<SorryState> {
 
     override fun view(state: SorryState, seat: Seat): TableView = with(state) {
         val steps = steps()
-        val lying = everyone.groupBy { pile(it.seat, spot(it)) }
-        val spots = (everyone.map { it.seat to spot(it) } + steps.map { turn to it.to }).distinctBy { (seat, spot) -> pile(seat, spot) }.map { (seat, spot) ->
+        val lying = spots.pawns.groupBy { pile(it.seat, spots[it]) }
+        val board = (spots.pawns.map { it.seat to spots[it] } + steps.map { turn to it.to }).distinctBy { (seat, spot) -> pile(seat, spot) }.map { (seat, spot) ->
             val id = pile(seat, spot)
             val pawns = lying[id].orEmpty()
             val glow = if (moved in pawns) mapOf(0 to Glow.MOVED) else emptyMap()
@@ -278,7 +272,7 @@ object Sorry : Game<SorryState> {
         }
 
         TableView(
-            table.viewFor(seat) + spots,
+            table.viewFor(seat) + board,
             outcome(state)?.lastWord() ?: said,
             seats.flatMap { listOf(Fact(side(it).title, seats = setOf(it)), Fact("Home", "${home(it)}", setOf(it))) },
             deck = Deck.PACE,
