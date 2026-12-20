@@ -49,7 +49,7 @@ internal fun Seafarers.lessons(rules: Rules): List<Lesson> {
 
     return listOf(
         aim("Settle Catan and the islands around it, by road and by ship.", voyage),
-        Lesson(voyage.about, title = voyage.title, shows = exploring.takeIf { voyage == Scenario.FOG }),
+        Lesson(voyage.about, title = voyage.title, shows = voyage.picture),
         Lesson("${voyage.random?.takeIf { rules[varied] } ?: voyage.laid} ${placing("a road or a ship")}", title = SETTING_UP),
         yielded(bareSea()),
         TRADING,
@@ -69,6 +69,12 @@ internal fun Seafarers.lessons(rules: Rules): List<Lesson> {
         Lesson("The first with a route of 5 or more roads and ships in a row gets the Longest Road, $LARGEST", title = AWARDS),
         paired(rules, build = "build, move a ship"),
     )
+}
+
+private val Scenario.picture: Illustration? get() = when (this) {
+    Scenario.FOG -> exploring
+    Scenario.TRIBE -> gifts
+    else -> null
 }
 
 private const val SETTING_UP = "Setting up"
@@ -200,6 +206,26 @@ private val CatanState.finding: Scene get() {
     val shown = (way.around.map(Piles::tile) + way.around.map(Piles::number) + Piles.corner(home) + Piles.ship(way)).toSet()
 
     return Scene(settled.part(shown), goes = setOf(Piles.ship(way)), next = settled.withRoute(way, Build.SHIP).part(shown))
+}
+
+private val gifts: Illustration get() = Illustration(
+    later { bareSea(Scenario.TRIBE).gifts },
+    "On the coast of a small island lies a token worth a point, a development card or a harbor, and a ship one side away can go on to where it is.",
+)
+
+/** Each kind of gift of the forgotten tribe, with a ship just before it. */
+private val CatanState.gifts: List<Scene> get() {
+    val (chits, cards) = own as Tribe
+    val given = chits + cards.keys + island.harbors.keys
+
+    fun before(gifts: Collection<Side>) = gifts.firstNotNullOf { gift -> gift.ends.flatMap(island::sidesAt).firstOrNull { it !in given }?.let { gift to it } }
+
+    return listOf("A point" to chits, "A development card" to cards.keys, "A harbor" to island.harbors.keys).map { (caption, gifts) ->
+        val (gift, way) = before(gifts)
+        val shown = (gift.around + way.around).map(Piles::tile) + listOf(Piles.gift(gift), Piles.harbor(gift), Piles.ship(way), Piles.ship(gift))
+
+        Scene(copy(routes = mapOf(way to Laid(me, Build.SHIP))).part(shown.toSet()), caption, goes = setOf(Piles.ship(gift)))
+    }
 }
 
 /** Everyone around a table, whose turns go clockwise, with the stones before the first of them and whoever that pairs them with. */

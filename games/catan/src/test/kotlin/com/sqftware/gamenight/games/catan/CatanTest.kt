@@ -59,7 +59,6 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
     fun pips(pile: PileId) = island.corners.first { Piles.corner(it) == pile }.hexes.sumOf { hex -> island.numbers[hex]?.let { 6 - abs(7 - it) } ?: 0 }
     fun best(those: List<Move.Play>) = those.maxBy { pips(it.to) * 10 + random.nextInt(10) }
     fun isCoast(pile: PileId) = island.corners.first { Piles.corner(it) == pile }.let(island::sidesAt).any(island.seaways::contains)
-    val aimed = (phase as? Phase.Placing)?.aimed
     val routes = builds(Build.ROAD) + builds(Build.SHIP)
     val sails = plays.filter { it.from.name.startsWith("ship") }
     val cards = plays.filter { it.from == Piles.held(seat) }

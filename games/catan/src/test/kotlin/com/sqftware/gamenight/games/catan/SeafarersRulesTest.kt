@@ -6,11 +6,9 @@ import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedCard
-import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.legalMoves
-import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.settled
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -20,13 +18,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SeafarersRulesTest {
-    private val me = Seat(0)
-    private val other = Seat(1)
     private val voyages = Seafarers.voyages
     private val tables = (voyages - Scenario.NEW_WORLD).flatMap { voyage -> Seafarers.players.map { voyage to it } }
-
-    private fun start(voyage: Scenario = Scenario.NEW_SHORES, players: Int = 3, seed: Long = 1, isVaried: Boolean = false) =
-        Seafarers.start(players, Rules.DEFAULT.with(Seafarers.scenario, voyage.number).with(Seafarers.varied, isVaried), seed)
 
     /** The map of New Shores for 3 players with nothing on it, and the first to move, holding nothing, after the roll. */
     private val open = start().copy(phase = Phase.Playing, hasRolled = true)
@@ -34,15 +27,7 @@ class SeafarersRulesTest {
 
     private fun CatanState.moves(seat: Seat = turn) = Seafarers.legalMoves(this, seat)
 
-    private fun CatanState.plays(move: Move, seat: Seat = turn) = Seafarers.play(this, seat, move)
-
     private fun sail(from: Side, to: Side) = Move.Play(Piles.ship(from), listOf(0), Piles.ship(to))
-
-    private fun CatanState.with(vararg buildings: Pair<Corner, Seat>) = copy(buildings = this.buildings + buildings.associate { (corner, seat) -> corner to Building(seat) })
-
-    private fun CatanState.laying(build: Build, sides: List<Side>, seat: Seat = me) = copy(routes = routes + sides.associateWith { Laid(seat, build) })
-
-    private fun CatanState.sailing(sides: List<Side>, seat: Seat = me) = laying(Build.SHIP, sides, seat)
 
     @Test
     fun everyMapHasTheLandsAndNumbersOfItsBook() {
@@ -59,6 +44,8 @@ class SeafarersRulesTest {
             (Scenario.DESERT to 3) to listOf(5, 4, 4, 3, 4, 3, 2, 12, 0, 22),
             (Scenario.DESERT to 4) to listOf(5, 5, 5, 5, 5, 3, 2, 14, 0, 27),
             (Scenario.DESERT to 5) to listOf(7, 7, 7, 7, 7, 5, 3, 22, 0, 38),
+            (Scenario.TRIBE to 3) to listOf(5, 5, 5, 5, 5, 3, 2, 21, 0, 18),
+            (Scenario.TRIBE to 5) to listOf(7, 7, 7, 7, 6, 4, 3, 24, 0, 29),
         )
 
         for ((voyage, players) in tables) {
@@ -67,7 +54,7 @@ class SeafarersRulesTest {
                 val told = "$voyage with $players, varied: $isVaried"
 
                 counts[voyage to players]?.let { expected -> assertEquals(told, expected, island.counts + island.numbers.size) }
-                assertEquals(told, island.land.filterTo(mutableSetOf()) { island.terrain[it] != Terrain.DESERT }, island.numbers.keys)
+                assertEquals(told, island.open.filterTo(mutableSetOf()) { island.terrain[it] != Terrain.DESERT }, island.numbers.keys)
                 assertTrue(told, island.harbors.keys.all { side -> side in island.sides && side in island.seaways })
                 assertTrue(told, Resource.entries.all { it in island.harbors.values })
                 assertEquals(told, Terrain.SEA, island.terrain[island.pirate])
@@ -93,18 +80,19 @@ class SeafarersRulesTest {
 
     @Test
     fun everyoneInTurnPlacesTheHarborsOfANewWorldAndThenTheFirstSettles() {
-        var state = start(Scenario.NEW_WORLD).copy(phase = Phase.Placing(other), turn = other)
+        val opening = start(Scenario.NEW_WORLD).copy(phase = Phase.Opening(setOf(other), emptySet(), List(3) { listOf(1, it) }, List(3) { 1 }))
+        val harbors = opening.island.unplaced
+        var state = Seafarers.onward(opening)!!
         val order = mutableListOf<Seat>()
 
-        while (state.island.unplaced.isNotEmpty()) {
-            val next = state.island.unplaced.first()
+        while (state.phase is Phase.Harboring) {
             val side = state.island.openCoast.random(Random(order.size))
             val aimed = state.plays(state.build(Build.HARBOR, Piles.harbor(side)))
             assertEquals(state.island, aimed.island)
 
             order += state.turn
             state = aimed.plays(aimed.build(Build.HARBOR, Piles.harbor(side)))
-            assertEquals(next, state.island.harbors[side])
+            assertEquals(harbors[order.lastIndex], state.island.harbors[side])
         }
 
         assertEquals(List(9) { Seat((it + 1) % 3) }, order)

@@ -21,11 +21,16 @@ sealed interface Phase {
     /** The seats of the [round] roll for who starts, those [rolling] yet to: each last rolled its [faces], so many [times], and those tied for the highest roll again. */
     data class Opening(val round: Set<Seat>, val rolling: Set<Seat>, val faces: List<List<Int>>, val times: List<Int>) : Phase
 
-    /**
-     * Each seat in turn from the [first] places a harbor while there are any to place. Then each places a settlement and a road or a ship beside it, and
-     * then each again the other way around: the [settlement] waiting for that. A first tap on a corner or a coast only has it [aimed] at.
-     */
-    data class Placing(val first: Seat, val settlement: Corner? = null, val aimed: PileId? = null) : Phase
+    /** In the midst of what [then] goes on, or where that is not said, of play. */
+    sealed interface Interim : Phase {
+        val then: Phase?
+    }
+
+    /** Each seat in turn from the [first] places a settlement and a road or a ship beside it, and then each again the other way around: the [settlement] waiting for that. */
+    data class Placing(val first: Seat, val settlement: Corner? = null) : Phase
+
+    /** The mover places a [harbor], of those a new map has none of yet or one it was given. */
+    data class Harboring(val harbor: Resource?, override val then: Phase) : Interim
 
     /** Its seat rolls, trades and builds, and may play a development card. */
     data object Playing : Phase
@@ -36,8 +41,8 @@ sealed interface Phase {
     /** After a 7, those with more than 7 cards give back half, so many [owed] yet by each. */
     data class Discarding(val owed: Map<Seat, Int>) : Phase
 
-    /** A roll brought gold, or the fog had it in the midst of what [then] goes on, for which each seat in turn from the roller takes so many cards [owed] of its choice. */
-    data class Mining(val owed: Map<Seat, Int>, val then: Phase? = null) : Phase
+    /** A roll brought gold, or the fog had it in the midst of something, for which each seat in turn from the roller takes so many cards [owed] of its choice. */
+    data class Mining(val owed: Map<Seat, Int>, override val then: Phase? = null) : Interim
 
     data object Robbing : Phase
 
@@ -63,7 +68,7 @@ enum class Build(val title: String, val cost: List<Resource>, val points: String
     SHIP("Ship", listOf(LUMBER, WOOL), "0 points"),
     DEVELOPMENT("Development card", listOf(WOOL, GRAIN, ORE), "? points"),
 
-    /** Never bought, but placed where the players make the map. */
+    /** Never bought, but placed on a map that has none yet, or as a gift. */
     HARBOR("Harbor", emptyList(), "0 points"),
 }
 
@@ -95,6 +100,8 @@ data class CatanState(
     /** The seat in whose turn the mover has a part, if this is not its own. */
     val partIn: Seat? = null,
     val phase: Phase,
+    /** Where a first tap has aimed, at a place among so many that a piece goes there only by a second. */
+    val aimed: PileId? = null,
     val robber: Hex,
     /** Where the pirate is, if there is one: no ship is put beside it or moved from there. */
     val pirate: Hex? = null,
@@ -120,6 +127,7 @@ data class CatanState(
     val dice: List<Int> = emptyList(),
     val rolls: Int = 0,
     val notice: Notice? = null,
+    val own: Own? = null,
 ) {
     // Kept, since the choices and the view of every seat ask for them
     internal val spots: List<Spot> by lazy { openSpots() }
@@ -134,8 +142,8 @@ data class CatanState(
     /** Whose turn it is, though another may move in it. */
     val roller get() = partIn ?: turn
 
-    /** With what gold from the fog came in the midst of in its place. */
-    val underWay get() = (phase as? Phase.Mining)?.then ?: phase
+    /** What goes on, or was going on before what is to be seen to first. */
+    val underWay get() = (phase as? Phase.Interim)?.then ?: phase
 
     /** Whether everyone's first settlements are there, and turns have begun. */
     val isSetUp get() = underWay.let { it !is Phase.Opening && it !is Phase.Placing }
@@ -159,7 +167,7 @@ data class CatanState(
     /** What the bank has left of [resource]: all that no seat holds or has set out. */
     fun bank(resource: Resource) = box.cards - hands.sumOf { it.count(resource::equals) } - setOut.sumOf { it.count(resource::equals) }
 
-    fun publicPoints(seat: Seat) = buildings.values.filter { it.seat == seat }.sumOf { it.points } + 2 * listOf(longest, largest).count { it == seat }
+    fun publicPoints(seat: Seat) = buildings.values.filter { it.seat == seat }.sumOf { it.points } + 2 * listOf(longest, largest).count { it == seat } + (own?.points(seat) ?: 0)
 
     fun points(seat: Seat) = publicPoints(seat) + heldBy(seat).count { it in POINT_CARDS }
 
@@ -175,7 +183,7 @@ data class CatanState(
         Build.SETTLEMENT -> 5 - built(seat, isCity = false).size
         Build.CITY -> 4 - built(seat, isCity = true).size
         Build.DEVELOPMENT -> deck.size
-        Build.HARBOR -> island.unplaced.size
+        Build.HARBOR -> 1
     }
 
     /** With [seat]'s [cards] in place of what it had, in order. */
@@ -183,6 +191,9 @@ data class CatanState(
 
     /** With [cards] more in [seat]'s. */
     fun gaining(seat: Seat, cards: List<Resource>) = holding(seat, hand(seat) + cards)
+
+    /** With [more] said of the last move. */
+    fun telling(more: String) = copy(notice = notice?.run { copy(text = "$text and $more") })
 
     fun paid(build: Build) = holding(turn, hand(turn).without(build.cost))
 
@@ -213,5 +224,5 @@ data class CatanState(
     val startCorners: List<Corner> get() = freeCorners.filter { corner -> corner.hexes.any { it in island.start } }
 
     /** Where [seat] may build a settlement after that: on one of its roads, or where one of its ships lands. */
-    fun settlementCorners(seat: Seat) = freeCorners.filter { corner -> island.sidesAt(corner).any { routes[it]?.seat == seat } }
+    fun settlementCorners(seat: Seat) = freeCorners.filter { corner -> corner.hexes.any(island.open::contains) && island.sidesAt(corner).any { routes[it]?.seat == seat } }
 }

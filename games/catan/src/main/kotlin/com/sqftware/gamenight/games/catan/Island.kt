@@ -90,7 +90,7 @@ val Hex.sides: List<Side> get() = (corners + corners.first()).zipWithNext { one,
  * What each hex is, in rows from the top left, the number on each that yields anything, and what each harbor trades: a resource 2:1, or with none any 3:1.
  * Settlements [start] beside some of the land, and a seat's first in any of the [areas] is worth more. The [robber] starts on one hex, as does the
  * [pirate], if there is one. Under the fog is whatever is next of what is [hidden], each land with its number, and the harbors still [unplaced] are for the
- * players to.
+ * players to. Nobody settles on [barren] land, where the robber never goes either.
  */
 data class Island(
     val terrain: Map<Hex, Terrain>,
@@ -102,8 +102,10 @@ data class Island(
     val pirate: Hex? = null,
     val hidden: List<Pair<Terrain, Int?>> = emptyList(),
     val unplaced: List<Resource?> = emptyList(),
+    val barren: Set<Hex> = emptySet(),
 ) {
     val land: Set<Hex> = terrain.filterValues { it.isLand }.keys
+    val open: Set<Hex> = land - barren
     val sea: Set<Hex> = terrain.filterValues { it == Terrain.SEA }.keys
     val fog: Set<Hex> = terrain.filterValues { it == Terrain.FOG }.keys
     val corners: Set<Corner> = land.flatMapTo(linkedSetOf()) { it.corners }
@@ -137,15 +139,11 @@ data class Island(
         return copy(terrain = terrain + (hex to found), numbers = if (number == null) numbers else numbers + (hex to number), hidden = hidden.drop(1))
     }
 
-    /** Once someone has put the next harbor on [side]. */
-    fun harbored(side: Side): Island = copy(harbors = harbors + (side to unplaced.first()), unplaced = unplaced.drop(1))
-
     /** What each hex around [corner] yields. */
     fun yields(corner: Corner): List<Resource> = corner.hexes.mapNotNull { terrain[it]?.resource }
 }
 
 private val RED_NUMBERS = setOf(6, 8)
-private val POOR_NUMBERS = setOf(2, 3, 11, 12)
 
 /** Rows of so many hexes, each in the middle under the one above, of which the widest has as many left of the middle one as right of it, or one less. */
 internal fun rows(wide: List<Int>): List<Hex> = wide.flatMapIndexed { row, count ->
@@ -155,17 +153,13 @@ internal fun rows(wide: List<Int>): List<Hex> = wide.flatMapIndexed { row, count
     List(count) { Hex(left + it, down) }
 }
 
-/** Each of [numbers] on a land of this [terrain] that yields anything, but no 6 or 8 beside another or on gold, nor where it [isFair], a number that seldom comes up on forest or pasture. */
-internal fun Random.laid(terrain: Map<Hex, Terrain>, numbers: List<Int>, isFair: Boolean = false): Map<Hex, Int> {
+/** Each of [numbers] on a land of this [terrain] that yields anything and [takes] it, but no 6 or 8 beside another or on gold. */
+internal fun Random.laid(terrain: Map<Hex, Terrain>, numbers: List<Int>, takes: (Hex, Int) -> Boolean = { _, _ -> true }): Map<Hex, Int> {
     val places = terrain.filterValues { it.isNumbered }.keys
     // The most particular first, as what is left would seldom do for them
-    val each = numbers.sortedBy { if (it in RED_NUMBERS) 0 else if (it in POOR_NUMBERS) 1 else 2 }
+    val each = numbers.sortedWith(compareByDescending<Int> { it in RED_NUMBERS }.thenBy { number -> places.count { takes(it, number) } })
 
-    fun Map<Hex, Int>.takes(hex: Hex, number: Int) = hex !in this && when (number) {
-        in RED_NUMBERS -> terrain[hex] != Terrain.GOLD && hex.beside.none { this[it] in RED_NUMBERS }
-        in POOR_NUMBERS -> !isFair || terrain[hex] != Terrain.FOREST && terrain[hex] != Terrain.PASTURE
-        else -> true
-    }
+    fun Map<Hex, Int>.takes(hex: Hex, number: Int) = hex !in this && takes(hex, number) && (number !in RED_NUMBERS || terrain[hex] != Terrain.GOLD && hex.beside.none { this[it] in RED_NUMBERS })
 
     return generateSequence(0) { it + 1 }.firstNotNullOf {
         each.fold(emptyMap<Hex, Int>() as Map<Hex, Int>?) { laid, number -> laid?.let { places.filter { hex -> laid.takes(hex, number) }.randomOrNull(this)?.let { hex -> laid + (hex to number) } } }

@@ -23,6 +23,9 @@ internal interface Places {
     val held: PilePlace.Cell
     val played: PilePlace.Cell
 
+    /** What only one scenario has the viewing seat win. */
+    val won: PilePlace.Cell
+
     /** What the mover asks for, and what the viewing seat sets out. */
     val asked: PilePlace.Cell
     val given: PilePlace.Cell
@@ -44,6 +47,7 @@ internal class Under(board: PrintedBoard, pieces: Pair<Int, Int>, stone: Pair<In
     override val pieces = bare(2, row - pieces.second - 2, pieces.first, pieces.second)
     override val held = bare(2, own, 60, CARD_TALL)
     override val played = bare(64, own, 60, CARD_TALL)
+    override val won = bare(2, row - pieces.second - 18, 30, 14)
     override val asked = bare(136, row, board.columns - 138, CARD_TALL)
     override val given = bare(126, own, board.columns - 128, CARD_TALL)
 }
@@ -57,6 +61,7 @@ internal class Beside(board: PrintedBoard) : Places {
 
     override val bank = List(6) { card(1, top + (CARD_TALL + 1) * it) }
     override val specials = board.corners(margin = 1)
+    override val won = bare(1, own - 32, CARD_WIDE, 30)
     override val asked = bare(right, top, CARD_WIDE, free - 2)
     override val given = bare(right, top + free, CARD_WIDE, free - 2)
     override val pieces = bare(right + 1, own - 90, CARD_WIDE - 2, 52)

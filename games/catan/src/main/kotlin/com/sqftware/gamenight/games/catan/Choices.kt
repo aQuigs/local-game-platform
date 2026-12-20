@@ -71,6 +71,11 @@ internal object Piles {
 
     fun harbor(side: Side) = PileId("$HARBOR ${at(side)}")
 
+    fun gift(side: Side) = PileId("gift ${at(side)}")
+
+    /** What only one scenario has a seat win. */
+    fun won(seat: Seat) = PileId("won", seat)
+
     private fun at(side: Side) = "${side.ends.sumOf { it.x }},${side.ends.sumOf { it.y }}"
 }
 
@@ -95,7 +100,7 @@ internal fun CatanState.choices(seat: Seat): List<Choice<CatanState>> = when {
     phase is Phase.Mining -> if (seat == miner(phase)) taking(seat) { mined(phase, seat, it) } else emptyList()
     seat != turn -> if (phase == Phase.Playing) answers(seat) else emptyList()
     else -> when (phase) {
-        is Phase.Placing, is Phase.RoadBuilding -> put(spots)
+        is Phase.Placing, is Phase.Harboring, is Phase.RoadBuilding -> put(spots)
         Phase.Playing -> cards() + if (hasRolled) put(spots.filter { affords(it.build) }) + sailing() + buying() + trading() + endTurn.then { turnOver() } else listOf(Move.Roll(Piles.dice).then { rolled() })
         Phase.Robbing -> robberTargets().map { hex -> Move.Play(Piles.number(robber), listOf(if (robber in island.numbers) 1 else 0), Piles.number(hex)).then { robbed(hex) } } +
             pirateTargets().map { hex -> Move.Play(Piles.number(pirate!!), listOf(0), Piles.number(hex)).then { raided(hex) } }
@@ -110,7 +115,7 @@ internal fun CatanState.choices(seat: Seat): List<Choice<CatanState>> = when {
 private fun CatanState.taking(seat: Seat, taken: (Resource) -> CatanState) = Resource.entries.filter { bank(it) > 0 }.map { resource -> Move.Flip(Piles.stack(resource), Piles.hand(seat)).then { taken(resource) } }
 
 /** Where the robber may go: any other land, but with the friendly robber none beside anyone who has only 2 points that all can see. */
-internal fun CatanState.robberTargets() = island.land.filter { hex -> hex != robber && builtBy(hex).none(::isSpared) }
+internal fun CatanState.robberTargets() = island.open.filter { hex -> hex != robber && builtBy(hex).none(::isSpared) }
 
 /** Where the pirate may, if there is one: anywhere else at sea but where the robber waits to come in, and likewise not beside such a player's ships. */
 internal fun CatanState.pirateTargets() = if (pirate == null) emptyList() else (island.sea - pirate - robber).filter { hex -> sailedBy(hex).none(::isSpared) }
@@ -130,6 +135,7 @@ internal class Spot(val build: Build, val to: PileId, val effect: () -> CatanSta
 /** Where the rules let the mover put a piece now, whatever cards it holds, so that the board tells nobody what those are. */
 internal fun CatanState.openSpots(): List<Spot> = when (phase) {
     is Phase.Placing -> placing(phase)
+    is Phase.Harboring -> harboring(phase)
     is Phase.RoadBuilding -> scenario.routes.flatMap { laying(it) }.filter { left(turn, it.build) > 0 }.map { spot -> spot.then { now, build -> now.freed(build, phase.left) } }
     Phase.Playing -> if (hasRolled) building().filter { left(turn, it.build) > 0 }.map { it.then(CatanState::built) } else emptyList()
     else -> emptyList()
@@ -143,13 +149,13 @@ private fun CatanState.building() = laying(Build.ROAD) +
     laying(Build.SHIP)
 
 /** The one piece the mover must place while that is all it may do, which lies apart from its supply, for it to be picked already as a supply's never is. */
-internal fun CatanState.placing(seat: Seat): Build? = if (seat == turn && (phase is Phase.Placing || phase is Phase.RoadBuilding)) spots.map { it.build }.distinct().singleOrNull() else null
+internal fun CatanState.placing(seat: Seat): Build? = if (seat == turn && (phase is Phase.Placing || phase is Phase.Harboring || phase is Phase.RoadBuilding)) spots.map { it.build }.distinct().singleOrNull() else null
 
 private fun CatanState.put(those: List<Spot>): List<Choice<CatanState>> {
     val only = placing(turn)
 
     return those.map { spot ->
-        (if (only == null) Move.Play(Piles.supply(turn), listOf(scenario.builds.indexOf(spot.build)), spot.to) else Move.Play(Piles.placing(turn), listOf(0), spot.to)).then { spot.effect().foundSince(this) }
+        (if (only == null) Move.Play(Piles.supply(turn), listOf(scenario.builds.indexOf(spot.build)), spot.to) else Move.Play(Piles.placing(turn), listOf(0), spot.to)).then { spot.effect().reached(this) }
     }
 }
 
@@ -174,15 +180,31 @@ internal fun CatanState.openingDecided(phase: Phase.Opening): CatanState {
     val top = phase.round.filterTo(mutableSetOf()) { phase.faces[it.index].sum() == best }
     val first = top.singleOrNull() ?: return copy(phase = phase.copy(round = top, rolling = top), notice = Notice("A tie for the highest roll: roll again"))
 
-    return copy(turn = first, phase = if (buildings.isEmpty()) Phase.Placing(first) else Phase.Playing, notice = Notice("rolls the highest and starts", first))
+    return copy(notice = Notice("rolls the highest and starts", first)).run { if (buildings.isEmpty()) settingUp(first, next = first) else copy(turn = first, phase = Phase.Playing) }
 }
 
-/** A first tap on a corner or a coast only aims there, as most are open, and a second on the same one places the settlement or the harbor. */
+/** Each seat in turn places a harbor while there are any to, now the [next], and then the [first] its first settlement. */
+private fun CatanState.settingUp(first: Seat, next: Seat): CatanState {
+    val harbors = island.unplaced.ifEmpty { return copy(turn = first, phase = Phase.Placing(first)) }
+
+    return copy(turn = next, island = island.copy(unplaced = harbors.drop(1)), phase = Phase.Harboring(harbors.first(), then = Phase.Placing(first)))
+}
+
+/** Where the mover may put a harbor: anywhere that is open on the coast while everyone sets up, and after that only by a building of its own. */
+internal val CatanState.harborSides: List<Side> get() = if (isSetUp) island.openCoast.filter { it.ends.any(::isOwn) } else island.openCoast
+
+private fun CatanState.harboring(phase: Phase.Harboring) = harborSides.map { side -> aiming(Build.HARBOR, Piles.harbor(side)) { harbored(phase, side) } }
+
+private fun CatanState.harbored(phase: Phase.Harboring, side: Side): CatanState {
+    val now = copy(island = island.copy(harbors = island.harbors + (side to phase.harbor)), phase = phase.then, notice = Notice("places a harbor", turn))
+
+    return if (phase.then is Phase.Placing) now.settingUp(phase.then.first, next = turn.after(seats.size)) else now
+}
+
+/** A first tap on a corner or a coast only aims there, as most are open, and a second on the same one places the piece. */
+private fun CatanState.aiming(build: Build, to: PileId, placed: CatanState.() -> CatanState) = Spot(build, to) { if (to == aimed) copy(aimed = null).placed() else copy(aimed = to) }
+
 private fun CatanState.placing(phase: Phase.Placing): List<Spot> {
-    fun aiming(build: Build, to: PileId, placed: () -> CatanState) = Spot(build, to) { if (to == phase.aimed) placed() else copy(phase = phase.copy(aimed = to)) }
-
-    if (island.unplaced.isNotEmpty()) return island.openCoast.map { side -> aiming(Build.HARBOR, Piles.harbor(side)) { harbored(phase.first, side) } }
-
     val settlement = phase.settlement ?: return startCorners.map { corner -> aiming(Build.SETTLEMENT, Piles.corner(corner)) { settled(phase, corner) } }
 
     val beside = island.sidesAt(settlement).flatMap { side -> scenario.routes.map { Piles.route(side, it) } }
@@ -190,15 +212,9 @@ private fun CatanState.placing(phase: Phase.Placing): List<Spot> {
     return scenario.routes.flatMap { laying(it) }.filter { it.to in beside }.map { spot -> spot.then { now, build -> now.placed(phase.first, build) } }
 }
 
-private fun CatanState.harbored(first: Seat, side: Side): CatanState {
-    val next = island.harbored(side)
-
-    return copy(island = next, turn = if (next.unplaced.isEmpty()) first else turn.after(seats.size), phase = Phase.Placing(first), notice = Notice("places a harbor", turn))
-}
-
 /** The second settlement of each seat earns a card of each hex around it. */
 private fun CatanState.settled(phase: Phase.Placing, corner: Corner): CatanState {
-    val now = withBuilding(corner).copy(phase = phase.copy(settlement = corner, aimed = null), notice = Notice("places a settlement", turn))
+    val now = withBuilding(corner).copy(phase = phase.copy(settlement = corner), notice = Notice("places a settlement", turn))
 
     return if (routes.size < seats.size) now else now.gaining(turn, island.yields(corner))
 }
@@ -220,10 +236,13 @@ internal fun CatanState.withRoute(side: Side, build: Build) = copy(
     island = side.around.firstOrNull(island.fog::contains)?.let(island::explored) ?: island,
 )
 
-/** With what has turned up in the fog since [before] told, and a card for it if the bank has one, once the move that found it is paid for. For gold, it is any card. */
+/** With what the mover's move since [before] came to, once it is paid for. */
+private fun CatanState.reached(before: CatanState): CatanState = foundSince(before).run { own?.reached(this, before) ?: this }
+
+/** With what has turned up in the fog since [before] told, and a card for it if the bank has one, or for gold any card. */
 private fun CatanState.foundSince(before: CatanState): CatanState {
     val found = (before.island.fog - island.fog).firstOrNull()?.let(island.terrain::getValue) ?: return this
-    val told = copy(notice = notice?.run { copy(text = "$text and finds ${found.title.lowercase()}") })
+    val told = telling("finds ${found.title.lowercase()}")
 
     return if (found == Terrain.GOLD) told.mining(mapOf(before.turn to 1), phase) else told.gaining(before.turn, listOfNotNull(found.resource?.takeIf { bank(it) > 0 }))
 }
@@ -281,7 +300,7 @@ private fun Map<Seat, Int>.less(seat: Seat, count: Int) = (this + (seat to getVa
 /** The robber moves, or with the friendly robber and nowhere it may go, stays on a desert or goes to one by itself. */
 internal fun CatanState.robbing(): CatanState = when {
     (robberTargets() + pirateTargets()).isNotEmpty() -> copy(phase = Phase.Robbing)
-    else -> copy(robber = robber.takeIf { it in island.deserts } ?: island.deserts.firstOrNull() ?: robber).let { it.stealing(it.builtBy(it.robber)) }
+    else -> copy(robber = robber.takeIf { it in island.deserts } ?: island.deserts.firstOrNull(island.open::contains) ?: robber).let { it.stealing(it.builtBy(it.robber)) }
 }
 
 private fun CatanState.robbed(hex: Hex) = copy(robber = hex, notice = Notice("moves the robber", turn)).stealing(builtBy(hex))
@@ -354,7 +373,7 @@ private fun CatanState.monopolized(resource: Resource): CatanState {
     return emptied.gaining(turn, List(taken) { resource }).copy(phase = Phase.Playing, notice = Notice("takes every ${resource.word.lowercase()}", turn))
 }
 
-private fun CatanState.sailing(): List<Choice<CatanState>> = sailings.flatMap { (from, places) -> places.map { to -> Move.Play(Piles.ship(from), listOf(0), Piles.ship(to)).then { sailed(from, to).foundSince(this) } } }
+private fun CatanState.sailing(): List<Choice<CatanState>> = sailings.flatMap { (from, places) -> places.map { to -> Move.Play(Piles.ship(from), listOf(0), Piles.ship(to)).then { sailed(from, to).reached(this) } } }
 
 private fun CatanState.sailed(from: Side, to: Side) =
     withdrawn().copy(routes = routes - from, hasSailed = true).withRoute(to, Build.SHIP).withLongestRoad().copy(notice = Notice("moves a ship", turn))

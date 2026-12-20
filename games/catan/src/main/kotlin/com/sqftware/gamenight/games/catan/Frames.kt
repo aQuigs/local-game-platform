@@ -46,6 +46,9 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     /** Sticking out from behind a building, which lies over it for being lower on the board. */
     fun chits(corner: Corner) = cell(at(corner) + Vector(3.0, -3.0), PIECE)
 
+    /** For a point on the coast, or a card. */
+    fun gift(side: Side, isCard: Boolean = false) = if (isCard) cell(at(side.middle), GIFT_WIDE, GIFT_TALL) else cell(at(side.middle), PIECE)
+
     /** For a road, or for a ship beyond the side that its hull lies along, for its sail, which on the outermost of the sea has to stay on the board. */
     fun route(side: Side, build: Build) = if (build == Build.ROAD) cell(at(side.middle), PIECE) else cell(at(side.middle) + Vector(0.0, -SAIL).spun(turn(side, build) * PI / 180), SHIP)
         .run { copy(column = column.coerceIn(0, printed.columns - columns), row = row.coerceIn(0, printed.rows - rows)) }
@@ -68,6 +71,9 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     companion object {
         /** How far from its hull the middle of a ship's picture is. */
         private const val SAIL = 3.7
+
+        private const val GIFT_WIDE = 15
+        private const val GIFT_TALL = 21
 
         fun of(island: Island): Frame = FRAMES.getValue(island.widest)
     }

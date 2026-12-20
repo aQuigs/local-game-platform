@@ -30,7 +30,7 @@ internal fun CatanState.openSailings(): Map<Side, List<Side>> {
         .associateWith { copy(routes = routes - it).openSides(turn, Build.SHIP) - it }.filterValues { it.isNotEmpty() }
 }
 
-private fun CatanState.isOwn(corner: Corner) = buildings[corner]?.seat == turn
+internal fun CatanState.isOwn(corner: Corner) = buildings[corner]?.seat == turn
 
 /**
  * Whether a ship of the mover's may be moved: from the end of a route, where nothing else of its own is beside it, or from one that comes around to where
