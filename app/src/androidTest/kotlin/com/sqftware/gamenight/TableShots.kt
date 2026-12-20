@@ -1209,17 +1209,17 @@ class TableShots {
     @Test
     fun aTurnOfFarkle() {
         fun shoot(players: Int, name: String, shown: (Snapshot) -> Boolean) = Farkle.shoot(HandTable(players), "farkle-$name", shown = shown)
-        fun pickBest(now: Snapshot) = pick(Farkle.dice, *now.moves.filterIsInstance<Move.Play>().maxBy { it.positions.size }.positions.toIntArray())
+        fun Snapshot.picked() = checkNotNull(view.pile(Farkle.dice)).picked
         fun Snapshot.kept() = view.piles.single { it.id == Farkle.kept }.pieces.size
         fun Snapshot.says(words: String) = words in view.notice?.text.orEmpty()
 
         shoot(3, "rolled") { it.kept() == 0 && it.says("worth") }
-        pickBest(shoot(3, "kept") { it.kept() == 3 && it.moves.any { move -> move is Move.Say } })
-        compose.shoot("farkle-picked")
+        pick(Farkle.dice, shoot(3, "kept") { it.kept() == 3 && it.picked().size > 1 && it.moves.any { move -> move is Move.Say } }.picked().first())
+        compose.shoot("farkle-put-back")
         shoot(3, "hot") { it.says("hot dice") }
         shoot(3, "farkled") { it.says("farkles") }
 
-        pickBest(shoot(8, "8") { now -> now.kept() == 4 && now.says("worth") && now.view.facts.any { "Last round" in it.label } })
+        shoot(8, "8") { now -> now.kept() == 4 && now.says("worth") && now.view.facts.any { "Last round" in it.label } }
         shootTurned("farkle-8")
         Farkle.shootWon("farkle")
     }

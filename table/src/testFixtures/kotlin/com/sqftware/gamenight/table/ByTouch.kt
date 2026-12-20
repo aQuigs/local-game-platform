@@ -50,10 +50,11 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
 
     private fun offer(pick: Pick?) = offers.getOrPut(pick) { Offer(view, moves, pick) }
 
-    /** Once the player has touched the pieces at [positions] one by one, if they all can be. */
+    /** Once the player has touched the pieces at [positions] one by one, and any others that start out picked, where each is not yet as it should be, if they all can be. */
     private fun picking(pile: PileId, positions: List<Int>): Offer? = picks.getOrPut(pile to positions) {
-        positions.fold<Int, Offer?>(untouched) { now, position ->
-            now?.takeIf { pile in it.picking && it.swap(pile, position) == null && it.playing(pile, position) == null && it.canTouch(pile, position) }?.let { offer(it.touch(pile, position)) }
+        (positions + untouched.pick?.takeIf { it.from == pile }?.positions.orEmpty()).distinct().fold<Int, Offer?>(untouched) { now, position ->
+            if (now?.isPicked(pile, position) == position in positions) now
+            else now?.takeIf { pile in it.picking && it.swap(pile, position) == null && it.playing(pile, position) == null && it.canTouch(pile, position) }?.let { offer(it.touch(pile, position)) }
         }
     }
 

@@ -392,3 +392,4 @@
 143 iceTray fast:Int=
 144 monkeys isClear:Boolean=
 145 Candidate fewest:Int= most:Int=
+146 PileView picked:list<Int>=
