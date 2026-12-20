@@ -138,7 +138,7 @@ class CatalogTest {
     /** Players run from a computer choose so, and have to come to the end of whatever game they are dealt, but for those that take more sense than that: in Whosit, they would have to work out who everybody is, in Monopoly, what to trade and build on, in Risk, where to mass their armies, in Catan, what to build and trade for, in Dark Tower, which way to go, in Abalone, which marbles to push, in Quest for Makuta, which keys to keep and which Rahi to leave alone, and in Mao, what rules nobody tells them. */
     @Test
     fun playersWithSomeSenseFinishEveryGame() {
-        for (game in Catalog - setOf(Abalone, Catan, DarkTower, Makuta, Mao, Monopoly, Risk, Whosit)) {
+        (Catalog - setOf(Abalone, Catan, DarkTower, Makuta, Mao, Monopoly, Risk, Whosit)).parallelStream().forEach { game ->
             for (players in game.players) {
                 for (seed in 1L..2L) {
                     assertTrue("${game.name}, $players players, seed $seed", game.ends(players, seed))
@@ -204,7 +204,7 @@ class CatalogTest {
             MexicanTrain, Monopoly, PassThePigs, Pig, PopParade, ShutTheBox, Sorry, Spades, Spanish21, Whist, Yahtzee,
         )
 
-        assertEquals(premoved, Catalog.filter { it.offersPremoves() }.toSet())
+        assertEquals(premoved, Catalog.parallelStream().filter { it.offersPremoves() }.toList().toSet())
     }
 
     private fun <S> Game<S>.offersPremoves(): Boolean {
@@ -225,7 +225,7 @@ class CatalogTest {
 
     @Test
     fun theGamesThatAreRacesSaySo() {
-        assertEquals(listOf(Pickup, Bs, Coup, RatScrew, Fs, FamilyFeud, Jeopardy, Mahjong, Perfection, Pictionary, PuppyRacers, Shithead, Slapjack, Snap, Speed, Spoons, TheMole, Uno, Millionaire), Catalog.filter { it.comesToARace() })
+        assertEquals(listOf(Pickup, Bs, Coup, RatScrew, Fs, FamilyFeud, Jeopardy, Mahjong, Perfection, Pictionary, PuppyRacers, Shithead, Slapjack, Snap, Speed, Spoons, TheMole, Uno, Millionaire), Catalog.parallelStream().filter { it.comesToARace() }.toList())
     }
 
     private fun <S> Game<S>.comesToARace(): Boolean {
