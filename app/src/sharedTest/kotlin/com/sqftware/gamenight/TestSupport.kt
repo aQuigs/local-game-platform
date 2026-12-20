@@ -90,6 +90,7 @@ import com.sqftware.gamenight.ui.table.ShooterDown
 import com.sqftware.gamenight.ui.table.Aloft
 import com.sqftware.gamenight.ui.table.iceSeen
 import com.sqftware.gamenight.ui.table.pressedFor
+import com.sqftware.gamenight.ui.table.pulledFor
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import java.io.File
 import kotlin.math.abs
@@ -382,6 +383,15 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
         is Move.Hold -> onNodeWithTag(pileTag(move.pile)).performTouchInput {
             down(center)
             advanceEventTime(200)
+            up()
+        }
+
+        // From the ball on the near lever, down and around as far as the pull goes
+        is Move.Pull -> onNodeWithTag(pileTag(move.pile)).performTouchInput {
+            val (from, to) = pulledFor(move, width.toFloat())
+
+            down(from)
+            moveTo(to)
             up()
         }
 

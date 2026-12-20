@@ -29,8 +29,8 @@ class RingCameraTest {
 
         val rolling = ring(isRolling = true).look(ann, size, pulled)
 
-        assertFalse(CourtCamera(behind, size).shows(far))
-        assertTrue(CourtCamera(rolling, size).shows(far))
+        assertFalse(behind.camera(size).shows(far))
+        assertTrue(rolling.camera(size).shows(far))
         assertEquals(rolling, ring(isRolling = false).look(ann, size, pulled))
     }
 }

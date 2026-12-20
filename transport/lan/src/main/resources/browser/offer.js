@@ -42,10 +42,14 @@ export const MOST = 1000;
 // As in Move.Strike
 const FARTHEST = 100000;
 
+// As in Move.Pull
+const HALF_TURN = AROUND / 2;
+export const ALL = 1000;
+
 export const isSame = (one, other) => JSON.stringify(one) === JSON.stringify(other);
 
 /** Whether a seat offered `offered` may make `move`, as the app's `Move.covers` has it. */
-export const covers = (offered, move) => ({ roll: coversRoll, write: coversWritten, flick: coversFlick, press: coversPress, shoot: coversShoot, tilt: coversTilt, strike: coversStrike, hold: coversHold, arrange: coversArranged }[offered.type] ?? coversOther)(offered, move);
+export const covers = (offered, move) => ({ roll: coversRoll, write: coversWritten, flick: coversFlick, press: coversPress, shoot: coversShoot, tilt: coversTilt, strike: coversStrike, hold: coversHold, pull: coversPull, arrange: coversArranged }[offered.type] ?? coversOther)(offered, move);
 
 const coversRoll = (offered, move) => move.type === 'roll' && keyOf(offered.pile) === keyOf(move.pile) && (move.kept ?? []).every((position) => offered.kept?.includes(position));
 const coversFlick = (offered, move) => move.type === 'flick' && keyOf(offered.pile) === keyOf(move.pile) && Math.abs(move.aside) <= FASTEST && move.ahead >= SLOWEST && move.ahead <= FASTEST;
@@ -58,6 +62,7 @@ const coversTilt = (offered, { type, pile, aside = 0, ahead = 0 }) => type === '
 const coversStrike = (offered, { type, pile, position, x = 0, y = 0, fast = 0 }) => type === 'strike' && keyOf(offered.pile) === keyOf(pile) && offered.position === position
     && isWithin(x, 0, FARTHEST) && isWithin(y, 0, FARTHEST) && isWithin(fast, SLOWEST, FASTEST);
 const coversHold = (offered, { type, pile }) => type === 'hold' && keyOf(offered.pile) === keyOf(pile);
+const coversPull = (offered, { type, pile, turn = 0, far = 0 }) => type === 'pull' && keyOf(offered.pile) === keyOf(pile) && isWithin(turn, -HALF_TURN, HALF_TURN) && isWithin(far, 1, ALL);
 const coversArranged = ({ pieces, to }, { type, from, positions, to: onto, most, word }) => type === 'play' && most === 1 && !word && positions.length === 1
     && keyOf(onto) !== keyOf(from) && to.some((pile) => keyOf(pile) === keyOf(onto)) && pieces.some(({ pile, position }) => pieceAt(pile, position) === pieceAt(from, positions[0]));
 const isOf = (offered, write) => isSame({ ...offered, text: '' }, { ...write, text: '' });
@@ -132,6 +137,7 @@ export class Offer {
         this.strikes = kind('strike');
         this.spots = kind('touch');
         [this.hold] = kind('hold');
+        [this.pull] = kind('pull');
         const typed = this.write && isOf(this.write, chosen) ? chosen : this.write;
         this.typed = typed && { ...typed, text: typed.text ?? '' };
         const written = typed && { ...this.typed, text: this.typed.text.trimEnd() };

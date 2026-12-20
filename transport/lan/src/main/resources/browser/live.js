@@ -1,5 +1,8 @@
-// How long what is in a pile that is live takes to get to where it is now, as in the app's Whole.kt
-const GLIDE = 66;
+// How long what is in a pile that is live takes to get to where it is now, and how long a move let go is shown made until its host shows it,
+// as in the app's Whole.kt
+export const [GLIDE, AHEAD] = [66, 1000];
+
+export const clamp = (value, least, most) => Math.min(Math.max(value, least), most);
 
 export const mix = (a, b, by) => a.map((each, at) => each + (b[at] - each) * by);
 
@@ -10,14 +13,62 @@ export const outline = (points) => {
     path.closePath();
     return path;
 };
-
-export const clamp = (value, least, most) => Math.min(Math.max(value, least), most);
+export const plus = (a, b) => a.map((each, at) => each + b[at]);
+export const minus = (a, b) => a.map((each, at) => each - b[at]);
+export const times = (a, by) => a.map((each) => each * by);
+const dot = (a, b) => a.reduce((sum, each, at) => sum + each * b[at], 0);
+export const cross = ([ax, ay, az], [bx, by, bz]) => [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
+export const length = (a) => Math.sqrt(dot(a, a));
+const unit = (a) => times(a, 1 / length(a));
 
 /** A board seen from so many `degrees` down from level: where a point of it is seen, how near it is, the nearest the most, and where a point seen lies on its level, as the app's `Tilt`. */
 export function tilt(degrees) {
     const [sin, cos] = [Math.sin(degrees * Math.PI / 180), Math.cos(degrees * Math.PI / 180)];
 
     return { cos, seen: ([x, y, z]) => [x, -z * cos - y * sin], nearness: ([, y, z]) => z * sin - y * cos, onFloor: ([x, y]) => [x, -y / sin] };
+}
+
+/** Looks from `eye` at `target` onto a picture `wide` and `high`, which sees `fov` degrees from top to bottom, with its sides upright, as the app's `CourtCamera`. */
+export function camera(eye, target, fov, [wide, high]) {
+    const forward = unit(minus(target, eye));
+    const right = unit(cross(forward, [0, 0, 1]));
+    const upward = cross(right, forward);
+    const focal = high / 2 / Math.tan(fov / 2 * Math.PI / 180);
+    const depth = (point) => dot(minus(point, eye), forward);
+
+    return {
+        depth,
+        across: 2 * Math.atan(wide / 2 / focal),
+        scale: (point) => focal / depth(point),
+        see: (point) => {
+            const from = minus(point, eye);
+            return [wide / 2 + focal * dot(from, right) / depth(point), high / 2 - focal * dot(from, upward) / depth(point)];
+        },
+        faces: (point, out) => dot(minus(eye, point), out) > 0,
+        straightOn: (point) => {
+            const toward = unit(minus(eye, point));
+            const across = unit(cross([0, 0, 1], toward));
+            const up = cross(toward, across);
+            return (out) => [[dot(out, across), -dot(out, up)], dot(out, toward)];
+        },
+        flatness: (point) => clamp(eye[2] / length(minus(point, eye)), .1, 1),
+    };
+}
+
+/** A soft round shadow `wide` across, drawn with `pen` at its middle `[x, y]` on a floor seen as `flat` as that, in `ink`, as the app's `shadow`. */
+export function shadow(pen, [x, y], wide, flat, ink) {
+    const shade = pen.createRadialGradient(0, 0, 0, 0, 0, wide / 2);
+    shade.addColorStop(0, ink);
+    shade.addColorStop(1, 'transparent');
+
+    pen.save();
+    pen.translate(x, y);
+    pen.scale(1, flat);
+    pen.fillStyle = shade;
+    pen.beginPath();
+    pen.arc(0, 0, wide / 2, 0, 2 * Math.PI);
+    pen.fill();
+    pen.restore();
 }
 
 /** What `paint` draws by itself on the canvas at `selector`, with a pen that `penOf` has of it, and if `between` is given, on its way to where it is now from wherever it was, as that has it. */
@@ -89,6 +140,14 @@ export function live(selector, paint, between, penOf = (canvas) => canvas.getCon
         glide(now, taking) {
             way.glide(now, taking);
             redraw();
+        },
+
+        /** Does `forget`, which forgets what a pointer let go, once that has been shown for `AHEAD`, and draws again, as the app's `rememberHeld`. */
+        forgetLater(forget) {
+            setTimeout(() => {
+                forget();
+                redraw();
+            }, AHEAD);
         },
     };
 }

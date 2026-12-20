@@ -686,6 +686,7 @@ export const LOOKS = {
     MAT: { pile: '' },
     LENSES: { pile: '' },
     MONKEYS: { pile: '' },
+    HOOPS: { pile: '' },
     PAPER: { pile: '' },
     PAD: { pile: '' },
     WORD_CARD: { pile: '' },

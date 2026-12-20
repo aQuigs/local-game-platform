@@ -103,7 +103,7 @@ class OfferedAlikeTest {
         val (from, to) = piles.shuffled(this)
         val (some, other) = (0..2).shuffled(this)
 
-        return when (nextInt(17)) {
+        return when (nextInt(18)) {
             // Or a worded one onto itself, which turns a piece of it once that is picked
             0 -> if (nextBoolean()) Move.Flip(from, to) else Move.Flip(from, from, "Turn")
             1 -> Move.Take(from, to)
@@ -121,6 +121,7 @@ class OfferedAlikeTest {
             13 -> Move.Strike(from, some)
             14 -> Move.Touch(from, some, nextBoolean())
             15 -> Move.Hold(from)
+            16 -> Move.Pull(from)
             else -> Move.Say("Pass", listOf(from).filter { nextBoolean() }, token = Token(0, "Key").takeIf { nextBoolean() })
         }
     }
@@ -200,6 +201,7 @@ class OfferedAlikeTest {
             "strikes" to strikes,
             "spots" to spots,
             "hold" to hold,
+            "pull" to pull,
             "pressed" to pressed,
             "bid" to bids[bid],
             "nearest" to bid?.let { (count) -> bidKinds.flatMap { kind -> (-1..1).map { bids[nearest(count + it, kind)] } } },

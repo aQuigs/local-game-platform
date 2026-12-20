@@ -1,9 +1,9 @@
 package com.sqftware.gamenight.games.kerplunk
 
 import com.sqftware.gamenight.table.Stick
+import com.sqftware.gamenight.table.Vector3
 import kotlin.math.abs
 import kotlin.math.hypot
-import kotlin.math.sqrt
 
 /** How many steps a tick is worked out in, and how long each is, in seconds. */
 private const val STEPS = 16
@@ -24,25 +24,8 @@ private const val HARD = 12
 /** Below this no stick is in the way. */
 private const val THROUGH = -1.5
 
-/** In a marble's radii: to the right, away, and up from where the holes of the tube start. */
-data class Point(val x: Double, val y: Double, val z: Double) {
-    val length get() = sqrt(this dot this)
-
-    infix fun dot(other: Point) = x * other.x + y * other.y + z * other.z
-
-    operator fun plus(other: Point) = Point(x + other.x, y + other.y, z + other.z)
-
-    operator fun minus(other: Point) = this + other * -1.0
-
-    operator fun times(by: Double) = Point(x * by, y * by, z * by)
-
-    companion object {
-        val NONE = Point(0.0, 0.0, 0.0)
-    }
-}
-
 /** A stick as a line through its [middle] along [way], which starts [from] so far along that and has no end near the tube. */
-internal class Rod(val middle: Point, val way: Point, val from: Double) {
+internal class Rod(val middle: Vector3, val way: Vector3, val from: Double) {
     /** How far above or below its middle it can touch a marble in the tube. */
     val tall = (Stick.RADIUS + 1) * abs(way.z) + 1 + Stick.THICK
 
@@ -62,24 +45,24 @@ internal class Rod(val middle: Point, val way: Point, val from: Double) {
 }
 
 internal val Stick.rod: Rod get() {
-    val (start, end) = listOf(from, to).map { Point(it.x, it.y, it.z) }
+    val (start, end) = listOf(from, to).map { Vector3(it.x, it.y, it.z) }
     val across = end - start
 
     return Rod((start + end) * 0.5, across * (1 / across.length), out / 100.0 - Stick.HALF)
 }
 
 /** A marble on its way through the tube, or at rest in it. */
-private class Body(var at: Point, var speed: Point) {
+private class Body(var at: Vector3, var speed: Vector3) {
     private var was = at
 
     fun fall() {
         was = at
-        speed += Point(0.0, 0.0, -GRAVITY * STEP)
+        speed += Vector3(0.0, 0.0, -GRAVITY * STEP)
         at += speed * STEP
     }
 
     /** Out of what is [deep] in its way, the way that leads [off] it, which also holds it back along that. */
-    fun push(off: Point, deep: Double) {
+    fun push(off: Vector3, deep: Double) {
         at += off * deep
 
         val moved = at - was
@@ -119,7 +102,7 @@ internal fun List<Marble>.fallen(sticks: List<Stick>): Fall {
     val marbles = zip(all) { marble, body ->
         when {
             body == null -> marble
-            (body.at - marble.at).length < STILL -> marble.copy(speed = Point.NONE)
+            (body.at - marble.at).length < STILL -> marble.copy(speed = Vector3.NONE)
             else -> marble.copy(at = body.at, speed = body.speed)
         }
     }
@@ -130,7 +113,7 @@ internal fun List<Marble>.fallen(sticks: List<Stick>): Fall {
 private fun Body.heldBy(rods: List<Rod>) {
     val far = hypot(at.x, at.y)
     val deep = far - (Stick.RADIUS - 1)
-    if (deep > 0) push(Point(-at.x / far, -at.y / far, 0.0), deep)
+    if (deep > 0) push(Vector3(-at.x / far, -at.y / far, 0.0), deep)
     if (at.z < THROUGH) return
 
     for (rod in rods) {

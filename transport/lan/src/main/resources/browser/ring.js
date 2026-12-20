@@ -1,6 +1,6 @@
 import { h } from './dom.js';
 import { FLICK_END, coalesced, flicked, follow } from './drag.js';
-import { live, mix } from './live.js';
+import { camera, length, live, minus, mix, plus, shadow, times } from './live.js';
 import { ALONG, FASTEST, SLOWEST, isSame, toward } from './offer.js';
 
 // All as in the app's RingBoard.kt, which says why, in meters east and north of the middle of the ring, and up
@@ -41,13 +41,6 @@ const SHADE = 'rgb(32 48 64 / .33)';
 const AIMING = { back: 2.5, up: .9, ahead: .8, fov: 12 };
 const LAGGING = { back: 2.5, up: .9, ahead: 1, fov: 14 };
 const OVERALL = { back: 4.5, up: 7.8, ahead: 0, fov: 60 };
-
-const plus = (a, b) => a.map((each, at) => each + b[at]);
-const minus = (a, b) => a.map((each, at) => each - b[at]);
-const times = (a, by) => a.map((each) => each * by);
-const dot = (a, b) => a.reduce((sum, each, at) => sum + each * b[at], 0);
-const cross = ([ax, ay, az], [bx, by, bz]) => [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
-const length = (a) => Math.sqrt(dot(a, a));
 
 const way = (toward) => [Math.sin(toward), Math.cos(toward)];
 const towardOf = (from, to) => Math.atan2(to[0] - from[0], to[1] - from[1]);
@@ -95,37 +88,23 @@ function framing(look, points) {
     const pulls = [...Array(PULLS + 1).keys()].map((pull) => pull / PULLS);
 
     pulled = pulls.filter((by) => by >= pulled).find((by) => {
-        const view = camera(between(look, whole, by));
+        const view = courtCamera(between(look, whole, by));
         return points.every((point) => view.shows([...point, 0]));
     }) ?? 1;
     return between(look, whole, pulled);
 }
 
-/** Looks from behind where a shot starts at the court, as the app's `CourtCamera`. */
-function camera({ at, toward, lens: { back, up, ahead, fov } }) {
+/** Looks from behind where a shot starts at the court, as the app's `Sight.camera`, with its `shows` and `outline`. */
+function courtCamera({ at, toward, lens: { back, up, ahead, fov } }) {
     const [x, y] = way(toward);
-    const eye = [at[0] - x * back, at[1] - y * back, up];
-    const forward = minus([at[0] + x * ahead, at[1] + y * ahead, 0], eye);
-    const unit = times(forward, 1 / length(forward));
-    const right = [y, -x, 0];
-    const upward = cross(right, unit);
-    const focal = HIGH / 2 / Math.tan(fov / 2 * Math.PI / 180);
-    const depth = (point) => dot(minus(point, eye), unit);
-    const see = (point) => {
-        const from = minus(point, eye);
-        return [ACROSS / 2 + focal * dot(from, right) / depth(point), HIGH / 2 - focal * dot(from, upward) / depth(point)];
-    };
+    const seen = camera([at[0] - x * back, at[1] - y * back, up], [at[0] + x * ahead, at[1] + y * ahead, 0], fov, [ACROSS, HIGH]);
+    const { depth, see } = seen;
 
     return {
-        eye,
-        depth,
-        see,
-        across: 2 * Math.atan(ACROSS / 2 / focal),
-        scale: (point) => focal / depth(point),
-        faces: (point, out) => dot(minus(eye, point), out) > 0,
+        ...seen,
         shows: (point) => {
-            const [x, y] = see(point);
-            return depth(point) > NEAR && x >= ACROSS * EDGE && x <= ACROSS * (1 - EDGE) && y >= HIGH * EDGE && y <= HIGH * (1 - EDGE);
+            const [across, down] = see(point);
+            return depth(point) > NEAR && across >= ACROSS * EDGE && across <= ACROSS * (1 - EDGE) && down >= HIGH * EDGE && down <= HIGH * (1 - EDGE);
         },
 
         /** Of a flat shape, what is in front of the camera, as it is seen. */
@@ -184,7 +163,7 @@ const flat = (x, y) => [x, y, 0];
 const RIM = [...Array(180).keys()].map((at) => flat(...times(way(at * 2 * Math.PI / 180), RING)));
 
 function draw(pen, ring) {
-    const { see, depth, scale, faces, outline, eye } = camera(swing.now());
+    const { see, depth, scale, faces, outline, flatness } = courtCamera(swing.now());
 
     const fill = (points, ink) => {
         const path = outline(points);
@@ -210,19 +189,7 @@ function draw(pen, ring) {
         const size = radius * 2 * scale(at) * Math.min(Math.max(least / (scale(at) * TARGET * 2), 1), MOST);
         const [x, y] = see(at);
         const [groundX, groundY] = see([at[0], at[1], 0]);
-        const squash = Math.min(Math.max(eye[2] / length(minus(at, eye)), .1), 1);
-        const shade = pen.createRadialGradient(0, 0, 0, 0, 0, size * .62);
-        shade.addColorStop(0, SHADE);
-        shade.addColorStop(1, 'transparent');
-
-        pen.save();
-        pen.translate(groundX + size * .3, groundY);
-        pen.scale(1, squash);
-        pen.fillStyle = shade;
-        pen.beginPath();
-        pen.arc(0, 0, size * .62, 0, 2 * Math.PI);
-        pen.fill();
-        pen.restore();
+        shadow(pen, [groundX + size * .3, groundY], size * 1.24, flatness(at), SHADE);
 
         const sheet = picture('ringmarbles');
         if (sheet) pen.drawImage(sheet, look * sheet.height, 0, sheet.height, sheet.height, x - size / 2, y - size / 2, size, size);
@@ -278,7 +245,7 @@ addEventListener('pointerdown', (down) => {
     down.preventDefault();
     const { left, top, width } = canvas.getBoundingClientRect();
     const point = ({ timeStamp, clientX, clientY }) => [timeStamp, (clientX - left) * ACROSS / width, (clientY - top) * ACROSS / width];
-    const view = camera(swing.now());
+    const view = courtCamera(swing.now());
     const [, startX, startY] = point(down);
     const [x, y] = view.see([...aim.at, SHOOTER]);
     const onShooter = Math.hypot(startX - x, startY - y) < REACH;

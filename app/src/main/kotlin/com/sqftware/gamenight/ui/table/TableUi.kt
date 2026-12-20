@@ -88,6 +88,9 @@ class Touches(val offers: Map<Seat, Offer>, val piles: Map<PileId, Touch>, val o
     /** What a touch on [seat]'s name does, if one seat here can point at it: as with a pile, of several it would not say whose it was. */
     fun pointing(seat: Seat): (() -> Unit)? =
         offers.mapNotNull { (by, offer) -> offer.points[seat]?.takeIf(offer::isLive)?.let { by to it } }.singleOrNull()?.let { (by, point) -> { onMove(by, point) } }
+
+    /** The first seat here that may make the move [of] its offer has, with it. */
+    fun <M : Move> live(of: (Offer) -> M?): Pair<Seat, M>? = offers.firstNotNullOfOrNull { (seat, offer) -> of(offer)?.takeIf(offer::isLive)?.let { seat to it } }
 }
 
 @Composable

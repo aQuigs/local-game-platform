@@ -19,12 +19,8 @@ import com.sqftware.gamenight.table.IceView.FOCAL
 import com.sqftware.gamenight.table.IceView.MIDDLE_X
 import com.sqftware.gamenight.table.IceView.MIDDLE_Y
 import com.sqftware.gamenight.table.IceView.SIN
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.roundToInt
-import kotlin.math.sin
-import kotlin.math.sqrt
 
 // Seen as IceView has it, as is the page's icetray.js
 
@@ -44,34 +40,6 @@ internal fun iceSeenAt(seen: Offset, blocks: List<Floe>): Pair<Int?, Aloft> {
 
     return blocks.mapIndexedNotNull { index, block -> block.takeUnless { it.isOut }?.met(ray)?.let { index + 1 to it } }.minByOrNull { depth(it.second) }
         ?: (null to Eye + ray * (-Eye.z / ray.z))
-}
-
-/** How something is turned, as a quaternion. */
-internal data class Turn(val i: Float, val j: Float, val k: Float, val w: Float) {
-    operator fun times(first: Turn) = Turn(
-        w * first.i + i * first.w + j * first.k - k * first.j,
-        w * first.j - i * first.k + j * first.w + k * first.i,
-        w * first.k + i * first.j - j * first.i + k * first.w,
-        w * first.w - i * first.i - j * first.j - k * first.k,
-    )
-
-    /** Where a point is once it is turned so. */
-    fun of(at: Aloft): Aloft = Aloft(i, j, k).let { axis -> at + (axis cross ((axis cross at) + at * w)) * 2f }
-
-    /** So far [by] of the shorter way to another. */
-    fun toward(to: Turn, by: Float): Turn {
-        val far = if (i * to.i + j * to.j + k * to.k + w * to.w < 0) -by else by
-        val near = 1 - by
-        val mixed = Turn(i * near + to.i * far, j * near + to.j * far, k * near + to.k * far, w * near + to.w * far)
-        val long = mixed.run { sqrt(i * i + j * j + k * k + w * w) }
-
-        return mixed.run { Turn(i / long, j / long, k / long, w / long) }
-    }
-
-    companion object {
-        /** So many tenths of a degree about an axis that is one long. */
-        fun about(axis: Aloft, tenths: Int): Turn = (tenths * PI / 3600).toFloat().let { half -> (axis * sin(half)).run { Turn(x, y, z, cos(half)) } }
-    }
 }
 
 /** A block where it is: its middle, and how it is turned. */

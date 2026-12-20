@@ -51,6 +51,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     private val shots = mutableListOf<Move.Shoot>()
     private val tilts = mutableListOf<Move.Tilt>()
     private val holds = mutableListOf<Move.Hold>()
+    private val pulls = mutableListOf<Move.Pull>()
 
     /** The spots of a pile that a finger is put down on, or lifted from. */
     val spots = mutableListOf<Move.Touch>()
@@ -89,6 +90,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
                 is Move.Strike -> strikes += move
                 is Move.Touch -> spots += move
                 is Move.Hold -> holds += move
+                is Move.Pull -> pulls += move
             }
         }
     }
@@ -118,6 +120,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     val shoot: Move.Shoot? = shots.firstOrNull()
     val tilt: Move.Tilt? = tilts.firstOrNull()
     val hold: Move.Hold? = holds.firstOrNull()
+    val pull: Move.Pull? = pulls.firstOrNull()
 
     /** What is said to make each bid, in the order the game gives them. They are chosen from, and only the one chosen has a button. */
     val bids: Map<Bid, Move.Say> = said.mapNotNull { say -> say.bid?.let { it to say } }.toMap()

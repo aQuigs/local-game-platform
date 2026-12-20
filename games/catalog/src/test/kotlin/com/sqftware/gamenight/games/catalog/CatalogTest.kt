@@ -53,6 +53,7 @@ import com.sqftware.gamenight.games.handsandfeet.HandsAndFeet
 import com.sqftware.gamenight.games.hangman.Hangman
 import com.sqftware.gamenight.games.hearts.Hearts
 import com.sqftware.gamenight.games.hippos.Hippos
+import com.sqftware.gamenight.games.hothoops.HotHoops
 import com.sqftware.gamenight.games.indianpoker.IndianPoker
 import com.sqftware.gamenight.games.jeopardy.Jeopardy
 import com.sqftware.gamenight.games.jiujitsu.PsychologicalJiuJitsu
@@ -188,7 +189,7 @@ class CatalogTest {
 
     @Test
     fun theGamesPlayedWithoutTurnsSaySo() {
-        assertEquals(listOf(Pickup, Bs, Baccarat, Balderdash, Bananagrams, Boggle, CasinoWar, Codenames, Coup, Craps, DoodleBluff, RatScrew, Fs, FamilyFeud, GoldenBalls, Hippos, Jeopardy, Labyrinth, Mahjong, Mao, Perfection, Pictionary, PuppyRacers, Roulette, Slapjack, Snap, Solitaire, Speed, Spoons, TheMole, Resistance, Uno, Werewolf, Millionaire, OpenPlay), Catalog.filterNot { it.takesTurns })
+        assertEquals(listOf(Pickup, Bs, Baccarat, Balderdash, Bananagrams, Boggle, CasinoWar, Codenames, Coup, Craps, DoodleBluff, RatScrew, Fs, FamilyFeud, GoldenBalls, HotHoops, Hippos, Jeopardy, Labyrinth, Mahjong, Mao, Perfection, Pictionary, PuppyRacers, Roulette, Slapjack, Snap, Solitaire, Speed, Spoons, TheMole, Resistance, Uno, Werewolf, Millionaire, OpenPlay), Catalog.filterNot { it.takesTurns })
     }
 
     @Test
@@ -261,7 +262,7 @@ class CatalogTest {
             "Catch Phrase", "Checkers", "Chinese Checkers", "Chutes and Ladders", "Clue", "Codenames", "Concentration", "Coup", "Craps", "Cribbage",
             "Dark Tower", "Deal or No Deal", "Dice Jiu-Jitsu", "Dominoes", "Don't Break the Ice", "Don't Wake Daddy", "Doodle Bluff",
             "Dots and Boxes", "Egyptian Rat Screw", "Euchre", "FS", "Family Feud", "Farkle", "Flip 7", "Four in a Row", "Gin Rummy", "Go", "Go Fish",
-            "Golden Balls", "Golf", "Guess Who", "Hands and Feet", "Hangman", "Hearts", "Hungry Hungry Hippos", "Indian Poker", "Jeopardy!",
+            "Golden Balls", "Golf", "Guess Who", "Hands and Feet", "Hangman", "Hearts", "Hot Hoops", "Hungry Hungry Hippos", "Indian Poker", "Jeopardy!",
             "KerPlunk", "Kings in the Corner", "Knockout Whist", "Labyrinth", "Liar's Dice", "Life", "Mahjong", "Mancala", "Mastermind",
             "Mexican Train", "Monopoly", "Nocca Nocca", "Old Maid", "Open Table", "Paper Football", "Pass the Pigs", "Perfection", "Phase 10",
             "Pictionary", "Pig", "Psychological Jiu-Jitsu", "Puppy Racers", "Rebound", "Reversi", "Ringer", "Risk", "Roulette", "Rummikub", "Rummy",
