@@ -374,7 +374,7 @@ class NearbyPlayTest : PhonesNearby() {
         assertTurnedAway("Ann", "Ann's table is full.", "parted-full")
         ann.deals()
         assertTurnedAway("Ann", "A game is under way at Ann's table.", "parted-under-way")
-        assertTurnedAway("Flo", "Update Game Night on both phones.", "parted-other-version")
+        assertTurnedAway("Flo", "This phone and Flo's have different versions of Game Night.", "parted-other-version")
         neighborhood.cannotReach = true
         assertTurnedAway("Ann", "Could not reach Ann's table.", "parted-unreachable")
     }

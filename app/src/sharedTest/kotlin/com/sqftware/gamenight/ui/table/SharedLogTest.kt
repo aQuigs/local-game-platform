@@ -21,6 +21,7 @@ import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.ui.appVersion
 import com.sqftware.gamenight.ui.share
 import java.io.File
 import kotlinx.coroutines.flow.first
@@ -61,8 +62,9 @@ class SharedLogTest {
 
         val sent = checkNotNull(opened.single().getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java))
         val file = checkNotNull(sent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java))
-        val shared = ApplicationProvider.getApplicationContext<Context>().contentResolver.openInputStream(file)?.bufferedReader()?.use { it.readLines() }
-        assertEquals(listOf("0 Dealt", "1 ${Seat(0)} ${dealt.moves.first()}"), shared?.map { it.substringBefore(": WarState") })
+        val app = ApplicationProvider.getApplicationContext<Context>()
+        val shared = app.contentResolver.openInputStream(file)?.bufferedReader()?.use { it.readLines() }
+        assertEquals(listOf("Game Night ${app.appVersion}", "0 Dealt", "1 ${Seat(0)} ${dealt.moves.first()}"), shared?.map { it.substringBefore(": WarState") })
     }
 
     @Test
