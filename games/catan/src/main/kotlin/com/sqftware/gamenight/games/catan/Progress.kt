@@ -21,7 +21,7 @@ internal open class Use(val isAny: CatanState.() -> Boolean, val made: CatanStat
 
 private val USES: Map<Print, Use> = SCIENCE + POLITICS + TRADE
 
-/** The mover sees what another has in this [pile], which is held out to it as [Piles.offered], and takes from that. */
+/** The mover sees what another has in this [pile], which is held out to it as [Piles.heldOut], and takes from that. */
 internal interface Taking : Phase.Aside {
     val pile: PileId
 }

@@ -33,7 +33,7 @@ internal object Piles {
     fun voyage(at: Int) = PileId("barbarians $at")
 
     val merchant = PileId("merchant")
-    val offered = PileId("offered")
+    val heldOut = PileId("heldOut")
     val ask = PileId("ask")
     val longest = PileId("longest")
     val largest = PileId("largest")

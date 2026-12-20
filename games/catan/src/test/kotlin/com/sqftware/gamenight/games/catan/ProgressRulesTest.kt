@@ -24,7 +24,7 @@ class ProgressRulesTest {
 
     private fun hand(cards: String) = open.holds(me, cards)
 
-    private fun takes(at: Int) = Move.Play(Piles.offered, listOf(at), Piles.hand(me))
+    private fun takes(at: Int) = Move.Play(Piles.heldOut, listOf(at), Piles.hand(me))
 
     private fun CatanState.gives(from: Seat, vararg at: Int, most: Int? = null) = Move.Play(Piles.hand(from), at.toList(), Piles.hand(turn), most = most)
 
@@ -238,9 +238,9 @@ class ProgressRulesTest {
         val held = open.copy(held = open.held.with(other, listOf(Print.WEDDING, Print.SPY)))
         val spying = held.copy(held = held.held.with(me, listOf(Print.SPY))).run { plays(card) }
 
-        assertEquals(listOf("Wedding", "Spy"), spying.seenBy(me).pile(Piles.offered)!!.pieces.map { "$it" })
+        assertEquals(listOf("Wedding", "Spy"), spying.seenBy(me).pile(Piles.heldOut)!!.pieces.map { "$it" })
         assertEquals("nobody else does", listOf("Politics card", "Politics card"), spying.seenBy(third).pile(Piles.held(other))!!.pieces.map { "$it" })
-        val taken = spying.plays(Move.Play(Piles.offered, listOf(1), Piles.held(me)))
+        val taken = spying.plays(Move.Play(Piles.heldOut, listOf(1), Piles.held(me)))
         assertEquals(listOf(Print.SPY) to listOf(Print.WEDDING), taken.heldBy(me) to taken.heldBy(other))
         assertTrue("played at once", taken.card in taken.moves())
         assertEquals(2, spying.plays(Say.no).heldBy(other).size)
@@ -286,7 +286,7 @@ class ProgressRulesTest {
         val ahead = open.points(1, other).holds(other, "ore wool cloth")
         val picking = ahead.playing(Print.MASTER_MERCHANT)
 
-        assertTrue(picking.seenBy(me).pile(Piles.offered)!!.pieces.none { it == null })
+        assertTrue(picking.seenBy(me).pile(Piles.heldOut)!!.pieces.none { it == null })
         assertTrue(picking.seenBy(third).pile(Piles.hand(other))!!.pieces.all { it == null })
         val second = picking.plays(takes(0))
         assertEquals("Take another card from {1}", second.seenBy(me).ask)

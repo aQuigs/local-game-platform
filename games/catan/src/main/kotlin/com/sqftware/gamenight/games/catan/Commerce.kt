@@ -80,7 +80,7 @@ internal data class Picking(val victim: Seat, val left: Int) : Taking {
     override val pile get() = Piles.hand(victim)
 
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
-        hand(victim).mapIndexed { at, card -> Move.Play(Piles.offered, listOf(at), Piles.hand(turn)).then { giving(victim, listOf(card)).picking(victim, left - 1) } }
+        hand(victim).mapIndexed { at, card -> Move.Play(Piles.heldOut, listOf(at), Piles.hand(turn)).then { giving(victim, listOf(card)).picking(victim, left - 1) } }
     }
 
     override fun ask(state: CatanState, seat: Seat) = "Take ${if (left == 1) "another card" else "$left cards"} from ${victim.named}"

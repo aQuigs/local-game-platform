@@ -97,7 +97,7 @@ internal data class Spying(val victim: Seat) : Taking {
 
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
         heldBy(victim).mapIndexed { at, card ->
-            Move.Play(Piles.offered, listOf(at), Piles.held(turn)).then {
+            Move.Play(Piles.heldOut, listOf(at), Piles.held(turn)).then {
                 parting(victim, at).run { copy(held = held.with(turn, heldBy(turn) + card), notice = Notice("takes a progress card from ${victim.named}", turn)) }
             }
         } + Say.no.then { this }

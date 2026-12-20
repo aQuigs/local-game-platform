@@ -75,7 +75,7 @@ internal fun CatanState.seenBy(viewer: Seat): TableView {
 }
 
 /** For the mover to take from. */
-private fun PileView.heldOut() = copy(id = Piles.offered, layout = PileLayout.ROW, place = PilePlace.Owned(id.seat!!))
+private fun PileView.heldOut() = copy(id = Piles.heldOut, layout = PileLayout.ROW, place = PilePlace.Owned(id.seat!!))
 
 /** The number on each hex with the robber standing on it, and the desert or the sea only while the robber or the pirate is there or may go there. */
 private fun CatanState.numbers(): List<PileView> {
