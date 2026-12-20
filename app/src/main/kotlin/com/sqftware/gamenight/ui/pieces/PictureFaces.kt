@@ -51,6 +51,8 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.MAKUTATOKENS -> R.drawable.makutatokens
         TokenSheet.MAKUTAPAWNS -> R.drawable.makutapawns
         TokenSheet.MAKUTACARDS -> R.drawable.makutacards
+        TokenSheet.CATANTILES -> R.drawable.catantiles
+        TokenSheet.CATANTOKENS -> R.drawable.catantokens
     }
 
     PictureSheet(file, sheet.columns, sheet.rows)
@@ -70,6 +72,7 @@ private val slides = PictureSheet(R.drawable.slides)
 private val chutes = PictureSheet(R.drawable.chutes)
 private val candyland = PictureSheet(R.drawable.candyland)
 private val balderdash = PictureSheet(R.drawable.balderdash)
+private val catan = PictureSheet(R.drawable.catan)
 private val craps = PictureSheet(R.drawable.craps)
 private val roulette = PictureSheet(R.drawable.roulette)
 private val rouletteSingle = PictureSheet(R.drawable.roulette_single)
@@ -221,6 +224,7 @@ private fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
     PrintedBoard.CHUTES -> pictured(chutes)
     PrintedBoard.CANDYLAND -> pictured(candyland)
     PrintedBoard.BALDERDASH -> pictured(balderdash)
+    PrintedBoard.CATAN -> pictured(catan)
     PrintedBoard.CRAPS -> pictured(craps)
     PrintedBoard.ROULETTE -> pictured(roulette)
     PrintedBoard.ROULETTE_SINGLE -> pictured(rouletteSingle)

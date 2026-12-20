@@ -183,6 +183,9 @@ private const val DOTTED = 2
 internal const val IN_SQUARE = 0.84f
 private const val IN_ROW = 0.94f
 
+/** In a cell one card tall, more cards than this stay as wide as this many would be, and lie on each other as in a hand. */
+private const val FEW = 3
+
 /** How much of a card of a fan shows from under the next, in card widths, if there is room for it: its rank, or of one that lies face down only its edge. */
 private const val FACE_SHOWS = 0.58f
 private const val BACK_SHOWS = 0.18f
@@ -234,19 +237,19 @@ class Ground(val edge: Color, val frame: Dp = Frame, val aspect: Float? = null, 
 /** Those of these that lie on a board, by where they do. */
 internal val List<PileView>.cells: Map<PilePlace.Cell, PileView> get() = mapNotNull { pile -> (pile.place as? PilePlace.Cell)?.let { it to pile } }.toMap()
 
-/** The piles that lie in the cells of a board, which may be a [print] that is so many quarters [turned], with a part of it to look at [closely]. */
-class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoard? = null, val turned: Int = 0, val closely: PilePlace.Cell? = null) {
+/** The piles that lie in the cells of a board, which may be a [print] that is so many quarters [turned], with a part of it to look at [closely]. One that [isWhole] has no more to come, as in How to play. */
+class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoard? = null, val turned: Int = 0, val closely: PilePlace.Cell? = null, isWhole: Boolean = false) {
     /** What is printed all over it, unless there are cards to choose from in its place. */
     val printed = print.takeIf { cells.keys.none { it.shade == Shade.CHOICE } }
 
     /** Its spaces that are lit and touched as they are printed. */
     val outlines = cells.filterKeys { it.shade == Shade.OUTLINED }.values.mapNotNull { pile -> printed?.outlines?.get(pile.id.name)?.let { pile.id to it.turned(turned) } }.toMap()
 
-    /** Whether it leaves height to spare on a phone that is held upright. */
-    val isWide = print != null && print.columns > print.rows
+    /** Whether a hand keeps one height under it, so that it stays where it is: it leaves some to spare on a phone held upright, or its game's hands grow and shrink all the time. */
+    val isSteady = print != null && (print.columns > print.rows || print == PrintedBoard.CATAN)
 
-    /** Whether it is laid a section at a time as it is explored, and so grows past any screen: it takes all the room there is, and its player moves about it and zooms in and out by hand. */
-    val isMap = cells.values.any { it.kind == PieceKind.SECTION }
+    /** Whether it is laid a section at a time as it is explored, with no print for them to lie on, and so grows past any screen: it takes all the room there is, and its player moves about it and zooms in and out by hand. */
+    val isMap = !isWhole && print == null && cells.values.any { it.kind == PieceKind.SECTION }
 
     /** What is part of the board and then the farthest first, for what stands nearer to be in front of it. What is turned lies over those, and like the panels of a show is as its game lists it. */
     val cells = if (print == PrintedBoard.STUDIO) cells else {
@@ -372,7 +375,9 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         val isSpread = pile.layout == PileLayout.SPREAD || pile.layout == PileLayout.SUPPLY
         val places = if (isSpread) pile.places else emptyList()
         val count = (pile.pieces.size + pile.gaps.size).takeIf { isSpread && it > 0 } ?: 1
-        val breadth = (pile.pieces.firstOrNull() as? Token)?.sheet?.breadth ?: 1f
+        val few = min(box.width / FEW, room / aspect)
+        val laps = pile.layout == PileLayout.SPREAD && pile.kind.isCard && count > FEW && few * count > box.width && few * aspect * 2 > room
+        val breadth = if (laps) (box.width / few - 1) / (count - 1) else (pile.pieces.firstOrNull() as? Token)?.sheet?.breadth ?: 1f
 
         fun rows(across: Int) = (count + across - 1) / across
         fun widest(across: Int) = minOf(box.width / (1 + (across - 1) * breadth), room / (rows(across) * aspect), if (isLarge || pile.kind.isCard || pile.kind.look.run { isBuiltIn || rise > 0 }) Dp.Infinity else print?.run { size.width * columns / abreast } ?: (size.width * 2))
@@ -425,7 +430,7 @@ private class Lying(val pile: PileView, val box: Rect, val pieces: List<Rect>)
 
 /**
  * The [piles] of a board, the farthest first, each of which is hit as if it were at least so large, but for a touch on what is [solid]. One with an outline is hit by that. Only one
- * piece of each is dragged, but for a fan or a supply, where any that can be played is.
+ * piece of each is dragged, but where they lie in a fan or are touched each by itself ([isApart]), any that can be played is.
  */
 private class BoardGround(private val piles: List<Lying>, private val touches: Map<PileId, Touch>, private val least: Size, private val solid: List<Rect>, private val outlines: Outlines) : DragGround {
     private fun touchable(box: Rect): Rect {
@@ -463,7 +468,7 @@ private class BoardGround(private val piles: List<Lying>, private val touches: M
     private fun Lying.touchedAt(at: Offset): Int? {
         val offer = (touches[pile.id] as? Touch.Pieces)?.offer ?: return null
 
-        return if (pile.layout == PileLayout.FAN || pile.layout == PileLayout.SUPPLY) pieces.indexOfLast { at in it }.takeIf { offer.canPlay(pile.id, it) } else null
+        return if (pile.layout == PileLayout.FAN || pile.isApart) pieces.indexOfLast { at in it }.takeIf { offer.canPlay(pile.id, it) } else null
     }
 
     override fun inOrder(pile: PileId, positions: Set<Int>): List<Int> = piles.first { it.pile.id == pile }.pile.carried(positions).sorted()

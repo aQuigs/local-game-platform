@@ -38,6 +38,9 @@ import kotlin.random.Random
 
 private val boards = listOf(9, 13, 19).associateWith { SquareBoard(it) }
 
+/** How many piles there are with the smallest board, where one tap places a stone: its crossings, and a bowl and a lid for each seat. */
+private val ONE_TAP = boards.keys.first().let { it * it } + 2 * 2
+
 /** What White is given for going second, and a half so that nobody ties. */
 private const val KOMI = 7
 
@@ -139,6 +142,10 @@ object Go : Game<GoState> {
     }
 
     override fun waitingOn(state: GoState, able: Set<Seat>): Set<Seat> = able - state.agreed
+
+    /** All but the first tap on a crossing of a larger board, which only aims there. */
+    override fun showsAtOnce(move: Move, view: TableView) =
+        move !is Move.Play || view.piles.size == ONE_TAP || !view.pile(move.to)?.pieces.isNullOrEmpty()
 
     override fun outcome(state: GoState): Outcome? = wonBy(state.winners)
 

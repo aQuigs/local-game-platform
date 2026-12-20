@@ -8,7 +8,7 @@ import com.sqftware.gamenight.table.Rules
 internal fun Game<*>.written(rules: Rules): Map<String, String> = options.associate { it.key to rules[it].toString() }
 
 /** The rules whose choices were [saved] by their keys, with the default for any that was not, or that the game no longer offers. */
-internal fun Game<*>.rules(saved: (key: String) -> String?): Rules = options.fold(Rules.DEFAULT) { rules, option ->
+fun Game<*>.rules(saved: (key: String) -> String?): Rules = options.fold(Rules.DEFAULT) { rules, option ->
     when (option) {
         is RuleOption.Switch -> rules.withSaved(option, saved(option.key)?.toBooleanStrictOrNull())
         is RuleOption.Pick -> rules.withSaved(option, saved(option.key)?.toIntOrNull())

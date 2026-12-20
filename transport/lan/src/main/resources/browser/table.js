@@ -160,10 +160,21 @@ function laid(around) {
     return { lies, room: { left: across, right: across, up: down, down } };
 }
 
+/** In a cell one card tall, more cards than this stay as wide as this many would be, and lie on each other, as the app's Board has them. */
+const FEW = 3;
+
+/** How far apart cards spread in a cell so `wide` and `tall` lie, for the width of each, if they have to lie on each other. */
+function lapped({ layout, pieces, gaps = [] }, { isCard, aspect = 1 }, wide, tall) {
+    const count = pieces.length + gaps.length, few = Math.min(wide / FEW, tall / aspect);
+
+    return layout === 'SPREAD' && isCard && count > FEW && few * count > wide && few * aspect * 2 > tall ? (wide / few - 1) / (count - 1) : undefined;
+}
+
 /** How wide each piece of a pile is, side by side in rows in a cell so `wide` and `tall`, as the app's Board has it. */
-function inRows({ layout, pieces, gaps = [] }, { isCard, isBuiltIn, isThick, aspect = 1 }, wide, tall, most) {
+function inRows(pile, look, wide, tall, most) {
+    const { layout, pieces, gaps = [] } = pile, { isCard, isBuiltIn, isThick, aspect = 1 } = look;
     const count = ['SPREAD', 'SUPPLY'].includes(layout) ? Math.max(pieces.length + gaps.length, 1) : 1;
-    const breadth = breadthOf(pieces[0]);
+    const breadth = lapped(pile, look, wide, tall) ?? breadthOf(pieces[0]);
     const widest = (across) => Math.min(wide / (1 + (across - 1) * breadth), tall / (Math.ceil(count / across) * aspect));
 
     return Math.min(Math.max(...Array.from({ length: count }, (_, at) => widest(at + 1))), isCard || isBuiltIn || isThick ? Infinity : most);
@@ -371,6 +382,9 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             const spoken = (piece) => (piece ? look.spoken(piece) : 'face down');
             const isWhole = looks.startsWith('whole');
             const [upright, across] = isBare ? [[wide, long], [long, wide]].map((sides) => inRows(pile, look, ...sides, shade === 'SPACE' ? Infinity : print ? print.columns / print.abreast : 2)) : [];
+            const laps = isBare && lapped(pile, look, wide, long);
+            // The stylesheet draws any two .03 closer, for a full row not to wrap, which cards on each other never do
+            const breadth = laps ? laps + .03 : breadthOf(pile.pieces[0]);
             const isAcross = look.isThick && pile.layout === 'STACK' && across > upright;
             const preview = isWhole && pile.turned?.[offer.pick?.positions[0]];
             const isUpright = shade === 'HOLES';
@@ -378,10 +392,10 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             // A card is seen under the one that is on its way to it
             const shown = [...pile.pieces.keys()].slice(look.isCard && pile.layout === 'STACK' ? (sort === 'laid' ? -2 : -1) : 0);
             const isHeap = pile.layout === 'HEAP';
-            // Each card of a fan is clicked by itself, unless all of it is where another goes, as is each piece of a supply
+            // Each card of a fan is clicked by itself, unless all of it is where another goes, as is each piece of a supply, and each card spread out, as the app's PilePiece picks it
             const isFan = pile.layout === 'FAN' && !isWhole;
             const isSupply = pile.layout === 'SUPPLY';
-            const isApart = isFan || isSupply;
+            const isApart = isFan || isSupply || (pile.layout === 'SPREAD' && look.isCard && !isWhole);
             const isBet = isToBetOn(pile);
             const carried = isFan && offer.pick?.from === keyOf(pile.id) ? Math.min(...offer.pick.positions) : Infinity;
             const isPlace = sort === 'laid' && look.isCard && pile.label && !pile.pieces.length;
@@ -398,7 +412,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             const via = pile.via?.map(({ column: across, row: down, columns = 1, rows = 1 }) => [(across + columns / 2 - column - wide / 2) / wide, (down + rows / 2 - row - tall / 2) / tall]);
             const held = isBet ? spokenBets(pile) : !pile.pieces.length ? 'empty' : isHeap ? `${last + 1}` : ['SPREAD', 'SUPPLY', 'FAN'].includes(pile.layout) ? listed(pile.pieces.map(spoken)) : `${last ? `${last + 1} ` : ''}${spoken(pile.pieces[last])}`.toLowerCase();
             const whose = pile.id.seat === undefined ? '' : pile.id.seat === place.seat ? 'your ' : `${seats[pile.id.seat].name}'s `;
-            const lies = `--column: ${column}; --wide: ${wide}; ${isBare ? `--each: ${isAcross ? across : upright}; --breadth: ${breadthOf(pile.pieces[0])}; ` : ''}${slant ? style(slant.lies(pile.place, pile.pieces)) : `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`}; --turn: ${pile.place.turn ?? 0}deg`;
+            const lies = `--column: ${column}; --wide: ${wide}; ${isBare ? `--each: ${isAcross ? across : upright}; --breadth: ${breadth}; ` : ''}${slant ? style(slant.lies(pile.place, pile.pieces)) : `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`}; --turn: ${pile.place.turn ?? 0}deg`;
             // Its part of a picture as large as the board
             const own = isAdded ? `; background: url(${view.board.toLowerCase()}added.webp) ${column / (columns - wide) * 100}% ${row / (rows - tall) * 100}% / ${columns / wide * 100}% ${rows / tall * 100}%` : '';
             // Clear of the frame around the middle

@@ -71,9 +71,12 @@ sealed interface Touch {
     class Pieces(val offer: Offer, val onTouch: (position: Int) -> Unit) : Touch
 }
 
-/** The piece of [pile] that moves, where the whole of its cell is touched for it: its top one, unless it is spread out. Each of a supply is only touched by itself. */
+/** Whether each piece is only touched by itself, as each of a supply is, and each card that is spread out. */
+internal val PileView.isApart get() = layout == PileLayout.SUPPLY || layout == PileLayout.SPREAD && kind.isCard
+
+/** The piece of [pile] that moves, where the whole of its cell is touched for it: its top one, unless it is spread out. */
 fun Touch?.mover(pile: PileView): Int? =
-    if (pile.layout == PileLayout.SUPPLY) null else (this as? Touch.Pieces)?.run { pile.pieces.indices.lastOrNull { offer.canPlay(pile.id, it) } } ?: pile.pieces.lastIndex
+    if (pile.isApart) null else (this as? Touch.Pieces)?.run { pile.pieces.indices.lastOrNull { offer.canPlay(pile.id, it) } } ?: pile.pieces.lastIndex
 
 /** Whether all on its board is playing cards dealt out each alone in a bare cell, too close for a ring around each, as a tray's portraits are. */
 private val TableView.isDealtOut get() = piles.any { it.place is PilePlace.Cell } && piles.all { pile -> (pile.place as? PilePlace.Cell)?.run { shade == Shade.BARE && columns * rows == 1 && pile.kind == PieceKind.CARD } ?: true }

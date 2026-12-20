@@ -28,7 +28,7 @@ enum class PileLayout {
     /** Side by side and apart, so that any one piece can be picked out: a hand, or pieces laid out to choose from. */
     SPREAD,
 
-    /** Side by side on a board, one of each that there are always more of. The one picked stays so, however often it is played, until its player touches it again or picks another. */
+    /** Side by side on a board, one of each that there are always more of, or as many as its counts say. The one picked stays so, however often it is played, until its player touches it again or picks another, unless they are counted. */
     SUPPLY,
 
     /**
@@ -270,6 +270,9 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
 
     /** A track of colored spaces from Start to Finish, with bare table under it for the die. */
     BALDERDASH(120, 60, isFramed = false, abreast = 8),
+
+    /** The sea around an island of hexes, with its harbors printed on it, and bare table at its corners for a player's pieces, the dice and what is yet to be won, and under it for the bank and a player's cards. */
+    CATAN(188, 224, isFramed = false),
 }
 
 /** Where something lies on a picture of a board, which shows through. */

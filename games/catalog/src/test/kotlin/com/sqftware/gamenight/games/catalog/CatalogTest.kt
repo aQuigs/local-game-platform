@@ -17,6 +17,7 @@ import com.sqftware.gamenight.games.bs.Bs
 import com.sqftware.gamenight.games.bunco.Bunco
 import com.sqftware.gamenight.games.candyland.CandyLand
 import com.sqftware.gamenight.games.casinowar.CasinoWar
+import com.sqftware.gamenight.games.catan.Catan
 import com.sqftware.gamenight.games.catchphrase.CatchPhrase
 import com.sqftware.gamenight.games.checkers.Checkers
 import com.sqftware.gamenight.games.chess.Chess
@@ -133,10 +134,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CatalogTest {
-    /** Players run from a computer choose so, and have to come to the end of whatever game they are dealt, but for those that take more sense than that: in Whosit, they would have to work out who everybody is, in Monopoly, what to trade and build on, in Risk, where to mass their armies, in Dark Tower, which way to go, in Abalone, which marbles to push, in Quest for Makuta, which keys to keep and which Rahi to leave alone, and in Mao, what rules nobody tells them. */
+    /** Players run from a computer choose so, and have to come to the end of whatever game they are dealt, but for those that take more sense than that: in Whosit, they would have to work out who everybody is, in Monopoly, what to trade and build on, in Risk, where to mass their armies, in Catan, what to build and trade for, in Dark Tower, which way to go, in Abalone, which marbles to push, in Quest for Makuta, which keys to keep and which Rahi to leave alone, and in Mao, what rules nobody tells them. */
     @Test
     fun playersWithSomeSenseFinishEveryGame() {
-        for (game in Catalog - setOf(Abalone, DarkTower, Makuta, Mao, Monopoly, Risk, Whosit)) {
+        for (game in Catalog - setOf(Abalone, Catan, DarkTower, Makuta, Mao, Monopoly, Risk, Whosit)) {
             for (players in game.players) {
                 for (seed in 1L..2L) {
                     assertTrue("${game.name}, $players players, seed $seed", game.ends(players, seed))
@@ -182,7 +183,7 @@ class CatalogTest {
         val (passed, open) = Catalog.filter { it.takesTurns }.partition { it.isPassedAround }
 
         assertEquals(listOf(Abalone, AceyDeucey, Backgammon, BarrelOfMonkeys, Blackjack, BoobyTrap, CandyLand, Checkers, Chess, ChineseCheckers, ChutesAndLadders, Concentration, DontBreakTheIce, DontWakeDaddy, DotsAndBoxes, FourInARow, Go, Golf, KerPlunk, Mancala, NoccaNocca, PaperFootball, Rebound, Reversi, Ringer, Simon, Sorry, Spanish21, PopParade, Twister, UltimateTicTacToe, War), open)
-        assertEquals(listOf(Battleship, Makuta, Bridge, Bunco, CatchPhrase, Clue, Cribbage, DarkTower, DealOrNoDeal, DiceJiuJitsu, Dominoes, Euchre, Farkle, Flip7, GinRummy, GoFish, GuessWho, HandsAndFeet, Hangman, Hearts, IndianPoker, Kings, Whist, LiarsDice, Life, Mastermind, MexicanTrain, Monopoly, OldMaid, PassThePigs, Phase10, Pig, PsychologicalJiuJitsu, Risk, Rummikub, Rummy, Scrabble, Sequence, Shithead, ShutTheBox, SkipBo, Spades, Stratego, PriceIsRight, Triominoes, WheelOfFortune, Whosit, Yahtzee), passed)
+        assertEquals(listOf(Battleship, Makuta, Bridge, Bunco, Catan, CatchPhrase, Clue, Cribbage, DarkTower, DealOrNoDeal, DiceJiuJitsu, Dominoes, Euchre, Farkle, Flip7, GinRummy, GoFish, GuessWho, HandsAndFeet, Hangman, Hearts, IndianPoker, Kings, Whist, LiarsDice, Life, Mastermind, MexicanTrain, Monopoly, OldMaid, PassThePigs, Phase10, Pig, PsychologicalJiuJitsu, Risk, Rummikub, Rummy, Scrabble, Sequence, Shithead, ShutTheBox, SkipBo, Spades, Stratego, PriceIsRight, Triominoes, WheelOfFortune, Whosit, Yahtzee), passed)
     }
 
     @Test
@@ -198,7 +199,7 @@ class CatalogTest {
     @Test
     fun theGamesThatOfferPremovesAreNamedHere() {
         val premoved = setOf(
-            Backgammon, Battleship, Blackjack, Bridge, Bunco, CandyLand, ChutesAndLadders, Clue, Cribbage, DiceJiuJitsu, DontWakeDaddy, Euchre, Farkle, Hearts, Life, Makuta,
+            Backgammon, Battleship, Blackjack, Bridge, Bunco, CandyLand, Catan, ChutesAndLadders, Clue, Cribbage, DiceJiuJitsu, DontWakeDaddy, Euchre, Farkle, Hearts, Life, Makuta,
             MexicanTrain, Monopoly, PassThePigs, Pig, PopParade, ShutTheBox, Sorry, Spades, Spanish21, Whist, Yahtzee,
         )
 

@@ -36,6 +36,9 @@ import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.drag
+import com.sqftware.gamenight.games.catan.Catan
+import com.sqftware.gamenight.games.catan.Phase as CatanPhase
+import com.sqftware.gamenight.games.catan.Resource
 import com.sqftware.gamenight.games.clue.Clue
 import com.sqftware.gamenight.games.clue.ClueState
 import com.sqftware.gamenight.games.clue.Deck
@@ -260,6 +263,67 @@ class BoardTest {
         compose.onRoot().performTouchInput { up() }
 
         assertEquals(before + 100f, dragged, 2f)
+    }
+
+    /** So many cards spread in a cell with room for three, of which all but the last can go to a space under it. */
+    private fun showSpread(count: Int): List<Move> {
+        val spread = PileView(cell(0, 0), "", PileLayout.SPREAD, cards("3C 4D 5H 6S 7C 8D 9H 10S JC QD").take(count), PilePlace.Cell(0, 0, Shade.BARE, columns = 3))
+        val space = PileView(cell(0, 1), "", PileLayout.STACK, emptyList(), PilePlace.Cell(0, 1, Shade.BARE))
+        val moves = (0..<count - 1).map { Move.Play(spread.id, listOf(it), space.id) }
+        shown = TableUi(TableView(listOf(spread, space)), listOf(SeatUi(Seat(0), "Ann", toAct = true, here = true)), mapOf(Seat(0) to moves))
+        compose.waitForIdle()
+
+        return moves
+    }
+
+    private var shown by mutableStateOf<TableUi?>(null)
+
+    private fun showTables() = compose.show { shown?.let { GameTable(it, onMove = { _, made -> played += made }) } }
+
+    private fun onCard(position: Int) = compose.onNodeWithTag(pieceTag(cell(0, 0), position), useUnmergedTree = true)
+
+    /** The middle of what the next card leaves in sight of this one. */
+    private fun inSight(position: Int) = onCard(position).bounds().let { Offset((it.left + onCard(position + 1).bounds().left) / 2, it.center.y) }
+
+    @Test
+    fun moreCardsThanFitInACellLieOnEachOtherAndAreAsWideAsAFew() {
+        showTables()
+        showSpread(3)
+        val few = onCard(0).bounds()
+        assertTrue("$few is over the next", few.right <= onCard(1).bounds().left)
+
+        showSpread(10)
+        val (spread, all) = onCell(0, 0).bounds() to (0..9).map { onCard(it).bounds() }
+        all.forEach { assertEquals(few.width, it.width, 1f) }
+        assertTrue("$all is not all in $spread", all.first().left >= spread.left && all.last().right <= spread.right)
+        val shown = all.zipWithNext { one, next -> next.left - one.left }
+        assertEquals("as much of each shows", shown.min(), shown.max(), 1f)
+    }
+
+    @Test
+    fun eachOfTheCardsOnEachOtherInACellIsPickedAndDraggedByWhatShowsOfIt() {
+        showTables()
+        val moves = showSpread(10)
+
+        compose.onRoot().performTouchInput { click(inSight(8)) }
+        onCard(8).assertIsOn()
+        compose.onRoot().performTouchInput { click(inSight(4)) }
+        onCard(4).assertIsOn()
+        onCell(0, 1).performClick()
+
+        compose.drag(inSight(2), onCell(0, 1).bounds().center)
+        assertEquals(listOf(moves[4], moves[2]), played)
+    }
+
+    @Test
+    fun aTouchOnACardInACellThatCannotBePlayedIsNotForAnotherOfThem() {
+        showTables()
+        showSpread(3)
+
+        onCard(2).performTouchInput { click(center) }
+        for (position in 0..1) onCard(position).assertIsOff()
+        compose.drag(onCard(2).bounds().center, onCell(0, 1).bounds().center)
+        assertEquals(emptyList<Move>(), played)
     }
 
     @Test
@@ -681,6 +745,27 @@ class BoardTest {
         val card = compose.onNodeWithTag(pieceTag(hand, position), useUnmergedTree = true).getUnclippedBoundsInRoot()
 
         assertTrue("$told: a card is $card", card.width >= 47.5.dp && card.right <= phone.width && card.bottom <= phone.height)
+    }
+
+    @Test
+    fun anIslandFitsWithAHandAndStaysAsCardsComeAndGo() {
+        val me = Seat(0)
+        val start = Catan.start(4, Rules.DEFAULT.with(Catan.board, Catan.BEGINNER), seed = 1).copy(turn = me, phase = CatanPhase.Playing, hasRolled = true)
+        fun holding(cards: Int) = Catan.matchAt(start.holding(me, List(cards) { Resource.entries[it % 5] }), 4)
+        var match by mutableStateOf(holding(0))
+        showMatch({ match })
+
+        onPhones(30, 38, 54, 39) { space, on ->
+            val lies = listOf(0, 1, 3, 4, 9).map { cards ->
+                match = holding(cards)
+                compose.waitForIdle()
+                match.assertCardsToTouch(PileId("hand", me), "$cards on $on")
+
+                compose.onNodeWithTag(pileTag(PileId("dice"))).getUnclippedBoundsInRoot()
+            }
+            assertEquals(on, lies.take(1), lies.distinct())
+            assertTrue("$on: a hex is ${lies.first().width * 28 / 24}", lies.first().width * 28 / 24 >= space)
+        }
     }
 
     private fun LifeState.match() = Life.matchAt(this, players.size)

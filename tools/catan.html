@@ -1,0 +1,177 @@
+<!doctype html>
+<!--
+Lays out the pictures of Catan, 5th edition, from the art cut from its rulebooks and photos of its cards, all in the folder named by ?art=:
+hexes/<terrain>.png, tokens/<number>.png, robber.png, harbors/<kind>.png, pieces/<color>-<piece>.png, cards/<card>.png and frame.png, named as
+below. Open this from a server, with #catantiles, #catantokens, #resource, #development or #catan, and save the canvas, with a clear
+background, as the file of that name in app/src/main/res/drawable-nodpi.
+Every piece is drawn as large as it is printed on the frame, at the scale the board lays out its places by.
+-->
+<meta charset="utf-8">
+<style>
+body { margin: 0; }
+canvas { display: block; }
+</style>
+<script type="module">
+const art = new URLSearchParams(location.search).get('art') ?? 'art';
+
+// The middle hex on the frame and how far apart the hexes are, in its pixels, and the board's size and middle in cells, of which a hex is 28 wide and its rows 24 apart
+const FRAME = { x: 933.3, y: 810.2, across: 280, down: 242.5 };
+const BOARD = { columns: 188, rows: 224, x: 94, y: 81, cell: 10 };
+
+const TERRAIN = ['forest', 'pasture', 'fields', 'hills', 'mountains', 'desert'];
+const NUMBERS = [2, 3, 4, 5, 6, 8, 9, 10, 11, 12];
+
+// Each kind's ship as cut, laid where the frame has that harbor, or for the last three as brick's lies there: the middle of the ship, how far it is
+// turned clockwise from upright, where the cut's top left is, all in the frame's pixels, and whether the ship there is drawn the other way round, as
+// at four of the nine. Then the oval around its words and picture, its middle and half its width and height from the ship's middle once upright,
+// which a ship turned over keeps as they are, to read the right way.
+const SHIPS = [
+    ['three', 1043.5, 1514.5, 0, 1005.33, 1474, false, [5, -9, 25, 30]],
+    ['brick', 241, 1047, 56, 184.67, 1005.33, true, [-3, -9, 29, 28]],
+    ['lumber', 281, 541.5, 116, 248.67, 489, true, [-5, -7, 30, 28]],
+    ['wool', 241, 1047, 56, 185, 999.33, true, [-3, -8, 26, 30]],
+    ['grain', 241, 1047, 56, 187, 1004, true, [-3, -7, 24, 32]],
+    ['ore', 241, 1047, 56, 185, 1003.33, true, [-4, -9, 28, 30]],
+];
+
+// How many times the frame's resolution the ships are cut at, from photos that are sharper than it
+const SHARPER = 3;
+
+const COLORS = ['red', 'blue', 'white', 'orange'];
+
+// How large each is printed, in the frame's pixels: a token's width, the robber's height, a settlement's and a city's width, a road's length
+const SIZE = { token: 92, robber: 128, settlement: 70, city: 88, road: 100 };
+
+// How many of the frame's pixels the picture of a token spans, and of a road, settlement or city: the board's place for one is 14 or 12 cells
+// wide, of which the app leaves 6 in 100 around it
+const SQUARE = 14 * .94 * FRAME.across / 28;
+const PIECE = 12 * .94 * FRAME.across / 28;
+
+// How many pixels of its sheet each of the pictures on it has, seven in a row
+const EACH = 200;
+
+// The sandy rim of a hex, which fills the island under them, for none of what the frame has printed there to show between them
+const SAND = 'rgb(239, 209, 146)';
+
+// A ship lies over the harbor printed beneath it, so it is a little larger, to hide that one where the board lays it out a few pixels off
+const OVER = 1.08;
+
+// A road cut as seen from the front lies level along its side, which the cut rises by so many degrees from left to right, and is seen
+// more from above, a fifth as wide as it is long, as in photos of the board and as the rulebook draws it
+const ROAD_TILT = 7.8;
+const ROAD_THICKNESS = .8;
+
+const RESOURCES = ['brick', 'lumber', 'wool', 'grain', 'ore', 'resource-back'];
+const DEVELOPMENTS = ['knight', 'library', 'market', 'chapel', 'great-hall', 'university', 'road-building', 'year-of-plenty', 'monopoly', 'longest-road', 'largest-army', 'development-back'];
+
+const load = (src) => new Promise((done, fail) => Object.assign(new Image(), { onload() { done(this); }, onerror: fail, src }));
+
+function sheet(width, height) {
+    const canvas = Object.assign(document.createElement('canvas'), { width, height });
+    document.body.append(canvas);
+    return canvas.getContext('2d');
+}
+
+async function tiles() {
+    const [wide, tall] = [28, 32].map((cells) => cells * 15), g = sheet(TERRAIN.length * wide, tall);
+    for (const [index, terrain] of TERRAIN.entries()) g.drawImage(await load(`${art}/hexes/${terrain}.png`), index * wide, 0, wide, tall);
+}
+
+/** [picture] centered in the square [at] that place, [wide] of the frame's pixels across where the square spans [square] of them, [squashed] to so much of its height once turned clockwise by [turn] degrees, and mirrored where [isMirrored]. */
+function put(g, at, picture, wide, { square = SQUARE, squashed = 1, turn = 0, isMirrored = false } = {}) {
+    const scale = EACH / square, tall = wide * picture.height / picture.width;
+    g.save();
+    g.translate((at % 7 + .5) * EACH, (Math.floor(at / 7) + .5) * EACH);
+    g.scale(isMirrored ? -1 : 1, squashed);
+    g.rotate(turn * Math.PI / 180);
+    g.drawImage(picture, -wide * scale / 2, -tall * scale / 2, wide * scale, tall * scale);
+    g.restore();
+}
+
+/** A kind's ship upright around the middle of its harbor, in the square at [at], drawn as most harbors have it or [isOver] the other way round. */
+function ship(g, at, picture, [, x, y, turn, left, top, isCutOver, [ox, oy, rx, ry]], isOver) {
+    const layer = (shift, isTurned) => {
+        const canvas = Object.assign(document.createElement('canvas'), { width: EACH, height: EACH });
+        const q = canvas.getContext('2d');
+        q.translate(EACH / 2, EACH / 2);
+        q.scale(EACH / SQUARE * OVER * (isTurned ? -1 : 1), EACH / SQUARE * OVER);
+        q.translate(shift, 0);
+        q.rotate(-turn * Math.PI / 180);
+        // Or it would be jagged on a phone, which shows it at a quarter of its size here
+        q.filter = 'blur(1.2px)';
+        q.drawImage(picture, left - x, top - y, picture.width / SHARPER, picture.height / SHARPER);
+        q.filter = 'none';
+        q.resetTransform();
+        return [canvas, q];
+    };
+    const [whole, w] = layer(0, isOver !== isCutOver);
+
+    // Its words and picture where a ship turned over has them, but as they read
+    if (isOver !== isCutOver) {
+        const [words, q] = layer(-2 * ox, false);
+        q.globalCompositeOperation = 'destination-in';
+        q.filter = 'blur(4px)';
+        q.translate(EACH / 2, EACH / 2);
+        q.scale(EACH / SQUARE * OVER, EACH / SQUARE * OVER);
+        q.beginPath();
+        q.ellipse(-ox, oy, rx, ry, 0, 0, 2 * Math.PI);
+        q.fill();
+        w.drawImage(words, 0, 0);
+    }
+    g.drawImage(whole, (at % 7) * EACH, Math.floor(at / 7) * EACH);
+}
+
+async function tokens() {
+    const g = sheet(7 * EACH, 5 * EACH);
+    for (const [index, number] of NUMBERS.entries()) put(g, index, await load(`${art}/tokens/${number}.png`), SIZE.token);
+
+    const robber = await load(`${art}/robber.png`);
+    put(g, 10, robber, SIZE.robber * robber.width / robber.height);
+
+    for (const [index, kind] of SHIPS.entries()) {
+        const picture = await load(`${art}/harbors/${kind[0]}.png`);
+        [false, true].forEach((isOver, side) => ship(g, 11 + 2 * index + side, picture, kind, isOver));
+    }
+
+    for (const [index, color] of COLORS.entries()) {
+        const [road, settlement, city] = await Promise.all(['road', 'settlement', 'city'].map((piece) => load(`${art}/pieces/${color}-${piece}.png`)));
+        const at = 23 + 3 * index;
+        put(g, at, road, SIZE.road, { square: PIECE, squashed: ROAD_THICKNESS, turn: ROAD_TILT });
+        // The orange settlement is drawn facing the other way from the rest
+        put(g, at + 1, settlement, SIZE.settlement, { square: PIECE, isMirrored: color === 'orange' });
+        put(g, at + 2, city, SIZE.city, { square: PIECE });
+    }
+}
+
+/** Each card as tall as the app's, cut to its width where it is narrower or wider, as the decks of 300 by 420 pixels are. */
+async function cards(names) {
+    const [wide, tall] = [300, 420], g = sheet(names.length * wide, tall);
+    for (const [index, name] of names.entries()) {
+        const card = await load(`${art}/cards/${name}.png`);
+        const scale = Math.max(wide / card.width, tall / card.height);
+        const [w, h] = [wide / scale, tall / scale];
+        g.drawImage(card, (card.width - w) / 2, (card.height - h) / 2, w, h, index * wide, 0, wide, tall);
+    }
+}
+
+/** The frame, scaled for its hexes to lie on the board's cells, around the middle of the board's island, with bare table under it. */
+async function board() {
+    const frame = await load(`${art}/frame.png`), g = sheet(BOARD.columns * BOARD.cell, BOARD.rows * BOARD.cell);
+    const [across, down] = [28 * BOARD.cell / FRAME.across, 24 * BOARD.cell / FRAME.down];
+    g.drawImage(frame, BOARD.x * BOARD.cell - FRAME.x * across, BOARD.y * BOARD.cell - FRAME.y * down, frame.width * across, frame.height * down);
+
+    // Each hex of the island, in rows of 3, 4, 5, 4 and 3, 28 cells wide and 32 tall
+    g.fillStyle = SAND;
+    for (let down = -2; down <= 2; down++) {
+        for (let right = Math.max(-2, -2 - down); right <= Math.min(2, 2 - down); right++) {
+            const [x, y] = [(BOARD.x + 14 * (2 * right + down)) * BOARD.cell, (BOARD.y + 24 * down) * BOARD.cell];
+            g.beginPath();
+            [[0, -16], [14, -8], [14, 8], [0, 16], [-14, 8], [-14, -8]].forEach(([dx, dy]) => g.lineTo(x + dx * BOARD.cell, y + dy * BOARD.cell));
+            g.fill();
+        }
+    }
+}
+
+await { '#catantiles': tiles, '#catantokens': tokens, '#resource': () => cards(RESOURCES), '#development': () => cards(DEVELOPMENTS), '#catan': board }[location.hash]?.();
+document.body.dataset.done = 'true';
+</script>

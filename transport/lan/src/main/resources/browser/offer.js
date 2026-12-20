@@ -111,7 +111,7 @@ export class Offer {
 
         this.#spread = new Set(view.piles.filter(({ layout }) => layout === 'SPREAD').map(({ id }) => keyOf(id)));
         this.#hidesMoves = view.hidesMoves;
-        this.#supplies = new Set(view.piles.filter(({ layout }) => layout === 'SUPPLY').map(({ id }) => keyOf(id)));
+        this.#supplies = new Set(view.piles.filter(({ layout, counts }) => layout === 'SUPPLY' && !counts?.length).map(({ id }) => keyOf(id)));
         this.#atTouch = new Set(view.piles.filter(({ playsAtTouch }) => playsAtTouch).map(({ id }) => keyOf(id)));
         this.#plays = [...kind('play'), ...kind('arrange').flatMap(playsOf)];
         for (const play of this.#plays) {

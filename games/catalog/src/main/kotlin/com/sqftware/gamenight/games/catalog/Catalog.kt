@@ -17,6 +17,7 @@ import com.sqftware.gamenight.games.bridge.Bridge
 import com.sqftware.gamenight.games.bunco.Bunco
 import com.sqftware.gamenight.games.candyland.CandyLand
 import com.sqftware.gamenight.games.casinowar.CasinoWar
+import com.sqftware.gamenight.games.catan.Catan
 import com.sqftware.gamenight.games.catchphrase.CatchPhrase
 import com.sqftware.gamenight.games.checkers.Checkers
 import com.sqftware.gamenight.games.chess.Chess
@@ -138,6 +139,7 @@ val Catalog: List<Game<*>> = listOf(
     Bunco,
     CandyLand,
     CasinoWar,
+    Catan,
     CatchPhrase,
     Checkers,
     Chess,

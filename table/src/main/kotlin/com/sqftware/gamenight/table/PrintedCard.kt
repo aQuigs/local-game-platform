@@ -143,6 +143,24 @@ enum class Print(val deck: Deck, word: String? = null) {
     PEANUT_BRITTLE(Deck.CANDY, "Peanut brittle"),
     LOLLIPOP(Deck.CANDY),
     ICE_CREAM_FLOAT(Deck.CANDY, "Ice cream float"),
+
+    BRICK(Deck.RESOURCE),
+    LUMBER(Deck.RESOURCE),
+    WOOL(Deck.RESOURCE),
+    GRAIN(Deck.RESOURCE),
+    ORE(Deck.RESOURCE),
+
+    KNIGHT(Deck.DEVELOPMENT),
+    LIBRARY(Deck.DEVELOPMENT),
+    MARKET(Deck.DEVELOPMENT),
+    CHAPEL(Deck.DEVELOPMENT),
+    GREAT_HALL(Deck.DEVELOPMENT, "Great Hall"),
+    UNIVERSITY(Deck.DEVELOPMENT),
+    ROAD_BUILDING(Deck.DEVELOPMENT, "Road Building"),
+    YEAR_OF_PLENTY(Deck.DEVELOPMENT, "Year of Plenty"),
+    MONOPOLY(Deck.DEVELOPMENT),
+    LONGEST_ROAD(Deck.DEVELOPMENT, "Longest Road"),
+    LARGEST_ARMY(Deck.DEVELOPMENT, "Largest Army"),
     ;
 
     /** As a player says it. */

@@ -665,10 +665,10 @@ private val Move.piles: List<PileId> get() = when (this) {
 }
 
 /**
- * Whether [next] bears out what this showed of a move made on [before]: each piece it put down lies face up where it went, what the host carried
- * from where it showed pieces leaving to where it showed them going is no more than those, a pile the host left as it showed has each piece in
- * the same place, a space of a board it put a piece on is as large, and every bet is as large. What else the move does, as turning up the card that a run lay on, refilling a hand or sending a
- * pawn it landed on home, may follow.
+ * Whether [next] bears out what this showed of a move made on [before]: each piece it put down lies face up where it went, and not faded as one
+ * that is only aimed there, what the host carried from where it showed pieces leaving to where it showed them going is no more than those, a
+ * pile the host left as it showed has each piece in the same place, a space of a board it put a piece on is as large, and every bet is as large.
+ * What else the move does, as turning up the card that a run lay on, refilling a hand or sending a pawn it landed on home, may follow.
  */
 private fun AtOnce.isBorneOutBy(before: TableView, next: TableView): Boolean {
     val changed = view.piles.filter { it.pieces != before.pile(it.id)?.pieces }.map { it.id }
@@ -678,7 +678,7 @@ private fun AtOnce.isBorneOutBy(before: TableView, next: TableView): Boolean {
     val coming = changed.filter { view.gained(it).isNotEmpty() }.flatMap { next.gained(it) }
     val carried = going.without(going.without(coming))
 
-    val pieces = unsure.all { next.pile(it.pile)?.pieces?.contains(view[it]) == true }
+    val pieces = unsure.all { next.pile(it.pile)?.run { pieces.filterIndexed { at, _ -> at !in faded } }?.contains(view[it]) == true }
     val isAsShown = carried.without(changed.flatMap { view.lost(it) }).isEmpty()
     val placed = changed.all { id -> next.pile(id)?.takeIf { it.pieces == view.pile(id)?.pieces }?.places in listOf(null, view.pile(id)?.places) }
     fun TableView.size(id: PileId) = (pile(id)?.place as? PilePlace.Cell)?.run { columns to rows }

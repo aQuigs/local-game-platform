@@ -865,6 +865,8 @@ div.cell.fan { pointer-events: none; }
 .card.filling.can { outline: 2px solid var(--gold); outline-offset: -2px; }
 .card.filling.picked, .cell.picked .card.filling { outline: 5px solid var(--gold); outline-offset: -3px; }
 .card.filling.dim { opacity: .22; filter: none; }
+/* A section that nothing is played from or to lets a touch through to what lies along its edges */
+.board div.cell:has(> .slot > .section) { pointer-events: none; }
 .panel > div { position: absolute; inset: calc(100% * var(--above)) calc(50% * (1 - var(--across))) auto; display: flex; flex-direction: column; align-items: center; justify-content: center; height: calc(100% * var(--high)); text-align: center; text-wrap: balance; }
 .card.panel.SUM { border: 1px solid #6b4e00; background: linear-gradient(135deg, #f0c800, #fff9cf 50%, #f7d820); color: #000; }
 .panel:is(.apart, .beside) > div { flex-direction: row; justify-content: space-between; }
@@ -1189,12 +1191,45 @@ div.cell.fan { pointer-events: none; }
     .far > .seat > .name.name { height: auto; min-height: 0; }
     /* Which its color says */
     .partner:not(.away) small:not(.facts) { display: none; }
-    &:not(:has(.casino_war, .darktower)) .far .group { display: none; }
+    &:has(.cardmat) .far .group { display: none; }
     /* Two beside each other in a war, with five to a row */
     &:has(.casino_war) .far .group { --card: min(34px, 100vw / 11 - 8px); }
     &:has(.far > :nth-child(7)) { --rest: 370px; }
     /* With no cards and one row of players */
     &:has(.chutes, .candyland) { --rest: 282px; }
+    &:has(.catan) {
+        --rest: 400px;
+
+        /* Who is to do what has a line of its own over the buttons, which keep to one */
+        .controls { flex-wrap: wrap; row-gap: 2px; }
+        .buttons { flex: 0 1 auto; }
+        /* What each seat holds, has played and sets out, in rows under its name that overlap what will not fit, and nothing where it has none */
+        .far.far .group.group:not(.middle), .far.far .group.middle { flex-wrap: nowrap; --card: clamp(20px, 4dvh, 40px); }
+        /* What another seat sets out lies beside the rest, for the board to stay where it is as trades come and go */
+        .far > .seat { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, auto)); justify-content: center; column-gap: 6px; }
+        .far > .seat > .name { grid-column: 1 / -1; }
+        /* Smaller while each rolls for who starts, for its dice to lie beside its hand */
+        .far.far .group.group:has(> .dice), .far.far .group > .dice.row { --card: clamp(14px, 2.6dvh, 26px); }
+        .far.far .group > .dice.row { flex: none; }
+        .far.far .group > .fanned { min-width: calc(var(--card) * 1.5); }
+        .group .row .cards, .hand .cards { flex-wrap: nowrap; padding-right: 0; }
+        .group .row .slot:not(:last-child) { width: calc(var(--card) + var(--gap)); }
+        /* As many cards as a seat can have in Catan still fit */
+        :is(.group .row, .group .spread, .hand) .slot:not(:last-child) { flex: 0 1 auto; min-width: calc(var(--card) * .12); }
+        .dice .cards { flex-wrap: nowrap; width: auto; }
+        /* No room is kept for what is not there: the table's facts, of which it has none, and cards set out */
+        & header span:empty, .group.middle:empty, .far .group.middle:not(:has(.card:not(.empty))) { display: none; }
+        .far .pile:has(> .cards > .slot:only-child > .empty), .near .pile:has(> .cards > .slot:only-child > .empty.unnamed) { display: none; }
+        .far .pile > small { display: none; }
+        /* The first seat's cards, for whoever watches: a player's own lie on the board and in their hand */
+        .near > .group.group { flex-wrap: nowrap; --card: clamp(26px, 5dvh, 44px); }
+        @media (orientation: landscape) {
+            --rest: 84px;
+
+            .far.far .group.group:not(.middle) { --card: clamp(28px, 7dvh, 56px); }
+            .near > .group.group { --card: clamp(36px, 10dvh, 80px); }
+        }
+    }
     &:has(.darktower) {
         /* As tall as a key, for nothing to move as that comes and goes */
         .buttons { min-height: 48px; }
@@ -1889,11 +1924,11 @@ button.strewn .card { pointer-events: auto; }
 .cell > .slot > b { inset: auto 0 0; z-index: 1; padding: 0; background: none; font: 700 calc(var(--card) * .54)/1.15 Jost, sans-serif; text-align: center; pointer-events: none; }
 .stack .deep .card { box-shadow: 1px 1px 0 #d8d2c0, 2px 2px 0 #8d8777, 3px 3px 0 #d8d2c0, 4px 4px 6px #0008; }
 
-.cards .card.can:where(:not(.racked *), .stack *), .chains .card.can, .track.can, .peg-board.can, .paper.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }
+.cards .card.can:where(:not(.racked *), .stack *), .cell.spread button.card.can, .chains .card.can, .track.can, .peg-board.can, .paper.can { box-shadow: 0 0 0 2px var(--gold), 0 2px 8px #0008; }
 .heap .slot:not(:last-child) .card.can { box-shadow: 0 1px 3px #0006; }
 button.card.can:hover { transform: translateY(-4px); }
 .dragged.pile .cards .card.picked { transform: none; }
-.cards .card.picked { transform: translateY(-12px); box-shadow: 0 0 0 4px var(--gold), 0 6px 12px #0008; }
+:is(.cards .card, .cell.spread button.card).picked { transform: translateY(-12px); box-shadow: 0 0 0 4px var(--gold), 0 6px 12px #0008; }
 .card.dim { filter: brightness(.6); }
 /* Where a move here has put it, once the host is slow to confirm that, as in the app's Unsure.kt */
 .unsure { animation: unsure .2s forwards; }

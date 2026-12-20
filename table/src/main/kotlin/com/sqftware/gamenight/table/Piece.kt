@@ -502,6 +502,15 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
             aside = 0.86f to 0.78f,
         ),
     ),
+
+    /** The hexes of the island of Catan: forest, pasture, fields, hills, mountains and desert. */
+    CATANTILES(6),
+
+    /**
+     * Its number tokens from 2 to 12, the robber, the harbors for any 3:1 and then 2:1 of brick, lumber, wool, grain and ore, each as the frame draws
+     * most of them and then the other way round, and a road, a settlement and a city in red, blue, white and orange.
+     */
+    CATANTOKENS(7, 5),
     ;
 
     /** How many pictures wide so many are, side by side. */

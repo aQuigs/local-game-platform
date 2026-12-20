@@ -31,10 +31,10 @@ private fun TableView.moved(from: PileId, named: List<Int>, to: PileId): AtOnce?
     val positions = source.carried(named)
     // As the view says each would lie there, where that is not as it is held
     val moving = positions.map { source.pieces.getOrNull(it)?.let { piece -> target.turned[it] ?: piece } ?: return null }
-    // How many of those alike go, only the rules can tell, but for a touch, which sends one
-    if (from == to || moving.isEmpty() || !source.playsAtTouch && positions.any { source.counts.getOrElse(it) { 1 } > 1 }) return null
+    // How many of those alike go, only the rules can tell, but for a touch, which sends one, and a supply, which gives one of each
+    if (from == to || moving.isEmpty() || !source.playsAtTouch && source.layout != PileLayout.SUPPLY && positions.any { source.counts.getOrElse(it) { 1 } > 1 }) return null
 
-    val left = if (source.layout == PileLayout.SUPPLY) source else source.without(positions)
+    val left = if (source.layout == PileLayout.SUPPLY) source.copy(counts = source.counts.mapIndexed { at, count -> if (at in positions) count - 1 else count }) else source.without(positions)
     val bets = moving.filterIsInstance<CasinoChip>()
     val landed = if (target.isToBetOn && bets.size == moving.size) {
         target.copy(chips = chips(target.chips.sum() + bets.sumOf { it.worth }))
