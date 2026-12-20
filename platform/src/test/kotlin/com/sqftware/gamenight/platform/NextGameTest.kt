@@ -167,27 +167,27 @@ class NextGameTest {
         room.vote("Duel", isFor = true)
         runCurrent()
 
-        assertEquals(mapOf("Countdown" to listOf(1), "Duel" to listOf(0, 1)), ballot())
+        assertEquals(mapOf("Countdown" to listOf(1), "Duel" to listOf(0, 1), "Crowd" to emptyList()), ballot())
         assertEquals(room.place.first().ballot, bea.place().ballot)
 
         bea.guest.vote("Duel", isFor = false)
         bea.guest.vote("No such game", isFor = true)
         runCurrent()
-        assertEquals(mapOf("Countdown" to listOf(1), "Duel" to listOf(0)), ballot())
+        assertEquals(mapOf("Countdown" to listOf(1), "Duel" to listOf(0), "Crowd" to emptyList()), ballot())
     }
 
     @Test
-    fun onlyGamesThatSuitThoseAtTheTableAreVotedOn() = runTest {
+    fun aVoteGoesWithWhoeverCastItAsOthersLeave() = runTest {
         val bea = seated("Bea")
         val cy = seated("Cy")
         room.takeVote(games)
         cy.guest.vote("Crowd", isFor = true)
         runCurrent()
-        assertEquals(mapOf("Countdown" to emptyList(), "Crowd" to listOf(2)), ballot())
+        assertEquals(listOf(2), ballot()?.get("Crowd"))
 
         bea.guestEnd.close()
         runCurrent()
-        assertEquals("Cy has moved up", mapOf("Countdown" to emptyList(), "Duel" to emptyList<Int>()), ballot())
+        assertEquals("Cy has moved up", listOf(1), ballot()?.get("Crowd"))
     }
 
     @Test

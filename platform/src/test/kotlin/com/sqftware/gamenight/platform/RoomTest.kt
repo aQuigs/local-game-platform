@@ -217,26 +217,17 @@ class RoomTest {
     }
 
     @Test
-    fun aVoteIsOnGamesForAsManyAsAreSeatedUntilTheHostSaysOtherwise() = runTest {
+    fun aVoteIsOnGamesForAnyNumberAndSaysHowManyEachIsFor() = runTest {
         val larger = object : Game<Countdown.State> by Countdown {
             override val name = "Larger"
             override val players = 4..8
         }
-        val smaller = object : Game<Countdown.State> by Countdown {
-            override val name = "Smaller"
-            override val players = 1..1
-        }
         seated("Bea")
 
-        room.takeVote(listOf(Countdown, larger, smaller))
-        assertEquals(listOf(Countdown.name), room.place.first { it.ballot != null }.ballot?.map { it.game })
-        seated("Cy")
-        assertEquals(3, room.place.first { it.players.size == 3 }.ballotFor)
+        room.takeVote(listOf(Countdown, larger))
+        val candidate = room.place.first { it.ballot != null }.ballot?.single { it.game == larger.name }
 
-        room.filterBallot(4)
-        assertEquals(listOf(larger.name), room.place.first { it.ballotFor == 4 }.ballot?.map { it.game })
-        room.filterBallot(null)
-        assertEquals(listOf(Countdown.name, larger.name, smaller.name), room.place.first { it.ballotFor == null }.ballot?.map { it.game })
+        assertEquals(listOf(false, true, true, false, true), listOf(3, 4, 8, 9, null).map { candidate?.isFor(it) })
     }
 
     @Test
@@ -946,21 +937,14 @@ class RoomTest {
 
     @Test
     fun aVoteSeatsEveryoneWatchingAndCallingItOffSendsThoseTheGameHasNoSeatForBackToTheFrontOfTheLine() = runTest {
-        val larger = object : Game<Countdown.State> by Countdown {
-            override val name = "Larger"
-            override val players = 2..8
-        }
         seated("Bea")
         seated("Cy")
         room.deal()
         listOf("Dee", "Eve").forEach { join(it).link() }
         room.place.first { it.watchers.size == 2 }
 
-        room.takeVote(listOf(Countdown, larger))
-        val voting = room.place.first { it.ballot != null }
-
-        assertEquals(listOf("Ann", "Bea", "Cy", "Dee", "Eve"), voting.players)
-        assertEquals(listOf(larger.name), voting.ballot?.map { it.game })
+        room.takeVote(listOf(Countdown))
+        assertEquals(listOf("Ann", "Bea", "Cy", "Dee", "Eve"), room.place.first { it.ballot != null }.players)
 
         room.callOffVote()
         assertEquals(listOf("Dee", "Eve"), room.place.first { it.ballot == null }.watchers)

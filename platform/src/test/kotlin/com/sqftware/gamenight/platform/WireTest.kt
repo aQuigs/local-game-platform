@@ -72,9 +72,9 @@ class WireTest {
 
     @Test
     fun aVoteIsTakenLikeThis() {
-        val seated = FromHost.Seated("War", listOf("Ann", "Bea"), Seat(1), key = "k", match = null, ballot = listOf(Candidate("War"), Candidate("Yahtzee", setOf(Seat(0), Seat(1)), PieceKind.DIE)))
+        val seated = FromHost.Seated("War", listOf("Ann", "Bea"), Seat(1), key = "k", match = null, ballot = listOf(Candidate("War"), Candidate("Yahtzee", setOf(Seat(0), Seat(1)), PieceKind.DIE, fewest = 2, most = 6)))
 
-        assertEquals("""{"type":"seated","game":"War","players":["Ann","Bea"],"seat":1,"key":"k","match":null,"ballot":[{"game":"War"},{"game":"Yahtzee","votes":[0,1],"medium":"DIE"}]}""", seated.written())
+        assertEquals("""{"type":"seated","game":"War","players":["Ann","Bea"],"seat":1,"key":"k","match":null,"ballot":[{"game":"War"},{"game":"Yahtzee","votes":[0,1],"medium":"DIE","fewest":2,"most":6}]}""", seated.written())
         assertEquals(seated, readFromHost(seated.written()))
         assertEquals("""{"type":"vote","game":"Golf","isFor":true}""", FromGuest.Vote("Golf", isFor = true).written())
     }
@@ -126,7 +126,7 @@ class WireTest {
 
     @Test
     fun aGuestAsksAndPlaysLikeThis() {
-        assertEquals("""{"type":"join","protocol":4,"wire":144,"name":"Bea"}""", FromGuest.Join(PROTOCOL, TABLE_WIRE, "Bea").written())
+        assertEquals("""{"type":"join","protocol":4,"wire":145,"name":"Bea"}""", FromGuest.Join(PROTOCOL, TABLE_WIRE, "Bea").written())
         assertEquals("""{"type":"play","match":2,"seen":4,"move":{"type":"say","word":"1"}}""", FromGuest.Play(match = 2, seen = 4, Move.Say("1")).written())
         assertEquals("""{"type":"askExample","asked":1}""", FromGuest.AskExample(1).written())
     }

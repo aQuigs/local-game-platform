@@ -115,12 +115,7 @@ class NextGameNearbyTest : PhonesNearby() {
         tap("Vote")
         awaitText("0 of 2 have voted")
         compose.onNodeWithText("Play the winner").assertIsNotEnabled()
-        await("Bea's ballot of games for two") { bea.ballot()?.none { it.game == "Hearts" } == true }
-        tap("3")
-        await("Bea's ballot of games for three") { bea.ballot()?.run { any { it.game == "Hearts" } && none { it.game == "Chess" } } == true }
-        tap("3")
-        await("Bea's ballot of every game") { bea.ballot()?.any { it.game == "Bridge" } == true }
-        tap("2")
+        await("Bea's ballot of every game") { bea.ballot()?.map { it.game } == Catalog.map { it.name } }
         tap("Golf")
         awaitText("Play Golf")
         compose.onNodeWithText("Golf").assertIsOn()

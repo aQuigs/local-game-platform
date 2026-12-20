@@ -153,8 +153,8 @@ let goalDue = null;
 let isFirstGame = false;
 // Whether this seat looks at what it keeps from whoever else may see the screen
 let peeking = false;
-// Which games are looked through in a vote
-let medium = 'CARD';
+// Which games are looked through in a vote: those of a medium, for so many players. That is null for any number, and undefined for as many as are seated.
+let browsing = { medium: 'CARD' };
 let offered = {};
 let made = null;
 // The pieces that was made with, until it is seen: not what is picked by then, which may be the next already
@@ -243,8 +243,8 @@ const act = {
 
     vote: (game, isFor) => line.vote(game, isFor),
 
-    list(kind) {
-        medium = kind;
+    list(change) {
+        browsing = { ...browsing, ...change };
         show();
     },
 
@@ -601,6 +601,8 @@ function show(won = []) {
     const showing = seen();
     const now = offer();
 
+    // The next vote starts from as many as are seated then
+    if (!place?.ballot) browsing.playing = undefined;
     picked = now?.pick ?? null;
     chosen = now?.score ?? now?.bid ?? now?.typed ?? null;
     Object.assign(document.documentElement.dataset, pageLooks(place?.look, showing?.view, place?.seat));
@@ -610,7 +612,7 @@ function show(won = []) {
     const towers = piles.some(({ pieces }) => pieces[0]?.type === 'tower') ? TOWERS : [];
     for (const deck of [...decks, ...towers]) sheets[deck] ??= Object.assign(new Image(), { src: `${deck.toLowerCase()}.webp` });
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
-    draw(document.getElementById('page'), { ...line.state, showing, chat: chat(), example: () => line.example() }, now, { reading, chatting, order: order(), medium, isAside, isWhole, notes: noting && notes().marks, told, played, won }, act);
+    draw(document.getElementById('page'), { ...line.state, showing, chat: chat(), example: () => line.example() }, now, { reading, chatting, order: order(), browsing, isAside, isWhole, notes: noting && notes().marks, told, played, won }, act);
     if (!isRace() && !popped && !reading) tipHold((key) => piles.find(({ id }) => keyOf(id) === key));
     // Faint once the host is slow to confirm them, from where the fade had got to before the page was drawn again
     for (const { pile, position } of showing?.unsure ?? []) {

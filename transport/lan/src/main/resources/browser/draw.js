@@ -18,9 +18,12 @@ const LONGEST_NAME = 24;
 // The tab of a vote that has every game voted for, whatever it is played with
 const VOTED = 'VOTED';
 
+// So many players or more are one choice, as in the app's `PlayersFilter`
+const MANY = 6;
+
 /** Shows `state` on the page: how this browser stands with the table, with what it is offered there. */
-export function draw(page, state, offer, { chatting, medium, ...mine }, act) {
-    const drawn = () => h('main', { id: page.id }, screen(state, offer, mine, medium, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, act)], mine.reading === 'guide' && state.place && overAll(state.place.game, guide(state), act.read));
+export function draw(page, state, offer, { chatting, browsing, ...mine }, act) {
+    const drawn = () => h('main', { id: page.id }, screen(state, offer, mine, browsing, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, act)], mine.reading === 'guide' && state.place && overAll(state.place.game, guide(state), act.read));
     const fresh = drawn();
 
     const [rise, zoom] = [rising, zooming].map((motion) => motion(page, fresh));
@@ -39,10 +42,10 @@ export function draw(page, state, offer, { chatting, medium, ...mine }, act) {
     zoom();
 }
 
-function screen(state, offer, mine, medium, act) {
+function screen(state, offer, mine, browsing, act) {
     if (state.parted) return parted(state, act);
     if (state.showing) return table(state, offer, mine, act);
-    if (state.place?.ballot) return vote(state, medium, act);
+    if (state.place?.ballot) return vote(state, browsing, act);
     if (state.place) return lobby(state, act);
     if (state.joining) return h('section', { class: 'sheet' }, h('h1', {}, 'Joining…'));
     return welcome(act);
@@ -88,18 +91,25 @@ function lobby(state, act) {
 // What each category of games is called, by the medium it goes by, as the app's `GameCategory` has them
 const CATEGORIES = { CARD: 'Cards', DIE: 'Dice', DOMINO: 'Tiles', CHECKER: 'Board', MARBLE: 'Marbles', PAPER: 'Words', PHRASE: 'Social', PANEL: 'Shows', COIN: 'Gambling' };
 
-/** A vote on the next game, with a tab for what has votes and one for each category there are games of: that of `medium` is open, if there are any of it. */
-function vote({ place, returning, chat }, medium, act) {
+/** A vote on the next game, with a tab for what has votes and one for each category of the games for as many as `browsing` says, which says the medium of the open one too. */
+function vote({ place, returning, chat }, browsing, act) {
     const { ballot, players, seat } = place;
+    const playing = browsing.playing === undefined ? players.length : browsing.playing;
+    const shown = ballot.filter(({ fewest = 1, most = Infinity }) => playing === null || (fewest <= playing && playing <= most));
     const voted = new Set(ballot.flatMap(({ votes = [] }) => votes)).size;
-    const gamesOf = (kind) => ballot.filter(({ medium = 'CARD', votes = [] }) => (kind === VOTED ? votes.length > 0 : medium === kind));
+    const gamesOf = (kind) => (kind === VOTED ? ballot.filter(({ votes = [] }) => votes.length > 0) : shown.filter(({ medium = 'CARD' }) => medium === kind));
     const categories = Object.keys(CATEGORIES).filter((kind) => gamesOf(kind).length > 0);
-    const open = [VOTED, ...categories].includes(medium) ? medium : categories[0];
+    const open = [VOTED, ...categories].includes(browsing.medium) ? browsing.medium : categories[0];
 
     return h('section', { class: 'sheet' },
         h('h1', {}, 'Vote on next game'),
         h('p', { class: 'status' }, "Check every game you'd play."),
-        categories.length > 1 && h('div', { class: 'tabs', role: 'tablist' }, [VOTED, ...categories].map((kind) => h('button', { role: 'tab', 'aria-selected': `${kind === open}`, onclick: () => act.list(kind) }, CATEGORIES[kind] ?? 'Voted'))),
+        h('div', { class: 'filter', role: 'group', 'aria-label': 'Players' }, h('span', {}, 'Players'), [1, 2, 3, 4, 5, MANY].map((many) => {
+            const isChosen = playing !== null && many === Math.min(playing, MANY);
+
+            return h('button', { 'aria-pressed': `${isChosen}`, onclick: () => act.list({ playing: isChosen ? null : many }) }, many === MANY ? `${many}+` : many);
+        })),
+        categories.length > 1 && h('div', { class: 'tabs', role: 'tablist' }, [VOTED, ...categories].map((kind) => h('button', { role: 'tab', 'aria-selected': `${kind === open}`, onclick: () => act.list({ medium: kind }) }, CATEGORIES[kind] ?? 'Voted'))),
         open === VOTED && voted === 0 && h('p', {}, 'No votes yet.'),
         h('div', { class: open === VOTED ? 'ballot voted' : 'ballot' }, gamesOf(open).map(({ game, votes = [] }) => {
             const isFor = votes.includes(seat);
