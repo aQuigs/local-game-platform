@@ -211,7 +211,7 @@ private fun CatanState.placed(first: Seat, build: Build): CatanState {
 }
 
 /** All in the fog that it reaches turns up, and the lands there pay a card each, if the bank has it. */
-private fun CatanState.withRoute(side: Side, build: Build): CatanState {
+internal fun CatanState.withRoute(side: Side, build: Build): CatanState {
     val laid = copy(routes = routes + (side to Laid(turn, build)), launched = if (build == Build.SHIP) launched + side else launched)
 
     return side.ends.flatMap { it.hexes }.distinct().filter(island.fog::contains).fold(laid) { state, hex ->

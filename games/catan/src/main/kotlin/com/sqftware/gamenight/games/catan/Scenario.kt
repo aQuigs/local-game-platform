@@ -104,7 +104,7 @@ enum class Scenario(
     ),
     FOG(
         3, "The Fog Islands", winning = 12,
-        about = "Whatever is under a question mark is yet to be found. Build a road or a ship to its corner to turn it up. A land pays you one of its cards at once, and gold any card.", builds = AT_SEA,
+        about = "A road or a ship that comes to a question mark turns it up. A land found there pays you one of its cards at once, and gold any card.", builds = AT_SEA,
         charts = {
             listOf(
                 Chart(

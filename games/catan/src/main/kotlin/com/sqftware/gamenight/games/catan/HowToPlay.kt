@@ -46,7 +46,7 @@ internal fun Catan.lessons(rules: Rules): List<Lesson> = listOf(
 /** Likewise across the sea. */
 internal fun Seafarers.lessons(rules: Rules): List<Lesson> = listOf(
     aim("Settle Catan and the islands around it, by road and by ship.", scenario(rules)),
-    Lesson(scenario(rules).about, title = scenario(rules).title),
+    Lesson(scenario(rules).about, title = scenario(rules).title, shows = exploring.takeIf { scenario(rules) == Scenario.FOG }),
     Lesson(
         when {
             scenario(rules) == Scenario.NEW_WORLD -> "The map is new each time, never with a 6 or an 8 beside another or on gold. In turn, everyone places its harbors, never right beside each other. "
@@ -187,6 +187,23 @@ private val CatanState.sailing: List<Scene> get() {
     fun built(build: Build) = scene(build.title, sailed.spots.filter { it.build == build }.map { it.to })
 
     return listOf(built(Build.SHIP), scene("Moved ship", sailed.sailings.getValue(last).map(Piles::ship), takes = setOf(Piles.ship(last))), built(Build.SETTLEMENT))
+}
+
+private val exploring: Illustration get() = Illustration(
+    later { listOf(Seafarers.start(Seafarers.players.first, Rules.DEFAULT.with(Seafarers.scenario, Scenario.FOG.number), seed = 0).bare.finding) },
+    "A ship from a settlement comes to a corner of a hex with a question mark, which turns up as mountains with a 9.",
+)
+
+/** A settlement a side away from one hex in the fog, before a ship goes there and after. */
+private val CatanState.finding: Scene get() {
+    val (way, home) = island.seaways.firstNotNullOf { side ->
+        side.ends.firstOrNull { it.hexes.any(island.land::contains) && side.other(it).hexes.count(island.fog::contains) == 1 }?.let { side to it }
+    }
+    val settled = copy(turn = me, island = island.copy(hidden = Hidden(listOf(Terrain.MOUNTAINS), listOf(9))), buildings = mapOf(home to Building(me)))
+    val hexes = way.ends.flatMap { it.hexes }
+    val shown = (hexes.map(Piles::tile) + hexes.map(Piles::number) + Piles.corner(home) + Piles.ship(way)).toSet()
+
+    return Scene(settled.part(shown), goes = setOf(Piles.ship(way)), next = settled.withRoute(way, Build.SHIP).part(shown))
 }
 
 /** Everyone around a table, whose turns go clockwise, with the stones before the first of them and whoever that pairs them with. */
