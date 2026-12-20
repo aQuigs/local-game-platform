@@ -8,7 +8,7 @@ plugins {
 }
 
 // The unit tests in the parts that CI runs side by side: the games in as many as it lists, then the rest but for the app's and
-// the catalog's, which are in a part of their own as both need every game compiled
+// the catalog's. Those are listed there by name, the catalog's beside the build, which also has every game to compile
 val gameParts = providers.fileContents(layout.projectDirectory.file(".github/android_ci_parts.json")).asText.get().split("testGames").size - 1
 val (games, others) = subprojects.filter { it.buildFile.exists() && it.path !in listOf(":app", ":games:catalog") }.sortedBy { it.path }.partition { it.parent?.path == ":games" }
 
