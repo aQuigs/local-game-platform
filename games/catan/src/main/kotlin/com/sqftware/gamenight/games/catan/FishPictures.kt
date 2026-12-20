@@ -17,18 +17,19 @@ private val me = Seat(0)
 private val bareWaters get() = TradersBarbarians.start(TradersBarbarians.players.first, Rules.DEFAULT, seed = 0).bare
 
 internal val fishing: Illustration get() = Illustration(
-    later {
-        val (notch, number) = bareWaters.fishery.grounds.entries.first()
-        val coast = notch.hexes.filter(bareWaters.island.land::contains).map(Piles::tile)
-        val lake = bareWaters.island.run { land.first { terrain[it] == Terrain.LAKE } }
-
-        listOf(
-            bareWaters.catching("Settlement", bareWaters.island.shore(notch).first().other(notch), number, coast + Piles.ground(notch) + Piles.groundNumber(notch)),
-            bareWaters.catching("City", lake.corners.first(), Terrain.LAKE.numbers.first(), listOf(Piles.tile(lake)), isCity = true),
-        )
-    },
+    later { bareWaters.fishing },
     "A settlement at the end of a fishing ground catches one token on its number, and a city at a lake two on any of its numbers.",
 )
+
+private val CatanState.fishing: List<Scene> get() {
+    val (notch, number) = fishery.grounds.entries.first()
+    val (lake, numbers) = fishery.lakes.entries.first()
+
+    return listOf(
+        catching("Settlement", island.shore(notch).first().other(notch), number, notch.hexes.map(Piles::tile) + Piles.ground(notch) + Piles.groundNumber(notch)),
+        catching("City", lake.corners.first(), numbers.first(), listOf(Piles.tile(lake)), isCity = true),
+    )
+}
 
 /** Those [places], with a building at [home], and what the [number] brings it. */
 private fun CatanState.catching(caption: String, home: Corner, number: Int, places: List<PileId>, isCity: Boolean = false): Scene {

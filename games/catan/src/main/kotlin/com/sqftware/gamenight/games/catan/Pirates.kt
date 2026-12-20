@@ -30,6 +30,11 @@ data class Pirates(val quests: List<Quest>, val round: List<Hex>, val calm: Hex?
 
     fun strength(state: CatanState, seat: Seat) = warships.count { state.routes[it]?.seat == seat }
 
+    override fun told(state: CatanState, seat: Seat) = "Warships" to strength(state, seat)
+
+    /** Anyone may be robbed, wherever they have built. */
+    override fun robbing(state: CatanState) = state.stealing(state.seats)
+
     /** The ships of [seat], in order from its port. */
     fun line(state: CatanState, seat: Seat): List<Side> = state.shipsFrom(quests[seat.index].port, seat).map { it.first }
 

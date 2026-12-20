@@ -34,7 +34,7 @@ internal fun cards(text: String) = text.split(' ').map { Resource.valueOf(it.upp
 internal fun CatanState.holds(seat: Seat, text: String) = holding(seat, cards(text))
 
 /** How many hexes there are of each terrain, in order. */
-internal val Island.counts get() = (Terrain.entries - Terrain.LAKE - Terrain.FAR_LAKE).map { each -> terrain.values.count(each::equals) }
+internal val Island.counts get() = (Terrain.entries - Terrain.LAKE).map { each -> terrain.values.count(each::equals) }
 
 /** The mover's, from its supply or as the one piece it must place now. */
 internal fun CatanState.build(build: Build, to: PileId) =

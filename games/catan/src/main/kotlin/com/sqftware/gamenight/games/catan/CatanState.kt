@@ -90,7 +90,9 @@ sealed interface Phase {
     data class RoadBuilding(val left: Int, override val card: Print? = Print.ROAD_BUILDING) : Progress
 
     /** So many cards of any kind from the bank. */
-    data class YearOfPlenty(val left: Int, override val card: Print? = Print.YEAR_OF_PLENTY) : Progress
+    data class YearOfPlenty(val left: Int) : Progress {
+        override val card get() = Print.YEAR_OF_PLENTY
+    }
 
     data object Monopoly : Progress {
         override val card get() = Print.MONOPOLY

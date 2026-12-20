@@ -34,7 +34,6 @@ data class Realm(
 ) : Own {
     override val dice get() = 3
     override val leastCost get() = 1
-    override val freesRobber get() = hasLanded
 
     /** The seat whose city has the metropolis of [area]. */
     fun founder(state: CatanState, area: Area) = metropolises[area]?.let { state.buildings.getValue(it).seat }
@@ -48,6 +47,10 @@ data class Realm(
     }
 
     override fun holder(corner: Corner) = knights[corner]?.seat
+
+    override fun told(state: CatanState, seat: Seat) = "Knights" to state.strength(seat)
+
+    override fun robbing(state: CatanState) = if (hasLanded) super.robbing(state) else state.copy(phase = Phase.Playing)
 
     /** Two more for each city with walls. */
     override fun safe(state: CatanState, seat: Seat) = 7 + 2 * used(state, seat, Build.WALL)

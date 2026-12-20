@@ -18,8 +18,6 @@ class FishermenRulesTest {
 
     private val open = fishing()
 
-    private fun CatanState.fished(change: Fishery.() -> Fishery) = copy(own = fishery.change())
-
     private fun CatanState.catches(seat: Seat, vararg tokens: Int) = fished { copy(catches = catches.with(seat, tokens.toList())) }
 
     private fun CatanState.caught(seat: Seat = me) = fishery.catches[seat.index]
@@ -33,7 +31,7 @@ class FishermenRulesTest {
     /** Once all that comes of these dice has. */
     private fun CatanState.rolled(one: Int, other: Int) = rolls(one, other).last()
 
-    private val CatanState.lake get() = island.terrain.entries.first { it.value == Terrain.LAKE }.key
+    private val CatanState.lake get() = fishery.lakes.keys.first()
 
     /** A corner of the lake that no fishing ground reaches, as none ever does. */
     private val CatanState.shore get() = lake.corners.first()
@@ -53,10 +51,11 @@ class FishermenRulesTest {
         for (players in 3..6) for (seed in 1L..20L) {
             val start = TradersBarbarians.start(players, Rules.DEFAULT, seed)
             val land = start.island.land.toList()
-            val lakes = start.island.terrain.filterValues { it.numbers.isNotEmpty() }
+            val lakes = start.fishery.lakes
 
             assertEquals(emptyList<Any>(), start.island.deserts)
-            assertEquals(if (players > 4) listOf(Terrain.LAKE, Terrain.FAR_LAKE) else listOf(Terrain.LAKE), lakes.values.sorted())
+            assertEquals(LAKES.take(if (players > 4) 2 else 1), lakes.values.toList())
+            assertEquals(lakes.keys, land.filterTo(mutableSetOf()) { start.island.terrain[it] == Terrain.LAKE })
             assertTrue(lakes.keys.all { lake -> lake.beside.all(land::contains) && lake !in start.island.numbers })
             assertEquals(land.size - lakes.size, start.island.numbers.size)
             assertNull("beside the board", start.robber)
@@ -92,7 +91,7 @@ class FishermenRulesTest {
         assertEquals(emptyList<Int>(), settled.rolled(2, 2).caught())
         assertEquals(emptyList<Int>(), settled.copy(robber = open.lake).rolled(1, 1).caught())
 
-        val far = fishing(players = 5).run { island.terrain.entries.first { it.value == Terrain.FAR_LAKE }.key.corners.first { corner -> lake !in corner.hexes }.let { pool(3).with(it to me) } }
+        val far = fishing(players = 5).run { fishery.lakes.keys.last().corners.first { corner -> lake !in corner.hexes }.let { pool(3).with(it to me) } }
         assertEquals(listOf(3), far.rolled(2, 2).caught())
         assertEquals(listOf(3), far.rolled(4, 6).caught())
         assertEquals(emptyList<Int>(), far.rolled(1, 1).caught())
@@ -109,6 +108,9 @@ class FishermenRulesTest {
         val spent = both.pool(2).fished { copy(spent = listOf(3)) }.rolled(1, 1)
         assertEquals("the spent ones are mixed again once the rest are gone", listOf(listOf(2), listOf(3)), listOf(me, other).map { spent.caught(it) })
         assertEquals(emptyList<Int>(), spent.fishery.spent)
+
+        val last = open.with(open.shore to me).pool(3).fished { copy(spent = listOf(1, 1)) }.rolled(1, 1)
+        assertEquals("before anyone spends the last of those", listOf(1, 1) to emptyList<Int>(), last.fishery.pool to last.fishery.spent)
     }
 
     @Test
@@ -202,6 +204,7 @@ class FishermenRulesTest {
         val building = fishing(players = 5, Rules.DEFAULT.with(TradersBarbarians.allBuild, true)).catches(other, 2, 2).holds(other, "brick lumber").plays(endTurn)
         assertEquals(other, building.turn)
         assertFalse(ask(Favor.SUPPLY) in building.moves())
+        assertEquals("and none looks as if it could be bought", setOf(0), building.seenBy(other).pile(Piles.favor(Favor.SUPPLY))!!.faded)
     }
 
     @Test
@@ -210,6 +213,12 @@ class FishermenRulesTest {
         assertEquals(me, caught.fishery.boot)
         assertEquals("it takes up the draw, but is none of the seven", 6, caught.caught().size)
         assertEquals("catches the old boot", caught.notice!!.text)
+
+        val city = open.city(open.shore, me).catches(me, 1, 1, 1, 1, 1, 1).pool(BOOT, 3, 2).rolled(1, 1)
+        assertEquals("nor does it take the room of one", listOf(1, 1, 1, 1, 1, 1, 3) to Phase.Playing, city.caught() to city.phase)
+
+        val swapped = open.with(open.shore to me).catches(me, 1, 1, 1, 1, 1, 1, 1).pool(BOOT, 3).rolled(1, 1).plays(swap(1))
+        assertEquals("everyone is told, whichever way it came", "catches the old boot", swapped.notice!!.text)
 
         val corners = open.island.corners.toList()
         val ten = corners.take(5).fold(open) { state, corner -> state.city(corner, me) }
@@ -281,6 +290,7 @@ class FishermenRulesTest {
         assertEquals(listOf(1, 0, 2), own.pile(Piles.fish(me))!!.counts)
         assertNull(seen.pile(Piles.fish(me)))
         assertEquals(own.facts, seen.facts)
+        assertEquals("nothing else tells them", open.catches(me, 2, 2, 2).seenBy(other), seen)
         assertEquals("3", seen.facts.single { it.label == "Tokens" && it.seats == setOf(me) }.value)
 
         val good = rich.with(open.shore to me).seenBy(me).run { Favor.entries.filter { pile(Piles.favor(it))!!.faded.isEmpty() } }

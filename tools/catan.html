@@ -34,7 +34,7 @@ const FRAMES = {
 };
 // The same with one more row of cards, and those of the knights with the way of the barbarians in the corner to the upper left, so many cells wide and tall and one from its edges
 for (const base of ['#catan', '#catan_large']) FRAMES[`${base}_tall`] = { ...FRAMES[base], rows: FRAMES[base].rows + 30 };
-for (const [name, base] of [['#knights', '#catan'], ['#knights_large', '#catan_large']]) FRAMES[name] = { ...FRAMES[base], rows: FRAMES[base].rows + 30, corner: { file: 'barbarians/tile', wide: 38, tall: 42 } };
+for (const [name, base] of [['#knights', '#catan_tall'], ['#knights_large', '#catan_large_tall']]) FRAMES[name] = { ...FRAMES[base], corner: { file: 'barbarians/tile', wide: 38, tall: 42 } };
 
 // The frames of Seafarers, around maps of so many hexes from top to bottom, whose hexes have a side at the top and are as far apart as on the others
 const SEAS = [7, 8, 9, 10, 11];
@@ -237,7 +237,7 @@ async function seaTokens() {
     for (const index of COLORS.keys()) {
         circle(g, 12 + index, ships[index]);
         // With a dark edge, since a ship that stands is seen from the side too
-        g.filter = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => `drop-shadow(${4 * x}px ${4 * y}px 0 rgb(35, 31, 32))`).join(' ');
+        g.filter = edged(4, 'rgb(35, 31, 32)');
         put(g, 18 + index, ships[index], SIZE.ship * .92, { across: 9, turn: 90 });
         g.filter = 'none';
     }
@@ -258,11 +258,14 @@ async function knightTokens() {
     await draw(44, 'barbarians/ship', SIZE.barbarians, VOYAGE);
 }
 
+/** A filter that draws an edge so wide around whatever there is. */
+const edged = (wide, color) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => `drop-shadow(${wide * x}px ${wide * y}px 0 ${color})`).join(' ');
+
 /** Fishing grounds with their tips down, and their numbers, which lie upright on them, larger than printed to be read on a phone, and then the tokens. */
 async function traderTokens() {
     const g = sheet(9 * EACH, 2 * EACH);
     // With the pale edge of the tile, which lies on sea of the same color
-    g.filter = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => `drop-shadow(${1.5 * x}px ${1.5 * y}px 0 rgb(255 255 255 / 45%))`).join(' ');
+    g.filter = edged(1.5, 'rgb(255 255 255 / 45%)');
     put(g, 0, await load(`${art}/traders/ground.png`), SIZE.ground, { square: GROUND, across: 9, turn: 90 });
     g.filter = 'none';
 
@@ -296,7 +299,7 @@ async function traderTokens() {
 async function fishCards() {
     const [wide, tall] = [220, 280], g = sheet(5 * wide, tall);
     const [fish, robber, back, road, development, ...cards] = await Promise.all(
-        ['traders/fish', 'robber', 'cards/resource-back', 'pieces/brown-road', 'cards/development-back', ...['brick', 'lumber', 'wool', 'grain', 'ore'].map((card) => `cards/${card}`)].map((name) => load(`${art}/${name}.png`)),
+        ['traders/fish', 'robber', 'cards/resource-back', 'pieces/brown-road', 'cards/development-back', ...RESOURCES.slice(0, 5)].map((name) => load(`${art}/${name}.png`)),
     );
     const draw = (picture, x, y, height, turn = 0) => {
         const width = height * picture.width / picture.height;

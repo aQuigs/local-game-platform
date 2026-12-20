@@ -31,9 +31,9 @@ enum class Resource {
 
 /**
  * What a hex is, in the order of its pictures, with the letter it is written by and what it yields, which for gold is whatever its player likes, and the
- * commodity that a city there makes, if it makes any. A lake has the [numbers] it yields fish on printed on it.
+ * commodity that a city there makes, if it makes any.
  */
-enum class Terrain(val letter: Char, val resource: Resource?, val commodity: Resource? = null, val numbers: Set<Int> = emptySet()) {
+enum class Terrain(val letter: Char, val resource: Resource?, val commodity: Resource? = null) {
     FOREST('f', LUMBER, PAPER),
     PASTURE('p', WOOL, CLOTH),
     FIELDS('g', GRAIN),
@@ -46,11 +46,11 @@ enum class Terrain(val letter: Char, val resource: Resource?, val commodity: Res
     /** Whatever lies there is yet to be found. */
     FOG('?', null),
 
-    LAKE('l', null, numbers = setOf(2, 3, 11, 12)),
-    FAR_LAKE('k', null, numbers = setOf(4, 10)),
+    /** With fish in it, but nothing that there is a card of. */
+    LAKE('l', null),
     ;
 
-    val title = if (numbers.isEmpty()) capitalized(name) else "Lake"
+    val title = capitalized(name)
 
     val isLand get() = this != SEA && this != FOG
 
@@ -108,9 +108,9 @@ val Hex.sides: List<Side> get() = (corners + corners.first()).zipWithNext { one,
 
 /**
  * What each hex is, in rows from the top left, the number on each that yields anything, and what each harbor trades: a resource 2:1, or with none any 3:1.
- * Settlements [start] beside some of the land, and a seat's first in any of the [areas] is worth more. The [robber] starts on one hex, or
- * beside the board where there is no desert, as does the [pirate], if there is one. Under the fog is whatever is next of what is [hidden], each land with its number, and the harbors still [unplaced] are for the
- * players to. Nobody settles on [barren] land or builds a road there, and the robber never goes there either.
+ * Settlements [start] beside some of the land, and a seat's first in any of the [areas] is worth more. The [robber] starts on one hex, or beside the board
+ * where there is none, and the [pirate], if there is one, at sea. Under the fog is whatever is next of what is [hidden], each land with its number, and the
+ * harbors still [unplaced] are for the players to. Nobody settles on [barren] land or builds a road there, and the robber never goes there either.
  */
 data class Island(
     val terrain: Map<Hex, Terrain>,

@@ -172,7 +172,7 @@ internal fun CatanState.choices(seat: Seat): List<Choice<CatanState>> = when {
             pirateTargets().map { hex -> Move.Play(Piles.number(pirate!!), listOf(0), Piles.number(hex)).then { raided(hex) } }
         is Phase.Stealing -> phase.victims.map { victim -> Move.Point(victim).then { plundering(victim, phase.isPirate) } }
         is Phase.Plundering -> loot(phase.victim, isPirate = true)
-        is Phase.YearOfPlenty -> taking(turn) { tookFromBank(it, phase) }
+        is Phase.YearOfPlenty -> taking(turn) { tookFromBank(it, phase.left) }
         Phase.Monopoly -> Resource.RAW.map { resource -> Move.Say(resource.word, listOf(Piles.stack(resource))).then { monopolized(resource) } }
         else -> emptyList()
     }
@@ -358,7 +358,7 @@ internal fun CatanState.produced(): CatanState {
     if (roll == 7) {
         val owed = seats.filter { hand(it).size > own.safe(this, it) }.associateWith { hand(it).size / 2 }
 
-        return if (owed.isEmpty()) robbing() else copy(phase = Phase.Discarding(owed))
+        return if (owed.isEmpty()) own.robbing(this) else copy(phase = Phase.Discarding(owed))
     }
 
     val owed = island.numbers.filter { (hex, number) -> number == roll && hex != robber }.keys.flatMap { hex ->
@@ -382,18 +382,18 @@ private fun CatanState.discarded(phase: Phase.Discarding, seat: Seat, positions:
 /** Once [seat] owes so many fewer, and is no longer among them if that leaves none. */
 internal fun Map<Seat, Int>.less(seat: Seat, count: Int) = (this + (seat to getValue(seat) - count)).filterValues { it > 0 }
 
-/** The robber moves, or with the friendly robber and nowhere it may go, stays on a desert or goes to one by itself, or else stays where it is. Without one, anyone may be robbed. */
-internal fun CatanState.robbing(): CatanState = when {
-    !own.freesRobber -> copy(phase = Phase.Playing)
-    !own.hasRobber -> stealing(seats)
-    (robberTargets() + pirateTargets()).isNotEmpty() -> copy(phase = Phase.Robbing)
-    else -> copy(robber = robber.takeIf { it in island.deserts } ?: island.deserts.firstOrNull(island.open::contains) ?: robber).run { stealing(robber?.let(::builtBy).orEmpty()) }
-}
+/** The robber moves, or with the friendly robber and nowhere it may go, stays on a desert or goes to one by itself, or else stays where it is. */
+internal fun CatanState.robbing(): CatanState =
+    if ((robberTargets() + pirateTargets()).isNotEmpty()) {
+        copy(phase = Phase.Robbing)
+    } else {
+        copy(robber = robber.takeIf { it in island.deserts } ?: island.deserts.firstOrNull(island.open::contains) ?: robber).run { stealing(robber?.let(::builtBy).orEmpty()) }
+    }
 
 private fun CatanState.raided(hex: Hex) = copy(pirate = hex, notice = Notice("moves the pirate", turn)).stealing(sailedBy(hex), isPirate = true)
 
 /** From whichever of [those] beside it has anything, but with the friendly robber not from anyone with only 2 points. */
-private fun CatanState.stealing(those: List<Seat>, isPirate: Boolean = false) = takingFrom(those.filterNot(::isSpared), isPirate)
+internal fun CatanState.stealing(those: List<Seat>, isPirate: Boolean = false) = takingFrom(those.filterNot(::isSpared), isPirate)
 
 /** The mover takes something from whichever of [those] has anything. */
 internal fun CatanState.takingFrom(those: List<Seat>, isPirate: Boolean = false): CatanState {
@@ -464,8 +464,8 @@ private fun CatanState.freed(build: Build, free: Phase.RoadBuilding): CatanState
     return if (free.left > 1 && next.spots.isNotEmpty()) next else next.copy(phase = Phase.Playing)
 }
 
-private fun CatanState.tookFromBank(resource: Resource, free: Phase.YearOfPlenty) =
-    gaining(turn, listOf(resource)).copy(phase = if (free.left > 1) free.copy(left = free.left - 1) else Phase.Playing)
+private fun CatanState.tookFromBank(resource: Resource, left: Int) =
+    gaining(turn, listOf(resource)).copy(phase = if (left > 1) Phase.YearOfPlenty(left - 1) else Phase.Playing)
 
 /** With all cards of a [kind], or up to [most], from everyone else for the mover. */
 internal fun CatanState.collecting(kind: Resource, most: Int = Int.MAX_VALUE) = others.fold(this) { state, seat -> state.giving(seat, hand(seat).filter(kind::equals).take(most)) }

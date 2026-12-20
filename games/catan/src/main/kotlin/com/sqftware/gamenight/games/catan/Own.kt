@@ -1,11 +1,13 @@
 package com.sqftware.gamenight.games.catan
 
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Token
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -13,6 +15,12 @@ import kotlin.time.Duration.Companion.milliseconds
 sealed interface Own {
     /** The points [seat] has from it, which everyone can see. */
     fun points(state: CatanState, seat: Seat): Int = 0
+
+    /** What everyone is told that [seat] has so many of. */
+    fun told(state: CatanState, seat: Seat): Pair<String, Int>? = null
+
+    /** What [hex] looks like, if not as all land of its kind. */
+    fun tile(hex: Hex): Token? = null
 
     /** The [state] with what came of the move that whoever's turn it was [before] has made, once that is paid for, which may have passed the turn on. */
     fun reached(state: CatanState, before: CatanState): CatanState = state
@@ -36,7 +44,10 @@ sealed interface Own {
     fun ratio(state: CatanState, seat: Seat, resource: Resource): Int = 4
 
     /** What a knight the mover has played does, if it does anything. */
-    fun knighted(state: CatanState): CatanState? = state.withLargestArmy().robbing()
+    fun knighted(state: CatanState): CatanState? = robbing(state.withLargestArmy())
+
+    /** What a 7 or such a knight has the mover do. */
+    fun robbing(state: CatanState): CatanState = state.robbing()
 
     /** Where the ships of [seat] have come to something, which ends a route there as a building of its own does. */
     fun landings(state: CatanState, seat: Seat): Set<Corner> = emptySet()
@@ -74,9 +85,8 @@ sealed interface Own {
     /** What comes of the mover's ending its part. */
     fun partOver(state: CatanState): CatanState = state.turnOver()
 
-    /** Whether there is a robber, on the island or beside it, and whether anyone may move it yet. */
+    /** Whether there is a robber, on the island or beside it. */
     val hasRobber: Boolean get() = true
-    val freesRobber: Boolean get() = true
 
     /** The cards that lie before [seat] for everyone to see, for good or for a while, as the one that the mover is in the midst of. */
     fun played(state: CatanState, seat: Seat): List<Print> = listOfNotNull((state.underWay as? Phase.Progress)?.card?.takeIf { seat == state.turn })
