@@ -9,14 +9,14 @@ import { FRESH, marking, seeing } from './fresh.js';
 import { chuteRolling, heard, later, rolling, ticking, wins } from './heard.js';
 import { launch, stayed } from './launch.js';
 import { Line } from './line.js';
-import { Offer, covers, keyOf, piecesOf } from './offer.js';
+import { Offer, covers, isWorded, keyOf, piecesOf } from './offer.js';
 import { deckOf, deckOfPrint, keepPictures, pageLooks, usualOrder } from './pieces.js';
 import { PRINTS } from './prints.js';
 import { arrange, shuffle } from './rack.js';
 import { roll, rolled, shake } from './roll.js';
 import { countLines, showDrawings } from './sketch.js';
 import { kept, sound } from './sound.js';
-import { isWide, listed, paysToRead, spoken } from './table.js';
+import { isOpen, isWide, listed, paysToRead, spoken } from './table.js';
 import { answers, hearing, isRefused, tellsWhy, triedAt } from './told.js';
 import { typedOn } from './tray.js';
 
@@ -410,7 +410,7 @@ function changed() {
         const raced = new Map(written.map((text, index) => [text, promptedSince[index]]).filter(([, since]) => since != null));
         const isPrompted = (text) => (offered.raced?.get(text) ?? raced.get(text)) !== raced.get(text);
         // A piece that lay under another may now be where that was, with a click meant for that on its way, and a word may now answer something else
-        const isNew = (move, text) => raced.has(text) && (move.type === 'say' ? isPrompted(text) : !offered.raced?.has(text));
+        const isNew = (move, text) => raced.has(text) && (isWorded(move) ? isPrompted(text) : !offered.raced?.has(text));
 
         // What there is to arrange changes with every play, and is the same to its player
         const arranged = [...before].find(([text]) => JSON.parse(text).type === 'arrange')?.[1];
@@ -433,9 +433,9 @@ function changed() {
     // A notebook is of one game
     if (!showing || showing.places || showing.match !== last?.match) noting = false;
     if (!showing?.places) isAside = undefined;
-    // Something that lies under it is to be clicked
+    // Something that lies under it is to be clicked, or it would open again by itself with the next cards that lie there
     const isAsked = moves.some(({ type, pile, word }) => type === 'pointat' && !word && view.piles.some(({ id, place }) => keyOf(id) === keyOf(pile) && place?.type === 'cell'));
-    if (isAsked !== wasAsked) opened = null;
+    if (isAsked !== wasAsked || !isOpen(view?.piles ?? [], opened)) opened = null;
     wasAsked = isAsked;
     if (JSON.stringify(showing?.view.closely) !== JSON.stringify(last?.view.closely)) isWhole = false;
     let won = [];

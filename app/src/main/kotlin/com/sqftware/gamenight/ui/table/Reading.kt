@@ -3,6 +3,7 @@ package com.sqftware.gamenight.ui.table
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,8 +37,11 @@ internal val LocalReading = staticCompositionLocalOf { Reading() }
 internal fun rememberReading(ui: TableUi): Reading {
     val isAsked = ui.moves.values.flatten().any { it is Move.PointAt && it.word == null && ui.view.pile(it.pile)?.place is PilePlace.Cell }
     val reading = remember(isAsked) { Reading() }
+    val isOpen = ui.view.reading(reading.pile) !== ui.view
 
-    BackHandler(enabled = reading.pile != null) { reading.pile = null }
+    BackHandler(enabled = isOpen) { reading.pile = null }
+    // Or it would open again by itself with the next cards that lie there
+    SideEffect { if (!isOpen) reading.pile = null }
 
     return reading
 }
@@ -54,14 +58,14 @@ internal fun TableView.reading(read: PileId?): TableView {
     // Its place is kept for it, or all else would move
     val kept = pile.copy(id = PileId("read", pile.id.seat), pieces = emptyList(), sideways = emptySet(), counters = emptyMap())
 
-    return copy(piles = piles.flatMap { if (it.id != read) listOf(it) else listOf(kept, it.copy(layout = PileLayout.SUPPLY, place = over, label = "", tally = "", sideways = emptySet())) })
+    return copy(piles = piles.flatMap { if (it.id != read) listOf(it) else listOf(kept, it.copy(layout = PileLayout.SPREAD, place = over, label = "", tally = "", sideways = emptySet())) })
 }
 
-/** Opens a pile whose cards are [to be read][isToRead] with a touch that does nothing else, and closes it with the next. */
+/** Opens a pile whose cards are [to be read][isToRead] with a touch that does nothing else, and [closes][isOpen] it with the next. */
 @Composable
-internal fun Modifier.read(pile: PileView): Modifier {
-    if (!pile.isToRead) return this
+internal fun Modifier.read(pile: PileView, isOpen: Boolean): Modifier {
+    if (!pile.isToRead && !isOpen) return this
     val reading = LocalReading.current
 
-    return clickable(interactionSource = null, indication = null, onClickLabel = stringResource(if (reading.pile == pile.id) R.string.pile_shut else R.string.pile_read)) { reading.turn(pile.id) }
+    return clickable(interactionSource = null, indication = null, onClickLabel = stringResource(if (isOpen) R.string.pile_shut else R.string.pile_read)) { reading.turn(pile.id) }
 }

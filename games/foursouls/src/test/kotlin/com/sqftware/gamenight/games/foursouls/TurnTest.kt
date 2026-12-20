@@ -84,6 +84,27 @@ class TurnTest {
     }
 
     @Test
+    fun anExtraTurnMayBeTheOneThatIsSkipped() = played().run {
+        table = table.with(Me) { copy(skips = 1, extraTurns = 1) }
+
+        endsTurn()
+        assertEquals(You, table.active)
+        endsTurn()
+        assertEquals(Me, table.active)
+    }
+
+    /** "This turn" leaves it to them when, but an additional attack comes at once. */
+    @Test
+    fun whatMustBeAttackedThisTurnMayWaitForAPurchase() = played(cents = 10).run {
+        table = Doing(table, Cause(Me)).apply { mustAttackDeck(times = 2) }.table
+        assertTrue(Action.Declares(Declaration.BUY) in table.actions(Me))
+        assertFalse(Action.Declares(Declaration.END) in table.actions(Me))
+
+        table = Doing(table, Cause(Me)).apply { addAttacks(1, must = true) }.table
+        assertFalse(Action.Declares(Declaration.BUY) in table.actions(Me))
+    }
+
+    @Test
     fun buyingTakesTenCentsAndTheShopIsFilledAgain() = played(cents = 25, shop = "meat steamy_sale").run {
         Me.does(Action.Declares(Declaration.BUY))
         goesOn()

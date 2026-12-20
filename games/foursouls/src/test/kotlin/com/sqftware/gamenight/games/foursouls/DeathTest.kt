@@ -47,6 +47,27 @@ class DeathTest {
     }
 
     @Test
+    fun theDeadMayBePickedWhereNobodyElseIsLeftTo() = played(items = listOf("boomerang"), hands = listOf("", "bomb bomb")).run {
+        kills(You)
+        answers("bomb")
+        Me.uses("boomerang", You)
+        goesOn()
+
+        assertEquals(listOf("bomb"), Me.hand())
+    }
+
+    @Test
+    fun aDeathMayBeCalledOffThoughItsMonsterIsGone() = played(monsters = "dip fatty", hands = listOf("bomb", "o_the_fool")).run {
+        Me.plays("bomb", "dip")
+        while (waiting.lastOrNull() !is Waiting.Dying) okay()
+        table = Doing(table, Cause(Me)).apply { putInDiscard(thing("dip")) }.table
+        You.plays("o_the_fool")
+        goesOn()
+
+        assertEquals(You, table.active)
+    }
+
+    @Test
     fun aDeathThatIsPreventedLeavesOneHealth() = played(items = listOf("", "guppys_collar meat"), hands = listOf("gold_bomb")).run {
         Me.plays("gold_bomb", You)
         goesOn()
@@ -81,6 +102,28 @@ class DeathTest {
         assertEquals(2, You.health)
         assertEquals("no roll, and no penny", 3, You.cents)
         assertEquals(emptyList<Lasting>(), table.lasting)
+    }
+
+    @Test
+    fun oneHitUsesUpOneOfTwoShieldsThatAreAlike() = played(items = listOf("", "the_poop"), hands = listOf("bomb")).run {
+        table = table.with(thing("the_poop").number) { copy(counters = 2) }
+        Me.plays("bomb", You)
+        repeat(2) {
+            You.uses("the_poop")
+            sees()
+        }
+        goesOn()
+
+        assertEquals(2, You.health)
+        assertEquals(1, table.lasting.size)
+    }
+
+    @Test
+    fun whatIsGoneIsDestroyedOnlyOnce() = played(items = listOf("chaos_card")).run {
+        Me.uses("chaos_card", "Destroy an item or soul", "chaos_card")
+        goesOn()
+
+        assertEquals(listOf("chaos_card"), discarded(Stock.TREASURE))
     }
 
     @Test

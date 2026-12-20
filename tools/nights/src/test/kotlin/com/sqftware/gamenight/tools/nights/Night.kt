@@ -20,6 +20,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.hasGoneHome
+import com.sqftware.gamenight.table.isIdle
 import com.sqftware.gamenight.table.held
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
@@ -105,7 +106,7 @@ internal class Night(private val seed: Long, private val world: World, private v
 
     /** By the number that guests are told each has, in the order dealt. */
     private val deals = mutableMapOf<Int, Deal<*>>()
-    private val hostAsked = mutableListOf<Triple<Seat?, Move, Int>>()
+    private val hostAsked = mutableListOf<Pair<Seat?, Asked>>()
     private val oldLinks = mutableListOf<SeatLink>()
 
     /** The name at the table of whoever was given each key. */
@@ -339,7 +340,7 @@ internal class Night(private val seed: Long, private val world: World, private v
 
     /** A move that was made though nobody asked for it, or that was made twice. */
     private fun unasked(): String? {
-        val byHost = hostAsked.groupBy { (_, move) -> move }
+        val byHost = hostAsked.groupBy { (_, it) -> it.match to it.move }
         val byGuests = ends.flatMap { end -> end.asked().map { end to it } }.groupBy { (_, it) -> it.match to it.move }
 
         // Each asking accounts for one move
@@ -352,7 +353,7 @@ internal class Night(private val seed: Long, private val world: World, private v
                 val (seat, move) = deal.moveTo(version) ?: continue
                 // A move answers what its seat saw since it last moved, unless more of that may be on its way, or where moves stand alone, anything since the deal. One who watches asks for none
                 val answers = (if (game.movesStandAlone) 0 else lastMoved.getOrDefault(seat, 0)) until version
-                val asked = (byHost[move].orEmpty().asSequence().filter { (by, _, seen) -> by == seat && seen in answers } +
+                val asked = (byHost[match to move].orEmpty().asSequence().filter { (by, it) -> by == seat && it.seen in answers } +
                     byGuests[match to move].orEmpty().asSequence().filter { (end, it) -> it.seen in answers && end.seats.getOrDefault(match, seat) == seat })
                     .firstOrNull { it !in used }
 
@@ -510,8 +511,8 @@ internal class Night(private val seed: Long, private val world: World, private v
     private fun everyonePlays(): Boolean {
         val able = screens().filter { (_, screen) -> screen.now.moves.isNotEmpty() && !screen.now.hasGoneHome }.shuffled(random)
 
-        for ((_, screen) in able) {
-            if (random.nextInt(8) == 0) continue
+        for ((seat, screen) in able) {
+            if (random.nextInt(8) == 0 || screen.now.isIdle(seat) && random.nextInt(8) > 0) continue
             val move = screen.now.sensibleMove(random)!!
             ask(screen.link, move, screen.now.version)
             if (troubled > 0 && random.nextInt(10) == 0) ask(screen.link, move, screen.now.version)
@@ -525,7 +526,7 @@ internal class Night(private val seed: Long, private val world: World, private v
 
     private fun ask(link: SeatLink, move: Move, seen: Int) {
         // Only the host's own links keep the log
-        if (link.log != null) hostAsked += Triple(link.seat, move, seen)
+        if (link.log != null) hostAsked += link.seat to Asked(deals.keys.last(), seen, move)
         link.play(move, seen)
     }
 

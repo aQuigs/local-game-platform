@@ -278,6 +278,8 @@ fun Modifier.pile(pile: PileView, owner: SeatUi?, touch: Touch?, card: Dp): Modi
     val drawn = testTag(pileTag(pile.id)).drawnAs(pile.id)
     if (pile.isAmongOthers) return drawn
 
+    val isOpen = LocalReading.current.pile == pile.id
+
     val aimedAt = if (LocalPremoves.current.aims(pile.id)) stringResource(R.string.premove_goes_here) else null
 
     return drawn
@@ -288,7 +290,8 @@ fun Modifier.pile(pile: PileView, owner: SeatUi?, touch: Touch?, card: Dp): Modi
         }
         // Even where nothing around a pile shows that it can be touched: this one is unlike the others
         .then(if (aimedAt != null && pile.ringedCard == null) Modifier.ringed(pile, card, Ahead, bold = true) else Modifier)
-        .then(if (touch is Touch.Whole) Modifier.touched(touch, pile, card) else Modifier.read(pile))
+        // A touch closes one that is open, whatever it would do to it where it lies
+        .then(if (touch is Touch.Whole && !isOpen) Modifier.touched(touch, pile, card) else Modifier.read(pile, isOpen))
 }
 
 @Composable

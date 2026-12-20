@@ -37,13 +37,16 @@ class ReadingTest {
     private val theirs = PileId("cards", seats[1])
     private val pointsAt = Move.PointAt(monster, 0)
 
+    private val theirCards = listOf(scan("character/isaac", "Isaac"), scan("starting/the_d6", "The D6"))
+
+    private var cards by mutableStateOf(theirCards)
     private var moves by mutableStateOf<List<Move>>(emptyList())
     private val played = mutableListOf<Move>()
 
     private fun show() = compose.show {
         val piles = listOf(
             PileView(monster, "", PileLayout.STACK, listOf(scan("monster/fly", "Fly")), PilePlace.Cell(0, 0, Shade.SPACE, 5, 7)),
-            PileView(theirs, "", PileLayout.FAN, listOf(scan("character/isaac", "Isaac"), scan("starting/the_d6", "The D6")), sideways = setOf(0)),
+            PileView(theirs, "", PileLayout.FAN, cards, sideways = setOf(0)),
         )
 
         GameTable(TableUi(TableView(piles), seats.map { SeatUi(it, "$it", toAct = it == seats[0], here = it == seats[0]) }, mapOf(seats[0] to moves)), { _, move -> played += move }, animated = false)
@@ -80,5 +83,33 @@ class ReadingTest {
         assertEquals(before, bounds(1))
         compose.onNodeWithTag(pieceTag(monster, 0), useUnmergedTree = true).performClick()
         assertEquals(listOf<Move>(pointsAt), played)
+    }
+
+    @Test
+    fun theTouchThatPutsThemBackPointsAtNobody() {
+        moves = listOf(Move.Point(seats[1]))
+        show()
+        val before = bounds(1)
+        compose.change { moves = emptyList() }
+        tapPile()
+
+        compose.change { moves = listOf(Move.Point(seats[1])) }
+        tapPile()
+        assertEquals(before, bounds(1))
+        assertEquals(emptyList<Move>(), played)
+
+        tapPile()
+        assertEquals(moves, played)
+    }
+
+    @Test
+    fun theyStayBackOnceTooFewWereLeftToLayOut() {
+        show()
+        val before = bounds(1)
+        tapPile()
+
+        compose.change { cards = theirCards.take(1) }
+        compose.change { cards = theirCards }
+        assertEquals(before, bounds(1))
     }
 }

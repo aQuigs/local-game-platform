@@ -77,6 +77,15 @@ class OfferedTest {
     }
 
     @Test
+    fun soIsAPlayOrAUseThatHasAButton() {
+        val hand = PileId("hand", Seat(0))
+        val worded = listOf(Move.Play(hand, listOf(0), PileId("stack"), word = "Play"), Move.PointAt(hand, 0, "Use"))
+        val asked = Offered().then(0, worded, raced = worded.associateWith { 0 })
+
+        assertEquals(emptyList<Move>(), asked.then(1, worded, raced = worded.associateWith { 1 }).live(seen = 0))
+    }
+
+    @Test
     fun aRepeatedFlipIsHeld() {
         val again = Offered().then(0, listOf(flip)).making(flip).then(1, listOf(flip))
 

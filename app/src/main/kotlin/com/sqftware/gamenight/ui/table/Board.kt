@@ -377,7 +377,8 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         val places = if (isSpread) pile.places else emptyList()
         val count = (pile.pieces.size + pile.gaps.size).takeIf { isSpread && it > 0 } ?: 1
         val few = min(box.width / FEW, room / aspect)
-        val laps = pile.layout == PileLayout.SPREAD && pile.kind.isCard && count > FEW && few * count > box.width && few * aspect * 2 > room
+        // Where one is to be chosen or read, all of each is seen
+        val laps = pile.layout == PileLayout.SPREAD && pile.kind.isCard && (pile.place as? PilePlace.Cell)?.shade != Shade.CHOICE && count > FEW && few * count > box.width && few * aspect * 2 > room
         val breadth = if (laps) (box.width / few - 1) / (count - 1) else (pile.pieces.firstOrNull() as? Token)?.sheet?.breadth ?: 1f
 
         fun rows(across: Int) = (count + across - 1) / across
@@ -617,7 +618,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
                         } else {
                             // Once seen, it stays so while something else is on its way
                             val why = glow(cell, pile, since = remember(pile.glow[0]) { flight })
-                            val isRinged = why != null && (board.ground.hides || why == Glow.THREATENED && board.isLaid) && pile.pieces.isNotEmpty()
+                            val isRinged = why != null && (board.ground.hides || why == Glow.THREATENED && board.isLaid && pile.kind.isCard) && pile.pieces.isNotEmpty()
                             val height = if (isDragged) 2f else if (isRinged || board.ground.hides && touches.piles[pile.id] is Touch.Whole) 1f else 0f
                             val color = why.color
                             val ring = if (isRinged) Modifier.ringed(if (why == Glow.MOVED) Ring else Ring * 2, color, size.width * pile.kind.look.corner) else Modifier

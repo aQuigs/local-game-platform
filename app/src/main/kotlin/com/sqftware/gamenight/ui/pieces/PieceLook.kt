@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Checker
 import com.sqftware.gamenight.table.Chessman
@@ -156,7 +157,7 @@ private object CardLook : PieceLook(CARD_ASPECT, CARD_CORNER, R.plurals.pile_des
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = when (piece) {
         is ColorCard -> PlayingCard(piece, width, modifier, "$piece".takeIf { speaks }, dimmed)
         is PrintedCard -> CardFrame(isBack = false, width, modifier, "$piece".takeIf { speaks }, dimmed) { PrintFace(piece.print.deck, piece.print) }
-        is ScannedCard -> CardFrame(isBack = false, width, modifier, "$piece".takeIf { speaks }, dimmed) { ScannedFace(piece, width) }
+        is ScannedCard -> CardFrame(isBack = false, width, modifier, piece.name.shown().takeIf { speaks }, dimmed) { ScannedFace(piece, width) }
         else -> (piece as? Card).let { PlayingCard(it, width, modifier, it.spoken().takeIf { speaks }, dimmed) }
     }
 }

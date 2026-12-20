@@ -22,6 +22,9 @@ sealed interface Move {
      */
     val isOngoing: Boolean get() = this is Write || this is Tilt || this is Hold
 
+    /** Whether a button that says so makes it, by itself or for what is picked. */
+    val isWorded: Boolean get() = this is Say || this is PointAt && word != null || this is Play && word != null
+
     /**
      * Turns a piece from the top of [from] onto [to], or where the two are the same pile, turns it over where it lies. It
      * names no piece, since nobody sees the top of a face-down pile. [word] is as for [Take].

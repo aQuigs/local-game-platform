@@ -41,9 +41,14 @@ private fun Table.passed(): Table {
         things = things.map { it.copy(hurt = 0, timesHurt = 0, lastHit = null, copying = it.copying.takeUnless { _ -> it.copiesTonight }, copiesTonight = false) },
         lasting = lasting.filter { it.outlastsTurn },
     )
-    if (rested[active].extraTurns > 0 && active !in away) return rested.with(active) { copy(extraTurns = extraTurns - 1) }.begun(active)
-
     var table = rested
+    // An extra turn is their next, and so the one they skip if they are to
+    while (table[active].extraTurns > 0 && active !in away) {
+        table = table.with(active) { copy(extraTurns = extraTurns - 1) }
+        if (table[active].skips == 0) return table.begun(active)
+        table = table.with(active) { copy(skips = skips - 1) }
+    }
+
     var next = active.after(seats.size)
     while (next in away || table[next].skips > 0) {
         if (next !in away) table = table.with(next) { copy(skips = skips - 1) }

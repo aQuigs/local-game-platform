@@ -75,7 +75,7 @@ fun Doing.mill(stock: Stock) {
 
 /** The deck that [card] is of, and that card taken out of its discard. */
 fun Doing.fromDiscardToTop(card: Copy) {
-    val stock = Stock.entries.first { it.kind == card.card.kind }
+    val stock = checkNotNull(card.card.stock)
     table = table.with(stock) { copy(discard = discard - card) }
     putOnTop(stock, listOf(card))
 }

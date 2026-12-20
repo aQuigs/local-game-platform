@@ -54,6 +54,7 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.SpringTray
 import com.sqftware.gamenight.table.Stakes
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.TowerPicture
@@ -70,6 +71,7 @@ import com.sqftware.gamenight.ui.table.GOES_ON
 import kotlin.math.round
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -477,13 +479,22 @@ class CueTest {
     fun aTurnThatPassesFromOneSeatToSeveralIsToldToEach() = assertCues(shown(), shown("7H", mine = true).copy(toAct = setOf(me, Seat(2))), Cue.CARD_MOVED, Cue.YOUR_TURN)
 
     @Test
-    fun aChanceToRespondIsNobodysTurnUntilThereIsMoreToDo() {
-        val turn = shown(mine = true)
-        val window = turn.copy(promptedSince = listOf(0))
+    fun aTurnGoesOnThroughTheTimeThereIsToRespondToIt() {
+        fun Snapshot.silenced(timer: Timer? = null) = copy(view = view.copy(silence = "OK"), timer = timer)
+        val turn = shown(mine = true).silenced()
+        val theirs = shown().silenced()
+        val window = shown(mine = true).silenced(Timer(5.seconds, TimeSource.Monotonic.markNow())).copy(promptedSince = listOf(0))
 
         assertCues(before = null, window)
-        assertCues(window, turn, Cue.YOUR_TURN)
+        assertCues(theirs, turn, Cue.YOUR_TURN)
+        assertEquals("told of once", emptyList<Cue>(), cues(window, turn, me, turn = turn))
+        assertEquals("it was another's until now", listOf(Cue.YOUR_TURN), cues(window, turn, me, turn = theirs))
+        assertCues(theirs, window.copy(timer = null), Cue.YOUR_TURN)
     }
+
+    /** As the draw of a tile that another may claim. */
+    @Test
+    fun whoeverTheTableWaitsForIsToldThoughOthersMayBeFaster() = assertCues(shown(), shown(mine = true).copy(promptedSince = listOf(0)), Cue.YOUR_TURN)
 
     @Test
     fun aSeatThatIsOutOfCardsIsNotOneTheOthersCouldBeWaitingFor() {

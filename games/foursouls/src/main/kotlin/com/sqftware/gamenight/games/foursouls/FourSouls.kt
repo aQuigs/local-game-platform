@@ -1,24 +1,27 @@
 package com.sqftware.gamenight.games.foursouls
 
+import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.table.paragraphs
+import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-private const val NO_CLOCK = 0
-private const val AT_RANDOM = 1
+internal const val NO_CLOCK = 0
+internal const val AT_RANDOM = 1
 
 /** The Binding of Isaac: Four Souls, second edition: kill monsters, buy items and betray your friends, to be the first with four souls. */
 object FourSouls : Game<Table> {
@@ -29,22 +32,28 @@ object FourSouls : Game<Table> {
     override val hasHands = true
     override val deals = true
     override val takesTurns = false
-    override val inPlay = MidGame(60)
-    override val stats = Stats.none<Table>()
+    override val inPlay = MidGame(140, deal = 115)
+    override val stats = Stats<Table>(
+        count("Monsters killed") { seat -> (happened as? Waiting.Dying)?.run { who is Target.OfThing && before.thing(who.number) != null && killer == seat } },
+        count("Deaths") { seat -> (happened as? Waiting.Dying)?.who == seat.target },
+        count("Items bought") { seat -> before.active == seat && added { it.turn.bought } > 0 },
+        count("Loot cards played") { seat -> after.stack.any { it is Waiting.Loot && it.number >= before.born && it.thing != null && it.by == seat } },
+        sum("Coins gained") { seat -> added { it[seat].cents }.coerceAtLeast(0) },
+        rounds = Rounds("turn", label = "Souls after each turn", points = { table -> seats(table.seats.size).associate { setOf(it) to table.score(it) } }) { endsTurn || after.winners.isNotEmpty() },
+    )
 
-    val characters = RuleOption.Pick("characters", "Characters to pick from", listOf(AT_RANDOM, 2), default = 2, words = mapOf(AT_RANDOM to "Dealt at random"), most = mapOf(2 to 5))
-    val clock = RuleOption.Pick("clock", "Time to respond", listOf(3, 5, 8, NO_CLOCK), default = 5, words = mapOf(3 to "3 s", 5 to "5 s", 8 to "8 s", NO_CLOCK to "No clock"))
-    val bonusSouls = RuleOption.Switch("bonusSouls", "Bonus souls", default = false)
+    private val Change<Table>.endsTurn: Boolean get() = before.opening == null && after.turn.phase == Phase.START && (before.turn.phase != Phase.START || after.active != before.active)
+
+    /** What was next to happen before this, and has. */
+    private val Change<Table>.happened: Waiting? get() = before.stack.lastOrNull()?.takeIf { next -> after.stack.none { it.number == next.number } }
+
+    val characters = RuleOption.Pick("foursouls.characters", "Characters to pick from", listOf(AT_RANDOM, 2), default = 2, words = mapOf(AT_RANDOM to "Dealt at random"), most = mapOf(2 to 5))
+    val clock = RuleOption.Pick("foursouls.clock", "Time to respond", listOf(3, 5, 8, NO_CLOCK), default = 5, words = mapOf(3 to "3 s", 5 to "5 s", 8 to "8 s", NO_CLOCK to "No clock"))
+    val bonusSouls = RuleOption.Switch("foursouls.bonusSouls", "Bonus souls", default = false)
 
     override val options = listOf(characters, clock, bonusSouls)
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Be the first with four souls, which the bosses you kill and some other cards are worth.",
-        "Everyone starts with a character, ${if (rules[characters] == AT_RANDOM) "dealt at random" else "picked from ${rules[characters]}"}, that has an item of its own.",
-        "On your turn you may play a loot card, attack a monster and buy an item for 10¢, in any order.",
-        "Whatever anyone does, the others may respond to first${if (rules[clock] == NO_CLOCK) "" else ", within ${rules[clock]} seconds"}, and the last response happens first.",
-        "Three bonus souls go to the first to have 25¢, ten loot cards or two guppy items.".takeIf { rules[bonusSouls] },
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long): Table {
         val random = Random(seed)
@@ -76,10 +85,10 @@ object FourSouls : Game<Table> {
     override fun waitingOn(state: Table, able: Set<Seat>) = state.waitsFor
     override fun isContested(state: Table) = state.isOpen
 
-    override fun onward(state: Table) = if (state.isShowing) state.copy(isShowing = false).settled() else null
+    override fun onward(state: Table) = if (state.isShowing) state.sawIt().settled() else null
 
     override fun timer(state: Table): Duration? = state.seconds?.seconds.takeIf { state.isTimed }
-    override fun timerFrom(state: Table): Any? = state.asked?.run { listOf(from.born, said.size) } ?: state.window?.run { listOf(number, turns) }
+    override fun timerFrom(state: Table): Any? = state.asked?.run { listOf(act, from.born, said.count { it is Said.Answered }) } ?: state.window?.run { listOf(number, turns) }
     override fun timeUp(state: Table) = state.timeIsUp()
 
     override fun view(state: Table, seat: Seat): TableView = state.seen(seat)

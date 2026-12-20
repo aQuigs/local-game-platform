@@ -68,7 +68,7 @@ fun Snapshot.sensibleMove(random: Random): Move? {
 
     moves.filter { it is Move.Touch && it.isDown }.randomOrNull(random)?.let { return it }
 
-    if (view.piles.any { pile -> pile.pieces.any { it is ScannedCard } }) return reading(random)
+    if (view.isRead) return reading(random)
 
     val plays = moves.filterIsInstance<Move.Play>()
     if (view.piles.any { pile -> pile.kind == PieceKind.NUMBER_TILE && plays.any { it.from == pile.id } }) {
@@ -119,6 +119,9 @@ fun Snapshot.sensibleMove(random: Random): Move? {
         else -> move?.chosen()
     }
 }
+
+/** Whether its cards say in words what they do. */
+internal val TableView.isRead: Boolean get() = piles.any { pile -> pile.pieces.any { it is ScannedCard } }
 
 private fun Snapshot.reading(random: Random): Move? {
     Move.Say(view.silence).takeIf { it in moves && random.nextInt(8) > 0 }?.let { return it }

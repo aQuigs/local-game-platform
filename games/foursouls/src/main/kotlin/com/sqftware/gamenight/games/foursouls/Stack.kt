@@ -90,6 +90,7 @@ fun Table.settled(): Table = generateSequence(this) { it.next() }.last()
 internal fun Table.next(): Table? {
     if (isShowing || winners.isNotEmpty() || opening != null || away.size == seats.size) return null
     if (asked != null) return if (asked.question.seat in away) answeredFor(asked) else null
+    if (won != null) return copy(isShowing = true)
 
     checked()?.let { return it }
     dying()?.let { return it }
@@ -135,7 +136,7 @@ private fun Table.checked(): Table? {
     for (soul in things.filter { it.at == Spot.Aside }) {
         val goesTo = around().firstOrNull { seat -> soul.card.does.goesTo?.let { Scope(this, Cause(seat, soul.number)).it(seat) } == true } ?: continue
 
-        return with(soul.number) { copy(at = Spot.SoulOf(goesTo)) }
+        return asSoul(soul.number, goesTo)
     }
 
     val players = around().filter { this[it].most != mostHealth(it.target) }

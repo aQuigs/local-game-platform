@@ -148,7 +148,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         val turnedUp = pile.jsonObject.getValue("layout").jsonPrimitive.content == "ROW"
         val isOnBoard = (pile.jsonObject["place"] as? JsonObject)?.get("type")?.jsonPrimitive?.content in setOf("cell", "looming")
         val isOwn = id["seat"]?.jsonPrimitive?.intOrNull == seat.index
-        val open = isOnBoard && name != "deck" || name in OPEN || (name in OWN && (isOpen || turnedUp || isOwn))
+        val open = isOnBoard && !name.endsWith("deck") || name in OPEN || (name in OWN && (isOpen || turnedUp || isOwn))
         val seen = pile.jsonObject.getValue("pieces").jsonArray.dropLast(if (name in TOPPED) 1 else 0).filterNot { open } + pile.jsonObject["secret"]?.jsonArray.orEmpty().filterNot { isOwn || isKnown(view, seat) || seesAll(view, seat, name) }
 
         seen.firstOrNull { it !is JsonNull }?.let { "$it in $id" }
@@ -164,7 +164,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         val TOPPED = setOf("stockpile")
 
         /** What the games call the piles everyone sees, less any number they give one, and those that are turned over in play. */
-        val OPEN = setOf("faceUp", "paper", "tray", "pile", "winnings", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "start", "train", "engine", "left", "right", "played", "ahead", "turnedUp", "middle", "laid", "meld", "bid", "taken", "discs", "blocks", "marks", "die", "color", "board", "purse", "treasury", "lost", "deeds", "stones", "marbles", "captured", "missions", "tokens", "vote", "set", "pad", "pond", "yard", "lenses", "tube", "pulled", "desk", "ring", "pool", "papers", "spoons", "spoon", "shown", "build", "kept", "titles", "pen") + setOf("hole", "lower", "upper", "faceDown", "dice", "forehead")
+        val OPEN = setOf("faceUp", "paper", "tray", "pile", "winnings", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "start", "train", "engine", "left", "right", "played", "ahead", "turnedUp", "middle", "laid", "meld", "bid", "taken", "discs", "blocks", "marks", "die", "color", "board", "purse", "treasury", "lost", "deeds", "stones", "marbles", "captured", "missions", "tokens", "vote", "set", "pad", "pond", "yard", "lenses", "tube", "pulled", "desk", "ring", "pool", "papers", "spoons", "spoon", "shown", "build", "kept", "titles", "pen", "owned", "treasure deck") + setOf("hole", "lower", "upper", "faceDown", "dice", "forehead")
     }
 }
 

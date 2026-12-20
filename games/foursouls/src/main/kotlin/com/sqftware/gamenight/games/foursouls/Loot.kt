@@ -54,7 +54,7 @@ internal fun Deeds.loot() {
     "xviii_the_moon" { plays { keepOneOnTop(Stock.LOOT, 5) } }
     "xix_the_sun" { plays { if (putSelfInDeck(Stock.LOOT, under = ANY) && isMyTurn) extraTurn() } }
     "xx_judgement" { plays(whoeverHasMostSouls) { destroy(choose(souls(it).nonEternal, by = it, says = "Destroy which soul?")) } }
-    "xxi_the_world" { plays { others.forEach { look(hand(it), "Their hand") }; loot(2) } }
+    "xxi_the_world" { plays { everyoneElse.forEach { look(hand(it), "Their hand") }; loot(2) } }
 
     "bloody_penny" { anyPlayerDies { loot(1) } }
     "broken_ankh" { wouldDie { roll() } then { if (it == 6) { preventDeath(); if (isMyTurn) cutShort() } } }

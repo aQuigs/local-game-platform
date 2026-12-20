@@ -18,18 +18,15 @@ internal fun played(
     fun copies(said: String) = said.split(' ').filter { it.isNotEmpty() }.map { Copy(card(it), 0) }
     fun filler(id: String) = List(FILLER) { Copy(card(id), it + 1) }
 
-    val bare = Table(
-        seats = seats(players).map { Player(cents, hand = copies(hands.getOrElse(it.index) { "" })) },
-        things = emptyList(),
+    val table = midTurn(
+        players = seats(players).map { Player(cents, hand = copies(hands.getOrElse(it.index) { "" })) },
+        cards = characters.split(' ').take(players).mapIndexed { index, character -> copies(character) + copies(items.getOrElse(index) { "" }) },
+        monsters = copies(monsters),
+        shop = copies(shop),
         piles = mapOf(Stock.LOOT to Pile(filler("a_penny") + copies(loot)), Stock.TREASURE to Pile(filler("breakfast") + copies(treasure)), Stock.MONSTERS to Pile(filler("fly") + copies(deck))),
-        slots = mapOf(Stock.MONSTERS to copies(monsters).size, Stock.TREASURE to copies(shop).size),
-        turn = Turn(Me, Phase.ACTION),
-        seed = 1,
     )
-    val laid = copies(monsters).mapIndexed { slot, card -> card to Spot.Slot(Stock.MONSTERS, slot) } + copies(shop).mapIndexed { slot, card -> card to Spot.Slot(Stock.TREASURE, slot) } +
-        seats(players).flatMap { seat -> (copies(characters.split(' ')[seat.index]) + copies(items.getOrElse(seat.index) { "" })).map { it to Spot.With(seat) } }
 
-    return Played(laid.fold(bare) { table, (card, spot) -> table.placed(card, spot).second }.settled())
+    return Played(table)
 }
 
 private const val FILLER = 30

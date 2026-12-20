@@ -18,6 +18,15 @@ class FightTest {
     }
 
     @Test
+    fun theHardestBossKillsWithOneMiss() = played(monsters = "the_lamb dip").run {
+        attacks("the_lamb")
+        strikes(1)
+
+        assertEquals(You, table.active)
+        assertEquals("their loot card and 1¢ lost", 2, Me.cents)
+    }
+
+    @Test
     fun aKilledMonsterPaysAndItsSlotIsFilled() = played(monsters = "dip fatty", cents = 0).run {
         attacks("dip")
         strikes(6)

@@ -219,7 +219,7 @@ private class SituationPlayed(private val situation: JsonObject) {
             if (stopsToThrow && (isToRoll || isRolledAgain)) return Unit.also { isRolledAgain = false }
             when {
                 isToRoll -> rolls()
-                table.isShowing -> changes(table.copy(isShowing = false))
+                table.isShowing -> changes(table.sawIt())
                 next != null -> if (isAlone && table.stack.isEmpty() && table.turn.phase == Phase.END && (next.turn.phase > Phase.END || next.asked != null)) return else changes(next)
 
                 question != null -> {

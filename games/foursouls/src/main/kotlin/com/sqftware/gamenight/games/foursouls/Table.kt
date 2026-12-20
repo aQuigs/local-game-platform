@@ -137,6 +137,8 @@ data class Table(
     val opening: Opening? = null,
     /** Whether everyone is to have seen what just happened before the next does. */
     val isShowing: Boolean = false,
+    /** The number of the soul that someone just won, for everyone to see before anything else happens. */
+    val won: Int? = null,
     /** Who lets things go, and who has left the table. */
     val letting: Set<Seat> = emptySet(),
     val away: Set<Seat> = emptySet(),
@@ -156,7 +158,8 @@ data class Table(
     /** Those that are in play in [stock]'s slots: only the last to come into each. */
     fun inSlots(stock: Stock): List<Thing> = (0 until slots.getValue(stock)).mapNotNull { slot -> things.lastOrNull { it.at == Spot.Slot(stock, slot) } }
 
-    val monsters: List<Thing> get() = inSlots(Stock.MONSTERS)
+    // Asked for many times for each view, so each is worked out once
+    val monsters: List<Thing> by lazy(LazyThreadSafetyMode.PUBLICATION) { inSlots(Stock.MONSTERS) }
     val shop: List<Thing> get() = inSlots(Stock.TREASURE)
 
     /** The character, items and curses of [seat], and its items alone. */
@@ -167,11 +170,14 @@ data class Table(
     fun score(seat: Seat): Int = souls(seat).sumOf { it.card.souls }
 
     /** What anyone may read and what it does counts: not what is covered, for sale or out of play. */
-    val inPlay: List<Thing> get() {
+    val inPlay: List<Thing> by lazy(LazyThreadSafetyMode.PUBLICATION) {
         val fought = monsters.map { it.number }.toSet()
 
-        return things.filter { it.at is Spot.With || it.number in fought || it.at is Spot.SoulOf && !it.isBlank && it.card.kind != Kind.MONSTER && it.card.kind != Kind.SOUL }
+        things.filter { it.at is Spot.With || it.number in fought || it.at is Spot.SoulOf && !it.isBlank && it.card.kind != Kind.MONSTER && it.card.kind != Kind.SOUL }
     }
+
+    /** Those of them that change a number for as long as they are there. */
+    private val changing: List<Thing> by lazy(LazyThreadSafetyMode.PUBLICATION) { inPlay.filter { it.card.does.always.isNotEmpty() } }
 
     /** Whom what [thing] says calls "you": whoever has it, and of a monster whoever's turn it is. */
     fun holder(thing: Thing): Seat = when (val at = thing.at) {
@@ -184,7 +190,7 @@ data class Table(
 
     /** The number that [stat] of [of] comes to, with all that adds to it. */
     fun sum(stat: Stat, of: Target): Int =
-        inPlay.sumOf { thing -> thing.card.does.always.filter { it.stat == stat }.sumOf { always -> Scope(this, Cause(holder(thing), thing.number)).run { if (always.isOf(this, of)) always.more else 0 } } } +
+        changing.sumOf { thing -> thing.card.does.always.filter { it.stat == stat }.sumOf { always -> Scope(this, Cause(holder(thing), thing.number)).run { if (always.isOf(this, of)) always.more else 0 } } } +
             lasting.filter { it.what == stat && it.about == of }.sumOf { it.more }
 
     fun mostHealth(of: Target): Int = card(of).health + sum(Stat.HEALTH, of)
@@ -209,6 +215,11 @@ data class Table(
     fun with(seat: Seat, change: Player.() -> Player): Table = copy(seats = seats.with(seat, this[seat].change()))
     fun with(number: Int, change: Thing.() -> Thing): Table = copy(things = things.map { if (it.number == number) it.change() else it })
     fun with(stock: Stock, change: Pile.() -> Pile): Table = copy(piles = piles + (stock to piles.getValue(stock).change()))
+    fun asSoul(number: Int, seat: Seat, change: Thing.() -> Thing = { this }): Table = with(number) { copy(at = Spot.SoulOf(seat)).change() }.copy(won = number)
+
+    /** Once everyone has seen what was shown. */
+    fun sawIt(): Table = copy(isShowing = false, won = null)
+
     fun without(number: Int): Table = copy(things = things.filter { it.number != number })
 
     /** Puts [copy] into play at [at], and tells of it. */

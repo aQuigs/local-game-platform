@@ -244,7 +244,7 @@ private suspend fun Doing.goesOn(step: Waiting.Step) {
             val monster = table.thing((step.who as Target.OfThing).number) ?: return
             if (monster.card.souls == 0) return putInDiscard(monster)
 
-            table = table.without(monster.number).placed(monster.copy, Spot.SoulOf(table.active)).second
+            table = table.without(monster.number).placed(monster.copy, Spot.Between).let { (soul, left) -> left.asSoul(soul.number, table.active) }
         }
     }
 }
@@ -296,8 +296,8 @@ fun Table.hurt(who: Target, amount: Int, hit: Event.Hurt): Table = mostHealth(wh
     }
 }
 
-/** With at least 1 health, as whoever's death was called off has. */
-fun Table.revived(who: Target): Table = (mostHealth(who) - 1).coerceAtLeast(0).let { most ->
+/** With at least 1 health, as whoever's death was called off has, unless they are gone. */
+fun Table.revived(who: Target): Table = if (who is Target.OfThing && thing(who.number) == null) this else (mostHealth(who) - 1).coerceAtLeast(0).let { most ->
     when (who) {
         is Target.OfPlayer -> with(who.seat) { copy(hurt = minOf(most, hurt)) }
         is Target.OfThing -> with(who.number) { copy(hurt = minOf(most, hurt)) }
@@ -316,7 +316,8 @@ fun List<Lasting>.shields(who: Target): List<Changing> = filter { it.about == wh
             else -> minOf(shield.ofOneHit, amount)
         }
         val left = lasting.copy(shield = shield.copy(points = shield.points - stops)).takeIf { shield.points > stops }
-        table = table.copy(lasting = table.lasting.flatMap { if (it == lasting) listOfNotNull(left) else listOf(it) })
+        // Another may be just like it, from the same card used twice
+        table = table.copy(lasting = table.lasting.run { indexOf(lasting).let { take(it) + listOfNotNull(left) + drop(it + 1) } })
         if (stops > 0 && lasting.cause.part?.ability?.how == How.THEN) table = table.copy(due = table.due + Due(lasting.cause, isTheGames = false))
 
         amount - stops

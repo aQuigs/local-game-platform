@@ -249,7 +249,7 @@ MONSTER	moms_dead_hand	Mom's Dead Hand	1	2	5	1		¢4		When this dies, the active 
 MONSTER	moms_eye	Mom's Eye	1	1	4	2		L1		When this dies, the active player may look at a player's hand.
 MONSTER	moms_hand	Mom's Hand	1	2	4	1		¢4		When the attacking player rolls an attack roll of 6, cancel everything that hasn't resolved and end the turn.
 MONSTER	monstro	Monstro	1	4	4	1	1	¢6
-MONSTER	mulliboom	Mulliboom	1	1	2	4!		¢6		When this dies, the active player deals 3 damage to a player.
+MONSTER	mulliboom	Mulliboom	1	1	2	4		¢6		When this dies, the active player deals 3 damage to a player.
 MONSTER	mulligan	Mulligan	1	1	3	1		¢3		When this dies, expand monster slots by 1.
 MONSTER	pale_fatty	Pale Fatty	1	4	3	1		¢6
 MONSTER	peep	Peep	1	3	4	1	1	T1		When this dies, search the monster deck for a card named The Bloat and put it in a monster slot not being attacked, then shuffle the monster deck.
@@ -275,7 +275,7 @@ MONSTER	swarm_of_flies	Swarm Of Flies	1	5	2	1		¢5		Each time the attacking play
 MONSTER	the_bloat	The Bloat	1	4	4	2	1	T1		Each time this deals combat damage, it deals 1 damage to each non-active player.
 MONSTER	the_duke_of_flies	The Duke Of Flies	1	4	3	1	1	L2		Each time this would take damage, the active player rolls- 1: Prevent that damage.
 MONSTER	the_haunt	The Haunt	1	3	4	1	1	T1		Every other time this takes damage each turn, it gains +1 number to hit till end of turn.
-MONSTER	the_lamb	The Lamb	1	6	3	6!	1	¢3		When this dies, the active player may choose another player. They give you a soul they control.
+MONSTER	the_lamb	The Lamb	1	6	3	6	1	¢3		When this dies, the active player may choose another player. They give you a soul they control.
 MONSTER	trite	Trite	1	1	5	1		L2
 MONSTER	troll_bombs	Troll Bombs	1						event	Take 2 damage!
 MONSTER	war	War	1	3	3	1	1	¢8		Each time this takes damage, it gains +1 attack till end of turn.

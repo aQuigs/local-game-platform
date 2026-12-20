@@ -334,7 +334,7 @@ function drawTableDie(pile, position, looks = '', onclick = undefined) {
     const place = dieAt(pile, position);
     if (die?.type === 'oddDie') return drawOddDie(die, looks, onclick, place);
 
-    return drawDie(die?.face, looks, { onclick, pressed: onclick && `${looks === 'picked'}`, place });
+    return drawDie(die?.face, looks, { onclick, pressed: onclick && `${looks.split(' ').includes('picked')}`, place });
 }
 
 function drawDomino(pile, position, looks = '', onclick = undefined) {

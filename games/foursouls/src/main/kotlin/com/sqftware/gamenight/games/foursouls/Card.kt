@@ -1,5 +1,9 @@
 package com.sqftware.gamenight.games.foursouls
 
+import com.sqftware.gamenight.table.CardSet
+import com.sqftware.gamenight.table.Piece
+import com.sqftware.gamenight.table.ScannedCard
+
 /** What a card is one of. Those of a [Stock] share its back. */
 enum class Kind { CHARACTER, STARTING, LOOT, TREASURE, MONSTER, SOUL }
 
@@ -31,6 +35,9 @@ class Card(
     /** Whether it is left out with two players. */
     val isForThree get() = "3+" in marks
 
+    /** The deck it is of, and whose discard it goes to. A bonus soul has none. */
+    val stock: Stock? get() = if (kind == Kind.STARTING) Stock.TREASURE else Stock.entries.firstOrNull { it.kind == kind }
+
     /** The item a character starts with, but for Eden, who chooses one. */
     val startsWith: Card? get() = marks.firstNotNullOfOrNull { it.substringAfter("with:", "").ifEmpty { null } }?.let(::card)
 
@@ -41,7 +48,10 @@ class Card(
 }
 
 /** One of the copies of a [card], which each have a picture of their own. */
-data class Copy(val card: Card, val number: Int = 1)
+data class Copy(val card: Card, val number: Int = 1) {
+    /** Made once, since every view shows most of them. */
+    val piece: Piece by lazy(LazyThreadSafetyMode.PUBLICATION) { ScannedCard(CardSet.FOUR_SOULS, "${card.kind.name.lowercase()}/${card.id}${if (number > 1) "-$number" else ""}", card.name) }
+}
 
 private val cards: Map<String, Card> by lazy {
     val lines = checkNotNull(Card::class.java.getResource("/cards/cards.txt")).readText().lines().filter { it.isNotEmpty() && !it.startsWith("#") }
@@ -50,11 +60,13 @@ private val cards: Map<String, Card> by lazy {
     lines.map { it.split('\t') + List(COLUMNS) { "" } }.associate { (kind, id, name, copies, health, dice, attack, souls, rewards, marks, text) ->
         val pays = rewards.split(' ').filter { it.isNotEmpty() }.map { said -> Reward(Prize.entries.first { it.sign == said[0] }, said.drop(1).toIntOrNull()) }
 
-        id to Card(id, name, Kind.valueOf(kind), copies.toInt(), health.toIntOrNull() ?: 0, dice.toIntOrNull() ?: 0, attack.toIntOrNull() ?: 0, souls.toIntOrNull() ?: 0, pays, marks.split(' ').toSet(), text)
+        id to Card(id, name, Kind.valueOf(kind), copies.toInt(), health.orNone(), dice.orNone(), attack.orNone(), souls.orNone(), pays, marks.split(' ').toSet(), text)
     }
 }
 
 private const val COLUMNS = 11
+
+private fun String.orNone() = if (isEmpty()) 0 else toInt()
 
 val allCards: Collection<Card> get() = cards.values
 

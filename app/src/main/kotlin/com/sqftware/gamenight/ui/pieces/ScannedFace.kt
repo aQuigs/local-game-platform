@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.ScannedCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -55,5 +56,5 @@ internal fun ScannedFace(card: ScannedCard, width: Dp) {
     }
 
     picture?.let { Image(remember(it) { it.asImageBitmap() }, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.Medium) }
-    if (isRead && picture == null) PrintedLine(card.name, width / 7, TextStyle(textAlign = TextAlign.Center))
+    if (isRead && picture == null) PrintedLine(card.name.shown(), width / 7, TextStyle(textAlign = TextAlign.Center))
 }

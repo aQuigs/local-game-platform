@@ -328,9 +328,9 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
         table = table.placed(card, Spot.With(who), change).let { (thing, table) -> table.happens(Event.Arrived(thing.number)) }
     }
 
-    /** Whether it was destroyed. */
+    /** Whether it was destroyed, which it is not once it is gone, as a card that destroyed itself first is. */
     fun destroy(thing: Thing?): Boolean {
-        if (thing == null || thing.isEternal) return false
+        if (thing == null || thing.isEternal || table.thing(thing.number) == null) return false
         if (thing.card.does.isSoulWhenDestroyed && thing.seat != null) return false.also { becomeSoul(thing) }
 
         putInDiscard(thing)
@@ -340,13 +340,14 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
     /** A bonus soul has no discard to go to. */
     fun putInDiscard(thing: Thing) {
         table = table.without(thing.number)
-        Stock.entries.firstOrNull { it.kind == thing.copy.card.kind || it == Stock.TREASURE && thing.copy.card.kind == Kind.STARTING }?.let { stock -> table = table.with(stock) { copy(discard = discard + thing.copy) } }
+        thing.copy.card.stock?.let { stock -> table = table.with(stock) { copy(discard = discard + thing.copy) } }
     }
 
     fun steal(thing: Thing?) = pass(thing, me)
 
     fun pass(thing: Thing?, to: Seat) {
-        table = table.with((thing ?: return).number) { copy(at = if (isSoul) Spot.SoulOf(to) else Spot.With(to)) }
+        val number = (thing ?: return).number
+        table = if (thing.isSoul) table.asSoul(number, to) else table.with(number) { copy(at = Spot.With(to)) }
     }
 
     /** Destroys it, and whoever had it has the next treasure instead, as the shop does by itself. */
@@ -375,7 +376,7 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
     }
 
     fun becomeSoul(thing: Thing?, losesAbilities: Boolean = false) {
-        table = table.with((thing ?: return).number) { copy(at = Spot.SoulOf(table.holder(thing)), isBlank = losesAbilities) }
+        table = table.asSoul((thing ?: return).number, table.holder(thing)) { copy(isBlank = losesAbilities) }
     }
 
     /** What was used and destroyed comes back as a soul of theirs. */
@@ -383,7 +384,7 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
         val card = cause.copy ?: return
         if (card !in discard(Stock.TREASURE)) return
 
-        table = table.with(Stock.TREASURE) { copy(discard = discard - card) }.placed(card, Spot.SoulOf(me)).second
+        table = table.with(Stock.TREASURE) { copy(discard = discard - card) }.placed(card, Spot.Between).let { (soul, left) -> left.asSoul(soul.number, me) }
     }
 
     /** Has this be a copy of [thing]. */

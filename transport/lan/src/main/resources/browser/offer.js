@@ -50,6 +50,9 @@ export const ALL = 1000;
 
 export const isSame = (one, other) => JSON.stringify(one) === JSON.stringify(other);
 
+/** Whether a button that says so makes it, by itself or for what is picked, as the app's `Move.isWorded` has it. */
+export const isWorded = ({ type, word }) => type === 'say' || (['pointat', 'play'].includes(type) && word != null);
+
 /** Whether a seat offered `offered` may make `move`, as the app's `Move.covers` has it. */
 export const covers = (offered, move) => ({ roll: coversRoll, write: coversWritten, flick: coversFlick, press: coversPress, shoot: coversShoot, tilt: coversTilt, strike: coversStrike, hold: coversHold, pull: coversPull, arrange: coversArranged }[offered.type] ?? coversOther)(offered, move);
 

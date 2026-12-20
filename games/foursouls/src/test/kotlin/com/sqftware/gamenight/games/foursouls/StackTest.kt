@@ -54,6 +54,34 @@ class StackTest {
     }
 
     @Test
+    fun whoeverLetsThingsGoWhileACardIsAimedIsNotAskedOnceItIsPutBack() = played(players = 3, hands = listOf("a_penny", "bomb", "bomb")).run {
+        Me.plays("a_penny")
+        You.does(Action.Plays(table[You].hand.single()))
+        Third.does(Action.LetsGo(true))
+        You.does(Action.PutsBack)
+
+        assertEquals(setOf(You), table.waitsFor)
+    }
+
+    /** Each has the whole time, though nothing new has come onto the stack. */
+    @Test
+    fun theClockStartsAnewForWhateverIsAskedNext() = played(items = listOf("", "dead_bird"), hands = listOf("soul_heart bomb"), monsters = "fatty dip").run {
+        attacks("fatty")
+        attackRoll(3)
+        val clocks = mutableListOf(FourSouls.timerFrom(table))
+        while (table.isOpen) {
+            table = FourSouls.timeUp(table)
+            sees()
+        }
+        clocks += FourSouls.timerFrom(table)
+        answers("No")
+        clocks += FourSouls.timerFrom(table)
+
+        assertTrue("${waiting.last()}", waiting.last() is Waiting.Hit && table.isOpen)
+        assertEquals("$clocks", clocks.size, clocks.distinct().size)
+    }
+
+    @Test
     fun nobodyIsAskedWhoCouldNotRespond() = played(hands = listOf("a_penny")).run {
         Me.plays("a_penny")
 

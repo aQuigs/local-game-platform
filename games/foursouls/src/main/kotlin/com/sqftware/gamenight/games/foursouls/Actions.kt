@@ -67,6 +67,9 @@ fun Table.actions(seat: Seat): List<Action> = when {
     opening != null -> opening.actions(seat)
     asked != null -> if (asked.question.seat != seat) emptyList() else asked.question.run { options.map(Action::Answers) + listOf(Action.PutsBack).filter { canGoBack } }
 
+    // What happens next may still change what there is to do, as the loot card a turn starts with
+    isShowing -> emptyList()
+
     window != null -> when (seat) {
         in window.okayed -> emptyList()
         in window.holding -> plays(seat) + Action.GoesOn
@@ -108,6 +111,7 @@ val Table.waitsFor: Set<Seat> get() = when {
     winners.isNotEmpty() -> emptySet()
     opening != null -> around().filter { opening.actions(it).isNotEmpty() }.toSet()
     asked != null -> setOf(asked.question.seat)
+    isShowing -> emptySet()
     window != null -> around().toSet() - window.okayed
     else -> setOf(active)
 }
@@ -126,7 +130,7 @@ internal fun Table.done(seat: Seat, action: Action): Table = when (action) {
     is Action.Declares -> pushed { Waiting.Declared(it, seat, action.what) }.let { if (action.what == Declaration.ATTACK) it.happens(Event.DeclaredAttack(seat)) else it }
 
     is Action.Answers -> answered(Said.Answered(action.with))
-    Action.PutsBack -> checkNotNull(asked).run { said.filterIsInstance<Said.Meanwhile>().fold(from) { table, meanwhile -> table.after(meanwhile.what) } }
+    Action.PutsBack -> checkNotNull(asked).run { said.filterIsInstance<Said.Meanwhile>().fold(from) { table, meanwhile -> table.after(meanwhile.what) } }.run { if (isOpen) okayed(letting) else this }
 
     Action.SaysOkay -> okayed(setOf(seat))
     Action.Waits -> copy(window = window?.run { copy(holding = holding + seat) })

@@ -18,8 +18,9 @@ open class Scope(open val table: Table, val cause: Cause) {
     val isFirstAttackRoll: Boolean get() = isMyTurn && table.turn.fight != null && table.turn.attackRolls == 0
 
     /** The players a card may pick: the dead only where nobody else is left. */
-    val players: List<Seat> get() = table.around(me).let { all -> all.filterNot { table[it].isDead }.ifEmpty { all } }
-    val others: List<Seat> get() = players - me
+    val players: List<Seat> get() = table.around(me).toPick
+    val others: List<Seat> get() = everyoneElse.toPick
+    private val List<Seat>.toPick get() = filterNot { table[it].isDead }.ifEmpty { this }
 
     /** All but [me], the dead too, whom nothing that picks nobody passes over. */
     val everyoneElse: List<Seat> get() = table.around(me) - me

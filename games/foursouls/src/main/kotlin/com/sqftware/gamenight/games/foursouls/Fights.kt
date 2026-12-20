@@ -13,8 +13,11 @@ internal fun Table.attackable(): List<Target> {
     return fought.filter { it.number == turn.owedTo }.ifEmpty { deck.takeIf { turn.owedToDeck > 0 }.orEmpty() }.ifEmpty { fought + deck }
 }
 
-/** Whether an attack must come before the turn may end or anything is bought. */
-internal val Table.owesAttack: Boolean get() = attackable().isNotEmpty() && (turn.owed > 0 || turn.owedToDeck > 0 || monsters.any { it.number == turn.owedTo && it.card.does.isAttackable && attacksLeft > 0 })
+/** Whether an attack must come at once, before anything is bought: an additional one, not one that is only to be made this turn. */
+private val Table.owesNow: Boolean get() = turn.owed > 0 && attackable().isNotEmpty()
+
+/** Whether an attack must come before the turn may end. */
+internal val Table.owesAttack: Boolean get() = owesNow || attackable().isNotEmpty() && (turn.owedToDeck > 0 || monsters.any { it.number == turn.owedTo && it.card.does.isAttackable && attacksLeft > 0 })
 
 internal suspend fun Doing.attacks() {
     val at = ask(Question(me, "Attack what?", table.attackable().ifEmpty { return }))
@@ -58,10 +61,10 @@ internal fun Table.withoutFight(): Table = copy(turn = turn.copy(fight = null), 
 
 internal val Table.purchasesLeft: Int get() = 1 + sum(Stat.PURCHASES, active.target) - turn.bought
 
-internal val Table.canBuy: Boolean get() = !owesAttack && purchasesLeft > 0 && affordable().isNotEmpty()
+internal val Table.canBuy: Boolean get() = !owesNow && purchasesLeft > 0 && affordable().isNotEmpty()
 
 /** Only what lies in the shop is ever cheaper. */
-private fun Table.price(of: Target): Int = Table.PRICE - if (of is Target.OfThing) sum(Stat.DISCOUNT, active.target) else 0
+private fun Table.price(of: Target): Int = (Table.PRICE - if (of is Target.OfThing) sum(Stat.DISCOUNT, active.target) else 0).coerceAtLeast(0)
 
 private fun Table.affordable(): List<Target> {
     val deck = listOf(Target.OfStock(Stock.TREASURE)).filter { piles.getValue(Stock.TREASURE).run { deck + discard }.isNotEmpty() }
