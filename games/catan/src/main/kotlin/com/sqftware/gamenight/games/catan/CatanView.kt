@@ -127,13 +127,17 @@ private fun CatanState.wonders(wonders: Wonders): List<PileView> = wonders.run {
 }
 
 /** Each seat's circle, until it settles there, its fortress, as a settlement on a chit for each lair, with how many are left, and what marks where the fleet raids nobody. */
-private fun CatanState.fortresses(pirates: Pirates): List<PileView> = pirates.quests.flatMapIndexed { at, quest ->
-    val color = colors[at]
-    val landing = pile(Piles.mark(quest.landing), "Landing", token(LANDINGS + color.ordinal, "${color.title} landing", sheet = TokenSheet.SEAFARERTOKENS), frame.mark(quest.landing))
-    val fortress = listOf(counted(Piles.chits(quest.fortress), lairToken, quest.lairs, PileLayout.SPREAD, frame.chits(quest.fortress)), pile(Piles.corner(quest.fortress), "Fortress", piece(color, Build.SETTLEMENT), frame.building(quest.fortress)))
+private fun CatanState.fortresses(pirates: Pirates): List<PileView> = buildList {
+    for ((color, quest) in colors.zip(pirates.quests)) {
+        if (quest.landing !in buildings) add(pile(Piles.mark(quest.landing), "Landing", token(LANDINGS + color.ordinal, "${color.title} landing", sheet = TokenSheet.SEAFARERTOKENS), frame.mark(quest.landing)))
+        if (quest.lairs > 0) {
+            add(counted(Piles.chits(quest.fortress), lairToken, quest.lairs, PileLayout.SPREAD, frame.chits(quest.fortress)))
+            add(pile(Piles.corner(quest.fortress), "Fortress", piece(color, Build.SETTLEMENT), frame.building(quest.fortress)))
+        }
+    }
 
-    listOf(landing).filter { quest.landing !in buildings } + fortress.filter { quest.lairs > 0 }
-} + listOfNotNull(pirates.calm?.takeIf { it != pirate }?.let { pile(Piles.calm, "No raids here", marks[2].copy(name = "No raids here"), frame.number(it)) })
+    pirates.calm?.takeIf { it != pirate }?.let { add(pile(Piles.calm, "No raids here", marks[2].copy(name = "No raids here"), frame.number(it))) }
+}
 
 internal fun card(wonder: Wonder) = Token(TokenSheet.WONDERCARDS.picture(wonder.ordinal), wonder.title)
 
@@ -265,7 +269,7 @@ private fun CatanState.ask(viewer: Seat): String {
     if (isOver) return ""
     if (phase is Phase.Opening) return if (viewer in phase.rolling) "Roll for who starts" else ""
     if (phase is Phase.Discarding) return phase.owed[viewer]?.let { "Give back $it ${if (it == 1) "card" else "cards"}" }.orEmpty()
-    if (phase is Phase.Mining) return if (viewer == miner(phase)) phase.owed.getValue(viewer).let { "Take any ${if (it == 1) "card" else "$it cards"} ${if (phase.then is Phase.Raiding) "from the pirates" else "for your gold"}" } else ""
+    if (phase is Phase.Mining) return if (viewer == miner(phase)) phase.owed.getValue(viewer).let { "Take any ${if (it == 1) "card" else "$it cards"} ${phase.why}" } else ""
     if (viewer == trade.putTo) return if (mayAccept(viewer)) "Take this trade?" else "You don't have what they ask for"
     if (viewer != turn) return ""
 

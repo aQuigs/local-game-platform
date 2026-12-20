@@ -42,17 +42,11 @@ sealed interface Phase {
     /** The dice roll, and what they bring comes once they lie still. */
     data object Rolled : Unfolding
 
-    /** The pirates' fleet has so many hexes [left] to go, and after that the lands give what was rolled. */
-    data class Raiding(val left: Int) : Unfolding
-
-    /** The mover attacks the pirates' fortress, and a die rolls for how strong they are. */
-    data object Storming : Unfolding
-
     /** After a 7, those with more than 7 cards give back half, so many [owed] yet by each. */
     data class Discarding(val owed: Map<Seat, Int>) : Phase
 
-    /** A roll brought gold, or the fog had it in the midst of something, for which each seat in turn from the roller takes so many cards [owed] of its choice. */
-    data class Mining(val owed: Map<Seat, Int>, override val then: Phase? = null) : Interim
+    /** Each seat in turn from the roller takes so many cards [owed] of its choice, and is told [why]: for gold that a roll brought or that the fog had in the midst of something, or whatever else gives any. */
+    data class Mining(val owed: Map<Seat, Int>, override val then: Phase? = null, val why: String = "for your gold") : Interim
 
     data object Robbing : Phase
 

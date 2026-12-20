@@ -16,13 +16,21 @@ import org.junit.Assert.assertTrue
 
 class CatanTest : SettlingContract(Catan)
 
-class SeafarersTest : SettlingContract(Seafarers)
+class SeafarersTest : SettlingContract(Seafarers) {
+    override fun checks(playthrough: Playthrough<CatanState>) = super.checks(playthrough) + ::everyoneCanStillSailToTheirFortress
+
+    private fun everyoneCanStillSailToTheirFortress(match: Match<CatanState>, told: String) = with(match.state) {
+        for ((seat, quest) in seats.zip((own as? Pirates)?.quests.orEmpty())) {
+            assertTrue("$told: $seat is stuck", quest.fortress in own.landings(this, seat) || quest.lairs == 0 || copy(pirate = null).openSides(seat, Build.SHIP).isNotEmpty())
+        }
+    }
+}
 
 abstract class SettlingContract(game: Settling) : GameContract<CatanState>(game) {
     // Games are long
     override val seeds = 1L..1L
 
-    override fun checks(playthrough: Playthrough<CatanState>) = super.checks(playthrough) + ::nobodySeesWhatAnotherSeatHoldsUntilItIsOver + ::everyoneCanStillSailToTheirFortress
+    override fun checks(playthrough: Playthrough<CatanState>) = super.checks(playthrough) + ::nobodySeesWhatAnotherSeatHoldsUntilItIsOver
 
     /** Checked here, as the random nights take a row of cards for one laid down for all to see, which another seat's development cards are not. */
     private fun nobodySeesWhatAnotherSeatHoldsUntilItIsOver(match: Match<CatanState>, told: String) {
@@ -34,14 +42,6 @@ abstract class SettlingContract(game: Settling) : GameContract<CatanState>(game)
 
             assertEquals(told, held.size, seen.size)
             assertTrue("$told: $seat sees $seen", seen.all { pile -> pile.pieces.all { it == null } })
-        }
-    }
-
-    private fun everyoneCanStillSailToTheirFortress(match: Match<CatanState>, told: String) = with(match.state) {
-        val quests = (own as? Pirates)?.quests.orEmpty()
-
-        for ((seat, quest) in seats.zip(quests)) {
-            assertTrue("$told: $seat is stuck", quest.fortress in own.landings(this, seat) || quest.lairs == 0 || copy(pirate = null).openSides(seat, Build.SHIP).isNotEmpty())
         }
     }
 

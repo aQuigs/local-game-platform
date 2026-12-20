@@ -19,7 +19,6 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import kotlin.random.Random
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /** Catan and each of its expansions: settle new land with roads, settlements and cities built of what it yields, and trade for what yours doesn't. */
@@ -96,21 +95,14 @@ abstract class Settling : Game<CatanState> {
         }
     }
 
-    /** Shorter while the pirates sail on, unless they have come to someone. */
-    override fun pause(state: CatanState) = with(state) {
-        when {
-            phase is Phase.Discarding -> 1.seconds
-            phase is Phase.Raiding && (phase.left > 0 || builtBy(pirate!!).isEmpty()) -> 400.milliseconds
-            else -> 1500.milliseconds
-        }
-    }
+    override fun pause(state: CatanState) = if (state.phase is Phase.Discarding) 1.seconds else state.own.pause(state)
 
     override fun view(state: CatanState, seat: Seat): TableView = state.seenBy(seat)
 
     override fun outcome(state: CatanState): Outcome? = state.ending?.outcome
 
     override val stats: Stats<CatanState> get() = Stats(
-        sum("Resources produced") { seat -> if (before.isYielding) added { it.hand(seat).size } else 0 },
+        sum("Resources produced") { seat -> if (before.isYielding(after)) added { it.hand(seat).size } else 0 },
         count("Cards stolen") { seat -> after.turn == seat && after.notice != before.notice && after.notice?.text?.startsWith(STOLE) == true },
         count("Trades made") { seat -> seat in before.traders(this.seat, move) },
         count("Knights played") { seat -> after.knights[seat.index] > before.knights[seat.index] },
@@ -121,5 +113,5 @@ abstract class Settling : Game<CatanState> {
     )
 }
 
-/** Whether the lands are about to pay for a roll, or gold of theirs is, but not gold from the fog. */
-internal val CatanState.isYielding get() = phase == (if (own is Pirates && pirate != null) Phase.Raiding(0) else Phase.Rolled) && dice.sum() != 7 || phase is Phase.Mining && phase.then == null
+/** Whether the lands have paid for a roll by [after], as they do once nothing else comes of it, or gold of theirs has, but not gold from the fog. */
+internal fun CatanState.isYielding(after: CatanState) = phase is Phase.Unfolding && after.underWay !is Phase.Unfolding && dice.sum() != 7 || phase is Phase.Mining && phase.then == null

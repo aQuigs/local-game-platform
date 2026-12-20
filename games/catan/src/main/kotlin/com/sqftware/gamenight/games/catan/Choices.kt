@@ -10,7 +10,6 @@ import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.after
 import com.sqftware.gamenight.table.endTurn
-import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
@@ -137,11 +136,11 @@ internal fun CatanState.choices(seat: Seat): List<Choice<CatanState>> = when {
 /** A card of [seat]'s choice from the bank. */
 private fun CatanState.taking(seat: Seat, taken: (Resource) -> CatanState) = Resource.entries.filter { bank(it) > 0 }.map { resource -> Move.Flip(Piles.stack(resource), Piles.hand(seat)).then { taken(resource) } }
 
-/** Where the robber may go, if there is one: any other land, but with the friendly robber none beside anyone who has only 2 points that all can see. */
-internal fun CatanState.robberTargets() = if (robber == null) emptyList() else island.open.filter { hex -> hex != robber && builtBy(hex).none(::isSpared) }
+/** Where the robber may go: any other land, but with the friendly robber none beside anyone who has only 2 points that all can see. */
+internal fun CatanState.robberTargets() = island.open.filter { hex -> hex != robber && builtBy(hex).none(::isSpared) }
 
 /** Where the pirate may, if there is one: anywhere else at sea but where the robber waits to come in, and likewise not beside such a player's ships. */
-internal fun CatanState.pirateTargets() = if (pirate == null || !own.freesPirate(this)) emptyList() else (island.sea - setOfNotNull(pirate, robber)).filter { hex -> sailedBy(hex).none(::isSpared) }
+internal fun CatanState.pirateTargets() = if (pirate == null || !own.freesPirate(this)) emptyList() else island.sea.filter { hex -> hex != pirate && hex != robber && sailedBy(hex).none(::isSpared) }
 
 /** With the friendly robber, for having only 2 points that all can see. */
 private fun CatanState.isSpared(seat: Seat) = isFriendly && publicPoints(seat) <= 2
@@ -209,7 +208,7 @@ internal fun CatanState.openingDecided(phase: Phase.Opening): CatanState {
     val top = phase.round.filterTo(mutableSetOf()) { phase.faces[it.index].sum() == best }
     val first = top.singleOrNull() ?: return copy(phase = phase.copy(round = top, rolling = top), notice = Notice("A tie for the highest roll: roll again"))
 
-    return copy(notice = Notice("rolls the highest and starts", first)).run { if (buildings.values.count { it.seat == first } < scenario.settlements) settingUp(first, next = first) else copy(turn = first, phase = Phase.Playing) }
+    return copy(notice = Notice("rolls the highest and starts", first)).run { if (built(first, isCity = false).size < scenario.settlements) settingUp(first, next = first) else copy(turn = first, phase = Phase.Playing) }
 }
 
 /**
@@ -217,7 +216,7 @@ internal fun CatanState.openingDecided(phase: Phase.Opening): CatanState {
  * the other way, and so on, as often as there are any to.
  */
 private fun CatanState.settingUp(first: Seat, next: Seat): CatanState {
-    val there = listOf(first) + (seats - first).inTurnAfter(first)
+    val there = copy(turn = first).fromRoller
     val placing = Phase.Placing(first, later = List(scenario.settlements) { if (it % 2 == 0) there else there.reversed() }.flatten().drop(1))
     val harbors = island.unplaced.ifEmpty { return copy(turn = first, phase = placing) }
 
@@ -273,11 +272,11 @@ private fun CatanState.foundSince(before: CatanState): CatanState {
     val found = (before.island.fog - island.fog).firstOrNull()?.let(island.terrain::getValue) ?: return this
     val told = telling("finds ${found.title.lowercase()}")
 
-    return if (found == Terrain.GOLD) told.mining(mapOf(before.turn to 1), phase) else told.gaining(before.turn, listOfNotNull(found.resource?.takeIf { bank(it) > 0 }))
+    return if (found == Terrain.GOLD) told.mining(Phase.Mining(mapOf(before.turn to 1), phase)) else told.gaining(before.turn, listOfNotNull(found.resource?.takeIf { bank(it) > 0 }))
 }
 
 /** A seat's first settlement in an area earns it chits, but not one it starts from. */
-private fun CatanState.withBuilding(corner: Corner): CatanState {
+internal fun CatanState.withBuilding(corner: Corner): CatanState {
     val area = island.areas.firstOrNull { area -> corner.hexes.any(area::contains) }
     val isFirst = isSetUp && area != null && buildings.none { (at, building) -> building.seat == turn && at.hexes.any(area::contains) }
 
@@ -306,16 +305,16 @@ internal fun CatanState.produced(): CatanState {
     }.filterNotNull().groupBy({ it.second }, { it.first })
     val paid = owed.flatMap { (resource, each) -> if (resource == null || each.size > bank(resource) && each.distinct().size > 1) emptyList() else each.take(bank(resource)).map { it to resource } }
 
-    return paid.fold(this) { state, (seat, resource) -> state.gaining(seat, listOf(resource)) }.mining(owed[null].orEmpty().groupingBy { it }.eachCount())
+    return paid.fold(this) { state, (seat, resource) -> state.gaining(seat, listOf(resource)) }.mining(Phase.Mining(owed[null].orEmpty().groupingBy { it }.eachCount()))
 }
 
-/** Whoever is still [owed] a card for gold, while the bank has any, and [then] what that came in the midst of goes on, or else play. */
-internal fun CatanState.mining(owed: Map<Seat, Int>, then: Phase? = null) = copy(phase = if (owed.isEmpty() || Resource.entries.none { bank(it) > 0 }) then ?: Phase.Playing else Phase.Mining(owed, then))
+/** On to what is [due] while anyone is owed a card and the bank has any, and then what that came in the midst of goes on, or else play. */
+internal fun CatanState.mining(due: Phase.Mining) = copy(phase = if (due.owed.isEmpty() || Resource.entries.none { bank(it) > 0 }) due.then ?: Phase.Playing else due)
 
 /** Whose choice it is, for the last card of a kind to go to nobody by being quicker. */
 internal fun CatanState.miner(phase: Phase.Mining) = fromRoller.first { it in phase.owed }
 
-private fun CatanState.mined(phase: Phase.Mining, seat: Seat, resource: Resource) = gaining(seat, listOf(resource)).mining(phase.owed.less(seat, 1), phase.then)
+private fun CatanState.mined(phase: Phase.Mining, seat: Seat, resource: Resource) = gaining(seat, listOf(resource)).mining(phase.copy(owed = phase.owed.less(seat, 1)))
 
 private fun CatanState.discarded(phase: Phase.Discarding, seat: Seat, positions: List<Int>) = settingOut(seat, positions).copy(phase = Phase.Discarding(phase.owed.less(seat, positions.size)))
 

@@ -164,7 +164,8 @@ private val me = Seat(0)
 
 /** The first map with nothing built on it, once its first player has rolled. */
 private val bareIsland get() = Catan.start(Catan.players.first, Rules.DEFAULT.with(Catan.board, Catan.BEGINNER), seed = 0).bare
-private fun bareSea(voyage: Scenario = Scenario.NEW_SHORES) = Seafarers.start(Seafarers.players.first, Rules.DEFAULT.with(Seafarers.scenario, voyage.number), seed = 0).bare
+private fun bareSea(voyage: Scenario = Scenario.NEW_SHORES) = sea(voyage).bare
+private fun sea(voyage: Scenario) = Seafarers.start(Seafarers.players.first, Rules.DEFAULT.with(Seafarers.scenario, voyage.number), seed = 0)
 
 private val CatanState.bare get() = copy(buildings = emptyMap(), routes = emptyMap(), hands = hands.map { emptyList() }, pirate = null, hasRolled = true, phase = Phase.Playing)
 
@@ -282,7 +283,7 @@ private val CatanState.weaving: Scene get() {
 }
 
 /** The map of the pirates for as few players as there may be, once its first has rolled. */
-private val raided get() = Seafarers.start(Seafarers.players.first, Rules.DEFAULT.with(Seafarers.scenario, Scenario.PIRATES.number), seed = 0).copy(hasRolled = true, phase = Phase.Playing)
+private val raided get() = sea(Scenario.PIRATES).copy(hasRolled = true, phase = Phase.Playing)
 
 private val conquest: Illustration get() = Illustration(
     later { raided.conquest },
@@ -294,14 +295,14 @@ private val CatanState.conquest: List<Scene> get() {
     val there = generateSequence(this) { now -> own.course(now, me)!!.firstOrNull()?.let { now.withRoute(it, Build.SHIP) } }.last()
     val pirates = own as Pirates
     val quest = pirates.quests[me.index]
-    val line = there.shipsFrom(quest.port, me).map { it.first }
-    val storming = there.copy(own = pirates.copy(warships = line.take(3).toSet()), phase = Phase.Storming, dice = listOf(2))
-    val fortress = setOf(Piles.corner(quest.fortress), Piles.chits(quest.fortress))
-    fun around(ships: List<Side>) = ships.flatMap { it.around }.flatMap { listOf(Piles.tile(it), Piles.number(it)) } + ships.map(Piles::ship) + fortress
+    val line = pirates.line(there, me)
+    val storming = there.copy(own = pirates.copy(warships = line.take(3).toSet()), phase = Storming, dice = listOf(2))
+    fun around(ships: List<Side>) = (ships.flatMap { it.around }.flatMap { listOf(Piles.tile(it), Piles.number(it)) } + ships.map(Piles::ship) + Piles.corner(quest.fortress) + Piles.chits(quest.fortress)).toSet()
+    val end = around(line.takeLast(1))
 
     return listOf(
-        Scene(storming.part((around(line) + Piles.mark(quest.landing) + Piles.corner(quest.port)).toSet()), "3 warships"),
-        Scene(storming.part(around(line.takeLast(1)).toSet()), "They beat a 2", next = storming.run { own.unfolded(this) }.part(around(line.takeLast(1)).toSet())),
+        Scene(storming.part(around(line) + Piles.mark(quest.landing) + Piles.corner(quest.port)), "3 warships"),
+        Scene(storming.part(end), "They beat a 2", next = storming.run { own.unfolded(this) }.part(end)),
     )
 }
 

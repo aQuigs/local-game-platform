@@ -4,6 +4,8 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Seat
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 /** What only one scenario has going on, and its rules for that. */
 sealed interface Own {
@@ -15,6 +17,9 @@ sealed interface Own {
 
     /** What comes next by itself of a roll, once everyone has seen how things lie, until the lands have given what they do. */
     fun unfolded(state: CatanState): CatanState = state.produced()
+
+    /** How long everyone sees how things lie before that. */
+    fun pause(state: CatanState): Duration = 1500.milliseconds
 
     /** What a knight the mover has played does, if it does anything. */
     fun knighted(state: CatanState): CatanState? = state.withLargestArmy().robbing()
