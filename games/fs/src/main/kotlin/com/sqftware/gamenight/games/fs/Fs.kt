@@ -83,7 +83,14 @@ object Fs : DeckGame<FsState, Piece> {
     val hiding = RuleOption.Switch("fs.hiding", "Hide what you draw from the others", default = false)
 
     // So that two players never know all of each other's hand once the deck runs out
-    val outOfPlay = RuleOption.Switch("fs.outOfPlay", "Cards out of play", default = false, most = 2)
+    val outOfPlay = RuleOption.Pick(
+        "fs.outOfPlay",
+        "Cards out of play",
+        choices = listOf(NONE, PLAYERS_CHOOSE, RANDOM),
+        default = NONE,
+        words = mapOf(NONE to "Off", PLAYERS_CHOOSE to "Players choose", RANDOM to "Random"),
+        most = mapOf(PLAYERS_CHOOSE to 2, RANDOM to 2),
+    )
 
     override val name = "FS"
     override val players = 2..5
@@ -95,6 +102,10 @@ object Fs : DeckGame<FsState, Piece> {
 
     private const val PRIZE = 2
     private const val BURIED = 2
+
+    private const val NONE = 0
+    internal const val PLAYERS_CHOOSE = 1
+    internal const val RANDOM = 2
 
     // A word for each, so that a call which comes too late is never taken for a call of something else
     private val callAsk = Move.Say("FS on the ask")
@@ -111,8 +122,12 @@ object Fs : DeckGame<FsState, Piece> {
         return listOfNotNull(
             "It's Go Fish, but you can lie. Score the most points by collecting sets: a set is ${pack.set}, and each card in it is a point. " +
                 "At any time on your turn, even just after you go fish, you can lay a set down: pick its cards, then tap Lay down or your laid pile.",
-            "With two players, you're dealt $BURIED extra cards. Before anyone asks, bury $BURIED of your cards face down: pick them, then tap Bury. ${pack.outOfPlay} more, picked at random, are left out of play. " +
-                "Nobody sees any of these until the game is over, not even the ones you buried, so a set may never be complete.".takeIf { rules[outOfPlay] },
+            when (rules[outOfPlay]) {
+                PLAYERS_CHOOSE -> "With two players, you're dealt $BURIED extra cards. Before anyone asks, bury $BURIED of your cards face down: pick them, then tap Bury. " +
+                    "Nobody sees what was buried, even their own, until the game is over, so a set may never be complete."
+                RANDOM -> "With two players, ${pack.outOfPlay} cards picked at random are left out of play. Nobody sees them until the game is over, so a set may never be complete."
+                else -> null
+            },
             "On your turn, ask another player for a $group, even one you don't have: choose the $group, then tap the player. You can't ask the same player for the same $group twice in a row.",
             "If you're asked, give all, some or none of your cards of that $group. Or call FS if you think they have none themselves. " +
                 "If you're right, you draw two cards and their turn is over. If you're wrong, they draw two and you still have to answer.",
@@ -141,10 +156,9 @@ object Fs : DeckGame<FsState, Piece> {
         val random = Random(seed)
         val played = rules.fitted(options, players)
         val pack = played.pack
-        val isOutOfPlay = played[outOfPlay]
         val cards = pack.cards.shuffled(random)
-        val each = pack.handSize(players) + if (isOutOfPlay) BURIED else 0
-        val left = if (isOutOfPlay) pack.outOfPlay else 0
+        val each = pack.handSize(players) + if (played[outOfPlay] == PLAYERS_CHOOSE) BURIED else 0
+        val left = if (played[outOfPlay] == RANDOM) pack.outOfPlay else 0
         val slippery = cards.shuffled(random).take(if (played[hiding]) pack.slippery else 0)
         val rest = cards.drop(players * each)
 
@@ -155,25 +169,28 @@ object Fs : DeckGame<FsState, Piece> {
     internal fun deal(hands: List<List<Piece>>, deck: List<Piece> = emptyList(), rules: Rules = Rules.DEFAULT, out: List<Piece> = emptyList()): FsState {
         val everyone = seats(hands.size)
         val kind = rules.pack.kind
-        val isOutOfPlay = rules[outOfPlay]
         val piles = buildMap {
             for (seat in everyone) {
                 put(hand(seat), PileOf(hands[seat.index], Faces.OWNER, "Hand", PileLayout.SPREAD, kind = kind))
                 put(sets(seat), PileOf(emptyList<Piece>(), Faces.UP, "Laid", kind = kind))
                 // Heaped, so that every card of it shows once it is turned up
-                if (isOutOfPlay) put(buried(seat), PileOf(emptyList<Piece>(), Faces.DOWN, "Buried", PileLayout.HEAP, kind = kind))
+                if (rules[outOfPlay] == PLAYERS_CHOOSE) put(buried(seat), PileOf(emptyList<Piece>(), Faces.DOWN, "Buried", PileLayout.HEAP, kind = kind))
             }
             put(Fs.deck, PileOf(deck, Faces.DOWN, "Deck", kind = kind))
-            if (isOutOfPlay) put(Fs.out, PileOf(out, Faces.DOWN, "Out of play", PileLayout.ASIDE, kind = kind))
+            if (rules[outOfPlay] == RANDOM) put(Fs.out, PileOf(out, Faces.DOWN, "Out of play", PileLayout.ASIDE, kind = kind))
         }
 
         return FsState(TableOf(piles), hands.size, everyone.first(), Step.Asking(), claim = null, slippery = emptySet(), exposed = null, lastAsks = emptyMap(), undrawn = emptyMap(), notice = null, rules)
     }
 
-    override fun table(state: FsState) = if (state.rules[outOfPlay] && state.isOver) state.revealed else state.table
+    override fun table(state: FsState) = if (state.isOver) state.revealed else state.table
 
     /** Every card that nobody could play, face up for everyone once the game is over. */
-    private val FsState.revealed get() = seats(players).fold(table.turned(out, Faces.UP, PileLayout.ROW)) { table, seat -> table.turned(buried(seat), Faces.UP) }
+    private val FsState.revealed get() = when (rules[outOfPlay]) {
+        PLAYERS_CHOOSE -> seats(players).fold(table) { table, seat -> table.turned(buried(seat), Faces.UP) }
+        RANDOM -> table.turned(out, Faces.UP, PileLayout.ROW)
+        else -> table
+    }
 
     override fun notice(state: FsState, seat: Seat): Notice? = outcome(state)?.lastWord() ?: state.toldOnly(seat) ?: state.notice
 
@@ -284,7 +301,7 @@ object Fs : DeckGame<FsState, Piece> {
     }
 
     /** Whether [seat] has yet to bury its cards, which every seat does at once before anyone asks. */
-    private fun FsState.buries(seat: Seat) = rules[outOfPlay] && table[buried(seat)].isEmpty()
+    private fun FsState.buries(seat: Seat) = rules[outOfPlay] == PLAYERS_CHOOSE && table[buried(seat)].isEmpty()
 
     private val FsState.isBurying get() = seats(players).any { buries(it) }
 

@@ -20,7 +20,7 @@ internal interface Pack {
     /** How many of the cards the others could glimpse as they are drawn. */
     val slippery: Int
 
-    /** How many cards are left out of play, where some are. */
+    /** How many cards are left out of play at random, where some are. */
     val outOfPlay: Int
 
     /** For someone who has never played: what is asked for, what makes a set, and when a draw could be glimpsed. */
