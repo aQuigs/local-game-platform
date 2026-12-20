@@ -130,8 +130,8 @@ data class CatanState(
 
     fun points(seat: Seat) = publicPoints(seat) + heldBy(seat).count { it in POINT_CARDS }
 
-    /** Whoever has 10 points on their own turn, which a seat that reached them on another's has once its own comes. */
-    val winner: Seat? get() = turn.takeIf { !onlyBuilds && points(it) >= WINNING }
+    /** Whoever has 10 points on their own turn, which a seat that reached them on another's has once its own comes, and of two who share a turn, the one who rolled. */
+    val winner: Seat? get() = if (onlyBuilds) null else listOf(roller, turn).firstOrNull { points(it) >= WINNING }
 
     /** How many of [build] [seat] has yet to put on the island, of 15 roads, 5 settlements and 4 cities, or can still buy. */
     fun left(seat: Seat, build: Build) = when (build) {
@@ -156,6 +156,17 @@ data class CatanState(
 
     /** Who plays after the roller in its turn, the third to its left, where 5 or 6 players are paired. */
     val paired: Seat? get() = roller.after(hands.size, steps = 3).takeIf { box == Box.EXTENDED && !allBuild }
+
+    /** Whether [seat], once this is over for it, next moves in a turn of its own, which starts with a roll, rather than in another's. */
+    fun rollsNext(seat: Seat): Boolean {
+        val turnsAway = (seat.index - roller.index).mod(hands.size)
+
+        return when {
+            box == Box.BASE -> true
+            allBuild -> turnsAway == 1 && part != null && seat !in part.next
+            else -> turnsAway in 1..2
+        }
+    }
 
     /** Who plays after the mover in its turn: with 5 or 6 players, whoever it is paired with, or everyone with the 2 cards that the least there is to build takes. */
     private val withParts: List<Seat> get() = if (box == Box.EXTENDED && allBuild) (seats - turn).inTurnAfter(turn).filter { hand(it).size >= 2 } else listOfNotNull(paired)

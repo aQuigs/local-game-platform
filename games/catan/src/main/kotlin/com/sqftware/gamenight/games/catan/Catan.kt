@@ -89,9 +89,9 @@ object Catan : Game<CatanState> {
     override fun showsAtOnce(move: Move, view: TableView) =
         !(move is Move.Play && move.from.seat?.let(Piles::placing) == move.from && Piles.isCorner(move.to) && view.pile(move.to)?.pieces.isNullOrEmpty())
 
-    /** The roll that starts its next turn, for a seat that owes nothing now, not even an answer. */
+    /** The roll that starts its next turn, for a seat that owes nothing now, not even an answer, and has no part in another's before that. */
     override fun premoves(state: CatanState, seat: Seat): List<Premove> = with(state) {
-        val waits = winner == null && seat != turn && seat != trade.putTo && phase !is Phase.Opening && phase !is Phase.Placing && (phase as? Phase.Discarding)?.owed?.contains(seat) != true
+        val waits = winner == null && seat != turn && rollsNext(seat) && seat != trade.putTo && phase !is Phase.Opening && phase !is Phase.Placing && (phase as? Phase.Discarding)?.owed?.contains(seat) != true
 
         if (waits) listOf(Premove(Move.Roll(Piles.dice))) else emptyList()
     }

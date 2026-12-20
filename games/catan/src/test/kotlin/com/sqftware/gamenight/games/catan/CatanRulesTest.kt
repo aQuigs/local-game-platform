@@ -669,7 +669,28 @@ class CatanRulesTest {
 
         assertEquals(10, nearly.points(Seat(3)))
         assertNull(nearly.winner)
-        assertEquals(Seat(3), Catan.play(nearly, Seat(0), endTurn).winner)
+        val part = Catan.play(nearly, Seat(0), endTurn)
+        assertEquals(Seat(3), part.winner)
+
+        // As when what the other builds breaks a longer road than the roller's
+        val both = part.copy(longest = Seat(0), largest = Seat(0), held = List(6) { listOf(Print.CHAPEL, Print.MARKET, Print.UNIVERSITY, Print.LIBRARY) + List(if (it == 3) 4 else 0) { Print.GREAT_HALL } })
+        assertEquals(listOf(10, 10), listOf(Seat(0), Seat(3)).map(both::points))
+        assertEquals(Seat(0), both.winner)
+    }
+
+    @Test
+    fun aRollIsSetAsideOnlyByWhoeverHasNoPartInATurnBeforeTheirOwn() {
+        fun CatanState.setAside() = seats.filter { Catan.premoves(this, it).isNotEmpty() }.map { it.index }
+
+        assertEquals(listOf(1, 2, 3), playing(4).setAside())
+        assertEquals(listOf(1, 2), playing(5).setAside())
+        assertEquals(listOf(1, 2), playing(6).setAside())
+        assertEquals(listOf(1, 2), Catan.play(playing(6), Seat(0), endTurn).setAside())
+
+        // The next to roll builds first, so only once that is done
+        val allBuild = playing(6).copy(allBuild = true).holds(Seat(1), "brick lumber").holds(Seat(4), "ore ore")
+        assertEquals(emptyList<Int>(), allBuild.setAside())
+        assertEquals(listOf(1), Catan.play(Catan.play(allBuild, Seat(0), endTurn), Seat(1), endTurn).setAside())
     }
 
     @Test
