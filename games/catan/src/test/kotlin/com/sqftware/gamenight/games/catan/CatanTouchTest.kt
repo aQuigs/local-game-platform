@@ -16,20 +16,27 @@ import org.junit.Test
 class CatanTouchTest {
     @Test
     fun everyMoveCanBeMadeByTouchWhateverWasLeftPicked() {
-        for (players in Catan.players) play(players, Rules.DEFAULT, seed = 1)
+        for (players in Catan.players) play(Catan, players, Rules.DEFAULT, seed = 1)
 
         val others = listOf(Catan.BEGINNER, Catan.RANDOM_NUMBERS).map { Rules.DEFAULT.with(Catan.board, it) } + listOf(Catan.friendly, Catan.allBuild).map { Rules.DEFAULT.with(it, true) }
         // On each of the two islands
-        for (rules in others) for (players in listOf(4, 6)) play(players, rules, seed = 2)
+        for (rules in others) for (players in listOf(4, 6)) play(Catan, players, rules, seed = 2)
     }
 
-    private fun play(players: Int, rules: Rules, seed: Long) {
+    @Test
+    fun everyMoveAtSeaCanBeMadeByTouchToo() {
+        val rules = Seafarers.scenario.choices.zip(listOf(Seafarers.varied, Seafarers.friendly, Seafarers.allBuild)) { voyage, option -> Rules.DEFAULT.with(Seafarers.scenario, voyage).with(option, true) }
+
+        for ((voyage, players) in rules.zip(listOf(3, 4, 6))) play(Seafarers, players, voyage, seed = 1)
+    }
+
+    private fun play(game: Settling, players: Int, rules: Rules, seed: Long) {
         val random = Random(seed)
-        var match = Match.start(Catan, players, rules, seed)
+        var match = Match.start(game, players, rules, seed)
         val fingers = match.seats.associateWith(::Finger)
 
         while (match.outcome == null) {
-            for ((seat, finger) in fingers) finger.check(match.snapshot(seat), random, "$players players, $rules, seed $seed, version ${match.version}, $seat in ${match.state.phase}")
+            for ((seat, finger) in fingers) finger.check(match.snapshot(seat), random, "${game.name}, $players players, $rules, seed $seed, version ${match.version}, $seat in ${match.state.phase}")
 
             match = match.onward ?: match.able.random(random).let { seat ->
                 val shown = match.snapshot(seat)
@@ -58,7 +65,7 @@ private class Finger(private val seat: Seat) {
         val pick = offer(shown).pick
 
         if (plays.isEmpty()) assertEquals("$told: still picked", null, pick)
-        if (plays.size == shown.moves.size && plays.size > 1) assertEquals("$told: the one piece to move is not picked", pieces.single(), pick?.let { it.from to it.positions })
+        if (plays.size == shown.moves.size && plays.size > 1 && pieces.size == 1) assertEquals("$told: the one piece to move is not picked", pieces.single(), pick?.let { it.from to it.positions })
 
         for (move in shown.moves) assertNotNull("$told: no touch makes $move with $picked picked", reach(shown, move.some(random)))
     }

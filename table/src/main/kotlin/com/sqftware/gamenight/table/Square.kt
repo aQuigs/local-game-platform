@@ -16,14 +16,7 @@ data class Square(val column: Int, val row: Int) {
     fun toward(across: Int, up: Int, by: Int = 1) = Square(column + across * by, row + up * by)
 
     /** This and all that can be reached from it, by way of others [beside] each other that are [inIt]. */
-    fun region(inIt: (Square) -> Boolean): Set<Square> {
-        val found = linkedSetOf(this)
-        val next = ArrayDeque(found)
-
-        while (next.isNotEmpty()) next.removeFirst().beside.filterTo(next) { inIt(it) && found.add(it) }
-
-        return found
-    }
+    fun region(inIt: (Square) -> Boolean): Set<Square> = reached { it.beside.filter(inIt) }
 
     /** Every square that way from this one, on past the edge of any board. */
     fun line(across: Int, up: Int): Sequence<Square> = generateSequence(toward(across, up)) { it.toward(across, up) }
@@ -51,6 +44,16 @@ class SquareBoard(private val columns: Int, private val rows: Int = columns) {
     /** Where [square] lies in front of a seat, to which the board [isTurned] if it sits at the far end. */
     fun cell(square: Square, isTurned: Boolean, shade: Shade = if (square.isDark) Shade.DARK else Shade.LIGHT): PilePlace.Cell =
         if (isTurned) PilePlace.Cell(columns - 1 - square.column, square.row, shade) else PilePlace.Cell(square.column, rows - 1 - square.row, shade)
+}
+
+/** This and all that can be reached from it, one after another, by way of what lies [beside] each. */
+internal fun <T> T.reached(beside: (T) -> List<T>): Set<T> {
+    val found = linkedSetOf(this)
+    val next = ArrayDeque(found)
+
+    while (next.isNotEmpty()) beside(next.removeFirst()).filterTo(next, found::add)
+
+    return found
 }
 
 /** The square a player would call this, such as "c4". */

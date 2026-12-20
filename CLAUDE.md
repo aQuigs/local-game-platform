@@ -65,6 +65,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - A casino game is played for play money, by a casino's rules and on its printed felt. The app is the house: everyone bets against it, not each other, and whoever has the most chips at the end wins. Craps, roulette, baccarat, Casino War, Blackjack and Spanish 21 have no end of their own, as in a casino: they last until everyone has cashed out. Until the deal or the roll, Clear bets takes back every bet of a seat's that may come back.
 - Naming: Shithead in the app, "Palace" in the store listing, where Play allows no profanity. Censored mode shows Poophead, and Liar for BS, so a screen passes all of a game's words through `Wording`.
 - A game's words are plain English in its module. Translating them would mean sending keys.
+- An expansion is a game of its own beside the one it adds to, as Catan: Seafarers, so that the first keeps its setup and still plays with an older app.
 - A game show is played by the rules of its US version, with the app as its host, so that nobody sits out: in Who Wants to Be a Millionaire, everyone answers the same question at once. What it asks or shows comes with the app, written for it, since the shows' own is theirs.
 - In Doodle Bluff, nothing about a title tells whether the app or a player made it up: both are lowercase words alone, and the app's are as uneven as a player's. Its adult titles are a house rule, off unless chosen.
 - In Mao, some of the app's features are part of the game, as the chat and the guide are.

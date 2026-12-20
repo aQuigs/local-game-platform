@@ -106,6 +106,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
+import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.settled
 import com.sqftware.gamenight.touchPiece
@@ -939,6 +940,20 @@ class BoardTest {
 
         compose.touchPile(into.to)
         assertEquals(listOf<Move>(into), played)
+    }
+
+    @Test
+    fun whatIsPickedGoesToAPlaceThatAPieceBesideItStandsPartlyOver() {
+        fun lying(name: String, at: Int, across: Int, vararg pieces: Token) =
+            PileView(PileId(name), name, PileLayout.STACK, pieces.toList(), PilePlace.Cell(at, at, Shade.SPACE, columns = across, rows = across), kind = PieceKind.TOKEN)
+        val token = Token(TokenSheet.SEAFARERTOKENS.picture(0), "ship")
+        val piles = listOf(lying("mine", 20, 20, token), lying("place", 100, 12), lying("beside", 104, 14, token), lying("away", 150, 14))
+        val moves = listOf(0 to 1, 2 to 3).map { (from, to) -> Move.Play(piles[from].id, listOf(0), piles[to].id) }
+        compose.show { GameTable(TableUi(TableView(piles, board = PrintedBoard.SEA_7), listOf(SeatUi(Seat(0), "Ann", toAct = true, here = true)), mapOf(Seat(0) to moves)), onMove = { _, made -> played += made }) }
+
+        compose.onNodeWithTag(pileTag(piles[0].id)).performClick()
+        compose.onNodeWithTag(pileTag(piles[1].id)).bounds().let { place -> compose.onRoot().performTouchInput { click(place.topLeft + Offset(place.width, place.height) * 0.8f) } }
+        assertEquals(moves.take(1), played)
     }
 
     @Test

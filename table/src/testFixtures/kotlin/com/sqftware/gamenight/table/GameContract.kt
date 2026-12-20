@@ -77,6 +77,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         ::seatsReachForOnePileAtOnceOnlyInAGameOfHandsOrWithoutTurns,
         ::aPileOverAnotherLiesAloneOnOneThatLiesAtTheSameSeat,
         ::noTwoPilesAreInTheSamePlaceOnABoard,
+        ::everyPlaceOnAPrintedBoardIsWithinIt,
         ::aPileAroundAnotherIsARowOrAChainAloneInItsDirectionFromASquaredUpPileOfTheSameOwner,
         ::aChainAroundNothingIsItsOwnersOnlyOneBesideOneOtherPile,
         ::everyMoveOfferedCanBeMadeAtTheTableAndIsOneChoice,
@@ -360,6 +361,16 @@ abstract class GameContract<S>(private val game: Game<S>) {
         val places = match.snapshot(match.seats.first()).view.piles.map { it.place }.filterIsInstance<PilePlace.Cell>()
 
         assertEquals(told, places.distinct(), places)
+    }
+
+    /** The page draws none that is not. */
+    fun everyPlaceOnAPrintedBoardIsWithinIt(match: Match<S>, told: String) {
+        for (view in match.able.map { match.snapshot(it).view }) {
+            val board = view.board ?: continue
+            val places = view.piles.map { it.place }.filterIsInstance<PilePlace.Cell>()
+
+            assertEquals(told, emptyList<PilePlace>(), places.filterNot { it.column >= 0 && it.row >= 0 && it.column + it.columns <= board.columns && it.row + it.rows <= board.rows })
+        }
     }
 
     /** A table screen draws such a pile with the one it lies on, so over any other, as a hand that its own player sees, it would not be drawn at all. */

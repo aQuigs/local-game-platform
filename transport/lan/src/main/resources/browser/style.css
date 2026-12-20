@@ -853,10 +853,14 @@ div.cell.fan { pointer-events: none; }
 .cell.small.can::after { border: 1.5px solid #4a2a00; border-radius: 0; background: #ffb300f2; }
 :is(.choices .cell, .to-bet-on).can::after { content: none; }
 .choices .cell.moved .card { box-shadow: 0 0 0 3px var(--gold); }
+/* Each on the one before, as the robber on a number */
+.cell.bare.stack:has(.token) { display: grid; }
+.cell.bare.stack > .slot:has(> .token) { grid-area: 1 / 1; }
 .cell.bare .slot:empty { width: var(--card); height: var(--card); }
 .cell.bare .card.man { width: var(--card); height: var(--card); margin: 0; }
+.cell.bare.round.can::after { border-radius: 50%; }
 /* A piece stands wider than its place, and so over the middle of the next one, which is to be tapped */
-.board:has(.man.picked) .cell.bare.can:not(:has(.card)) { z-index: 2; }
+.cell.bare.goal:not(.framed) { z-index: 2; }
 /* Most can be picked, so that a ring around each would say nothing */
 .cell .card.casino-chip.can { --ring: none; }
 .cell.bare .card.casino-chip { height: calc(var(--card) * 1.12); border: 0; border-radius: 99px; background: none; box-shadow: var(--ring, none); }
@@ -875,8 +879,8 @@ div.cell.fan { pointer-events: none; }
 .card.filling.can { outline: 2px solid var(--gold); outline-offset: -2px; }
 .card.filling.picked, .cell.picked .card.filling { outline: 5px solid var(--gold); outline-offset: -3px; }
 .card.filling.dim { opacity: .22; filter: none; }
-/* A section that nothing is played from or to lets a touch through to what lies along its edges */
-.board div.cell:has(> .slot > .section) { pointer-events: none; }
+/* A section or a token that nothing is played from or to lets a touch through to what lies along its edges */
+.board div.cell.stack:has(> .slot > :is(.section, .token)) { pointer-events: none; }
 .panel > div { position: absolute; inset: calc(100% * var(--above)) calc(50% * (1 - var(--across))) auto; display: flex; flex-direction: column; align-items: center; justify-content: center; height: calc(100% * var(--high)); text-align: center; text-wrap: balance; }
 .card.panel.SUM { border: 1px solid #6b4e00; background: linear-gradient(135deg, #f0c800, #fff9cf 50%, #f7d820); color: #000; }
 .panel:is(.apart, .beside) > div { flex-direction: row; justify-content: space-between; }
@@ -1207,7 +1211,7 @@ div.cell.fan { pointer-events: none; }
     &:has(.far > :nth-child(7)) { --rest: 370px; }
     /* With no cards and one row of players */
     &:has(.chutes, .candyland) { --rest: 282px; }
-    &:has(.catan, .catan_large) {
+    &:has(.catan, .catan_large, [class*=' sea_']) {
         --rest: calc(104px + 33dvh);
 
         /* Who is to do what has a line of its own over the buttons, which keep to one */
