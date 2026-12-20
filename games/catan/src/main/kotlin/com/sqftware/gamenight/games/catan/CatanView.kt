@@ -264,7 +264,7 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
         is Cloth -> listOf(counted(Piles.won(seat), clothToken, this.own.bolts[seat.index], layout, own(frame.won)))
         is Realm -> markers(this.own, seat, isOwn)
         is Fishery -> catchPiles(this.own, seat, isOwn)
-        is Rivers -> settlerPiles(this.own, seat, isOwn)
+        is Rivers -> settlerPiles(seat, isOwn)
         is Wonders, is Pirates, Plain -> emptyList()
     }
 }

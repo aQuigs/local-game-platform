@@ -36,9 +36,9 @@ internal fun CatanState.goldPiles(seat: Seat, isOwn: Boolean): List<PileView> = 
     counted(Piles.goldOut(seat), coinToken, setOutBy(seat).count(Resource.GOLD::equals), PileLayout.STACK, if (isOwn) row.out else PilePlace.InMiddle),
 )
 
-/** The tile before whoever has the most gold or the least. */
-internal fun CatanState.settlerPiles(rivers: Rivers, seat: Seat, isOwn: Boolean): List<PileView> {
-    val tile = if (rivers.isWealthiest(this, seat)) wealthiestToken else poorToken.takeIf { rivers.isPoor(this, seat) }
+/** The tile before [seat], if it has the most gold or the least. */
+internal fun CatanState.settler(seat: Seat): Token? = (own as Rivers).let { if (it.isWealthiest(this, seat)) wealthiestToken else poorToken.takeIf { _ -> it.isPoor(this, seat) } }
 
-    return listOfNotNull(tile?.let { pile(Piles.won(seat), "", it, row.settler) }?.let { if (isOwn) it else it.copy(layout = PileLayout.ROW, place = PilePlace.AtSeat) })
-}
+internal fun CatanState.settlerPiles(seat: Seat, isOwn: Boolean): List<PileView> = listOfNotNull(
+    settler(seat)?.let { pile(Piles.won(seat), "", it, row.settler) }?.let { if (isOwn) it else it.copy(layout = PileLayout.ROW, place = PilePlace.AtSeat) },
+)

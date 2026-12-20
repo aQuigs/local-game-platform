@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.catan
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
@@ -108,9 +109,11 @@ internal fun CitiesKnights.lessons(rules: Rules): List<Lesson> = listOf(
     paired(rules, build = "build, act with their knights", cards = "progress cards", also = "They keep a fifth progress card until that is over.".takeIf { !rules[Catan.allBuild] }, between = "a card may build and activate knights"),
 )
 
-/** Likewise where there are fish to catch. */
-internal fun TradersBarbarians.lessons(rules: Rules): List<Lesson> = listOf(
-    aim("Settle the island of Catan, and catch the fish around it and in its lake.", scenario(rules)),
+/** Likewise by the scenario of its book. */
+internal fun TradersBarbarians.lessons(rules: Rules): List<Lesson> = if (scenario(rules) == Scenario.RIVERS) alongRivers(rules) else withFish(rules)
+
+private fun withFish(rules: Rules) = listOf(
+    aim("Settle the island of Catan, and catch the fish around it and in its lake.", Scenario.FISHERMEN),
     Lesson(
         "The island is laid out at random, with its numbers in a spiral from a corner and a lake in place of each desert. ${placing("a road")} With fish by it, it earns a fish token too. The robber waits beside the board.",
         title = SETTING_UP,
@@ -137,6 +140,37 @@ internal fun TradersBarbarians.lessons(rules: Rules): List<Lesson> = listOf(
     CARDS,
     HONORS,
     paired(rules, build = "build, spend fish", also = "They can't spend fish then either.".takeIf { rules[Catan.allBuild] }),
+)
+
+private fun alongRivers(rules: Rules) = listOf(
+    aim("Settle the island of Catan, and bridge the rivers that run through it.", Scenario.RIVERS),
+    Lesson(
+        "The rivers always run the same way through an island that is otherwise laid out at random, with its numbers in a spiral from a corner. With 3 or 4 players, the land with the 12 has the 2 as well. " +
+            "${placing("a road")} The robber starts on a swamp, which yields nothing.",
+        title = SETTING_UP,
+    ),
+    yielded(bareIsland),
+    Lesson(
+        "A road or a settlement beside a river's lands earns 1 gold, those you start with too, but a city none. A bridge takes 2 brick and a lumber, goes only on a dashed line, where no road can, and earns 3. It counts as a road, and you have 3 of them.",
+        title = "Rivers and bridges",
+        shows = bridging,
+    ),
+    Lesson(
+        "Twice a turn, 2 gold buys any card from the bank: tap your gold twice to set it out, tap the card, and trade. For a gold, the bank takes as many cards as for another card, and players may trade it too. It is no card, so nobody can steal it, and it doesn't count on a 7.",
+        title = "What gold is good for",
+        shows = spending,
+    ),
+    Lesson(
+        "Whoever has more gold than anyone else is the Wealthiest Settler. Everyone with the least is a Poor Settler. That changes as soon as anyone gets or pays gold, on another's turn too.",
+        title = "Rich and poor",
+        shows = standing,
+    ),
+    TRADING,
+    building(),
+    Lesson("$SEVEN Then the roller moves the robber. $ROBBER${friendliness(rules)}", title = "The robber"),
+    CARDS,
+    HONORS,
+    paired(rules),
 )
 
 private fun laidOut(rules: Rules) = "The island is laid out " + when (rules[Catan.board]) {
@@ -280,10 +314,13 @@ internal fun CatanState.yielding(terrain: Terrain, caption: String, isCity: Bool
     val hex = island.land.first { island.terrain[it] == terrain && it != robber }
     val built = copy(buildings = mapOf(hex.corners.first() to Building(me, isCity)))
     val cards = (if (terrain == Terrain.GOLD) Resource.RAW else built.copy(dice = listOf(island.numbers.getValue(hex))).produced().hand(me)).map { it.card }
-    val gained = cards.mapIndexed { at, card -> PileView(PileId("gained $at"), "", PileLayout.STACK, listOf(card), bare(CARD_WIDE / 2 * at, 0, CARD_WIDE, CARD_WIDE)) }
 
-    return Scene(built.part(setOf(Piles.tile(hex), Piles.number(hex), Piles.corner(hex.corners.first()))), caption, next = TableView(gained, deck = Deck.RESOURCE))
+    return Scene(built.part(setOf(Piles.tile(hex), Piles.number(hex), Piles.corner(hex.corners.first()))), caption, next = gained(cards))
 }
+
+/** These cards beside a scene that brings them. */
+internal fun gained(cards: List<Piece>) =
+    TableView(cards.mapIndexed { at, card -> PileView(PileId("gained $at"), "", PileLayout.STACK, listOf(card), bare(CARD_WIDE / 2 * at, 0, CARD_WIDE, CARD_WIDE)) }, deck = Deck.RESOURCE)
 
 private val sites: Illustration get() = Illustration(
     later { bareIsland.building },
