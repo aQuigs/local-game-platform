@@ -141,7 +141,7 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
         PileView(Piles.dice(seat), "Roll", layout, showing(phase.faces[seat.index]), own(frame.dice), kind = PieceKind.DIE, rolls = phase.faces[seat.index].map { phase.times[seat.index] })
     }
     val played = List(knights[seat.index]) { Print.KNIGHT } + listOfNotNull(
-        (phase as? Phase.Progress)?.card?.takeIf { seat == turn },
+        (underWay as? Phase.Progress)?.card?.takeIf { seat == turn },
         Print.LONGEST_ROAD.takeIf { longest == seat },
         Print.LARGEST_ARMY.takeIf { largest == seat },
     )

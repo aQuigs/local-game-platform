@@ -5,6 +5,7 @@ import com.sqftware.gamenight.games.catan.Resource.ORE
 import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Print
+import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.endTurn
@@ -327,7 +328,7 @@ class SeafarersRulesTest {
     @Test
     fun goldInTheFogPaysAnyCardAndThenPlayGoesOnWhereItWas() {
         val before = beforeTheFog(Terrain.GOLD, Terrain.SEA).copy(phase = Phase.RoadBuilding(2))
-        val found = before.plays(Move.Play(Piles.placing(me), listOf(0), Piles.ship(before.reaching.first())).takeIf(before.moves()::contains) ?: before.build(Build.SHIP, Piles.ship(before.reaching.first())))
+        val found = before.plays(before.build(Build.SHIP, Piles.ship(before.reaching.first())))
 
         assertEquals(Phase.Mining(mapOf(me to 1), then = Phase.RoadBuilding(1)), found.phase)
         val paid = found.plays(Move.Flip(Piles.stack(ORE), Piles.hand(me)))
@@ -351,6 +352,46 @@ class SeafarersRulesTest {
         val moved = before.sailing(listOf(away)).run { plays(sail(away, reaching.first())) }
         assertTrue(moved.notice!!.text.startsWith("moves a ship and finds gold"))
         assertTrue(moved.island.fog.size < before.island.fog.size)
+    }
+
+    @Test
+    fun aCardFoundWhileSettingUpIsKeptWhenTheSecondSettlementPays() {
+        val before = beforeTheFog(Terrain.MOUNTAINS, Terrain.SEA)
+        val placing = before.copy(phase = Phase.Placing(me, settlement = before.buildings.keys.single()), hands = List(3) { emptyList() })
+        val found = placing.plays(placing.build(Build.SHIP, Piles.ship(before.reaching.first())))
+        val others = found.island.sides(Build.ROAD).filter { it !in found.routes }.take(2).associateWith { Laid(other, Build.ROAD) }
+        val second = found.copy(turn = me, phase = Phase.Placing(me), routes = found.routes + others)
+        val corner = second.startCorners.first { second.island.yields(it).size == 3 }
+        val settling = second.build(Build.SETTLEMENT, Piles.corner(corner))
+
+        assertEquals(listOf(ORE), found.hand(me))
+        assertEquals((second.island.yields(corner) + ORE).sorted(), second.plays(settling).run { plays(settling) }.hand(me).sorted())
+    }
+
+    @Test
+    fun aLandInTheFogPaysWithTheCardThatTheShipWasJustBuiltWith() {
+        val before = beforeTheFog(Terrain.FOREST, Terrain.SEA).holds(other, List(18) { "lumber" }.joinToString(" "))
+        val after = before.plays(before.build(Build.SHIP, Piles.ship(before.reaching.first())))
+
+        assertEquals(0, before.bank(LUMBER))
+        assertEquals(listOf(LUMBER), after.hand(me))
+    }
+
+    @Test
+    fun roadBuildingLiesPlayedWhileItsGoldIsTaken() {
+        val before = beforeTheFog(Terrain.GOLD, Terrain.SEA).copy(phase = Phase.RoadBuilding(2))
+        val found = before.plays(before.build(Build.SHIP, Piles.ship(before.reaching.first())))
+
+        assertTrue(found.phase is Phase.Mining)
+        assertTrue(found.seenBy(other).piles.any { pile -> pile.pieces.any { it == PrintedCard(Print.ROAD_BUILDING) } })
+    }
+
+    @Test
+    fun thePirateNeverGoesWhereTheRobberStillWaitsAtSea() {
+        val world = start(Scenario.NEW_WORLD).copy(phase = Phase.Robbing)
+
+        assertTrue(world.robber in world.island.sea)
+        assertFalse(world.robber in world.pirateTargets())
     }
 
     @Test

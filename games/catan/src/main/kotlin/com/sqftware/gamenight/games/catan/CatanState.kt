@@ -135,7 +135,10 @@ data class CatanState(
     val roller get() = partIn ?: turn
 
     /** Whether everyone's first settlements are there, and turns have begun. */
-    val isSetUp get() = ((phase as? Phase.Mining)?.then ?: phase).let { it !is Phase.Opening && it !is Phase.Placing }
+    /** What goes on once nobody is owed a card for gold. */
+    val underWay get() = (phase as? Phase.Mining)?.then ?: phase
+
+    val isSetUp get() = underWay.let { it !is Phase.Opening && it !is Phase.Placing }
 
     /** Those with cards to give back or to choose before anything else happens. */
     val owing: Set<Seat> get() = when (phase) {

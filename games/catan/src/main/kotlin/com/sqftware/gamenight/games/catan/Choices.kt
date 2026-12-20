@@ -85,6 +85,7 @@ internal object Say {
 }
 
 internal const val STOLE = "takes a card from"
+internal const val ROLLED = "rolls"
 
 internal fun CatanState.choices(seat: Seat): List<Choice<CatanState>> = when {
     winner != null -> emptyList()
@@ -112,8 +113,8 @@ private fun CatanState.taking(seat: Seat, taken: (Resource) -> CatanState) = Res
 /** Where the robber may go: any other land, but with the friendly robber none beside anyone who has only 2 points that all can see. */
 internal fun CatanState.robberTargets() = island.land.filter { hex -> hex != robber && builtBy(hex).none(::isSpared) }
 
-/** Where the pirate may, if there is one: anywhere else at sea, but likewise not beside such a player's ships. */
-internal fun CatanState.pirateTargets() = if (pirate == null) emptyList() else (island.sea - pirate).filter { hex -> sailedBy(hex).none(::isSpared) }
+/** Where the pirate may, if there is one: anywhere else at sea but where the robber waits to come in, and likewise not beside such a player's ships. */
+internal fun CatanState.pirateTargets() = if (pirate == null) emptyList() else (island.sea - pirate - robber).filter { hex -> sailedBy(hex).none(::isSpared) }
 
 /** With the friendly robber, for having only 2 points that all can see. */
 private fun CatanState.isSpared(seat: Seat) = isFriendly && publicPoints(seat) <= 2
@@ -196,7 +197,7 @@ private fun CatanState.harbored(first: Seat, side: Side): CatanState {
 private fun CatanState.settled(phase: Phase.Placing, corner: Corner): CatanState {
     val now = withBuilding(corner).copy(phase = phase.copy(settlement = corner, aimed = null), notice = Notice("places a settlement", turn))
 
-    return if (routes.size < seats.size) now else now.holding(turn, island.yields(corner))
+    return if (routes.size < seats.size) now else now.holding(turn, hand(turn) + island.yields(corner))
 }
 
 /** On to the next seat in turn, and then back the other way, the first placing last and then taking the first turn. */
@@ -210,23 +211,21 @@ private fun CatanState.placed(first: Seat, build: Build): CatanState {
     }
 }
 
-/** All in the fog that it reaches turns up, and the lands there pay a card each, if the bank has it. */
-internal fun CatanState.withRoute(side: Side, build: Build): CatanState {
-    val laid = copy(routes = routes + (side to Laid(turn, build)), launched = if (build == Build.SHIP) launched + side else launched)
+/** All in the fog that it reaches turns up. */
+internal fun CatanState.withRoute(side: Side, build: Build) = copy(
+    routes = routes + (side to Laid(turn, build)), launched = if (build == Build.SHIP) launched + side else launched,
+    island = side.ends.flatMap { it.hexes }.distinct().filter(island.fog::contains).fold(island, Island::explored),
+)
 
-    return side.ends.flatMap { it.hexes }.distinct().filter(island.fog::contains).fold(laid) { state, hex ->
-        val island = state.island.explored(hex)
-        val card = island.terrain.getValue(hex).resource?.takeIf { state.bank(it) > 0 }
-
-        state.copy(island = island).holding(turn, state.hand(turn) + listOfNotNull(card))
-    }
-}
-
-/** With what has turned up in the fog since [before] told, and a card of any kind for each gold there, whatever comes after the move that found it. */
+/**
+ * With what has turned up in the fog since [before] told, and a card for each land there if the bank has it, once the move that found it is paid for. Gold
+ * is any card, whatever comes after that move.
+ */
 private fun CatanState.foundSince(before: CatanState): CatanState {
     val found = (before.island.fog - island.fog).map(island.terrain::getValue).ifEmpty { return this }
     val gold = found.count(Terrain.GOLD::equals)
-    val told = copy(notice = notice?.run { copy(text = "$text and finds ${found.joinToString(" and ") { it.title.lowercase() }}") })
+    val paid = found.mapNotNull { it.resource }.fold(this) { state, card -> if (state.bank(card) > 0) state.holding(before.turn, state.hand(before.turn) + card) else state }
+    val told = paid.copy(notice = notice?.run { copy(text = "$text and finds ${found.joinToString(" and ") { it.title.lowercase() }}") })
 
     return if (gold == 0) told else told.mining(mapOf(before.turn to gold), phase)
 }
@@ -244,7 +243,7 @@ private fun CatanState.withCity(corner: Corner) = copy(buildings = buildings + (
 private fun CatanState.rolled(): CatanState {
     val (now, faces) = thrown()
 
-    return now.copy(dice = faces, rolls = rolls + 1, hasRolled = true, phase = Phase.Rolled, notice = Notice("rolls ${faces.sum()}", turn))
+    return now.copy(dice = faces, rolls = rolls + 1, hasRolled = true, phase = Phase.Rolled, notice = Notice("$ROLLED ${faces.sum()}", turn))
 }
 
 /**

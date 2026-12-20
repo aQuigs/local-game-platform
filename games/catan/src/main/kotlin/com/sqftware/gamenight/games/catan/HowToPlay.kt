@@ -50,7 +50,7 @@ internal fun Seafarers.lessons(rules: Rules): List<Lesson> = listOf(
     Lesson(
         when {
             scenario(rules) == Scenario.NEW_WORLD -> "The map is new each time, never with a 6 or an 8 beside another or on gold. In turn, everyone places its harbors, never right beside each other. "
-            rules[varied] -> "The islands lie as in the book, but their lands, numbers and harbors are at random, never a 6 or an 8 beside another or on gold. "
+            rules[varied] -> "The islands lie as in the book, but their lands, numbers and harbors are at random, never a 6 or an 8 beside another or on gold${if (scenario(rules) == Scenario.FOG) ", except under the question marks" else ""}. "
             else -> "The map is the book's, with its harbors at random. "
         } + placing("a road or a ship"),
         title = SETTING_UP,
