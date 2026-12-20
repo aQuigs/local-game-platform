@@ -277,9 +277,10 @@ enum class Scenario(
     ),
     PIRATES(
         7, "The Pirate Islands", winning = 10,
-        about = "Your ships are one line, by the shortest way from the settlement they start at to the circle in your color, where you may settle, and on to your fortress. A knight makes a warship of your first ship that isn't one. " +
-            "At the end of a turn, attack the fortress if your ships are there: with more warships than the die has, you drive a third of the pirates away, and with fewer you lose 2 ships, or 1 with as many. With all of them gone, it is your settlement.",
-        builds = AT_SEA, awards = emptyList(), goal = "Whoever has taken their fortress from the pirates and has 10 points on their own turn wins.", random = null,
+        about = "Your ships are one line, which goes the shortest way to the circle in your color, where you may settle, and on to your fortress. Once they are there, tap the fortress to attack it, which ends your turn. " +
+            "With more warships than the die has, you drive a third of the pirates away. With as many you lose the ship nearest the fortress, and with fewer the nearest 2. With all the pirates gone, the fortress is your settlement.",
+        builds = AT_SEA, awards = emptyList(), goal = "Whoever has taken their fortress from the pirates and has 10 points on their own turn wins.",
+        laid = "The map is the book's, with its harbors at random and a settlement and a ship of everyone's on it.", random = null,
         charts = {
             val small = Chart(
                 """

@@ -214,14 +214,20 @@ function circle(g, at, ship) {
 }
 
 async function seaTokens() {
-    const g = sheet(9 * EACH, 2 * EACH);
+    const g = sheet(9 * EACH, 3 * EACH);
     const ships = await Promise.all([...COLORS, 'black'].map((color) => load(`${art}/ships/${color}.png`)));
     for (const [index, ship] of ships.entries()) put(g, index, ship, SIZE.ship, { across: 9 });
     put(g, 7, await load(`${art}/harbors/parts/plate.png`), SIZE.harbor, { square: HARBOR, across: 9 });
     put(g, 8, await load(`${art}/chit.png`), SIZE.chit, { square: PIECE, across: 9 });
     for (const [index, color] of ['purple', 'brown'].entries()) put(g, 9 + index, await load(`${art}/marks/${color}.png`), SIZE.mark, { square: PIECE, across: 9 });
     warning(g, 11);
-    for (const index of COLORS.keys()) circle(g, 12 + index, ships[index]);
+    for (const index of COLORS.keys()) {
+        circle(g, 12 + index, ships[index]);
+        // With a dark edge, since a ship that stands is seen from the side too
+        g.filter = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => `drop-shadow(${4 * x}px ${4 * y}px 0 rgb(35, 31, 32))`).join(' ');
+        put(g, 18 + index, ships[index], SIZE.ship * .92, { across: 9, turn: 90 });
+        g.filter = 'none';
+    }
 }
 
 /** The five wonders' cards, each in one of 360 by 558 pixels with round corners. */

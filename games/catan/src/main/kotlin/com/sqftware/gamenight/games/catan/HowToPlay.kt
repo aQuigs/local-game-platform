@@ -47,15 +47,23 @@ internal fun Catan.lessons(rules: Rules): List<Lesson> = listOf(
 /** Likewise across the sea. */
 internal fun Seafarers.lessons(rules: Rules): List<Lesson> {
     val voyage = scenario(rules)
-    val hasPirate = voyage.waters(players.first).hasPirate
+    val isRaided = voyage == Scenario.PIRATES
 
     return listOf(
         aim("Settle Catan and the islands around it, by road and by ship.", voyage),
         Lesson(voyage.about, title = voyage.title, shows = voyage.picture),
-        Lesson("${voyage.random?.takeIf { rules[varied] } ?: voyage.laid} ${placing("a road or a ship", voyage.settlements)}", title = SETTING_UP),
+        Lesson("${voyage.random?.takeIf { rules[varied] } ?: voyage.laid} ${placing(if (isRaided) "a road" else "a road or a ship", voyage.settlements)}", title = SETTING_UP),
         yielded(bareSea()),
         TRADING,
         building(),
+    ) + (if (isRaided) raids else voyages(rules, voyage)) + paired(rules, build = if (isRaided) "build, attack their fortress" else "build, move a ship")
+}
+
+/** What ships, the robber, the pirate and the cards do in most scenarios. */
+private fun Seafarers.voyages(rules: Rules, voyage: Scenario): List<Lesson> {
+    val hasPirate = voyage.waters(players.first).hasPirate
+
+    return listOf(
         Lesson(
             "Ships lie at sea and along the coast, where each side takes a road or a ship. They go on from your buildings and other ships as roads do, but a road and a ship meet only at a building of yours. " +
                 "Once a turn after the roll, you may move a ship from the open end of a route, unless you built it this turn.",
@@ -77,15 +85,30 @@ internal fun Seafarers.lessons(rules: Rules): List<Lesson> {
         } else {
             Lesson("The first to play 3 knights gets the Largest Army, worth 2 points until someone else has more. There is no Longest Road.", title = "Largest Army")
         },
-        paired(rules, build = "build, move a ship"),
     )
 }
+
+/** And in place of that where the pirates raid. */
+private val raids: List<Lesson> get() = listOf(
+    Lesson(
+        "Before a roll gives anything, the pirates' fleet sails on clockwise, as many hexes as the lower die has. If it stops beside a building of yours, it attacks with the strength of that die. " +
+            "With fewer warships you lose a card at random, and another for each of your cities. With more you take any card from the bank. It attacks nobody from the hex with the red mark, which only the map for 5 or 6 has. No ship is built beside the fleet, and it is gone once no fortress is left.",
+        title = "The pirates' fleet",
+        shows = patrol,
+    ),
+    Lesson("$SEVEN Then the roller takes a card at random from any other player. There is no robber.", title = "A 7"),
+    Lesson(
+        "$DEVELOPMENT A knight turns your ship nearest its settlement on its side, as a warship, or else the next that isn't one yet. There are no victory point cards, no Longest Road and no Largest Army.",
+        title = "Development cards",
+    ),
+)
 
 private val Scenario.picture: Illustration? get() = when (this) {
     Scenario.FOG -> exploring
     Scenario.TRIBE -> gifts
     Scenario.CLOTH -> weaving
     Scenario.WONDERS -> wonders
+    Scenario.PIRATES -> conquest
     else -> null
 }
 
@@ -257,6 +280,35 @@ private val CatanState.weaving: Scene get() {
 
     return arriving(way, way.other(village), Piles.village(village), Piles.cloth(village))
 }
+
+/** The map of the pirates for as few players as there may be, once its first has rolled. */
+private val raided get() = Seafarers.start(Seafarers.players.first, Rules.DEFAULT.with(Seafarers.scenario, Scenario.PIRATES.number), seed = 0).copy(hasRolled = true, phase = Phase.Playing)
+
+private val conquest: Illustration get() = Illustration(
+    later { raided.conquest },
+    "Nine ships in a row go from a settlement past a circle to a fortress. The first 3 are warships, on their sides. An attack with a 2 on the die leaves the fortress with 2 of its 3 pirate tokens.",
+)
+
+/** A line of ships as far as its fortress, and what comes of an attack there that is won. */
+private val CatanState.conquest: List<Scene> get() {
+    val there = generateSequence(this) { now -> own.course(now, me)!!.firstOrNull()?.let { now.withRoute(it, Build.SHIP) } }.last()
+    val pirates = own as Pirates
+    val quest = pirates.quests[me.index]
+    val line = there.shipsFrom(quest.port, me).map { it.first }
+    val storming = there.copy(own = pirates.copy(warships = line.take(3).toSet()), phase = Phase.Storming, dice = listOf(2))
+    val fortress = setOf(Piles.corner(quest.fortress), Piles.chits(quest.fortress))
+    fun around(ships: List<Side>) = ships.flatMap { it.around }.flatMap { listOf(Piles.tile(it), Piles.number(it)) } + ships.map(Piles::ship) + fortress
+
+    return listOf(
+        Scene(storming.part((around(line) + Piles.mark(quest.landing) + Piles.corner(quest.port)).toSet()), "3 warships"),
+        Scene(storming.part(around(line.takeLast(1)).toSet()), "They beat a 2", next = storming.run { own.unfolded(this) }.part(around(line.takeLast(1)).toSet())),
+    )
+}
+
+private val patrol: Illustration get() = Illustration(later { listOf(raided.patrol) }, "The pirates' ship sails around the islands in the middle of the sea, between them and all the others.")
+
+private val CatanState.patrol: Scene get() =
+    Scene(part((island.terrain.keys.map(Piles::tile) + Piles.number(pirate!!)).toSet()), goes = ((own as Pirates).round - pirate).mapTo(mutableSetOf(), Piles::tile))
 
 private val wonders: Illustration get() = Illustration(
     later { Wonder.entries.map { Scene(TableView(listOf(PileView(PileId("card"), "", PileLayout.STACK, listOf(card(it)), bare(0, 0, 40, 62), kind = PieceKind.SECTION)))) } },

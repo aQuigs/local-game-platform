@@ -22,7 +22,7 @@ sealed interface Own {
     /** Where the ships of [seat] have come to something, which ends a route there as a building of its own does. */
     fun landings(state: CatanState, seat: Seat): Set<Corner> = emptySet()
 
-    /** The only places for the next ship of [seat], where not every one by its others will do. */
+    /** The only places for the next ship of [seat], whoever has built where they begin, if not every one by its others will do. */
     fun course(state: CatanState, seat: Seat): List<Side>? = null
 
     /** Where [seat] may settle though nobody else does. */

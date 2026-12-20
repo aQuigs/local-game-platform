@@ -29,6 +29,7 @@ private const val PIRATE = 6
 private const val CHIT = 8
 private const val MARKS = 9
 private const val LANDINGS = 12
+private const val WARSHIPS = 18
 
 private fun token(picture: Int, name: String, turn: Int = 0, sheet: TokenSheet = TokenSheet.CATANTOKENS) = Token(sheet.picture(picture), name, turn)
 
@@ -49,7 +50,7 @@ internal fun piece(color: Color, build: Build, turn: Int = 0) = "${color.title} 
 }
 
 /** A ship on its side, where one that stands is turned so far. */
-private fun warship(color: Color, turn: Int = 0) = piece(color, Build.SHIP, turn + 90).copy(name = "${color.title} warship")
+private fun warship(color: Color, turn: Int) = token(WARSHIPS + color.ordinal, "${color.title} warship", turn, TokenSheet.SEAFARERTOKENS)
 
 /** What marks whose turn it is and who plays after them in it, where 5 or 6 players are paired. */
 internal fun CatanState.stone(seat: Seat) = paired?.let { listOf(roller, it).indexOf(seat) }?.takeIf { it >= 0 }?.let { token(MARKERS + it, "Player ${it + 1}") }
@@ -125,14 +126,14 @@ private fun CatanState.wonders(wonders: Wonders): List<PileView> = wonders.run {
     }
 }
 
-/** Each seat's circle, until it settles there, and its fortress, as a settlement on a chit for each lair that is left. */
+/** Each seat's circle, until it settles there, its fortress, as a settlement on a chit for each lair, with how many are left, and what marks where the fleet raids nobody. */
 private fun CatanState.fortresses(pirates: Pirates): List<PileView> = pirates.quests.flatMapIndexed { at, quest ->
     val color = colors[at]
     val landing = pile(Piles.mark(quest.landing), "Landing", token(LANDINGS + color.ordinal, "${color.title} landing", sheet = TokenSheet.SEAFARERTOKENS), frame.mark(quest.landing))
-    val fortress = listOf(chits(quest.fortress, List(quest.lairs) { lairToken }), pile(Piles.corner(quest.fortress), "Fortress", piece(color, Build.SETTLEMENT), frame.building(quest.fortress)))
+    val fortress = listOf(counted(Piles.chits(quest.fortress), lairToken, quest.lairs, PileLayout.SPREAD, frame.chits(quest.fortress)), pile(Piles.corner(quest.fortress), "Fortress", piece(color, Build.SETTLEMENT), frame.building(quest.fortress)))
 
     listOf(landing).filter { quest.landing !in buildings } + fortress.filter { quest.lairs > 0 }
-}
+} + listOfNotNull(pirates.calm?.takeIf { it != pirate }?.let { pile(Piles.calm, "No raids here", marks[2].copy(name = "No raids here"), frame.number(it)) })
 
 internal fun card(wonder: Wonder) = Token(TokenSheet.WONDERCARDS.picture(wonder.ordinal), wonder.title)
 
@@ -146,9 +147,9 @@ private fun counted(id: PileId, token: Token, count: Int, layout: PileLayout, pl
     PileView(id, "", layout, listOfNotNull(token.takeIf { count > 0 }), place, kind = PieceKind.TOKEN, counts = listOf(count).filter { it > 0 })
 
 /** Under each settlement that earned any. */
-private fun CatanState.chits() = buildings.filterValues { it.chits > 0 }.map { (corner, building) -> chits(corner, List(building.chits) { chitToken }) }
-
-private fun CatanState.chits(corner: Corner, chits: List<Token>) = PileView(Piles.chits(corner), chits.firstOrNull()?.name.orEmpty(), PileLayout.STACK, chits, frame.chits(corner), kind = PieceKind.TOKEN)
+private fun CatanState.chits() = buildings.filterValues { it.chits > 0 }.map { (corner, building) ->
+    PileView(Piles.chits(corner), "Points", PileLayout.STACK, List(building.chits) { chitToken }, frame.chits(corner), kind = PieceKind.TOKEN)
+}
 
 /** Only where something stands or the mover may build now. */
 private fun CatanState.corners(reach: Set<PileId>): List<PileView> = island.corners.filter { it in buildings || Piles.corner(it) in reach }.map { corner ->
@@ -231,8 +232,7 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
             PileView(Piles.kept(seat), "", layout, this.own.kept[seat.index].map { trading(it) }, own(frame.kept), kind = PieceKind.TOKEN),
         )
         is Cloth -> listOf(counted(Piles.won(seat), clothToken, this.own.bolts[seat.index], layout, own(frame.won)))
-        is Pirates -> listOf(counted(Piles.won(seat), warship(color(seat)), this.own.strength(this, seat), layout, own(frame.won)))
-        is Wonders, Plain -> emptyList()
+        is Wonders, is Pirates, Plain -> emptyList()
     }
 }
 
@@ -250,10 +250,11 @@ private fun CatanState.pieces(seat: Seat): PileView {
         )
 }
 
-/** Points that everyone can see, and once the game is over all of them, and who would take the trade offered. */
+/** Points that everyone can see, and once the game is over all of them, how strong each is against the pirates, and who would take the trade offered. */
 private fun CatanState.facts(): List<Fact> = seats.flatMap { seat ->
     listOfNotNull(
         Fact("Points", "${if (isOver) points(seat) else publicPoints(seat)}", setOf(seat)),
+        (own as? Pirates)?.let { Fact("Warships", "${it.strength(this, seat)}", setOf(seat)) },
         Fact("Accepts", seats = setOf(seat)).takeIf { seat in trade.accepted },
     )
 }

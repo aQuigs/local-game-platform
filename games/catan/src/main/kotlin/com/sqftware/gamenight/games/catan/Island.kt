@@ -90,7 +90,7 @@ val Hex.sides: List<Side> get() = (corners + corners.first()).zipWithNext { one,
  * What each hex is, in rows from the top left, the number on each that yields anything, and what each harbor trades: a resource 2:1, or with none any 3:1.
  * Settlements [start] beside some of the land, and a seat's first in any of the [areas] is worth more. The [robber] starts on one hex, as does the
  * [pirate], if there is one. Under the fog is whatever is next of what is [hidden], each land with its number, and the harbors still [unplaced] are for the
- * players to. Nobody settles on [barren] land, where the robber never goes either.
+ * players to. Nobody settles on [barren] land or builds a road there, and the robber never goes there either.
  */
 data class Island(
     val terrain: Map<Hex, Terrain>,
@@ -110,8 +110,10 @@ data class Island(
     val fog: Set<Hex> = terrain.filterValues { it == Terrain.FOG }.keys
     val corners: Set<Corner> = land.flatMapTo(linkedSetOf()) { it.corners }
 
-    /** Where a road may lie. */
     val sides: Set<Side> = land.flatMapTo(linkedSetOf()) { it.sides }
+
+    /** Where a road may lie. */
+    private val roadways: Set<Side> = open.flatMapTo(linkedSetOf()) { it.sides }
 
     /** Where a ship may, along the coast or out at sea, but not where there is no more of that than the frame. */
     val seaways: Set<Side> = if (land.size == terrain.size) emptySet() else terrain.keys.flatMap { it.sides }.filterNotTo(linkedSetOf()) { it.hexes.all(land::contains) }
@@ -128,7 +130,7 @@ data class Island(
     private val sidesAt = (sides + seaways).flatMap { side -> side.ends.map { it to side } }.groupBy({ it.first }, { it.second })
 
     /** Where a road may lie, or a ship. */
-    fun sides(build: Build): Set<Side> = if (build == Build.SHIP) seaways else sides
+    fun sides(build: Build): Set<Side> = if (build == Build.SHIP) seaways else roadways
 
     fun sidesAt(corner: Corner): List<Side> = sidesAt.getValue(corner)
 

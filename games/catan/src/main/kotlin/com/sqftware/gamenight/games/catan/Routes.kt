@@ -5,8 +5,8 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.reached
 
 /**
- * Where [seat] may put a road or a ship: on a free side by its own building, or by another of the same of its own where no other seat has built. One goes
- * on from the other only by way of a building. A ship lies at sea, on its course if it has one, and not by the pirate.
+ * Where [seat] may put a road or a ship: on a free side by its own building, or by another of the same of its own where no other seat has built, or for a
+ * ship with a course only on that. One goes on from the other only by way of a building. A ship lies at sea, and not by the pirate.
  */
 fun CatanState.openSides(seat: Seat, build: Build): List<Side> {
     val laid = Laid(seat, build)
@@ -14,7 +14,7 @@ fun CatanState.openSides(seat: Seat, build: Build): List<Side> {
 
     val course = if (build == Build.SHIP) own.course(this, seat) else null
 
-    return (course ?: island.sides(build)).filter { it !in routes && isJoined(it) && (build != Build.SHIP || pirate !in it.hexes) }
+    return (course ?: island.sides(build).filter(::isJoined)).filter { it !in routes && (build != Build.SHIP || pirate !in it.hexes) }
 }
 
 private fun CatanState.isBlocked(corner: Corner, seat: Seat) = buildings[corner]?.let { it.seat != seat } == true

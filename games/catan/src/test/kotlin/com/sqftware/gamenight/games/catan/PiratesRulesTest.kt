@@ -113,6 +113,10 @@ class PiratesRulesTest {
         assertEquals(open.quest.fortress, around.last())
         assertFalse("around another's settlement", corners[1] in around)
 
+        val met = open.sailedOn(1).with(corners[1] to other)
+        assertEquals("on from another's settlement", met.own.course(met, me), met.copy(pirate = null).openSides(me, Build.SHIP))
+        assertEquals(open.quest.fortress, met.sailedOn().shipsFrom(open.quest.port, me).last().second)
+
         val next = open.own.course(open, me)!!.first()
         val fleet = next.hexes.first { it in open.pirates.round }
         assertFalse("not by the fleet", next in open.copy(pirate = fleet).openSides(me, Build.SHIP))
@@ -132,6 +136,7 @@ class PiratesRulesTest {
         assertEquals(2, settled.points(me))
         assertTrue(settled.own.course(settled, me)!!.isNotEmpty())
         assertTrue(settled.settlementCorners(me).none { it.hexes.any(settled.island.barren::contains) })
+        assertTrue("no road in anyone's way", settled.openSides(me, Build.ROAD).none(settled.island.sidesAt(landed.quest.landing)::contains))
         assertNull(settled.seenBy(me).pile(Piles.mark(landed.quest.landing)))
     }
 
@@ -163,6 +168,8 @@ class PiratesRulesTest {
         assertEquals(listOf(2, 1, 0), steps.take(3).map { weak.pirates.round.run { (indexOf(hex) - indexOf(it.pirate)).mod(size) } })
         assertEquals(listOf(4, 4, 3), steps.take(3).map { it.hand(me).size })
         assertEquals(Phase.Raiding(0), steps[2].phase)
+
+        assertEquals("what is lost is not taken for what the lands give", listOf(Phase.Raiding(0)), weak.unfolding(1, 4).filter { it.isYielding }.map { it.phase })
 
         val city = weak.copy(buildings = weak.buildings + (weak.quest.port to Building(me, isCity = true)))
         assertEquals("a card more for the city", 2, city.unfolding(2, 5)[2].hand(me).size)
@@ -229,7 +236,7 @@ class PiratesRulesTest {
         val lost = ready.attacking(5)
         assertEquals(ready.routes.keys - ready.line.takeLast(2), lost.routes.keys)
         assertTrue(listOf(even, lost).all { it.pirates.quests == ready.pirates.quests && it.turn == other })
-        assertEquals("a warship lost is one less", 7, ready.armed(9).run { copy(own = pirates.copy(warships = line.toSet())) }.let { it.pirates.strength(it, me) }.minus(2))
+        assertEquals("no warship is lost", 4, lost.pirates.strength(lost, me))
     }
 
     @Test
@@ -238,7 +245,7 @@ class PiratesRulesTest {
         val taken = last.attacking(1)
         val fortress = last.quest.fortress
 
-        assertEquals(1, last.left(me, Build.SETTLEMENT) - 2)
+        assertEquals("one of 5 is built and one held back for the fortress", 3, last.left(me, Build.SETTLEMENT))
         assertEquals(Building(me), taken.buildings[fortress])
         assertEquals(last.left(me, Build.SETTLEMENT), taken.left(me, Build.SETTLEMENT))
         assertEquals(2, taken.points(me))

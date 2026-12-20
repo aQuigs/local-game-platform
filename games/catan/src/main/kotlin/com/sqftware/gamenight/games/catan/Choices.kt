@@ -78,6 +78,7 @@ internal object Piles {
     fun cloth(corner: Corner) = PileId("cloth ${at(corner)}")
 
     val supply = PileId("supply")
+    val calm = PileId("calm")
 
     /** The card of a wonder, where a ship of its builder's goes on that, and how far it has come. */
     fun wonder(at: Int) = PileId("wonder $at")
@@ -375,7 +376,7 @@ private fun CatanState.playing(at: Int, card: Print): CatanState {
     val now = withdrawn().copy(held = held.with(turn, heldBy(turn).filterIndexed { index, _ -> index != at }), hasPlayed = true, notice = Notice("plays ${card.word}", turn))
 
     return when (card) {
-        Print.KNIGHT -> now.copy(knights = knights.with(turn, knights[turn.index] + 1), phase = Phase.Playing).let { own.knighted(it)!! }
+        Print.KNIGHT -> now.copy(knights = knights.with(turn, knights[turn.index] + 1)).let { own.knighted(it)!! }
         Print.ROAD_BUILDING -> now.copy(phase = Phase.RoadBuilding(minOf(2, scenario.routes.sumOf { left(turn, it) })))
         Print.YEAR_OF_PLENTY -> now.copy(phase = Phase.YearOfPlenty(minOf(2, Resource.entries.sumOf(::bank))))
         else -> now.copy(phase = Phase.Monopoly)

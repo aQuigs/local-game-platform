@@ -15,8 +15,8 @@ import kotlin.random.Random
 data class Quest(val port: Corner, val landing: Corner, val fortress: Corner, val lairs: Int = 3)
 
 /**
- * Each seat has a [quests] of its own, for the one line of ships it has, some of them [warships]. The pirates' fleet sails around the [round] with every
- * roll, and raids whoever has built where it stops, but not in the [calm].
+ * The one line of ships that each seat has is on a quest of its own, and some of them are [warships]. The pirates' fleet sails around the [round] with
+ * every roll, and raids whoever has built where it stops, but not in the [calm].
  */
 data class Pirates(val quests: List<Quest>, val round: List<Hex>, val calm: Hex?, val warships: Set<Side> = emptySet()) : Own {
     fun strength(state: CatanState, seat: Seat) = warships.count { state.routes[it]?.seat == seat }
@@ -81,12 +81,15 @@ data class Pirates(val quests: List<Quest>, val round: List<Hex>, val calm: Hex?
 
     override fun ask(state: CatanState) = if (choices(state).isEmpty()) "" else "Attack your fortress last"
 
-    /** With more warships than the die has, a lair is gone, and with the last of them the fortress is a settlement. Else the ships nearest it are, one for as many and two for fewer. */
+    /**
+     * With more warships than the die has, a lair is gone, and with the last of them the fortress is a settlement. Else the ships nearest it are, one for as
+     * many and two for fewer, but never a warship: those are nearest the port, and at most as many as a die shows.
+     */
     private fun CatanState.stormed(): CatanState {
         val quest = quests[turn.index]
         val lead = strength(this, turn) - dice.single()
         val lost = if (lead > 0) emptyList() else shipsFrom(quest.port, turn).map { it.first }.takeLast(if (lead == 0) 1 else 2)
-        val now = this@Pirates.copy(quests = if (lead > 0) quests.with(turn, quest.copy(lairs = quest.lairs - 1)) else quests, warships = warships - lost.toSet())
+        val now = if (lead > 0) this@Pirates.copy(quests = quests.with(turn, quest.copy(lairs = quest.lairs - 1))) else this@Pirates
         val isTaken = now.quests[turn.index].lairs == 0
         val told = if (isTaken) "takes the fortress" else if (lead > 0) "drives some pirates away" else "loses ${if (lead == 0) "a ship" else "2 ships"} to the pirates"
         val after = copy(

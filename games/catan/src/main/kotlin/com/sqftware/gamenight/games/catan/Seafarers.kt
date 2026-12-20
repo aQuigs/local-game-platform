@@ -15,6 +15,9 @@ object Seafarers : Settling() {
     val scenario = RuleOption.Pick("seafarers.scenario", "Scenario", voyages.map { it.number }, Scenario.NEW_SHORES.number, words = voyages.associate { it.number to it.title })
     val varied = RuleOption.Switch("seafarers.varied", "Random map", default = false, onlyWith = Chosen(scenario) { number -> voyages.single { it.number == number }.random != null })
 
+    /** But where there is no robber. */
+    override val friendly = super.friendly.copy(key = "seafarers.friendly", onlyWith = Chosen(scenario) { it != Scenario.PIRATES.number })
+
     override val name = "Catan: Seafarers"
     override val route = "route"
     override val options = listOf(scenario, varied, friendly, allBuild)

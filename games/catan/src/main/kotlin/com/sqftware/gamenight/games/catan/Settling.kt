@@ -24,7 +24,7 @@ import kotlin.time.Duration.Companion.seconds
 
 /** Catan and each of its expansions: settle new land with roads, settlements and cities built of what it yields, and trade for what yours doesn't. */
 abstract class Settling : Game<CatanState> {
-    val friendly = RuleOption.Switch("catan.friendly", "Friendly robber", default = false)
+    open val friendly = RuleOption.Switch("catan.friendly", "Friendly robber", default = false)
 
     /** With 5 or 6 players, as the extension had it before it paired players. */
     val allBuild = RuleOption.Switch("catan.allBuild", "Special building phase", default = false)
@@ -122,4 +122,4 @@ abstract class Settling : Game<CatanState> {
 }
 
 /** Whether the lands are about to pay for a roll, or gold of theirs is, but not gold from the fog. */
-private val CatanState.isYielding get() = (phase == Phase.Rolled || phase == Phase.Raiding(0)) && dice.sum() != 7 || phase is Phase.Mining && phase.then == null
+internal val CatanState.isYielding get() = phase == (if (own is Pirates && pirate != null) Phase.Raiding(0) else Phase.Rolled) && dice.sum() != 7 || phase is Phase.Mining && phase.then == null
