@@ -20,8 +20,8 @@ internal interface Pack {
     /** How many of the cards the others could glimpse as they are drawn. */
     val slippery: Int
 
-    /** How many cards are left out of play at random, where some are. */
-    val outOfPlay: Int
+    /** How many cards are buried at random, where some are. */
+    val buried: Int
 
     /** For someone who has never played: what is asked for, what makes a set, and when a draw could be glimpsed. */
     val group: String
@@ -47,7 +47,7 @@ private class PlayingCards(private val setSize: Int) : Pack {
     override val slippery = 5
 
     // Enough that the last of a rank is often in neither hand
-    override val outOfPlay = 5
+    override val buried = 5
 
     override val group = "rank"
     override val set = "${if (setSize == 4) "all four" else "two"} cards of one rank"
@@ -65,7 +65,7 @@ private object Properties : Pack {
     override val slippery = cards.size
 
     // Fewer, as most of its sets are of two or three
-    override val outOfPlay = 3
+    override val buried = 3
 
     override val group = "color"
     override val set = "every property of one color, all four railroads or both utilities"

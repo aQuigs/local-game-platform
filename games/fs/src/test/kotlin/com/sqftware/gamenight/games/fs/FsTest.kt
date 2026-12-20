@@ -22,6 +22,7 @@ import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
+import com.sqftware.gamenight.table.settled
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -498,28 +499,23 @@ class FsTest {
         assertEquals("the cards are dealt as ever", Fs.start(3, Rules.DEFAULT, seed = 1).table, Fs.start(3, hiding, seed = 1).table)
     }
 
-    private val playersChoose = Rules.DEFAULT.with(Fs.outOfPlay, Fs.PLAYERS_CHOOSE)
-    private val leftOut = Rules.DEFAULT.with(Fs.outOfPlay, Fs.RANDOM)
+    private val playersChoose = Rules.DEFAULT.with(Fs.buriedCards, Fs.PLAYERS_CHOOSE)
+    private val atRandom = Rules.DEFAULT.with(Fs.buriedCards, Fs.RANDOM)
 
     private fun FsState.burying(seat: Seat, text: String) = playing(seat, text, Fs.buried(seat))
 
     private fun FsState.seen(seat: Seat, pile: PileId) = checkNotNull(Fs.view(this, seat).pile(pile)).pieces
 
     @Test
-    fun withTwoPlayersEachIsDealtTwoMoreToBuryOrElseSomeCardsAreLeftOutAtRandom() {
-        fun sizes(rules: Rules) = Fs.start(2, rules, seed = 1).table.let { table -> (listOf(Fs.hand(a), Fs.deck, Fs.out) intersect table.ids).map { table[it].size } }
+    fun withTwoPlayersEachIsDealtTwoMoreToBuryOrElseSomeOfTheDeckIsBuriedAtRandom() {
+        fun sizes(rules: Rules) = Fs.settled(Fs.start(2, rules, seed = 1)).table.let { table -> (listOf(Fs.hand(a), Fs.deck, Fs.buried()) intersect table.ids).map { table[it].size } }
 
         assertEquals(listOf(listOf(9, 34), listOf(7, 14)), listOf(playersChoose, playersChoose.with(Fs.properties, true)).map(::sizes))
-        assertEquals(listOf(listOf(7, 33, 5), listOf(5, 15, 3)), listOf(leftOut, leftOut.with(Fs.properties, true)).map(::sizes))
+        assertEquals(listOf(listOf(7, 33, 5), listOf(5, 15, 3)), listOf(atRandom, atRandom.with(Fs.properties, true)).map(::sizes))
 
-        for (rules in listOf(playersChoose, leftOut)) {
+        for (rules in listOf(playersChoose, atRandom)) {
             assertEquals("only with two", Fs.start(3, Rules.DEFAULT, seed = 1), Fs.start(3, rules, seed = 1))
         }
-    }
-
-    @Test
-    fun nobodyBuriesWhereCardsAreLeftOutAtRandom() {
-        assertEquals(Rank.inSuit.map { it.plural }, Fs.start(2, leftOut, seed = 1).words(a))
     }
 
     @Test
@@ -549,11 +545,17 @@ class FsTest {
     }
 
     @Test
-    fun nobodySeesWhatIsLeftOutAtRandomUntilTheGameIsOver() {
-        val dealt = Fs.deal(listOf(cards("7C KC"), cards("7D")), rules = leftOut, out = cards("AS"))
-        assertEquals(listOf(null), dealt.seen(a, Fs.out))
+    fun cardsBuriedAtRandomGoOneAtATimeBeforeAnyoneAsksAndNobodySeesThemUntilTheGameIsOver() {
+        val dealt = game("7C KC", "7D", deck = "2C AS 3S 4S 5S 6S", rules = atRandom)
+        val first = checkNotNull(Fs.onward(dealt))
+        first.assertPile("6S", Fs.buried())
+        assertEquals(emptyList<String>(), first.words(a))
 
-        assertEquals(cards("AS"), dealt.saying(a, "7s").giving(b, "7D").saying(a, "Keep").seen(b, Fs.out))
+        val buried = Fs.settled(first)
+        assertEquals(List(5) { null }, buried.seen(a, Fs.buried()))
+        buried.assertPile("2C", Fs.deck)
+
+        assertEquals(cards("6S 5S 4S 3S AS"), buried.saying(a, "7s").giving(b, "7D").saying(a, "Keep").seen(b, Fs.buried()))
     }
 
     @Test
