@@ -47,7 +47,7 @@ class CatanTest : GameContract<CatanState>(Catan) {
  * buys a development card, and builds a road toward a corner it could settle once it has none. It plays what it holds, robs others, trades with the
  * bank for what it lacks, and now and then offers the others a card for one, asking one of them or trading with whoever accepts.
  */
-private fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random): Move {
+internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random): Move {
     val plays = moves.filterIsInstance<Move.Play>()
     fun builds(build: Build) = plays.filter { it.from == Piles.supply(seat) && it.positions == listOf(build.ordinal) || it.from == Piles.placing(seat) && placing(seat) == build }
     fun hexAt(pile: PileId) = land.first { Piles.number(it) == pile }
