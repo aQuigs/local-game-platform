@@ -1,8 +1,9 @@
 package com.sqftware.gamenight.ui.table
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.EaseInQuad
-import androidx.compose.animation.core.EaseOutQuad
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -10,187 +11,292 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.util.lerp
-import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.IceBlock
 import com.sqftware.gamenight.table.IceTray
+import com.sqftware.gamenight.table.IceView
 import com.sqftware.gamenight.table.Move.Flick
 import com.sqftware.gamenight.table.PileView
-import com.sqftware.gamenight.ui.pieces.PictureSheet
-import com.sqftware.gamenight.ui.pieces.put
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.roundToInt
-import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
-// All as in the page's icetray.js, in sides of a small block from the inner near-left corner at the top of the ice: to the right, away and up
-
-/** How large the picture is, in its own pixels, where the eye looks at in it and from how far, as in tools/dontbreaktheice.html. */
-private const val ACROSS = 1000f
-private const val MIDDLE_X = 500f
-private const val MIDDLE_Y = 480f
-private const val FOCAL = 1800f
-
-/** Where the eye is, and how steeply it looks down. */
-private val Eye = Aloft(3f, -7.2f, 13f)
-private const val SIN = 0.8192f
-private const val COS = 0.5736f
-
-private const val BLOCK = IceTray.BLOCK.toFloat()
-private const val FLOOR = IceTray.FLOOR / BLOCK
-private const val WALL = IceTray.WALL / BLOCK
-
-/** Where the figure and the mallet are in their pictures, from between its feet and from the middle of its foot. */
-private val ManAt = Rect(-0.8f, -1.75f, 0.8f, 0.15f)
-private val MalletAt = Rect(-0.3f, -1f, 4.9f, 2.9f)
-
-/** How high a mallet is before it comes down, how long it is seen to bounce back, in milliseconds, and how far. */
-private const val RAISED = 1.5f
-private const val BOUNCE = 160
-private const val BOUNCED = 0.5f
-
-/** How far from the middle of a block the rings of its target are. */
-private val Rings = listOf(0.34f, 0.2f)
-
-private val Ice = Color(0xFFF4F7FA)
-private val Seam = Color(0xFFB9C6D2)
-private val Shade = Color(0xFF1C2B3A)
-private val Target = Color(0xFFE0261C)
-
-/** How much light each side of a block gets: the near one, its right, the far one and its left. */
-private val Lit = listOf(0.86f, 0.74f, 0.66f, 0.92f)
-
-private val frames = PictureSheet(R.drawable.icetray, columns = 2)
-private val man = PictureSheet(R.drawable.iceman)
-private val mallets = PictureSheet(R.drawable.icemallet)
-
-private val Picture = Rect(0f, 0f, ACROSS, ACROSS)
-
-internal val IceTrayBoard = Whole(1f) { pile, ui, touches, modifier -> Iced(pile, ui, touches, modifier) }
-
-private fun depth(at: Aloft) = (at.y - Eye.y) * COS - (at.z - Eye.z) * SIN
-
-private fun see(at: Aloft) = depth(at).let { far -> Offset(MIDDLE_X + FOCAL * (at.x - Eye.x) / far, MIDDLE_Y - FOCAL * ((at.y - Eye.y) * SIN + (at.z - Eye.z) * COS) / far) }
+// All as in the page's icetray.js
 
 /**
- * What the eye sees at a point of the picture: the top of the nearest block in the ice that is drawn there, as its place in the pile, and where on
- * it, or else where on the level of the ice. So a mallet lands where the finger is, however far the block under it has sunk or tilted.
+ * How fast a finger swings the mallet at the least where it is lifted, and where it stops, as one that only aims does too, and how fast brings the mallet
+ * nearly all the way down, in thousandths of the picture a second.
  */
-private fun seenAt(seen: Offset, blocks: List<Floe>): Pair<Int?, Aloft> {
-    val ray = ((seen.x - MIDDLE_X) / FOCAL to (MIDDLE_Y - seen.y) / FOCAL).let { (aside, up) -> Aloft(aside, up * SIN + COS, up * COS - SIN) }
-
-    return blocks.mapIndexedNotNull { index, block -> block.takeIf { it.top.z > -FLOOR }?.met(ray)?.let { index + 1 to it } }.minByOrNull { depth(it.second) }
-        ?: (null to Eye + ray * (-Eye.z / ray.z))
-}
-
-/** Whether the eye is in front of a flat shape, whose corners go counterclockwise as seen from there. */
-private fun faces(shape: List<Aloft>) = (Eye - shape[0]) dot ((shape[1] - shape[0]) cross (shape[3] - shape[0])) > 0
-
-/** Where a point of the ice is seen that is so far [down], in thousandths of a block as its tray has it, in widths of the board from its corner. */
-internal fun iceSeenAt(x: Int, y: Int, down: Int = 0): Offset = see(Aloft(x / BLOCK, y / BLOCK, -down / BLOCK)) / ACROSS
-
-/** A block where it is: the middle of its top, and how it leans to its right and tips away, in radians. */
-private data class Floe(val top: Aloft, val lean: Float, val tip: Float, val isBig: Boolean = false) {
-    val half get() = if (isBig) 1f else 0.5f
-
-    /** Where a point of it is that is so far from the middle of its top. */
-    fun at(aside: Float, away: Float, up: Float): Aloft {
-        val (x, high) = aside * cos(lean) + up * sin(lean) to up * cos(lean) - aside * sin(lean)
-
-        return top + Aloft(x, away * cos(tip) + high * sin(tip), high * cos(tip) - away * sin(tip))
-    }
-
-    fun holds(point: Offset) = abs(point.x - top.x) < half && abs(point.y - top.y) < half
-
-    /** Where a [ray] from the eye meets its top, if it does. */
-    fun met(ray: Aloft): Aloft? {
-        val (aside, away) = at(1f, 0f, 0f) - top to at(0f, 1f, 0f) - top
-        val facing = aside cross away
-        val from = Eye + ray * (((top - Eye) dot facing) / (ray dot facing)) - top
-
-        return (top + from).takeIf { abs(from dot aside) < half && abs(from dot away) < half }
-    }
-}
-
-private fun IceBlock.floe() = Floe(Aloft(x / BLOCK, y / BLOCK, -down / BLOCK), radians(lean), radians(tip), isBig)
-
-private fun radians(tenths: Int) = (tenths * PI / 1800).toFloat()
-
-private fun between(from: Floe, to: Floe, by: Float) =
-    // One that goes back into the ice is there at once
-    if (to.top.z > from.top.z + 0.3f) to else Floe(between(from.top, to.top, by), lerp(from.lean, to.lean, by), lerp(from.tip, to.tip, by), to.isBig)
+private const val SWINGS = 1_000f
+private const val HALTS = 2_000f
+private const val DOWNRIGHT = 4_000f
 
 /**
- * The frame with its ice as the [newest][TableUi.newest] snapshot has it. A touch aims at a block, for its player alone until it is struck, and a finger
- * that flicks strikes where it first touched, as hard as it went, whichever way, since a phone between players is flicked from every side: the
- * block under it, as the aim follows the finger, or else the one aimed at, which its host has the mallet reach for.
+ * How long after a swing was at its fastest it still counts, how long a finger has to lie still to have stopped, and how long to tell of nothing before it is
+ * taken to, as a slow phone may tell of one late, in milliseconds, and how much it may shake then.
+ */
+private const val RECENT = 150
+private const val STOPPED = 40L
+private const val SILENT = 80L
+private const val SHAKES = 8f
+
+/** How far from the middle of a block a swing may end to be for it: past the nearer half of the next. */
+private const val REACH = 1.5f
+
+/** How high the mallet waits for its host to say it came down, and for how many milliseconds. */
+private const val LOW = 0.25f
+private const val WAITS = 1_000L
+
+/** How far away the mallet still is in the picture when it is as high as it goes. */
+private const val FARTHEST = 7.5f
+
+/** Where the mallet is while nobody is to swing it, out of sight. */
+private val Away = Aloft(9f, -5f, 5f)
+
+/** How stiffly the mallet follows a finger, and how it is lifted again, bouncing off by so much for how fast the finger went. */
+private const val FOLLOWS = 3_000f
+private const val LIFTS = 120f
+private const val BOUNCES = 0.0006f
+
+/** How long the mark of the mallet lasts, and then how long it fades. */
+private const val LASTS = 0.7f
+private const val FADES = 0.9f
+
+/** How long a finger takes to show how to swing, over and over until its player has, how far it goes, and the middle of the block it goes to if none is aimed at. */
+private const val LESSON = 2_600
+private const val STROKE = 280f
+private val Example = Aloft(4.5f, 1.5f, 0f)
+
+/** How long nothing has moved once it is drawn in all its detail. */
+private const val SETTLED = 100L
+
+internal val IceTrayBoard = Whole(IceView.HIGH / IceView.WIDE) { pile, ui, touches, modifier -> Iced(pile, ui, touches, modifier) }
+
+/** The mallet over a point of the ice, so far [down] from where it starts, but no farther away than it is still seen. */
+private fun over(point: Aloft, down: Float = 0f) = Aloft(point.x, minOf(point.y, FARTHEST), point.z + LOW + (MALLET_HIGH - LOW) * (1 - down))
+
+/** Where the mallet is on its way to, and whether a finger has it, by way of where it [lands] if it has come down more than so many [times], for a finger that went so [fast]. */
+private class Goal(val at: Aloft, val isHeld: Boolean, val times: Int, val lands: Aloft, val fast: Int)
+
+/** Where a finger has the mallet, until it has come down more than so many [times]. */
+private class Taken(val at: Aloft, val times: Int)
+
+/** A finger that shows how to swing onto a [block], so far [through] it: it swings, rests there, and is gone while the mallet is lifted for the next. */
+private class Lesson(private val block: Floe, private val through: State<Float>) {
+    val down get() = through.value.let { if (it < 0.7f) ((it - 0.35f) / 0.12f).coerceIn(0f, 1f).let { way -> way * way } else 1 - ((it - 0.7f) / 0.2f).coerceIn(0f, 1f) }
+    val shown get() = through.value.let { minOf((it - 0.15f) / 0.1f, (0.7f - it) / 0.08f).coerceIn(0f, 1f) }
+    val finger get() = iceSeen(block.top) - Offset(0f, STROKE * (1 - down))
+}
+
+/** The mallet as it is seen, by where its [foot] is, and the [mark] it last left on the ice, which is plain while [fresh]. It has been seen to come down so many [times]. */
+private class Arm(private var times: Int) {
+    var foot by mutableStateOf(Away)
+        private set
+    var mark by mutableStateOf(Offset.Zero)
+        private set
+    var fresh by mutableFloatStateOf(0f)
+        private set
+    private var speed = Aloft(0f, 0f, 0f)
+    private var setOut: Aloft? = null
+    private var since = 0f
+
+    fun isAt(goal: Goal) = foot == goal.at && goal.times <= times && fresh == 0f
+
+    /** So many [seconds] on: a strike comes down faster and faster, and bounces off as hard as it came, and otherwise it goes as a spring that never swings past has it. */
+    fun move(goal: Goal, seconds: Float) {
+        since += seconds
+        fresh = (fresh - seconds / FADES).coerceAtLeast(0f)
+
+        if (goal.times > times) {
+            val from = setOut ?: foot.also {
+                setOut = it
+                since = 0f
+            }
+            val by = minOf(since * 1000 / IceTray.SWING, 1f)
+            foot = between(from, goal.lands, by * by)
+            if (by < 1) return
+
+            speed = Aloft(0f, 0f, goal.fast * BOUNCES)
+            mark = Offset(foot.x, foot.y)
+            fresh = 1 + LASTS / FADES
+        }
+        times = goal.times
+        setOut = null
+
+        val left = foot - goal.at
+        if (left dot left < 0.00003f && speed dot speed < 0.003f) {
+            foot = goal.at
+            speed = Aloft(0f, 0f, 0f)
+            return
+        }
+        val quick = sqrt(if (goal.isHeld) FOLLOWS else LIFTS)
+        val push = speed + left * quick
+        val fades = exp(-quick * seconds)
+        foot = goal.at + (left + push * seconds) * fades
+        speed = (speed - push * (quick * seconds)) * fades
+    }
+}
+
+/** The mallet on its way to wherever its [goal] is. */
+@Composable
+private fun rememberArm(goal: () -> Goal): Arm {
+    val aim by rememberUpdatedState(goal)
+    val arm = remember { Arm(goal().times) }
+
+    LaunchedEffect(arm) {
+        while (true) {
+            snapshotFlow { arm.isAt(aim()) }.first { !it }
+            var now = withFrameNanos { it }
+            while (!arm.isAt(aim())) {
+                val then = now
+                now = withFrameNanos { it }
+                arm.move(aim(), (now - then) / 1e9f)
+            }
+        }
+    }
+    return arm
+}
+
+/** The fastest a finger went lately along its [trail], as of a moment. */
+private fun swung(trail: List<Pair<Long, Offset>>, now: Long): Offset =
+    trail.indices.filter { now - trail[it].first < RECENT }.map { flicked(trail.take(it + 1)) }.maxByOrNull { it.getDistance() } ?: Offset.Zero
+
+private fun hasStopped(trail: List<Pair<Long, Offset>>, now: Long): Boolean {
+    val (_, end) = trail.last()
+    val (since) = trail.takeLastWhile { (_, at) -> (at - end).getDistance() < SHAKES }.first()
+
+    return now - since >= STOPPED
+}
+
+/**
+ * Follows a finger that swings the mallet, in the units of the picture: [onMove] has where it is and how fast it swings. Where it ended and how fast it had
+ * gone, once it is lifted or stops, whichever comes first, or null if it was taken away. One that goes up the screen may be drawing back, so only lifting it ends that.
+ */
+private suspend fun AwaitPointerEventScope.swing(down: PointerInputChange, onMove: (Offset, Float) -> Unit): Pair<Offset, Float>? {
+    fun at(change: PointerInputChange) = change.uptimeMillis to change.position * (IceView.WIDE / size.width)
+    val trail = mutableListOf(at(down))
+    val (_, start) = trail.first()
+    var now = down.uptimeMillis
+    var hasMoved = false
+
+    while (true) {
+        // A finger that lies still may tell of nothing
+        val event = withTimeoutOrNull(SILENT) { awaitPointerEvent() }
+        val change = event?.changes?.firstOrNull { it.id == down.id }
+        if (event != null && change == null) continue
+        // As when the system takes it for a gesture of its own
+        if (change?.isConsumed == true) return null
+
+        now = change?.uptimeMillis ?: (now + SILENT)
+        change?.consume()
+        change?.let { trail += at(it) }
+        // All but the last of what is long past
+        trail.subList(0, trail.indexOfLast { now - it.first > 2 * RECENT }.coerceAtLeast(0)).clear()
+        val (_, end) = trail.last()
+        // A finger that only rolls as it taps has swung nothing, however fast
+        hasMoved = hasMoved || (end - start).getDistance() > viewConfiguration.touchSlop * IceView.WIDE / size.width
+        val speed = if (hasMoved) swung(trail, now) else Offset.Zero
+        val fast = speed.getDistance()
+
+        if (change?.pressed == false || fast >= HALTS && speed.y > -abs(speed.x) && hasStopped(trail, now)) return end to fast
+        onMove(end, fast)
+    }
+}
+
+/**
+ * The frame with its ice as the [newest][TableUi.newest] snapshot has it. Whoever is to strike has the mallet over the ice, high up, until a finger takes
+ * it: it comes down as that swings, whichever way, since a phone between players is swiped from every side, and strikes where the finger ends, as hard as
+ * it went at its fastest. That is on the block under it, or the nearest that may be struck. A slow finger only aims, for its player alone.
  */
 @Composable
 private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modifier) {
     val pile = table.latest(ui.newest)
     val tray = pile.pieces.firstOrNull() as? IceTray ?: return
     val blocks = pile.pieces.drop(1).filterIsInstance<IceBlock>().map { it.floe() }
+    val lying = gliding(blocks) { from, to, by -> if (from.size == to.size) from.zip(to) { was, now -> was.toward(now, by) } else to }
     val (seat, strikes) = touches.offers.firstNotNullOfOrNull { (seat, offer) -> offer.strikes.filter(offer::isLive).takeIf { it.isNotEmpty() }?.let { seat to it } } ?: (null to emptyList())
 
     var picked by remember(strikes.map { it.position }) { mutableStateOf<Int?>(null) }
+    var held by remember { mutableStateOf<Taken?>(null) }
+    val isHeld by remember { derivedStateOf { held != null } }
+    var hasSwung by remember { mutableStateOf(false) }
     // The only one there is to strike is aimed at already
     val aimed = tray.target ?: strikes.singleOrNull()?.position ?: picked
-    val lying = gliding(blocks) { from, to, by -> if (from.size == to.size) from.zip(to) { was, now -> between(was, now, by) } else to }
 
-    // How far down a mallet has come, and then how far back up, which it has not unless one came down while this was seen, and how high what it lands on is
-    val swing = remember { Animatable(0f) }
-    var seen by remember { mutableStateOf(tray.strikes) }
-    var landing by remember { mutableStateOf(0f) }
-    LaunchedEffect(tray.strikes) {
-        if (tray.strikes > seen) {
-            landing = blocks.firstOrNull { it.holds(Offset(tray.x / BLOCK, tray.y / BLOCK)) && it.top.z > -FLOOR }?.top?.z ?: 0f
-            swing.snapTo(0f)
-            swing.animateTo(1f, tween(IceTray.SWING, easing = EaseInQuad))
-            swing.animateTo(2f, tween(BOUNCE, easing = EaseOutQuad))
-        }
-        seen = tray.strikes
+    val example = if (hasSwung || isHeld || strikes.isEmpty()) null else aimed ?: strikes.minBy { blocks[it.position - 1].far(Example) }.position
+    val lesson = example?.let { Lesson(blocks[it - 1], rememberInfiniteTransition().animateFloat(0f, 1f, infiniteRepeatable(tween(LESSON, easing = LinearEasing)))) }
+    val arm = rememberArm {
+        val taken = held?.takeIf { it.times == tray.strikes }?.at ?: lesson?.run { over(iceSeenAt(finger, blocks).second, down) }
+        val hung = aimed?.let { over(blocks[it - 1].top) } ?: if (strikes.isEmpty()) Away else over(Example)
+        val struck = Aloft(tray.x.toFloat(), tray.y.toFloat(), 0f) * (1f / IceTray.BLOCK)
+        val under = blocks.firstOrNull { !it.isOut && it.far(struck) < it.half }
+
+        Goal(taken ?: hung, isHeld = taken != null, tray.strikes, struck.copy(z = under?.top?.z ?: 0f), tray.fast)
     }
 
-    val onGesture by rememberUpdatedState { at: Offset, fast: Float ->
-        val (on, point) = seenAt(at, blocks)
-        val under = strikes.firstOrNull { it.position == on }
-        val strike = under ?: strikes.firstOrNull { it.position == aimed }
-        fun onTray(far: Float) = (far * BLOCK).roundToInt().coerceIn(0, IceTray.ACROSS * IceTray.BLOCK)
+    val scope = rememberCoroutineScope()
+    val onMove by rememberUpdatedState { at: Offset, swing: Float ->
+        val (on, point) = iceSeenAt(at, blocks)
 
-        if (fast < Flick.SLOWEST) {
-            picked = under?.position ?: picked
-        } else if (strike != null && seat != null) {
+        picked = strikes.firstOrNull { it.position == on }?.position ?: picked
+        held = if (strikes.isEmpty()) null else Taken(over(point, minOf(swing / DOWNRIGHT, 1f)), tray.strikes)
+    }
+    val onEnd by rememberUpdatedState { at: Offset, swing: Float ->
+        val (on, point) = iceSeenAt(at, blocks)
+        val strike = strikes.firstOrNull { it.position == on } ?: strikes.minByOrNull { blocks[it.position - 1].far(point) }?.takeIf { blocks[it.position - 1].far(point) < REACH }
+        fun onTray(far: Float) = (far * IceTray.BLOCK).roundToInt().coerceIn(0, IceTray.ACROSS * IceTray.BLOCK)
+
+        if (swing >= SWINGS && strike != null && seat != null) {
+            val low = Taken(over(point, down = 1f), tray.strikes)
+
             picked = strike.position
-            touches.onMove(seat, strike.copy(x = onTray(point.x), y = onTray(point.y), fast = fast.roundToInt().coerceAtMost(Flick.FASTEST)))
+            hasSwung = true
+            held = low
+            scope.launch {
+                delay(WAITS)
+                if (held === low) held = null
+            }
+            touches.onMove(seat, strike.copy(x = onTray(point.x), y = onTray(point.y), fast = swing.roundToInt().coerceAtMost(Flick.FASTEST)))
         }
     }
 
-    val resources = LocalResources.current
-    val pictures = listOf(frames, man, mallets).associateWith { it.read(resources) }
-
+    val seen by rememberUpdatedState {
+        IceScene(
+            lying(),
+            aimed ?: example,
+            arm.foot.takeIf { it != Away },
+            Aloft(arm.mark.x, arm.mark.y, minOf(arm.fresh, 1f)),
+            lesson?.finger ?: Offset.Zero,
+            lesson?.shown ?: 0f,
+        )
+    }
+    val scene = remember { derivedStateOf { seen() } }
     Box(
         modifier
             .testTag(pileTag(pile.id))
@@ -198,80 +304,32 @@ private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
             .systemGestureExclusion()
             .pointerInput(Unit) {
                 awaitEachGesture {
-                    val trail = trailOf(awaitFirstDown()) { it.position * (ACROSS / size.width) } ?: return@awaitEachGesture
-                    // A finger that only rolls as it taps has flicked nothing, however fast
-                    val isFlick = trail.any { (_, at) -> (at - trail[0].second).getDistance() > viewConfiguration.touchSlop * ACROSS / size.width }
-                    onGesture(trail[0].second, if (isFlick) flicked(trail).getDistance() else 0f)
+                    val ended = try {
+                        swing(awaitFirstDown()) { at, fast -> onMove(at, fast) }
+                    } finally {
+                        held = null
+                    }
+
+                    if (ended != null) onEnd(ended.first, ended.second)
                 }
             }
-            .drawBehind {
-                val high = swing.value.takeIf { it > 0f && it < 2f }?.let { landing + if (it < 1) RAISED * (1 - it) else BOUNCED * (it - 1) }
-
-                inPicture(Picture) { IceDrawing(this, pictures).draw(tray, lying(), aimed, high) }
-            },
+            .iced(scene),
     )
 }
 
-private class IceDrawing(scope: DrawScope, private val pictures: Map<PictureSheet, ImageBitmap>) : DrawScope by scope {
-    /**
-     * From the back to the front: the frame behind the ice, then far rows first, as what fell lies in front of the ice behind it, and in each row the
-     * blocks on the table, the big one last as it lands on the rest, then those in the ice, from the ends inward, as the eye is over the middle, the
-     * big one with the nearer of its rows, and the figure in its slot, leaning as it does, then the near side of the frame, and a mallet with its foot
-     * so [high].
-     */
-    fun draw(tray: IceTray, blocks: List<Floe>, aimed: Int?, high: Float?) {
-        val inOrder = blocks.withIndex().sortedWith(compareBy({ (it.value.half - it.value.top.y).roundToInt() }, { if (it.value.top.z > -FLOOR) 2 else if (it.value.isBig) 1 else 0 }, { -abs(it.value.top.x - Eye.x) }))
+/** Draws what [scene] has, in all its detail once that no longer changes. */
+@Composable
+private fun Modifier.iced(scene: State<IceScene>): Modifier {
+    val picture = remember { IcePicture() }
+    val layer = rememberGraphicsLayer()
+    var isStill by remember { mutableStateOf(false) }
 
-        put(frames, Picture)
-        for ((index, block) in inOrder) {
-            box(block)
-            if (index + 1 == aimed) target(block)
-            if (block.isBig) stand(man, ManAt, block.top, block.lean * 180 / PI.toFloat())
-        }
-        put(frames, Picture, column = 1)
-        // Its handle reaches past the picture, as far as the page shows of it
-        if (high != null) clipRect(0f, 0f, ACROSS, ACROSS) { this@IceDrawing.stand(mallets, MalletAt, Aloft(tray.x / BLOCK, tray.y / BLOCK, high)) }
-    }
-
-    private fun put(sheet: PictureSheet, at: Rect, column: Int = 0) = put(sheet, pictures.getValue(sheet), at, column)
-
-    /** How much less light there is so far down, under the frame. */
-    private fun dim(z: Float) = 0.5f * ((-z - WALL) / (FLOOR - WALL)).coerceIn(0f, 1f)
-
-    /** A block as a box: each side that faces the eye, lit from the near left, and its top, with a seam around it. */
-    private fun box(block: Floe) {
-        val half = block.half
-        val corners = listOf(-half to -half, half to -half, half to half, -half to half)
-        val (top, bottom) = listOf(0f, -1f).map { up -> corners.map { (aside, away) -> block.at(aside, away, up) } }
-
-        for (side in corners.indices) {
-            val next = (side + 1) % 4
-            val face = listOf(bottom[side], bottom[next], top[next], top[side])
-
-            if (faces(face)) drawPath(outline(face.map(::see)), lerp(lerp(Shade, Ice, Lit[side]), Shade, dim((face[0].z + face[2].z) / 2)))
-        }
-        if (faces(top)) {
-            val (shape, shade) = outline(top.map(::see)) to dim(block.top.z)
-
-            drawPath(shape, lerp(Ice, Shade, shade))
-            drawPath(shape, lerp(Seam, Shade, shade), style = Stroke(1.6f))
+    LaunchedEffect(Unit) {
+        snapshotFlow { scene.value }.collectLatest {
+            isStill = false
+            delay(SETTLED)
+            isStill = true
         }
     }
-
-    /** The rings of a target on the top of a block. */
-    private fun target(block: Floe) {
-        for (far in Rings) {
-            val ring = List(24) { (it * PI / 12).toFloat().let { angle -> block.at(far * cos(angle), far * sin(angle), 0f) } }
-
-            drawPath(outline(ring.map(::see)), Target, style = Stroke(5f))
-        }
-    }
-
-    /** Draws what stands [at] a point as large as it is seen there, [within] so much around that point in sides, turned so far clockwise about it. */
-    private fun stand(sheet: PictureSheet, within: Rect, at: Aloft, turned: Float = 0f) {
-        val seen = see(at)
-        val unit = FOCAL / depth(at)
-
-        rotate(turned, seen) { this@IceDrawing.put(sheet, Rect(seen + within.topLeft * unit, within.size * unit)) }
-    }
+    return drawBehind { picture.draw(this, scene.value, isStill, layer) }
 }

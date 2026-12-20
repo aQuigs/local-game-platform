@@ -21,7 +21,7 @@ data class Monkeys(val monkeys: List<Monkey>, val hand: Hand? = null, val tip: I
     /**
      * One monkey: its middle is so far to the right and up from the near left corner of the felt, turned so far counterclockwise from how its
      * picture has it, and goes and turns so fast each second. One that lies is seen as much flatter as the felt is. One of the chain is the
-     * [link] of that number from the hand down and hangs [by] the hook of that number. Its [lip] is only for an app before version 143.
+     * [link] of that number from the hand down and hangs [by] the hook of that number. Its [lip] is only for an app before version 144.
      * One with a [floor], so far up the felt, still lies on it though a hook has it, or else falls to it.
      */
     @Serializable

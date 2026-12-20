@@ -26,13 +26,14 @@ sealed interface Held : Disc {
     fun bonus(toa: Toa): Int = 0
 }
 
-enum class Mask(override val title: String, private val adds: Int = 0) : Held {
-    AKAKU("Kanohi Akaku"),
-    HAU("Kanohi Hau", 5),
-    KAKAMA("Kanohi Kakama"),
-    KAUKAU("Kanohi Kaukau"),
-    MIRU("Kanohi Miru"),
-    PAKARI("Kanohi Pakari", 10),
+/** A mask, whose [power] is what it does for a Toa in as few words as say it. */
+enum class Mask(override val title: String, val power: String, private val adds: Int = 0) : Held {
+    AKAKU("Kanohi Akaku", "Take another Toa's token"),
+    HAU("Kanohi Hau", "Adds 5 in a challenge", 5),
+    KAKAMA("Kanohi Kakama", "Red die, up to 8"),
+    KAUKAU("Kanohi Kaukau", "Green die, up to 12"),
+    MIRU("Kanohi Miru", "Fly instead of rolling"),
+    PAKARI("Kanohi Pakari", "Adds 10 in a challenge", 10),
     ;
 
     override val front get() = 35 + ordinal

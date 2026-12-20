@@ -81,7 +81,7 @@ object BarrelOfMonkeys : Game<BarrelState> {
     val pile = PileId("board")
 
     override val name = "Barrel of Monkeys"
-    override val wire = 143
+    override val wire = 144
     override val players = 1..6
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD

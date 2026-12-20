@@ -68,7 +68,7 @@ private val INWARD = listOf(1.0, -1.0).map { Vector(it, 0.0).spun(OPENS) }
  */
 private const val HOLDS = 55 * PI / 180
 
-/** The lip that an app before version 143 goes by, in degrees. */
+/** The lip that an app before version 144 goes by, in degrees. */
 private const val LIP = 50
 
 /**

@@ -215,17 +215,19 @@ private fun Names(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit) {
 @Composable
 private fun RuleChoice(option: RuleOption<*>, rules: Rules, played: Rules, players: Int?, enabled: Boolean, onTell: (String) -> Unit, onRules: (Rules) -> Unit) {
     val resources = LocalResources.current
-    fun <T : Any> RuleOption<T>.most(choice: T) = players?.let { limit(choice, it) }
-    fun <T : Any> RuleOption<T>.chosen(choice: T, said: String) = when (val most = most(choice)) {
-        null -> onRules(rules.with(this, choice))
-        else -> onTell(resources.getQuantityString(R.plurals.setup_too_many, most, most, label, said))
-    }
 
     when (option) {
-        is RuleOption.Switch -> SwitchRow(option.label, played[option], option.key, enabled = enabled, isGray = option.most(true) != null) {
-            option.chosen(it, resources.getString(if (it) R.string.how_to_play_on else R.string.how_to_play_off))
-        }
+        is RuleOption.Switch -> SwitchRow(option.label, played[option], option.key, enabled = enabled) { onRules(rules.with(option, it)) }
 
-        is RuleOption.Pick -> MenuRow(option.label, option.key, option.choices, played[option], title = option::said, enabled = enabled, isGray = { option.most(it) != null }) { option.chosen(it, option.said(it)) }
+        is RuleOption.Pick -> {
+            val limit = { choice: Int -> players?.let { option.limit(choice, it) } }
+
+            MenuRow(option.label, option.key, option.choices, played[option], title = option::said, enabled = enabled, isGray = { limit(it) != null }) { choice ->
+                when (val most = limit(choice)) {
+                    null -> onRules(rules.with(option, choice))
+                    else -> onTell(resources.getQuantityString(R.plurals.setup_too_many, most, most, option.label, option.said(choice)))
+                }
+            }
+        }
     }
 }

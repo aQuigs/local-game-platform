@@ -80,7 +80,7 @@ internal const val ROWS_APART = 0.12f
 /** More than this that are to choose from in the middle lie in rows of at most so many. */
 private const val MOST_TO_CHOOSE = 8
 
-/** How wide a player's card is that pieces lie on, in widths of those at its seat. */
+/** How long a player's card is that pieces lie on, in widths of those at its seat. */
 private const val ON_CARD = 4f
 
 /** Cards can lie in more: on the foot of those in the row above, of which so much shows, in widths of one. */
@@ -100,7 +100,7 @@ private const val MOST_OVER_BOARD_AND_HAND = 7
 
 /**
  * A pile where it lies, under any that lies [over] it and amid those [around] it or in [chains] from it. A pile [fanned] is a hand whose cards
- * this device may not see. It lies in so many [rows]. One in the middle that is its [owner]'s is over that name.
+ * this device may not see. It lies in so many [rows]. One in the middle that is its [owner]'s is over that name. The card its pieces lie [PileView.on] is on its side, unless it [isUpright].
  */
 data class Spot(
     val pile: PileView,
@@ -115,11 +115,12 @@ data class Spot(
     val deck: Deck = Deck.PLAYING,
     private val kept: List<RackPlace> = emptyList(),
     private val played: Set<PiecePlace> = emptySet(),
+    val isUpright: Boolean = false,
 ) {
     val look: PieceLook get() = pile.kind.look
 
     /** Where its pieces lie on the card they lie [PileView.on]. */
-    val spots: Spots? = pile.on?.sheet?.spots
+    val spots: Spots? = pile.on?.sheet?.spots?.let { if (isUpright) it.upright else it }
     private val isAllFaceCards get() = pile.kind == PieceKind.PICTURE_CARD || pile.kind == PieceKind.CARD && deck.isAllFace
 
     /** Whether no piece of it can lie on another beside it. */
@@ -155,7 +156,7 @@ data class Spot(
     val firstInCards: Float = when {
         held -> 1 + OVERLAP.start * ((if (isAllFaceCards) shown.size.coerceIn(1, FAN_ROOM) else FAN_ROOM) - 1)
         loose -> 2f
-        spots != null -> ON_CARD
+        spots != null -> if (isUpright) ON_CARD / spots.tall else ON_CARD
         else -> 1f
     }
 
@@ -375,8 +376,11 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     val isBesideHand: Boolean = hand != null && hand.deck in Print.sheets && !nearTable.isBare
     val strips: List<Strip> = (farRows + listOfNotNull(farMiddle, shared, nearMiddle, nearTable.takeUnless { isBesideHand })).filterNot { it.isBare }
 
-    /** The height that a board leaves what lies at the seats. */
-    val besideBoard: Dp = if (board == null) 0.dp else listOf(farTable, nearTable).filter { it in strips }.fold(0.dp) { sum, strip -> sum + TableCard * BESIDE_BOARD * strip.heightInCards + Gap }
+    /** The near seat's card that its pieces lie on, to stand beside what lies under a map, which has a use for all the height that the card would take lying there. */
+    val standing: Strip? = nearTable.takeIf { board?.isMap == true }?.upright
+
+    /** The height that a board leaves what lies at the seats, of which only [strips] take any. */
+    fun besideBoard(strips: List<Strip> = this.strips): Dp = if (board == null) 0.dp else listOf(farTable, nearTable).filter { it in strips }.fold(0.dp) { sum, strip -> sum + TableCard * BESIDE_BOARD * strip.heightInCards + Gap }
     val aside: List<PileView> = view.piles.filter { it.layout == PileLayout.ASIDE }
 
     /** Whether a die or two are all there is to look at. */
@@ -464,6 +468,12 @@ class Strip(val groups: List<Group>, private val scale: Float = 1f) {
 
     /** How high its tallest pile is, in card widths. */
     val heightInCards: Float get() = laid.flatMap { it.spots }.maxOf { it.heightInCards }
+
+    /** With the cards that its pieces lie on upright, or null where it has other than those. */
+    val upright: Strip? get() = if (isBare || laid.any { group -> group.spots.any { it.spots == null } }) null else Strip(groups.map { group -> group.copy(spots = group.spots.map { it.copy(isUpright = true) }) }, scale)
+
+    /** The width it takes at its largest. */
+    val width: Dp get() = TableCard * scale * laid.flatMap { it.spots }.sum { it.widthInCards }
 
     /** The room each group has. */
     fun room(width: Dp): Dp = (width - Gap * 2 * (groups.size - 1)) / groups.size

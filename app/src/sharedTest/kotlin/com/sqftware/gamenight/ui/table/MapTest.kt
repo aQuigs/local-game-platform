@@ -14,6 +14,7 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.toSize
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.show
+import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
@@ -27,6 +28,7 @@ import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.closeTo
+import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -46,7 +48,16 @@ class MapTest {
     private val go = Move.Play(here, listOf(0), there)
     private val played = mutableListOf<Move>()
 
-    private fun show() = compose.show {
+    private val die = PileView(PileId("die"), "Die", PileLayout.ROW, listOf(Die(2)), kind = PieceKind.DIE)
+
+    /** What a seat holds, on its card. */
+    private fun held(seat: Seat): PileView {
+        val token = Token(TokenSheet.MAKUTATOKENS.picture(35), "Kanohi")
+
+        return PileView(PileId("tokens", seat), "Tokens", PileLayout.ROW, listOf(token), kind = PieceKind.TOKEN, spaces = listOf(token), on = Token(TokenSheet.MAKUTACARDS.picture(seat.index), "Card"))
+    }
+
+    private fun show(vararg others: PileView, players: Int = 1) = compose.show {
         val sections = listOf(0, 72).mapIndexed { index, column ->
             PileView(PileId("section $index"), "Section", PileLayout.STACK, listOf(Token(TokenSheet.MAKUTASECTIONS.picture(index), "Section")), bare(column, 0, 72, 72), kind = PieceKind.SECTION)
         }
@@ -56,7 +67,7 @@ class MapTest {
         )
         val part = closeTo(listOf(spaces[0].place as PilePlace.Cell), (sections + spaces).map { it.place as PilePlace.Cell }, least = 108)
 
-        GameTable(TableUi(TableView(sections + spaces, closely = part), listOf(SeatUi(ann, "Ann", toAct = true, here = true)), mapOf(ann to listOf(go))), { _, move -> played += move })
+        GameTable(TableUi(TableView(sections + spaces + others, closely = part), seats(players).map { SeatUi(it, "Ann", toAct = it == ann, here = it == ann) }, mapOf(ann to listOf(go))), { _, move -> played += move })
     }
 
     /** Where it lies, though out of sight. */
@@ -107,6 +118,27 @@ class MapTest {
         compose.waitForIdle()
 
         assertTrue("back to ${bounds(here).center.x}", abs(bounds(here).center.x - before.center.x) < before.width / 2)
+    }
+
+    @Test
+    fun theCardThatOnesTokensLieOnStandsAtTheLeftOfTheDieUnderAllTheMap() {
+        val held = PileId("tokens", ann)
+        show(die, held(ann))
+        val card = bounds(held)
+        val first = compose.onNodeWithTag(pieceTag(held, 0), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+
+        assertTrue("$card is upright", card.height > card.width * 1.5f)
+        assertTrue("$card is left of ${bounds(die.id)}, not over or under it", card.right < bounds(die.id).left && card.top < bounds(die.id).bottom && bounds(die.id).top < card.bottom)
+        assertTrue("$first is on the lowest space at the left of $card", first.left > card.left && first.right < card.center.x && first.top > card.center.y && first.bottom < card.bottom)
+    }
+
+    @Test
+    fun theCardsOfFiveOthersInTwoRowsStayNearlyAsLongAsTheOneThatStands() {
+        val cards = seats(6).map(::held)
+        show(die, *cards.toTypedArray(), players = 6)
+        val (own, others) = bounds(cards.first().id).height to cards.drop(1).map { bounds(it.id).width }
+
+        assertTrue("$others beside $own", others.all { it > own * 0.65f })
     }
 
     @Test
