@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.OddDie
+import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -76,6 +77,15 @@ class FarkleTest : GameContract<FarkleState>(Farkle) {
         )
 
         assertEquals(expected, rolled(1, 3, 3, 3, 5, 2).keeps())
+    }
+
+    @Test
+    fun allTheDiceThatScoreStartOutPickedSoThatOneTapRollsTheRest() {
+        fun FarkleState.button() = Offer(Farkle.view(this, ann), Farkle.legalMoves(this, ann)).played?.word
+
+        assertEquals("Keep 450, roll 1", rolled(1, 3, 3, 3, 5, 2).button())
+        assertEquals("Keep 50, roll 1", rolled(5, 2).button())
+        assertEquals("hot dice", "Keep 1,500, roll all 6", rolled(1, 2, 3, 4, 5, 6).button())
     }
 
     @Test

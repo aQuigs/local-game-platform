@@ -22,6 +22,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsAtLeast
@@ -64,7 +65,9 @@ import com.sqftware.gamenight.platform.Tally
 import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.shoot
 import com.sqftware.gamenight.show
+import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.tap
@@ -545,6 +548,50 @@ class LobbyScreenTest {
         compose.inDialog("Leave").performClick()
 
         assertEquals(1, left)
+    }
+
+    /** Games for two, for three or more and for either, the second with a vote. */
+    private val ballot = listOf(
+        Candidate("Chess", fewest = 2, most = 2),
+        Candidate("Hearts", setOf(Seat(0)), fewest = 3, most = 6),
+        Candidate("Golf", fewest = 2, most = 8),
+        Candidate("Yahtzee", medium = PieceKind.DIE),
+    )
+
+    private fun shownOfTheBallot() = ballot.map { it.game }.filter { compose.shows(it) }
+
+    @Test
+    fun aGuestFiltersTheVoteByPlayersButSeesEveryGameWithVotes() {
+        guest("Ann", "Bea", ballot = ballot)
+        assertEquals(listOf("Chess", "Golf"), shownOfTheBallot())
+
+        compose.onNodeWithText("3").performClick()
+        assertEquals(listOf("Hearts", "Golf"), shownOfTheBallot())
+        compose.onNodeWithText("3").performClick()
+        assertEquals(listOf("Chess", "Hearts", "Golf"), shownOfTheBallot())
+
+        compose.onNodeWithText("2").performClick()
+        compose.onNodeWithText("Voted").performClick()
+        assertEquals(listOf("Hearts"), shownOfTheBallot())
+    }
+
+    @Test
+    fun aVotesFilterGoesByThoseSeatedUntilAGuestChoosesAndAgainInTheNextVote() {
+        var place by mutableStateOf(lobby("Ann", "Bea", seat = 1).copy(ballot = ballot))
+        compose.show { GuestLobby(place, returning = false, favorites = emptySet(), onVote = { _, _ -> }, onLeave = {}) }
+        compose.onNodeWithText("2").assertIsSelected()
+
+        place = place.copy(players = listOf("Ann", "Bea", "Cy"))
+        compose.onNodeWithText("3").assertIsSelected()
+
+        compose.onNodeWithText("4").performClick()
+        place = place.copy(players = listOf("Ann", "Bea"))
+        compose.onNodeWithText("4").assertIsSelected()
+
+        place = place.copy(ballot = null)
+        compose.waitForIdle()
+        place = place.copy(ballot = ballot)
+        compose.onNodeWithText("2").assertIsSelected()
     }
 
     @Test

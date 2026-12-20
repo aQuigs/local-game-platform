@@ -58,7 +58,7 @@ fun ChangeGameScreen(
     }
 }
 
-/** A vote on the next game, those of one [category] at a time, and for as many players as [onFilter] is told, if any. [onPlay] is told the winner's name, to play it. */
+/** A vote on the next game, those of one [category] at a time. [onPlay] is told the winner's name, to play it. */
 @Composable
 fun HostVote(
     place: Place,
@@ -67,7 +67,6 @@ fun HostVote(
     category: GameCategory,
     onCategory: (GameCategory) -> Unit,
     onVote: (String, Boolean) -> Unit,
-    onFilter: (Int?) -> Unit,
     onPlay: (String) -> Unit,
     onCancel: () -> Unit,
 ) {
@@ -78,12 +77,12 @@ fun HostVote(
         else -> stringResource(R.string.vote_break_tie)
     }
 
-    Vote(place, ballot, favorites, category, onCategory, onVote, onBack = onCancel, filter = { PlayersFilter(place.ballotFor, onFilter) }) {
+    Vote(place, ballot, favorites, category, onCategory, onVote, onBack = onCancel) {
         Button(onClick = { onPlay(leaders.random().game) }, Modifier.fillMaxWidth(), enabled = leaders.isNotEmpty()) { Text(play) }
     }
 }
 
-/** The [ballot], under any [filter] of it, with what else can be done about the vote under it, and [onBack] to call it off or leave. */
+/** The [ballot], of games for as many as this player says, with what else can be done about the vote under it, and [onBack] to call it off or leave. */
 @Composable
 internal fun Vote(
     place: Place,
@@ -93,9 +92,13 @@ internal fun Vote(
     onCategory: (GameCategory) -> Unit,
     onVote: (String, Boolean) -> Unit,
     onBack: () -> Unit,
-    filter: @Composable () -> Unit = {},
     footer: @Composable ColumnScope.() -> Unit,
 ) {
+    // As many as are seated, until the player says
+    var hasChosen by rememberSaveable { mutableStateOf(false) }
+    var chosen by rememberSaveable { mutableStateOf<Int?>(null) }
+    val playing = if (hasChosen) chosen else place.players.size
+    val shown = remember(ballot, playing) { ballot.filter { it.isFor(playing) } }
     val voted = ballot.flatMap { it.votes }.distinct().size
 
     @Composable
@@ -118,9 +121,12 @@ internal fun Vote(
         },
     ) {
         Caption(stringResource(R.string.vote_text))
-        filter()
+        PlayersFilter(playing) {
+            chosen = it
+            hasChosen = true
+        }
 
-        CategoryTabs(ballot, favorites, { it.game }, { it.category }, category, onCategory, votedTab) { candidate, modifier -> Tile(candidate, namesAll = false, modifier) }
+        CategoryTabs(shown, favorites, { it.game }, { it.category }, category, onCategory, votedTab) { candidate, modifier -> Tile(candidate, namesAll = false, modifier) }
     }
 }
 

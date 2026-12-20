@@ -97,6 +97,7 @@ export class Offer {
     #hidesMoves;
     #supplies;
     #atTouch;
+    #preset;
 
     constructor(view, moves, picked, chosen, isWaitedOn = false) {
         this.#cards = new Map(view.piles.map((pile) => [keyOf(pile.id), JSON.stringify(pile.pieces)]));
@@ -153,8 +154,10 @@ export class Offer {
         this.pressed = whole.filter((take) => pressed.has(from(take)));
         this.touchesPiles = this.lifts.size > 0 || this.pressed.length < whole.length;
 
+        this.#preset = view.piles.filter((pile) => pile.picked?.length).map(({ id, picked: positions }) => ({ from: keyOf(id), positions, among: this.#cards.get(keyOf(id)) }))
+            .find((pick) => (this.#playsFrom.get(pick.from) ?? []).some((play) => holds(play, pick)));
         const isFor = (move) => !picked.offered || picked.offered.some((was) => was === move || isSame(was, move) || (was.type === 'arrange' && covers(was, move)));
-        const pick = this.#kept(picked) ?? (picked && this.#isThere(picked) && (this.#supplies.has(picked.from) || this.lifts.has(picked.from) || (this.#playsFrom.get(picked.from) ?? []).some((play) => holds(play, picked) && isFor(play)) || this.#swaps.some((swap) => isPickOf(swap, picked) && isFor(swap))) ? picked : this.#inHand(view, moves));
+        const pick = this.#kept(picked) ?? (picked && this.#isThere(picked) && (this.#supplies.has(picked.from) || this.lifts.has(picked.from) || (this.#playsFrom.get(picked.from) ?? []).some((play) => holds(play, picked) && isFor(play)) || this.#swaps.some((swap) => isPickOf(swap, picked) && isFor(swap))) ? picked : this.#preset ?? this.#inHand(view, moves));
         this.pick = pick && { ...pick, offered: moves.length ? moves : pick.offered };
         this.staysPicked = this.#supplies.has(this.pick?.from);
         const turn = this.pick && flips.find((flip) => from(flip) === this.pick.from);
@@ -207,7 +210,7 @@ export class Offer {
     }
 
     canTouch(pile, position) {
-        return Boolean(this.swap(pile, position)) || this.touch(pile, position) !== this.pick;
+        return Boolean(this.swap(pile, position)) || this.isPicked(pile, position) || this.touch(pile, position) !== this.pick;
     }
 
     /** The move that clicking the piece picked makes, if it turns it. */
@@ -234,7 +237,8 @@ export class Offer {
 
         if (this.isPicked(pile, position)) {
             const left = pick.positions.filter((other) => other !== position);
-            return left.length ? { ...pick, positions: left } : null;
+            if (left.length) return { ...pick, positions: left };
+            return this.#preset?.from === pile ? pick : null;
         }
         if (!this.canPlay(pile, position)) return pick;
         if (this.#canKeep(pile, position)) return { from: pile, positions: [...(pick?.from === pile ? pick.positions : []), position], among: this.#cards.get(pile) };

@@ -532,6 +532,17 @@ class PickingTest {
         assertNull(Offer(view(), moves).playing(hand, 0))
     }
 
+    @Test
+    fun whatItsPileSaysStartsOutPickedAndAnyButTheLastCanBePutBack() {
+        val preset = view().run { copy(piles = piles.map { if (it.id == hand) it.copy(picked = setOf(1, 2)) else it }) }
+        fun picked(vararg touched: Int, moves: List<Move> = aboveTheSix) = touching(moves, *touched, view = preset).pick?.positions
+
+        assertEquals(play(1, 2), Offer(preset, aboveTheSix).played)
+        assertEquals(listOf(setOf(2), setOf(2), setOf(1), setOf(3)), listOf(picked(1), picked(1, 2), picked(1, 1, 2), picked(3)))
+        assertNull("no play takes them both", picked(moves = listOf(play(1), play(2))))
+        assertEquals(emptyList<Move>(), ByTouch(preset, aboveTheSix).beyondReach())
+    }
+
     private fun bidding(vararg bids: Bid) = Offer(view(), listOf(Move.Say("Liar!")) + bids.map { Move.Say("Bid $it", bid = it) })
 
     @Test
