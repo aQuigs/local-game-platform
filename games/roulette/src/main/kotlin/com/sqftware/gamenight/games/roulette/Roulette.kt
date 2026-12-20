@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Limits
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
@@ -33,6 +34,7 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.paragraphs
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -73,7 +75,7 @@ object Roulette : Game<RouletteState> {
 
     internal val spin = Move.Say("Spin")
 
-    override fun howToPlay(rules: Rules): List<String> = limits.howToPlay(rules, round = "spin") + listOfNotNull(
+    override fun howToPlay(rules: Rules): List<Lesson> = limits.howToPlay(rules, round = "spin") + paragraphs(
         "A chip on a number is on that one alone. On the line between two it is on both, and where four meet it is on all of them. " +
             "At the right end of a row it is on those three, and on the line between two rows there, on all six.",
         "The fewer numbers a bet is on, the more it pays. The boxes on the left and at the bottom are a dozen numbers each, or half of them: red or black, odd or even, low or high.",

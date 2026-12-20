@@ -239,7 +239,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     const inHand = (pile, sorted) => (pile === hand && lookOf(pile).isRacked ? onRack(pile.pieces, sorted, order, pile.gaps?.length > 0, lookOf(pile).isShuffled, (position) => sent.includes(pieceAt(pile.id, position))) : sorted);
 
     // The next is another
-    if (!hand) onRack([], [], order);
+    if (!hand && !act.isExample) onRack([], [], order);
 
     /** A pile where it lies, under any that lies over it. */
     function spot(pile) {

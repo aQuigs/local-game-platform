@@ -35,6 +35,7 @@ import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
@@ -81,7 +82,7 @@ object Hearts : CardGame<HeartsState> {
 
     private val order = CardOrder()
 
-    override fun howToPlay(rules: Rules) = listOfNotNull(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Score as few points as you can. Every heart you win costs you 1 point, and the queen of spades costs 13." +
             if (rules[jackOption]) " Winning the jack of diamonds takes $JACK points off." else "",
         "Before most hands, pick three cards to pass to another player. A different player gets them each time.".takeIf { rules[passingOption] },

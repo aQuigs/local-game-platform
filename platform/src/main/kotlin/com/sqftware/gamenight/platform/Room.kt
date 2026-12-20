@@ -216,7 +216,7 @@ class Room(
         /** Its [rules], as they are played by as many as are at the table. */
         val played get() = rules.fitted(game.options, members.size)
 
-        val guide get() = game.guide(played)
+        val guide by lazy { game.guide(played) }
 
         /** Only games that every app here can show, or a vote could turn someone away. */
         val ballot get() = voting?.filter { game -> members.all { it.canShow(game) } }?.map { candidate ->

@@ -25,6 +25,7 @@ import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.fewest
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -68,7 +69,7 @@ object PriceIsRight : Stocked<PriceState> {
     /** How often each player comes on stage. */
     private fun turns(players: Int) = (ROUNDS + players - 1) / players
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Know what things cost, and win them. Whoever has won the most by the end wins the game, with every prize counted at its price. Those are what things typically cost in US stores, so they're about right, not exact.",
         "Each round starts with a prize that everyone bids on in turn, in whole dollars. The closest bid wins it, but a bid over the price can't win. So if you're last, bidding a dollar more than somebody else can be clever. An exact bid wins ${ContestantsRow.EXACT.dollars} more.",
         "The winner comes on stage to play one of these games. Everyone comes on stage equally often, so if the winner has had their turns, the next closest goes. The rest of you are the audience: shout!",

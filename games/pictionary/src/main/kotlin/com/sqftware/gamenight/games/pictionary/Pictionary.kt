@@ -30,6 +30,7 @@ import com.sqftware.gamenight.table.WordCard
 import com.sqftware.gamenight.table.WordLine
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -92,7 +93,7 @@ object Pictionary : Game<PictionaryState> {
     /** In an All Play, two draw at once. */
     override val takesTurns = false
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Two teams race along a board of ${rules[squaresOption]} squares by guessing each other's drawings. Every other player is on your team, and you take turns drawing.",
         "When you draw, peek at your word, then start the timer. Your team has one minute to guess it. Don't talk or point, and don't draw letters or numbers.",
         "Guess out loud! Whoever is drawing taps \"They got it\" once someone has it, or close enough. If you aren't in the same room, type your guess instead.",

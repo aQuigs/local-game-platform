@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.DeviceConfigurationOverride
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.then
 import androidx.compose.ui.unit.DpSize
@@ -27,17 +29,24 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.games.chess.Chess
 import com.sqftware.gamenight.games.hearts.Hearts
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.layout
+import com.sqftware.gamenight.platform.Example
 import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.example
 import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.show
+import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Recording
+import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.ui.table.LocalHeard
 import com.sqftware.gamenight.ui.table.ReplayBar
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -70,6 +79,61 @@ class HowToPlayTest {
         compose.onNodeWithContentDescription(picture).assertIsDisplayed()
         assertEquals(emptyList<Heard>() to false, heard to closed)
     }
+
+    @Test
+    fun aRuleIsShownUnderItsTitleAndReadOutAsItIsDescribed() {
+        val example = CompletableDeferred<Example?>()
+        val castling = Chess.howToPlay(Rules.DEFAULT).single { it.title == "Castling" }
+        compose.show { CompositionLocalProvider(LocalExample provides { example.await() }) { HowToPlay("Chess", Chess.guide(Rules.DEFAULT)) {} } }
+
+        // In words alone until the picture comes
+        compose.onNodeWithText(castling.told).assertExists()
+
+        example.complete(Chess.example(Rules.DEFAULT))
+        compose.waitUntil { compose.onAllNodesWithText(castling.title).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(castling.title).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(castling.says).assertExists()
+        compose.onNodeWithContentDescription(checkNotNull(castling.shows).described).assertExists()
+    }
+
+    /** Though a slow line has yet to bring the example of the game that its host changed to. */
+    @Test
+    fun theRulesReadAreNeverThoseOfTheGameBefore() {
+        var game by mutableStateOf<Game<*>>(Chess)
+        compose.show {
+            val now = game
+            CompositionLocalProvider(LocalExample provides remember(now) { suspend { if (now == Chess) now.example(Rules.DEFAULT) else awaitCancellation() } }) { HowToPlay(now.name, now.guide(Rules.DEFAULT)) {} }
+        }
+        compose.waitUntil { compose.onAllNodesWithText("Castling").fetchSemanticsNodes().isNotEmpty() }
+
+        game = War
+
+        compose.onNodeWithText(War.guide(Rules.DEFAULT).howToPlay.last()).assertExists()
+        compose.onNodeWithText("Castling").assertDoesNotExist()
+    }
+
+    /** At the narrowest, where its board is smallest and its captions have the least room. */
+    @Test
+    fun everyRuleOfEveryGameCanBeShownOnASmallPhone() {
+        var lessons by mutableStateOf(emptyList<Lesson>())
+        compose.show {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 640.dp)) then DeviceConfigurationOverride.FontScale(1.3f)) {
+                Page("How to play") { lessons.forEach { LessonOf(it) } }
+            }
+        }
+
+        for (game in Catalog) {
+            for (pictured in game.everyRules().map { rules -> game.howToPlay(rules).filter { it.shows != null } }.distinct()) {
+                lessons = pictured
+                for (lesson in pictured) compose.onNodeWithContentDescription(checkNotNull(lesson.shows).described).assertExists()
+            }
+        }
+    }
+
+    /** By default, and with each other choice of a house rule. */
+    private fun Game<*>.everyRules(): List<Rules> = listOf(Rules.DEFAULT) + options.flatMap { it.others() }
+
+    private fun <T : Any> RuleOption<T>.others(): List<Rules> = choices.filter { it != default }.map { Rules.DEFAULT.with(this, it) }
 
     @Test
     fun aRecordedGameIsWatchedAStepAtATimeOnATableThatNothingTouches() {

@@ -32,6 +32,7 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
@@ -136,7 +137,7 @@ object Coup : DeckGame<CoupState, Piece> {
 
     internal val court = Print.sheets.getValue(Deck.COURT).flatMap { print -> List(OF_EACH) { PrintedCard(print) } }
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Be the last player with a card left. You have two cards face down that only you may look at. When you lose one, it's turned up for good. Lose both, and you're out.",
         "On your turn, take 1 coin of income, or 2 of foreign aid. Or pay 7 for a coup, and a player of your choice loses a card. With 10 coins or more, you have to.",
         "Or claim to have a card, and do what it does. You can bluff! You can also claim one to block what someone else does.",

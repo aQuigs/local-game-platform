@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dealtOut
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.paragraphs
 import kotlin.random.Random
 
 /** [by] turned a face card or an ace, and the seat in turn has [chances] cards left to turn another. */
@@ -55,7 +56,7 @@ object RatScrew : SlapGame<RatScrewState>() {
 
     private val chances = mapOf(Rank.JACK to 1, Rank.QUEEN to 2, Rank.KING to 3, Rank.ACE to 4)
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Win all the cards. The whole pack is dealt out face down, and nobody looks at their cards. " +
             "Take turns turning over your top card onto the pile in the middle.",
         "A face card or an ace is a challenge: the next player has to turn over another one. " +

@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.pig
 
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
@@ -8,6 +9,7 @@ import com.sqftware.gamenight.table.PigPose
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Worth
+import com.sqftware.gamenight.table.paragraphs
 import kotlin.random.Random
 
 /** Each pose as many times as a real pig has been counted to land in it, in a thousand rolls or so. */
@@ -25,7 +27,7 @@ object PassThePigs : PushYourLuck("passThePigs", PieceKind.PIG, hold = "Pass", h
     override val options = listOf(targetOption, touchingOption)
     override val inPlay = MidGame(25, deal = 1)
 
-    override fun howToPlay(rules: Rules): List<String> = listOfNotNull(
+    override fun howToPlay(rules: Rules): List<Lesson> = paragraphs(
         "Be the first to ${rules[targetOption]} points.",
         "On your turn, roll the two pigs as many times as you like. Each roll adds points for how they land.",
         "Two pigs in different poses score for both, and one on its side adds nothing.",

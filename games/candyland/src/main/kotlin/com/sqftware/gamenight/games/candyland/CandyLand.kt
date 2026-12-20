@@ -24,6 +24,7 @@ import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -74,7 +75,7 @@ object CandyLand : Game<CandyLandState> {
     // Some apps of version 86 have its first board, with the spaces elsewhere
     override val wire = 87
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Be the first to reach Home Sweet Home, past the end of the path.",
         "Draw a card on your turn, and your pawn goes ahead to the next space of its color. With two squares on the card, it goes to the second one.",
         "A card with candy on it takes you straight to the space with that candy" + if (rules[back]) ", even if that is behind you." else ". If that is behind you, you draw again instead.",

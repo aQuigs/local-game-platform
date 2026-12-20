@@ -3,8 +3,10 @@ package com.sqftware.gamenight.platform
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.LONGEST_GAME_NAME
 import com.sqftware.gamenight.table.LONGEST_SAID
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
@@ -12,11 +14,13 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Worth
+import com.sqftware.gamenight.table.laid
 import com.sqftware.gamenight.table.taking
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -180,6 +184,36 @@ class GuestTest {
         val steps = checkNotNull(shown.await()).steps
         assertEquals(300, steps.size)
         assertEquals(setOf(10_000 to "x".repeat(LONGEST_SAID)), steps.map { it.after to it.said }.toSet())
+    }
+
+    @Test
+    fun theLessonsOfAnExampleAreCutToFitAScreen() = runTest {
+        val table = laid(listOf(Card(Rank.ACE, Suit.SPADES)))
+        val long = "Play" + "z".repeat(2_000)
+        visiting()
+        host.send(seated.copy(guide = Guide(listOf("Play."), hasExample = true)).written())
+        guest.visit.first { it.place != null }
+
+        val shown = async(start = CoroutineStart.UNDISPATCHED) { guest.example() }
+        host.send(FromHost.ExampleFor(asked = 1, Example(table, listOf("You"), lessons = List(100) { Lesson(long, title = long, Illustration(listOf(Scene(table, long)), long)) })).written())
+
+        val cut = long.take(1_000)
+        assertEquals(List(60) { Lesson(cut, long.take(80), Illustration(listOf(Scene(table, cut)), cut)) }, checkNotNull(shown.await()).lessons)
+    }
+
+    @Test
+    fun aLessonIsLeftWithoutATitleACaptionOrAPictureWhereItHasNone() = runTest {
+        val table = laid(listOf(Card(Rank.ACE, Suit.SPADES)))
+        val plain = Lesson("Play.")
+        val uncaptioned = Lesson("Win.", shows = Illustration(listOf(Scene(table)), "An ace."))
+        visiting()
+        host.send(seated.copy(guide = Guide(listOf("Play."), hasExample = true)).written())
+        guest.visit.first { it.place != null }
+
+        val shown = async(start = CoroutineStart.UNDISPATCHED) { guest.example() }
+        host.send(FromHost.ExampleFor(asked = 1, Example(table, listOf("You"), lessons = listOf(plain, uncaptioned, plain.copy(shows = Illustration(emptyList(), ""))))).written())
+
+        assertEquals(listOf(plain, uncaptioned, plain), checkNotNull(shown.await()).lessons)
     }
 
     @Test

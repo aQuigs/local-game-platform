@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -32,6 +33,7 @@ import com.sqftware.gamenight.table.grouped
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
@@ -91,11 +93,11 @@ object Farkle : Game<FarkleState> {
 
     private const val ALL = 6
 
-    override fun howToPlay(rules: Rules): List<String> {
+    override fun howToPlay(rules: Rules): List<Lesson> {
         val target = rules[targetOption].grouped
         val opening = rules[openingOption]
 
-        return listOfNotNull(
+        return paragraphs(
             "Have the most points once someone has reached $target.",
             "On your turn, roll the six dice. All that score start out picked, and a tap puts one back. Keep at least one and roll the rest, as many times as you like. What you keep adds to your points for the turn.",
             "A 1 scores 100 and a 5 scores 50. Other numbers only score in sets: three of a kind score 100 times their number, but three 1s score ${rules[onesOption].grouped}. Four, five or six of a kind, a straight, three pairs and two triplets score more.",

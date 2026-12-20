@@ -33,6 +33,7 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -107,7 +108,7 @@ object Uno : DeckGame<UnoState, ColorCard> {
         numbers + numbers.drop(1) + actions + actions
     } + List(4) { listOf(ColorCard(CardSign.WILD), ColorCard(CardSign.WILD_DRAW, 4)) }.flatten()
 
-    override fun howToPlay(rules: Rules) = listOfNotNull(
+    override fun howToPlay(rules: Rules) = paragraphs(
         if (rules[target] == 0) {
             "Be the first to get rid of all your cards. The others place by what they still hold, the fewest points first: "
         } else {

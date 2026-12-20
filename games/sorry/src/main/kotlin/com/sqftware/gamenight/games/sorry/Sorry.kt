@@ -34,6 +34,7 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.quarter
 import com.sqftware.gamenight.table.seats
@@ -81,7 +82,7 @@ object Sorry : Game<SorryState> {
     override val hasHands = false
     override val wire = 82
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Be the first to get all ${if (rules[pawns] == 4) "four" else "three"} of your pawns from Start to Home.",
         "Draw a card on your turn and do what it says. If you can move, you have to, even if it hurts you. If you can't, your turn is over.",
         "Only a 1 or a 2 gets a pawn out of Start, onto the circle outside it. After a 2, draw again.",

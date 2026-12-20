@@ -28,6 +28,7 @@ import com.sqftware.gamenight.table.fewest
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -74,7 +75,7 @@ object Golf : CardGame<GolfState> {
     private const val COLUMN = 2
     private const val TURNED_AT_FIRST = 2
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Have the lowest score after ${rules[holesOption]} holes. Each hole, you get " +
             "${if (rules[cardsOption] == 6) "six cards face down in three" else "four cards face down in two"} columns of two. Turn over any two to begin.",
         "On your turn, draw a card from the deck or the discard pile. Swap it for any of yours, face up or face down, " +

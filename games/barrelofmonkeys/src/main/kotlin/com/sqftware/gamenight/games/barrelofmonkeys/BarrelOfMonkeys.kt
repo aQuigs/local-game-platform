@@ -17,8 +17,8 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
-import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rounds
+import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
@@ -30,6 +30,7 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.poured
 import com.sqftware.gamenight.table.then
@@ -90,7 +91,7 @@ object BarrelOfMonkeys : Game<BarrelState> {
     override val hasHands = false
     override val hasChoices = false
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Make the longest chain of monkeys you can, hooked arm in arm.",
         "On your turn, touch a monkey to pick it up by the nearer arm, and lift it clear of the rest. Then hook the next one with its free hand, which is open at the top left: bring it down to the right of an arm, slide it left under the arm, and lift.",
         "A hook takes an arm only through its opening. From above or from the side it just bumps into the arms that lie there, and dragging it against one can tip your last monkey off.",

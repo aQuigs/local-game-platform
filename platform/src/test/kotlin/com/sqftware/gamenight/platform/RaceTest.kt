@@ -13,6 +13,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.then
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -54,7 +55,7 @@ class RaceTest {
         override val category = GameCategory.CARDS
         override val hasHands = false
 
-        override fun howToPlay(rules: Rules) = listOf("Buzz first.")
+        override fun howToPlay(rules: Rules) = paragraphs("Buzz first.")
 
         override fun start(players: Int, rules: Rules, seed: Long) = State()
 
@@ -95,7 +96,7 @@ class RaceTest {
         override val hasHands = false
         override val movesStandAlone = true
 
-        override fun howToPlay(rules: Rules) = listOf("Take them all.")
+        override fun howToPlay(rules: Rules) = paragraphs("Take them all.")
 
         override fun start(players: Int, rules: Rules, seed: Long) = emptyList<Int>()
 

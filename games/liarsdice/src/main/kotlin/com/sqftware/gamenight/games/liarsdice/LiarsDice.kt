@@ -26,6 +26,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
@@ -75,7 +76,7 @@ object LiarsDice : Game<LiarsDiceState> {
 
     private const val WILD = 1
 
-    override fun howToPlay(rules: Rules) = listOfNotNull(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Be the last player with any dice.",
         "Everyone rolls ${numeral(rules[diceOption])} dice, and you see only your own. Take turns bidding on how many dice of one number there are among everyone's, such as four 5s.",
         "Each bid has to be higher than the last: more dice of any number, or just as many of a higher number.",

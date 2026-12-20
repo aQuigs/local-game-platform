@@ -22,6 +22,7 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -100,7 +101,7 @@ object Werewolf : Game<WerewolfState> {
         return needed + extra + List(players - needed.size - extra.size) { Print.VILLAGER }
     }
 
-    override fun howToPlay(rules: Rules) = listOfNotNull(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "There's one werewolf among you, or two from 7 players, or three from 12. The rest are villagers, and two of those are the seer and the doctor. Peek at your card to see what you are. The werewolves see who the others are, too.",
         "At night, everyone picks a player, so that nobody can tell who does what. Tap one, and tap another to change it.",
         "The werewolves pick whom to kill. Peek again to see whom the others picked, and agree. The seer picks someone, and sees in the morning whether they're a werewolf. The doctor picks someone to save. If you're just a villager, pick anyone.",

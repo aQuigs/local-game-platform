@@ -57,6 +57,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.tap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -76,7 +77,7 @@ private object Snap : Game<WarState> by War {
     override val players = 2..5
     override val options = listOf(pace, lives, goal, jokers, wild)
 
-    override fun howToPlay(rules: Rules) = listOf("Be quick.")
+    override fun howToPlay(rules: Rules) = paragraphs("Be quick.")
 }
 
 @RunWith(AndroidJUnit4::class)

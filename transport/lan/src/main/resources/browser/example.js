@@ -1,4 +1,11 @@
-import { keyOf } from './offer.js';
+import { Offer, keyOf } from './offer.js';
+import { usualOrder } from './pieces.js';
+import { table } from './table.js';
+
+const idle = { get: (made, name) => made[name] ?? (() => {}) };
+
+/** All that is drawn of a table which answers no click, as the first of its `players` sees it. */
+export const stillOf = ({ view, players, drawings = {} }) => table({ place: { game: '', players, seat: 0 }, showing: { view, moves: [], toAct: [] }, chat: {} }, new Offer(view, []), { order: usualOrder(view), told: [], played: [] }, new Proxy({ isExample: true, drawings: () => drawings, tone: () => () => {} }, idle));
 
 /** Each table of the host's `example` from its deal on, as the app's `Example.views`, with who sits there and what is drawn by then. */
 export function tablesOf(example) {

@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Hex
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -29,6 +30,7 @@ import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
@@ -92,7 +94,7 @@ object Abalone : Game<AbaloneState> {
     private const val TO_WIN = 6
     private const val MOST = 3
 
-    override fun howToPlay(rules: Rules): List<String> = listOf(
+    override fun howToPlay(rules: Rules): List<Lesson> = paragraphs(
         "Push six of the other player's marbles off the board.",
         "You each start with 14 marbles ${Start.entries[rules[startOption]].told}.",
         "Black goes first. On your turn, move one, two or three of your marbles in a row one hole, all the same way: along the row, or sideways.",

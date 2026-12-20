@@ -34,6 +34,7 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
@@ -85,7 +86,7 @@ object MexicanTrain : Game<MexicanTrainState> {
     override val hasHands = true
     override val deals = true
 
-    override fun howToPlay(rules: Rules) = listOfNotNull(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Get rid of your tiles. When someone has played their last, everyone else adds up the dots they still hold. Whoever has the fewest after ${rules[roundsOption]} rounds wins.",
         "Every train starts from the engine, the double in the middle: the double twelve in the first round, the double eleven in the next, and so on.",
         "On your turn, add one tile to a train. The halves that touch have to match, like a 4 against a 4. You can play on your own train, on the Mexican Train or on anyone's train that is open. If you can play, you have to.",

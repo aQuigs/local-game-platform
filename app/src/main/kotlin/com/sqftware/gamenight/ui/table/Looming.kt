@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.width
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.chat.ChatMark
@@ -142,7 +141,7 @@ private fun Looming(ui: TableUi, rising: Rising, modifier: Modifier) {
 private fun Foot(ui: TableUi, touches: Touches, rising: Rising, past: ToRail, pixel: Dp?, modifier: Modifier) {
     val print = ui.view.board ?: return
     val told = ui.view.notice?.run { about(ui.seats.firstOrNull { it.seat == seat }?.name, LocalWording.current) }.orEmpty()
-    val board = Board(ui.view.piles.mapNotNull { pile -> (pile.place as? PilePlace.Cell)?.let { it to pile } }.toMap(), print)
+    val board = Board(ui.view.piles.cells, print)
     val surroundings = print.surroundings
 
     BoxWithConstraints(modifier.semantics { contentDescription = told; liveRegion = LiveRegionMode.Polite }) {

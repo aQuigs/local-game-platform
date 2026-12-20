@@ -33,6 +33,7 @@ import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
@@ -84,7 +85,7 @@ object Bridge : CardGame<BridgeState> {
     private const val HAND = 13
     private const val HANDS = 4
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Two against two, with partners across from each other. First comes the auction, starting with the dealer. A bid is how many tricks over six your side will take, " +
             "and which suit will be trump, if any: 2 hearts means eight tricks with hearts as trump. Each bid has to be higher than the last. " +
             "For the same number, clubs are lowest, then diamonds, hearts, spades and no trump.",

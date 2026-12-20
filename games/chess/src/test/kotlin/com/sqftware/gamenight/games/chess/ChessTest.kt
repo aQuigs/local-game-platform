@@ -49,7 +49,6 @@ class ChessTest : GameContract<ChessState>(Chess) {
         return Position(men.toMap(), if (turn == "w") PieceColor.WHITE else PieceColor.BLACK, unmoved.mapTo(mutableSetOf(), ::square), if (passed == "-") null else square(passed))
     }
 
-    private val ChessRole.letter get() = if (this == ChessRole.KNIGHT) 'N' else name[0]
 
     /** With Ann as white. */
     private fun game(written: String) = ChessState(ann, position(written), said = null)

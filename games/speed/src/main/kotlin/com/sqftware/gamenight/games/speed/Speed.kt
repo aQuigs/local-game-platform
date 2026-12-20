@@ -22,6 +22,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -64,7 +65,7 @@ object Speed : CardGame<SpeedState> {
 
     val ask = Move.Say("Flip")
 
-    override fun howToPlay(rules: Rules) = listOfNotNull(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Get rid of all your cards first. There are no turns: you both play as fast as you can.",
         "Play a card from your hand onto either pile in the middle if it's one higher or one lower than the card on top${if (rules[sameRank]) ", or the same" else ""}. " +
             "Aces go next to ${if (rules[acesOnKings]) "both kings and twos" else "twos but not kings"}. A card that doesn't fit, or no longer does, stays in your hand.",

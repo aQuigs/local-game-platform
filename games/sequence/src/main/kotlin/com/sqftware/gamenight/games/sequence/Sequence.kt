@@ -36,6 +36,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
@@ -147,7 +148,7 @@ object Sequence : Game<SequenceState> {
     /** Whether it is a jack seen from the side, which takes a chip off. */
     private val Card.isOneEyed get() = isJack && (suit == Suit.HEARTS || suit == Suit.SPADES)
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Make sequences: five chips of your color in a row, across, up and down, or diagonally. With two sides, the first to make two wins. With three, one is enough.",
         "With four or more players you are in teams, and your teammates are those with your color. " +
             if (rules[threeSides]) "Six, nine or twelve players make three teams." else "Nine players make three teams, and any other number two.",

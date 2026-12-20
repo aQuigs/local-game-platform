@@ -144,8 +144,11 @@ interface Game<S> {
      */
     val movesStandAlone: Boolean get() = false
 
-    /** For someone who has never played, a short paragraph at a time. Every house rule shows in it. */
-    fun howToPlay(rules: Rules): List<String>
+    /**
+     * For someone who has never played, a [Lesson] at a time, the first of which says what the game is all for. Pictures carry the rules, and words what a
+     * picture cannot show. Every house rule shows in it.
+     */
+    fun howToPlay(rules: Rules): List<Lesson>
 
     /** What to look up in the middle of a game, where what pieces come to is more than anyone remembers. */
     fun worths(rules: Rules): List<Worth> = emptyList()

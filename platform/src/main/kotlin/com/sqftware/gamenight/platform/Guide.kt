@@ -10,11 +10,11 @@ import kotlinx.serialization.Serializable
 
 // Several times what any game has to say, and little enough to scroll through
 internal const val MOST_ENTRIES = 60
-private const val LONGEST_PARAGRAPH = 1_000
-private const val LONGEST_LABEL = 80
+internal const val LONGEST_PARAGRAPH = 1_000
+internal const val LONGEST_LABEL = 80
 private const val MOST_PIECES = 6
 
-/** How a game is played at one table, for its players to read. Its host can be asked for an [Example] of its table where it [hasExample]. */
+/** How a game is played at one table, for its players to read, all of it in words. Its host can be asked for an [Example] of its table, with pictures, where it [hasExample]. */
 @Serializable
 data class Guide(val howToPlay: List<String> = emptyList(), val rules: List<HouseRule> = emptyList(), val worths: List<Worth> = emptyList(), val hasExample: Boolean = false) {
     /** As it is at the table of a host whose app does not say. */
@@ -38,7 +38,8 @@ sealed interface HouseRule {
 }
 
 fun Game<*>.guide(rules: Rules) = Guide(
-    howToPlay(rules),
+    // The first is also shown by itself, where nothing shows it
+    howToPlay(rules).mapIndexed { index, lesson -> if (index == 0) lesson.says else lesson.told },
     offered(rules).map { option ->
         when (option) {
             is RuleOption.Switch -> HouseRule.Switch(option.label, rules[option])

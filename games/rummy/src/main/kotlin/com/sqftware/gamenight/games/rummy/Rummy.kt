@@ -35,6 +35,7 @@ import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
@@ -85,7 +86,7 @@ object Rummy : CardGame<RummyState> {
     private const val JOKER_POINTS = 15
     private const val HIGH_ACE_POINTS = 15
 
-    override fun howToPlay(rules: Rules) = listOfNotNull(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Be the first to reach ${rules[targetOption]} points. Get rid of your whole hand, and you score for every card the others still hold: " +
             "10 for a king, queen or jack, ${if (rules[acesHighOption]) HIGH_ACE_POINTS else 1} for an ace, and its number for any other." +
             if (rules[doubleOption]) " Lay your whole hand in one turn, with nothing laid before it, and you score double." else "",

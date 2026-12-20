@@ -25,6 +25,7 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.quarter
 import com.sqftware.gamenight.table.seats
@@ -101,7 +102,7 @@ object KerPlunk : Game<KerPlunkState> {
     /** For a stick by its place among them, which are all after the tube itself. */
     internal fun pull(stick: Int) = Move.Play(tube, listOf(stick + 1), aside, word = "Pull")
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Drop the fewest marbles. They rest on the sticks in the ${dyes[rules[tubeOption]].word} tube, and each stick you pull may let some go.",
         "On your turn, drag the tube to turn it and look for a safe stick. Tap one to pick it, then pull it out. Until you pull, you can pick another.",
         "Every marble that falls on your turn lands in your tray.",

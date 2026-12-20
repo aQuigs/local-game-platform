@@ -28,6 +28,7 @@ import com.sqftware.gamenight.table.at
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -99,7 +100,7 @@ object CatchPhrase : Game<CatchPhraseState> {
     // The first with a timer that only ticks
     override val wire = 75
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Get your team to say the word on the disc, then pass it on. Don't be stuck with it when the timer goes off! Every other player is on your team.",
         "When you have the disc, press its green button for a word. Use any gesture and say almost anything, but don't rhyme with the word, give its first letter, or say any part of it." +
             if (rules[skips]) " If you don't like a word, press again for another." else "",

@@ -19,12 +19,13 @@ import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scores
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.sides
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.outcomeAt
+import com.sqftware.gamenight.table.paragraphs
+import com.sqftware.gamenight.table.sides
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.tieAt
@@ -92,7 +93,7 @@ object Rebound : Game<ReboundState> {
     internal val board = PileId("board")
     internal val push = Move.Shoot(board, from = 0, behind = 0)
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Be the first to $TARGET points. Each side has four pucks, red or blue. With three or four players, two of you are a team and take turns with its pucks.",
         "On your turn, put your finger on your puck behind the foul line in the right alley, push it up the alley and let go: it goes the way your finger went, " +
             "and the faster your finger, the faster it goes. If you are still holding it when your finger reaches the foul line, you take the shot over.",

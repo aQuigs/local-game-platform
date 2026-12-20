@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.jeopardy
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Measure
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
@@ -26,6 +27,7 @@ import com.sqftware.gamenight.table.isAnswer
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -166,12 +168,12 @@ object Jeopardy : Stocked<JeopardyState> {
     internal fun wager(most: Int) = Move.Write("Wager", 1, "$most".length, signs = DIGITS, letters = false)
     internal fun wagerAll(most: Int) = Move.Say("Wager ${most.dollars}")
 
-    override fun howToPlay(rules: Rules): List<String> {
+    override fun howToPlay(rules: Rules): List<Lesson> {
         val isShort = rules[roundsOption] == 1
         val rounds = if (isShort) "There's one round of $CATEGORIES categories" else "There are two rounds of $CATEGORIES categories"
         val doubles = if (isShort) "One clue is a Daily Double" else "One clue in the first round and two in the second are Daily Doubles"
 
-        return listOf(
+        return paragraphs(
             "Know the answer, and be the first to buzz in. $rounds, with ${Category.DEEP} clues in each. The harder a clue is, the more it's worth${if (isShort) "" else ", and in the second round twice as much. Whoever has the least money picks first there"}.",
             "On your turn, pick a clue by its category and what it's worth. Everyone gets time to read it. Then the light under it comes on, and the first to buzz in has ${TO_ANSWER.inWholeSeconds} seconds to type an answer.",
             "If you're right, you win what the clue is worth, and pick the next one. If you're wrong or too slow, you lose as much, and the others can buzz in.",

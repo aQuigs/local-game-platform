@@ -217,8 +217,18 @@ abstract class GameContract<S>(private val game: Game<S>) {
         val said = ruleChoices().filterNot { (_, rules) -> rules[showMoves] }.map { (ruleName, rules) -> ruleName to game.howToPlay(rules) }
 
         for ((ruleName, text) in said) {
-            assertTrue("${game.name}, $ruleName: $text", text.isNotEmpty() && text.none { it.isBlank() })
+            assertTrue("${game.name}, $ruleName: $text", text.isNotEmpty() && text.none { it.says.isBlank() })
             assertEquals("${game.name}: played alike", listOf(ruleName), said.filter { it.second == text }.map { it.first })
+        }
+    }
+
+    @Test
+    fun whatShowsARuleIsDescribedAndMarksOnlyWhatIsThere() {
+        for ((ruleName, rules) in ruleChoices()) {
+            for (shown in game.howToPlay(rules).mapNotNull { it.shows }) {
+                assertTrue("${game.name}, $ruleName: $shown", shown.described.isNotBlank() && shown.scenes.isNotEmpty())
+                for (scene in shown.scenes) assertTrue("${game.name}, $ruleName: $scene", scene.table.piles.map { it.id }.run { isNotEmpty() && containsAll(scene.goes + scene.takes) })
+            }
         }
     }
 

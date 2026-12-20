@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.grouped
+import com.sqftware.gamenight.table.paragraphs
 
 /** [TwentyOne] without the 10s, for which the house makes up by how freely it is played and what a 21 pays. */
 object Spanish21 : TwentyOne() {
@@ -55,7 +56,7 @@ object Spanish21 : TwentyOne() {
         }
     }
 
-    override fun howToPlay(rules: Rules) = opening(rules) + listOfNotNull(
+    override fun howToPlay(rules: Rules) = opening(rules) + paragraphs(
         "It's blackjack without the 10s: only jacks, queens and kings count 10. Other cards count what they say, and aces 1 or 11, whichever is better.",
         betting(rules),
         "A $BEST of yours always wins, and at once. An ace with a face card, as your first two cards, is a blackjack and pays 3:2, even if the dealer has one too.",

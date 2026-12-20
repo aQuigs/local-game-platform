@@ -44,6 +44,7 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.paragraphs
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -123,7 +124,7 @@ object Baccarat : CardGame<BaccaratState> {
         }
     }.associateBy(::pileOf)
 
-    override fun howToPlay(rules: Rules) = limits.howToPlay(rules, round = "hand") + listOfNotNull(
+    override fun howToPlay(rules: Rules) = limits.howToPlay(rules, round = "hand") + paragraphs(
         "However many play, there are two hands: the Player's and the Banker's. Bet on the one that will come closer to 9, or on a tie, then say Deal. The dealer does the rest.",
         "An ace counts 1, and a 10, jack, queen or king nothing. Only the last digit of a total counts, so a 7 and an 8 make 5.",
         "Each hand gets two cards. If either has 8 or 9, both stand. If not, the Player draws a third card with 5 or less.",

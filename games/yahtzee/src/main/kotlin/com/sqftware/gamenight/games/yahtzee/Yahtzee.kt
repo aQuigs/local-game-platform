@@ -88,20 +88,10 @@ object Yahtzee : Game<YahtzeeState> {
     val dice = PileId("dice")
 
     internal const val ROLLS = 3
-    private const val EXTRA = 100
+    internal const val EXTRA = 100
     private val positions = List(5) { it }
 
-    override fun howToPlay(rules: Rules) = listOfNotNull(
-        "Have the most points once everyone has filled their column of the score sheet. You can also play alone, for the best total you can get.",
-        "On your turn, roll the five dice. Tap any you want to keep, then roll the rest again, up to three rolls in all.",
-        "Then choose a line of the sheet to score your dice on. You use each line once, so when nothing fits, you have to take a 0 somewhere.",
-        "Ones to Sixes score the total of that number alone. Get ${Scored.ENOUGH} or more from those six lines, such as three of each, and you get a bonus of ${Scored.BONUS}.",
-        "3 of a kind, 4 of a kind and Chance score the total of all five dice. Chance takes any dice at all.",
-        "A full house, three of one number and two of another, scores 25. A small straight, four numbers in a row, scores 30. A large straight, five in a row, scores 40.",
-        "A Yahtzee, five of a kind, scores ${Box.YAHTZEE_POINTS}.",
-        ("Each Yahtzee after one you scored ${Box.YAHTZEE_POINTS} for gets a bonus of $EXTRA. Once your Yahtzee line is used, another has to go on the line for its number. " +
-            "If that is used too, it counts as anything you like on the lines below, such as a large straight.").takeIf { rules[extrasOption] },
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long): YahtzeeState {
         val random = Random(seed)

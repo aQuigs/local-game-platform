@@ -120,6 +120,7 @@ import com.sqftware.gamenight.table.LONGEST_SAID
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Recording
+import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.isTimeUp
 import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.next
@@ -212,6 +213,14 @@ class CatalogTest {
         return matches.take(1_000).any { match -> match.seats.any { match.snapshot(it).premoves.isNotEmpty() } }
     }
 
+    /** But for Mao, whose rules nobody tells. */
+    @Test
+    fun everyGameShowsItsRulesInPicturesButThoseYetToBeDrawn() {
+        val inWords = Catalog.filter { game -> game.howToPlay(Rules.DEFAULT).none { it.shows != null } }
+
+        assertEquals(YET_TO_BE_DRAWN, (inWords - Mao).map { it.name }.toSet())
+    }
+
     @Test
     fun theGamesThatAreRacesSaySo() {
         assertEquals(listOf(Pickup, Bs, Coup, RatScrew, Fs, FamilyFeud, Jeopardy, Mahjong, Perfection, Pictionary, PuppyRacers, Shithead, Slapjack, Snap, Speed, Spoons, TheMole, Uno, Millionaire), Catalog.filter { it.comesToARace() })
@@ -243,5 +252,21 @@ class CatalogTest {
 
         // Moves in one game, past which nobody would wait for its end: a toy in hand makes 20 of them a second, so 25 minutes of that
         const val PATIENCE = 30_000
+
+        /** From before rules were drawn. It only gets shorter: a new game has its pictures from the start. */
+        val YET_TO_BE_DRAWN = setOf(
+            "52 Card Pickup", "Abalone", "Acey Deucey", "BS", "Baccarat", "Backgammon", "Balderdash", "Bananagrams", "Barrel of Monkeys",
+            "Battleship", "Bionicle: Quest for Makuta", "Blackjack", "Boggle", "Booby Trap", "Bridge", "Bunco", "Candy Land", "Casino War",
+            "Catch Phrase", "Checkers", "Chinese Checkers", "Chutes and Ladders", "Clue", "Codenames", "Concentration", "Coup", "Craps", "Cribbage",
+            "Dark Tower", "Deal or No Deal", "Dice Jiu-Jitsu", "Dominoes", "Don't Break the Ice", "Don't Wake Daddy", "Doodle Bluff",
+            "Dots and Boxes", "Egyptian Rat Screw", "Euchre", "FS", "Family Feud", "Farkle", "Flip 7", "Four in a Row", "Gin Rummy", "Go", "Go Fish",
+            "Golden Balls", "Golf", "Guess Who", "Hands and Feet", "Hangman", "Hearts", "Hungry Hungry Hippos", "Indian Poker", "Jeopardy!",
+            "KerPlunk", "Kings in the Corner", "Knockout Whist", "Labyrinth", "Liar's Dice", "Life", "Mahjong", "Mancala", "Mastermind",
+            "Mexican Train", "Monopoly", "Nocca Nocca", "Old Maid", "Open Table", "Paper Football", "Pass the Pigs", "Perfection", "Phase 10",
+            "Pictionary", "Pig", "Psychological Jiu-Jitsu", "Puppy Racers", "Rebound", "Reversi", "Ringer", "Risk", "Roulette", "Rummikub", "Rummy",
+            "Scrabble", "Sequence", "Shut the Box", "Simon", "Skip-Bo", "Slapjack", "Snap", "Solitaire", "Sorry!", "Spades", "Spanish 21", "Speed",
+            "Spoons", "Stratego", "The Mole", "The Price Is Right", "The Resistance", "Triominoes", "Trouble", "Twister", "Ultimate Tic-Tac-Toe",
+            "Uno", "War", "Werewolf", "Wheel of Fortune", "Who Wants to Be a Millionaire", "Whosit?",
+        )
     }
 }

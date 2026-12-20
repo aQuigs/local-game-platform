@@ -30,6 +30,7 @@ import com.sqftware.gamenight.table.clock
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
@@ -83,7 +84,7 @@ object Solitaire : Game<SolitaireState> {
     private val homes = List(HOMES) { Goal.Home(it) }
     private val columns = List(COLUMNS) { Goal.Column(it) }
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "Get all your cards home: four piles at the top, each a suit in order from ace to king.",
         "In the seven columns, play a card on one that's one rank higher and the other color, like a red 6 on a black 7. Any cards on top of it go along. Only a king can go in an empty column.",
         "Tap the deck to turn over ${if (rules[drawOption] == 1) "a card" else "${rules[drawOption]} cards"}. You can play the last one turned over. When the deck runs out, tap its place to turn it all back over, as often as you like.",

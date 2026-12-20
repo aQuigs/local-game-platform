@@ -1,0 +1,39 @@
+package com.sqftware.gamenight.table
+
+import kotlinx.serialization.Serializable
+
+/** A part of How to play: what it [says], under a [title] where that makes it clearer, and what [shows] it. */
+@Serializable
+data class Lesson(val says: String, val title: String = "", val shows: Illustration? = null) {
+    /** All of it in words, for an app that shows no pictures here. */
+    val told: String get() = listOfNotNull(title.ifEmpty { null }?.let { "$it:" }, says, shows?.described).joinToString(" ")
+}
+
+/** What there is to say with nothing to show for it, a paragraph at a time, but for those that are null. */
+fun paragraphs(vararg said: String?): List<Lesson> = said.filterNotNull().map { Lesson(it) }
+
+/** A few [scenes] that show a rule, with an arrow from each to the next where they come [inOrder], and [described] in full for whoever cannot see them. */
+@Serializable
+data class Illustration(val scenes: List<Scene>, val described: String, val inOrder: Boolean = false)
+
+/**
+ * A small [table] as the table screen draws one, with an arrow to the table that comes of it [next], if any: its board, if any pile has a place
+ * on one, and the others beside it. What is played can go to those it [goes] to, and [takes] what is at others. Its [caption] is marked for
+ * whether the rules allow what it shows, where [isAllowed] says. A game has its own rules work all of this out, so that no scene can be wrong.
+ */
+@Serializable
+data class Scene(val table: TableView, val caption: String = "", val next: TableView? = null, val goes: Set<PileId> = emptySet(), val takes: Set<PileId> = emptySet(), val isAllowed: Boolean? = null)
+
+/** These [pieces] for a [Scene]: side by side, or each on the one before in a [PileLayout.FAN]. With none, it is where some would lie. */
+fun laid(pieces: List<Piece?>, layout: PileLayout = PileLayout.ROW, kind: PieceKind = PieceKind.CARD, deck: Deck = Deck.PLAYING) =
+    TableView(listOf(PileView(PileId("laid"), "Laid", layout, pieces, kind = kind)), deck = deck)
+
+/** The part of a board with these [columns] and [rows], as a board of its own. */
+fun TableView.part(columns: IntRange, rows: IntRange) = TableView(
+    piles.mapNotNull { pile ->
+        (pile.place as? PilePlace.Cell)
+            ?.takeIf { it.column in columns && it.row in rows }
+            ?.let { pile.copy(place = it.copy(column = it.column - columns.first, row = it.row - rows.first)) }
+    },
+    deck = deck,
+)

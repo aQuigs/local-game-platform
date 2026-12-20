@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -28,6 +29,7 @@ import com.sqftware.gamenight.table.Talk
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.other
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -83,7 +85,7 @@ object NoccaNocca : Game<NoccaState> {
     /** What a seat is yet to place. */
     internal fun supply(seat: Seat) = PileId("blocks", seat)
 
-    override fun howToPlay(rules: Rules): List<String> = listOfNotNull(
+    override fun howToPlay(rules: Rules): List<Lesson> = paragraphs(
         "Get one of your blocks into the goal past the far side of the board.",
         when (rules[setupOption]) {
             RANDOM -> "Your five blocks start at random in the two rows nearest you, and theirs are set up the same way."

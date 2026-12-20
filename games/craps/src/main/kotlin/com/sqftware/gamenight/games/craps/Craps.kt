@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Limits
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
@@ -40,6 +41,7 @@ import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.outcome
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.rack
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -96,7 +98,7 @@ object Craps : Game<CrapsState> {
     internal val noBet = Move.Say("No bet")
     internal val roll = Move.Roll(Felt.dice)
 
-    override fun howToPlay(rules: Rules): List<String> = limits.howToPlay(rules, round = "roll") + listOfNotNull(
+    override fun howToPlay(rules: Rules): List<Lesson> = limits.howToPlay(rules, round = "roll") + paragraphs(
         "The puck is OFF: this is a come-out roll. The shooter bets on the Pass Line or Don't Pass, and throws. On a 7 or 11 the Pass Line wins. On a 2, 3 or 12 it loses. Any other number is the point, and the puck goes ON it.",
         "Then the shooter throws until the point comes up again, and the Pass Line wins, or a 7 does, and it loses. That is a seven-out, and the dice pass to the next player.",
         "Don't Pass is the other way around, but a 12 on the come-out roll wins nothing. Come and Don't Come are the same two bets, made while the puck is ON: the next roll is their come-out, and they move to a point of their own.",

@@ -27,6 +27,7 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
@@ -122,7 +123,7 @@ object Whosit : Game<WhositState> {
     /** One of the questions to choose from. */
     fun choice(question: Question) = PileId(question.name)
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "You are each secretly one of the 20 characters on the board. Be the first to work out who everybody else is.",
         "On your turn, pick a question and tap the player to ask. They look at their own character, and answer yes or no. If it's yes, you can ask again. If it's no, your turn is over. What each player has said yes to is written by their name.",
         "Most characters tell the truth, but the ones in the corners don't. The Gangster and the Spy always lie, the Censor always says no, and the Director says whatever they like.",

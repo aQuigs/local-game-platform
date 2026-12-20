@@ -23,6 +23,7 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.drawn
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
@@ -119,7 +120,7 @@ object TheMole : Stocked<MoleState> {
 
     internal fun answer(question: Int, index: Int) = PileId("answer$question-$index")
 
-    override fun howToPlay(rules: Rules) = listOf(
+    override fun howToPlay(rules: Rules) = paragraphs(
         "One of you is the Mole, who secretly ruins the challenges. Everyone else tries to work out who that is, and to be the last one standing. Peek at your journal to see whether you're the Mole, and never show it to anyone.",
         "First, answer ${TRAITS.inWords} quick questions about yourself before the time is up. The quizzes ask what the Mole answered, so find out what everyone said. You may lie about yours out loud.",
         "Then come the challenges. Each can put ${WORTH.dollars} in the pot, and every mistake gives some of that to the Mole. The table tells you what to do, and what a mistake costs, before each one starts. Each has a time limit. In Order shows no clock, but it ends after 2 minutes. Anyone can make a mistake, so it may have been the Mole, or not.",
