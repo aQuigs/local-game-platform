@@ -61,9 +61,12 @@ internal fun CatanState.drawing(seat: Seat, area: Area): CatanState {
     return if (card in LAID) now.ruled { copy(laid = laid.with(seat, laid[seat.index] + card)) } else now.copy(held = held.with(seat, heldBy(seat) + card))
 }
 
+/** Whether whoever has come to this [level] of an area draws as its gate opens with this number on the [red] die. */
+internal fun drawsWith(level: Int, red: Int) = level > 0 && red <= level + 1
+
 /** The gate of [area] opens, and whoever has come so far there that the red die is among their numbers draws, in turn from the roller. */
 internal fun CatanState.opened(area: Area): CatanState {
-    val drawing = fromRoller.filter { level(it, area).let { level -> level > 0 && dice[1] <= level + 1 } }.take(realm.decks.getValue(area).size)
+    val drawing = fromRoller.filter { drawsWith(level(it, area), red = dice[1]) }.take(realm.decks.getValue(area).size)
     if (drawing.isEmpty()) return yielding()
 
     return drawing.fold(this) { state, seat -> state.drawing(seat, area) }

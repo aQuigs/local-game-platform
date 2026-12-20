@@ -71,35 +71,38 @@ internal fun CitiesKnights.lessons(rules: Rules): List<Lesson> = listOf(
         title = SETTING_UP,
     ),
     Lesson(
-        "Roll all three dice. Every land with the number that the red and the yellow one come to gives a card to each settlement at its corners, and two cards to each city. " +
-            "But of a pasture, a forest or mountains, a city's second card is a commodity: cloth, paper or coin.",
+        "Roll all three dice. Every land with the number that the red and the yellow one come to gives a card to each settlement at its corners, and two to each city. Cloth, paper and coin are commodities, which only cities get.",
         title = "What the lands give",
-        shows = bareIsland.yields,
+        shows = cityYields,
     ),
     Lesson(TRADING.says + " Commodities trade like the rest, but have no harbors of their own.", title = "Trading"),
     building(),
     Lesson(
-        "Before the lands give anything, the third die is seen to. A gate opens in its color: whoever has improved their cities in that color draws a progress card if the red die is no more than one above their level. A ship moves the barbarians a space closer.",
+        "Before the lands give anything, the third die is seen to. A gate opens in its color: whoever has improved their cities in that color draws a progress card if the red die shows one of the numbers beside their level. A ship moves the barbarians a space closer.",
         title = "The third die",
+        shows = gates,
     ),
     Lesson(
-        "While you have a city, tap the marker of trade, politics or science to build its next level, which costs as many cloth, coin or paper. The third level of trade lets you trade commodities 2 for 1, " +
-            "of politics makes your strong knights mighty, and of science gives you any resource when a roll gives you nothing.",
+        "While you have a city, tap the marker of trade, politics or science to build its next level, which costs as many cloth, coin or paper. The third level of each has a use of its own. The Merchant Guild trades only commodities so, and the Aqueduct gives nothing on a 7.",
         title = "Improving your cities",
+        shows = abilities,
     ),
     Lesson(
-        "The first to the fourth level of an area makes one of their cities its metropolis, for 2 more points. It moves to the first to the fifth level, for good. A city has one at most, and nobody goes past the third level without a city for it.",
+        "The first to the fourth level of an area makes one of their cities its metropolis. It moves to the first to the fifth level, for good. A city has one at most, and nobody goes past the third level without a city for it.",
         title = "Metropolises",
+        shows = founding,
     ),
     Lesson(
-        "Put a knight on any empty corner that your roads come to. Tap it to activate it for a grain, and from your next turn on it can do one thing before it needs another: go along your roads, drive a weaker knight away, or drive the robber from beside it. " +
-            "Put a strong knight on a basic one, or a mighty one on a strong one, to promote it, once a turn. Nobody builds past another's knight.",
+        "Put a knight on any empty corner that your roads come to. Tap it to activate it for a grain, and from your next turn on it can do one thing before it needs another. " +
+            "Put the next rank on a knight to promote it, once a turn. Nobody builds past another's knight.",
         title = "Knights",
+        shows = knighthood,
     ),
     Lesson(
-        "At their seventh ship the barbarians land, as strong as there are cities. If the active knights of everyone together are weaker, whoever gave the least loses a city, which is a settlement again. " +
-            "Otherwise whoever gave the most is a Defender of Catan, worth a point, and if several did, each draws any progress card. Then every knight is inactive. A metropolis is never lost.",
+        "At their seventh ship the barbarians land, as strong as there are cities. If the active knights of everyone together are weaker, whoever gave the least loses a city, but never a metropolis. " +
+            "Otherwise whoever gave the most is a Defender of Catan, worth a point, and if several did, each draws any progress card.",
         title = "The barbarians",
+        shows = landing,
     ),
     Lesson(
         "$SEVEN A wall under a city lets you keep 2 more. Then the roller moves the robber to another land, which yields nothing while the robber is there, and takes a card at random from someone with a building beside it. Nobody moves the robber before the barbarians have landed once.",
@@ -190,7 +193,7 @@ private fun placing(route: String, settlements: Int = 2): String {
 private fun yielded(map: CatanState) = Lesson(
     "Start your turn by rolling the dice. Every land with the number rolled gives a card to each settlement at its corners, and two cards to each city, whoever's turn it is.",
     title = "What the lands give",
-    shows = map.yields,
+    shows = map.yields(),
 )
 
 private fun building() = Lesson(
@@ -221,15 +224,20 @@ private val bareIsland get() = Catan.start(Catan.players.first, Rules.DEFAULT.wi
 private fun bareSea(voyage: Scenario = Scenario.NEW_SHORES) = sea(voyage).bare
 private fun sea(voyage: Scenario) = Seafarers.start(Seafarers.players.first, Rules.DEFAULT.with(Seafarers.scenario, voyage.number), seed = 0)
 
-private val CatanState.bare get() = copy(buildings = emptyMap(), routes = emptyMap(), hands = hands.map { emptyList() }, pirate = null, hasRolled = true, phase = Phase.Playing)
+internal val CatanState.bare get() = copy(buildings = emptyMap(), routes = emptyMap(), hands = hands.map { emptyList() }, pirate = null, hasRolled = true, phase = Phase.Playing)
 
-private val CatanState.yields: Illustration get() {
+/** What each land gives a settlement and one of them a city, or [toCities] each of them. */
+internal fun CatanState.yields(toCities: Boolean = false): Illustration {
     val lands = Terrain.entries.filter { it.resource != null }
     val gold = listOfNotNull(Terrain.GOLD.takeIf { it in island.terrain.values })
 
     return Illustration(
-        later { lands.map { yielding(it, it.title) } + gold.map { yielding(it, "Gold, any 1 of these") } + yielding(Terrain.MOUNTAINS, "To a city", isCity = true) },
-        lands.joinToString(", ", postfix = ".") { "${it.title} ${if (it.title.endsWith("s")) "give" else "gives"} ${it.resource!!.word.lowercase()}" } + gold.joinToString("") { " Gold gives any card you like." } + " A city gets two cards.",
+        later { lands.map { yielding(it, it.title, toCities) } + gold.map { yielding(it, "Gold, any 1 of these") } + listOf(Terrain.MOUNTAINS).filter { !toCities }.map { yielding(it, "To a city", isCity = true) } },
+        lands.joinToString("; ", postfix = ".") { land ->
+            val given = if (toCities) own.yields(Building(me, isCity = true), land).filterNotNull() else listOf(land.resource!!)
+
+            "${land.title} ${if (land.title.endsWith("s")) "give" else "gives"} ${given.counted}"
+        } + gold.joinToString("") { " Gold gives any card you like." } + if (toCities) "" else " A city gets two cards.",
     )
 }
 
@@ -392,7 +400,7 @@ private fun CatanState.around() = TableView(
 )
 
 /** Only these [places] on the island, as a board of their own. */
-private fun CatanState.part(places: Set<PileId>): TableView {
+internal fun CatanState.part(places: Set<PileId>): TableView {
     val view = seenBy(me).run { copy(piles = piles.filter { it.id in places }, board = null) }
     val cells = view.piles.map { it.place as PilePlace.Cell }
 

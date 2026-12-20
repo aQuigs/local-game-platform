@@ -130,9 +130,10 @@ internal object Say {
 
     /** What the seat that takes the deal [gives] and [gets], for a word of an offer that has changed since to be none of its moves. */
     fun deal(gives: List<Resource>, gets: List<Resource>) = Move.Say("Give ${gives.counted} for ${gets.counted}")
-
-    private val List<Resource>.counted get() = groupingBy { it }.eachCount().entries.joinToString { (resource, count) -> "${if (count > 1) "$count " else ""}${resource.word.lowercase()}" }
 }
+
+/** Such as "2 grain, wool". */
+internal val List<Resource>.counted get() = groupingBy { it }.eachCount().entries.joinToString { (resource, count) -> "${if (count > 1) "$count " else ""}${resource.word.lowercase()}" }
 
 internal const val STOLE = "takes a card from"
 

@@ -42,7 +42,7 @@ private fun knight(color: Color, at: Int, isActive: Boolean) =
 internal fun CatanState.token(knight: Knight) = knight(color(knight.seat), knight.rank - 1, knight.isActive)
 
 /** The next level of an area with what it costs, or the last once that is built. */
-private fun marker(area: Area, level: Int) = Token(TokenSheet.IMPROVEMENTS.picture(area.ordinal * Area.GREATEST + level - 1), "${area.titles[level - 1]}, level $level of ${area.name.lowercase()}")
+internal fun marker(area: Area, level: Int) = Token(TokenSheet.IMPROVEMENTS.picture(area.ordinal * Area.GREATEST + level - 1), "${area.titles[level - 1]}, level $level of ${area.name.lowercase()}")
 
 /** A gate or the barbarians' ship. */
 internal fun CatanState.eventDie() = OddDie(DieShape.LARGE, Dye.WHITE, if (dice.size < 3) "" else if (gate == null) OddDie.SHIP else OddDie.GATE, gate?.dye)
