@@ -67,7 +67,7 @@ class CatanRulesTest {
     private val fiveOfWhite = trail(-3 to 7, -2 to 8, -1 to 7, 0 to 8, 1 to 7, 2 to 8).associateWith { white }
 
     /** The mover's, from its supply or as the one piece it must place now. */
-    private fun CatanState.build(build: Build, to: PileId) = if (placing(turn) == null) Move.Play(Piles.supply(turn), listOf(build.ordinal), to) else Move.Play(Piles.placing(turn), listOf(0), to)
+    private fun CatanState.build(build: Build, to: PileId) = if (placing(turn) == null) Move.Play(Piles.supply(turn), listOf(supplied.indexOf(build)), to) else Move.Play(Piles.placing(turn), listOf(0), to)
 
     /** What a seat's screen has picked up already, so that a touch on the board puts it down. */
     private fun CatanState.picked(seat: Seat) = Offer(Catan.view(this, seat), Catan.legalMoves(this, seat)).pick?.from
@@ -104,7 +104,7 @@ class CatanRulesTest {
 
     @Test
     fun aRandomIslandHasEveryHexAndNumberOfTheBox() {
-        val hexes = mapOf(Box.BASE to listOf(4, 4, 4, 3, 3, 1), Box.EXTENDED to listOf(6, 6, 6, 5, 5, 2))
+        val hexes = mapOf(Box.BASE to listOf(4, 4, 4, 3, 3, 1, 0, 0), Box.EXTENDED to listOf(6, 6, 6, 5, 5, 2, 0, 0))
         val numbers = mapOf(Box.BASE to 2, Box.EXTENDED to 3).mapValues { (_, each) -> ((2..12) - 7).flatMap { number -> List(if (number == 2 || number == 12) each - 1 else each) { number } } }
 
         for (box in Box.entries) {

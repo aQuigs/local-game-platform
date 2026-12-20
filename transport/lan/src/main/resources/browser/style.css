@@ -1207,7 +1207,7 @@ div.cell.fan { pointer-events: none; }
     &:has(.far > :nth-child(7)) { --rest: 370px; }
     /* With no cards and one row of players */
     &:has(.chutes, .candyland) { --rest: 282px; }
-    &:has(.catan, .catan_large) {
+    &:has(.catan, .catan_large, [class*=' sea_']) {
         --rest: calc(104px + 33dvh);
 
         /* Who is to do what has a line of its own over the buttons, which keep to one */
