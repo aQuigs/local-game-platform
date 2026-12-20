@@ -37,9 +37,12 @@ class SituationsTest {
         val OTHERWISE = mapOf(
             "extra-loot-play-in-response" to "A character turns sideways as the card is played that this is for",
             "trinity_shield/others-cant-activate-items" to "As above",
-            "gold" to "No card of the base game puts a gold counter on anything",
-            "asks-which-6-to-remove" to "As above",
+            "asks-which-6-to-remove" to "Counters of gold go last, unasked, since that is always better",
             "a-mixed-cost-asks-which-counters" to "As above",
+            "jar_of_flies/a-gold-counter-counts-toward-3" to "As above",
+            "member_card/orders-the-deck-and-discounts-the-shop" to "Nobody says they will buy what they can't pay for",
+            "dogma-the-harbingers-discarded" to "The Harbingers is to be attacked before anything else",
+            "team-game" to "No game of ours has teams",
             "bum_bo/bum-bo-first" to "The Penny comes before Bum-Bo!, unasked, since that is always better",
             "bum_bo/counterfeit-penny-first" to "As above",
             "hanger/adds-a-shop-slot" to "Nobody says they will buy what they can't pay for",
@@ -126,6 +129,7 @@ private class SituationPlayed(private val situation: JsonObject) {
             slots = mapOf(Stock.MONSTERS to setup.words("monsters").size, Stock.TREASURE to setup.words("shop").size),
             turn = turn,
             seed = 1,
+            outside = allCards.filter { it.kind == Kind.CHARACTER && !it.isOutside },
         )
 
         val laid = listOf(Stock.MONSTERS to "monsters", Stock.TREASURE to "shop").flatMap { (stock, key) -> setup.words(key).mapIndexed { slot, id -> id to Spot.Slot(stock, slot) } } +
@@ -133,10 +137,10 @@ private class SituationPlayed(private val situation: JsonObject) {
             players.flatMapIndexed { index, player -> (listOf(checkNotNull(player.text("character"))) + player.words("items")).map { it to Spot.With(Seat(index)) } + player.words("souls").map { it to Spot.SoulOf(Seat(index)) } }
         val with = laid.fold(bare) { table, (id, spot) ->
             val player = spot.seat?.let { players[it.index] }
-            val counters = player?.list("counters").orEmpty().filter { it.text("card") == id || it.text("card") == "character" && card(id).kind == Kind.CHARACTER }.map { checkNotNull(it.number("count")) }
+            val counters = (player ?: setup).list("counters").filter { it.text("card") == id || it.text("card") == "character" && card(id).kind == Kind.CHARACTER }.associate { it.text("name") to checkNotNull(it.number("count")) }
             val isUsed = player?.words("deactivated").orEmpty().let { id in it || "character" in it && card(id).kind == Kind.CHARACTER }
 
-            table.placed(Copy(card(id), 0), spot) { copy(isUsed = isUsed || spot is Spot.Slot && this.isUsed, counters = if (counters.isEmpty()) this.counters else counters.sum(), isMadeEternal = isMadeEternal || id in player?.words("eternal").orEmpty(), hurt = (if (card.kind == Kind.CHARACTER) player?.number("damage") else setup["monster_damage"]?.number(id)) ?: 0) }.second
+            table.placed(Copy(card(id), 0), spot) { copy(isUsed = isUsed || spot is Spot.Slot && this.isUsed, counters = if (counters.isEmpty()) this.counters else (counters - KINDS).values.sum(), gold = counters[GOLD] ?: 0, levels = counters[LEVEL] ?: 0, isMadeEternal = isMadeEternal || id in player?.words("eternal").orEmpty(), hurt = (if (card.kind == Kind.CHARACTER) player?.number("damage") else setup["monster_damage"]?.number(id)) ?: 0) }.second
         }
 
         val declared = setup.text("declared")?.let { if (it == "attack") Declaration.ATTACK else Declaration.BUY }
@@ -154,9 +158,10 @@ private class SituationPlayed(private val situation: JsonObject) {
             null -> pushed { Waiting.Roll(it, Cause(by), checkNotNull(waiting.number("dice_roll"))) }
 
             "attack_roll" -> {
-                val fought = monsters.first { it.card == card }.number
+                val on = waiting.number("slot")?.takeIf { waiting.isTrue("from_deck") }?.let { slot -> placed(Copy(checkNotNull(card), 0), Spot.Slot(Stock.MONSTERS, slot - 1)).second } ?: this
+                val fought = on.monsters.first { it.card == card }.number
 
-                copy(turn = turn.copy(attacks = turn.attacks + 1, fight = fought)).pushed { Waiting.Roll(it, Cause(by), checkNotNull(waiting.number("dice_roll")), fought) }
+                on.copy(turn = turn.copy(attacks = turn.attacks + 1, fight = Fight(fought))).pushed { Waiting.Roll(it, Cause(by), checkNotNull(waiting.number("dice_roll")), fought) }
             }
 
             "trigger" -> things(by).first { it.card == card }.let { thing -> pushed { Waiting.WentOff(it, Cause(by, thing.number, Part(thing.card, thing.card.does.abilities.first { ability -> ability.moment != null }.number))) } }
@@ -188,9 +193,12 @@ private class SituationPlayed(private val situation: JsonObject) {
             "throw" -> return true.also { if (isToRoll) rolls() }
             "play" -> if (table.lootPlaysLeft(seat) > 0) Action.Plays(table[seat].hand.first { it.card.id == step.text("card") }) else return false
             "activate" -> {
-                val thing = (table.things(seat) + table.souls(seat)).firstOrNull { it.copy.card.id == step.text("card") } ?: return false
-                if (thing.card.kind == Kind.CHARACTER) return (!thing.isUsed && table.mayPlayLoot(seat)).also { if (it) table = table.with(thing.number) { copy(isUsed = true) }.with(seat) { copy(played = played - 1) } }
-                val part = step.number("ability")?.let { number -> Part(thing.card, thing.card.does.abilities.filter { it.how != How.THEN && it.within == null }[number].number) }
+                val thing = (table.things(seat) + table.souls(seat)).firstOrNull { it.id == step.text("card") } ?: return false
+                if (thing.isPlayers && "Put a shop item into discard." !in choices) return (!thing.isUsed && table.mayPlayLoot(seat)).also { if (it) table = table.with(thing.number) { copy(isUsed = true) }.with(seat) { copy(played = played - 1) } }
+                val abilities = thing.cards.flatMap { card -> List(if (card.does.borrowsFromShop) 2 else 0) { null } + card.does.abilities.filter { it.how != How.THEN && it.within == null }.map { Part(card, it.number) } }
+                val number = step.number("ability") ?: if (step["expect"]?.isTrue("allowed") == false && step["expect"]?.get("allowed") != null) 0 else null
+                if (number != null && number >= abilities.size) return false
+                val part = number?.let(abilities::get)
                 if (part != null && part !in table.usable(seat, thing)) return false
                 part?.ability?.word?.let { choices.add(0, "word $it") }
 
@@ -240,7 +248,7 @@ private class SituationPlayed(private val situation: JsonObject) {
                     }
 
                     // What was said may be for what is asked next, if they would
-                    val unsaid = listOfNotNull(question.silence, Doing.DONE.takeIf { it in question.options }).firstOrNull().takeIf { it != Doing.NO || choices.isEmpty() }
+                    val unsaid = (listOfNotNull(question.silence) + question.options.filter { it in NONE }).firstOrNull().takeIf { it != Doing.NO || choices.isEmpty() }
                     answers(if (picked < 0) unsaid ?: question.options.first() else choices.removeAt(picked).let { said -> question.options.first { table.means(said, it, question) } })
                 }
 
@@ -309,7 +317,7 @@ private class SituationPlayed(private val situation: JsonObject) {
         for (player in expected.list("after")) {
             val seat = Seat(checkNotNull(player.number("player")))
             val used = table.things(seat).filter { it.isUsed }
-            fun names(things: List<Thing>) = things.map { if (it.card.kind == Kind.CHARACTER) "character" else it.copy.card.id }.sorted()
+            fun names(things: List<Thing>) = things.map { if (it.isPlayers) "character" else it.id }.sorted()
 
             check("$seat's ¢", player.number("cents"), table[seat].cents)
             check("$seat's hand", player.number("hand"), table[seat].hand.size)
@@ -323,18 +331,21 @@ private class SituationPlayed(private val situation: JsonObject) {
             check("$seat's items", ids("items", player), names(table.items(seat)))
             check("$seat's used", ids("deactivated", player), names(used))
             for (counter in player.list("counters")) {
-                check("$seat's counters", counter.number("count"), (table.things(seat) + table.souls(seat)).first { it.copy.card.id == counter.text("card") || counter.text("card") == "character" && it.card.kind == Kind.CHARACTER }.counters)
+                check("$seat's counters", counter.number("count"), counted(counter, table.things(seat) + table.souls(seat)))
             }
         }
 
+        for (counter in expected.list("counters")) check("counters", counter.number("count"), counted(counter, table.things))
+        expected["winners"]?.let { check("winners", it.jsonArray.map { winner -> winner.jsonPrimitive.int }.toSet(), table.winners.map { winner -> winner.index }.toSet()) }
+
         for (monster in expected.list("monsters")) {
             val id = monster.text("card")
-            val found = monster.number("slot")?.let { slot -> table.monsters.firstOrNull { it.at == Spot.Slot(Stock.MONSTERS, slot - 1) } } ?: table.monsters.firstOrNull { it.card.id == id }
-            val isGone = table.monsters.none { it.card.id == id } && (table.piles.getValue(Stock.MONSTERS).discard.any { it.card.id == id } || table.things.any { it.isSoul && it.card.id == id })
+            val found = monster.number("slot")?.let { slot -> table.monsters.firstOrNull { it.at == Spot.Slot(Stock.MONSTERS, slot - 1) } } ?: table.monsters.firstOrNull { it.id == id }
+            val isGone = table.monsters.none { it.id == id } && (table.piles.getValue(Stock.MONSTERS).discard.any { it.card.id == id } || table.things.any { it.isSoul && it.card.id == id })
             check("$id's death", monster["dead"]?.jsonPrimitive?.boolean, isGone)
             if (monster.isTrue("dead")) continue
 
-            check("the monster", id, found?.card?.id)
+            check("the monster", id, found?.id)
             check("$id's damage", monster.number("damage"), found?.hurt)
             check("$id's health", monster.number("hp"), found?.let { table.health(it.target) })
             check("$id's attack", monster.number("atk"), found?.let { table.attack(it.target) })
@@ -368,6 +379,13 @@ private class SituationPlayed(private val situation: JsonObject) {
         return missed
     }
 
+    private fun counted(counter: JsonElement, among: List<Thing>): Int = among.first { it.id == counter.text("card") || counter.text("card") == "character" && it.isPlayers }.run {
+        when (counter.text("name")) { GOLD -> gold; LEVEL -> levels; else -> counters }
+    }
+
+    /** What stays its name there when it is turned over. */
+    private val Thing.id get() = copy.card.front.id
+
     // The names its options have there
 
     private fun Table.means(label: String, target: Target, question: Question? = null): Boolean = when (target) {
@@ -385,7 +403,7 @@ private class SituationPlayed(private val situation: JsonObject) {
         is Target.OfThing -> thing(target.number).let { thing ->
             val slot = (thing?.at as? Spot.Slot)?.number
 
-            label.removePrefix("card.restock.discard ") == thing?.card?.id || slot != null && (label == "ask.slot ${slot + 1}" || label.startsWith("ask.slot_card ${slot + 1} "))
+            label.removePrefix("card.restock.discard ") in setOf(thing?.card?.id, thing?.id) || slot != null && (label == "ask.slot ${slot + 1}" || label.startsWith("ask.slot_card ${slot + 1} "))
         }
 
         is Target.OfWord -> when {
@@ -395,8 +413,10 @@ private class SituationPlayed(private val situation: JsonObject) {
             label.startsWith("ask.put_into_discard") -> target.word == "Discard it" && question.shows(label)
             label.startsWith("ask.put_on_bottom") -> target.word == "Put it on the bottom" && question.shows(label)
             label.startsWith("ask.keep_on_top") -> target.word == "Keep it on top" && question.shows(label)
-            label == "ask.yes" -> target != Doing.NO && target != Doing.DONE
-            label == "ask.none" -> target in listOf(Doing.NO, Doing.DONE)
+            label in setOf("ask.yes", "ask.accept") -> target !in NONE
+            label in setOf("ask.none", "ask.decline") -> target in NONE
+            label.startsWith("card.auction_gavel.bid") -> target.word == "${label.substringAfterLast(' ')}¢"
+            label.startsWith("ask.number.") -> target.word in listOf("A roll of", "Loot", "").map { "$it ${label.substringAfterLast(' ')}".trim() }.flatMap { listOf(it, "$it¢", "$it damage") }
             label == "ask.no" -> target == Doing.NO
             label in setOf("ask.done", "ask.dont_swap") -> target == Doing.DONE
             label in setOf("1", "6") -> target.word == "Make it a $label"
@@ -408,6 +428,13 @@ private class SituationPlayed(private val situation: JsonObject) {
     private fun Question?.shows(label: String) = this == null || cards.any { it.card.id == label.substringAfterLast(' ') }
 
     private companion object {
+        const val GOLD = "gold"
+        const val LEVEL = "level"
+        val KINDS = setOf(GOLD, LEVEL)
+
+        /** What says no to something. */
+        val NONE = listOf(Doing.DONE, Doing.NO, Target.OfWord("Gain 1¢"), Target.OfWord("Pass"))
+
         /** Whose use throws a die again that lies there already. */
         val REROLLERS = setOf("the_d6", "dice_shard", "dads_lost_coin", "the_missing_page")
 
@@ -423,6 +450,12 @@ private class SituationPlayed(private val situation: JsonObject) {
             "Take 1 damage and gain 4¢." to "1 damage for 4¢",
             "Take 2 damage and gain 8¢." to "2 damage for 8¢",
             "card.cheese_grater.discard" to "Discard it",
+            "Put the top card of the monster deck in a monster slot not being attacked." to "Put out a new monster",
+            "Put a shop item into discard." to "Discard a shop item",
+            "card.the_scourge.whip" to "Whip",
+            "card.the_scourge.whiff" to "Whiff",
+            "ask.counter.add" to "Add a counter",
+            "ask.counter.remove_named gold" to "Remove a gold counter",
             "card.devil_deal.loot" to "Loot 2, take 1 damage",
             "card.devil_deal.search" to "Take 2 damage, find a guppy item",
             "ask.plus_one" to "Add 1",

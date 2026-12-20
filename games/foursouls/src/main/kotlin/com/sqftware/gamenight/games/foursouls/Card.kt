@@ -49,11 +49,15 @@ class Card(
     val isGuppy get() = "guppy" in marks
     val isBoss get() = kind == Kind.MONSTER && health > 0 && souls > 0
 
+    /** Whether it always lies in a slot of its own, more than there were, and nothing over it. */
+    val isIndomitable get() = "indomitable" in marks
+
     /** Whether it is printed so, as the items that characters start with all are. */
     val isEternal get() = kind == Kind.CHARACTER || kind == Kind.STARTING || "eternal" in marks
 
     /** What it is once turned over, and whether it is in no deck, as only a card brings it into play or it is the back of another. */
     val otherSide: Card? get() = (named("turns") ?: named("back"))?.let(::card)
+    val front: Card get() = named("back")?.let(::card) ?: this
     val isOutside get() = "outside" in marks || named("back") != null
 
     /** Whether it is left out with two players. */

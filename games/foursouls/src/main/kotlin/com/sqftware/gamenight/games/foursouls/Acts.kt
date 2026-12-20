@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.foursouls
 
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.named
 
 /** One thing that happens from beginning to end, with all it asks on the way. */
 sealed interface Act {
@@ -34,6 +35,11 @@ sealed interface Act {
         override val cause get() = Cause(seat)
     }
 
+    /** The end of the turn begins, as it does at once for whoever died in theirs. */
+    data class EndsPhase(val seat: Seat) : Act {
+        override val cause get() = Cause(seat)
+    }
+
     data class EndsTurn(val seat: Seat) : Act {
         override val cause get() = Cause(seat)
     }
@@ -45,8 +51,20 @@ internal suspend fun Doing.happens(act: Act) = when (act) {
     is Act.Plays -> plays(act.card)
     is Act.Uses -> uses(checkNotNull(self))
     is Act.Starts -> starts()
-    is Act.RollsAttack -> throwsDie(fight = table.turn.fight)
+    is Act.RollsAttack -> rollsAttack()
+    is Act.EndsPhase -> endsPhase()
     is Act.EndsTurn -> endsTurn()
+}
+
+/** Whoever attacks said so. Anyone who only helps is asked to. */
+private suspend fun Doing.rollsAttack() {
+    val fight = checkNotNull(table.turn.fight)
+    if (me in fight.toRoll) {
+        asksToRoll(me, "Roll to attack")
+        table = table.run { copy(turn = turn.copy(fight = fight.copy(toRoll = fight.toRoll - me))) }
+    }
+
+    throwsDie(fight = fight.foe)
 }
 
 /** The one picked first is to happen first, so it goes on top. */
@@ -105,7 +123,7 @@ private suspend fun Doing.uses(thing: Thing) {
     if (part.ability.how == How.TAPPED) deactivate(thing)
     part.ability.price?.let { price -> price.pay(this) }
 
-    table = table.pushed { Waiting.Use(it, Cause(me, thing.number, part, aim, fixed(part.ability, aim, thing.number), copy = thing.copy)) }.happens(Event.Used(me, thing.number))
+    table = table.pushed { Waiting.Use(it, Cause(me, thing.number, part, aim, listOfNotNull(paid) + fixed(part.ability, aim, thing.number), copy = thing.copy)) }.happens(Event.Used(me, thing.number))
 }
 
 /** The one of [parts] that the player of [card] picks, by its word, after the name of its card where that is another, or null where it only becomes an item. */
@@ -150,7 +168,7 @@ private suspend fun Doing.happens(waiting: Waiting) = when (waiting) {
     is Waiting.Declared -> when (waiting.what) {
         Declaration.ATTACK -> attacks()
         Declaration.BUY -> buys()
-        Declaration.END -> table = table.ending()
+        Declaration.END -> endsPhase()
     }
 }
 
@@ -171,7 +189,11 @@ private suspend fun Doing.resolves(loot: Waiting.Loot) {
 }
 
 /** What [roll] comes to, by all that adds to it. */
-internal fun Table.countedAs(roll: Waiting.Roll): Int = (roll.value + sum(Stat.ROLL, roll.by.target) + if (roll.fight == null) 0 else sum(Stat.ATTACK_ROLL, roll.by.target)).coerceIn(Die.faces)
+internal fun Table.countedAs(roll: Waiting.Roll): Int {
+    val number = (roll.value + sum(Stat.ROLL, roll.by.target) + if (roll.fight == null) 0 else sum(Stat.ATTACK_ROLL, roll.by.target)).coerceIn(Die.faces)
+
+    return if (number in 2..3 && lasting.any { it.what == Stat.LOW_ROLLS }) 1 else number
+}
 
 private suspend fun Doing.counts(roll: Waiting.Roll) {
     val number = table.countedAs(roll)
@@ -180,18 +202,30 @@ private suspend fun Doing.counts(roll: Waiting.Roll) {
     if (roll.fight != null) {
         fightsOn(roll.fight, number)
         usesUp(Stat.ATTACK_ROLL)
+        table = table.withHelpersToRoll(after = roll)
     }
     table = table.run { copy(turn = turn.copy(rolls = turn.rolls + rolled)) }.happens(rolled)
-    follows(number)
+    asMarked(number)?.let { follows(it) }
+}
+
+/** The roll that its card says something of for a roll of [number], which is another where Magic Marker changed that, or null where it now says nothing. */
+private fun Doing.asMarked(number: Int): Int? {
+    val changed = table.lasting.filter { it.what == Stat.MARKED && it.about == source?.let(Target::OfThing) && it.cause.fixed.first() == Marked.ROLL.ordinal }.associate { it.cause.fixed.last().let { was -> was to was + it.more } }
+    if (changed.isEmpty()) return number
+
+    val rows = Marked.rollsIn(checkNotNull(cause.part).card.text).associateWith { row -> (changed[row.first] ?: row.first)..(changed[row.last] ?: row.last) }
+    val row = rows.filterValues { number in it }.keys.let { fitting -> fitting.firstOrNull { it != rows[it] } ?: fitting.firstOrNull() }
+
+    return if (row != null) number.coerceIn(row) else number.takeIf { rows.keys.none { number in it } }
 }
 
 /** The damage comes, to the dead too, but for what is prevented of it. In whichever order comes out best, whoever takes it chooses where that differs. */
 private suspend fun Doing.hits(hit: Waiting.Hit) {
     if (hit.who is Target.OfThing && !table.isThere(hit.who)) return
-    val amount = changedBy(ordered(table.changes(Coming.DAMAGE, hit.who), hit), hit.amount)
+    val amount = changedBy(ordered(table.changes(Coming.DAMAGE, hit.who, hit.asEvent), hit), hit.amount)
     if (amount == 0) return
 
-    val hurt = Event.Hurt(hit.who, amount, hit.doer, hit.from, hit.isCombat, hit.roll)
+    val hurt = hit.asEvent.copy(amount = amount)
     table = table.hurt(hit.who, amount, hurt).happens(hurt)
     follows(amount)
 }
@@ -222,7 +256,9 @@ private fun <T> List<T>.permuted(): List<List<T>> = when {
     else -> flatMapIndexed { at, first -> filterIndexed { index, _ -> index != at }.permuted().map { listOf(first) + it } }
 }
 
-private fun Doing.dies(dying: Waiting.Dying) {
+private val Waiting.Hit.asEvent get() = Event.Hurt(who, amount, doer, from, isCombat, roll)
+
+private suspend fun Doing.dies(dying: Waiting.Dying) {
     if (!table.isThere(dying.who)) return
     val died = table.happens(Event.Died(dying.who, dying.killer, dying.roll))
 
@@ -233,9 +269,14 @@ private fun Doing.dies(dying: Waiting.Dying) {
         }
 
         is Target.OfThing -> {
-            val monster = checkNotNull(table.thing(who.number))
-            table = died.with(who.number) { copy(at = Spot.Between) }.next(dying, Rest.REWARDS, Rest.PAID, Rest.REMAINS, monster = monster)
-            if (table.turn.fight == who.number) table = table.withoutFight()
+            val body = checkNotNull(table.thing(who.number))
+            // What can't be destroyed stays, as good as new
+            val left = if (table.isEternal(body)) died.with(who.number) { copy(hurt = 0) } else died.with(who.number) { copy(at = Spot.Between) }
+            val gainer = dying.killer?.takeIf { body.card.does.paysItsKiller } ?: table.active
+
+            table = left.next(dying.copy(cause = dying.cause.copy(me = gainer)), Rest.PAID, Rest.REMAINS, monster = body)
+            for (sharer in table.turn.fight?.sharers.orEmpty() + gainer) table = table.next(dying.copy(cause = dying.cause.copy(me = sharer)), Rest.REWARDS, monster = body)
+            if (table.turn.foe == who.number) table = table.withoutFight()
         }
 
         else -> error("$who can't die")
@@ -254,16 +295,22 @@ private suspend fun Doing.goesOn(step: Waiting.Step) {
 
         Rest.REMAINS -> {
             val monster = table.thing((step.who as Target.OfThing).number) ?: return
+            if (monster.at != Spot.Between) return
             if (monster.card.souls == 0) return putInDiscard(monster)
 
-            table = table.without(monster.number).placed(monster.copy, Spot.Between).let { (soul, left) -> left.asSoul(soul.number, table.active).happens(Event.Arrived(soul.number)) }
+            val goesTo = if (monster.card.does.givesSoulAway && me == table.active) choosePlayer(others, says = "Who gains this soul?") else me
+            if (goesTo == null || !table.canGainSouls(goesTo)) return putInDiscard(monster)
+            table = table.without(monster.number).placed(monster.copy, Spot.Between).let { (soul, left) -> left.gainedSoul(soul.number, goesTo).happens(Event.Arrived(soul.number)) }
         }
     }
 }
 
+/** How many times over all rewards are paid. */
+internal val Table.rewardTimes: Int get() = 1 shl lasting.count { it.what == Stat.REWARDS }
+
 /** What a [monster] pays, wherever it has gone since. A reward that is rolled comes once its die has counted. */
 private suspend fun Doing.paysRewards(monster: Card, number: Int, roll: Int?) {
-    val times = if (roll != null && roll == monster.does.doublesRewardsOn) 2 else 1
+    val times = table.rewardTimes * if (roll != null && roll == monster.does.doublesRewardsOn) 2 else 1
     monster.rewards.filter { it.many != null }.forEach { pays(it.of, checkNotNull(it.many) * times) }
 
     monster.does.paysRolled?.let { roll(then = Cause(me, number, Part(monster, it), fixed = listOf(times))) }
@@ -278,10 +325,14 @@ fun Doing.pays(prize: Prize, many: Int) = when (prize) {
 private suspend fun Doing.paysForDying() {
     val taker = table.nextWith(me, Does::takesPenalties)
 
-    table.things(me).filter { it.card.isCurse }.forEach(::putInDiscard)
-    destroy(choose(items(me).nonEternal, by = taker ?: me, says = "You died: destroy which item?"))
+    table.things(me).filter { it.card.isCurse }.forEach { curse -> destroy(curse) }
+    val isGiven = !isMyTurn && table.lasting.any { it.what == Stat.GIVES_ITEM && it.about == me.target }
+    val item = choose(items(me).nonEternal, by = taker ?: me, says = if (isGiven) "You died: give ${whoeverTurnItIs.named} which item?" else "You died: destroy which item?")
+    if (isGiven) pass(item, to = whoeverTurnItIs) else destroy(item)
 
-    if (taker == null) {
+    if (items(me).any { item -> item.says { it.losesNothingDying } }) {
+        // Nothing more is lost
+    } else if (taker == null) {
         discard(1)
         lose(1)
     } else {
@@ -295,7 +346,7 @@ private suspend fun Doing.paysForDying() {
 /** Whether it can still be hurt or killed. */
 private fun Table.isThere(who: Target): Boolean = when (who) {
     is Target.OfPlayer -> !this[who.seat].isDead
-    is Target.OfThing -> monsters.any { it.number == who.number }
+    is Target.OfThing -> bodies.any { it.number == who.number }
     else -> false
 }
 

@@ -109,7 +109,7 @@ class FightTest {
     fun aMonsterFromTheDeckCoversOneUntilItIsGone() = played(monsters = "gurdy dip", deck = "clotty").run {
         attacks(Stock.MONSTERS, "gurdy")
         assertEquals(listOf("clotty", "dip"), table.monsters.map { it.card.id })
-        assertEquals(thing("clotty").number, table.turn.fight)
+        assertEquals(thing("clotty").number, table.turn.foe)
 
         repeat(card("clotty").health) { strikes(6) }
         assertEquals(listOf("gurdy", "dip"), table.monsters.map { it.card.id })

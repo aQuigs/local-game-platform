@@ -21,7 +21,7 @@ internal fun Deeds.loot() {
     "ehwaz" { plays { monsters.filterNot { it.isAttacked }.forEach(::replace) } }
     "jera" { plays(fixes = { listOf(hand(me).size) }) { loot(cause.fixed.single()) } }
     "perthro" { plays(anItem) { reroll(it) } }
-    "black_rune" { plays { roll() } then { when (it) { in 1..2 -> monstersAreHurt(1); in 3..4 -> choose(anItem)?.let(::reroll); else -> { discardHand(); loot(3) } } } }
+    "black_rune" { plays { roll() } then { when (it) { in 1..2 -> monstersAreHurt(1); in 3..4 -> choose(anItem)?.let { item -> reroll(item) }; else -> { discardHand(); loot(3) } } } }
     "blank_rune" {
         plays { roll() } then { rolled ->
             when (rolled) {
@@ -41,7 +41,7 @@ internal fun Deeds.loot() {
 
     "pills_g2" { plays { roll() } then { if (it <= 2) items(me).forEach(::recharge) else lasts(Lasting(cause, me.target, Stat.FOUGHT_DICE, if (it <= 4) -1 else 2)) } }
     "pills_fsp2" { plays { roll() } then { if (it <= 2) choose(aLootCard)?.let(::cancel) else if (it <= 4) everyoneElse.forEach { other -> discard(1, who = other) } } }
-    "pills_2_fsp2" { plays { roll() } then { when (it) { in 1..2 -> choose(myItem)?.let(::reroll); in 3..4 -> choose(anItem)?.let(::reroll); else -> items(me).forEach(::reroll) } } }
+    "pills_2_fsp2" { plays { roll() } then { when (it) { in 1..2 -> choose(myItem)?.let { item -> reroll(item) }; in 3..4 -> choose(anItem)?.let { item -> reroll(item) }; else -> items(me).forEach { item -> reroll(item) } } } }
     "pills_3_fsp2" { plays { roll() } then { when (it) { in 1..2 -> damage(choosePlayer(), 1); in 3..4 -> damage(chooseMonster(), 1); else -> damage(me, 1) } } }
 
     "credit_card" { plays { if (!table.turn.hasShopped) lasts(Lasting(cause, whoeverTurnItIs.target, Stat.DISCOUNT, ANY, isOnce = true)) } }

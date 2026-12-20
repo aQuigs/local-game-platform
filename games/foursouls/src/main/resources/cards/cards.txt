@@ -516,7 +516,7 @@ MONSTER	lust_for_blood	Lust For Blood!	0+0+0+1						event	Choose a player. You m
 MONSTER	mama_gurdy	Mama Gurdy	0+0+0+1	7	3	2	1	L?
 MONSTER	mask_of_infamy	Mask Of Infamy	1	4	4	1	1	T1		While this is at 1 health, it has +2 number to hit.
 MONSTER	mega_fatty	Mega Fatty	1	3	3	1	1	L2		Each time this deals combat damage, it heals 1 health.
-MONSTER	mega_satan	Mega Satan!	0+0+0+1	6	6	6	2	T2	3+	Players can be attacked and have 4+ number to hit. At the end of each turn, if the active player is the only living player, they win.
+MONSTER	mega_satan	Mega Satan!	0+0+0+1	6	6	6	2	T2	3+ indomitable	Players can be attacked and have 4+ number to hit. At the end of each turn, if the active player is the only living player, they win.
 MONSTER	mega_troll_bomb	Mega Troll Bomb!	1						event	Each player takes 2 damage!
 MONSTER	mom	Mom!	1	5	4	2	2	T1		Combat damage this deals is doubled on attack rolls of 1. When this dies, expand monsters slots by 1.
 MONSTER	moms_dead_hand	Mom's Dead Hand	1	2	5	1		¢4		When this dies, the active player may steal a non-eternal item another player controls.
@@ -573,7 +573,7 @@ MONSTER	the_bloat	The Bloat	1	4	4	2	1	T1		Each time this deals combat damage, it
 MONSTER	the_cage	The Cage	0+1	6	4	1	1	T2
 MONSTER	the_duke_of_flies	The Duke Of Flies	1	4	3	1	1	L2		Each time this would take damage, the active player rolls- 1: Prevent that damage.
 MONSTER	the_fallen	The Fallen	0+0+1	4	5	2	1	T1		When this dies, look at the top 5 cards of the monster deck and put them back in any order.
-MONSTER	the_harbingers	The Harbingers	0+0+0+1	4	4	1			outside turns:the_beast	The active player must attack this once each turn if able. If this would die, instead put a counter on this, the active player gains +1 treasure, cancels their attack and this heals to full health. If this has 4+ counters, flip it.
+MONSTER	the_harbingers	The Harbingers	0+0+0+1	4	4	1			outside turns:the_beast indomitable	The active player must attack this once each turn if able. If this would die, instead put a counter on this, the active player gains +1 treasure, cancels their attack and this heals to full health. If this has 4+ counters, flip it.
 MONSTER	the_haunt	The Haunt	1	3	4	1	1	T1		Every other time this takes damage each turn, it gains +1 number to hit till end of turn.
 MONSTER	the_lamb	The Lamb	1	6	3	6	1	¢3		When this dies, the active player may choose another player. They give you a soul they control.
 MONSTER	the_rainmaker	The Rainmaker	0+0+0+1	3	4	1	1	L3		Each time a player rolls a ❶, they loot 1. When this dies, search the monster deck for a curse card and put it in a monster slot not being attacked, then shuffle the monster deck.

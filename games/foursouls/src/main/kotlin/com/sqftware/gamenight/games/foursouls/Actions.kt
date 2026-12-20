@@ -36,7 +36,7 @@ sealed interface Action {
 fun Table.lootPlaysLeft(seat: Seat): Int = (if (seat == active && turn.phase in Phase.ACTION..Phase.END) 1 else 0) + sum(Stat.LOOT_PLAYS, seat.target) - this[seat].played
 
 /** Whether someone else's card keeps [seat] from doing anything. */
-private fun Table.isSilenced(seat: Seat): Boolean = seat != active && items(active).any { it.card.does.silencesOthers } || lasting.any { it.what == Stat.SILENCE && it.cause.me != seat }
+private fun Table.isSilenced(seat: Seat): Boolean = seat != active && items(active).any { item -> item.says { it.silencesOthers } } || lasting.any { it.what == Stat.SILENCE && it.cause.me != seat }
 
 fun Table.mayPlayLoot(seat: Seat): Boolean = !isSilenced(seat) && (lootPlaysLeft(seat) > 0 || !character(seat).isUsed)
 
@@ -47,7 +47,7 @@ internal fun Table.canPlay(seat: Seat, card: Card): Boolean = card.isTrinket || 
 
 /** What [seat] can use [thing] for, as itself or any other that it may be used as. */
 fun Table.usable(seat: Seat, thing: Thing): List<Part> = Scope(this, Cause(seat, thing.number)).run {
-    (thing.card.parts { it.isUse } + borrowed(thing.card)).filter { (it.ability.how == How.PAID || !thing.isUsed) && isPossible(it.ability) && it.ability.price?.isPayable?.invoke(this) != false }
+    (thing.cards.flatMap { it.parts { it.isUse } } + borrowed(thing.card)).filter { (it.ability.how == How.PAID || !thing.isUsed) && isPossible(it.ability) && it.ability.price?.isPayable?.invoke(this) != false }
 }
 
 private fun Card.parts(isSo: (Ability) -> Boolean): List<Part> = does.abilities.filter(isSo).map { Part(this, it.number) }

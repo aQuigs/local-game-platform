@@ -11,18 +11,33 @@ data class Opening(val offered: List<List<Card>>, val picked: List<Card?>, val r
 
 /** The turn's next step once nothing waits, or null where that is up to whoever's turn it is. */
 internal fun Table.nextPhase(): Table? = when {
-    this[active].isDead && turn.phase < Phase.END -> withoutFight().ending()
-    turn.fight != null && monsters.none { it.number == turn.fight } -> withoutFight()
-    turn.phase == Phase.START -> Doing(copy(turn = turn.copy(phase = Phase.ACTION)), Cause(active)).apply { loot(1 + table.sum(Stat.LOOT_STEP, me.target)) }.table
+    this[active].isDead && turn.phase < Phase.END -> withoutFight().run(Act.EndsPhase(active))
+    turn.fight != null && (foe == null || turn.fight.isEnding) -> withoutFight()
+    helperToRoll != null -> run(Act.RollsAttack(checkNotNull(helperToRoll)))
+    turn.phase == Phase.START -> Doing(copy(turn = turn.copy(phase = Phase.LOOT)), Cause(active)).apply { loot(1 + table.sum(Stat.LOOT_STEP, me.target)) }.table.run { copy(turn = turn.copy(phase = Phase.ACTION)) }
     turn.phase == Phase.ACTION -> null
     else -> run(Act.EndsTurn(active))
 }
 
-internal fun Table.ending(): Table = copy(turn = turn.copy(phase = Phase.END)).happens(Event.TurnEnded(active))
+private val Table.helperToRoll: Seat? get() = turn.fight?.toRoll?.firstOrNull { !this[it].isDead }
+
+/** Goes on to the end of the turn, as which begins what of the shop is borrowed until the next. */
+internal suspend fun Doing.endsPhase() {
+    borrows(whoeverTurnItIs, until = Until.THEIR_TURN)
+    table = table.run { copy(turn = turn.copy(phase = Phase.END)) }.happens(Event.TurnEnded(whoeverTurnItIs))
+}
+
+/** Has all that [seat] has that takes after the shop have the abilities of an item there, [until] then. */
+private suspend fun Doing.borrows(seat: Seat, until: Until) {
+    for (thing in items(seat).filter { it.card.does.borrowsFromShop }) {
+        val item = choose(table.shop, by = seat, says = "${thing.card.name}: have the abilities of which item?")
+        table = table.with(thing.number) { copy(gained = gained + listOfNotNull(item).map { Borrowed(it.card, until) }, isUsed = isUsed && until == Until.TURN_ENDS) }
+    }
+}
 
 /** Whoever's turn it was keeps no more than so large a hand, everyone heals, the dead too, what lasted till the end of the turn ends, and the next turn begins. */
 internal suspend fun Doing.endsTurn() {
-    discard(hand(me).size - table.things(me).minOf { it.card.does.handAtMost })
+    discard(hand(me).size - table.things(me).minOf { it.card.does.handAtMost }, isPrice = true)
     table = table.rested()
 
     begins(passes())
@@ -30,7 +45,7 @@ internal suspend fun Doing.endsTurn() {
 
 private fun Table.rested(): Table = copy(
     seats = seats.map { it.copy(isDead = false, played = 0) },
-    things = things.map { it.copy(hurt = 0, timesHurt = 0, lastHit = null, isDone = false, copying = it.copying.takeUnless { _ -> it.copiesTonight }, copiesTonight = false) },
+    things = things.map { it.copy(hurt = 0, timesHurt = 0, lastHit = null, isDone = false).returned(Until.TURN_ENDS) },
     lasting = lasting.filter { it.outlastsTurn },
 )
 
@@ -58,20 +73,21 @@ private suspend fun Doing.begins(seat: Seat) {
     val isTired = theirs.any { it.rechargesOneItem }
     val stays = items(seat).filter { isTired } + listOf(character(seat)).filter { theirs.any { it.keepsCharacterUsed } }
 
-    table = table.copy(turn = Turn(seat))
+    table = table.copy(turn = Turn(seat), things = table.things.map { if (it.at.seat == seat) it.returned(Until.THEIR_TURN) else it })
     (table.things(seat) + souls(seat) - stays.toSet()).forEach(::recharge)
     if (isTired) recharge(choose(items(seat).filter { it.isUsed && it.isTapped }, by = seat, says = "Turn which item upright?"))
+    borrows(seat, until = Until.TURN_ENDS)
     table = table.copy(isShowing = true).happens(Event.TurnStarted(seat))
 }
 
 // The start of the game
 
-/** With a card in each slot. An event goes back under its deck, for another in its place. */
+/** With a card in each slot. An event goes back under its deck, for another in its place, as does what takes no slot there is. */
 internal fun Table.withSlotsFilled(): Table = slots.flatMap { (stock, count) -> List(count) { Spot.Slot(stock, it) } }.fold(this) { table, slot ->
     val deck = table.piles.getValue(slot.stock).deck
-    val events = deck.takeLastWhile { it.card.isEvent }
+    val under = deck.takeLastWhile { it.card.isEvent || it.card.isIndomitable }
 
-    table.with(slot.stock) { copy(deck = events + deck.dropLast(events.size + 1)) }.placed(deck[deck.lastIndex - events.size], slot).second
+    table.with(slot.stock) { copy(deck = under + deck.dropLast(under.size + 1)) }.placed(deck[deck.lastIndex - under.size], slot).second
 }
 
 internal fun Table.picked(seat: Seat, character: Card): Table = checkNotNull(opening).run { copy(opening = copy(picked = picked.with(seat, character))) }.opened()
@@ -103,7 +119,7 @@ private fun Table.dealt(characters: List<Card>): Table = characters.foldIndexed(
     val with = listOfNotNull(character, character.startsWith).fold(table) { on, card -> on.placed(Copy(card), Spot.With(seat)) { copy(isUsed = card == character) }.second }
     val (loot, left) = with.drawn(Stock.LOOT, 3)
 
-    left.with(seat) { copy(hand = loot, cents = 3) }
+    left.with(seat) { copy(hand = loot, cents = 3) }.run { copy(outside = outside - character) }
 }
 
 private fun Table.starts(first: Seat): Table {
@@ -114,14 +130,29 @@ private fun Table.starts(first: Seat): Table {
 
 /** With an item for Eden from the top of the treasures, the rest of which go to the bottom. */
 internal suspend fun Doing.starts() {
+    picksFirstItem()
+    begins(table.active)
+}
+
+private suspend fun Doing.picksFirstItem() {
     val (cards, left) = table.drawn(Stock.TREASURE, character(me).card.does.startsWithOneOf)
 
     choose(cards, says = "Pick your starting item", cards = cards)?.let { item ->
         table = left.with(Stock.TREASURE) { copy(deck = (cards - item) + deck) }
         gains(item, me) { copy(isMadeEternal = true) }
     }
+}
 
-    begins(table.active)
+/** Has them be [other] from now on, with what that one starts with, as hurt as they were. */
+suspend fun Doing.becomes(other: Card) {
+    val old = character(me)
+    val item = items(me).firstOrNull { it.copy.card.front == old.copy.card.front.startsWith } ?: items(me).firstOrNull { old.card.does.startsWithOneOf > 0 && it.isMadeEternal && !it.copy.card.isEternal }
+    if (item != null) if (item.copy.card.kind == Kind.STARTING) table = table.without(item.number) else putInDiscard(item)
+
+    val cards = listOfNotNull(other, other.startsWith)
+    table = cards.fold(table.without(old.number)) { on, card -> on.placed(Copy(card), Spot.With(me)) { if (card == other) copy(hurt = old.hurt, timesHurt = old.timesHurt) else this }.second }
+    table = table.copy(outside = table.outside - other + old.copy.card.front)
+    picksFirstItem()
 }
 
 /** Whoever has the most souls comes first once someone has enough or a card says who wins, and those who came to enough together are tied. */

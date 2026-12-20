@@ -14,6 +14,8 @@ sealed interface Event {
     data class Hurt(val who: Target, val amount: Int, val by: Seat?, val from: Int?, val isCombat: Boolean, val roll: Int?) : Event
     data class Died(val who: Target, val killer: Seat?, val roll: Int?) : Event
     data class Gained(val seat: Seat) : Event
+    data class GainedTreasure(val seat: Seat) : Event
+    data class GainedSoul(val seat: Seat) : Event
 
     /** That [thing] kept so many ¢ back from whoever was to gain them. */
     data class KeptBack(val thing: Int?, val cents: Int) : Event
@@ -25,6 +27,17 @@ sealed interface Event {
     data class Used(val seat: Seat, val item: Int) : Event
     data class PlayedLoot(val seat: Seat, val waiting: Int) : Event
     data class Arrived(val thing: Int) : Event
+
+    /** That [seat] bought [thing] from the shop, or whatever lay on top of the deck. */
+    data class Bought(val seat: Seat, val thing: Int?) : Event
+
+    /** That [thing] was destroyed, or turned over, or is the [total]th counter on it. */
+    data class Destroyed(val thing: Int, val counters: Int) : Event
+    data class Flipped(val thing: Int) : Event
+    data class Counted(val thing: Int, val total: Int) : Event
+
+    /** That what the bonus soul numbered [soul] waits for has come. */
+    data class Reached(val soul: Int) : Event
 
     /** That what is numbered [waiting] on the stack is about to happen: a roll, damage or a death. */
     data class AboutTo(val waiting: Int) : Event
@@ -90,11 +103,14 @@ class Ability(
     val isUse get() = how == How.TAPPED || how == How.PAID
 }
 
-/** That [stat] is [more] for whatever it [isOf], for as long as its card is in play. */
-class Always(val stat: Stat, val more: Int, val isOf: Scope.(Target) -> Boolean)
+/** That [stat] of anything is so much [more], for as long as its card is in play. */
+class Always(val stat: Stat, val more: Scope.(Target) -> Int)
+
+/** That its holder may attack [whom] of the others on their turn, whom [dice] hits. */
+class AttacksPlayers(val dice: Int, val whom: Scope.(Seat) -> Boolean)
 
 /** What is changed before it happens. */
-enum class Coming { GAIN, LOOT, DAMAGE }
+enum class Coming { GAIN, LOOT, TREASURE, DAMAGE }
 
 /** Something that comes to its holder in another number, or while an ability [within] lasts, to whom that is about. Those of a lower [order] come first. */
 class Change(val of: Coming, val within: Int?, val order: Int, val change: Doing.(Int) -> Int)
@@ -118,11 +134,40 @@ class Does private constructor(val abilities: MutableList<Ability>, val changes:
 
     /** How many treasures its player picks their starting item from. */
     var startsWithOneOf = 0
-    var isSoulWhenDestroyed = false
     var isAttackable = true
     var silencesOthers = false
     var takesPenalties = false
     var showsTopTreasure = false
+
+    /** What happens to it instead of being destroyed, if anything does. */
+    var wouldBeDestroyed: suspend Doing.(Thing) -> Boolean = { false }
+
+    /** Whether it has the abilities of an item of the shop, another in its holder's turn than in those of the others, or of whatever has a gold counter. */
+    var borrowsFromShop = false
+    var hasWhatGoldHas = false
+
+    /** Whether only it itself can turn it upright. */
+    var staysUsed = false
+
+    /** Whether nothing but a price has its holder lose ¢ or loot cards, or no death does. */
+    var losesNothing = false
+    var losesNothingDying = false
+
+    /** Whether its holder can't gain souls, and whether whoever would gain this one has another player do. */
+    var gainsNoSouls = false
+    var givesSoulAway = false
+
+    var attacksPlayers: AttacksPlayers? = null
+
+    /** Whether everyone rolls to attack it after whoever's turn it is, and whoever kills it is the one who gains by it. */
+    var isFoughtByAll = false
+    var paysItsKiller = false
+
+    /** Whether everyone throws two dice for one, of which the player to their left picks the one that counts. */
+    var doublesDice = false
+
+    /** What a bonus soul waits for, to say something once. */
+    var reaches: (Scope.() -> Boolean)? = null
 
     /** Whether everyone may see the hands of the others. */
     var showsHands = false
@@ -145,8 +190,9 @@ class Does private constructor(val abilities: MutableList<Ability>, val changes:
     /** The attack roll that kills it for twice its rewards. */
     var doublesRewardsOn: Int? = null
 
-    /** Attack rolls whose damage it doesn't take, or whoever has it, and one that hurts it even as it misses. */
+    /** Attack rolls whose damage it doesn't take, or whoever has it, as every other one, and one that hurts it even as it misses. */
     var unhurtBy = emptySet<Int>()
+    var isUnhurtEveryOtherTime = false
     var hurtByMiss: Int? = null
 
     /** What a monster's attack comes to on a roll that misses it, or that of whoever has it on one that hits. */
@@ -177,12 +223,13 @@ class Does private constructor(val abilities: MutableList<Ability>, val changes:
     fun taps(word: String? = null, onlyIf: Scope.() -> Boolean = { true }, effect: Effect = {}) = use<Any>(How.TAPPED, word, null, onlyIf = onlyIf) { effect() }
     fun <T : Any> taps(aim: Aim<T>, word: String? = null, onlyIf: Scope.() -> Boolean = { true }, fixes: (Scope.(T) -> List<Int>)? = null, effect: Aimed<T> = {}) =
         use(How.TAPPED, word, aim, onlyIf = onlyIf, fixes = fixes, effect = effect)
+    fun taps(price: Price, effect: Effect) = use<Any>(How.TAPPED, null, null, price) { effect() }
 
     /** As that, for what destroys itself and does the rest only if it could, which a loot card used as one can't. */
     fun destroysItself(word: String? = null, effect: Effect) = taps(word, asAnItem) { if (destroy(self)) effect() }
     fun <T : Any> destroysItself(aim: Aim<T>, word: String? = null, fixes: (Scope.(T) -> List<Int>)? = null, effect: Aimed<T>) = taps(aim, word, asAnItem, fixes) { if (destroy(self)) effect(it) }
 
-    fun pays(price: Price, word: String? = null, effect: Effect) = use<Any>(How.PAID, word, null, price) { effect() }
+    fun pays(price: Price, word: String? = null, onlyIf: Scope.() -> Boolean = { true }, effect: Effect) = use<Any>(How.PAID, word, null, price, onlyIf) { effect() }
     fun <T : Any> pays(price: Price, aim: Aim<T>, word: String? = null, effect: Aimed<T>) = use(How.PAID, word, aim, price, effect = effect)
 
     operator fun Moment.invoke(may: String? = null, onlyIf: Scope.() -> Boolean = { true }, effect: Effect) =
@@ -240,11 +287,19 @@ class Does private constructor(val abilities: MutableList<Ability>, val changes:
         always(Stat.DICE, dc) { it.isSelf() && onlyIf() }
     }
 
-    fun monstersHave(dc: Int = 0, atk: Int = 0, onMyTurn: Boolean = false) = listOf(Stat.DICE to dc, Stat.ATTACK to atk).forEach { (stat, more) -> always(stat, more) { it is Target.OfThing && (!onMyTurn || isMyTurn) } }
-    fun otherMonstersHave(dc: Int) = always(Stat.DICE, dc) { it is Target.OfThing && !it.isSelf() }
+    fun monstersHave(dc: Int = 0, atk: Int = 0, onMyTurn: Boolean = false) = listOf(Stat.DICE to dc, Stat.ATTACK to atk).forEach { (stat, more) -> always(stat, more) { it.isMonster && (!onMyTurn || isMyTurn) } }
+    fun otherMonstersHave(dc: Int) = always(Stat.DICE, dc) { it.isMonster && !it.isSelf() }
+
+    /** As many more of [stat] as that comes to for its holder, or for each monster on their turn. */
+    fun givesAsMany(stat: Stat, more: Scope.() -> Int) {
+        always += Always(stat) { if (it == me.target) more() else 0 }
+    }
+    fun monstersHaveAsMany(stat: Stat, more: Scope.() -> Int) {
+        always += Always(stat) { if (it.isMonster && isMyTurn) more() else 0 }
+    }
 
     private fun always(stat: Stat, more: Int, isOf: Scope.(Target) -> Boolean) {
-        if (more != 0) always += Always(stat, more, isOf)
+        if (more != 0) always += Always(stat) { if (isOf(it)) more else 0 }
     }
 
     private fun changes(of: Coming, order: Int = 0, change: Doing.(Int) -> Int) {
@@ -253,11 +308,12 @@ class Does private constructor(val abilities: MutableList<Ability>, val changes:
 
     fun changesGain(order: Int = 0, change: Doing.(Int) -> Int) = changes(Coming.GAIN, order, change)
     fun changesLoot(change: Doing.(Int) -> Int) = changes(Coming.LOOT, change = change)
+    fun changesTreasure(change: Doing.(Int) -> Int) = changes(Coming.TREASURE, change = change)
     fun changesDamage(change: Doing.(Int) -> Int) = changes(Coming.DAMAGE, change = change)
 }
 
 /** What each card that does something says it does, by its name in the card list. */
-internal val deeds: Map<String, Does.() -> Unit> by lazy { mutableMapOf<String, Does.() -> Unit>().apply { Deeds(this).run { characters(); loot(); monsters(); treasure() } } }
+internal val deeds: Map<String, Does.() -> Unit> by lazy { mutableMapOf<String, Does.() -> Unit>().apply { Deeds(this).run { characters(); loot(); monsters(); treasure(); requiem() } } }
 
 /** Writes each card's deeds under its id. */
 class Deeds(private val all: MutableMap<String, Does.() -> Unit>) {

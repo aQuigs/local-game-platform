@@ -49,10 +49,10 @@ class WholeGamesTest {
         else -> 300
     }
 
-    /** Every card but the characters, which are not all played, and the bonus souls, which leave the game as they are destroyed. */
+    /** Every card of the decks: what is of none may leave the game. */
     private fun Table.copies(): Map<Copy, Int> =
         (things.map { it.copy } + piles.values.flatMap { it.deck + it.discard } + seats(seats.size).flatMap { this[it].hand })
-            .filter { it.card.kind in STACKED }.groupingBy { it }.eachCount()
+            .filter { it.card.kind in STACKED && !it.card.isOutside }.groupingBy { it }.eachCount()
 
     private companion object {
         const val GAMES = 20

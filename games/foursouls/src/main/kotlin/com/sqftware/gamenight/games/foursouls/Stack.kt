@@ -61,11 +61,12 @@ fun Table.happens(event: Event): Table {
     fun Thing.goesOff(): List<Due> {
         val scope = Scope(this@happens, Cause(holder(this), number, event = event))
 
-        return card.does.abilities.filter { it.within == null && it.moment?.isNow?.invoke(scope) == true && it.onlyIf(scope) }
-            .map { Due(Cause(scope.me, number, Part(card, it.number), event = event, copy = copy), isTheGames = at.seat == null) }
+        return cards.flatMap { card ->
+            card.does.abilities.filter { it.within == null && it.moment?.isNow?.invoke(scope) == true && it.onlyIf(scope) }.map { Due(Cause(scope.me, number, Part(card, it.number), event = event, copy = copy), isTheGames = at.seat == null) }
+        }
     }
-    // What is not in play, as a monster that is dying or is a soul, has something to say only to its own coming and going
-    val gone = things.filter { (event == Event.Arrived(it.number) || event == Event.Paid(it.target)) && it !in inPlay }
+    // What is not in play, as a monster that is dying or is a soul, has something to say only to its own coming and going, but for a bonus soul
+    val gone = things.filter { (it.at == Spot.Aside && !it.isBlank || event == Event.Arrived(it.number) || event == Event.Paid(it.target)) && it !in inPlay }
     val lasting = lasting.flatMap { lasts ->
         val part = lasts.cause.part ?: return@flatMap emptyList()
         val scope = Scope(this, lasts.cause.copy(event = event))
@@ -129,22 +130,39 @@ private fun Table.checked(): Table? {
     if (won.isNotEmpty()) return copy(winners = won)
 
     for (soul in things.filter { it.at == Spot.Aside }) {
-        val goesTo = around().firstOrNull { seat -> soul.card.does.goesTo?.let { Scope(this, Cause(seat, soul.number)).it(seat) } == true } ?: continue
+        val goesTo = around().firstOrNull { seat -> canGainSouls(seat) && soul.card.does.goesTo?.let { Scope(this, Cause(seat, soul.number)).it(seat) } == true }
+        if (goesTo != null) return gainedSoul(soul.number, goesTo)
 
-        return asSoul(soul.number, goesTo)
+        val isReached = !soul.isBlank && soul.card.does.reaches?.invoke(Scope(this, Cause(active, soul.number))) == true
+        if (isReached) return happens(Event.Reached(soul.number)).with(soul.number) { copy(isBlank = true) }
     }
 
-    val changed = (around().map { it.target } + monsters.map { it.target }).filter { body(it)?.most != mostHealth(it) }
+    withGoldenOnes()?.let { return it }
+
+    val changed = (around().map { it.target } + bodies.map { it.target }).filter { body(it)?.most != mostHealth(it) }
     if (changed.isEmpty()) return null
 
     return changed.fold(this) { table, of -> mostHealth(of).let { now -> table.with(of) { copy(hurt = (hurt - (most - now).coerceAtLeast(0)).coerceAtLeast(0), most = now) } } }
 }
 
-/** The deaths of whatever has no health left put on the stack, a monster's above a player's, or null where there are none. */
+/** With what has the abilities of all with gold counters on them having those there are now, or null where it has. */
+private fun Table.withGoldenOnes(): Table? {
+    val golden = inPlay.filter { it.gold > 0 }
+    val changed = inPlay.associateWith { thing -> thing.gained.filter { it.until != null } + if (thing.card.does.hasWhatGoldHas) (golden - thing).map { Borrowed(it.card) } else emptyList() }.filter { (thing, now) -> thing.gained != now }
+
+    return if (changed.isEmpty()) null else changed.entries.fold(this) { table, (thing, now) -> table.with(thing.number) { copy(gained = now) } }
+}
+
+/** Whether nothing keeps [seat] from winning any. */
+fun Table.canGainSouls(seat: Seat): Boolean = inPlay.none { thing -> thing.at.seat in setOf(seat, null) && thing.says { it.gainsNoSouls } }
+
+fun Table.gainedSoul(number: Int, seat: Seat): Table = asSoul(number, seat).happens(Event.GainedSoul(seat))
+
+/** The deaths of whatever has no health left put on the stack, a player's lowest, or null where there are none. */
 private fun Table.dying(): Table? {
     val dying = stack.filterIsInstance<Waiting.Dying>().map { it.who }
     // The last on the stack happens first: monsters, then players in turn
-    val deaths = (around().filter { !this[it].isDead }.map { it.target }.asReversed() + monsters.map { it.target }).filter { it !in dying && health(it) == 0 }
+    val deaths = (around().filter { !this[it].isDead }.map { it.target }.asReversed() + bodies.map { it.target }).filter { it !in dying && health(it) == 0 }
     if (deaths.isEmpty()) return null
 
     return deaths.fold(this) { table, who ->
@@ -173,7 +191,15 @@ fun Table.turnedUp(stock: Stock, slot: Spot.Slot): Pair<Thing, Table> {
     val (cards, drawn) = drawn(stock, 1)
     val copy = cards.single()
 
-    return if (copy.card.isEvent) drawn.wentOff(copy) else drawn.placed(copy, slot)
+    return if (copy.card.isEvent) drawn.wentOff(copy) else drawn.laid(copy, slot).let { (thing, table) -> thing to if (stock == Stock.TREASURE) table.happens(Event.Arrived(thing.number)) else table }
+}
+
+/** With [copy] in [slot], or in one more of its own if nothing may lie over or under it. */
+internal fun Table.laid(copy: Copy, slot: Spot.Slot): Pair<Thing, Table> {
+    if (!copy.card.isIndomitable) return placed(copy, slot)
+    val many = slots.getValue(slot.stock)
+
+    return copy(slots = slots + (slot.stock to many + 1)).placed(copy, slot.copy(number = many))
 }
 
 /** With [event] gone off, a curse among them, which waits to be given to someone. */
