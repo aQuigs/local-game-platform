@@ -37,3 +37,11 @@ data class Vector(val x: Double, val y: Double) {
         val NONE = Vector(0.0, 0.0)
     }
 }
+
+/** The point of the line from [from] to [to] nearest [at], and how far along it that is, from 0 to 1. */
+fun nearest(from: Vector, to: Vector, at: Vector): Pair<Vector, Double> {
+    val way = to - from
+    val along = (((at - from) dot way) / (way dot way)).coerceIn(0.0, 1.0)
+
+    return from + way * along to along
+}

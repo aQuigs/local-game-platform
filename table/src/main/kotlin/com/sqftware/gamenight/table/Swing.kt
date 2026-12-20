@@ -25,8 +25,8 @@ import kotlin.random.Random
 // and then at its host, and the page does so step for step in swing.js. A change to one is a change to both, and SwingAlikeTest fails where they part.
 //
 // All in millimeters, seconds and radians, to the right and up from the near left corner of the felt, as it is seen. Films of the toy being
-// played (youtube.com/watch?v=RqhEVQj4SF4, 4kexpEXgPos and 7VwPvznum4k) measure how long chains swing, how soon a swing dies, how slow a
-// hook is as it catches and how far a chain leans in careful play and when a monkey comes off. Where a number is not from them, it says so
+// played (youtube.com/watch?v=RqhEVQj4SF4, 4kexpEXgPos and 7VwPvznum4k) measure how long chains swing, how soon a swing dies and how far a
+// chain leans in careful play and when a monkey comes off. Where a number is not from them, it says so
 
 /** In how many steps a tick goes, each short enough for one pass over the hooks to hold a chain of twelve together. */
 private const val STEPS = 40
@@ -55,17 +55,36 @@ private const val AIR = 1.0
 private const val FOLLOW = 30.0
 
 /**
- * What a hook holds: any pull within so far of the line from the monkey's other hook through it, which is how a chain at rest pulls. One that
- * caught by its tip holds less. Set between the films' careful play, where the lowest monkeys lean up to 16 degrees and the hand goes up to
- * 350 mm a second, and their drops, from chains that leaned 35 to 55.
+ * How far from level each hook opens in the monkey's picture, the left one up to the right and the right one down to the left, and which way is
+ * straight into its bend. What hangs from it comes off through that opening alone.
  */
-internal const val DEEP = 50 * PI / 180
-internal const val TIP = 30 * PI / 180
-private val HELD = ARMS.indices.map { (ARMS[it] - ARMS[1 - it]).to(1.0) }
+private const val OPENS = 40 * PI / 180
+private val INWARD = listOf(1.0, -1.0).map { Vector(it, 0.0).spun(OPENS) }
 
-/** How near an arm that lies a free hook catches it, a guess, and how slow it has to be there, each second: in the films it drifts 10 to 40 mm a second, or is still. */
-internal const val CATCH = 8.0
-private const val STILL = 40.0
+/**
+ * A hook holds any pull within so far of straight into its bend. A chain at rest pulls 35 degrees from there, toward the tip, so what hangs from
+ * a hook slides off once it swings 20 more that way. Set between the films' careful play, where the lowest monkeys lean up to 16 degrees, and
+ * their drops, from chains that leaned 35 to 55, for a steady hand to hook about six.
+ */
+private const val HOLDS = 55 * PI / 180
+
+/** The lip that an app before version 144 goes by, in degrees. */
+private const val LIP = 50
+
+/**
+ * The middle of the left hook's plastic, from its tip around its bend to its arm, from the inside of the hook as its picture has it. The right
+ * one is the same turned halfway around. The middle of an arm gets no nearer to it than so far, which is half as thick as the two of them.
+ */
+private val BEND = listOf(Vector(0.8, 6.4), Vector(-3.1, 4.5), Vector(-4.65, 0.0), Vector(-2.5, -3.9), Vector(3.3, -5.6), Vector(12.0, -5.2))
+private val BENDS = listOf(-1.0, 1.0).mapIndexed { hook, way -> BEND.map { ARMS[hook] + it * way } }
+private const val THICK = 3.6
+private val REACHES = THICK + BEND.maxOf { it.length }
+
+/** How near the inside of a hook an arm is caught, which is where one comes to that is let into its bend. */
+private const val SEAT = 3.0
+
+/** How far over all that lie a hook has to be to be clear, as its plastic then is too. One lifted with its monkey goes up in front of the others, so it catches none by luck. */
+private const val OVER = 9.0
 
 /** How far from the line of its arms a monkey that lies is under a finger. */
 private const val TOUCH = 13.0
@@ -115,6 +134,22 @@ internal data class Body(val at: Vector, val turn: Double, val speed: Vector = V
     /** With its point that is [arm] from its weight pushed [along] a way, its weight [by] so much, which takes that point as much farther as it [gives]. */
     fun pushed(arm: Vector, along: Vector, by: Double) = copy(at = at + along * by, turn = turn + (arm cross along) * by / (GYRATION * GYRATION))
 
+    /** With the hook of that number kept out of the [arms] that lie, wherever its plastic is. */
+    fun blocked(which: Int, arms: List<Vector>): Body {
+        val end = hook(which)
+
+        return arms.filter { (it - end).length < REACHES }.fold(this) { body, at ->
+            val arm = at - body.at
+            val part = BENDS[which].map { it.spun(body.turn) }.zipWithNext { from, to -> nearest(from, to, arm).first }.minBy { (it - arm).length }
+            val far = (part - arm).length
+            if (far >= THICK) return@fold body
+
+            val way = (part - arm).to(1.0)
+
+            body.pushed(part, way, (THICK - far) / gives(part, way))
+        }
+    }
+
     /** Turned so that the hook of that number is at a [top] with its weight where it is from there, by the nearest way from how it is turned. */
     fun hung(by: Int, top: Vector, weight: Vector): Body = Body(weight, nearest(atan2(weight.y - top.y, weight.x - top.x) - atan2(-ARMS[by].y, -ARMS[by].x), turn))
 }
@@ -124,29 +159,24 @@ private fun gives(arm: Vector, along: Vector) = 1 + (arm cross along).let { it *
 
 /** A monkey where it lies on the felt, seen flatter than it is. */
 internal data class Lying(val at: Vector, val turn: Double) {
-    private val hooks = HOOKS.map { Monkeys.seen(at, it, turn, isFlat = true) }
+    val hooks = HOOKS.map { Monkeys.seen(at, it, turn, isFlat = true) }
 
     fun hook(which: Int): Vector = hooks[which]
 
-    fun isUnder(finger: Vector): Boolean = (0..1).any { hook ->
-        val along = at - hook(hook)
-        val part = (((finger - hook(hook)) dot along) / (along dot along)).coerceIn(0.0, 1.0)
+    fun isUnder(finger: Vector): Boolean = hooks.any { (finger - nearest(it, at, finger).first).length < TOUCH }
 
-        (finger - hook(hook) - along * part).length < TOUCH
-    }
-
-    fun hooked(monkey: Int, by: Int, top: Vector, lip: Double): Link {
+    fun hooked(monkey: Int, by: Int, top: Vector): Link {
         val weight = top + (Monkeys.seen(at, WEIGHT, turn, isFlat = true) - hook(by)).to(ARMS[by].length)
 
-        return Link(monkey, Body(weight, turn).hung(by, top, weight), by, lip, weight.y)
+        return Link(monkey, Body(weight, turn).hung(by, top, weight), by, weight.y)
     }
 }
 
 /**
- * A monkey of the chain, which hangs [by] one of its hooks from the hand or from the free hook of the one before it, held there for any pull within
- * its [lip]. One just caught still [rests] on the felt, which bears its weight at its [floor].
+ * A monkey of the chain, which hangs [by] one of its hooks from the hand or from the free hook of the one before it. One just caught still [rests]
+ * on the felt, which bears its weight at its [floor].
  */
-internal data class Link(val monkey: Int, val body: Body, val by: Int, val lip: Double, val floor: Double? = null) {
+internal data class Link(val monkey: Int, val body: Body, val by: Int, val floor: Double? = null) {
     val free: Vector get() = body.hook(1 - by)
 
     val rests: Boolean get() = floor != null
@@ -185,13 +215,16 @@ internal data class Toy(
     val landings: Int = 0,
     val hangs: Int = 0,
     val kept: Int? = null,
+    val isClear: Boolean = false,
 ) {
+    private val arms get() = lying.values.flatMap { it.hooks }
+
     /** With the monkey that lies under a [finger] picked up by the arm nearer to it: the one in front, where one lies on another. */
     fun grabbed(finger: Vector): Toy {
         val (monkey, lies) = lying.entries.filter { it.value.isUnder(finger) }.minByOrNull { it.value.at.y } ?: return this
         val by = (0..1).minBy { (lies.hook(it) - finger).length }
 
-        return copy(lying = lying - monkey, chain = listOf(lies.hooked(monkey, by, lies.hook(by), DEEP)), hand = Grip(lies.hook(by)))
+        return copy(lying = lying - monkey, chain = listOf(lies.hooked(monkey, by, lies.hook(by))), hand = Grip(lies.hook(by)))
     }
 
     fun putDown(kept: Int): Toy = dropped(from = 0).copy(hand = null, hangs = 0, kept = kept)
@@ -226,7 +259,7 @@ internal data class Toy(
     }
 
     private fun dropped(from: Int): Toy =
-        copy(chain = chain.take(from), falling = falling + chain.drop(from).map { Faller(it.monkey, it.body, (it.body.middle.y - NEARER).coerceIn(EDGE, BACK)) })
+        copy(chain = chain.take(from), falling = falling + chain.drop(from).map { Faller(it.monkey, it.body, (it.body.middle.y - NEARER).coerceIn(EDGE, BACK)) }, isClear = false)
 
     private fun stepped(seconds: Double, goal: Vector): Toy {
         val held = hand?.run {
@@ -243,7 +276,8 @@ internal data class Toy(
 
     /**
      * The chain a step on: each monkey that hangs goes as it was going, and is then pulled back by its hooks to the one it hangs from and the one
-     * that hangs from it. One that still rests on the felt is dragged along, and weighs on the hook that has it by as much as it is [Link.lifted].
+     * that hangs from it, the last by any arm its free hook runs into too. One that still rests on the felt is dragged along, and weighs on the
+     * hook that has it by as much as it is [Link.lifted].
      */
     private fun swung(hand: Grip?, seconds: Double): List<Link> {
         val lies = chain.lastOrNull()?.takeIf { it.rests }
@@ -273,6 +307,8 @@ internal data class Toy(
             val under = -(bodies[at].at.y + arm.y)
             if (under > 0) bodies[at] = bodies[at].pushed(arm, UP, under / gives(arm, UP))
         }
+
+        if (isClear && bodies.isNotEmpty()) bodies[bodies.lastIndex] = bodies.last().blocked(1 - aloft.last().by, arms)
 
         val spins = bodies.indices.mapTo(mutableListOf()) { (bodies[it].turn - aloft[it].body.turn) / seconds }
         val rubbed = 1 - exp(-RUB * seconds)
@@ -314,29 +350,22 @@ internal data class Toy(
 
             val above = chain[at - 1]
             val pull = weights * (1.0 / hanging) - above.free
-            if ((pull dot HELD[1 - above.by].spun(above.body.turn)) < pull.length * cos(chain[at].lip)) from = at
+            if ((pull dot INWARD[1 - above.by].spun(above.body.turn)) < pull.length * cos(HOLDS)) from = at
         }
 
         return from?.let { dropped(it).copy(hangs = if (hangs > 0) hangs else HANGS) } ?: this
     }
 
-    /**
-     * The free hook of the chain catches the nearest arm that lies, where it is nearly still on it and as near as it comes: the nearer the inside
-     * of that arm's hook, the deeper.
-     */
+    /** Once clear, the free hook of the chain catches an arm that gets to its inside. */
     private fun caught(): Toy {
-        val last = chain.lastOrNull()?.takeUnless { it.rests } ?: return this
-        val free = last.free
-        val arm = free - last.body.at
-        val speed = last.body.speed + Vector(-arm.y, arm.x) * last.body.spin
-        if (speed.length > STILL) return this
+        val free = chain.lastOrNull()?.takeUnless { it.rests }?.free ?: return this
+        if (!isClear) return copy(isClear = arms.all { free.y > it.y + OVER })
 
-        val (monkey, by) = lying.keys.flatMap { monkey -> (0..1).map { monkey to it } }.minByOrNull { (monkey, hook) -> (lying.getValue(monkey).hook(hook) - free).length } ?: return this
-        val lies = lying.getValue(monkey)
-        val far = (lies.hook(by) - free).length
-        if (far > CATCH || ((lies.hook(by) - free) dot speed) > 0) return this
+        for ((monkey, lies) in lying) for (by in 0..1) if ((lies.hook(by) - free).length <= SEAT) {
+            return copy(lying = lying - monkey, chain = chain + lies.hooked(monkey, by, free), catches = catches + 1, isClear = false)
+        }
 
-        return copy(lying = lying - monkey, chain = chain + lies.hooked(monkey, by, free, TIP + (DEEP - TIP) * (1 - far / CATCH)), catches = catches + 1)
+        return this
     }
 
     private fun landed(): Toy {
@@ -359,15 +388,15 @@ internal data class Toy(
     }
 
     fun shown(piece: Monkeys): Monkeys {
-        fun told(body: Body, link: Int = 0, by: Int = 0, lip: Double = 0.0, floor: Double? = null) = body.middle.let { at ->
-            Monkeys.Monkey(fine(at.x), fine(at.y), degrees(body.turn), link, by, degrees(lip, 1.0), floor?.let { fine(it) }, body.speed.x.roundToInt(), body.speed.y.roundToInt(), degrees(body.spin, 1.0))
+        fun told(body: Body, link: Int = 0, by: Int = 0, lip: Int = 0, floor: Double? = null) = body.middle.let { at ->
+            Monkeys.Monkey(fine(at.x), fine(at.y), degrees(body.turn), link, by, lip, floor?.let { fine(it) }, body.speed.x.roundToInt(), body.speed.y.roundToInt(), degrees(body.spin, 1.0))
         }
         val all = lying.map { (monkey, lies) -> monkey to Monkeys.Monkey(fine(lies.at.x), fine(lies.at.y), degrees(lies.turn)) } +
-            chain.mapIndexed { at, link -> link.monkey to told(link.body, at + 1, link.by, link.lip, link.floor) } +
+            chain.mapIndexed { at, link -> link.monkey to told(link.body, at + 1, link.by, LIP, link.floor) } +
             falling.map { it.monkey to told(it.body, floor = it.floor) }
         val held = hand?.let { Monkeys.Hand(fine(it.at.x), fine(it.at.y), it.speed.x.roundToInt(), it.speed.y.roundToInt()) }
 
-        return piece.copy(monkeys = all.sortedBy { it.first }.map { it.second }, hand = held, catches = catches, landings = landings, hangs = hangs, kept = kept)
+        return piece.copy(monkeys = all.sortedBy { it.first }.map { it.second }, hand = held, catches = catches, landings = landings, hangs = hangs, kept = kept, isClear = isClear)
     }
 }
 
@@ -375,10 +404,10 @@ internal fun Monkeys.toy(): Toy {
     fun body(told: Monkeys.Monkey) = radians(told.turn).let { Body(told.at + WEIGHT.spun(it), it, Vector(told.dx.toDouble(), told.dy.toDouble()), radians(told.spin, 1.0)) }
     val (links, rest) = monkeys.withIndex().partition { it.value.isOfChain }
     val (lying, falling) = rest.partition { it.value.isLying }
-    val chain = links.sortedBy { it.value.link }.map { (monkey, told) -> Link(monkey, body(told), told.by and 1, radians(told.lip, 1.0), told.floor?.div(FINE)) }
+    val chain = links.sortedBy { it.value.link }.map { (monkey, told) -> Link(monkey, body(told), told.by and 1, told.floor?.div(FINE)) }
     val fallers = falling.map { (monkey, told) -> Faller(monkey, body(told), checkNotNull(told.floor) / FINE) }
 
-    return Toy(lying.associate { (monkey, told) -> monkey to Lying(told.at, radians(told.turn)) }, chain, fallers, hand?.let { Grip(it.at, Vector(it.dx.toDouble(), it.dy.toDouble())) }, catches, landings, hangs, kept)
+    return Toy(lying.associate { (monkey, told) -> monkey to Lying(told.at, radians(told.turn)) }, chain, fallers, hand?.let { Grip(it.at, Vector(it.dx.toDouble(), it.dy.toDouble())) }, catches, landings, hangs, kept, isClear)
 }
 
 /**

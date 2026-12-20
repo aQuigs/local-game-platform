@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.iceSeenAt
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.IceBlock
 import com.sqftware.gamenight.table.IceTray
@@ -49,12 +50,24 @@ class IceTrayTest {
 
     private fun tap(x: Int, y: Int) = compose.onNodeWithTag(pileTag(id)).performTouchInput { click(iceSeenAt(x, y) * width.toFloat()) }
 
-    /** A finger that lands on a point of the ice, or so [deep] under it, and goes down the screen, or [up], by so much of the board's width in a tenth of a second. */
-    private fun flick(x: Int, y: Int, down: Float = 0.3f, deep: Int = 0, up: Boolean = false) = compose.onNodeWithTag(pileTag(id)).performTouchInput {
-        val from = iceSeenAt(x, y, deep) * width.toFloat()
+    /** A finger that is lifted on a point of the ice, or so [deep] under it, after it came down the screen, or [up] it, by so much of the board's width in so many [millis]. */
+    private fun swing(x: Int, y: Int, far: Float = 0.3f, deep: Int = 0, up: Boolean = false, millis: Long = 100) = compose.onNodeWithTag(pileTag(id)).performTouchInput {
+        val to = iceSeenAt(x, y, deep) * width.toFloat()
 
-        swipe(from, from + Offset(0f, (if (up) -down else down) * width), durationMillis = 100)
+        swipe(to - Offset(0f, (if (up) -far else far) * width), to, millis)
     }
+
+    /** A finger that stays down where it stops, a third of the board's width from where it came down, down the screen or [up]. */
+    private fun swingAndStop(x: Int, y: Int, up: Boolean = false) = compose.onNodeWithTag(pileTag(id)).performTouchInput {
+        val to = iceSeenAt(x, y) * width.toFloat()
+        val from = to - Offset(0f, (if (up) -0.3f else 0.3f) * width)
+
+        down(from)
+        for (step in 1..5) moveTo(from + (to - from) * (step / 5f), delayMillis = 20)
+        repeat(3) { move(delayMillis = 20) }
+    }
+
+    private fun lift() = compose.onNodeWithTag(pileTag(id)).performTouchInput { up() }
 
     private fun assertStruck(position: Int, x: Int, y: Int, fast: Int) {
         val strike = played.single()
@@ -66,78 +79,151 @@ class IceTrayTest {
     }
 
     @Test
-    fun aTapAimsAtABlockAndAFlickDownWhereNoneIsToStrikeStrikesItWhereTheFingerLandsAsHardAsItGoes() {
+    fun aSwingStrikesTheBlockWhereTheFingerEndsAsHardAsItWent() {
+        show()
+        swing(1600, 700)
+
+        assertStruck(at(1, 0), 1600, 700, fast = 3000)
+    }
+
+    @Test
+    fun aHardSwingStrikesHard() {
+        show()
+        swing(1500, 500, far = 0.6f, millis = 50)
+
+        assertStruck(at(1, 0), 1500, 500, fast = 12_000)
+    }
+
+    @Test
+    fun aFingerThatStopsStrikesAtOnceAndNoMoreOnceItIsLifted() {
+        show()
+        swingAndStop(1500, 500)
+        assertStruck(at(1, 0), 1500, 500, fast = 3000)
+
+        lift()
+        assertEquals("$played", 1, played.size)
+    }
+
+    @Test
+    fun aSwingThatTheSystemTakesForAGestureOfItsOwnStrikesNothing() {
+        show()
+        compose.onNodeWithTag(pileTag(id)).performTouchInput {
+            val to = iceSeenAt(1500, 500) * width.toFloat()
+
+            down(to - Offset(0f, 0.3f * width))
+            moveTo(to, delayMillis = 60)
+            cancel()
+        }
+
+        assertEquals(emptyList<Move.Strike>(), played)
+    }
+
+    /** As on a phone that stutters: the finger is somewhere else each time it is heard of, however long that takes. */
+    @Test
+    fun aSwingHeardOfOnlyNowAndThenStrikesNowhereOnItsWay() {
+        show()
+        compose.onNodeWithTag(pileTag(id)).performTouchInput {
+            val to = iceSeenAt(1500, 500) * width.toFloat()
+
+            down(to - Offset(0f, 0.4f * width))
+            moveTo(to - Offset(0f, 0.2f * width), delayMillis = 60)
+            moveTo(to, delayMillis = 60)
+            up()
+        }
+
+        assertEquals(at(1, 0), played.single().position)
+    }
+
+    /** Many draw a mallet back before they swing it. */
+    @Test
+    fun aFingerThatStopsOnItsWayUpTheScreenStrikesNothingUntilItIsLifted() {
+        show()
+        swingAndStop(1500, 2500, up = true)
+
+        assertEquals(emptyList<Move.Strike>(), played)
+    }
+
+    @Test
+    fun aSwingUpTheScreenStrikesAsHardAsOneDownSinceAPhoneBetweenPlayersIsSwipedFromAcrossIt() {
+        show()
+        swing(4500, 4500, far = 0.4f, up = true)
+
+        assertStruck(at(4, 4), 4500, 4500, fast = 4000)
+    }
+
+    @Test
+    fun aTapOrASlowFingerOnlyAims() {
         show()
         tap(1500, 500)
-        assertEquals("a tap alone strikes nothing", emptyList<Move.Strike>(), played)
+        swing(1500, 500, millis = 600)
 
-        // On the big block, which nobody may aim at
-        flick(2300, 2600)
-        assertStruck(at(1, 0), 2300, 2600, fast = 3000)
+        assertEquals(emptyList<Move.Strike>(), played)
     }
 
+    /** Had it been taken to lie there until just before it is heard of again, it would seem to have gone the whole way at once. */
     @Test
-    fun aFlickStrikesTheBlockUnderItWhateverWasAimedAt() {
+    fun aSlowFingerHeardOfOnlyNowAndThenStrikesNothing() {
         show()
-        tap(1500, 500)
-        // Over the seam, on the next block
-        flick(2100, 700, down = 0.5f)
+        compose.onNodeWithTag(pileTag(id)).performTouchInput {
+            down(iceSeenAt(1500, 5500) * width.toFloat())
+            repeat(8) { moveBy(Offset(0f, 0.05f * width), delayMillis = 85) }
+            up()
+        }
 
-        assertStruck(at(2, 0), 2100, 700, fast = 5000)
+        assertEquals(emptyList<Move.Strike>(), played)
     }
 
     @Test
-    fun aFlickUpTheScreenStrikesAsHardAsOneDownSinceAPhoneBetweenPlayersIsFlickedFromAcrossIt() {
-        show()
-        flick(1500, 500, down = 0.5f, up = true)
-
-        assertStruck(at(1, 0), 1500, 500, fast = 5000)
-    }
-
-    @Test
-    fun aFingerThatOnlyRollsAsItTapsAimsAndStrikesNothing() {
+    fun aFingerThatOnlyRollsAsItTapsStrikesNothing() {
         show()
         compose.onNodeWithTag(pileTag(id)).performTouchInput {
             val from = iceSeenAt(1500, 500) * width.toFloat()
 
-            // As fast as a flick, but no farther than a tap may slip
+            // As fast as a swing, but no farther than a tap may slip
             swipe(from, from + Offset(0f, viewConfiguration.touchSlop * 0.8f), durationMillis = 20)
         }
-        assertEquals(emptyList<Move.Strike>(), played)
 
-        flick(2300, 2600)
-        assertEquals(at(1, 0), played.single().position)
+        assertEquals(emptyList<Move.Strike>(), played)
     }
 
     /** Its top is drawn lower, and so nearer the bottom of the screen, than the level of the ice there. */
     @Test
-    fun aFlickOnABlockThatHasSunkLandsWhereTheFingerIsOnItsTop() {
+    fun aSwingOntoABlockThatHasSunkLandsWhereTheFingerIsOnItsTop() {
         show(blocks = blocks.mapIndexed { index, block -> if (index + 1 == at(1, 0)) block.copy(down = 400) else block })
-        flick(1500, 500, deep = 400)
+        swing(1500, 500, deep = 400)
 
         assertStruck(at(1, 0), 1500, 500, fast = 3000)
     }
 
     @Test
-    fun aBlockOnceStruckIsTheOnlyOneAFlickStrikesWhereverItLands() {
-        show(listOf(at(0, 5)), target = at(0, 5))
-        flick(3500, 1500)
+    fun aSwingThatEndsOnTheNextBlockIsStillForTheOneOnceStruck() {
+        show(listOf(at(1, 0)), target = at(1, 0))
+        swing(2300, 500)
 
-        assertStruck(at(0, 5), 3500, 1500, fast = 3000)
+        assertStruck(at(1, 0), 2300, 500, fast = 3000)
     }
 
     @Test
-    fun theBigBlockIsNeverStruck() {
-        show()
-        flick(3000, 3000)
+    fun aSwingThatEndsNowhereNearTheBlockOnceStruckMissesIt() {
+        show(listOf(at(1, 0)), target = at(1, 0))
+        swing(4500, 1500)
 
         assertEquals(emptyList<Move.Strike>(), played)
+    }
+
+    /** The mallet comes down there all the same, half on it. */
+    @Test
+    fun aSwingOntoTheEdgeOfTheBigBlockIsForTheSmallOneBesideIt() {
+        show()
+        swing(2300, 2200)
+
+        assertStruck(at(2, 1), 2300, 2200, fast = 3000)
     }
 
     @Test
     fun aSeatWithNoTurnStrikesNothing() {
         show(emptyList())
-        flick(1500, 500)
+        swing(1500, 500)
 
         assertEquals(emptyList<Move.Strike>(), played)
     }

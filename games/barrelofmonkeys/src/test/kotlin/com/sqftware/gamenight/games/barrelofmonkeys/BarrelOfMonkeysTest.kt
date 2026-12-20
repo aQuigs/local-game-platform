@@ -79,7 +79,8 @@ class BarrelOfMonkeysTest : GameContract<BarrelState>(BarrelOfMonkeys) {
         val two = picked.copy(monkeys = picked.monkeys.mapIndexed { at, each -> if (at == 1) each.copy(link = 2, floor = each.y) else each })
 
         assertEquals(picked, start.told(picked).toy)
-        assertEquals("Hook the next monkey by its arm", BarrelOfMonkeys.view(start.told(picked), ann).ask)
+        assertEquals("Lift the chain clear of the rest", BarrelOfMonkeys.view(start.told(picked), ann).ask)
+        assertEquals("Bring the hook up under an arm", BarrelOfMonkeys.view(start.told(picked.copy(isClear = true)), ann).ask)
         assertEquals("two picked up at once", start, start.told(two))
         assertEquals("nothing said of it", start, start.told(null))
     }
@@ -120,23 +121,28 @@ class BarrelOfMonkeysTest : GameContract<BarrelState>(BarrelOfMonkeys) {
     }
 
     @Test
-    fun theFirstToTwelvePointsWinsAndSoDoAllTwelveOnAChainOnceAllLiesAgain() {
-        val put = playing(chain(4), 11, 11).told(dropped(4)).put()
-        val lain = BarrelOfMonkeys.settled(put)
-        val all = playing(table, 0, 11).told(whole)
-        val won = BarrelOfMonkeys.settled(all)
+    fun onceSomeoneHasTwelvePointsEveryoneYetToPlayThatRoundGetsTheirTurnAndThenTheMostPointsWin() {
+        fun last(state: BarrelState) = BarrelOfMonkeys.view(state, ann).facts.last().run { label to value }
+        fun places(ann: Int, bob: Int) = BarrelOfMonkeys.outcome(BarrelOfMonkeys.settled(playing(table, ann, bob).copy(turn = 1).told(whole)))?.places
 
-        assertTrue(put.scores[0] >= ALL)
-        assertNull("its monkeys still fall", BarrelOfMonkeys.outcome(put))
-        assertEquals(listOf(setOf(ann), setOf(bob)), BarrelOfMonkeys.outcome(lain)?.places)
-        assertEquals(emptyList<Seat>(), lain.offered())
+        val all = playing(table).copy(turn = 2).told(whole)
+        val next = BarrelOfMonkeys.settled(all)
 
         assertEquals("has all 12!", all.notice())
-        assertEquals(emptyList<Seat>(), all.offered())
-        assertNull("its chain hangs on and is put down first", BarrelOfMonkeys.outcome(all))
-        assertEquals(listOf(ALL, 11), won.scores)
-        assertEquals("has all 12!", won.notice())
-        assertEquals(listOf(setOf(ann), setOf(bob)), BarrelOfMonkeys.outcome(won)?.places)
+        assertEquals("To win" to "12", last(all))
+        assertEquals(listOf(ALL, 0), next.scores)
+        assertNull("$bob has yet to play this round", BarrelOfMonkeys.outcome(next))
+        assertEquals(listOf(bob), next.offered())
+        assertEquals("Last round, to beat" to "12", last(next))
+
+        val put = next.copy(toy = chain(4)).told(dropped(4)).put()
+        assertNull("its monkeys still fall", BarrelOfMonkeys.outcome(put))
+        val over = BarrelOfMonkeys.settled(put)
+        assertEquals(listOf(setOf(ann), setOf(bob)), BarrelOfMonkeys.outcome(over)?.places)
+        assertEquals(emptyList<Seat>(), over.offered())
+
+        assertEquals(listOf(setOf(bob), setOf(ann)), places(ALL, 1))
+        assertEquals(listOf(setOf(ann, bob)), places(ALL, 0))
     }
 
     @Test

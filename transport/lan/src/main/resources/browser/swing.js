@@ -2,7 +2,7 @@ import { clamp, mix } from './live.js';
 
 // How a barrel of monkeys moves on the screen of whoever holds it, step for step as the app's Swing.kt, which says why: a change to one is a
 // change to both, and SwingAlikeTest fails where they part. All in millimeters, seconds and radians, to the right and up from the near left
-// corner of the felt. A piece tells where in thousandths of a millimeter and of a degree, and how fast, and a hook's lip, in whole ones
+// corner of the felt. A piece tells where in thousandths of a millimeter and of a degree, and how fast in whole ones
 
 // All that the companion of the app's Monkeys has, and what its piece says of itself
 export const [SECOND, HANGS] = [20, 30];
@@ -17,15 +17,16 @@ export const barrel = (tip) => mix(STANDS, POURS, tip / TIPPED);
 export const room = (hanging) => BACK + (hanging + 1) * REACH;
 
 export const isOfChain = ({ link = 0 }) => link > 0;
-export const isLying = ({ link = 0, floor }) => link === 0 && floor == null;
+export const isLying = ({ link = 0, floor }) => link <= 0 && floor == null;
 export const isAtRest = ({ monkeys, hand }) => !hand && monkeys.every(isLying);
 const isOpen = ({ hangs = 0, kept }) => hangs === 0 && kept == null;
 
 const STEPS = 40;
 
 const [GRAVITY, GYRATION, RUB, AIR, FOLLOW] = [9810, 22.5, 8, 1, 30];
-const [DEEP, TIP] = [50, 30].map((degrees) => degrees * Math.PI / 180);
-const [CATCH, STILL, TOUCH, LIFTED, DOWN] = [8, 40, 13, .998, .5];
+const [OPENS, HOLDS] = [40, 55].map((degrees) => degrees * Math.PI / 180);
+const [THICK, SEAT, OVER, TOUCH, LIFTED, DOWN] = [3.6, 3, 9, 13, .998, .5];
+const LIP = 50;
 const [EDGE, SIDE, NEARER, APART, SLIDES, ROLL] = [27, 38, 8, 30, 3, 80];
 const WAYS = [[-1, 0], [1, 0], [-.7, -.7], [.7, -.7], [0, -1]];
 const UP = [0, 1];
@@ -41,9 +42,19 @@ const to = (way, far) => (length(way) === 0 ? [0, far] : times(way, far / length
 const mod = (value, by) => ((value % by) + by) % by;
 const nearest = (turn, from) => from + mod(turn - from + Math.PI, 2 * Math.PI) - Math.PI;
 
+/** Where the line from one point to another comes nearest to a third. */
+function nearestOf(from, to, at) {
+    const along = sub(to, from);
+
+    return add(from, times(along, clamp(dot(sub(at, from), along) / dot(along, along), 0, 1)));
+}
+
 const WEIGHT = times(add(HOOKS[0], HOOKS[1]), 1 / 3);
 const ARMS = HOOKS.map((hook) => sub(hook, WEIGHT));
-const HELD = [0, 1].map((hook) => to(sub(ARMS[hook], ARMS[1 - hook]), 1));
+const INWARD = [1, -1].map((way) => spun([way, 0], OPENS));
+const BEND = [[.8, 6.4], [-3.1, 4.5], [-4.65, 0], [-2.5, -3.9], [3.3, -5.6], [12, -5.2]];
+const REACHES = THICK + Math.max(...BEND.map(length));
+const BENDS = [-1, 1].map((way, hook) => BEND.map((at) => add(ARMS[hook], times(at, way))));
 
 const within = ([x, y]) => [clamp(x, 0, WIDE), clamp(y, 0, room(ALL))];
 const fine = (value) => Math.round(value * FINE);
@@ -64,59 +75,52 @@ const isBorne = ({ body, floor }) => floor != null || Math.min(body.at[1], hookO
 
 // One that lies, seen flatter than it is
 const seen = ({ at, turn }, part) => (([x, y]) => add(at, [x, y * FLAT]))(spun(part, turn));
-const lyingHook = (lies, hook) => seen(lies, HOOKS[hook]);
+const laying = (at, turn) => ({ at, turn, hooks: HOOKS.map((hook) => seen({ at, turn }, hook)) });
 
-function isUnder(lies, finger) {
-    return [0, 1].some((hook) => {
-        const from = lyingHook(lies, hook);
-        const along = sub(lies.at, from);
-        const part = clamp(dot(sub(finger, from), along) / dot(along, along), 0, 1);
+const isUnder = ({ at, hooks }, finger) => hooks.some((hook) => length(sub(finger, nearestOf(hook, at, finger))) < TOUCH);
 
-        return length(sub(sub(finger, from), times(along, part))) < TOUCH;
-    });
-}
+function hooked(lies, monkey, by, top) {
+    const weight = add(top, to(sub(seen(lies, WEIGHT), lies.hooks[by]), length(ARMS[by])));
 
-function hooked(lies, monkey, by, top, lip) {
-    const weight = add(top, to(sub(seen(lies, WEIGHT), lyingHook(lies, by)), length(ARMS[by])));
-
-    return { monkey, body: hung({ turn: lies.turn }, by, top, weight), by, lip, floor: weight[1] };
+    return { monkey, body: hung({ turn: lies.turn }, by, top, weight), by, floor: weight[1] };
 }
 
 /** The toy that a piece tells of, by the numbers of its monkeys: those that lie, the chain from the hand down, and those that fall. */
-function toy({ monkeys, hand, catches = 0, landings = 0, hangs = 0, kept = null }) {
+function toy({ monkeys, hand, catches = 0, landings = 0, hangs = 0, kept = null, isClear = false }) {
     const [lying, links, falling] = [new Map(), [], []];
 
-    monkeys.forEach(({ x, y, turn = 0, link = 0, by = 0, lip = 0, floor, dx = 0, dy = 0, spin = 0 }, monkey) => {
+    monkeys.forEach(({ x, y, turn = 0, link = 0, by = 0, floor, dx = 0, dy = 0, spin = 0 }, monkey) => {
         const at = [x / FINE, y / FINE];
         const body = { at: add(at, spun(WEIGHT, radians(turn))), turn: radians(turn), speed: [dx, dy], spin: radians(spin, 1) };
 
-        if (link > 0) links.push({ monkey, body, by: by & 1, lip: radians(lip, 1), floor: floor == null ? null : floor / FINE, link });
+        if (link > 0) links.push({ monkey, body, by: by & 1, floor: floor == null ? null : floor / FINE, link });
         else if (floor != null) falling.push({ monkey, body, floor: floor / FINE });
-        else lying.set(monkey, { at, turn: radians(turn) });
+        else lying.set(monkey, laying(at, radians(turn)));
     });
 
-    return { lying, chain: links.sort((one, other) => one.link - other.link), falling, hand: hand ? { at: [hand.x / FINE, hand.y / FINE], speed: [hand.dx ?? 0, hand.dy ?? 0] } : null, catches, landings, hangs, kept };
+    return { lying, chain: links.sort((one, other) => one.link - other.link), falling, hand: hand ? { at: [hand.x / FINE, hand.y / FINE], speed: [hand.dx ?? 0, hand.dy ?? 0] } : null, catches, landings, hangs, kept, isClear };
 }
 
 /** The piece that tells of a toy, with whatever else `piece` tells. */
-function shown(piece, { lying, chain, falling, hand, catches, landings, hangs, kept }) {
+function shown(piece, { lying, chain, falling, hand, catches, landings, hangs, kept, isClear }) {
     const monkeys = [];
     const told = ([x, y], turn, more) => ({ x: fine(x), y: fine(y), turn: degrees(turn), ...more });
     const going = (body, more) => told(middle(body), body.turn, { ...more, dx: Math.round(body.speed[0]), dy: Math.round(body.speed[1]), spin: degrees(body.spin, 1) });
 
     for (const [monkey, lies] of lying) monkeys[monkey] = told(lies.at, lies.turn);
-    chain.forEach(({ monkey, body, by, lip, floor }, at) => {
-        monkeys[monkey] = going(body, { link: at + 1, by, lip: degrees(lip, 1), floor: floor == null ? undefined : fine(floor) });
+    chain.forEach(({ monkey, body, by, floor }, at) => {
+        monkeys[monkey] = going(body, { link: at + 1, by, lip: LIP, floor: floor == null ? undefined : fine(floor) });
     });
     for (const { monkey, body, floor } of falling) monkeys[monkey] = going(body, { floor: fine(floor) });
 
-    return { ...piece, monkeys, hand: hand ? { x: fine(hand.at[0]), y: fine(hand.at[1]), dx: Math.round(hand.speed[0]), dy: Math.round(hand.speed[1]) } : undefined, catches, landings, hangs, kept };
+    return { ...piece, monkeys, hand: hand ? { x: fine(hand.at[0]), y: fine(hand.at[1]), dx: Math.round(hand.speed[0]), dy: Math.round(hand.speed[1]) } : undefined, catches, landings, hangs, kept, isClear };
 }
 
 const dropped = (it, from) => ({
     ...it,
     chain: it.chain.slice(0, from),
     falling: [...it.falling, ...it.chain.slice(from).map(({ monkey, body }) => ({ monkey, body, floor: clamp(middle(body)[1] - NEARER, EDGE, BACK) }))],
+    isClear: false,
 });
 
 const putDown = (it, kept) => ({ ...dropped(it, 0), hand: null, hangs: 0, kept });
@@ -126,11 +130,11 @@ function grabbed(it, finger) {
     if (!under) return it;
 
     const [monkey, lies] = under;
-    const by = length(sub(lyingHook(lies, 0), finger)) <= length(sub(lyingHook(lies, 1), finger)) ? 0 : 1;
+    const by = length(sub(lies.hooks[0], finger)) <= length(sub(lies.hooks[1], finger)) ? 0 : 1;
     const lying = new Map(it.lying);
     lying.delete(monkey);
 
-    return { ...it, lying, chain: [hooked(lies, monkey, by, lyingHook(lies, by), DEEP)], hand: { at: lyingHook(lies, by), speed: [0, 0] } };
+    return { ...it, lying, chain: [hooked(lies, monkey, by, lies.hooks[by])], hand: { at: lies.hooks[by], speed: [0, 0] } };
 }
 
 function laid(link, top, seconds) {
@@ -141,7 +145,27 @@ function laid(link, top, seconds) {
     return { ...link, body: { ...hung(link.body, link.by, top, [top[0] + aside, top[1] - up]), speed: times(sub(top, hookOf(link.body, link.by)), 1 / seconds) } };
 }
 
-function swung({ chain }, hand, seconds) {
+const armsOf = ({ lying }) => [...lying.values()].flatMap(({ hooks }) => hooks);
+
+/** A body with the hook of that number kept out of the arms that lie, wherever its plastic is. */
+function blocked(body, hook, arms) {
+    const end = hookOf(body, hook);
+
+    return arms.filter((at) => length(sub(at, end)) < REACHES).reduce((each, at) => {
+        const arm = sub(at, each.at);
+        const far = (part) => length(sub(part, arm));
+        const bend = BENDS[hook].map((part) => spun(part, each.turn));
+        const part = bend.slice(1).map((next, before) => nearestOf(bend[before], next, arm)).reduce((one, other) => (far(other) < far(one) ? other : one));
+        if (far(part) >= THICK) return each;
+
+        const way = to(sub(part, arm), 1);
+
+        return pushed(each, part, way, (THICK - far(part)) / gives(part, way));
+    }, body);
+}
+
+function swung(it, hand, seconds) {
+    const { chain, isClear } = it;
     const lies = chain.at(-1)?.floor != null ? chain.at(-1) : undefined;
     const aloft = lies ? chain.slice(0, -1) : chain;
     const air = Math.exp(-AIR * seconds);
@@ -172,6 +196,8 @@ function swung({ chain }, hand, seconds) {
             if (under > 0) bodies[at] = pushed(bodies[at], from, UP, under / gives(from, UP));
         }
     }
+
+    if (isClear && bodies.length) bodies[last] = blocked(bodies[last], 1 - aloft[last].by, armsOf(it));
 
     const spins = bodies.map((body, at) => (body.turn - aloft[at].body.turn) / seconds);
     const rubbed = 1 - Math.exp(-RUB * seconds);
@@ -208,7 +234,7 @@ function slipped(it) {
 
         const above = chain[at - 1];
         const pull = sub(times(weights, 1 / hanging), free(above));
-        if (dot(pull, spun(HELD[1 - above.by], above.body.turn)) < length(pull) * Math.cos(chain[at].lip)) from = at;
+        if (dot(pull, spun(INWARD[1 - above.by], above.body.turn)) < length(pull) * Math.cos(HOLDS)) from = at;
     }
 
     return from == null ? it : { ...dropped(it, from), hangs: it.hangs || HANGS };
@@ -219,23 +245,16 @@ function caught(it) {
     if (!last || last.floor != null) return it;
 
     const end = free(last);
-    const [aside, up] = sub(end, last.body.at);
-    const speed = add(last.body.speed, times([-up, aside], last.body.spin));
-    if (length(speed) > STILL) return it;
+    if (!it.isClear) return { ...it, isClear: armsOf(it).every(([, y]) => end[1] > y + OVER) };
 
-    let best;
-    for (const [monkey, lies] of it.lying) {
-        for (const by of [0, 1]) {
-            const far = length(sub(lyingHook(lies, by), end));
-            if (!best || far < best.far) best = { monkey, lies, by, far };
-        }
+    for (const [monkey, lies] of it.lying) for (const by of [0, 1]) if (length(sub(lies.hooks[by], end)) <= SEAT) {
+        const lying = new Map(it.lying);
+        lying.delete(monkey);
+
+        return { ...it, lying, chain: [...it.chain, hooked(lies, monkey, by, end)], catches: it.catches + 1, isClear: false };
     }
-    if (!best || best.far > CATCH || dot(sub(lyingHook(best.lies, best.by), end), speed) > 0) return it;
 
-    const lying = new Map(it.lying);
-    lying.delete(best.monkey);
-
-    return { ...it, lying, chain: [...it.chain, hooked(best.lies, best.monkey, best.by, end, TIP + (DEEP - TIP) * (1 - best.far / CATCH))], catches: it.catches + 1 };
+    return it;
 }
 
 function lain({ lying }, { body, floor }) {
@@ -245,7 +264,7 @@ function lain({ lying }, { body, floor }) {
     for (let far = 1; far <= SLIDES; far++) for (const [x, y] of WAYS) places.push([clamp(down[0] + x * far * APART, SIDE, WIDE - SIDE), clamp(down[1] + y * far * APART * FLAT, EDGE, down[1])]);
     const at = places.find((place) => space(place) >= APART) ?? places.reduce((best, place) => (space(place) > space(best) ? place : best));
 
-    return { at, turn: body.turn + (at[0] - down[0]) / ROLL * 2 * Math.PI };
+    return laying(at, body.turn + (at[0] - down[0]) / ROLL * 2 * Math.PI);
 }
 
 function landed(it) {

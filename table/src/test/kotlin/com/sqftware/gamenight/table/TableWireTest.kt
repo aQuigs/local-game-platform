@@ -361,9 +361,10 @@ class TableWireTest {
     @Test
     fun anIceTrayIsWrittenLikeThis() {
         assertEquals("""{"type":"iceTray"}""", written(IceTray()))
-        assertEquals("""{"type":"iceTray","target":7,"strikes":3,"x":2480,"y":510,"hits":[12,40],"crash":58,"landed":9}""", written(IceTray(target = 7, strikes = 3, x = 2480, y = 510, hits = listOf(12, 40), crash = 58, landed = 9)))
+        assertEquals("""{"type":"iceTray","target":7,"strikes":3,"x":2480,"y":510,"fast":4200,"hits":[12,40],"crash":58,"landed":9}""", written(IceTray(target = 7, strikes = 3, x = 2480, y = 510, fast = 4_200, hits = listOf(12, 40), crash = 58, landed = 9)))
         assertEquals("""{"type":"iceBlock","x":500,"y":5500}""", written(IceBlock(500, 5500)))
         assertEquals("""{"type":"iceBlock","x":3000,"y":3000,"down":212,"tip":-35,"isBig":true}""", written(IceBlock(3000, 3000, down = 212, tip = -35, isBig = true)))
+        assertEquals("""{"type":"iceBlock","x":-210,"y":1400,"down":2400,"lean":-900,"turn":310,"isOut":true}""", written(IceBlock(-210, 1400, down = 2_400, lean = -900, turn = 310, isOut = true)))
     }
 
     @Test
@@ -382,11 +383,11 @@ class TableWireTest {
     fun monkeysAreWrittenLikeThis() {
         val lying = Monkeys(listOf(Monkeys.Monkey(450, 300, turn = -200)))
         val hanging = Monkeys.Monkey(45_000, 130_000, 72_900, link = 1, by = 1, lip = 50, dx = -120, dy = 4, spin = 90)
-        val held = Monkeys(listOf(hanging, Monkeys.Monkey(60_000, 30_000, link = 2, floor = 31_000), Monkeys.Monkey(70_000, 90_000, floor = 0)), Monkeys.Hand(52_000, 148_000, dx = 30), tip = 90_000, catches = 2, landings = 3, hangs = 12)
+        val held = Monkeys(listOf(hanging, Monkeys.Monkey(60_000, 30_000, link = 2, floor = 31_000), Monkeys.Monkey(70_000, 90_000, floor = 0)), Monkeys.Hand(52_000, 148_000, dx = 30), tip = 90_000, catches = 2, landings = 3, hangs = 12, isClear = true)
 
         assertEquals("""{"type":"monkeys","monkeys":[{"x":450,"y":300,"turn":-200}]}""", written(lying))
         assertEquals(
-            """{"type":"monkeys","monkeys":[{"x":45000,"y":130000,"turn":72900,"link":1,"by":1,"lip":50,"dx":-120,"dy":4,"spin":90},{"x":60000,"y":30000,"link":2,"floor":31000},{"x":70000,"y":90000,"floor":0}],"hand":{"x":52000,"y":148000,"dx":30},"tip":90000,"catches":2,"landings":3,"hangs":12}""",
+            """{"type":"monkeys","monkeys":[{"x":45000,"y":130000,"turn":72900,"link":1,"by":1,"lip":50,"dx":-120,"dy":4,"spin":90},{"x":60000,"y":30000,"link":2,"floor":31000},{"x":70000,"y":90000,"floor":0}],"hand":{"x":52000,"y":148000,"dx":30},"tip":90000,"catches":2,"landings":3,"hangs":12,"isClear":true}""",
             written(held),
         )
         assertEquals("""{"type":"monkeys","monkeys":[],"kept":0}""", written(Monkeys(emptyList(), kept = 0)))

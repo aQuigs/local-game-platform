@@ -162,9 +162,9 @@ sealed interface Move {
     }
 
     /**
-     * Hits the piece at [position] of [pile] where the finger lands, as hard as it moves: at [x] and [y], as the pile measures where its pieces are, with a
-     * finger that goes so [fast], in thousandths of how wide the pile is drawn for each second. It is offered for each piece that may be hit, without a
-     * place or a speed, and made with any.
+     * Hits the piece at [position] of [pile] where a finger that swings ends: at [x] and [y], as the pile measures where its pieces are, as hard as it
+     * went at its [fast]est, in thousandths of how wide the pile is drawn for each second. It is offered for each piece that may be hit, without a place
+     * or a speed, and made with any.
      */
     @Serializable
     @SerialName("strike")

@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Marble
 import com.sqftware.gamenight.table.Maze
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Vector
+import com.sqftware.gamenight.table.nearest
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
