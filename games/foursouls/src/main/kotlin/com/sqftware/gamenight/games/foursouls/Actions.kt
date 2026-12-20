@@ -35,23 +35,25 @@ sealed interface Action {
 /** The loot cards [seat] may play before it takes turning their character sideways. */
 fun Table.lootPlaysLeft(seat: Seat): Int = (if (seat == active && turn.phase in Phase.ACTION..Phase.END) 1 else 0) + sum(Stat.LOOT_PLAYS, seat.target) - this[seat].played
 
-/** Whether someone else's card keeps [seat] from doing anything on their turn. */
-private fun Table.isSilenced(seat: Seat): Boolean = seat != active && items(active).any { it.card.does.silencesOthers }
+/** Whether someone else's card keeps [seat] from doing anything. */
+private fun Table.isSilenced(seat: Seat): Boolean = seat != active && items(active).any { it.card.does.silencesOthers } || lasting.any { it.what == Stat.SILENCE && it.cause.me != seat }
 
 fun Table.mayPlayLoot(seat: Seat): Boolean = !isSilenced(seat) && (lootPlaysLeft(seat) > 0 || !character(seat).isUsed)
 
 /** What [seat] could play [card] for, of which a trinket has nothing. */
-fun Table.playable(seat: Seat, card: Card): List<Part> = Scope(this, Cause(seat)).run { card.does.abilities.filter { it.how == How.PLAYED && isPossible(it) } }.map { Part(card, it.number) }
+fun Table.playable(seat: Seat, card: Card): List<Part> = Scope(this, Cause(seat)).run { (card.parts { it.how == How.PLAYED } + borrowed(card)).filter { isPossible(it.ability) } }
 
-private fun Table.canPlay(seat: Seat, card: Card): Boolean = card.isTrinket || playable(seat, card).isNotEmpty()
+internal fun Table.canPlay(seat: Seat, card: Card): Boolean = card.isTrinket || playable(seat, card).isNotEmpty()
 
 /** What [seat] can use [thing] for, as itself or any other that it may be used as. */
 fun Table.usable(seat: Seat, thing: Thing): List<Part> = Scope(this, Cause(seat, thing.number)).run {
-    val own = thing.card.does.abilities.filter { it.isUse }.map { Part(thing.card, it.number) }
-    val others = thing.card.does.usesOf?.let(::every).orEmpty().map { it.card }.distinct().flatMap { card -> card.does.abilities.filter { it.how == How.TAPPED }.map { Part(card, it.number) } }
-
-    (own + others).filter { (it.ability.how == How.PAID || !thing.isUsed) && isPossible(it.ability) && it.ability.price?.isPayable?.invoke(this) != false }
+    (thing.card.parts { it.isUse } + borrowed(thing.card)).filter { (it.ability.how == How.PAID || !thing.isUsed) && isPossible(it.ability) && it.ability.price?.isPayable?.invoke(this) != false }
 }
+
+private fun Card.parts(isSo: (Ability) -> Boolean): List<Part> = does.abilities.filter(isSo).map { Part(this, it.number) }
+
+/** What [card] does as any other that it may be used as. */
+private fun Scope.borrowed(card: Card): List<Part> = card.does.usesOf?.let(::every).orEmpty().map { it.card }.distinct().flatMap { other -> other.parts { it.how == How.TAPPED } }
 
 /** What [seat] has that they can use. */
 fun Table.uses(seat: Seat): List<Thing> = if (isSilenced(seat)) emptyList() else (things(seat) + souls(seat)).filter { !it.isBlank && usable(seat, it).isNotEmpty() }
@@ -124,7 +126,7 @@ fun Table.after(seat: Seat, action: Action): Table = done(seat, action).settled(
 internal fun Table.done(seat: Seat, action: Action): Table = when (action) {
     is Action.Picks -> picked(seat, action.character)
     Action.RollsToStart -> rolledToStart(seat)
-    Action.RollsAttack -> Doing(this, Cause(seat)).apply { throwsDie(fight = turn.fight) }.table
+    Action.RollsAttack -> run(Act.RollsAttack(seat))
 
     is Action.Plays -> run(Act.Plays(seat, action.card))
     is Action.Uses -> run(Act.Uses(seat, action.thing))

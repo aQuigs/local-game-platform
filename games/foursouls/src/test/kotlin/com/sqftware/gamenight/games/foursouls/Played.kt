@@ -31,6 +31,10 @@ internal fun played(
 
 private const val FILLER = 30
 
+/** The table whose next dice show [numbers]. */
+internal fun Table.throwing(numbers: List<Int>): Table = generateSequence(0L) { it + 1 }.map { copy(seed = it) }
+    .first { table -> generateSequence(table.thrown()) { (_, left) -> left.thrown() }.take(numbers.size).map { it.first }.toList() == numbers }
+
 /** A game that a test plays, move by move. */
 internal class Played(var table: Table) {
     // What a test says to do
@@ -107,11 +111,8 @@ internal class Played(var table: Table) {
 
     /** Has the next dice show [numbers]. */
     fun nextRolls(vararg numbers: Int) {
-        val seed = generateSequence(0L) { it + 1 }.first { seed ->
-            generateSequence(table.copy(seed = seed).thrown()) { (_, table) -> table.thrown() }.take(numbers.size).map { it.first }.toList() == numbers.toList()
-        }
         // What is under way starts from there again with each answer
-        table = table.copy(seed = seed, asked = table.asked?.run { copy(from = from.copy(seed = seed)) })
+        table = table.throwing(numbers.toList()).copy(asked = table.asked?.run { copy(from = from.throwing(numbers.toList())) })
     }
 
     // What a test looks at

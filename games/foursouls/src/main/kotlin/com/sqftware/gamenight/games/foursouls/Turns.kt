@@ -20,38 +20,49 @@ internal fun Table.nextPhase(): Table? = when {
 
 internal fun Table.ending(): Table = copy(turn = turn.copy(phase = Phase.END)).happens(Event.TurnEnded(active))
 
-/** Whoever's turn it was keeps no more than so large a hand, and it is over. */
+/** Whoever's turn it was keeps no more than so large a hand, everyone heals, the dead too, what lasted till the end of the turn ends, and the next turn begins. */
 internal suspend fun Doing.endsTurn() {
-    discard(hand(me).size - Table.HAND)
-    table = table.passed()
+    discard(hand(me).size - table.things(me).minOf { it.card.does.handAtMost })
+    table = table.rested()
+
+    begins(passes())
 }
 
-/** Everyone heals, the dead too, what lasted till the end of the turn ends, and the next turn begins. */
-private fun Table.passed(): Table {
-    val rested = copy(
-        seats = seats.map { it.copy(isDead = false, played = 0) },
-        things = things.map { it.copy(hurt = 0, timesHurt = 0, lastHit = null, copying = it.copying.takeUnless { _ -> it.copiesTonight }, copiesTonight = false) },
-        lasting = lasting.filter { it.outlastsTurn },
-    )
-    var table = rested
+private fun Table.rested(): Table = copy(
+    seats = seats.map { it.copy(isDead = false, played = 0) },
+    things = things.map { it.copy(hurt = 0, timesHurt = 0, lastHit = null, isDone = false, copying = it.copying.takeUnless { _ -> it.copiesTonight }, copiesTonight = false) },
+    lasting = lasting.filter { it.outlastsTurn },
+)
+
+/** Whose turn is next. */
+private fun Doing.passes(): Seat {
     // An extra turn is their next, and so the one they skip if they are to
-    while (table[active].extraTurns > 0) {
-        table = table.with(active) { copy(extraTurns = extraTurns - 1) }
-        if (table[active].skips == 0) return table.begun(active)
-        table = table.with(active) { copy(skips = skips - 1) }
+    while (table[me].extraTurns > 0) {
+        table = table.with(me) { copy(extraTurns = extraTurns - 1) }
+        if (table[me].skips == 0) return me
+        table = table.with(me) { copy(skips = skips - 1) }
     }
 
-    var next = active.after(seats.size)
+    var next = toTheLeft(me)
     while (table[next].skips > 0) {
         table = table.with(next) { copy(skips = skips - 1) }
-        next = next.after(seats.size)
+        next = toTheLeft(next)
     }
 
-    return table.begun(next)
+    return next
 }
 
-/** [seat]'s turn, with all of theirs and the monsters' upright again. */
-internal fun Table.begun(seat: Seat): Table = copy(turn = Turn(seat), things = things.map { if (it.at == Spot.With(seat) || it.at == Spot.SoulOf(seat)) it.copy(isUsed = false) else it }, isShowing = true).happens(Event.TurnStarted(seat))
+/** [seat]'s turn, with all of theirs upright again but for what something keeps sideways. */
+private suspend fun Doing.begins(seat: Seat) {
+    val theirs = table.things(seat).map { it.card.does }
+    val isTired = theirs.any { it.rechargesOneItem }
+    val stays = items(seat).filter { isTired } + listOf(character(seat)).filter { theirs.any { it.keepsCharacterUsed } }
+
+    table = table.copy(turn = Turn(seat))
+    (table.things(seat) + souls(seat) - stays.toSet()).forEach(::recharge)
+    if (isTired) recharge(choose(items(seat).filter { it.isUsed && it.isTapped }, by = seat, says = "Turn which item upright?"))
+    table = table.copy(isShowing = true).happens(Event.TurnStarted(seat))
+}
 
 // The start of the game
 
@@ -96,21 +107,22 @@ private fun Table.dealt(characters: List<Card>): Table = characters.foldIndexed(
 }
 
 private fun Table.starts(first: Seat): Table {
-    val picker = around(Seat(0)).firstOrNull { character(it).card.does.startsWithOneOf > 0 }
-    val ready = copy(opening = null, turn = Turn(first))
+    val picker = around(Seat(0)).firstOrNull { character(it).card.does.startsWithOneOf > 0 } ?: first
 
-    return if (picker == null) ready.begun(first) else ready.run(Act.PicksItem(picker))
+    return copy(opening = null, turn = Turn(first)).run(Act.Starts(picker))
 }
 
-/** Eden's, from the top of the treasures. The rest go to the bottom. */
-internal suspend fun Doing.picksStartingItem() {
+/** With an item for Eden from the top of the treasures, the rest of which go to the bottom. */
+internal suspend fun Doing.starts() {
     val (cards, left) = table.drawn(Stock.TREASURE, character(me).card.does.startsWithOneOf)
-    val item = checkNotNull(choose(cards, says = "Pick your starting item", cards = cards))
-    table = left.with(Stock.TREASURE) { copy(deck = (cards - item) + deck) }
-    gains(item, me) { copy(isMadeEternal = true) }
 
-    table = table.begun(table.active)
+    choose(cards, says = "Pick your starting item", cards = cards)?.let { item ->
+        table = left.with(Stock.TREASURE) { copy(deck = (cards - item) + deck) }
+        gains(item, me) { copy(isMadeEternal = true) }
+    }
+
+    begins(table.active)
 }
 
-/** Whoever has the most souls comes first once someone has enough, and those who came to that together are tied. */
-internal fun Table.outcome(): Outcome? = if (winners.isEmpty()) null else placedByHighest(seats.size) { minOf(score(it), Table.SOULS) }
+/** Whoever has the most souls comes first once someone has enough or a card says who wins, and those who came to enough together are tied. */
+internal fun Table.outcome(): Outcome? = if (winners.isEmpty()) null else placedByHighest(seats.size) { if (it in winners) Table.SOULS else score(it) }

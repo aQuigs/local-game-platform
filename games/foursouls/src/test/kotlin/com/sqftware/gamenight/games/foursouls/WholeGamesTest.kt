@@ -12,12 +12,12 @@ import org.junit.Test
 class WholeGamesTest {
     @Test
     fun everyGameEndsWithEveryCardStillThere() {
-        for (players in FourSouls.players) for (seed in 1L..GAMES) plays(players, seed)
+        for (rules in listOf(Rules.DEFAULT, EVERYTHING)) for (players in FourSouls.players) for (seed in 1L..GAMES) plays(players, rules, seed)
     }
 
-    private fun plays(players: Int, seed: Long) {
+    private fun plays(players: Int, rules: Rules, seed: Long) {
         val random = Random(seed)
-        var table = FourSouls.start(players, Rules.DEFAULT, seed)
+        var table = FourSouls.start(players, rules, seed)
         val cards = table.copies()
         var moves = 0
 
@@ -26,7 +26,7 @@ class WholeGamesTest {
             assertTrue("$told: never ends", moves++ < MOST)
             table = if (table.isShowing) checkNotNull(FourSouls.onward(table)) else table.moved(random, told)
 
-            if (table.opening == null) assertEquals("$told: a card is lost or doubled", cards, table.copies())
+            if (table.opening == null) table.copies().let { now -> assertEquals("$told: lost or doubled", emptyList<Copy>(), (cards.keys + now.keys).filter { cards[it] != now[it] }) }
             assertTrue("$told: ${table.seats}", table.seats.all { it.cents >= 0 } && table.things.all { it.hurt >= 0 })
         }
         println("$players players, seed $seed: $moves moves")
@@ -49,13 +49,15 @@ class WholeGamesTest {
         else -> 300
     }
 
-    /** Every card but the characters, which are not all played. */
-    private fun Table.copies(): List<String> =
+    /** Every card but the characters, which are not all played, and the bonus souls, which leave the game as they are destroyed. */
+    private fun Table.copies(): Map<Copy, Int> =
         (things.map { it.copy } + piles.values.flatMap { it.deck + it.discard } + seats(seats.size).flatMap { this[it].hand })
-            .filter { it.card.kind != Kind.CHARACTER && it.card.kind != Kind.STARTING }.map { "${it.card} ${it.number}" }.sorted()
+            .filter { it.card.kind in STACKED }.groupingBy { it }.eachCount()
 
     private companion object {
         const val GAMES = 20
         const val MOST = 20_000
+        val STACKED = Stock.entries.map { it.kind }
+        val EVERYTHING = (Box.entries.mapNotNull { it.rule } + FourSouls.bonusSouls).fold(Rules.DEFAULT) { rules, option -> rules.with(option, true) }
     }
 }
