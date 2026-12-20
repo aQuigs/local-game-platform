@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.catan
 
+import com.sqftware.gamenight.table.Chosen
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -10,17 +11,17 @@ object Seafarers : Settling() {
     internal val voyages = Scenario.entries.filter { Build.SHIP in it.builds }
 
     val scenario = RuleOption.Pick("seafarers.scenario", "Scenario", voyages.map { it.number }, Scenario.NEW_SHORES.number, words = voyages.associate { it.number to it.title })
-    val varied = RuleOption.Switch("seafarers.varied", "Random map", default = false)
+    val varied = RuleOption.Switch("seafarers.varied", "Random map", default = false, onlyWith = Chosen(scenario) { number -> voyages.single { it.number == number }.random != null })
 
     override val name = "Catan: Seafarers"
     override val route = "route"
     override val options = listOf(scenario, varied, friendly, allBuild)
     override val inPlay = MidGame(600, deal = 3)
-    override val wire = 161
+    override val wire = 162
 
     override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun scenario(rules: Rules) = voyages.single { it.number == rules[scenario] }
 
-    override fun island(players: Int, rules: Rules, random: Random) = scenario(rules).chart(players).dealt(random, isVaried = rules[varied])
+    override fun island(players: Int, rules: Rules, random: Random) = scenario(rules).waters(players).dealt(random, isVaried = rules[varied])
 }

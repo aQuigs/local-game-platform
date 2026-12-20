@@ -1962,6 +1962,8 @@ button.card.can:hover { transform: translateY(-4px); }
 .dragged.pile .cards .card.picked { transform: none; }
 :is(.cards .card, .cell.spread button.card).picked { transform: translateY(-12px); box-shadow: 0 0 0 4px var(--gold), 0 6px 12px #0008; }
 .card.dim { filter: brightness(.6); }
+/* One faded where it lies, as one aimed at, is to be made out over the board */
+.cell.stack .card.token.dim { opacity: .8; filter: none; }
 /* Where a move here has put it, once the host is slow to confirm that, as in the app's Unsure.kt */
 .unsure { animation: unsure .2s forwards; }
 @keyframes unsure { to { opacity: .65; } }

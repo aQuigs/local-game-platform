@@ -32,8 +32,8 @@ private val Side.middle get() = Vector(ends.sumOf { it.x } / 2.0, ends.sumOf { i
  * [middle] and a picture of each on the sheet of [tiles], in a place so large. The rest lies around it, each in its place.
  */
 internal abstract class Frame(val printed: PrintedBoard, places: Places, private val middle: Vector, private val quarters: Int, private val tiles: TokenSheet, private val tile: Pair<Int, Int>) : Places by places {
-    /** A token over each harbor, for what it trades. */
-    abstract fun harbors(island: Island): List<PileView>
+    /** A token over each harbor, for what it trades, or for one on [side] that is yet to be placed, where it would lie. */
+    abstract fun harbor(island: Island, side: Side, resource: Resource?): PileView
 
     fun tile(hex: Hex, terrain: Terrain) =
         PileView(Piles.tile(hex), terrain.title, PileLayout.STACK, listOf(Token(tiles.picture(terrain.ordinal), terrain.title)), cell(at(hex.middle), tile.first, tile.second, Shade.BARE), kind = PieceKind.SECTION)
@@ -83,11 +83,12 @@ private class Ship(val x: Double, val y: Double, val turn: Int, val isOver: Bool
 private class IslandFrame(printed: PrintedBoard, middle: Vector, private val ships: List<Ship>) :
     Frame(printed, Under(printed, pieces = 20 to 40, stone = 26 to 43), middle, quarters = 0, TokenSheet.CATANTILES, tile = 2 * HALF to 4 * QUARTER) {
     /** Each lies over the ship printed there, a cell wider or taller where that puts its middle nearer, to hide that one. */
-    override fun harbors(island: Island) = island.harbors.entries.zip(ships) { (side, resource), ship ->
+    override fun harbor(island: Island, side: Side, resource: Resource?): PileView {
+        val ship = ships[island.harbors.keys.indexOf(side)]
         fun wide(at: Double) = listOf(TOKEN, TOKEN + 1).minBy { cells -> abs((at - cells / 2.0).roundToInt() + cells / 2.0 - at) }
         val middle = at(side.middle + Vector(ship.x, ship.y))
 
-        harbor(side, listOf(trading(resource, ship.turn, ship.isOver)), cell(middle, wide(middle.x), wide(middle.y)))
+        return harbor(side, listOf(trading(resource, ship.turn, ship.isOver)), cell(middle, wide(middle.x), wide(middle.y)))
     }
 }
 
@@ -100,11 +101,11 @@ private class SeaFrame(printed: PrintedBoard, tall: Int) : Frame(
     Vector(printed.columns / 2.0, SHORE + HALF * (2 * ((tall - 1) / 2) + 1.0)), quarters = 1, TokenSheet.SEAFARERTILES, tile = 4 * QUARTER + 2 to 2 * HALF + 2,
 ) {
     /** Each lies on the sea with its piers to the coast, and the ship on it upright. */
-    override fun harbors(island: Island) = island.harbors.map { (side, resource) ->
+    override fun harbor(island: Island, side: Side, resource: Resource?): PileView {
         val land = side.hexes.first(island.land::contains)
         val out = at(side.middle) - at(land.middle)
 
-        harbor(side, listOf(Token(TokenSheet.SEAFARERTOKENS.picture(HARBOR), "Harbor", turn(out) + 90), trading(resource)), cell(at(side.middle) + out.to(PIERS), HARBOR_WIDE))
+        return harbor(side, listOf(Token(TokenSheet.SEAFARERTOKENS.picture(HARBOR), "Harbor", turn(out) + 90), trading(resource)), cell(at(side.middle) + out.to(PIERS), HARBOR_WIDE))
     }
 
     private companion object {

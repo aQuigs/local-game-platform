@@ -59,7 +59,7 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
     fun pips(pile: PileId) = island.corners.first { Piles.corner(it) == pile }.hexes.sumOf { hex -> island.numbers[hex]?.let { 6 - abs(7 - it) } ?: 0 }
     fun best(those: List<Move.Play>) = those.maxBy { pips(it.to) * 10 + random.nextInt(10) }
     fun isCoast(pile: PileId) = island.corners.first { Piles.corner(it) == pile }.let(island::sidesAt).any(island.seaways::contains)
-    val aimed = (phase as? Phase.Placing)?.aimed?.let(Piles::corner)
+    val aimed = (phase as? Phase.Placing)?.aimed
     val routes = builds(Build.ROAD) + builds(Build.SHIP)
     val sails = plays.filter { it.from.name.startsWith("ship") }
     val cards = plays.filter { it.from == Piles.held(seat) }
@@ -68,7 +68,7 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
 
     return when {
         phase is Phase.Discarding -> plays.single().let { it.copy(positions = it.positions.shuffled(random).take(it.most!!).sorted()) }
-        aimed != null -> builds(Build.SETTLEMENT).first { it.to == aimed }
+        aimed != null -> plays.first { it.to == aimed }
         builds(Build.CITY).isNotEmpty() -> best(builds(Build.CITY))
         builds(Build.SETTLEMENT).isNotEmpty() -> best(builds(Build.SETTLEMENT).run { if (random.nextBoolean()) filter { isCoast(it.to) }.ifEmpty { this } else this })
         phase == Phase.Robbing -> plays.maxBy { play -> hexAt(play.to).corners.sumOf { buildings[it]?.let { building -> if (building.seat == seat) -5 else 1 } ?: 0 } * 10 + random.nextInt(10) + if (play.from == Piles.number(robber)) 0 else 5 }

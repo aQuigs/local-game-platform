@@ -212,7 +212,7 @@ async function sea(tall) {
 
 const frame = FRAMES[location.hash];
 const seas = Object.fromEntries(SEAS.map((tall) => [`#sea_${tall}`, () => sea(tall)]));
-await { ...seas, '#catantiles': () => tiles(TERRAIN, [28, 32]), '#seafarertiles': () => tiles([...TERRAIN, 'gold', 'sea'], [32, 28], 2, 1.05), '#catantokens': tokens, '#seafarertokens': seaTokens, '#resource': () => cards(RESOURCES), '#development': () => cards(DEVELOPMENTS) }[location.hash]?.();
+await { ...seas, '#catantiles': () => tiles(TERRAIN, [28, 32]), '#seafarertiles': () => tiles([...TERRAIN, 'gold', 'sea', 'fog'], [32, 28], 2, 1.05), '#catantokens': tokens, '#seafarertokens': seaTokens, '#resource': () => cards(RESOURCES), '#development': () => cards(DEVELOPMENTS) }[location.hash]?.();
 if (frame) await board(frame);
 document.body.dataset.done = 'true';
 </script>

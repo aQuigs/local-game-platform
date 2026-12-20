@@ -28,9 +28,17 @@ enum class Terrain(val letter: Char, val resource: Resource?) {
     DESERT('d', null),
     GOLD('a', null),
     SEA('s', null),
+
+    /** Whatever lies there is yet to be found. */
+    FOG('?', null),
     ;
 
     val title = capitalized(name)
+
+    val isLand get() = this != SEA && this != FOG
+
+    /** Whether it takes a number. */
+    val isNumbered get() = isLand && this != DESERT
 
     companion object {
         fun of(letter: Char) = entries.first { it.letter == letter }
@@ -64,6 +72,9 @@ data class Side(val ends: Set<Corner>) {
     /** The two it is between, whether or not they are on the map. */
     val hexes: Set<Hex> get() = ends.map { it.hexes.toSet() }.reduce { one, other -> one intersect other }
 
+    /** All four around its ends. */
+    val around: Set<Hex> get() = ends.flatMapTo(linkedSetOf()) { it.hexes }
+
     fun other(end: Corner): Corner = (ends - end).single()
 }
 
@@ -78,7 +89,8 @@ val Hex.sides: List<Side> get() = (corners + corners.first()).zipWithNext { one,
 /**
  * What each hex is, in rows from the top left, the number on each that yields anything, and what each harbor trades: a resource 2:1, or with none any 3:1.
  * Settlements [start] beside some of the land, and a seat's first in any of the [areas] is worth more. The [robber] starts on one hex, as does the
- * [pirate], if there is one.
+ * [pirate], if there is one. Under the fog is whatever is next of what is [hidden], each land with its number, and the harbors still [unplaced] are for the
+ * players to.
  */
 data class Island(
     val terrain: Map<Hex, Terrain>,
@@ -88,8 +100,12 @@ data class Island(
     val areas: List<Set<Hex>> = emptyList(),
     val robber: Hex = terrain.keys.first { terrain[it] == Terrain.DESERT },
     val pirate: Hex? = null,
+    val hidden: List<Pair<Terrain, Int?>> = emptyList(),
+    val unplaced: List<Resource?> = emptyList(),
 ) {
-    val land: Set<Hex> = terrain.filterValues { it != Terrain.SEA }.keys
+    val land: Set<Hex> = terrain.filterValues { it.isLand }.keys
+    val sea: Set<Hex> = terrain.filterValues { it == Terrain.SEA }.keys
+    val fog: Set<Hex> = terrain.filterValues { it == Terrain.FOG }.keys
     val corners: Set<Corner> = land.flatMapTo(linkedSetOf()) { it.corners }
 
     /** Where a road may lie. */
@@ -101,6 +117,9 @@ data class Island(
     /** The most hexes in a row. */
     val widest = terrain.keys.groupingBy { it.down }.eachCount().values.max()
 
+    /** Where another harbor may go: along the coast, but not right beside one. */
+    val openCoast: List<Side> get() = harbors.keys.flatMap { it.ends }.toSet().let { taken -> sides.filter { side -> side in seaways && side.ends.none(taken::contains) } }
+
     val deserts: List<Hex> = land.filter { terrain[it] == Terrain.DESERT }
 
     // Kept, since every road is looked for by them
@@ -110,6 +129,16 @@ data class Island(
     fun sides(build: Build): Set<Side> = if (build == Build.SHIP) seaways else sides
 
     fun sidesAt(corner: Corner): List<Side> = sidesAt.getValue(corner)
+
+    /** Once someone has come to [hex] in the fog. */
+    fun explored(hex: Hex): Island {
+        val (found, number) = hidden.first()
+
+        return copy(terrain = terrain + (hex to found), numbers = if (number == null) numbers else numbers + (hex to number), hidden = hidden.drop(1))
+    }
+
+    /** Once someone has put the next harbor on [side]. */
+    fun harbored(side: Side): Island = copy(harbors = harbors + (side to unplaced.first()), unplaced = unplaced.drop(1))
 
     /** What each hex around [corner] yields. */
     fun yields(corner: Corner): List<Resource> = corner.hexes.mapNotNull { terrain[it]?.resource }
@@ -128,7 +157,7 @@ internal fun rows(wide: List<Int>): List<Hex> = wide.flatMapIndexed { row, count
 
 /** Each of [numbers] on a land of this [terrain] that yields anything, but no 6 or 8 beside another or on gold, nor where it [isFair], a number that seldom comes up on forest or pasture. */
 internal fun Random.laid(terrain: Map<Hex, Terrain>, numbers: List<Int>, isFair: Boolean = false): Map<Hex, Int> {
-    val places = terrain.filterValues { it != Terrain.SEA && it != Terrain.DESERT }.keys
+    val places = terrain.filterValues { it.isNumbered }.keys
     // The most particular first, as what is left would seldom do for them
     val each = numbers.sortedBy { if (it in RED_NUMBERS) 0 else if (it in POOR_NUMBERS) 1 else 2 }
 

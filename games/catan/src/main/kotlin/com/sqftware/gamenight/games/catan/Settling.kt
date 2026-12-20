@@ -72,9 +72,9 @@ abstract class Settling : Game<CatanState> {
 
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = state.choices(seat)
 
-    /** All but the first tap on a corner in setup, which only aims there. */
+    /** All but the first tap on a corner or a coast in setup, which only aims there. */
     override fun showsAtOnce(move: Move, view: TableView) =
-        !(move is Move.Play && move.from.seat?.let(Piles::placing) == move.from && Piles.isCorner(move.to) && view.pile(move.to)?.pieces.isNullOrEmpty())
+        !(move is Move.Play && move.from.seat?.let(Piles::placing) == move.from && Piles.isAimedAt(move.to) && view.pile(move.to)?.pieces.isNullOrEmpty())
 
     /** The roll that starts its next turn, for a seat that owes nothing now, not even an answer, and has no part in another's before that. */
     override fun premoves(state: CatanState, seat: Seat): List<Premove> = with(state) {
@@ -104,7 +104,7 @@ abstract class Settling : Game<CatanState> {
     override fun outcome(state: CatanState): Outcome? = state.winner?.let { wonBy(setOf(it), state.seats.size) }
 
     override val stats: Stats<CatanState> get() = Stats(
-        sum("Resources produced") { seat -> if (before.phase == Phase.Rolled && before.dice.sum() != 7 || before.phase is Phase.Mining) added { it.hand(seat).size } else 0 },
+        sum("Resources produced") { seat -> if (before.isYielding) added { it.hand(seat).size } else 0 },
         count("Cards stolen") { seat -> after.turn == seat && after.notice != before.notice && after.notice?.text?.startsWith(STOLE) == true },
         count("Trades made") { seat -> seat in before.traders(this.seat, move) },
         count("Knights played") { seat -> after.knights[seat.index] > before.knights[seat.index] },
@@ -114,3 +114,6 @@ abstract class Settling : Game<CatanState> {
         },
     )
 }
+
+/** Whether the lands are about to pay for a roll, or gold of theirs is, but not gold from the fog. */
+private val CatanState.isYielding get() = phase == Phase.Rolled && dice.sum() != 7 || phase is Phase.Mining && phase.then == null
