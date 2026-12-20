@@ -36,6 +36,7 @@ class Card(
     val isCurse get() = "curse" in marks
     val isTrinket get() = "trinket" in marks
     val isGuppy get() = "guppy" in marks
+    val isBoss get() = kind == Kind.MONSTER && health > 0 && souls > 0
 
     /** Whether it is left out with two players. */
     val isForThree get() = "3+" in marks

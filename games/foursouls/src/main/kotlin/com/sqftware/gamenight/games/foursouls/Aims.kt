@@ -13,6 +13,9 @@ val whoeverHasMostCents = aPlayer.where { seat -> cents(seat) == players.maxOf(:
 val anyone = Aim<Target>("Which player or monster?") { monsters.map { it.target } + players.map { it.target } }
 val aMonster = Aim<Thing>("Which monster?") { monsters }
 
+/** But for whatever was just hurt. */
+val anyoneElse = anyone.where { it != hurt?.who }
+
 val anItem = Aim<Thing>("Which item?") { table.around(me).flatMap(::items) + table.shop }
 val anotherItem = anItem.where { it.number != source }
 val myItem = Aim<Thing>("Which of your items?") { items(me) }
@@ -21,6 +24,9 @@ val anothersItem = Aim<Thing>("Whose item?") { table.around(me).drop(1).flatMap(
 val theRollersItem = Aim<Thing>("Which of theirs?") { items(roller) }
 val anothersOrShopItem = Aim<Thing>("Which item?") { anothersItem.finds(this) + table.shop }
 val aUsedItem = anItem.where { it.isUsed }
+val aReadyItem = anItem.tapped.where { !it.isUsed }
+val aUsedCharacter = Aim<Thing>("Whose character?") { players.map(::character).filter { it.isUsed } }
+val aLooseMonsterOrShopItem = Aim<Thing>("Which card?") { aMonster.notAttacked.finds(this) + table.shop }
 
 val Aim<Thing>.nonEternal get() = where { !it.isEternal }
 val Aim<Thing>.passive get() = where { it.isPassive }
@@ -33,9 +39,15 @@ val aCurse = Aim<Thing>("Which curse?") { table.around(me).flatMap(table::things
 
 val aRoll = Aim<Waiting.Roll>("Which roll?") { table.stack.filterIsInstance<Waiting.Roll>() }
 val aRollOutsideAFight = aRoll.where { it.fight == null }
+val anAttackRoll = aRoll.where { it.fight != null }
 val aUse = Aim<Waiting>("Which ability?") { table.stack.filter { it is Waiting.Use } }
+val aLootCard = Aim<Waiting>("Which card?") { table.stack.filter { it is Waiting.Loot } }
 val aUseOrLoot = Aim<Waiting>("Which card or ability?") { table.stack.filter { it is Waiting.Use || it is Waiting.Loot } }
 
+/** One that is aimed at an item of mine, or at a roll of mine. */
+val aUseOrLootOnMine = aUseOrLoot.where { waiting -> listOf(waiting.cause.aim).flatMap { if (it is Target.OfBoth) listOf(it.one, it.other) else listOf(it) }.any { it in items(me).map(::target) + every(aRoll).filter { roll -> roll.by == me }.map(::target) } }
+
+val aDeck = Aim<Stock>("Which deck?") { Stock.entries }
 val aNumber = Aim<Int>("Which number?") { Die.faces.toList() }
 val topOfADiscard = Aim<Copy>("Which card?") { Stock.entries.mapNotNull { discard(it).lastOrNull() } }
 val aDeadMonster = Aim<Copy>("Which monster?") { discard(Stock.MONSTERS).filter { !it.card.isEvent } }

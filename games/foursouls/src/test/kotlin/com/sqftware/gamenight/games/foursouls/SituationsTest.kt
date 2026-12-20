@@ -16,7 +16,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * What each card does, by the 424 situations that another version of the game is tested with, a table with what someone does there and what comes of it on each line of
+ * What each card does, by the 632 situations that another version of the game is tested with, a table with what someone does there and what comes of it on each line of
  * `situations.jsonl`. They are by HardDie, under the license beside them. Of what they expect, nothing is made of the numbers of rules, nor of most kinds of event.
  */
 class SituationsTest {
@@ -36,6 +36,7 @@ class SituationsTest {
         /** Those that we play in another way, by part of their names, and why. */
         val OTHERWISE = mapOf(
             "extra-loot-play-in-response" to "A character turns sideways as the card is played that this is for",
+            "trinity_shield/others-cant-activate-items" to "As above",
             "gold" to "No card of the base game puts a gold counter on anything",
             "asks-which-6-to-remove" to "As above",
             "a-mixed-cost-asks-which-counters" to "As above",
@@ -44,10 +45,15 @@ class SituationsTest {
             "hanger/adds-a-shop-slot" to "Nobody says they will buy what they can't pay for",
             "shop_upgrade/adds-2-shop-slots-and-an-attack" to "As above",
             "steamy_sale/full-price-for-the-treasure-deck" to "As above",
-            "trinity_shield/others-cant-activate-items" to "A character turns sideways only as a card is played",
             "jawbone/steals-before-the-purchase-is-chosen" to "What can't be paid for is over before anything is picked",
             "jawbone/steals-from-the-stack-before-the-purchase-is-chosen" to "As above",
             "cursed_horf/rolling-a-2-deals-2-damage" to "What a die was rolled for comes before whatever it sets off, unasked",
+            "ouija_board/puts-a-revealed-event-in-a-slot" to "Nobody says they will buy what they can't pay for",
+            "void/discards-a-shop-item" to "As above",
+            "lord_of_the_pit/cancels-a-declared-attack" to "Whoever attacks says what before they can do anything else",
+            "the_bible/no-cancel-without-an-attack" to "What only one part of a card can do now is that one, unasked",
+            "the_lost/recharges-a-character-at-end-of-turn" to "Only a character that is sideways is offered",
+            "distant_admiration/cancelled-play-uses-a-loot-play-later" to "What must be played can't be put back",
         )
     }
 }
@@ -110,7 +116,7 @@ private class SituationPlayed(private val situation: JsonObject) {
         val turn = Turn(active, when (setup.text("phase")) { "end" -> Phase.END; "start" -> Phase.START; else -> Phase.ACTION }, attacks = 1 - (setup.number("attacks") ?: 1), bought = 1 - (setup.number("purchases") ?: 1))
         val bare = Table(
             seats = players.mapIndexed { index, player ->
-                val more = if (index == active.index) 1 - (setup.number("loot_plays") ?: 1) else -(player.number("extra_loot_plays") ?: 0)
+                val more = (if (index == active.index) 1 - (setup.number("loot_plays") ?: 1) else 0) - (player.number("extra_loot_plays") ?: 0)
 
                 Player(player.number("cents") ?: 0, player.words("hand").map { Copy(card(it), 0) }, isDead = player.isTrue("dead"), played = more)
             },
@@ -133,7 +139,8 @@ private class SituationPlayed(private val situation: JsonObject) {
         }
 
         val declared = setup.text("declared")?.let { if (it == "attack") Declaration.ATTACK else Declaration.BUY }
-        val said = if (declared == null) with else with.pushed { Waiting.Declared(it, Cause(active), declared) }
+        val owing = with.monsters.filter { it.card.id in setup.words("must_attack_one_of") }.map { it.number }.toSet()
+        val said = with.copy(turn = turn.copy(owedTo = owing)).let { if (declared == null) it else it.pushed { Waiting.Declared(it, Cause(active), declared) } }
 
         return setup.list("stack").fold(said) { table, waiting -> table.withWaiting(waiting) }.let { if (setup["phase"] == null) it.settled() else it }
     }
@@ -169,7 +176,7 @@ private class SituationPlayed(private val situation: JsonObject) {
 
     // What is done
 
-    /** Does what [step] says, or tells that it may not be done. */
+    /** Does what [step] says, or tells that it may not be done. There, a character is turned sideways before the card is played that this is for. */
     private fun takes(step: JsonElement): Boolean {
         val seat = Seat(step.number("player") ?: table.active.index)
         choices.clear()
@@ -178,9 +185,10 @@ private class SituationPlayed(private val situation: JsonObject) {
         val action = when (val kind = step.text("kind")) {
             "choose", "pass" -> return true
             "throw" -> return true.also { if (isToRoll) rolls() }
-            "play" -> Action.Plays(table[seat].hand.first { it.card.id == step.text("card") })
+            "play" -> if (table.lootPlaysLeft(seat) > 0) Action.Plays(table[seat].hand.first { it.card.id == step.text("card") }) else return false
             "activate" -> {
                 val thing = (table.things(seat) + table.souls(seat)).firstOrNull { it.copy.card.id == step.text("card") } ?: return false
+                if (thing.card.kind == Kind.CHARACTER) return (!thing.isUsed && table.mayPlayLoot(seat)).also { if (it) table = table.with(thing.number) { copy(isUsed = true) }.with(seat) { copy(played = played - 1) } }
                 val part = step.number("ability")?.let { number -> Part(thing.card, thing.card.does.abilities.filter { it.how != How.THEN && it.within == null }[number].number) }
                 if (part != null && part !in table.usable(seat, thing)) return false
                 part?.ability?.word?.let { choices.add(0, "word $it") }
@@ -258,8 +266,8 @@ private class SituationPlayed(private val situation: JsonObject) {
         val rolls = next.stack.filterIsInstance<Waiting.Roll>()
         val thrown = rolls.firstOrNull { roll -> before.stack.none { it.number == roll.number } } ?: rolls.firstOrNull { top != null && nameOf(top) in REROLLERS && before.seed != next.seed && next.asked == null }
         if (thrown != null && before.stack.any { it.number == thrown.number }) isRolledAgain = true
-        val value = if (thrown == null) null else dice.removeFirstOrNull()
-        table = if (value == null) next else next.copy(stack = next.stack.map { if (it == thrown) thrown.copy(value = value) else it })
+        val values = List(if (thrown == null) 0 else thrown.picks.size.coerceAtLeast(1)) { dice.removeFirstOrNull() }.filterNotNull()
+        table = if (values.isEmpty()) next else next.copy(stack = next.stack.map { if (it == thrown) thrown.copy(value = values.first(), picks = values.takeIf { thrown.picks.isNotEmpty() }.orEmpty()) else it })
 
         for (seat in seats(table.seats.size)) {
             if (next[seat].isDead && !before[seat].isDead) happened += "died" to seat.index
@@ -308,7 +316,7 @@ private class SituationPlayed(private val situation: JsonObject) {
             check("$seat's death", player["dead"]?.jsonPrimitive?.boolean, table[seat].isDead)
             check("$seat's souls", player.number("souls"), table.score(seat))
             check("$seat's souls", ids("soul_cards", player), names(table.souls(seat)))
-            check("$seat's items", ids("items", player), names(used + upright).filter { it != "character" })
+            check("$seat's items", ids("items", player), names(table.items(seat)))
             check("$seat's used", ids("deactivated", player), names(used))
             for (counter in player.list("counters")) {
                 check("$seat's counters", counter.number("count"), (table.things(seat) + table.souls(seat)).first { it.copy.card.id == counter.text("card") || counter.text("card") == "character" && it.card.kind == Kind.CHARACTER }.counters)
@@ -379,10 +387,13 @@ private class SituationPlayed(private val situation: JsonObject) {
         is Target.OfWord -> when {
             label in WORDS -> target.word == WORDS[label]
             label.startsWith("word ") -> target.word == label.removePrefix("word ")
+            label.removeSuffix(".") == target.word -> true
+            label.startsWith("ask.put_into_discard") -> target.word == "Discard it" && question.shows(label)
             label.startsWith("ask.put_on_bottom") -> target.word == "Put it on the bottom" && question.shows(label)
             label.startsWith("ask.keep_on_top") -> target.word == "Keep it on top" && question.shows(label)
             label == "ask.yes" -> target != Doing.NO && target != Doing.DONE
-            label in setOf("ask.no", "ask.none") -> target == Doing.NO
+            label == "ask.none" -> target in listOf(Doing.NO, Doing.DONE)
+            label == "ask.no" -> target == Doing.NO
             label in setOf("ask.done", "ask.dont_swap") -> target == Doing.DONE
             label in setOf("1", "6") -> target.word == "Make it a $label"
             ':' in label -> target.word.startsWith(card(label.substringBefore(':')).name)
@@ -394,14 +405,12 @@ private class SituationPlayed(private val situation: JsonObject) {
 
     private companion object {
         /** Whose use throws a die again that lies there already. */
-        val REROLLERS = setOf("the_d6", "dice_shard", "dads_lost_coin")
+        val REROLLERS = setOf("the_d6", "dice_shard", "dads_lost_coin", "the_missing_page")
 
         val WORDS = mapOf(
             "Add 1 to a roll." to "Add 1",
             "Subtract 1 from a roll." to "Subtract 1",
             "Choose a player. Prevent the next 1 damage they would take this turn." to "Prevent 1 damage",
-            "Destroy an item or soul." to "Destroy an item or soul",
-            "Kill a player or monster." to "Kill a player or monster",
             "Discard a loot card, then loot 1." to "Discard 1, loot 1",
             "Look at a player's hand. You may swap a card from your hand with one of theirs." to "Look at a hand",
             "Loot 1, then put a card from your hand on top of the loot deck." to "Loot 1, put 1 back",
@@ -412,6 +421,12 @@ private class SituationPlayed(private val situation: JsonObject) {
             "card.cheese_grater.discard" to "Discard it",
             "card.devil_deal.loot" to "Loot 2, take 1 damage",
             "card.devil_deal.search" to "Take 2 damage, find a guppy item",
+            "ask.plus_one" to "Add 1",
+            "ask.minus_one" to "Subtract 1",
+            "Discard your hand, then loot equal to the number of cards discarded." to "Discard your hand, loot as many",
+            "Put a monster not being attacked into discard." to "Discard a monster or shop item",
+            "card.gimpy.atk" to "Gain +2 attack",
+            "card.gimpy.cents" to "Gain 2¢",
         )
     }
 }

@@ -20,24 +20,28 @@ internal fun Table.nextPhase(): Table? = when {
 
 internal fun Table.ending(): Table = copy(turn = turn.copy(phase = Phase.END)).happens(Event.TurnEnded(active))
 
-/** Whoever's turn it was keeps no more than so large a hand, and it is over. */
+/** Whoever's turn it was keeps no more than so large a hand, everyone heals, the dead too, what lasted till the end of the turn ends, and the next turn begins. */
 internal suspend fun Doing.endsTurn() {
-    discard(hand(me).size - Table.HAND)
-    table = table.passed()
+    discard(hand(me).size - (table.things(me).mapNotNull { it.card.does.handAtMost }.minOrNull() ?: Table.HAND))
+    val (next, rested) = table.rested().passed()
+    table = rested
+
+    begins(next)
 }
 
-/** Everyone heals, the dead too, what lasted till the end of the turn ends, and the next turn begins. */
-private fun Table.passed(): Table {
-    val rested = copy(
-        seats = seats.map { it.copy(isDead = false, played = 0) },
-        things = things.map { it.copy(hurt = 0, timesHurt = 0, lastHit = null, copying = it.copying.takeUnless { _ -> it.copiesTonight }, copiesTonight = false) },
-        lasting = lasting.filter { it.outlastsTurn },
-    )
-    var table = rested
+private fun Table.rested(): Table = copy(
+    seats = seats.map { it.copy(isDead = false, played = 0) },
+    things = things.map { it.copy(hurt = 0, timesHurt = 0, lastHit = null, isDone = false, copying = it.copying.takeUnless { _ -> it.copiesTonight }, copiesTonight = false) },
+    lasting = lasting.filter { it.outlastsTurn },
+)
+
+/** Whose turn is next. */
+private fun Table.passed(): Pair<Seat, Table> {
+    var table = this
     // An extra turn is their next, and so the one they skip if they are to
     while (table[active].extraTurns > 0) {
         table = table.with(active) { copy(extraTurns = extraTurns - 1) }
-        if (table[active].skips == 0) return table.begun(active)
+        if (table[active].skips == 0) return active to table
         table = table.with(active) { copy(skips = skips - 1) }
     }
 
@@ -47,11 +51,19 @@ private fun Table.passed(): Table {
         next = next.after(seats.size)
     }
 
-    return table.begun(next)
+    return next to table
 }
 
-/** [seat]'s turn, with all of theirs and the monsters' upright again. */
-internal fun Table.begun(seat: Seat): Table = copy(turn = Turn(seat), things = things.map { if (it.at == Spot.With(seat) || it.at == Spot.SoulOf(seat)) it.copy(isUsed = false) else it }, isShowing = true).happens(Event.TurnStarted(seat))
+/** [seat]'s turn, with all of theirs upright again but for what something keeps sideways. */
+internal suspend fun Doing.begins(seat: Seat) {
+    val theirs = table.things(seat).map { it.card.does }
+    val most = theirs.mapNotNull { it.rechargesAtMost }.minOrNull()
+    val stays = items(seat).filter { most != null } + listOf(character(seat)).filter { theirs.any { it.keepsCharacterUsed } }
+    table = table.copy(turn = Turn(seat), things = table.things.map { if ((it.at == Spot.With(seat) || it.at == Spot.SoulOf(seat)) && it !in stays) it.copy(isUsed = false) else it })
+
+    repeat(most ?: 0) { recharge(choose(items(seat).filter { it.isUsed && it.isTapped }, by = seat, says = "Turn which item upright?")) }
+    table = table.copy(isShowing = true).happens(Event.TurnStarted(seat))
+}
 
 // The start of the game
 
@@ -99,7 +111,7 @@ private fun Table.starts(first: Seat): Table {
     val picker = around(Seat(0)).firstOrNull { character(it).card.does.startsWithOneOf > 0 }
     val ready = copy(opening = null, turn = Turn(first))
 
-    return if (picker == null) ready.begun(first) else ready.run(Act.PicksItem(picker))
+    return ready.run(if (picker == null) Act.BeginsTurn(first) else Act.PicksItem(picker))
 }
 
 /** Eden's, from the top of the treasures. The rest go to the bottom. */
@@ -109,8 +121,8 @@ internal suspend fun Doing.picksStartingItem() {
     table = left.with(Stock.TREASURE) { copy(deck = (cards - item) + deck) }
     gains(item, me) { copy(isMadeEternal = true) }
 
-    table = table.begun(table.active)
+    begins(table.active)
 }
 
-/** Whoever has the most souls comes first once someone has enough, and those who came to that together are tied. */
-internal fun Table.outcome(): Outcome? = if (winners.isEmpty()) null else placedByHighest(seats.size) { minOf(score(it), Table.SOULS) }
+/** Whoever has the most souls comes first once someone has enough or a card says who wins, and those who came to enough together are tied. */
+internal fun Table.outcome(): Outcome? = if (winners.isEmpty()) null else placedByHighest(seats.size) { if (it in winners) Table.SOULS else score(it) }

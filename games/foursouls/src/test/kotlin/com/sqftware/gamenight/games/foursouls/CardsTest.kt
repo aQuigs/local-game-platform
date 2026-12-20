@@ -20,7 +20,7 @@ class CardsTest {
 
     @Test
     fun everyCardDoesWhatItSays() {
-        val silent = allCards.filter { Box.BASE in it.boxes }.filter { it.kind != Kind.CHARACTER && it.text.isNotEmpty() && it.id !in deeds }.map { "${it.id}: ${it.text}" }
+        val silent = allCards.filter { it.kind != Kind.CHARACTER && it.text.isNotEmpty() && it.id !in deeds }.map { "${it.id}: ${it.text}" }
 
         assertEquals(emptyList<String>(), silent)
         assertEquals("written for no card", emptySet<String>(), deeds.keys - allCards.map { it.id }.toSet())

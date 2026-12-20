@@ -12,7 +12,21 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.captioned
 
-internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
+internal fun lessons(rules: Rules): List<Lesson> = base(rules) + FourSouls.added.filterValues { rules[it] }.map { (box, option) -> added(box, option.label) }
+
+/** What [box] adds, by three cards of it. */
+private fun added(box: Box, name: String): Lesson {
+    val many = allCards.flatMap { it.copies(setOf(box)) }.groupingBy { it.card.kind }.eachCount()
+    val shown = if (box == Box.GOLD_BOX) listOf("the_lost", "hush", "skeleton_key") else listOf("guppy", "moms_heart", "mutant_spider")
+
+    return Lesson(
+        "$name adds ${many[Kind.CHARACTER]} characters to pick from, and ${Stock.entries.sumOf { many.getValue(it.kind) }} cards to the decks.",
+        title = name,
+        shows = shown.map(::card).map { Scene(it.alone, it.name) }.captioned("Three of its cards:"),
+    )
+}
+
+private fun base(rules: Rules): List<Lesson> = listOfNotNull(
     Lesson(
         "The first player with ${Table.SOULS} souls wins. The ghosts in the corner of a card say how many souls it is worth. Kill a boss, such as Monstro or Satan, and its card becomes a soul for whoever's turn it is. A few loot cards and items are worth souls too.",
         title = "Souls",
