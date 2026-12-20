@@ -1,7 +1,6 @@
 package com.sqftware.gamenight.ui.setup
 
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsNode
@@ -17,7 +16,6 @@ import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
@@ -71,13 +69,12 @@ private object Snap : Game<WarState> by War {
     val pace = RuleOption.Pick("snap.pace", "Pace", choices = listOf(1, 2), default = 1, most = mapOf(1 to 4))
     val lives = RuleOption.Pick("snap.lives", "Lives", choices = listOf(1, 3, 5), default = 3)
     val goal = RuleOption.Pick("snap.goal", "Goal", choices = listOf(0, 200, 500), default = 0, words = mapOf(0 to "One hand"))
-    val duel = RuleOption.Switch("snap.duel", "Duel", default = false, most = 2)
     val jokers = RuleOption.Switch("snap.jokers", "Jokers", default = false)
     val wild = RuleOption.Switch("snap.wild", "Wild jokers", default = false, onlyWith = Chosen(jokers) { it })
 
     override val name = "Snap"
     override val players = 2..5
-    override val options = listOf(pace, lives, goal, duel, jokers, wild)
+    override val options = listOf(pace, lives, goal, jokers, wild)
 
     override fun howToPlay(rules: Rules) = listOf("Be quick.")
 }
@@ -332,20 +329,6 @@ class SetupScreenTest {
         compose.choose("snap.pace", 1)
 
         assertEquals(listOf("To set Pace to 1, play with 4 or fewer players."), told)
-        assertEquals(emptyList<Screen.Setup>(), changes)
-    }
-
-    @Test
-    fun aSwitchForFewerPlayersThanAreSeatedIsOffAndTouchingItSaysWhatToChange() {
-        var seated by mutableIntStateOf(2)
-        val duel = plain.copy(rules = Rules.DEFAULT.with(Snap.duel, true))
-        compose.show { GamePage(duel.game, duel.rules, seated, onBack = {}, onRules = { changes += duel.copy(rules = it) }, onTell = { told += it }, footer = {}) {} }
-
-        compose.onNodeWithTag("snap.duel").performScrollTo().assertIsOn()
-
-        seated = 3
-        compose.onNodeWithTag("snap.duel").assertIsOff().performClick()
-        assertEquals(listOf("To set Duel to On, play with 2 or fewer players."), told)
         assertEquals(emptyList<Screen.Setup>(), changes)
     }
 
