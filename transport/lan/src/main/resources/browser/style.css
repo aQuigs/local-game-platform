@@ -1234,23 +1234,22 @@ div.cell.fan { pointer-events: none; }
         /* The first seat's cards, for whoever watches: a player's own lie on the board and in their hand */
         .near > .group.group { flex-wrap: nowrap; --card: clamp(26px, 5dvh, 44px); }
         /* With four or five others, a row for its stone or dice and its hand, and one for the rest */
-        @media (orientation: portrait) {
-            .far:has(> :nth-child(4)) > .seat {
-                --each: clamp(20px, 3.2dvh, 100vw / var(--seats) / 3);
-                grid-template: auto repeat(2, calc(var(--each) * 1.4)) / repeat(3, minmax(0, auto));
-                gap: 2px;
+        .far:has(> :nth-child(4)) > .seat {
+            --each: clamp(20px, 3.2dvh, 100vw / var(--seats) / 3);
+            grid-template: auto repeat(2, calc(var(--each) * 1.4)) / repeat(3, minmax(0, auto));
+            gap: 2px;
 
-                & > .group.group.group { display: contents; --card: var(--each); }
-                .pile { grid-row: 3; justify-self: center; }
-                .spread { grid-area: 2 / 1 / auto / -1; }
-                :is(.dice, .stack) { grid-area: 2 / 1; justify-self: auto; }
-                :is(.dice, .stack) ~ .spread { grid-column-start: 2; }
-            }
+            & > .group.group.group { display: contents; --card: var(--each); }
+            .pile { grid-row: 3; justify-self: center; }
+            .spread { grid-area: 2 / 1 / auto / -1; }
+            :is(.dice, .stack) { grid-area: 2 / 1; justify-self: auto; }
+            :is(.dice, .stack) ~ .spread { grid-column-start: 2; }
         }
         @media (orientation: landscape) {
             --rest: 84px;
 
-            .far.far .group.group:not(.middle) { --card: clamp(28px, 7dvh, min(56px, 50vw / var(--seats) / 2.7)); }
+            .far.far .group.group:not(.middle) { --card: clamp(28px, 7dvh, 56px); }
+            .far:has(> :nth-child(4)) > .seat { --each: clamp(28px, 7dvh, min(56px, 50vw / var(--seats) / 2.7)); }
             .near > .group.group { --card: clamp(36px, 10dvh, 80px); }
         }
     }
