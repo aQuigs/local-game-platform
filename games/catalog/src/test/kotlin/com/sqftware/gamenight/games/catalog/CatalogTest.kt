@@ -257,14 +257,13 @@ class CatalogTest {
 
         /** From before rules were drawn. It only gets shorter: a new game has its pictures from the start. */
         val YET_TO_BE_DRAWN = setOf(
-            "52 Card Pickup", "Abalone", "Baccarat", "Backgammon", "Balderdash", "Bananagrams", "Barrel of Monkeys", "Bionicle: Quest for Makuta",
-            "Blackjack", "Boggle", "Booby Trap", "Candy Land", "Casino War", "Catch Phrase", "Chinese Checkers", "Chutes and Ladders", "Clue",
-            "Codenames", "Concentration", "Coup", "Craps", "Dark Tower", "Deal or No Deal", "Don't Break the Ice", "Don't Wake Daddy", "Doodle Bluff",
-            "Dots and Boxes", "Egyptian Rat Screw", "FS", "Family Feud", "Flip 7", "Golden Balls", "Guess Who", "Hangman", "Hot Hoops",
-            "Hungry Hungry Hippos", "Indian Poker", "Jeopardy!", "KerPlunk", "Labyrinth", "Life", "Mancala", "Monopoly", "Open Table",
-            "Paper Football", "Perfection", "Phase 10", "Pictionary", "Puppy Racers", "Rebound", "Ringer", "Risk", "Roulette", "Rummikub", "Scrabble",
-            "Sequence", "Simon", "Skip-Bo", "Slapjack", "Snap", "Sorry!", "Spanish 21", "Spoons", "The Mole", "The Price Is Right", "The Resistance",
-            "Trouble", "Twister", "Uno", "Werewolf", "Wheel of Fortune", "Who Wants to Be a Millionaire", "Whosit?",
+            "52 Card Pickup", "Abalone", "Backgammon", "Balderdash", "Bananagrams", "Barrel of Monkeys", "Bionicle: Quest for Makuta", "Boggle",
+            "Booby Trap", "Candy Land", "Catch Phrase", "Chinese Checkers", "Chutes and Ladders", "Clue", "Codenames", "Craps", "Dark Tower",
+            "Deal or No Deal", "Don't Break the Ice", "Don't Wake Daddy", "Doodle Bluff", "Dots and Boxes", "Family Feud", "Golden Balls",
+            "Guess Who", "Hangman", "Hot Hoops", "Hungry Hungry Hippos", "Jeopardy!", "KerPlunk", "Labyrinth", "Life", "Mancala", "Monopoly",
+            "Open Table", "Paper Football", "Perfection", "Pictionary", "Puppy Racers", "Rebound", "Ringer", "Risk", "Roulette", "Scrabble", "Simon",
+            "Sorry!", "The Mole", "The Price Is Right", "The Resistance", "Trouble", "Twister", "Werewolf", "Wheel of Fortune",
+            "Who Wants to Be a Millionaire", "Whosit?",
         )
     }
 }

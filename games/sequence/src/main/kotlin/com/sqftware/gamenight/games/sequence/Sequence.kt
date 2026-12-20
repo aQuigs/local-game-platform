@@ -37,7 +37,6 @@ import com.sqftware.gamenight.table.Teams
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
@@ -151,18 +150,9 @@ object Sequence : Game<SequenceState> {
     private val Card.isJack get() = rank == Rank.JACK
 
     /** Whether it is a jack seen from the side, which takes a chip off. */
-    private val Card.isOneEyed get() = isJack && (suit == Suit.HEARTS || suit == Suit.SPADES)
+    internal val Card.isOneEyed get() = isJack && (suit == Suit.HEARTS || suit == Suit.SPADES)
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Make sequences: five chips of your color in a row, across, up and down, or diagonally. With two sides, the first to make two wins. With three, one is enough.",
-        "With four or more players you are in teams, and your teammates are those with your color. " +
-            if (rules[threeSides]) "Six, nine or twelve players make three teams." else "Nine players make three teams, and any other number two.",
-        "On your turn, play a card and put a chip on one of the two spaces that show it. Then you get a new card.",
-        "Jacks aren't on the board. J♣ and J♦ are wild: put a chip on any open space. J♥ and J♠ take an opponent's chip off, unless it's part of a sequence.",
-        "The four corners count as everyone's color. Your second sequence may share one space with your first.",
-        "If both spaces for a card are covered, it's dead. Once a turn you can put one on the discard pile, get another card and then play.",
-        "If the board fills up, whoever has the most sequences wins.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long): SequenceState {
         val random = Random(seed)
@@ -269,7 +259,7 @@ object Sequence : Game<SequenceState> {
     }
 
     /** Where [card] could put a chip, or for a jack that does so, take one off. */
-    private fun SequenceState.placesFor(card: Card): List<Square> = when {
+    internal fun SequenceState.placesFor(card: Card): List<Square> = when {
         card.isOneEyed -> chips.filter { (square, side) -> side != this.side && !isLocked(square) }.keys.toList()
         card.isJack -> spaces.keys.filter(::isOpen)
         else -> twins.getValue(card).filter(::isOpen)

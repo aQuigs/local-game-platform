@@ -43,7 +43,6 @@ import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.nextHand
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.sum
@@ -92,16 +91,7 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
     internal val cards: List<ColorCard> = List(2) { CardColor.entries.flatMap { color -> (1..HIGHEST).map { ColorCard(CardSign.NUMBER, it, color) } } }.flatten() +
         List(8) { ColorCard(CardSign.WILD) } + List(4) { ColorCard(CardSign.SKIP) }
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Be the first to make all ${rules[phasesOption]} phases, in order. You can make one each hand. If you don't, you try for it again in the next.",
-        "A set is cards of one number. A run is cards in a row, like 3, 4, 5 and 6, in any colors. A wild is any card you like, but your phase needs at least one card that isn't wild, and so does a run. At the end of a run it goes on the high end if it can.",
-        "Start your turn by drawing from the deck or taking the top discard. End it by discarding a card.",
-        "Once you hold your whole phase, lay it: pick the cards for each set or run, and lay them in its place. " +
-            "From then on you can also hit, which is to add cards to any phase on the table, yours or not.",
-        "To discard a skip, pick it and tap another player's cards. They miss their next turn, and can't be skipped again until they've had one. Nobody can take a skip from the discards.",
-        "The hand ends when someone has no cards left. The others get points for what they still hold, and points are bad: 5 for each card up to 9, 10 for a 10, 11 or 12, 15 for a skip and 25 for a wild.",
-        "If two players make the last phase in the same hand, the one with fewer points wins. If they're tied, they play that phase again, and the first to go out wins.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun worths(rules: Rules) = rules.phases.mapIndexed { index, phase -> Worth("Phase ${index + 1}", "$phase", PieceKind.CARD, pieces = emptyList()) }
 
@@ -240,7 +230,7 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
         return contenders.placed(Tiebreaker("fewer points") { -scores.getValue(setOf(it)) }) { madeNow(it) }
     }
 
-    private val Rules.phases get() = Phase.all.take(this[phasesOption])
+    internal val Rules.phases get() = Phase.all.take(this[phasesOption])
 
     private val Phase10State.everyone get() = contenders.seats
 
@@ -262,13 +252,13 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
 
     private fun Phase10State.madeNow(seat: Seat) = made[seat.index] + if (hasLaid(seat)) 1 else 0
 
-    private fun Phase10State.pointsHeld(seat: Seat): Int = table[hand(seat)].sumOf { card ->
-        when {
-            card.isWild -> 25
-            card.isSkip -> 15
-            card.number >= 10 -> 10
-            else -> 5
-        }
+    private fun Phase10State.pointsHeld(seat: Seat): Int = table[hand(seat)].sumOf { it.points }
+
+    internal val ColorCard.points get() = when {
+        isWild -> 25
+        isSkip -> 15
+        number >= 10 -> 10
+        else -> 5
     }
 
     private fun Phase10State.dealtAgain(): Phase10State {

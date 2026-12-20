@@ -11,7 +11,6 @@ import com.sqftware.gamenight.table.Count
 import com.sqftware.gamenight.table.Chosen
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Group
-import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -27,7 +26,6 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -124,47 +122,22 @@ object Fs : DeckGame<FsState, Piece> {
     // The seat to act is told what it drew or is asked in place of the table's word, so a watcher's word would go blank once the others move on
     override val isWatched = false
 
-    private const val PRIZE = 2
-    private const val BURIED = 2
+    internal const val PRIZE = 2
+    internal const val BURIED = 2
 
     private const val NONE = 0
     internal const val PLAYERS_CHOOSE = 1
     internal const val RANDOM = 2
 
     // A word for each, so that a call which comes too late is never taken for a call of something else
-    private val callAsk = Move.Say("FS on the ask")
-    private val callAnswer = Move.Say("FS on the answer")
-    private val callDraw = Move.Say("FS on the draw")
+    internal val callAsk = Move.Say("FS on the ask")
+    internal val callAnswer = Move.Say("FS on the answer")
+    internal val callDraw = Move.Say("FS on the draw")
 
     private val goFish = Move.Say("Go fish")
     private val keep = Move.Say("Keep")
 
-    override fun howToPlay(rules: Rules): List<Lesson> {
-        val pack = rules.pack
-        val group = pack.group
-
-        return paragraphs(
-            "It's Go Fish, but you can lie. Score the most points by collecting sets: a set is ${pack.set}, and each card in it is a point. " +
-                "At any time on your turn, even just after you go fish, you can lay a set down: pick its cards, then tap Lay down or your laid pile.",
-            when (rules[buriedCards]) {
-                PLAYERS_CHOOSE -> "With two players, you're dealt $BURIED extra cards. Before anyone asks, bury $BURIED of your cards face down: pick them, then tap Bury. " +
-                    "Nobody sees what was buried, even their own, until the game is over, so a set may never be complete."
-                RANDOM -> "With two players, ${pack.buried} random cards from the deck are buried face down before anyone asks. Nobody sees them until the game is over, so a set may never be complete."
-                else -> null
-            },
-            "On your turn, ask another player for a $group, even one you don't have: choose the $group, then tap the player. You can't ask the same player for the same $group twice in a row.",
-            "If you're asked, give all, some or none of your cards of that $group. Or call FS if you think they have none themselves. " +
-                "If you're right, you draw two cards and their turn is over. If you're wrong, they draw two and you still have to answer.",
-            "If you think you weren't given everything, call FS. If you're right, you get the rest, draw a card for each one, and go again. " +
-                "If you're wrong, you give back what you got, they draw two cards, and your turn is over.",
-            "If you were given any cards, you go again. If not, go fish: draw a card, then say whether it's what you asked for. If you say it is, you go again.",
-            "Anyone else can call FS on that until the next player asks or, if you go again, until you're answered. If you said it was and it wasn't, the caller draws two cards and your turn is over. " +
-                "If you said it wasn't and it was, the caller takes it. If you told the truth, you draw two.",
-            "${pack.glimpse}, hide it before anyone peeks, or the first who does sees it. If someone peeks after you've hidden it, you draw another card.".takeIf { rules[hiding] },
-            "Once the deck runs out, each card you would have drawn is half a bonus point instead${if (rules[fishingScores]) "" else ", except when you go fish"}. " +
-                "The game is over when any player's hand is empty. Any set you haven't laid down scores nothing, except one you complete by taking a player's last card: you lay that down first.",
-        )
-    }
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     fun hand(seat: Seat) = PileId("hand", seat)
 

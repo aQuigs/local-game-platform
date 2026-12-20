@@ -32,7 +32,6 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
@@ -131,23 +130,13 @@ object Coup : DeckGame<CoupState, Piece> {
 
     private const val OF_EACH = 3
     private const val DEALT = 2
-    private const val DRAWN = 2
+    internal const val DRAWN = 2
     private const val COINS = 50
-    private const val TOO_RICH = 10
+    internal const val TOO_RICH = 10
 
     internal val court = Print.sheets.getValue(Deck.COURT).flatMap { print -> List(OF_EACH) { PrintedCard(print) } }
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Be the last player with a card left. You have two cards face down that only you may look at. When you lose one, it's turned up for good. Lose both, and you're out.",
-        "On your turn, take 1 coin of income, or 2 of foreign aid. Or pay 7 for a coup, and a player of your choice loses a card. With 10 coins or more, you have to.",
-        "Or claim to have a card, and do what it does. You can bluff! You can also claim one to block what someone else does.",
-        "The Duke takes 3 coins, and blocks foreign aid.",
-        "The Captain steals 2 coins from another player, and blocks stealing from you.",
-        "The Assassin costs 3 coins, even if blocked, and a player of your choice loses a card.",
-        "The Ambassador draws two cards from the court, the deck in the middle, and puts two back. It blocks stealing from you, too.",
-        "The Contessa blocks an assassination of you.",
-        "If you think a claim is a bluff, challenge it: anyone can. Whoever made it turns up a card. If it's the one they claimed, you lose a card of your choice, and they swap theirs for a new one. If it isn't, they lose it, and what they claimed it for doesn't happen.",
-    )
+    override fun howToPlay(rules: Rules) = lessons
 
     val deck = PileId("deck")
     val treasury = PileId("treasury")

@@ -32,7 +32,6 @@ import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
@@ -92,19 +91,10 @@ object Rummikub : Game<RummikubState> {
     override val deals = true
 
     private const val DEALT = 14
-    private const val TO_OPEN = 30
-    private const val JOKER_POINTS = 30
+    internal const val TO_OPEN = 30
+    internal const val JOKER_POINTS = 30
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Be the first to get rid of all your tiles, by laying them on the table in sets.",
-        "A set is a group or a run. A group is three or four tiles of one number, each a different color. A run is three or more numbers in a row, all one color. A joker stands for any tile.",
-        "On your turn, play at least one tile. Pick tiles and tap where they go, or drag them there. If you can't or don't want to play, draw a tile from the pool, and your turn is over.",
-        "Your first sets have to be worth $TO_OPEN points or more, all from your own rack. Each tile is worth its number.",
-        "After that, everything on the table is yours to use: add to a set, split it, or take tiles from one for another. You can even take a joker, if you use it in the same turn. " +
-            "By the time you're done, every set on the table has to be right. If it doesn't work out, start over.",
-        "Whoever goes out scores the numbers on everyone else's tiles, and the others lose what they hold. A joker counts $JOKER_POINTS. If the pool is empty and nobody can play, the lowest rack wins.",
-        if (rules[handsOption] == 1) "A game is one hand." else "A game is ${rules[handsOption]} hands. Whoever wins the most of them wins the game, and points break a tie.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     internal val done = Move.Say("Done")
     internal val goOut = Move.Say("Rummikub!")

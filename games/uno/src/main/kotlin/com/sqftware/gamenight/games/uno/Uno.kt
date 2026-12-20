@@ -33,7 +33,6 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -98,8 +97,8 @@ object Uno : DeckGame<UnoState, ColorCard> {
     override val takesTurns = false
 
     private const val DEALT = 7
-    private const val CAUGHT = 2
-    private const val WRONG = 2
+    internal const val CAUGHT = 2
+    internal const val WRONG = 2
 
     internal val cards: List<ColorCard> = CardColor.entries.flatMap { color ->
         val numbers = (0..9).map { ColorCard(CardSign.NUMBER, it, color) }
@@ -108,26 +107,7 @@ object Uno : DeckGame<UnoState, ColorCard> {
         numbers + numbers.drop(1) + actions + actions
     } + List(4) { listOf(ColorCard(CardSign.WILD), ColorCard(CardSign.WILD_DRAW, 4)) }.flatten()
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        if (rules[target] == 0) {
-            "Be the first to get rid of all your cards. The others place by what they still hold, the fewest points first: "
-        } else {
-            "Be the first to reach ${rules[target]} points. Get rid of all your cards, and you score for every card the others still hold: "
-        } + "50 for a wild, 20 for a skip, reverse or +2, and its number for any other.",
-        "On your turn, play a card that matches the last one's color, number or symbol. A wild goes on anything, and you name the color to play next.",
-        if (rules[drawUntil]) {
-            "If you can't play, draw until you can, and play that card."
-        } else {
-            "If you can't play, or don't want to, draw a card. If it can be played, you can play it right away or keep it. If not, your turn is over."
-        },
-        "A skip makes the next player miss a turn. A reverse turns the direction of play around, or with two players is a skip. " +
-            "A +2 or a wild +4 makes the next player draw that many cards and miss a turn.",
-        "You can answer a +2 with a +2, or a wild +4 with a wild +4. Then the next player draws all of it, or adds another.".takeIf { rules[stack] },
-        "You aren't supposed to play a wild +4 if you have the color that was asked for, but you can bluff. If one is played on you, you can challenge it. " +
-            "If they were bluffing, they draw 4. If not, you draw 6." + if (rules[stack]) " You can't challenge one that was added to another." else "",
-        "When you play a 7, you swap hands with a player of your choice. When anyone plays a 0, everyone passes their hand to the next player.".takeIf { rules[sevenZero] },
-        "Say Uno when you're about to have one card left: tap Uno!, then play. If you forget, say it right after. Until the next player moves, anyone can catch you, and you draw 2.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     val deck = PileId("deck")
     val discard = PileId("discard")
@@ -220,12 +200,12 @@ object Uno : DeckGame<UnoState, ColorCard> {
     /** The color to match, once there is one. */
     private val UnoState.color get() = named ?: top?.color
 
-    private fun UnoState.pointsHeld(seat: Seat) = table[hand(seat)].sumOf { card ->
-        when {
-            card.color == null -> 50
-            card.sign == CardSign.NUMBER -> card.number
-            else -> 20
-        }
+    private fun UnoState.pointsHeld(seat: Seat) = table[hand(seat)].sumOf { it.points }
+
+    internal val ColorCard.points get() = when {
+        color == null -> 50
+        sign == CardSign.NUMBER -> number
+        else -> 20
     }
 
     private fun UnoState.dealtAgain(): UnoState {
@@ -285,7 +265,7 @@ object Uno : DeckGame<UnoState, ColorCard> {
 
     private fun ColorCard.isLike(other: ColorCard?) = sign == other?.sign && number == other.number
 
-    private fun UnoState.fits(card: ColorCard) = card.color == null || card.color == color || card.isLike(top)
+    internal fun UnoState.fits(card: ColorCard) = card.color == null || card.color == color || card.isLike(top)
 
     private fun UnoState.turnTo(seat: Seat) = copy(turn = seat, stage = Stage.PLAY, penalty = 0, bluff = null, silent = null, said = false)
 

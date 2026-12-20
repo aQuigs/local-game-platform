@@ -37,7 +37,6 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
@@ -84,7 +83,7 @@ object CasinoWar : CardGame<CasinoWarState> {
     // The first to tell of what each seat has in all
     override val wire = 99
 
-    private const val BURNED = 3
+    internal const val BURNED = 3
 
     internal val deal = Move.Say("Deal")
     internal val sitOut = Move.Say("Sit out")
@@ -109,14 +108,7 @@ object CasinoWar : CardGame<CasinoWarState> {
 
     private val spots = listOf(Bet.CARD, Bet.TIE).associateBy(::pileOf)
 
-    override fun howToPlay(rules: Rules) = limits.howToPlay(rules, round = "hand") + paragraphs(
-        "Bet in your circle, then say Deal. You and the dealer each get a card, from ${if (rules[decksOption] == 1) "one deck" else "${rules[decksOption]} decks"}. The higher one wins as much as you bet. Aces are high, and suits don't matter.",
-        "If you tie, you can surrender, which gives you half your bet back but not the odd chip, or go to war, with a second bet as big as your first. The dealer burns $BURNED cards, and you each get one more. With too few chips left to match your bet, you can only surrender.",
-        "Beat the dealer's new card or tie it, and your second bet wins as much as it is, while your first only comes back. Get a lower one, and you lose both.",
-        "Tie again and you win a bonus as big as your first bet, too.".takeIf { rules[bonusOption] },
-        "You can also bet that your first card ties the dealer's. That pays ${rules[tieOption]}:1, whatever you do about the tie.",
-        "Bets that win stay where they are, but for the second of a war, for you to take back or leave, and Same bets has you bet just as you did on the last hand.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long): CasinoWarState = laidOut(players, pack(rules[decksOption]), rules, seed).shuffled()
 

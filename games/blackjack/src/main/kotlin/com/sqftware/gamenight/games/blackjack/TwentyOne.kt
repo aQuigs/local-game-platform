@@ -20,7 +20,6 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rounds
-import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Settled
@@ -39,7 +38,6 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.short
 import com.sqftware.gamenight.table.sum
@@ -49,7 +47,7 @@ import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-private const val DEALER_STANDS = 17
+internal const val DEALER_STANDS = 17
 private const val MANY_CARDS = 5
 
 /** The most hands that a seat may split its own into. */
@@ -132,7 +130,7 @@ abstract class TwentyOne : CardGame<TwentyOneState> {
     protected abstract fun pack(rules: Rules): List<Card>
 
     /** What a [BEST] that is no blackjack and was not doubled pays where it is safe, in hundredths of the bet. */
-    protected open fun pays(cards: List<Card>): Int = 100
+    internal open fun pays(cards: List<Card>): Int = 100
 
     private val TwentyOneState.house get() = house(rules)
 
@@ -140,23 +138,6 @@ abstract class TwentyOne : CardGame<TwentyOneState> {
     override val hasHands = false
     // The first to tell of what each seat has in all
     override val wire = 99
-
-    protected fun opening(rules: Rules) = paragraphs(
-        "Have the most chips at the end. Everyone starts with ${limits.stack(rules).grouped} and plays against the dealer, not each other, so you can also play alone.",
-        "There is no last hand. Before you bet, you can cash out with what you have, and buy back in while others still play. Until the deal, Clear bets takes your bet back. The game ends when everyone has cashed out.",
-    )
-
-    protected fun betting(rules: Rules) =
-        "Bet ${limits.bets(rules, limits.stack(rules)).let { "from ${it.first().grouped} to ${it.last().grouped}" }}, and you get two cards. Get closer to $BEST than the dealer without going over."
-
-    protected fun insuring(rules: Rules) =
-        "If the dealer shows an ace, you can insure your bet for half as much. Insurance pays 2:1 if the dealer has a blackjack, and is lost if not.".takeIf { house(rules).insures }
-
-    protected fun dealing(rules: Rules) = "Then the dealer turns over the hidden card and hits up to $DEALER_STANDS${if (house(rules).hitsSoft) ", and on a $DEALER_STANDS with an ace that counts 11" else ""}."
-
-    protected fun shuffling(rules: Rules) = with(house(rules)) {
-        "The ${if (decks == 1) "deck is" else "$decks decks are"} shuffled ${if (dealt == 0) "before every hand" else "between hands, once $dealt% of the cards have been dealt or too few are left"}."
-    }
 
     val hit = Move.Say("Hit")
     val stand = Move.Say("Stand")
