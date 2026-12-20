@@ -573,7 +573,11 @@ abstract class GameContract<S>(private val game: Game<S>) {
     @Test
     fun everyDeviceLetInKnowsAllThatTheGameShows() {
         val newer = playthroughs().distinctBy { it.players to it.rules }.flatMapTo(sortedSetOf()) { playthrough ->
-            playthrough.matches.flatMap { match -> match.seats.flatMap { match.snapshot(it).wordsAfter(game.wire) } } + game.worths(playthrough.rules).wordsAfter(game.wire)
+            // Each pile and move is looked through once, as most are still as they were a move before
+            val looked = mutableSetOf<Any>()
+            val shown = playthrough.matches.flatMap { match -> match.seats.map(match::snapshot) }.map { it.copy(view = it.view.copy(piles = it.view.piles.filter(looked::add)), moves = it.moves.filter(looked::add)) }
+
+            shown.flatMap { it.wordsAfter(game.wire) } + game.worths(playthrough.rules).wordsAfter(game.wire)
         }
 
         assertEquals("${game.name}: newer than its wire, ${game.wire}", sortedSetOf<String>(), newer)
