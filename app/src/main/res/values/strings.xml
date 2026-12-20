@@ -44,7 +44,10 @@
     <string name="home_join">Join a table</string>
     <string name="home_or_more">%1$d+</string>
     <string name="home_favorite">Favorite %1$s</string>
-    <string name="search_games">Search games</string>
+    <plurals name="search_games">
+        <item quantity="one">Search %1$d game</item>
+        <item quantity="other">Search %1$d games</item>
+    </plurals>
     <string name="search_clear">Clear search</string>
     <string name="search_none">No games match.</string>
     <plurals name="home_players">

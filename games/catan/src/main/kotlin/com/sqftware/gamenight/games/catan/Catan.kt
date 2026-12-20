@@ -17,7 +17,7 @@ object Catan : Settling() {
     override val name = "Catan"
     override val options = listOf(board, friendly, allBuild)
     override val inPlay = MidGame(600, deal = 3)
-    override val wire = 154
+    override val wire = 160
 
     override fun howToPlay(rules: Rules) = lessons(rules)
 
