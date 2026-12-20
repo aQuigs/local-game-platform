@@ -9,20 +9,23 @@ import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.with
 
-// What the tests of Seafarers' scenarios and of Cities & Knights set up alike
+// What the tests of its expansions set up alike
+
+/** The rules that Catan is played by with this one. */
+internal val Expansion.rules get() = Rules.DEFAULT.with(Catan.expansion, EXPANSIONS.indexOf(this))
 
 internal val me = Seat(0)
 internal val other = Seat(1)
 
 internal fun start(voyage: Scenario = Scenario.NEW_SHORES, players: Int = 3, seed: Long = 1, isVaried: Boolean = false) =
-    Seafarers.start(players, Rules.DEFAULT.with(Seafarers.scenario, voyage.number).with(Seafarers.varied, isVaried), seed)
+    Catan.start(players, Seafarers.rules.with(Seafarers.scenario, voyage.number).with(Seafarers.varied, isVaried), seed)
 
 /** With the [first] to place anything having rolled the highest. */
-internal fun CatanState.startedBy(first: Seat) = Seafarers.onward(copy(phase = Phase.Opening(setOf(first), emptySet(), seats.map { listOf(1, 1) }, seats.map { 1 })))!!
+internal fun CatanState.startedBy(first: Seat) = Catan.onward(copy(phase = Phase.Opening(setOf(first), emptySet(), seats.map { listOf(1, 1) }, seats.map { 1 })))!!
 
-internal fun CatanState.moves(seat: Seat = turn) = Seafarers.legalMoves(this, seat)
+internal fun CatanState.moves(seat: Seat = turn) = Catan.legalMoves(this, seat)
 
-internal fun CatanState.plays(move: Move, seat: Seat = turn) = Seafarers.play(this, seat, move)
+internal fun CatanState.plays(move: Move, seat: Seat = turn) = Catan.play(this, seat, move)
 
 /** By a second tap of the same place, as the first only aims there. */
 internal fun CatanState.places(piece: Build, to: PileId) = build(piece, to).let { plays(it).plays(it) }
@@ -37,4 +40,4 @@ internal fun CatanState.sailing(sides: List<Side>, seat: Seat = me) = laying(Bui
 internal fun CatanState.with(card: Print) = copy(held = held.with(turn, listOf(card)))
 
 /** Each way things lie as they happen by themselves after these [dice]. */
-internal fun CatanState.rolls(vararg dice: Int) = generateSequence(copy(dice = dice.toList(), phase = Phase.Rolled)) { Seafarers.onward(it) }.toList()
+internal fun CatanState.rolls(vararg dice: Int) = generateSequence(copy(dice = dice.toList(), phase = Phase.Rolled)) { Catan.onward(it) }.toList()

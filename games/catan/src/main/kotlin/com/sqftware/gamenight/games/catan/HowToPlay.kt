@@ -22,10 +22,10 @@ import kotlin.math.PI
 import kotlin.math.roundToInt
 
 /** What to do on an island alone. */
-internal fun Catan.lessons(rules: Rules): List<Lesson> = listOf(
+internal fun Alone.lessons(rules: Rules): List<Lesson> = listOf(
     aim("Settle the island of Catan.", Scenario.CATAN),
     Lesson(
-        laidOut(rules) + if (rules[board] == Catan.BEGINNER) ", with everyone's first two settlements and roads on it and their starting cards dealt." else ". ${placing("a road")}",
+        laidOut(rules) + if (rules[Catan.board] == Catan.BEGINNER) ", with everyone's first two settlements and roads on it and their starting cards dealt." else ". ${placing("a road")}",
         title = SETTING_UP,
     ),
     yielded(bareIsland),
@@ -37,7 +37,7 @@ internal fun Catan.lessons(rules: Rules): List<Lesson> = listOf(
     ),
     CARDS,
     HONORS,
-    paired(rules, also = "With 5, the color nobody plays keeps its settlements on the island, where they get nothing.".takeIf { rules[board] == Catan.BEGINNER }),
+    paired(rules, also = "With 5, the color nobody plays keeps its settlements on the island, where they get nothing.".takeIf { rules[Catan.board] == Catan.BEGINNER }),
 )
 
 /** Likewise across the sea. */
@@ -105,7 +105,7 @@ internal fun CitiesKnights.lessons(rules: Rules): List<Lesson> = listOf(
         title = "Progress cards",
     ),
     Lesson("The first with a road of 5 or more in a row gets the Longest Road, worth 2 points until someone else has a longer one. Another's knight breaks a road as a building does.", title = "Longest Road"),
-    paired(rules, build = "build, act with their knights", cards = "progress cards", also = "They keep a fifth progress card until that is over.".takeIf { !rules[allBuild] }, between = "a card may build and activate knights"),
+    paired(rules, build = "build, act with their knights", cards = "progress cards", also = "They keep a fifth progress card until that is over.".takeIf { !rules[Catan.allBuild] }, between = "a card may build and activate knights"),
 )
 
 /** Likewise where there are fish to catch. */
@@ -136,7 +136,7 @@ internal fun TradersBarbarians.lessons(rules: Rules): List<Lesson> = listOf(
     Lesson("$SEVEN Then the roller moves the robber, which comes in with the first 7 or knight. $ROBBER On a lake, it keeps everyone there from fishing.${friendliness(rules)}", title = "The robber"),
     CARDS,
     HONORS,
-    paired(rules, build = "build, spend fish", also = "They can't spend fish then either.".takeIf { rules[allBuild] }),
+    paired(rules, build = "build, spend fish", also = "They can't spend fish then either.".takeIf { rules[Catan.allBuild] }),
 )
 
 private fun laidOut(rules: Rules) = "The island is laid out " + when (rules[Catan.board]) {
@@ -147,7 +147,7 @@ private fun laidOut(rules: Rules) = "The island is laid out " + when (rules[Cata
 
 /** What ships, the robber, the pirate and the cards do in most scenarios. */
 private fun Seafarers.voyages(rules: Rules, voyage: Scenario): List<Lesson> {
-    val hasPirate = voyage.waters(players.first).hasPirate
+    val hasPirate = voyage.waters(Catan.players.first).hasPirate
 
     return listOf(
         Lesson(
@@ -234,11 +234,11 @@ private fun building() = Lesson(
     shows = sites,
 )
 
-private fun Settling.friendliness(rules: Rules, who: String = "The robber never goes") = if (rules[friendly]) " $who beside anyone with only 2 points that everyone can see." else ""
+private fun friendliness(rules: Rules, who: String = "The robber never goes") = if (rules[Catan.friendly]) " $who beside anyone with only 2 points that everyone can see." else ""
 
-private fun Settling.paired(rules: Rules, build: String = "build", also: String? = null, cards: String = "a development card", between: String = "at least 2 cards may build and buy development cards") = Lesson(
+private fun paired(rules: Rules, build: String = "build", also: String? = null, cards: String = "a development card", between: String = "at least 2 cards may build and buy development cards") = Lesson(
     listOfNotNull(
-        if (rules[allBuild]) {
+        if (rules[Catan.allBuild]) {
             "Between turns, everyone else with $between, in turn. They can't trade or play a card then, and nobody wins before their own turn."
         } else {
             "The stone with the 1 marks whoever's turn it is. The third player to their left gets the 2 and goes next, in the same turn. They don't roll, and trade only with the bank, but they can $build, play $cards and even win."
@@ -246,15 +246,18 @@ private fun Settling.paired(rules: Rules, build: String = "build", also: String?
         also,
     ).joinToString(" "),
     title = "With 5 or 6 players",
-    shows = if (rules[allBuild]) null else pairs,
+    shows = if (rules[Catan.allBuild]) null else pairs,
 )
 
 private val me = Seat(0)
 
+/** The game with this expansion, as it starts for the fewest players. */
+internal fun Expansion.first(rules: Rules = Rules.DEFAULT) = Catan.start(Catan.players.first, rules.with(Catan.expansion, EXPANSIONS.indexOf(this)), seed = 0)
+
 /** The first map with nothing built on it, once its first player has rolled. */
-private val bareIsland get() = Catan.start(Catan.players.first, Rules.DEFAULT.with(Catan.board, Catan.BEGINNER), seed = 0).bare
+private val bareIsland get() = Alone.first(Rules.DEFAULT.with(Catan.board, Catan.BEGINNER)).bare
 private fun bareSea(voyage: Scenario = Scenario.NEW_SHORES) = sea(voyage).bare
-private fun sea(voyage: Scenario) = Seafarers.start(Seafarers.players.first, Rules.DEFAULT.with(Seafarers.scenario, voyage.number), seed = 0)
+private fun sea(voyage: Scenario) = Seafarers.first(Rules.DEFAULT.with(Seafarers.scenario, voyage.number))
 
 internal val CatanState.bare get() = copy(buildings = emptyMap(), routes = emptyMap(), hands = hands.map { emptyList() }, pirate = null, hasRolled = true, phase = Phase.Playing)
 

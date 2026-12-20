@@ -5,36 +5,27 @@ import com.sqftware.gamenight.games.catan.Resource.GRAIN
 import com.sqftware.gamenight.games.catan.Resource.LUMBER
 import com.sqftware.gamenight.games.catan.Resource.ORE
 import com.sqftware.gamenight.games.catan.Resource.WOOL
-import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Rules
-import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stat
 import com.sqftware.gamenight.table.count
-import com.sqftware.gamenight.table.seats
 import kotlin.random.Random
 
-/** Catan: Cities & Knights, 5th edition: [Settling] on one island, whose cities make goods, learn and are held by knights against barbarians. The first to 13 points wins. */
-object CitiesKnights : Settling() {
-    override val name = "Catan: Cities & Knights"
-    override val options = listOf(Catan.board, allBuild)
-    override val inPlay = MidGame(500, deal = 29)
-    override val wire = 170
-
+/** Catan: Cities & Knights: one island whose cities make goods, learn and are held by knights against barbarians. The first to 13 points wins. */
+internal object CitiesKnights : Expansion("Cities & Knights") {
     override fun howToPlay(rules: Rules) = lessons(rules)
 
-    override val tallies get() = arrayOf(
-        count<CatanState>("Progress cards played") { seat -> this.seat == seat && (move as? Move.Play)?.to == Piles.played(seat) },
-        count("Improvements built") { seat -> after.realm.levels[seat.index] != before.realm.levels[seat.index] },
-        count("Times Defender of Catan") { seat -> after.realm.laid[seat.index].count(Print.DEFENDER::equals) > before.realm.laid[seat.index].count(Print.DEFENDER::equals) },
+    override val tallies = listOf<Stat<CatanState>>(
+        count("Progress cards played") { seat -> this.seat == seat && (move as? Move.Play)?.to == Piles.played(seat) },
+        count("Improvements built") { seat -> after.levels(seat) != before.levels(seat) },
+        count("Times Defender of Catan") { seat -> after.defenders(seat) > before.defenders(seat) },
     )
 
-    override fun showsAtOnce(move: Move, view: TableView) = super.showsAtOnce(move, view) && (move !is Move.Play || !isTold(move, view))
+    private fun CatanState.levels(seat: Seat) = (own as? Realm)?.levels?.get(seat.index)
 
-    /** Only the host shows what a knight does, which is no longer active once it has, what comes to lie beside where it is put, and a card that goes from hand to hand or back to its stack. */
-    private fun isTold(move: Move.Play, view: TableView) =
-        Piles.isCorner(move.from) || Piles.isHand(move.from) && Piles.isHand(move.to) || Area.entries.any { move.to == Piles.deck(it) } ||
-            view.pile(move.from)?.pieces?.getOrNull(move.positions.first())?.let(::liesBeside) == true
+    private fun CatanState.defenders(seat: Seat) = (own as? Realm)?.laid?.get(seat.index).orEmpty().count(Print.DEFENDER::equals)
 
     override fun scenario(rules: Rules) = Scenario.KNIGHTS
 
@@ -43,18 +34,18 @@ object CitiesKnights : Settling() {
         if (Box.of(players) == Box.BASE && rules[Catan.board] == Catan.BEGINNER) {
             Box.BASE.layout.printed("h6 m2 h5 f3 m9 d f10 f8 g4 h11 p3 g8 p10 g5 m6 p4 g9 p12 f11", listOf(BRICK, ORE, LUMBER, GRAIN, null, null, null, WOOL, null))
         } else {
-            Catan.laid(players, rules, random)
+            Alone.island(players, rules, random)
         }
 
-    override fun start(players: Int, rules: Rules, seed: Long) = super.start(players, rules, seed).run {
-        val random = Random(this.seed)
+    override fun begun(state: CatanState, rules: Rules): CatanState {
+        val random = Random(state.seed)
 
-        copy(
+        return state.copy(
             seed = random.nextLong(),
             own = Realm(
-                levels = seats(players).map { Area.entries.associateWith { 0 } },
+                levels = state.seats.map { Area.entries.associateWith { 0 } },
                 decks = Area.entries.associateWith { it.cards.shuffled(random) },
-                laid = seats(players).map { emptyList() },
+                laid = state.seats.map { emptyList() },
             ),
         )
     }

@@ -14,7 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FishermenRulesTest {
-    private fun fishing(players: Int = 3, rules: Rules = Rules.DEFAULT, seed: Long = 1) = TradersBarbarians.start(players, rules, seed).copy(turn = me, phase = Phase.Playing, hasRolled = true)
+    private fun fishing(players: Int = 3, rules: Rules = TradersBarbarians.rules, seed: Long = 1) = Catan.start(players, rules, seed).copy(turn = me, phase = Phase.Playing, hasRolled = true)
 
     private val open = fishing()
 
@@ -49,7 +49,7 @@ class FishermenRulesTest {
         val large = setOf(setOf(0, 1), setOf(6, 11), setOf(11, 17), setOf(17, 22), setOf(27, 28), setOf(23, 27), setOf(3, 7), setOf(0, 3))
 
         for (players in 3..6) for (seed in 1L..20L) {
-            val start = TradersBarbarians.start(players, Rules.DEFAULT, seed)
+            val start = Catan.start(players, TradersBarbarians.rules, seed)
             val land = start.island.land.toList()
             val lakes = start.fishery.lakes
 
@@ -201,7 +201,7 @@ class FishermenRulesTest {
         assertEquals(Seat(3), paired.turn)
         assertTrue("the paired player's part too", ask(Favor.SUPPLY) in paired.moves())
 
-        val building = fishing(players = 5, Rules.DEFAULT.with(TradersBarbarians.allBuild, true)).catches(other, 2, 2).holds(other, "brick lumber").plays(endTurn)
+        val building = fishing(players = 5, TradersBarbarians.rules.with(Catan.allBuild, true)).catches(other, 2, 2).holds(other, "brick lumber").plays(endTurn)
         assertEquals(other, building.turn)
         assertFalse(ask(Favor.SUPPLY) in building.moves())
         assertEquals("and none looks as if it could be bought", setOf(0), building.seenBy(other).pile(Piles.favor(Favor.SUPPLY))!!.faded)
@@ -272,7 +272,7 @@ class FishermenRulesTest {
 
     @Test
     fun aFriendlyRobberWithNowhereToGoStaysBesideTheBoard() {
-        val start = fishing(rules = Rules.DEFAULT.with(TradersBarbarians.friendly, true))
+        val start = fishing(rules = TradersBarbarians.rules.with(Catan.friendly, true))
         // As many players as there are lands, for each of them to have no more than a settlement
         val poor = start.copy(buildings = start.island.land.mapIndexed { at, hex -> hex.corners.first() to Building(Seat(at)) }.toMap())
 

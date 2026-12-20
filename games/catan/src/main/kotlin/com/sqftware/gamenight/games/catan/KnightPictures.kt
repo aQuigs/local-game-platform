@@ -29,7 +29,7 @@ private const val SIDE = 12
 private const val ROW = 14
 
 /** The first map with nothing built on it, once its first player has rolled. */
-private val bareRealm get() = CitiesKnights.start(CitiesKnights.players.first, Rules.DEFAULT.with(Catan.board, Catan.BEGINNER), seed = 0).bare
+private val bareRealm get() = CitiesKnights.first(Rules.DEFAULT.with(Catan.board, Catan.BEGINNER)).bare
 
 /** What each land gives a city. */
 internal val cityYields: Illustration get() = Illustration(

@@ -228,7 +228,7 @@ class ProgressRulesTest {
         val even = open.around(third, cities = emptyList()).holding(other, List(5) { ORE }).holding(third, List(9) { ORE }).playing(Print.SABOTEUR)
         assertEquals("not those with fewer points", mapOf(other to 2), (even.phase as Phase.Discarding).owed)
         val done = even.plays(Move.Play(Piles.hand(other), listOf(0, 1), Piles.setOut(other), most = 2), other)
-        val after = CitiesKnights.onward(done)!!
+        val after = Catan.onward(done)!!
         assertEquals("nobody robs anyone", Phase.Playing to 3, after.phase to after.hand(other).size)
         assertFalse(open.points(1, me).holding(other, List(5) { ORE }).isPlayable(Print.SABOTEUR))
     }

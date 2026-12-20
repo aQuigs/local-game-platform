@@ -7,10 +7,10 @@ sealed interface RuleOption<T : Any> {
     val choices: List<T>
     val default: T
 
-    /** The choice of another rule that this one makes a difference only with, if any: otherwise it is beside the point, and cannot be changed. */
-    val onlyWith: Chosen<*>?
+    /** Whether it makes a difference by what is chosen of the others: where not, it is beside the point, and cannot be changed. */
+    val onlyWith: (Rules) -> Boolean
 
-    data class Switch(override val key: String, override val label: String, override val default: Boolean, override val onlyWith: Chosen<*>? = null) : RuleOption<Boolean> {
+    data class Switch(override val key: String, override val label: String, override val default: Boolean, override val onlyWith: (Rules) -> Boolean = { true }) : RuleOption<Boolean> {
         override val choices get() = listOf(false, true)
     }
 
@@ -22,7 +22,7 @@ sealed interface RuleOption<T : Any> {
         override val default: Int,
         private val words: Map<Int, String> = emptyMap(),
         private val most: Map<Int, Int> = emptyMap(),
-        override val onlyWith: Chosen<*>? = null,
+        override val onlyWith: (Rules) -> Boolean = { true },
     ) : RuleOption<Int> {
         fun said(choice: Int): String = words[choice] ?: choice.grouped
 
@@ -34,11 +34,6 @@ sealed interface RuleOption<T : Any> {
             require(choices.any { it !in most }) { "$key has no choice that is enough for any number of players" }
         }
     }
-}
-
-/** That [option] is set to a choice that [holds]. */
-class Chosen<T : Any>(val option: RuleOption<T>, val holds: (T) -> Boolean) {
-    fun isIn(rules: Rules): Boolean = holds(rules[option])
 }
 
 /** Whether a table shows which moves are legal, for anyone still learning. It is one rule for every game that has it, so a phone keeps one choice for them all. */

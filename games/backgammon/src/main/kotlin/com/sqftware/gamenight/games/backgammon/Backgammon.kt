@@ -3,7 +3,6 @@ package com.sqftware.gamenight.games.backgammon
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Checker
 import com.sqftware.gamenight.table.Choice
-import com.sqftware.gamenight.table.Chosen
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
@@ -96,7 +95,7 @@ data class BackgammonState(
  */
 object Backgammon : Game<BackgammonState> {
     val pointsOption = RuleOption.Pick("backgammon.points", "Points to win", choices = listOf(1, 3, 5, 7), default = 1)
-    val cubeOption = RuleOption.Switch("backgammon.cube", "Doubling cube", default = false, onlyWith = Chosen(pointsOption) { it > 1 })
+    val cubeOption = RuleOption.Switch("backgammon.cube", "Doubling cube", default = false, onlyWith = { it[pointsOption] > 1 })
 
     override val name = "Backgammon"
     override val wire = 60
