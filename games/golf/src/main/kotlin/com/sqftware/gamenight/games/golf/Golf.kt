@@ -126,9 +126,15 @@ object Golf : CardGame<GolfState> {
 
     override fun facts(state: GolfState, seat: Seat): List<Fact> = buildList {
         add(Fact("Hole", "${state.hole} of ${state.rules[holesOption]}"))
-        for (owner in state.scores.keys) {
-            add(Fact("Score", "${state.scoreSoFar(owner)}", setOf(owner)))
-            add(Fact("This hole", "${state.holeScore(owner)}", setOf(owner)))
+        for ((owner, score) in state.scores) {
+            val hole = state.holeScore(owner)
+
+            if (state.isHoleOver) {
+                add(Fact("Score", "$score", setOf(owner)))
+                add(Fact("This hole", "$hole", setOf(owner)))
+            } else {
+                add(Fact("Score", "$score (${if (hole < 0) "" else "+"}$hole)", setOf(owner)))
+            }
         }
     }
 
@@ -171,8 +177,6 @@ object Golf : CardGame<GolfState> {
 
         if (isPair && Rank.JOKER !in ranks) 0 else ranks.sumOf { points(it) }
     }
-
-    private fun GolfState.scoreSoFar(seat: Seat): Int = scores.getValue(seat) + if (isHoleOver) 0 else holeScore(seat)
 
     private val GolfState.holeWinner: Seat? get() = placedByLowest(players) { holeScore(it) }.places.first().singleOrNull()
 

@@ -182,17 +182,17 @@ class GolfTest {
     }
 
     @Test
-    fun theScoreRunsDuringAHoleByTheCardsFaceUpSoFar() {
-        fun told(state: GolfState) = Golf.facts(state, b).filter { a in it.seats }.map { it.words }
+    fun duringAHoleTheCardsFaceUpSoFarAreToldBesideTheScore() {
+        fun told(state: GolfState) = Golf.facts(state, b).single { a in it.seats }.words
 
-        val dealt = dealt(deck = "4S 5S").copy(scores = mapOf(a to 20, b to 5))
+        val dealt = dealt(a = "2C 4C 5C 6C 7C 8C", deck = "4S 5S").copy(scores = mapOf(a to 20, b to 5))
         val turned = dealt.turning(a, 0)
         val begun = turned.turning(a, 1).turning(b, 0).turning(b, 1)
 
-        assertEquals(listOf("Score 20", "This hole 0"), told(dealt))
-        assertEquals(listOf("Score 23", "This hole 3"), told(turned))
-        assertEquals(listOf("Score 27", "This hole 7"), told(begun))
-        assertEquals("a pair of 4s", listOf("Score 20", "This hole 0"), told(begun.swapping(a, 0)))
+        assertEquals("Score 20 (+0)", told(dealt))
+        assertEquals("Score 20 (-2)", told(turned))
+        assertEquals("Score 20 (+2)", told(begun))
+        assertEquals("a pair of 4s", "Score 20 (+0)", told(begun.swapping(a, 0)))
     }
 
     @Test
