@@ -32,8 +32,8 @@ internal fun Alone.lessons(rules: Rules): List<Lesson> = ashore(
 )
 
 /** What everyone is told who plays on the one island, with what this game has of its [own]. */
-private fun ashore(aim: Lesson, setUp: String, own: List<Lesson> = emptyList(), robber: Lesson, paired: Lesson) =
-    listOf(aim, Lesson(setUp, title = SETTING_UP), yielded(bareIsland)) + own + listOf(TRADING, building(), robber, CARDS, HONORS, paired)
+private fun ashore(aim: Lesson, setUp: String, own: List<Lesson> = emptyList(), robber: Lesson, cards: Lesson = CARDS, honors: Lesson = HONORS, paired: Lesson) =
+    listOf(aim, Lesson(setUp, title = SETTING_UP), yielded(bareIsland)) + own + listOf(TRADING, building(), robber, cards, honors, paired)
 
 /** Likewise across the sea. */
 internal fun Seafarers.lessons(rules: Rules): List<Lesson> {
@@ -54,7 +54,7 @@ internal fun Seafarers.lessons(rules: Rules): List<Lesson> {
 internal fun CitiesKnights.lessons(rules: Rules): List<Lesson> = listOf(
     aim("Settle the island of Catan, improve its cities and hold them against the barbarians.", Scenario.KNIGHTS),
     Lesson(
-        "${laidOut(rules)}. Everyone places a settlement and a road beside it, in turn, and then back the other way a city and a road. The city earns a card of each land around it.",
+        "${laidOut(rules)}. $WITH_CITY",
         title = SETTING_UP,
     ),
     Lesson(
@@ -99,7 +99,7 @@ internal fun CitiesKnights.lessons(rules: Rules): List<Lesson> = listOf(
         "Play as many as you like after your roll, or the Alchemist before it. Each says what it does. You may keep 4 at the end of your turn, and on another's you put a fifth back at once. Printer and Constitution lie open and are worth a point each.",
         title = "Progress cards",
     ),
-    Lesson("The first with a road of 5 or more in a row gets the Longest Road, worth 2 points until someone else has a longer one. Another's knight breaks a road as a building does.", title = "Longest Road"),
+    Lesson("$LONGEST Another's knight breaks a road as a building does.", title = "Longest Road"),
     paired(rules, build = "build, act with their knights", cards = "progress cards", also = "They keep a fifth progress card until that is over.".takeIf { !rules[Catan.allBuild] }, between = "a card may build and activate knights"),
 )
 
@@ -107,6 +107,7 @@ internal fun CitiesKnights.lessons(rules: Rules): List<Lesson> = listOf(
 internal fun TradersBarbarians.lessons(rules: Rules): List<Lesson> = when (val tale = scenario(rules)) {
     Scenario.FISHERMEN -> withFish(rules)
     Scenario.RIVERS -> alongRivers(rules)
+    Scenario.ATTACK -> underAttack(rules)
     else -> error("Nothing says how ${tale.title} is played")
 }
 
@@ -155,6 +156,44 @@ private fun alongRivers(rules: Rules) = ashore(
     paired = paired(rules),
 )
 
+private fun underAttack(rules: Rules) = ashore(
+    aim("Settle the island of Catan, and drive the barbarians off its coast.", Scenario.ATTACK),
+    "The lands are laid out at random, but the numbers always lie the same around the castle. A barbarian starts on each 2 and 12 of the coast. $WITH_CITY",
+    own = listOf(
+        Lesson(
+            "For every settlement and city you build, barbarians land at three different numbers of the coast. Nobody builds a road or a settlement beside a conquered land, and it gives nothing. " +
+                "A building with no other land around it is worth no points and has no harbor until one of them is free again.",
+            title = "The barbarians",
+            shows = overrun,
+        ),
+        Lesson(
+            "Once you have traded and built, you may move your knights, each up to 3 paths, or up to 5 for a grain. They pass anything on the way, but no two share a path, and none may stay at the castle.",
+            title = "Your knights",
+            shows = riding,
+        ),
+        Lesson(
+            "As your turn ends, every land with more knights around it than barbarians on it is freed, whoever's knights they are. Everyone with a knight there takes a prisoner, and whoever has the most takes one left over. " +
+                "The dice settle a tie, and pay whoever loses it 3 gold. Two prisoners are worth a point.",
+            title = "Driving them off",
+            shows = expelling,
+        ),
+        Lesson(
+            "After each of those battles a die is rolled, and knights on two sides of that land fall, as the castle shows. Each brings its player 3 gold, and can be placed again.",
+            title = "Fallen knights",
+            shows = falling,
+        ),
+        GOLD,
+    ),
+    robber = NO_ROBBER,
+    cards = Lesson(
+        "A card is played as soon as you buy it, and you may buy as many as you can pay for. If nobody is there to be taken prisoner, you get the next card instead.",
+        title = "Development cards",
+        shows = orders,
+    ),
+    honors = Lesson(LONGEST, title = "Longest Road"),
+    paired = paired(rules, build = "build, move their knights", also = "Knights placed then leave the castle at once.".takeIf { rules[Catan.allBuild] }),
+)
+
 private fun laidOut(rules: Rules) = "The island is laid out " + when (rules[Catan.board]) {
     Catan.BEGINNER -> "as for a first game"
     Catan.RANDOM_NUMBERS -> "at random, and so are its numbers, but never a 6 or an 8 beside another"
@@ -198,7 +237,7 @@ private val raids: List<Lesson> get() = listOf(
         title = "The pirates' fleet",
         shows = patrol,
     ),
-    Lesson("$SEVEN Then the roller takes a card at random from any other player. There is no robber.", title = "A 7"),
+    NO_ROBBER,
     Lesson(
         "$DEVELOPMENT A knight turns your ship nearest its settlement on its side, as a warship, or else the next that isn't one yet. There are no victory point cards, no Longest Road and no Largest Army.",
         title = "Development cards",
@@ -216,9 +255,11 @@ private val Scenario.picture: Illustration? get() = when (this) {
 
 private const val SETTING_UP = "Setting up"
 private const val AWARDS = "Longest Road and Largest Army"
+private const val WITH_CITY = "Everyone places a settlement and a road beside it, in turn, and then back the other way a city and a road. The city earns a card of each land around it."
 private const val SEVEN = "On a 7, anyone with more than 7 cards gives back half."
 private const val ROBBER = "The robber goes to another land, which yields nothing while it is there, and takes a card at random from someone with a building beside it."
 private const val DEVELOPMENT = "A development card can be played on your turn, one a turn and never the turn you bought it."
+private const val LONGEST = "The first with a road of 5 or more in a row gets the Longest Road, worth 2 points until someone else has a longer one."
 private const val LARGEST = "and the first to play 3 knights the Largest Army, each worth 2 points until someone else has more."
 
 private val TRADING = Lesson(
@@ -237,6 +278,7 @@ private val GOLD get() = Lesson(
 private fun robber(rules: Rules, also: String = "") = Lesson("$SEVEN Then the roller moves the robber. $ROBBER$also${friendliness(rules)}", title = "The robber")
 
 private val CARDS = Lesson("$DEVELOPMENT A knight moves the robber. Victory point cards stay hidden and count at once.", title = "Development cards")
+private val NO_ROBBER = Lesson("$SEVEN Then the roller takes a card at random from any other player. There is no robber.", title = "A 7")
 private val HONORS = Lesson("The first with a road of 5 or more in a row gets the Longest Road, $LARGEST", title = AWARDS)
 
 private fun aim(what: String, scenario: Scenario) = Lesson("$what Settlements are worth 1 point and cities 2. ${scenario.goal}")

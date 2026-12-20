@@ -30,7 +30,7 @@ private val FODDER = listOf(Resource.GRAIN)
 private val COMFORT = List(3) { Resource.GOLD }
 
 /** The cards of the scenario, each played as it is bought. */
-private val ORDERS = List(14) { Print.KNIGHTHOOD } + listOf(Print.SWIFT_KNIGHT, Print.TREASON, Print.CAPTURE).flatMap { card -> List(4) { card } }
+internal val ORDERS = List(14) { Print.KNIGHTHOOD } + listOf(Print.SWIFT_KNIGHT, Print.TREASON, Print.CAPTURE).flatMap { card -> List(4) { card } }
 
 /** A knight of [seat], on a path, which has [ridden] so many in this part of a turn. */
 data class Rider(val seat: Seat, val ridden: Int = 0) {
@@ -87,12 +87,12 @@ data class Invasion(private val army: Int, private val castles: List<Hex>, val b
     override fun partOver(state: CatanState) = with(state) { if (areWaiting()) withdrawn().copy(phase = Riding) else battling(invasion.barbarians.keys.toList()) }
 }
 
-private val CatanState.invasion get() = own as Invasion
+internal val CatanState.invasion get() = own as Invasion
 
-private fun CatanState.invaded(change: Invasion.() -> Invasion) = copy(own = invasion.change())
+internal fun CatanState.invaded(change: Invasion.() -> Invasion) = copy(own = invasion.change())
 
 /** With so many barbarians [more] on [hex]. */
-private fun CatanState.massing(hex: Hex, more: Int) = invaded { copy(barbarians = barbarians + (hex to barbarians.getValue(hex) + more)) }
+internal fun CatanState.massing(hex: Hex, more: Int) = invaded { copy(barbarians = barbarians + (hex to barbarians.getValue(hex) + more)) }
 
 /** The mover has built, and barbarians land for that at different [numbers] of the coast, the last of them once its dice lie still. They have [come] to these. */
 internal data class Landing(val numbers: List<Int> = emptyList(), val come: List<Int> = emptyList()) : Phase.Unfolding
