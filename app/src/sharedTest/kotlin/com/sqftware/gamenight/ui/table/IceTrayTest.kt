@@ -196,16 +196,16 @@ class IceTrayTest {
     }
 
     @Test
-    fun aSwingThatEndsOnTheNextBlockIsStillForTheOneOnceStruck() {
-        show(listOf(at(1, 0)), target = at(1, 0))
+    fun aSwingOntoAnotherBlockThanTheOneLastStruckStrikesThatOne() {
+        show(target = at(1, 0))
         swing(2300, 500)
 
-        assertStruck(at(1, 0), 2300, 500, fast = 3000)
+        assertStruck(at(2, 0), 2300, 500, fast = 3000)
     }
 
     @Test
-    fun aSwingThatEndsNowhereNearTheBlockOnceStruckMissesIt() {
-        show(listOf(at(1, 0)), target = at(1, 0))
+    fun aSwingThatEndsNowhereNearABlockMisses() {
+        show(listOf(at(1, 0)))
         swing(4500, 1500)
 
         assertEquals(emptyList<Move.Strike>(), played)

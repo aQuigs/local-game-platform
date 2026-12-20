@@ -103,8 +103,7 @@ let late = 0;
 const { gliding, redraw } = live('.ice-tray canvas', draw, undefined, (canvas) => canvas.getContext('webgl', { antialias: false, depth: false }));
 const way = gliding((from, to, by) => (from.length !== to.length ? to : to.map((block, index) => toward(from[index], block, by))));
 
-// The only one there is to strike is aimed at already
-const aimed = () => said.target ?? (offered.length === 1 ? offered[0].position : picked);
+const aimed = () => picked ?? said.target;
 const nearest = (point) => offered.toSorted((a, b) => far(lie[a.position - 1], point) - far(lie[b.position - 1], point))[0];
 const over = ([x, y, z], down = 0) => [x, Math.min(y, FARTHEST), z + LOW + (RAISED - LOW) * (1 - down)];
 
