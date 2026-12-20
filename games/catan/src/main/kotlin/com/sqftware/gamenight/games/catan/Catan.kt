@@ -37,7 +37,7 @@ object Catan : Game<CatanState> {
     )
 
     /** But where there is no robber, or everyone starts with more than it spares. */
-    val friendly = RuleOption.Switch("catan.friendly", "Friendly robber", default = false, onlyWith = { scenario(it) !in setOf(Scenario.PIRATES, Scenario.KNIGHTS) })
+    val friendly = RuleOption.Switch("catan.friendly", "Friendly robber", default = false, onlyWith = { scenario(it) !in setOf(Scenario.PIRATES, Scenario.KNIGHTS, Scenario.ATTACK) })
 
     /** With 5 or 6 players, as the extension had it before it paired players. */
     val allBuild = RuleOption.Switch("catan.allBuild", "Special building phase", default = false)
@@ -45,7 +45,7 @@ object Catan : Game<CatanState> {
     override val name = "Catan"
     override val options = listOf(expansion, board, friendly, allBuild) + EXPANSIONS.flatMap { it.options }
     override val inPlay = MidGame(700, deal = 47)
-    override val wire = 182
+    override val wire = 183
     override val players = 3..6
     override val category = GameCategory.BOARD
     override val hasHands = true

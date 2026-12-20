@@ -37,11 +37,17 @@ sealed interface Own {
     /** What [building] gets for each time that a hex of [terrain] beside it yields, with none for whatever its player likes. */
     fun yields(building: Building, terrain: Terrain): List<Resource?> = List(if (building.isCity) 2 else 1) { terrain.resource }
 
+    /** The hexes that yield nothing for now, and where nobody settles or builds a road. */
+    val conquered: Set<Hex> get() = emptySet()
+
     /** How many cards [seat] may hold on a 7 without giving any back. */
     fun safe(state: CatanState, seat: Seat): Int = 7
 
     /** How many of [resource] the bank takes from [seat] for one, if no harbor does better. */
     fun ratio(state: CatanState, seat: Seat, resource: Resource): Int = 4
+
+    /** What comes of a development card that the mover has paid for. */
+    fun bought(state: CatanState): CatanState = state.drawing().copy(notice = Notice("buys a development card", state.turn))
 
     /** What a knight the mover has played does, if it does anything. */
     fun knighted(state: CatanState): CatanState? = robbing(state.withLargestArmy())

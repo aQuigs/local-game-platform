@@ -196,6 +196,11 @@ enum class Print(val deck: Deck, word: String? = null, val back: Print? = null) 
     RESOURCE_MONOPOLY(Deck.PROGRESS, "Resource Monopoly", back = TRADE_CARD),
     TRADE_MONOPOLY(Deck.PROGRESS, "Trade Monopoly", back = TRADE_CARD),
     DEFENDER(Deck.PROGRESS, "Defender of Catan"),
+
+    KNIGHTHOOD(Deck.INVASION),
+    SWIFT_KNIGHT(Deck.INVASION, "Swift Knight"),
+    TREASON(Deck.INVASION),
+    CAPTURE(Deck.INVASION, "Intrigue"),
     ;
 
     /** As a player says it. */

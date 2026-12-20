@@ -56,6 +56,9 @@ enum class Terrain(val letter: Char, val resource: Resource?, val commodity: Res
 
     /** Where a river ends. */
     SWAMP('w', null),
+
+    /** Where knights ride out from. */
+    CASTLE('c', null),
     ;
 
     val title = capitalized(name)
@@ -246,6 +249,11 @@ class Layout(rows: List<Int>, internal val letters: List<Int>, hexes: String, pr
 
         return Island(terrain, numbers, harbors)
     }
+
+    fun isCoast(hex: Hex) = hex.beside.any { it !in land }
+
+    /** All of it, counterclockwise from the hex at a [corner] of the island. */
+    fun coast(corner: Hex): List<Hex> = spiral(corner).filter(::isCoast)
 
     /** The hexes from the one at a corner of the island, counterclockwise along the coast and on around toward the middle. */
     private fun spiral(corner: Hex): List<Hex> = buildList {

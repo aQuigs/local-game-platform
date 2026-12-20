@@ -25,6 +25,7 @@ private val sheets = mapOf(
     Deck.RESOURCE to R.drawable.resource,
     Deck.DEVELOPMENT to R.drawable.development,
     Deck.PROGRESS to R.drawable.progress,
+    Deck.INVASION to R.drawable.invasion,
 ).mapValues { (deck, id) -> Print.sheet(deck).let { (across, down) -> PictureSheet(id, across, down) } }
 
 /** The whole of a card of [deck], or with no [print] its back. */

@@ -44,6 +44,17 @@ enum class Scenario(
             listOf(small, small, Valley(Box.EXTENDED, large, rest = "ffffffggggggppphhhmm", doubles = false))
         },
     ),
+    ATTACK(
+        4, "Barbarian Attack", winning = 12, startsWithCity = true, awards = listOf(Print.LONGEST_ROAD), kinds = Resource.RAW + Resource.GOLD, random = null,
+        charts = {
+            val small = Frontier(Box.BASE, "3 8 d 9 4 5 10 12 6 10 8 11 4 9 3 5 c 6 2", coast = "ffhhpppmgg", inland = "fphmmgg", army = 36)
+
+            listOf(
+                small, small,
+                Frontier(Box.EXTENDED, "12 9 3 4 5 10 8 5 11 6 3 d c 8 10 4 6 c d 3 8 11 9 6 4 9 10 2 5 11", coast = "fffhhhppmmgg", inland = "ffhhpppmmmgggg", army = 48),
+            )
+        },
+    ),
     NEW_SHORES(
         1, "Heading for New Shores", winning = 14, reward = 2, about = "You start on the main island. Your first settlement on each small island is worth 2 more points.", AT_SEA,
         charts = {

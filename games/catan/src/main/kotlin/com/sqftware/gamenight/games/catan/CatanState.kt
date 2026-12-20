@@ -119,6 +119,9 @@ enum class Build(val title: String, val cost: List<Resource>, val points: String
     HARBOR("Harbor", emptyList(), "0 points"),
     MERCHANT("Merchant", emptyList(), "1 point"),
     METROPOLIS("Metropolis", emptyList(), "2 points"),
+
+    /** A knight that rides along paths, which only a card gives. */
+    RIDER("Knight", emptyList(), "0 points", told = "places a knight"),
     ;
 
     /** What it is once it lies on the board. */
@@ -242,7 +245,7 @@ data class CatanState(
     /** What the bank has left of [resource]: all that no seat holds or has set out. */
     fun bank(resource: Resource) = box.cards(resource) - hands.sumOf { it.count(resource::equals) } - setOut.sumOf { it.count(resource::equals) }
 
-    fun publicPoints(seat: Seat) = buildings.values.filter { it.seat == seat }.sumOf { it.points } + 2 * listOf(longest, largest).count { it == seat } + own.points(this, seat)
+    fun publicPoints(seat: Seat) = buildings.entries.sumOf { (corner, building) -> if (building.seat == seat && !isConquered(corner)) building.points else 0 } + 2 * listOf(longest, largest).count { it == seat } + own.points(this, seat)
 
     fun points(seat: Seat) = publicPoints(seat) + heldBy(seat).count { it in POINT_CARDS }
 
@@ -257,7 +260,7 @@ data class CatanState(
     /** Its settlements, or its cities, by where they stand. */
     fun built(seat: Seat, isCity: Boolean) = buildings.filterValues { it.seat == seat && it.isCity == isCity }
 
-    /** How many of [build] [seat] has yet to put on the board, of 15 roads, 15 ships, 3 bridges, 5 settlements, 4 cities, 3 walls and 2 knights of each strength, or can still buy. */
+    /** How many of [build] [seat] has yet to put on the board, of 15 roads, 15 ships, 3 bridges, 5 settlements, 4 cities, 3 walls, 2 knights of each strength and 6 that ride, or can still buy. */
     fun left(seat: Seat, build: Build) = when (build) {
         Build.ROAD, Build.SHIP, Build.BRIDGE -> (if (build == Build.BRIDGE) 3 else 15) - routes.count { (side, laid) -> laid.seat == seat && pieceOn(side, laid.build) == build } - own.used(this, seat, build)
         Build.SETTLEMENT -> 5 - built(seat, isCity = false).count { !it.value.isToppled } - own.used(this, seat, build)
@@ -265,6 +268,7 @@ data class CatanState(
         Build.DEVELOPMENT -> deck.size
         Build.WALL -> 3 - own.used(this, seat, build)
         Build.KNIGHT, Build.STRONG_KNIGHT, Build.MIGHTY_KNIGHT -> 2 - own.used(this, seat, build)
+        Build.RIDER -> 6 - own.used(this, seat, build)
         Build.HARBOR, Build.MERCHANT, Build.METROPOLIS -> 1
     }
 
@@ -316,12 +320,15 @@ data class CatanState(
 
     fun isEmpty(corner: Corner) = corner !in buildings && own.holder(corner) == null
 
+    /** Whether what is built there counts for nothing for now, as all the land around it is [conquered][Own.conquered]. */
+    fun isConquered(corner: Corner) = own.conquered.isNotEmpty() && corner.hexes.filter(island.land::contains).all(own.conquered::contains)
+
     /** Where the mover may build a city, a toppled one first. */
-    val cityCorners: Set<Corner> get() = built(turn, isCity = false).let { all -> all.filterValues { it.isToppled }.ifEmpty { all } }.keys
+    val cityCorners: Set<Corner> get() = built(turn, isCity = false).let { all -> all.filterValues { it.isToppled }.ifEmpty { all } }.keys.filterNotTo(mutableSetOf(), ::isConquered)
 
     /** Any of them will do for a settlement while everyone sets up, at home. */
     val startCorners: List<Corner> get() = freeCorners.filter { corner -> corner !in own.closed && corner.hexes.any { it in island.start } }
 
     /** Where [seat] may build a settlement after that: on one of its roads, or where one of its ships lands. */
-    fun settlementCorners(seat: Seat) = freeCorners.filter { corner -> island.sidesAt(corner).any { routes[it]?.seat == seat } && (corner.hexes.any(island.open::contains) || corner == own.foothold(seat)) }
+    fun settlementCorners(seat: Seat) = freeCorners.filter { corner -> corner.hexes.none(own.conquered::contains) && island.sidesAt(corner).any { routes[it]?.seat == seat } && (corner.hexes.any(island.open::contains) || corner == own.foothold(seat)) }
 }

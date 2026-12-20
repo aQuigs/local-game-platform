@@ -41,8 +41,14 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     fun tile(hex: Hex, terrain: Terrain, own: Token?) =
         PileView(Piles.tile(hex), terrain.title, PileLayout.STACK, listOf(own ?: Token(tiles.picture(terrain.ordinal), terrain.title)), cell(at(hex.middle), tile.first, tile.second, Shade.BARE), kind = PieceKind.SECTION)
 
-    /** In the middle of its hex, or where there are two, to the left or the right of it. */
-    fun number(hex: Hex, beside: Int = 0) = cell(at(hex.middle) + Vector(beside * APART, 0.0), TOKEN)
+    /** In the middle of its hex, or where there are two, to the left or the right of it, or [below] what else may be there. */
+    fun number(hex: Hex, beside: Int = 0, below: Boolean = false) = cell(at(hex.middle) + Vector(beside * APART, if (below) APART else 0.0), TOKEN)
+
+    /** For three barbarians side by side, over a number that lies below. */
+    fun horde(hex: Hex) = cell(at(hex.middle) + Vector(0.0, -APART), HORDE_WIDE, HORDE_TALL)
+
+    /** For a knight, over a road on the same path. */
+    fun rider(side: Side) = cell(at(side.middle) + Vector(0.0, 1.0), TOKEN)
 
     /** A cell below its corner, for the walls of a building to be over that and not its roof, as from above. A knight has the same. */
     fun building(corner: Corner) = cell(at(corner) + Vector(0.0, 1.0), PIECE)
@@ -116,6 +122,9 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
         /** How far each of two numbers is from the middle of their hex. */
         private const val APART = 5.0
 
+        private const val HORDE_WIDE = 26
+        private const val HORDE_TALL = 13
+
         private const val GROUND = 30
         private const val DISC = 9
 
@@ -126,7 +135,7 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
         fun of(island: Island, own: Own): Frame = when (own) {
             is Wonders -> UNDER_CARDS
             is Realm -> KNIGHTLY
-            is Fishery, is Rivers -> TALL
+            is Fishery, is Rivers, is Invasion -> TALL
             else -> FRAMES
         }.getValue(island.widest)
     }

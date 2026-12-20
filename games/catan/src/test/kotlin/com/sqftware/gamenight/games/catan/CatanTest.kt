@@ -81,7 +81,7 @@ abstract class CatanContract internal constructor(expansion: Expansion) : GameCo
  * time on a coast, then buys a development card, and builds a road or a ship toward a corner it could settle once it has none, abroad if it can, or on to its fortress, which
  * it attacks the sooner the stronger it is. It plays what it holds, robs others, trades with the bank for what it lacks, and now and then moves a ship, or offers
  * the others a card for one, asking one of them or trading with whoever accepts. It improves its cities where it can, and keeps some knights and walls, spends
- * its fish now and then and is rid of the old boot as soon as it can be, and builds bridges and buys with gold wherever it can.
+ * its fish now and then and is rid of the old boot as soon as it can be, and builds bridges and buys with gold wherever it can. Its knights ride to where barbarians are.
  */
 internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random): Move {
     val plays = moves.filterIsInstance<Move.Play>()
@@ -103,6 +103,7 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
     return when {
         phase is Phase.Discarding -> plays.single().some(random)
         aimed != null -> plays.first { it.to == aimed }
+        phase == Riding -> riding(moves, random)
         phase is Phase.Aside -> moves.filter { it != Say.done }.ifEmpty { moves }.random(random).some(random)
         wonder != null -> wonder
         builds(Build.CITY).isNotEmpty() -> best(builds(Build.CITY))
@@ -115,13 +116,23 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
         governing != null -> governing
         sails.isNotEmpty() && random.nextInt(20) == 0 -> sails.random(random)
         routes.isNotEmpty() && (phase !is Phase.Playing || (settlementCorners(seat).isEmpty() || abroad(seat).isNotEmpty()) && random.nextInt(2) == 0) -> toward(routes, seat, random)
-        seat == turn && phase == Phase.Playing -> trading(seat, moves, random)
+        seat == turn && phase == Phase.Playing -> trading(seat, moves, random).let { if (it == endTurn && Say.ride in moves) Say.ride else it }
         else -> moves.random(random)
     }
 }
 
 private fun CatanState.fishing(seat: Seat, moves: List<Move>, random: Random): Move? =
     moves.firstOrNull { it is Move.Play && it.from == Piles.boot(seat) } ?: Favor.entries.map { Piles.favor(it).touched }.filter(moves::contains).randomOrNull(random)?.takeIf { random.nextInt(4) == 0 }
+
+/** Each to a side of a hex with barbarians, where the fewest more knights would free it, and home again only from a castle. */
+private fun CatanState.riding(moves: List<Move>, random: Random): Move {
+    val invasion = own as Invasion
+    val sides = island.sides.associateBy(Piles::rider)
+    fun lacking(side: Side) = side.hexes.mapNotNull { hex -> invasion.barbarians[hex]?.takeIf { it > 0 }?.let { it + 1 - hex.sides.count { at -> at in invasion.riders && at != side } } }.filter { it > 0 }.minOrNull() ?: HORDE * 2
+    val rides = moves.filterIsInstance<Move.Play>().filter { lacking(sides.getValue(it.to)) < lacking(sides.getValue(it.from)) }
+
+    return if (rides.isEmpty() || endTurn in moves && random.nextInt(4) == 0) endTurn.takeIf { it in moves } ?: moves.random(random) else rides.shuffled(random).minBy { lacking(sides.getValue(it.to)) }
+}
 
 /** With as many of its cards as it is to be of, where it says how many. */
 private fun Move.some(random: Random) = if (this is Move.Play && most != null) copy(positions = positions.shuffled(random).take(most!!).sorted()) else this
