@@ -126,10 +126,10 @@ fun GameList(
     CategoryTabs(games, favorites, { it.name }, { it.category }, category, onCategory, tile = tile)
 }
 
-/** A search bar for the [query], which puts the keyboard away once the player says to search. */
+/** A search bar for the [query] among so [many] games, which puts the keyboard away once the player says to search. */
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-private fun GameSearch(query: TextFieldState) {
+private fun GameSearch(query: TextFieldState, many: Int) {
     val focus = LocalFocusManager.current
 
     Surface(shape = SearchBarDefaults.inputFieldShape, color = SearchBarDefaults.colors().containerColor) {
@@ -138,7 +138,7 @@ private fun GameSearch(query: TextFieldState) {
             rememberSearchBarState(),
             onSearch = { focus.clearFocus() },
             Modifier.fillMaxWidth().testTag(SEARCH_TAG),
-            placeholder = { Text(stringResource(R.string.search_games)) },
+            placeholder = { Text(pluralStringResource(R.plurals.search_games, many, many)) },
             leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
             trailingIcon = {
                 if (query.text.isNotEmpty()) {
@@ -204,7 +204,7 @@ fun <T> CategoryTabs(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        GameSearch(query)
+        GameSearch(query, games.size)
 
         if (words.isNotEmpty()) {
             val found = remember(games, words, wording) { games.filter { wording.of(nameOf(it)).contains(words, ignoreCase = true) } }
