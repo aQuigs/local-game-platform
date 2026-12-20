@@ -90,13 +90,20 @@ abstract class Settling : Game<CatanState> {
         when {
             isOver -> null
             phase is Phase.Opening && phase.rolling.isEmpty() -> openingDecided(phase)
-            phase == Phase.Rolled -> own.rolled(this).produced()
+            phase is Phase.Unfolding -> own.unfolded(this)
             phase is Phase.Discarding && phase.owed.isEmpty() -> copy(setOut = setOut.map { emptyList() }).robbing()
             else -> null
         }
     }
 
-    override fun pause(state: CatanState) = if (state.phase is Phase.Discarding) 1.seconds else 1500.milliseconds
+    /** Shorter while the pirates sail on, unless they have come to someone. */
+    override fun pause(state: CatanState) = with(state) {
+        when {
+            phase is Phase.Discarding -> 1.seconds
+            phase is Phase.Raiding && (phase.left > 0 || builtBy(pirate!!).isEmpty()) -> 400.milliseconds
+            else -> 1500.milliseconds
+        }
+    }
 
     override fun view(state: CatanState, seat: Seat): TableView = state.seenBy(seat)
 
@@ -115,4 +122,4 @@ abstract class Settling : Game<CatanState> {
 }
 
 /** Whether the lands are about to pay for a roll, or gold of theirs is, but not gold from the fog. */
-private val CatanState.isYielding get() = phase == Phase.Rolled && dice.sum() != 7 || phase is Phase.Mining && phase.then == null
+private val CatanState.isYielding get() = (phase == Phase.Rolled || phase == Phase.Raiding(0)) && dice.sum() != 7 || phase is Phase.Mining && phase.then == null

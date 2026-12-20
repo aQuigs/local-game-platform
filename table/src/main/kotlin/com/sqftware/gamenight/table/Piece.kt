@@ -522,8 +522,8 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
     /** The hexes of the maps of Catan's Seafarers, with a side at the top: the same six, gold, sea and one yet to be found. */
     SEAFARERTILES(9),
 
-    /** Its ships in red, blue, white, orange, green and brown, the pirate, the piers of a harbor, a chit worth a point, and what marks a corner of a map: a purple and a brown square, and a warning. */
-    SEAFARERTOKENS(12),
+    /** Its ships in red, blue, white, orange, green and brown, the pirate, the piers of a harbor, a chit worth a point, and what marks a corner of a map: a purple and a brown square, a warning, and a circle in each color. */
+    SEAFARERTOKENS(9, 2),
 
     /** The cards of its wonders: the cathedral, the great bridge and wall, the monument and the theater. */
     WONDERCARDS(5),

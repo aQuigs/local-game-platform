@@ -275,6 +275,51 @@ enum class Scenario(
             )
         },
     ),
+    PIRATES(
+        7, "The Pirate Islands", winning = 10,
+        about = "Your ships are one line, by the shortest way from the settlement they start at to the circle in your color, where you may settle, and on to your fortress. A knight makes a warship of your first ship that isn't one. " +
+            "At the end of a turn, attack the fortress if your ships are there: with more warships than the die has, you drive a third of the pirates away, and with fewer you lose 2 ships, or 1 with as many. With all of them gone, it is your settlement.",
+        builds = AT_SEA, awards = emptyList(), goal = "Whoever has taken their fortress from the pirates and has 10 points on their own turn wins.", random = null,
+        charts = {
+            val small = Chart(
+                """
+                a11 m6 s s g4 h5
+                h s s d s m9 f10
+                g4 s s d s f3 p8 f5
+                s s m8 s s g6 h9 p12 s
+                g10 s s d s p11 f8 p9
+                h s s p s m5 f2
+                a3 m6 s s g10 h4
+                """,
+                harbors = "4:5 5:1 5:5 12:1 28:1 37:2 44:2 49:2", pirate = 48, foreign = listOf(0, 1, 6, 9, 13, 16, 23, 30, 33, 38, 41, 45, 46), abroad = Abroad.BARREN,
+                begins = pirates(
+                    round = listOf(48, 47, 40, 32, 24, 15, 8, 2, 3, 10, 17, 25, 34, 42), calm = null,
+                    Color.ORANGE to "45:3, 46:2, 49:0, 49:5", Color.BLUE to "38:0, 23:3, 26:3, 26:3", Color.WHITE to "13:1, 23:0, 26:0, 26:5", Color.RED to "0:0, 1:1, 4:3, 4:3",
+                ),
+            )
+
+            listOf(
+                small, small,
+                Chart(
+                    """
+                    a3 s m6 s s p5 g4 h9
+                    s s s s d s m3 h10 f11
+                    a11 d m8 s s s f12 f6 p4 f10
+                    s s s s d s g6 g4 m5 p8 s
+                    a11 d m6 s s s p2 p10 h3 p5
+                    s s s s d s g11 m9 h8
+                    a3 s m8 s s f9 g5 f4
+                    """,
+                    harbors = "6:5 7:1 7:5 16:1 36:1 56:1 63:3 64:1 64:3", pirate = 60, foreign = listOf(0, 2, 12, 17, 18, 19, 31, 38, 39, 40, 52, 57, 59), abroad = Abroad.BARREN,
+                    begins = pirates(
+                        round = listOf(60, 51, 41, 30, 20, 11, 3, 4, 13, 22, 32, 43, 53, 61), calm = 30,
+                        Color.BROWN to "57:4, 59:2, 62:4, 61:2", Color.GREEN to "57:0, 59:0, 62:0, 62:5", Color.ORANGE to "38:1, 40:1, 33:3, 33:3",
+                        Color.BLUE to "17:2, 19:2, 33:0, 33:5", Color.WHITE to "0:3, 2:3, 5:3, 5:3", Color.RED to "0:5, 2:1, 5:5, 4:0",
+                    ),
+                ),
+            )
+        },
+    ),
     WONDERS(
         8, "The Wonders of Catan", winning = 10, reward = 1,
         about = "Everyone may build one wonder. Once you have what its card asks for, play one of your ships onto the card, and that wonder is yours alone. Then tap the card to pay for a level, as many a turn as you can. " +

@@ -64,6 +64,9 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     fun route(side: Side, build: Build) = if (build == Build.ROAD) cell(at(side.middle), PIECE) else cell(at(side.middle) + Vector(0.0, -SAIL).spun(turn(side, build) * PI / 180), SHIP)
         .run { copy(column = column.coerceIn(0, printed.columns - columns), row = row.coerceIn(0, printed.rows - rows)) }
 
+    /** On the side itself, along which its sail lies. */
+    fun warship(side: Side) = cell(at(side.middle), SHIP)
+
     /** How far a road on [side] is turned clockwise from level, and a ship with its sail up. */
     fun turn(side: Side, build: Build): Int = side.ends.map(::at).let { (one, other) -> turn(other - one) }.mod(180).let { if (build == Build.SHIP && it > 90) it - 180 else it }
 

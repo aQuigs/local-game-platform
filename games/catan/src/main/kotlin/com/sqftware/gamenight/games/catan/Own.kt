@@ -13,11 +13,20 @@ sealed interface Own {
     /** The [state] with what came of the move that whoever's turn it was [before] has made, once that is paid for, which may have passed the turn on. */
     fun reached(state: CatanState, before: CatanState): CatanState = state
 
-    /** The [state] with what the roll does here, before the lands give anything. */
-    fun rolled(state: CatanState): CatanState = state
+    /** What comes next by itself of a roll, once everyone has seen how things lie, until the lands have given what they do. */
+    fun unfolded(state: CatanState): CatanState = state.produced()
+
+    /** What a knight the mover has played does, if it does anything. */
+    fun knighted(state: CatanState): CatanState? = state.withLargestArmy().robbing()
 
     /** Where the ships of [seat] have come to something, which ends a route there as a building of its own does. */
     fun landings(state: CatanState, seat: Seat): Set<Corner> = emptySet()
+
+    /** The only places for the next ship of [seat], where not every one by its others will do. */
+    fun course(state: CatanState, seat: Seat): List<Side>? = null
+
+    /** Where [seat] may settle though nobody else does. */
+    fun foothold(seat: Seat): Corner? = null
 
     /** Where nobody may start. */
     val closed: Set<Corner> get() = emptySet()

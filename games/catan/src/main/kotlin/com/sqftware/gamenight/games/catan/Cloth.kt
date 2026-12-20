@@ -27,9 +27,9 @@ data class Cloth(val villages: Map<Corner, Village>, val supply: Int, val bolts:
         return if (traded == this) state else state.copy(own = traded).telling("gets cloth")
     }
 
-    override fun rolled(state: CatanState) = state.copy(
+    override fun unfolded(state: CatanState) = state.copy(
         own = villages.filterValues { it.number == state.dice.sum() }.keys.fold(this) { cloth, village -> cloth.paying(village, state.fromRoller.filter { village in landings(state, it) }) },
-    )
+    ).produced()
 
     /** With a cloth for each of [those] from the [village], and from the supply for any more than it has, or for none once it has none. */
     private fun paying(village: Corner, those: List<Seat>): Cloth {

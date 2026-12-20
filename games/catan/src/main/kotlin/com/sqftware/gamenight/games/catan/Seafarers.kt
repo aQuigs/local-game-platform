@@ -19,7 +19,7 @@ object Seafarers : Settling() {
     override val route = "route"
     override val options = listOf(scenario, varied, friendly, allBuild)
     override val inPlay = MidGame(600, deal = 3)
-    override val wire = 163
+    override val wire = 164
 
     override fun howToPlay(rules: Rules) = lessons(rules)
 
@@ -30,5 +30,5 @@ object Seafarers : Settling() {
 
     override fun start(players: Int, rules: Rules, seed: Long) = scenario(rules).waters(players).begun(super.start(players, rules, seed))
 
-    override fun island(players: Int, rules: Rules, random: Random) = scenario(rules).waters(players).dealt(random, isVaried = rules[varied])
+    override fun island(players: Int, rules: Rules, random: Random) = scenario(rules).run { waters(players).dealt(random, isVaried = rules[varied] && this.random != null) }
 }

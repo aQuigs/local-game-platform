@@ -6,13 +6,15 @@ import com.sqftware.gamenight.table.reached
 
 /**
  * Where [seat] may put a road or a ship: on a free side by its own building, or by another of the same of its own where no other seat has built. One goes
- * on from the other only by way of a building. A ship lies at sea, and not by the pirate.
+ * on from the other only by way of a building. A ship lies at sea, on its course if it has one, and not by the pirate.
  */
 fun CatanState.openSides(seat: Seat, build: Build): List<Side> {
     val laid = Laid(seat, build)
     fun isJoined(side: Side) = side.ends.any { end -> buildings[end]?.seat == seat || !isBlocked(end, seat) && island.sidesAt(end).any { routes[it] == laid } }
 
-    return island.sides(build).filter { it !in routes && isJoined(it) && (build != Build.SHIP || pirate !in it.hexes) }
+    val course = if (build == Build.SHIP) own.course(this, seat) else null
+
+    return (course ?: island.sides(build)).filter { it !in routes && isJoined(it) && (build != Build.SHIP || pirate !in it.hexes) }
 }
 
 private fun CatanState.isBlocked(corner: Corner, seat: Seat) = buildings[corner]?.let { it.seat != seat } == true
@@ -41,6 +43,28 @@ internal fun CatanState.sailedFrom(seat: Seat): Set<Corner> {
     fun next(corner: Corner) = island.sidesAt(corner).filter(ships::contains).map { it.other(corner) }
 
     return buildings.filterValues { it.seat == seat }.keys.flatMapTo(mutableSetOf()) { it.reached(::next) }
+}
+
+/** The one line of ships that [seat] has from [start], in order, and where each comes to. */
+internal fun CatanState.shipsFrom(start: Corner, seat: Seat): List<Pair<Side, Corner>> {
+    val ships = sidesOf(seat, Build.SHIP)
+    fun next(at: Corner, by: Side?) = island.sidesAt(at).singleOrNull { it in ships && it != by }?.let { it to it.other(at) }
+
+    return generateSequence(next(start, null)) { (by, at) -> next(at, by) }.toList()
+}
+
+/** Where each of the shortest ways by sea begins that [seat] still has [from] one corner to another, past what others have built. */
+internal fun CatanState.shortest(from: Corner, to: Corner, seat: Seat): List<Side> {
+    fun ways(at: Corner) = island.sidesAt(at).filter { it in island.seaways && it !in routes && !isBlocked(it.other(at), seat) }
+
+    // Back from there, all ways at once, until any come to where they begin
+    tailrec fun back(edge: Set<Corner>, seen: Set<Corner>): List<Side> {
+        val met = ways(from).filter { it.other(from) in edge }
+
+        return if (met.isNotEmpty() || edge.isEmpty()) met else back(edge.flatMapTo(mutableSetOf()) { at -> ways(at).map { it.other(at) } } - seen, seen + edge)
+    }
+
+    return back(setOf(to), setOf(to))
 }
 
 /**
