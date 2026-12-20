@@ -4,6 +4,7 @@ import com.sqftware.gamenight.cards.SlapGame
 import com.sqftware.gamenight.cards.SlapTable
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
@@ -50,6 +51,7 @@ object RatScrew : SlapGame<RatScrewState>() {
     override val name = "Egyptian Rat Screw"
     override val players = 2..5
     override val options = houseSlaps.map { it.option } + penalty
+    override val inPlay = MidGame(40, deal = 1)
 
     private val chances = mapOf(Rank.JACK to 1, Rank.QUEEN to 2, Rank.KING to 3, Rank.ACE to 4)
 

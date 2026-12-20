@@ -9,6 +9,7 @@ import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.cards.twoJokers
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.ORDINALS
@@ -58,6 +59,7 @@ object OldMaid : CardGame<OldMaidState> {
     override val name = "Old Maid"
     override val players = 2..5
     override val options = listOf(joker, colors, chooseOption)
+    override val inPlay = MidGame(10, deal = 2)
     override val hasHands = true
 
     /** With one queen gone, the last of the other three can never be paired. */

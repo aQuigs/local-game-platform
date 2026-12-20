@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Orb
@@ -96,6 +97,7 @@ object Mastermind : Game<MastermindState> {
     override val players = 2..2
     override val options = listOf(codesOption, repeatsOption)
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(50)
     override val hasHands = true
 
     internal val colors = listOf(Dye.RED, Dye.YELLOW, Dye.GREEN, Dye.BLUE, Dye.WHITE, Dye.BLACK)

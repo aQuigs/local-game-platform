@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Measure
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Monkeys
 import com.sqftware.gamenight.table.Monkeys.Companion.ALL
 import com.sqftware.gamenight.table.Monkeys.Companion.TICK
@@ -85,6 +86,7 @@ object BarrelOfMonkeys : Game<BarrelState> {
     override val players = 1..6
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(700)
     override val hasHands = false
     override val hasChoices = false
 

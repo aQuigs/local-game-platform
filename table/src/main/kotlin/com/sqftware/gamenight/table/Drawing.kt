@@ -1,9 +1,12 @@
 package com.sqftware.gamenight.table
 
+import kotlinx.serialization.Serializable
+
 /**
  * What is drawn on a [Sketch], as all that its pencil has done, in order: it went to a [point], or did one of the others here. Even
  * taking something back adds to it, so a device that has the start of it needs only the rest. The page's sketch.js reads it the same.
  */
+@Serializable
 @JvmInline
 value class Drawing(val done: List<Int> = emptyList()) {
     val size: Int get() = done.size

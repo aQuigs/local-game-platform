@@ -13,6 +13,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Limits
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Orb
@@ -87,6 +88,7 @@ object Baccarat : CardGame<BaccaratState> {
     override val players = 1..8
     override val options = limits.options + listOf(decksOption, commissionOption, pairsOption, threesOption)
     override val category = GameCategory.GAMBLING
+    override val inPlay = MidGame(25, deal = 1)
     override val hasHands = false
     override val takesTurns = false
     // The first to tell of what each seat has in all

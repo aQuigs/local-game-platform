@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Limits
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -74,6 +75,7 @@ object CasinoWar : CardGame<CasinoWarState> {
     override val players = 1..6
     override val options = limits.options + listOf(decksOption, tieOption, bonusOption)
     override val category = GameCategory.GAMBLING
+    override val inPlay = MidGame(50, deal = 3)
     override val hasHands = false
     override val takesTurns = false
     // Each bets on an end of the table of their own, which every seat is shown under the same names

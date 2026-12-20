@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Mat
 import com.sqftware.gamenight.table.Mat.Call
 import com.sqftware.gamenight.table.Mat.Fingertip
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PieceKind
@@ -67,6 +68,7 @@ object Twister : Game<TwisterState> {
     override val players = 2..2
     override val options = emptyList<Nothing>()
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(6, deal = 3)
     override val hasHands = false
     override val isPlayedOnTheHost = true
     override val wire = 133

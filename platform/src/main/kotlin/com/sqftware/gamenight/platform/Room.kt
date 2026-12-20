@@ -121,7 +121,7 @@ class Room(
         fun answering(asked: Int, answer: Answer?): String {
             if (answer != null && wire >= TABLE_WIRE) return exampleFor(asked, answer.written)
 
-            val example = answer?.example?.let { if (wire < REPLAYING) Example(it.view, it.players) else it }
+            val example = answer?.example?.let { if (wire < REPLAYING) Example(it.views[it.still], it.players) else it }
             return FromHost.ExampleFor(asked, example?.takeIf { shown -> shown.views.all { it.wordsAfter(wire).isEmpty() } }).written()
         }
 

@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -65,6 +66,7 @@ object PuppyRacers : Game<RacersState> {
     override val players = 2..2
     override val options = emptyList<Nothing>()
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(60, deal = 1)
     override val hasHands = false
     override val takesTurns = false
     override val hasChoices = false

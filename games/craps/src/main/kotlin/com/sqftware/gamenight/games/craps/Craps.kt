@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Limits
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.OddDie
@@ -83,6 +84,7 @@ object Craps : Game<CrapsState> {
     override val players = 1..8
     override val options = limits.options + listOf(oddsOption, hornOption, allOption, bigOption, fieldOption)
     override val category = GameCategory.GAMBLING
+    override val inPlay = MidGame(25)
     override val hasHands = false
     override val takesTurns = false
     // The first to tell of what each seat has in all

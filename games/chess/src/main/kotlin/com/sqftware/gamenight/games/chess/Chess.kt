@@ -59,6 +59,7 @@ object Chess : Game<ChessState> {
     override val players = 2..2
     override val options = listOf(showMoves)
     override val category = GameCategory.BOARD
+    override val inPlay get() = recorded
     override val hasHands = false
 
     /** Fifty for each seat. */

@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PictureCard
@@ -87,6 +88,7 @@ object Codenames : Game<CodenamesState> {
     override val wire = 62
     override val players = 4..10
     override val category = GameCategory.SOCIAL
+    override val inPlay = MidGame(25, deal = 3)
     override val hasHands = true
     override val takesTurns = false
     override val options = emptyList<RuleOption<*>>()

@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Hex
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Orb
@@ -66,6 +67,7 @@ object ChineseCheckers : Game<ChineseCheckersState> {
     override val players = 2..6
     override val options = listOf(showMoves)
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(50, deal = 3)
     override val hasHands = false
 
     override fun howToPlay(rules: Rules): List<String> = listOf(

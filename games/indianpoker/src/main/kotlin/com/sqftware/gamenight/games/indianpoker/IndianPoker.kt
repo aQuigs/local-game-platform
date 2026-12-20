@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -75,6 +76,7 @@ object IndianPoker : CardGame<IndianPokerState> {
     override val players = 2..8
     override val options = listOf(handsOption, chipsOption, raiseOption)
     override val category = GameCategory.GAMBLING
+    override val inPlay = MidGame(10, deal = 3)
     override val hasHands = true
     // The first to tell of what each seat has in all
     override val wire = 99

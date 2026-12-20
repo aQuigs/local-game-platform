@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Orb
@@ -82,6 +83,7 @@ object Mancala : Game<MancalaState> {
     override val players = 2..2
     override val options = listOf(stonesOption, avalancheOption)
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(25, deal = 3)
     override val hasHands = false
 
     private val colors = listOf(Dye.BLUE, Dye.GREEN, Dye.YELLOW, Dye.RED, Dye.WHITE, Dye.BLACK)

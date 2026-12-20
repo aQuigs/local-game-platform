@@ -52,13 +52,13 @@ const val PROTOCOL = 4
  * the one before, so that a device can sit with any other that knows all its game needs, [com.sqftware.gamenight.table.Game.wire]. A
  * change that an older device could not bear in any game raises [PROTOCOL] instead.
  */
-const val TABLE_WIRE = 146
+const val TABLE_WIRE = 147
 
 /** The first version whose app can watch a game it has no seat in. */
 const val WATCHING = 106
 
-/** The first version whose app can replay an [Example] of a game. */
-const val REPLAYING = 122
+/** The first version whose app can replay an [Example] of a game with what is drawn in it, and open with its picture rather than its deal. */
+const val REPLAYING = 147
 
 @Serializable
 internal sealed interface FromGuest {
@@ -200,7 +200,7 @@ internal sealed interface FromHost {
     @SerialName("parted")
     data class Parted(val why: Parting) : FromHost
 
-    /** Answers a [FromGuest.AskExample], with no [example] where the game has none or the guest could not read it. */
+    /** Answers a [FromGuest.AskExample], with no [example] where the guest could not read it. */
     @Serializable
     @SerialName("exampleFor")
     data class ExampleFor(val asked: Int, val example: Example?) : FromHost

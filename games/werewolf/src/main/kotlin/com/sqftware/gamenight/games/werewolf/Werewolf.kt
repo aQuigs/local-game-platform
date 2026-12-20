@@ -81,6 +81,7 @@ object Werewolf : Game<WerewolfState> {
     override val wire = 46
     override val players = 5..16
     override val category = GameCategory.SOCIAL
+    override val inPlay get() = recorded
     override val hasHands = true
     override val takesTurns = false
 

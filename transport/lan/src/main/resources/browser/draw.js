@@ -160,7 +160,7 @@ function guide({ place: { guide: { howToPlay = [], rules = [], worths = [] } = {
 }
 
 /** A phone's window held upright, which still.html draws an example of a table in where nothing answers a click, described as `label`. */
-export function stillTable(label = 'The table just after the deal') {
+export function stillTable(label = 'The table in the middle of a game') {
     const frame = h('iframe', { src: 'still.html', sandbox: 'allow-scripts allow-same-origin', tabindex: '-1', 'aria-hidden': 'true' });
 
     // What it is to show is sent again once it is there to be told
@@ -176,9 +176,9 @@ export function showExample(frame, dealt, look) {
     frame.contentWindow.postMessage(frame.shown, location.origin);
 }
 
-/** Shows the host's `example` with its `look` in each still table on the page. */
+/** Shows the host's `example` as How to play opens with it, with its `look`, in each still table on the page. */
 function showExamples(page, { place, example }) {
-    for (const frame of page.querySelectorAll('.example iframe')) showExample(frame, example(), place.look);
+    for (const frame of page.querySelectorAll('.example iframe')) showExample(frame, example().tables[example().still ?? 0], place.look);
 }
 
 function parted({ place, parted: why }, act) {

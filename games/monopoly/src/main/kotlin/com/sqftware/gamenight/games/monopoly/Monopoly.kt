@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Measure
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Premove
@@ -33,6 +34,7 @@ object Monopoly : Game<MonopolyState> {
     override val players = 2..8
     override val options = listOf(auctions, parkingPot, shortGame)
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(250)
     override val hasHands = false
     // Who builds or trades sees a chooser in place of the board, which a watcher would see them close by the board catching up
     override val isWatched = false

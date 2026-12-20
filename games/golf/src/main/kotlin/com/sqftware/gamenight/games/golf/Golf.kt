@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -67,6 +68,7 @@ object Golf : CardGame<GolfState> {
     override val name = "Golf"
     override val players = 2..5
     override val options = listOf(holesOption, cardsOption, twos, jokers)
+    override val inPlay = MidGame(50, deal = 2)
     override val hasHands = false
 
     private const val COLUMN = 2

@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -75,6 +76,7 @@ object Bunco : Game<BuncoState> {
     override val players = 2..4
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.DICE
+    override val inPlay = MidGame(50)
     override val hasHands = false
     override val isPassedAround = true
     override val hasChoices = false

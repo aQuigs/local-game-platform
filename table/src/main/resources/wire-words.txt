@@ -393,3 +393,7 @@
 144 monkeys isClear:Boolean=
 145 Candidate fewest:Int= most:Int=
 146 PileView picked:list<Int>=
+147 Drawing done:list<Int>=
+147 Example still:Int=
+147 ExampleStep drawings:map<Int,Drawing>=
+147 type Drawing

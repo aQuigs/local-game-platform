@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Contenders
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -67,6 +68,7 @@ object War : CardGame<WarState> {
     override val name = "War"
     override val players = 2..4
     override val options = listOf(stakeOption, everyoneOption, jokers, executionOption)
+    override val inPlay = MidGame(50)
     override val hasHands = false
 
     override fun howToPlay(rules: Rules): List<String> {

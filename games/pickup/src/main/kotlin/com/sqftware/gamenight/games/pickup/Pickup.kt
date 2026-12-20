@@ -7,6 +7,7 @@ import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -39,6 +40,7 @@ object Pickup : CardGame<PickupState> {
     override val wire = 63
     override val players = 2..6
     override val options = listOf(showMoves)
+    override val inPlay = MidGame(25)
     override val hasHands = false
     override val takesTurns = false
     override val movesStandAlone = true

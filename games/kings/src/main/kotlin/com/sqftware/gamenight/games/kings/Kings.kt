@@ -11,6 +11,7 @@ import com.sqftware.gamenight.cards.standardDeck
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Direction
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -58,6 +59,7 @@ object Kings : CardGame<KingsState> {
     override val wire = 60
     override val players = 2..4
     override val options = listOf(handOption, drawIfIdle, showMoves)
+    override val inPlay = MidGame(25, deal = 1)
     override val hasHands = true
 
     override fun howToPlay(rules: Rules) = listOf(

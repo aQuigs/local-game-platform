@@ -69,6 +69,7 @@ object GuessWho : Game<GuessWhoState> {
     override val players = 2..2
     override val options = listOf(forgivesOption)
     override val category = GameCategory.BOARD
+    override val inPlay get() = recorded
     override val hasHands = true
 
     internal val guess = Move.Say("Guess")

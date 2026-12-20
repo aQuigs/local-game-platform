@@ -31,6 +31,15 @@ class GameContractTest {
     }
 
     @Test
+    fun aGameWhoseHowToPlayOpensWithItsDealFails() {
+        val dealt = object : Broken() {
+            override val inPlay = MidGame(after = 0)
+        }
+
+        assertThrows(AssertionError::class.java) { contractFor(dealt).howToPlayOpensWithTheGameUnderWay() }
+    }
+
+    @Test
     fun aGameThatStopsWithNobodyAbleToMoveFails() {
         val stuck = object : Broken() {
             override fun choices(state: Countdown.State, seat: Seat) = emptyList<Choice<Countdown.State>>()

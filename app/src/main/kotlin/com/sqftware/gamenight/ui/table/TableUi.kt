@@ -34,6 +34,7 @@ data class SeatUi(val seat: Seat, val name: String, val toAct: Boolean, val here
  * A device with no seat here is [watching], which says what next, and is told when the seats are [apart], each at a table of its own that it is shown none of.
  * Pieces that a move here has put where the host has yet to confirm are [unsure].
  * The [moves] of a seat that waits are those it may set aside for its next turn, as its [premoves] say.
+ * One that [isExample] is of a game that nobody here plays, whichever seat it is seen from.
  */
 data class TableUi(
     val view: TableView,
@@ -52,6 +53,7 @@ data class TableUi(
     val apart: Boolean = false,
     val unsure: Set<PiecePlace> = emptySet(),
     val premoves: Premoves = Premoves(),
+    val isExample: Boolean = false,
 )
 
 /** The seat played on this device, or the first of them. */

@@ -69,7 +69,10 @@ internal val LensesBoard = Whole(aspect = 1f) { pile, ui, touches, modifier ->
     // Each button as the seat here that it is offered to presses it
     val offered = touches.offers.flatMap { (seat, offer) -> offer.presses.filter(offer::isLive).map { press -> press.button to { touches.onMove(seat, press) } } }.toMap()
 
-    Lighted(pile, ui.newest, ui.seats.filter { it.here }.mapTo(mutableSetOf()) { it.seat }, offered, modifier)
+    // Nobody pressed what is pressed in an example, so that all of it lights as it is shown
+    val here = ui.seats.filter { it.here && !ui.isExample }.mapTo(mutableSetOf()) { it.seat }
+
+    Lighted(pile, ui.newest, here, offered, ui.isExample, modifier)
 }
 
 /** Which button a finger at [at] presses, in widths of the picture from its corner, if any. */
@@ -107,11 +110,11 @@ internal fun MutableList<LensLight>.light(lit: List<Lenses.Lit>, now: Long, off:
     lit.mapTo(this) { LensLight(it.lens, start + it.from - first.from, start + it.until - first.from, isHeard) }
 }
 
-/** What lenses light, each view's from the frame it is first drawn on, and those held down here, each heard with [sound] while it is the last lit. */
-private class Lights(private val sound: (Heard) -> () -> Unit) {
+/** What lenses light, each view's from the frame it is first drawn on, and those held down here, each heard with [sound] while it is the last lit. A picture has one lit from the [start]. */
+private class Lights(start: Int?, private val sound: (Heard) -> () -> Unit) {
     private var shown: Lenses? = null
     private var due = emptyList<Pair<Lenses, Lenses?>>()
-    private val lights = mutableStateListOf<LensLight>()
+    private val lights = listOfNotNull(start).mapTo(mutableStateListOf<LensLight>()) { LensLight(it, 0, Long.MAX_VALUE, isHeard = false) }
     private val held = mutableStateMapOf<Deferred<Unit>, LensLight>()
     private var now by mutableLongStateOf(0L)
     private var order = 0
@@ -186,11 +189,12 @@ private class Lights(private val sound: (Heard) -> () -> Unit) {
  * down on a button that is [offered] presses it, and its lens is lit and heard from then until the finger is up. For TalkBack, each is an action.
  */
 @Composable
-private fun Lighted(table: PileView, newest: State<Snapshot?>?, here: Set<Seat>, offered: Map<Int, () -> Unit>, modifier: Modifier) {
+private fun Lighted(table: PileView, newest: State<Snapshot?>?, here: Set<Seat>, offered: Map<Int, () -> Unit>, isExample: Boolean, modifier: Modifier) {
     val pile = table.latest(newest)
     val lenses = pile.pieces.firstOrNull() as? Lenses ?: return
     val sound = LocalHeld.current
-    val lights = remember { Lights(sound) }
+    // An example opens on the lens lit last, as nothing in a picture of one ever changes
+    val lights = remember { Lights(lenses.lit(Lenses()).lastOrNull()?.lens.takeIf { isExample }, sound) }
     val lit = remember { derivedStateOf { lights.lit } }.value
     val scope = rememberCoroutineScope()
     val start = stringResource(R.string.start)

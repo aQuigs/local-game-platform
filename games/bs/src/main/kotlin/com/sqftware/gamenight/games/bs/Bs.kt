@@ -9,6 +9,7 @@ import com.sqftware.gamenight.cards.playedBy
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -64,6 +65,7 @@ object Bs : CardGame<BsState> {
     override val name = "BS"
     override val players = 3..5
     override val options = listOf(decks, jokers)
+    override val inPlay = MidGame(50, deal = 1)
     override val hasHands = true
     override val takesTurns = false
 

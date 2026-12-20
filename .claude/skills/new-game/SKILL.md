@@ -12,6 +12,7 @@ Go in order. Keep the notes from steps 1 to 4 in one short file outside the repo
 3. **Variants.** Choose the player counts, the rules that are fixed and the few house rules groups really differ on, each with a default. Settle too whether finding a move is part of playing well: then the game has `tries`. And whether a waiting player's next move is nearly always still right when their turn comes, as the card for a trick or the roll that starts a turn: then it has `premoves`. Post them to the owner and carry on without waiting.
 4. **Constructs.** Write the game with what exists: its state, piles, moves, steps and words. Then name anything missing, the gameplay's first and then the medium's. Most games need nothing new.
    Choose its `stats` here as well: what friends would compare once it is over, such as hands won or the worst one, and a chart of its points where it has rounds. Few and telling, or `Stats.none()` where there is nothing to tell.
+   Choose too what How to play opens with, `inPlay`: the moment that tells a newcomer at a glance what the game is about, as the first word crossing another, a king in check or a pile about to burn. A `MidGame` a few moves in often has it, and a `Recording` where only good play gets there.
    Settle which moves a guest's screen shows at once, before the host answers: every one where the piece lands where the gesture put it. Where the host shows something else first, as a roll, an attack or a hop at a time, `showsAtOnce` says no for just that move, so that a guest over a slow line still sees the rest at once.
 5. **Design review,** by an agent that didn't write the design, given the notes and not your conclusions:
    - Correct: does it play as the sources say, with every item of the real table in it?
@@ -36,7 +37,7 @@ Play whole games yourself, move by move, against players run from the Mac, looki
 
 **Does it work, and as a player expects?**
 
-- Could someone play who has read only its How to play?
+- Could someone play who has read only its How to play? Does its picture show the game at its most typical, rather than a board that has hardly changed?
 - Try the wrong piece, a double tap, and leaving and coming back mid-game.
 - Reach the rare cases: a pile that runs out, a tie, a player who is out early, the last move, then a second game.
 

@@ -49,7 +49,7 @@ fun main(args: Array<String>) {
     val deal = game.settledDeal(seats, Rules.DEFAULT, seed).snapshot(Seat(0)).view
 
     println("/** Made by `./gradlew -q :tools:recorder:run --args='${args.joinToString(" ") { if (' ' in it) "\"$it\"" else it }}'`, with each line written from what it printed. */")
-    println("internal val recorded = Recording(seats = $seats, seed = $seed, \"\", listOf( // ${changed(TableView(emptyList()), deal)}")
+    println("internal val recorded = Recording(seats = $seats, seed = $seed, still = ${played.size / 2}, \"\", listOf( // ${changed(TableView(emptyList()), deal)}")
     for (move in played) {
         val json = Json.encodeToString(Move.serializer(), move.move)
         val changes = (listOf(move.before) + move.after).map { it.view }.zipWithNext(::changed).filter { it.isNotEmpty() }

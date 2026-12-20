@@ -109,7 +109,7 @@ class MatchTest {
 
     @Test
     fun aRecordingNoLongerPlaysOnceOneOfItsMovesIsOnlyTried() {
-        fun recording(take: Int) = Recording(seats = 2, seed = 0, "", listOf(Recorded(Seat(0), taking(take), "")))
+        fun recording(take: Int) = Recording(seats = 2, seed = 0, still = 1, "", listOf(Recorded(Seat(0), taking(take), "")))
 
         assertNotNull(Guessing(hasHands = true).replayed(recording(2)))
         assertNull(Guessing(hasHands = true).replayed(recording(3)))

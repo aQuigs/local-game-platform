@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Count
 import com.sqftware.gamenight.table.Chosen
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Group
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -115,6 +116,7 @@ object Fs : DeckGame<FsState, Piece> {
     override val name = "FS"
     override val players = 2..5
     override val options = listOf(properties, setOption, fishingScores, hiding, buriedCards)
+    override val inPlay = MidGame(50)
     override val hasHands = true
     override val takesTurns = false
     // The seat to act is told what it drew or is asked in place of the table's word, so a watcher's word would go blank once the others move on

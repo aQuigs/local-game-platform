@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PieceKind
@@ -65,6 +66,7 @@ object ChutesAndLadders : Game<ChutesAndLaddersState> {
     override val players = 2..4
     override val options = listOf(exact)
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(50, deal = 1)
     override val hasHands = false
     override val hasChoices = false
 

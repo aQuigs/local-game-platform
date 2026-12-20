@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Contenders
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -50,6 +51,7 @@ object Snap : CardGame<SnapState> {
     override val name = "Snap"
     override val players = 2..4
     override val options = listOf(decks, jokers, poolOption)
+    override val inPlay = MidGame(30, deal = 1)
     override val hasHands = false
     override val takesTurns = false
 

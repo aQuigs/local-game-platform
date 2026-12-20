@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.pig
 
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Pig as LittlePig
@@ -22,6 +23,7 @@ object PassThePigs : PushYourLuck("passThePigs", PieceKind.PIG, hold = "Pass", h
 
     override val name = "Pass the Pigs"
     override val options = listOf(targetOption, touchingOption)
+    override val inPlay = MidGame(25, deal = 1)
 
     override fun howToPlay(rules: Rules): List<String> = listOfNotNull(
         "Be the first to ${rules[targetOption]} points.",

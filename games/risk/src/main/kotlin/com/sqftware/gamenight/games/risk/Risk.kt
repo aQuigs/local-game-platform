@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
@@ -34,6 +35,7 @@ object Risk : Game<RiskState> {
     override val players = 2..6
     override val options = listOf(thirty, rising, anywhere, defense, claim, fortieth)
     override val category = GameCategory.BOARD
+    override val inPlay = MidGame(50)
     override val hasHands = true
 
     override fun howToPlay(rules: Rules) = listOf(
