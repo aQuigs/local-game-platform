@@ -5,7 +5,6 @@ import com.sqftware.gamenight.table.Limits
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
-import com.sqftware.gamenight.table.paragraphs
 
 /** [TwentyOne] as most know it. */
 object Blackjack : TwentyOne() {
@@ -62,18 +61,5 @@ object Blackjack : TwentyOne() {
 
     override fun pack(rules: Rules) = pack(rules[decksOption])
 
-    override fun howToPlay(rules: Rules) = opening(rules) + paragraphs(
-        betting(rules) + " Number cards count what they say, jacks, queens and kings 10, and aces 1 or 11, whichever is better.",
-        "An ace with a 10 or a face card, as your first two cards, is a blackjack: it pays ${blackjackPaysOption.said(rules[blackjackPaysOption])} at once, unless the dealer has one too.",
-        insuring(rules),
-        "With an ace, a 10 or a face card showing, the dealer checks the hidden card before anyone plays. On a blackjack the hand is over, and only another blackjack ties it.",
-        "On your turn, hit to take a card or stand to stop. Go over $BEST and you lose your bet at once. " +
-            "Double, as your first move${if (rules[doubleOption] == 0) "" else " and only on ${doubleOption.said(rules[doubleOption])}"}, doubles your bet for exactly one more card.",
-        "With two cards that count the same, you can split them into two hands, the second with a bet as big as the first. Each gets its second card when its turn comes, and you can split again, up to $MOST_HANDS hands. Split aces get no more cards than that."
-            .takeIf { rules[splitOption] },
-        "Surrender, as your first move, gives up your hand for half your bet back.".takeIf { rules[surrenderOption] },
-        dealing(rules) + " Beat the dealer and you win as much as you bet. ${if (rules[tiesOption]) "Tie and you lose, unless you both have a blackjack" else "Tie and you get your bet back"}.",
-        "Five cards that don't go over $BEST win at once, whatever the dealer has.".takeIf { rules[fiveCardsOption] },
-        shuffling(rules),
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules, house(rules))
 }

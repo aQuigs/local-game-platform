@@ -28,7 +28,6 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.other
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -81,12 +80,7 @@ object UltimateTicTacToe : Game<UltimateState> {
 
     internal fun marks(seat: Seat) = PileId("marks", seat)
 
-    override fun howToPlay(rules: Rules): List<Lesson> = paragraphs(
-        "Win three small boards in a line. Win a small board by getting three of your marks in a line in it.",
-        "X goes first, anywhere. After that, the square you pick says which small board the other player goes in next. If you go in the top right square of any board, they go in the top right board.",
-        "If that board is already won or full, they can go in any other.",
-        "A small board that fills up with no winner counts for nobody. If every board is won or full and nobody has three in a line, it's a tie.",
-    )
+    override fun howToPlay(rules: Rules): List<Lesson> = howToPlay
 
     override fun start(players: Int, rules: Rules, seed: Long) = UltimateState(seats(players).random(Random(seed)))
 

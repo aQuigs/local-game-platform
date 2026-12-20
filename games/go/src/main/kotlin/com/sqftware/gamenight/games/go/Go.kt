@@ -30,7 +30,6 @@ import com.sqftware.gamenight.table.Talk
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.other
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -42,7 +41,7 @@ private val boards = listOf(9, 13, 19).associateWith { SquareBoard(it) }
 private val ONE_TAP = boards.keys.first().let { it * it } + 2 * 2
 
 /** What White is given for going second, and a half so that nobody ties. */
-private const val KOMI = 7
+internal const val KOMI = 7
 
 data class GoState(
     val size: Int,
@@ -118,14 +117,7 @@ object Go : Game<GoState> {
 
     internal fun mark(square: Square) = Move.Flip(square.pile, square.pile, "Mark")
 
-    override fun howToPlay(rules: Rules): List<Lesson> = paragraphs(
-        "Surround more of the board than the other player. It has ${rules[sizeOption]} lines each way, and stones go where they cross.${if (rules[sizeOption] == boards.keys.first()) "" else " Tap where yours goes, then tap there again to place it."}",
-        "Black goes first. Place one stone a turn. Once placed it never moves, unless it is captured.",
-        "Stones of a color that are next to each other along the lines are a group. When the last empty point next to a group is taken, the group is captured. Tap it to take it off the board.",
-        "You can't place a stone that would be captured at once, or that puts the whole board back as it was before.",
-        "Pass when nothing is left to gain. When you both pass, tap any stones that are sure to be captured, and agree. They count as captured. If you don't agree, play on and capture them. The next time you both pass, either of you can have every stone left count as alive.",
-        "You score a point for each of your stones on the board, and for each empty point that only yours surround. White gets $KOMI½ more for going second.",
-    )
+    override fun howToPlay(rules: Rules): List<Lesson> = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long) = GoState(rules[sizeOption], seats(players).random(Random(seed)))
 

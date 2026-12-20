@@ -26,7 +26,6 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.nextHand
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
@@ -56,20 +55,7 @@ object Whist : CardGame<WhistState> {
     override val hasHands = true
     override val isSortedBySuit = true
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Don't get knocked out. Take at least one trick in every hand, or you're out of the game.",
-        "The first hand is ${rules[cardsOption]} cards each. Every hand after that is one card shorter, down to a single card.",
-        "Each trick, everyone plays one card. Play the suit that was led if you have it, or any card if you don't. " +
-            "The highest card of the trump suit wins the trick, or if there is none, the highest card of the suit led. Aces are high. " +
-            "The winner leads the next trick.",
-        if (rules[winnerNames]) {
-            "In the first hand, a card turned up from the deck sets the trump suit. After that, whoever took the most tricks in the last hand " +
-                "looks at their new cards, names the trump suit and leads. A tie is settled at random."
-        } else {
-            "A card turned up from the deck sets each hand's trump suit. Whoever took the most tricks in the last hand leads. A tie is settled at random."
-        },
-        "The last player still in wins.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long): WhistState =
         deal(List(players) { emptyList() }, standardDeck(), seed = seed, rules = rules).dealt(to = seats(players), rules[cardsOption], leader = Seat(1)).withTrumpTurnedUp()

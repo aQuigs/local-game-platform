@@ -27,7 +27,6 @@ import com.sqftware.gamenight.table.countRemembering
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.mostInARow
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -79,14 +78,7 @@ object Concentration : CardGame<ConcentrationState> {
 
     fun spot(at: Int) = PileId("spot$at")
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Find the most pairs. Every card lies face down.",
-        "On your turn, turn up any card, then another, for everyone to see. If they're the same rank" +
-            "${if (rules[sameColor]) " and color, like the 7 of hearts and the 7 of diamonds" else ""}, they're a pair: take them${if (rules[goAgain]) " and go again" else ""}.",
-        "If not, everyone gets a good look before they're turned back face down right where they lay, so remember them! " +
-            if (rules[goAgain]) "Your turn ends there." else "Either way, your turn ends there.",
-        "The game ends once every pair is taken. Alone, find them all with as few misses as you can.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long): ConcentrationState {
         val random = Random(seed)

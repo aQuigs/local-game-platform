@@ -15,7 +15,6 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.dealtOut
 import com.sqftware.gamenight.table.named
-import com.sqftware.gamenight.table.paragraphs
 import kotlin.random.Random
 
 /** [by] turned a face card or an ace, and the seat in turn has [chances] cards left to turn another. */
@@ -35,14 +34,14 @@ object RatScrew : SlapGame<RatScrewState>() {
     val runs = RuleOption.Switch("ratscrew.runs", "Slap runs of three", default = false)
     val penalty = penaltyOption("ratscrew")
 
-    /** Something to slap besides a double: [said] is when, and [isOn] tells it by the pile's ranks, from the top down. */
-    private class Slap(val option: RuleOption.Switch, val said: String, val isOn: (List<Rank>) -> Boolean)
+    /** Something to slap besides a double, which [isOn] tells by the pile's ranks, from the top down. */
+    private class Slap(val option: RuleOption.Switch, val isOn: (List<Rank>) -> Boolean)
 
     private val houseSlaps = listOf(
-        Slap(sandwiches, "with one card between them") { it[0] == it.getOrNull(2) },
-        Slap(marriages, "when a king and a queen land in a row") { it.take(2).toSet() == setOf(Rank.KING, Rank.QUEEN) },
-        Slap(tens, "when two in a row add up to 10, with aces as 1") { it.size > 1 && it[0].aceLow + it[1].aceLow == 10 },
-        Slap(runs, "when three land in order, like 4-5-6 or 3-2-A") { ranks ->
+        Slap(sandwiches) { it[0] == it.getOrNull(2) },
+        Slap(marriages) { it.take(2).toSet() == setOf(Rank.KING, Rank.QUEEN) },
+        Slap(tens) { it.size > 1 && it[0].aceLow + it[1].aceLow == 10 },
+        Slap(runs) { ranks ->
             val steps = ranks.take(3).zipWithNext { upper, lower -> upper.aceLow - lower.aceLow }
 
             steps == listOf(1, 1) || steps == listOf(-1, -1)
@@ -54,19 +53,9 @@ object RatScrew : SlapGame<RatScrewState>() {
     override val options = houseSlaps.map { it.option } + penalty
     override val inPlay = MidGame(40, deal = 1)
 
-    private val chances = mapOf(Rank.JACK to 1, Rank.QUEEN to 2, Rank.KING to 3, Rank.ACE to 4)
+    internal val chances = mapOf(Rank.JACK to 1, Rank.QUEEN to 2, Rank.KING to 3, Rank.ACE to 4)
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Win all the cards. The whole pack is dealt out face down, and nobody looks at their cards. " +
-            "Take turns turning over your top card onto the pile in the middle.",
-        "A face card or an ace is a challenge: the next player has to turn over another one. " +
-            "They get one card to do it after a jack, two after a queen, three after a king and four after an ace. " +
-            "If they do, the player after them is challenged. If they don't, the challenger touches the pile to take it.",
-        "Anyone can slap the pile when two cards of the same rank land in a row" +
-            houseSlaps.filter { rules[it.option] }.joinToString("") { ", or ${it.said}" } +
-            ". The first to slap takes the pile. Slap wrong and ${howPenaltyIsPaid(rules[penalty])}",
-        "Out of cards? You can still slap your way back in, but slap wrong and you're out. The player who wins every card wins.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules, wrongSlap = howPenaltyIsPaid(rules[penalty]))
 
     override fun start(players: Int, rules: Rules, seed: Long) =
         RatScrewState(deal(standardDeck().shuffled(Random(seed)).dealtOut(players), penalty = rules[penalty]), rules)
@@ -112,11 +101,10 @@ object RatScrew : SlapGame<RatScrewState>() {
         else -> state.slappedWrong(seat)
     }
 
-    override fun isSlappable(state: RatScrewState): Boolean {
-        val ranks = state.slaps.pile.map { it.rank }.reversed()
+    override fun isSlappable(state: RatScrewState) = isSlap(state.slaps.pile.map { it.rank }.reversed(), state.rules)
 
-        return ranks[0] == ranks.getOrNull(1) || houseSlaps.any { state.rules[it.option] && it.isOn(ranks) }
-    }
+    /** Whether a pile of these [ranks], from the top down, may be slapped. */
+    internal fun isSlap(ranks: List<Rank>, rules: Rules) = ranks[0] == ranks.getOrNull(1) || houseSlaps.any { rules[it.option] && it.isOn(ranks) }
 
     private fun RatScrewState.wonIf(unanswered: Boolean) =
         if (unanswered) copy(slaps = slaps.copy(turn = null, notice = Notice("wins the pile", challenge?.by))) else this

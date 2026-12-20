@@ -5,6 +5,7 @@ import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Contenders
@@ -29,7 +30,6 @@ import com.sqftware.gamenight.table.inReds
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -59,12 +59,12 @@ data class IndianPokerState(
 
 /** Indian Poker: everyone holds a card to their forehead, where all but they can see it, and bets that it is the highest. */
 object IndianPoker : CardGame<IndianPokerState> {
-    private const val ENDLESS = 0
-    private const val NO_LIMIT = Int.MAX_VALUE
-    private const val ANTE = 1
+    internal const val ENDLESS = 0
+    internal const val NO_LIMIT = Int.MAX_VALUE
+    internal const val ANTE = 1
 
     /** How many hands an endless game goes before its ante goes up, so that it does end. */
-    private const val ANTE_RISES = 10
+    internal const val ANTE_RISES = 10
 
     private const val SMALLEST_RAISE = 1
     private const val USUAL_RAISE = 5
@@ -82,18 +82,9 @@ object IndianPoker : CardGame<IndianPokerState> {
     // The first to tell of what each seat has in all
     override val wire = 99
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Everyone can see your card but you. Bet that it's the highest, or scare the others into folding. " +
-            if (rules[handsOption] == ENDLESS) "Win every chip to win the game." else "Whoever has the most chips after ${rules[handsOption]} hands wins.",
-        "Everyone starts with ${rules[chipsOption]} chips. Each hand, put $ANTE in the pot, then take a card and hold it to your forehead without looking." +
-            if (rules[handsOption] == ENDLESS) " Every $ANTE_RISES hands, it goes up by 1." else "",
-        "Then bet in turn, from the dealer's left. If nobody has bet, check to stay in for free, or bet. Once somebody has, call to match them, raise to bet more, or fold to drop out. " +
-            "You can raise by ${raises(rules).joinToString(" or ")}${if (rules[raiseOption] == NO_LIMIT) " or go all in" else ""}.",
-        "When everyone still in has put in the same, look at your card. The highest takes the pot, and aces are high. A tie splits it. If everyone else folds, you win whatever you have.",
-        "If you run short, you can still call with all you have left. Then you can win only as much from each player as you put in yourself.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
-    private fun raises(rules: Rules) = setOf(SMALLEST_RAISE, minOf(rules[raiseOption], USUAL_RAISE))
+    internal fun raises(rules: Rules) = setOf(SMALLEST_RAISE, minOf(rules[raiseOption], USUAL_RAISE))
 
     fun card(seat: Seat) = PileId("forehead", seat)
 
@@ -114,17 +105,20 @@ object IndianPoker : CardGame<IndianPokerState> {
     /** For the dealer to say when everyone has seen enough of the last hand. */
     val shuffle = Move.Say("Shuffle", listOf(deck))
 
-    override fun start(players: Int, rules: Rules, seed: Long): IndianPokerState {
+    override fun start(players: Int, rules: Rules, seed: Long) = laidOut(players, standardDeck(), rules, seed).shuffled()
+
+    /** A game whose first hand is dealt from [cards] as given, bottom card first. */
+    internal fun laidOut(players: Int, cards: List<Card>, rules: Rules, seed: Long = 0): IndianPokerState {
         val piles = buildMap {
             for (seat in seats(players)) {
                 put(card(seat), Pile(emptyList(), Faces.OTHERS, "Card", PileLayout.ROW))
                 put(stack(seat), Pile(emptyList(), Faces.UP, label = ""))
             }
-            put(deck, Pile(standardDeck(), Faces.DOWN, "Deck"))
+            put(deck, Pile(cards, Faces.DOWN, "Deck"))
             put(pot, Pile(emptyList(), Faces.UP, label = ""))
         }
 
-        return IndianPokerState(Table(piles), rules, seed, hand = 1, dealer = Seat(players - 1), Contenders(players), seats(players).associateWith { rules[chipsOption] }).shuffled()
+        return IndianPokerState(Table(piles), rules, seed, hand = 1, dealer = Seat(players - 1), Contenders(players), seats(players).associateWith { rules[chipsOption] })
     }
 
     override fun table(state: IndianPokerState) = state.table

@@ -28,7 +28,6 @@ import com.sqftware.gamenight.table.fewest
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -72,19 +71,10 @@ object Golf : CardGame<GolfState> {
     override val inPlay = MidGame(50, deal = 2)
     override val hasHands = false
 
-    private const val COLUMN = 2
+    internal const val COLUMN = 2
     private const val TURNED_AT_FIRST = 2
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Have the lowest score after ${rules[holesOption]} holes. Each hole, you get " +
-            "${if (rules[cardsOption] == 6) "six cards face down in three" else "four cards face down in two"} columns of two. Turn over any two to begin.",
-        "On your turn, draw a card from the deck or the discard pile. Swap it for any of yours, face up or face down, " +
-            "and that card is discarded. If you drew from the deck, you can discard the card you drew instead.",
-        "Once someone's cards are all face up, everyone else gets one more turn. Then all the cards are turned over and scored.",
-        listOfNotNull("An ace scores 1", "a 2 takes away 2".takeIf { rules[twos] }, "a joker takes away 5".takeIf { rules[jokers] }).joinToString() +
-            ", and a king scores nothing. Jacks and queens score 10, and other cards what they say. " +
-            "Two of the same rank in a column score nothing${if (rules[jokers]) ", unless they're jokers" else ""}.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     val nextHole = Move.Say("Next hole")
 
@@ -175,16 +165,21 @@ object Golf : CardGame<GolfState> {
 
     /** What the cards of [seat] that are face up score. */
     private fun GolfState.holeScore(seat: Seat): Int = columns(seat, rules).sumOf { column ->
-        val ranks = column.toList().filter { table.faces(it) == Faces.UP }.flatMap { table[it] }.map { it.rank }
+        rules.score(column.toList().filter { table.faces(it) == Faces.UP }.flatMap { table[it] })
+    }
+
+    /** What the cards of a [column] that are face up score. */
+    internal fun Rules.score(column: List<Card>): Int {
+        val ranks = column.map { it.rank }
         val isPair = ranks.size == COLUMN && ranks.distinct().size == 1
 
-        if (isPair && Rank.JOKER !in ranks) 0 else ranks.sumOf { points(it) }
+        return if (isPair && Rank.JOKER !in ranks) 0 else ranks.sumOf { points(it) }
     }
 
     private val GolfState.holeWinner: Seat? get() = placedByLowest(players) { holeScore(it) }.places.first().singleOrNull()
 
-    private fun GolfState.points(rank: Rank) = when (rank) {
-        Rank.TWO -> if (rules[twos]) -2 else 2
+    private fun Rules.points(rank: Rank) = when (rank) {
+        Rank.TWO -> if (this[twos]) -2 else 2
         Rank.KING -> 0
         Rank.JOKER -> -5
         else -> rank.aceLow.coerceAtMost(10)

@@ -33,7 +33,6 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
@@ -118,32 +117,11 @@ object ShutTheBox : Game<ShutTheBoxState> {
     internal val rollTwo = Move.Say("Roll two")
 
     /** One die is enough for any tile up to this. */
-    private val ONE = Die.faces.last
+    internal val ONE = Die.faces.last
 
     fun tile(number: Int) = PileId("tile$number")
 
-    override fun howToPlay(rules: Rules): List<Lesson> {
-        val tiles = rules[tilesOption]
-        val rounds = rules[roundsOption]
-        val isCumulative = rules[cumulativeOption]
-
-        return paragraphs(
-            if (isCumulative) {
-                "Everyone has their own $tiles tiles, and the first to shut them all wins. Your score is the total of your tiles still up. You can also play alone, in as few turns as you can."
-            } else {
-                "Shut as many of the $tiles tiles as you can. The numbers still up at the end of your turn are added up, and the lowest score wins. You can also play alone, for as low a score as you can get."
-            },
-            "On your turn, roll both dice, then tap tiles that add up to exactly what you rolled. With an 8, you could shut the 8, the 1 and 7, the 1, 2 and 5, and so on.",
-            "Then roll again. Until you do, you can tap a tile you just shut to put it back up.",
-            "Once every tile above $ONE is shut, you can roll one die or two.",
-            "Your turn ends when no tiles add up to what you rolled. Tap Done, and the next player can go.",
-            when {
-                isCumulative -> "On your next turn, pick up where you left off: the tiles you shut stay shut."
-                rounds == 1 -> "Shut every tile, and you win on the spot."
-                else -> "Play $rounds rounds. The lowest total wins. Shut every tile, and you score nothing for that turn."
-            },
-        )
-    }
+    override fun howToPlay(rules: Rules): List<Lesson> = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long): ShutTheBoxState {
         val random = Random(seed)

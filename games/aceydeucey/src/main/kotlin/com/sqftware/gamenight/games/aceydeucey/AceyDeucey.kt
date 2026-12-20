@@ -30,7 +30,6 @@ import com.sqftware.gamenight.table.inReds
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -63,8 +62,8 @@ data class AceyDeuceyState(
 
 /** Acey Deucey, or In-Between: two cards are turned up, and the player bets from a pot that everyone antes into that the next falls between them. */
 object AceyDeucey : CardGame<AceyDeuceyState> {
-    private const val ANTE = 1
-    private const val CHIPS = 20
+    internal const val ANTE = 1
+    internal const val CHIPS = 20
 
     val roundsOption = RuleOption.Pick("aceydeucey.rounds", "Rounds", choices = listOf(5, 10, 20), default = 10)
     val postPaysDouble = RuleOption.Switch("aceydeucey.post", "Post pays double", default = true)
@@ -78,15 +77,7 @@ object AceyDeucey : CardGame<AceyDeuceyState> {
     // The first to tell of what each seat has in all
     override val wire = 99
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Bet that the next card falls between your two. Whoever has the most chips after ${rules[roundsOption]} rounds wins.",
-        "Everyone starts with $CHIPS chips and antes $ANTE into the pot, and again whenever it's empty. On your turn, you get two cards face up. Bet from 1 chip up to the whole pot, or pass.",
-        "If the third card falls between your two, take as much as you bet from the pot. If not, your bet goes into the pot. If it's the same rank as either, you hit the post: " +
-            if (rules[postPaysDouble]) "pay double, so you can bet only half of what you have." else "you lose your bet.",
-        "Aces are high, but if your first card is an ace, call it high or low before you get the second. With a pair, call whether the third card will be higher or lower, then bet. " +
-            "Two cards in a row, like a 7 and an 8, have nothing between them, so there's no bet.",
-        "Everyone has a turn each round, from the dealer's left, and then the deal passes left. If you can't bet, you sit out. At the end, the pot is split evenly, and any odd chips stay in it.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     val deck = PileId("deck")
     val discards = PileId("discards")
@@ -205,7 +196,7 @@ object AceyDeucey : CardGame<AceyDeuceyState> {
 
     private val Change<AceyDeuceyState>.lands get() = starts { it.table[middle].isNotEmpty() }
 
-    private enum class Landing { BETWEEN, OUTSIDE, POST }
+    internal enum class Landing { BETWEEN, OUTSIDE, POST }
 
     private val AceyDeuceyState.turn get() = toPlay.firstOrNull()
 
@@ -228,13 +219,13 @@ object AceyDeucey : CardGame<AceyDeuceyState> {
     /** How far apart the two cards turned up are, once both are. */
     private val AceyDeuceyState.spread get() = values.takeIf { it.size == 2 }?.let { (one, other) -> abs(one - other) }
 
-    private val AceyDeuceyState.isAceToCall get() = table[left].single().rank == Rank.ACE
+    internal val AceyDeuceyState.isAceToCall get() = table[left].single().rank == Rank.ACE
 
-    private val AceyDeuceyState.isConsecutive get() = spread == 1
+    internal val AceyDeuceyState.isConsecutive get() = spread == 1
 
     private val AceyDeuceyState.isPair get() = spread == 0
 
-    private val AceyDeuceyState.landing: Landing
+    internal val AceyDeuceyState.landing: Landing
         get() {
             val third = table[middle].single()
             val (lowest, highest) = values.sorted()

@@ -28,7 +28,6 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.other
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -41,7 +40,7 @@ internal const val HOLES = 4
 internal const val GUESSES = 10
 
 /** How many columns of the board the score of a guess takes up, beside it. */
-private const val KEY = 2
+internal const val KEY = 2
 
 private val none: Pegs = List(HOLES) { null }
 
@@ -115,17 +114,7 @@ object Mastermind : Game<MastermindState> {
 
     internal fun tray(color: Dye) = PileId(color.word)
 
-    override fun howToPlay(rules: Rules): List<Lesson> {
-        val repeated = if (rules[repeatsOption]) "The same color can be in it more than once." else "No color can be in it more than once, but one can be in a guess."
-        val turns = rules[codesOption].let { if (it == 1) "Then you switch." else "You take turns until each of you has had $it codes to crack." }
-
-        return paragraphs(
-            "One player hides a code of four colored pegs, and the other has $GUESSES guesses to crack it. $turns Whoever needs fewer guesses wins.",
-            "To make a code, tap a color for each hole, from the left. Tap a peg to take it back, and the next color goes there. $repeated",
-            "Guess the same way. Each guess is scored with little pegs: a black one for each peg of the right color in the right hole, and a white one for each of a right color in the wrong hole. Which is which, you have to work out.",
-            "A code that is not cracked counts as ${GUESSES + 1} guesses.",
-        )
-    }
+    override fun howToPlay(rules: Rules): List<Lesson> = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long) = MastermindState(rules[repeatsOption], rules[codesOption] * players, seats(players).random(Random(seed)))
 

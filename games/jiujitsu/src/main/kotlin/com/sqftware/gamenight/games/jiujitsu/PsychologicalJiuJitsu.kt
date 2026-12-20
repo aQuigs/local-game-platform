@@ -27,7 +27,6 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.fewest
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -45,14 +44,7 @@ object PsychologicalJiuJitsu : CardGame<JiuJitsuState> {
     override val inPlay = MidGame(25)
     override val hasHands = true
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Win the most points. The thirteen diamonds are the prizes, and everyone has the same thirteen cards to bid for them with.",
-        "Each round, a prize is turned up and everyone lays a card face down. Then all are turned up at once, and the highest wins the prize. " +
-            "An ace is low and worth 1 point, a jack is 11, a queen 12 and a king 13.",
-        "You can bid each card only once. What everyone has bid so far lies in front of them.",
-        (if (rules[cancel]) "Bids that are the same cancel out, and the highest of the rest wins." else "If the highest bids are the same, nobody wins.") +
-            " A prize nobody wins stays, and the next round is for it too. After the last round, nobody gets it.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     val deck = PileId("deck")
     val prize = PileId("turnedUp")
@@ -150,15 +142,10 @@ object PsychologicalJiuJitsu : CardGame<JiuJitsuState> {
     private fun JiuJitsuState.points(pile: PileId) = table[pile].sumOf { it.rank.aceLow }
 
     /** Whose bid wins, once all are shown. */
-    private val JiuJitsuState.winner: Seat? get() {
-        if (!isShown) {
-            return null
-        }
+    private val JiuJitsuState.winner: Seat? get() = if (isShown) rules.winning(everyone.map { table[bid(it)].single() })?.let(::Seat) else null
 
-        val bidders = everyone.groupBy { table[bid(it)].single().rank.aceLow }.filterValues { it.size == 1 || !rules[cancel] }
-
-        return bidders.maxByOrNull { it.key }?.value?.singleOrNull()
-    }
+    /** Which of these [bids] wins, if any does. */
+    internal fun Rules.winning(bids: List<Card>): Int? = bids.indices.groupBy { bids[it].rank.aceLow }.filterValues { it.size == 1 || !this[cancel] }.maxByOrNull { it.key }?.value?.singleOrNull()
 
     private fun JiuJitsuState.cleared() =
         copy(table = everyone.fold(table) { table, seat -> table.moveAll(bid(seat), spent(seat)).turned(bid(seat), Faces.OWNER) })

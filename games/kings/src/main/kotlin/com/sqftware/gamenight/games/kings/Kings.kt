@@ -27,7 +27,6 @@ import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
@@ -63,19 +62,7 @@ object Kings : CardGame<KingsState> {
     override val inPlay = MidGame(25, deal = 1)
     override val hasHands = true
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Be the first to get rid of your cards. You start with ${rules[handOption]}. Four cards lie face up around the deck, each the start of a pile.",
-        if (rules[drawIfIdle]) {
-            "On your turn, make as many moves as you like, and say when you're done. If you make none, you draw a card."
-        } else {
-            "You draw a card as your turn begins. Then make as many moves as you like, and say when you're done."
-        },
-        "Play a card onto a pile if it's one rank lower than the pile's last card and the other color, like a red 6 on a black 7. " +
-            "Aces are low. Kings start piles of their own in the four corners.",
-        "You can also move a whole pile from beside the deck onto another, if its first card could be played there. " +
-            "That leaves a gap where you can play any card.",
-        "If the deck runs out and everyone passes in a row, the player with the fewest cards wins.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     val done = Move.Say("Done")
 

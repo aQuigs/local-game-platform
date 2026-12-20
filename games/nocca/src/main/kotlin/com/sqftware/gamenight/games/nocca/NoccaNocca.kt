@@ -29,7 +29,6 @@ import com.sqftware.gamenight.table.Talk
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.other
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -60,9 +59,6 @@ object NoccaNocca : Game<NoccaState> {
     const val RANDOM = 1
     const val OWN = 2
 
-    /** How high so many levels are, in words. */
-    private val HIGH = listOf("none", "one", "two", "three", "four", "five")
-
     val setupOption = RuleOption.Pick("nocca.setup", "Setup", choices = listOf(USUAL, RANDOM, OWN), default = USUAL, words = mapOf(USUAL to "Usual", RANDOM to "Random", OWN to "Your own"))
     val tallOption = RuleOption.Pick("nocca.tall", "Tall blocks each", choices = heights.indices.toList(), default = 0, words = mapOf(0 to "None"))
     val highestOption = RuleOption.Pick("nocca.highest", "Highest stack", choices = listOf(2, 3, 4), default = 3)
@@ -85,25 +81,7 @@ object NoccaNocca : Game<NoccaState> {
     /** What a seat is yet to place. */
     internal fun supply(seat: Seat) = PileId("blocks", seat)
 
-    override fun howToPlay(rules: Rules): List<Lesson> = paragraphs(
-        "Get one of your blocks into the goal past the far side of the board.",
-        when (rules[setupOption]) {
-            RANDOM -> "Your five blocks start at random in the two rows nearest you, and theirs are set up the same way."
-            OWN -> "First take turns placing your five blocks, each on an empty square in the two rows nearest you."
-            else -> null
-        },
-        "Move one block a turn, to any square next to it, even backward or diagonally. Tap it and then where it goes, or drag it there.",
-        "You can climb onto any block, yours or theirs, up to ${HIGH[rules[highestOption]]} high. A block with another on top of it can't move.",
-        rules[tallOption].takeIf { it > 0 }?.let { "${if (it == 1) "One of your blocks is" else "$it of your blocks are"} tall, which counts as two high." },
-        rules[higherOption].takeIf { it > 0 }?.let { numbered(it, rules[highestOption] + 1) },
-        rules[lowerOption].takeIf { it > 0 }?.let { numbered(it, rules[highestOption] - 1) },
-        rules[wallsOption].takeIf { it > 0 }?.let { "$it squares start with a wall of gray blocks, the same for both of you. Nobody can move those, but you can climb onto them like any others." },
-        "You also win if the other player can't move.",
-        "It's a draw if the same position comes up three times.",
-    )
-
-    private fun numbered(count: Int, limit: Int) =
-        "${if (count == 1) "One of your blocks has" else "$count of your blocks have"} a $limit on top, and can ${if (limit == 1) "never climb" else "climb up to ${HIGH[limit]} high"}, whatever the rest can do."
+    override fun howToPlay(rules: Rules): List<Lesson> = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long): NoccaState {
         val random = Random(seed)

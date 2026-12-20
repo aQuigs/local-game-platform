@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -34,7 +35,6 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
@@ -44,7 +44,7 @@ import com.sqftware.gamenight.table.views
 import kotlin.random.Random
 
 /** The highest half of a tile, and so the number of the double the first round starts from. */
-private const val HIGHEST = 12
+internal const val HIGHEST = 12
 
 data class MexicanTrainState(
     val hands: Map<Seat, List<Domino>>,
@@ -86,14 +86,7 @@ object MexicanTrain : Game<MexicanTrainState> {
     override val hasHands = true
     override val deals = true
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Get rid of your tiles. When someone has played their last, everyone else adds up the dots they still hold. Whoever has the fewest after ${rules[roundsOption]} rounds wins.",
-        "Every train starts from the engine, the double in the middle: the double twelve in the first round, the double eleven in the next, and so on.",
-        "On your turn, add one tile to a train. The halves that touch have to match, like a 4 against a 4. You can play on your own train, on the Mexican Train or on anyone's train that is open. If you can play, you have to.",
-        "If you can't play, draw a tile. If that doesn't fit either, your train is open, and everyone can play on it until you do.",
-        "If you play a double, you have to cover it with another tile right away. If you can't, the next player has to, and nothing else can be played until someone does.".takeIf { rules[doublesOption] },
-        "If nobody can play and there are no tiles left to draw, the round is over, and everyone adds up their dots.",
-    )
+    override fun howToPlay(rules: Rules): List<Lesson> = lessons(rules)
 
     internal val pass = Move.Say("Pass")
 
@@ -190,7 +183,7 @@ object MexicanTrain : Game<MexicanTrainState> {
     }
 
     /** What lies on a train that is open. */
-    private val marker = listOf(5)
+    internal val marker = listOf(5)
 
     private val MexicanTrainState.everyone get() = seats(hands.size)
 

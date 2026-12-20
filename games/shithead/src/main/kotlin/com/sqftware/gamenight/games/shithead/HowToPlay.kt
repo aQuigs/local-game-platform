@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.shithead
 
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.fan
 import com.sqftware.gamenight.games.shithead.Shithead.accepts
 import com.sqftware.gamenight.games.shithead.Shithead.burn
 import com.sqftware.gamenight.games.shithead.Shithead.under
@@ -9,6 +10,7 @@ import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
+import com.sqftware.gamenight.table.captioned
 import com.sqftware.gamenight.table.laid
 
 internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
@@ -70,7 +72,5 @@ private fun specialCards(rules: Rules): Lesson? {
     )
     val burning = if (scenes.any { it.next != null }) " When the pile burns, its cards are out of the game, and you go again." else ""
 
-    return if (scenes.isEmpty()) null else Lesson("These cards do something special.$burning", title = "Special cards", shows = Illustration(scenes, scenes.joinToString(" ") { it.caption }))
+    return if (scenes.isEmpty()) null else Lesson("These cards do something special.$burning", title = "Special cards", shows = scenes.captioned())
 }
-
-private fun fan(played: String) = laid(cards(played), PileLayout.FAN)

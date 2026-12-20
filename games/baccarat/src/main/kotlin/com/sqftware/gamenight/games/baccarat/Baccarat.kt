@@ -44,7 +44,6 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.paragraphs
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -124,18 +123,7 @@ object Baccarat : CardGame<BaccaratState> {
         }
     }.associateBy(::pileOf)
 
-    override fun howToPlay(rules: Rules) = limits.howToPlay(rules, round = "hand") + paragraphs(
-        "However many play, there are two hands: the Player's and the Banker's. Bet on the one that will come closer to 9, or on a tie, then say Deal. The dealer does the rest.",
-        "An ace counts 1, and a 10, jack, queen or king nothing. Only the last digit of a total counts, so a 7 and an 8 make 5.",
-        "Each hand gets two cards. If either has 8 or 9, both stand. If not, the Player draws a third card with 5 or less.",
-        "If the Player stood, the Banker draws with 5 or less, too. If it drew, the Banker draws with 2 or less, with 3 unless the Player's third card was an 8, with 4 if it was a 2 to 7, with 5 if it was a 4 to 7, and with 6 if it was a 6 or 7.",
-        "On a tie, bets on the Player and the Banker neither win nor lose. " +
-            if (rules[commissionOption] == 0) "Nor do bets on the Banker when it wins with a 7 of three cards." else "The house keeps ${rules[commissionOption]}% of what a bet on the Banker wins. It adds that up, and takes it from a win once it comes to a whole chip.",
-        "You can also bet on a pair: that the first two cards of the Player, or of the Banker, will be of one rank, such as two kings.".takeIf { rules[pairsOption] },
-        "Dragon 7 is a bet that the Banker will win with a 7 of three cards, and Panda 8 that the Player will win with an 8 of three.".takeIf { rules[threesOption] },
-        "There are ${rules[decksOption]} decks in the shoe. The beads at the top show who won the last hands: blue for the Player, red for the Banker and green for a tie. They are cleared when the dealer shuffles.",
-        "Bets that win stay where they are, for you to take back or leave, and Same bets has you bet just as you did on the last hand.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun worths(rules: Rules): List<Worth> = spots(rules).values.map { bet ->
         val less = if (bet == Bet.BANKER && rules[commissionOption] > 0) ", less ${rules[commissionOption]}%" else ""
@@ -276,7 +264,7 @@ object Baccarat : CardGame<BaccaratState> {
     }
 
     /** The most points that the Banker draws with, after the Player's [third] card if it drew one. */
-    private fun mostToDrawWith(third: Card?): Int = when (third?.points) {
+    internal fun mostToDrawWith(third: Card?): Int = when (third?.points) {
         null, 4, 5 -> 5
         6, 7 -> 6
         2, 3 -> 4
@@ -330,9 +318,9 @@ object Baccarat : CardGame<BaccaratState> {
         return copy(stakes = after, isPlaying = false, results = results + won.first(), owed = owing.mapValues { it.value % 100 })
     }
 
-    private val Card.points get() = rank.aceLow.let { if (it < 10) it else 0 }
+    internal val Card.points get() = rank.aceLow.let { if (it < 10) it else 0 }
 
-    private val List<Card>.points get() = sumOf { it.points } % 10
+    internal val List<Card>.points get() = sumOf { it.points } % 10
 
     private val List<Card>.isNatural get() = size == 2 && points >= 8
 

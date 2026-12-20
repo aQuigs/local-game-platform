@@ -24,7 +24,6 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.isWild
 import com.sqftware.gamenight.table.lastWord
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
@@ -53,20 +52,12 @@ object SkipBo : DeckGame<SkipBoState, ColorCard> {
     override val hasHands = true
     override val playedWith = Deck.NUMERAL
 
-    private const val HAND = 5
-    private const val TOP = 12
+    internal const val HAND = 5
+    internal const val TOP = 12
 
     internal val cards: List<ColorCard> = List(12) { (1..TOP).map { ColorCard(CardSign.NUMBER, it) } }.flatten() + List(18) { ColorCard(CardSign.WILD) }
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Be the first to play all ${rules[stockOption]} cards of your stock${if (rules[stockOption] == 30) ", or 20 with five or six players" else ""}. Only its top card is face up.",
-        "Everyone builds up to four piles in the middle. Each starts with a 1 and goes up by one to 12, when it's cleared away. A pile's count is how high it has come.",
-        "A Skip-Bo card is wild: it goes on any pile, as whatever number comes next.",
-        "Your turn starts with five cards in your hand. Play as many cards as you like, or none: from your hand, the top of your stock, or the top of any of your four discard piles. Play your whole hand, and you get five more.",
-        "To end your turn, put a card from your hand on any of your discard piles. You can play it later, but only from the top.",
-        "When the deck runs out, the cleared piles are shuffled into a new one. If there are none, play on with the cards you have, and pass once your hand is empty. " +
-            "When every hand is empty and nobody can play, everything but the stocks is shuffled into a new deck, and the top card of each stock goes to the bottom.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     val deck = PileId("deck")
     val cleared = PileId("cleared")
@@ -180,7 +171,7 @@ object SkipBo : DeckGame<SkipBoState, ColorCard> {
         }
     }
 
-    private fun ColorCard.goesOn(build: List<ColorCard>) = isWild || number == build.size + 1
+    internal fun ColorCard.goesOn(build: List<ColorCard>) = isWild || number == build.size + 1
 
     private fun SkipBoState.playing(from: PileId, at: Int, to: PileId): SkipBoState {
         val card = table[from][at]

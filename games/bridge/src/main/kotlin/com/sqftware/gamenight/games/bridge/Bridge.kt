@@ -33,7 +33,6 @@ import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.outcome
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.teamsAcross
 import com.sqftware.gamenight.table.then
@@ -86,24 +85,7 @@ object Bridge : CardGame<BridgeState> {
     private const val HAND = 13
     private const val HANDS = 4
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Two against two, with partners across from each other. First comes the auction, starting with the dealer. A bid is how many tricks over six your side will take, " +
-            "and which suit will be trump, if any: 2 hearts means eight tricks with hearts as trump. Each bid has to be higher than the last. " +
-            "For the same number, clubs are lowest, then diamonds, hearts, spades and no trump.",
-        "Or pass, or double the other side's bid to raise the stakes. They can redouble. Three passes in a row end it, and the last bid is the contract.",
-        "Whoever on that side first named the trump suit is the declarer. The player to their left leads a card, and then the declarer's partner, the dummy, lays their hand face up. " +
-            "The declarer plays both hands.",
-        "Follow the suit that was led if you can. The highest trump wins the trick, or if there is none, the highest card of the suit led. Aces are high.",
-        "Make the contract and each trick you bid scores 20 in clubs or diamonds, or 30 in hearts, spades or no trump, with 10 more for the first in no trump. " +
-            "Extra tricks and bids of six or seven score a bonus. Fall short and the other side scores for every trick you're missing.",
-        if (rules[isRubber]) {
-            "Bid and make 100 points' worth of tricks, in one hand or several, to win a game. Then both sides start toward the next. The first side to two games gets a bonus of 500, or 700 " +
-                "if the other side has none. The most points wins. A side that has won a game is vulnerable: its bonuses are bigger, and so is the cost of falling short."
-        } else {
-            "Play four hands, dealing one each. Bid and make 100 points' worth of tricks in one hand for a bonus of 300, or 500 if you're vulnerable. Anything less gets 50. The dealer's side is vulnerable in " +
-                "the second and third hands, and both are in the fourth: bonuses are bigger, and so is the cost of falling short. The most points wins."
-        },
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     val dealing = Move.Say("Deal")
     val layDown = Move.Say("Lay down")

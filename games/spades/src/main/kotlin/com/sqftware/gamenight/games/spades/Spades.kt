@@ -33,7 +33,6 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.mostScored
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcomeAt
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -79,17 +78,17 @@ object Spades : CardGame<SpadesState> {
     private const val HAND = 13
 
     /** What a bid of no tricks wins or costs. */
-    private const val NIL = 100
+    internal const val NIL = 100
 
     /** How many bags a side may not collect, and what they cost. */
-    private const val BAGS = 10
-    private const val BAGS_COST = 100
+    internal const val BAGS = 10
+    internal const val BAGS_COST = 100
 
     private val everyone = seats(4)
     private val bidWords = listOf("Nil") + (1..HAND).map { "$it" }
 
     /** Jokers are spades, above the ace, and the red one is the higher. */
-    private val order = CardOrder(
+    internal val order = CardOrder(
         Suit.SPADES,
         suit = { if (it.isJoker) Suit.SPADES else it.suit },
         height = { if (it.isJoker && it.suit.isRed) it.rank.ordinal + 1 else it.rank.ordinal },
@@ -99,21 +98,7 @@ object Spades : CardGame<SpadesState> {
     internal fun packFor(rules: Rules): List<Card> =
         if (rules[jokersOption]) standardDeck() - listOf(Suit.CLUBS, Suit.DIAMONDS).map { Card(Rank.TWO, it) }.toSet() + twoJokers else standardDeck()
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Two against two, with partners across from each other.",
-        "First, everyone bids how many tricks they think they'll take. Your side needs to take what the two of you bid, added together.",
-        "Each trick, everyone plays one card. Play the suit that was led if you have it, or any card if you don't. " +
-            "The highest spade wins the trick, or if there is none, the highest card of the suit led. Aces are high. The winner leads the next trick.",
-        "The jokers are the highest spades, with the red one on top. They replace the 2s of clubs and diamonds.".takeIf { rules[jokersOption] },
-        "Nobody may lead a spade until one has been played, unless they have nothing else.".takeIf { rules[breakFirst] },
-        "Make your bid and your side scores 10 points for each trick bid, and 1 for each extra trick. Miss it and you lose 10 for each trick bid." +
-            if (rules[bagsOption]) " Extra tricks are called bags, and every ten of them cost your side 100 points." else "",
-        (
-            "Bid nil if you think you won't take a single trick. It scores your side 100 if you're right and costs 100 if you're wrong, " +
-                "and any you take don't help your partner's bid: they only count as extra ones."
-            ).takeIf { rules[nilOption] },
-        "The first side to ${rules[targetOption]} points wins. If both get there in the same hand, the higher score wins, and if it's a tie, you play another hand.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long): SpadesState =
         deal(List(players) { emptyList() }, undealt = packFor(rules), rules, seed).dealtBy(Seat(0))

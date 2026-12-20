@@ -1,10 +1,10 @@
 import { arrivals, chatButton, chatPanel } from './chat.js';
-import { h, overAll, row, update } from './dom.js';
+import { h, overAll, row, style, update } from './dom.js';
 import { watch } from './replay.js';
 import { fitTable } from './fit.js';
 import { flying } from './fly.js';
 import { toApp } from './launch.js';
-import { lesson } from './lessons.js';
+import { lesson, longestWord } from './lessons.js';
 import { goalText, nightScores } from './night.js';
 import { invite, player } from './opened.js';
 import { drawPiece } from './pieces.js';
@@ -175,7 +175,7 @@ function guide({ place: { guide: { howToPlay = [], rules = [], worths = [] } = {
             watch(example(), look, rules);
         } }, 'Watch an example')],
         lessons.slice(0, 1).flatMap(lesson),
-        worths.length > 0 && h('div', { class: 'worths' }, worths.flatMap((worth) => [drawn(worth), h('span', {}, worth.name), h('span', {}, worth.worth)])),
+        worths.length > 0 && h('div', { class: 'worths', style: style({ most: Math.max(...worths.map(({ pieces }) => pieces.length)), letters: longestWord(worths.map(({ name }) => name)) + longestWord(worths.map(({ worth }) => worth)) }) }, worths.flatMap((worth) => [drawn(worth), h('span', {}, worth.name), h('span', {}, worth.worth)])),
         lessons.slice(1).flatMap(lesson),
         rules.length > 0 && h('h3', {}, 'House rules at this table'),
         rules.map((rule) => h('p', { class: 'rule' }, h('span', {}, rule.label), h('span', {}, choice(rule)))),

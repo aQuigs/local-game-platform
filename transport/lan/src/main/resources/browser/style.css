@@ -165,6 +165,8 @@ a { color: var(--gold); }
 .drawn .card { flex: none; }
 .drawn .card + .card { margin: 0 0 0 calc(var(--card) * (var(--step) - 1)); }
 .shows .drawn .board { --card: min(var(--each), 40px); flex: none; }
+/* Without the dice */
+.shows .board.box { grid-template-rows: var(--tile); }
 .then { flex: none; width: 24px; color: var(--gold); font-size: 1.5rem; line-height: 1; text-align: center; }
 /* In the gap before its scene, halfway down what is drawn there */
 .then.from-last { grid-area: 1 / 1; place-self: center start; margin-left: calc(-1 * var(--between)); width: var(--between); }
@@ -184,7 +186,7 @@ a { color: var(--gold); }
 .guide .watch { justify-self: center; }
 .guide .watch::before { width: 18px; height: 18px; margin: -2px 8px 0 0; }
 .worths { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 10px; color: var(--cream); overflow-wrap: normal; }
-.worths .pieces { display: flex; justify-content: center; --card: 36px; }
+.worths .pieces { display: flex; justify-content: center; --card: min(36px, (100vw - 110px - var(--letters) * 9.5px) / var(--most)); }
 .rule > :last-child, .worths > :nth-child(3n) { color: var(--gold); text-align: right; }
 .rule > :last-child { flex: none; max-width: 50%; }
 
@@ -486,6 +488,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
     --least: 20px;
     --most: 56px;
     --card: calc(var(--near, 1) * min((100vw - 42px) / var(--columns), max(var(--least), calc(var(--room) / var(--tall))), var(--most)));
+    --space: var(--card);
     display: grid;
     grid-template: repeat(var(--rows), clamp(var(--card) * var(--tall), var(--room), var(--card) * var(--longest))) / repeat(var(--columns), var(--card));
     border: 5px solid #38230f;
@@ -786,7 +789,7 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .headshot.space small { position: absolute; inset: 0 auto 0 0; width: var(--band); margin: 0; font: 700 calc(var(--shot) * .09)/var(--band) Jost, sans-serif; text-align: center; writing-mode: vertical-rl; rotate: 180deg; }
 
 /* White, but for a middle in a frame of light bulbs */
-.board.poster { --tall: 1.17; --longest: 1.17; --least: 26px; --most: 110px; --space: var(--card); padding: 4px; border-color: #4a0d3a; background: #fff; box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px #d8487f; }
+.board.poster { --tall: 1.17; --longest: 1.17; --least: 26px; --most: 110px; padding: 4px; border-color: #4a0d3a; background: #fff; box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px #d8487f; }
 .poster::before, .poster::after { content: ""; grid-area: 2 / 2 / -2 / -2; margin: calc(var(--card) * .07); border: calc(var(--card) * .13) solid #232f96; pointer-events: none; }
 .poster::before { border-radius: calc(var(--card) * .2); background: #e1d301; box-shadow: inset 0 0 0 calc(var(--card) * .04) #232f96, inset 0 0 0 calc(var(--card) * .04 + 1px) #fff, inset 0 0 0 calc(var(--card) * .04 + 2px) #d8487f, 0 0 0 calc(var(--card) * .04) #232f96, 0 0 0 calc(var(--card) * .04 + 1px) #fff, 0 0 0 calc(var(--card) * .04 + 2px) #d8487f; }
 /* A rounded border would have its dots cut off */
@@ -803,7 +806,7 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .board:is(.printed, .around) { --least: calc(264px / var(--columns)); }
 .board.printed { background: var(--picture) 0 0 / 100% 100%; }
 .board.around { --broad: calc(var(--card) * var(--columns)); --long: calc(var(--card) * var(--rows)); }
-.board:is(.printed, .laid), .choices { --space: var(--card); }
+.choices { --space: var(--card); }
 .choices { --card: min(var(--broad) / var(--columns), var(--long) / var(--rows) / var(--tall)); display: grid; grid: repeat(var(--rows), calc(var(--card) * var(--tall))) / repeat(var(--columns), var(--card)); grid-area: 1 / 1 / -1 / -1; place-content: center; }
 .board.laid { --least: 0px; --most: 150px; border: 0; background: none; box-shadow: none; }
 .board.laid .cell { display: grid; }
@@ -1645,7 +1648,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .racked.ivories { --back: #0004; --shelf: #0000; --lip: #0000; }
 .racked.dominoes { --high: 2; }
 .racked.triominoes { --high: .866; --back: #30261d; --shelf: #4a3a2c; --lip: #75685c; }
-.card.tile, .racked .card.empty { height: calc(var(--card) * var(--high)); border-radius: calc(var(--card) * .1); }
+.card.tile, .racked .card.empty { height: calc(var(--card) * var(--high, 1.36)); border-radius: calc(var(--card) * .1); }
 .card.tile { flex: none; border: 0; background: linear-gradient(#fbf6e6, #efe6cc); box-shadow: inset 0 calc(var(--card) * -.06) #c9bc98, inset 0 0 0 max(1px, calc(var(--card) * .02)) #c9bc98, 0 2px 3px #0007; color: #1d1d1f; font: 900 calc(var(--card) * .66)/1 "Arial Rounded MT Bold", ui-sans-serif, system-ui, sans-serif; }
 :is(.hand, .sets) .racked .card { touch-action: none; cursor: grab; }
 .tile.RED { color: #c8141e; }
@@ -1655,7 +1658,7 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
 .tile b.long { scale: .86 1; }
 .tile svg { position: absolute; inset: 8% 18% 42%; width: 64%; height: 50%; fill: none; stroke: currentColor; stroke-width: 6; stroke-linecap: round; }
 .tile i { position: absolute; left: 26%; top: calc(74% - var(--card) * .24); width: 48%; aspect-ratio: 1; border-radius: 50%; background: linear-gradient(#e6dbbb, #f2ead2); box-shadow: 0 0 0 max(.5px, calc(var(--card) * .015)) #cdbf98, inset 0 calc(var(--card) * .03) calc(var(--card) * .04) #a99b74b0; }
-:is(.cards > .slot:is(.moved, .won, .threatened), .cell.loose.threatened > .slot) > .card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #ffe9a8; mix-blend-mode: darken; }
+:is(.cards > .slot:is(.moved, .won, .threatened), .cell.loose.threatened > .slot) > .card::after, .drawn .card:is(.moved, .won)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #ffe9a8; mix-blend-mode: darken; }
 :is(.cards > .slot.threatened, .cell.loose.threatened > .slot) > .card::after { background: #ffbdb5; }
 .sets { position: relative; flex: 1 1 0; width: 100%; max-width: 1000px; min-height: 140px; margin: 0 auto; }
 .sets > * { position: absolute; }
@@ -2149,7 +2152,7 @@ button.card.can:hover { transform: translateY(-4px); }
 .printed-ORANGE { background: #e0bf95; }
 .printed-GREEN { background: #55b894; }
 .printed-RED { background: #d95a66; }
-.board.cardboard { --space: var(--card); border-color: #14151c; background: #14151c; }
+.board.cardboard { border-color: #14151c; background: #14151c; }
 .cardboard [class*=printed-] { outline: 1px solid #f4f1e8; outline-offset: -1px; }
 .cardboard .printed-BLACK { outline: 0; }
 .cardboard .printed-BLACK em { color: #fff; }

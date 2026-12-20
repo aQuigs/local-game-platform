@@ -30,7 +30,6 @@ import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.other
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.sum
@@ -39,7 +38,7 @@ import com.sqftware.gamenight.table.wonBy
 import com.sqftware.gamenight.table.wonByCount
 import kotlin.random.Random
 
-private val board = SquareBoard(8)
+internal val board = SquareBoard(8)
 private val corners = listOf(0, 7).flatMap { column -> listOf(0, 7).map { Square(column, it) } }
 
 private val ways = (-1..1).flatMap { across -> (-1..1).map { across to it } } - (0 to 0)
@@ -72,12 +71,7 @@ object Reversi : Game<ReversiState> {
 
     internal fun flip(square: Square) = Move.Flip(square.pile, square.pile, "Flip")
 
-    override fun howToPlay(rules: Rules): List<Lesson> = paragraphs(
-        "Have the most discs of your color when nobody can move.",
-        "Black goes first. Place a disc so that one or more of the other player's are in a straight line between it and another of yours, with no gaps. It can be in any direction, or in several at once.",
-        "Then tap each line you caught to flip it to your color.",
-        "If there is nowhere you can catch any, your turn is skipped.",
-    )
+    override fun howToPlay(rules: Rules): List<Lesson> = howToPlay
 
     override fun start(players: Int, rules: Rules, seed: Long): ReversiState {
         val black = seats(players).random(Random(seed))

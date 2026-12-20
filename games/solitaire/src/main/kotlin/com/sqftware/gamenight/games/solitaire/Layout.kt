@@ -121,7 +121,7 @@ data class Layout(
             return Layout(cards.drop(COLUMNS * (COLUMNS + 1) / 2), columns)
         }
 
-        private fun whole(suit: Suit) = Rank.inSuit.sortedBy { it.aceLow }.map { Card(it, suit) }
+        internal fun whole(suit: Suit) = Rank.inSuit.sortedBy { it.aceLow }.map { Card(it, suit) }
     }
 }
 

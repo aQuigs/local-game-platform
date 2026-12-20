@@ -22,7 +22,6 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.lastWord
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
@@ -54,7 +53,7 @@ object Speed : CardGame<SpeedState> {
     override val hasHands = true
     override val takesTurns = false
 
-    private const val HAND = 5
+    internal const val HAND = 5
     private const val STOCK = 15
     private const val RESERVE = 5
 
@@ -65,14 +64,7 @@ object Speed : CardGame<SpeedState> {
 
     val ask = Move.Say("Flip")
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Get rid of all your cards first. There are no turns: you both play as fast as you can.",
-        "Play a card from your hand onto either pile in the middle if it's one higher or one lower than the card on top${if (rules[sameRank]) ", or the same" else ""}. " +
-            "Aces go next to ${if (rules[acesOnKings]) "both kings and twos" else "twos but not kings"}. A card that doesn't fit, or no longer does, stays in your hand.",
-        "Jokers go on anything, and anything goes on a joker.".takeIf { rules[jokers] },
-        "Touch your deck to draw whenever you have fewer than five cards in your hand.",
-        "When neither of you can play or draw, you both press Flip to turn a new card onto each middle pile.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     fun hand(seat: Seat) = PileId("hand", seat)
 
@@ -154,17 +146,17 @@ object Speed : CardGame<SpeedState> {
 
     private fun SpeedState.asking(seat: Seat) = if (asked.isEmpty()) copy(asked = setOf(seat)) else withNewMiddleCards()
 
-    private fun SpeedState.fits(play: Move.Play) = areNeighbors(table[play.from][play.positions.single()].rank, table[play.to].last().rank)
+    private fun SpeedState.fits(play: Move.Play) = rules.areNeighbors(table[play.from][play.positions.single()].rank, table[play.to].last().rank)
 
-    private fun SpeedState.areNeighbors(one: Rank, other: Rank): Boolean {
+    internal fun Rules.areNeighbors(one: Rank, other: Rank): Boolean {
         if (Rank.JOKER in listOf(one, other)) {
             return true
         }
 
         return when (abs(one.aceLow - other.aceLow)) {
-            0 -> rules[sameRank]
+            0 -> this[sameRank]
             1 -> true
-            KING_TO_ACE -> rules[acesOnKings]
+            KING_TO_ACE -> this[acesOnKings]
             else -> false
         }
     }

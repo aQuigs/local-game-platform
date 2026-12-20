@@ -27,10 +27,9 @@ private val List<Card>.isRun get() = map { it.rank.aceLow }.sorted().zipWithNext
 /** What a hand or a crib of four scores with the [starter]. */
 internal fun counted(hand: List<Card>, starter: Card, isCrib: Boolean): List<Points> {
     val all = hand + starter
-    val fifteens = (2..all.size).sumOf { size -> all.choose(size).count { cards -> cards.sumOf { it.worth } == 15 } }
-    val pairs = all.choose(2).count { (one, other) -> one.rank == other.rank }
-    // The longest only, as a shorter run in it is no run of its own
-    val runs = (all.size downTo 3).map { size -> all.choose(size).filter { it.isRun } }.firstOrNull { it.isNotEmpty() }.orEmpty()
+    val fifteens = all.fifteens.size
+    val pairs = all.pairs.size
+    val runs = all.runs
     val flush = when {
         all.isFlush -> 5
         hand.isFlush && !isCrib -> 4
@@ -46,5 +45,12 @@ internal fun counted(hand: List<Card>, starter: Card, isCrib: Boolean): List<Poi
         Points("nobs", nobs),
     ).filter { it.points > 0 }
 }
+
+internal val List<Card>.fifteens: List<List<Card>> get() = (2..size).flatMap { choose(it) }.filter { cards -> cards.sumOf { it.worth } == 15 }
+
+internal val List<Card>.pairs: List<List<Card>> get() = choose(2).filter { (one, other) -> one.rank == other.rank }
+
+/** The longest only, as a shorter run in it is no run of its own. */
+internal val List<Card>.runs: List<List<Card>> get() = (size downTo 3).map { size -> choose(size).filter { it.isRun } }.firstOrNull { it.isNotEmpty() }.orEmpty()
 
 private val List<Card>.isFlush get() = distinctBy { it.suit }.size == 1

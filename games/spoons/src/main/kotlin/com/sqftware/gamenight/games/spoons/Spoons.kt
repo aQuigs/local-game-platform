@@ -31,7 +31,6 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.nextRound
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
@@ -75,16 +74,7 @@ object Spoons : CardGame<SpoonsState> {
 
     private const val HAND = 4
 
-    override fun howToPlay(rules: Rules) = paragraphs(
-        "Don't be the one without a spoon. There is always one spoon fewer than there are players.",
-        "You hold four cards. There are no turns: as fast as you like, draw a card, then pass one on to the next player. " +
-            "The dealer draws from the deck, and everyone else draws what is passed to them.",
-        "Get four of a kind${if (rules[jokers]) ", with jokers as any card," else ""} and you grab a spoon from the middle: touch any of them. As soon as anyone does, everyone else can grab one too, so be quick!",
-        when (val lives = rules[livesOption]) {
-            1 -> "The player left without a spoon is out, and the rest play another round."
-            else -> "The player left without a spoon loses the round. Lose $lives rounds and you're out."
-        } + " The last player in wins.",
-    )
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     fun hand(seat: Seat) = PileId("hand", seat)
 
@@ -177,8 +167,10 @@ object Spoons : CardGame<SpoonsState> {
 
     private fun SpoonsState.canGrab(seat: Seat) = !roundOver && seat in stillIn && seat !in spooned && (spooned.isNotEmpty() || hasFourOfAKind(seat))
 
-    private fun SpoonsState.hasFourOfAKind(seat: Seat): Boolean {
-        val (jokers, real) = table[hand(seat)].partition { it.isJoker }
+    private fun SpoonsState.hasFourOfAKind(seat: Seat) = isFourOfAKind(table[hand(seat)])
+
+    internal fun isFourOfAKind(held: List<Card>): Boolean {
+        val (jokers, real) = held.partition { it.isJoker }
 
         return jokers.size + (real.groupBy { it.rank }.values.maxOfOrNull { it.size } ?: 0) >= HAND
     }

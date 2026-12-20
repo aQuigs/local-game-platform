@@ -10,7 +10,6 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Contenders
-import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -28,7 +27,6 @@ import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.fewest
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
-import com.sqftware.gamenight.table.paragraphs
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
@@ -73,22 +71,7 @@ object War : CardGame<WarState> {
     override val inPlay = MidGame(50)
     override val hasHands = false
 
-    override fun howToPlay(rules: Rules): List<Lesson> {
-        val stake = when (rules[stakeOption]) {
-            1 -> "a card"
-            2 -> "two cards"
-            else -> "some cards"
-        }
-
-        return paragraphs(
-            "Win all the cards. Everyone starts with an equal share of the pack, face down.",
-            "Each round, everyone turns over their top card. The highest card wins the round and all its cards. ${if (rules[jokers]) "Jokers are highest, then aces" else "Aces are high"}. " +
-                "When your deck runs out, the cards you have won become your new deck.",
-            "If the highest cards tie, it's war! ${if (rules[everyoneOption]) "Everyone lays $stake face down and turns" else "The tied players each lay $stake face down and turn"} over one more. " +
-                "The highest of those wins everything on the table.${if (rules[executionOption]) " Or its winner executes the other players' cards from it, which leave the game." else ""}",
-            "Run out of cards and you're out. The last player with cards wins.",
-        )
-    }
+    override fun howToPlay(rules: Rules) = lessons(rules)
 
     fun deck(seat: Seat) = PileId("deck", seat)
 
