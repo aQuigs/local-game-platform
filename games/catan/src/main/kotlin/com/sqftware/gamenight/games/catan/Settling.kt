@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Stat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Worth
@@ -43,7 +44,7 @@ abstract class Settling : Game<CatanState> {
     /** The color of each seat. */
     protected open fun colors(players: Int, rules: Rules, random: Random): List<Color> = COLORS.takeLast(players)
 
-    override fun worths(rules: Rules) = Build.entries.filter { it == Build.DEVELOPMENT || it in scenario(rules).builds }.map { build -> Worth(build.title, build.points, PieceKind.CARD, build.cost.map { it.card }) }
+    override fun worths(rules: Rules) = scenario(rules).run { Build.entries.filter { it in builds || it == Build.DEVELOPMENT && hasDevelopments } }.map { build -> Worth(build.title, build.points, PieceKind.CARD, build.cost.map { it.card }) }
 
     override fun start(players: Int, rules: Rules, seed: Long): CatanState {
         val random = Random(seed)
@@ -64,7 +65,7 @@ abstract class Settling : Game<CatanState> {
             robber = island.robber,
             pirate = island.pirate,
             hands = List(players) { emptyList() },
-            deck = box.developments.shuffled(random),
+            deck = if (scenario.hasDevelopments) box.developments.shuffled(random) else emptyList(),
         )
     }
 
@@ -76,13 +77,13 @@ abstract class Settling : Game<CatanState> {
 
     /** The roll that starts its next turn, for a seat that owes nothing now, not even an answer, and has no part in another's before that. */
     override fun premoves(state: CatanState, seat: Seat): List<Premove> = with(state) {
-        val waits = !isOver && seat != turn && rollsNext(seat) && seat != trade.putTo && isSetUp && seat !in owing
+        val waits = !isOver && seat != turn && rollsNext(seat) && seat != trade.putTo && isSetUp && seat !in phase.due
 
         if (waits) listOf(Premove(Move.Roll(Piles.dice))) else emptyList()
     }
 
     /** Whoever an offer was put to is to answer it, for a phone passed around to be turned to them, though its mover may still think better of it. */
-    override fun waitingOn(state: CatanState, able: Set<Seat>) = if (state.phase is Phase.Opening || state.owing.isNotEmpty()) able else able intersect setOf(state.trade.putTo ?: state.turn)
+    override fun waitingOn(state: CatanState, able: Set<Seat>) = if (state.phase is Phase.Opening || state.phase.due.isNotEmpty()) able else able intersect setOf(state.trade.putTo ?: state.turn)
 
     /** The dice once they lie still, who starts, and the discards once all are given back. */
     override fun onward(state: CatanState): CatanState? = with(state) {
@@ -90,7 +91,7 @@ abstract class Settling : Game<CatanState> {
             isOver -> null
             phase is Phase.Opening && phase.rolling.isEmpty() -> openingDecided(phase)
             phase is Phase.Unfolding -> own.unfolded(this)
-            phase is Phase.Discarding && phase.owed.isEmpty() -> copy(setOut = setOut.map { emptyList() }).robbing()
+            phase is Phase.Discarding && phase.owed.isEmpty() -> copy(setOut = setOut.map { emptyList() }, phase = Phase.Playing).let { if (phase.toRob) it.robbing() else it }
             else -> null
         }
     }
@@ -101,11 +102,16 @@ abstract class Settling : Game<CatanState> {
 
     override fun outcome(state: CatanState): Outcome? = state.ending?.outcome
 
+    /** What there is to say of the cards a seat has played. */
+    protected open val tallies: Array<Stat<CatanState>> get() = arrayOf(count("Knights played") { seat -> after.knights[seat.index] > before.knights[seat.index] })
+
     override val stats: Stats<CatanState> get() = Stats(
         sum("Resources produced") { seat -> if (before.isYielding(after)) added { it.hand(seat).size } else 0 },
-        count("Cards stolen") { seat -> after.turn == seat && after.notice != before.notice && after.notice?.text?.startsWith(STOLE) == true },
+        sum("Cards stolen") { seat ->
+            if (after.turn == seat && after.notice != before.notice && after.notice?.text.orEmpty().contains(STOLE)) before.others.sumOf { before.hand(it).size - after.hand(it).size } else 0
+        },
         count("Trades made") { seat -> seat in before.traders(this.seat, move) },
-        count("Knights played") { seat -> after.knights[seat.index] > before.knights[seat.index] },
+        *tallies,
         atTheEnd("Longest $route") { seat -> longestRoad(seat) },
         rounds = Rounds("turn", label = "Points after each turn", points = { state -> state.seats.associate { setOf(it) to state.points(it) } }) {
             before.isSetUp && after.roller != before.roller || starts { it.isOver }
@@ -114,4 +120,4 @@ abstract class Settling : Game<CatanState> {
 }
 
 /** Whether the lands have paid for a roll by [after], as they do once nothing else comes of it, or gold of theirs has, but not gold from the fog. */
-internal fun CatanState.isYielding(after: CatanState) = phase is Phase.Unfolding && after.underWay !is Phase.Unfolding && dice.sum() != 7 || phase is Phase.Mining && phase.then == null
+internal fun CatanState.isYielding(after: CatanState) = phase is Phase.Unfolding && after.underWay !is Phase.Unfolding && roll != 7 || phase is Phase.Mining && phase.then == null

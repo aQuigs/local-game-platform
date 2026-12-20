@@ -3,7 +3,10 @@ package com.sqftware.gamenight.tools.nights
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.table.Hold
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.Premove
+import com.sqftware.gamenight.table.Print
+import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
@@ -151,7 +154,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         val open = isOnBoard && !name.endsWith("deck") || name in OPEN || (name in OWN && (isOpen || turnedUp || isOwn))
         val seen = pile.jsonObject.getValue("pieces").jsonArray.dropLast(if (name in TOPPED) 1 else 0).filterNot { open } + pile.jsonObject["secret"]?.jsonArray.orEmpty().filterNot { isOwn || isKnown(view, seat) || seesAll(view, seat, name) }
 
-        seen.firstOrNull { it !is JsonNull }?.let { "$it in $id" }
+        seen.firstOrNull { it !is JsonNull && it !in BACKS }?.let { "$it in $id" }
     }
 
     private class Expected(val fields: List<Pair<String, JsonElement>>, val hidden: String?)
@@ -160,11 +163,14 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         /** What the games call the piles only their owners see, if anyone, or everyone in a game with no hands, once they are laid out in a row or once it is over. */
         val OWN = setOf("hand", "passed", "character", "crib", "role", "tiles", "title", "buried", "held")
 
+        /** The cards that show no more than their kind, as from behind. */
+        val BACKS = Print.entries.mapNotNull { it.back }.map { Json.encodeToJsonElement(Piece.serializer(), PrintedCard(it)) }.toSet()
+
         /** What the games call the piles whose top card everyone sees, and no other. */
         val TOPPED = setOf("stockpile")
 
         /** What the games call the piles everyone sees, less any number they give one, and those that are turned over in play. */
-        val OPEN = setOf("faceUp", "paper", "tray", "pile", "winnings", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "start", "train", "engine", "left", "right", "played", "ahead", "turnedUp", "middle", "laid", "meld", "bid", "taken", "discs", "blocks", "marks", "die", "color", "board", "purse", "treasury", "lost", "deeds", "stones", "marbles", "captured", "missions", "tokens", "vote", "set", "pad", "pond", "yard", "lenses", "tube", "pulled", "desk", "ring", "pool", "papers", "spoons", "spoon", "shown", "build", "kept", "titles", "pen", "owned", "treasure deck") + setOf("hole", "lower", "upper", "faceDown", "dice", "forehead")
+        val OPEN = setOf("faceUp", "paper", "tray", "pile", "winnings", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "start", "train", "engine", "left", "right", "played", "ahead", "turnedUp", "middle", "laid", "meld", "bid", "taken", "discs", "blocks", "marks", "die", "color", "board", "purse", "treasury", "lost", "deeds", "stones", "marbles", "captured", "missions", "tokens", "vote", "set", "pad", "pond", "yard", "lenses", "tube", "pulled", "desk", "ring", "pool", "papers", "spoons", "spoon", "shown", "build", "kept", "titles", "pen", "owned", "treasure deck", "improvements", "heldOut") + setOf("hole", "lower", "upper", "faceDown", "dice", "forehead")
     }
 }
 

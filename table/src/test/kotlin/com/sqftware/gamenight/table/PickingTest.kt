@@ -245,6 +245,20 @@ class PickingTest {
     }
 
     @Test
+    fun theOnePieceForABoardIsPickedAlreadyUnlessATouchThereMeansSomethingElse() {
+        val board = view().run { copy(piles = piles.map { if (it.id == laid || it.id == other) it.copy(place = PilePlace.Cell(0, 0)) else it }) }
+        val (one, turn) = play(1, to = laid) to Move.Flip(laid, laid)
+
+        assertEquals(setOf(1), Offer(board, listOf(one)).pick?.positions)
+        assertEquals("where a touch does something, but not there", setOf(1), Offer(board, listOf(one, Move.Flip(other, other))).pick?.positions)
+
+        val either = listOf(one, turn)
+        assertNull(Offer(board, either).pick)
+        assertEquals(mapOf<PileId, Move>(laid to turn), Offer(board, either).touches)
+        assertEquals(mapOf<PileId, Move>(laid to one), touching(either, 1, view = board).touches)
+    }
+
+    @Test
     fun aPieceOfASupplyStaysPickedUntilItIsTouchedAgainAndNothingIsTakenBackMeanwhile() {
         val board = view().run { copy(piles = piles.map { if (it.id == laid || it.id == other) it.copy(place = PilePlace.Cell(0, 0)) else if (it.id == heap) it.copy(layout = PileLayout.SUPPLY) else it }) }
         val (chip, back) = Pick(heap, setOf(0), board.piles.first { it.id == heap }.pieces) to Move.Take(laid, heap)

@@ -7,6 +7,9 @@ frame.png and frame-large.png, named as below. Open this from a server, with #ca
 Those of its Seafarers come likewise from a folder of their own, with hexes/<terrain>.png, frames/frame-<7 to 11>.png, ships/<color>.png,
 harbors/parts/plate.png, chit.png, marks/<color>.png and wonders/<wonder>.png, as #seafarertiles, #seafarertokens, #wondercards, #sea_7 to #sea_11, and
 #sea_9_cards and #sea_11_cards with room for those cards.
+Those of its Cities & Knights come from the first folder, with one called cities-knights in it: cards/<card>.png, backs/<area>.png, commodities/<card>.png,
+defender/<side>.png, knights/<color>-<rank>-<state>.png, pieces/<color>-wall.png, pieces/metropolis.png, pieces/merchant.png, barbarians/<tile or ship>.png and
+improvements/<area>-<level>.png without its words, as #progress, #knighttokens, #improvements, #knights and #knights_large.
 Every piece is drawn as large as it is printed on the frame, at the scale the board lays out its places by.
 -->
 <meta charset="utf-8">
@@ -27,6 +30,8 @@ const FRAMES = {
     '#catan': { file: 'frame', at: [933.3, 810.2], columns: 188, rows: 224, middle: [94, 81], hexes: [3, 4, 5, 4, 3] },
     '#catan_large': { file: 'frame-large', at: [933.1, 1052.8], columns: 216, rows: 272, middle: [94, 105], hexes: [3, 4, 5, 6, 5, 4, 3] },
 };
+// The same with one more row of cards, and the way of the barbarians in the corner to the upper left, so many cells wide and tall and one from its edges
+for (const [name, base] of [['#knights', '#catan'], ['#knights_large', '#catan_large']]) FRAMES[name] = { ...FRAMES[base], rows: FRAMES[base].rows + 30, corner: { file: 'barbarians/tile', wide: 38, tall: 42 } };
 
 // The frames of Seafarers, around maps of so many hexes from top to bottom, whose hexes have a side at the top and are as far apart as on the others
 const SEAS = [7, 8, 9, 10, 11];
@@ -58,15 +63,12 @@ const COLORS = ['red', 'blue', 'white', 'orange', 'green', 'brown'];
 
 // How large each is printed, in the frame's pixels: a token's width, the robber's height, a settlement's and a city's width, a road's length. The stones of
 // paired players stand beside the board, as tall as fits.
-const SIZE = { token: 92, robber: 128, settlement: 70, city: 88, road: 100, stone: 130, ship: 130, harbor: 157, chit: 85, mark: 81, circle: 80 };
+const SIZE = { token: 92, robber: 128, settlement: 70, city: 88, road: 100, stone: 130, ship: 130, harbor: 157, chit: 85, mark: 81, circle: 80, knight: 104, wall: 144, metropolis: 118, merchant: 54, barbarians: 80 };
 
-// How many of the frame's pixels the picture of a token spans, and of a road, settlement or city: the board's place for one is 14 or 12 cells
-// wide, of which the app leaves 6 in 100 around it
-const SQUARE = 14 * .94 * FRAME.across / 28;
-const PIECE = 12 * .94 * FRAME.across / 28;
-const HARBOR = 17 * .94 * FRAME.across / 28;
+// How many of the frame's pixels a picture spans whose place on the board is so many cells wide, of which the app leaves 6 in 100 around it
+const [SQUARE, PIECE, HARBOR, METROPOLIS, VOYAGE] = [14, 12, 17, 16, 9].map((cells) => cells * .94 * FRAME.across / 28);
 
-// How many pixels of its sheet each of the pictures on it has, seven in a row
+// How many pixels of its sheet each of the pictures on it has
 const EACH = 200;
 
 // The sandy rim of a hex, which fills the island under them, for none of what the frame has printed there to show between them
@@ -80,8 +82,15 @@ const OVER = 1.08;
 const ROAD_TILT = 7.8;
 const ROAD_THICKNESS = .8;
 
-const RESOURCES = ['brick', 'lumber', 'wool', 'grain', 'ore', 'resource-back'];
-const DEVELOPMENTS = ['knight', 'library', 'market', 'chapel', 'great-hall', 'university', 'road-building', 'year-of-plenty', 'monopoly', 'longest-road', 'largest-army', 'development-back'];
+// Where it is in the folder of Cities & Knights
+const its = (name) => `cities-knights/${name}`;
+
+const RESOURCES = ['cards/brick', 'cards/lumber', 'cards/wool', 'cards/grain', 'cards/ore', its('commodities/paper'), its('commodities/cloth'), its('commodities/coin'), 'cards/resource-back'];
+const PROGRESS = ['backs/science', 'backs/politics', 'backs/trade'].concat([
+    'alchemist', 'crane', 'engineer', 'inventor', 'irrigation', 'medicine', 'mining', 'printer', 'road-building', 'smith', 'bishop', 'constitution', 'deserter', 'diplomat', 'intrigue', 'saboteur',
+    'spy', 'warlord', 'wedding', 'commercial-harbor', 'master-merchant', 'merchant', 'merchant-fleet', 'resource-monopoly', 'trade-monopoly',
+].map((card) => `cards/${card}`), 'defender/front', 'defender/back').map(its);
+const DEVELOPMENTS = ['knight', 'library', 'market', 'chapel', 'great-hall', 'university', 'road-building', 'year-of-plenty', 'monopoly', 'longest-road', 'largest-army', 'development-back'].map((card) => `cards/${card}`);
 
 const load = (src) => new Promise((done, fail) => Object.assign(new Image(), { onload() { done(this); }, onerror: fail, src }));
 
@@ -102,11 +111,12 @@ function toMiddle(g, at, across) {
     g.translate((at % across + .5) * EACH, (Math.floor(at / across) + .5) * EACH);
 }
 
-/** [picture] centered in the square [at] that place, [wide] of the frame's pixels across where the square spans [square] of them, [squashed] to so much of its height once turned clockwise by [turn] degrees, and mirrored where [isMirrored], on a sheet of so many [across]. */
-function put(g, at, picture, wide, { square = SQUARE, across = 7, squashed = 1, turn = 0, isMirrored = false } = {}) {
+/** [picture] centered in the square [at] that place, [wide] of the frame's pixels across where the square spans [square] of them, [squashed] to so much of its height once turned clockwise by [turn] degrees, and mirrored where [isMirrored], so many of those pixels [below] its middle, on a sheet of so many [across]. */
+function put(g, at, picture, wide, { square = SQUARE, across = 7, squashed = 1, turn = 0, isMirrored = false, below = 0 } = {}) {
     const scale = EACH / square, tall = wide * picture.height / picture.width;
     g.save();
     toMiddle(g, at, across);
+    g.translate(0, below * scale);
     g.scale(isMirrored ? -1 : 1, squashed);
     g.rotate(turn * Math.PI / 180);
     g.drawImage(picture, -wide * scale / 2, -tall * scale / 2, wide * scale, tall * scale);
@@ -230,6 +240,45 @@ async function seaTokens() {
     }
 }
 
+/** Of each color its knights and a wall, which lies under the front of a city, and then what there is one kind of. */
+async function knightTokens() {
+    const g = sheet(9 * EACH, 5 * EACH);
+    const draw = async (at, name, wide, square, below = 0) => put(g, at, await load(`${art}/${its(name)}.png`), wide, { square, across: 9, below });
+    const knights = ['basic', 'strong', 'mighty'].flatMap((rank) => ['inactive', 'active'].map((state) => `${rank}-${state}`));
+
+    for (const [index, color] of COLORS.entries()) {
+        for (const [at, knight] of knights.entries()) await draw(7 * index + at, `knights/${color}-${knight}`, SIZE.knight, PIECE);
+        await draw(7 * index + 6, `pieces/${color}-wall`, SIZE.wall, METROPOLIS, 32);
+    }
+    await draw(42, 'pieces/metropolis', SIZE.metropolis, METROPOLIS);
+    await draw(43, 'pieces/merchant', SIZE.merchant, PIECE);
+    await draw(44, 'barbarians/ship', SIZE.barbarians, VOYAGE);
+}
+
+const IMPROVEMENTS = {
+    trade: ['Market', 'Trading House', 'Merchant Guild', 'Bank', 'Great Exchange'],
+    politics: ['Town Hall', 'Church', 'Fortress', 'Cathedral', 'High Assembly'],
+    science: ['Abbey', 'Library', 'Aqueduct', 'Theater', 'University'],
+};
+
+/** What each level is called and costs, as on the markers of the German game, a word to a line. */
+async function improvements() {
+    const each = 243, g = sheet(5 * each, 3 * each);
+    g.fillStyle = 'rgb(35, 31, 32)';
+    for (const [row, [area, names]] of Object.entries(IMPROVEMENTS).entries()) {
+        for (const [column, name] of names.entries()) {
+            const [x, y] = [column * each, row * each];
+            g.drawImage(await load(`${art}/${its(`improvements/${area}-${column + 1}`)}.png`), x, y, each, each);
+            g.textAlign = 'left';
+            g.font = '700 74px Baskerville';
+            g.fillText(`${column + 1}`, x + 16, y + 76);
+            g.textAlign = 'right';
+            g.font = '700 33px Baskerville';
+            for (const [line, word] of name.split(' ').entries()) g.fillText(word, x + each - 14, y + 46 + 35 * line);
+        }
+    }
+}
+
 /** The five wonders' cards, each in one of 360 by 558 pixels with round corners. */
 async function wonders() {
     const [wide, tall] = [360, 558], g = sheet(5 * wide, tall);
@@ -239,19 +288,20 @@ async function wonders() {
     for (const [at, name] of ['cathedral', 'bridge', 'wall', 'monument', 'theater'].entries()) g.drawImage(await load(`${art}/wonders/${name}.png`), at * wide, 0, wide, tall);
 }
 
-/** Each card as tall as the app's, cut to its width where it is narrower or wider, as the decks of 300 by 420 pixels are. */
-async function cards(names) {
-    const [wide, tall] = [300, 420], g = sheet(names.length * wide, tall);
+/** Each card as tall as the app's, cut to its width where it is narrower or wider, as the decks of 300 by 420 pixels are, or larger for the words on it to be read. */
+async function cards(names, [wide, tall] = [300, 420]) {
+    // As `Print.sheet` has them
+    const rows = Math.ceil(names.length / 20), across = Math.ceil(names.length / rows), g = sheet(across * wide, rows * tall);
     for (const [index, name] of names.entries()) {
-        const card = await load(`${art}/cards/${name}.png`);
+        const card = await load(`${art}/${name}.png`);
         const scale = Math.max(wide / card.width, tall / card.height);
         const [w, h] = [wide / scale, tall / scale];
-        g.drawImage(card, (card.width - w) / 2, (card.height - h) / 2, w, h, index * wide, 0, wide, tall);
+        g.drawImage(card, (card.width - w) / 2, (card.height - h) / 2, w, h, (index % across) * wide, Math.floor(index / across) * tall, wide, tall);
     }
 }
 
 /** A frame, scaled for its hexes to lie on the board's cells, around the middle of the board's island, with bare table under it. */
-async function board({ file, at, columns, rows, middle, hexes }) {
+async function board({ file, at, columns, rows, middle, hexes, corner }) {
     const frame = await load(`${art}/${file}.png`), g = sheet(columns * BOARD.cell, rows * BOARD.cell);
     const [across, down] = [BOARD.across * BOARD.cell / FRAME.across, BOARD.down * BOARD.cell / FRAME.down];
     g.drawImage(frame, middle[0] * BOARD.cell - at[0] * across, middle[1] * BOARD.cell - at[1] * down, frame.width * across, frame.height * down);
@@ -267,6 +317,8 @@ async function board({ file, at, columns, rows, middle, hexes }) {
             g.fill();
         }
     }
+
+    if (corner) g.drawImage(await load(`${art}/${its(corner.file)}.png`), ...[1, 1, corner.wide, corner.tall].map((cells) => cells * BOARD.cell));
 }
 
 /** Likewise one of Seafarers for a map so many hexes [tall], which is nothing but sea in the middle, with so many rows of table [over] it. */
@@ -279,7 +331,7 @@ async function sea(tall, over = 0) {
 
 const frame = FRAMES[location.hash];
 const seas = Object.fromEntries([...SEAS.map((tall) => [`#sea_${tall}`, () => sea(tall)]), ...Object.entries(CARDS).map(([tall, over]) => [`#sea_${tall}_cards`, () => sea(Number(tall), over)])]);
-await { ...seas, '#catantiles': () => tiles(TERRAIN, [28, 32]), '#seafarertiles': () => tiles([...TERRAIN, 'gold', 'sea', 'fog'], [32, 28], 2, 1.05), '#catantokens': tokens, '#seafarertokens': seaTokens, '#wondercards': wonders, '#resource': () => cards(RESOURCES), '#development': () => cards(DEVELOPMENTS) }[location.hash]?.();
+await { ...seas, '#catantiles': () => tiles(TERRAIN, [28, 32]), '#seafarertiles': () => tiles([...TERRAIN, 'gold', 'sea', 'fog'], [32, 28], 2, 1.05), '#catantokens': tokens, '#seafarertokens': seaTokens, '#wondercards': wonders, '#resource': () => cards(RESOURCES), '#development': () => cards(DEVELOPMENTS), '#progress': () => cards(PROGRESS, [400, 560]), '#knighttokens': knightTokens, '#improvements': improvements }[location.hash]?.();
 if (frame) await board(frame);
 document.body.dataset.done = 'true';
 </script>

@@ -17,9 +17,10 @@ fun CatanState.openSides(seat: Seat, build: Build): List<Side> {
     return (course ?: island.sides(build)).filter { it !in routes && (course != null || isJoined(it)) && (build != Build.SHIP || pirate !in it.hexes) }
 }
 
-private fun CatanState.isBlocked(corner: Corner, seat: Seat) = buildings[corner]?.let { it.seat != seat } == true
+/** For what another has built there, or whoever of another's holds it. */
+internal fun CatanState.isBlocked(corner: Corner, seat: Seat) = buildings[corner]?.let { it.seat != seat } ?: own.holder(corner)?.let { it != seat } ?: false
 
-private fun CatanState.sidesOf(seat: Seat, build: Build) = Laid(seat, build).let { laid -> routes.filterValues(laid::equals).keys }
+internal fun CatanState.sidesOf(seat: Seat, build: Build) = Laid(seat, build).let { laid -> routes.filterValues(laid::equals).keys }
 
 /**
  * The ships the mover may move, and where each may go: one a turn that it did not build this turn, and that is loose. It goes wherever a new one could
@@ -29,10 +30,18 @@ internal fun CatanState.openSailings(): Map<Side, List<Side>> {
     if (phase != Phase.Playing || !hasRolled || onlyBuilds || hasSailed) return emptyMap()
 
     val ends = buildings.keys.filterTo(mutableSetOf(), ::isOwn) + own.landings(this, turn)
-    val passages by lazy { passages(ends) }
+    val passages by lazy { passages(Laid(turn, Build.SHIP), ends) }
 
     return sidesOf(turn, Build.SHIP).filter { it !in launched && pirate !in it.hexes && isLoose(it, ends) { passages } }
         .associateWith { copy(routes = routes - it).openSides(turn, Build.SHIP) - it }.filterValues { it.isNotEmpty() }
+}
+
+/** The roads of everyone's that may be taken up: any that could be moved if it were a ship, where a knight of its player's ends a route as a building does. */
+internal fun CatanState.openRoads(): List<Side> = seats.flatMap { seat ->
+    val ends = island.corners.filterTo(mutableSetOf()) { buildings[it]?.seat == seat || own.holder(it) == seat }
+    val passages by lazy { passages(Laid(seat, Build.ROAD), ends) }
+
+    sidesOf(seat, Build.ROAD).filter { road -> isLoose(road, ends) { passages } }
 }
 
 internal fun CatanState.isOwn(corner: Corner) = buildings[corner]?.seat == turn
@@ -68,12 +77,13 @@ internal fun CatanState.shortest(from: Corner, to: Corner, seat: Seat): List<Sid
 }
 
 /**
- * Whether a ship of the mover's may be moved: from the open end of a route, where nothing else of its own is beside it, or from one that comes around to
+ * Whether a ship may be moved: from the open end of a route, where nothing else of its own is beside it, or from one that comes around to
  * where it began. There any will do, or with one of the [ends] of a route on it, as a building of its own is, either of the two beside that. None may that is
  * part of a route from one end to another. All its [passages] take a while to find, and are seldom needed.
  */
 private fun CatanState.isLoose(ship: Side, ends: Set<Corner>, passages: () -> List<Passage>): Boolean {
-    fun hasMore(end: Corner) = end in ends || island.sidesAt(end).any { it != ship && routes[it]?.seat == turn }
+    val seat = routes.getValue(ship).seat
+    fun hasMore(end: Corner) = end in ends || island.sidesAt(end).any { it != ship && routes[it]?.seat == seat }
 
     if (ship.ends.any { !hasMore(it) }) return true
 
@@ -88,9 +98,9 @@ private class Passage(val sides: List<Side>, val corners: List<Corner>) {
     val isRound get() = corners.first() == corners.last()
 }
 
-/** Every way along the mover's ships, whoever has built on them, from anywhere to the next of the [ends] of a route, or around to where it began. */
-private fun CatanState.passages(ends: Set<Corner>): List<Passage> {
-    val own = sidesOf(turn, Build.SHIP)
+/** Every way along the ships or the roads that are like [laid], whoever has built on them, from anywhere to the next of the [ends] of a route, or around to where it began. */
+private fun CatanState.passages(laid: Laid, ends: Set<Corner>): List<Passage> {
+    val own = sidesOf(laid.seat, laid.build)
 
     fun from(sides: List<Side>, corners: List<Corner>): List<Passage> {
         val at = corners.last()

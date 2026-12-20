@@ -15,6 +15,24 @@ val PileView.isNamed: Boolean get() = layout in setOf(PileLayout.STACK, PileLayo
 /** Pieces picked out of [from], for one of the moves [offered]. [among] is all it then held, since a position names a piece only while the pile stays the same, or is only added to where it is [arranged][Move.Arrange]. */
 data class Pick(val from: PileId, val positions: Set<Int>, val among: List<Piece?>, val offered: List<Move> = emptyList())
 
+/** The [piles] of a view by what a touch on them may mean, the same for every [Offer] of it: each piece picked makes another. */
+internal class SortedPiles(piles: List<PileView>) {
+    val pieces = piles.associate { it.id to it.pieces }
+    val spread = piles.filter { it.layout == PileLayout.SPREAD }.map { it.id }
+    val cells = piles.filter { it.place is PilePlace.Cell }.mapTo(mutableSetOf()) { it.id }
+    val atTouch = piles.filter { it.playsAtTouch }.mapTo(mutableSetOf()) { it.id }
+
+    /** Those with always more of each piece. */
+    val supplies = piles.filter { it.layout == PileLayout.SUPPLY && it.counts.isEmpty() }.mapTo(mutableSetOf()) { it.id }
+
+    /** Those with no secrets, which are touched to look at them. */
+    val open = piles.filter { it.secret.isEmpty() }.map { it.id }
+    val named = piles.filter { it.isNamed }.associate { it.id to it.label }
+
+    /** What each pile says is picked already. */
+    val picked = piles.filter { it.picked.isNotEmpty() }.map { Pick(it.id, it.picked, it.pieces) }
+}
+
 /**
  * What one seat can do, worked out from its legal [moves] alone. [picked] may have been picked, and a bid or a score [chosen],
  * before they were what they are. Only those that are [live] can be made yet, but what a touch means follows from them all, and so
@@ -24,19 +42,12 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     /** Whether it shows what can be touched, or leaves its player to find out. */
     val showsMoves = !view.hidesMoves
 
-    private val spread = view.piles.filter { it.layout == PileLayout.SPREAD }.map { it.id }
+    private val sorted = view.sortedPiles
+    private val piles = sorted.pieces
+    private val cells = sorted.cells
+    private val supplies = sorted.supplies
 
     private val live = live.toSet()
-    private val piles = view.piles.associate { it.id to it.pieces }
-    private val cells = view.piles.filter { it.place is PilePlace.Cell }.mapTo(mutableSetOf()) { it.id }
-    private val atTouch = view.piles.filter { it.playsAtTouch }.mapTo(mutableSetOf()) { it.id }
-
-    /** Those with always more of each piece. */
-    private val supplies = view.piles.filter { it.layout == PileLayout.SUPPLY && it.counts.isEmpty() }.mapTo(mutableSetOf()) { it.id }
-
-    /** Those with no secrets, which are touched to look at them. */
-    private val open = view.piles.filter { it.secret.isEmpty() }.map { it.id }
-    private val named = view.piles.filter { it.isNamed }.associate { it.id to it.label }
     private val plays = mutableListOf<Move.Play>()
 
     // One per pile, so far: two would need the table to ask which was meant
@@ -168,7 +179,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     val picks: Boolean = sources.isNotEmpty()
 
     /** Whether the pile touched for this [move] shows that it can be. One to draw from always does, unless a hand is played from before it draws: whether that has what fits is for its player to see. */
-    fun shows(move: Move): Boolean = showsMoves || move is Move.Flip && (move.to !in sources || move.to !in spread)
+    fun shows(move: Move): Boolean = showsMoves || move is Move.Flip && (move.to !in sources || move.to !in sorted.spread)
 
     /** Piles that go whole to one of several others, so that a touch on one only picks it up. */
     val lifts: Set<PileId> = taken.groupBy { it.from }.filterValues { it.size > 1 }.keys - sources
@@ -176,17 +187,17 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     private val takes = taken.filter { it.from !in lifts }
 
     /** Those with a button, which must not name what the table does not. Any other pile is touched instead, unless a touch on it means something else. */
-    val pressed: List<Move.Take> = takes.filter { it.from in named || it.from in sources || it.from in turned }
+    val pressed: List<Move.Take> = takes.filter { it.from in sorted.named || it.from in sources || it.from in turned }
 
     /** Whether there are piles to move that only a touch moves. */
     val touchesPiles: Boolean = lifts.isNotEmpty() || pressed.size < takes.size
 
     /** What its pile says is picked already. */
-    private val preset: Pick? = view.piles.filter { it.picked.isNotEmpty() }.map { Pick(it.id, it.picked, it.pieces) }.firstOrNull { pick -> playsFrom[pick.from].orEmpty().any { pick in it } }
+    private val preset: Pick? = sorted.picked.firstOrNull { pick -> playsFrom[pick.from].orEmpty().any { pick in it } }
 
-    /** The pieces that every play is of are picked already, on a board or where they lie in no hand and all there is to do is to say where they go. */
+    /** The pieces that every play is of are picked already, on a board where a touch means nothing else, or where they lie in no hand and all there is to do is to say where they go. */
     private val inHand: Pick? = playsFrom.values.singleOrNull()?.run { first().takeIf { first -> all { it.positions == first.positions } } }?.takeIf { it.from !in supplies }?.let { Pick(it.from, it.positions.toSet(), piles[it.from].orEmpty()) }?.takeIf { pick ->
-        val isOnBoard = pick.positions.size == 1 && swaps.isEmpty() && plays.all { it.to in cells }
+        val isOnBoard = pick.positions.size == 1 && swaps.isEmpty() && plays.all { it.to in cells && it.to !in turned }
         val isForegone = view.piles.none { it.id == pick.from && it.isHand } && plays.size > 1 && plays.size == moves.size && plays.all { it.most == null }
 
         isOnBoard || isForegone
@@ -223,7 +234,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     val onlyTurn: Move.Flip? = turned.values.singleOrNull()?.takeIf { onlyTurns }
 
     /** The piles to choose from where all there is to do is turn a piece of one: what the table calls each, if it does. */
-    val turns: List<String?> = if (onlyTurns && turned.size > 1) turned.keys.map(named::get) else emptyList()
+    val turns: List<String?> = if (onlyTurns && turned.size > 1) turned.keys.map(sorted.named::get) else emptyList()
 
     /**
      * What touching a whole pile does, only where there is no doubt what was meant: nothing is taken while pieces are picked,
@@ -233,7 +244,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
         addAll(turned.toList())
         said.forEach { say -> say.at.mapTo(this) { it to say } }
         typed?.touched?.toList()?.let(::addAll)
-        open.forEach { pile -> points[pile.seat]?.let { add(pile to it) } }
+        if (points.isNotEmpty()) sorted.open.forEach { pile -> points[pile.seat]?.let { add(pile to it) } }
         takes.filterNot { take -> pick != null && (take.from !in cells || staysPicked) || take in pressed && plays.any { it.to == take.from } }.mapTo(this) { it.from to it }
     }.groupBy({ it.first }, { it.second }).filterValues { it.size == 1 }.mapValues { it.value.single() } - sources + ready).filterValues { isLive(if (it is Move.Write) checkNotNull(write) else it) }
 
@@ -266,7 +277,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
 
     /** The move that touching a piece makes at once, as pointing at it does where there is no word for that, and playing it where its pile [playsAtTouch][PileView.playsAtTouch]. */
     fun playing(pile: PileId, position: Int): Move? =
-        pointsAt(pile, position).firstOrNull { it.word == null } ?: if (pile in atTouch) playsOf(pile, position).singleOrNull()?.takeIf { it.positions.size == 1 } else null
+        pointsAt(pile, position).firstOrNull { it.word == null } ?: if (pile in sorted.atTouch) playsOf(pile, position).singleOrNull()?.takeIf { it.positions.size == 1 } else null
 
     /** The move that touching a piece makes, where the one picked may be swapped for it. */
     fun swap(pile: PileId, position: Int): Move.Swap? {

@@ -61,7 +61,7 @@ const val CLOSEUP_TAG = "closeup"
 
 private const val HOLD_TIP = "tip.hold"
 
-/** What a finger is held on, to see it large: the [piece] that lies there, or a printed board about that point [on] it. */
+/** What a finger is held on, to see it large: the [piece] that lies there, or a printed board about that point [on] it, unless that is a card. */
 class Closeup {
     var piece: PiecePlace? by mutableStateOf(null)
     var on: Offset? by mutableStateOf(null)
@@ -133,7 +133,9 @@ internal fun Modifier.lookingClosely(closeup: Closeup, ui: TableUi, plan: TableP
                 val down = awaitHeld()
                 val at = down.position
 
-                if (board()?.contains(at) == true) closeup.on = at else closeup.piece = table.view.topmost(at + drawn.corner, drawn, planned.hand)?.takeIf { table.faceAt(it) != null } ?: continue
+                val piece = table.view.topmost(at + drawn.corner, drawn, planned.hand)?.takeIf { table.faceAt(it) != null }
+
+                if (piece?.let(table.view::isCard) != true && board()?.contains(at) == true) closeup.on = at else closeup.piece = piece ?: continue
 
                 try {
                     follow(down, closeup)
@@ -156,6 +158,8 @@ internal fun Modifier.lookingClosely(closeup: Closeup, ui: TableUi, plan: TableP
     }
 }
 
+private fun TableView.isCard(place: PiecePlace) = pile(place.pile)?.kind?.isCard == true
+
 /**
  * Over the first piece that can be held for a closeup, one in the [hand] if there is any, the first time this phone has one to show, says that it can
  * be, once nothing pops up over it.
@@ -173,7 +177,7 @@ internal fun BoxScope.HoldTip(ui: TableUi, drawn: Drawn, hand: Spot?) {
 
         val place = drawn.cards.keys.filter { ui.faceAt(it) != null }.minByOrNull { if (it.pile == hand?.pile?.id) 0 else 1 } ?: return@LaunchedEffect
 
-        held = drawn.cards.getValue(place).box to (ui.view.pile(place.pile)?.kind?.isCard == true)
+        held = drawn.cards.getValue(place).box to ui.view.isCard(place)
     }
 
     held?.let { (box, isCard) ->

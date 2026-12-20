@@ -94,7 +94,7 @@ class CatanRulesTest {
     @Test
     fun theIslandHasItsCornersSidesAndHarborsOnTheCoast() {
         val counts = mapOf(Box.BASE to listOf(19, 54, 72, 30), Box.EXTENDED to listOf(30, 80, 109, 38))
-        val harbors = mapOf(Box.BASE to List(4) { null } + Resource.entries, Box.EXTENDED to List(5) { null } + listOf(BRICK, LUMBER, WOOL, WOOL, GRAIN, ORE))
+        val harbors = mapOf(Box.BASE to List(4) { null } + Resource.RAW, Box.EXTENDED to List(5) { null } + listOf(BRICK, LUMBER, WOOL, WOOL, GRAIN, ORE))
 
         for (box in Box.entries) {
             val island = box.layout.first
@@ -268,7 +268,7 @@ class CatanRulesTest {
         assertEquals(cards("brick lumber wool grain ore"), done.hand(red))
         assertEquals(cards("lumber lumber grain grain"), done.hand(blue))
         assertEquals(List(4) { emptyList<Resource>() }, done.setOut)
-        assertEquals(listOf(18, 16, 11, 16, 18), Resource.entries.map(done::bank))
+        assertEquals(listOf(18, 16, 11, 16, 18), Resource.RAW.map(done::bank))
         assertEquals(Phase.Robbing, done.phase)
     }
 
@@ -544,7 +544,7 @@ class CatanRulesTest {
         assertEquals(Phase.Playing, Catan.play(one, red, one.build(Build.ROAD, Piles.side(one.openSides(red, Build.ROAD).first()))).phase)
         assertFalse(card(red) in Catan.legalMoves(fourteen.copy(routes = fourteen.routes + fourteen.openSides(red, Build.ROAD).take(1).of(red)), red))
 
-        val plenty = playing.copy(held = holding(red, Print.YEAR_OF_PLENTY)).holding(orange, Resource.entries.flatMap { resource -> List(19) { resource } } - WOOL)
+        val plenty = playing.copy(held = holding(red, Print.YEAR_OF_PLENTY)).holding(orange, Resource.RAW.flatMap { resource -> List(19) { resource } } - WOOL)
         val last = Catan.play(plenty, red, card(red))
         assertEquals(Phase.YearOfPlenty(1), last.phase)
         assertEquals(listOf(Move.Flip(Piles.stack(WOOL), Piles.hand(red))), Catan.legalMoves(last, red))

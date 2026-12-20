@@ -4,22 +4,27 @@ import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Print
 import kotlin.random.Random
 
+private val ASHORE = listOf(Build.ROAD, Build.SETTLEMENT, Build.CITY)
 private val AT_SEA = listOf(Build.SHIP, Build.ROAD, Build.SETTLEMENT, Build.CITY)
 private const val RANDOM = "The islands lie as in the book, but their lands, numbers and harbors are at random, never a 6 or an 8 beside another or on gold"
 
 /**
  * What a game sets out to do, of which its book has the [number] and [title]: how many points win it, how many a seat's first settlement in each area
  * away from home earns it, what there is to know [about] that, what a seat [builds] with, in its supply in this order, and by sea, how many [settlements]
- * it starts with, which [awards] there are, the [goal] where more than points wins, how its map is [laid] out, and a [random] one, if there may be, and
+ * it starts with, the last of them a city where it [startsWithCity], which [awards] there are and [kinds] of card, whether it [hasDevelopments] to buy, the [goal] where more than points wins, how its map is [laid] out, and a [random] one, if there may be, and
  * which maps it has for 3, 4, and 5 or 6 players, which are read only once one is played, since every game is made as the app starts.
  */
 enum class Scenario(
     val number: Int, val title: String, val winning: Int, val reward: Int = 0, val about: String = "",
-    val builds: List<Build> = listOf(Build.ROAD, Build.SETTLEMENT, Build.CITY), val settlements: Int = 2,
-    val awards: List<Print> = listOf(Print.LONGEST_ROAD, Print.LARGEST_ARMY), val goal: String = "The first to $winning points on their own turn wins.", val laid: String = "The map is the book's, with its harbors at random.",
+    val builds: List<Build> = ASHORE, val settlements: Int = 2, val startsWithCity: Boolean = false,
+    val awards: List<Print> = listOf(Print.LONGEST_ROAD, Print.LARGEST_ARMY), val kinds: List<Resource> = Resource.RAW, val hasDevelopments: Boolean = true, val goal: String = "The first to $winning points on their own turn wins.", val laid: String = "The map is the book's, with its harbors at random.",
     val random: String? = "$RANDOM.", private val charts: () -> List<Waters> = { emptyList() },
 ) {
     CATAN(0, "Catan", winning = 10),
+    KNIGHTS(
+        0, "Cities & Knights", winning = 13, builds = ASHORE + listOf(Build.WALL, Build.KNIGHT, Build.STRONG_KNIGHT, Build.MIGHTY_KNIGHT), startsWithCity = true,
+        awards = listOf(Print.LONGEST_ROAD), kinds = Resource.entries, hasDevelopments = false,
+    ),
     NEW_SHORES(
         1, "Heading for New Shores", winning = 14, reward = 2, about = "You start on the main island. Your first settlement on each small island is worth 2 more points.", AT_SEA,
         charts = {
@@ -395,7 +400,7 @@ enum class Abroad { VARIED, FIXED, BARREN }
 private val POOR_NUMBERS = setOf(2, 3, 11, 12)
 
 /** What so many harbors trade: each resource, with wool twice where there are more than ten, and any for the rest. */
-private fun trades(harbors: Int): List<Resource?> = (Resource.entries + listOfNotNull(Resource.WOOL.takeIf { harbors > 10 })).let { kinds -> kinds + List(harbors - kinds.size) { null } }
+private fun trades(harbors: Int): List<Resource?> = (Resource.RAW + listOfNotNull(Resource.WOOL.takeIf { harbors > 10 })).let { kinds -> kinds + List(harbors - kinds.size) { null } }
 
 /**
  * No map at all: so many of each of the [hexes] anywhere in these [rows], whose longest has a hex of the frame's sea at either end, where the robber and

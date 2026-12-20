@@ -23,6 +23,8 @@ private const val QUARTER = 8
 internal const val TOKEN = 14
 private const val PIECE = 12
 private const val SHIP = 14
+private const val WALL = 16
+private const val METROPOLIS = 16
 
 private val Hex.middle get() = Vector(across.toDouble(), 3.0 * down)
 private val Side.middle get() = Vector(ends.sumOf { it.x } / 2.0, ends.sumOf { it.y } / 2.0)
@@ -40,7 +42,7 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
 
     fun number(hex: Hex) = cell(at(hex.middle), TOKEN)
 
-    /** A cell below its corner, for the walls of a building to be over that and not its roof, as from above. */
+    /** A cell below its corner, for the walls of a building to be over that and not its roof, as from above. A knight has the same. */
     fun building(corner: Corner) = cell(at(corner) + Vector(0.0, 1.0), PIECE)
 
     /** Sticking out from behind a building, which lies over it for being lower on the board. */
@@ -66,6 +68,15 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
 
     /** On the side itself, along which its sail lies. */
     fun warship(side: Side) = cell(at(side.middle), SHIP)
+
+    /** Under a city, a little wider than that. */
+    fun wall(corner: Corner) = cell(at(corner) + Vector(0.0, 1.0), WALL)
+
+    /** Around a city, higher than that. */
+    fun metropolis(corner: Corner) = cell(at(corner) + Vector(0.0, -2.0), METROPOLIS)
+
+    /** Beside the number of a land. */
+    fun merchant(hex: Hex) = cell(at(hex.middle) + Vector(8.0, -3.0), PIECE)
 
     /** How far a road on [side] is turned clockwise from level, and a ship with its sail up. */
     fun turn(side: Side, build: Build): Int = side.ends.map(::at).let { (one, other) -> turn(other - one) }.mod(180).let { if (build == Build.SHIP && it > 90) it - 180 else it }
@@ -93,8 +104,12 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
         private const val GIFT_WIDE = 15
         private const val GIFT_TALL = 21
 
-        /** For [island], or where it [hasCards] with the cards of the wonders over it. */
-        fun of(island: Island, hasCards: Boolean): Frame = (if (hasCards) UNDER_CARDS else FRAMES).getValue(island.widest)
+        /** For [island] with what its scenario has of its [own] beside it. */
+        fun of(island: Island, own: Own): Frame = when (own) {
+            is Wonders -> UNDER_CARDS
+            is Realm -> KNIGHTLY
+            else -> FRAMES
+        }.getValue(island.widest)
     }
 }
 
@@ -105,8 +120,8 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
 private class Ship(val x: Double, val y: Double, val turn: Int, val isOver: Boolean = false)
 
 /** A frame with the harbors printed on it, and a ship for each in turn, around an island whose hexes have a corner at the top. */
-private class IslandFrame(printed: PrintedBoard, middle: Vector, private val ships: List<Ship>) :
-    Frame(printed, Under(printed, pieces = 20 to 40, stone = 26 to 43), middle, quarters = 0, TokenSheet.CATANTILES, tile = 2 * HALF to 4 * QUARTER) {
+private class IslandFrame(printed: PrintedBoard, middle: Vector, private val ships: List<Ship>, places: Places = Under(printed, pieces = 20 to 40, stone = 26 to 43)) :
+    Frame(printed, places, middle, quarters = 0, TokenSheet.CATANTILES, tile = 2 * HALF to 4 * QUARTER) {
     /** Each lies over the ship printed there, a cell wider or taller where that puts its middle nearer, to hide that one. */
     override fun harbor(island: Island, side: Side, resource: Resource?): PileView {
         val ship = ships[island.harbors.keys.indexOf(side)]
@@ -152,12 +167,19 @@ private val SHIPS = listOf(
     Ship(0.29, 1.21, 0), Ship(-0.34, 1.07, 60), Ship(-0.95, -0.07, 56, isOver = true), Ship(-0.66, -0.32, 116, isOver = true),
 )
 
+/** The larger frame has the same ones but for a piece more on two of its sides. */
+private val MORE_SHIPS = SHIPS.take(5) + Ship(0.84, -0.02, -60) + SHIPS.subList(5, 8) + Ship(-0.8, 0.07, 60) + SHIPS.last()
+
+private val MIDDLE = Vector(94.0, 81.0)
+private val LARGE_MIDDLE = Vector(94.0, 105.0)
+
 /** By how many hexes the widest row of its island has. */
-private val FRAMES = mapOf(
-    5 to IslandFrame(PrintedBoard.CATAN, Vector(94.0, 81.0), SHIPS),
-    // The larger frame has the same ones but for a piece more on two of its sides
-    6 to IslandFrame(PrintedBoard.CATAN_LARGE, Vector(94.0, 105.0), SHIPS.take(5) + Ship(0.84, -0.02, -60) + SHIPS.subList(5, 8) + Ship(-0.8, 0.07, 60) + SHIPS.last()),
-) + (7..11).associateWith { tall -> SeaFrame(PrintedBoard.valueOf("SEA_$tall"), tall) }
+private val FRAMES = mapOf(5 to IslandFrame(PrintedBoard.CATAN, MIDDLE, SHIPS), 6 to IslandFrame(PrintedBoard.CATAN_LARGE, LARGE_MIDDLE, MORE_SHIPS)) + (7..11).associateWith { tall -> SeaFrame(PrintedBoard.valueOf("SEA_$tall"), tall) }
+
+private val KNIGHTLY = mapOf(
+    5 to IslandFrame(PrintedBoard.KNIGHTS, MIDDLE, SHIPS, UnderKnights(PrintedBoard.KNIGHTS)),
+    6 to IslandFrame(PrintedBoard.KNIGHTS_LARGE, LARGE_MIDDLE, MORE_SHIPS, UnderKnights(PrintedBoard.KNIGHTS_LARGE)),
+)
 
 /** How many rows the cards of wonders have over the maps that have any. */
 internal val CARD_ROWS = mapOf(9 to 72, 11 to 58)

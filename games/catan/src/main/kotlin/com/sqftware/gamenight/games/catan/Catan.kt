@@ -23,7 +23,10 @@ object Catan : Settling() {
 
     override fun scenario(rules: Rules) = Scenario.CATAN
 
-    override fun island(players: Int, rules: Rules, random: Random) = Box.of(players).layout.run { if (rules[board] == BEGINNER) first else dealt(random, shuffled = rules[board] == RANDOM_NUMBERS) }
+    override fun island(players: Int, rules: Rules, random: Random) = laid(players, rules, random)
+
+    /** The one island as the [board] its host picked has it. */
+    internal fun laid(players: Int, rules: Rules, random: Random) = Box.of(players).layout.run { if (rules[board] == BEGINNER) first else dealt(random, shuffled = rules[board] == RANDOM_NUMBERS) }
 
     /** With 5 players, a color drawn at random sits out a first game. */
     override fun colors(players: Int, rules: Rules, random: Random) = if (rules[board] == BEGINNER && players == 5) COLORS - COLORS.random(random) else super.colors(players, rules, random)

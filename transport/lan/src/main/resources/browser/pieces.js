@@ -1,6 +1,6 @@
 import { sum } from './chips.js';
 import { DEEDS } from './deeds.js';
-import { ALL_FACE, BACKS, PRINTS, TOKENS } from './prints.js';
+import { ALL_FACE, BACKS, PRINTS, SHEETS, TOKENS } from './prints.js';
 import { h } from './dom.js';
 import { isHand, keyOf } from './offer.js';
 import { drawPanel, spokenPanel } from './panels.js';
@@ -238,7 +238,7 @@ const spokenPrint = (card) => PRINTS[deckOfPrint(card)]?.[card.print];
 function printed(deck, print) {
     const all = [...Object.keys(PRINTS[deck]), undefined];
 
-    return h('i', { class: 'picture', style: sheetAt(deck.toLowerCase(), all.indexOf(print), all.length) });
+    return h('i', { class: 'picture', style: sheetAt(deck.toLowerCase(), all.indexOf(print), ...SHEETS[deck]) });
 }
 
 /** Of a deck other than of playing cards, drawn with what the app's `symbolsOf` names. */
@@ -325,7 +325,7 @@ function drawOddDie({ shape, color, face = '', ink }, looks, onclick, place) {
 
     return h(onclick ? 'button' : 'div', { class: `card odd ${shape} ${color} ${looks}`, style: dyes, onclick, 'aria-label': face ? `${name} showing ${face}` : name, 'data-die': place, 'data-face': face || undefined },
         carved(`DIE_${isSpotted(shape) ? 'CUBE' : shape}`),
-        face && (ink ? pokerFace(face) : oddFace(shape, face)),
+        face && (/^(ship|gate)$/.test(face) ? h('span', { class: 'face pictured' }, carved(`DIE_${face.toUpperCase()}`)) : ink ? pokerFace(face) : oddFace(shape, face)),
     );
 }
 

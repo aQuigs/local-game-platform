@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.endTurn
@@ -15,6 +16,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 
 class CatanTest : SettlingContract(Catan)
+
+class CitiesKnightsTest : SettlingContract(CitiesKnights)
 
 class SeafarersTest : SettlingContract(Seafarers) {
     override fun checks(playthrough: Playthrough<CatanState>) = super.checks(playthrough) + ::everyoneCanStillSailToTheirFortress
@@ -32,18 +35,24 @@ abstract class SettlingContract(game: Settling) : GameContract<CatanState>(game)
 
     override fun checks(playthrough: Playthrough<CatanState>) = super.checks(playthrough) + ::nobodySeesWhatAnotherSeatHoldsUntilItIsOver
 
-    /** Checked here, as the random nights take a row of cards for one laid down for all to see, which another seat's development cards are not. */
+    /**
+     * But for which kind of progress card each is, and what a card played shows the mover. Checked here, as the random nights take a row of cards for one laid
+     * down for all to see, which another seat's development cards are not.
+     */
     private fun nobodySeesWhatAnotherSeatHoldsUntilItIsOver(match: Match<CatanState>, told: String) {
         if (match.outcome != null) return
 
         for (seat in match.seats) {
-            val held = (match.seats - seat).flatMap { listOf(Piles.hand(it), Piles.held(it)) }
+            val shown = (match.state.phase as? Taking)?.pile?.takeIf { seat == match.state.turn }
+            val held = (match.seats - seat).flatMap { listOf(Piles.hand(it), Piles.held(it)) } - setOfNotNull(shown)
             val seen = match.snapshot(seat).view.piles.filter { it.id in held }
 
             assertEquals(told, held.size, seen.size)
-            assertTrue("$told: $seat sees $seen", seen.all { pile -> pile.pieces.all { it == null } })
+            assertTrue("$told: $seat sees $seen", seen.all { pile -> pile.pieces.all { it == null || it in backs } })
         }
     }
+
+    private val backs = Area.entries.map { PrintedCard(it.back) }
 
     override fun choose(snapshot: Snapshot, random: Random): Move = checkNotNull(snapshot.sensibleMove(random))
 
@@ -57,9 +66,8 @@ abstract class SettlingContract(game: Settling) : GameContract<CatanState>(game)
 /**
  * A player that comes to the end, by the island and its own cards: it builds a city before a settlement, each where the numbers come up most, or half the
  * time on a coast, then buys a development card, and builds a road or a ship toward a corner it could settle once it has none, abroad if it can, or on to its fortress, which
- * it attacks the sooner the stronger it is. It plays
- * what it holds, robs others, trades with the bank for what it lacks, and now and then moves a ship, or offers the others a card for one, asking one of
- * them or trading with whoever accepts.
+ * it attacks the sooner the stronger it is. It plays what it holds, robs others, trades with the bank for what it lacks, and now and then moves a ship, or offers
+ * the others a card for one, asking one of them or trading with whoever accepts. It improves its cities where it can, and keeps some knights and walls.
  */
 internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random): Move {
     val plays = moves.filterIsInstance<Move.Play>()
@@ -75,11 +83,13 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
     val buy = Move.Flip(Piles.deck, Piles.held(seat))
     val wonder = moves.firstOrNull { it is Move.Play && it.to.name.startsWith("builder") || it is Move.Flip && it.from.name.startsWith("wonder") }
 
-    val attack = moves.firstOrNull { it is Move.Flip && it.from.name.startsWith("corner") }?.takeIf { (own as Pirates).strength(this, seat) > random.nextInt(6) }
+    val attack = moves.firstOrNull { it is Move.Flip && Piles.isCorner(it.from) }?.takeIf { (own as? Pirates)?.let { it.strength(this, seat) > random.nextInt(6) } == true }
+    val governing = if (phase == Phase.Playing) governing(seat, moves, random) else null
 
     return when {
-        phase is Phase.Discarding -> plays.single().let { it.copy(positions = it.positions.shuffled(random).take(it.most!!).sorted()) }
+        phase is Phase.Discarding -> plays.single().some(random)
         aimed != null -> plays.first { it.to == aimed }
+        phase is Phase.Aside -> moves.filter { it != Say.done }.ifEmpty { moves }.random(random).some(random)
         wonder != null -> wonder
         builds(Build.CITY).isNotEmpty() -> best(builds(Build.CITY))
         builds(Build.SETTLEMENT).isNotEmpty() -> best(builds(Build.SETTLEMENT).run { if (random.nextBoolean()) filter { isCoast(it.to) }.ifEmpty { this } else this })
@@ -88,12 +98,16 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
         roll != null -> roll
         buy in moves -> buy
         attack != null -> attack
+        governing != null -> governing
         sails.isNotEmpty() && random.nextInt(20) == 0 -> sails.random(random)
         routes.isNotEmpty() && (phase !is Phase.Playing || (settlementCorners(seat).isEmpty() || abroad(seat).isNotEmpty()) && random.nextInt(2) == 0) -> toward(routes, seat, random)
         seat == turn && phase == Phase.Playing -> trading(seat, moves, random)
         else -> moves.random(random)
     }
 }
+
+/** With as many of its cards as it is to be of, where it says how many. */
+private fun Move.some(random: Random) = if (this is Move.Play && most != null) copy(positions = positions.shuffled(random).take(most!!).sorted()) else this
 
 /** Where [seat] could settle in an area it has yet to, or come to by ship where nobody settles, or by the only way it has. */
 private fun CatanState.abroad(seat: Seat): List<Corner> {
@@ -121,13 +135,14 @@ private fun CatanState.trading(seat: Seat, moves: List<Move>, random: Random): M
         built(seat, isCity = false).isNotEmpty() && left(seat, Build.CITY) > 0 -> Build.CITY
         settlementCorners(seat).isNotEmpty() && left(seat, Build.SETTLEMENT) > 0 -> Build.SETTLEMENT
         deck.isNotEmpty() -> Build.DEVELOPMENT
+        own is Realm && random.nextBoolean() -> Build.KNIGHT
         else -> scenario.routes.filter { left(seat, it) > 0 }.randomOrNull(random) ?: Build.ROAD
     }
     val all = hand(seat) + given
-    val cost = (own as? Wonders)?.of(seat)?.wonder?.cost ?: target.cost
+    val cost = (own as? Wonders)?.of(seat)?.wonder?.cost ?: (own as? Realm)?.let { Area.entries.filter(::mayImprove).randomOrNull(random)?.takeIf { random.nextBoolean() } }?.let(::price) ?: target.cost
     val missing = cost.without(all)
     val spare = all.without(cost)
-    val tradable = Resource.entries.firstOrNull { resource -> spare.count(resource::equals) >= ratio(seat, resource) }
+    val tradable = scenario.kinds.firstOrNull { resource -> spare.count(resource::equals) >= ratio(seat, resource) }
     fun setOut(positions: List<Int>) = moves.filterIsInstance<Move.Play>().first { it.to == Piles.setOut(seat) }.copy(positions = positions)
 
     return when {

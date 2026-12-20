@@ -17,7 +17,7 @@ data class Village(val number: Int, val cloth: Int = 5)
  * the [supply] for what one is short of. Each seat has so many [bolts], and 2 of them are worth a point.
  */
 data class Cloth(val villages: Map<Corner, Village>, val supply: Int, val bolts: List<Int>) : Own {
-    override fun points(seat: Seat) = bolts[seat.index] / 2
+    override fun points(state: CatanState, seat: Seat) = bolts[seat.index] / 2
 
     /** A village that the mover's ships have come to gives it a cloth at once. */
     override fun reached(state: CatanState, before: CatanState): CatanState {

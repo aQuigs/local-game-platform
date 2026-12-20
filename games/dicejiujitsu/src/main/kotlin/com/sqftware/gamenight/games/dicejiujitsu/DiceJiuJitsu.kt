@@ -194,9 +194,11 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
     override fun view(state: DiceJiuJitsuState, seat: Seat): TableView {
         val piles = both.flatMap { owner ->
             val buried = state.side(owner).graveyard.map { it.unthrown }
+            // Both can pick the last die of a hat
+            val left = (state.side(owner).hat.size - both.count { state.side(it).pick != null && state.source(it) == owner }).coerceAtLeast(0)
 
             listOf(
-                if (owner == seat) state.rack(seat) else pile(hand(owner), "Hat", PileLayout.STACK, List(state.side(owner).hat.size - both.count { state.side(it).pick != null && state.source(it) == owner }) { null }),
+                if (owner == seat) state.rack(seat) else pile(hand(owner), "Hat", PileLayout.STACK, List(left) { null }),
                 pile(graveyard(owner), "Graveyard", PileLayout.STACK, buried),
                 state.onTable(owner, seat),
             )
