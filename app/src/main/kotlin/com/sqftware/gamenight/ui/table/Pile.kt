@@ -126,7 +126,12 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
         val tallyAbove = card > TableCard || LocalTallyAbove.current
 
         PilePieces(pile, positions, owner, touches[pile.id], piece, modifier.size(size), countedIn = if (spot.loose) width else showing.takeIf { spot.stacked && spot.look.isCounted }, tallyAbove, at = { at(it) }) {
-            if (spots != null) pile.on?.let { TokenFace(it, Modifier.size(size).clip(RoundedCornerShape(card * CARD_CORNER)), speaks = false) }
+            if (spots != null) pile.on?.let {
+                // Clipped once it is turned, or that would be to where it lay
+                val turned = if (spot.isUpright) Modifier.requiredSize(size.height, size.width).rotate(-90f) else Modifier
+
+                TokenFace(it, Modifier.size(size).then(turned).clip(RoundedCornerShape(card * CARD_CORNER)), speaks = false)
+            }
         }
     }
 

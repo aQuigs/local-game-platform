@@ -364,7 +364,7 @@ private fun OpenTable(
                         FarthestSeats(corner)
                         Strips(plan, plan.strips, plan.board, ui, touches, wholeBoards, corner, Modifier.weight(1f)) { FarSeats(it) }
                     }
-                    NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.run { if (!plan.isTight || plan.board?.isLaid == true) maxHeight / 5 else if (plan.hand?.look?.isAllFace == true) maxHeight / 7 else min(maxHeight / 5, maxHeight - maxWidth - AroundBoard - plan.besideBoard) }, least = leastStrips(plan, ui, this@BoxWithConstraints.maxWidth))
+                    NearSeat(this@BoxWithConstraints.maxWidth, tallest = this@BoxWithConstraints.run { if (!plan.isTight || plan.board?.isLaid == true) maxHeight / 5 else if (plan.hand?.look?.isAllFace == true) maxHeight / 7 else min(maxHeight / 5, maxHeight - maxWidth - AroundBoard - plan.besideBoard()) }, least = leastStrips(plan, ui, this@BoxWithConstraints.maxWidth))
                 }
             }
 
@@ -418,15 +418,22 @@ internal fun TextStyle.height(): Dp = with(LocalDensity.current) { lineHeight.to
 // A board and a hand have no height to spare for a line that is never used
 private fun TableView.hasFactsAmid(plan: TablePlan) = facts.any { it.seats.isEmpty() || !plan.isTight }
 
-/** The height of what is said among [strips], drawn at [density]: what the game says, the facts and what is aside, what is said of each row of seats across the table but the first, and the gaps between them. */
+/** The height of what is said among [strips], drawn at [density]: what is said in the middle, and of each row of seats across the table but the first, and the gaps between them. */
 @Composable
 private fun said(plan: TablePlan, strips: List<Strip>, ui: TableUi, density: Density): Dp = with(density) {
     val type = MaterialTheme.typography
-    val print = type.smallPrint.lineHeight.toDp()
-    val lines = plan.aside.size + if (ui.view.hasFactsAmid(plan)) 1 else 0
-    val seated = plan.farRows.drop(1).fold(0.dp) { sum, strip -> sum + type.seatName.lineHeight.toDp() + print * ui.view.linesOver(strip, plan) + Gap }
+    val seated = plan.farRows.drop(1).fold(0.dp) { sum, strip -> sum + type.seatName.lineHeight.toDp() + type.smallPrint.lineHeight.toDp() * ui.view.linesOver(strip, plan) + Gap }
 
-    type.titleMedium.lineHeight.toDp() * plan.noticeLines + print * lines + Gap * (strips.size + lines) + seated
+    saidInMiddle(plan, ui, density) + Gap * strips.size + seated
+}
+
+/** The height of what the game says, the facts and what is aside, with the gaps between them. */
+@Composable
+private fun saidInMiddle(plan: TablePlan, ui: TableUi, density: Density): Dp = with(density) {
+    val type = MaterialTheme.typography
+    val lines = plan.aside.size + if (ui.view.hasFactsAmid(plan)) 1 else 0
+
+    type.titleMedium.lineHeight.toDp() * plan.noticeLines + (type.smallPrint.lineHeight.toDp() + Gap) * lines
 }
 
 // Rows of cards fill the table, with no slack for a second line to take
@@ -449,23 +456,28 @@ private fun leastStrips(plan: TablePlan, ui: TableUi, width: Dp): Dp? {
     return said(plan, plan.strips, ui, density) + plan.height(width, with(density) { MaterialTheme.typography.pileName.lineHeight.toDp() }, LeastMiddle)
 }
 
-/** The cards in [strips], and any [board] or [whole] piles amid them, with what is said of them, and the [seats] of every row across the table but the first. Each strip has the height its cards need, and what is over is shared out. The farthest keeps clear of a [corner] it shares. */
+/** The cards in [strips], and any [board] or [whole] piles amid them, with what is said of them, and the [seats] of every row across the table but the first. Each strip has the height its cards need, and what is over is shared out. The farthest keeps clear of a [corner] it shares. Over a map, the near seat's card stands beside what lies in the middle. */
 @Composable
-private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: TableUi, touches: Touches, boards: @Composable (Wholes, TableUi, Touches, Modifier) -> Unit, corner: Dp, modifier: Modifier, whole: List<PileView> = plan.wholes, seats: @Composable (Strip) -> Unit) {
+private fun Strips(plan: TablePlan, all: List<Strip>, board: Board?, ui: TableUi, touches: Touches, boards: @Composable (Wholes, TableUi, Touches, Modifier) -> Unit, corner: Dp, modifier: Modifier, whole: List<PileView> = plan.wholes, seats: @Composable (Strip) -> Unit) {
     val type = MaterialTheme.typography
     val name = type.pileName.height()
     val hasFacts = ui.view.hasFactsAmid(plan)
+    // Beside a map on a phone on its side, there is height enough for it to lie
+    val standing = plan.standing.takeIf { board != null }
+    val strips = if (standing == null) all else all - plan.nearTable
     val said = said(plan, strips, ui, LocalDensity.current)
 
     BoxWithConstraints(modifier) {
         val room = maxHeight - said - Gap - if (plan.shared !in strips) 0.dp else if (plan.isTight && !plan.shared.hasCards) DrawnRoom else MiddleRoom
         val sheet = ui.view.sheet?.let { it.height(plan.seats.size, maxWidth, room) + Gap } ?: 0.dp
         // A board leaves what is drawn whole beside it enough to make out, and that takes no more than the board leaves
-        val boarded = board?.let { it.height(maxWidth, room - plan.besideBoard - if (whole.isEmpty()) 0.dp else LeastWhole) + Gap } ?: 0.dp
-        val wholes = Wholes(whole, maxWidth, room - boarded - plan.besideBoard, ui.here)
+        val boarded = board?.let { it.height(maxWidth, room - plan.besideBoard(strips) - if (whole.isEmpty()) 0.dp else LeastWhole) + Gap } ?: 0.dp
+        val wholes = Wholes(whole, maxWidth, room - boarded - plan.besideBoard(strips), ui.here)
         val lanes = if (plan.lanes.isEmpty()) 0.dp else lanesHeight(plan.lanes.size, room) + Gap
         val sets = if (plan.sets.isEmpty()) 0.dp else room - BesideSets
         val middle = plan.middleCard(maxWidth, maxHeight - said - sheet - wholes.height - boarded - lanes - sets, name, strips)
+        // The height of the middle, which the standing card is beside
+        val amid = strips.filter { it == plan.shared || it == plan.nearMiddle }.let { plan.height(maxWidth, name, middle, it) + Gap * it.size } + saidInMiddle(plan, ui, LocalDensity.current)
         val (ours, theirs) = ui.view.scores.partition { plan.near.seat in it.side }
 
         Column(Modifier.fillMaxSize(), Arrangement.spacedBy(Gap, Alignment.CenterVertically)) {
@@ -499,17 +511,30 @@ private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: Tabl
             Across(plan.farMiddle, Alignment.BottomCenter)
             if (whole.isNotEmpty()) boards(wholes, ui, touches, Modifier.align(Alignment.CenterHorizontally))
             board?.let { BoardCells(it, ui.seats, touches, ui.timer, Modifier.fillMaxWidth().height(boarded - Gap)) }
-            Across(plan.shared, Alignment.Center, ours, theirs)
-            if (ui.apart) {
-                Text(stringResource(R.string.table_apart), Modifier.fillMaxWidth(), MaterialTheme.colorScheme.onSurfaceVariant, style = type.titleMedium, textAlign = TextAlign.Center)
+
+            @Composable
+            fun Middle() {
+                Across(plan.shared, Alignment.Center, ours, theirs)
+                if (ui.apart) {
+                    Text(stringResource(R.string.table_apart), Modifier.fillMaxWidth(), MaterialTheme.colorScheme.onSurfaceVariant, style = type.titleMedium, textAlign = TextAlign.Center)
+                } else {
+                    Words(ui.view.notice, ui.seats, plan.noticeLines, isShort = ui.view.board != null || standing != null, ui.onNotice, Modifier.alpha(if (plan.board == null || LocalFlight.current.run { isSeen || !isNews(ui.view.notice) }) 1f else 0f))
+                }
+                if (hasFacts) {
+                    SmallPrint(ui.view.factsOf(seat = null), Modifier.fillMaxWidth())
+                }
+                plan.aside.forEach { Aside(it) }
+                Across(plan.nearMiddle, Alignment.TopCenter)
+            }
+
+            if (standing == null) {
+                Middle()
             } else {
-                Words(ui.view.notice, ui.seats, plan.noticeLines, isShort = ui.view.board != null, ui.onNotice, Modifier.alpha(if (plan.board == null || LocalFlight.current.run { isSeen || !isNews(ui.view.notice) }) 1f else 0f))
+                Row(Modifier.weight(amid.value), Arrangement.spacedBy(Gap)) {
+                    Band(standing, touches.piles, name, TableCard, Modifier.width(standing.width).fillMaxHeight(), Alignment.Center)
+                    Column(Modifier.weight(1f), Arrangement.spacedBy(Gap, Alignment.CenterVertically)) { Middle() }
+                }
             }
-            if (hasFacts) {
-                SmallPrint(ui.view.factsOf(seat = null), Modifier.fillMaxWidth())
-            }
-            plan.aside.forEach { Aside(it) }
-            Across(plan.nearMiddle, Alignment.TopCenter)
             Across(plan.nearTable, Alignment.BottomCenter)
         }
     }
