@@ -13,7 +13,6 @@ import com.sqftware.gamenight.table.SoldierRole
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.captioned
 import com.sqftware.gamenight.table.laid
-import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.part
 import com.sqftware.gamenight.table.seats
 
@@ -66,7 +65,7 @@ internal fun lessons(rules: Rules): List<Lesson> {
 private fun steps(rules: Rules): Illustration {
     val men = mapOf(Square(4, 4) to SoldierRole.SCOUT, Square(8, 4) to SoldierRole.SERGEANT).mapValues { (_, role) -> Man(red, role) }
     val state = StrategoState(red, rules, men, seed = 0, ready = seats(2).toSet())
-    val goes = Stratego.legalMoves(state, red).filterIsInstance<Move.Play>().map { it.to }
+    val goes = Stratego.choices(state, red).mapNotNull { (it.move as? Move.Play)?.to }
 
     return Illustration(
         listOf(Scene(Stratego.view(state, red).part(0..9, 0..9), goes = goes.toSet())),
