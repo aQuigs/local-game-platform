@@ -77,7 +77,7 @@ private fun CatanState.improved(area: Area): CatanState {
 private fun CatanState.founding(area: Area) = plainCities(turn).singleOrNull()?.let { founded(area, it) } ?: copy(phase = Founding(area))
 
 private fun CatanState.founded(area: Area, city: Corner) =
-    ruled { copy(metropolises = metropolises + (area to city)) }.copy(phase = Phase.Playing, notice = Notice("has the metropolis of ${area.name.lowercase()}", turn))
+    ruled { copy(metropolises = metropolises + (area to city)) }.copy(notice = Notice("has the metropolis of ${area.name.lowercase()}", turn))
 
 /** The mover says which of its cities is the metropolis of [area]. */
 internal data class Founding(val area: Area) : Phase.Aside {

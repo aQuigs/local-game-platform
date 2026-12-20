@@ -36,10 +36,7 @@ internal fun CatanState.dismissing(corner: Corner) = ruled { copy(knights = knig
 /** Where the mover may put a knight of its own: at any empty corner that a road of its comes to. */
 internal fun CatanState.posts() = scenario.routes.flatMap { sidesOf(turn, it) }.flatMap { it.ends }.distinct().filter(::isEmpty)
 
-/** [knight] of the mover's at any of its [posts]. */
-internal fun CatanState.posting(knight: Knight) = posts().map { corner -> Spot(knight.build, Piles.corner(corner)) { stationing(corner, knight) } }
-
-internal fun CatanState.recruiting() = posting(Knight(turn))
+internal fun CatanState.recruiting() = posts().map { corner -> Spot(Build.KNIGHT, Piles.corner(corner)) { stationing(corner, Knight(turn)) } }
 
 /** A knight of the next rank goes in the place of each that may be promoted: once in a turn, and to a mighty one only with a fortress. */
 internal fun CatanState.promoting() = knightsOf(turn).filterValues { !it.isPromoted && (it.rank == 1 || it.rank == 2 && hasAbility(turn, Area.POLITICS)) }
@@ -89,28 +86,23 @@ private fun CatanState.marched(knight: Knight, to: Corner): CatanState {
 
 /** Another's [knight] goes from [from] to where its player likes along their own roads, at once where there is only one place, or with none to its supply. */
 internal fun CatanState.displacing(knight: Knight, from: Corner): CatanState {
-    val now = copy(phase = Phase.Playing, notice = Notice("drives off a knight of ${knight.seat.named}", turn))
+    val now = copy(notice = Notice("drives off a knight of ${knight.seat.named}", turn))
     val places = roadsFrom(from, knight.seat)
 
     return when (places.size) {
         0 -> now.withLongestRoad()
         1 -> now.stationing(places.single(), knight).withLongestRoad()
-        else -> now.copy(phase = Fleeing(knight, places))
+        else -> now.copy(phase = Posting(knight, places))
     }
 }
 
-/** This [knight] is off the board, for its player to put somewhere. */
-internal interface Posting : Phase.Aside {
-    val knight: Knight
-}
-
-/** A [knight] is off the board until its player puts it on one of the [places] left to it. */
-internal data class Fleeing(override val knight: Knight, val places: List<Corner>) : Posting {
+/** A [knight] is off the board until its player puts it on one of these [places], or leaves it, if it [isSpare]. */
+internal data class Posting(val knight: Knight, val places: List<Corner>, val isSpare: Boolean = false) : Phase.Aside {
     override val due get() = setOf(knight.seat)
 
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
-        places.map { to -> Move.Play(Piles.placing(seat), listOf(0), Piles.corner(to)).then { stationing(to, knight).copy(phase = Phase.Playing).withLongestRoad() } }
+        places.map { to -> Move.Play(Piles.placing(seat), listOf(0), Piles.corner(to)).then { stationing(to, knight).withLongestRoad() } } + if (isSpare) listOf(Say.done.then { this }) else emptyList()
     }
 
-    override fun ask(state: CatanState, seat: Seat) = "Your knight is driven off: move it"
+    override fun ask(state: CatanState, seat: Seat) = if (isSpare) "Place your knight" else "Your knight is driven off: move it"
 }

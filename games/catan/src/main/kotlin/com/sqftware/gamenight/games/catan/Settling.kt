@@ -77,13 +77,13 @@ abstract class Settling : Game<CatanState> {
 
     /** The roll that starts its next turn, for a seat that owes nothing now, not even an answer, and has no part in another's before that. */
     override fun premoves(state: CatanState, seat: Seat): List<Premove> = with(state) {
-        val waits = !isOver && seat != turn && rollsNext(seat) && seat != trade.putTo && isSetUp && seat !in owing
+        val waits = !isOver && seat != turn && rollsNext(seat) && seat != trade.putTo && isSetUp && seat !in phase.due
 
         if (waits) listOf(Premove(Move.Roll(Piles.dice))) else emptyList()
     }
 
     /** Whoever an offer was put to is to answer it, for a phone passed around to be turned to them, though its mover may still think better of it. */
-    override fun waitingOn(state: CatanState, able: Set<Seat>) = if (state.phase is Phase.Opening || state.owing.isNotEmpty()) able else able intersect setOf(state.trade.putTo ?: state.turn)
+    override fun waitingOn(state: CatanState, able: Set<Seat>) = if (state.phase is Phase.Opening || state.phase.due.isNotEmpty()) able else able intersect setOf(state.trade.putTo ?: state.turn)
 
     /** The dice once they lie still, who starts, and the discards once all are given back. */
     override fun onward(state: CatanState): CatanState? = with(state) {
@@ -107,7 +107,9 @@ abstract class Settling : Game<CatanState> {
 
     override val stats: Stats<CatanState> get() = Stats(
         sum("Resources produced") { seat -> if (before.isYielding(after)) added { it.hand(seat).size } else 0 },
-        count("Cards stolen") { seat -> after.turn == seat && after.notice != before.notice && after.notice?.text?.startsWith(STOLE) == true },
+        sum("Cards stolen") { seat ->
+            if (after.turn == seat && after.notice != before.notice && after.notice?.text.orEmpty().contains(STOLE)) before.others.sumOf { before.hand(it).size - after.hand(it).size } else 0
+        },
         count("Trades made") { seat -> seat in before.traders(this.seat, move) },
         *tallies,
         atTheEnd("Longest $route") { seat -> longestRoad(seat) },

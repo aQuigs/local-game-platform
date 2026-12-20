@@ -163,6 +163,7 @@ class ProgressRulesTest {
 
         assertEquals(hills, robbed.robber)
         assertEquals(cards("ore wool"), robbed.hand(me))
+        assertEquals("moves the robber and takes a card from {2} and {1}", robbed.notice!!.text)
         assertEquals(Phase.Playing, robbed.phase)
     }
 
@@ -170,22 +171,22 @@ class ProgressRulesTest {
     fun aDeserterCostsAnotherAKnightAndMayGiveTheMoverOneAsStrong() {
         assertFalse(open.isPlayable(Print.DESERTER))
         val one = open.knight(3, other, rank = 3).playing(Print.DESERTER)
-        assertEquals(Enlisting(Knight(me, rank = 3, isActive = true)), one.phase)
-        val placed = one.plays(one.build(Build.MIGHTY_KNIGHT, 1))
+        assertEquals(Knight(me, rank = 3, isActive = true), (one.phase as Posting).knight)
+        val placed = one.plays(Move.Play(Piles.placing(me), listOf(0), corner(1)))
         assertEquals(Knight(me, rank = 3, isActive = true), placed.knightAt(1))
         assertTrue("it can act at once", placed.marching().isNotEmpty())
         assertTrue(one.plays(Say.done).realm.knights.isEmpty())
 
         val more = open.knight(3, other).knight(5, other, rank = 2, isActive = false).playing(Print.DESERTER)
-        assertEquals(setOf(other), more.owing)
+        assertEquals(setOf(other), more.phase.due)
         val chosen = more.plays(touched(5), other)
-        assertEquals(Enlisting(Knight(me, rank = 2)), chosen.phase)
+        assertEquals(Knight(me, rank = 2), (chosen.phase as Posting).knight)
         assertEquals(setOf(hills.corners[3]), chosen.realm.knights.keys)
 
         val two = open.around(third, roads = listOf(5)).knight(3, other).knight(5, third).playing(Print.DESERTER)
         assertEquals(setOf<Move>(Move.Point(other), Move.Point(third)), two.moves().toSet())
         assertNull(two.plays(Move.Point(third)).knightAt(5))
-        assertEquals("a basic one for one it has no more of", 1, (open.knight(1, me, rank = 3).knight(2, me, rank = 3).knight(3, other, rank = 3).around(me, roads = listOf(2)).run { copy(routes = routes + (island.sidesAt(hills.corners[2]).single { it !in hills.sides } to Laid(me, Build.ROAD))) }.playing(Print.DESERTER).phase as Enlisting).knight.rank)
+        assertEquals("a basic one for one it has no more of", 1, (open.knight(1, me, rank = 3).knight(2, me, rank = 3).knight(3, other, rank = 3).around(me, roads = listOf(2)).run { copy(routes = routes + (island.sidesAt(hills.corners[2]).single { it !in hills.sides } to Laid(me, Build.ROAD))) }.playing(Print.DESERTER).phase as Posting).knight.rank)
     }
 
     @Test
@@ -277,6 +278,7 @@ class ProgressRulesTest {
         assertEquals(cards("grain coin") to cards("cloth brick ore"), done.hand(me) to done.hand(other))
         assertEquals("nobody is left", Phase.Playing, done.phase)
         assertEquals(Phase.Playing, harbor.plays(Say.done).phase)
+        assertTrue("though all it could give is set out", open.copy(setOut = listOf(listOf(BRICK), emptyList(), emptyList())).holds(other, "ore").isPlayable(Print.COMMERCIAL_HARBOR))
     }
 
     @Test
@@ -290,6 +292,8 @@ class ProgressRulesTest {
         assertEquals("Take another card from {1}", second.seenBy(me).ask)
         val taken = second.plays(takes(1))
         assertEquals(cards("wool cloth") to listOf(ORE), taken.hand(me) to taken.hand(other))
+        assertEquals("takes 2 cards from {1}", taken.notice!!.text)
+        assertEquals("all there is", "takes a card from {1}", ahead.holds(other, "ore").playing(Print.MASTER_MERCHANT).notice!!.text)
         assertFalse(open.holds(other, "ore").isPlayable(Print.MASTER_MERCHANT))
     }
 
@@ -330,6 +334,6 @@ class ProgressRulesTest {
         assertTrue(part.marching().isNotEmpty())
         assertTrue(part.isPlayable(Print.INVENTOR))
         assertFalse(part.isPlayable(Print.ALCHEMIST))
-        assertTrue("who keeps a fifth card until then", part.copy(turn = Seat(2), partIn = null, held = List(5) { List(5) { Print.SPY } }).returning(setOf(Seat(0), Seat(2), Seat(3))).owing == setOf(Seat(3)))
+        assertTrue("who keeps a fifth card until then", part.copy(turn = Seat(2), partIn = null, held = List(5) { List(5) { Print.SPY } }).returning(setOf(Seat(0), Seat(2), Seat(3))).phase.due == setOf(Seat(3)))
     }
 }

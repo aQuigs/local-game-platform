@@ -9,8 +9,10 @@ import com.sqftware.gamenight.games.catan.Resource.PAPER
 import com.sqftware.gamenight.games.catan.Resource.WOOL
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Print
+import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.watched
 import com.sqftware.gamenight.table.with
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -25,6 +27,13 @@ class ImprovementsRulesTest {
 
     /** Only a city of the mover's, at the top of this land. */
     private fun cityAt(land: Int) = realm().run { copy(buildings = mapOf(lands[land].corners[0] to Building(me, isCity = true))) }
+
+    @Test
+    fun someoneWithoutASeatSeesWhatKindsOfCardsEachHolds() {
+        val state = open.with(Print.SMITH)
+
+        assertEquals(listOf(PrintedCard(Print.SCIENCE_CARD)), watched(state.seats.map(state::seenBy), before = null).pile(Piles.held(me))!!.pieces)
+    }
 
     @Test
     fun everyoneStartsWithASettlementThenACityWhichPaysResourcesAlone() {

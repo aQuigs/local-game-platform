@@ -21,14 +21,12 @@ internal open class Use(val isAny: CatanState.() -> Boolean, val made: CatanStat
 
 private val USES: Map<Print, Use> = SCIENCE + POLITICS + TRADE
 
-/** The mover, or whoever else it takes, is in the midst of what a card does, which is the one played last. */
-internal interface Using : Phase.Aside
-
 /** The mover sees what another has in this [pile], which is held out to it as [Piles.offered], and takes from that. */
-internal interface Taking : Using {
+internal interface Taking : Phase.Aside {
     val pile: PileId
 }
 
+/** What the card played last is for, which its player is in the midst of. */
 private inline fun <reified T : Use> CatanState.inUse() = USES.getValue(realm.played.last()) as T
 
 internal fun CatanState.isPlenty(seat: Seat) = heldBy(seat).size > MOST_HELD
@@ -50,7 +48,7 @@ private fun CatanState.without(seat: Seat, at: Int): CatanState {
     val card = heldBy(seat)[at]
     val area = Area.of(card)
 
-    return copy(held = held.with(seat, heldBy(seat).filterIndexed { index, _ -> index != at })).ruled { copy(decks = decks + (area to decks.getValue(area) + card)) }
+    return parting(seat, at).ruled { copy(decks = decks + (area to decks.getValue(area) + card)) }
 }
 
 /** With the next card of [area] for [seat], if there is any. */
@@ -58,7 +56,7 @@ internal fun CatanState.drawing(seat: Seat, area: Area): CatanState {
     val card = realm.decks.getValue(area).firstOrNull() ?: return this
     val now = ruled { copy(decks = decks + (area to decks.getValue(area).drop(1))) }
 
-    return if (card in LAID) now.ruled { copy(laid = laid.with(seat, laid[seat.index] + card)) } else now.copy(held = held.with(seat, heldBy(seat) + card))
+    return if (card in LAID) now.laying(card, seat) else now.copy(held = held.with(seat, heldBy(seat) + card))
 }
 
 /** Whether whoever has come to this [level] of an area draws as its gate opens with this number on the [red] die. */
@@ -83,54 +81,35 @@ internal data class Returning(override val due: Set<Seat>, override val then: Ph
     }
 
     private fun CatanState.returned(seat: Seat) = when {
-        isPlenty(seat) -> this
-        due.size > 1 -> copy(phase = copy(due = due - seat))
-        then == null -> own.partOver(copy(phase = Phase.Playing))
-        else -> copy(phase = then)
+        isPlenty(seat) -> copy(phase = this@Returning)
+        due.size > 1 -> copy(phase = this@Returning.copy(due = due - seat))
+        then == null -> own.partOver(this)
+        else -> this
     }
 
     override fun ask(state: CatanState, seat: Seat) = "Put a card back: you may keep 4"
 }
 
-/** A card played on one of [those], who is chosen if there are more. */
-internal class Against(val ask: String, val those: CatanState.() -> List<Seat>, val done: CatanState.(Seat) -> CatanState) :
-    Use({ those().isNotEmpty() }, { those().singleOrNull()?.let { done(it) } ?: copy(phase = Choosing) })
-
-internal data object Choosing : Using {
-    override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
-        inUse<Against>().run { those().map { other -> Move.Point(other).then { done(other) } } }
-    }
-
-    override fun ask(state: CatanState, seat: Seat) = state.inUse<Against>().ask
+/** A card played on one of [those], which a [touch] chooses if there are more. */
+internal class On<T : Any>(val ask: String, val those: CatanState.() -> Collection<T>, val touch: (T) -> Move, val done: CatanState.(T) -> CatanState) :
+    Use({ those().isNotEmpty() }, { those().singleOrNull()?.let { done(it) } ?: copy(phase = Choosing) }) {
+    fun choices(state: CatanState): List<Choice<CatanState>> = with(state) { those().map { one -> touch(one).then { done(one) } } }
 }
 
-/** One of [those] kinds of card is named by a touch on it in the bank, for what is [done] with that. */
-internal class Named(val ask: String, val those: List<Resource>, isAny: CatanState.() -> Boolean, val done: CatanState.(Resource) -> CatanState) : Use(isAny, { copy(phase = Naming) })
+internal data object Choosing : Phase.Aside {
+    override fun choices(state: CatanState, seat: Seat) = state.inUse<On<*>>().choices(state)
 
-internal data object Naming : Using {
-    override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
-        inUse<Named>().run { those.map { kind -> Piles.stack(kind).touched.then { done(kind).copy(phase = Phase.Playing) } } }
-    }
-
-    override fun ask(state: CatanState, seat: Seat) = state.inUse<Named>().ask
+    override fun ask(state: CatanState, seat: Seat) = state.inUse<On<*>>().ask
 }
 
 /** A piece goes to one of the [places] it may, for no more than this [cost], or at once if there is only one. */
 internal class Placed(val ask: String, cost: List<Resource> = emptyList(), val places: CatanState.() -> List<Spot>) : Use(
     { affords(cost) && places().isNotEmpty() },
-    { paid(cost).run { places().singleOrNull()?.effect()?.copy(phase = Phase.Playing) ?: copy(phase = Placing) } },
+    { paid(cost).run { places().singleOrNull()?.effect() ?: copy(phase = Placing) } },
 )
 
-internal data object Placing : Using {
-    override fun spots(state: CatanState) = with(state) { inUse<Placed>().places(this).map { spot -> spot.then { now, _ -> now.copy(phase = Phase.Playing) } } }
+internal data object Placing : Phase.Aside {
+    override fun spots(state: CatanState) = with(state) { inUse<Placed>().places(this) }
 
     override fun ask(state: CatanState, seat: Seat) = state.inUse<Placed>().ask
 }
-
-/** The seats but the mover's. */
-internal val CatanState.others get() = seats - turn
-
-/** With so many [cards] of [giver]'s for the mover. */
-internal fun CatanState.giving(giver: Seat, cards: List<Resource>) = holding(giver, hand(giver).less(cards)).gaining(turn, cards)
-
-private fun List<Resource>.less(cards: List<Resource>) = cards.fold(this) { left, card -> left - card }

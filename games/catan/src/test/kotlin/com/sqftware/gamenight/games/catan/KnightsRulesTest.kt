@@ -80,7 +80,7 @@ class KnightsRulesTest {
         assertEquals(Phase.Playing, one.phase)
 
         val more = met.around(other, roads = listOf(3, 4)).plays(act(1, 3))
-        assertEquals(setOf(other), more.owing)
+        assertEquals(setOf(other), more.phase.due)
         assertEquals("Your knight is driven off: move it", more.seenBy(other).ask)
         assertEquals("", more.seenBy(me).ask)
         assertEquals(emptyList<Move>(), more.moves(me))

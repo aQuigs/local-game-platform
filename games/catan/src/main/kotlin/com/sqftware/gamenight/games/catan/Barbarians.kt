@@ -7,7 +7,6 @@ import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.then
-import com.sqftware.gamenight.table.with
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -88,7 +87,7 @@ internal data class Pillaging(override val due: Set<Seat>) : Phase.Aside {
     override val then get() = Yielding
 
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
-        plainCities(seat).map { city -> city.touched.then { fallen(city).copy(phase = if (due.size > 1) Pillaging(due - seat) else then) } }
+        plainCities(seat).map { city -> city.touched.then { fallen(city).run { if (due.size > 1) copy(phase = Pillaging(due - seat)) else this } } }
     }
 
     override fun ask(state: CatanState, seat: Seat) = "Choose which city you lose"
@@ -101,12 +100,12 @@ private fun CatanState.defended(strengths: Map<Seat, Int>): CatanState {
 
     return when {
         best == 0 -> copy(notice = Notice("The barbarians find nothing to take"))
-        heroes.size == 1 -> ruled { copy(laid = laid.with(heroes.single(), laid[heroes.single().index] + Print.DEFENDER)) }.copy(notice = Notice("is the Defender of Catan", heroes.single()))
+        heroes.size == 1 -> laying(Print.DEFENDER, heroes.single()).copy(notice = Notice("is the Defender of Catan", heroes.single()))
         else -> copy(notice = Notice("Catan holds, and ${heroes.named} did the most")).rewarding(heroes)
     }
 }
 
-private fun CatanState.rewarding(heroes: List<Seat>) = copy(phase = if (heroes.isEmpty() || realm.decks.values.all { it.isEmpty() }) Yielding else Rewarding(heroes))
+private fun CatanState.rewarding(heroes: List<Seat>) = if (heroes.isEmpty() || realm.decks.values.all { it.isEmpty() }) this else copy(phase = Rewarding(heroes))
 
 /** The first of the [heroes] draws a progress card of any kind, and then the rest. */
 internal data class Rewarding(val heroes: List<Seat>) : Phase.Aside {

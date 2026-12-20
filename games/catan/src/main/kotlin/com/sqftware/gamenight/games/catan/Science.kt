@@ -19,14 +19,12 @@ private val FIXED = setOf(2, 6, 8, 12)
 internal val SCIENCE = mapOf(
     Print.ALCHEMIST to Use({ true }) { copy(phase = Brewing()) },
     Print.CRANE to Use({ Area.entries.any(::mayImprove) }) { ruled { copy(cranes = cranes + 1) } },
-    Print.ENGINEER to Placed("Build a free city wall") { if (left(turn, Build.WALL) > 0) walling() else emptyList() },
+    Print.ENGINEER to Placed("Build a free city wall") { inStock(walling()) },
     Print.INVENTOR to Use({ true }) { copy(phase = Inventing) },
     Print.IRRIGATION to harvest(Terrain.FIELDS),
-    Print.MEDICINE to Placed("Choose a settlement to make a city", TREATMENT) {
-        if (left(turn, Build.CITY) > 0) cityCorners.map { corner -> Spot(Build.CITY, Piles.corner(corner)) { withCity(corner) } } else emptyList()
-    },
+    Print.MEDICINE to Placed("Choose a settlement to make a city", TREATMENT) { inStock(raising()) },
     Print.MINING to harvest(Terrain.MOUNTAINS),
-    Print.ROADS to Use({ left(turn, Build.ROAD) > 0 && laying(Build.ROAD).isNotEmpty() }) { copy(phase = Phase.RoadBuilding(minOf(2, left(turn, Build.ROAD)))) },
+    Print.ROADS to Use({ freeRoads().spots.isNotEmpty() }) { freeRoads() },
     Print.SMITH to Use({ smithing().isNotEmpty() }) { copy(phase = Smithing(left = 2)) },
 )
 
@@ -39,7 +37,7 @@ private fun harvest(terrain: Terrain): Use {
 }
 
 /** The mover says what each of the two numbered dice shows, the [first] of them once it has, and the last then rolls. */
-internal data class Brewing(val first: Int? = null) : Using {
+internal data class Brewing(val first: Int? = null) : Phase.Aside {
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
         Die.faces.map { face -> Move.Say("$face").then { if (first == null) copy(phase = Brewing(face)) else thrown(1).run { copy(dice = listOf(first, face) + dice) }.lying() } }
     }
@@ -48,14 +46,14 @@ internal data class Brewing(val first: Int? = null) : Using {
 }
 
 /** Two numbers change places. */
-internal data object Inventing : Using {
+internal data object Inventing : Phase.Aside {
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
         val open = island.numbers.filterValues { it !in FIXED }.toList()
 
         open.flatMapIndexed { at, (one, number) ->
             open.drop(at + 1).filter { it.second != number }.map { (other, its) ->
                 Move.Swap(Piles.number(one), 0, Piles.number(other), 0).then {
-                    copy(island = island.copy(numbers = island.numbers + (one to its) + (other to number)), phase = Phase.Playing, notice = Notice("swaps the $number and the $its", turn))
+                    copy(island = island.copy(numbers = island.numbers + (one to its) + (other to number)), notice = Notice("swaps the $number and the $its", turn))
                 }
             }
         }
@@ -64,13 +62,13 @@ internal data object Inventing : Using {
     override fun ask(state: CatanState, seat: Seat) = "Swap two numbers"
 }
 
-private fun CatanState.smithing() = promoting().filter { left(turn, it.build) > 0 }
+private fun CatanState.smithing() = inStock(promoting())
 
 /** So many knights are still [left] to promote for free. */
-internal data class Smithing(val left: Int) : Using {
-    override fun spots(state: CatanState) = state.smithing().map { spot -> spot.then { now, build -> now.copy(notice = Notice(build.told, now.turn)).run { if (left > 1 && smithing().isNotEmpty()) copy(phase = Smithing(left - 1)) else copy(phase = Phase.Playing) } } }
+internal data class Smithing(val left: Int) : Phase.Aside {
+    override fun spots(state: CatanState) = state.smithing().map { spot -> spot.then { now, build -> now.copy(notice = Notice(build.told, now.turn)).run { if (left > 1 && smithing().isNotEmpty()) copy(phase = Smithing(left - 1)) else this } } }
 
-    override fun choices(state: CatanState, seat: Seat) = listOf(Say.done.then { state.copy(phase = Phase.Playing) })
+    override fun choices(state: CatanState, seat: Seat) = listOf(Say.done.then { state })
 
     override fun ask(state: CatanState, seat: Seat) = if (left == 1) "Promote another knight" else "Promote up to 2 knights"
 }

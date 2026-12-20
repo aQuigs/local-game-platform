@@ -104,7 +104,7 @@ class BarbariansRulesTest {
         assertEquals(emptyList<Move>(), tied.moves(me))
 
         val drawn = tied.plays(Move.Flip(Piles.deck(Area.SCIENCE), Piles.held(other)), other)
-        assertEquals(setOf(me), drawn.owing)
+        assertEquals(setOf(me), drawn.phase.due)
         val done = drawn.plays(Move.Flip(Piles.deck(Area.SCIENCE), Piles.held(me)), me)
         assertEquals(Yielding, done.phase)
         assertEquals(2, done.held.flatten().size + done.realm.laid.flatten().size)

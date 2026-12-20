@@ -66,12 +66,16 @@ internal val CatanState.frame get() = Frame.of(island, own)
 
 /** The island, the bank and the dice alike for every seat, and each seat's hand and development cards face up only to its own player until the game is over. */
 internal fun CatanState.seenBy(viewer: Seat): TableView {
-    val reach = spots.mapTo(mutableSetOf()) { it.to } + sailings.values.flatten().map(Piles::ship) + own.reach(this)
+    val shown = shownTo(viewer)
     // The bank first, since a pile is looked up from the front
     val board = bank() + dicePiles() + island.terrain.map { (hex, terrain) -> frame.tile(hex, terrain) } + numbers() + harbors() + extras() + chits() + corners(reach) + sides(reach)
+    val theirs = seats.flatMap { seat(it, viewer) }.map { if (it.id == shown) it.heldOut() else it }
 
-    return TableView(board + seats.flatMap { seat(it, viewer) }.map { if (it.id == shownTo(viewer)) it.copy(id = Piles.offered, layout = PileLayout.ROW, place = PilePlace.Owned(it.id.seat!!)) else it }, ending?.word ?: notice, facts(), deck = Deck.RESOURCE, board = frame.printed, ask = ask(viewer))
+    return TableView(board + theirs, ending?.word ?: notice, facts(), deck = Deck.RESOURCE, board = frame.printed, ask = ask(viewer))
 }
+
+/** For the mover to take from. */
+private fun PileView.heldOut() = copy(id = Piles.offered, layout = PileLayout.ROW, place = PilePlace.Owned(id.seat!!))
 
 /** The number on each hex with the robber standing on it, and the desert or the sea only while the robber or the pirate is there or may go there. */
 private fun CatanState.numbers(): List<PileView> {
@@ -229,7 +233,7 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
     val opening = (phase as? Phase.Opening)?.let { phase ->
         PileView(Piles.dice(seat), "Roll", layout, showing(phase.faces[seat.index]), own(frame.dice), kind = PieceKind.DIE, rolls = phase.faces[seat.index].map { phase.times[seat.index] })
     }
-    val played = List(knights[seat.index]) { Print.KNIGHT } + (this.own as? Realm)?.laid?.get(seat.index).orEmpty() + (if (seat == turn) this.own.played(this) else emptyList()) + listOfNotNull(
+    val played = List(knights[seat.index]) { Print.KNIGHT } + this.own.played(this, seat) + listOfNotNull(
         Print.LONGEST_ROAD.takeIf { longest == seat },
         Print.LARGEST_ARMY.takeIf { largest == seat },
     )
@@ -239,7 +243,7 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
     // Unnamed, as nothing marks where these lie until there is something there
     return listOfNotNull(opening, stone, pieces(seat).takeIf { isOwn }) + listOf(
         PileView(Piles.hand(seat), "", PileLayout.SPREAD, hand(seat).map { if (isSeen(Piles.hand(seat))) it.card else null }),
-        PileView(Piles.held(seat), "", layout, heldBy(seat).map { if (isSeen(Piles.held(seat))) PrintedCard(it) else hidden(it) }, own(frame.held), deck = Deck.DEVELOPMENT, faded = fresh),
+        PileView(Piles.held(seat), "", layout, heldBy(seat).map { if (isSeen(Piles.held(seat))) PrintedCard(it) else it.back?.let(::PrintedCard) }, own(frame.held), deck = Deck.DEVELOPMENT, faded = fresh),
         PileView(Piles.played(seat), "", layout, played.map(::PrintedCard), own(frame.played), deck = Deck.DEVELOPMENT),
         PileView(Piles.setOut(seat), "", layout, setOutBy(seat).map { it.card }, own(frame.given, PilePlace.InMiddle)),
     ) + when (this.own) {
@@ -252,9 +256,6 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
         is Wonders, is Pirates, Plain -> emptyList()
     }
 }
-
-/** What anyone sees of a card that another holds back: of a progress card, which kind it is. */
-private fun hidden(card: Print) = if (card.deck == Deck.PROGRESS) PrintedCard(Area.of(card).back) else null
 
 /**
  * A seat's own pieces on the table beside the frame, as large as on the board, each with how many are left, for every build to start from a large target,
@@ -289,7 +290,7 @@ private fun CatanState.ask(viewer: Seat): String {
     if (phase is Phase.Opening) return if (viewer in phase.rolling) "Roll for who starts" else ""
     if (phase is Phase.Discarding) return phase.owed[viewer]?.let { "Give back $it ${if (it == 1) "card" else "cards"}" }.orEmpty()
     if (phase is Phase.Mining) return if (viewer == miner(phase)) phase.owed.getValue(viewer).let { "Take any ${if (it == 1) "card" else "$it cards"} ${phase.why}" } else ""
-    if (phase is Phase.Aside) return if (viewer in phase.due.ifEmpty { setOf(turn) }) phase.ask(this, viewer) else ""
+    if (phase is Phase.Aside) return if (isUpTo(viewer)) phase.ask(this, viewer) else ""
     if (viewer == trade.putTo) return if (mayAccept(viewer)) "Take this trade?" else "You don't have what they ask for"
     if (viewer != turn) return ""
 

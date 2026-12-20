@@ -39,12 +39,12 @@ object CitiesKnights : Settling() {
     override fun scenario(rules: Rules) = Scenario.KNIGHTS
 
     /** Its own book has a map for a first game, but only of the smaller island. */
-    override fun island(players: Int, rules: Rules, random: Random) = Box.of(players).let { box ->
-        when (rules[Catan.board]) {
-            Catan.BEGINNER -> if (box == Box.BASE) box.layout.printed("h6 m2 h5 f3 m9 d f10 f8 g4 h11 p3 g8 p10 g5 m6 p4 g9 p12 f11", listOf(BRICK, ORE, LUMBER, GRAIN, null, null, null, WOOL, null)) else box.layout.first
-            else -> box.layout.dealt(random, shuffled = rules[Catan.board] == Catan.RANDOM_NUMBERS)
+    override fun island(players: Int, rules: Rules, random: Random) =
+        if (Box.of(players) == Box.BASE && rules[Catan.board] == Catan.BEGINNER) {
+            Box.BASE.layout.printed("h6 m2 h5 f3 m9 d f10 f8 g4 h11 p3 g8 p10 g5 m6 p4 g9 p12 f11", listOf(BRICK, ORE, LUMBER, GRAIN, null, null, null, WOOL, null))
+        } else {
+            Catan.laid(players, rules, random)
         }
-    }
 
     override fun start(players: Int, rules: Rules, seed: Long) = super.start(players, rules, seed).run {
         val random = Random(this.seed)

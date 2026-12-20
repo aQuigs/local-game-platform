@@ -32,7 +32,10 @@ private const val ROW = 14
 private val bareRealm get() = CitiesKnights.start(CitiesKnights.players.first, Rules.DEFAULT.with(Catan.board, Catan.BEGINNER), seed = 0).bare
 
 /** What each land gives a city. */
-internal val cityYields: Illustration get() = bareRealm.yields(toCities = true)
+internal val cityYields: Illustration get() = Illustration(
+    later { LANDS.map { bareRealm.yielding(it, it.title, isCity = true) } },
+    LANDS.joinToString("; ", postfix = ".") { it.giving(bareRealm.own.yields(Building(me, isCity = true), it).filterNotNull()) },
+)
 
 /** The numbers of the red die that a gate opens with, a level to a row. */
 internal val gates: Illustration get() = Illustration(
@@ -77,7 +80,7 @@ internal val founding: Illustration get() = Illustration(later { listOf(bareReal
 
 private val CatanState.founding: Scene get() {
     val city = island.land.flatMap { it.corners }.first { corner -> corner.hexes.all(island.land::contains) }
-    val able = copy(buildings = mapOf(city to Building(me, isCity = true)), hands = hands.mapIndexed { at, _ -> if (at == me.index) List(Area.GREAT) { Resource.CLOTH } else emptyList() })
+    val able = copy(buildings = mapOf(city to Building(me, isCity = true))).holding(me, List(Area.GREAT) { Resource.CLOTH })
         .ruled { copy(levels = levels.map { it + (Area.TRADE to Area.ABLE) }) }
     val shown = (city.hexes.map(Piles::tile) + Piles.corner(city) + Piles.metropolis(Area.TRADE)).toSet()
 

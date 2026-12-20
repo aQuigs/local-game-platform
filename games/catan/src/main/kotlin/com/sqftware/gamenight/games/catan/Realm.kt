@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.with
 
 /** On its [hex], what the land there yields goes 2 for 1 to its [seat], for which it is worth a point. */
 data class Merchant(val seat: Seat, val hex: Hex)
@@ -66,7 +67,7 @@ data class Realm(
 
     override fun spots(state: CatanState) = state.recruiting() + state.promoting() + state.walling()
 
-    override fun reach(state: CatanState): Set<PileId> = (state.marching().values.flatten() + (state.phase as? Fleeing)?.places.orEmpty()).mapTo(mutableSetOf(), Piles::corner)
+    override fun reach(state: CatanState): Set<PileId> = (state.marching().values.flatten() + (state.phase as? Posting)?.places.orEmpty()).mapTo(mutableSetOf(), Piles::corner)
 
     override fun choices(state: CatanState): List<Choice<CatanState>> = with(state) {
         if (hasRolled) progress() + activating() + acting() + improving() else progress()
@@ -79,9 +80,12 @@ data class Realm(
         if (isPlenty(turn)) copy(phase = Returning(setOf(turn), then = null)) else ruled { copy(played = emptyList(), cranes = 0, fleets = emptySet(), knights = knights.mapValues { it.value.rested }) }.turnOver()
     }
 
-    override fun played(state: CatanState) = played
+    override fun played(state: CatanState, seat: Seat) = laid[seat.index] + if (seat == state.turn) played else emptyList()
 }
 
 internal val CatanState.realm get() = own as Realm
 
 internal fun CatanState.ruled(change: Realm.() -> Realm) = copy(own = realm.change())
+
+/** With a [card] before [seat] for good, for a point. */
+internal fun CatanState.laying(card: Print, seat: Seat) = ruled { copy(laid = laid.with(seat, laid[seat.index] + card)) }

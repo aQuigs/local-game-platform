@@ -77,8 +77,8 @@ sealed interface Own {
     /** Whether anyone may move the robber yet, where there is one. */
     val freesRobber: Boolean get() = true
 
-    /** The cards the mover has played that lie there for everyone to see for a while, as the one it is in the midst of. */
-    fun played(state: CatanState): List<Print> = listOfNotNull((state.underWay as? Phase.Progress)?.card)
+    /** The cards that lie before [seat] for everyone to see, for good or for a while, as the one that the mover is in the midst of. */
+    fun played(state: CatanState, seat: Seat): List<Print> = listOfNotNull((state.underWay as? Phase.Progress)?.card?.takeIf { seat == state.turn })
 
     /** Whether the mover may move the pirate, where there is one. */
     fun freesPirate(state: CatanState): Boolean = true

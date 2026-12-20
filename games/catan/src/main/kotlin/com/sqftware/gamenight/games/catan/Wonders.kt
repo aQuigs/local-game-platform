@@ -47,7 +47,7 @@ data class Wonders(val works: List<Work>, val strait: Set<Corner>, val wasteland
                 own == null && work.builder == null && left(turn, Build.SHIP) > 0 && canStart(work.wonder) ->
                     supplied(Build.SHIP, Piles.builder(at)).then { working(at, work.copy(builder = turn), "starts the ${work.wonder.title}") }
                 work == own && !work.isFinished && affords(work.wonder.cost) ->
-                    Move.Flip(Piles.wonder(at), Piles.wonder(at)).then { withdrawn().paid(work.wonder.cost).working(at, work.copy(levels = work.levels + 1), "builds level ${work.levels + 1} of the ${work.wonder.title}") }
+                    Piles.wonder(at).touched.then { withdrawn().paid(work.wonder.cost).working(at, work.copy(levels = work.levels + 1), "builds level ${work.levels + 1} of the ${work.wonder.title}") }
                 else -> null
             }
         }

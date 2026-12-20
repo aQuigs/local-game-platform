@@ -25,11 +25,7 @@ import kotlin.math.roundToInt
 internal fun Catan.lessons(rules: Rules): List<Lesson> = listOf(
     aim("Settle the island of Catan.", Scenario.CATAN),
     Lesson(
-        when (rules[board]) {
-            Catan.BEGINNER -> "The island is laid out as for a first game, with everyone's first two settlements and roads on it and their starting cards dealt."
-            Catan.RANDOM_NUMBERS -> "The island is laid out at random, and so are its numbers, but never a 6 or an 8 beside another. ${placing("a road")}"
-            else -> "The island is laid out at random, with its numbers in a spiral from a corner. ${placing("a road")}"
-        },
+        laidOut(rules) + if (rules[board] == Catan.BEGINNER) ", with everyone's first two settlements and roads on it and their starting cards dealt." else ". ${placing("a road")}",
         title = SETTING_UP,
     ),
     yielded(bareIsland),
@@ -41,7 +37,7 @@ internal fun Catan.lessons(rules: Rules): List<Lesson> = listOf(
     ),
     Lesson("$DEVELOPMENT A knight moves the robber. Victory point cards stay hidden and count at once.", title = "Development cards"),
     Lesson("The first with a road of 5 or more in a row gets the Longest Road, $LARGEST", title = AWARDS),
-    paired(rules, idle = "With 5, the color nobody plays keeps its settlements on the island, where they get nothing.".takeIf { rules[board] == Catan.BEGINNER }),
+    paired(rules, also = "With 5, the color nobody plays keeps its settlements on the island, where they get nothing.".takeIf { rules[board] == Catan.BEGINNER }),
 )
 
 /** Likewise across the sea. */
@@ -63,11 +59,7 @@ internal fun Seafarers.lessons(rules: Rules): List<Lesson> {
 internal fun CitiesKnights.lessons(rules: Rules): List<Lesson> = listOf(
     aim("Settle the island of Catan, improve its cities and hold them against the barbarians.", Scenario.KNIGHTS),
     Lesson(
-        when (rules[Catan.board]) {
-            Catan.BEGINNER -> "The island is laid out as for a first game."
-            Catan.RANDOM_NUMBERS -> "The island is laid out at random, and so are its numbers, but never a 6 or an 8 beside another."
-            else -> "The island is laid out at random, with its numbers in a spiral from a corner."
-        } + " Everyone places a settlement and a road beside it, in turn, and then back the other way a city and a road. The city earns a card of each land around it.",
+        "${laidOut(rules)}. Everyone places a settlement and a road beside it, in turn, and then back the other way a city and a road. The city earns a card of each land around it.",
         title = SETTING_UP,
     ),
     Lesson(
@@ -105,7 +97,7 @@ internal fun CitiesKnights.lessons(rules: Rules): List<Lesson> = listOf(
         shows = landing,
     ),
     Lesson(
-        "$SEVEN A wall under a city lets you keep 2 more. Then the roller moves the robber to another land, which yields nothing while the robber is there, and takes a card at random from someone with a building beside it. Nobody moves the robber before the barbarians have landed once.",
+        "$SEVEN A wall under a city lets you keep 2 more. Then the roller moves the robber. $ROBBER Nobody moves it before the barbarians have landed once.",
         title = "The robber",
     ),
     Lesson(
@@ -113,8 +105,14 @@ internal fun CitiesKnights.lessons(rules: Rules): List<Lesson> = listOf(
         title = "Progress cards",
     ),
     Lesson("The first with a road of 5 or more in a row gets the Longest Road, worth 2 points until someone else has a longer one. Another's knight breaks a road as a building does.", title = "Longest Road"),
-    paired(rules, build = "build, act with their knights", cards = "progress cards"),
+    paired(rules, build = "build, act with their knights", cards = "progress cards", also = "They keep a fifth progress card until that is over.".takeIf { !rules[allBuild] }, between = "a card may build and activate knights"),
 )
+
+private fun laidOut(rules: Rules) = "The island is laid out " + when (rules[Catan.board]) {
+    Catan.BEGINNER -> "as for a first game"
+    Catan.RANDOM_NUMBERS -> "at random, and so are its numbers, but never a 6 or an 8 beside another"
+    else -> "at random, with its numbers in a spiral from a corner"
+}
 
 /** What ships, the robber, the pirate and the cards do in most scenarios. */
 private fun Seafarers.voyages(rules: Rules, voyage: Scenario): List<Lesson> {
@@ -193,7 +191,7 @@ private fun placing(route: String, settlements: Int = 2): String {
 private fun yielded(map: CatanState) = Lesson(
     "Start your turn by rolling the dice. Every land with the number rolled gives a card to each settlement at its corners, and two cards to each city, whoever's turn it is.",
     title = "What the lands give",
-    shows = map.yields(),
+    shows = map.yields,
 )
 
 private fun building() = Lesson(
@@ -204,14 +202,14 @@ private fun building() = Lesson(
 
 private fun Settling.friendliness(rules: Rules, who: String = "The robber never goes") = if (rules[friendly]) " $who beside anyone with only 2 points that everyone can see." else ""
 
-private fun Settling.paired(rules: Rules, build: String = "build", idle: String? = null, cards: String = "a development card") = Lesson(
+private fun Settling.paired(rules: Rules, build: String = "build", also: String? = null, cards: String = "a development card", between: String = "at least 2 cards may build and buy development cards") = Lesson(
     listOfNotNull(
         if (rules[allBuild]) {
-            "Between turns, everyone else with ${if (this === CitiesKnights) "a card may build and activate knights" else "at least 2 cards may build and buy development cards"}, in turn. They can't trade or play a card then, and nobody wins before their own turn."
+            "Between turns, everyone else with $between, in turn. They can't trade or play a card then, and nobody wins before their own turn."
         } else {
             "The stone with the 1 marks whoever's turn it is. The third player to their left gets the 2 and goes next, in the same turn. They don't roll, and trade only with the bank, but they can $build, play $cards and even win."
         },
-        idle,
+        also,
     ).joinToString(" "),
     title = "With 5 or 6 players",
     shows = if (rules[allBuild]) null else pairs,
@@ -226,23 +224,22 @@ private fun sea(voyage: Scenario) = Seafarers.start(Seafarers.players.first, Rul
 
 internal val CatanState.bare get() = copy(buildings = emptyMap(), routes = emptyMap(), hands = hands.map { emptyList() }, pirate = null, hasRolled = true, phase = Phase.Playing)
 
-/** What each land gives a settlement and one of them a city, or [toCities] each of them. */
-internal fun CatanState.yields(toCities: Boolean = false): Illustration {
-    val lands = Terrain.entries.filter { it.resource != null }
+internal val LANDS = Terrain.entries.filter { it.resource != null }
+
+internal fun Terrain.giving(cards: List<Resource>) = "$title ${if (title.endsWith("s")) "give" else "gives"} ${cards.counted}"
+
+/** What each land gives a settlement, and one of them a city. */
+private val CatanState.yields: Illustration get() {
     val gold = listOfNotNull(Terrain.GOLD.takeIf { it in island.terrain.values })
 
     return Illustration(
-        later { lands.map { yielding(it, it.title, toCities) } + gold.map { yielding(it, "Gold, any 1 of these") } + listOf(Terrain.MOUNTAINS).filter { !toCities }.map { yielding(it, "To a city", isCity = true) } },
-        lands.joinToString("; ", postfix = ".") { land ->
-            val given = if (toCities) own.yields(Building(me, isCity = true), land).filterNotNull() else listOf(land.resource!!)
-
-            "${land.title} ${if (land.title.endsWith("s")) "give" else "gives"} ${given.counted}"
-        } + gold.joinToString("") { " Gold gives any card you like." } + if (toCities) "" else " A city gets two cards.",
+        later { LANDS.map { yielding(it, it.title) } + gold.map { yielding(it, "Gold, any 1 of these") } + yielding(Terrain.MOUNTAINS, "To a city", isCity = true) },
+        LANDS.joinToString("; ", postfix = ".") { it.giving(listOf(it.resource!!)) } + gold.joinToString("") { " Gold gives any card you like." } + " A city gets two cards.",
     )
 }
 
 /** A land of this [terrain], and the cards that its number brings whoever has built on its first corner, or for gold each it may be. */
-private fun CatanState.yielding(terrain: Terrain, caption: String, isCity: Boolean = false): Scene {
+internal fun CatanState.yielding(terrain: Terrain, caption: String, isCity: Boolean = false): Scene {
     val hex = island.land.first { island.terrain[it] == terrain && it != robber }
     val built = copy(buildings = mapOf(hex.corners.first() to Building(me, isCity)))
     val cards = (if (terrain == Terrain.GOLD) Resource.RAW else built.copy(dice = listOf(island.numbers.getValue(hex))).produced().hand(me)).map { it.card }

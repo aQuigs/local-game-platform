@@ -20,6 +20,9 @@ import com.sqftware.gamenight.table.wonBy
 
 /** How far a turn has come, or play before the first. */
 sealed interface Phase {
+    /** Those who are to choose or to give something before anything else happens, if not the mover. */
+    val due: Set<Seat> get() = emptySet()
+
     /** The seats of the [round] roll for who starts, those [rolling] yet to: each last rolled its [faces], so many [times], and those tied for the highest roll again. */
     data class Opening(val round: Set<Seat>, val rolling: Set<Seat>, val faces: List<List<Int>>, val times: List<Int>) : Phase
 
@@ -28,15 +31,9 @@ sealed interface Phase {
         val then: Phase?
     }
 
-    /** Some are to choose or to give something before anything else happens. */
-    sealed interface Due : Phase {
-        val from: Set<Seat>
-    }
-
-    /** What only one scenario has the mover, or those it is [due] from, in the midst of, with its own rules for that. */
+    /** What only one scenario has the mover, or those it is [due] from, in the midst of, with its own rules for that, by which the state it is given is already [past][CatanState.past] it. */
     interface Aside : Interim {
         override val then: Phase? get() = null
-        val due: Set<Seat> get() = emptySet()
 
         /** Whether anything may go on a hex. */
         val isOnLand: Boolean get() = false
@@ -67,13 +64,13 @@ sealed interface Phase {
     data object Rolled : Unfolding
 
     /** Everyone with too many cards gives back half, so many [owed] yet by each, after a 7 [toRob] next, or by a card. */
-    data class Discarding(val owed: Map<Seat, Int>, val toRob: Boolean = true) : Due {
-        override val from get() = owed.keys
+    data class Discarding(val owed: Map<Seat, Int>, val toRob: Boolean = true) : Phase {
+        override val due get() = owed.keys
     }
 
     /** Each seat in turn from the roller takes so many cards [owed] of its choice, and is told [why]: for gold that a roll brought or that the fog had in the midst of something, or whatever else gives any. */
-    data class Mining(val owed: Map<Seat, Int>, override val then: Phase? = null, val why: String = "for your gold") : Interim, Due {
-        override val from get() = owed.keys
+    data class Mining(val owed: Map<Seat, Int>, override val then: Phase? = null, val why: String = "for your gold") : Interim {
+        override val due get() = owed.keys
     }
 
     data object Robbing : Phase
@@ -179,10 +176,16 @@ data class CatanState(
     internal val spots: List<Spot> by lazy { openSpots() }
     internal val sailings: Map<Side, List<Side>> by lazy { openSailings() }
 
+    /** Everywhere that the mover may put or move something. */
+    internal val reach: Set<PileId> by lazy { spots.mapTo(mutableSetOf()) { it.to } + sailings.values.flatten().map(Piles::ship) + own.reach(this) }
+
     /** How the game has ended, once it has. */
     val ending: Ending? by lazy { winner?.let { Ending(wonBy(setOf(it), seats.size)!!, Notice(own.won(this, it)!!, it)) } ?: own.ended(this) }
 
     val seats get() = seats(hands.size)
+
+    /** The seats but the mover's. */
+    val others get() = seats - turn
 
     val box get() = Box.of(hands.size)
 
@@ -200,12 +203,11 @@ data class CatanState(
     /** Whether everyone's first settlements are there, and turns have begun. */
     val isSetUp get() = underWay.let { it !is Phase.Opening && it !is Phase.Placing }
 
-    /** Those with cards to give back or to choose before anything else happens. */
-    val owing: Set<Seat> get() = when (phase) {
-        is Phase.Due -> phase.from
-        is Phase.Aside -> phase.due
-        else -> emptySet()
-    }
+    /** Once the phase is over, so that what it came in the midst of goes on, or else play. */
+    val past get() = copy(phase = (phase as? Phase.Interim)?.then ?: Phase.Playing)
+
+    /** Whether the phase waits on [seat]. */
+    fun isUpTo(seat: Seat) = seat in phase.due.ifEmpty { setOf(turn) }
 
     /** Whether the mover may do no more than build, and cannot win, as it is not its turn. */
     val onlyBuilds get() = partIn != null && allBuild
@@ -251,6 +253,9 @@ data class CatanState(
     /** With [cards] more in [seat]'s. */
     fun gaining(seat: Seat, cards: List<Resource>) = holding(seat, hand(seat) + cards)
 
+    /** With [cards] of [seat]'s in the hand of the mover, or of whoever else they go [to]. */
+    fun giving(seat: Seat, cards: List<Resource>, to: Seat = turn) = holding(seat, hand(seat).without(cards)).gaining(to, cards)
+
     /** With [more] said of the last move. */
     fun telling(more: String) = copy(notice = notice?.run { copy(text = "$text and $more") })
 
@@ -258,6 +263,9 @@ data class CatanState(
 
     /** With a development [card] more for the mover, as one it has just bought. */
     fun drawing(card: Print) = copy(held = held.with(turn, heldBy(turn) + card), bought = bought + 1)
+
+    /** Without the card at [at] of those that [seat] holds. */
+    fun parting(seat: Seat, at: Int) = copy(held = held.with(seat, heldBy(seat).filterIndexed { index, _ -> index != at }))
 
     /** The seat whose turn is next, which wins at once if it has the points, or before that any that has a part in this one. */
     fun turnOver(): CatanState {
