@@ -31,7 +31,8 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     private val cells = view.piles.filter { it.place is PilePlace.Cell }.mapTo(mutableSetOf()) { it.id }
     private val atTouch = view.piles.filter { it.playsAtTouch }.mapTo(mutableSetOf()) { it.id }
 
-    private val supplies = view.piles.filter { it.layout == PileLayout.SUPPLY }.mapTo(mutableSetOf()) { it.id }
+    /** Those with always more of each piece. */
+    private val supplies = view.piles.filter { it.layout == PileLayout.SUPPLY && it.counts.isEmpty() }.mapTo(mutableSetOf()) { it.id }
 
     /** Those with no secrets, which are touched to look at them. */
     private val open = view.piles.filter { it.secret.isEmpty() }.map { it.id }

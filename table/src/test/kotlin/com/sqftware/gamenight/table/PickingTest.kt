@@ -237,6 +237,12 @@ class PickingTest {
             assertEquals(null, offer.touch(heap, 0))
         }
         assertEquals("put down", mapOf(laid to back), Offer(board, listOf(back)).touches)
+
+        val counted = board.copy(piles = board.piles.map { if (it.id == heap) it.copy(counts = it.pieces.map { 2 }) else it })
+        val build = listOf(play(0, from = heap, to = other))
+        val elsewhere = listOf(play(0, from = unseen, to = laid), play(0, from = unseen, to = other))
+        assertEquals("counted, and still to be played", heap, Offer(counted, build, chip.copy(offered = build)).pick?.from)
+        assertEquals("counted, with only another to be played", unseen, Offer(counted, elsewhere, chip.copy(offered = build)).pick?.from)
     }
 
     @Test
