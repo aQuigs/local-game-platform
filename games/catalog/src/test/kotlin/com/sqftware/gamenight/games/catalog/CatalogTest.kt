@@ -226,7 +226,7 @@ class CatalogTest {
         val random = Random(seed)
         var match = Match.start(this, players, movesShown, seed)
 
-        while (match.outcome == null && match.version < LONGEST) {
+        while (match.outcome == null && match.version < PATIENCE) {
             match = match.onward ?: if (match.isTimeUp(random)) match.timeUp() else match.able.random(random).let { seat ->
                 checkNotNull(match.play(seat, checkNotNull(match.snapshot(seat).sensibleMove(random)), match.version))
             }
@@ -236,7 +236,10 @@ class CatalogTest {
     }
 
     private companion object {
-        // Moves in one game, past which nobody would wait for its end
+        // Moves in one game by which a race would have come
         const val LONGEST = 10_000
+
+        // Moves in one game, past which nobody would wait for its end: a toy in hand makes 20 of them a second, so 25 minutes of that
+        const val PATIENCE = 30_000
     }
 }
