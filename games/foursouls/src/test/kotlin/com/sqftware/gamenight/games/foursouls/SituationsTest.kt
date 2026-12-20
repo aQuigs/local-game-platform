@@ -52,6 +52,7 @@ class SituationsTest {
             "void/discards-a-shop-item" to "As above",
             "lord_of_the_pit/cancels-a-declared-attack" to "Whoever attacks says what before they can do anything else",
             "the_bible/no-cancel-without-an-attack" to "What only one part of a card can do now is that one, unasked",
+            "knight/takes-damage-on-a-1" to "It is hurt by the roll itself, so that the roll is still the first of the turn",
             "the_lost/recharges-a-character-at-end-of-turn" to "Only a character that is sideways is offered",
             "distant_admiration/cancelled-play-uses-a-loot-play-later" to "What must be played can't be put back",
         )

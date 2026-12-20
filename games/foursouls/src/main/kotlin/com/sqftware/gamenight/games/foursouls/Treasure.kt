@@ -29,7 +29,7 @@ private fun Deeds.alwaysThere() {
     "moms_eye_shadow" { turnsAttacks = true }
     "trinity_shield" { silencesOthers = true }
     "empty_vessel" { gives(atk = 1) { hand(me).isEmpty() }; gives(attackRoll = 1) { cents(me) == 0 } }
-    "ipecac" { gives(atk = 1); iRollAttack[6] { everyoneIsHurt(1, everyoneElse) } }
+    "ipecac" { gives(atk = 1); iRollAttack[6] { everyoneIsHurt(1, everyoneElse, by = me) } }
     "brimstone" { gives(atk = 1); iHurtAMonsterInCombat(anotherPlayer) { damage(it, 1) } }
     "moms_knife" { gives(atk = 1); iHurtAMonsterInCombat(onlyIf = { hurt?.roll == 6 }) { monstersAreHurt(1, but = hurt?.who) } }
     "soy_milk" { monstersHave(dc = 1, onMyTurn = true); iHurtAMonsterInCombat { monstersAreHurt(1, but = hurt?.who) } }
@@ -113,10 +113,10 @@ private fun Deeds.used() {
     "blank_card" { taps().onceThisTurn { iPlayANonTrinket { copyLoot() } } }
     "book_of_sin" { taps { roll() } then { when (it) { in 1..2 -> gain(1); in 3..4 -> loot(1); else -> boost(me, hp = 1) } } }
     "boomerang" { taps(anotherPlayer) { stealLootAtRandom(from = it) } }
-    "box" { taps { if (destroy(self)) addLootPlays(ANY) } }
+    "box" { destroysItself { addLootPlays(ANY) } }
     "bum_friend" { taps { loot(1); putBack() } }
     "chaos" { taps { handsToTheLeft() } }
-    "chaos_card" { taps(anyone, "Kill a player or monster") { if (destroy(self)) kill(it) }; taps(anItemOrSoul, "Destroy an item or soul") { if (destroy(self)) destroy(it) } }
+    "chaos_card" { destroysItself(anyone, "Kill a player or monster") { kill(it) }; destroysItself(anItemOrSoul, "Destroy an item or soul") { destroy(it) } }
     "compost" { taps { lasts(Lasting(cause, what = Stat.LOOT_FROM_DISCARD, isOnce = true, outlastsTurn = true)) } }
     "crooked_penny" { taps(aPlayer) { roll() } then { if (it <= 3) gain(cents(them), them) else lose(cents(them), them) } }
     "crystal_ball" { taps(aNumber).once { aRollCounts(onlyIf = { Target.OfNumber(number) == cause.aim }) { loot(3) } } }
@@ -124,26 +124,24 @@ private fun Deeds.used() {
     "diplopia" { taps(anotherItem.nonEternal.passive, onlyIf = asAnItem) { copy(it, forTheTurn = true) } }
     "distant_admiration" { taps(anotherPlayer) { isGivenLootBy(it)?.let { card -> mustPlay(card) } } }
     "divorce_papers" {
-        taps(anotherPlayer, fixes = { listOf(cents(it) / 2, hand(it).size / 2) }) {
-            if (destroy(self)) {
-                val (cents, cards) = cause.fixed
-                stealCents(from = it, cents)
-                repeat(cards) { _ -> isGivenLootBy(it) }
-                steal(choose(items(it).nonEternal, by = it, says = "Give which item?"))
-            }
+        destroysItself(anotherPlayer, fixes = { listOf(cents(it) / 2, hand(it).size / 2) }) {
+            val (cents, cards) = cause.fixed
+            stealCents(from = it, cents)
+            repeat(cards) { _ -> isGivenLootBy(it) }
+            steal(choose(items(it).nonEternal, by = it, says = "Give which item?"))
         }
     }
     "flush" {
         taps("The monsters go under") { sweepUnder(Stock.MONSTERS, monsters.filterNot { it.isAttacked }) }
         taps("The shop goes under") { sweepUnder(Stock.TREASURE, table.shop) }
     }
-    "forget_me_now" { taps { if (destroy(self)) everyone { losesSoul(it) } } }
+    "forget_me_now" { destroysItself { everyone { losesSoul(it) } } }
     "fruitcake" { taps { roll() } then { when (it) { 1 -> loot(1); in 2..3 -> gain(1); else -> lookAtTop(chooseStock()) } }; anyoneRollsAgain { recharge(self) } }
     "glass_cannon" { taps(anotherItem) { destroy(it); roll() } then { if (it <= 5) { destroy(self); loot(2) } else recharge(self) } }
     "godhead" { taps(aRoll, "Make it a 1") { setDie(it, 1) }; taps(aRoll, "Make it a 6") { setDie(it, 6) } }
     "guppys_head" { taps(anotherPlayer) { isGivenLootBy(it) } }
     "guppys_paw" { taps { if (payHealth(1)) choosePlayer()?.let { shield(it, points = 2) } } }
-    "head_of_krampus" { taps { roll() } then { if (it <= 3) everyoneIsHurt(1) else monstersAreHurt(1) } }
+    "head_of_krampus" { taps { roll() } then { if (it <= 3) everyoneIsHurt(1, by = me) else monstersAreHurt(1) } }
     "host_hat" { taps { shield(me, points = 1) }.then(anotherPlayer) { damage(it, 1) } }
     "i_cant_believe_its_not_butter_bean" { taps(aUseOrLootOnMine) { cancel(it) } }
     "jawbone" { taps(anotherPlayer) { stealCents(it, 3) } }
@@ -154,16 +152,16 @@ private fun Deeds.used() {
     "mini_mush" { taps(aRoll) { turnDie(it, -chooseNumber(1..2)) } }
     "modeling_clay" { taps(anotherItem.nonEternal, onlyIf = asAnItem) { copy(it) } }
     "moms_bra" { taps(anyone).onceThisTurn { changesDamage { minOf(it, 1) } } }
-    "moms_shovel" { startsUsed = true; taps { if (destroy(self)) steal(choose(others.flatMap(::souls), says = "Steal which soul?")) } }
+    "moms_shovel" { startsUsed = true; destroysItself { steal(choose(others.flatMap(::souls), says = "Steal which soul?")) } }
     "monster_manual" { taps(aMonster) { mustAttack(listOf(it)) } }
     "mr_boom" { taps(aMonster) { damage(it, 1) } }
     "mutant_spider" { taps { lasts(Lasting(cause, what = Stat.DICE_TO_PICK, more = 4, outlastsTurn = true)) } }
     "mystery_sack" { taps { roll() } then { when (it) { in 1..2 -> loot(1); in 3..4 -> gain(4) } } }
     "no" { taps(aUse) { cancel(it) } }
     "ouija_board" { taps { findEvent(4) } }
-    "pandoras_box" { taps { if (destroy(self)) roll() } then { when (it) { 1 -> gain(1); 2 -> gain(6); 3 -> kill(chooseMonster()?.target); 4 -> loot(3); 5 -> gain(9); 6 -> takeAsSoul() } } }
+    "pandoras_box" { destroysItself { roll() } then { when (it) { 1 -> gain(1); 2 -> gain(6); 3 -> kill(chooseMonster()?.target); 4 -> loot(3); 5 -> gain(9); 6 -> takeAsSoul() } } }
     "placebo" { usesOf = anotherItem.nonEternal.tapped }
-    "plan_c" { taps(aMonster) { if (destroy(self)) { kill(it.target); lasts(Lasting(cause)) } }.lasting { aTurnEnds { everyone { kill(it.target) } } } }
+    "plan_c" { destroysItself(aMonster) { kill(it.target); lasts(Lasting(cause)) }.lasting { aTurnEnds { everyone { kill(it.target) } } } }
     "potato_peeler" { taps { Stock.entries.forEach(::mill) } }
     "rainbow_baby" {
         taps("Each player loots 1") { everyone { loot(1, it) } }
@@ -184,7 +182,7 @@ private fun Deeds.used() {
         taps(aMonster.where { it.card.name in MOTHERS }, "Kill Mom!") { kill(it.target) }
     }
     "the_butter_bean" { taps { roll() } then { if (it == 6) recharge(self) } }
-    "the_d4" { taps { if (destroy(self)) choosePlayer()?.let { items(it).forEach(::reroll) } } }
+    "the_d4" { destroysItself { choosePlayer()?.let { items(it).forEach(::reroll) } } }
     "the_d20" { taps(anItem) { reroll(it) } }
     "the_d100" { taps { roll() } then { when (it) { in 1..2 -> loot(it); in 3..4 -> gain(it); 5 -> boost(me, hp = 1); else -> boost(me, atk = 1) } } }
     "the_shovel" { taps(aDeadMonster) { fromDiscardToTop(it) } }

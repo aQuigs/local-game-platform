@@ -72,10 +72,11 @@ internal fun Doing.fightsOn(fought: Int, number: Int) {
 
     val amount = monster.card.does.hitsFor(table.attack(monster.target), number)
     if (amount > 0 && items(me).none { number in it.card.does.unhurtBy }) table = table.pushed { Waiting.Hit(it, Cause(me), me.target, amount, from = fought, isCombat = true, roll = number) }
+    if (number == monster.card.does.hurtByMiss) strike(monster, number)
 }
 
 /** Has their attack hurt [monster], by an attack roll that counted as [number]. */
-fun Doing.strike(monster: Thing, number: Int) {
+private fun Doing.strike(monster: Thing, number: Int) {
     val amount = items(me).fold(table.attack(me.target)) { attack, item -> item.card.does.hitsFor(attack, number) }
     if (amount > 0 && number !in monster.card.does.unhurtBy) table = table.pushed { Waiting.Hit(it, Cause(me), monster.target, amount, from = null, doer = me, isCombat = true, roll = number) }
 }

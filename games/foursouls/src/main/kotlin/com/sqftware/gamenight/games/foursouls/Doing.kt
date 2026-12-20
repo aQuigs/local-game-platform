@@ -173,18 +173,18 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
 
     // Health
 
-    fun damage(who: Seat?, amount: Int, then: Cause? = cause.next) = damage(who?.target, amount, then = then)
+    fun damage(who: Seat?, amount: Int, by: Seat? = doer, then: Cause? = cause.next) = damage(who?.target, amount, by = by, then = then)
     fun damage(who: Thing?, amount: Int) = damage(who?.target, amount)
 
-    /** Puts [amount] of damage on the stack, for the dead too: as combat damage where it passes on what was [like] that. */
-    fun damage(who: Target?, amount: Int, like: Event.Hurt? = null, then: Cause? = cause.next) {
+    /** Puts [amount] of damage on the stack, for the dead too, which is [by] whoever its card says deals it: as combat damage where it passes on what was [like] that. */
+    fun damage(who: Target?, amount: Int, like: Event.Hurt? = null, by: Seat? = doer, then: Cause? = cause.next) {
         if (who == null || amount <= 0) return
-        table = table.pushed { Waiting.Hit(it, then ?: Cause(me), who, amount, source, doer, isCombat = like?.isCombat == true, roll = like?.roll) }
+        table = table.pushed { Waiting.Hit(it, then ?: Cause(me), who, amount, source, by, isCombat = like?.isCombat == true, roll = like?.roll) }
     }
 
-    /** One for each, to happen in turn order. */
-    fun everyoneIsHurt(amount: Int, who: List<Seat> = table.around(me)) = who.asReversed().forEach { damage(it, amount) }
-    fun monstersAreHurt(amount: Int, but: Target? = null) = monsters.filter { it.target != but }.asReversed().forEach { damage(it, amount) }
+    /** One for each, to happen in turn order. What each of them takes is nobody's doing, unless the card says it is dealt. */
+    fun everyoneIsHurt(amount: Int, who: List<Seat> = table.around(me), by: Seat? = null) = who.asReversed().forEach { damage(it, amount, by) }
+    fun monstersAreHurt(amount: Int, but: Target? = null, by: Seat? = doer) = monsters.filter { it.target != but }.asReversed().forEach { damage(it.target, amount, by = by) }
 
     fun heal(who: Target, amount: Int) {
         if (who is Target.OfPlayer && table[who.seat].isDead) return
@@ -204,9 +204,9 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
     }
 
     /** Leaves them no health, of which they then die unless something stops it. */
-    fun kill(who: Target?) {
+    fun kill(who: Target?, by: Seat? = doer) {
         if (who is Target.OfPlayer && table[who.seat].isDead) return
-        val hit = Event.Hurt(who ?: return, 0, doer, source, isCombat = false, roll = null)
+        val hit = Event.Hurt(who ?: return, 0, by, source, isCombat = false, roll = null)
         table = table.hurt(who, table.mostHealth(who), hit)
     }
 

@@ -24,7 +24,7 @@ internal fun Deeds.monsters() {
     "daddy_long_legs" { attackerRolls[1] { monsters.forEach { boost(it.target, dc = 1) } } }
     "dank_globin" { dies(aPlayer) { discard(2, who = it) } }
     "dark_one" { thisIsHurt { boost(self, atk = 1) } }
-    "death" { dies(aPlayer) { kill(it.target) } }
+    "death" { dies(aPlayer) { kill(it.target, by = me) } }
     "deaths_head" { isAttackable = false; monstersHave(atk = 1); anotherMonsterDies { kill(self?.target) } }
     "delirium" { otherMonstersHave(dc = 1); dies { putSelfInDeck(Stock.MONSTERS, under = 5) } }
     "dinga" { doublesRewardsOn = 6 }
@@ -57,7 +57,7 @@ internal fun Deeds.monsters() {
     "imp" { attackerRolls[3] { boost(self, dc = 1) } }
     "isaac_fsp2" { thisIsHurt(aLivingPlayer) { damage(it, 1) } }
     "keeper_head" { thisHurtsInCombat { lose(2, who = victim) } }
-    "knight" { attackerRolls[1] { self?.let { strike(it, number) } } }
+    "knight" { hurtByMiss = 1 }
     "krampus" { mustBeAttacked = true }
     "larry_jr" { thisHas(dc = 1) { health(self) <= 2 } }
     "leaper" { hitsFor = { attack, roll -> if (roll == 1) attack * 2 else attack } }
@@ -70,11 +70,11 @@ internal fun Deeds.monsters() {
     "moms_hand" { attackerRolls[6] { cutShort() } }
     "moms_heart" { arrives(whoeverHasMostSouls) { wins(it) } }
     "monstro_ii" { thisHurtsInCombat { roll() } then { damage(if (it <= 3) toTheRight(me) else toTheLeft(me), 1) } }
-    "mulliboom" { dies(aPlayer) { damage(it, 3) } }
+    "mulliboom" { dies(aPlayer) { damage(it, 3, by = me) } }
     "mulligan" { dies { moreSlots(Stock.MONSTERS, 1) } }
     "parabite" { thisIsHurtInCombat { nextAttackRoll(-1) } }
     "peep" { dies { findMonster("the_bloat") } }
-    "pestilence" { dies(anyone and anyone) { (one, other) -> if (one == other) damage(one, 2) else listOf(other, one).forEach { damage(it, 1) } } }
+    "pestilence" { dies(anyone and anyone) { (one, other) -> if (one == other) damage(one, 2, by = me) else listOf(other, one).forEach { damage(it, 1, by = me) } } }
     "pin" { unhurtBy = setOf(6) }
     "polycephalus" { thisIsHurt { nextAttackRoll(-2) } }
     "portal" { dies { addAttacks(1, must = true) } }

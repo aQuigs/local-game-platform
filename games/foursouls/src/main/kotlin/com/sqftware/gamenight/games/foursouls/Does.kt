@@ -145,8 +145,9 @@ class Does private constructor(val abilities: MutableList<Ability>, val changes:
     /** The attack roll that kills it for twice its rewards. */
     var doublesRewardsOn: Int? = null
 
-    /** Attack rolls whose damage it doesn't take, or whoever has it. */
+    /** Attack rolls whose damage it doesn't take, or whoever has it, and one that hurts it even as it misses. */
     var unhurtBy = emptySet<Int>()
+    var hurtByMiss: Int? = null
 
     /** What a monster's attack comes to on a roll that misses it, or that of whoever has it on one that hits. */
     var hitsFor: (attack: Int, roll: Int) -> Int = { attack, _ -> attack }
@@ -176,6 +177,10 @@ class Does private constructor(val abilities: MutableList<Ability>, val changes:
     fun taps(word: String? = null, onlyIf: Scope.() -> Boolean = { true }, effect: Effect = {}) = use<Any>(How.TAPPED, word, null, onlyIf = onlyIf) { effect() }
     fun <T : Any> taps(aim: Aim<T>, word: String? = null, onlyIf: Scope.() -> Boolean = { true }, fixes: (Scope.(T) -> List<Int>)? = null, effect: Aimed<T> = {}) =
         use(How.TAPPED, word, aim, onlyIf = onlyIf, fixes = fixes, effect = effect)
+
+    /** As that, for what destroys itself and does the rest only if it could, which a loot card used as one can't. */
+    fun destroysItself(word: String? = null, effect: Effect) = taps(word, asAnItem) { if (destroy(self)) effect() }
+    fun <T : Any> destroysItself(aim: Aim<T>, word: String? = null, fixes: (Scope.(T) -> List<Int>)? = null, effect: Aimed<T>) = taps(aim, word, asAnItem, fixes) { if (destroy(self)) effect(it) }
 
     fun pays(price: Price, word: String? = null, effect: Effect) = use<Any>(How.PAID, word, null, price) { effect() }
     fun <T : Any> pays(price: Price, aim: Aim<T>, word: String? = null, effect: Aimed<T>) = use(How.PAID, word, aim, price, effect = effect)

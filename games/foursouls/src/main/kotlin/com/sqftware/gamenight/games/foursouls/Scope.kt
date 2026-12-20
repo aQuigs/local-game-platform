@@ -22,7 +22,7 @@ open class Scope(open val table: Table, val cause: Cause) {
     val isAttacking: Boolean get() = table.turn.fight != null || saidAttack != null
     val saidAttack: Waiting? get() = table.stack.firstOrNull { it is Waiting.Declared && it.what == Declaration.ATTACK }
 
-    /** The player this is aimed at, and who does what this does: what a monster, an event or a curse does is nobody's doing. */
+    /** The player this is aimed at, and who does what this does, unless its card says otherwise: what a monster, an event or a curse does is nobody's doing. */
     val them: Seat get() = (cause.aim as Target.OfPlayer).seat
     val doer: Seat? get() = me.takeUnless { cause.part?.card?.kind == Kind.MONSTER }
 

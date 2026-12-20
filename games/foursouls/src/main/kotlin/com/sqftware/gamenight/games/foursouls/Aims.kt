@@ -8,8 +8,12 @@ import com.sqftware.gamenight.table.Seat
 val aPlayer = Aim<Seat>("Which player?") { players }
 val anotherPlayer = Aim<Seat>("Which player?") { others }
 val aLivingPlayer = aPlayer.where { !table[it].isDead }
-val whoeverHasMostSouls = aPlayer.where { seat -> table.score(seat) == players.maxOf(table::score) }
-val whoeverHasMostCents = aPlayer.where { seat -> cents(seat) == players.maxOf(::cents) }
+val whoeverHasMostSouls = whoeverHasMost { table.score(it) }
+val whoeverHasMostCents = whoeverHasMost { cents(it) }
+
+/** Of everyone, the dead too: whoever has fewer is not who a card means. */
+private fun whoeverHasMost(what: Scope.(Seat) -> Int) = Aim<Seat>("Which player?") { table.around(me).run { filter { what(it) == maxOf { seat -> what(seat) } } } }
+
 val anyone = Aim<Target>("Which player or monster?") { monsters.map { it.target } + players.map { it.target } }
 val aMonster = Aim<Thing>("Which monster?") { monsters }
 

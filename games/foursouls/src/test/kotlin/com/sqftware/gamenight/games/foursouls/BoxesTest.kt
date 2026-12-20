@@ -55,18 +55,32 @@ class BoxesTest {
 
     /** They would leave an item nowhere. */
     @Test
-    fun aLootCardIsNeverUsedAsWhatHasToBeAnItem() = played(hands = listOf("questionmark_card"), items = listOf("", "decoy modeling_clay diplopia meat")).run {
+    fun aLootCardIsNeverUsedAsWhatHasToBeAnItem() = played(hands = listOf("questionmark_card"), items = listOf("", "decoy modeling_clay diplopia chaos_card pandoras_box meat")).run {
         assertFalse(Action.Plays(table[Me].hand.single()) in table.actions(Me))
     }
 
     @Test
-    fun aLootCardUsedAsAnItemThatDestroysItselfIsDiscardedOnce() = played(hands = listOf("questionmark_card"), items = listOf("", "chaos_card")).run {
-        Me.plays("questionmark_card", "Chaos Card: Kill a player or monster", "dip")
-        goesOn()
+    fun aFirstAttackThatMissesKnightHurtsItByAsMuchAsOneThatHits() = played(items = listOf("curved_horn"), monsters = "knight dip").run {
+        attacks("knight")
+        strikes(1)
 
-        assertEquals(listOf("questionmark_card"), discarded(Stock.LOOT))
-        assertTrue(isThere("chaos_card"))
-        assertFalse(isThere("dip"))
+        assertFalse("2 health, by an attack of 1 and 1 more", isThere("knight"))
+        assertEquals("dead before it could hurt Me", table.mostHealth(Me.target), Me.health)
+    }
+
+    /** "Each player takes" it, whoever used the card. */
+    @Test
+    fun whatEachPlayerTakesIsNobodysDoing() = played(items = listOf("head_of_the_keeper rainbow_baby head_of_krampus"), cents = 0).run {
+        Me.uses("rainbow_baby", "Each player takes 1 damage")
+        goesOn()
+        assertEquals(0, Me.cents)
+
+        Me.uses("head_of_krampus")
+        goesOn()
+        nextRolls(4)
+        answers("Roll")
+        goesOn()
+        assertEquals("dealt to two monsters, with 2¢ for the Dip it killed and 1¢ on it", 5, Me.cents)
     }
 
     @Test
@@ -92,10 +106,10 @@ class BoxesTest {
 
     @Test
     fun momsHeartNamesTheWinner() = played(players = 3, items = listOf("chaos_card"), monsters = "moms_heart dip").run {
-        table = listOf(You, Third).fold(table) { table, seat -> table.placed(Copy(card("monstro"), seat.index), Spot.SoulOf(seat)).second }.let { it.placed(Copy(card("satan"), 0), Spot.SoulOf(You)).second }
+        table = listOf(You, Third).fold(table) { table, seat -> table.placed(Copy(card("monstro"), seat.index), Spot.SoulOf(seat)).second }.let { it.placed(Copy(card("satan"), 0), Spot.SoulOf(You)).second }.with(You) { copy(isDead = true) }
         Me.uses("chaos_card", "Kill a player or monster", "moms_heart")
         goesOn()
-        assertEquals("the only ones to pick from", listOf(You.target), checkNotNull(table.asked).question.options)
+        assertEquals("the only one to pick from, dead or not", listOf(You.target), checkNotNull(table.asked).question.options)
         answers(You)
         goesOn()
 

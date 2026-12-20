@@ -68,7 +68,7 @@ internal fun Deeds.loot() {
     "xiii_death" { plays(aPlayer) { kill(it.target) } }
     "xiv_temperance" { plays("1 damage for 4¢") { damage(me, 1); gain(4) }; plays("2 damage for 8¢") { damage(me, 2); gain(8) } }
     "xv_the_devil" { plays(myItem) { if (destroy(it)) steal(choose(every(anothersOrShopItem.nonEternal), says = "Steal which item?")) } }
-    "xvi_the_tower" { plays { roll() } then { when (it) { in 1..2 -> everyoneIsHurt(1); in 3..4 -> monstersAreHurt(1); else -> everyoneIsHurt(2) } } }
+    "xvi_the_tower" { plays { roll() } then { when (it) { in 1..2 -> everyoneIsHurt(1); in 3..4 -> monstersAreHurt(1, by = null); else -> everyoneIsHurt(2) } } }
     "xvii_the_stars" { plays { treasure() } }
     "xviii_the_moon" { plays { keepOneOnTop(Stock.LOOT, 5) } }
     "xix_the_sun" { plays { if (putSelfInDeck(Stock.LOOT, under = ANY) && isMyTurn) extraTurn() } }
