@@ -214,7 +214,7 @@ object Euchre : CardGame<EuchreState> {
 
     private fun EuchreState.waysToPlay() = listOf(Move.Say("With partner").then { started(isAlone = false) }, Move.Say("Alone").then { started(isAlone = true) })
 
-    private fun EuchreState.discards() = tricks.table[Tricks.hand(dealer)].indices.map { at -> Move.Play(Tricks.hand(dealer), listOf(at), Tricks.undealt).then { discarded(at) } }
+    private fun EuchreState.discards() = tricks.table[Tricks.hand(dealer)].indices.map { at -> Move.Play(Tricks.hand(dealer), listOf(at), Tricks.undealt, word = "Discard").then { discarded(at) } }
 
     private fun EuchreState.quickEnds() = listOf(Move.Say("Quick end").then { copy(calledOff = true).scored() }).filter { settled }
 

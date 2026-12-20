@@ -54,7 +54,7 @@ class EuchreTest {
     private fun EuchreState.passing(times: Int) = (0..<times).fold(this) { state, pass -> state.saying(Seat(pass % 4), "Pass") }
 
     private fun EuchreState.discarding(text: String) =
-        Euchre.making(this, dealer, Move.Play(Tricks.hand(dealer), listOf(held(dealer).indexOf(card(text))), Tricks.undealt))
+        Euchre.making(this, dealer, Move.Play(Tricks.hand(dealer), listOf(held(dealer).indexOf(card(text))), Tricks.undealt, word = "Discard"))
 
     private fun EuchreState.playing(text: String) = Euchre.playing(this, text)
 
