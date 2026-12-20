@@ -1,3 +1,5 @@
+import { fits, on } from './laid.js';
+
 // What a seat can do, worked out as the app's `Offer` does: a change to one is a change to both
 
 export const keyOf = ({ name, seat }) => (seat === undefined ? name : `${name}:${seat}`);
@@ -54,7 +56,7 @@ export const isSame = (one, other) => JSON.stringify(one) === JSON.stringify(oth
 export const isWorded = ({ type, word }) => type === 'say' || (['pointat', 'play'].includes(type) && word != null);
 
 /** Whether a seat offered `offered` may make `move`, as the app's `Move.covers` has it. */
-export const covers = (offered, move) => ({ roll: coversRoll, write: coversWritten, flick: coversFlick, press: coversPress, shoot: coversShoot, tilt: coversTilt, strike: coversStrike, hold: coversHold, pull: coversPull, arrange: coversArranged }[offered.type] ?? coversOther)(offered, move);
+export const covers = (offered, move) => ({ roll: coversRoll, write: coversWritten, flick: coversFlick, press: coversPress, shoot: coversShoot, tilt: coversTilt, strike: coversStrike, hold: coversHold, pull: coversPull, lay: coversLay, arrange: coversArranged }[offered.type] ?? coversOther)(offered, move);
 
 const coversRoll = (offered, move) => move.type === 'roll' && keyOf(offered.pile) === keyOf(move.pile) && (move.kept ?? []).every((position) => offered.kept?.includes(position));
 const coversFlick = (offered, move) => move.type === 'flick' && keyOf(offered.pile) === keyOf(move.pile) && Math.abs(move.aside) <= FASTEST && move.ahead >= SLOWEST && move.ahead <= FASTEST;
@@ -68,6 +70,8 @@ const coversStrike = (offered, { type, pile, position, x = 0, y = 0, fast = 0 })
     && isWithin(x, 0, FARTHEST) && isWithin(y, 0, FARTHEST) && isWithin(fast, SLOWEST, FASTEST);
 const coversHold = (offered, { type, pile }) => type === 'hold' && keyOf(offered.pile) === keyOf(pile);
 const coversPull = (offered, { type, pile, turn = 0, far = 0 }) => type === 'pull' && keyOf(offered.pile) === keyOf(pile) && isWithin(turn, -HALF_TURN, HALF_TURN) && isWithin(far, 1, ALL);
+const coversLay = ({ pile, set, shapes = [], room = [] }, move) => move.type === 'lay' && keyOf(pile) === keyOf(move.pile) && set === move.set
+    && (move.laid ? move.laid.set === set && shapes.includes(move.laid.shape) && (!room.length || fits(move.laid, room)) : !room.length && move.room?.length > 0);
 const coversArranged = ({ pieces, to }, { type, from, positions, to: onto, most, word }) => type === 'play' && most === 1 && !word && positions.length === 1
     && keyOf(onto) !== keyOf(from) && to.some((pile) => keyOf(pile) === keyOf(onto)) && pieces.some(({ pile, position }) => pieceAt(pile, position) === pieceAt(from, positions[0]));
 const isOf = (offered, write) => isSame({ ...offered, text: '' }, { ...write, text: '' });
@@ -95,7 +99,7 @@ const playsOf = ({ pieces, to }) => pieces.flatMap(({ pile: from, position }) =>
  * thing is as it is, over again: a change to either is a change to both. A pick is cards at `positions` of the pile with
  * the key `from`, which then held all of `among`, or with no positions the whole of a pile that `lifts`,
  * and is for what was then `offered`.
- * `chosen` is the bid or the score last chosen, or what has been typed, if any.
+ * `chosen` is the bid or the score last chosen, what has been typed, or what is held over a tiling, if any.
  */
 export class Offer {
     #cards;
@@ -108,6 +112,7 @@ export class Offer {
     #hidesMoves;
     #supplies;
     #atTouch;
+    #chosen;
     #preset;
 
     constructor(view, moves, picked, chosen, isWaitedOn = false) {
@@ -134,7 +139,6 @@ export class Offer {
         this.keys = new Map(kind('say').filter(({ word }) => view.hasKeyboard && word.length === 1 && isKey(view, word)).map((say) => [say.word, say]));
         const words = kind('say').filter((say) => !say.bid && !this.keys.has(say.word));
         this.inPlace = new Map(words.filter(({ token }) => token).flatMap((say) => (say.at ?? []).map((pile) => [keyOf(pile), say])));
-        this.says = words.filter((say) => ![...this.inPlace.values()].includes(say));
         [this.write] = kind('write');
         [this.flick] = kind('flick');
         this.presses = kind('press');
@@ -145,6 +149,13 @@ export class Offer {
         this.spots = kind('touch');
         [this.hold] = kind('hold');
         [this.pull] = kind('pull');
+        [this.lay] = kind('lay');
+        const tiling = chosen?.type === 'lay' && view.piles.find(({ id }) => keyOf(id) === keyOf(chosen.pile))?.pieces[0];
+        const tray = tiling?.sets?.[chosen.laid.set];
+        this.#chosen = chosen;
+        this.held = tray && !tray.isOut && tray.left.includes(chosen.laid.shape) ? { ...chosen, laid: on(tiling.size, chosen.laid) } : undefined;
+        this.says = this.held ? [] : words.filter((say) => ![...this.inPlace.values()].includes(say));
+        this.canLay = Boolean(this.lay && this.held && covers(this.lay, this.held));
         const typed = this.write && isOf(this.write, chosen) ? chosen : this.write;
         this.typed = typed && { ...typed, text: typed.text ?? '' };
         const written = typed && { ...this.typed, text: this.typed.text.trimEnd() };
@@ -208,6 +219,11 @@ export class Offer {
         const off = (say) => Math.abs(say.bid.count - count);
 
         return this.bids.filter((say) => bidOn(say.bid) === bidOn(kind)).sort((a, b) => off(a) - off(b))[0];
+    }
+
+    /** What is held over a tiling once it has `changed`. One that was turned past an edge goes on from there, and not from where it shows on its board. */
+    holding(changed) {
+        return this.held && { ...this.held, laid: changed(this.#chosen.laid) };
     }
 
     /** Whether the pile clicked for this move shows that it can be. */

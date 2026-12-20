@@ -363,6 +363,7 @@ export function heard(was, shown, seat) {
         PIECE_DROPPED: isDropped(traveled),
         // They vanish at once, unlike what else a court does
         MARBLES_PICKED_UP: wholes('ring', before, now).some(([then, ring]) => nobodys(ring) < nobodys(then)),
+        TILE_MOVED: wholes('tiling', before, now).some(([then, tiling]) => (tiling.laid ?? []).length > (then.laid ?? []).length),
         ...(tray && { [tray]: true }),
     };
     const moved = Object.keys(MOVED).filter((cue) => MOVED[cue].some((kind) => hasMoved(kind, before, now)));

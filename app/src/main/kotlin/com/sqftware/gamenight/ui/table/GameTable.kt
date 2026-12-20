@@ -104,6 +104,9 @@ private val Corner = 26.dp
 /** And beside the menu, the way to read how to play: a mark, and the gap between them. */
 private val Beside = MarkSize + Gap
 
+/** The width that the seats need beside a board with its trays, which has all the rest. */
+private val BesideTrays = 190.dp
+
 /** As much of a tablet as a table takes, in the middle of it: cards are no larger there, and would only lie farther apart. */
 private val Widest = 640.dp
 private val Tallest = 960.dp
@@ -331,7 +334,7 @@ private fun OpenTable(
         BoxWithConstraints(Modifier.sizeIn(maxWidth = if (beside) Dp.Infinity else Widest, maxHeight = Tallest).fillMaxSize().padding(start = Margin, top = Margin, end = Margin, bottom = Gap)) {
             if (beside) {
                 // A hand needs all the width that a board leaves it
-                val side = max(max(maxWidth * 2 / 5, Narrow), if (plan.board == null || plan.hand == null) 0.dp else maxWidth - Gap * 4 - plan.board.width(maxHeight))
+                val side = max(if (plan.isTiled) BesideTrays else max(maxWidth * 2 / 5, Narrow), if (plan.board == null || plan.hand == null) 0.dp else maxWidth - Gap * 4 - plan.board.width(maxHeight))
 
                 Row(horizontalArrangement = Arrangement.spacedBy(Gap * 4)) {
                     if (!plan.isBoardBeside) {
@@ -421,7 +424,7 @@ internal val Typography.hint get() = labelLarge.copy(lineHeight = 18.sp)
 internal fun TextStyle.height(): Dp = with(LocalDensity.current) { lineHeight.toDp() }
 
 // A board and a hand have no height to spare for a line that is never used
-private fun TableView.hasFactsAmid(plan: TablePlan) = facts.any { it.seats.isEmpty() || !plan.isTight }
+private fun TableView.hasFactsAmid(plan: TablePlan) = facts.any { it.seats.isEmpty() || !plan.isTight && !plan.isTiled }
 
 /** The height of what is said among [strips], drawn at [density]: what is said in the middle, and of each row of seats across the table but the first, and the gaps between them. */
 @Composable

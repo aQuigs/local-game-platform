@@ -87,6 +87,7 @@ internal val Move.triedAt: PileId? get() = when (this) {
     is Move.Shoot -> pile
     is Move.Strike -> pile
     is Move.Pull -> pile
+    is Move.Lay -> pile
     else -> null
 }
 

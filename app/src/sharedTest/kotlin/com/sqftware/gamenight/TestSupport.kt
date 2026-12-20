@@ -400,6 +400,15 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
             up()
         }
 
+        // As TalkBack has it: into a corner first, since it does not tell a finger where that is
+        is Move.Lay -> checkNotNull(move.laid).run {
+            act(move.pile, shape.name)
+            if (lie >= 4) tap("Flip")
+            repeat(lie % 4) { tap("Turn") }
+            for ((way, times) in listOf("Left" to 20, "Up" to 20, "Right" to x, "Down" to y)) repeat(times) { act(move.pile, way) }
+            onNode(button).performClick()
+        }
+
         is Move.Say -> {
             // A bid is chosen first: by what it is of, which starts a turn at the fewest that can be bid of it, and then by more
             move.bid?.let { bid ->
@@ -416,6 +425,14 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
             onNodeWithTag(buttonTag(move.copy(text = ""))).performClick()
         }
     }
+}
+
+/** Has [pile] do what it offers TalkBack by that name. */
+fun ComposeTestRule.act(pile: PileId, action: String) {
+    val actions = onNodeWithTag(pileTag(pile)).fetchSemanticsNode().config[SemanticsActions.CustomActions]
+
+    runOnUiThread { actions.first { it.label == action }.action() }
+    waitForIdle()
 }
 
 /** Touches [pile] near its top, which no pile lying over it hides, or where it is only touched by its pieces, the first of those. */
