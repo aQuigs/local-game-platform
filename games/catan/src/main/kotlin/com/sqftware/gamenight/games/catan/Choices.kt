@@ -54,6 +54,14 @@ internal object Piles {
 
     val heldOut = PileId("heldOut")
     val ask = PileId("ask")
+
+    /** What coins the mover asks for, and those a seat has and has set out. */
+    val goldAsked = PileId("gold asked")
+
+    fun gold(seat: Seat) = PileId("gold", seat)
+
+    fun goldOut(seat: Seat) = PileId("gold out", seat)
+
     val longest = PileId("longest")
     val largest = PileId("largest")
 
@@ -84,6 +92,9 @@ internal object Piles {
     fun tile(hex: Hex) = PileId("tile ${hex.right},${hex.down}")
 
     fun number(hex: Hex) = hex.pile
+
+    /** Another beside that. */
+    fun also(hex: Hex) = PileId("also ${hex.right},${hex.down}")
 
     fun corner(corner: Corner) = cornerIds.computeIfAbsent(corner) { PileId("$CORNER ${at(it)}") }
 
@@ -160,7 +171,7 @@ internal fun CatanState.choices(seat: Seat): List<Choice<CatanState>> = when {
     isOver -> emptyList()
     phase is Phase.Opening -> if (seat in phase.rolling) listOf(Move.Roll(Piles.dice(seat)).then { rolledOff(phase, seat) }) else emptyList()
     phase is Phase.Discarding -> phase.owed[seat]?.let { owed ->
-        listOf(Move.Play(Piles.hand(seat), hand(seat).indices.toList(), Piles.setOut(seat), most = owed).then { discarded(phase, seat, it.positions) })
+        listOf(Move.Play(Piles.hand(seat), cards(seat).indices.toList(), Piles.setOut(seat), most = owed).then { discarded(phase, seat, it.positions) })
     }.orEmpty()
     phase is Phase.Mining -> if (seat == miner(phase)) taking(seat) { mined(phase, seat, it) } else emptyList()
     phase is Phase.Aside -> if (isUpTo(seat)) put(spots) + phase.choices(past, seat) else emptyList()
@@ -319,7 +330,7 @@ private fun CatanState.placed(phase: Phase.Placing, build: Build): CatanState {
 
 /** What it reaches in the fog turns up, which is one hex at most, since those around the end it goes on from have already. */
 internal fun CatanState.withRoute(side: Side, build: Build) = copy(
-    routes = routes + (side to Laid(turn, build)), launched = if (build == Build.SHIP) launched + side else launched,
+    routes = routes + (side to Laid(turn, build.laid)), launched = if (build == Build.SHIP) launched + side else launched,
     island = side.around.firstOrNull(island.fog::contains)?.let(island::explored) ?: island,
 )
 
@@ -356,12 +367,12 @@ internal fun CatanState.lying() = copy(hasRolled = true, phase = Phase.Rolled, n
  */
 internal fun CatanState.produced(): CatanState {
     if (roll == 7) {
-        val owed = seats.filter { hand(it).size > own.safe(this, it) }.associateWith { hand(it).size / 2 }
+        val owed = seats.filter { cards(it).size > own.safe(this, it) }.associateWith { cards(it).size / 2 }
 
         return if (owed.isEmpty()) own.robbing(this) else copy(phase = Phase.Discarding(owed))
     }
 
-    val owed = island.numbers.filter { (hex, number) -> number == roll && hex != robber }.keys.flatMap { hex ->
+    val owed = (island.numbers.entries + island.also.entries).filter { (hex, number) -> number == roll && hex != robber }.flatMap { (hex) ->
         hex.corners.mapNotNull(buildings::get).flatMap { building -> own.yields(building, island.terrain.getValue(hex)).mapNotNull { building.seat?.to(it) } }
     }.groupBy({ it.second }, { it.first })
     val paid = owed.flatMap { (resource, each) -> if (resource == null || each.size > bank(resource) && each.distinct().size > 1) emptyList() else each.take(bank(resource)).map { it to resource } }
@@ -408,7 +419,7 @@ internal fun CatanState.takingFrom(those: List<Seat>, isPirate: Boolean = false)
 
 /** What the mover may take from [victim]. */
 private fun CatanState.loot(victim: Seat, isPirate: Boolean): List<Choice<CatanState>> =
-    listOfNotNull(Say.card.then { stole(victim) }.takeIf { hand(victim).isNotEmpty() }, if (isPirate) own.loot(this, victim) else null)
+    listOfNotNull(Say.card.then { stole(victim) }.takeIf { cards(victim).isNotEmpty() }, if (isPirate) own.loot(this, victim) else null)
 
 /** At once where there is no choice. */
 private fun CatanState.plundering(victim: Seat, isPirate: Boolean) = loot(victim, isPirate).singleOrNull()?.run { effect(move) } ?: copy(phase = Phase.Plundering(victim))
@@ -419,7 +430,7 @@ private fun CatanState.stole(victim: Seat) = robbedOf(victim).copy(phase = Phase
 internal fun CatanState.robbedOf(victim: Seat): CatanState {
     val random = Random(seed)
 
-    return giving(victim, listOf(hand(victim).random(random))).copy(seed = random.nextLong())
+    return giving(victim, listOf(cards(victim).random(random))).copy(seed = random.nextLong())
 }
 
 /** One development card a turn, even before the roll, but not one bought this turn, nor a victory point card, which counts as it is. */
@@ -490,12 +501,17 @@ private fun CatanState.answers(seat: Seat): List<Choice<CatanState>> = buildList
     if (seat == trade.putTo) add(Say.no.then { declining(seat) })
 }
 
-/** Cards set out and taken back, what is asked for from the bank's stacks, and the trade with the bank or, on its own turn, with anyone, whether or not they could take it. */
+/** Cards and coins set out and taken back, what is asked for from the bank's stacks, and the trade with the bank or, on its own turn, with anyone, whether or not they could take it. */
 private fun CatanState.trading(): List<Choice<CatanState>> = if (onlyBuilds) emptyList() else buildList {
-    if (hand(turn).isNotEmpty()) add(Move.Play(Piles.hand(turn), hand(turn).indices.toList(), Piles.setOut(turn), most = hand(turn).size).then { settingOut(turn, it.positions) })
-    if (given.isNotEmpty()) add(Move.Play(Piles.setOut(turn), given.indices.toList(), Piles.hand(turn), most = given.size).then { takingBack(it.positions) })
-    scenario.kinds.mapTo(this) { resource -> Piles.stack(resource).touched.then { asking(resource) } }
-    if (trade.asked.isNotEmpty()) add(Piles.ask.touched.then { unasked() })
+    val out = given.filter { it != Resource.GOLD }
+
+    if (cards(turn).isNotEmpty()) add(Move.Play(Piles.hand(turn), cards(turn).indices.toList(), Piles.setOut(turn), most = cards(turn).size).then { settingOut(turn, it.positions) })
+    if (out.isNotEmpty()) add(Move.Play(Piles.setOut(turn), out.indices.toList(), Piles.hand(turn), most = out.size).then { takingBack(it.positions) })
+    // One at a time, each the last in its hand
+    if (Resource.GOLD in hand(turn)) add(Piles.gold(turn).touched.then { settingOut(turn, listOf(hand(turn).lastIndex)) })
+    if (Resource.GOLD in given) add(Piles.goldOut(turn).touched.then { takingBack(listOf(given.lastIndex)) })
+    (scenario.kinds + listOfNotNull(Resource.GOLD.takeIf { scenario.hasGold })).mapTo(this) { resource -> Piles.stack(resource).touched.then { asking(resource) } }
+    trade.asked.mapTo(mutableSetOf()) { if (it == Resource.GOLD) Piles.goldAsked else Piles.ask }.mapTo(this) { pile -> pile.touched.then { unasked() } }
     if (isMaritime) add(Say.bank.then { traded() })
     if (tradesWithAll && isOffered) seats.filter { it != turn && it != trade.putTo }.mapTo(this) { seat -> Move.Point(seat).then { puttingTo(seat) } }
 }

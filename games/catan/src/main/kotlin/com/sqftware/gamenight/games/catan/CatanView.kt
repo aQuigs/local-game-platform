@@ -49,6 +49,7 @@ internal fun piece(color: Color, build: Build, turn: Int = 0) = "${color.title} 
     when (build) {
         Build.ROAD, Build.SETTLEMENT, Build.CITY -> token(BUILDINGS + 3 * color.ordinal + build.ordinal, name, turn)
         Build.SHIP -> token(color.ordinal, name, turn, TokenSheet.SEAFARERTOKENS)
+        Build.BRIDGE -> bridgeToken(color, turn)
         else -> knightly(color, build)
     }
 }
@@ -77,15 +78,15 @@ internal fun CatanState.seenBy(viewer: Seat): TableView {
 /** For the mover to take from. */
 private fun PileView.heldOut() = copy(id = Piles.heldOut, layout = PileLayout.ROW, place = PilePlace.Owned(id.seat!!))
 
-/** The number on each hex with the robber standing on it, and the desert or the sea only while the robber or the pirate is there or may go there. */
+/** The number on each hex, beside another where there is one, with the robber standing on it, and the desert or the sea only while the robber or the pirate is there or may go there. */
 private fun CatanState.numbers(): List<PileView> {
     val open = if (phase == Phase.Robbing || (phase as? Phase.Aside)?.isOnLand == true) island.open + pirateTargets() else emptySet()
 
     return island.terrain.filterKeys { it in island.numbers || it == robber || it == pirate || it in open }.map { (hex, terrain) ->
         val pieces = listOfNotNull(island.numbers[hex]?.let(::numbered), robberToken.takeIf { hex == robber }, pirateToken.takeIf { hex == pirate })
 
-        PileView(Piles.number(hex), island.numbers[hex]?.toString() ?: terrain.title, PileLayout.STACK, pieces, frame.number(hex), kind = PieceKind.TOKEN)
-    }
+        PileView(Piles.number(hex), island.numbers[hex]?.toString() ?: terrain.title, PileLayout.STACK, pieces, frame.number(hex, isFirst = if (hex in island.also) true else null), kind = PieceKind.TOKEN)
+    } + island.also.map { (hex, number) -> pile(Piles.also(hex), "$number", numbered(number), frame.number(hex, isFirst = false)) }
 }
 
 /** The robber beside the board. */
@@ -111,7 +112,7 @@ private fun CatanState.extras(): List<PileView> = when (own) {
     is Pirates -> fortresses(own)
     is Realm -> realmPiles(own)
     is Fishery -> fisheryPiles(own)
-    Plain -> emptyList()
+    is Rivers, Plain -> emptyList()
 }
 
 /** What the forgotten [tribe] still has for whoever comes to it. */
@@ -196,11 +197,12 @@ private fun CatanState.sides(reach: Set<PileId>): List<PileView> = scenario.rout
         val owner = routes[side]?.seat
         val isWarship = (own as? Pirates)?.warships?.contains(side) == true
         val turned = frame.turn(side, build)
-        val lying = if (isWarship) warship(color(owner), turned) else piece(color(owner ?: turn), build, turned)
+        val piece = if (side in own.crossings) Build.BRIDGE else build
+        val lying = if (isWarship) warship(color(owner), turned) else piece(color(owner ?: turn), piece, turned)
 
         PileView(
-            Piles.route(side, build), build.title, PileLayout.STACK, if (owner == null) emptyList() else listOf(lying), if (isWarship) frame.warship(side) else frame.route(side, build), kind = PieceKind.TOKEN,
-            turned = if (owner == null) mapOf(suppliedAt(build) to lying) else emptyMap(),
+            Piles.route(side, build), piece.title, PileLayout.STACK, if (owner == null) emptyList() else listOf(lying), if (isWarship) frame.warship(side) else frame.route(side, build), kind = PieceKind.TOKEN,
+            turned = if (owner == null) mapOf(suppliedAt(piece) to lying) else emptyMap(),
         )
     }
 }
@@ -212,8 +214,8 @@ private fun CatanState.bank(): List<PileView> {
 
     return stacks + listOfNotNull(
         PileView(Piles.deck, "Development cards", PileLayout.STACK, List(deck.size) { null }, frame.bank.last(), deck = Deck.DEVELOPMENT).takeIf { scenario.hasDevelopments },
-        PileView(Piles.ask, "Asked for", PileLayout.SPREAD, trade.asked.map { it.card }, frame.asked),
-    ) + awards.map { (award, place) ->
+        PileView(Piles.ask, "Asked for", PileLayout.SPREAD, trade.asked.filter { it != Resource.GOLD }.map { it.card }, frame.asked),
+    ) + bankGold() + awards.map { (award, place) ->
         val (card, id, holder) = award
 
         PileView(id, if (holder == null) card.word else "", PileLayout.STACK, listOfNotNull(PrintedCard(card).takeIf { holder == null }), place, deck = Deck.DEVELOPMENT)
@@ -250,11 +252,11 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
 
     // Unnamed, as nothing marks where these lie until there is something there
     return listOfNotNull(opening, stone, pieces(seat).takeIf { isOwn }) + listOf(
-        PileView(Piles.hand(seat), "", PileLayout.SPREAD, hand(seat).map { if (isSeen(Piles.hand(seat))) it.card else null }),
+        PileView(Piles.hand(seat), "", PileLayout.SPREAD, cards(seat).map { if (isSeen(Piles.hand(seat))) it.card else null }),
         PileView(Piles.held(seat), "", layout, heldBy(seat).map { if (isSeen(Piles.held(seat))) PrintedCard(it) else it.back?.let(::PrintedCard) }, own(frame.held), deck = Deck.DEVELOPMENT, faded = fresh),
         PileView(Piles.played(seat), "", layout, played.map(::PrintedCard), own(frame.played), deck = Deck.DEVELOPMENT),
-        PileView(Piles.setOut(seat), "", layout, setOutBy(seat).map { it.card }, own(frame.given, PilePlace.InMiddle)),
-    ) + when (this.own) {
+        PileView(Piles.setOut(seat), "", layout, setOutBy(seat).filter { it != Resource.GOLD }.map { it.card }, own(frame.given, PilePlace.InMiddle)),
+    ) + goldPiles(seat, isOwn) + when (this.own) {
         is Tribe -> listOf(
             counted(Piles.won(seat), chitToken, this.own.taken[seat.index], layout, own(frame.won)),
             PileView(Piles.kept(seat), "", layout, this.own.kept[seat.index].map { trading(it) }, own(frame.kept), kind = PieceKind.TOKEN),
@@ -262,6 +264,7 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
         is Cloth -> listOf(counted(Piles.won(seat), clothToken, this.own.bolts[seat.index], layout, own(frame.won)))
         is Realm -> markers(this.own, seat, isOwn)
         is Fishery -> catchPiles(this.own, seat, isOwn)
+        is Rivers -> settlerPiles(this.own, seat, isOwn)
         is Wonders, is Pirates, Plain -> emptyList()
     }
 }

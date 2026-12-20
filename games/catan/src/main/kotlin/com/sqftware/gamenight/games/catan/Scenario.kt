@@ -11,19 +11,19 @@ private const val RANDOM = "The islands lie as in the book, but their lands, num
 /**
  * What a game sets out to do, of which its book has the [number] and [title]: how many points win it, how many a seat's first settlement in each area
  * away from home earns it, what there is to know [about] that, what a seat [builds] with, in its supply in this order, and by sea, how many [settlements]
- * it starts with, the last of them a city where it [startsWithCity], which [awards] there are and [kinds] of card, whether it [hasDevelopments] to buy, the [goal] where more than points wins, how its map is [laid] out, and a [random] one, if there may be, and
+ * it starts with, the last of them a city where it [startsWithCity], which [awards] there are and [kinds] of card, whether it [hasDevelopments] to buy and [hasGold], the [goal] where more than points wins, how its map is [laid] out, and a [random] one, if there may be, and
  * which maps it has for 3, 4, and 5 or 6 players, which are read only once one is played, since every game is made as the app starts.
  */
 enum class Scenario(
     val number: Int, val title: String, val winning: Int, val reward: Int = 0, val about: String = "",
     val builds: List<Build> = ASHORE, val settlements: Int = 2, val startsWithCity: Boolean = false,
-    val awards: List<Print> = listOf(Print.LONGEST_ROAD, Print.LARGEST_ARMY), val kinds: List<Resource> = Resource.RAW, val hasDevelopments: Boolean = true, val goal: String = "The first to $winning points on their own turn wins.", val laid: String = "The map is the book's, with its harbors at random.",
+    val awards: List<Print> = listOf(Print.LONGEST_ROAD, Print.LARGEST_ARMY), val kinds: List<Resource> = Resource.RAW, val hasDevelopments: Boolean = true, val hasGold: Boolean = false, val goal: String = "The first to $winning points on their own turn wins.", val laid: String = "The map is the book's, with its harbors at random.",
     val random: String? = "$RANDOM.", private val charts: () -> List<Waters> = { emptyList() },
 ) {
     CATAN(0, "Catan", winning = 10),
     KNIGHTS(
         0, "Cities & Knights", winning = 13, builds = ASHORE + listOf(Build.WALL, Build.KNIGHT, Build.STRONG_KNIGHT, Build.MIGHTY_KNIGHT), startsWithCity = true,
-        awards = listOf(Print.LONGEST_ROAD), kinds = Resource.entries, hasDevelopments = false,
+        awards = listOf(Print.LONGEST_ROAD), kinds = Resource.RAW + Resource.COMMODITIES, hasDevelopments = false,
     ),
     FISHERMEN(
         1, "The Fishermen of Catan", winning = 10, about = "The coasts and the lakes of Catan are full of fish, which are good for more than eating.",
@@ -32,6 +32,15 @@ enum class Scenario(
             val small = Shoals(Box.BASE, numbers = listOf(4, 5, 6, 8, 9, 10), tokens = listOf(11, 10, 8))
 
             listOf(small, small, Shoals(Box.EXTENDED, numbers = listOf(4, 5, 5, 6, 8, 9, 9, 10), tokens = listOf(15, 15, 13)))
+        },
+    ),
+    RIVERS(
+        2, "The Rivers of Catan", winning = 10, about = "Two rivers run through Catan, and there is gold for everyone who builds along them.",
+        builds = ASHORE + Build.BRIDGE, hasGold = true, random = null,
+        charts = {
+            val small = Valley(Box.BASE, listOf(River(5, "w3 p4 h5 m6"), River(3, "w12 h13 m14")), rest = "ffffggggpphm", doubles = true)
+
+            listOf(small, small, Valley(Box.EXTENDED, listOf(River(5, "w1 h4 m8"), River(3, "w28 p24 h19 m13"), River(0, "p17 p16 m15")), rest = "ffffffggggggppphhhmm", doubles = false))
         },
     ),
     NEW_SHORES(

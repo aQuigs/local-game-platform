@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.catan
 import com.sqftware.gamenight.games.catan.Resource.BRICK
 import com.sqftware.gamenight.games.catan.Resource.CLOTH
 import com.sqftware.gamenight.games.catan.Resource.COIN
+import com.sqftware.gamenight.games.catan.Resource.GOLD
 import com.sqftware.gamenight.games.catan.Resource.GRAIN
 import com.sqftware.gamenight.games.catan.Resource.LUMBER
 import com.sqftware.gamenight.games.catan.Resource.ORE
@@ -14,18 +15,22 @@ import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.capitalized
 import kotlin.random.Random
 
-/** What there is a card of: what the lands yield, and then the commodities that the cities of Cities & Knights make of some of it. */
+/** What a seat has to pay and to trade with: what the lands yield, then the commodities that the cities of Cities & Knights make of some of it, and gold. */
 enum class Resource {
-    BRICK, LUMBER, WOOL, GRAIN, ORE, PAPER, CLOTH, COIN;
+    BRICK, LUMBER, WOOL, GRAIN, ORE, PAPER, CLOTH, COIN,
 
-    val card = PrintedCard(Print.valueOf(name))
-    val word get() = card.print.word
-    val isCommodity get() = this >= PAPER
+    /** Coins, which only some scenarios have, open for all to see and last in a hand of cards, though they are none. */
+    GOLD;
+
+    val word = capitalized(name)
+    val card get() = PrintedCard(Print.valueOf(name))
+    val isCommodity get() = this in COMMODITIES
 
     companion object {
-        /** All but the commodities. */
-        val RAW = entries.filterNot { it.isCommodity }
-        val COMMODITIES = entries - RAW.toSet()
+        val COMMODITIES = listOf(PAPER, CLOTH, COIN)
+
+        /** What the lands yield. */
+        val RAW = entries - COMMODITIES.toSet() - GOLD
     }
 }
 
@@ -48,6 +53,9 @@ enum class Terrain(val letter: Char, val resource: Resource?, val commodity: Res
 
     /** With fish in it, but nothing that there is a card of. */
     LAKE('l', null),
+
+    /** Where a river ends. */
+    SWAMP('w', null),
     ;
 
     val title = capitalized(name)
@@ -110,7 +118,8 @@ val Hex.sides: List<Side> get() = (corners + corners.first()).zipWithNext { one,
  * What each hex is, in rows from the top left, the number on each that yields anything, and what each harbor trades: a resource 2:1, or with none any 3:1.
  * Settlements [start] beside some of the land, and a seat's first in any of the [areas] is worth more. The [robber] starts on one hex, or beside the board
  * where there is none, and the [pirate], if there is one, at sea. Under the fog is whatever is next of what is [hidden], each land with its number, and the
- * harbors still [unplaced] are for the players to. Nobody settles on [barren] land or builds a road there, and the robber never goes there either.
+ * harbors still [unplaced] are for the players to. Nobody settles on [barren] land or builds a road there, and the robber never goes there either. A hex
+ * may have another number [also].
  */
 data class Island(
     val terrain: Map<Hex, Terrain>,
@@ -123,6 +132,7 @@ data class Island(
     val hidden: List<Pair<Terrain, Int?>> = emptyList(),
     val unplaced: List<Resource?> = emptyList(),
     val barren: Set<Hex> = emptySet(),
+    val also: Map<Hex, Int> = emptyMap(),
 ) {
     val land: Set<Hex> = terrain.filterValues { it.isLand }.keys
     val open: Set<Hex> = land - barren
@@ -144,7 +154,8 @@ data class Island(
     /** Where another harbor may go: along the coast, but not right beside one. */
     val openCoast: List<Side> get() = harbors.keys.flatMap { it.ends }.toSet().let { taken -> sides.filter { side -> side in seaways && side.ends.none(taken::contains) } }
 
-    val deserts: List<Hex> = land.filter { terrain[it] == Terrain.DESERT }
+    /** Where there is nothing for a robber to keep from anyone. */
+    val deserts: List<Hex> = land.filter { terrain[it] == Terrain.DESERT || terrain[it] == Terrain.SWAMP }
 
     /** The sides of the coast that meet at [corner]. */
     fun shore(corner: Corner): List<Side> = sidesAt(corner).filter { side -> side.hexes.count(land::contains) == 1 }
@@ -197,8 +208,8 @@ internal fun Random.laid(terrain: Map<Hex, Terrain>, numbers: List<Int>, takes: 
  * the frame clockwise from the top left, each by a hex, which of its sides it is on and what it trades there, and each color's two settlements, each by
  * the hexes around it, of which its road lies between the first two.
  */
-class Layout(rows: List<Int>, private val letters: List<Int>, hexes: String, private val harbors: List<Triple<Int, Int, Resource?>>, starts: Map<Color, List<List<Int>>>) {
-    private val land = rows(rows)
+class Layout(rows: List<Int>, internal val letters: List<Int>, hexes: String, private val harbors: List<Triple<Int, Int, Resource?>>, starts: Map<Color, List<List<Int>>>) {
+    internal val land = rows(rows)
 
     /** The island of a first game. */
     val first: Island = printed(hexes, harbors.map { it.third })
@@ -227,15 +238,18 @@ class Layout(rows: List<Int>, private val letters: List<Int>, hexes: String, pri
      */
     fun dealt(random: Random, shuffled: Boolean): Island {
         val terrain = land.zip(first.terrain.values.shuffled(random)).toMap()
-        val harbors = first.harbors.keys.zip(first.harbors.values.shuffled(random)).toMap()
-        val numbers = if (shuffled) {
-            random.laid(terrain, letters)
-        } else {
-            spiral(land.filter { hex -> hex.beside.count(land::contains) == 3 }.random(random)).filter { terrain[it] != Terrain.DESERT }.zip(letters).toMap()
-        }
 
-        return Island(terrain, numbers, harbors)
+        return if (shuffled) harbored(terrain, random).copy(numbers = random.laid(terrain, letters)) else dealt(terrain, random, letters)
     }
+
+    /** Of this [terrain], with the harbor tokens shuffled and the numbers laid by these [letters]. */
+    fun dealt(terrain: Map<Hex, Terrain>, random: Random, letters: List<Int>): Island {
+        val spiral = spiral(land.filter { hex -> hex.beside.count(land::contains) == 3 }.random(random))
+
+        return harbored(terrain, random).copy(numbers = spiral.filter { terrain.getValue(it).isNumbered }.zip(letters).toMap())
+    }
+
+    private fun harbored(terrain: Map<Hex, Terrain>, random: Random) = Island(terrain, emptyMap(), first.harbors.keys.zip(first.harbors.values.shuffled(random)).toMap())
 
     /** The hexes from the one at a corner of the island, counterclockwise along the coast and on around toward the middle. */
     private fun spiral(corner: Hex): List<Hex> = buildList {
@@ -296,7 +310,8 @@ enum class Box(val layout: Layout, private val cards: Int, private val commoditi
 
     val developments = List(knights) { Print.KNIGHT } + listOf(Print.ROAD_BUILDING, Print.YEAR_OF_PLENTY, Print.MONOPOLY).flatMap { card -> List(progress) { card } } + POINT_CARDS
 
-    fun cards(resource: Resource) = if (resource.isCommodity) commodities else cards
+    /** As many as anyone needs of gold. */
+    fun cards(resource: Resource) = if (resource == GOLD) Int.MAX_VALUE else if (resource.isCommodity) commodities else cards
 
     companion object {
         fun of(players: Int) = if (players > 4) EXTENDED else BASE

@@ -563,6 +563,12 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
 
     /** What 2, 3, 4, 5 and 7 fish are good for there. */
     FISHCARDS(5),
+
+    /** The hexes with a river there, from its mouth: two rivers for 3 and 4 players, and three for more. */
+    RIVERTILES(6, 3),
+
+    /** A bridge in red, blue, white, orange, green and brown, a coin, and the tiles of the Wealthiest and the Poor Settler. */
+    RIVERTOKENS(9),
     ;
 
     /** How many pictures wide so many are, side by side. */

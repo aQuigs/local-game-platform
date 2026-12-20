@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.catan
 
 import com.sqftware.gamenight.games.catan.Resource.BRICK
+import com.sqftware.gamenight.games.catan.Resource.GOLD
 import com.sqftware.gamenight.games.catan.Resource.GRAIN
 import com.sqftware.gamenight.games.catan.Resource.LUMBER
 import com.sqftware.gamenight.games.catan.Resource.ORE
@@ -112,10 +113,17 @@ enum class Build(val title: String, val cost: List<Resource>, val points: String
     STRONG_KNIGHT("Strong knight", listOf(WOOL, ORE), "0 points", told = "makes a knight strong"),
     MIGHTY_KNIGHT("Mighty knight", listOf(WOOL, ORE), "0 points", told = "makes a knight mighty"),
 
+    /** A road wherever only that will do. */
+    BRIDGE("Bridge", listOf(BRICK, BRICK, LUMBER), "0 points"),
+
     /** Never bought, but placed on a map that has none yet, or as a gift. */
     HARBOR("Harbor", emptyList(), "0 points"),
     MERCHANT("Merchant", emptyList(), "1 point"),
     METROPOLIS("Metropolis", emptyList(), "2 points"),
+    ;
+
+    /** What it is once it lies on the board. */
+    val laid get() = if (this == BRIDGE) ROAD else this
 }
 
 /** A road or a ship, whichever its [build] is, of a [seat]. */
@@ -155,10 +163,12 @@ data class CatanState(
     val robber: Hex?,
     /** Where the pirate is, if there is one: no ship is put beside it or moved from there. */
     val pirate: Hex? = null,
-    /** The resource cards of each seat, in order, and those it has set out to trade or give back. */
+    /** The resource cards of each seat, in order, with its gold last, and what it has set out to trade or give back. */
     val hands: List<List<Resource>>,
     val setOut: List<List<Resource>> = hands.map { emptyList() },
     val trade: Trade = Trade(),
+    /** How many cards the mover has bought with gold in its part. */
+    val purchases: Int = 0,
     /** The development cards yet to be bought, the next first, and those each seat holds, in the order it bought them. */
     val deck: List<Print>,
     val held: List<List<Print>> = hands.map { emptyList() },
@@ -221,6 +231,12 @@ data class CatanState(
 
     fun hand(seat: Seat) = hands[seat.index]
 
+    /** The hand of [seat] without its gold, which is safe from the robber and a 7. */
+    fun cards(seat: Seat) = hand(seat).filter { it != GOLD }
+
+    /** All that [seat] has, set out or not. */
+    fun gold(seat: Seat) = (hand(seat) + setOutBy(seat)).count(GOLD::equals)
+
     fun setOutBy(seat: Seat) = setOut[seat.index]
 
     fun heldBy(seat: Seat) = held[seat.index]
@@ -243,9 +259,10 @@ data class CatanState(
     /** Its settlements, or its cities, by where they stand. */
     fun built(seat: Seat, isCity: Boolean) = buildings.filterValues { it.seat == seat && it.isCity == isCity }
 
-    /** How many of [build] [seat] has yet to put on the board, of 15 roads, 15 ships, 5 settlements, 4 cities, 3 walls and 2 knights of each strength, or can still buy. */
+    /** How many of [build] [seat] has yet to put on the board, of 15 roads, 15 ships, 3 bridges, 5 settlements, 4 cities, 3 walls and 2 knights of each strength, or can still buy. */
     fun left(seat: Seat, build: Build) = when (build) {
-        Build.ROAD, Build.SHIP -> 15 - routes.values.count(Laid(seat, build)::equals) - own.used(this, seat, build)
+        Build.ROAD, Build.SHIP -> 15 - sidesOf(seat, build).count { it !in own.crossings } - own.used(this, seat, build)
+        Build.BRIDGE -> 3 - sidesOf(seat, Build.ROAD).count(own.crossings::contains)
         Build.SETTLEMENT -> 5 - built(seat, isCity = false).count { !it.value.isToppled } - own.used(this, seat, build)
         Build.CITY -> 4 - built(seat, isCity = true).size
         Build.DEVELOPMENT -> deck.size
@@ -279,7 +296,7 @@ data class CatanState(
 
     /** The seat whose turn is next, which wins at once if it has the points, or before that any that has a part in this one. */
     fun turnOver(): CatanState {
-        val over = withdrawn().copy(phase = Phase.Playing, hasPlayed = false, bought = 0, launched = emptySet(), hasSailed = false)
+        val over = withdrawn().copy(phase = Phase.Playing, purchases = 0, hasPlayed = false, bought = 0, launched = emptySet(), hasSailed = false)
 
         return follower?.let { over.copy(turn = it, partIn = roller) } ?: over.copy(turn = roller.after(hands.size), partIn = null, hasRolled = false)
     }
@@ -288,7 +305,7 @@ data class CatanState(
     val paired: Seat? get() = roller.after(hands.size, steps = 3).takeIf { box == Box.EXTENDED && !allBuild }
 
     /** Who plays after the mover in the same turn: whoever the roller is paired with, or the next with as many cards as the least there is to build takes. */
-    private val follower: Seat? get() = if (allBuild) seats.inTurnAfter(turn).takeWhile { it != roller }.firstOrNull { hand(it).size >= own.leastCost } else paired.takeIf { partIn == null }
+    private val follower: Seat? get() = if (allBuild) seats.inTurnAfter(turn).takeWhile { it != roller }.firstOrNull { cards(it).size >= own.leastCost } else paired.takeIf { partIn == null }
 
     /** Whether [seat], which is not to move now, next does in a turn of its own, which starts with a roll, rather than in another's. */
     fun rollsNext(seat: Seat) = when {
