@@ -431,8 +431,9 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
         assertTrue("${turns.max()} at most, ${turns.average()}", turns.max() < 75 && turns.average() < 8)
     }
 
+    /** Each step is shown for 66 milliseconds, and a phone may take a few times as long over one as this does. */
     @Test
-    fun aGameOfFourIsPlayedAgainAlikeInAFewSeconds() {
+    fun aGameOfFourIsPlayedAgainAlikeWithEachStepWorkedOutLongBeforeTheNext() {
         fun played() = generateSequence(DontBreakTheIce.start(4, Rules.DEFAULT, seed = 5) to Random(5)) { (state, random) ->
             val next = DontBreakTheIce.onward(state) ?: DontBreakTheIce.legalMoves(state, state.turn).takeIf { DontBreakTheIce.outcome(state) == null }?.let { moves ->
                 val block = moves.random(random) as Move.Strike
@@ -448,7 +449,7 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
         val millis = measureTimeMillis { again = played() }
 
         assertEquals(first, again)
-        assertTrue("${first.size} steps in $millis ms", first.size > 300 && millis < 5_000)
+        assertTrue("${first.size} steps in $millis ms", first.size > 300 && millis < first.size * 15)
     }
 
     @Test
