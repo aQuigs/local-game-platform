@@ -13,7 +13,10 @@ internal val third = Seat(2)
 internal fun realm(players: Int = 3) = CitiesKnights.start(players, Rules.DEFAULT.with(Catan.board, Catan.BEGINNER), 1).copy(turn = me, phase = Phase.Playing, hasRolled = true)
 
 /** The hills in the middle of that map, around which most of these tests go: a forest, mountains, fields, pastures and more mountains lie about it. */
-internal val hills = Box.BASE.layout.first.land.toList()[9]
+internal val hills get() = lands[9]
+
+/** All the land of that map, in order. */
+internal val lands = Box.BASE.layout.first.land.toList()
 
 /** With cities of [seat] at these corners of the [hills], and roads along these sides of them. */
 internal fun CatanState.around(seat: Seat, cities: List<Int> = emptyList(), roads: List<Int> = emptyList()) = copy(
@@ -30,19 +33,20 @@ internal fun CatanState.improved(seat: Seat, area: Area, level: Int) = ruled { c
 
 internal fun CatanState.landed() = ruled { copy(hasLanded = true) }
 
-/** Holding only this progress card. */
-internal fun CatanState.with(card: Print) = copy(held = held.with(turn, listOf(card)))
-
 internal val CatanState.card get() = Move.Play(Piles.held(turn), listOf(0), Piles.played(turn))
 
 internal fun CatanState.playing(card: Print) = with(card).run { plays(this.card) }
 
 internal fun CatanState.isPlayable(card: Print) = with(card).run { this.card in moves() }
 
-/** Each way things lie as they happen by themselves after these dice, of which the last is a 4, 5 or 6 for the gate of trade, politics or science, and else the ship. */
-internal fun CatanState.rolls(vararg dice: Int) = generateSequence(copy(dice = dice.toList(), phase = Phase.Rolled)) { CitiesKnights.onward(it) }.toList()
+internal fun corner(at: Int) = Piles.corner(hills.corners[at])
 
-internal fun touched(at: Int) = hills.corners[at].touched
+internal fun CatanState.build(piece: Build, at: Int) = build(piece, corner(at))
+
+internal fun touched(at: Int) = corner(at).touched
+
+/** With so many points for what is laid out before [seat]. */
+internal fun CatanState.points(of: Int, seat: Seat) = ruled { copy(laid = laid.with(seat, List(of) { Print.DEFENDER })) }
 
 internal fun marker(area: Area, seat: Seat = me) = Piles.marker(seat, area).touched
 

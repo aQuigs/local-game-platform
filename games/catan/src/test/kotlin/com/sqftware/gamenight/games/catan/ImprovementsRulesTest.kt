@@ -23,8 +23,6 @@ class ImprovementsRulesTest {
 
     private fun CatanState.wealthy() = holding(me, List(12) { CLOTH } + List(12) { COIN } + List(12) { PAPER })
 
-    private val lands = open.island.land.toList()
-
     /** Only a city of the mover's, at the top of this land. */
     private fun cityAt(land: Int) = realm().run { copy(buildings = mapOf(lands[land].corners[0] to Building(me, isCity = true))) }
 
@@ -86,7 +84,7 @@ class ImprovementsRulesTest {
         val near = open.around(me, cities = listOf(0, 4)).wealthy().improved(me, Area.TRADE, 3)
         val founding = near.plays(marker(Area.TRADE))
         assertEquals(Founding(Area.TRADE), founding.phase)
-        val founded = founding.plays(founding.build(Build.METROPOLIS, Piles.corner(hills.corners[4])))
+        val founded = founding.plays(founding.build(Build.METROPOLIS, 4))
         assertEquals(mapOf(Area.TRADE to hills.corners[4]), founded.realm.metropolises)
         assertEquals("a city each, and 2", 6, founded.points(me))
 
@@ -146,9 +144,9 @@ class ImprovementsRulesTest {
     @Test
     fun aWallLetsItsSeatKeepTwoMoreCardsAndIsOnlyForACity() {
         val rich = open.with(hills.corners[4] to me).holds(me, "brick brick brick brick")
-        val wall = rich.build(Build.WALL, Piles.corner(hills.corners[0]))
+        val wall = rich.build(Build.WALL, 0)
 
-        assertFalse(rich.build(Build.WALL, Piles.corner(hills.corners[4])) in rich.moves())
+        assertFalse(rich.build(Build.WALL, 4) in rich.moves())
         val walled = rich.plays(wall)
         assertEquals(2, walled.hand(me).size)
         assertFalse("one to a city", wall in walled.moves())
@@ -160,7 +158,7 @@ class ImprovementsRulesTest {
 
     @Test
     fun thirteenPointsWinOnceItIsTheirTurn() {
-        val near = open.ruled { copy(laid = laid.with(me, List(10) { Print.DEFENDER })) }
+        val near = open.points(10, me)
         assertFalse(near.isOver)
         val won = near.ruled { copy(merchant = Merchant(me, hills)) }
 

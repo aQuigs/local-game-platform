@@ -80,7 +80,7 @@ class BarbariansRulesTest {
         assertEquals("not a city for the barbarians", 1, fallen.barbarians)
         assertEquals(0 to 4, fallen.left(me, Build.SETTLEMENT) to fallen.left(me, Build.CITY))
         assertEquals(setOf(hills.corners[0]), fallen.cityCorners)
-        val risen = fallen.copy(phase = Phase.Playing).holds(me, "grain grain ore ore ore").run { plays(build(Build.CITY, Piles.corner(hills.corners[0]))) }
+        val risen = fallen.copy(phase = Phase.Playing).holds(me, "grain grain ore ore ore").run { plays(build(Build.CITY, 0)) }
         assertEquals(Building(me, isCity = true), risen.buildings[hills.corners[0]])
         assertEquals(3, risen.left(me, Build.CITY))
     }

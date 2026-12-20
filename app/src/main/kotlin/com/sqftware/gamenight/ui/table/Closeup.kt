@@ -134,9 +134,8 @@ internal fun Modifier.lookingClosely(closeup: Closeup, ui: TableUi, plan: TableP
                 if (table.isRace) continue
 
                 val piece = table.view.topmost(at + drawn.corner, drawn, planned.hand)?.takeIf { table.view.faceAt(it) != null }
-                val isCard = piece != null && table.view.pile(piece.pile)?.kind?.isCard == true
 
-                if (!isCard && board()?.contains(at) == true) closeup.on = at else closeup.piece = piece ?: continue
+                if (piece?.let(table.view::isCard) != true && board()?.contains(at) == true) closeup.on = at else closeup.piece = piece ?: continue
 
                 try {
                     follow(down, closeup)
@@ -159,6 +158,8 @@ internal fun Modifier.lookingClosely(closeup: Closeup, ui: TableUi, plan: TableP
     }
 }
 
+private fun TableView.isCard(place: PiecePlace) = pile(place.pile)?.kind?.isCard == true
+
 /**
  * Over the first piece that can be held for a closeup, one in the [hand] if there is any, the first time this phone has one to show, says that it can
  * be, once nothing pops up over it.
@@ -176,7 +177,7 @@ internal fun BoxScope.HoldTip(ui: TableUi, drawn: Drawn, hand: Spot?) {
 
         val place = drawn.cards.keys.filter { ui.view.faceAt(it) != null }.minByOrNull { if (it.pile == hand?.pile?.id) 0 else 1 } ?: return@LaunchedEffect
 
-        held = drawn.cards.getValue(place).box to (ui.view.pile(place.pile)?.kind?.isCard == true)
+        held = drawn.cards.getValue(place).box to ui.view.isCard(place)
     }
 
     held?.let { (box, isCard) ->

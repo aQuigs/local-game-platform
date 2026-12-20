@@ -15,28 +15,26 @@ class KnightsRulesTest {
     /** A city of the mover's at one corner, and roads from it to the next three. */
     private val open = realm().around(me, cities = listOf(0), roads = listOf(0, 1, 2))
 
-    private fun CatanState.recruit(at: Int) = build(Build.KNIGHT, Piles.corner(hills.corners[at]))
-
-    private fun act(from: Int, to: Int) = Move.Play(Piles.corner(hills.corners[from]), listOf(0), Piles.corner(hills.corners[to]))
+    private fun act(from: Int, to: Int) = Move.Play(corner(from), listOf(0), corner(to))
 
     private val CatanState.acts get() = moves().filterIsInstance<Move.Play>().filter { Piles.isCorner(it.from) }
 
     @Test
     fun aKnightIsRecruitedOnAnyEmptyCornerThatARoadComesTo() {
         val rich = open.holds(me, "wool ore wool ore wool ore")
-        val places = hills.corners.indices.filter { rich.recruit(it) in rich.moves() }
+        val places = hills.corners.indices.filter { rich.build(Build.KNIGHT, it) in rich.moves() }
 
         assertEquals("not at the city, and next to each other as they like", listOf(1, 2, 3), places)
-        val first = rich.plays(rich.recruit(1))
+        val first = rich.plays(rich.build(Build.KNIGHT, 1))
         assertEquals(Knight(me), first.knightAt(1))
         assertEquals("recruits a knight", first.notice!!.text)
-        assertEquals("for all to see, whoever could put something there", listOf(first.token(Knight(me))), first.plays(endTurn).seenBy(other).pile(Piles.corner(hills.corners[1]))!!.pieces)
+        assertEquals("for all to see, whoever could put something there", listOf(first.token(Knight(me))), first.plays(endTurn).seenBy(other).pile(corner(1))!!.pieces)
         assertEquals(4, first.hand(me).size)
 
-        val second = first.plays(first.recruit(2))
+        val second = first.plays(first.build(Build.KNIGHT, 2))
         assertEquals(0, second.left(me, Build.KNIGHT))
-        assertFalse("only 2 of each strength", second.recruit(3) in second.moves())
-        assertFalse(rich.recruit(1) in rich.knight(1, other).moves())
+        assertFalse("only 2 of each strength", second.build(Build.KNIGHT, 3) in second.moves())
+        assertFalse(rich.build(Build.KNIGHT, 1) in rich.knight(1, other).moves())
     }
 
     @Test
@@ -87,7 +85,7 @@ class KnightsRulesTest {
         assertEquals("", more.seenBy(me).ask)
         assertEquals(emptyList<Move>(), more.moves(me))
         assertEquals("active, as it was", more.token(Knight(other, isActive = true)), more.seenBy(other).pile(Piles.placing(other))!!.pieces.single())
-        val fled = more.plays(Move.Play(Piles.placing(other), listOf(0), Piles.corner(hills.corners[5])), other)
+        val fled = more.plays(Move.Play(Piles.placing(other), listOf(0), corner(5)), other)
         assertEquals(Knight(other, isActive = true), fled.knightAt(5))
         assertEquals(me to Phase.Playing, fled.turn to fled.phase)
     }
@@ -95,7 +93,7 @@ class KnightsRulesTest {
     @Test
     fun aKnightBesideTheRobberDrivesItAwayOnceTheBarbariansHaveLanded() {
         val beside = open.knight(1, me).copy(robber = hills).with(hills.corners[4] to other).holds(other, "ore")
-        val drive = Move.Play(Piles.corner(hills.corners[1]), listOf(0), Piles.number(hills))
+        val drive = Move.Play(corner(1), listOf(0), Piles.number(hills))
 
         assertFalse(drive in beside.moves())
         val driving = beside.landed().plays(drive)
@@ -110,8 +108,8 @@ class KnightsRulesTest {
     @Test
     fun eachKnightIsPromotedOnceATurnAndToAMightyOneOnlyWithAFortress() {
         val rich = open.knight(1, me).holds(me, "wool ore wool ore")
-        val stronger = rich.build(Build.STRONG_KNIGHT, Piles.corner(hills.corners[1]))
-        val mightier = rich.build(Build.MIGHTY_KNIGHT, Piles.corner(hills.corners[1]))
+        val stronger = rich.build(Build.STRONG_KNIGHT, 1)
+        val mightier = rich.build(Build.MIGHTY_KNIGHT, 1)
         val strong = rich.plays(stronger)
 
         assertEquals(Knight(me, rank = 2, isActive = true, isPromoted = true), strong.knightAt(1))
@@ -148,7 +146,7 @@ class KnightsRulesTest {
         assertNull(broken.longest)
         assertEquals(3, broken.longestRoad(other))
         val spur = broken.island.sidesAt(hills.corners[2]).single { it !in hills.sides }
-        val gone = broken.copy(routes = broken.routes + (spur to Laid(me, Build.ROAD))).plays(Move.Play(Piles.corner(hills.corners[2]), listOf(0), Piles.corner(spur.other(hills.corners[2]))))
+        val gone = broken.copy(routes = broken.routes + (spur to Laid(me, Build.ROAD))).plays(Move.Play(corner(2), listOf(0), Piles.corner(spur.other(hills.corners[2]))))
         assertEquals("whole again, on another's turn", other, gone.longest)
     }
 

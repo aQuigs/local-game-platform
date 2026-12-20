@@ -163,7 +163,7 @@ export class Offer {
         this.#preset = view.piles.filter((pile) => pile.picked?.length).map(({ id, picked: positions }) => ({ from: keyOf(id), positions, among: this.#cards.get(keyOf(id)) }))
             .find((pick) => (this.#playsFrom.get(pick.from) ?? []).some((play) => holds(play, pick)));
         const isFor = (move) => !picked.offered || picked.offered.some((was) => was === move || isSame(was, move) || (was.type === 'arrange' && covers(was, move)));
-        const pick = this.#kept(picked) ?? (picked && this.#isThere(picked) && (this.#supplies.has(picked.from) || this.lifts.has(picked.from) || (this.#playsFrom.get(picked.from) ?? []).some((play) => holds(play, picked) && isFor(play)) || this.#swaps.some((swap) => isPickOf(swap, picked) && isFor(swap))) ? picked : this.#preset ?? this.#inHand(view, moves));
+        const pick = this.#kept(picked) ?? (picked && this.#isThere(picked) && (this.#supplies.has(picked.from) || this.lifts.has(picked.from) || (this.#playsFrom.get(picked.from) ?? []).some((play) => holds(play, picked) && isFor(play)) || this.#swaps.some((swap) => isPickOf(swap, picked) && isFor(swap))) ? picked : this.#preset ?? this.#inHand(view, moves, flips));
         this.pick = pick && { ...pick, offered: moves.length ? moves : pick.offered };
         this.staysPicked = this.#supplies.has(this.pick?.from);
         const turn = this.pick && flips.find((flip) => from(flip) === this.pick.from);
@@ -267,13 +267,13 @@ export class Offer {
         return this.pick?.from === pile ? null : { from: pile, positions: [], among: this.#cards.get(pile) };
     }
 
-    #inHand(view, moves) {
+    #inHand(view, moves, flips) {
         const plays = this.#plays;
         const [first] = plays;
         if (!first || this.#supplies.has(keyOf(first.from)) || !plays.every(({ from, positions }) => isSame([from, positions], [first.from, first.positions]))) return null;
 
         const cells = new Set(view.piles.filter(({ place }) => place?.type === 'cell').map(({ id }) => keyOf(id)));
-        const turned = new Set(moves.filter(({ type }) => type === 'flip').map((flip) => keyOf(flip.from)));
+        const turned = new Set(flips.map((flip) => keyOf(flip.from)));
         const isOnBoard = first.positions.length === 1 && !this.#swaps.length && plays.every(({ to }) => cells.has(keyOf(to)) && !turned.has(keyOf(to)));
         const isForegone = !view.piles.some((pile) => isHand(pile) && keyOf(pile.id) === keyOf(first.from)) && plays.length > 1 && plays.length === moves.length && plays.every(({ most }) => !most);
 

@@ -65,15 +65,10 @@ const COLORS = ['red', 'blue', 'white', 'orange', 'green', 'brown'];
 // paired players stand beside the board, as tall as fits.
 const SIZE = { token: 92, robber: 128, settlement: 70, city: 88, road: 100, stone: 130, ship: 130, harbor: 157, chit: 85, mark: 81, circle: 80, knight: 104, wall: 144, metropolis: 118, merchant: 54, barbarians: 80 };
 
-// How many of the frame's pixels the picture of a token spans, and of a road, settlement or city: the board's place for one is 14 or 12 cells
-// wide, of which the app leaves 6 in 100 around it
-const SQUARE = 14 * .94 * FRAME.across / 28;
-const PIECE = 12 * .94 * FRAME.across / 28;
-const HARBOR = 17 * .94 * FRAME.across / 28;
-const METROPOLIS = 16 * .94 * FRAME.across / 28;
-const VOYAGE = 9 * .94 * FRAME.across / 28;
+// How many of the frame's pixels a picture spans whose place on the board is so many cells wide, of which the app leaves 6 in 100 around it
+const [SQUARE, PIECE, HARBOR, METROPOLIS, VOYAGE] = [14, 12, 17, 16, 9].map((cells) => cells * .94 * FRAME.across / 28);
 
-// How many pixels of its sheet each of the pictures on it has, seven in a row
+// How many pixels of its sheet each of the pictures on it has
 const EACH = 200;
 
 // The sandy rim of a hex, which fills the island under them, for none of what the frame has printed there to show between them

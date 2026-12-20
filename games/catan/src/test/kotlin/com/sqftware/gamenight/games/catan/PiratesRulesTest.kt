@@ -30,17 +30,12 @@ class PiratesRulesTest {
 
     private fun CatanState.armed(count: Int) = copy(own = pirates.copy(warships = line.take(count).toSet()))
 
-    private fun CatanState.holdingKnight() = copy(held = held.with(turn, listOf(Print.KNIGHT)))
-
     private val knight = Move.Play(Piles.held(me), listOf(0), Piles.played(me))
 
-    private val CatanState.attack get() = Piles.corner(quest.fortress).let { Move.Flip(it, it) }
+    private val CatanState.attack get() = quest.fortress.touched
 
     /** What comes of an attack whose die shows [face]. */
     private fun CatanState.attacking(face: Int) = Seafarers.onward(plays(attack).copy(dice = listOf(face)))!!
-
-    /** Each way things lie as they happen by themselves after these dice. */
-    private fun CatanState.unfolding(vararg dice: Int) = generateSequence(copy(dice = dice.toList(), phase = Phase.Rolled)) { Seafarers.onward(it) }.toList()
 
     /** With the fleet so many hexes before [hex]. */
     private fun CatanState.fleet(before: Int, hex: Hex) = pirates.round.let { round -> copy(pirate = round[(round.indexOf(hex) - before).mod(round.size)]) }
@@ -137,14 +132,14 @@ class PiratesRulesTest {
 
     @Test
     fun aKnightMakesAWarshipOfTheFirstShipThatIsNone() {
-        val sailed = open.sailedOn(2).holdingKnight()
+        val sailed = open.sailedOn(2).with(Print.KNIGHT)
         val first = sailed.plays(knight)
 
         assertEquals(setOf(sailed.line[0]), first.pirates.warships)
         assertEquals(Phase.Playing, first.phase)
         assertEquals("gets a warship", first.notice!!.text.takeLast(14))
 
-        val second = first.holdingKnight().copy(hasPlayed = false, hasRolled = false).plays(knight)
+        val second = first.with(Print.KNIGHT).copy(hasPlayed = false, hasRolled = false).plays(knight)
         assertEquals(sailed.line.take(2).toSet(), second.pirates.warships)
         assertEquals(2, second.pirates.strength(second, me))
         assertFalse(second.hasRolled)
@@ -159,23 +154,23 @@ class PiratesRulesTest {
         val weak = open.fleet(before = 2, hex).holds(me, "ore ore ore wool")
 
         // By one 2, as nobody has a land that gives anything on a 7 to begin with
-        val steps = weak.unfolding(2, 5)
+        val steps = weak.rolls(2, 5)
         assertEquals(listOf(2, 1, 0), steps.take(3).map { weak.pirates.round.run { (indexOf(hex) - indexOf(it.pirate)).mod(size) } })
         assertEquals(listOf(4, 4, 3), steps.take(3).map { it.hand(me).size })
         assertEquals(Raiding(0), steps[2].phase)
 
-        assertEquals("what is lost is not taken for what the lands give", listOf(Raiding(0)), weak.unfolding(1, 4).zipWithNext().filter { (before, after) -> before.isYielding(after) }.map { it.first.phase })
+        assertEquals("what is lost is not taken for what the lands give", listOf(Raiding(0)), weak.rolls(1, 4).zipWithNext().filter { (before, after) -> before.isYielding(after) }.map { it.first.phase })
 
         val city = weak.copy(buildings = weak.buildings + (weak.quest.port to Building(me, isCity = true)))
-        assertEquals("a card more for the city", 2, city.unfolding(2, 5)[2].hand(me).size)
-        assertEquals("not the one its others have", 4, weak.copy(turn = other).unfolding(1, 6).last { it.phase is Phase.Unfolding }.hand(me).size)
+        assertEquals("a card more for the city", 2, city.rolls(2, 5)[2].hand(me).size)
+        assertEquals("not the one its others have", 4, weak.copy(turn = other).rolls(1, 6).last { it.phase is Phase.Unfolding }.hand(me).size)
     }
 
     @Test
     fun whoeverIsStrongerTakesACardAndAsManyLeaveItAtThat() {
         val hex = open.raidedAt
         val strong = open.sailedOn(5).armed(3).fleet(before = 2, hex)
-        val beaten = strong.unfolding(2, 5).last()
+        val beaten = strong.rolls(2, 5).last()
 
         assertEquals(Phase.Mining(mapOf(me to 1), then = Raiding(0), why = "from the pirates"), beaten.phase)
         assertEquals("Take any card from the pirates", beaten.seenBy(me).ask)
@@ -185,7 +180,7 @@ class PiratesRulesTest {
         // The 7 goes on, with nobody to rob
         assertEquals(Phase.Playing, Seafarers.onward(taken)!!.phase)
 
-        val even = strong.armed(2).holds(me, "wool").unfolding(2, 5)
+        val even = strong.armed(2).holds(me, "wool").rolls(2, 5)
         assertEquals(listOf(WOOL), even.last().hand(me))
         assertEquals(Phase.Playing, even.last().phase)
     }
@@ -196,14 +191,14 @@ class PiratesRulesTest {
         val calm = large.pirates.calm!!
         val beside = large.copy(buildings = large.buildings + (calm.corners[0] to Building(large.turn))).fleet(before = 1, calm)
 
-        assertEquals(listOf(WOOL), beside.unfolding(1, 6).last().hand(large.turn))
+        assertEquals(listOf(WOOL), beside.rolls(1, 6).last().hand(large.turn))
         assertTrue(Seafarers.players.filter { it < 5 }.all { start(Scenario.PIRATES, it).pirates.calm == null })
     }
 
     @Test
     fun aSevenTakesACardFromAnyone() {
         val far = open.fleet(before = 1, open.pirates.round.first { open.builtBy(it).isEmpty() }).holds(other, "ore").holds(Seat(2), "ore")
-        val stealing = far.unfolding(1, 6).last()
+        val stealing = far.rolls(1, 6).last()
 
         assertEquals(Phase.Stealing(setOf(other, Seat(2))), stealing.phase)
         assertEquals(listOf(ORE), stealing.plays(Move.Point(Seat(2))).hand(me))

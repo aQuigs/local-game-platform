@@ -22,13 +22,10 @@ class ProgressRulesTest {
     /** The mover has a city and roads to the next three corners, and the next has one across from it with a road to either side. */
     private val open = realm().around(me, cities = listOf(0), roads = listOf(0, 1)).around(other, cities = listOf(4), roads = listOf(3, 4)).landed()
 
-    private val lands = open.island.land.toList()
-
-    private fun CatanState.points(of: Int, seat: Seat) = ruled { copy(laid = laid.with(seat, List(of) { Print.DEFENDER })) }
-
     private fun hand(cards: String) = open.holds(me, cards)
 
     private fun takes(at: Int) = Move.Play(Piles.offered, listOf(at), Piles.hand(me))
+
     private fun CatanState.gives(from: Seat, vararg at: Int, most: Int? = null) = Move.Play(Piles.hand(from), at.toList(), Piles.hand(turn), most = most)
 
     private fun named(kind: Resource) = Piles.stack(kind).touched
@@ -94,7 +91,7 @@ class ProgressRulesTest {
         assertFalse(one.isPlayable(Print.ENGINEER))
 
         val choosing = open.around(me, cities = listOf(2)).playing(Print.ENGINEER)
-        val walled = choosing.plays(choosing.build(Build.WALL, Piles.corner(hills.corners[2])))
+        val walled = choosing.plays(choosing.build(Build.WALL, 2))
         assertEquals(setOf(hills.corners[2]) to Phase.Playing, walled.realm.walls to walled.phase)
     }
 
@@ -147,13 +144,13 @@ class ProgressRulesTest {
     fun aSmithPromotesUpToTwoKnights() {
         val two = open.knight(1, me).knight(2, me, rank = 2)
         val first = two.playing(Print.SMITH)
-        assertFalse("no fortress", first.moves().filterIsInstance<Move.Play>().any { it.to == Piles.corner(hills.corners[2]) })
-        val one = first.plays(first.build(Build.STRONG_KNIGHT, Piles.corner(hills.corners[1])))
+        assertFalse("no fortress", first.moves().filterIsInstance<Move.Play>().any { it.to == corner(2) })
+        val one = first.plays(first.build(Build.STRONG_KNIGHT, 1))
         assertEquals("the other needs one", Phase.Playing, one.phase)
 
-        val strong = two.improved(me, Area.POLITICS, 3).playing(Print.SMITH).run { plays(build(Build.STRONG_KNIGHT, Piles.corner(hills.corners[1]))) }
+        val strong = two.improved(me, Area.POLITICS, 3).playing(Print.SMITH).run { plays(build(Build.STRONG_KNIGHT, 1)) }
         assertEquals(Smithing(1), strong.phase)
-        assertEquals(3, strong.run { plays(build(Build.MIGHTY_KNIGHT, Piles.corner(hills.corners[2]))) }.knightAt(2)?.rank)
+        assertEquals(3, strong.run { plays(build(Build.MIGHTY_KNIGHT, 2)) }.knightAt(2)?.rank)
         assertEquals(Phase.Playing, strong.plays(Say.done).phase)
         assertFalse(open.isPlayable(Print.SMITH))
     }
@@ -174,7 +171,7 @@ class ProgressRulesTest {
         assertFalse(open.isPlayable(Print.DESERTER))
         val one = open.knight(3, other, rank = 3).playing(Print.DESERTER)
         assertEquals(Enlisting(Knight(me, rank = 3, isActive = true)), one.phase)
-        val placed = one.plays(one.build(Build.MIGHTY_KNIGHT, Piles.corner(hills.corners[1])))
+        val placed = one.plays(one.build(Build.MIGHTY_KNIGHT, 1))
         assertEquals(Knight(me, rank = 3, isActive = true), placed.knightAt(1))
         assertTrue("it can act at once", placed.marching().isNotEmpty())
         assertTrue(one.plays(Say.done).realm.knights.isEmpty())
@@ -193,7 +190,7 @@ class ProgressRulesTest {
 
     @Test
     fun theDiplomatTakesUpAnOpenRoadAndItsOwnGoesElsewhere() {
-        fun road(at: Int) = Piles.side(hills.sides[at]).let { Move.Flip(it, it) }
+        fun road(at: Int) = Piles.side(hills.sides[at]).touched
         val choosing = open.playing(Print.DIPLOMAT)
         assertEquals("not those between a city and more roads", setOf<Move>(road(1), road(3), road(4)), choosing.moves().toSet())
         assertEquals("nor any before a knight", setOf<Move>(road(3), road(4)), open.knight(2, me).playing(Print.DIPLOMAT).moves().toSet())

@@ -83,13 +83,13 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
     val buy = Move.Flip(Piles.deck, Piles.held(seat))
     val wonder = moves.firstOrNull { it is Move.Play && it.to.name.startsWith("builder") || it is Move.Flip && it.from.name.startsWith("wonder") }
 
-    val attack = moves.firstOrNull { it is Move.Flip && it.from.name.startsWith("corner") }?.takeIf { (own as? Pirates)?.let { it.strength(this, seat) > random.nextInt(6) } == true }
+    val attack = moves.firstOrNull { it is Move.Flip && Piles.isCorner(it.from) }?.takeIf { (own as? Pirates)?.let { it.strength(this, seat) > random.nextInt(6) } == true }
     val governing = if (phase == Phase.Playing) governing(seat, moves, random) else null
 
     return when {
-        phase is Phase.Discarding -> plays.single().let { it.copy(positions = it.positions.shuffled(random).take(it.most!!).sorted()) }
+        phase is Phase.Discarding -> plays.single().some(random)
         aimed != null -> plays.first { it.to == aimed }
-        phase is Phase.Aside -> moves.filter { it != Say.done }.ifEmpty { moves }.random(random).let { if (it is Move.Play && it.most != null) it.copy(positions = it.positions.shuffled(random).take(it.most!!).sorted()) else it }
+        phase is Phase.Aside -> moves.filter { it != Say.done }.ifEmpty { moves }.random(random).some(random)
         wonder != null -> wonder
         builds(Build.CITY).isNotEmpty() -> best(builds(Build.CITY))
         builds(Build.SETTLEMENT).isNotEmpty() -> best(builds(Build.SETTLEMENT).run { if (random.nextBoolean()) filter { isCoast(it.to) }.ifEmpty { this } else this })
@@ -105,6 +105,9 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
         else -> moves.random(random)
     }
 }
+
+/** With as many of its cards as it is to be of, where it says how many. */
+private fun Move.some(random: Random) = if (this is Move.Play && most != null) copy(positions = positions.shuffled(random).take(most!!).sorted()) else this
 
 /** Where [seat] could settle in an area it has yet to, or come to by ship where nobody settles, or by the only way it has. */
 private fun CatanState.abroad(seat: Seat): List<Corner> {
