@@ -207,7 +207,7 @@ private fun Laid(table: TableView, each: Dp, goes: Set<PileId> = emptySet(), tak
 
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Gap)) {
         if (cells.isNotEmpty()) {
-            val board = remember(table) { Board(cells, table.board, table.turned, table.closely) }
+            val board = remember(table) { Board(cells, table.board, table.turned, table.closely, isWhole = true) }
             val width = minOf(each, SquareWidth) * cells.keys.maxOf { it.column + it.columns }
 
             BoardCells(board, seats = emptyList(), untouched, timer = null, Modifier.size(width, board.height(width, TallestBoard)), goes, takes)

@@ -71,20 +71,24 @@ private fun yielding(terrain: Terrain, caption: String, isCity: Boolean = false)
     val hex = land.first { island.terrain[it] == terrain }
     val built = copy(buildings = mapOf(hex.corners.first() to Building(me, isCity)))
     val cards = built.copy(dice = listOf(island.numbers.getValue(hex))).produced().hand(me).map { it.card }
-    val gained = PileView(PileId("gained"), "", PileLayout.SPREAD, cards, bare(0, 0, CARD_WIDE + CARD_WIDE / 2 * (cards.size - 1), CARD_TALL))
+    val gained = cards.mapIndexed { at, card -> PileView(PileId("gained $at"), "", PileLayout.STACK, listOf(card), bare(CARD_WIDE / 2 * at, 0, CARD_WIDE, CARD_WIDE)) }
 
-    Scene(built.part(setOf(Piles.tile(hex), Piles.number(hex), Piles.corner(hex.corners.first()))), caption, next = TableView(listOf(gained), deck = Deck.RESOURCE))
+    Scene(built.part(setOf(Piles.tile(hex), Piles.number(hex), Piles.corner(hex.corners.first()))), caption, next = TableView(gained, deck = Deck.RESOURCE))
 }
 
 /** Three lands that meet, with a settlement and two roads from it to where they do. */
 private val sites: Illustration get() = bareIsland.run {
     val hexes = listOf(land[3], land[4], land[8])
+    val around = hexes.flatMapTo(mutableSetOf()) { hex -> hex.corners.map(Piles::corner) + hex.sides.map(Piles::side) }
     val built = copy(buildings = mapOf(hexes[0].corners[0] to Building(me)), roads = hexes[0].sides.take(2).associateWith { me })
-    val places = hexes.flatMapTo(mutableSetOf()) { hex -> listOf(Piles.tile(hex), Piles.number(hex)) + hex.corners.map(Piles::corner) + hex.sides.map(Piles::side) }
-    val spots = built.spots().filter { it.to in places }
+    val standing = hexes.map(Piles::tile) + built.buildings.keys.map(Piles::corner) + built.roads.keys.map(Piles::side)
 
     Illustration(
-        listOf(Build.ROAD, Build.SETTLEMENT, Build.CITY).map { build -> Scene(built.part(places), build.title, goes = spots.filter { it.build == build }.mapTo(mutableSetOf()) { it.to }) },
+        listOf(Build.ROAD, Build.SETTLEMENT, Build.CITY).map { build ->
+            val goes = built.spots().filter { it.build == build && it.to in around }.mapTo(mutableSetOf()) { it.to }
+
+            Scene(built.part(goes + standing), build.title, goes = goes)
+        },
         "From a settlement with two roads in a row, the next road can go on from any of their ends, a settlement can go only at the far end of the second road, and a city can go only where the settlement is.",
     )
 }

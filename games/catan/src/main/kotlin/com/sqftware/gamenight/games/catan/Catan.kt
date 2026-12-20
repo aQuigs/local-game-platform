@@ -38,7 +38,7 @@ object Catan : Game<CatanState> {
     override val players = 3..4
     override val options = listOf(board, friendly)
     override val category = GameCategory.BOARD
-    override val inPlay = MidGame(250)
+    override val inPlay = MidGame(600, deal = 3)
     override val hasHands = true
     override val wire = 149
 

@@ -237,8 +237,8 @@ class Ground(val edge: Color, val frame: Dp = Frame, val aspect: Float? = null, 
 /** Those of these that lie on a board, by where they do. */
 internal val List<PileView>.cells: Map<PilePlace.Cell, PileView> get() = mapNotNull { pile -> (pile.place as? PilePlace.Cell)?.let { it to pile } }.toMap()
 
-/** The piles that lie in the cells of a board, which may be a [print] that is so many quarters [turned], with a part of it to look at [closely]. */
-class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoard? = null, val turned: Int = 0, val closely: PilePlace.Cell? = null) {
+/** The piles that lie in the cells of a board, which may be a [print] that is so many quarters [turned], with a part of it to look at [closely]. One that [isWhole] has no more to come, as in How to play. */
+class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoard? = null, val turned: Int = 0, val closely: PilePlace.Cell? = null, isWhole: Boolean = false) {
     /** What is printed all over it, unless there are cards to choose from in its place. */
     val printed = print.takeIf { cells.keys.none { it.shade == Shade.CHOICE } }
 
@@ -249,7 +249,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     val isSteady = print != null && (print.columns > print.rows || print == PrintedBoard.CATAN)
 
     /** Whether it is laid a section at a time as it is explored, with no print for them to lie on, and so grows past any screen: it takes all the room there is, and its player moves about it and zooms in and out by hand. */
-    val isMap = print == null && cells.values.any { it.kind == PieceKind.SECTION }
+    val isMap = !isWhole && print == null && cells.values.any { it.kind == PieceKind.SECTION }
 
     /** What is part of the board and then the farthest first, for what stands nearer to be in front of it. What is turned lies over those, and like the panels of a show is as its game lists it. */
     val cells = if (print == PrintedBoard.STUDIO) cells else {

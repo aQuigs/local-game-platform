@@ -73,7 +73,7 @@ private const val MIDDLE_ROW = 81
 private const val BANK = 164
 private const val OWN = 194
 internal const val CARD_WIDE = 20
-internal const val CARD_TALL = 28
+private const val CARD_TALL = 28
 
 /** Beside the frame: the Longest Road and the Largest Army above it while nobody has them, and below it the viewing seat's pieces, one over another, and the dice. */
 private val SPECIALS = listOf(bare(2, 2, CARD_WIDE, CARD_TALL), bare(166, 2, CARD_WIDE, CARD_TALL))
