@@ -1,0 +1,217 @@
+<!doctype html>
+<!--
+Models the eight horses of a HorseRace and their jockeys as they gallop, in the colors of their numbers. The horse is Quaternius' (poly.pizza/m/qvTrSG9pZF, CC0), saved
+beside this as horse.gltf, and the light is Poly Haven's pretoria_gardens (CC0), saved as pretoria_gardens_1k.hdr; the jockey, the saddle and the cloth are made here. Serve
+this folder, open this, and save the canvas, whose background is clear, as racehorses.webp in app/src/main/res/drawable-nodpi: a row for each horse, and in it FRAMES
+pictures of one stride, with its shadow. Where they are drawn is in RacingFace.kt and racing.js.
+-->
+<meta charset="utf-8">
+<style>body { margin: 0; background: #7fa25f; } canvas { display: block; }</style>
+<canvas></canvas>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const [WIDE, HIGH, FRAMES] = [264, 192, 12];
+
+// It is drawn larger, and then made smaller, for smooth edges
+const FINE = 2;
+
+// Of each number: its cloth and digit, the horse's coat, its darker legs and its mane, and the silks and cap of its jockey, with what is on them
+const HORSES = [
+    { cloth: '#f4f4f0', digit: '#111', coat: '#a9a6a2', legs: '#4c4a49', hair: '#d9d7d2', silks: '#f6f6f2', trim: '#d02a2a', print: 'hoops', dapples: .5 },
+    { cloth: '#1b1b1d', digit: '#fff', coat: '#2b2320', legs: '#120f0e', hair: '#0f0d0d', silks: '#26262a', trim: '#e9e9e9', print: 'sash' },
+    { cloth: '#d3202a', digit: '#fff', coat: '#94431c', legs: '#e9e2d6', hair: '#a4562b', silks: '#d3202a', trim: '#ffffff', print: 'dots', sock: true },
+    { cloth: '#1f57c8', digit: '#fff', coat: '#63351d', legs: '#1b1210', hair: '#171010', silks: '#1f57c8', trim: '#ffd23c', print: 'diamond' },
+    { cloth: '#f7d21e', digit: '#111', coat: '#3a2116', legs: '#150e0c', hair: '#130d0c', silks: '#f7d21e', trim: '#1c1c1c', print: 'hoops' },
+    { cloth: '#18914a', digit: '#fff', coat: '#c48a3f', legs: '#efe6d4', hair: '#efe3c8', silks: '#18914a', trim: '#ffffff', print: 'sash', sock: true },
+    { cloth: '#f07c1a', digit: '#111', coat: '#7d3a1b', legs: '#2a1610', hair: '#241009', silks: '#f07c1a', trim: '#1f3a8a', print: 'diamond' },
+    { cloth: '#ee5fa7', digit: '#111', coat: '#dcd6ca', legs: '#a9a195', hair: '#fbf8f0', silks: '#ee5fa7', trim: '#3b1d5e', print: 'dots', dapples: .2 },
+];
+
+const canvas = document.querySelector('canvas');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setSize(WIDE * FRAMES * FINE, HIGH * HORSES.length * FINE);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.VSMShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+renderer.setScissorTest(true);
+
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromEquirectangular(await new RGBELoader().loadAsync('pretoria_gardens_1k.hdr')).texture;
+scene.environmentIntensity = .62;
+const sun = new THREE.DirectionalLight(0xffeccb, 4.4);
+sun.position.set(-7, 14, 2.2);
+sun.castShadow = true;
+Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 40 });
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow, { radius: 3, bias: -.0006, normalBias: .03 });
+// As the dirt sends it back up
+scene.add(sun, new THREE.HemisphereLight(0xcfe0ff, 0xb98d5c, .55));
+const dirt = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ color: 0x1d0f04, opacity: .58 }));
+dirt.rotation.x = -Math.PI / 2; dirt.receiveShadow = true; scene.add(dirt);
+
+const loaded = await new GLTFLoader().loadAsync('horse.gltf');
+const horse = loaded.scene;
+const coats = {};
+const points = { value: new THREE.Color() }, dapples = { value: 0 }, socks = { value: 0 };
+
+/** Short hair over muscles, which shines, is never all of one color, and turns into that of its legs toward its hooves. */
+function coat() {
+    const material = new THREE.MeshPhysicalMaterial({ roughness: .42, clearcoat: .25, clearcoatRoughness: .35, sheen: .3, sheenRoughness: .4 });
+
+    material.onBeforeCompile = (shader) => {
+        Object.assign(shader.uniforms, { points, dapples, socks });
+        shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
+        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
+            varying vec3 vRest; uniform vec3 points; uniform float dapples, socks;
+            float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+            float noise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+                return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
+            .replace('#include <color_fragment>', `#include <color_fragment>
+            diffuseColor.rgb = mix(points, diffuseColor.rgb, smoothstep(mix(.55, .5, socks), mix(1.7, .62, socks), vRest.y + .12 * noise(vRest * 9.)));
+            diffuseColor.rgb *= mix(.8, 1.14, noise(vRest * vec3(3., 3., 3.)) * .6 + noise(vRest * 11.) * .4);
+            diffuseColor.rgb *= 1. + dapples * smoothstep(.55, .8, noise(vRest * 6.5)) - dapples * .3;`)
+            .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+            float muscle = noise(vRest * 2.6) * .11 + noise(vRest * 7.) * .02;
+            vec3 across = dFdx(-vViewPosition), down = dFdy(-vViewPosition);
+            vec3 one = cross(down, normal), other = cross(normal, across);
+            float whole = dot(across, one);
+            normal = normalize(abs(whole) * normal - sign(whole) * (dFdx(muscle) * one + dFdy(muscle) * other));`);
+    };
+
+    return material;
+}
+horse.traverse((it) => {
+    if (!it.isMesh) return;
+    // Round rather than faceted
+    it.geometry.deleteAttribute('normal');
+    it.geometry = mergeVertices(it.geometry, 1e-3);
+    it.geometry.computeVertexNormals();
+    it.frustumCulled = false;
+    it.castShadow = it.receiveShadow = true;
+    it.material = coats[it.material.name] = coat();
+});
+// Its head is toward +z: turned to run to the right of a camera that looks along -x from +x
+scene.add(horse);
+const mixer = new THREE.AnimationMixer(horse);
+const gallop = loaded.animations.find(({ name }) => name === 'Gallop');
+mixer.clipAction(gallop).play();
+
+const matte = (color, roughness = .7) => new THREE.MeshStandardMaterial({ color, roughness });
+const front = Object.assign(document.createElement('canvas'), { width: 256, height: 128 }), pen = front.getContext('2d');
+const worn = new THREE.CanvasTexture(front); worn.colorSpace = THREE.SRGBColorSpace; worn.anisotropy = 8;
+const body = new THREE.MeshStandardMaterial({ map: worn, roughness: .4 });
+const PRINTS = {
+    hoops: () => { for (let y = 8; y < 128; y += 44) pen.fillRect(0, y, 256, 20); },
+    sash: () => { for (let x = -128; x < 256; x += 128) { pen.beginPath(); pen.moveTo(x, 128); pen.lineTo(x + 34, 128); pen.lineTo(x + 162, 0); pen.lineTo(x + 128, 0); pen.fill(); } },
+    dots: () => { for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) { pen.beginPath(); pen.arc(x * 43 + (y % 2) * 21, 22 + y * 42, 10, 0, 7); pen.fill(); } },
+    diamond: () => { for (let x = 0; x < 256; x += 64) { pen.beginPath(); pen.moveTo(x, 64); pen.lineTo(x + 32, 12); pen.lineTo(x + 64, 64); pen.lineTo(x + 32, 116); pen.fill(); } },
+};
+
+const silks = matte('#fff', .45), trim = matte('#fff', .4), white = matte('#f1efe8'), black = matte('#141212', .35), skin = matte('#c98f68');
+const jockey = new THREE.Group();
+
+function limb(from, to, thick, material, thin = thick) {
+    const [a, b] = [from, to].map((it) => new THREE.Vector3(...it));
+    const part = new THREE.Mesh(new THREE.CylinderGeometry(thin, thick, a.distanceTo(b), 14), material);
+    part.position.copy(a).add(b).multiplyScalar(.5);
+    part.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+    jockey.add(part);
+    for (const [at, r] of [[a, thick], [b, thin]]) { const end = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), material); end.position.copy(at); jockey.add(end); }
+}
+function ball(at, r, material, scale = [1, 1, 1]) { const it = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), material); it.position.set(...at); it.scale.set(...scale); jockey.add(it); return it; }
+
+// Crouched over the withers, in the horse's own lengths: z ahead, y up from the saddle, x to either side
+limb([0, .62, -.42], [0, .98, .42], .27, body, .25);
+ball([0, .6, -.5], .3, white, [1, .9, 1]);
+for (const side of [-1, 1]) {
+    limb([side * .2, .58, -.45], [side * .5, .12, .12], .17, white, .13);
+    limb([side * .5, .12, .12], [side * .52, -.42, -.28], .12, black, .09);
+    limb([side * .52, -.42, -.28], [side * .52, -.5, 0], .09, black, .07);
+    limb([side * .25, .95, .4], [side * .34, .52, .62], .11, silks, .09);
+    limb([side * .34, .52, .62], [side * .12, .48, 1.02], .085, trim, .07);
+    ball([side * .12, .48, 1.05], .085, skin);
+}
+ball([0, 1.13, .72], .2, skin);
+ball([0, 1.2, .7], .235, trim, [1, .86, 1.12]);
+const peak = ball([0, 1.16, .92], .16, trim, [1, .22, 1]); peak.rotation.x = .15;
+// A band around the body
+const band = new THREE.Mesh(new THREE.TorusGeometry(.262, .035, 8, 28), trim); band.position.set(0, .8, 0); band.rotation.x = -.43 + 0; jockey.add(band);
+
+// The cloth under the saddle, over the back and down both sides
+const cloth = document.createElement('canvas'); cloth.width = cloth.height = 128;
+const g = cloth.getContext('2d');
+const printed = new THREE.CanvasTexture(cloth); printed.colorSpace = THREE.SRGBColorSpace; printed.anisotropy = 8;
+const clothMaterial = new THREE.MeshStandardMaterial({ map: printed, roughness: .75, side: THREE.DoubleSide });
+const clothPlain = new THREE.MeshStandardMaterial({ roughness: .75, side: THREE.DoubleSide });
+const drape = (material, from, to) => new THREE.Mesh(new THREE.CylinderGeometry(.735, .735, .98, 20, 1, true, from, to - from), material);
+const saddle = new THREE.Group();
+const sides = drape(clothMaterial, 0, 1), top = drape(clothPlain, 0, 1);
+sides.geometry = new THREE.CylinderGeometry(.735, .735, 1.02, 18, 1, true, Math.PI * 1.5 - .4, 1.02);
+top.geometry = new THREE.CylinderGeometry(.735, .735, 1.02, 18, 1, true, Math.PI * .5 + .4, Math.PI - .8);
+for (const it of [sides, top]) { it.rotation.x = Math.PI / 2; saddle.add(it); }
+const seat = new THREE.Mesh(new THREE.SphereGeometry(.36, 18, 12), black); seat.scale.set(.9, .3, 1.35); seat.position.set(0, .73, -.05); saddle.add(seat);
+for (const it of [...jockey.children, ...saddle.children]) it.castShadow = it.receiveShadow = true;
+jockey.scale.setScalar(1.1);
+
+// From his hands to the bit
+const reins = new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, 1, 6), black);
+scene.add(jockey, saddle, reins);
+
+const camera = new THREE.OrthographicCamera(-4.15, 4.15, 4.15 * HIGH / WIDE, -4.15 * HIGH / WIDE, -60, 60);
+camera.position.set(-20, 5.4, 2); camera.lookAt(0, 0, 0);
+const aim = new THREE.Vector3(0, 2.62, .25);
+camera.position.add(aim);
+
+// Where they sit on its back
+const [SADDLE, RIDER] = [{ y: -.35, z: .1 }, { y: .45, z: .15 }];
+const torso = horse.getObjectByName('Torso2'), head = horse.getObjectByName('Head');
+const at = new THREE.Vector3();
+renderer.setClearColor(0, 0);
+renderer.clear();
+
+// A photo of it standing still would do for its shape, but its back rises and falls, and the saddle with it
+const back = (frame) => {
+    mixer.setTime(gallop.duration * frame / FRAMES);
+    horse.updateMatrixWorld(true);
+    return torso.getWorldPosition(at).clone();
+};
+for (const [row, look] of HORSES.entries()) {
+    const main = new THREE.Color(look.coat);
+    coats.Main.color.copy(main);
+    coats.Main_Dark?.color.copy(main).lerp(new THREE.Color(look.legs), .55);
+    coats.Main_Light?.color.copy(main).lerp(new THREE.Color('#fff'), .12);
+    coats.Muzzle?.color.set(look.legs);
+    coats.Hair.color.set(look.hair);
+    coats.Hooves.color.set('#2a2522');
+    coats.Eye_White.color.set('#120c0a'); coats.Eye_Black.color.set('#120c0a');
+    points.value.set(look.legs); dapples.value = look.dapples ?? 0; socks.value = look.sock ? 1 : 0;
+    pen.fillStyle = look.silks; pen.fillRect(0, 0, 256, 128); pen.fillStyle = look.trim; PRINTS[look.print](); worn.needsUpdate = true;
+    silks.color.set(look.silks); trim.color.set(look.trim); clothPlain.color.set(look.cloth);
+    g.fillStyle = look.cloth; g.fillRect(0, 0, 128, 128);
+    g.save(); g.translate(64, 66); g.rotate(-Math.PI / 2); g.fillStyle = look.digit; g.font = '900 132px Helvetica Neue, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(row + 1, 0, 6); g.restore();
+    printed.needsUpdate = true;
+
+    for (let frame = 0; frame < FRAMES; frame++) {
+        const seat = back(frame);
+        saddle.position.set(0, seat.y + SADDLE.y, seat.z + SADDLE.z);
+        // Its rider stays nearly level as the back goes up and down
+        jockey.position.set(0, (seat.y * .5 + 3.35 * .5) + RIDER.y, seat.z + RIDER.z);
+        jockey.updateMatrixWorld();
+        const bit = head.localToWorld(new THREE.Vector3(0, .55, .1)), hands = jockey.localToWorld(new THREE.Vector3(0, .48, 1.05));
+        reins.position.copy(bit).add(hands).multiplyScalar(.5); reins.position.x -= .22; reins.scale.y = bit.distanceTo(hands); reins.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), bit.sub(hands).normalize());
+
+        const [x, y, wide, high] = [frame * WIDE, (HORSES.length - 1 - row) * HIGH, WIDE, HIGH].map((it) => it * FINE);
+        renderer.setViewport(x, y, wide, high); renderer.setScissor(x, y, wide, high);
+        renderer.render(scene, camera);
+    }
+}
+Object.assign(canvas, { width: WIDE * FRAMES, height: HIGH * HORSES.length, title: 'racehorses' });
+const small = canvas.getContext('2d'); small.imageSmoothingQuality = 'high'; small.drawImage(renderer.domElement, 0, 0, canvas.width, canvas.height);
+document.title = 'drawn';
+</script>

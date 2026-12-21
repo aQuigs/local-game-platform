@@ -132,6 +132,10 @@ enum class PanelMake {
 
     /** Of a timer that is wound up by hand: it turns as the table's runs, for a minute, and otherwise stands at as many seconds as its words say. */
     DIAL,
+
+    /** Of a [PrintedBoard.HORSE_RACING]: the name of a horse in its row, and what a bet pays. */
+    ENTRY,
+    ODDS,
 }
 
 /** This as a pile at [place], which [label] names for whoever cannot see it. */

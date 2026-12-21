@@ -55,9 +55,10 @@ fun Snapshot.sensibleMove(random: Random): Move? {
     fun Move.chosen() = if (this is Move.Play && most != null) choosing(seen.getValue(from), random) else this
 
     val cells = view.piles.mapNotNull { pile -> (pile.place as? PilePlace.Cell)?.let { pile.id to it.row } }.toMap()
-    val arrange = moves.firstNotNullOfOrNull { it as? Move.Arrange }
+    // One alone draws nothing from chance, or every game that never has another would be played otherwise from the same seed
+    val arrange = moves.filterIsInstance<Move.Arrange>().let { it.singleOrNull() ?: it.randomOrNull(random) }
     if (arrange != null) {
-        val others = if (random.nextInt(400) == 0) moves - arrange else moves.filter { it is Move.Say && it !in endings && it != clearBets }
+        val others = if (random.nextInt(400) == 0) moves.filter { it !is Move.Arrange } else moves.filter { it is Move.Say && it !in endings && it != clearBets }
 
         return others.randomOrNull(random) ?: laying(arrange, random)
     }

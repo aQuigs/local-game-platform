@@ -598,6 +598,9 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
 
     /** A camel there that faces right, and one that faces left. */
     CAMELS(2),
+
+    /** The number of a horse on its color, as on the cloth under its saddle. */
+    SADDLECLOTHS(8),
     ;
 
     /** How many pictures wide so many are, side by side. */

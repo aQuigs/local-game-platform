@@ -1,0 +1,122 @@
+<!doctype html>
+<!--
+Draws what a HorseRace is run past and over: the park around the track, the dirt and the grandstand at the wire. The park is all of Poly Haven's pretoria_gardens (CC0), saved
+beside this as pretoria_gardens.jpg, its tonemapped JPG, so its ends meet; the rest is made here. Serve this folder, open this, and save each picture it shows by its title,
+as a WebP in app/src/main/res/drawable-nodpi. Where they are drawn is in RacingFace.kt and racing.js, four pixels to a square of the board.
+-->
+<meta charset="utf-8">
+<style>body { margin: 0; background: #345; } canvas { display: block; margin: 4px 0; }</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+
+const SQUARE = 4;
+const painted = (title, wide, high) => { const canvas = Object.assign(document.createElement('canvas'), { width: wide, height: high, title, id: title }); document.body.append(canvas); return canvas.getContext('2d', { willReadFrequently: true }); };
+const mixed = (from, to, by) => from + (to - from) * by;
+let seed = 7;
+const random = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+
+// As far away as the camera's eye is not on it: a little soft, and graded as television has it
+async function park() {
+    const [wide, high] = [620 * SQUARE, 54 * SQUARE], photo = new Image();
+    photo.src = 'pretoria_gardens.jpg'; await photo.decode();
+    const g = painted('racepark', wide, high), scale = photo.width / 620, top = 2098 / 8192 * photo.width - 42 * scale;
+    g.filter = 'blur(1px) brightness(1.18) saturate(1.22) contrast(.96)';
+    for (const x of [-wide, 0, wide]) g.drawImage(photo, 0, top, photo.width, 54 * scale, x, 0, wide, high);
+    g.filter = 'none';
+    // Out of the shade under its trees, and warmed by the sun
+    const all = g.getImageData(0, 0, wide, high), { data } = all;
+    for (let i = 0; i < data.length; i += 4) for (const [at, gain] of [[0, 1.05], [1, 1.02], [2, .95]]) data[i + at] = 255 * Math.min((data[i + at] / 255) ** .84 * gain, 1);
+    g.putImageData(all, 0, 0);
+    const haze = g.createLinearGradient(0, 14 * SQUARE, 0, 46 * SQUARE); haze.addColorStop(0, '#ffeccc00'); haze.addColorStop(1, '#ffeccc3a'); g.fillStyle = haze; g.fillRect(0, 0, wide, high);
+}
+
+/** Noise that comes around again after so many cells across. */
+function noise(across, down) {
+    const grid = Array.from({ length: across * down }, random);
+    return (x, y) => {
+        const [i, j] = [Math.floor(x), Math.floor(y)], [u, v] = [x - i, y - j].map((it) => it * it * (3 - 2 * it));
+        const at = (a, b) => grid[((b % down + down) % down) * across + (a % across + across) % across];
+        return mixed(mixed(at(i, j), at(i + 1, j), u), mixed(at(i, j + 1), at(i + 1, j + 1), u), v);
+    };
+}
+
+// Harrowed along the way they run, then cut up by hooves, and lit from the upper right. It is seen from beside the track, so all that is farther is flatter
+function dirt() {
+    const [wide, high] = [1200, 97 * SQUARE], g = painted('racedirt', wide, high);
+    const octaves = [[6, 10, .9], [22, 34, .8], [90, 90, .8], [260, 200, .9], [600, 380, .8]].map(([across, down, much]) => [across, down, much, noise(across, down)]);
+    const heights = new Float32Array(wide * high), deep = (y) => (y / high) ** .8;
+    for (let y = 0; y < high; y++) for (let x = 0; x < wide; x++) {
+        const [u, v] = [x / wide, deep(y)];
+        let height = 0;
+        for (const [across, down, much, of] of octaves) height += much * of(u * across, v * down);
+        heights[y * wide + x] = height + .3 * Math.sin(v * 420 + 5 * octaves[1][3](u * 18, v * 40)) * octaves[0][3](u * 6 + 3, v * 14);
+    }
+    for (let print = 0; print < 520; print++) {
+        const [x, y] = [random() * wide, (.06 + .9 * random()) * high], size = mixed(3, 6.5, y / high) * mixed(.8, 1.3, random());
+        for (let j = -size; j <= size; j++) for (let i = -size * 2; i <= size * 2; i++) {
+            const far = Math.hypot(i / size / 1.6, j / size / .6), row = Math.round(y + j);
+            if (far < 1.25 && row >= 0 && row < high) heights[row * wide + ((Math.round(x + i) % wide) + wide) % wide] += far < .85 ? -1.1 * (1 - far * .5) : .9 * (1.25 - far);
+        }
+    }
+    const all = g.createImageData(wide, high);
+    for (let y = 0; y < high; y++) for (let x = 0; x < wide; x++) {
+        const at = y * wide + x, right = heights[y * wide + (x + 1) % wide], under = heights[Math.min(y + 1, high - 1) * wide + x];
+        const lit = 1 + .13 * (heights[at] - right) + .13 * (under - heights[at]) + .1 * (octaves[0][3](x / wide * 6, deep(y) * 14) - .5) - .05 * (1 - y / high);
+        [190, 149, 105].forEach((part, i) => { all.data[at * 4 + i] = part * lit; }); all.data[at * 4 + 3] = 255;
+    }
+    g.putImageData(all, 0, 0);
+    // The camera goes by it
+    const still = Object.assign(document.createElement('canvas'), { width: wide, height: high }); still.getContext('2d').drawImage(g.canvas, 0, 0);
+    for (let smear = 1; smear < 7; smear++) { g.globalAlpha = 1 / (smear + 1); g.drawImage(still, smear, 0); g.drawImage(still, smear - wide, 0); }
+}
+
+function stand() {
+    const [wide, high] = [250 * SQUARE, 50 * SQUARE], canvas = document.createElement('canvas'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setSize(wide * 2, high * 2); renderer.setClearColor(0, 0); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+    const scene = new THREE.Scene(), sun = new THREE.DirectionalLight('#fff0d8', 3.4);
+    sun.position.set(70, 95, 90); sun.castShadow = true; Object.assign(sun.shadow.camera, { left: -140, right: 140, top: 90, bottom: -60, far: 400 }); sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.002;
+    scene.add(sun, new THREE.HemisphereLight('#cfe0ff', '#8a7a5a', 1.5));
+    const camera = new THREE.OrthographicCamera(-125, 125, 50, 0, -200, 400); camera.position.set(0, 14, 100); camera.lookAt(0, 0, 0); camera.position.y -= 1; camera.updateMatrixWorld();
+    const matte = (color, roughness = .8) => new THREE.MeshStandardMaterial({ color, roughness });
+    const [white, concrete, steel, green, glass] = [matte('#f4f1ea'), matte('#b9b2a4'), matte('#dfe3e4', .4), matte('#14532f'), matte('#2c4450', .15)];
+    const block = (x, y, z, w, h, d, material) => { const it = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material); it.position.set(x, y, z); it.castShadow = it.receiveShadow = true; scene.add(it); return it; };
+
+    const people = [], clothes = ['#e8e4da', '#2a3550', '#c43a35', '#e7c04a', '#4f86b8', '#f2f2ee', '#7a2f3d', '#3f7a52', '#d98aa8', '#1f1f22', '#b8c6d4', '#e08a3c', '#8d9aa3'], faces = ['#e8bd98', '#c98f68', '#8d5a3a', '#5d3a26'];
+    const seated = (from, to, y, z, rows, rise, run) => { for (let row = 0; row < rows; row++) { block((from + to) / 2, y + row * rise - rise / 2, z - row * run, to - from, rise, run, concrete); for (let x = from + .6; x < to - .4; x += .92) if (random() < .9) people.push([x + random() * .3, y + row * rise, z - row * run + .2, random() < .22]); } };
+    seated(-104, 104, 1.6, 26, 9, .85, 1.7);
+    seated(-96, 96, 13.2, 14, 8, 1.05, 1.6);
+    seated(-84, 84, 27.4, 3, 6, 1.15, 1.6);
+
+    // The front of each deck, with the glass of the boxes behind, and what holds it all up
+    block(0, .6, 27.4, 212, 1.8, .6, white); block(0, 12, 15.4, 198, 2, .8, green); block(0, 26.2, 4.4, 174, 2, .8, green); block(0, 10, 6, 196, 3, 1, glass); block(0, 23.6, -1, 172, 5, 1, glass); block(0, 14, -14, 200, 28, 8, concrete); block(0, 33, -10, 176, 14, 4, white);
+    for (let x = -92; x <= 92; x += 18.4) { block(x, 7, 13.6, .9, 11, .9, white); if (Math.abs(x) < 84) block(x, 20, 2.8, .9, 12, .9, white); }
+    for (let x = -80; x <= 80; x += 20) block(x, 34, 1, .7, 16, .7, steel);
+    const roof = block(0, 41.4, 0, 182, 1.1, 26, white); roof.rotation.x = .1; block(0, 40.3, 12.8, 182, 1.7, .6, green);
+    for (const side of [-1, 1]) { block(side * 108, 13, 8, 12, 26, 20, white); block(side * 108, 27, 8, 14, 1.6, 22, green); for (const y of [7, 14, 21]) block(side * 108, y, 18.2, 8, 3, .5, glass); }
+    for (let x = -88; x <= 88; x += 16) { block(x, 44.5, 10, .3, 6, .3, steel); const flag = block(x + 1.7, 46.4, 10, 3.2, 1.9, .1, matte(['#c8202a', '#f3c63f', '#1f57c8'][Math.abs(Math.round(x / 16)) % 3])); flag.rotation.z = .1; flag.rotation.y = .3; }
+
+    const bodies = new THREE.InstancedMesh(new THREE.CapsuleGeometry(.36, .55, 3, 8), matte('#fff'), people.length), heads = new THREE.InstancedMesh(new THREE.SphereGeometry(.25, 8, 6), matte('#fff'), people.length), hats = new THREE.InstancedMesh(new THREE.CylinderGeometry(.2, .46, .18, 10), matte('#fff'), people.length);
+    const at = new THREE.Matrix4(), color = new THREE.Color();
+    people.forEach(([x, y, z, isHatted], i) => {
+        const stands = random() < .35 ? .35 : 0;
+        bodies.setMatrixAt(i, at.makeTranslation(x, y + .62 + stands, z)); bodies.setColorAt(i, color.set(clothes[Math.floor(random() * clothes.length)]));
+        heads.setMatrixAt(i, at.makeTranslation(x, y + 1.42 + stands, z + .05)); heads.setColorAt(i, color.set(faces[Math.floor(random() * faces.length)]));
+        hats.setMatrixAt(i, isHatted ? at.makeTranslation(x, y + 1.66 + stands, z + .05) : at.makeScale(0, 0, 0)); hats.setColorAt(i, color.set(clothes[Math.floor(random() * clothes.length)]));
+    });
+    for (const it of [bodies, heads, hats]) { it.castShadow = it.receiveShadow = true; it.frustumCulled = false; scene.add(it); }
+
+    // Its name along the edge of the roof
+    const sign = Object.assign(document.createElement('canvas'), { width: 1024, height: 64 }), pen = sign.getContext('2d');
+    pen.fillStyle = '#14532f'; pen.fillRect(0, 0, 1024, 64); pen.fillStyle = '#ffe9b0'; pen.font = '800 46px "Helvetica Neue", Arial'; pen.textAlign = 'center'; pen.textBaseline = 'middle'; pen.letterSpacing = '10px'; pen.fillText('GAME NIGHT DOWNS', 512, 35);
+    const printed = new THREE.CanvasTexture(sign); printed.colorSpace = THREE.SRGBColorSpace; printed.anisotropy = 8;
+    const name = new THREE.Mesh(new THREE.PlaneGeometry(56, 3.5), new THREE.MeshStandardMaterial({ map: printed, roughness: .8 })); name.position.set(0, 40.2, 13.4); scene.add(name);
+
+    renderer.render(scene, camera);
+    const g = painted('racestand', wide, high); g.filter = 'blur(.8px) saturate(.92) brightness(1.04) contrast(.92)'; g.imageSmoothingQuality = 'high'; g.drawImage(canvas, 0, 0, wide, high);
+}
+
+await park(); dirt(); stand();
+document.title = 'drawn';
+</script>

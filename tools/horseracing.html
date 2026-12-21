@@ -1,0 +1,100 @@
+<!doctype html>
+<!--
+Draws what a player of Horse Racing bets on, after the stations of casinos' racing machines such as Konami's Fortune Cup, set out anew for a phone. Serve the whole
+repository, for the app's font, open this, and save each picture it shows by its title, in app/src/main/res/drawable-nodpi: the board as PrintedBoard.HORSE_RACING has
+it, five pixels to a square, with everything where Board.kt lays it, and the numbers of the horses on their colors as TokenSheet.SADDLECLOTHS has them. The horses that
+run are from racehorses.html, and what is around them from racetrack.html.
+-->
+<meta charset="utf-8">
+<style>@font-face { font-family: Jost; src: url(../app/src/main/res/font/jost.ttf); font-weight: 100 900; }</style>
+<body style="margin: 0; background: #123">
+<script type="module">
+const [ACROSS, DOWN, SCALE] = [240, 309, 5];
+const CLOTHS = [['#f4f4f0', '#111'], ['#1b1b1d', '#fff'], ['#d3202a', '#fff'], ['#1f57c8', '#fff'], ['#f7d21e', '#111'], ['#18914a', '#fff'], ['#f07c1a', '#111'], ['#ee5fa7', '#111']];
+const [TOP, ROW, ODDS, WIDE] = [56, 17, [98, 144, 190], 46];
+const [PICKS, SLOTS, SLOT] = [197, [82, 121, 160, 199], 36];
+const [EXOTICS, TALL] = [228, 40];
+const BETS = [['QUINELLA', 'first 2'], ['TRIO', 'first 3'], ['EXACTA', 'first 2'], ['TRIFECTA', 'first 3'], ['SUPERFECTA', 'first 4']];
+
+function painted(title, wide, tall, scale) {
+    const canvas = Object.assign(document.createElement('canvas'), { width: wide * scale, height: tall * scale, title, id: title });
+    const g = canvas.getContext('2d');
+    g.scale(scale, scale);
+    document.body.append(canvas);
+
+    return g;
+}
+
+function text(g, words, x, y, size, color, align = 'left', weight = 800, spacing = 0) {
+    Object.assign(g, { fillStyle: color, textAlign: align, textBaseline: 'middle', font: `${weight} ${size}px Jost, sans-serif`, letterSpacing: `${spacing}px` });
+    g.fillText(words, x, y);
+}
+
+function box(g, x, y, wide, tall, round, fill) { g.beginPath(); g.roundRect(x, y, wide, tall, round); g.fillStyle = fill; g.fill(); }
+function shaded(g, y, tall, ...colors) { const it = g.createLinearGradient(0, y, 0, y + tall); colors.forEach((color, at) => it.addColorStop(at / (colors.length - 1), color)); return it; }
+
+function board(g) {
+    // Dark glass in a gilded frame, as the machines have
+    box(g, 0, 0, ACROSS, DOWN, 0, shaded(g, 0, DOWN, '#12304f', '#0b1d33', '#07111f'));
+    const glow = g.createRadialGradient(120, 40, 10, 120, 90, 210); glow.addColorStop(0, '#3f86c855'); glow.addColorStop(1, '#3f86c800'); g.fillStyle = glow; g.fillRect(0, 0, ACROSS, DOWN);
+    ringed(g, .9, .9, 238.2, 307.2, 4.5, shaded(g, 0, DOWN, '#f3dc9a', '#a57c2c', '#f0d389', '#8a6420'), 1.8);
+
+    // Where its screen is
+    box(g, 2.6, 2.6, 234.8, 43, 3, '#04080f');
+
+    text(g, 'THE FIELD', 8, 51.6, 5.6, '#9fb9d3', 'left', 700, .5);
+    ['WIN', 'PLACE', 'SHOW'].forEach((word, at) => text(g, word, ODDS[at] + WIDE / 2, 51.6, 6.6, '#ffd86b', 'center', 900, .6));
+    for (let row = 0; row < 8; row++) {
+        const y = TOP + row * ROW, color = row === 1 ? '#8b8f94' : CLOTHS[row][0];
+        if (row % 2 === 0) box(g, 3.4, y, 233.2, ROW, 2, '#ffffff0a');
+        // Where its cloth hangs until it is picked
+        box(g, 6.6, y + 1.3, 14.8, ROW - 2.6, 2.6, '#040a14aa'); g.globalAlpha = .55; g.strokeStyle = color; g.lineWidth = .7; g.stroke(); text(g, `${row + 1}`, 14, y + ROW / 2 + .5, 8.6, color, 'center', 900); g.globalAlpha = 1;
+        for (const x of ODDS) key(g, x + .9, y + .9, WIDE - 1.8, ROW - 1.8, '#24527f', '#173758', '#5b93c8');
+    }
+
+    // What each horse picked goes into, in turn
+    box(g, 4, PICKS - 2, 232, 22, 3, '#040a1488');
+    text(g, 'YOUR PICKS', 8, PICKS + 6, 7.4, '#fff', 'left', 900, .2); text(g, 'Tap a number', 8, PICKS + 13.6, 6, '#9fb9d3', 'left', 500);
+    SLOTS.forEach((x, at) => { box(g, x, PICKS, SLOT, 18, 3, '#ffffff08'); g.strokeStyle = '#ffd86b'; g.lineWidth = .7; g.setLineDash([2, 1.6]); g.stroke(); g.setLineDash([]); text(g, ['1st', '2nd', '3rd', '4th'][at], x + SLOT / 2, PICKS + 9.4, 7.4, '#ffd86b99', 'center', 700); });
+
+    // Those on more than one horse, by whether their order counts
+    for (const [words, from, many, light, dark, line, said] of [['IN ANY ORDER', 0, 2, '#177a63', '#0c4639', '#54c9a8', '#9fe6cf'], ['IN EXACT ORDER', 2, 3, '#6a3fa6', '#38205f', '#a986e0', '#d5c2f5']]) {
+        const [x, wide] = [5 + from * WIDE, many * WIDE];
+        g.font = '700 5.6px Jost'; g.letterSpacing = '.5px';
+        const half = g.measureText(words).width / 2 + 3; g.strokeStyle = line; g.lineWidth = .6; g.beginPath(); g.moveTo(x + 2, EXOTICS - 4.6); g.lineTo(x + wide / 2 - half, EXOTICS - 4.6); g.moveTo(x + wide / 2 + half, EXOTICS - 4.6); g.lineTo(x + wide - 2, EXOTICS - 4.6); g.stroke();
+        text(g, words, x + wide / 2, EXOTICS - 4.3, 5.6, said, 'center', 700, .5);
+        for (let at = from; at < from + many; at++) {
+            const [name, says] = BETS[at], left = 5 + at * WIDE;
+            key(g, left + .9, EXOTICS + .4, WIDE - 1.8, TALL - .8, light, dark, line);
+            text(g, name, left + WIDE / 2, EXOTICS + 6.2, name.length > 9 ? 6.3 : 6.8, '#fff', 'center', 900); text(g, says, left + WIDE / 2, EXOTICS + 12.6, 5.6, said, 'center', 500);
+        }
+    }
+
+    // The tray for chips
+    box(g, 5, 272, 230, 33, 5, shaded(g, 272, 33, '#02060c', '#0d1a2b')); g.strokeStyle = '#d2a94e88'; g.lineWidth = .6; g.stroke();
+}
+
+/** Somewhere to put a bet, which stands out as a button does. */
+function key(g, x, y, wide, tall, light, dark, line) {
+    box(g, x, y, wide, tall, 2.4, shaded(g, y, tall, light, dark));
+    ringed(g, x, y, wide, tall, 2.4, shaded(g, y, tall, line, line + '55'), .5);
+}
+
+function ringed(g, x, y, wide, tall, round, stroke, thick) { g.beginPath(); g.roundRect(x, y, wide, tall, round); g.strokeStyle = stroke; g.lineWidth = thick; g.stroke(); }
+
+function saddlecloths(g) {
+    CLOTHS.forEach(([color, digit], at) => {
+        const x = at * 20;
+        box(g, x + .5, .5, 19, 19, 3, color); g.fillStyle = shaded(g, 0, 20, '#ffffff66', '#ffffff00', '#00000030'); g.fill();
+        // Its hem
+        g.beginPath(); g.roundRect(x + 1.7, 1.7, 16.6, 16.6, 2.1); g.strokeStyle = digit === '#fff' ? '#ffffff66' : '#00000044'; g.lineWidth = .5; g.setLineDash([1.2, .8]); g.stroke(); g.setLineDash([]);
+        g.beginPath(); g.roundRect(x + .5, .5, 19, 19, 3); g.strokeStyle = '#000a'; g.lineWidth = .7; g.stroke();
+        text(g, `${at + 1}`, x + 10, 10.7, 15.5, digit, 'center', 900);
+    });
+}
+
+await document.fonts.load('900 8px Jost');
+board(painted('horse_racing', ACROSS, DOWN, SCALE));
+saddlecloths(painted('saddlecloths', 160, 20, 6));
+document.title = 'drawn';
+</script>

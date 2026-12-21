@@ -45,6 +45,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tower
@@ -206,7 +207,7 @@ class Throw(val payment: Payment, val from: Lie) : Passing {
  * The cards on their way since the piles last changed, the dice [rolled], the pieces [dropped] into an upright board, and those turned over. What is said is news if it is not what was [told] as they set off. It is only a drawing: each card
  * lies already where it is going, and can be touched there, but is not seen there until it lands. What is [inked] is drawn where it lies meanwhile.
  */
-class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> = emptySet(), val dropped: Set<PiecePlace> = emptySet(), val turnings: Map<PiecePlace, Turning> = emptyMap(), val millis: Int = FLIGHT_MILLIS, private val told: Notice? = null, val inked: Set<PiecePlace> = emptySet()) {
+class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> = emptySet(), val dropped: Set<PiecePlace> = emptySet(), val turnings: Map<PiecePlace, Turning> = emptyMap(), val millis: Int = FLIGHT_MILLIS, private val told: Notice? = null, val inked: Set<PiecePlace> = emptySet(), val isAnimated: Boolean = true) {
     private val arriving = legs.associateBy { it.to }
     val tumbles = mutableMapOf<Pair<PiecePlace, Piece>, Tumble>()
     val progress = Animatable(0f)
@@ -242,9 +243,10 @@ val LocalFlight = compositionLocalOf { Pictured }
 fun rememberFlight(view: TableView, animated: Boolean, own: Seat? = null): Flight {
     val drawn = remember { Drawn() }
     val throwing = rememberCoroutineScope()
-    val since = remember(view) { drawn.view?.takeIf { animated }?.let { comparable(it, view) } }
+    val latest = remember(view) { drawn.view?.let { comparable(it, view) } }
+    val since = latest?.takeIf { animated }
     // Of the piles alone: what is said or marked meanwhile does not cut it short
-    val flight = remember(view.piles.map { it.unmarked }) { since?.let { (was, now) -> flight(drawn, was, now) } ?: Flight(drawn, emptyList()) }
+    val flight = remember(view.piles.map { it.unmarked }) { since?.let { (was, now) -> flight(drawn, was, now) } ?: still(drawn, latest) }
     val thrown = remember(since) { since?.let { (was, now) -> thrown(drawn, was, now, own) }.orEmpty() }
 
     SideEffect {
@@ -272,6 +274,13 @@ fun rememberFlight(view: TableView, animated: Boolean, own: Seat? = null): Fligh
 /** What has been paid since [before], from where it was on screen. */
 private fun thrown(drawn: Drawn, before: TableView, now: TableView, own: Seat?): List<Passing> =
     payments(before, now).mapNotNull { payment -> drawn.piles[payment.from]?.let { Throw(payment, it) } } + payouts(before, now, own)
+
+/** That without animations, where all has come to rest but for props: where one comes to is not to be seen sooner than it would be. */
+private fun still(drawn: Drawn, latest: Pair<TableView, TableView>?): Flight {
+    val props = latest?.let { (was, now) -> rolled(was, now).filterTo(mutableSetOf()) { now[it] is Prop } }
+
+    return Flight(drawn, emptyList(), props.orEmpty(), isAnimated = false)
+}
 
 private fun flight(drawn: Drawn, before: TableView, now: TableView): Flight {
     val inked = newInk(before, now)

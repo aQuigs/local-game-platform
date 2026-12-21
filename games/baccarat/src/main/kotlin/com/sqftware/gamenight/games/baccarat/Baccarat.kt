@@ -176,7 +176,7 @@ object Baccarat : HouseGame<Bet, BaccaratState>() {
         lastWord(seat) ?: when {
             isPlaying -> Notice(told())
             hands == 0 -> Notice("Place your bets")
-            else -> Notice(result(), sound = Sound.CHEER.takeIf { stakes.gained(seat) > 0 && hasWonLongShot(seat) })
+            else -> Notice(result(), sound = Sound.CHEER.takeIf { stakes.hasGainedBy(seat) { it != Bet.PLAYER && it != Bet.BANKER } })
         }
     }
 
@@ -200,8 +200,6 @@ object Baccarat : HouseGame<Bet, BaccaratState>() {
             else -> "A tie at $players"
         }
     }
-
-    private fun BaccaratState.hasWonLongShot(seat: Seat) = stakes.last?.paid?.get(seat).orEmpty().keys.any { it != Bet.PLAYER && it != Bet.BANKER }
 
     /** Only before a hand. */
     private val BaccaratState.isShuffleDue get() = table[discard].isNotEmpty() && table[player].isEmpty() && table[deck].size < CUT
