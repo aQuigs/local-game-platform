@@ -161,7 +161,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
 
     private companion object {
         /** What the games call the piles only their owners see, if anyone, or everyone in a game with no hands, once they are laid out in a row or once it is over. */
-        val OWN = setOf("hand", "passed", "character", "crib", "role", "tiles", "title", "buried", "held")
+        val OWN = setOf("hand", "passed", "character", "crib", "role", "tiles", "title", "buried", "held", "sheet")
 
         /** The cards that show no more than their kind, as from behind. */
         val BACKS = Print.entries.mapNotNull { it.back }.map { Json.encodeToJsonElement(Piece.serializer(), PrintedCard(it)) }.toSet()
@@ -170,7 +170,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         val TOPPED = setOf("stockpile")
 
         /** What the games call the piles everyone sees, less any number they give one, and those that are turned over in play. */
-        val OPEN = setOf("faceUp", "paper", "tray", "pile", "winnings", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "start", "train", "engine", "left", "right", "played", "ahead", "turnedUp", "middle", "laid", "meld", "bid", "taken", "discs", "blocks", "marks", "die", "color", "board", "purse", "treasury", "lost", "deeds", "stones", "marbles", "captured", "missions", "tokens", "vote", "set", "pad", "pond", "yard", "lenses", "tube", "pulled", "desk", "ring", "pool", "papers", "spoons", "spoon", "shown", "build", "kept", "titles", "pen", "owned", "treasure deck", "improvements", "heldOut", "boot", "gains", "gold out") + setOf("hole", "lower", "upper", "faceDown", "dice", "forehead")
+        val OPEN = setOf("faceUp", "paper", "tray", "pile", "winnings", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "start", "train", "engine", "left", "right", "played", "ahead", "turnedUp", "middle", "laid", "meld", "bid", "taken", "discs", "blocks", "marks", "die", "color", "board", "purse", "treasury", "lost", "deeds", "stones", "marbles", "captured", "missions", "tokens", "vote", "set", "pad", "pond", "yard", "lenses", "tube", "pulled", "desk", "ring", "pool", "papers", "spoons", "spoon", "shown", "build", "kept", "titles", "answers", "pen", "owned", "treasure deck", "improvements", "heldOut", "boot", "gains", "gold out") + setOf("hole", "lower", "upper", "faceDown", "dice", "forehead")
     }
 }
 

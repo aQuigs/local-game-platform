@@ -8,7 +8,7 @@ import { laySets } from './sets.js';
 const pictures = keepPictures();
 
 /** What of a table that shows only a toy there is to see. */
-const TOY = '.live canvas, svg.live, .springtray canvas, .mat > *, .peg-board, .paper, .shaker, .pad, .word-card, .clues-card, .strip';
+const TOY = '.live canvas, svg.live, .springtray canvas, .mat > *, .peg-board, .paper, .shaker, .pad, .word-card, .clues-card, .strip, .form';
 
 /** Where in the window that is. */
 function seen() {

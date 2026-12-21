@@ -64,6 +64,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     private val holds = mutableListOf<Move.Hold>()
     private val pulls = mutableListOf<Move.Pull>()
     private val lays = mutableListOf<Move.Lay>()
+    private val fills = mutableListOf<Move.Fill>()
 
     /** The spots of a pile that a finger is put down on, or lifted from. */
     val spots = mutableListOf<Move.Touch>()
@@ -107,6 +108,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
                 is Move.Hold -> holds += move
                 is Move.Pull -> pulls += move
                 is Move.Lay -> lays += move
+                is Move.Fill -> fills += move
             }
         }
     }
@@ -136,6 +138,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     val hold: Move.Hold? = holds.firstOrNull()
     val pull: Move.Pull? = pulls.firstOrNull()
     val lay: Move.Lay? = lays.firstOrNull()
+    val fill: Move.Fill? = fills.firstOrNull()
 
     /**
      * What is held over a [Tiling] to be laid, for as long as it is still in its tray, even while its seat waits: where to lay it may be thought out before its

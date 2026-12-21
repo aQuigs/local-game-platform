@@ -105,7 +105,7 @@ class OfferedAlikeTest {
         val (from, to) = piles.shuffled(this)
         val (some, other) = (0..2).shuffled(this)
 
-        return when (nextInt(20)) {
+        return when (nextInt(21)) {
             // Or a worded one onto itself, which turns a piece of it once that is picked
             0 -> if (nextBoolean()) Move.Flip(from, to) else Move.Flip(from, from, "Turn")
             1 -> Move.Take(from, to)
@@ -124,7 +124,8 @@ class OfferedAlikeTest {
             14 -> Move.Touch(from, some, nextBoolean())
             15 -> Move.Hold(from)
             16 -> Move.Pull(from)
-            17, 18 -> Move.PointAt(from, some, listOf(null, "Use", "Give").random(this))
+            17 -> Move.Fill(from, lines = 3, most = 5)
+            18, 19 -> Move.PointAt(from, some, listOf(null, "Use", "Give").random(this))
             else -> Move.Say("Pass", listOf(from).filter { nextBoolean() }, token = Token(0, "Key").takeIf { nextBoolean() })
         }
     }
@@ -209,6 +210,7 @@ class OfferedAlikeTest {
             "hold" to hold,
             "pull" to pull,
             "lay" to lay,
+            "fill" to fill,
             "held" to held,
             "canLay" to (lay != null && held?.let(::isLive) == true),
             "holding" to listOf(Laid::turned, Laid::flipped).map { holding(it) },

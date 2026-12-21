@@ -13,6 +13,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CompletableJob
@@ -137,12 +138,12 @@ class Room(
             return FromHost.ExampleFor(asked, example?.takeIf { shown -> shown.views.all { it.wordsAfter(wire).isEmpty() } }).written()
         }
 
-        /** Hears the guest out on what it did in a race, as a job that is over when it has answered or is waited for no longer. */
-        fun hearOut(match: Int, upTo: Moment): Job = serving.launch {
+        /** Hears the guest out on what it did up to a moment, as a job that is over when it has answered or is waited for no longer. */
+        fun hearOut(match: Int, upTo: Moment, atMost: Duration): Job = serving.launch {
             val call = calls.incrementAndGet()
             val answer = Job().also { unanswered[call] = it }
 
-            withTimeoutOrNull(LONGEST_WAIT) {
+            withTimeoutOrNull(atMost) {
                 connection.send(FromHost.Call(match, call, upTo).written())
                 answer.join()
             }
@@ -188,7 +189,7 @@ class Room(
         val number get() = live.kept.id.hashCode()
 
         val match by lazy {
-            HostedMatch(this.live.match, clock, hearOut = { hearOut(number, it) }, pace, isPutAway = { seating.value.dealt !== this }, onOver = { outcome, takings -> over(this, outcome, takings) }, this.live.log, away = { seating.value.away })
+            HostedMatch(this.live.match, clock, hearOut = { upTo, atMost -> hearOut(number, upTo, atMost) }, pace, isPutAway = { seating.value.dealt !== this }, onOver = { outcome, takings -> over(this, outcome, takings) }, this.live.log, away = { seating.value.away })
         }
     }
 
@@ -419,8 +420,8 @@ class Room(
     private fun keepTable() = seating.value.run { dealt?.live?.seat?.invoke(kept()) }
 
     /** The host's own player needs no asking, with no line for a move to be on its way along. */
-    private suspend fun hearOut(match: Int, upTo: Map<Seat, Moment>) =
-        seating.value.members.let { members -> upTo.mapNotNull { (seat, moment) -> members.getOrNull(seat.index)?.line?.hearOut(match, moment) } }.joinAll()
+    private suspend fun hearOut(match: Int, upTo: Map<Seat, Moment>, atMost: Duration) =
+        seating.value.members.let { members -> upTo.mapNotNull { (seat, moment) -> members.getOrNull(seat.index)?.line?.hearOut(match, moment, atMost) } }.joinAll()
 
     /** Counts a game that has ended, unless it was put away first. */
     private fun over(dealt: Dealt, outcome: Outcome, takings: Takings?) =

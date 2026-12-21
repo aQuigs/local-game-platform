@@ -34,6 +34,12 @@ import kotlinx.serialization.Serializable
 /** The longest a race is held up for one line, and so the most of a line's delay that is made up for. */
 internal val LONGEST_WAIT = 300.milliseconds
 
+/**
+ * The longest that time which is up stays open for what a line has yet to bring, where nobody races: enough for one that takes over a second each way, and
+ * soon enough to go on where one never answers. Every line that does is waited for only until it has.
+ */
+internal val LONGEST_CLOSE = 3.seconds
+
 /** How long a match that held goes on holding once it need not, for everyone to look back at it. */
 internal val COUNTDOWN = 3.seconds
 
@@ -47,7 +53,7 @@ internal data class Moment(val since: Int, val after: Long)
 /**
  * A match run on this device. The moves of a race are played in the order they were made, which is not the order they get
  * here in, or whoever hosts would win: each is held until [hearOut] has heard from its rivals on anything they did up to that
- * [Moment]. A guest is taken at its word for when, since players are friends. Nothing happens by itself once it [isPutAway]. [onOver] is told once how the match ends, and what that leaves each seat with.
+ * [Moment], or no longer than it is told to wait. A guest is taken at its word for when, since players are friends. Nothing happens by itself once it [isPutAway]. [onOver] is told once how the match ends, and what that leaves each seat with.
  *
  * Time that is up here is a deadline only once every seat on it has been heard out to its own end of that time, as it was shown it,
  * so that a guest has as long as the host: a move made in time on another device still counts, and one made here after it does not.
@@ -61,7 +67,7 @@ internal data class Moment(val since: Int, val after: Long)
 internal class HostedMatch(
     match: Match<*>,
     private val clock: TimeSource.WithComparableMarks = TimeSource.Monotonic,
-    private val hearOut: suspend (upTo: Map<Seat, Moment>) -> Unit = {},
+    private val hearOut: suspend (upTo: Map<Seat, Moment>, atMost: Duration) -> Unit = { _, _ -> },
     private val pace: Pace = Pace.UNHURRIED,
     private val isPutAway: () -> Boolean = { false },
     private val onOver: (Outcome, Takings?) -> Unit = { _, _ -> },
@@ -250,8 +256,9 @@ internal class HostedMatch(
     private fun madeAt(seat: Seat, move: Move, after: Long?): ComparableTimeMark {
         val now = time.markNow()
         val since = shownTo(seat, playing.timedFrom(seat, move))
+        val longest = if (playing.isRace) LONGEST_WAIT else LONGEST_CLOSE
 
-        return if (after == null) now else (since + after.milliseconds).coerceIn(maxOf(now - LONGEST_WAIT, since), now)
+        return if (after == null) now else (since + after.milliseconds).coerceIn(maxOf(now - longest, since), now)
     }
 
     private fun shownTo(seat: Seat, version: Int) = listOfNotNull(shown[version], cameBack[seat]).max()
@@ -270,7 +277,7 @@ internal class HostedMatch(
 
         // It belongs to no one line, and has nothing to do but wait for them
         CoroutineScope(Dispatchers.Unconfined).launch {
-            hearOut(upTo)
+            hearOut(upTo, LONGEST_WAIT)
             release(waiting)
         }
     }
@@ -359,11 +366,11 @@ internal class HostedMatch(
 
         // It belongs to no one line, and has nothing to do but wait for them
         val hearing = CoroutineScope(Dispatchers.Unconfined).launch {
-            hearOut(upTo)
+            hearOut(upTo, LONGEST_CLOSE)
             synchronized(lock) { if (!isPutAway() && holds == since) next() }
         }
         // Where time goes by only as the match does, a line waits on it for ever, and anywhere else this is long after every line has had its say
-        if (hearing.isActive) goOnAfter(LONGEST_WAIT * 2, next)
+        if (hearing.isActive) goOnAfter(LONGEST_CLOSE * 2, next)
     }
 
     private fun goOnAfter(pause: Duration, next: () -> Unit) {

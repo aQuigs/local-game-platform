@@ -62,11 +62,15 @@ export function typedOn({ pieces }, typed, key) {
 // One with no end stands still with what it has left
 const leftOf = ({ lasts, end, left }) => Math.min(Math.max((end === undefined ? left : end - performance.now()) / lasts, 0), 1);
 
-/** What has an element told how much time is left, from 1 to 0 and in seconds, all of which has run out of no timer. */
+/** So many seconds as a clock says them. */
+export const clock = (seconds) => `${Math.floor(seconds / 60)}:${`${seconds % 60}`.padStart(2, '0')}`;
+
+/** What has an element told how much time is left, from 1 to 0, in seconds and as a clock says it, all of which has run out of no timer. */
 export function timed({ lasts = 1, end, left = 0 } = {}) {
     const share = leftOf({ lasts, end, left });
+    const seconds = Math.ceil(share * lasts / 1000);
 
-    return { 'data-lasts': lasts, 'data-end': end, style: `--left: ${share}; --seconds: ${Math.ceil(share * lasts / 1000)}` };
+    return { 'data-lasts': lasts, 'data-end': end, 'data-clock': clock(seconds), style: `--left: ${share}; --seconds: ${seconds}` };
 }
 
 /** All of it has run through one that has not been turned over. */
@@ -86,8 +90,11 @@ setInterval(() => {
     for (const each of document.querySelectorAll('[data-end]')) {
         const left = leftOf(each.dataset);
 
+        const seconds = Math.ceil(left * each.dataset.lasts / 1000);
+
         each.style.setProperty('--left', left);
-        each.style.setProperty('--seconds', Math.ceil(left * each.dataset.lasts / 1000));
+        each.style.setProperty('--seconds', seconds);
+        each.dataset.clock = clock(seconds);
     }
 }, TICK);
 

@@ -20,7 +20,7 @@ sealed interface Move {
      * Whether its player goes on making it, as text still being typed, a board still being tilted or a toy still being carried: each says where they are now and
      * is no slip of a finger, so it never makes its seat's next one stale, and more may be on its way before the host answers.
      */
-    val isOngoing: Boolean get() = this is Write || this is Tilt || this is Hold
+    val isOngoing: Boolean get() = this is Write || this is Fill || this is Tilt || this is Hold
 
     /** Whether a button that says so makes it, by itself or for what is picked. */
     val isWorded: Boolean get() = this is Say || this is PointAt && word != null || this is Play && word != null
@@ -224,6 +224,17 @@ sealed interface Move {
             if (move.laid == null) room.isEmpty() && move.room.isNotEmpty() else move.laid.set == set && move.laid.shape in shapes && (room.isEmpty() || move.laid.fits(room))
 
         fun with(laid: Laid): Lay = Lay(pile, set, laid = laid)
+    }
+
+    /**
+     * Writes [text] on the [line] of the [Form] on [pile], in place of what was there: capital letters and spaces, [most] at the most. It is offered for all of its [lines],
+     * and made with any of them as it then stands, as often as its player likes: a screen keeps what is typed meanwhile as a [Draft].
+     */
+    @Serializable
+    @SerialName("fill")
+    data class Fill(val pile: PileId, val lines: Int, val most: Int, val line: Int = 0, val text: String = "") : Move {
+        override fun covers(move: Move): Boolean = move is Fill && copy(line = move.line, text = move.text) == move &&
+            move.line in 0 until lines && move.text.length <= most && move.text.all { it in Write.LETTERS || it == ' ' }
     }
 
     /** Writes [points] on the [line] of the table's [Sheet] with that label, in its seat's column. */

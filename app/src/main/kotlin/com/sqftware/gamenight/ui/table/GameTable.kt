@@ -424,7 +424,7 @@ internal val Typography.hint get() = labelLarge.copy(lineHeight = 18.sp)
 internal fun TextStyle.height(): Dp = with(LocalDensity.current) { lineHeight.toDp() }
 
 // A board and a hand have no height to spare for a line that is never used
-private fun TableView.hasFactsAmid(plan: TablePlan) = facts.any { it.seats.isEmpty() || !plan.isTight && !plan.isTiled }
+private fun TableView.hasFactsAmid(plan: TablePlan) = facts.any { it.seats.isEmpty() || !plan.isTight && !plan.isFine }
 
 /** The height of what is said among [strips], drawn at [density]: what is said in the middle, and of each row of seats across the table but the first, and the gaps between them. */
 @Composable
