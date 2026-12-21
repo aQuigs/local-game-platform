@@ -48,7 +48,7 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     fun horde(hex: Hex) = cell(at(hex.middle) + Vector(0.0, -APART), HORDE_WIDE, HORDE_TALL)
 
     /** For what stands on a path, over a road there. */
-    fun path(side: Side) = cell(at(side.middle) + Vector(0.0, 1.0), TOKEN)
+    fun path(side: Side) = cell(at(side.middle) + Vector(0.0, 2.0), TOKEN)
 
     /** A cell below its corner, for the walls of a building to be over that and not its roof, as from above. A knight has the same. */
     fun building(corner: Corner) = cell(at(corner) + Vector(0.0, 1.0), PIECE)
