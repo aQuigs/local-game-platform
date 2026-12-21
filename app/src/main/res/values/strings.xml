@@ -219,8 +219,6 @@
 
     <string name="lobby_full">The table is full.</string>
     <string name="change">Change</string>
-    <string name="show">Show</string>
-    <string name="hide">Hide</string>
     <string name="lobby_keep_score">Keep score</string>
     <string name="lobby_vote">Vote</string>
     <string name="lobby_for">%1$s is for %2$s. Friends join on their own phones.</string>

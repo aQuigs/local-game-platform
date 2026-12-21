@@ -248,10 +248,9 @@ class LobbyScreenTest {
         compose.onNodeWithText("In the room").assertDoesNotExist()
         compose.onNodeWithText("Elsewhere").assertDoesNotExist()
 
-        compose.onNodeWithContentDescription("Show").performClick()
+        compose.onNodeWithText("How friends join").performClick()
         compose.onNodeWithText("In the room").assertIsDisplayed()
         compose.onNodeWithText("Elsewhere").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Hide").assertExists()
     }
 
     @Test

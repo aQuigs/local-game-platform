@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -280,9 +281,7 @@ fun Folding(title: String, isOpen: Boolean, onOpen: (Boolean) -> Unit, content: 
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            IconButton(onClick = { onOpen(!isOpen) }) {
-                Icon(painterResource(if (isOpen) R.drawable.ic_fold else R.drawable.ic_unfold), stringResource(if (isOpen) R.string.hide else R.string.show), tint = MaterialTheme.colorScheme.primary)
-            }
+            ExposedDropdownMenuDefaults.TrailingIcon(expanded = isOpen)
         }
         AnimatedVisibility(isOpen) { content() }
     }
