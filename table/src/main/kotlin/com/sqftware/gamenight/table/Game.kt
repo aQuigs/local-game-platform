@@ -165,7 +165,7 @@ interface Game<S> {
     /** [state], just dealt, with each seat in turn on that one of its [teams]. Not needed with [teamsAcross], whose teams have nothing to tell them apart. */
     fun teamed(state: S, teams: List<Int>): S = state
 
-    /** Everything [seat] may do now. It is not asked once the game is over, nor while something is to happen by itself. */
+    /** Everything [seat] may do now. It is not asked once the game is over, nor while something is to happen by itself, unless it [canBeStopped]. */
     fun choices(state: S, seat: Seat): List<Choice<S>>
 
     /**
@@ -184,7 +184,7 @@ interface Game<S> {
 
     /**
      * The seats that play stops without, of those [able] to move. The others may still move, as to slap a pile out of turn.
-     * While something happens by itself nobody is able, but it may be part of a seat's turn, as dice that are yet to lie still are.
+     * While something happens by itself nobody is able, unless it [canBeStopped], but it may be part of a seat's turn, as dice that are yet to lie still are.
      */
     fun waitingOn(state: S, able: Set<Seat>): Set<Seat> = able
 

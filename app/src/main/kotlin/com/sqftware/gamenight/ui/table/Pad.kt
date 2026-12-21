@@ -78,6 +78,9 @@ import com.sqftware.gamenight.ui.theme.LocalTableColors
 private const val UNDER = 0.3f
 private const val BESIDE = 0.5f
 
+/** How much more it has beside it for pens, which are to be large enough to touch. */
+private const val PENS = 0.25f
+
 /** How thick a line is, and the binding along the top of a pad, for the width of it. */
 private const val LINE = 0.009f
 private const val BINDING = 0.03f
@@ -93,8 +96,17 @@ private val PenSize = 48.dp
 /** What is drawn at a table, by the numbers of the sketches, and how to do more of one. */
 class Drawings(val all: State<Map<Int, Drawing>> = mutableStateOf(emptyMap()), val draw: (sketch: Int, more: List<Int>) -> Unit = { _, _ -> })
 
-/** So many pads, of which the first is the one to look at. The sand timer, what its owner draws with and any other pad are under it, or beside it in a place that [isWide]. */
-internal fun pads(count: Int, isWide: Boolean) = Whole(if (isWide) 1 / (1 + BESIDE * count) else 1 + UNDER) { pile, ui, _, modifier ->
+/** These [pads], of which the first is the one to look at. The sand timer, what its owner draws with and any other pad are under it, or beside it in a place that [isWide]. */
+internal fun pads(pads: List<PileView>, isWide: Boolean): Whole {
+    // Whether they are to be drawn with now or not, for the sheet to stay where it is
+    val hasPens = pads.any { pad -> pad.pieces.any { it is Sketch && it.pens.isNotEmpty() } }
+    val beside = BESIDE * pads.size + if (hasPens) PENS else 0f
+
+    return Whole(if (isWide) 1 / (1 + beside) else 1 + UNDER, abreast = 0.7f) { pile, ui, _, modifier -> Pads(pile, ui, isWide, modifier) }
+}
+
+@Composable
+private fun Pads(pile: PileView, ui: TableUi, isWide: Boolean, modifier: Modifier) {
     val others = ui.view.piles.filter { it.kind == PieceKind.PAD && it != pile }
 
     if (isWide) {
@@ -151,12 +163,11 @@ private fun Pens(ui: TableUi, abreast: Int, modifier: Modifier = Modifier) {
                             .weight(1f, fill = false)
                             .size(PenSize)
                             .selectable(isInHand, role = Role.RadioButton) { ui.drawings.draw(sketch.number, listOf(Drawing.pen(place))) }
-                            .semantics { contentDescription = dye.title }
-                            .padding(6.dp),
+                            .semantics { contentDescription = dye.title },
                         Alignment.Center,
                     ) {
                         // Rimmed like the sheet, for the dark ones to stand out from the table too
-                        Box(Modifier.aspectRatio(1f).then(ring).background(dye.paint, CircleShape).border(Ring, Sheet, CircleShape))
+                        Box(Modifier.aspectRatio(1f).fillMaxSize(0.75f).then(ring).background(dye.paint, CircleShape).border(Ring, Sheet, CircleShape))
                     }
                 }
             }
