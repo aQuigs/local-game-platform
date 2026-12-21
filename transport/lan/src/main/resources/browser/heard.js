@@ -41,6 +41,9 @@ const TURNING = 440;
 // When the chips that bets are paid go on to whoever bet them, in milliseconds
 export const GOES_ON = 1430;
 
+// How long what a card adds to a die takes to get there, which then is heard to be turned, as in the app's Added.kt
+export const ADDED = 500;
+
 // Of the ball on the pockets of a roulette wheel from a host that sends none, as the app's RouletteWheel has them
 export const STRIKES = [{ at: 3500, before: 0 }];
 
@@ -142,6 +145,18 @@ export function wins(was, shown, own) {
     }).filter(({ sum }) => sum > 0);
 }
 
+/** How many pennies more or less each seat has than before, if not as many, as the app's `gains`. */
+export const gains = (before, now) =>
+    (now.inPennies ? now.cash : []).map((has, seat) => ({ seat, more: has - (before.cash?.[seat] ?? has) })).filter(({ more }) => more);
+
+/** What each pile whose words, as "+1", have gone on to another's die since `before` says, and both their keys, as the app's `addings`. */
+export function addings(before, now) {
+    const were = new Map(before.piles.filter(({ pieces }) => pieces.length).map(({ id, sources = [] }) => [write(id), write(sources)]));
+    const isAdded = ({ id, sources = [], pieces }) => pieces[0]?.type === 'die' && were.has(write(id)) && were.get(write(id)) !== write(sources);
+
+    return now.piles.filter(isAdded).flatMap(({ id: to, sources = [] }) => sources.map((from) => ({ words: now.piles.find(({ id }) => write(id) === write(from))?.tally, from, to }))).filter(({ words }) => words);
+}
+
 /** When each of so many pins passes the pointer. Those too close to be told apart are heard as fewer. */
 const passed = (pins) => Array.from({ length: pins }, (_, pin) => Math.trunc(COASTING * (1 - Math.sqrt((pin + .5) / pins))))
     .reduce((heard, at) => [Math.min(at, (heard[0] ?? Infinity) - APART), ...heard], []).filter((at) => at >= 0);
@@ -197,7 +212,8 @@ export function later(was, shown, offered = []) {
 
     const gliding = Object.entries({ alley: alleyHeard, ring: ringHeard, maze: mazeHeard, pond: pondHeard, monkeys: monkeysHeard, iceTray: iceHeard, hoops: hoopsHeard }).flatMap(([type, heard]) => wholes(type, before, now).flatMap(([then, it]) => heard(then, it)));
 
-    return [...struck.map((at) => ['MARBLE_STRUCK', at]), ...(paid(before, now).length > 0 ? [['CHIPS_MOVED', GOES_ON]] : []), ...new Map(gliding.map((it) => [it.join(), it])).values(),
+    return [...struck.map((at) => ['MARBLE_STRUCK', at]), ...(paid(before, now).length > 0 ? [['CHIPS_MOVED', GOES_ON]] : []), ...(addings(before, now).length > 0 ? [['PIECE_TURNED', ADDED]] : []),
+        ...new Map(gliding.map((it) => [it.join(), it])).values(),
         ...wholes('lenses', before, now).filter(([then, lenses]) => lenses.isBuzzing && !then.isBuzzing).map(() => ['RAZZ', 0])];
 }
 
@@ -370,6 +386,7 @@ export function heard(was, shown, seat) {
     const tray = trayHeard(...[before, now].map(wholeOf('springTray')));
     const others = {
         CHIPS_MOVED: staked(before) !== staked(now) || paid(before, now).length > 0,
+        COIN_MOVED: gains(before, now).length > 0,
         HANDFUL_TAKEN: isHandful(before, now),
         PIECE_TAKEN: traveled.some(isTaken),
         PIECE_TURNED: isTurned(before, now, traveled),

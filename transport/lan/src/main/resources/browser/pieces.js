@@ -171,6 +171,8 @@ const PAPERS = { 500: '#f9ae14', 100: '#fbd98c', 50: '#8ccbd9', 20: '#9cddb4', 1
 
 export const drawBill = (worth) => h('div', { class: 'thrown bill', style: `--paper: ${PAPERS[worth]}`, 'aria-hidden': 'true' }, h('div', {}, [1, 2, 3, 4].map(() => h('i', {}, `${worth}`)), h('b', {}, `${worth}`)));
 
+export const drawPenny = () => h('div', { class: 'thrown penny', 'aria-hidden': 'true' }, carved('PENNY'));
+
 /** In stacks by color, side by side. */
 export function drawStacks(chips = []) {
     const stacks = [...new Set(chips)].flatMap((worth) => {

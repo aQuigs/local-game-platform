@@ -127,7 +127,7 @@ class DeathTest {
         goesOn()
         assertEquals("What changes the damage first?", table.asked?.question?.says)
 
-        answers("Mom's Bra")
+        answers("moms_bra")
         goesOn()
         assertEquals(2, You.health)
     }
@@ -192,8 +192,8 @@ class DeathTest {
             You.health
         }
 
-        assertEquals(1, hurt("Daddy Haunt"))
-        assertEquals(0, hurt("Dry Baby"))
+        assertEquals(1, hurt("daddy_haunt"))
+        assertEquals(0, hurt("dry_baby"))
     }
 
     @Test

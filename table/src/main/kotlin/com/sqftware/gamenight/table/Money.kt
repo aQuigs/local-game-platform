@@ -8,6 +8,9 @@ val Int.dollars: String get() = (if (this < 0) "-$" else "$") + abs(this).groupe
 /** Likewise, without the sign of a currency. */
 val Int.grouped: String get() = "$this".reversed().chunked(3).joinToString(",").reversed()
 
+/** How much more there is, or less. */
+val Int.signed: String get() = if (this < 0) "−${-this}" else "+$this"
+
 /** As short as it is written on a chip, past so many to three figures: 250, 1K, 1250, 12.5K, 1.03M. The page's `short` is the same. */
 val Int.short: String get() {
     val digits = "$this"
