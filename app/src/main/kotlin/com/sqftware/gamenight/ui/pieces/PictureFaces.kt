@@ -72,6 +72,8 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.TRADEHEXES -> R.drawable.tradehexes
         TokenSheet.WAGONTOKENS -> R.drawable.wagontokens
         TokenSheet.LAMMERS -> R.drawable.lammers
+        TokenSheet.OASIS -> R.drawable.oasis
+        TokenSheet.CAMELS -> R.drawable.camels
     }
 
     PictureSheet(file, sheet.columns, sheet.rows)

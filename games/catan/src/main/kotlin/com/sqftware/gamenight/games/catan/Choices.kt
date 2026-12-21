@@ -20,6 +20,7 @@ import kotlin.random.Random
 private const val CORNER = "corner"
 private const val HARBOR = "harbor"
 private const val STOP = "wagons"
+private const val PATH = "path"
 
 internal object Piles {
     // Kept, since the piles are looked up by them all the time
@@ -151,12 +152,18 @@ internal object Piles {
     /** The wagons at a corner or on a plaza, and the next card of a seat's baggage train. */
     fun stop(corner: Corner) = stopIds.computeIfAbsent(corner) { PileId("$STOP ${at(it)}") }
 
-    fun isStop(pile: PileId) = pile.name.startsWith(STOP)
+    /** Whether several may stand there side by side, for which its place is wider. */
+    fun isShared(pile: PileId) = pile.name.startsWith(STOP) || pile.name.startsWith(PATH)
 
     fun train(seat: Seat) = PileId("train", seat)
 
+    /** Those yet to join a caravan, and where the next may go. */
+    val camels = PileId("camels")
+
+    fun next(side: Side) = PileId("next ${at(side)}")
+
     /** What stands on a path, over any road there. */
-    fun path(side: Side) = pathIds.computeIfAbsent(side) { PileId("path ${at(it)}") }
+    fun path(side: Side) = pathIds.computeIfAbsent(side) { PileId("$PATH ${at(it)}") }
 
     private fun at(corner: Corner) = "${corner.x},${corner.y}"
 
@@ -170,6 +177,7 @@ internal object Say {
     val bank = Move.Say("Trade with the bank")
     val done = Move.Say("Done")
     val no = Move.Say("No thanks")
+    val abstain = Move.Say("Don't vote")
     val card = Move.Say("Take a card")
     val cloth = Move.Say("Take a cloth")
     val ride = Move.Say("Move knights")
@@ -307,7 +315,7 @@ internal fun CatanState.openingDecided(phase: Phase.Opening): CatanState {
  * the other way, and so on, as often as there are any to.
  */
 private fun CatanState.settingUp(first: Seat, next: Seat): CatanState {
-    val there = copy(turn = first).fromRoller
+    val there = inTurnFrom(first)
     val placing = Phase.Placing(first, later = List(scenario.settlements) { if (it % 2 == 0) there else there.reversed() }.flatten().drop(1))
     val harbors = island.unplaced.ifEmpty { return copy(turn = first, phase = placing) }
 

@@ -47,8 +47,11 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     /** For three barbarians side by side, over a number that lies below. */
     fun horde(hex: Hex) = cell(at(hex.middle) + Vector(0.0, -APART), HORDE_WIDE, HORDE_TALL)
 
-    /** For what stands on a path, over a road there. */
-    fun path(side: Side) = cell(at(side.middle) + Vector(0.0, 2.0), TOKEN)
+    /** For what stands on a path, or so [many] side by side, over a road there, and clear of as many on the next path. */
+    fun path(side: Side, many: Int = 1) = cell(at(side.middle) + Vector(0.0, 3.0), if (many > 1) ABREAST else TOKEN, TOKEN)
+
+    /** For what may come to a path, where it would stand, and under it once it does. */
+    fun next(side: Side) = path(side).run { copy(row = row - 1) }
 
     /** For so many [wagons] at a corner or on a plaza, a little [toward] the middle of a hex if that keeps them clear of what else is there. */
     fun stop(corner: Corner, wagons: Int, toward: Hex?) = cell(toward?.let { toward(corner, it, ASIDE) } ?: at(corner), if (wagons > 1) STOPS else STOP, STOP)
@@ -133,6 +136,7 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
 
         private const val STOP = 10
         private const val STOPS = 22
+        private const val ABREAST = 16
         private const val ASIDE = 7.0
 
         private const val GROUND = 30

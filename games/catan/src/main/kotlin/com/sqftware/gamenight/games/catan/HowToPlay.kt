@@ -108,6 +108,7 @@ internal fun CitiesKnights.lessons(rules: Rules): List<Lesson> = listOf(
 internal fun TradersBarbarians.lessons(rules: Rules): List<Lesson> = when (val tale = scenario(rules)) {
     Scenario.FISHERMEN -> withFish(rules)
     Scenario.RIVERS -> alongRivers(rules)
+    Scenario.CARAVANS -> withCaravans(rules)
     Scenario.ATTACK -> underAttack(rules)
     Scenario.WAGONS -> haulingGoods(rules)
     else -> error("Nothing says how ${tale.title} is played")
@@ -133,7 +134,7 @@ private fun withFish(rules: Rules) = ashore(
             shows = oldBoot,
         ),
     ),
-    robber = Lesson("$SEVEN Then the roller moves the robber, which comes in with the first 7 or knight. $ROBBER On a lake, it keeps everyone there from fishing.${friendliness(rules)}", title = "The robber"),
+    robber = robber(rules, also = " On a lake, it keeps everyone there from fishing.", waits = true),
     paired = paired(rules, build = "build, spend fish", also = "They can't spend fish then either.".takeIf { rules[Catan.allBuild] }),
 )
 
@@ -156,6 +157,26 @@ private fun alongRivers(rules: Rules) = ashore(
     ),
     robber = robber(rules),
     paired = paired(rules),
+)
+
+private fun withCaravans(rules: Rules) = ashore(
+    aim("Settle the island of Catan, and bring the camels of its caravans past what you build.", Scenario.CARAVANS),
+    "An oasis lies in the middle of the island, or with 5 or 6 players two in its middle. The rest is laid out at random, with its numbers in a spiral from a corner. ${placing("a road")} The robber waits beside the board.",
+    own = listOf(
+        Lesson(
+            "As a turn ends in which its player built a settlement or a city, one camel comes. Caravans never branch, and two that meet go on as one. A path may have both a camel and a road, whichever came first.",
+            title = "Caravans",
+            shows = caravanning,
+        ),
+        Lesson(
+            "Everyone votes on where the camel goes. In turn, from whoever built, each lays down any number of wool and grain, a vote each. Whoever has more than everyone else together places the camel. " +
+                "Otherwise each voter in turn points at a path for all their votes, and the path with the most gets it. If that is a tie, whoever has the most votes places it. If they are tied too, or nobody votes, whoever built does. The cards go back to the bank.",
+            title = "Voting",
+        ),
+        Lesson("Camels count for whoever has built there, on another's turn too.", title = "What camels are good for", shows = passing),
+    ),
+    robber = robber(rules, also = " It never goes to an oasis.", waits = true),
+    paired = paired(rules, also = if (rules[Catan.allBuild]) "If any of them builds a settlement or a city, one more camel comes once they are all done. Then whoever rolled votes first, and places it where whoever built otherwise would." else "A camel comes after the part of each who built a settlement or a city."),
 )
 
 private fun underAttack(rules: Rules) = ashore(
@@ -316,7 +337,8 @@ private val GOLD get() = Lesson(
     shows = Illustration(later { listOf(Scene(tokens(List(2) { coinToken }), "Any 1 of these", next = gained(Resource.RAW.map { it.card }))) }, "2 gold buys 1 brick, lumber, wool, grain or ore."),
 )
 
-private fun robber(rules: Rules, also: String = "") = Lesson("$SEVEN Then the roller moves the robber. $ROBBER$also${friendliness(rules)}", title = "The robber")
+private fun robber(rules: Rules, also: String = "", waits: Boolean = false) =
+    Lesson("$SEVEN Then the roller moves the robber${if (waits) ", which comes in with the first 7 or knight" else ""}. $ROBBER$also${friendliness(rules)}", title = "The robber")
 
 private val CARDS = Lesson("$DEVELOPMENT A knight moves the robber. Victory point cards stay hidden and count at once.", title = "Development cards")
 private val NO_ROBBER = Lesson("$SEVEN Then the roller takes a card at random from any other player. There is no robber.", title = "A 7")

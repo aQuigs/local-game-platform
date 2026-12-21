@@ -61,6 +61,9 @@ sealed interface Own {
     /** What a 7 or such a knight has the mover do. Where there is no robber, anyone may be robbed, wherever they have built. */
     fun robbing(state: CatanState): CatanState = if (state.scenario.hasRobber) state.robbing() else state.stealing(state.seats)
 
+    /** How many a road on [side] counts as for the Longest Road. */
+    fun length(side: Side): Int = 1
+
     /** Where the ships of [seat] have come to something, which ends a route there as a building of its own does. */
     fun landings(state: CatanState, seat: Seat): Set<Corner> = emptySet()
 

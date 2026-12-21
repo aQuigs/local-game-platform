@@ -592,6 +592,12 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
 
     /** What a craps dealer covers each number with that All Small or All Tall is on, once it came up: 2 to 6 and then 8 to 12. */
     LAMMERS(10),
+
+    /** The hex there that caravans come from, with arrows to its upper corners and its lowest. */
+    OASIS(1),
+
+    /** A camel there that faces right, and one that faces left. */
+    CAMELS(2),
     ;
 
     /** How many pictures wide so many are, side by side. */
