@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.foursouls
 
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.leaveToCiWhenQuick
 import com.sqftware.gamenight.table.seats
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -12,6 +13,8 @@ import org.junit.Test
 class WholeGamesTest {
     @Test
     fun everyGameEndsWithEveryCardStillThere() {
+        leaveToCiWhenQuick()
+
         for (rules in listOf(Rules.DEFAULT, EVERYTHING)) for (players in FourSouls.players) for (seed in 1L..GAMES) plays(players, rules, seed)
     }
 

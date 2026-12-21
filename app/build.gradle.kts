@@ -34,6 +34,8 @@ tasks.withType<Test>().configureEach {
     // Or another Android would be passed on what was found with the last one
     inputs.files(android).withPropertyName("androidAll").withPathSensitivity(PathSensitivity.NAME_ONLY)
     jvmArgumentProviders.add { listOf("-Drobolectric.dependency.dir=${android.singleFile.parent}") }
+    // Any change to a game runs all of these again, which takes longer than all else that a commit runs
+    enabled = !providers.gradleProperty("quick").isPresent
     // On a Mac, Robolectric otherwise logs every frame it draws
     environment("ANDROID_LOG_TAGS", "*:e")
     maxHeapSize = "2g"

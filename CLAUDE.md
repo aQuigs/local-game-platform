@@ -87,6 +87,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 
 ```bash
 ./gradlew testDebugUnitTest          # all JVM tests, screen tests too; one class: :app:testDebugUnitTest --tests '*LobbyScreenTest'
+./gradlew testDebugUnitTest -Pquick  # only the rules' and modules' own tests, as the commit hook has it: the app's screens and games played at random are left to CI
 ./gradlew assembleDebug lintDebug
 NIGHTS=500 FIRST_NIGHT=1000 nice -n 19 ./gradlew --no-daemon :tools:nights:testDebugUnitTest  # more random nights; change FIRST_NIGHT for new ones
 scripts/emulator-lock.sh ./gradlew connectedDebugAndroidTest  # on the emulator; pictures too: -Pandroid.testInstrumentationRunnerArguments.shots=true

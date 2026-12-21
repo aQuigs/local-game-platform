@@ -135,6 +135,7 @@ import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Recording
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.isTimeUp
+import com.sqftware.gamenight.table.leaveToCiWhenQuick
 import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.next
 import com.sqftware.gamenight.table.replayed
@@ -148,6 +149,8 @@ class CatalogTest {
     /** Players run from a computer choose so, and have to come to the end of whatever game they are dealt, but for those that take more sense than that: in Whosit, they would have to work out who everybody is, in Monopoly, what to trade and build on, in Risk, where to mass their armies, in Catan, what to build and trade for, in Dark Tower, which way to go, in Abalone, which marbles to push, in Quest for Makuta, which keys to keep and which Rahi to leave alone, and in Mao, what rules nobody tells them. */
     @Test
     fun playersWithSomeSenseFinishEveryGame() {
+        leaveToCiWhenQuick()
+
         (Catalog - setOf(Abalone, Catan, DarkTower, Makuta, Mao, Monopoly, Risk, Whosit)).parallelStream().forEach { game ->
             for (players in game.players) {
                 for (seed in 1L..2L) {
@@ -209,6 +212,8 @@ class CatalogTest {
 
     @Test
     fun theGamesThatOfferPremovesAreNamedHere() {
+        leaveToCiWhenQuick()
+
         val premoved = setOf(
             Backgammon, Battleship, Blackjack, Bridge, Bunco, CandyLand, Catan, ChutesAndLadders, Clue, Cribbage, DiceJiuJitsu, DontWakeDaddy, Euchre, Farkle, Hearts, Life, Makuta,
             MexicanTrain, Monopoly, Parcheesi, PassThePigs, Pig, PopParade, PressYourLuck, Sequence, Shithead, ShutTheBox, Sorry, Spades, Spanish21, WheelOfFortune, Whist, Yahtzee,
@@ -233,6 +238,8 @@ class CatalogTest {
 
     @Test
     fun theGamesThatAreRacesSaySo() {
+        leaveToCiWhenQuick()
+
         assertEquals(listOf(Pickup, Bs, Coup, RatScrew, Fs, FamilyFeud, FourSouls, Jeopardy, Mahjong, Perfection, Pictionary, PressYourLuck, PuppyRacers, Shithead, Slapjack, Snap, Speed, Spoons, TheMole, Uno, UnoNoMercy, Millionaire), Catalog.parallelStream().filter { it.comesToARace() }.toList())
     }
 

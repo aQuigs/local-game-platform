@@ -16,7 +16,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Assume.assumeFalse
 import org.junit.Test
+
+/** For a test that plays whole games, as those take most of the rules' test time: the commit hook leaves them to CI by `-Pquick`. */
+fun leaveToCiWhenQuick() = assumeFalse("Left to CI", System.getProperty("quick").toBoolean())
 
 /** Checks a match, and is told what to call it should it fail. */
 typealias MatchCheck<S> = (match: Match<S>, told: String) -> Unit
@@ -655,6 +659,8 @@ abstract class GameContract<S>(private val game: Game<S>) {
      * saved game is brought back by, so it fails too where that comes to anything else, or where a move changes the state it was given, which both would share.
      */
     private fun playAtRandom(description: String, players: Int, rules: Rules, seed: Long, teams: List<Int>? = null) = sequence {
+        leaveToCiWhenQuick()
+
         val random = Random(seed)
         fun start() = Match.start(game, players, rules, seed, teams = teams)
         var match = start()
