@@ -1,30 +1,26 @@
 package com.sqftware.gamenight.games.baccarat
 
-import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.Faces
+import com.sqftware.gamenight.cards.HouseGame
+import com.sqftware.gamenight.cards.HouseState
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
-import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
-import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Limits
 import com.sqftware.gamenight.table.MidGame
-import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Orb
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrintedBoard
-import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -37,13 +33,6 @@ import com.sqftware.gamenight.table.Total
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.added
 import com.sqftware.gamenight.table.bare
-import com.sqftware.gamenight.table.count
-import com.sqftware.gamenight.table.gained
-import com.sqftware.gamenight.table.grouped
-import com.sqftware.gamenight.table.lastWord
-import com.sqftware.gamenight.table.most
-import com.sqftware.gamenight.table.mostScored
-import com.sqftware.gamenight.table.outcome
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -59,26 +48,26 @@ enum class Bet(internal val label: String, internal val pays: Int, internal val 
 }
 
 data class BaccaratState(
-    val table: Table,
-    val rules: Rules,
+    override val table: Table,
+    override val rules: Rules,
     /** Feeds each shuffle and moves on with every use, so a replay shuffles the same way. */
     val seed: Long,
-    val stakes: Stakes<Bet>,
-    /** How many hands have been dealt, and whether the last of them is yet to be settled. */
-    val hands: Int = 0,
-    val isPlaying: Boolean = false,
+    override val stakes: Stakes<Bet>,
+    override val hands: Int = 0,
+    override val isPlaying: Boolean = false,
     /** What each hand since the last shuffle came to. */
     val results: List<Bet> = emptyList(),
     /** The commission that each seat owes but for whole chips, which are taken from what it wins, in hundredths of a chip. */
     val owed: Map<Seat, Int> = emptyMap(),
-)
+) : HouseState<Bet>
 
 /**
  * Baccarat, as casinos in the United States play it: every seat bets on which of the same two hands comes closer to 9. The rules deal both
- * and say which draws a third card. The chips are play money, and whoever has the most once all have cashed out wins.
+ * and say which draws a third card.
  */
-object Baccarat : CardGame<BaccaratState> {
-    internal val limits = Limits("baccarat")
+object Baccarat : HouseGame<Bet, BaccaratState>() {
+    override val limits = Limits("baccarat")
+    override val felt = PrintedBoard.BACCARAT
     internal val decksOption = RuleOption.Pick("baccarat.decks", "Decks", choices = listOf(6, 8), default = 8)
     internal val commissionOption = RuleOption.Pick("baccarat.commission", "Commission on Banker wins", choices = listOf(0, 5), default = 0, words = mapOf(0 to "None", 5 to "5%"))
     val pairsOption = RuleOption.Switch("baccarat.pairs", "Player and Banker pair bets", default = true)
@@ -87,10 +76,7 @@ object Baccarat : CardGame<BaccaratState> {
     override val name = "Baccarat"
     override val players = 1..8
     override val options = limits.options + listOf(decksOption, commissionOption, pairsOption, threesOption)
-    override val category = GameCategory.GAMBLING
     override val inPlay = MidGame(25, deal = 1)
-    override val hasHands = false
-    override val takesTurns = false
     // The first to tell of what each seat has in all
     override val wire = 99
 
@@ -100,9 +86,6 @@ object Baccarat : CardGame<BaccaratState> {
     private const val BEADS_ABREAST = 12
     private const val MOST_BEADS = 3 * BEADS_ABREAST
 
-    internal val deal = Move.Say("Deal")
-    internal val sitOut = Move.Say("Sit out")
-
     internal val deck = PileId("deck")
     internal val discard = PileId("discard")
     internal val player = PileId("player's cards")
@@ -111,9 +94,10 @@ object Baccarat : CardGame<BaccaratState> {
 
     private val beads = mapOf(Bet.PLAYER to Orb(Dye.BLUE), Bet.BANKER to Orb(Dye.RED), Bet.TIE to Orb(Dye.GREEN))
     private val boardCell = bare(27, 13, 66, 17)
-    private val rackCell = bare(8, 131, 104, 15)
 
     internal fun pileOf(bet: Bet) = PileId(bet.name.lowercase())
+
+    override fun spots(rules: Rules, seat: Seat) = spots(rules)
 
     private fun spots(rules: Rules): Map<PileId, Bet> = Bet.entries.filter {
         when (it) {
@@ -145,18 +129,9 @@ object Baccarat : CardGame<BaccaratState> {
         return BaccaratState(Table(piles), rules, seed, limits.stakes(players, rules))
     }
 
-    override fun table(state: BaccaratState) = state.table
+    override fun BaccaratState.having(stakes: Stakes<Bet>) = copy(stakes = stakes)
 
-    override fun choices(state: BaccaratState, seat: Seat): List<Choice<BaccaratState>> = with(state) {
-        if (isPlaying) return emptyList()
-
-        // There is no hand to sit out for one who is alone
-        val done = deal.takeIf { stakes.on(seat).isNotEmpty() } ?: sitOut.takeIf { stakes.playing.size > 1 }
-
-        return stakes.round(seat, spots(rules), done) { copy(stakes = it).dealtOnceReady() }
-    }
-
-    override fun waitingOn(state: BaccaratState, able: Set<Seat>) = state.stakes.waitedOn(state.isPlaying, able)
+    override fun BaccaratState.dealing() = copy(table = table.moveAll(player, discard).moveAll(banker, discard), hands = hands + 1, isPlaying = true)
 
     override fun onward(state: BaccaratState): BaccaratState? = with(state) {
         if (!isPlaying) return null
@@ -168,19 +143,9 @@ object Baccarat : CardGame<BaccaratState> {
     /** Longer for a third card, which is what everyone waits for, and to see that the dealer shuffles. */
     override fun pause(state: BaccaratState) = if (state.isDealt || state.isShuffleDue) 1200.milliseconds else 400.milliseconds
 
-    override fun outcome(state: BaccaratState): Outcome? = if (state.isOver) state.stakes.scores.outcome() else null
-
-    override fun takings(state: BaccaratState) = state.stakes.takings(startedWith = limits.stack(state.rules))
-
-    override val stats: Stats<BaccaratState> = Stats(
-        count("Hands won") { seat -> isSettled && after.stakes.gained(seat) > 0 },
-        mostScored("Biggest win") { it.stakes.scores },
-        most("Biggest loss") { seat -> (-gained(seat) { it.stakes.scores }).takeIf { it > 0 } },
-        rounds = Rounds("hand", label = "Bankroll after each hand", points = { it.stakes.scores }) { isSettled },
+    override val stats: Stats<BaccaratState> = houseStats(
         totals = listOf(Total("Player win") { comesTo(Bet.PLAYER) }, Total("Banker win") { comesTo(Bet.BANKER) }, Total("tie") { comesTo(Bet.TIE) }),
     )
-
-    private val Change<BaccaratState>.isSettled get() = before.isPlaying && !after.isPlaying
 
     private fun Change<BaccaratState>.comesTo(result: Bet) = if (isSettled && after.results.last() == result) 1 else 0
 
@@ -190,11 +155,7 @@ object Baccarat : CardGame<BaccaratState> {
         val cards = whole.piles.map { pile -> if (pile.id == winner) pile.copy(glow = mapOf(0 to Glow.WON)) else pile }
         val bets = spots(rules).map { (pile, bet) -> stakes.spot(seat, pile, bet.label, bet.cell, listOf(bet)) }
 
-        whole.copy(
-            piles = cards + resultsShown() + bets + stakes.rackAt(rackCell),
-            board = PrintedBoard.BACCARAT,
-            ask = if (!isPlaying && seat in stakes.awaited) "Place your bets" else "",
-        )
+        whole.copy(piles = cards + resultsShown() + bets)
     }
 
     /** As many of the last results as there is room for, less a row at a time, so that the beads stay where they are. */
@@ -212,7 +173,7 @@ object Baccarat : CardGame<BaccaratState> {
     }
 
     override fun notice(state: BaccaratState, seat: Seat): Notice? = with(state) {
-        outcome(state)?.lastWord(with = "${stakes.chips.getValue(seat).grouped} chips") ?: when {
+        lastWord(seat) ?: when {
             isPlaying -> Notice(told())
             hands == 0 -> Notice("Place your bets")
             else -> Notice(result(), sound = Sound.CHEER.takeIf { stakes.gained(seat) > 0 && hasWonLongShot(seat) })
@@ -242,8 +203,6 @@ object Baccarat : CardGame<BaccaratState> {
 
     private fun BaccaratState.hasWonLongShot(seat: Seat) = stakes.last?.paid?.get(seat).orEmpty().keys.any { it != Bet.PLAYER && it != Bet.BANKER }
 
-    private val BaccaratState.isOver get() = !isPlaying && stakes.playing.isEmpty()
-
     /** Only before a hand. */
     private val BaccaratState.isShuffleDue get() = table[discard].isNotEmpty() && table[player].isEmpty() && table[deck].size < CUT
 
@@ -270,13 +229,6 @@ object Baccarat : CardGame<BaccaratState> {
         2, 3 -> 4
         8 -> 2
         else -> 3
-    }
-
-    /** Until then the cards of the last hand lie there, for all to see how it ended. */
-    private fun BaccaratState.dealtOnceReady(): BaccaratState = when {
-        stakes.awaited.isNotEmpty() || isOver -> this
-        stakes.bets.values.all { it.isEmpty() } -> copy(stakes = stakes.copy(ready = emptySet()))
-        else -> copy(table = table.moveAll(player, discard).moveAll(banker, discard), stakes = stakes.closed(), hands = hands + 1, isPlaying = true)
     }
 
     private fun BaccaratState.shuffled(): BaccaratState {

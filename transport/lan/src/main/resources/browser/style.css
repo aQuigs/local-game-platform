@@ -870,6 +870,8 @@ div.cell.fan { pointer-events: none; }
 .cell.bare.goal:not(.framed) { z-index: 2; }
 /* Most can be picked, so that a ring around each would say nothing */
 .cell .card.casino-chip.can { --ring: none; }
+/* Ringed where it stands, as in the app, not to cover what is printed over the rack */
+.cell .card.casino-chip.picked { transform: none; }
 .cell.bare .card.casino-chip { height: calc(var(--card) * 1.12); border: 0; border-radius: 99px; background: none; box-shadow: var(--ring, none); }
 
 /* Around the chip and not all of its card, whose corners say what it is */
@@ -1226,7 +1228,12 @@ button.slideboard { cursor: pointer; }
     .partner:not(.away) small:not(.facts) { display: none; }
     &:has(.cardmat) .far .group { display: none; }
     /* Two beside each other in a war, with five to a row */
-    &:has(.casino_war) .far .group { --card: min(34px, 100vw / 11 - 8px); }
+    &:has(.casino_war, .three_card_poker) .far .group { --card: min(34px, 100vw / 11 - 8px); }
+    /* As high with no cards as with some, for the board to stay where it is */
+    &:has(.three_card_poker) .far {
+        .group { min-height: calc(var(--card) * 1.4); }
+        .pile > small { display: none; }
+    }
     &:has(.far > :nth-child(7)) { --rest: 370px; }
     /* With no cards and one row of players */
     &:has(.chutes, .candyland) { --rest: 282px; }
@@ -1326,7 +1333,7 @@ button.slideboard { cursor: pointer; }
     &:not(:has(.hand)) .far:not(:has(> :nth-child(5))) > .seat { flex-basis: auto; }
     /* Likewise for what each player has, which changes with every bet */
     @media (orientation: portrait) {
-        &:has(.craps, .roulette, .casino_war, .baccarat) {
+        &:has(.craps, .roulette, .casino_war, .three_card_poker, .baccarat) {
             --rest: 299px; --lines: 2;
 
             &:has(.far > :nth-child(3)) { --rest: 333px; --lines: 4; }
@@ -1335,6 +1342,16 @@ button.slideboard { cursor: pointer; }
             &:has(.casino_war) { --rest: 357px; }
             &:has(.casino_war):has(.far > :nth-child(3)) { --rest: 391px; }
             &:has(.casino_war):has(.far > :nth-child(5)) { --rest: 384px; --lines: 3; }
+            &:has(.three_card_poker) {
+                --rest: 339px;
+
+                /* What became of all four bets, in one line */
+                & header span { height: 21px; font-size: min(1rem, (100vw - 16px) * 1.95 / var(--letters)); line-height: 21px; white-space: nowrap; }
+                .controls { min-height: 66px; }
+                /* Too narrow to read beside two buttons, which say as much */
+                .controls:has(.buttons > :nth-child(2)) .hint.asked { display: none; }
+            }
+            &:has(.three_card_poker):has(.far > :nth-child(3)) { --rest: 358px; --lines: 3; }
             .far:not(:has(> :nth-child(5))) > .seat { flex: 1 1 0; }
             .far > .seat > .name.name { flex-flow: column; align-items: center; justify-content: flex-start; height: calc(1.5rem + var(--lines) * 1.1rem); text-align: center; }
         }
@@ -2067,7 +2084,7 @@ button.card.can:hover { transform: translateY(-4px); }
     .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .name { font-size: .85rem; }
     /* Beside the set of a show, five of them to a row and no higher than their words, for all of it and the buttons to be seen on the smallest phone */
     .table:has(.studio):not(:has(.hand, .dice)) .far:has(> :nth-child(5)) { row-gap: 2px; }
-    .table:has(.studio, .horseshoe, .perfection, .board.disc, .casino_war):not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .seat { flex-basis: 17%; }
+    .table:has(.studio, .horseshoe, .perfection, .board.disc, .casino_war, .three_card_poker):not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .seat { flex-basis: 17%; }
     .table:has(.studio) .far:has(> :nth-child(5)) .name { gap: 0; min-height: 2rem; line-height: 1.2; }
     .far:has(> :nth-child(6)) ~ .shared .studio { --room: calc((100dvh - 342px) / var(--rows)); }
     /* Room for two lines of each, so that the cards stay where they are */

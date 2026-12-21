@@ -1193,6 +1193,17 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#1e1b16" d="M24 22V29M31 15V28M38 16V28M18 32H33Q37 32 37 28.5"/>
     </symbol>
 
+    <symbol id="ThreeCardPoker" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#1a7a50" stroke="#1e1b16" d="M4.300 13.500L19.500 9.400Q22.700 8.600 23.500 11.800L31 39.700Q31.800 42.900 28.600 43.700L13.400 47.800Q10.200 48.600 9.400 45.400L1.900 17.500Q1.100 14.300 4.300 13.500Z"/>
+        <path fill="#1a7a50" stroke="#1e1b16" d="M59.700 13.500L44.500 9.400Q41.300 8.600 40.500 11.800L33 39.700Q32.200 42.900 35.400 43.700L50.600 47.800Q53.800 48.600 54.600 45.400L62.100 17.500Q62.900 14.300 59.700 13.500Z"/>
+        <path fill="none" stroke="#ffb35c" stroke-width="3" d="M9.800 18L17 26.500L15.500 39L8.500 30.500ZM54.200 18L47 26.500L48.500 39L55.500 30.500Z"/>
+        <path fill="#1a7a50" stroke="#1e1b16" d="M24 4H40Q43.500 4 43.500 7.500V37.500Q43.500 41 40 41H24Q20.500 41 20.500 37.500V7.500Q20.500 4 24 4Z"/>
+        <path fill="none" stroke="#ffb35c" stroke-width="3" d="M32 8.500L38.500 20.500L32 32.500L25.500 20.500Z"/>
+        <path fill="#d8472f" stroke="#1e1b16" d="M20 49A12 12 0 1 1 44 49A12 12 0 1 1 20 49Z"/>
+        <path fill="none" stroke="#fbf7ec" stroke-width="3.400" d="M41.500 54.400L40 53.600M32 59.900L32 58.200M22.500 54.400L24 53.600M22.500 43.600L24 44.400M32 38.100L32 39.800M41.500 43.600L40 44.400"/>
+        <path fill="#fbf7ec" stroke="#1e1b16" stroke-width="1.400" d="M26 49A6 6 0 1 1 38 49A6 6 0 1 1 26 49Z"/>
+    </symbol>
+
     <symbol id="Triominoes" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#fff3e0" stroke="#1e1b16" d="M32 4L47 30H17ZM15.500 33L30.500 59H.5ZM48.500 33L63.500 59H33.500ZM17 32H47L32 58Z"/>
         <path fill="none" stroke="#1e1b16" stroke-width="2.600" d="M32 11V16M23 26L25 23M41 26L39 23M15.500 40V45M6.500 55L8.500 52M24.500 55L22.500 52M48.500 40V45M39.500 55L41.500 52M57.500 55L55.500 52M32 51V46M23 36L25 39M41 36L39 39"/>
