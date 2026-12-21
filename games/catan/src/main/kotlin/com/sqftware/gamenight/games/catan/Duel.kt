@@ -120,10 +120,12 @@ internal data object Bargaining : Phase.Aside {
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) { bargains() + Say.back.then { this } }
 
     override fun ask(state: CatanState, seat: Seat) = with(state) {
+        val moves = bargains().map { it.move }
         val gives = if (duel!!.hasParted) emptyList() else own.partings(this)
+        val spends = "spend ${if (price == 1) "a token" else "$price tokens"}" + if (Say.forceAny in moves) " (${2 * price} for any cards)" else ""
         val gets = if (own is Realm) "touch a knight to give it up" else "get $FOR_A_KNIGHT for a knight"
 
-        listOfNotNull("spend ${if (price == 1) "a token" else "$price tokens"}".takeIf { bargains().size > gives.size }, gets.takeIf { gives.isNotEmpty() }).joinToString(" or ").replaceFirstChar(Char::uppercase)
+        listOfNotNull(spends.takeIf { moves.size > gives.size }, gets.takeIf { gives.isNotEmpty() }).joinToString(" or ").replaceFirstChar(Char::uppercase)
     }
 }
 

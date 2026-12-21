@@ -216,7 +216,7 @@ internal data object Riding : Phase.Aside {
         val rides = rides()
         val isTired = rides.any { (from, places) -> invasion.riders.getValue(from).tires(places.values.min()) }
 
-        if (areWaiting(rides)) "Move your knights off the castle" else if (isTired) "${FARTHEST - RIDE} more paths cost a grain" else "Move your knights up to $RIDE paths"
+        if (areWaiting(rides)) "Move the knights off the castle" else if (isTired) "${FARTHEST - RIDE} more paths cost a grain" else "Move your knights up to $RIDE paths"
     }
 }
 

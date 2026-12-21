@@ -77,9 +77,7 @@ sealed interface Own {
 
     /** What trade tokens send the robber home by, or whoever there is in its place, unless there is none to send. */
     fun banishing(state: CatanState): Choice<CatanState>? = with(state) {
-        val home = island.deserts.firstOrNull(island.open::contains)
-
-        Say.banish.then { copy(robber = home, notice = Notice("sends the robber away", turn)) }.takeIf { scenario.hasRobber && robber !in island.deserts && robber != home }
+        Say.banish.then { copy(robber = island.home, notice = Notice("sends the robber away", turn)) }.takeIf { scenario.hasRobber && robber !in island.deserts && robber != island.home }
     }
 
     /** What the mover may give up for trade tokens. */

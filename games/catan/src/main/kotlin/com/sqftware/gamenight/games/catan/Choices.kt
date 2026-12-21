@@ -464,7 +464,7 @@ internal fun CatanState.robbing(): CatanState =
     if ((robberTargets() + pirateTargets()).isNotEmpty()) {
         copy(phase = Phase.Robbing)
     } else {
-        copy(robber = robber.takeIf { it in island.deserts } ?: island.deserts.firstOrNull(island.open::contains) ?: robber).run { stealing(robber?.let(::builtBy).orEmpty()) }
+        copy(robber = robber.takeIf { it in island.deserts } ?: island.home ?: robber).run { stealing(robber?.let(::builtBy).orEmpty()) }
     }
 
 private fun CatanState.raided(hex: Hex) = copy(pirate = hex, notice = Notice("moves the pirate", turn)).stealing(sailedBy(hex), isPirate = true)

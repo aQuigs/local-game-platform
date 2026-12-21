@@ -140,7 +140,7 @@ private fun withFish(rules: Rules) = ashore(
 
 private fun alongRivers(rules: Rules) = ashore(
     aim("Settle the island of Catan, and bridge the rivers that run through it.", rules),
-    "The rivers always run the same way through an island that is otherwise laid out at random, with its numbers in a spiral from a corner. With 3 or 4 players, the land with the 12 has the 2 as well. " +
+    "The rivers always run the same way through an island that is otherwise laid out at random, with its numbers in a spiral from a corner. With up to 4 players, the land with the 12 has the 2 as well. " +
         "${placing("a road")} The robber starts on a swamp, which yields nothing.",
     own = listOf(
         Lesson(
@@ -244,7 +244,7 @@ private fun haulingGoods(rules: Rules) = ashore(
         GOLD,
     ),
     robber = Lesson(
-        "$SEVEN Then the roller moves a barbarian to another path, and takes a card at random from whoever has a road there. There is no robber. With 3 or 4 players, a 2 or a 12 is rolled again.",
+        "$SEVEN Then the roller moves a barbarian to another path, and takes a card at random from whoever has a road there. There is no robber. With up to 4 players, a 2 or a 12 is rolled again.",
         title = "A 7",
     ),
     cards = Lesson(
@@ -255,6 +255,58 @@ private fun haulingGoods(rules: Rules) = ashore(
     honors = ARMY,
     paired = paired(rules, build = "build, improve their baggage train, move their wagon", also = "They can improve their baggage train, but their wagon stays.".takeIf { rules[Catan.allBuild] }),
 )
+
+/** What two players do otherwise, where so few can play. */
+internal fun forTwo(rules: Rules): List<Lesson> {
+    val scenario = Catan.scenario(rules)
+    val builds = listOf(Build.ROAD, Build.SHIP, Build.BRIDGE, Build.KNIGHT, Build.SETTLEMENT).filter(scenario.builds::contains).map { it.title.lowercase() }
+
+    return if (scenario.least != null) emptyList() else listOfNotNull(
+        Lesson(
+            listOfNotNull(
+                "Two more colors, which nobody plays, have a settlement each. When you build a ${builds.dropLast(1).joinToString(", a ")} or a ${builds.last()}, place one for either of them too, or a road where that can't go.",
+                if (Print.LONGEST_ROAD in scenario.awards) "They get nothing, but may hold the Longest Road." else "They get nothing.",
+                if (rules[Catan.events]) "You turn over two event cards a turn." else "You roll twice a turn, for two different numbers.",
+                scenario.alsoForTwo,
+            ).joinToString(" "),
+            title = "With 2 players",
+            shows = seconding,
+        ),
+        tokensForTwo(rules, scenario).takeIf { scenario != Scenario.FISHERMEN },
+    )
+}
+
+private val Scenario.alsoForTwo get() = when (this) {
+    Scenario.KNIGHTS -> "As you make a knight strong, one of theirs gets strong too. Theirs are never active."
+    Scenario.FISHERMEN -> "You each start with tokens for 9 fish. Whoever has fewer points pays a fish less for anything."
+    Scenario.CARAVANS -> "A vote brings two camels, for different caravans, or if it is a tie, one from each of you."
+    Scenario.ATTACK -> "Your first knight brings one that you both move, after your own, and that never falls. If another color gets a settlement too, barbarians land twice."
+    Scenario.WAGONS -> "Half of the gold for the use of their roads goes to your opponent, and the rest to the bank."
+    else -> null
+}
+
+/** What each of two players has to spend, but where that is fish. */
+private fun tokensForTwo(rules: Rules, scenario: Scenario): Lesson {
+    val home = if (scenario == Scenario.RIVERS) "a swamp" else Catan.start(2, rules, seed = 0).island.home?.let { "the desert" }
+    val banishes = when (scenario) {
+        Scenario.ATTACK -> "to move a barbarian to another land that isn't conquered"
+        Scenario.WAGONS -> "to move a barbarian to a path without a road"
+        else -> "to send the robber ${home?.let { "to $it" } ?: "off the board"}"
+    }
+    val gets = when (scenario) {
+        Scenario.KNIGHTS -> "Resources alone change hands, unless you pay twice as many tokens. Once a turn, you may also give up a knight on the board to get as many tokens as its strength."
+        Scenario.ATTACK -> "A knight that falls, or a prisoner you miss, brings you 2 gold and a token."
+        else -> "Once a turn, you may also give up a knight you have played to get 2."
+    }
+    val earns = listOfNotNull("on the coast earns 1 token", home?.let { "by $it earns 2" }, "by the castle, the quarry or the glassworks earns 1".takeIf { scenario == Scenario.WAGONS })
+
+    return Lesson(
+        "You start with 5, and earn more with settlements, the first ones too. Once a turn, tap them to spend 1, or 2 while you have more points than your opponent, on a forced trade or $banishes. " +
+            "A forced trade takes 2 of their cards at random for any 2 of yours. $gets",
+        title = "Trade tokens",
+        shows = earning(rules, "A settlement ${earns.joinToString(", and one ")}."),
+    )
+}
 
 /** What the variants that go with everything add to that. */
 internal fun variants(rules: Rules): List<Lesson> = listOfNotNull(

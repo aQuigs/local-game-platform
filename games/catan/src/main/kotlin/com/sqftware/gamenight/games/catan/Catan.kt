@@ -61,7 +61,7 @@ object Catan : Game<CatanState> {
     /** What is played by these [rules]. */
     internal fun scenario(rules: Rules): Scenario = expansion(rules).scenario(rules)
 
-    override fun howToPlay(rules: Rules): List<Lesson> = expansion(rules).howToPlay(rules) + variants(rules)
+    override fun howToPlay(rules: Rules): List<Lesson> = expansion(rules).howToPlay(rules) + forTwo(rules) + variants(rules)
 
     /** With what a level of each wonder costs, where there are any. */
     override fun worths(rules: Rules): List<Worth> {

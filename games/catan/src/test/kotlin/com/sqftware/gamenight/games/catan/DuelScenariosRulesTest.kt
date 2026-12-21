@@ -28,6 +28,18 @@ class DuelScenariosRulesTest {
     private fun CatanState.seconds(to: PileId) = plays(moves().single { (it as Move.Play).to == to })
 
     @Test
+    fun theGuideShowsWhatEarnsTokensInEachScenario() {
+        val shown = EXPANSIONS.flatMap { expansion -> (expansion as? Book)?.scenarios?.map { expansion.rules.with(expansion.scenario, it.number) } ?: listOf(expansion.rules) }
+            .associate { rules -> Catan.scenario(rules) to forTwo(rules).map { lesson -> lesson.shows!!.scenes.map { it.caption } }.drop(1).flatten() }
+
+        assertEquals(listOf("Coast: 1", "Desert: 2"), shown[Scenario.CATAN])
+        assertEquals("nobody settles by those of the tribe", listOf("Coast: 1"), shown[Scenario.TRIBE])
+        assertEquals(listOf("Coast: 1", "Swamp: 2"), shown[Scenario.RIVERS])
+        assertEquals(listOf("Coast: 1", "Quarry: 1", "Castle: 1", "Glassworks: 1"), shown[Scenario.WAGONS])
+        assertEquals("fish in place of tokens, and not for two", setOf(Scenario.FISHERMEN, Scenario.PIRATES), shown.filterValues { it.isEmpty() }.keys)
+    }
+
+    @Test
     fun theFishermenStartWithFishInPlaceOfTokensAndWhoeverIsBehindPaysOneFewer() {
         val open = two(Scenario.FISHERMEN)
         assertEquals(List(2) { listOf(1, 1, 2, 2, 3) }, open.fishery.catches)
