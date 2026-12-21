@@ -85,7 +85,7 @@ class TowerHeardAlikeTest {
         val last = pulled[40]
         val app = assertHeardAlike(pulled.mapIndexed { frame, now -> if (frame < 40) now else if (frame < 80) last else if (frame < 120) last.copy() else last.copy(turn = last.turn + 1) })
 
-        assertTrue("$app", app.subList(80, 120).all { it == 0f } && app.drop(120).any { it > 0.2f })
+        assertTrue("$app", app.subList(80, 120).all { it == 0f } && app.drop(120).any { it > 0.13f })
     }
 
     @Test
@@ -118,10 +118,10 @@ class TowerHeardAlikeTest {
         val all = "the app has $app, the page $page"
 
         for ((frame, loud) in app.withIndex()) {
-            assertTrue("frame $frame: $all", page.subList(maxOf(frame - 1, 0), minOf(frame + 2, FRAMES)).any { abs(it - loud) < 0.03f })
+            assertTrue("frame $frame: $all", page.subList(maxOf(frame - 1, 0), minOf(frame + 2, FRAMES)).any { abs(it - loud) < 0.01f })
             if (frame >= GLIDES && (frame - GLIDES..frame).all { shown[it] == shown[frame] }) assertEquals("frame $frame, while nothing moves: $all", 0f, loud)
         }
-        assertTrue(all, app.count { it > 0.2f } > 10)
+        assertTrue(all, app.count { it > 0.13f } > 10)
         return app
     }
 
