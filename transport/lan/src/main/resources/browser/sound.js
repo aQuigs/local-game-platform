@@ -50,8 +50,8 @@ export function kept(name, anywhere = false) {
     };
 }
 
-/** Lets a sound be heard each time it is called, once it has come. Of one with so many `takes`, since no two are quite alike, it is any of them. */
-export function sound(name, takes) {
+/** Lets a sound be heard each time it is called, once it has come. Of one with so many `takes`, since no two are quite alike, it is any of them. It is as loud as `volume`, of which 1 is as recorded. */
+export function sound(name, takes, volume = 1) {
     const files = takes ? Array.from({ length: takes }, (_, take) => `${name}_${take + 1}.ogg`) : [`${name}.ogg`];
     const buffers = [];
     files.forEach((file, at) => recording(file).then((buffer) => (buffers[at] = buffer), () => {}));
@@ -62,7 +62,7 @@ export function sound(name, takes) {
         if (!buffer || isSilent()) return;
 
         const source = new AudioBufferSourceNode(audio, { buffer });
-        source.connect(audio.destination);
+        source.connect(new GainNode(audio, { gain: volume })).connect(audio.destination);
         source.start();
     };
 }
