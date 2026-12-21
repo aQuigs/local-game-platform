@@ -301,7 +301,7 @@ private fun OpenTable(
                 }
             }
         }
-        ui.watching?.let { Watching(it, ui.holdup, Margin) }
+        ui.watching?.let { Watching(it, ui, Margin) }
         plan.hand?.let {
             if (it.look.isAllFace) {
                 Rack(it, plan.near, touches.piles[it.pile.id], width, tallest)

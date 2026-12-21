@@ -209,7 +209,7 @@ const act = {
         const { place, showing } = line.state;
         const kept = showing && !showing.places && place.seat !== undefined ? '\n\nYour seat is kept until this game ends. To come back, join again.' : '';
 
-        if (!isAtTable() || confirm(`Leave ${place.players[0]}'s table?${kept}`)) {
+        if (!isAtTable() || confirm(`Leave ${place.host}'s table?${kept}`)) {
             sessionStorage.removeItem('joined');
             line.leave();
         }

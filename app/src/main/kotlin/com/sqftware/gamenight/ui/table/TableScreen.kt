@@ -87,6 +87,9 @@ sealed interface Role {
     /** What it is told of the next game, once this one is over. */
     val next: List<String> get() = emptyList()
 
+    /** Where it has no seat, whether it has one in the next game. */
+    val watching: String? get() = null
+
     /** The phone that runs the game, the only one that can deal again. Once put away by [onPause] it can be resumed, but not after [onEnd]. */
     sealed interface Runner : Role {
         val onPlayAgain: () -> Unit
@@ -98,12 +101,12 @@ sealed interface Role {
 
     /**
      * The table outlasts the game, with [onVote] for a vote on the next. [onInvite] shows how those who dropped out come back, and [onGoOn]
-     * has a game that holds for them go on without them. The result says what the [next] game holds for anyone watching.
+     * has a game that holds for them go on without them. The result says what the [next] game holds for anyone [watching].
      */
-    class Host(val onInvite: () -> Unit, override val onPlayAgain: () -> Unit, override val onPause: () -> Unit, override val onEnd: () -> Unit, val onVote: () -> Unit, val onGoOn: (Set<Seat>) -> Unit, override val next: List<String> = emptyList()) : Runner
+    class Host(val onInvite: () -> Unit, override val onPlayAgain: () -> Unit, override val onPause: () -> Unit, override val onEnd: () -> Unit, val onVote: () -> Unit, val onGoOn: (Set<Seat>) -> Unit, override val next: List<String> = emptyList(), override val watching: String? = null) : Runner
 
-    /** While [returning], it has no line to its [host]. One with no seat is [watching], which says whether it has one in the next game. */
-    class Guest(val host: String, val returning: Boolean = false, val watching: String? = null, val onLeave: () -> Unit) : Role {
+    /** While [returning], it has no line to its [host]. */
+    class Guest(val host: String, val returning: Boolean = false, override val watching: String? = null, val onLeave: () -> Unit) : Role {
         override val next get() = listOfNotNull(watching)
     }
 }
@@ -159,7 +162,7 @@ private fun premoving(links: List<SeatLink>): List<SeatLink> {
 
 @Composable
 private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role, game: String, guide: Guide, orders: HandOrders?, onlookers: List<SeatLink>, told: List<Notice>, scores: @Composable () -> Unit, watchers: List<String>, setsAside: Boolean, pencil: ((Seat) -> Pencil)?) {
-    // None for a link that only watches, from the host's seat
+    // None for a link that only watches, from the first seat
     val own = links.first().seat
     var isFirstGame by rememberSaveable { mutableStateOf(false) }
     val newest = links.associate { it.seat to it.snapshots.collectAsState(initial = null) }.mapValues { (_, now) ->
@@ -276,7 +279,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     onNotice = { lookingBack = true }.takeIf { told.any { it != shown.view.notice } && shown.raced.none { it !is Move.Say || it.at.isNotEmpty() } },
                     isRace = snapshots.values.any { it?.raced?.isNotEmpty() == true },
                     // Which the result says while it shows
-                    watching = (role as? Role.Guest)?.watching?.takeUnless { over && !isResultAside },
+                    watching = role.watching?.takeUnless { over && !isResultAside },
                     // Where every seat has a table of its own, one that watches is shown none
                     apart = own == null && !over && shown.view.piles.isEmpty(),
                     unsure = shown.unsure.orEmpty(),
@@ -320,7 +323,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
             BackHandler(enabled = isResultAside) { isResultAside = false }
             shown.outcome?.takeIf { resultDue && !isResultAside }?.let { outcome ->
                 // No one seat is the player of a phone that is shared, even while it shows one seat's view
-                GameOver(outcome, players, mine = if (role is Role.OnePhone || settled.size > 1) emptySet() else settled.keys, shown.view, scores) { WhatNext(role, isAlone = players.size == 1, onLeave = { leaving = true }, onStats = { counting = true }.takeIf { shown.results != null }, onAside = { isResultAside = true }) }
+                GameOver(outcome, players, mine = if (role is Role.OnePhone || settled.size > 1) emptySet() else settled.keys, shown.view, scores) { WhatNext(role, isAlone = players.size + watchers.size == 1, onLeave = { leaving = true }, onStats = { counting = true }.takeIf { shown.results != null }, onAside = { isResultAside = true }) }
             }
         }
     }

@@ -341,6 +341,27 @@ class SavedGamesTest {
     }
 
     @Test
+    fun aHostWhoSatOutAGameWatchesItOnceItIsResumedToo() = runTest {
+        val room = Room(Countdown, host = "Ann", seeds = { 0 }, saved = saved())
+        listOf("Bea", "Cy").forEach { backgroundScope.join(room, it).place() }
+        room.pick("Ann", Pick(sitsOut = true))
+        room.deal()
+        room.close()
+
+        val live = checkNotNull(resumed())
+        assertEquals("Ann" to listOf("Bea", "Cy"), live.kept.host to live.kept.guests)
+
+        val another = Room(Dwindling, host = "Ann", saved = saved())
+        val cy = backgroundScope.join(another, "Cy").also { it.place() }
+        assertTrue(another.resume(live))
+
+        val place = another.place.first()
+        assertEquals(listOf("Bea", "Cy") to listOf("Ann"), place.players to place.watchers)
+        assertNull(place.links.single().seat)
+        assertEquals(Seat(1), cy.link().seat)
+    }
+
+    @Test
     fun aSeatInAResumedGameWaitsForItsGuestWhereTheyWatchedButAreGone() = runTest {
         val room = Room(Countdown, host = "Ann", seeds = { 0 }, saved = saved())
         backgroundScope.join(room, "Bea").place()

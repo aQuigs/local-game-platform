@@ -190,7 +190,7 @@ export class Line {
 
             if (!sameGame) [this.#heard, this.#own] = [{}, {}];
             localStorage.setItem('key', message.key);
-            // A watcher is sent the host's seat, which it watches from
+            // A watcher is sent the first seat, which it watches from
             this.#become({ place: message.watching == null ? message : { ...message, seat: undefined }, showing: sameGame ? showing : undefined });
             if (message.moved) moveTo(message.moved);
         } else if (message.type === 'showing') {

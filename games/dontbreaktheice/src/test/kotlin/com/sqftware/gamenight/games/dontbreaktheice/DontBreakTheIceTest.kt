@@ -31,8 +31,8 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
     private val bob = Seat(1)
     private val cy = Seat(2)
 
-    // Each is hundreds of ticks of ice
-    override val seeds = 1L..2L
+    // With eight seats, a game is seven rounds of hundreds of ticks of ice
+    override val seeds = 1L..1L
 
     /** A strike that is offered is yet to be given its place and speed. */
     override fun choose(snapshot: Snapshot, random: Random) = snapshot.sensibleMove(random)
@@ -210,7 +210,7 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
         val sunk = fresh.struck(7, LIGHT)
         assertEquals(ann, sunk.turn)
         assertEquals(DontBreakTheIce.legalMoves(fresh, ann), DontBreakTheIce.legalMoves(sunk, ann))
-        assertEquals("Swipe onto the rings or another block", DontBreakTheIce.view(sunk, ann).ask)
+        assertEquals("Swipe onto the rings, or tap another block", DontBreakTheIce.view(sunk, ann).ask)
 
         val both = sunk.struck(29, LIGHT)
         assertEquals("the rings go along", ann to DontBreakTheIce.strike(29).position, both.turn to both.tray().target)
@@ -224,26 +224,27 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
 
     @Test
     fun aTurnIsOverOnceAnyBlockFallsThoughTheOneItWasForStillHangs() {
-        // For the block in the near left corner, but on the middle of the next one across
-        val missed = ice().struck(0, HARDEST, aside = IceTray.BLOCK, away = IceTray.BLOCK)
+        // Near the edge of one beside another that hung by less, as in few places in any round
+        val (before, missed) = (carefully[6] + atRandom[6]).map { it.before }.filter { it.ice.fallen == 3 && 9 in it.left() }
+            .map { it to it.struck(9, 6_000, aside = 400) }.first { (_, after) -> after.ice.fallen > 3 && 9 in after.left() }
 
-        assertEquals(listOf(7), (0 until BIG) - missed.left().toSet())
-        assertEquals("knocks out a block" to ann, missed.said?.run { text to seat })
-        assertEquals("with no rings around the one it was for", bob to null, missed.turn to missed.tray().target)
-        assertEquals(missed.left().map(DontBreakTheIce::strike), DontBreakTheIce.legalMoves(missed, bob))
+        assertEquals(before.turn, missed.said?.seat)
+        assertNotEquals(before.turn, missed.turn)
+        assertEquals("with no rings around the one it was for", null, missed.tray().target)
+        assertEquals(missed.left().map(DontBreakTheIce::strike), DontBreakTheIce.legalMoves(missed, missed.turn))
     }
 
-    /** A guest may say anything, and a sloppy flick is still a hit: on the seam, or on the near half of the next block. */
+    /** A guest may say anything, and a sloppy flick is still a hit, near the edge at the farthest. */
     @Test
-    fun aMalletComesDownNoFartherFromItsBlockThanTheMiddleOfTheNextWhereverItIsSaidTo() {
+    fun aMalletComesDownOnItsBlockWhereverItIsSaidTo() {
         val corner = ice().ice.pose(0)
         // For the block in the near left corner, said to land in the far right one
         val far = ice().struck(Move.Strike(DontBreakTheIce.tray, 1, 5_500, 5_500, HARDEST))
-        assertEquals(corner.x + IceTray.BLOCK to corner.y + IceTray.BLOCK, far.tray().run { x to y })
+        assertEquals(corner.x + 400 to corner.y + 400, far.tray().run { x to y })
         assertTrue("the block that was said to be hit is ${far.down(31)} down", far.down(31) < 10)
 
-        val edge = ice().struck(31, FIRM, aside = 400, away = 900)
-        assertEquals("as it was said within reach, and in the frame", 5_900 to 6_000, edge.tray().run { x to y })
+        val edge = ice().struck(31, FIRM, aside = 300, away = 900)
+        assertEquals("as it was said across the block, and near its edge away", 5_800 to 5_900, edge.tray().run { x to y })
     }
 
     /** A block mid-air would otherwise come down in the next turn, and the big one put out whoever only came after. */
@@ -294,11 +295,11 @@ class DontBreakTheIceTest : GameContract<IceState>(DontBreakTheIce) {
     }
 
     @Test
-    fun aMalletOverASeamComesDownOnBothBlocksAndOneOffTheMiddleTiltsItsBlock() {
+    fun aMalletOverASeamComesDownMostlyOnItsOwnBlockAndOneOffTheMiddleTiltsIt() {
         val seam = ice().struck(7, FIRM, aside = 500)
-        assertTrue("${seam.down(7)}, ${seam.down(8)}", seam.down(7) > 60 && seam.down(8) > 60)
+        assertTrue("${seam.down(7)}, ${seam.down(8)}", seam.down(7) > seam.down(8) && seam.down(8) > 60)
         assertEquals("the one aimed at", 7, seam.target)
-        assertEquals("on the seam", ice().ice.pose(8).x - 500, seam.tray().x)
+        assertEquals("near its edge", ice().ice.pose(7).x + 400, seam.tray().x)
 
         val off = ice().struck(7, FIRM, aside = 300)
         assertTrue("${off.ice.pose(7)}", off.ice.pose(7).lean > 30)

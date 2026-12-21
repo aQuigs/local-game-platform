@@ -86,7 +86,7 @@ object DontBreakTheIce : Game<IceState> {
     val oneRoundOption = RuleOption.Switch("dontbreaktheice.oneRound", "One round", default = false)
 
     override val name = "Don't Break the Ice"
-    override val players = 2..4
+    override val players = 2..8
     override val options = listOf(oneRoundOption)
     override val category = GameCategory.BOARD
     override val inPlay = MidGame(8, deal = 1)
@@ -98,7 +98,8 @@ object DontBreakTheIce : Game<IceState> {
     /** For a block by its number, which comes after the tray itself in its pile. */
     internal fun strike(block: Int) = Move.Strike(tray, block + 1)
 
-    private const val EDGE = IceTray.ACROSS * IceTray.BLOCK
+    // As far from its middle as a block still takes more of a strike than the one beside it
+    private const val EDGE = 2 * IceTray.BLOCK / 5
 
     override fun howToPlay(rules: Rules) = lessons(rules)
 
@@ -112,12 +113,12 @@ object DontBreakTheIce : Game<IceState> {
     }
 
     /**
-     * Wherever its mallet is said to land, it comes down in the frame, and no farther from the middle of the block it is for than the middle of the
-     * next: a sloppy hit is on the seam or the near half of another block, but none is at another.
+     * Wherever its mallet is said to land, it comes down on the block it is for, near its edge at the farthest: a sloppy hit is on the next one too, but
+     * none is on another alone.
      */
     private fun IceState.struck(made: Move.Strike): IceState {
         val block = ice.pose(made.position - 1)
-        fun near(at: Int, middle: Int) = at.coerceIn(middle - IceTray.BLOCK, minOf(middle + IceTray.BLOCK, EDGE))
+        fun near(at: Int, middle: Int) = at.coerceIn(middle - EDGE, middle + EDGE)
 
         return copy(stage = Stage.SWINGING, target = made.position - 1, strike = made.copy(x = near(made.x, block.x), y = near(made.y, block.y)), strikes = strikes + 1, ticks = 0, hits = emptyList(), crash = null, said = null)
     }
@@ -189,8 +190,8 @@ object DontBreakTheIce : Game<IceState> {
             state.out.map { Fact("Out", seats = setOf(it)) },
             ask = when {
                 state.stage != Stage.AIMING || seat != state.turn -> ""
-                state.target == null -> "Swipe the mallet down onto a block"
-                else -> "Swipe onto the rings or another block"
+                state.target == null -> "Tap a block, then swipe onto it"
+                else -> "Swipe onto the rings, or tap another block"
             },
         )
     }

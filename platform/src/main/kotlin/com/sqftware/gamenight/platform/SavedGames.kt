@@ -13,9 +13,12 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** The table called [id], where a game that is kept was last played, with its [members] in seat order, the last [invite] to it and the [night] until then. */
+/**
+ * The table called [id], where a game that is kept was last played, with its [members] in seat order, the last [invite] to it, the [night] until then and
+ * the name of its [host], who may have watched, or null where a version from before they could kept it.
+ */
 @Serializable
-internal data class KeptTable(val id: String, val members: List<KeptMember>, val invite: String? = null, val night: Night = Night())
+internal data class KeptTable(val id: String, val members: List<KeptMember>, val invite: String? = null, val night: Night = Night(), val host: String? = null)
 
 // Other versions of the app may have written more
 private val format = Json { ignoreUnknownKeys = true }
@@ -38,10 +41,10 @@ class KeptGame internal constructor(
     val lastPlayed: Instant = Instant.now(),
 ) {
     /** What its host was called at the table, or null where it has none. */
-    val host: String? get() = table?.members?.first()?.name
+    val host: String? get() = table?.run { host ?: members.first().name }
 
     /** Everyone else at its table. */
-    val guests: List<String> get() = table?.members.orEmpty().drop(1).map { it.name }
+    val guests: List<String> get() = table?.members.orEmpty().filter { it.key != null }.map { it.name }
 
     /** The last invite to its table, if friends elsewhere were let in there. */
     val invite: String? get() = table?.invite

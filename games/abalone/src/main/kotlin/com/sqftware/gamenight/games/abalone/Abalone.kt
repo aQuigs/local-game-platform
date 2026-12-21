@@ -25,12 +25,10 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Talk
-import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.seats
-import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
@@ -84,7 +82,7 @@ object Abalone : Game<AbaloneState> {
     override val name = "Abalone"
     override val wire = 115
     override val players = 2..2
-    override val options = listOf(startOption, showMoves)
+    override val options = listOf(startOption)
     override val category = GameCategory.BOARD
     override val inPlay = MidGame(25, deal = 2)
     override val hasHands = false
@@ -109,17 +107,6 @@ object Abalone : Game<AbaloneState> {
         if (stepping != null) return state.followers(stepping).map { from -> play(from, from + stepping.way).then { state.following(stepping, from) } } + stepping.done.then { state.passed() }
 
         return state.legal.map { shove -> shove.move.then { state.shoved(shove) } } + talk
-    }
-
-    /** Every marble of [seat]'s each way, or while a side step goes on, each that has not moved to any empty hole beside it. */
-    override fun tries(state: AbaloneState, seat: Seat): List<Try> {
-        if (seat != state.turn || state.talk.asked != null) return emptyList()
-
-        val stepping = state.stepping ?: return state.shoves().map { shove -> Try(shove.move) { state.refusal(shove).orEmpty() } }
-        // Not those that have moved, which a tap on says Done
-        val unmoved = state.ours - stepping.from.map { it + stepping.way }.toSet()
-
-        return unmoved.flatMap { from -> from.beside.filter { it.isOnBoard && it !in state.marbles }.map { Try(play(from, it)) { "Only a marble in a row with it can follow it, the same way" } } }
     }
 
     override fun outcome(state: AbaloneState): Outcome? = wonBy(state.winners)
@@ -149,24 +136,18 @@ object Abalone : Game<AbaloneState> {
 
     private val SideStep.done get() = Move.Say("Done", at = listOf((from.last() + way).pile))
 
-    private val AbaloneState.ours get() = marblesOf(turn)
-
     /** Each marble of [turn]'s each way, but off the board. */
-    private fun AbaloneState.shoves(): List<Shove> = ours.flatMap { from ->
+    private fun AbaloneState.shoves(): List<Shove> = marblesOf(turn).flatMap { from ->
         Hex.ways.map { way ->
             val ours = listOf(from) + from.line(way).takeWhile { marbles[it] == turn }
             Shove(way, ours, ours.last().line(way).takeWhile { marbles[it] == turn.other }.toList())
         }
     }.filter { it.to.isOnBoard }
 
-    private val AbaloneState.legal get() = shoves().filter { refusal(it) == null }
+    private val AbaloneState.legal get() = shoves().filter { isLegal(it) }
 
-    private fun AbaloneState.refusal(shove: Shove): String? = when {
-        shove.ours.size > MOST -> "At most three marbles move at once"
-        shove.theirs.size >= shove.ours.size -> "It takes more marbles than theirs to push"
-        shove.theirs.isNotEmpty() && marbles[shove.theirs.last() + shove.way] == turn -> "A marble of yours is in the way behind theirs"
-        else -> null
-    }
+    /** It takes more marbles than theirs to push, at most three, and none of its own behind those. */
+    private fun AbaloneState.isLegal(shove: Shove) = with(shove) { ours.size <= MOST && theirs.size < ours.size && (theirs.isEmpty() || marbles[theirs.last() + way] != turn) }
 
     private fun AbaloneState.shoved(shove: Shove): AbaloneState {
         val moving = shove.ours + shove.theirs

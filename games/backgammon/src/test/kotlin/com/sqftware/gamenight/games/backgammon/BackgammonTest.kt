@@ -279,11 +279,9 @@ class BackgammonTest : GameContract<BackgammonState>(Backgammon) {
         fun moving(from: Int, to: Int) = ann to Move.Play(Backgammon.pile(ann, from), listOf(0), Backgammon.pile(ann, to))
 
         val last = turn(1, 2, anns = mapOf(3 to 1), bobs = mapOf(23 to 1, 1 to 14))
-        val results = Backgammon.results(last, players = 2, ann to Backgammon.done, moving(3, 2), ann to Backgammon.takeBack, moving(3, 2), moving(2, OFF))
+        val results = Backgammon.results(last, players = 2, moving(3, 2), ann to Backgammon.takeBack, moving(3, 2), moving(2, OFF))
 
         assertEquals(listOf(1, 0), results.line("Checkers hit"))
         assertEquals(listOf(1, 0), results.line("Gammons won"))
-        // A wrong try is no turn without a move
-        assertNull(results.line("Stuck turns"))
     }
 }
