@@ -43,11 +43,15 @@ internal fun CatanState.wagonPiles(own: Wagons): List<PileView> =
     (own.wagons.values.map { it.at } + (island.corners + island.sides.flatMap { it.ends }).filter { Piles.stop(it) in reach }).distinct().map { corner ->
         val wagons = own.standing(corner).map { wagonToken(color(it)) }
 
-        PileView(Piles.stop(corner), if (corner.isPlaza) "Plaza" else "Wagons", PileLayout.SPREAD, wagons, frame.stop(corner, wagons.size, if (corner in buildings) clear(corner) else null), kind = PieceKind.TOKEN)
+        PileView(Piles.stop(corner), if (corner.isPlaza) "Plaza" else "Wagons", PileLayout.SPREAD, wagons, frame.stop(corner, wagons.size, clear(corner)), kind = PieceKind.TOKEN)
     } + paths(own.barbarians.associateWith { barbarianToken }, everywhere = phase is Shifting)
 
-/** The hex at a corner for its wagons to stand in, on land if there is any that no paths lead through, where they would cover a barbarian. */
-private fun CatanState.clear(corner: Corner): Hex = corner.hexes.filter { it !in island.plazas }.let { clear -> clear.firstOrNull(island.land::contains) ?: clear.first() }
+/** Toward which hex wagons stand beside a building, on land if it can be, or on a plaza, for none of its paths to be there, where they would cover a barbarian. */
+private fun CatanState.clear(corner: Corner): Hex? = when {
+    corner.isPlaza -> corner.hexes.single().let { hex -> (hex.corners - island.plazas.getValue(hex).toSet()).map { it.hexes.toSet() - hex }.reduceOrNull(Set<Hex>::intersect)?.singleOrNull() }
+    corner in buildings -> corner.hexes.filter { it !in island.plazas }.let { clear -> clear.firstOrNull(island.land::contains) ?: clear.first() }
+    else -> null
+}
 
 /** What the wagon of [seat] carries, and for its own player what it has delivered and the next card of its baggage train, with what that costs. */
 internal fun CatanState.loadPiles(own: Wagons, seat: Seat, isOwn: Boolean): List<PileView> {

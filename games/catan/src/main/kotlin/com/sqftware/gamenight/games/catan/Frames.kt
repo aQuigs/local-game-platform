@@ -50,9 +50,9 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     /** For what stands on a path, over a road there. */
     fun path(side: Side) = cell(at(side.middle) + Vector(0.0, 2.0), TOKEN)
 
-    /** For so many [wagons] at a corner, or beside a building there, a little into the hex [beside] it, or low on a plaza, for who stands on a path from there to be in sight. */
-    fun stop(corner: Corner, wagons: Int, beside: Hex?) =
-        cell(at(corner).let { it + (beside?.let { hex -> (at(hex.middle) - it).to(7.0) } ?: Vector(0.0, if (corner.isPlaza) 2.0 else 0.0)) }, if (wagons > 1) STOPS else STOP, STOP)
+    /** For so many [wagons] at a corner or on a plaza, a little [toward] the middle of a hex if that keeps them clear of what else is there. */
+    fun stop(corner: Corner, wagons: Int, toward: Hex?) =
+        cell(at(corner).let { it + (toward?.let { hex -> (at(hex.middle) - it).to(7.0) } ?: Vector(0.0, 0.0)) }, if (wagons > 1) STOPS else STOP, STOP)
 
     /** A cell below its corner, for the walls of a building to be over that and not its roof, as from above. A knight has the same. */
     fun building(corner: Corner) = cell(at(corner) + Vector(0.0, 1.0), PIECE)
