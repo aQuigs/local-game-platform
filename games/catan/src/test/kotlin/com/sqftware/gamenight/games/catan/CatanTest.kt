@@ -163,7 +163,8 @@ private fun CatanState.trading(seat: Seat, moves: List<Move>, random: Random): M
         random.nextInt(3) == 0 && left(seat, Build.SHIP) > 0 && abroad(seat).isNotEmpty() -> Build.SHIP
         built(seat, isCity = false).isNotEmpty() && left(seat, Build.CITY) > 0 -> Build.CITY
         settlementCorners(seat).isNotEmpty() && left(seat, Build.SETTLEMENT) > 0 -> Build.SETTLEMENT
-        deck.isNotEmpty() -> Build.DEVELOPMENT
+        // A deck that never runs out would keep whoever gets no lumber from ever building a road
+        deck.isNotEmpty() && (own !is Invasion || random.nextInt(3) > 0) -> Build.DEVELOPMENT
         own is Realm && random.nextBoolean() -> Build.KNIGHT
         else -> scenario.routes.filter { left(seat, it) > 0 }.randomOrNull(random) ?: Build.ROAD
     }

@@ -46,6 +46,7 @@ class CatanTouchTest {
         val fingers = match.seats.associateWith(::Finger)
 
         while (match.outcome == null) {
+            check(match.version < 30_000) { "$players players, $rules, seed $seed: still going" }
             for ((seat, finger) in fingers) finger.check(match.snapshot(seat), random, "$players players, $rules, seed $seed, version ${match.version}, $seat in ${match.state.phase}")
 
             match = match.onward ?: match.able.random(random).let { seat ->
