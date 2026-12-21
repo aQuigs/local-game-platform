@@ -43,7 +43,7 @@ internal object CitiesKnights : Expansion("Cities & Knights") {
         return state.copy(
             seed = random.nextLong(),
             own = Realm(
-                levels = state.seats.map { Area.entries.associateWith { 0 } },
+                levels = state.colors.map { Area.entries.associateWith { 0 } },
                 decks = Area.entries.associateWith { it.cards.shuffled(random) },
                 laid = state.seats.map { emptyList() },
             ),

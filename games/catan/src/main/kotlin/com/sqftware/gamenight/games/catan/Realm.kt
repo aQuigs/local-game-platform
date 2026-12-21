@@ -74,6 +74,13 @@ data class Realm(
 
     override fun spots(state: CatanState) = state.recruiting() + state.promoting() + state.walling()
 
+    /** Never one made mighty. */
+    override fun seconds(state: CatanState, seat: Seat, built: Build) = when (built) {
+        Build.KNIGHT -> state.recruiting(seat)
+        Build.STRONG_KNIGHT, Build.MIGHTY_KNIGHT -> state.promoting(seat)
+        else -> emptyList()
+    }
+
     override fun reach(state: CatanState): Set<PileId> = (state.marching().values.flatten() + (state.phase as? Posting)?.places.orEmpty()).mapTo(mutableSetOf(), Piles::corner)
 
     override fun choices(state: CatanState): List<Choice<CatanState>> = with(state) {

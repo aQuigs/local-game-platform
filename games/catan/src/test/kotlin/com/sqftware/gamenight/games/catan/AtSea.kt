@@ -14,8 +14,19 @@ import com.sqftware.gamenight.table.with
 /** The rules that Catan is played by with this one. */
 internal val Expansion.rules get() = Rules.DEFAULT.with(Catan.expansion, EXPANSIONS.indexOf(this))
 
+/** Those of each scenario. */
+internal val everyRules = EXPANSIONS.flatMap { expansion -> (expansion as? Book)?.scenarios?.map { expansion.rules.with(expansion.scenario, it.number) } ?: listOf(expansion.rules) }
+
 internal val me = Seat(0)
 internal val other = Seat(1)
+
+/** The colors that nobody plays with two players. */
+internal val white = Seat(2)
+internal val orange = Seat(3)
+
+internal val CatanState.tokens get() = duel!!.tokens
+
+internal fun CatanState.bargains() = plays(Piles.tokens(turn).touched)
 
 internal fun start(voyage: Scenario = Scenario.NEW_SHORES, players: Int = 3, seed: Long = 1, isVaried: Boolean = false) =
     Catan.start(players, Seafarers.rules.with(Seafarers.scenario, voyage.number).with(Seafarers.varied, isVaried), seed)

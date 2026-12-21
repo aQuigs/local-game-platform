@@ -92,7 +92,7 @@ internal data object Venturing : Phase.Aside {
 
     override fun spots(state: CatanState) = with(state) {
         island.land.filter { hex -> turn in builtBy(hex) && realm.merchant != Merchant(turn, hex) }.map { hex ->
-            Spot(Build.MERCHANT, Piles.number(hex)) { ruled { copy(merchant = Merchant(turn, hex)) }.copy(notice = Notice("has the merchant", turn)) }
+            Spot(Build.MERCHANT, Piles.number(hex), turn) { ruled { copy(merchant = Merchant(turn, hex)) }.copy(notice = Notice("has the merchant", turn)) }
         }
     }
 

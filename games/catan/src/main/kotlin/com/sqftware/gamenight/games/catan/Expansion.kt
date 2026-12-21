@@ -23,7 +23,7 @@ internal sealed class Expansion(val title: String) {
 
     open fun island(players: Int, rules: Rules, random: Random): Island = scenario(rules).waters(players).dealt(random, isVaried = false)
 
-    /** The color of each seat. */
+    /** The color of each seat, and then those that nobody plays. */
     open fun colors(players: Int, rules: Rules, random: Random): List<Color> = COLORS.takeLast(players)
 
     /** With what only it lays out before play. */
@@ -53,16 +53,16 @@ internal object Alone : Expansion("None") {
         Box.of(players).layout.run { if (rules[Catan.board] == Catan.BEGINNER) first else dealt(random, shuffled = rules[Catan.board] == Catan.RANDOM_NUMBERS) }
 
     /** With 5 players, a color drawn at random sits out a first game. */
-    override fun colors(players: Int, rules: Rules, random: Random) = if (rules[Catan.board] == Catan.BEGINNER && players == 5) COLORS - COLORS.random(random) else super.colors(players, rules, random)
+    override fun colors(players: Int, rules: Rules, random: Random) = if (rules[Catan.board] == Catan.BEGINNER && players == 5) COLORS.random(random).let { COLORS - it + it } else super.colors(players, rules, random)
 
     override fun begun(state: CatanState, rules: Rules) = if (rules[Catan.board] == Catan.BEGINNER && state.duel == null) state.withStarts() else state
 
-    /** With the rulebook's settlements and roads of each color, and the starting cards of the second settlement. Of 6 colors, one left out keeps its settlements there. */
+    /** With the rulebook's settlements and roads of each color, and the starting cards of the second settlement. One that nobody plays has only its settlements there. */
     private fun CatanState.withStarts(): CatanState {
         val starts = box.layout.starts
-        val idle = if (box == Box.EXTENDED) (starts - colors.toSet()).values.flatten() else emptyList()
+        val idle = neutrals.flatMap { seat -> starts.getValue(color(seat)).map { it.first to Building(seat) } }
 
-        return seats.fold(copy(buildings = idle.associate { it.first to Building(null) })) { state, seat ->
+        return seats.fold(copy(buildings = idle.toMap())) { state, seat ->
             val its = starts.getValue(color(seat))
 
             state.copy(buildings = state.buildings + its.associate { it.first to Building(seat) }, routes = state.routes + its.associate { it.second to Laid(seat, Build.ROAD) }).holding(seat, island.yields(its.last().first))

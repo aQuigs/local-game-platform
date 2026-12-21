@@ -30,11 +30,11 @@ internal fun earning(rules: Rules, described: String) = Illustration(later { bar
 
 /** A settlement on the coast, at a harbor if there is any, and one by each kind of land that earns trade tokens, with how many. */
 private val CatanState.earnings: List<Scene> get() {
-    fun earned(corner: Corner) = earning(me, corner).duel!!.tokens[me.index] - duel!!.tokens[me.index]
+    fun earned(corner: Corner) = earning(corner).duel!!.tokens[me.index] - duel!!.tokens[me.index]
     fun scene(hex: Hex, corner: Corner, where: String, also: PileId? = null) =
         Scene(copy(buildings = mapOf(corner to Building(me)), robber = null).part(setOfNotNull(Piles.tile(hex), Piles.corner(corner), also)), "$where: ${earned(corner)}")
 
-    val (inland, coastal) = island.corners.partition { it.hexes.all(island.land::contains) }
+    val (inland, coastal) = island.corners.partition(island::isInland)
     val harbor = island.harbors.keys.firstOrNull()
     val coast = harbor?.ends?.first() ?: coastal.first()
     val homes = island.open.filter { hex -> !island.terrain.getValue(hex).isNumbered }.distinctBy(island.terrain::getValue)

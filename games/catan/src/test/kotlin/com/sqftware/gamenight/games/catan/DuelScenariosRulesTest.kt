@@ -16,20 +16,13 @@ import org.junit.Test
 
 /** What changes for two players in each scenario and with Cities & Knights. */
 class DuelScenariosRulesTest {
-    private val white = Seat(2)
-    private val orange = Seat(3)
-
     private fun two(scenario: Scenario) = tale(scenario, players = 2)
-
-    private val CatanState.tokens get() = duel!!.tokens
-
-    private fun CatanState.bargains() = plays(Piles.tokens(turn).touched)
 
     private fun CatanState.seconds(to: PileId) = plays(moves().single { (it as Move.Play).to == to })
 
     @Test
     fun theGuideShowsWhatEarnsTokensInEachScenario() {
-        val shown = EXPANSIONS.flatMap { expansion -> (expansion as? Book)?.scenarios?.map { expansion.rules.with(expansion.scenario, it.number) } ?: listOf(expansion.rules) }
+        val shown = everyRules
             .associate { rules -> Catan.scenario(rules) to forTwo(rules).map { lesson -> lesson.shows!!.scenes.map { it.caption } }.drop(1).flatten() }
 
         assertEquals(listOf("Coast: 1", "Desert: 2"), shown[Scenario.CATAN])
@@ -61,7 +54,7 @@ class DuelScenariosRulesTest {
     fun byTheRiversASwampIsTheDesertAndNeutralColorsGetNoGold() {
         val open = two(Scenario.RIVERS)
         val swamp = open.island.deserts.first()
-        val corner = swamp.corners.first { corner -> corner.hexes.all(open.island.land::contains) }
+        val corner = swamp.corners.first(open.island::isInland)
 
         assertEquals(7, open.withBuilding(corner).tokens[me.index])
         assertEquals(swamp, open.copy(robber = open.island.numbers.keys.first()).bargains().plays(Say.banish).robber)
@@ -88,6 +81,7 @@ class DuelScenariosRulesTest {
         val one = won.places(other)
         assertEquals("Place another in a different caravan", one.seenBy(other).ask)
         assertEquals("not on from the first", 2, one.moves(other).size)
+        assertEquals("as everyone sees", one.moves(other).map { (it as Move.Play).to }.toSet(), one.island.sides.filter { one.seenBy(me).pile(Piles.next(it)) != null }.map(Piles::path).toSet())
         val both = one.places(other)
         assertEquals(listOf(20, other, Phase.Playing, 0), both.run { listOf(caravans.left, turn, phase, setOut.flatten().size) })
 
@@ -148,6 +142,17 @@ class DuelScenariosRulesTest {
     }
 
     @Test
+    fun aDiplomatMayTakeUpARoadOfANeutralColor() {
+        val open = realm.around(white, roads = listOf(3)).playing(Print.DIPLOMAT)
+        val theirs = open.routes.filterValues { it.seat == white }.keys.single()
+
+        assertTrue(Piles.side(theirs).touched in open.moves())
+        val gone = open.plays(Piles.side(theirs).touched)
+        assertEquals("removes a ${open.color(white).title.lowercase()} road" to Phase.Playing, gone.notice!!.text to gone.phase)
+        assertFalse(theirs in gone.routes)
+    }
+
+    @Test
     fun aKnightGivenUpBringsAsManyTokensAsItsRank() {
         val giving = realm.knight(1, me, rank = 3, isActive = false).knight(2, me).bargains()
 
@@ -165,6 +170,11 @@ class DuelScenariosRulesTest {
         assertEquals(listOf(WOOL, WOOL), (plain.moves().single() as Move.Play).positions.map(plain.hand(me)::get).filter(WOOL::equals))
         assertTrue((plain.moves().single() as Move.Play).positions.none { plain.hand(me)[it].isCommodity })
         assertEquals("a city is a point more, so 2 a time", 3, plain.tokens[me.index])
+
+        val none = realm.holds(me, "wool").holds(other, "coin").bargains()
+        assertTrue("nobody is told what it has", none.moves().containsAll(listOf(Say.force, Say.forceAny)))
+        assertEquals("finds no resources to trade for", none.plays(Say.force).notice!!.text)
+        assertEquals(listOf(3, 5) to Phase.Playing, none.plays(Say.force).run { tokens to phase })
 
         val any = rich.bargains().plays(Say.forceAny)
         assertEquals(1, any.tokens[me.index])
@@ -253,7 +263,7 @@ class DuelScenariosRulesTest {
     @Test
     fun aTokenComesWithASettlementByATradeHexAndMovesABarbarianToWhereNoRoadIs() {
         val open = two(Scenario.WAGONS)
-        val plaza = open.island.plazas.values.flatten().first { corner -> corner.hexes.all(open.island.land::contains) && corner.hexes.none(open.island.deserts::contains) }
+        val plaza = open.island.plazas.values.flatten().first { open.island.isInland(it) && it.hexes.none(open.island.deserts::contains) }
         assertEquals(6, open.withBuilding(plaza).tokens[me.index])
 
         val road = open.island.sides.first { it !in open.wagoning.barbarians }

@@ -23,6 +23,7 @@ import com.sqftware.gamenight.table.later
 import com.sqftware.gamenight.table.part
 import kotlin.math.PI
 import kotlin.math.roundToInt
+import kotlin.random.Random
 
 /** What to do on an island alone. */
 internal fun Alone.lessons(rules: Rules): List<Lesson> = ashore(
@@ -267,7 +268,8 @@ internal fun forTwo(rules: Rules): List<Lesson> {
                 "Two more colors, which nobody plays, have a settlement each. When you build a ${builds.dropLast(1).joinToString(", a ")} or a ${builds.last()}, place one for either of them too, or a road where that can't go.",
                 if (Print.LONGEST_ROAD in scenario.awards) "They get nothing, but may hold the Longest Road." else "They get nothing.",
                 if (rules[Catan.events]) "You turn over two event cards a turn." else "You roll twice a turn, for two different numbers.",
-                scenario.alsoForTwo,
+                "You place your own first settlements here too.".takeIf { scenario == Scenario.CATAN && rules[Catan.board] == Catan.BEGINNER },
+                scenario.forTwo.also,
             ).joinToString(" "),
             title = "With 2 players",
             shows = seconding,
@@ -276,33 +278,39 @@ internal fun forTwo(rules: Rules): List<Lesson> {
     )
 }
 
-private val Scenario.alsoForTwo get() = when (this) {
-    Scenario.KNIGHTS -> "As you make a knight strong, one of theirs gets strong too. Theirs are never active."
-    Scenario.FISHERMEN -> "You each start with tokens for 9 fish. Whoever has fewer points pays a fish less for anything."
-    Scenario.CARAVANS -> "A vote brings two camels, for different caravans, or if it is a tie, one from each of you."
-    Scenario.ATTACK -> "Your first knight brings one that you both move, after your own, and that never falls. If another color gets a settlement too, barbarians land twice."
-    Scenario.WAGONS -> "Half of the gold for the use of their roads goes to your opponent, and the rest to the bank."
-    else -> null
+/** What a scenario has otherwise for two: what [also] happens, what tokens do where there is no robber, what else [gets] any, and what else a settlement [earns] one by. */
+private class ForTwo(val also: String? = null, val banishes: String? = null, val gets: String = "Once a turn, you may also give up a knight you have played to get 2.", val earns: String? = null)
+
+private val Scenario.forTwo get() = when (this) {
+    Scenario.KNIGHTS -> ForTwo(
+        also = "As you make a knight strong, one of theirs gets strong too. Theirs are never active.",
+        gets = "Resources alone change hands, unless you pay twice as many tokens. Once a turn, you may also give up a knight on the board to get as many tokens as its strength.",
+    )
+    Scenario.FISHERMEN -> ForTwo(also = "You each start with tokens for 9 fish, but get none for your second settlement. Whoever has fewer points pays a fish less for anything.")
+    Scenario.CARAVANS -> ForTwo(also = "A vote brings two camels, for different caravans, or if it is a tie, one from each of you.")
+    Scenario.ATTACK -> ForTwo(
+        also = "Your first knight brings one that you both move, after your own, and that never falls. If another color gets a settlement too, barbarians land twice.",
+        banishes = "to move a barbarian to another land that isn't conquered",
+        gets = "A knight that falls, or a prisoner you miss, brings you 2 gold and a token.",
+    )
+    Scenario.WAGONS -> ForTwo(
+        also = "Half of the gold for the use of their roads goes to your opponent, and the rest to the bank.",
+        banishes = "to move a barbarian to a path without a road",
+        earns = "by the castle, the quarry or the glassworks earns 1",
+    )
+    else -> ForTwo()
 }
 
 /** What each of two players has to spend, but where that is fish. */
 private fun tokensForTwo(rules: Rules, scenario: Scenario): Lesson {
-    val home = if (scenario == Scenario.RIVERS) "a swamp" else Catan.start(2, rules, seed = 0).island.home?.let { "the desert" }
-    val banishes = when (scenario) {
-        Scenario.ATTACK -> "to move a barbarian to another land that isn't conquered"
-        Scenario.WAGONS -> "to move a barbarian to a path without a road"
-        else -> "to send the robber ${home?.let { "to $it" } ?: "off the board"}"
-    }
-    val gets = when (scenario) {
-        Scenario.KNIGHTS -> "Resources alone change hands, unless you pay twice as many tokens. Once a turn, you may also give up a knight on the board to get as many tokens as its strength."
-        Scenario.ATTACK -> "A knight that falls, or a prisoner you miss, brings you 2 gold and a token."
-        else -> "Once a turn, you may also give up a knight you have played to get 2."
-    }
-    val earns = listOfNotNull("on the coast earns 1 token", home?.let { "by $it earns 2" }, "by the castle, the quarry or the glassworks earns 1".takeIf { scenario == Scenario.WAGONS })
+    val its = scenario.forTwo
+    val home = if (scenario == Scenario.RIVERS) "a swamp" else Catan.expansion(rules).island(crowd(2), rules, Random(0)).home?.let { "the desert" }
+    val banishes = its.banishes ?: "to send the robber ${home?.let { "to $it" } ?: "off the board"}"
+    val earns = listOfNotNull("on the coast earns 1 token", home?.let { "by $it earns 2" }, its.earns)
 
     return Lesson(
         "You start with 5, and earn more with settlements, the first ones too. Once a turn, tap them to spend 1, or 2 while you have more points than your opponent, on a forced trade or $banishes. " +
-            "A forced trade takes 2 of their cards at random for any 2 of yours. $gets",
+            "A forced trade takes 2 of their cards at random for any 2 of yours. ${its.gets}",
         title = "Trade tokens",
         shows = earning(rules, "A settlement ${earns.joinToString(", and one ")}."),
     )

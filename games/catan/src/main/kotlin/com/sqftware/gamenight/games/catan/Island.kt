@@ -186,6 +186,9 @@ data class Island(
 
     fun sidesAt(corner: Corner): List<Side> = sidesAt.getValue(corner)
 
+    /** Whether there is land all around it. */
+    fun isInland(corner: Corner) = corner.hexes.all(land::contains)
+
     /** Every corner and plaza that a path comes to. */
     val stops: Set<Corner> get() = sidesAt.keys
 

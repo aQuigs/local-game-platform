@@ -70,7 +70,7 @@ internal sealed interface Vote : Phase {
     fun places(state: CatanState): Map<Side, Corner> = state.caravans.places(state.island)
 
     /** What [seat] has to place goes on any of those. */
-    fun placed(state: CatanState, seat: Seat, then: (Side) -> CatanState) = places(state).keys.map { side -> Move.Play(Piles.placing(seat), listOf(0), Piles.path(side)).then { then(side) } }
+    fun placed(state: CatanState, seat: Seat, then: (Side, Corner) -> CatanState) = places(state).map { (side, to) -> Move.Play(Piles.placing(seat), listOf(0), Piles.path(side)).then { then(side, to) } }
 }
 
 /** How many cards [seat] has laid down to vote with. */
@@ -123,8 +123,15 @@ internal data class Bidding(val waiting: List<Seat>) : Phase.Aside, Vote {
  */
 private fun CatanState.tallied(): CatanState {
     val all = setOut.sumOf { it.size }
+    val hasMost = 2 * setOutBy(decider).size > all
 
-    return if (duel != null) copy(phase = Leading(decider, next = if (2 * setOutBy(decider).size > all) decider else voters.last())) else copy(phase = if (all == 0 || 2 * setOutBy(decider).size > all) Leading(decider) else Siding(voters.filter { setOutBy(it).isNotEmpty() }))
+    return copy(
+        phase = when {
+            duel != null -> Leading(decider, next = if (hasMost) decider else voters.last())
+            all == 0 || hasMost -> Leading(decider)
+            else -> Siding(voters.filter { setOutBy(it).isNotEmpty() })
+        },
+    )
 }
 
 /** Each of those [waiting], in turn, points at the path that all of its votes are for. */
@@ -132,7 +139,7 @@ internal data class Siding(val waiting: List<Seat>, override val sides: Map<Seat
     override val due get() = setOf(waiting.first())
 
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
-        placed(this, seat) { side ->
+        placed(this, seat) { side, _ ->
             val now = sides + (seat to side)
 
             copy(phase = if (waiting.size == 1) Counting(now) else copy(waiting = waiting.drop(1), sides = now), notice = Notice("points at a path", seat))
@@ -161,7 +168,7 @@ internal data class Leading(val decider: Seat, override val sides: Map<Seat, Sid
     override fun places(state: CatanState) = super.places(state).filter { (side, to) -> side.other(to) != last }
 
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
-        placed(this, seat) { side -> joined(side, Notice("places a camel", seat), next?.let { Leading(it, last = places(state).getValue(side).takeIf { _ -> next == decider }) }) }
+        placed(this, seat) { side, to -> joined(side, Notice("places a camel", seat), next?.let { Leading(it, last = if (it == decider) to else null) }) }
     }
 
     override fun ask(state: CatanState, seat: Seat) = if (last != null) "Place another in a different caravan" else if (next == seat) "Place 2 camels, in different caravans" else "Place ${if (next == null) "the" else "a"} camel"
@@ -175,8 +182,8 @@ private fun CatanState.joined(on: Side, told: Notice, more: Leading? = null): Ca
 
     return when {
         now.isOver -> now.voted()
-        more?.places(now).isNullOrEmpty() -> now.voted().turnOver()
-        else -> now.copy(phase = more!!)
+        more == null || more.places(now).isEmpty() -> now.voted().turnOver()
+        else -> now.copy(phase = more)
     }
 }
 

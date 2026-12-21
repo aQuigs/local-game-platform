@@ -138,10 +138,10 @@ enum class Build(val title: String, val cost: List<Resource>, val points: String
 data class Laid(val seat: Seat, val build: Build, val isDamaged: Boolean = false)
 
 /**
- * Of a [seat], or of the color that sits out a first game for 5 players, with so many [chits] under it, each worth a point. A city that has fallen is a
+ * Of a [seat], which may be past those at the table, with so many [chits] under it, each worth a point. A city that has fallen is a
  * settlement, and where its seat has no more of those to put there, it [isToppled]: the city on its side, which is the next to be a city again.
  */
-data class Building(val seat: Seat?, val isCity: Boolean = false, val chits: Int = 0, val isToppled: Boolean = false) {
+data class Building(val seat: Seat, val isCity: Boolean = false, val chits: Int = 0, val isToppled: Boolean = false) {
     val points get() = chits + if (isCity) 2 else 1
 }
 
@@ -211,6 +211,7 @@ data class CatanState(
 ) {
     // Kept, since the choices and the view of every seat ask for them
     internal val spots: List<Spot> by lazy { openSpots() }
+    internal val tray: Tray by lazy { openTray() }
     internal val sailings: Map<Side, List<Side>> by lazy { openSailings() }
 
     /** Everywhere that the mover may put or move something. */
@@ -226,7 +227,7 @@ data class CatanState(
 
     val box get() = Box.of(hands.size)
 
-    fun color(seat: Seat?) = seat?.let { colors[it.index] } ?: (COLORS - colors).single()
+    fun color(seat: Seat) = colors[seat.index]
 
     /** Whose turn it is, though another may move in it. */
     val roller get() = partIn ?: turn

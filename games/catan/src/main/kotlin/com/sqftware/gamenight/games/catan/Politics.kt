@@ -12,7 +12,7 @@ import com.sqftware.gamenight.table.with
 /** What each politics card is for. */
 internal val POLITICS = mapOf(
     Print.BISHOP to Use({ realm.hasLanded }) { copy(phase = Preaching) },
-    Print.DESERTER to On("Choose whose knight deserts", { deserting() }, { it.touch }) { if (it is Deserting) deserting(it) else deserted((it as Weakest).at) },
+    Print.DESERTER to On("Choose whose knight deserts", { deserters() }, { it.move }) { it.effect(it.move) },
     Print.DIPLOMAT to Use({ openRoads().isNotEmpty() }) { copy(phase = Recalling) },
     Print.INTRIGUE to On("Choose a knight to drive off", { intruders() }, { it.touched }) { ousted(it) },
     Print.SABOTEUR to Use({ sabotaged().isNotEmpty() }) { copy(phase = Phase.Discarding(sabotaged(), toRob = false)) },
@@ -38,25 +38,13 @@ internal data object Preaching : Phase.Aside {
     override fun ask(state: CatanState, seat: Seat) = "Move the robber"
 }
 
-/** Whose knight a Deserter may be, by what chooses it. */
-internal sealed interface Deserter {
-    val touch: Move
-}
-
-/** One of a color that nobody plays, for which it is always the weakest. */
-private class Weakest(val at: Corner) : Deserter {
-    override val touch get() = at.touched
-}
-
-private fun CatanState.deserting(): List<Deserter> = others.filter { knightsOf(it).isNotEmpty() }.map(::Deserting) +
-    neutrals.map(::knightsOf).flatMap { all -> all.filterValues { it.rank == all.values.minOf(Knight::rank) }.keys }.map(::Weakest)
-
-private fun CatanState.deserting(phase: Deserting) = knightsOf(phase.victim).keys.let { if (it.size == 1) deserted(it.single()) else copy(phase = phase) }
+/** Another player, or the weakest knight of a color that nobody plays. */
+private fun CatanState.deserters(): List<Choice<CatanState>> =
+    others.filter { knightsOf(it).isNotEmpty() }.map { other -> Move.Point(other).then { knightsOf(other).keys.let { if (it.size == 1) deserted(it.single()) else copy(phase = Deserting(other)) } } } +
+        neutrals.map(::knightsOf).flatMap { all -> all.filterValues { it.rank == all.values.minOf(Knight::rank) }.keys }.map { corner -> corner.touched.then { deserted(corner) } }
 
 /** [victim] chooses which of its knights leaves. */
-internal data class Deserting(val victim: Seat) : Phase.Aside, Deserter {
-    override val touch get() = Move.Point(victim)
-
+internal data class Deserting(val victim: Seat) : Phase.Aside {
     override val due get() = setOf(victim)
 
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) { knightsOf(victim).keys.map { corner -> corner.touched.then { deserted(corner) } } }

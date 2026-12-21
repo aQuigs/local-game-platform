@@ -14,6 +14,7 @@ import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.listed
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
@@ -168,11 +169,10 @@ private fun CatanState.hauled(to: Corner, way: Way): CatanState {
     val isFeeding = way.points > haul.left
     val next = if (to.isPlaza) haul.copy(left = 0, isFed = true) else haul.copy(left = haul.most(isFeeding) - way.points, isFed = haul.isFed || isFeeding)
     val (neutral, played) = way.tolls.partition(neutrals::contains)
-    // Every other gold for those goes to the opponent, by all that the wagon has come
-    val shared = List((haul.neutral + neutral.size) / 2 - haul.neutral / 2) { others.single() }
-    val banked = neutral.size - shared.size
-    val paid = (played + shared).fold(if (isFeeding) paid(FODDER) else this) { state, seat -> state.giving(turn, listOf(Resource.GOLD), to = seat) }.paid(List(banked) { Resource.GOLD })
-    val pays = ((played + shared).groupingBy { it.named }.eachCount() + mapOf("the bank" to banked).filterValues { it > 0 }).map { (seat, count) -> "$seat $count gold" }.let { if (it.isEmpty()) emptyList() else listOf("pays ${it.listed()}") }
+    // Every other gold for those goes to the opponent, by all that the wagon has come, and the rest to the bank
+    val payees = (played + neutral.indices.map { at -> turn.other.takeIf { (haul.neutral + at) % 2 == 1 } }).sortedBy { it == null }
+    val paid = payees.fold(if (isFeeding) paid(FODDER) else this) { state, to -> listOf(Resource.GOLD).let { if (to == null) state.paid(it) else state.giving(turn, it, to) } }
+    val pays = payees.groupingBy { it?.named ?: "the bank" }.eachCount().map { (who, count) -> "$who $count gold" }.let { if (it.isEmpty()) emptyList() else listOf("pays ${it.listed()}") }
     val now = paid.carted { copy(wagons = wagons - turn + (turn to wagon.copy(at = to))) }.copy(phase = next.copy(neutral = haul.neutral + neutral.size), notice = Notice((listOf("moves a wagon") + pays).listed(), turn))
 
     return if (to.isPlaza) now.arrived(pays) else now

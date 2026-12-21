@@ -4,7 +4,6 @@ import com.sqftware.gamenight.games.catan.Resource.BRICK
 import com.sqftware.gamenight.games.catan.Resource.WOOL
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Print
-import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.with
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -14,9 +13,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DuelRulesTest {
-    private val white = Seat(2)
-    private val orange = Seat(3)
-
     /** The beginner map as two players find it. */
     private val start = Catan.start(2, Alone.rules.with(Catan.board, Catan.BEGINNER), 1)
 
@@ -27,13 +23,9 @@ class DuelRulesTest {
     private val desert = open.island.deserts.single()
 
     /** Inland and away from the desert. */
-    private val plain = open.startCorners.first { corner -> corner.hexes.all(open.island.land::contains) && desert !in corner.hexes }
+    private val plain = open.startCorners.first { open.island.isInland(it) && desert !in it.hexes }
 
     private fun CatanState.having(vararg tokens: Int) = copy(duel = duel!!.copy(tokens = tokens.toList()))
-
-    private fun CatanState.bargains() = plays(Piles.tokens(turn).touched)
-
-    private val CatanState.tokens get() = duel!!.tokens
 
     private fun CatanState.seconds(at: Side, by: Int = 0) = plays(Move.Play(Piles.neutral(turn), listOf(by), Piles.side(at)))
 
@@ -46,13 +38,9 @@ class DuelRulesTest {
         assertEquals(listOf(5, 5), start.tokens)
         assertNull("nobody else has any", Catan.start(3, Alone.rules, 1).duel)
 
-        for (expansion in EXPANSIONS) for (seed in 1L..5L) {
-            val scenarios = (expansion as? Book)?.scenarios?.map { expansion.rules.with(expansion.scenario, it.number) } ?: listOf(expansion.rules)
-
-            for (rules in scenarios) Catan.start(2, rules, seed).run {
-                val (one, two) = buildings.filterValues { it.seat in neutrals }.keys.toList()
-                assertFalse("${scenario.title}, seed $seed: $one and $two", two in one.beside || one == two)
-            }
+        for (rules in everyRules) for (seed in 1L..5L) Catan.start(2, rules, seed).run {
+            val (one, two) = buildings.filterValues { it.seat in neutrals }.keys.toList()
+            assertFalse("${scenario.title}, seed $seed: $one and $two", two in one.beside || one == two)
         }
     }
 
@@ -62,9 +50,9 @@ class DuelRulesTest {
         val both = tokens(open.copy(phase = Phase.Placing(me)).places(Build.SETTLEMENT, Piles.corner(coast)))
 
         assertEquals("on the coast, as everyone sets up too", 6, both)
-        assertEquals("by the desert", 7, tokens(open.withBuilding(desert.corners.first { corner -> corner.hexes.all(open.island.land::contains) })))
+        assertEquals("by the desert", 7, tokens(open.withBuilding(desert.corners.first(open.island::isInland))))
         assertEquals("neither", 5, tokens(open.withBuilding(plain)))
-        assertEquals("nothing for a neutral one", listOf(5, 5), open.withBuilding(coast, white).tokens)
+        assertEquals("no more than the 20 there are", listOf(listOf(12, 8), listOf(11, 9)), listOf(11, 10).map { open.having(it, 19 - it).withBuilding(coast).withBuilding(coast).tokens })
     }
 
     private fun tokens(state: CatanState) = state.tokens[me.index]
@@ -127,7 +115,9 @@ class DuelRulesTest {
         val way = ready.copy(buildings = ready.buildings - Corner(0, 4)).laying(Build.ROAD, desert.sides, white)
         val settled = way.settles()
         assertEquals(setOf(Build.SETTLEMENT to white), settled.spots.map { it.build to it.seat }.toSet())
-        assertEquals(white, settled.plays(settled.moves().first()).buildings.getValue(way.settlementCorners(white).first { it in settled.settlementCorners(white) }).seat)
+        val theirs = settled.plays(settled.moves().first())
+        assertEquals(white, theirs.buildings.getValue(way.settlementCorners(white).first { it in settled.settlementCorners(white) }).seat)
+        assertEquals("only the mover's earns any", settled.tokens, theirs.tokens)
     }
 
     @Test
@@ -148,12 +138,18 @@ class DuelRulesTest {
     @Test
     fun freeRoadsEndWhereTheOtherColorTakesTheLastPlace() {
         val one = open.island.sidesAt(plain).first()
-        val next = open.island.sidesAt(one.other(plain)).first { it != one }
-        val full = open.copy(buildings = mapOf(plain to Building(me), next.other(one.other(plain)) to Building(white)), routes = (open.island.sides - one - next).associateWith { Laid(other, Build.ROAD) })
+        val middle = one.other(plain)
+        val next = open.island.sidesAt(middle).first { it != one }
+        val far = next.other(middle)
+        val around = listOf(plain, middle, far).flatMap(open.island::sidesAt).toSet() - one - next
+        val full = open.copy(buildings = mapOf(plain to Building(me), far to Building(white)), routes = around.associateWith { Laid(other, Build.ROAD) })
 
         val first = full.playing(Print.ROAD_BUILDING).run { plays(moves().single()) }
         assertEquals(Seconding(Build.ROAD, then = Phase.RoadBuilding(1)), first.phase)
         assertEquals(Phase.Playing, first.seconds(next).phase)
+
+        val finding = first.copy(phase = Seconding(Build.ROAD, then = Phase.Mining(mapOf(me to 1), then = Phase.RoadBuilding(1)))).seconds(next)
+        assertEquals("nor once a card is taken that the first one found", Phase.Playing, finding.plays(finding.moves().first()).phase)
     }
 
     @Test
@@ -186,12 +182,17 @@ class DuelRulesTest {
 
         assertEquals("even before the roll", listOf(4, 5), taken.tokens)
         assertEquals(cards("brick brick ore ore ore"), taken.hand(me))
-        assertEquals("Give Player 2 2 cards".substringAfterLast(' '), taken.seenBy(me).ask.substringAfterLast(' '))
+        assertEquals("Give {1} 2 cards", taken.seenBy(me).ask)
 
         val given = taken.plays(Move.Play(Piles.hand(me), listOf(2, 3), Piles.hand(other)))
         assertEquals(listOf(cards("brick brick ore"), cards("brick ore ore")), given.hands)
         assertEquals(Phase.Playing, given.phase)
         assertFalse("one action a turn", Piles.tokens(me).touched in given.moves())
+
+        val one = taken.plays(Move.Play(Piles.hand(me), listOf(2), Piles.hand(other)))
+        assertEquals("still another", "Give {1} a card", one.seenBy(me).ask)
+        assertEquals(given.hands to Phase.Playing, one.plays(Move.Play(Piles.hand(me), listOf(2), Piles.hand(other))).run { hands to phase })
+        assertEquals("all it has", Phase.Playing, fresh.holds(other, "brick").bargains().plays(Say.force).run { plays(moves().single()) }.phase)
 
         assertEquals("the only one it has", listOf(BRICK), rich.holds(other, "brick").bargains().plays(Say.force).hand(me).filter(BRICK::equals))
         assertFalse("nothing to take", Say.force in rich.holding(other, emptyList()).copy(robber = lands[0]).bargains().moves())
@@ -228,6 +229,15 @@ class DuelRulesTest {
         assertNull("only two left", armed(3, 0).largest)
         assertNull("a tie", armed(4, 3).largest)
         assertEquals("the other alone has three", other, open.copy(knights = listOf(3, 3), largest = me).bargains().plays(Say.part).largest)
+    }
+
+    @Test
+    fun aNeutralColorMayHaveNothingButTheLongestRoad() {
+        val harbors = open.island.harbors.keys.take(3).map { it.ends.first() }
+        val theirs = open.copy(awards = open.awards + Print.HARBORMASTER).with(*harbors.map { it to white }.toTypedArray())
+
+        assertNull(theirs.withHarbormaster().harbormaster)
+        assertEquals(white, open.laying(Build.ROAD, desert.sides.take(5), white).withLongestRoad().longest)
     }
 
     @Test

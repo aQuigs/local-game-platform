@@ -78,7 +78,7 @@ internal fun CatanState.openSailings(): Map<Side, List<Side>> {
 }
 
 /** The roads of everyone's that may be taken up, but none of the mover's while one is damaged, as it could go nowhere else: any that could be moved if it were a ship, where a knight of its player's ends a route as a building does. */
-internal fun CatanState.openRoads(): List<Side> = (if (damaged(turn) == null) seats else others).flatMap { seat ->
+internal fun CatanState.openRoads(): List<Side> = (seats + neutrals).filter { it != turn || damaged(turn) == null }.flatMap { seat ->
     val ends = island.corners.filterTo(mutableSetOf()) { buildings[it]?.seat == seat || own.holder(it) == seat }
     val passages by lazy { passages(Laid(seat, Build.ROAD), ends) }
 

@@ -429,6 +429,7 @@ enum class Scenario(
     val routes: List<Build> = listOf(Build.ROAD, Build.SHIP).filter(builds::contains)
 
     val hasGold: Boolean get() = Resource.GOLD in kinds
+    val hasCommodities: Boolean get() = Resource.COMMODITIES.any(kinds::contains)
 
     val hasDevelopments: Boolean by lazy { developments(3).isNotEmpty() }
 

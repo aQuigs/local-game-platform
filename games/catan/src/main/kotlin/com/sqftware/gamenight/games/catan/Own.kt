@@ -27,6 +27,9 @@ sealed interface Own {
     /** The [state] with what came of the move that whoever's turn it was [before] has made, once that is paid for, which may have passed the turn on. */
     fun reached(state: CatanState, before: CatanState): CatanState = state
 
+    /** Where a neutral [seat] may have the like of what the mover has [built], if that is a piece of this. */
+    fun seconds(state: CatanState, seat: Seat, built: Build): List<Spot> = emptyList()
+
     /** The [state] once the mover has put a piece of a [build] on the board for a neutral color. */
     fun seconded(state: CatanState, build: Build): CatanState = state
 

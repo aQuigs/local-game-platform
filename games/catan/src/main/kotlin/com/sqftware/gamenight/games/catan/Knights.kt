@@ -38,7 +38,7 @@ internal fun CatanState.posts(seat: Seat = turn) = scenario.routes.flatMap { sid
 internal fun CatanState.recruiting(seat: Seat = turn) = posts(seat).map { corner -> Spot(Build.KNIGHT, Piles.corner(corner), seat) { stationing(corner, Knight(seat)) } }
 
 /** A knight of the next rank goes in the place of each that may be promoted: once in a turn, and to a mighty one only with a fortress. */
-internal fun CatanState.promoting(seat: Seat = turn) = knightsOf(seat).filterValues { !it.isPromoted && (it.rank == 1 || it.rank == 2 && seat !in neutrals && hasAbility(seat, Area.POLITICS)) }
+internal fun CatanState.promoting(seat: Seat = turn) = knightsOf(seat).filterValues { !it.isPromoted && (it.rank == 1 || it.rank == 2 && hasAbility(seat, Area.POLITICS)) }
     .map { (corner, knight) -> Spot(knight.promoted.build, Piles.corner(corner), seat) { stationing(corner, knight.promoted) } }
 
 /** A touch on an inactive knight activates it for a card of grain. */

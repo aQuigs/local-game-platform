@@ -95,7 +95,7 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
     fun best(those: List<Move.Play>) = those.maxBy { pips(it.to) * 10 + random.nextInt(10) }
     fun isCoast(pile: PileId) = island.corners.first { Piles.corner(it) == pile }.let { corner -> island.sidesAt(corner).any(island.seaways::contains) || own is Fishery && island.shore(corner).isNotEmpty() }
     // The last of them starts a wonder
-    val ships = if ((own as? Wonders)?.of(seat) == null && own is Wonders && left(seat, Build.SHIP) == 1) emptyList() else builds(Build.SHIP)
+    val ships = if ((own as? Wonders)?.let { it.of(seat) == null } == true && left(seat, Build.SHIP) == 1) emptyList() else builds(Build.SHIP)
     val routes = builds(Build.BRIDGE).ifEmpty { builds(Build.ROAD) + ships }
     val sails = plays.filter { it.from.name.startsWith("ship") }
     val cards = plays.filter { it.from == Piles.held(seat) }
