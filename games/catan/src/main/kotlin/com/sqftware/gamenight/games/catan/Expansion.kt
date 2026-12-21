@@ -27,13 +27,14 @@ internal sealed class Expansion(val title: String) {
     open fun colors(players: Int, rules: Rules, random: Random): List<Color> = COLORS.takeLast(players)
 
     /** With what only it lays out before play. */
-    open fun begun(state: CatanState, rules: Rules): CatanState = scenario(rules).waters(state.seats.size).begun(state)
+    open fun begun(state: CatanState, rules: Rules): CatanState = scenario(rules).waters(state.colors.size).begun(state)
 }
 
 /** One whose book has several [scenarios], of which a house rule picks one. */
 internal sealed class Book(title: String, key: String, val scenarios: List<Scenario>) : Expansion(title) {
     val scenario = RuleOption.Pick(
         "$key.scenario", "$title scenario", scenarios.map { it.number }, scenarios.first().number, words = scenarios.associate { it.number to it.title },
+        least = scenarios.mapNotNull { each -> each.least?.let { each.number to it } }.toMap(),
         onlyWith = { Catan.expansion(it) == this },
     )
 
@@ -54,7 +55,7 @@ internal object Alone : Expansion("None") {
     /** With 5 players, a color drawn at random sits out a first game. */
     override fun colors(players: Int, rules: Rules, random: Random) = if (rules[Catan.board] == Catan.BEGINNER && players == 5) COLORS - COLORS.random(random) else super.colors(players, rules, random)
 
-    override fun begun(state: CatanState, rules: Rules) = if (rules[Catan.board] == Catan.BEGINNER) state.withStarts() else state
+    override fun begun(state: CatanState, rules: Rules) = if (rules[Catan.board] == Catan.BEGINNER && state.duel == null) state.withStarts() else state
 
     /** With the rulebook's settlements and roads of each color, and the starting cards of the second settlement. Of 6 colors, one left out keeps its settlements there. */
     private fun CatanState.withStarts(): CatanState {

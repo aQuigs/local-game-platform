@@ -39,7 +39,7 @@ private fun harvest(terrain: Terrain): Use {
 /** The mover says what each of the two numbered dice shows, the [first] of them once it has, and the last then rolls. */
 internal data class Brewing(val first: Int? = null) : Phase.Aside {
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
-        Die.faces.map { face -> Move.Say("$face").then { if (first == null) copy(phase = Brewing(face)) else thrown(1).run { copy(hasRolled = true, dice = listOf(first, face) + dice) }.lying() } }
+        Die.faces.map { face -> Move.Say("$face").then { if (first == null) copy(phase = Brewing(face)) else thrown(1).run { starting().copy(dice = listOf(first, face) + dice) }.lying() } }
     }
 
     override fun ask(state: CatanState, seat: Seat) = if (first == null) "Set the yellow die" else "Set the red die"

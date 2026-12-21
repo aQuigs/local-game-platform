@@ -85,7 +85,7 @@ abstract class CatanContract internal constructor(expansion: Expansion) : GameCo
  * time on a coast, then buys a development card, and builds a road or a ship toward a corner it could settle once it has none, abroad if it can, or on to its fortress, which
  * it attacks the sooner the stronger it is. It plays what it holds, robs others, trades with the bank for what it lacks, and now and then moves a ship, or offers
  * the others a card for one, asking one of them or trading with whoever accepts. It improves its cities where it can, and keeps some knights and walls, spends
- * its fish now and then and is rid of the old boot as soon as it can be, and builds bridges and buys with gold wherever it can. Its knights ride to where barbarians are, and its wagon to where it can load or deliver.
+ * its fish or trade tokens now and then and is rid of the old boot as soon as it can be, and builds bridges and buys with gold wherever it can. Its knights ride to where barbarians are, and its wagon to where it can load or deliver.
  */
 internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random): Move {
     val plays = moves.filterIsInstance<Move.Play>()
@@ -94,10 +94,13 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
     fun pips(pile: PileId) = island.corners.first { Piles.corner(it) == pile }.hexes.sumOf { hex -> island.numbers[hex]?.let { 6 - abs(7 - it) } ?: 0 }
     fun best(those: List<Move.Play>) = those.maxBy { pips(it.to) * 10 + random.nextInt(10) }
     fun isCoast(pile: PileId) = island.corners.first { Piles.corner(it) == pile }.let { corner -> island.sidesAt(corner).any(island.seaways::contains) || own is Fishery && island.shore(corner).isNotEmpty() }
-    val routes = builds(Build.BRIDGE).ifEmpty { builds(Build.ROAD) + builds(Build.SHIP) }
+    // The last of them starts a wonder
+    val ships = if ((own as? Wonders)?.of(seat) == null && own is Wonders && left(seat, Build.SHIP) == 1) emptyList() else builds(Build.SHIP)
+    val routes = builds(Build.BRIDGE).ifEmpty { builds(Build.ROAD) + ships }
     val sails = plays.filter { it.from.name.startsWith("ship") }
     val cards = plays.filter { it.from == Piles.held(seat) }
     val roll = start.takeIf(moves::contains)
+    val bargain = Piles.tokens(seat).touched.takeIf(moves::contains)
     val repair = damaged(seat)?.let(::repair)?.takeIf(moves::contains)
     val buy = Move.Flip(Piles.deck, Piles.held(seat))
     val upgrade = Move.Flip(Piles.train(seat), Piles.played(seat))
@@ -118,6 +121,7 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
         builds(Build.SETTLEMENT).isNotEmpty() -> best(builds(Build.SETTLEMENT).run { if (random.nextBoolean()) filter { isCoast(it.to) }.ifEmpty { this } else this })
         phase == Phase.Robbing -> plays.maxBy { play -> hexAt(play.to).corners.sumOf { buildings[it]?.let { building -> if (building.seat == seat) -5 else 1 } ?: 0 } * 10 + random.nextInt(10) + if (play.from == pirate?.let(Piles::number)) 5 else 0 }
         cards.isNotEmpty() && random.nextInt(3) == 0 -> cards.random(random)
+        bargain != null && random.nextInt(8) == 0 -> bargain
         roll != null -> roll
         buy in moves -> buy
         upgrade in moves && random.nextBoolean() -> upgrade

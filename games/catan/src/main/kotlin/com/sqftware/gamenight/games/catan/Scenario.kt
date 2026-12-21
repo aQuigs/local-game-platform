@@ -12,13 +12,13 @@ private const val RANDOM = "The islands lie as in the book, but their lands, num
  * What a game sets out to do, of which its book has the [number] and [title]: how many points win it, how many a seat's first settlement in each area
  * away from home earns it, what there is to know [about] that, what a seat [builds] with, in its supply in this order, and by sea, how many [settlements]
  * it starts with, the last of them a city where it [startsWithCity], which [awards] there are and [kinds] of resource to trade, which [developments]
- * there are to buy with so many players, whether it [hasRobber], the [goal] for so many points to win, how its map is [laid] out, and a [random] one, if there may be, and which maps it has for 3, 4, and 5 or 6
+ * there are to buy with so many players, whether it [hasRobber], the [least] players it is for if not any number, the [goal] for so many points to win, how its map is [laid] out, and a [random] one, if there may be, and which maps it has for 3, 4, and 5 or 6
  * players, which are read only once one is played, since every game is made as the app starts.
  */
 enum class Scenario(
     val number: Int, val title: String, val winning: Int, val reward: Int = 0, val about: String = "",
     val builds: List<Build> = ASHORE, val settlements: Int = 2, val startsWithCity: Boolean = false,
-    val awards: List<Print> = listOf(Print.LONGEST_ROAD, Print.LARGEST_ARMY), val kinds: List<Resource> = Resource.RAW, val developments: (Int) -> List<Print> = { Box.of(it).developments }, val hasRobber: Boolean = true, val goal: (Int) -> String = { "The first to $it points on their own turn wins." }, val laid: String = "The map is the book's, with its harbors at random.",
+    val awards: List<Print> = listOf(Print.LONGEST_ROAD, Print.LARGEST_ARMY), val kinds: List<Resource> = Resource.RAW, val developments: (Int) -> List<Print> = { Box.of(it).developments }, val hasRobber: Boolean = true, val least: Int? = null, val goal: (Int) -> String = { "The first to $it points on their own turn wins." }, val laid: String = "The map is the book's, with its harbors at random.",
     val random: String? = "$RANDOM.", private val charts: () -> List<Waters> = { emptyList() },
 ) {
     CATAN(0, "Catan", winning = 10),
@@ -329,7 +329,7 @@ enum class Scenario(
         },
     ),
     PIRATES(
-        7, "The Pirate Islands", winning = 10, developments = ::raiders, hasRobber = false,
+        7, "The Pirate Islands", winning = 10, developments = ::raiders, hasRobber = false, least = 3,
         about = "Your ships are one line, which goes the shortest way to the circle in your color, where you may settle, and on to your fortress. Once they are there, tap the fortress to attack it, which ends your turn. " +
             "With more warships than the die has, you drive a third of the pirates away. With as many you lose the ship nearest the fortress, and with fewer the nearest 2. With all the pirates gone, the fortress is your settlement.",
         builds = AT_SEA, awards = emptyList(), goal = { "Whoever has taken their fortress from the pirates and has $it points on their own turn wins." },

@@ -81,6 +81,10 @@ data class Wagons(private val tiles: Map<Hex, Token>, val stocks: Map<Terrain, L
 
     override fun robbing(state: CatanState) = state.copy(phase = Shifting(then = state.phase as? Hauling))
 
+    override fun tokens(state: CatanState, corner: Corner) = if (corner.hexes.any(tiles::contains)) 1 else 0
+
+    override fun banishing(state: CatanState) = Say.lure.then { state.copy(phase = Shifting(isLured = true)) }
+
     /** The wagon goes once more, for all its points. */
     override fun unusual(state: CatanState, card: Print) = (state.phase as? Hauling)?.takeIf { card == Print.SWIFT_JOURNEY && it.left < state.wagon.train.points }?.let { state.copy(phase = state.setOff().copy(tried = it.tried, card = card)) }
 
@@ -88,7 +92,7 @@ data class Wagons(private val tiles: Map<Hex, Token>, val stocks: Map<Terrain, L
     override fun reach(state: CatanState): Set<PileId> = with(state) {
         when (phase) {
             is Hauling -> ways(phase, isFed = true).keys.mapTo(mutableSetOf(), Piles::stop)
-            is Shifting -> (island.sides - wagoning.barbarians).mapTo(mutableSetOf(), Piles::path)
+            is Shifting -> phase.open(this).mapTo(mutableSetOf(), Piles::path)
             else -> emptySet()
         }
     }
@@ -116,9 +120,10 @@ private fun CatanState.upgraded(train: Train) = withdrawn().paid(train.cost).hau
 
 /**
  * The mover has traded and built, and moves its wagon, by as many points as it has [left] and more for a card, unless it [isFed] already. It has [tried] to
- * drive off the barbarians on these paths. On a plaza, it is done with both. It may go for the second time, by a [card].
+ * drive off the barbarians on these paths. On a plaza, it is done with both. It may go for the second time, by a [card]. So much of its gold went for the roads
+ * of [neutral] colors.
  */
-internal data class Hauling(val left: Int, val isFed: Boolean = false, val tried: Set<Side> = emptySet(), override val card: Print? = null) : Phase.Aside, Phase.Progress {
+internal data class Hauling(val left: Int, val isFed: Boolean = false, val tried: Set<Side> = emptySet(), override val card: Print? = null, val neutral: Int = 0) : Phase.Aside, Phase.Progress {
     /** By how many points it may move yet, for whoever [hasGrain] or would have it. */
     fun most(hasGrain: Boolean) = left + if (hasGrain && !isFed) FARTHER else 0
 
@@ -162,9 +167,13 @@ private fun CatanState.hauled(to: Corner, way: Way): CatanState {
     val haul = phase as Hauling
     val isFeeding = way.points > haul.left
     val next = if (to.isPlaza) haul.copy(left = 0, isFed = true) else haul.copy(left = haul.most(isFeeding) - way.points, isFed = haul.isFed || isFeeding)
-    val paid = way.tolls.fold(if (isFeeding) paid(FODDER) else this) { state, seat -> state.giving(turn, listOf(Resource.GOLD), to = seat) }
-    val pays = way.tolls.groupingBy { it }.eachCount().map { (seat, count) -> "${seat.named} $count gold" }.let { if (it.isEmpty()) emptyList() else listOf("pays ${it.listed()}") }
-    val now = paid.carted { copy(wagons = wagons - turn + (turn to wagon.copy(at = to))) }.copy(phase = next, notice = Notice((listOf("moves a wagon") + pays).listed(), turn))
+    val (neutral, played) = way.tolls.partition(neutrals::contains)
+    // Every other gold for those goes to the opponent, by all that the wagon has come
+    val shared = List((haul.neutral + neutral.size) / 2 - haul.neutral / 2) { others.single() }
+    val banked = neutral.size - shared.size
+    val paid = (played + shared).fold(if (isFeeding) paid(FODDER) else this) { state, seat -> state.giving(turn, listOf(Resource.GOLD), to = seat) }.paid(List(banked) { Resource.GOLD })
+    val pays = ((played + shared).groupingBy { it.named }.eachCount() + mapOf("the bank" to banked).filterValues { it > 0 }).map { (seat, count) -> "$seat $count gold" }.let { if (it.isEmpty()) emptyList() else listOf("pays ${it.listed()}") }
+    val now = paid.carted { copy(wagons = wagons - turn + (turn to wagon.copy(at = to))) }.copy(phase = next.copy(neutral = haul.neutral + neutral.size), notice = Notice((listOf("moves a wagon") + pays).listed(), turn))
 
     return if (to.isPlaza) now.arrived(pays) else now
 }
@@ -200,17 +209,19 @@ private fun CatanState.charging(side: Side) = (phase as Hauling).let { haul -> t
 private fun CatanState.charged(charge: Charging) =
     if (dice.single() >= wagon.train.drives) copy(phase = Shifting(charge.at, charge.then), notice = Notice("drives off a barbarian", turn)) else copy(phase = charge.then, notice = Notice("The barbarian stays"))
 
-/** The mover has any barbarian go to another path, after a 7 or by a knight, or the one it has [driven] off, whose path its wagon takes at once. */
-internal data class Shifting(val driven: Side? = null, override val then: Hauling? = null) : Phase.Aside {
+/** The mover has any barbarian go to another path, after a 7 or by a knight, or the one it has [driven] off, whose path its wagon takes at once, or where it [isLured] by trade tokens only to one with no road. */
+internal data class Shifting(val driven: Side? = null, override val then: Hauling? = null, val isLured: Boolean = false) : Phase.Aside {
+    fun open(state: CatanState) = state.island.sides - state.wagoning.barbarians - if (isLured) state.routes.keys else emptySet()
+
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
-        val open = island.sides - wagoning.barbarians
+        val open = open(this)
 
         (if (driven == null) wagoning.barbarians else setOf(driven)).flatMap { from ->
             open.map { to -> Move.Play(Piles.path(from), listOf(0), Piles.path(to)).then { shifted(from, to).run { if (driven == null) plundered(to) else hauled(driven.other(wagon.at), step(driven)) } } }
         }
     }
 
-    override fun ask(state: CatanState, seat: Seat) = if (driven == null) "Move a barbarian to another path" else "Move the barbarian to another path"
+    override fun ask(state: CatanState, seat: Seat) = if (isLured) "Move a barbarian to a path without a road" else if (driven == null) "Move a barbarian to another path" else "Move the barbarian to another path"
 }
 
 /** One that the mover has rolled for is still that one where it goes. */
@@ -222,7 +233,7 @@ private fun CatanState.shifted(from: Side, to: Side) = copy(
 
 /** Whoever's road is there loses a card to the mover. */
 private fun CatanState.plundered(side: Side): CatanState {
-    val owner = routes[side]?.seat?.takeIf { it != turn && hand(it).cards.isNotEmpty() } ?: return this
+    val owner = routes[side]?.seat?.takeIf { it in others && hand(it).cards.isNotEmpty() } ?: return this
 
     return robbedOf(owner).telling("$STOLE ${owner.named}")
 }

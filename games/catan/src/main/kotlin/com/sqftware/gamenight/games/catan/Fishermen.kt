@@ -14,6 +14,9 @@ import kotlin.random.Random
 /** The token with no fish on it but the old boot. */
 internal const val BOOT = 0
 
+/** What each of two players starts with in place of trade tokens. */
+private val STARTING_FISH = listOf(1, 1, 2, 2, 3)
+
 /** The most tokens with fish that a seat may have. */
 private const val FULL = 7
 
@@ -40,11 +43,11 @@ data class Fishery(val grounds: Map<Corner, Int>, val lakes: Map<Hex, Set<Int>>,
 
     override fun won(state: CatanState, seat: Seat) = super.won(state, seat)?.takeIf { seat != boot || state.points(seat) > state.winning }
 
-    /** The last settlement that a seat starts with earns it a token as well, if there are fish by it. */
+    /** The last settlement that a seat starts with earns it a token as well, if there are fish by it, but not where everyone starts with some. */
     override fun reached(state: CatanState, before: CatanState): CatanState {
         val placing = state.phase as? Phase.Placing ?: return state
 
-        return if (state.turn !in placing.later && waters(state).any { (corners, _) -> placing.settlement in corners }) state.catching(state.turn) else state
+        return if (state.duel == null && state.turn !in placing.later && waters(state).any { (corners, _) -> placing.settlement in corners }) state.catching(state.turn) else state
     }
 
     /**
@@ -91,7 +94,7 @@ internal val CatanState.fishery get() = own as Fishery
 internal fun CatanState.fished(change: Fishery.() -> Fishery) = copy(own = fishery.change())
 
 /** Whether [seat] can pay for [favor], and that would do anything, but not while everyone only builds. */
-internal fun CatanState.isInReach(favor: Favor, seat: Seat): Boolean = !onlyBuilds && fishery.catches[seat.index].sum() >= favor.fish && when (favor) {
+internal fun CatanState.isInReach(favor: Favor, seat: Seat): Boolean = !onlyBuilds && fishery.catches[seat.index].sum() >= price(favor, seat) && when (favor) {
     Favor.ROBBER -> robber != null
     Favor.THEFT -> (seats - seat).any { hand(it).isNotEmpty() }
     Favor.SUPPLY -> Resource.RAW.any { bank(it) > 0 }
@@ -99,7 +102,10 @@ internal fun CatanState.isInReach(favor: Favor, seat: Seat): Boolean = !onlyBuil
     Favor.DEVELOPMENT -> deck.isNotEmpty()
 }
 
-private fun CatanState.granted(favor: Favor): CatanState = withdrawn().spending(favor.fish).run {
+/** Of two players, whoever has fewer points pays a fish less. */
+private fun CatanState.price(favor: Favor, seat: Seat) = favor.fish - if (isBehind(seat)) 1 else 0
+
+private fun CatanState.granted(favor: Favor): CatanState = withdrawn().spending(price(favor, turn)).run {
     when (favor) {
         Favor.ROBBER -> copy(robber = null).telling("the robber leaves")
         Favor.THEFT -> takingFrom(seats)
@@ -170,10 +176,11 @@ internal class Shoals(private val box: Box, private val numbers: List<Int>, priv
         val random = Random(seed)
         val harbored = island.harbors.keys.flatMap { it.ends }
         val notches = island.corners.filter { it !in harbored && it.hexes.count(island.land::contains) == 2 }
-        val pool = tokens.flatMapIndexed { at, count -> List(count) { at + 1 } } + BOOT
+        val catches = seats.map { if (duel == null) emptyList() else STARTING_FISH }
+        val pool = (tokens.flatMapIndexed { at, count -> List(count) { at + 1 } } + BOOT).without(catches.flatten())
 
         val lakes = island.land.filter { island.terrain[it] == Terrain.LAKE }
 
-        copy(seed = random.nextLong(), own = Fishery(notches.zip(numbers.shuffled(random)).toMap(), lakes.zip(LAKES).toMap(), pool.shuffled(random), catches = seats.map { emptyList() }))
+        copy(seed = random.nextLong(), duel = duel?.copy(tokens = emptyList()), own = Fishery(notches.zip(numbers.shuffled(random)).toMap(), lakes.zip(LAKES).toMap(), pool.shuffled(random), catches = catches))
     }
 }

@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.catan
 
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -28,8 +29,11 @@ private const val FARTHEST = 5
 /** What takes a knight farther, or a wagon. */
 internal val FODDER = listOf(Resource.GRAIN)
 
-/** What a seat gets for a knight that falls, or for a prisoner that it rolled for and lost. */
-private val COMFORT = List(3) { Resource.GOLD }
+/** How much gold a seat gets for a knight that falls, or for a prisoner that it rolled for and lost, of which two players get one as a trade token. */
+private const val COMFORT = 3
+
+/** What a knight that nobody plays always rolls for a prisoner. */
+private const val NEUTRAL_ROLL = 3
 
 /** The cards of the scenario, each played as it is bought. */
 internal val ORDERS = List(14) { Print.KNIGHTHOOD } + listOf(Print.SWIFT_KNIGHT, Print.TREASON, Print.CAPTURE).flatMap { card -> List(4) { card } }
@@ -62,6 +66,11 @@ data class Invasion(private val army: Int, private val castles: List<Hex>, val b
     /** Barbarians land for each settlement and each city that is built. */
     override fun reached(state: CatanState, before: CatanState) = if (before.isSetUp && state.buildings != before.buildings) state.copy(phase = Landing()) else state
 
+    /** And for one of a neutral color. */
+    override fun seconded(state: CatanState, build: Build) = if (build == Build.SETTLEMENT) state.copy(phase = Landing(times = 2)) else state
+
+    override fun banishing(state: CatanState) = Say.lure.then { state.copy(phase = Luring) }.takeIf { barbarians.values.any { it > 0 } }
+
     override fun bought(state: CatanState) = state.ordered()
 
     override fun unfolded(state: CatanState) = when (val phase = state.phase) {
@@ -70,13 +79,14 @@ data class Invasion(private val army: Int, private val castles: List<Hex>, val b
         else -> state.produced()
     }
 
-    override fun pause(state: CatanState) = if (state.phase == Landing()) 500.milliseconds else super.pause(state)
+    override fun pause(state: CatanState) = if ((state.phase as? Landing)?.numbers?.isEmpty() == true) 500.milliseconds else super.pause(state)
 
     /** Whether or not the mover has the grain for it, which would tell everyone that it does. */
     override fun reach(state: CatanState): Set<PileId> = with(state) {
         when (phase) {
             Riding -> rides(isFed = true).values.flatMap { it.keys }.mapTo(mutableSetOf(), Piles::path)
             is Betraying -> betrayals(phase.moved).mapTo(mutableSetOf()) { (_, to) -> Piles.barbarians(to) }
+            Luring -> (invasion.barbarians.keys - conquered).mapTo(mutableSetOf(), Piles::barbarians)
             else -> emptySet()
         }
     }
@@ -94,8 +104,8 @@ internal fun CatanState.invaded(change: Invasion.() -> Invasion) = copy(own = in
 /** With so many barbarians [more] on [hex]. */
 internal fun CatanState.massing(hex: Hex, more: Int) = invaded { copy(barbarians = barbarians + (hex to barbarians.getValue(hex) + more)) }
 
-/** The mover has built, and barbarians land for that at different [numbers] of the coast, the last of them once its dice lie still. They have [come] to these. */
-internal data class Landing(val numbers: List<Int> = emptyList(), val come: List<Int> = emptyList()) : Phase.Unfolding
+/** The mover has built, and barbarians land for that at different [numbers] of the coast, the last of them once its dice lie still, and so many [times] in all. They have [come] to these. */
+internal data class Landing(val numbers: List<Int> = emptyList(), val come: List<Int> = emptyList(), val times: Int = 1) : Phase.Unfolding
 
 /** One goes on each hex with the number rolled last that isn't conquered, while there are any. */
 private fun CatanState.landed(landing: Landing): CatanState {
@@ -103,9 +113,9 @@ private fun CatanState.landed(landing: Landing): CatanState {
     val shores = invasion.barbarians.keys.filter { island.numbers[it] == number && it !in invasion.conquered }.take(invasion.afloat)
     val come = landing.come + if (shores.isEmpty()) emptyList() else listOf(number!!)
     val now = shores.fold(this) { state, hex -> state.massing(hex, 1) }.run { if (number == null) this else copy(notice = Notice(if (come.isEmpty()) "No barbarians land" else "Barbarians land at ${come.map(Int::toString).listed()}")) }
-    if (landing.numbers.size == LANDINGS) return now.copy(phase = Phase.Playing)
+    if (landing.numbers.size == LANDINGS) return now.copy(phase = if (landing.times > 1) Landing(times = landing.times - 1) else Phase.Playing)
 
-    return generateSequence(now.thrown(2)) { it.thrown(2) }.first { it.dice.sum() !in landing.numbers + 7 }.run { copy(phase = Landing(landing.numbers + dice.sum(), come)) }
+    return generateSequence(now.thrown(2)) { it.thrown(2) }.first { it.dice.sum() !in landing.numbers + 7 }.run { copy(phase = landing.copy(numbers = landing.numbers + dice.sum(), come = come)) }
 }
 
 /** The [card] that the mover has just bought lies played until it has done what that says. */
@@ -132,13 +142,14 @@ private fun CatanState.reshuffled(): CatanState {
 /** A knight goes on a side of a castle, or by one [card] on any path. */
 internal data class Mustering(override val card: Print) : Order {
     override fun spots(state: CatanState) = with(state) {
-        val paths = (if (card == Print.KNIGHTHOOD) invasion.gates else island.sides) - invasion.riders.keys
-
-        inStock(paths.map { side -> Spot(Build.RIDER, Piles.path(side)) { invaded { copy(riders = riders + (side to Rider(turn))) }.copy(notice = Notice(Build.RIDER.told, turn)) } })
+        inStock(mustering(if (card == Print.KNIGHTHOOD) invasion.gates else island.sides).map { it.then { now, build -> now.copy(notice = Notice(build.told, turn)) } })
     }
 
     override fun ask(state: CatanState, seat: Seat) = if (card == Print.KNIGHTHOOD) "Place a knight at the castle" else "Place a knight on any path"
 }
+
+/** A knight of [seat] on any of these [paths] where none is. */
+internal fun CatanState.mustering(paths: Set<Side>, seat: Seat = turn) = (paths - invasion.riders.keys).map { side -> Spot(Build.RIDER, Piles.path(side), seat) { invaded { copy(riders = riders + (side to Rider(seat))) } } }
 
 /** The mover has two barbarians each go from one hex to another, of which none of those they have [moved] between is one again. */
 internal data class Betraying(val moved: Set<Hex>) : Order {
@@ -146,15 +157,25 @@ internal data class Betraying(val moved: Set<Hex>) : Order {
 
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
         betrayals(moved).map { (from, to) ->
-            Move.Play(from?.let(Piles::barbarians) ?: Piles.supply, listOf(from?.let { invasion.barbarians.getValue(it) - 1 } ?: 0), Piles.barbarians(to)).then {
-                val now = (if (from == null) this else massing(from, -1)).massing(to, 1).copy(notice = Notice("moves a barbarian", turn))
-
-                if (moved.isEmpty()) now.betraying(setOfNotNull(from, to)) else now
-            }
+            transferred(from, to) { if (moved.isEmpty()) betraying(setOfNotNull(from, to)) else this }
         }
     }
 
     override fun ask(state: CatanState, seat: Seat) = "Move ${if (moved.isEmpty()) "a barbarian" else "another barbarian"} to another hex"
+}
+
+/** A barbarian goes from one hex to another, or from those yet to land, and [then] the turn goes on. */
+private fun CatanState.transferred(from: Hex?, to: Hex, then: CatanState.() -> CatanState = { this }) =
+    Move.Play(from?.let(Piles::barbarians) ?: Piles.supply, listOf(from?.let { invasion.barbarians.getValue(it) - 1 } ?: 0), Piles.barbarians(to))
+        .then { (if (from == null) this else massing(from, -1)).massing(to, 1).copy(notice = Notice("moves a barbarian", turn)).then() }
+
+/** Trade tokens have the mover send one barbarian from where it is to any other hex that they haven't conquered. */
+internal data object Luring : Phase.Aside {
+    override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state.invasion) {
+        barbarians.filterValues { it > 0 }.keys.flatMap { from -> (barbarians.keys - conquered - from).map { to -> state.transferred(from, to) } }
+    }
+
+    override fun ask(state: CatanState, seat: Seat) = "Move a barbarian to another hex"
 }
 
 private fun CatanState.betraying(moved: Set<Hex>) = copy(phase = if (betrayals(moved).isEmpty()) Phase.Playing else Betraying(moved))
@@ -199,9 +220,17 @@ internal data object Riding : Phase.Aside {
     }
 }
 
-/** Where each knight of the mover's may still ride to, past anything, and by how many paths: what costs a card only once nothing else is left. Whoever only builds moves none but those it has just placed. */
+/** The mover's own knights, and then the one that both of two players move, once none of its own waits at a castle. */
+private val CatanState.riding: Map<Side, Rider> get() {
+    val (neutral, played) = invasion.riders.entries.partition { it.value.seat in neutrals }.toList().map { those -> those.associate { it.toPair() } }
+    val own = played.filterValues { it.seat == turn }
+
+    return if (neutral.values.any { it.ridden > 0 }) neutral else if (own.keys.any(invasion.gates::contains)) own else own + neutral
+}
+
+/** Where each knight of those may still ride to, past anything, and by how many paths: what costs a card only once nothing else is left. Whoever only builds moves none but those it has just placed. */
 private fun CatanState.rides(isFed: Boolean = affords(FODDER)): Map<Side, Map<Side, Int>> = with(invasion) {
-    riders.filter { (from, rider) -> rider.seat == turn && (!onlyBuilds || rider.ridden > 0 || from in gates) }.mapValues { (from, rider) ->
+    riding.filter { (from, rider) -> !onlyBuilds || rider.ridden > 0 || from in gates }.mapValues { (from, rider) ->
         fun open(paths: Int) = within(paths - rider.ridden, from) { side -> side.ends.flatMap(island::sidesAt) }.filterKeys { it !in riders && it !in gates }
 
         open(RIDE).ifEmpty { if (rider.ridden > RIDE || isFed) open(FARTHEST) else emptyMap() }
@@ -229,7 +258,7 @@ private fun CatanState.battling(): CatanState {
 
 /**
  * Each seat with a knight around [hex] takes a barbarian prisoner, and whoever has the most there any one left over. Where several have as many, or there are too
- * few for everyone, they roll for those, and whoever gets none of them is paid gold.
+ * few for everyone, they roll for those, again where they tie, and whoever gets none of them is comforted.
  */
 private fun CatanState.freed(hex: Hex): CatanState {
     val count = invasion.barbarians.getValue(hex)
@@ -238,23 +267,32 @@ private fun CatanState.freed(hex: Hex): CatanState {
     val over = count % knights.size
     val rivals = if (over == 0) emptySet() else if (each == 0) knights.keys else knights.filterValues { it == knights.values.max() }.keys
     val random = Random(seed)
-    val lucky = rivals.shuffled(random).take(over)
+    // As good as rolling again for each tie
+    val rolls = rivals.associateWith { seat -> List(8) { if (seat in neutrals) NEUTRAL_ROLL else Die.faces.random(random) }.joinToString("") }
+    val lucky = rivals.sortedByDescending(rolls::getValue).take(over)
     val sorry = rivals - lucky.toSet()
 
     val taken = knights.mapValues { (seat) -> each + if (seat in lucky) 1 else 0 }.filterValues { it > 0 }
-    val told = taken.entries.mapIndexed { at, (seat, its) -> "${seat.named} ${if (at == 0) "takes $its ${if (its == 1) "prisoner" else "prisoners"}" else "$its"}" } + sorry.map { "${it.named} ${COMFORT.size} gold" }
+    val told = taken.entries.mapIndexed { at, (seat, its) -> "${called(seat)} ${if (at == 0) "takes $its ${if (its == 1) "prisoner" else "prisoners"}" else "$its"}" } + (sorry - neutrals).map { "${it.named} ${if (duel == null) "$COMFORT gold" else "${COMFORT - 1} gold and a token"}" }
 
-    return sorry.fold(massing(hex, -count).imprisoning(taken)) { state, seat -> state.gaining(seat, COMFORT) }.copy(seed = random.nextLong(), notice = Notice(told.listed()))
+    return sorry.fold(massing(hex, -count).imprisoning(taken)) { state, seat -> state.comforting(seat) }.copy(seed = random.nextLong(), notice = Notice(told.listed()))
 }
 
-/** Of the knights around [hex], those on the two sides that the castle has beside the number on the die, and across from it, go back to their players. */
+private fun CatanState.comforting(seat: Seat) = when {
+    seat in neutrals -> this
+    duel == null -> gaining(seat, List(COMFORT) { Resource.GOLD })
+    else -> copy(duel = duel.paying(seat, 1)).gaining(seat, List(COMFORT - 1) { Resource.GOLD })
+}
+
+/** Of the knights around [hex], those on the two sides that the castle has beside the number on the die, and across from it, go back to their players, but never one that nobody plays. */
 private fun CatanState.fallen(hex: Hex): CatanState {
     // From 1 to its upper left clockwise, where its sides begin at the upper right
     val sides = listOf(dice.single() + 1, dice.single() + 4).map { hex.sides[it % hex.sides.size] }
-    val lost = sides.mapNotNull { invasion.riders[it]?.seat }
-    val told = if (lost.isEmpty()) "No knight falls" else "${lost.distinct().named} ${if (lost.distinct().size == 1) "loses" else "each lose"} ${if (lost.distinct().size < lost.size) "2 knights" else "a knight"} for gold"
+    val fallen = sides.filter { side -> invasion.riders[side]?.let { it.seat !in neutrals } == true }
+    val lost = fallen.map { invasion.riders.getValue(it).seat }
+    val told = if (lost.isEmpty()) "No knight falls" else "${lost.distinct().named} ${if (lost.distinct().size == 1) "loses" else "each lose"} ${if (lost.distinct().size < lost.size) "2 knights" else "a knight"} for gold${if (duel == null) "" else " and a token each"}"
 
-    return lost.fold(invaded { copy(riders = riders - sides.toSet()) }) { state, seat -> state.gaining(seat, COMFORT) }.copy(phase = Battling(), notice = Notice(told))
+    return lost.fold(invaded { copy(riders = riders - fallen.toSet()) }) { state, seat -> state.comforting(seat) }.copy(phase = Battling(), notice = Notice(told))
 }
 
 /** The island of a [box] whose [numbers] always lie the same, in rows from the top left with the letter of each land that has none, its [coast] and what lies [inland] at random, and an [army] of barbarians, of whom one is on each 2 and 12 of the coast. */
@@ -271,7 +309,7 @@ internal class Frontier(private val box: Box, private val numbers: String, priva
     override fun begun(state: CatanState): CatanState {
         val castles = state.island.terrain.filterValues { it == Terrain.CASTLE }.keys.toList()
         val around = box.layout.run { spiral(castles.first()).filter(::isCoast) }.reversed().filter(state.island.numbers::contains)
-        val own = Invasion(army, castles, around.associateWith { if (state.island.numbers[it] in setOf(2, 12)) 1 else 0 }, state.seats.map { 0 })
+        val own = Invasion(army, castles, around.associateWith { if (state.island.numbers[it] in setOf(2, 12)) 1 else 0 }, (state.seats + state.neutrals).map { 0 })
 
         return state.copy(own = own)
     }

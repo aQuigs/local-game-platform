@@ -52,7 +52,7 @@ object Catan : Game<CatanState> {
     override val options = listOf(expansion, board, friendly, allBuild, harbormaster, events) + EXPANSIONS.flatMap { it.options }
     override val inPlay = MidGame(700, deal = 47)
     override val wire = 216
-    override val players = 3..6
+    override val players = 2..6
     override val category = GameCategory.BOARD
     override val hasHands = true
 
@@ -79,11 +79,12 @@ object Catan : Game<CatanState> {
         val expansion = expansion(rules)
         val scenario = expansion.scenario(rules)
         val everyone = seats(players).toSet()
-        val island = expansion.island(players, rules, random)
+        val crowd = crowd(players)
+        val island = expansion.island(crowd, rules, random)
         val state = CatanState(
             scenario,
             island,
-            colors = expansion.colors(players, rules, random),
+            colors = expansion.colors(crowd, rules, random),
             awards = scenario.awards(rules),
             isFriendly = rules[friendly] && friendly.onlyWith(rules),
             allBuild = rules[allBuild] && box == Box.EXTENDED,
@@ -93,11 +94,12 @@ object Catan : Game<CatanState> {
             robber = island.robber.takeIf { scenario.hasRobber },
             pirate = island.pirate,
             hands = List(players) { emptyList() },
-            deck = scenario.developments(players).shuffled(random),
+            deck = scenario.developments(crowd).shuffled(random),
             events = if (rules[events]) Events.shuffled(random) else null,
+            duel = if (players == 2) Duel() else null,
         )
 
-        return expansion.begun(state, rules)
+        return expansion.begun(state, rules).run { if (duel == null) this else withNeutrals() }
     }
 
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> =

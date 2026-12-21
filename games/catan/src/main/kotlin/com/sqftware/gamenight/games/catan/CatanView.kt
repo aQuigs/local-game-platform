@@ -39,6 +39,7 @@ private fun numbered(number: Int) = token((2..12).filter { it != 7 }.indexOf(num
 internal val robberToken = token(ROBBER, "Robber")
 private val pirateToken = token(PIRATE, "Pirate", sheet = TokenSheet.SEAFARERTOKENS)
 private val chitToken = token(CHIT, "1 point", sheet = TokenSheet.SEAFARERTOKENS)
+private val tradeToken = chitToken.copy(name = "Trade token")
 private val clothToken = chitToken.copy(name = "Cloth")
 private val lairToken = chitToken.copy(name = "Pirates")
 
@@ -211,16 +212,17 @@ private fun CatanState.sides(reach: Set<PileId>): List<PileView> = scenario.rout
         val isDamaged = routes[side]?.isDamaged == true
         val turned = frame.turn(side, build) + if (isDamaged) 90 else 0
         val kind = pieceOn(side, build)
-        val lying = if (isWarship) warship(color(owner), turned) else piece(color(owner ?: turn), kind, turned).run { if (isDamaged) copy(name = "Damaged ${name.lowercase()}") else this }
+        fun lying(seat: Seat) = piece(color(seat), kind, turned)
+        val there = owner?.let { if (isWarship) warship(color(it), turned) else lying(it).run { if (isDamaged) copy(name = "Damaged ${name.lowercase()}") else this } }
 
         PileView(
-            Piles.route(side, build), kind.title, PileLayout.STACK, if (owner == null) emptyList() else listOf(lying), if (isWarship) frame.warship(side) else frame.route(side, build), kind = PieceKind.TOKEN,
-            turned = if (owner == null) mapOf(suppliedAt(kind) to lying) else emptyMap(),
+            Piles.route(side, build), kind.title, PileLayout.STACK, listOfNotNull(there), if (isWarship) frame.warship(side) else frame.route(side, build), kind = PieceKind.TOKEN,
+            turned = if (owner != null) emptyMap() else if (phase is Seconding) seconds.withIndex().filter { it.value.second == kind }.associate { (at, next) -> at to lying(next.first) } else mapOf(suppliedAt(kind) to lying(turn)),
         )
     }
 }
 
-/** The bank's stacks, the development cards yet to be bought, what the mover asks for, and each award while nobody has it. */
+/** The bank's stacks, the development cards yet to be bought, what the mover asks for, and each award while no player has it, with a road on it of a neutral color that does. */
 private fun CatanState.bank(): List<PileView> {
     val stacks = scenario.kinds.cards.mapIndexed { at, resource -> PileView(Piles.stack(resource), resource.word, PileLayout.STACK, List(bank(resource)) { resource.card }, frame.bank[at]) }
     val honors = listOf(Triple(Print.LONGEST_ROAD, Piles.longest, longest), Triple(Print.LARGEST_ARMY, Piles.largest, largest)).zip(frame.specials) + (Triple(Print.HARBORMASTER, Piles.harbormaster, harbormaster) to frame.harbormaster)
@@ -228,10 +230,14 @@ private fun CatanState.bank(): List<PileView> {
     return stacks + listOfNotNull(
         PileView(Piles.deck, "Development cards", PileLayout.STACK, List(deck.size) { null }, frame.bank.last(), deck = Deck.DEVELOPMENT).takeIf { scenario.hasDevelopments },
         PileView(Piles.ask, "Asked for", PileLayout.SPREAD, trade.asked.cards.map { it.card }, frame.asked),
-    ) + bankGold() + honors.filter { (award) -> award.first in awards }.map { (award, place) ->
+    ) + bankGold() + honors.filter { (award) -> award.first in awards }.flatMap { (award, place) ->
         val (card, id, holder) = award
+        val isLeft = holder !in seats
 
-        PileView(id, if (holder == null) card.word else "", PileLayout.STACK, listOfNotNull(PrintedCard(card).takeIf { holder == null }), place, deck = Deck.DEVELOPMENT)
+        listOfNotNull(
+            PileView(id, if (isLeft) card.word else "", PileLayout.STACK, listOfNotNull(PrintedCard(card).takeIf { isLeft }), place, deck = Deck.DEVELOPMENT),
+            holder?.takeIf { isLeft }?.let { PileView(Piles.claimed, "", PileLayout.STACK, listOf(piece(color(it), Build.ROAD, turn = 60)), marking(place), kind = PieceKind.TOKEN) },
+        )
     }
 }
 
@@ -279,10 +285,13 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
         Print.HARBORMASTER.takeIf { harbormaster == seat },
     ) + this.own.lasting(seat) + List(knights[seat.index]) { this.own.knight } + this.own.played(this, seat)
     val stone = stone(seat)?.takeIf { isSetUp }?.let { pile(Piles.stone(seat), "", it, own(if (events == null) frame.stone else frame.turning.stone)) }
+    val tokens = duel?.takeIf { phase !is Phase.Opening }?.tokens?.getOrNull(seat.index)?.let { count ->
+        PileView(Piles.tokens(seat), "", if (isOwn) PileLayout.STACK else PileLayout.ROW, listOf(tradeToken), own(if (events == null) frame.stone else frame.turning.stone), kind = PieceKind.TOKEN, faded = if (count == 0) setOf(0) else emptySet(), counts = listOf(count))
+    }
     val fresh = if (isOwn && seat == turn) (heldBy(seat).size - bought until heldBy(seat).size).toSet() else emptySet()
 
     // Unnamed, as nothing marks where these lie until there is something there
-    return listOfNotNull(opening, stone, if (isOwn) pieces(seat) else null) + listOf(
+    return listOfNotNull(opening, stone, tokens, if (isOwn) pieces(seat) else null) + listOf(
         PileView(Piles.hand(seat), "", PileLayout.SPREAD, hand(seat).cards.map { if (isSeen(Piles.hand(seat))) it.card else null }),
         PileView(Piles.held(seat), "", layout, heldBy(seat).map { if (isSeen(Piles.held(seat))) PrintedCard(it) else it.back?.let(::PrintedCard) }, own(frame.held), deck = Deck.DEVELOPMENT, faded = fresh),
         PileView(Piles.played(seat), "", layout, played.map(::PrintedCard), own(frame.played), deck = Deck.DEVELOPMENT),
@@ -323,6 +332,8 @@ internal fun CatanState.paths(standing: Map<Side, List<Token>>, would: Map<Side,
  * or in their place the one it must place now, picked already.
  */
 private fun CatanState.pieces(seat: Seat): PileView {
+    if (phase is Seconding && seat == turn) return supply(Piles.neutral(seat), "Pieces", seconds.map { (its, build) -> piece(color(its), build) }, seconds.map { (its, build) -> left(its, build) }, frame.pieces)
+
     val placed = (phase as? Phase.Aside)?.takeIf { isUpTo(seat) }?.piece(this, seat) ?: placing(seat)?.let { build -> if (phase is Phase.Harboring) trading(phase.harbor) else piece(color(seat), build) }
 
     return placed?.let { pile(Piles.placing(seat), "Piece", it, frame.pieces) }
@@ -358,7 +369,7 @@ private fun CatanState.ask(viewer: Seat): String {
         }
         is Phase.Harboring -> if (aimed != null) AIMED else if (isSetUp) "Place the harbor by a building of yours" else "Place a harbor"
         Phase.Playing -> when {
-            !hasRolled -> if (events == null) "Roll the dice" else "Turn over an event card"
+            !hasRolled -> if (events == null) if (duel?.earlier == null) "Roll the dice" else "Roll again" else if (duel?.earlier == null) "Turn over an event card" else "Turn over another"
             onlyBuilds -> "Build, or end your part"
             !tradesWithAll -> "Trade with the bank and build"
             isOffered && trade.accepted.isEmpty() -> "Touch a player to ask them to trade"

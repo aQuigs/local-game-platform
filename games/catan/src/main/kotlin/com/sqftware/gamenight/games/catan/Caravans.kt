@@ -46,7 +46,7 @@ data class Caravans(
         return copy(camels = camels + (on to to), heads = heads - on.other(to) + to)
     }
 
-    override fun reach(state: CatanState): Set<PileId> = if (state.phase is Vote) places(state.island).keys.mapTo(mutableSetOf(), Piles::path) else emptySet()
+    override fun reach(state: CatanState): Set<PileId> = (state.phase as? Vote)?.places(state)?.keys.orEmpty().mapTo(mutableSetOf(), Piles::path)
 
     override fun reached(state: CatanState, before: CatanState) = if (before.isSetUp && state.buildings != before.buildings) state.led { copy(hasBuilt = true) } else state
 
@@ -66,6 +66,11 @@ internal fun CatanState.led(change: Caravans.() -> Caravans) = copy(own = carava
 internal sealed interface Vote : Phase {
     /** The path that each who has a say has pointed at. */
     val sides: Map<Seat, Side> get() = emptyMap()
+
+    fun places(state: CatanState): Map<Side, Corner> = state.caravans.places(state.island)
+
+    /** What [seat] has to place goes on any of those. */
+    fun placed(state: CatanState, seat: Seat, then: (Side) -> CatanState) = places(state).keys.map { side -> Move.Play(Piles.placing(seat), listOf(0), Piles.path(side)).then { then(side) } }
 }
 
 /** How many cards [seat] has laid down to vote with. */
@@ -112,11 +117,14 @@ internal data class Bidding(val waiting: List<Seat>) : Phase.Aside, Vote {
     override fun ask(state: CatanState, seat: Seat) = "Vote on the next camel's path"
 }
 
-/** Whoever has more votes than everyone else together has its way at once, as does whoever comes first if nobody has any. Or else all who voted point at a path. */
+/**
+ * Whoever has more votes than everyone else together has its way at once, as does whoever comes first if nobody has any. Or else all who voted point at a path.
+ * Of two players, whoever has more votes places two camels, or each of them one.
+ */
 private fun CatanState.tallied(): CatanState {
     val all = setOut.sumOf { it.size }
 
-    return copy(phase = if (all == 0 || 2 * setOutBy(decider).size > all) Leading(decider) else Siding(voters.filter { setOutBy(it).isNotEmpty() }))
+    return if (duel != null) copy(phase = Leading(decider, next = if (2 * setOutBy(decider).size > all) decider else voters.last())) else copy(phase = if (all == 0 || 2 * setOutBy(decider).size > all) Leading(decider) else Siding(voters.filter { setOutBy(it).isNotEmpty() }))
 }
 
 /** Each of those [waiting], in turn, points at the path that all of its votes are for. */
@@ -124,7 +132,7 @@ internal data class Siding(val waiting: List<Seat>, override val sides: Map<Seat
     override val due get() = setOf(waiting.first())
 
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
-        placed(seat) { side ->
+        placed(this, seat) { side ->
             val now = sides + (seat to side)
 
             copy(phase = if (waiting.size == 1) Counting(now) else copy(waiting = waiting.drop(1), sides = now), notice = Notice("points at a path", seat))
@@ -146,25 +154,33 @@ private fun CatanState.counted(phase: Counting): CatanState {
     return if (most == null) copy(phase = Leading(decider, phase.sides), notice = Notice("The vote is tied")) else joined(most, Notice("The camel goes where most votes are"))
 }
 
-/** The [decider] places the camel. */
-internal data class Leading(val decider: Seat, override val sides: Map<Seat, Side> = emptyMap()) : Phase.Aside, Vote {
+/** The [decider] places the camel, and [next] another, which is not to go on from the first, at [last], where both place one. */
+internal data class Leading(val decider: Seat, override val sides: Map<Seat, Side> = emptyMap(), val next: Seat? = null, val last: Corner? = null) : Phase.Aside, Vote {
     override val due get() = setOf(decider)
 
-    override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) { placed(seat) { side -> joined(side, Notice("places a camel", seat)) } }
+    override fun places(state: CatanState) = super.places(state).filter { (side, to) -> side.other(to) != last }
 
-    override fun ask(state: CatanState, seat: Seat) = "Place the camel"
+    override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
+        placed(this, seat) { side -> joined(side, Notice("places a camel", seat), next?.let { Leading(it, last = places(state).getValue(side).takeIf { _ -> next == decider }) }) }
+    }
+
+    override fun ask(state: CatanState, seat: Seat) = if (last != null) "Place another in a different caravan" else if (next == seat) "Place 2 camels, in different caravans" else "Place ${if (next == null) "the" else "a"} camel"
 
     override fun piece(state: CatanState, seat: Seat) = camelToken
 }
 
-private fun CatanState.placed(seat: Seat, then: (Side) -> CatanState) = caravans.places(island).keys.map { side -> Move.Play(Piles.placing(seat), listOf(0), Piles.path(side)).then { then(side) } }
+/** With the next camel [on] a path, and once there are no [more], the votes back in the bank. It is still part of the turn, which may win it. */
+private fun CatanState.joined(on: Side, told: Notice, more: Leading? = null): CatanState {
+    val now = copy(phase = Phase.Playing, notice = told).led { joined(on, island) }.withLongestRoad()
 
-/** With the next camel [on] a path, and the votes back in the bank. It is still part of the turn, which may win it. */
-private fun CatanState.joined(on: Side, told: Notice): CatanState {
-    val now = copy(phase = Phase.Playing, setOut = hands.map { emptyList() }, notice = told).led { joined(on, island) }.withLongestRoad()
-
-    return if (now.isOver) now else now.turnOver()
+    return when {
+        now.isOver -> now.voted()
+        more?.places(now).isNullOrEmpty() -> now.voted().turnOver()
+        else -> now.copy(phase = more!!)
+    }
 }
+
+private fun CatanState.voted() = copy(setOut = hands.map { emptyList() })
 
 /** The island of a [box] with [oases] in place of its deserts, always at these places, and so many [camels] to come from them. */
 internal class Desert(private val box: Box, oases: List<Int>, private val camels: Int) : Waters {

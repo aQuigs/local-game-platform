@@ -29,13 +29,15 @@ class RulesTest {
     }
 
     @Test
-    fun aChoiceNotEnoughForThePlayersGivesWayToTheFirstThatIs() {
-        val decks = RuleOption.Pick("decks", "Decks", choices = listOf(1, 2, 3), default = 1, most = mapOf(1 to 4, 2 to 6))
+    fun aChoiceNotForSoManyPlayersGivesWayToTheFirstThatIs() {
+        val decks = RuleOption.Pick("decks", "Decks", choices = listOf(1, 2, 3, 4), default = 1, most = mapOf(1 to 4, 2 to 6), least = mapOf(4 to 3))
         fun fitted(players: Int, rules: Rules = Rules.DEFAULT) = rules.fitted(listOf(jokers, decks), players)[decks]
 
         assertEquals(listOf(1, 2, 2, 3), listOf(4, 5, 6, 7).map { fitted(it) })
         assertEquals(3, fitted(5, Rules.DEFAULT.with(decks, 3)))
+        assertEquals(listOf(1, 4), listOf(2, 3).map { fitted(it, Rules.DEFAULT.with(decks, 4)) })
         assertEquals(listOf(null, 4), listOf(4, 5).map { decks.limit(1, it) })
+        assertEquals(listOf(3, null), listOf(2, 3).map { decks.limit(4, it) })
     }
 
     @Test

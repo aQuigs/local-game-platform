@@ -133,6 +133,10 @@
         <item quantity="one">To set %2$s to %3$s, play with %1$d player.</item>
         <item quantity="other">To set %2$s to %3$s, play with %1$d or fewer players.</item>
     </plurals>
+    <plurals name="setup_too_few">
+        <item quantity="one">To set %2$s to %3$s, play with %1$d or more players.</item>
+        <item quantity="other">To set %2$s to %3$s, play with %1$d or more players.</item>
+    </plurals>
 
     <string name="table_menu">Menu</string>
     <string name="table_watchers">Watching: %1$s</string>

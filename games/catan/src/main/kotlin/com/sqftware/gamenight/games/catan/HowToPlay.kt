@@ -250,7 +250,7 @@ private fun haulingGoods(rules: Rules) = ashore(
     cards = Lesson(
         "$DEVELOPMENT A knight moves a barbarian just as a 7 does. Swift Journey moves your wagon again, after it has moved. Victory point cards stay hidden and count at once.",
         title = "Development cards",
-        shows = pack(errands(Catan.players.first)),
+        shows = pack(errands(FEWEST)),
     ),
     honors = ARMY,
     paired = paired(rules, build = "build, improve their baggage train, move their wagon", also = "They can improve their baggage train, but their wagon stays.".takeIf { rules[Catan.allBuild] }),
@@ -284,7 +284,7 @@ private fun laidOut(rules: Rules) = "The island is laid out " + when (rules[Cata
 
 /** What ships, the robber, the pirate and the cards do in most scenarios. */
 private fun Seafarers.voyages(rules: Rules, voyage: Scenario): List<Lesson> {
-    val hasPirate = voyage.waters(Catan.players.first).hasPirate
+    val hasPirate = voyage.waters(FEWEST).hasPirate
 
     return listOf(
         Lesson(
@@ -403,8 +403,11 @@ private fun paired(rules: Rules, build: String = "build", also: String? = null, 
 
 private val me = Seat(0)
 
-/** The game with this expansion, as it starts for the fewest players. */
-internal fun Expansion.first(rules: Rules = Rules.DEFAULT) = Catan.start(Catan.players.first, rules.with(Catan.expansion, EXPANSIONS.indexOf(this)), seed = 0)
+/** The fewest players that the pictures have, since two have a game of their own. */
+private const val FEWEST = 3
+
+/** The game with this expansion, as it starts for so many. */
+internal fun Expansion.first(rules: Rules = Rules.DEFAULT) = Catan.start(FEWEST, rules.with(Catan.expansion, EXPANSIONS.indexOf(this)), seed = 0)
 
 internal fun Book.first(tale: Scenario) = first(Rules.DEFAULT.with(scenario, tale.number))
 

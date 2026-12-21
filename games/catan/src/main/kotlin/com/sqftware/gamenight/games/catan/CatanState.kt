@@ -202,6 +202,8 @@ data class CatanState(
     val harbormaster: Seat? = null,
     /** What takes the place of a roll, if dice don't. */
     val events: Events? = null,
+    /** What two players have besides, who have two colors more on the board. */
+    val duel: Duel? = null,
     val dice: List<Int> = emptyList(),
     val rolls: Int = 0,
     val notice: Notice? = null,
@@ -321,7 +323,7 @@ data class CatanState(
 
     /** The seat whose turn is next, which wins at once if it has the points, or before that any that has a part in this one. */
     fun turnOver(): CatanState {
-        val over = withdrawn().copy(phase = Phase.Playing, purchases = 0, hasPlayed = false, bought = 0, launched = emptySet(), hasSailed = false)
+        val over = withdrawn().copy(phase = Phase.Playing, purchases = 0, hasPlayed = false, bought = 0, launched = emptySet(), hasSailed = false, duel = duel?.over)
 
         return follower?.let { over.copy(turn = it, partIn = roller) } ?: over.copy(turn = roller.after(hands.size), partIn = null, hasRolled = false)
     }
