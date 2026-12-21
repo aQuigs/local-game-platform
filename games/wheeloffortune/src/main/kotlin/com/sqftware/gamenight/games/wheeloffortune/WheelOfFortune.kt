@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -162,6 +163,9 @@ object WheelOfFortune : Stocked<WheelState> {
             else -> emptyList()
         }
     }
+
+    /** The spin that starts its next turn, while there are consonants to spin for. */
+    override fun premoves(state: WheelState, seat: Seat): List<Premove> = if (seat == state.turn || state.isBonus || state.isFree) emptyList() else listOf(Premove(spin))
 
     override fun waitingOn(state: WheelState, able: Set<Seat>) = if (state.phase == Phase.SPINNING || state.phase == Phase.TURNING) setOf(state.turn) else able
 

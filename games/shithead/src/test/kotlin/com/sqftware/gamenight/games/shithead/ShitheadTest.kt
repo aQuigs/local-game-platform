@@ -12,6 +12,7 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -384,6 +385,15 @@ class ShitheadTest {
 
         took.assertPile("4C 6C", Shithead.faceUp(a))
         assertEquals(plays("9H 9S"), took.offered(a))
+    }
+
+    @Test
+    fun aSeatWithOnlyBlindCardsSetsAsideWhichItTurnsOverNext() {
+        fun premoves(waiting: Dealt) = Shithead.premoves(game(seat("5C 6C"), waiting, pile = "4H"), b)
+
+        assertEquals(List(2) { Premove(Move.Play(Shithead.blind(b), listOf(it), Shithead.pile)) }, premoves(seat(blind = "KC 4D")))
+        assertEquals("with cards to choose from", emptyList<Premove>(), premoves(seat(faceUp = "9C", blind = "KC 4D")))
+        assertEquals("out", emptyList<Premove>(), premoves(seat()))
     }
 
     @Test

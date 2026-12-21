@@ -1,24 +1,21 @@
 package com.sqftware.gamenight.games.casinowar
 
-import com.sqftware.gamenight.cards.CardGame
 import com.sqftware.gamenight.cards.Faces
+import com.sqftware.gamenight.cards.HouseGame
+import com.sqftware.gamenight.cards.HouseState
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
-import com.sqftware.gamenight.table.Fact
-import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Limits
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PrintedBoard
-import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -29,14 +26,7 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Total
 import com.sqftware.gamenight.table.bare
-import com.sqftware.gamenight.table.chips
 import com.sqftware.gamenight.table.count
-import com.sqftware.gamenight.table.gained
-import com.sqftware.gamenight.table.grouped
-import com.sqftware.gamenight.table.lastWord
-import com.sqftware.gamenight.table.most
-import com.sqftware.gamenight.table.mostScored
-import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
@@ -49,24 +39,24 @@ enum class Bet(internal val label: String) {
 }
 
 data class CasinoWarState(
-    val table: Table,
-    val rules: Rules,
+    override val table: Table,
+    override val rules: Rules,
     /** Feeds each shuffle and moves on with every use, so a replay shuffles the same way. */
     val seed: Long,
-    val stakes: Stakes<Bet>,
-    /** How many hands have been dealt, and whether the last of them is yet to be settled. */
-    val hands: Int = 0,
-    val isPlaying: Boolean = false,
+    override val stakes: Stakes<Bet>,
+    override val hands: Int = 0,
+    override val isPlaying: Boolean = false,
     /** The seats that tied the dealer and are yet to say what they do about it. */
     val toAnswer: Set<Seat> = emptySet(),
-)
+) : HouseState<Bet>
 
 /**
  * Casino War: every seat bets that its one card will be higher than the dealer's, and may go to war over a tie. The rules deal for the
- * dealer, which has no seat. The chips are play money, and whoever has the most once all have cashed out wins.
+ * dealer, which has no seat.
  */
-object CasinoWar : CardGame<CasinoWarState> {
-    internal val limits = Limits("casinowar")
+object CasinoWar : HouseGame<Bet, CasinoWarState>() {
+    override val limits = Limits("casinowar")
+    override val felt = PrintedBoard.CASINO_WAR
     internal val decksOption = RuleOption.Pick("casinowar.decks", "Decks", choices = listOf(1, 6, 8), default = 6)
     internal val tieOption = RuleOption.Pick("casinowar.tie", "A bet on a tie pays", choices = listOf(10, 11), default = 10, words = mapOf(10 to "10:1", 11 to "11:1"))
     internal val bonusOption = RuleOption.Switch("casinowar.bonus", "Bonus for a tie in a war", default = true)
@@ -74,10 +64,7 @@ object CasinoWar : CardGame<CasinoWarState> {
     override val name = "Casino War"
     override val players = 1..6
     override val options = limits.options + listOf(decksOption, tieOption, bonusOption)
-    override val category = GameCategory.GAMBLING
     override val inPlay = MidGame(50, deal = 3)
-    override val hasHands = false
-    override val takesTurns = false
     // Each bets on an end of the table of their own, which every seat is shown under the same names
     override val isWatched = false
     // The first to tell of what each seat has in all
@@ -85,8 +72,6 @@ object CasinoWar : CardGame<CasinoWarState> {
 
     internal const val BURNED = 3
 
-    internal val deal = Move.Say("Deal")
-    internal val sitOut = Move.Say("Sit out")
     internal val goToWar = Move.Say("Go to war")
     internal val surrender = Move.Say("Surrender")
 
@@ -102,7 +87,6 @@ object CasinoWar : CardGame<CasinoWarState> {
     private val discardCell = bare(94, 5, 20, 28)
     private val ownCell = bare(38, 68, 44, 28)
     private val circles = mapOf(Bet.CARD to bare(46, 99, 28, 28), Bet.TIE to bare(5, 70, 28, 28), Bet.WAR to bare(87, 70, 28, 28))
-    private val rackCell = bare(8, 131, 104, 15)
 
     internal fun pileOf(bet: Bet) = PileId(bet.name.lowercase())
 
@@ -124,16 +108,13 @@ object CasinoWar : CardGame<CasinoWarState> {
         return CasinoWarState(Table(piles), rules, seed, limits.stakes(players, rules))
     }
 
-    override fun table(state: CasinoWarState) = state.table
+    override fun spots(rules: Rules, seat: Seat) = spots
 
-    override fun choices(state: CasinoWarState, seat: Seat): List<Choice<CasinoWarState>> = with(state) {
-        if (isPlaying) return if (seat in toAnswer) answers(seat) else emptyList()
+    override fun CasinoWarState.having(stakes: Stakes<Bet>) = copy(stakes = stakes)
 
-        // There is no hand to sit out for one who is alone
-        val done = deal.takeIf { seat in bettors } ?: sitOut.takeIf { stakes.playing.size > 1 }
+    override fun CasinoWarState.dealing() = copy(table = (table.ids - deck - discard).fold(table) { left, id -> left.moveAll(id, discard) }, hands = hands + 1, isPlaying = true)
 
-        return stakes.round(seat, spots, done) { copy(stakes = it).dealtOnceReady() }
-    }
+    override fun choices(state: CasinoWarState, seat: Seat): List<Choice<CasinoWarState>> = if (seat in state.toAnswer) state.answers(seat) else super.choices(state, seat)
 
     private fun CasinoWarState.answers(seat: Seat): List<Choice<CasinoWarState>> {
         val answered = copy(toAnswer = toAnswer - seat)
@@ -145,63 +126,37 @@ object CasinoWar : CardGame<CasinoWarState> {
         )
     }
 
-    override fun waitingOn(state: CasinoWarState, able: Set<Seat>) = state.toAnswer.ifEmpty { state.stakes.waitedOn(state.isPlaying, able) }
+    override fun waitingOn(state: CasinoWarState, able: Set<Seat>) = state.toAnswer.ifEmpty { super.waitingOn(state, able) }
 
     /** The dealer's card comes after the others, for all to see what it does to them. */
     override fun onward(state: CasinoWarState): CasinoWarState? = with(state) {
         when {
             !isPlaying || toAnswer.isNotEmpty() -> null
             isShuffleDue -> copy(table = table.moveAll(discard, deck)).shuffled()
-            table[cards(bettors.first())].isEmpty() -> dealing(bettors)
+            table[cards(bettors.first())].isEmpty() -> dealtTo(bettors)
             table[dealer].isEmpty() -> dealerDealt().run { copy(toAnswer = bettors.filterTo(mutableSetOf()) { stakes.on(it, Bet.CARD) > 0 && comparison(it) == 0 }) }
             atWar.isEmpty() || table[dealer].size > 1 -> settled()
-            table[cards(atWar.first())].size == 1 -> copy(table = table.moveTop(deck, BURNED, discard)).dealing(atWar)
+            table[cards(atWar.first())].size == 1 -> copy(table = table.moveTop(deck, BURNED, discard)).dealtTo(atWar)
             else -> dealerDealt()
         }
     }
 
-    override fun outcome(state: CasinoWarState): Outcome? = if (state.isOver) state.stakes.scores.outcome() else null
-
-    override fun takings(state: CasinoWarState) = state.stakes.takings(startedWith = limits.stack(state.rules))
-
-    override val stats: Stats<CasinoWarState> = Stats(
-        count("Hands won") { seat -> won(seat)?.let { it > 0 } },
+    override val stats: Stats<CasinoWarState> = houseStats(
         count("Wars fought") { seat -> moveOf(seat) == goToWar },
         count("Wars won") { seat -> if (isSettled && seat in before.atWar) before.comparison(seat, card = 1) >= 0 else null },
-        mostScored("Biggest win") { it.stakes.scores },
-        most("Biggest loss") { seat -> (-gained(seat) { it.stakes.scores }).takeIf { it > 0 } },
-        rounds = Rounds("hand", label = "Bankroll after each hand", points = { it.stakes.scores }) { isSettled },
         totals = listOf(Total("war") { if (isSettled && before.atWar.isNotEmpty()) 1 else 0 }),
     )
-
-    private val Change<CasinoWarState>.isSettled get() = before.isPlaying && !after.isPlaying
-
-    /** What [seat] won, or lost, in the hand that this settles, if it bet on one. */
-    private fun Change<CasinoWarState>.won(seat: Seat): Int? = if (isSettled && seat in before.bettors) after.stakes.gained(seat) else null
 
     /** The cards and bets of [seat] lie on the felt, and those of each other seat by its name. */
     override fun view(state: CasinoWarState, seat: Seat): TableView = with(state) {
         val whole = super.view(state, seat)
-        val cards = whole.piles.map { pile ->
-            when (val owner = pile.id.seat) {
-                null -> pile
-                seat -> pile.copy(layout = PileLayout.SPREAD, place = ownCell)
-                else -> pile.copy(chips = chips(stakes.on(owner).values.sum()), paid = stakes.paid(owner, circles.keys))
-            }
-        }
         val bets = circles.map { (bet, cell) -> stakes.spot(seat, pileOf(bet), bet.label, cell, listOf(bet)).copy(theirs = emptyList()) }
 
-        whole.copy(
-            piles = cards + bets + stakes.rackAt(rackCell),
-            board = PrintedBoard.CASINO_WAR,
-            ask = if (!isPlaying && seat in stakes.awaited) "Place your bets" else "",
-        )
+        whole.copy(piles = laidFor(seat, whole.piles, at = ownCell) + bets)
     }
 
-    override fun facts(state: CasinoWarState, seat: Seat): List<Fact> = with(state) { listOf(Fact("Hand", "${if (isPlaying || isOver) hands else hands + 1}")) + stakes.facts }
-
     override fun notice(state: CasinoWarState, seat: Seat): Notice? = with(state) {
-        outcome(state)?.lastWord(with = "${stakes.chips.getValue(seat).grouped} chips") ?: when {
+        lastWord(seat) ?: when {
             isPlaying -> if (isShuffleDue) Notice("The dealer shuffles") else tied(seat)
             hands == 0 -> Notice("Place your bets")
             else -> dealersCard(seat)
@@ -222,21 +177,10 @@ object CasinoWar : CardGame<CasinoWarState> {
         return Notice("The dealer has ${card.rank.counted(1)}", sound = Sound.CHEER.takeIf { stakes.gained(seat) > 0 && won.any { it != Bet.CARD } })
     }
 
-    private val CasinoWarState.isOver get() = !isPlaying && stakes.playing.isEmpty()
-
-    private val CasinoWarState.bettors get() = stakes.bets.filterValues { it.isNotEmpty() }.keys.toList()
-
     private val CasinoWarState.atWar get() = bettors.filter { stakes.on(it, Bet.WAR) > 0 }
 
     /** More than 0 where this [card] of [seat] beats the dealer's, less where it is beaten, and 0 where they tie. */
     private fun CasinoWarState.comparison(seat: Seat, card: Int = 0) = table[cards(seat)][card].rank.compareTo(table[dealer][card].rank)
-
-    /** Until then the cards of the last hand lie there, for all to see how it ended. */
-    private fun CasinoWarState.dealtOnceReady(): CasinoWarState = when {
-        stakes.awaited.isNotEmpty() || isOver -> this
-        bettors.isEmpty() -> copy(stakes = stakes.copy(ready = emptySet()))
-        else -> copy(table = (table.ids - deck - discard).fold(table) { left, id -> left.moveAll(id, discard) }, stakes = stakes.closed(), hands = hands + 1, isPlaying = true)
-    }
 
     private fun CasinoWarState.shuffled(): CasinoWarState {
         val random = Random(seed)
@@ -247,7 +191,7 @@ object CasinoWar : CardGame<CasinoWarState> {
     /** Before a hand, with too few cards left for one that everyone goes to war in. */
     private val CasinoWarState.isShuffleDue get() = table[discard].isNotEmpty() && table[cards(bettors.first())].isEmpty() && table[deck].size < BURNED + 2 * (bettors.size + 1)
 
-    private fun CasinoWarState.dealing(seats: List<Seat>) = copy(table = table.dealt(deck, seats.map(::cards), each = 1))
+    private fun CasinoWarState.dealtTo(seats: List<Seat>) = copy(table = table.dealt(deck, seats.map(::cards), each = 1))
 
     private fun CasinoWarState.dealerDealt() = copy(table = table.moveTop(deck, 1, dealer))
 

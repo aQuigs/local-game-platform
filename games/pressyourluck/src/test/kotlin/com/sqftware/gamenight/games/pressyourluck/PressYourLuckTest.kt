@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.pressyourluck
 
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.SlideBoard
@@ -111,6 +112,14 @@ class PressYourLuckTest : GameContract<LuckState>(PressYourLuck) {
     fun whoeverHasTheLeastMoneyGoesFirstInTheSecondAndOfThoseWhoeverHasTheFewestSpins() {
         assertEquals(listOf(cy, ann, bea), lineOf(round = 1, Contestant(300, earned = 1), Contestant(900, earned = 1), Contestant(100, earned = 5)))
         assertEquals(listOf(bea, cy, ann), lineOf(round = 1, Contestant(earned = 4), Contestant(earned = 1), Contestant(earned = 3)))
+    }
+
+    @Test
+    fun whoeverHasSpinsSetsTheFirstAsideForTheirTurnAtTheBoard() {
+        val waiting = up(bea = Contestant(earned = 1), cy = Contestant())
+
+        assertEquals(listOf(emptyList(), listOf(Premove(PressYourLuck.spin)), emptyList()), start.seats.map { PressYourLuck.premoves(waiting, it) })
+        assertTrue("before the board", start.seats.all { PressYourLuck.premoves(start.copy(contestants = waiting.contestants), it).isEmpty() })
     }
 
     @Test

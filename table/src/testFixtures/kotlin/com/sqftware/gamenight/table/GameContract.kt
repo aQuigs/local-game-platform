@@ -119,9 +119,10 @@ abstract class GameContract<S>(private val game: Game<S>) {
     private var premoveMade = false
 
     /**
-     * What a seat sets aside while it waits starts by naming only pieces it sees face up, so nothing about the list tells it more, and none is
-     * listed for a seat that is waited on. What one listed last before its turn is covered by what it is offered then in some game, or the list
-     * is of no use, and whichever is has each move after its first offered as soon as the one before is made, or it would be left half made.
+     * What a seat sets aside while it waits starts by naming only pieces it sees face up, or any of a pile it does not, so nothing about the
+     * list tells it more, and none is listed for a seat that is waited on. What one listed last before its turn is covered by what it is
+     * offered then in some game, or the list is of no use, and whichever is has each move after its first offered as soon as the one before is
+     * made, or it would be left half made.
      */
     private fun aSeatSetsAsideOnlyWhatItSeesAndOnlyWhileItWaits(): MatchCheck<S> {
         val listed = mutableMapOf<Seat, List<Premove>>()
@@ -155,8 +156,9 @@ abstract class GameContract<S>(private val game: Game<S>) {
                 premoveListed = true
 
                 val view = match.snapshot(seat).view
-                val unseen = listing.filterNot { premove -> premove.first.pieces.all { view[it] != null } }
-                assertEquals("$told: $seat sets aside what it cannot see", emptyList<Premove>(), unseen)
+                val unseen = listing.flatMap { it.first.pieces }.filter { view[it] == null }.toSet()
+                val alike = unseen.flatMap { place -> checkNotNull(view.pile(place.pile)).pieces.indices.map { place.copy(position = it) } }.filter { view[it] == null }.toSet()
+                assertEquals("$told: $seat sets aside only some of what it cannot see", alike, unseen)
             }
         }
     }

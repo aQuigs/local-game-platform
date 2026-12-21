@@ -114,16 +114,16 @@ data class Stakes<P>(
     /** Those of the seats [able] to do something that a table waits on where everyone bets at once. While a round [isPlaying] it is still one who plays alone, or it would be their turn again after each. */
     fun waitedOn(isPlaying: Boolean, able: Set<Seat>): Set<Seat> = if (isPlaying) playing.takeIf { it.size == 1 }.orEmpty() else awaited intersect able
 
-    /** What [seat] can do while everyone bets on [spots] at once, until each has said to be [done], and what each comes to for a game [having] its stakes so. */
-    fun <S> round(seat: Seat, spots: Map<PileId, P>, done: Move.Say?, having: (Stakes<P>) -> S): List<Choice<S>> {
+    /** What [seat] can do while everyone bets on [spots] at once, until each has said to be [done], and what each comes to for a game [having] its stakes so. It can bet the same again only where that [leavesEnough]. */
+    fun <S> round(seat: Seat, spots: Map<PileId, P>, done: Move.Say?, leavesEnough: (Stakes<P>) -> Boolean = { true }, having: (Stakes<P>) -> S): List<Choice<S>> {
         if (seat in left) return listOf(buyIn.then { having(back(seat)) })
 
-        val again = before[seat]?.takeIf { it != on(seat) && it.values.sum() <= worth(seat) }
+        val again = before[seat]?.takeIf { it != on(seat) && it.values.sum() <= worth(seat) }?.let { replace(seat, it) }?.takeIf(leavesEnough)
 
         return listOfNotNull(
             betting(seat, spots.keys.toList())?.thenPlayed { made -> having(put(seat, spots.getValue(made.to), staked(made))) },
             cashOut.then { having(leaving(seat)) }.takeIf { mayLeave(seat) },
-            again?.let { bets -> sameBets.then { having(replace(seat, bets)) } },
+            again?.let { same -> sameBets.then { having(same) } },
             // Waited on again, for the round not to go on before new bets take their place
             clearBets.then { having(replace(seat, emptyMap()).copy(ready = ready - seat)) }.takeIf { on(seat).isNotEmpty() },
             done?.takeIf { seat in awaited }?.then { having(copy(ready = ready + seat)) },

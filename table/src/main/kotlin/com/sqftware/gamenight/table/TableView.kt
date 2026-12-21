@@ -245,6 +245,9 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     /** One player's end of a baccarat table: the two hands under the board of past results, a strip of the long shots and a band for each hand, and then the rail with a rack of chips. */
     BACCARAT(120, 146, isFramed = false, abreast = 7, chipsAbreast = 9),
 
+    /** One player's end of a Three Card Poker table: the dealer's cards and the name of the game, its own beside the three spots for bets and over what they pay, and then the rail with a rack of chips. */
+    THREE_CARD_POKER(120, 146, isFramed = false, abreast = 7, chipsAbreast = 9),
+
     /** A board with cups for pegs, around its edge and in toward a [PopDie] in the middle. */
     POPPER(202, 202, isFramed = false, abreast = 9),
 

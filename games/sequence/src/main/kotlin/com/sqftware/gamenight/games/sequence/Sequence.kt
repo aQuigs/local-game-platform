@@ -22,6 +22,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
@@ -201,6 +202,13 @@ object Sequence : Game<SequenceState> {
         (plays + dead).ifEmpty { listOf(pass.then { ended().copy(notice = Notice("can't play, and passes", turn)) }) }
     }
 
+    /** A card for a space, for as long as the space can take it. */
+    override fun premoves(state: SequenceState, seat: Seat): List<Premove> = with(state) {
+        if (seat == turn) return emptyList()
+
+        table[hand(seat)].flatMapIndexed { at, card -> placesFor(card, sideOf(seat)).map { Premove(Move.Play(hand(seat), listOf(at), it.pile)) } }
+    }
+
     override fun waitingOn(state: SequenceState, able: Set<Seat>) = if (outcome(state) == null) setOf(state.turn) else able
 
     /** A new card is drawn, from the discards once the deck has run out. */
@@ -258,9 +266,9 @@ object Sequence : Game<SequenceState> {
         }
     }
 
-    /** Where [card] could put a chip, or for a jack that does so, take one off. */
-    internal fun SequenceState.placesFor(card: Card): List<Square> = when {
-        card.isOneEyed -> chips.filter { (square, side) -> side != this.side && !isLocked(square) }.keys.toList()
+    /** Where [card] could put a chip for the side [by], or for a jack that does so, take one off. */
+    internal fun SequenceState.placesFor(card: Card, by: Side = side): List<Square> = when {
+        card.isOneEyed -> chips.filter { (square, side) -> side != by && !isLocked(square) }.keys.toList()
         card.isJack -> spaces.keys.filter(::isOpen)
         else -> twins.getValue(card).filter(::isOpen)
     }
