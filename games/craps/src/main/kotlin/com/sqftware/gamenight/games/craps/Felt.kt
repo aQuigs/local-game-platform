@@ -1,8 +1,13 @@
 package com.sqftware.gamenight.games.craps
 
+import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Token
+import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.added
 import com.sqftware.gamenight.table.bare
 
@@ -31,6 +36,14 @@ internal object Felt {
 
     /** Where [spot] is, which the puck leaves less room for where it lies beside it. */
     fun cellOf(spot: Spot, point: Int?) = if (Bet.ComeOn(point ?: 0, isDont = true) in spot.bets) spot.cell.run { copy(columns = columns - PUCK) } else spot.cell
+
+    /** The numbers that All Small and All Tall are on, each lot beside its bet, where a marker covers those [rolled]. */
+    fun tracker(rolled: Set<Int>): List<PileView> = Bet.all.numbers.sorted().mapIndexed { at, number ->
+        val marker = Token(TokenSheet.LAMMERS.picture(at), "Rolled")
+        val left = if (number in Bet.small.numbers) 1 else 59
+
+        PileView(PileId("rolled $number"), "$number", PileLayout.STACK, listOf(marker).filter { number in rolled }, added(left + 6 * at, 83, 6, 9), kind = PieceKind.TOKEN)
+    }
 
     private fun line(isDont: Boolean, place: PilePlace.Cell, around: PilePlace.Cell, odds: PilePlace.Cell): List<Spot> {
         val name = if (isDont) "Don't pass" else "Pass line"
@@ -78,7 +91,9 @@ internal object Felt {
         val (hasHorn, hasAll, hasBig) = listOf(Craps.hornOption, Craps.allOption, Craps.bigOption).map { rules[it] }
         val end = if (hasBig) 107 else 118
 
-        addAll(line(isDont = false, bare(10, 72, 108, 10), around = bare(2, 2, 8, 70), odds = if (hasAll) added(62, 83, 56, 8) else bare(2, 83, 116, 8)))
+        val (pass, odds) = if (hasAll) added(10, 72, 85, 10) to added(95, 72, 23, 10) else bare(10, 72, 108, 10) to bare(2, 83, 116, 8)
+
+        addAll(line(isDont = false, pass, around = bare(2, 2, 8, 70), odds))
         add(Spot("Come", bare(17, 31, end - 17, 16), Bet.Come(isDont = false)))
         add(Spot("Field", if (rules[Craps.fieldOption]) added(20, 47, end - 20, 15) else bare(20, 47, end - 20, 15), Bet.field(isTriple = rules[Craps.fieldOption])))
         add(Spot("Any craps", if (hasHorn) added(80, 93, 19, 13) else bare(80, 93, 38, 13), Bet.anyCraps))
@@ -89,9 +104,9 @@ internal object Felt {
             add(Spot("C and E", added(99, 106, 19, 13), Bet.crapsEleven))
         }
         if (hasAll) {
-            add(Spot("All small", added(2, 83, 20, 8), Bet.small))
-            add(Spot("Make 'em all", added(22, 83, 20, 8), Bet.all))
-            add(Spot("All tall", added(42, 83, 20, 8), Bet.tall))
+            add(Spot("All small", added(31, 83, 19, 9), Bet.small))
+            add(Spot("Make 'em all", added(50, 83, 20, 9), Bet.all))
+            add(Spot("All tall", added(70, 83, 19, 9), Bet.tall))
         }
         if (hasBig) {
             add(Spot("Big 6", added(107, 31, 11, 16), Bet.Big(6)))

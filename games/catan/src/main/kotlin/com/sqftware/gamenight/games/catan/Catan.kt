@@ -45,7 +45,7 @@ object Catan : Game<CatanState> {
     override val name = "Catan"
     override val options = listOf(expansion, board, friendly, allBuild) + EXPANSIONS.flatMap { it.options }
     override val inPlay = MidGame(700, deal = 47)
-    override val wire = 213
+    override val wire = 215
     override val players = 3..6
     override val category = GameCategory.BOARD
     override val hasHands = true
