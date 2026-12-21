@@ -44,6 +44,14 @@ enum class Scenario(
             listOf(small, small, Valley(Box.EXTENDED, large, rest = "ffffffggggggppphhhmm", doubles = false))
         },
     ),
+    CARAVANS(
+        3, "The Caravans", winning = 12, random = null,
+        charts = {
+            val small = Desert(Box.BASE, oases = listOf(9), camels = 22)
+
+            listOf(small, small, Desert(Box.EXTENDED, oases = listOf(8, 21), camels = 33))
+        },
+    ),
     ATTACK(
         4, "Barbarian Attack", winning = 12, startsWithCity = true, awards = listOf(Print.LONGEST_ROAD), kinds = Resource.RAW + Resource.GOLD,
         developments = { ORDERS }, hasRobber = false, random = null,

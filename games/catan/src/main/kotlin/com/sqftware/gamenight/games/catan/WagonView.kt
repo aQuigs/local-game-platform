@@ -46,7 +46,7 @@ internal fun CatanState.wagonPiles(own: Wagons): List<PileView> =
         val wagons = own.standing(corner).map { wagonToken(color(it)) }
 
         PileView(Piles.stop(corner), if (corner.isPlaza) "Plaza" else "Wagons", PileLayout.SPREAD, wagons, frame.stop(corner, wagons.size, clear(corner)), kind = PieceKind.TOKEN)
-    } + paths(own.barbarians.associateWith { barbarianToken })
+    } + paths(own.barbarians.associateWith { listOf(barbarianToken) })
 
 /** Toward which hex wagons stand, to cover no barbarian on the paths there: beside a building toward land if there is any, and on a plaza toward the sea. */
 private fun CatanState.clear(corner: Corner): Hex? = when {

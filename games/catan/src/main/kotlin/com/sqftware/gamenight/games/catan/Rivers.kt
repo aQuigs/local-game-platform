@@ -67,8 +67,7 @@ internal class Valley(private val box: Box, private val courses: List<Course>, p
 
     override fun dealt(random: Random, isVaried: Boolean): Island {
         val fixed = courses.flatMap { it.terrain(land) }.toMap()
-        val terrain = fixed + (land - fixed.keys).zip(rest.map(Terrain::of).shuffled(random))
-        val island = box.layout.run { dealt(random, shuffled = false, terrain, if (doubles) letters - 2 else letters) }
+        val island = box.layout.run { dealt(random, fixed, rest.map(Terrain::of), if (doubles) letters - 2 else letters) }
 
         return island.copy(robber = island.deserts.random(random), also = if (doubles) island.numbers.filterValues { it == 12 }.mapValues { 2 } else emptyMap())
     }

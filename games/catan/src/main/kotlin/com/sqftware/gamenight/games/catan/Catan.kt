@@ -45,7 +45,7 @@ object Catan : Game<CatanState> {
     override val name = "Catan"
     override val options = listOf(expansion, board, friendly, allBuild) + EXPANSIONS.flatMap { it.options }
     override val inPlay = MidGame(700, deal = 47)
-    override val wire = 201
+    override val wire = 205
     override val players = 3..6
     override val category = GameCategory.BOARD
     override val hasHands = true
@@ -101,11 +101,11 @@ object Catan : Game<CatanState> {
 
     /**
      * What a knight does, which is no longer active once it has, what comes to lie beside where it is put, a card that goes from hand to hand or back to its
-     * stack, the old boot, which comes to lie before whoever is given it, and not in their hand, and a wagon that joins one other, for which both move over.
+     * stack, the old boot, which comes to lie before whoever is given it, and not in their hand, and what joins one other on a path or at a corner, for which both move over.
      */
     private fun isTold(move: Move.Play, view: TableView) =
         Piles.isCorner(move.from) || Piles.isHand(move.from) && Piles.isHand(move.to) || Area.entries.any { move.to == Piles.deck(it) } || move.from == move.from.seat?.let(Piles::boot) ||
-            Piles.isStop(move.to) && view.pile(move.to)?.pieces?.size == 1 ||
+            Piles.isShared(move.to) && view.pile(move.to)?.pieces?.size == 1 ||
             view.pile(move.from)?.pieces?.getOrNull(move.positions.first())?.let(::liesBeside) == true
 
     /** The roll that starts its next turn, for a seat that owes nothing now, not even an answer, and has no part in another's before that. */

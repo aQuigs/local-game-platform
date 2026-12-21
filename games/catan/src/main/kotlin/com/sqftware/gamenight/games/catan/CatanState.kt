@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.after
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.seats
@@ -46,6 +47,9 @@ sealed interface Phase {
 
         /** And is told. */
         fun ask(state: CatanState, seat: Seat): String
+
+        /** What [seat] is to put on the board, if that is no piece it builds. */
+        fun piece(state: CatanState, seat: Seat): Token? = null
     }
 
     /** The mover places a settlement and then, by that [settlement], a road or a ship, as those [later] do after it, before the [first] takes the first turn. */

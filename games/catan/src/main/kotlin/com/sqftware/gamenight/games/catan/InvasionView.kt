@@ -29,7 +29,7 @@ internal fun CatanState.invasionPiles(invasion: Invasion): List<PileView> = with
 
     hordes.map { (hex, count) ->
         PileView(Piles.barbarians(hex), "Barbarians", PileLayout.SPREAD, List(count) { barbarianToken }, frame.horde(hex), gaps = (count until HORDE).toSet(), kind = PieceKind.TOKEN)
-    } + paths(riders.mapValues { (_, rider) -> riderToken(color(rider.seat)) }) +
+    } + paths(riders.mapValues { (_, rider) -> listOf(riderToken(color(rider.seat))) }) +
         counted(Piles.supply, barbarianToken, afloat, PileLayout.STACK, frame.specials.last())
 }
 

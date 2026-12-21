@@ -585,6 +585,12 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
 
     /** A wagon in red, blue, white, orange, green and brown, what they carry, which is tools, sand, marble and glass, and any of that once it is delivered. */
     WAGONTOKENS(11, breadth = 0.65f),
+
+    /** The hex there that caravans come from, with arrows to its upper corners and its lowest. */
+    OASIS(1),
+
+    /** A camel there that faces right, and one that faces left. */
+    CAMELS(2),
     ;
 
     /** How many pictures wide so many are, side by side. */

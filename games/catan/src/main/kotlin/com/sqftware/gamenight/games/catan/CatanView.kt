@@ -42,6 +42,9 @@ private val chitToken = token(CHIT, "1 point", sheet = TokenSheet.SEAFARERTOKENS
 private val clothToken = chitToken.copy(name = "Cloth")
 private val lairToken = chitToken.copy(name = "Pirates")
 
+/** A circle in that [color], for what it marks. */
+internal fun circleToken(color: Color, what: String) = token(LANDINGS + color.ordinal, "${color.title} $what", sheet = TokenSheet.SEAFARERTOKENS)
+
 /** The ship of a harbor with what it trades on its sail, drawn as most are or [isOver] the other way round. */
 internal fun trading(resource: Resource?, turn: Int = 0, isOver: Boolean = false) =
     token(HARBORS + 2 * (resource?.let { it.ordinal + 1 } ?: 0) + (if (isOver) 1 else 0), if (resource == null) "3:1 harbor" else "2:1 ${resource.word.lowercase()} harbor", turn)
@@ -117,6 +120,7 @@ private fun CatanState.extras(): List<PileView> = when (own) {
     is Fishery -> fisheryPiles(own)
     is Invasion -> invasionPiles(own)
     is Wagons -> wagonPiles(own)
+    is Caravans -> caravanPiles(own)
     is Rivers, Plain -> emptyList()
 }
 
@@ -151,7 +155,7 @@ private fun CatanState.wonders(wonders: Wonders): List<PileView> = wonders.run {
 /** Each seat's circle, until it settles there, its fortress, as a settlement on a chit for each lair, with how many are left, and what marks where the fleet raids nobody. */
 private fun CatanState.fortresses(pirates: Pirates): List<PileView> = buildList {
     for ((color, quest) in colors.zip(pirates.quests)) {
-        if (quest.landing !in buildings) add(pile(Piles.mark(quest.landing), "Landing", token(LANDINGS + color.ordinal, "${color.title} landing", sheet = TokenSheet.SEAFARERTOKENS), frame.mark(quest.landing)))
+        if (quest.landing !in buildings) add(pile(Piles.mark(quest.landing), "Landing", circleToken(color, "landing"), frame.mark(quest.landing)))
         if (quest.lairs > 0) {
             add(counted(Piles.chits(quest.fortress), lairToken, quest.lairs, PileLayout.SPREAD, frame.chits(quest.fortress)))
             add(pile(Piles.corner(quest.fortress), "Fortress", piece(color, Build.SETTLEMENT), frame.building(quest.fortress)))
@@ -276,17 +280,24 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
         is Rivers -> settlerPiles(seat, isOwn)
         is Invasion -> prisonerPiles(this.own, seat, isOwn)
         is Wagons -> loadPiles(this.own, seat, isOwn)
-        is Wonders, is Pirates, Plain -> emptyList()
+        is Wonders, is Pirates, is Caravans, Plain -> emptyList()
     }
 }
 
-/** What is [standing] on the paths, over any road there, with wherever the mover may put or move it now. */
-internal fun CatanState.paths(standing: Map<Side, Token>): List<PileView> {
+/** What is [standing] on the paths, over any road there, with wherever the mover may put or move it now, and what it puts there as it [would] stand, if that is not as it is. */
+internal fun CatanState.paths(standing: Map<Side, List<Token>>, would: Map<Side, Token> = emptyMap()): List<PileView> {
     val shown = island.sides.filter { it in standing || Piles.path(it) in reach }
     // So many rings would touch each other
     val isMost = shown.size > island.sides.size / 2
 
-    return shown.map { side -> pile(Piles.path(side), "Path", standing[side], frame.path(side).run { if (isMost && side !in standing) copy(shade = Shade.GRID) else this }) }
+    return shown.map { side ->
+        val there = standing[side].orEmpty()
+
+        PileView(
+            Piles.path(side), "Path", PileLayout.SPREAD, there, frame.path(side, there.size).run { if (isMost && there.isEmpty()) copy(shade = Shade.GRID) else this }, kind = PieceKind.TOKEN,
+            turned = would[side]?.let { mapOf(0 to it) }.orEmpty(),
+        )
+    }
 }
 
 /**
@@ -294,7 +305,7 @@ internal fun CatanState.paths(standing: Map<Side, Token>): List<PileView> {
  * or in their place the one it must place now, picked already.
  */
 private fun CatanState.pieces(seat: Seat): PileView {
-    val placed = (phase as? Posting)?.knight?.takeIf { it.seat == seat }?.let(::token) ?: placing(seat)?.let { build -> if (phase is Phase.Harboring) trading(phase.harbor) else piece(color(seat), build) }
+    val placed = (phase as? Phase.Aside)?.piece(this, seat) ?: placing(seat)?.let { build -> if (phase is Phase.Harboring) trading(phase.harbor) else piece(color(seat), build) }
 
     return placed?.let { pile(Piles.placing(seat), "Piece", it, frame.pieces) }
         ?: supply(Piles.supply(seat), "Pieces", scenario.builds.map { piece(color(seat), it) }, scenario.builds.map { left(seat, it) }, frame.pieces)

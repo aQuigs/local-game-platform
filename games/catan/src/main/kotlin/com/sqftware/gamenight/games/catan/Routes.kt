@@ -167,7 +167,7 @@ fun CatanState.longestRoad(seat: Seat): Int {
         island.sidesAt(corner).filter { it in kind && it !in used }.maxOfOrNull { side ->
             val next = side.other(corner)
 
-            1 + if (isBlocked(next, seat)) 0 else from(next, used + side, if (next in buildings) kinds else listOf(kind))
+            own.length(side) + if (isBlocked(next, seat)) 0 else from(next, used + side, if (next in buildings) kinds else listOf(kind))
         } ?: 0
     } ?: 0
 

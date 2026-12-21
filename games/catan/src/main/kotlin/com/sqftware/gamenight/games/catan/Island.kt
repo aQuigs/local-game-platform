@@ -61,6 +61,9 @@ enum class Terrain(val letter: Char, val resource: Resource?, val commodity: Res
     CASTLE('c', null),
     QUARRY('q', null),
     GLASSWORKS('k', null),
+
+    /** Where caravans come from. */
+    OASIS('o', null),
     ;
 
     val title = capitalized(name)
@@ -261,6 +264,10 @@ class Layout(rows: List<Int>, internal val letters: List<Int>, hexes: String, pr
 
         return Island(terrain, numbers, harbors)
     }
+
+    /** With these hexes [fixed] and the [rest] of the lands shuffled, and the numbers laid by the [letters] as in any game. */
+    fun dealt(random: Random, fixed: Map<Hex, Terrain>, rest: List<Terrain>, letters: List<Int> = this.letters): Island =
+        dealt(random, shuffled = false, fixed + (land - fixed.keys).zip(rest.shuffled(random)), letters)
 
     fun isCoast(hex: Hex) = hex.beside.any { it !in land }
 
