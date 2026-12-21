@@ -12,6 +12,12 @@ open class Scope(open val table: Table, val cause: Cause) {
     /** The card this is on, unless it has left play. */
     val self: Thing? get() = source?.let(table::thing)
 
+    /** The card this comes from, even once it has left play. */
+    val comesFrom: Copy? get() = self?.copy ?: cause.run { copy ?: part?.card?.let(::Copy) }
+
+    /** The one whose text this is, which may be one that it is used as. */
+    val cardHere: Copy? get() = cause.part?.card?.takeIf { it != comesFrom?.card }?.let(::Copy) ?: comesFrom
+
     fun Target.isSelf() = this is Target.OfThing && number == source
     val Target.isMonster: Boolean get() = this is Target.OfThing && table.monsters.any { it.number == number }
 
