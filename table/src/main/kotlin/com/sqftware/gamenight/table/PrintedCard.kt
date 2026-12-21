@@ -201,6 +201,21 @@ enum class Print(val deck: Deck, word: String? = null, val back: Print? = null) 
     SWIFT_KNIGHT(Deck.INVASION, "Swift Knight"),
     TREASON(Deck.INVASION),
     CAPTURE(Deck.INVASION, "Intrigue"),
+
+    PATROL(Deck.TRADERS, "Knight"),
+    SWIFT_JOURNEY(Deck.TRADERS, "Swift Journey"),
+    TOOLMAKING(Deck.TRADERS),
+    GLASSMAKING(Deck.TRADERS),
+    QUARRY(Deck.TRADERS),
+    TRAIN_BACK_2(Deck.TRADERS, "Baggage train 2"),
+    TRAIN_BACK_3(Deck.TRADERS, "Baggage train 3"),
+    TRAIN_BACK_4(Deck.TRADERS, "Baggage train 4"),
+    TRAIN_BACK_5(Deck.TRADERS, "Baggage train 5"),
+    TRAIN_1(Deck.TRADERS, "Baggage train 1"),
+    TRAIN_2(Deck.TRADERS, "Baggage train 2", back = TRAIN_BACK_2),
+    TRAIN_3(Deck.TRADERS, "Baggage train 3", back = TRAIN_BACK_3),
+    TRAIN_4(Deck.TRADERS, "Baggage train 4", back = TRAIN_BACK_4),
+    TRAIN_5(Deck.TRADERS, "Baggage train 5", back = TRAIN_BACK_5),
     ;
 
     /** As a player says it. */

@@ -82,7 +82,7 @@ abstract class CatanContract internal constructor(expansion: Expansion) : GameCo
  * time on a coast, then buys a development card, and builds a road or a ship toward a corner it could settle once it has none, abroad if it can, or on to its fortress, which
  * it attacks the sooner the stronger it is. It plays what it holds, robs others, trades with the bank for what it lacks, and now and then moves a ship, or offers
  * the others a card for one, asking one of them or trading with whoever accepts. It improves its cities where it can, and keeps some knights and walls, spends
- * its fish now and then and is rid of the old boot as soon as it can be, and builds bridges and buys with gold wherever it can. Its knights ride to where barbarians are.
+ * its fish now and then and is rid of the old boot as soon as it can be, and builds bridges and buys with gold wherever it can. Its knights ride to where barbarians are, and its wagon to where it can load or deliver.
  */
 internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random): Move {
     val plays = moves.filterIsInstance<Move.Play>()
@@ -96,6 +96,7 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
     val cards = plays.filter { it.from == Piles.held(seat) }
     val roll = moves.firstOrNull { it is Move.Roll }
     val buy = Move.Flip(Piles.deck, Piles.held(seat))
+    val upgrade = Move.Flip(Piles.train(seat), Piles.played(seat))
     val wonder = moves.firstOrNull { it is Move.Play && it.to.name.startsWith("builder") || it is Move.Flip && it.from.name.startsWith("wonder") }
 
     val attack = moves.firstOrNull { it is Move.Flip && Piles.isCorner(it.from) }?.takeIf { (own as? Pirates)?.let { it.strength(this, seat) > random.nextInt(6) } == true }
@@ -105,6 +106,7 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
         phase is Phase.Discarding -> plays.single().some(random)
         aimed != null -> plays.first { it.to == aimed }
         phase == Riding -> riding(moves, random)
+        phase is Hauling -> hauling(seat, moves, random)
         phase is Phase.Aside -> moves.filter { it != Say.done }.ifEmpty { moves }.random(random).some(random)
         wonder != null -> wonder
         builds(Build.CITY).isNotEmpty() -> best(builds(Build.CITY))
@@ -113,11 +115,12 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
         cards.isNotEmpty() && random.nextInt(3) == 0 -> cards.random(random)
         roll != null -> roll
         buy in moves -> buy
+        upgrade in moves && random.nextBoolean() -> upgrade
         attack != null -> attack
         governing != null -> governing
         sails.isNotEmpty() && random.nextInt(20) == 0 -> sails.random(random)
         routes.isNotEmpty() && (phase !is Phase.Playing || (settlementCorners(seat).isEmpty() || abroad(seat).isNotEmpty()) && random.nextInt(2) == 0) -> toward(routes, seat, random)
-        seat == turn && phase == Phase.Playing -> trading(seat, moves, random).let { if (it == endTurn && Say.ride in moves) Say.ride else it }
+        seat == turn && phase == Phase.Playing -> trading(seat, moves, random).let { if (it == endTurn) moves.firstOrNull(setOf(Say.ride, Say.drive)::contains) ?: it else it }
         else -> moves.random(random)
     }
 }
@@ -133,6 +136,24 @@ private fun CatanState.riding(moves: List<Move>, random: Random): Move {
     val rides = moves.filterIsInstance<Move.Play>().filter { lacking(sides.getValue(it.to)) < lacking(sides.getValue(it.from)) }
 
     return if (rides.isEmpty() || endTurn in moves && random.nextInt(4) == 0) endTurn.takeIf { it in moves } ?: moves.random(random) else rides.shuffled(random).minBy { lacking(sides.getValue(it.to)) }
+}
+
+/** Always nearer to a plaza that wants what the wagon has, or has something for it, past the barbarians or by driving them off. */
+private fun CatanState.hauling(seat: Seat, moves: List<Move>, random: Random): Move {
+    val wagon = wagoning.wagons.getValue(seat)
+    val stops = (island.corners + island.sides.flatMap { it.ends }).associateBy(Piles::stop)
+    val goals = island.plazas.keys.filter { hex -> island.terrain.getValue(hex).let { if (wagon.load == null) wagoning.stocks.getValue(it).isNotEmpty() else it == wagon.load.wanted } }.map { it.plaza }
+    val far = mutableMapOf<Corner, Int>()
+    generateSequence(goals.associateWith { 0 }) { edge ->
+        far += edge
+        edge.entries.filter { (at, _) -> !at.isPlaza || at in goals }.flatMap { (at, steps) -> island.sidesAt(at).map { it.other(at) to steps + if (it in routes) 1 else 2 } }
+            .groupBy({ it.first }, { it.second }).mapValues { it.value.min() }.filter { (at, steps) -> steps < (far[at] ?: Int.MAX_VALUE) }
+    }.takeWhile { it.isNotEmpty() }.count()
+
+    val nearest = moves.filterIsInstance<Move.Play>().filter { it.from == Piles.stop(wagon.at) }.minByOrNull { far.getValue(stops.getValue(it.to)) }?.takeIf { far.getValue(stops.getValue(it.to)) < far.getValue(wagon.at) }
+    val others = moves.filter { it is Move.Flip || it is Move.Play && it.from == Piles.held(seat) }
+
+    return if (others.isNotEmpty() && (nearest == null || random.nextInt(3) == 0)) others.random(random) else nearest ?: endTurn
 }
 
 /** With as many of its cards as it is to be of, where it says how many. */

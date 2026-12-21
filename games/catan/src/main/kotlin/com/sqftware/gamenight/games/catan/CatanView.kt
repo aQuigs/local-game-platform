@@ -115,6 +115,7 @@ private fun CatanState.extras(): List<PileView> = when (own) {
     is Realm -> realmPiles(own)
     is Fishery -> fisheryPiles(own)
     is Invasion -> invasionPiles(own)
+    is Wagons -> wagonPiles(own)
     is Rivers, Plain -> emptyList()
 }
 
@@ -249,7 +250,7 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
     val opening = (phase as? Phase.Opening)?.let { phase ->
         PileView(Piles.dice(seat), "Roll", layout, showing(phase.faces[seat.index]), own(frame.dice), kind = PieceKind.DIE, rolls = phase.faces[seat.index].map { phase.times[seat.index] })
     }
-    val played = List(knights[seat.index]) { Print.KNIGHT } + this.own.played(this, seat) + listOfNotNull(
+    val played = List(knights[seat.index]) { this.own.knight } + this.own.played(this, seat) + listOfNotNull(
         Print.LONGEST_ROAD.takeIf { longest == seat },
         Print.LARGEST_ARMY.takeIf { largest == seat },
     )
@@ -272,6 +273,7 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
         is Fishery -> catchPiles(this.own, seat, isOwn)
         is Rivers -> settlerPiles(seat, isOwn)
         is Invasion -> prisonerPiles(this.own, seat, isOwn)
+        is Wagons -> loadPiles(this.own, seat, isOwn)
         is Wonders, is Pirates, Plain -> emptyList()
     }
 }

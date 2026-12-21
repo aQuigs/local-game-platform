@@ -49,6 +49,12 @@ sealed interface Own {
     /** What comes of a development card that the mover has paid for. */
     fun bought(state: CatanState): CatanState = state.drawing().copy(notice = Notice("buys a development card", state.turn))
 
+    /** The knight among its development cards. */
+    val knight: Print get() = Print.KNIGHT
+
+    /** What a card that only it has does once the mover has played it, if it does anything now. */
+    fun unusual(state: CatanState, card: Print): CatanState? = null
+
     /** What a knight the mover has played does, if it does anything. */
     fun knighted(state: CatanState): CatanState? = robbing(state.withLargestArmy())
 

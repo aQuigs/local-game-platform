@@ -62,7 +62,7 @@ object Catan : Game<CatanState> {
         val scenario = scenario(rules)
         val builds = Build.entries.filter { it in scenario.builds || it == Build.DEVELOPMENT && scenario.hasDevelopments }
         val wonders = if (scenario == Scenario.WONDERS) Wonder.entries else emptyList()
-        fun points(build: Build) = if (build == Build.DEVELOPMENT && scenario.developments(players.first).none(POINT_CARDS::contains)) "0 points" else build.points
+        fun points(build: Build) = if (build == Build.DEVELOPMENT && scenario.developments(players.first).none { it in POINT_CARDS || it in CRAFTS }) "0 points" else build.points
 
         return builds.map { Worth(it.title, points(it), PieceKind.CARD, it.cost.map(Resource::card)) } + wonders.map { Worth(it.title, "a level", PieceKind.CARD, it.cost.map(Resource::card)) }
     }

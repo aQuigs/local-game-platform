@@ -56,6 +56,15 @@ enum class Scenario(
             )
         },
     ),
+    WAGONS(
+        5, "Traders & Barbarians", winning = 13, startsWithCity = true, awards = listOf(Print.LARGEST_ARMY), kinds = Resource.RAW + Resource.GOLD,
+        developments = ::errands, hasRobber = false, random = null,
+        charts = {
+            val small = Highways(Box.BASE.layout, "f f q f f p p c p g g g h h h m m m k", barbarians = "1:2 8:3 14:1", wares = 6)
+
+            listOf(small, small, Highways(TRADE_LAYOUT, TRADE_MAP, barbarians = "2:2 16:3 31:1", wares = 9))
+        },
+    ),
     NEW_SHORES(
         1, "Heading for New Shores", winning = 14, reward = 2, about = "You start on the main island. Your first settlement on each small island is worth 2 more points.", AT_SEA,
         charts = {

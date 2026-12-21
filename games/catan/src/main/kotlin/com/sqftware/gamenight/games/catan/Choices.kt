@@ -146,6 +146,11 @@ internal object Piles {
 
     fun barbarians(hex: Hex) = PileId("barbarians ${hex.right},${hex.down}")
 
+    /** The wagons at a corner or on a plaza, and the next card of a seat's baggage train. */
+    fun stop(corner: Corner) = PileId("wagons ${at(corner)}")
+
+    fun train(seat: Seat) = PileId("train", seat)
+
     /** What stands on a path, over any road there. */
     fun path(side: Side) = pathIds.computeIfAbsent(side) { PileId("path ${at(it)}") }
 
@@ -164,6 +169,7 @@ internal object Say {
     val card = Move.Say("Take a card")
     val cloth = Move.Say("Take a cloth")
     val ride = Move.Say("Move knights")
+    val drive = Move.Say("Move wagon")
 
     /** What the seat that takes the deal [gives] and [gets], for a word of an offer that has changed since to be none of its moves. */
     fun deal(gives: List<Resource>, gets: List<Resource>) = Move.Say("Give ${gives.counted} for ${gets.counted}")
@@ -445,28 +451,29 @@ internal fun CatanState.robbedOf(victim: Seat): CatanState {
     return giving(victim, listOf(hand(victim).cards.random(random))).copy(seed = random.nextLong())
 }
 
-/** One development card a turn, even before the roll, but not one bought this turn, nor a victory point card, which counts as it is. */
-private fun CatanState.cards(): List<Choice<CatanState>> = if (hasPlayed || onlyBuilds) emptyList() else heldBy(turn).dropLast(bought).withIndex().filter { (_, card) -> isPlayable(card) }.map { (at, card) ->
+/** One development card a turn, even before the roll, but not one bought this turn, nor a victory point card, which counts as it is, and of [those] alone where the rest have to wait. */
+internal fun CatanState.cards(those: Set<Print>? = null): List<Choice<CatanState>> = if (hasPlayed || onlyBuilds) emptyList() else heldBy(turn).dropLast(bought).withIndex().filter { (_, card) -> (those == null || card in those) && isPlayable(card) }.map { (at, card) ->
     Move.Play(Piles.held(turn), listOf(at), Piles.played(turn)).then { playing(at, card) }
 }
 
 /** Road Building and Year of Plenty give only what they can, which may be nothing to give. */
 private fun CatanState.isPlayable(card: Print) = when (card) {
-    Print.KNIGHT -> own.knighted(this) != null
+    own.knight -> own.knighted(this) != null
     Print.MONOPOLY -> true
     Print.ROAD_BUILDING -> freeRoads().spots.isNotEmpty()
     Print.YEAR_OF_PLENTY -> Resource.RAW.any { bank(it) > 0 }
-    else -> false
+    else -> own.unusual(this, card) != null
 }
 
 private fun CatanState.playing(at: Int, card: Print): CatanState {
     val now = withdrawn().parting(turn, at).copy(hasPlayed = true, notice = Notice("plays ${card.word}", turn))
 
     return when (card) {
-        Print.KNIGHT -> now.copy(knights = knights.with(turn, knights[turn.index] + 1)).let { own.knighted(it)!! }
+        own.knight -> now.copy(knights = knights.with(turn, knights[turn.index] + 1)).let { own.knighted(it)!! }
         Print.ROAD_BUILDING -> now.freeRoads()
         Print.YEAR_OF_PLENTY -> now.copy(phase = Phase.YearOfPlenty(minOf(2, Resource.RAW.sumOf(::bank))))
-        else -> now.copy(phase = Phase.Monopoly)
+        Print.MONOPOLY -> now.copy(phase = Phase.Monopoly)
+        else -> own.unusual(now, card)!!
     }
 }
 

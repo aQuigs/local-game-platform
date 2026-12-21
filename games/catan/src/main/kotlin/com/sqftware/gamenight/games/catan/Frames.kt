@@ -50,6 +50,9 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     /** For what stands on a path, over a road there. */
     fun path(side: Side) = cell(at(side.middle) + Vector(0.0, 1.0), TOKEN)
 
+    /** For the wagons at a corner, beside what is built there, or on a plaza. */
+    fun stop(corner: Corner) = cell(at(corner) + Vector(0.0, if (corner.isPlaza) 0.0 else 7.0), if (corner.isPlaza) 2 * HALF else STOP_WIDE, STOP_TALL)
+
     /** A cell below its corner, for the walls of a building to be over that and not its roof, as from above. A knight has the same. */
     fun building(corner: Corner) = cell(at(corner) + Vector(0.0, 1.0), PIECE)
 
@@ -125,6 +128,9 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
         private const val HORDE_WIDE = 26
         private const val HORDE_TALL = 13
 
+        private const val STOP_WIDE = 18
+        private const val STOP_TALL = 9
+
         private const val GROUND = 30
         private const val DISC = 9
 
@@ -135,7 +141,7 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
         fun of(island: Island, own: Own): Frame = when (own) {
             is Wonders -> UNDER_CARDS
             is Realm -> KNIGHTLY
-            is Fishery, is Rivers, is Invasion -> TALL
+            is Fishery, is Rivers, is Invasion, is Wagons -> TALL
             else -> FRAMES
         }.getValue(island.widest)
     }
