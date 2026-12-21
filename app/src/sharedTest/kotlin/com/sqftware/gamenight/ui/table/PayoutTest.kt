@@ -45,14 +45,14 @@ class PayoutTest {
         }
 
         for (game in Catalog.filter { it.category == GameCategory.GAMBLING }) {
-            val own = seeAWin(game) { wins -> wins.any { it.seat == table.me && it.ahead > 0 } }.single { it.seat == table.me }
+            val own = seeAWin(game) { wins -> wins.any { it.seat == table.me } }.single { it.seat == table.me }
             val sum = middleOf(payoutTag(purse(table.me)))
             val whole = compose.onRoot().fetchSemanticsNode().boundsInRoot.center
 
             assertEquals("${game.name}: in the middle", whole.x, sum.x, 1f)
             for (bet in own.bets.keys) assertTrue("${game.name}: $bet", middleOf(payoutTag(bet)).y > 0)
 
-            seeAWin(game) { wins -> wins.any { it.seat == other && it.ahead > 0 } }
+            seeAWin(game) { wins -> wins.any { it.seat == other } }
             val theirs = middleOf(payoutTag(purse(other)))
 
             assertTrue("${game.name}: $theirs is by the name of who won, not $whole", theirs.y < whole.y && theirs.x > 0)

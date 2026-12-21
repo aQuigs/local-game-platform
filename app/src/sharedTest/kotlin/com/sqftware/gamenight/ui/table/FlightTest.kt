@@ -293,7 +293,7 @@ class FlightTest {
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(700)
         assertTrue("paid as much again", compose.shows(hasTestTag(payoutTag(bet))))
-        assertFalse("with less won than lost", compose.shows(sum))
+        assertTrue("with less won than lost", compose.shows(sum))
     }
 
     @Test

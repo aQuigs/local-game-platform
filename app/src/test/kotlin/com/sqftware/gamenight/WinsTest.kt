@@ -16,10 +16,10 @@ import org.junit.Test
 private const val GAMES = 4L
 private const val STEPS = 150
 
-/** Nobody wins unseen in any gambling game, be it one that is yet to come. That the page tells of the same wins is for [HeardAlikeTest], and that they are drawn for `PayoutTest`. */
+/** Nobody wins unseen in any gambling game, be it one that is yet to come, or by a bet that pays less than their others lose. That the page tells of the same wins is for [HeardAlikeTest], and that they are drawn for `PayoutTest`. */
 class WinsTest {
     @Test
-    fun whoeverHasMoreIsSeenToWinItInEveryGamblingGame() {
+    fun whoeverHasMoreOrIsPaidIsSeenToWinItInEveryGamblingGame() {
         for (game in Catalog.filter { it.category == GameCategory.GAMBLING }) {
             val won = setOf(game.players.first, game.players.last).sumOf { players -> (1..GAMES).sumOf { seed -> play(game, players, seed) } }
 
@@ -42,12 +42,15 @@ class WinsTest {
 
             for (own in setOf(Seat(0), now.seats.last())) {
                 val (was, shown) = listOf(before, now).map { it.snapshot(own).view }
-                val won = wins(was, shown, own).filter { it.ahead > 0 }
+                val won = wins(was, shown, own)
+                val (wasPaid, paid) = listOf(was, shown).map { view -> now.seats.associateWith { seat -> view.piles.filter { (it.id.seat ?: own) == seat }.sumOf { it.paid } } }
+                val winners = now.seats.filter { it in more || paid.getValue(it) > wasPaid.getValue(it) }
 
-                assertEquals("$told, as $own sees it", more, won.associate { it.seat to it.ahead })
+                assertTrue("$told, as $own sees it: only $won, not all of $winners", won.map { it.seat }.containsAll(winners))
+                for (win in won) assertEquals("$told, as $own sees it: $win", maxOf(more[win.seat] ?: 0, paid.getValue(win.seat)), win.sum)
                 // Where a seat's bets can be told from the others', they are seen to be paid
                 for (win in won.filter { win -> win.seat == own || was.piles.any { it.id.seat == win.seat && it.chips.isNotEmpty() } }) {
-                    assertTrue("$told, as $own sees it: $win is by no bet", win.bets.values.sum() >= win.ahead || shown.piles.any { it.isForChips })
+                    assertTrue("$told, as $own sees it: $win is by no bet", win.bets.values.sum() == win.sum || shown.piles.any { it.isForChips })
                 }
             }
 

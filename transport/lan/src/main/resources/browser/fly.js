@@ -247,10 +247,10 @@ function payChips(before, page) {
 const at = ({ x, y, width, height }, up = 0) => ({ translate: `calc(${x + width / 2}px - 50%) calc(${y + height / 2 - up}px - 50%)` });
 
 /**
- * Throws chips to each bet that won, and on to whoever bet them, and says how far that puts them ahead over what is said of their chips, or where it is this
+ * Throws chips to each bet that won, and on to whoever bet them, and says how much that is in all over what is said of their chips, or where it is this
  * seat, large in the middle of the table, as the app's `Payout` has it.
  */
-function payOut({ seat, bets, ahead }, page) {
+function payOut({ seat, bets, sum }, page) {
     const name = page.querySelector(`[data-purse-of="${seat}"]`);
     if (!name) return;
 
@@ -278,9 +278,7 @@ function payOut({ seat, bets, ahead }, page) {
         ], timing);
     });
 
-    if (!ahead) return;
-
-    const said = h('b', { class: `payout sum ${isOwn ? 'large' : ''}` }, `+${short(ahead)}`);
+    const said = h('b', { class: `payout sum ${isOwn ? 'large' : ''}` }, `+${short(sum)}`);
     const rise = isOwn ? 36 : 0;
     const over = isOwn ? boxOf('[data-purse-of="bank"]') ?? boxOf('.table') : (name.querySelector('.facts') ?? name).getBoundingClientRect();
     document.body.append(said);

@@ -130,13 +130,16 @@ const staked = ({ piles }) => write(piles.filter(({ chips, theirs }) => chips?.l
 /** The bets that have won, as the app's `paid`. */
 const paid = (before, now) => now.piles.filter(({ id, paid: won }) => won && (won !== before.piles.find((pile) => write(pile.id) === write(id))?.paid || write(now.bankrolls) !== write(before.bankrolls)));
 
-/** Who has just won, with what their bets were paid and how far they have come out ahead, as the app's `wins`. */
+/** Who has just won, with what their bets were paid and the sum of it, as the app's `wins`. */
 export function wins(was, shown, own) {
     const [before, now] = comparable(was, shown);
-    const bets = paid(before, now);
+    const all = paid(before, now);
 
-    return (now.bankrolls ?? []).map((has, seat) => ({ seat, bets: bets.filter(({ id }) => (id.seat ?? own) === seat), ahead: Math.max(has - (before.bankrolls?.[seat] ?? has), 0) }))
-        .filter(({ bets, ahead }) => bets.length > 0 || ahead > 0);
+    return (now.bankrolls ?? []).map((has, seat) => {
+        const bets = all.filter(({ id }) => (id.seat ?? own) === seat);
+
+        return { seat, bets, sum: Math.max(bets.reduce((sum, bet) => sum + bet.paid, 0), has - (before.bankrolls?.[seat] ?? has)) };
+    }).filter(({ sum }) => sum > 0);
 }
 
 /** When each of so many pins passes the pointer. Those too close to be told apart are heard as fewer. */

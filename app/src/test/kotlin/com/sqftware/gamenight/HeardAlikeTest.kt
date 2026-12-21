@@ -123,7 +123,7 @@ class HeardAlikeTest {
         if (made?.goesElsewhere == true && heard.isNotEmpty() && LATE.containsAll(heard)) late += "$asked: is only heard late, as $heard"
 
         val beats = (shown.piles.flatMap { it.pieces }.filterIsInstance<Prop>().flatMap { it.beats } + later(was, shown, offered)).map { (heard, after) -> "${(heard as? Tune)?.tune ?: heard} $after" }
-        val won = wins(was, shown, own = seat).map { win -> "${win.seat.index} wins ${win.ahead} by ${win.bets.map { (bet, paid) -> "${bet.name}${bet.seat?.index ?: ""} $paid" }}" }
+        val won = wins(was, shown, own = seat).map { win -> "${win.seat.index} wins ${win.sum} by ${win.bets.map { (bet, paid) -> "${bet.name}${bet.seat?.index ?: ""} $paid" }}" }
         val ticking = listOfNotNull(shown.ticking?.let { (cue, every) -> "$cue every $every" })
         val rolls = listOfNotNull(rolling(was, shown).takeIf { it > 0 }?.let { "rolling %.3f".format(Locale.ROOT, it) }, "chute rolling".takeIf { chuteRolling(was, shown) })
         val app = ((heard - UNHEARD).map { it.name }.sorted() + beats + won + ticking + rolls).joinToString(",")
