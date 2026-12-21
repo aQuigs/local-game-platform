@@ -30,19 +30,19 @@ private const val LADEN_FROM = 4
 
 private fun token(kind: Int, color: Color, name: String, turn: Int = 0) = Token(TokenSheet.EXPLORERTOKENS.picture(kind * EACH + color.ordinal), "${color.title} $name", turn)
 
-private val lairToken = Token(TokenSheet.EXPLORERTOKENS.picture((MARKERS + 1) * EACH), "Pirate lair")
-private val haulToken = Token(TokenSheet.EXPLORERTOKENS.picture((MARKERS + 1) * EACH + 1 + Mission.entries.size), "Fish haul")
-private val sackToken = Token(TokenSheet.EXPLORERTOKENS.picture((MARKERS + 1) * EACH + 2 + Mission.entries.size), "Spice sack")
+/** After those, what is nobody's. */
+private fun nobodys(at: Int, name: String) = Token(TokenSheet.EXPLORERTOKENS.picture((MARKERS + 1) * EACH + at), name)
+
+private val lairToken = nobodys(0, "Pirate lair")
+private val haulToken = nobodys(1 + Mission.entries.size, "Fish haul")
+private val sackToken = nobodys(2 + Mission.entries.size, "Spice sack")
 
 internal val Mission.token get() = Token(TokenSheet.MISSIONS.picture(ordinal), title)
-internal val Mission.award get() = Token(TokenSheet.EXPLORERTOKENS.picture((MARKERS + 1) * EACH + 1 + ordinal), card)
+internal val Mission.award get() = nobodys(1 + ordinal, card)
 
-/** What is yet to be found, in the north and in the south, and a gold field. */
-private val backs = listOf("Unexplored, green moon", "Unexplored, orange sun").mapIndexed { at, name -> Token(TokenSheet.EXPLORERTILES.picture(at), name) }
-private val goldField = Token(TokenSheet.EXPLORERTILES.picture(2), "Gold field")
-private val shoalTiles = (1..6).map { Token(TokenSheet.EXPLORERTILES.picture(2 + it), "Fish shoal, $it") }
-internal val Boon.token get() = Token(TokenSheet.EXPLORERTILES.picture(9 + ordinal), "Village, $told")
-private val councilTile = Token(TokenSheet.EXPLORERTILES.picture(9 + Boon.entries.size), "Council of Catan")
+private fun tile(picture: Int, name: String) = Token(TokenSheet.EXPLORERTILES.picture(picture), name)
+
+internal val Boon.token get() = tile(9 + ordinal, "Village, $told")
 
 private fun loaded(kind: Int, color: Color, name: String, hold: List<Cargo>, turn: Int = 0): Token {
     val load = LOADS.indexOf(hold.sorted())
@@ -73,11 +73,11 @@ internal fun isShip(piece: Piece) = piece is Token && TokenSheet.EXPLORERTOKENS.
 
 /** What a hex looks like that only Explorers & Pirates has. */
 internal fun Explorers.explorerTile(hex: Hex, terrain: Terrain): Token? = when (terrain) {
-    Terrain.FOG -> backs[if (hex.down < 0) 0 else 1]
-    Terrain.GOLD -> goldField
-    Terrain.SHOAL -> shoalTiles[shoals.getValue(hex).number - 1]
+    Terrain.FOG -> if (hex.down < 0) tile(0, "Unexplored, green moon") else tile(1, "Unexplored, orange sun")
+    Terrain.GOLD -> tile(2, "Gold field")
+    Terrain.SHOAL -> shoals.getValue(hex).number.let { tile(2 + it, "Fish shoal, $it") }
     Terrain.JUNGLE -> villages.getValue(hex).boon.token
-    Terrain.COUNCIL -> councilTile
+    Terrain.COUNCIL -> tile(9 + Boon.entries.size, "Council of Catan")
     else -> null
 }
 

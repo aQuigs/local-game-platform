@@ -385,5 +385,8 @@ data class CatanState(
     val startCorners: List<Corner> get() = freeCorners.filter { corner -> corner !in own.closed && corner.hexes.any { it in island.start } }
 
     /** Where [seat] may build a settlement after that: on one of its roads that isn't damaged, or where one of its ships lands. */
-    fun settlementCorners(seat: Seat) = own.shut(this, seat).let { shut -> freeCorners.filter { corner -> corner.hexes.none(shut::contains) && island.sidesAt(corner).any { side -> routes[side]?.let { it.seat == seat && !it.isDamaged } == true } && (corner.hexes.any(island.open::contains) || corner == own.foothold(seat)) } }
+    fun settlementCorners(seat: Seat) = freeCorners.filter { corner -> isOpen(corner.hexes, seat) && island.sidesAt(corner).any { side -> routes[side]?.let { it.seat == seat && !it.isDamaged } == true } && (corner.hexes.any(island.open::contains) || corner == own.foothold(seat)) }
+
+    /** Whether [seat] may build beside all of these [hexes]. */
+    fun isOpen(hexes: Collection<Hex>, seat: Seat) = hexes.none { own.isShut(this, seat, it) }
 }

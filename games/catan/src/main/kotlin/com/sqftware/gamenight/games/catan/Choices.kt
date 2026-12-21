@@ -331,6 +331,9 @@ internal fun CatanState.faces(count: Int): Pair<CatanState, List<Int>> {
 /** With [count] dice rolled on the table. */
 internal fun CatanState.thrown(count: Int) = faces(count).let { (now, faces) -> now.copy(dice = faces, rolls = rolls + 1) }
 
+/** With the mover's die rolled for [what], which [then] sees to. */
+internal fun CatanState.thrownFor(what: String, then: Phase) = thrown(1).run { copy(phase = then, notice = Notice("rolls ${dice.single()} for $what", turn)) }
+
 private fun CatanState.rolledOff(phase: Phase.Opening, seat: Seat): CatanState {
     val (now, faces) = faces(2)
 

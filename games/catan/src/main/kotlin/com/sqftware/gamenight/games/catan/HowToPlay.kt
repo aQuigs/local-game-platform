@@ -121,9 +121,10 @@ internal fun ExplorersPirates.lessons(rules: Rules): List<Lesson> {
     val voyage = scenario(rules)
     val missions = voyage.missions
     val isFree = missions.isNotEmpty()
+    val hasFish = Mission.FISH in missions
     val holds = "a settler" + when {
         Mission.SPICES in missions -> ", a fish haul, or 2 crews or spice sacks"
-        Mission.FISH in missions -> ", a fish haul or 2 crews"
+        hasFish -> ", a fish haul or 2 crews"
         isFree -> " or 2 crews"
         else -> ""
     }
@@ -172,11 +173,11 @@ internal fun ExplorersPirates.lessons(rules: Rules): List<Lesson> {
             shows = settlingAbroad,
         ),
         Lesson(
-            "Put a ship on your harbor settlement beside it to load it, unload it or change what they hold. Put it there again for another way. Each holds $holds. What is in the way of a new piece is lost if there is no room for it anywhere${if (missions.any { it != Mission.LAIRS }) ", but never fish or spices" else ""}.",
+            "Put a ship on your harbor settlement beside it to load it, unload it or change what they hold. Put it there again for another way. Each holds $holds. What is in the way of a new piece is lost if there is no room for it anywhere${if (hasFish) ", but never fish or spices" else ""}.",
             title = "Loading ships",
             shows = stowing,
         ),
-    ) + missions.flatMap { it.lessons } + listOfNotNull((missions - Mission.LAIRS).takeIf { it.isNotEmpty() }?.let(::council)) + if (isFree) listOf(goals(missions), RAIDER, paired(rules, build = "build, move ships", cards = null, between = "at least 2 cards may build", banned = "trade or move ships")) else emptyList()
+    ) + missions.flatMap { it.lessons } + listOfNotNull(council(missions).takeIf { hasFish }) + if (isFree) listOf(goals(missions), RAIDER, paired(rules, build = "build, move ships", cards = null, between = "at least 2 cards may build", banned = "trade or move ships")) else emptyList()
 }
 
 private val Mission.lessons: List<Lesson> get() = when (this) {
@@ -202,8 +203,8 @@ private val Mission.lessons: List<Lesson> get() = when (this) {
     )
 }
 
-private fun council(wants: List<Mission>) = Lesson(
-    "The council's island has a dock at each corner with an anchor. Put a ship that is at one on the island to bring the council all the fish ${if (Mission.SPICES in wants) "and spices aboard, each for a step on its mission" else "aboard, for a step on the mission"}.",
+private fun council(missions: List<Mission>) = Lesson(
+    "The council's island has a dock at each corner with an anchor. Put a ship that is at one on the island to bring the council all the fish ${if (Mission.SPICES in missions) "and spices aboard, each for a step on its mission" else "aboard, for a step on the mission"}.",
     title = "The council",
     shows = delivering,
 )
@@ -217,8 +218,8 @@ private val LAIRS get() = Lesson(
 )
 
 private fun goals(missions: List<Mission>) = Lesson(
-    "${if (missions.size == 1) "The card on the board" else "Each card on the board"} has everyone's marker, and says how many points you have in all for each step you have come. Whoever was first to come farthest has 1 more, until someone passes them.",
-    title = if (missions.size == 1) "The mission" else "The missions",
+    "Each mission has a card on the board with everyone's marker, which says how many points you have in all for each step you have come. Whoever was first to come farthest has 1 more, until someone passes them.",
+    title = "Missions",
     shows = missions.goals,
 )
 

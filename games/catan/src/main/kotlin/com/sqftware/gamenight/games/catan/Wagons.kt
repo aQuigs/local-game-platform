@@ -204,7 +204,7 @@ private fun CatanState.charges(haul: Hauling): List<Side> = if (wagon.train.driv
 /** A die is rolled for the barbarian on this path, in the midst of moving a wagon. */
 internal data class Charging(val at: Side, override val then: Hauling) : Phase.Unfolding, Phase.Interim
 
-private fun CatanState.charging(side: Side) = (phase as Hauling).let { haul -> thrown(1).run { copy(phase = Charging(side, haul.copy(tried = haul.tried + side)), notice = Notice("rolls ${dice.single()} for a barbarian", turn)) } }
+private fun CatanState.charging(side: Side) = (phase as Hauling).let { haul -> thrownFor("a barbarian", Charging(side, haul.copy(tried = haul.tried + side))) }
 
 private fun CatanState.charged(charge: Charging) =
     if (dice.single() >= wagon.train.drives) copy(phase = Shifting(charge.at, charge.then), notice = Notice("drives off a barbarian", turn)) else copy(phase = charge.then, notice = Notice("The barbarian stays"))

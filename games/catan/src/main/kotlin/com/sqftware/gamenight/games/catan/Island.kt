@@ -189,6 +189,10 @@ data class Island(
     // Kept, since every road is looked for by them
     private val sidesAt = (sides + seaways).flatMap { side -> side.ends.map { it to side } }.groupBy({ it.first }, { it.second })
 
+    /** The sides of a hex that a ship goes on to from each, and those where it finds something. */
+    val lanes: Map<Side, List<Side>> by lazy { seaways.associateWith { from -> from.ends.flatMap(::sidesAt).filter { it != from && it in seaways } } }
+    val verge: Set<Side> by lazy { seaways.filterTo(mutableSetOf()) { side -> side.around.any(fog::contains) } }
+
     /** Where a road may lie, or a ship. */
     fun sides(build: Build): Set<Side> = if (build == Build.SHIP) seaways else roadways
 

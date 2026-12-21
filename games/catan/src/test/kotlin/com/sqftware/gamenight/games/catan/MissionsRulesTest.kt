@@ -1,9 +1,9 @@
 package com.sqftware.gamenight.games.catan
 
 import com.sqftware.gamenight.games.catan.Resource.GOLD
-import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.endTurn
 import org.junit.Assert.assertEquals
@@ -14,14 +14,15 @@ import org.junit.Test
 
 /** What Explorers & Pirates has to do for the Council of Catan: fish, and spices. */
 class MissionsRulesTest {
-    private fun voyage(scenario: Scenario, players: Int = 3, seed: Long = 1) = tale(scenario, players, seed, ExplorersPirates.rules.with(ExplorersPirates.scenario, scenario.number))
-
     private val open = voyage(Scenario.MISSIONS)
     private val council = open.island.council!!
     private val dock = open.island.docks.first()
 
     /** Out at sea with one end at a dock. */
     private val berth = open.island.sidesAt(dock).first { it !in council.sides }
+    private val beyond = berth.on()
+
+    private fun Side.on() = open.island.lanes.getValue(this).first { dock !in it.ends }
 
     /** Where a hex lies hidden, and a ship by it. */
     private val hex = open.island.fog.first { hex -> hex.beside.any { it in open.island.sea } }
@@ -34,20 +35,12 @@ class MissionsRulesTest {
 
     private fun village(boon: Boon = Boon.VOYAGE, friend: Seat? = null) = open.known(Terrain.JUNGLE).charted { copy(villages = mapOf(hex to SpiceVillage(boon, setOfNotNull(friend)))) }
 
-    private fun CatanState.ship(at: Side, vararg hold: Cargo, seat: Seat = me) = launched(at, hold.toList(), seat)
-
-    private fun CatanState.ship(id: Int = 1) = exploring.ships.getValue(id)
-
-    private fun CatanState.move(to: PileId, id: Int = 1) = exploring.along(ship(id).at).indexOf(id).let { Move.Play(Piles.ship(ship(id).at), listOf(it), to) }
-
-    private fun CatanState.sets() = plays(Say.sail)
-
     private fun CatanState.steps(mission: Mission) = exploring.missions.getValue(mission).steps
 
     /** How many sides of a hex the ship numbered 1 may go. */
     private fun CatanState.reaches(): Int {
         val seaways = island.seaways.associateBy(Piles::ship)
-        val far = within(island.seaways.size, setOf(ship().at)) { side -> side.ends.flatMap(island::sidesAt).filter { it in island.seaways } }
+        val far = within(island.seaways.size, setOf(ship().at), island.lanes::getValue)
 
         return moves().filterIsInstance<Move.Play>().filter { it.from == Piles.ship(ship().at) }.mapNotNull { seaways[it.to] }.maxOfOrNull(far::getValue) ?: 0
     }
@@ -88,12 +81,22 @@ class MissionsRulesTest {
     }
 
     @Test
+    fun nothingAroundTheMapLiesOverAnythingElse() {
+        fun PilePlace.Cell.isOver(other: PilePlace.Cell) = column < other.column + other.columns && other.column < column + columns && row < other.row + other.rows && other.row < row + rows
+
+        for ((scenario, players) in ExplorersPirates.scenarios.flatMap { scenario -> listOf(4, 6).filter { it <= (scenario.most ?: 6) }.map { scenario to it } }) voyage(scenario, players).run {
+            val coins = frame.coins!!
+            val around = frame.run { missions.take(scenario.missions.size) + bank.take(Resource.RAW.size) + listOf(coins.bank, coins.own, asked, given, pieces, stone, dice) }
+            val berths = island.seaways.map { frame.berth(it, many = 1) }
+
+            around.forEachIndexed { index, place -> assertEquals("$scenario with $players", emptyList<PilePlace>(), (around.drop(index + 1) + berths).filter(place::isOver)) }
+        }
+    }
+
+    @Test
     fun aShoalOrAVillageIsWorthTwoGoldToWhoeverFindsIt() {
         for ((terrain, which) in listOf(Terrain.SHOAL to 4, Terrain.JUNGLE to 1)) {
-            val near = open.island.seaways.first { side -> side.around.none(open.island.fog::contains) && side.ends.flatMap(open.island::sidesAt).any { it.around.any(open.island.fog::contains) } }
-            val state = open.copy(island = open.island.copy(hidden = open.island.fog.associateWith { terrain to which })).ship(near).sets()
-            val on = near.ends.flatMap(open.island::sidesAt).first { side -> side.around.any(open.island.fog::contains) }
-            val found = state.plays(state.move(Piles.ship(on)))
+            val found = open.hiding(terrain, which).ship(open.brink).sets().run { goes(unknown) }
 
             assertEquals("$terrain", 4, found.gold[0])
             assertEquals(listOf(4).filter { terrain == Terrain.SHOAL }, found.exploring.shoals.values.map { it.number })
@@ -109,18 +112,17 @@ class MissionsRulesTest {
         assertFalse("for no other", state.casts(3).exploring.shoals.getValue(hex).hasHaul)
         assertFalse("once", Move.Roll(Piles.dice) in state.casts(3).moves())
         assertFalse("not while it has some", Move.Roll(Piles.dice) in shoal().ship(by).sets().moves())
-        assertFalse("nor with none left", Move.Roll(Piles.dice) in state.charted { copy(hauls = 0) }.moves())
+        assertFalse("nor with none left", Move.Roll(Piles.dice) in state.charted { copy(ships = ships + (2..7).associateWith { Vessel(other, berth, listOf(Cargo.HAUL)) }) }.moves())
         assertFalse("nor by pirates", Move.Roll(Piles.dice) in state.charted { copy(raider = Raider(other, hex)) }.moves())
     }
 
     @Test
     fun aShipThatHasMovedIsDoneOnceTheDieIsRolled() {
         val state = shoal(hasHaul = false).ship(berth).ship(by).sets()
-        val next = berth.other(dock).let { end -> state.island.sidesAt(end).first { it != berth } }
-        val cast = state.plays(state.move(Piles.ship(next))).casts(4)
+        val cast = state.goes(beyond).casts(4)
 
         assertEquals(0, cast.reaches())
-        assertTrue("but not one that has yet to", cast.moves().any { it is Move.Play && it.from == Piles.ship(by) })
+        assertTrue("but not one that has yet to", cast.moves().any { it is Move.Play && it.from == Piles.ship(by) && it.to.name.startsWith("ship") })
     }
 
     @Test
@@ -170,8 +172,8 @@ class MissionsRulesTest {
         val state = village(Boon.GOLD, me)
 
         assertTrue(state.mayRoad(me) && !state.mayRoad(other))
-        assertTrue("nor lands a settler", state.ship(by, Cargo.SETTLER).sets().run { move(Piles.corner(corner)) in moves() })
-        assertFalse(village(Boon.GOLD, other).ship(by, Cargo.SETTLER).sets().run { move(Piles.corner(corner)) in moves() })
+        assertTrue(state.ship(by, Cargo.SETTLER).sets().run { move(Piles.corner(corner)) in moves() })
+        assertFalse("nor does another land a settler", village(Boon.GOLD, other).ship(by, Cargo.SETTLER).sets().run { move(Piles.corner(corner)) in moves() })
     }
 
     @Test
@@ -208,10 +210,10 @@ class MissionsRulesTest {
 
     @Test
     fun whatTheCouncilWantsIsNeverGivenUpForSomethingNew() {
-        val quay = open.island.start.filter { it.down == 0 }.maxBy { it.right }.corners[1]
+        val quay = open.outpost
         val coast = open.island.sidesAt(quay).first { it in open.island.seaways && it.around.none(open.island.fog::contains) }
         fun CatanState.builds(build: Build) = spots.filter { it.build == build }.map { it.to }
-        val state = open.copy(buildings = open.buildings + (quay to Building(me, isCity = true))).charted { copy(basins = mapOf(quay to listOf(Cargo.HAUL))) }.holds(me, "brick lumber wool grain wool ore")
+        val state = open.harbor(quay).charted { copy(basins = mapOf(quay to listOf(Cargo.HAUL))) }.holds(me, "brick lumber wool grain wool ore")
 
         assertEquals(emptyList<PileId>(), state.ship(coast, Cargo.CREW, Cargo.SACK).run { builds(Build.SETTLER) + builds(Build.CREW) })
         assertEquals("but it goes with a crew", listOf(Piles.ship(coast)), state.ship(coast, Cargo.SACK).builds(Build.CREW))
@@ -219,9 +221,10 @@ class MissionsRulesTest {
 
     @Test
     fun aShipThatIsDoneStillLoadsWhereItLies() {
-        val state = shoal().ship(by).ship(berth).sets()
-        val away = state.plays(state.move(Piles.ship(berth.other(dock).let { end -> state.island.sidesAt(end).first { it != berth } }), id = 2))
+        val state = shoal().ship(by.on()).ship(berth).sets()
+        val away = state.goes(by).goes(beyond, id = 2)
 
+        assertEquals(0, away.reaches())
         assertTrue(away.move(Piles.number(hex)) in away.moves())
         assertTrue(endTurn in away.moves())
     }

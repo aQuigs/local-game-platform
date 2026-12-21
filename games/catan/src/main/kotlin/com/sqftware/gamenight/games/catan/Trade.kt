@@ -33,7 +33,7 @@ val CatanState.isOffered: Boolean get() = given.isNotEmpty() && trade.asked.isNo
 private val CatanState.buying get() = given.gold / PRICE
 
 /** How many cards the mover has set out for a gold each. */
-private val CatanState.selling get() = if (given.gold == 0 && given.size == trade.asked.size && trade.asked.gold == given.size) given.size else 0
+private val CatanState.selling get() = if (given.gold == 0 && trade.asked == given.map { Resource.GOLD }) given.size else 0
 
 /** Whether the bank takes it: each resource given in whole groups at the mover's [ratio], one asked for each group, the bank has what is asked, and sells no more for gold than it does. Or it buys them for a gold each, if it does. */
 val CatanState.isMaritime: Boolean get() {

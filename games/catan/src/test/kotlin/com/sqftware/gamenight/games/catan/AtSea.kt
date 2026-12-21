@@ -61,3 +61,33 @@ internal val CatanState.unfolding get() = generateSequence(this) { Catan.onward(
 
 /** And after these [dice]. */
 internal fun CatanState.rolls(vararg dice: Int) = copy(dice = dice.toList(), phase = Phase.Rolled).unfolding
+
+/** The rules of Explorers & Pirates by this scenario of its book. */
+internal val Scenario.sought get() = ExplorersPirates.rules.with(ExplorersPirates.scenario, number)
+
+internal fun voyage(scenario: Scenario, players: Int = 3, seed: Long = 1) = tale(scenario, players, seed, scenario.sought)
+
+/** On the coast of a map to explore, where its island goes farthest out. */
+internal val CatanState.outpost get() = island.start.filter { it.down == 0 }.maxBy { it.right }.corners[1]
+
+/** A side from where something turns up. */
+internal val CatanState.brink get() = island.seaways.first { side -> side !in island.verge && island.lanes.getValue(side).any(island.verge::contains) }
+
+/** All of what is hidden the same. */
+internal fun CatanState.hiding(terrain: Terrain, number: Int? = 5) = copy(island = island.copy(hidden = island.fog.associateWith { terrain to number }))
+
+internal fun CatanState.harbor(at: Corner, seat: Seat = me) = copy(buildings = buildings + (at to Building(seat, isCity = true)))
+
+internal fun CatanState.ship(at: Side, vararg hold: Cargo, seat: Seat = me) = launched(at, hold.toList(), seat)
+
+internal fun CatanState.ship(id: Int = 1) = exploring.ships.getValue(id)
+
+internal fun CatanState.sets() = plays(Say.sail)
+
+/** The ship numbered [id] put [to] where it goes. */
+internal fun CatanState.move(to: PileId, id: Int = 1) = exploring.along(ship(id).at).indexOf(id).let { Move.Play(Piles.ship(ship(id).at), listOf(it), to) }
+
+internal fun CatanState.goes(to: Side, id: Int = 1) = plays(move(Piles.ship(to), id))
+
+/** Beside what is hidden, a side away from where the ship numbered 1 lies. */
+internal val CatanState.unknown get() = island.lanes.getValue(ship().at).first(island.verge::contains)

@@ -13,14 +13,14 @@ private const val RANDOM = "The islands lie as in the book, but their lands, num
  * What a game sets out to do, of which its book has the [number] and [title]: how many points win it, how many a seat's first settlement in each area
  * away from home earns it, what there is to know [about] that, what a seat [builds] with, in its supply in this order, and by sea, how many [settlements]
  * it starts with, the last of them a city where it [startsWithCity], which [awards] there are and [kinds] of resource to trade, which [developments]
- * there are to buy with so many players, whether it [hasRobber], the [least] and the [most] players it is for if not any number, the [goal] for so many points to win, how its map is [laid] out, and a [random] one, if there may be, and which maps it has for 3, 4, and 5 or 6
+ * there are to buy with so many players, whether it [hasRobber], the [least] and the [most] players it is for if not any number, the [goal] for so many points to win, how its map is [laid] out, and a [random] one, if there may be, which [missions] everyone sets out on, and which maps it has for 3, 4, and 5 or 6
  * players, which are read only once one is played, since every game is made as the app starts.
  */
 enum class Scenario(
     val number: Int, val title: String, val winning: Int, val reward: Int = 0, val about: String = "",
     val builds: List<Build> = ASHORE, val settlements: Int = 2, val startsWithCity: Boolean = false,
     val awards: List<Print> = listOf(Print.LONGEST_ROAD, Print.LARGEST_ARMY), val kinds: List<Resource> = Resource.RAW, val developments: (Int) -> List<Print> = { Box.of(it).developments }, val hasRobber: Boolean = true, val least: Int? = null, val most: Int? = null, val goal: (Int) -> String = { "The first to $it points on their own turn wins." }, val laid: String = "The map is the book's, with its harbors at random.",
-    val random: String? = "$RANDOM.", private val charts: () -> List<Waters> = { emptyList() },
+    val random: String? = "$RANDOM.", val missions: List<Mission> = emptyList(), private val charts: () -> List<Waters> = { emptyList() },
 ) {
     CATAN(0, "Catan", winning = 10),
     KNIGHTS(
@@ -65,11 +65,11 @@ enum class Scenario(
             )
         },
     ),
-    LAND_HO(1, "Land Ho!", winning = 8, abroad = ABROAD, most = 4, { listOf(Expanse.LAND_HO, Expanse.LAND_HO) }),
-    PIRATE_LAIRS(2, "Pirate Lairs", winning = 12, abroad = ABROAD + Build.CREW, most = null, { listOf(Expanse.LAIRS_SMALL, Expanse.LAIRS_SMALL, Expanse.LAIRS_LARGE) }),
-    FISH(3, "Fish for Catan", winning = 15, abroad = ABROAD + Build.CREW, most = null, { listOf(Expanse.FISH_SMALL, Expanse.FISH_SMALL, Expanse.FISH_LARGE) }),
-    SPICES(4, "Spices for Catan", winning = 15, abroad = ABROAD + Build.CREW, most = null, { listOf(Expanse.SPICES_SMALL, Expanse.SPICES_SMALL, Expanse.SPICES_LARGE) }),
-    MISSIONS(5, "Explorers & Pirates", winning = 17, abroad = ABROAD + Build.CREW, most = null, { listOf(Expanse.ALL_SMALL, Expanse.ALL_SMALL, Expanse.ALL_LARGE) }),
+    LAND_HO(1, "Land Ho!", winning = 8, emptyList(), most = 4, { listOf(Expanse.LAND_HO, Expanse.LAND_HO) }),
+    PIRATE_LAIRS(2, "Pirate Lairs", winning = 12, listOf(Mission.LAIRS), most = null, { listOf(Expanse.LAIRS_SMALL, Expanse.LAIRS_SMALL, Expanse.LAIRS_LARGE) }),
+    FISH(3, "Fish for Catan", winning = 15, listOf(Mission.LAIRS, Mission.FISH), most = null, { listOf(Expanse.FISH_SMALL, Expanse.FISH_SMALL, Expanse.FISH_LARGE) }),
+    SPICES(4, "Spices for Catan", winning = 15, listOf(Mission.FISH, Mission.SPICES), most = null, { listOf(Expanse.SPICES_SMALL, Expanse.SPICES_SMALL, Expanse.SPICES_LARGE) }),
+    MISSIONS(5, "Explorers & Pirates", winning = 17, Mission.entries, most = null, { listOf(Expanse.ALL_SMALL, Expanse.ALL_SMALL, Expanse.ALL_LARGE) }),
     WAGONS(
         5, "Traders & Barbarians", winning = 13, startsWithCity = true, awards = listOf(Print.LARGEST_ARMY), kinds = Resource.RAW + Resource.GOLD,
         developments = ::errands, hasRobber = false, random = null,
@@ -431,9 +431,9 @@ enum class Scenario(
     ),
     ;
 
-    /** Of Explorers & Pirates, whose seats build [abroad]. */
-    constructor(number: Int, title: String, winning: Int, abroad: List<Build>, most: Int?, charts: () -> List<Waters>) : this(
-        number, title, winning, builds = abroad, settlements = 1, awards = emptyList(), kinds = Resource.RAW + Resource.GOLD, developments = { emptyList() }, hasRobber = false, most = most, random = null, charts = charts,
+    /** Of Explorers & Pirates, where crews are for its [missions] alone. */
+    constructor(number: Int, title: String, winning: Int, missions: List<Mission>, most: Int?, charts: () -> List<Waters>) : this(
+        number, title, winning, missions = missions, builds = if (missions.isEmpty()) ABROAD else ABROAD + Build.CREW, settlements = 1, awards = emptyList(), kinds = Resource.RAW + Resource.GOLD, developments = { emptyList() }, hasRobber = false, most = most, random = null, charts = charts,
     )
 
     /** What of that lies on the sides of the hexes. */
@@ -448,8 +448,6 @@ enum class Scenario(
     val hasDevelopments: Boolean by lazy { developments(3).isNotEmpty() }
 
     fun waters(players: Int): Waters = charts()[minOf(players, 5) - 3]
-
-    val missions: List<Mission> get() = (waters(3) as? Expanse)?.missions.orEmpty()
 }
 
 /** Where a scenario is played, by so many players. */

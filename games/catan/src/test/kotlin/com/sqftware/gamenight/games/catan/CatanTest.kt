@@ -43,7 +43,7 @@ class ExplorersPiratesTest : CatanContract(ExplorersPirates) {
         assertTrue("$told: too much aboard", (explorers.ships.values.map { it.hold } + explorers.basins.values).all { it.room >= 0 })
         assertTrue("$told: something in a settlement that has no basin", explorers.basins.filterValues { it.isNotEmpty() }.keys.all { buildings[it]?.isCity == true })
         assertTrue("$told: a piece too many", seats.all { seat -> listOf(Build.VESSEL, Build.SETTLER, Build.CREW).all { left(seat, it) >= 0 } })
-        assertTrue("$told: settled by what is hidden, or by pirates", buildings.none { (corner, building) -> corner.hexes.any(own.shut(this, building.seat)::contains) })
+        assertTrue("$told: settled by what is hidden, or by pirates", buildings.none { (corner, building) -> !isOpen(corner.hexes, building.seat) })
         assertTrue("$told: gold owed", gold.all { it >= 0 })
         explorers.raider?.let { raider -> assertTrue("$told: a pirate ship by home", raider.at in island.sea && raider.at.beside.none(island.start::contains)) }
     }
@@ -191,22 +191,22 @@ private fun CatanState.sailing(seat: Seat, moves: List<Move>, random: Random): M
     val corners = island.corners.associateBy(Piles::corner)
     val plays = moves.filterIsInstance<Move.Play>()
     val isAfterLairs = explorers.lairs.values.any { !it.isCaptured }
-    val shut = own.shut(this, seat)
+    val free = freeCorners.toSet()
     fun ship(play: Move.Play) = explorers.along(seaways.getValue(play.from))[play.positions.single()].let(explorers.ships::getValue)
     fun goals(ship: Vessel): Set<Side> {
         val quays = built(seat, isCity = true).keys
         val wanted = island.seaways.filterTo(mutableSetOf()) { side ->
             when {
                 ship.hold.goods.isNotEmpty() -> side.ends.any(island.docks::contains)
-                Cargo.SETTLER in ship.hold -> side.ends.any { corner -> corner in freeCorners && corner.hexes.any { it in island.land && it !in island.start } && corner.hexes.none(shut::contains) }
+                Cargo.SETTLER in ship.hold -> side.ends.any { corner -> corner in free && corner.hexes.any { it in island.land && it !in island.start } && isOpen(corner.hexes, seat) }
                 Cargo.CREW in ship.hold -> side.around.any { hex -> explorers.lairs[hex]?.run { !isCaptured && !isBeset } == true || explorers.villages[hex]?.run { seat !in friends } == true }
                 else -> side.ends.any { it in quays && explorers.basin(it).isNotEmpty() } || side.around.any { explorers.shoals[it]?.hasHaul == true }
             }
         }
 
-        return wanted.ifEmpty { island.seaways.filterTo(mutableSetOf()) { it.around.any(island.fog::contains) } }
+        return wanted.ifEmpty { island.verge }
     }
-    fun far(goals: Set<Side>) = within(island.seaways.size, goals) { side -> side.ends.flatMap(island::sidesAt).filter { it in island.seaways && it.around.none(island.fog::contains) } }
+    fun far(goals: Set<Side>) = within(island.seaways.size, goals) { side -> island.lanes.getValue(side) - island.verge }
 
     val does = plays.filter { play ->
         val corner = corners[play.to]

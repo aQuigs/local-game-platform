@@ -47,7 +47,7 @@ internal val voyaging: Illustration get() = Illustration(
 )
 
 private val CatanState.voyaging: Scene get() {
-    val from = island.seaways.filter { it.hexes.size == 2 && it.hexes.all(island.sea::contains) && it.around.none(island.fog::contains) }.minBy { abs(it.ends.sumOf { end -> end.y }) }
+    val from = island.seaways.filter { it.hexes.size == 2 && it.hexes.all(island.sea::contains) && it !in island.verge }.minBy { abs(it.ends.sumOf { end -> end.y }) }
     val start = launched(from).copy(phase = Sailing())
     val goes = start.sailed().keys
     val seen = island.seaways.filter { Piles.ship(it) in goes }.flatMap { it.around }.map(Piles::tile) + goes + Piles.ship(from)
@@ -70,8 +70,8 @@ private val CatanState.discovering: Scene get() {
 }
 
 /** A hidden hex [like this][isIt], a side that a ship can come from, and another on from there at whose end it finds that hex and nothing else. */
-private fun CatanState.nearing(isIt: (Hex) -> Boolean): Triple<Hex, Side, Side> = island.seaways.filter { it.around.none(island.fog::contains) }.firstNotNullOf { from ->
-    from.ends.flatMap(island::sidesAt).filter { it != from && it in island.seaways }.firstNotNullOfOrNull { to -> to.around.singleOrNull(island.fog::contains)?.takeIf(isIt)?.let { Triple(it, from, to) } }
+private fun CatanState.nearing(isIt: (Hex) -> Boolean): Triple<Hex, Side, Side> = (island.seaways - island.verge).firstNotNullOf { from ->
+    island.lanes.getValue(from).firstNotNullOfOrNull { to -> to.around.singleOrNull(island.fog::contains)?.takeIf(isIt)?.let { Triple(it, from, to) } }
 }
 
 /** A ship with what is in its [hold], [from] where it lies to what it goes [to], and what comes of that, with what is around it and what it [sees] besides. */
@@ -144,8 +144,8 @@ internal val helping: Illustration get() = Illustration(
 
 /** The card of each mission, and those of whoever is farthest on them. */
 internal val List<Mission>.goals: Illustration get() = Illustration(
-    later { map { Scene(TableView(listOf(pile(PileId("mission"), "", it.token, bare(0, 0, 46, 30), PieceKind.SECTION))), if (size == 1) "Points for each step" else it.title) } + Scene(tokens(map { it.award }), "1 more point") },
-    joinToString(" ") { "The card${if (size == 1) "" else " of ${it.title}"} has a coin for each point you have in all after each step: ${it.points.drop(1).joinToString()}." } + " ${if (size == 1) "Another card is" else "Another card for each is"} worth 1 more point.",
+    later { map { Scene(TableView(listOf(pile(PileId("mission"), "", it.token, bare(0, 0, 46, 30), PieceKind.SECTION))), it.title) } + Scene(tokens(map { it.award }), "1 more point") },
+    joinToString(" ") { "The card of ${it.title} has a coin for each point you have in all after each step: ${it.points.drop(1).joinToString()}." } + " Another card for each is worth 1 more point.",
 )
 
 internal val prowling: Illustration get() = Illustration(

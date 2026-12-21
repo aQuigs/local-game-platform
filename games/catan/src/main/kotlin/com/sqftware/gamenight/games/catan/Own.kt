@@ -54,8 +54,8 @@ sealed interface Own {
     /** The hexes that yield nothing for now, and where nobody settles or builds a road. */
     val conquered: Set<Hex> get() = emptySet()
 
-    /** Those by which [seat] neither settles nor builds a road. */
-    fun shut(state: CatanState, seat: Seat): Set<Hex> = conquered
+    /** Whether [seat] neither settles nor builds a road by this [hex]. */
+    fun isShut(state: CatanState, seat: Seat, hex: Hex): Boolean = hex in conquered
 
     /** The hexes that others may stand in the middle of, whose number lies lower for that. */
     val stands: Set<Hex> get() = emptySet()
