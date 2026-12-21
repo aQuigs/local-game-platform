@@ -34,4 +34,4 @@ internal fun CatanState.invasionPiles(invasion: Invasion): List<PileView> = with
 }
 
 internal fun CatanState.prisonerPiles(invasion: Invasion, seat: Seat, isOwn: Boolean): List<PileView> =
-    listOf(counted(Piles.won(seat), barbarianToken.copy(name = "Prisoner"), invasion.prisoners[seat.index], PileLayout.STACK, GoldRow(frame.printed).prisoners).before(isOwn))
+    listOf(counted(Piles.won(seat), barbarianToken.copy(name = "Prisoner"), invasion.prisoners[seat.index], PileLayout.STACK, goldRow.prisoners).before(isOwn))

@@ -127,6 +127,11 @@ internal class GoldRow(board: PrintedBoard) {
 
     val prisoners = coin(40, row, 27)
 
+    /** What its wagon carries, what it has delivered, and the next card of its baggage train. */
+    val load = coin(33, row + 2, 24)
+    val delivered = coin(59, row + 2, 24)
+    val train = card(86, row)
+
     private fun coin(column: Int, row: Int, wide: Int) = PilePlace.Cell(column, row, Shade.SPACE, wide, wide)
 }
 

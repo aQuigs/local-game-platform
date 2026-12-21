@@ -73,6 +73,9 @@ enum class Deck(
     /** What knights and traitors do about barbarians, with the sun on the back too. */
     INVASION(isAllFace = true),
 
+    /** What those who trade across the island hold, with the sun on the back too, and the cards of their baggage trains, each with what it costs on its back. */
+    TRADERS(isAllFace = true),
+
     /** Not printed but words to choose from, on white, each under a heading in an oval of its own color, with the name of the game in a speech balloon over them. */
     CLUES,
 

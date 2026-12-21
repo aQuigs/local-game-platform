@@ -57,8 +57,10 @@ enum class Terrain(val letter: Char, val resource: Resource?, val commodity: Res
     /** Where a river ends. */
     SWAMP('w', null),
 
-    /** Where knights ride out from. */
+    /** Where knights ride out from, or wagons bring what it takes to restore it. */
     CASTLE('c', null),
+    QUARRY('q', null),
+    GLASSWORKS('k', null),
     ;
 
     val title = capitalized(name)
@@ -80,14 +82,16 @@ enum class Color {
     val title = capitalized(name)
 }
 
-/** Where three hexes meet, so many half widths of a hex right of the middle one and quarter heights down, whether or not there is land on all of them. */
+/** Where three hexes meet, so many half widths of a hex right of the middle one and quarter heights down, whether or not there is land on all of them, or the plaza in the middle of a trade hex. */
 data class Corner(val x: Int, val y: Int) {
+    val isPlaza get() = y.mod(3) == 0
+
     /** Down from the top of a hex, or up from the foot of one. */
     private val inward get() = if (y.mod(3) == 1) 1 else -1
 
     val beside: List<Corner> get() = listOf(Corner(x, y - 2 * inward), Corner(x - 1, y + inward), Corner(x + 1, y + inward))
 
-    val hexes: List<Hex> get() = listOf(x to y + 2 * inward, x - 1 to y - inward, x + 1 to y - inward).map { (across, middle) -> Hex((across - middle / 3) / 2, middle / 3) }
+    val hexes: List<Hex> get() = (if (isPlaza) listOf(x to y) else listOf(x to y + 2 * inward, x - 1 to y - inward, x + 1 to y - inward)).map { (across, middle) -> Hex((across - middle / 3) / 2, middle / 3) }
 }
 
 /** The edge between two corners. */
@@ -114,6 +118,8 @@ private val AROUND = listOf(0 to -2, 1 to -1, 1 to 1, 0 to 2, -1 to 1, -1 to -1)
 /** Its six corners, clockwise from its top, as a hex stands with its sides upright. */
 val Hex.corners: List<Corner> get() = AROUND.map { (x, y) -> Corner(across + x, 3 * down + y) }
 
+val Hex.plaza: Corner get() = Corner(across, 3 * down)
+
 /** Its six sides, clockwise from its upper right. */
 val Hex.sides: List<Side> get() = (corners + corners.first()).zipWithNext { one, other -> Side(setOf(one, other)) }
 
@@ -122,7 +128,7 @@ val Hex.sides: List<Side> get() = (corners + corners.first()).zipWithNext { one,
  * Settlements [start] beside some of the land, and a seat's first in any of the [areas] is worth more. The [robber] starts on one hex, or beside the board
  * where there is none, and the [pirate], if there is one, at sea. Under the fog is whatever is next of what is [hidden], each land with its number, and the
  * harbors still [unplaced] are for the players to. Nobody settles on [barren] land or builds a road there, and the robber never goes there either. A hex
- * may have another number [also].
+ * may have another number [also]. The [plazas] of some have paths of their own to these corners, and what other corners such a hex has are open to nothing but a wagon.
  */
 data class Island(
     val terrain: Map<Hex, Terrain>,
@@ -136,17 +142,20 @@ data class Island(
     val unplaced: List<Resource?> = emptyList(),
     val barren: Set<Hex> = emptySet(),
     val also: Map<Hex, Int> = emptyMap(),
+    val plazas: Map<Hex, List<Corner>> = emptyMap(),
 ) {
     val land: Set<Hex> = terrain.filterValues { it.isLand }.keys
     val open: Set<Hex> = land - barren
     val sea: Set<Hex> = terrain.filterValues { it == Terrain.SEA }.keys
     val fog: Set<Hex> = terrain.filterValues { it == Terrain.FOG }.keys
-    val corners: Set<Corner> = land.flatMapTo(linkedSetOf()) { it.corners }
+    private val shut: Set<Corner> = plazas.flatMapTo(mutableSetOf()) { (hex, corners) -> hex.corners - corners.toSet() }
+    private val inner: List<Side> = plazas.flatMap { (hex, corners) -> corners.map { Side(setOf(hex.plaza, it)) } }
+    val corners: Set<Corner> = land.flatMapTo(linkedSetOf()) { it.corners } - shut
 
-    val sides: Set<Side> = land.flatMapTo(linkedSetOf()) { it.sides }
+    val sides: Set<Side> = land.flatMapTo(linkedSetOf()) { it.sides } + inner
 
     /** Where a road may lie. */
-    private val roadways: Set<Side> = open.flatMapTo(linkedSetOf()) { it.sides }
+    private val roadways: Set<Side> = open.flatMapTo(linkedSetOf()) { it.sides }.filterNotTo(linkedSetOf()) { it.ends.any(shut::contains) } + inner
 
     /** Where a ship may, along the coast or out at sea, but not where there is no more of that than the frame. */
     val seaways: Set<Side> = if (land.size == terrain.size) emptySet() else terrain.keys.flatMap { it.sides }.filterNotTo(linkedSetOf()) { it.hexes.all(land::contains) }
@@ -170,6 +179,9 @@ data class Island(
     fun sides(build: Build): Set<Side> = if (build == Build.SHIP) seaways else roadways
 
     fun sidesAt(corner: Corner): List<Side> = sidesAt.getValue(corner)
+
+    /** Every corner and plaza that a path comes to. */
+    val stops: Set<Corner> get() = sidesAt.keys
 
     /** Once someone has come to [hex] in the fog. */
     fun explored(hex: Hex): Island {

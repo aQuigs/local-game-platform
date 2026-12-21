@@ -50,6 +50,9 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     /** For what stands on a path, over a road there. */
     fun path(side: Side) = cell(at(side.middle) + Vector(0.0, 2.0), TOKEN)
 
+    /** For so many [wagons] at a corner or on a plaza, a little [toward] the middle of a hex if that keeps them clear of what else is there. */
+    fun stop(corner: Corner, wagons: Int, toward: Hex?) = cell(toward?.let { toward(corner, it, ASIDE) } ?: at(corner), if (wagons > 1) STOPS else STOP, STOP)
+
     /** A cell below its corner, for the walls of a building to be over that and not its roof, as from above. A knight has the same. */
     fun building(corner: Corner) = cell(at(corner) + Vector(0.0, 1.0), PIECE)
 
@@ -65,7 +68,7 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     /** On the corner itself, with its cloth beside it on the land, high enough for a ship on the coast under it to leave that in sight. */
     fun village(corner: Corner) = cell(at(corner), TOKEN)
 
-    fun cloth(corner: Corner, land: Set<Hex>) = cell(at(corner).let { it + (at(corner.hexes.first(land::contains).middle) - it).to(CLOTH) } + Vector(0.0, -CLOTH_UP), PIECE)
+    fun cloth(corner: Corner, land: Set<Hex>) = cell(toward(corner, corner.hexes.first(land::contains), CLOTH) + Vector(0.0, -CLOTH_UP), PIECE)
 
     /** How far the fishing ground at a corner of the coast is turned clockwise from one that lies above its own. */
     fun turn(island: Island, notch: Corner): Int = turn(at(notch.hexes.single { it !in island.land }.middle) - at(notch)) + 90
@@ -101,6 +104,9 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
 
     private fun at(corner: Corner) = at(Vector(corner.x.toDouble(), corner.y.toDouble()))
 
+    /** So [far] from a corner to the middle of a hex. */
+    private fun toward(corner: Corner, hex: Hex, far: Double) = at(corner).let { it + (at(hex.middle) - it).to(far) }
+
     /** What is so many half breadths of a hex right of the middle one and quarter lengths below it, by the rules. */
     protected fun at(place: Vector) = middle + Vector(HALF * place.x, QUARTER * place.y).turned(quarters)
 
@@ -125,6 +131,10 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
         private const val HORDE_WIDE = 26
         private const val HORDE_TALL = 13
 
+        private const val STOP = 10
+        private const val STOPS = 22
+        private const val ASIDE = 7.0
+
         private const val GROUND = 30
         private const val DISC = 9
 
@@ -135,7 +145,7 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
         fun of(island: Island, own: Own): Frame = when (own) {
             is Wonders -> UNDER_CARDS
             is Realm -> KNIGHTLY
-            is Fishery, is Rivers, is Invasion -> TALL
+            is Fishery, is Rivers, is Invasion, is Wagons -> TALL
             else -> FRAMES
         }.getValue(island.widest)
     }
@@ -198,6 +208,12 @@ private val SHIPS = listOf(
 /** The larger frame has the same ones but for a piece more on two of its sides. */
 private val MORE_SHIPS = SHIPS.take(5) + Ship(0.84, -0.02, -60) + SHIPS.subList(5, 8) + Ship(-0.8, 0.07, 60) + SHIPS.last()
 
+/** The one around an island seven hexes wide has them elsewhere. */
+private val TRADE_SHIPS = listOf(
+    Ship(-0.24, -1.19, 182), Ship(0.31, -1.07, -129, isOver = true), Ship(0.90, -0.01, -121), Ship(0.74, 0.18, -60), Ship(0.17, 1.10, -4, isOver = true), Ship(0.35, 1.18, -1),
+    Ship(-0.33, 1.04, 60), Ship(-0.93, -0.09, 56, isOver = true), Ship(-0.65, -0.01, 113, isOver = true), Ship(-0.41, -1.34, 121), Ship(-0.73, -0.06, 105, isOver = true),
+)
+
 private val MIDDLE = Vector(94.0, 81.0)
 private val LARGE_MIDDLE = Vector(94.0, 105.0)
 
@@ -207,7 +223,8 @@ private fun ashore(small: PrintedBoard, large: PrintedBoard, places: (PrintedBoa
 
 private val FRAMES = ashore(PrintedBoard.CATAN, PrintedBoard.CATAN_LARGE) { Under(it) } + (7..11).associateWith { tall -> SeaFrame(PrintedBoard.valueOf("SEA_$tall"), tall) }
 
-private val TALL = ashore(PrintedBoard.CATAN_TALL, PrintedBoard.CATAN_LARGE_TALL) { Under(it, between = true) }
+private val TALL = ashore(PrintedBoard.CATAN_TALL, PrintedBoard.CATAN_LARGE_TALL) { Under(it, between = true) } +
+    (7 to PrintedBoard.CATAN_LARGEST_TALL.let { IslandFrame(it, Vector(122.0, 105.0), TRADE_SHIPS, Under(it, between = true)) })
 
 private val KNIGHTLY = ashore(PrintedBoard.KNIGHTS, PrintedBoard.KNIGHTS_LARGE, ::UnderKnights)
 

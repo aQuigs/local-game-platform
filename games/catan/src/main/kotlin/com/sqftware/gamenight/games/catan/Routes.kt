@@ -25,6 +25,35 @@ internal fun <T> within(steps: Int, from: T, beside: (T) -> List<T>): Map<T, Int
     return far - from
 }
 
+/** So many [points] that something is moved by, past what is these seats', each of whom gets a coin for it. */
+internal data class Way(val points: Int, val tolls: List<Seat>)
+
+/** Every way from one place to each other by at most so many points and for at most so many coins, by what each step from a place takes: the shortest first, and a longer one only if it costs less. */
+internal fun <T> waysFrom(from: T, most: Int, purse: Int, steps: (T) -> List<Pair<T, Way>>): Map<T, List<Way>> {
+    val found = mutableMapOf<T, MutableList<Way>>()
+    // By how many points it takes, whom the cheapest way to each place pays
+    val edges = List(most + 1) { mutableMapOf<T, List<Seat>>() }
+    edges[0][from] = emptyList()
+
+    edges.forEachIndexed { points, edge ->
+        for ((at, tolls) in edge) {
+            val known = found.getOrPut(at) { mutableListOf() }
+            if (known.isNotEmpty() && known.last().tolls.size <= tolls.size) continue
+
+            known += Way(points, tolls)
+
+            for ((to, step) in steps(at)) {
+                val next = edges.getOrNull(points + step.points) ?: continue
+                val paid = tolls + step.tolls
+
+                if (paid.size <= purse && paid.size < (next[to]?.size ?: Int.MAX_VALUE)) next[to] = paid
+            }
+        }
+    }
+
+    return found - from
+}
+
 /** What a [build] on this [side] is, as a road over a crossing is a bridge, and a road in all else. */
 internal fun CatanState.pieceOn(side: Side, build: Build) = if (side in own.crossings) Build.BRIDGE else build
 

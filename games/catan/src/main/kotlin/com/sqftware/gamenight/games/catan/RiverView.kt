@@ -24,4 +24,4 @@ internal val Settler.token get() = when (this) {
 }
 
 /** The tile before [seat], if it has the most gold or the least. */
-internal fun CatanState.settlerPiles(seat: Seat, isOwn: Boolean): List<PileView> = listOfNotNull(settler(seat)?.let { pile(Piles.won(seat), "", it.token, GoldRow(frame.printed).won).before(isOwn) })
+internal fun CatanState.settlerPiles(seat: Seat, isOwn: Boolean): List<PileView> = listOfNotNull(settler(seat)?.let { pile(Piles.won(seat), "", it.token, goldRow.won).before(isOwn) })

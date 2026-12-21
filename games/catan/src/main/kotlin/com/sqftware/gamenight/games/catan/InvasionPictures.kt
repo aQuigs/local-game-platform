@@ -2,7 +2,6 @@ package com.sqftware.gamenight.games.catan
 
 import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.Illustration
-import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.later
@@ -74,11 +73,3 @@ private fun CatanState.falling(face: Int): Scene {
 
     return Scene(before.around(shore), "On a $face or ${face + 3} these two fall", next = before.own.unfolded(before).around(shore))
 }
-
-private val each get() = ORDERS.groupingBy { it }.eachCount()
-
-/** Each card there is, and how many of it. */
-internal val orders: Illustration get() = Illustration(
-    later { each.map { (card, count) -> Scene(gained(listOf(PrintedCard(card))), "$count of them") } },
-    each.map { (card, count) -> "$count ${card.word}" }.joinToString(postfix = "."),
-)

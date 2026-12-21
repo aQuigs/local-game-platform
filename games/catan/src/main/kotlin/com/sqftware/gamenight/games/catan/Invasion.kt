@@ -21,10 +21,12 @@ internal const val HORDE = 3
 /** How many different numbers they land at for each settlement and city. */
 private const val LANDINGS = 3
 
-/** How many paths a knight rides in a part of a turn, or at most for a card, and which. */
+/** How many paths a knight rides in a part of a turn, or at most for a card. */
 private const val RIDE = 3
 private const val FARTHEST = 5
-private val FODDER = listOf(Resource.GRAIN)
+
+/** What takes a knight farther, or a wagon. */
+internal val FODDER = listOf(Resource.GRAIN)
 
 /** What a seat gets for a knight that falls, or for a prisoner that it rolled for and lost. */
 private val COMFORT = List(3) { Resource.GOLD }

@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Print
+import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
@@ -108,6 +109,7 @@ internal fun TradersBarbarians.lessons(rules: Rules): List<Lesson> = when (val t
     Scenario.FISHERMEN -> withFish(rules)
     Scenario.RIVERS -> alongRivers(rules)
     Scenario.ATTACK -> underAttack(rules)
+    Scenario.WAGONS -> haulingGoods(rules)
     else -> error("Nothing says how ${tale.title} is played")
 }
 
@@ -188,10 +190,49 @@ private fun underAttack(rules: Rules) = ashore(
     cards = Lesson(
         "A card is played as soon as you buy it, and you may buy as many as you can pay for. If nobody is there to be taken prisoner, you get the next card instead.",
         title = "Development cards",
-        shows = orders,
+        shows = pack(ORDERS),
     ),
     honors = Lesson(LONGEST, title = "Longest Road"),
     paired = paired(rules, build = "build, move their knights", banned = "trade", also = "Only knights placed then move, as they leave the castle at once.".takeIf { rules[Catan.allBuild] }),
+)
+
+private fun haulingGoods(rules: Rules) = ashore(
+    aim("Settle the island of Catan, and carry goods between its castle, quarry and glassworks.", Scenario.WAGONS),
+    "The castle, the quarry, the glassworks and three barbarians always start in the same places, and the lands are laid out at random. With 5 or 6 players there are three quarries and three glassworks. " +
+        "$WITH_CITY Your wagon starts at your city, and you have 5 gold.",
+    own = listOf(
+        Lesson(
+            "Bring your wagon into a castle, quarry or glassworks, and it stops there and takes one of the two goods they have. Deliver that where it is wanted for a point and some gold, and your wagon takes the next from there.",
+            title = "Goods",
+            shows = goods,
+        ),
+        Lesson(
+            "Once you have traded and built, tap Move wagon, and then where it goes. It may stop at any corner, and pass or join other wagons. A grain gives you 2 more points, once a turn. You can't use someone's road if you can't pay for it.",
+            title = "Your wagon",
+            shows = driving,
+        ),
+        Lesson(
+            "After your roll, tap the next card of your baggage train to buy it for what its back shows. Each lets your wagon go farther, earns more gold for a delivery or drives off barbarians on more numbers. The last is worth a point.",
+            title = "Your baggage train",
+            shows = trains,
+        ),
+        Lesson(
+            "While your wagon moves and stands beside a barbarian, tap it to roll a die, once a turn for each. On a number that your train shows, you put it on another path, and your wagon takes the path it was on.",
+            title = "Driving off barbarians",
+        ),
+        GOLD,
+    ),
+    robber = Lesson(
+        "$SEVEN Then the roller moves a barbarian to another path, and takes a card at random from whoever has a road there. There is no robber. With 3 or 4 players, a 2 or a 12 is rolled again.",
+        title = "A 7",
+    ),
+    cards = Lesson(
+        "$DEVELOPMENT A knight moves a barbarian just as a 7 does. Swift Journey moves your wagon again, after it has moved. Victory point cards stay hidden and count at once.",
+        title = "Development cards",
+        shows = pack(errands(Catan.players.first)),
+    ),
+    honors = ARMY,
+    paired = paired(rules, build = "build, improve their baggage train, move their wagon", also = "They can improve their baggage train, but their wagon stays.".takeIf { rules[Catan.allBuild] }),
 )
 
 private fun laidOut(rules: Rules) = "The island is laid out " + when (rules[Catan.board]) {
@@ -224,7 +265,7 @@ private fun Seafarers.voyages(rules: Rules, voyage: Scenario): List<Lesson> {
         if (Print.LONGEST_ROAD in voyage.awards) {
             Lesson("The first with a route of 5 or more roads and ships in a row gets the Longest Road, $LARGEST", title = AWARDS)
         } else {
-            Lesson("The first to play 3 knights gets the Largest Army, worth 2 points until someone else has more. There is no Longest Road.", title = "Largest Army")
+            ARMY
         },
     )
 }
@@ -279,6 +320,8 @@ private fun robber(rules: Rules, also: String = "") = Lesson("$SEVEN Then the ro
 
 private val CARDS = Lesson("$DEVELOPMENT A knight moves the robber. Victory point cards stay hidden and count at once.", title = "Development cards")
 private val NO_ROBBER = Lesson("$SEVEN Then the roller takes a card at random from any other player. There is no robber.", title = "A 7")
+private val ARMY = Lesson("The first to play 3 knights gets the Largest Army, worth 2 points until someone else has played more. There is no Longest Road.", title = "Largest Army")
+
 private val HONORS = Lesson("The first with a road of 5 or more in a row gets the Longest Road, $LARGEST", title = AWARDS)
 
 private fun aim(what: String, scenario: Scenario) = Lesson("$what Settlements are worth 1 point and cities 2. ${scenario.goal}")
@@ -356,6 +399,16 @@ internal fun CatanState.yielding(terrain: Terrain, caption: String, isCity: Bool
 /** These cards beside a scene that brings them. */
 internal fun gained(cards: List<Piece>) =
     TableView(cards.mapIndexed { at, card -> PileView(PileId("gained $at"), "", PileLayout.STACK, listOf(card), bare(CARD_WIDE / 2 * at, 0, CARD_WIDE, CARD_WIDE)) }, deck = Deck.RESOURCE)
+
+/** Each of these cards, and how many of it there are. */
+internal fun pack(cards: List<Print>): Illustration {
+    val each = cards.groupingBy { it }.eachCount()
+
+    return Illustration(
+        later { each.map { (card, count) -> Scene(gained(listOf(PrintedCard(card))), "$count of them") } },
+        each.map { (card, count) -> "$count ${card.word}" }.joinToString(postfix = "."),
+    )
+}
 
 /** So many of this, as one of them with how many there are. */
 internal fun many(token: Token, count: Int) = TableView(listOf(beside("many", token).copy(counts = listOf(count))))

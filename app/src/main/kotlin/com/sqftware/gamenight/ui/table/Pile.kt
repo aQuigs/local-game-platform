@@ -90,6 +90,9 @@ import com.sqftware.gamenight.ui.theme.LocalTableColors
 /** How far a picked card stands out of its pile. */
 internal val Lift = 10.dp
 
+/** How far a piece so wide is lifted: no more than a part of itself, for a small one on a board to stay clear of what is above it. */
+private fun liftOf(width: Dp) = minOf(Lift, width * 0.2f)
+
 /** The ring around what can be touched, drawn twice as heavy around a card that is picked. */
 internal val Ring = 2.dp
 
@@ -317,7 +320,7 @@ internal fun Modifier.touched(whole: Touch.Whole, pile: PileView, card: Dp): Mod
         if (pile.isOutlined) Modifier.semantics { onClick { whole.onTouch().let { true } } } else (pile.cut?.takeIf { pile.place is PilePlace.Cell }?.let { Modifier.clip(it) } ?: Modifier).clickable(onClick = whole.onTouch)
     }
 
-    return offset(y = if (whole.lifted && !pile.kind.look.isFilling) -Lift else 0.dp)
+    return offset(y = if (whole.lifted && !pile.kind.look.isFilling) -liftOf(card) else 0.dp)
         .then(if (pile.isLoose) Modifier.dotted() else if (pile.isWashed) Modifier.washed() else if (pile.ringedCard == null && !pile.isUnringed) Modifier.ringed(whole, pile, card) else Modifier)
         .semantics { if (whole.lifted) stateDescription = picked }
         .then(touching)
@@ -396,7 +399,7 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
     val isCarried = offer?.pick?.let { it.from == pile.id && position in pile.carried(it.positions) } == true
     val isAside = LocalPremoves.current.holds(PiecePlace(pile.id, position))
     // One that takes up all of its place would cover what is above it
-    val lift = if (!isCarried && !isAside || pile.kind.look.isFilling) 0.dp else if (pile.isFilled) Ring else Lift
+    val lift = if (!isCarried && !isAside || pile.kind.look.isFilling) 0.dp else if (pile.isFilled) Ring else liftOf(width)
     val lean = pile.lean(position)
     val tumble = rememberTumble(pile, position)
     val turning = rememberTurning(pile, position)

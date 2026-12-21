@@ -56,6 +56,15 @@ enum class Scenario(
             )
         },
     ),
+    WAGONS(
+        5, "Traders & Barbarians", winning = 13, startsWithCity = true, awards = listOf(Print.LARGEST_ARMY), kinds = Resource.RAW + Resource.GOLD,
+        developments = ::errands, hasRobber = false, random = null,
+        charts = {
+            val small = Highways(Box.BASE.layout, "f f q f f p p c p g g g h h h m m m k", barbarians = "1:2 8:3 14:1", wares = 6)
+
+            listOf(small, small, Highways(TRADE_LAYOUT, TRADE_MAP, barbarians = "2:2 16:3 31:1", wares = 9))
+        },
+    ),
     NEW_SHORES(
         1, "Heading for New Shores", winning = 14, reward = 2, about = "You start on the main island. Your first settlement on each small island is worth 2 more points.", AT_SEA,
         charts = {
@@ -456,6 +465,9 @@ class Uncharted(private val rows: List<Int>, private val hexes: String, private 
     }
 }
 
+/** Each by which hex it is at, and which of its [parts], as its sides or its corners. */
+internal fun <T> List<Hex>.at(each: String, parts: (Hex) -> List<T>): List<T> = each.split(' ').map { it.split(':').map(String::toInt) }.map { (hex, part) -> parts(this[hex])[part] }
+
 /**
  * A map of the book: its hexes in rows, from the top left of the page as it lies with its right side up, each by its terrain's letter and its number, or a
  * dot where the island of the box itself goes. Each harbor is on one side of a hex, and the pirate starts on one, if there is one, as does the [robber], on whichever has its
@@ -480,12 +492,9 @@ class Chart(
 
     override val hasPirate get() = pirate != null
 
-    /** Each by a hex and which of its sides it is, or of its corners. */
-    internal fun sides(each: String) = at(each, Hex::sides)
+    internal fun sides(each: String) = hexes.at(each, Hex::sides)
 
-    internal fun corners(each: String) = at(each, Hex::corners)
-
-    private fun <T> at(each: String, parts: (Hex) -> List<T>): List<T> = each.split(' ').map { it.split(':').map(String::toInt) }.map { (hex, part) -> parts(hexes[hex])[part] }
+    internal fun corners(each: String) = hexes.at(each, Hex::corners)
 
     override fun begun(state: CatanState) = begins(state)
 

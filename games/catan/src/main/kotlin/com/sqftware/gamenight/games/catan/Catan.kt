@@ -45,7 +45,7 @@ object Catan : Game<CatanState> {
     override val name = "Catan"
     override val options = listOf(expansion, board, friendly, allBuild) + EXPANSIONS.flatMap { it.options }
     override val inPlay = MidGame(700, deal = 47)
-    override val wire = 200
+    override val wire = 211
     override val players = 3..6
     override val category = GameCategory.BOARD
     override val hasHands = true
@@ -62,7 +62,7 @@ object Catan : Game<CatanState> {
         val scenario = scenario(rules)
         val builds = Build.entries.filter { it in scenario.builds || it == Build.DEVELOPMENT && scenario.hasDevelopments }
         val wonders = if (scenario == Scenario.WONDERS) Wonder.entries else emptyList()
-        fun points(build: Build) = if (build == Build.DEVELOPMENT && scenario.developments(players.first).none(POINT_CARDS::contains)) "0 points" else build.points
+        fun points(build: Build) = if (build == Build.DEVELOPMENT && scenario.developments(players.first).none { it.isPoint }) "0 points" else build.points
 
         return builds.map { Worth(it.title, points(it), PieceKind.CARD, it.cost.map(Resource::card)) } + wonders.map { Worth(it.title, "a level", PieceKind.CARD, it.cost.map(Resource::card)) }
     }
@@ -101,10 +101,11 @@ object Catan : Game<CatanState> {
 
     /**
      * What a knight does, which is no longer active once it has, what comes to lie beside where it is put, a card that goes from hand to hand or back to its
-     * stack, and the old boot, which comes to lie before whoever is given it, and not in their hand.
+     * stack, the old boot, which comes to lie before whoever is given it, and not in their hand, and a wagon that joins one other, for which both move over.
      */
     private fun isTold(move: Move.Play, view: TableView) =
         Piles.isCorner(move.from) || Piles.isHand(move.from) && Piles.isHand(move.to) || Area.entries.any { move.to == Piles.deck(it) } || move.from == move.from.seat?.let(Piles::boot) ||
+            Piles.isStop(move.to) && view.pile(move.to)?.pieces?.size == 1 ||
             view.pile(move.from)?.pieces?.getOrNull(move.positions.first())?.let(::liesBeside) == true
 
     /** The roll that starts its next turn, for a seat that owes nothing now, not even an answer, and has no part in another's before that. */

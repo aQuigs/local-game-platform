@@ -583,6 +583,12 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
 
     /** A knight in red, blue, white, orange, green and brown, a barbarian, and a number that is turned over. */
     INVASIONTOKENS(8, breadth = 0.65f),
+
+    /** The hexes there that wagons go to: a castle, a quarry and a glassworks on the coast, and those with a path to every corner, that come with 5 and 6 players. */
+    TRADEHEXES(3, rows = 2),
+
+    /** A wagon in red, blue, white, orange, green and brown, what they carry, which is tools, sand, marble and glass, and any of that once it is delivered. */
+    WAGONTOKENS(11, breadth = 0.65f),
     ;
 
     /** How many pictures wide so many are, side by side. */

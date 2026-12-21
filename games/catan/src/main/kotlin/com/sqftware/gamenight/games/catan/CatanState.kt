@@ -141,6 +141,11 @@ data class Building(val seat: Seat?, val isCity: Boolean = false, val chits: Int
 
 val POINT_CARDS = setOf(Print.LIBRARY, Print.MARKET, Print.CHAPEL, Print.GREAT_HALL, Print.UNIVERSITY)
 
+/** The victory point cards of the wagons' deck, which has none of those. */
+val CRAFTS = setOf(Print.TOOLMAKING, Print.GLASSMAKING, Print.QUARRY)
+
+internal val Print.isPoint get() = this in POINT_CARDS || this in CRAFTS
+
 /** The colors of the seats in turn, of which fewer players leave out the first: brown and green come with the extension, and three leave out red. */
 internal val COLORS = listOf(Color.BROWN, Color.GREEN, Color.RED, Color.BLUE, Color.WHITE, Color.ORANGE)
 
@@ -247,7 +252,7 @@ data class CatanState(
 
     fun publicPoints(seat: Seat) = buildings.entries.sumOf { (corner, building) -> if (building.seat == seat && !isConquered(corner)) building.points else 0 } + 2 * listOf(longest, largest).count { it == seat } + own.points(this, seat)
 
-    fun points(seat: Seat) = publicPoints(seat) + heldBy(seat).count { it in POINT_CARDS }
+    fun points(seat: Seat) = publicPoints(seat) + heldBy(seat).count { it.isPoint }
 
     /** Whoever has what it takes to win on their own turn, which a seat that came to it on another's has once its own comes, and of two who share a turn, the one who rolled. */
     val winner: Seat? get() = if (onlyBuilds) null else listOf(roller, turn).firstOrNull { own.won(this, it) != null }

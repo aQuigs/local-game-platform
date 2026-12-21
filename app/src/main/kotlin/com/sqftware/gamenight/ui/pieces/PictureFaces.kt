@@ -69,6 +69,8 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.RIVERTOKENS -> R.drawable.rivertokens
         TokenSheet.CASTLES -> R.drawable.castles
         TokenSheet.INVASIONTOKENS -> R.drawable.invasiontokens
+        TokenSheet.TRADEHEXES -> R.drawable.tradehexes
+        TokenSheet.WAGONTOKENS -> R.drawable.wagontokens
     }
 
     PictureSheet(file, sheet.columns, sheet.rows)
@@ -94,6 +96,7 @@ private val knights = PictureSheet(R.drawable.knights)
 private val knightsLarge = PictureSheet(R.drawable.knights_large)
 private val catanTall = PictureSheet(R.drawable.catan_tall)
 private val catanLargeTall = PictureSheet(R.drawable.catan_large_tall)
+private val catanLargestTall = PictureSheet(R.drawable.catan_largest_tall)
 private val sea7 = PictureSheet(R.drawable.sea_7)
 private val sea8 = PictureSheet(R.drawable.sea_8)
 private val sea9 = PictureSheet(R.drawable.sea_9)
@@ -260,6 +263,7 @@ private fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
     PrintedBoard.KNIGHTS_LARGE -> pictured(knightsLarge)
     PrintedBoard.CATAN_TALL -> pictured(catanTall)
     PrintedBoard.CATAN_LARGE_TALL -> pictured(catanLargeTall)
+    PrintedBoard.CATAN_LARGEST_TALL -> pictured(catanLargestTall)
     PrintedBoard.SEA_7 -> pictured(sea7)
     PrintedBoard.SEA_8 -> pictured(sea8)
     PrintedBoard.SEA_9 -> pictured(sea9)
