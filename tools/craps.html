@@ -15,8 +15,8 @@ const SLAB = 'Superclarendon';
 let seed = 11;
 const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-function picture(title, draw) {
-    const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H, title, id: title });
+function picture(title, draw, width = W, height = H) {
+    const canvas = Object.assign(document.createElement('canvas'), { width, height, title, id: title });
     const g = canvas.getContext('2d');
     g.textBaseline = 'middle'; g.lineJoin = 'round';
     draw(g);
@@ -111,29 +111,40 @@ function ringed(g, number, pays, x) {
 
 const TWELVE = 1007;
 
+/** What All Small and All Tall are on. */
+const ROLLED = [2, 3, 4, 5, 6, 8, 9, 10, 11, 12];
+
 const anyCraps = (g, w) => {
     box(g, 800, 930, w, 130, T.panel, 4);
     if (w < 200) { said(g, 'ANY CRAPS', 800 + w / 2, 954, 23, { color: YELLOW }); return said(g, '7 to 1', 800 + w / 2, 1038, 26); }
     said(g, 'ANY', 818, 973, 38, { align: 'left', color: YELLOW }); said(g, 'CRAPS', 818, 1019, 38, { align: 'left', color: YELLOW }); said(g, '7 to 1', 1164, 995, 34, { align: 'right' });
 };
 
-function felt(g) {
-    cloth(g);
-
-    // The pass line goes around the corner, with the don't pass bar inside of it
+/** The pass line goes around the corner, with the don't pass bar inside of it. */
+function lines(g) {
     panel(g, () => { g.moveTo(1180, 20); g.lineTo(100, 20); g.lineTo(20, 80); g.lineTo(20, 650); g.arcTo(20, 820, 190, 820, 170); g.lineTo(1180, 820); g.closePath(); }, T.panel, 7);
     panel(g, () => { g.moveTo(100, 310); g.lineTo(100, 620); g.arcTo(100, 720, 200, 720, 100); g.lineTo(1180, 720); g.lineTo(1180, 620); g.lineTo(210, 620); g.arcTo(170, 620, 170, 580, 40); g.lineTo(170, 310); g.closePath(); }, T.dont, 5);
     box(g, 100, 20, 120, 290, T.dont);
     g.beginPath(); g.moveTo(1180, 730); g.lineTo(202, 730); g.arcTo(90, 730, 90, 618, 112); g.lineTo(90, 28); line(g, 2.5);
+}
+
+/** Its name, with room for a chip about x. */
+const passLineSaid = (g, x) => { said(g, 'PASS', x - 64, 778, 62, { align: 'right', spacing: 5 }); said(g, 'LINE', x + 64, 778, 62, { align: 'left', spacing: 5 }); };
+
+/** A place for odds. */
+function dashed(g, x, y, w, h, color) { g.save(); g.setLineDash([16, 10]); g.strokeStyle = color; g.lineWidth = 3; g.beginPath(); g.roundRect(x, y, w, h, 14); g.stroke(); g.restore(); }
+
+function felt(g) {
+    cloth(g);
+
+    lines(g);
 
     said(g, 'PASS LINE', 56, 350, 50, { turn: Math.PI / 2, spacing: 4 });
-    said(g, 'PASS', 588, 778, 62, { align: 'right', spacing: 5 }); said(g, 'LINE', 716, 778, 62, { align: 'left', spacing: 5 });
+    passLineSaid(g, 652);
     said(g, 'Don’t Pass Bar', 135, 444, 26, { turn: Math.PI / 2, italic: true, color: BLACK }); dice(g, 6, 6, 118, 588, 34, SCARLET, true);
     said(g, 'Don’t Pass', 512, 671, 46, { align: 'right', italic: true, color: BLACK }); said(g, 'Bar', 628, 671, 46, { align: 'left', italic: true, color: BLACK }); dice(g, 6, 6, 768, 671, 46, SCARLET);
 
-    g.save(); g.setLineDash([16, 10]);
-    for (const [x, y, w, h] of [[958, 634, 208, 72], [20, 836, 1160, 72]]) { g.beginPath(); g.roundRect(x, y, w, h, 14); g.strokeStyle = x > 900 ? 'rgba(10,20,14,.65)' : gold(g); g.lineWidth = 3; g.stroke(); }
-    g.restore();
+    dashed(g, 958, 634, 208, 72, 'rgba(10,20,14,.65)'); dashed(g, 20, 836, 1160, 72, gold(g));
     said(g, 'Odds', 1062, 671, 36, { italic: true, color: BLACK }); said(g, 'PASS LINE', 518, 872, 36, { align: 'right', color: YELLOW, spacing: 3 }); said(g, 'ODDS', 672, 872, 36, { align: 'left', color: YELLOW, spacing: 3 });
 
     ['Don’t', 'Come', 'Bar'].forEach((word, at) => said(g, word, 160, 54 + at * 38, 30, { italic: true, color: BLACK })); dice(g, 6, 6, 114, 245, 42, SCARLET);
@@ -174,12 +185,18 @@ function added(g) {
     bare(1070, 310, 112, 310);
     [['6', 310, 160], ['8', 470, 150]].forEach(([number, y, h]) => { box(g, 1072.5, y, 107.5, h, T.panel); said(g, 'BIG', 1126, y + 22, 24); said(g, number, 1126, y + h - 22, 42, { color: RED, outline: [CREAM, 6] }); });
 
-    bare(10, 825, 1180, 90, false);
-    [['ALL SMALL', '30 to 1'], ['MAKE ’EM ALL', '150 to 1'], ['ALL TALL', '30 to 1']].forEach(([name, pays], at) => {
-        box(g, 20 + at * 200, 836, 200, 71.5, T.panel, 4); said(g, name, 120 + at * 200, 851, 20, { color: YELLOW }); said(g, pays, 120 + at * 200, 894, 20);
+    // The numbers to come up stand beside the bet on them, so the odds go on the pass line, as those against it do
+    g.save(); g.beginPath(); g.rect(100, 720, 1090, 100); g.clip(); bare(100, 720, 1090, 100, false); lines(g); g.restore();
+    passLineSaid(g, 525); dashed(g, 958, 740, 208, 70, gold(g)); said(g, 'Odds', 1062, 776, 36, { italic: true, color: YELLOW });
+
+    bare(10, 830, 1180, 90, false);
+    [['ALL SMALL', '30 to 1', 312, 188], ['MAKE ’EM ALL', '150 to 1', 500, 200], ['ALL TALL', '30 to 1', 700, 188]].forEach(([name, pays, x, w]) => {
+        box(g, x, 835, w, 80, T.panel, 4); said(g, name, x + w / 2, 852, 20, { color: YELLOW }); said(g, pays, x + w / 2, 900, 20);
     });
-    g.save(); g.setLineDash([16, 10]); g.strokeStyle = gold(g); g.lineWidth = 3; g.beginPath(); g.roundRect(640, 836, 538, 71, 14); g.stroke(); g.restore();
-    said(g, 'ODDS', 664, 872, 36, { align: 'left', color: YELLOW, spacing: 3 });
+    ROLLED.forEach((number, at) => {
+        const x = 40 + at * 60 + (at < 5 ? 0 : 580);
+        g.beginPath(); g.arc(x, 875, 25, 0, 7); g.fillStyle = T.panel; g.fill(); g.strokeStyle = CREAM; g.lineWidth = 3.5; g.stroke(); said(g, number, x, 875, 30);
+    });
 
     bare(795, 925, 395, 270, false);
     anyCraps(g, 190);
@@ -188,6 +205,19 @@ function added(g) {
     said(g, 'HORN', 895, 1084, 32, { color: YELLOW }); said(g, 'BET', 895, 1168, 32, { color: YELLOW });
     for (const [letter, x] of [['C', 1036], ['E', 1134]]) { g.beginPath(); g.arc(x, 1125, 37, 0, 7); g.fillStyle = CREAM; g.fill(); g.strokeStyle = BLACK; g.lineWidth = 4; g.stroke(); said(g, letter, x, 1125, 46, { color: '#c4161f' }); }
     g.beginPath(); g.rect(803, 930, 374, 256.5); line(g, 6);
+}
+
+const LAMMER = 128;
+
+/** What a dealer covers each of those numbers with once it came up. */
+function lammers(g) {
+    ROLLED.forEach((number, at) => {
+        const [x, y] = [(at + .5) * LAMMER, LAMMER / 2], disc = (r, fill) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = fill; g.fill(); };
+
+        g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 5; g.shadowOffsetY = 3; disc(58, '#15181a'); g.restore();
+        disc(53, ramp(g.createLinearGradient(x - 40, y - 50, x + 40, y + 50), [[0, '#ffffff'], [1, '#e2ded2']]));
+        g.save(); g.font = `900 ${number > 9 ? 66 : 80}px ${SLAB}`; g.textAlign = 'center'; g.fillStyle = '#c4161f'; g.fillText(number, x, y + 4); g.restore();
+    });
 }
 
 function globe(g, x, y, r) {
@@ -201,4 +231,5 @@ function globe(g, x, y, r) {
 const plain = document.createElement('canvas'); plain.width = W; plain.height = H; cloth(plain.getContext('2d')); seed = 11;
 picture('craps', felt);
 picture('crapsadded', added);
+picture('lammers', lammers, ROLLED.length * LAMMER, LAMMER);
 </script>
