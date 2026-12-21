@@ -2,7 +2,8 @@ import { beats, comparable } from './heard.js';
 import { keyOf } from './offer.js';
 import { dieAt, drawSpots, pictureAt } from './pieces.js';
 import { act } from './props.js';
-import { sound } from './sound.js';
+import { slotKept, whole } from './reels.js';
+import { kept, sound } from './sound.js';
 import { TUNES } from './tower.js';
 
 // How long the first die of a roll takes to come to rest, how much longer each one after it, and how often it shows another face
@@ -20,6 +21,11 @@ const SPINNING = 1200;
 const SHAKING = 1430;
 const SHAKES = 20;
 
+// What a slot machine is heard with, as the app's `OceanCue`
+const OCEAN = ['PRESSED', 'BOOSTED', 'HORN', 'STOPPED', 'CHEST', 'HELD', 'BURST', 'WILD', 'CHORD', 'COUNTING', 'COUNTED', 'SPLASH', 'OPENED', 'POPPED', 'TUNE', 'FREE_TUNE'];
+export const OCEAN_CUES = Object.fromEntries(OCEAN.map((name) => [name, sound(`slot_${name.toLowerCase()}`, 1)]));
+const OCEAN_KEPT = Object.fromEntries(OCEAN.map((name) => [name, kept(`slot_${name.toLowerCase()}`)]));
+
 // So many dice sound like one that is rolled, and more like a handful
 const A_FEW = 2;
 const clack = sound('die', 3);
@@ -27,7 +33,13 @@ const clatter = sound('dice', 3);
 const patter = sound('pigs', 3);
 const rattle = sound('tray', 1);
 const ticking = sound('wheel', 1);
-const BEATS = { PROP_HIT: sound('claves', 1), PIN_PASSED: sound('flapper', 3), BALL_ROLLED: sound('rolling', 1), BALL_STRUCK: sound('ball', 3), BALL_RATTLED: sound('rattle', 3), DIE_POPPED: sound('pop', 1), BUGLE_BLOWN: sound('bugle', 1), GATE_OPENED: sound('bell', 1), HORSES_GALLOPED: sound('hooves', 3), HORSES_SLOWED: sound('hooves_slowed', 1), CROWD_ROARED: sound('crowd', 1), MOTOR_TURNED: sound('tower_motor', 3), MOTOR_STOPPED: sound('tower_motor_stopped', 1), MOTOR_STOPPED_SOON: sound('tower_motor_stopped_soon', 1), ...Object.fromEntries(TUNES.map((tune) => [tune, sound(`tower_${tune.toLowerCase()}`, 1)])) };
+const BEATS = { ...OCEAN_CUES, PROP_HIT: sound('claves', 1), PIN_PASSED: sound('flapper', 3), BALL_ROLLED: sound('rolling', 1), BALL_STRUCK: sound('ball', 3), BALL_RATTLED: sound('rattle', 3), DIE_POPPED: sound('pop', 1), BUGLE_BLOWN: sound('bugle', 1), GATE_OPENED: sound('bell', 1), HORSES_GALLOPED: sound('hooves', 3), HORSES_SLOWED: sound('hooves_slowed', 1), CROWD_ROARED: sound('crowd', 1), MOTOR_TURNED: sound('tower_motor', 3), MOTOR_STOPPED: sound('tower_motor_stopped', 1), MOTOR_STOPPED_SOON: sound('tower_motor_stopped_soon', 1), ...Object.fromEntries(TUNES.map((tune) => [tune, sound(`tower_${tune.toLowerCase()}`, 1)])) };
+
+// How long what is kept going takes to fade away once it is over, in so many steps, as in the app's TableCues
+const [FADING, FADES] = [600, 12];
+
+// What each prop keeps going, by where it is
+const keeping = new Map();
 
 // The last two rows of a pig's pictures, with one that will touch another not there yet
 const TUMBLING = Array.from({ length: 12 }, (_, step) => ({ backgroundPosition: pictureAt(12 + step, 6, 4), translate: '0', easing: 'step-end' }));
@@ -51,18 +63,43 @@ export function roll(page, places) {
 
     const tray = dice[0]?.closest('.shaker');
     const isWheel = dice.some((die) => die.matches('.spinner'));
-    const prop = dice.find((die) => die.dataset.prop);
-    const going = prop?.dataset.prop;
-    // Not once it is gone from the page, as when the game ends
-    if (prop) beats(JSON.parse(going)).forEach(([cue, after]) => setTimeout(() => prop.isConnected && prop.dataset.prop === going && BEATS[cue](), after));
-    else (tray ? rattle : isWheel ? ticking : dice.some((die) => die.matches('.pig')) ? patter : dice.length > A_FEW ? clatter : clack)();
+    const props = dice.filter((die) => die.dataset.prop);
+    for (const prop of props) {
+        const going = prop.dataset.prop;
+        // Not once it is gone from the page, as when the game ends
+        beats(JSON.parse(going)).forEach(([cue, after]) => setTimeout(() => prop.isConnected && prop.dataset.prop === going && BEATS[cue](), after));
+        if (JSON.parse(going).type === 'slotScreen') keep(prop, slotKept(whole(JSON.parse(going))));
+    }
+    if (!props.length) (tray ? rattle : isWheel ? ticking : dice.some((die) => die.matches('.pig')) ? patter : dice.length > A_FEW ? clatter : clack)();
     shake(tray, SHAKES, '4%', SHAKING);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        dice.filter(({ dataset }) => dataset.prop).forEach(wait);
+        props.forEach(wait);
         return;
     }
 
     dice.filter(({ dataset }) => dataset.face || dataset.prop).forEach(tumble);
+}
+
+/**
+ * Keeps each of `all` going for `prop`, from and until when it says, as the app's `Keeping`: anything it kept before stops, unless it starts that again at once, which
+ * goes on. All of it stops once the prop is gone from the page.
+ */
+function keep(prop, all) {
+    const place = prop.dataset.die;
+    const { timers = [], on = new Set() } = keeping.get(place) ?? {};
+    timers.forEach(clearTimeout);
+    const set = (name, volume) => {
+        OCEAN_KEPT[name](volume, 1);
+        if (volume) on.add(name);
+        else on.delete(name);
+    };
+    for (const name of on) if (!all.some(([kept, from]) => kept === name && !from)) set(name, 0);
+
+    const later = (after, then) => setTimeout(() => (prop.isConnected ? then() : [...on].forEach((name) => set(name, 0))), after);
+    keeping.set(place, {
+        on,
+        timers: all.flatMap(([name, from, until]) => [later(from, () => set(name, 1)), ...Array.from({ length: FADES }, (_, step) => later(until + (step + 1) * FADING / FADES, () => set(name, 1 - (step + 1) / FADES)))]),
+    });
 }
 
 /** Has what moves in a prop stay where it was for as long as it would take, since where it comes to is not to be seen sooner. */

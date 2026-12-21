@@ -1,0 +1,160 @@
+<!doctype html>
+<!--
+Draws the cabinet of Slots that Ocean Magic is on, after IGT's own. Serve the whole repository, for the app's pictures, with title.webp and boost.webp beside this,
+which are cut from IGT's film of it, open this, and save each picture it shows by its title, in app/src/main/res/drawable-nodpi: the board as PrintedBoard.OCEAN_MAGIC has
+it, five pixels to a square, with everything where Cabinet.kt and OceanMagic.kt lay it, and the keys of its deck as TokenSheet has them. What is on the screen is drawn by
+SlotFace.kt and slots.js, from the pictures there that are cut from the film too: slotsymbols, slotreels, slotreelsfree, slotsea, slotmermaids and slotbadge.
+-->
+<meta charset="utf-8">
+<body style="margin: 0; background: #123">
+<script type="module">
+const [ACROSS, DOWN, SCALE] = [240, 346, 5];
+const SCREEN = [4, 34, 232, 146];
+const [DECK, STRIP] = [181.6, 282.4];
+
+// Each of its keys, by where its row is, how high, and what those of it are for
+const ACROSS_ROW = 5;
+const KEY = 44;
+const keyAt = (place) => 4 + 47 * place;
+const [BETS, BOOSTS, BAR] = [{ y: 185, high: 26, credits: [50, 100, 150, 250, 500] }, { y: 213, high: 40, credits: [100, 200, 300, 500, 1000] }, { y: 256, high: 24, wide: 232 }];
+const GILT = ['#ffe9a0', '#d79a2c', '#fff0b8', '#9a6414', '#f4cd62'];
+
+const read = (src) => new Promise((done) => { const image = Object.assign(new Image(), { src, onload: () => done(image) }); });
+
+function painted(title, wide, tall, scale) {
+    const canvas = Object.assign(document.createElement('canvas'), { width: wide * scale, height: tall * scale, title, id: title });
+    const g = canvas.getContext('2d');
+    g.scale(scale, scale);
+    document.body.append(canvas);
+
+    return g;
+}
+
+function box(g, [x, y, wide, tall], round, fill) { g.beginPath(); g.roundRect(x, y, wide, tall, round); g.fillStyle = fill; g.fill(); }
+function ringed(g, [x, y, wide, tall], round, stroke, thick) { g.beginPath(); g.roundRect(x, y, wide, tall, round); Object.assign(g, { strokeStyle: stroke, lineWidth: thick }).stroke(); }
+function shaded(g, y, tall, colors) { const it = g.createLinearGradient(0, y, 0, y + tall); colors.forEach((color, at) => it.addColorStop(at / (colors.length - 1), color)); return it; }
+const inset = ([x, y, wide, tall], by) => [x + by, y + by, wide - 2 * by, tall - 2 * by];
+
+function board(g, { sea, title }) {
+    box(g, [0, 0, ACROSS, DOWN], 0, shaded(g, 0, DOWN, ['#1c1440', '#0c0a26', '#07061a']));
+
+    // The glass on top, with the sea behind its name
+    g.save();
+    g.beginPath();
+    g.rect(0, 0, ACROSS, SCREEN[1] - 1);
+    g.clip();
+    const wide = ACROSS * 1.06;
+    g.drawImage(sea, (ACROSS - wide) / 2, -52, wide, wide * sea.height / sea.width);
+    g.fillStyle = shaded(g, 0, SCREEN[1], ['#ffffff20', '#ffffff00', '#04103a88']);
+    g.fillRect(0, 0, ACROSS, SCREEN[1]);
+    const high = 31;
+    g.shadowColor = '#000a';
+    g.shadowBlur = 8;
+    g.drawImage(title, (ACROSS - high * title.width / title.height) / 2, .8, high * title.width / title.height, high);
+    g.restore();
+
+    // A gilded frame around the screen
+    box(g, inset(SCREEN, -2), 3.4, shaded(g, SCREEN[1] - 2, SCREEN[3] + 4, GILT));
+    box(g, inset(SCREEN, -.5), 2, '#04050f');
+
+    // The deck, a screen of its own with a glowing edge, on which all that can be bet stays lit, and only the bar is dark until it can be pressed
+    const deck = [1.2, DECK, ACROSS - 2.4, STRIP - DECK];
+    for (const [thick, color] of [[3.4, '#ff3a0055'], [1.8, '#ff6a10'], [.7, '#ffe9a0']]) ringed(g, deck, 4, color, thick);
+    g.save();
+    g.beginPath();
+    g.roundRect(...inset(deck, .8), 3.4);
+    g.clip();
+    g.drawImage(sea, 0, sea.height * .2, sea.width, sea.height * .66, 0, DECK, ACROSS, STRIP - DECK);
+    g.restore();
+    for (const row of [BETS, BOOSTS]) row.credits.forEach((credits, place) => at(g, keyAt(place), row.y, () => (row === BETS ? bet : boosted)(g, credits, false)));
+    at(g, keyAt(0), BAR.y, () => bar(g, 'REPEAT BET', false));
+
+    // Where the machines stand side by side
+    g.fillStyle = shaded(g, STRIP, 1.4, ['#00000099', '#00000000']);
+    g.fillRect(0, STRIP, ACROSS, 1.4);
+}
+
+function at(g, x, y, draw) { g.save(); g.translate(x, y); draw(); g.restore(); }
+
+const print = (g, words, x, y, size, color) => {
+    Object.assign(g, { fillStyle: color, strokeStyle: '#04123acc', lineWidth: size * .16, lineJoin: 'round', textAlign: 'center', textBaseline: 'alphabetic', font: `bold ${size}px Arial, sans-serif` });
+    g.strokeText(words, x, y);
+    g.fillText(words, x, y);
+};
+
+/** What it costs, in gold once it is what the machine is set to. */
+function cost(g, credits, isLit, y, size) {
+    print(g, credits, KEY / 2, y, size, isLit ? shaded(g, y - size * .75, size * .8, ['#fff6c0', '#ffc02c', '#d97a00']) : '#fff');
+    print(g, 'Credits', KEY / 2, y + size * .66, size * .62, '#e8f2ff');
+}
+
+/** The light around the key that the machine is set to. */
+function lit(g, high, round) {
+    for (const [out, color] of [[2, '#fff6a038'], [1.3, '#fff8a070'], [.5, '#fffbd0']]) box(g, inset([1.6, 1.6, KEY - 3.2, high - 3.2], -out + .4), round + out, color);
+}
+
+/** A blue key, with a gilded corner like a leaf at each end of its frame. */
+function bet(g, credits, isLit) {
+    const [x, y, wide, tall] = [1.6, 1.6, KEY - 3.2, BETS.high - 3.2];
+    if (isLit) lit(g, BETS.high, 2);
+    box(g, [x, y, wide, tall], 2, shaded(g, y, tall, isLit ? ['#fffde0', '#fff29a', '#ffe35a'] : ['#ffe98a', '#c9971c', '#f3d04e', '#9a6a10']));
+
+    // Its corners are cut out of the blue in two curves each
+    const [left, top, right, foot, cut] = [x + 1.5, y + 1.5, x + wide - 1.5, y + tall - 1.5, 4.4];
+    const corner = (cx, cy, toX, toY, isAcross) => (isAcross
+        ? (g.lineTo(cx + toX * cut, cy), g.quadraticCurveTo(cx + toX * cut * .92, cy + toY * cut * .5, cx + toX * cut * .5, cy + toY * cut * .5), g.quadraticCurveTo(cx + toX * cut * .5, cy + toY * cut * .92, cx, cy + toY * cut))
+        : (g.lineTo(cx, cy + toY * cut), g.quadraticCurveTo(cx + toX * cut * .5, cy + toY * cut * .92, cx + toX * cut * .5, cy + toY * cut * .5), g.quadraticCurveTo(cx + toX * cut * .92, cy + toY * cut * .5, cx + toX * cut, cy)));
+    g.beginPath();
+    corner(left, top, 1, 1, false);
+    corner(right, top, -1, 1, true);
+    corner(right, foot, -1, -1, false);
+    corner(left, foot, 1, -1, true);
+    g.closePath();
+    g.fillStyle = shaded(g, top, foot - top, ['#0d3fa8', '#1f7be8', '#0f55c8', '#0a2f86']);
+    g.fill();
+    Object.assign(g, { strokeStyle: '#5a3a04aa', lineWidth: .5 }).stroke();
+    const glow = g.createRadialGradient(KEY / 2, top + 1, 0, KEY / 2, top + 1, 11);
+    glow.addColorStop(0, '#9fe6ffcc');
+    glow.addColorStop(1, '#4fb0ff00');
+    g.fillStyle = glow;
+    g.fill();
+
+    cost(g, credits, isLit, 13.6, 11);
+}
+
+/** One with the sign of Bubble Boost over the blue. */
+function boosted(g, credits, isLit) {
+    const [x, y, wide, tall] = [1.6, 1.2, KEY - 3.2, BOOSTS.high - 2.4];
+    if (isLit) lit(g, BOOSTS.high, 2.4);
+    box(g, [x, y, wide, tall], 2.4, shaded(g, y, tall, isLit ? ['#fffde0', '#fff29a', '#ffe35a'] : ['#f0b04a', '#b85a18', '#e0872c']));
+    const face = inset([x, y, wide, tall], 1);
+    g.save();
+    g.beginPath();
+    g.roundRect(...face, 1.8);
+    g.clip();
+    box(g, face, 0, shaded(g, 20, 19, ['#2f9df5', '#1565d8', '#0a3a9c']));
+    g.drawImage(BOOST, face[0], face[1], face[2], face[2] * BOOST.height / BOOST.width);
+    g.restore();
+    cost(g, credits, isLit, 30.4, 10.2);
+}
+
+/** The bar under them, which is dark glass until it can be pressed. */
+function bar(g, words, isLit) {
+    const [wide, high] = [BAR.wide, BAR.high];
+    box(g, [.6, .6, wide - 1.2, high - 1.2], 3, isLit ? '#d8ffb0' : '#0b2a1688');
+    box(g, [1.6, 1.6, wide - 3.2, high - 3.2], 2.4, shaded(g, 1.6, high - 3.2, isLit ? ['#8dff5a', '#22c52a', '#0a8a1c', '#19b52c'] : ['#2c7a3acc', '#14502acc', '#0c3a24cc', '#1a5a2ecc']));
+    box(g, [3, 2.6, wide - 6, high * .34], 2, shaded(g, 2.6, high * .34, isLit ? ['#ffffff99', '#ffffff18'] : ['#ffffff30', '#ffffff06']));
+    print(g, words, wide / 2, 17.4, 15.5, isLit ? '#fff' : '#9fb0c4');
+}
+
+/** Two rows of `draw`, dark and then lit. */
+const keys = (g, { credits, high }, draw) => [false, true].forEach((isLit, row) => credits.forEach((each, place) => at(g, KEY * place, high * row, () => draw(g, each, isLit))));
+
+const [sea, title, BOOST] = await Promise.all(['../app/src/main/res/drawable-nodpi/slotsea.webp', 'title.webp', 'boost.webp'].map(read));
+board(painted('ocean_magic', ACROSS, DOWN, SCALE), { sea, title });
+keys(painted('oceanbets', ACROSS_ROW * KEY, 2 * BETS.high, 6), BETS, bet);
+keys(painted('oceanboosts', ACROSS_ROW * KEY, 2 * BOOSTS.high, 6), BOOSTS, boosted);
+const bars = painted('oceanbars', BAR.wide, 2 * BAR.high, 6);
+['REPEAT BET', 'STOP'].forEach((words, row) => at(bars, 0, BAR.high * row, () => bar(bars, words, true)));
+document.title = 'drawn';
+</script>

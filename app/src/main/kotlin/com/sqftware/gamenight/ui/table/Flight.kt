@@ -48,7 +48,6 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.table.Tower
 import com.sqftware.gamenight.table.glide
 import com.sqftware.gamenight.ui.pieces.Bill
 import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
@@ -154,8 +153,9 @@ class Drawn(var view: TableView? = null) {
     /** What is on its way to be paid, whatever else has changed since it left. */
     val thrown = mutableStateListOf<Passing>()
 
-    /** Each tower whose drum still turns. What is said may change by then, as when its player calls a retreat. */
-    fun turning(now: TableView): Map<Pair<PiecePlace, Piece>, Tumble> = flight?.tumbles.orEmpty().filter { (rolled, tumble) -> rolled.second is Tower && now[rolled.first] == rolled.second && tumble.left.value > 0 }
+    /** Each prop that is still going, but for those just [rolled] again. The rest may change by then, as when a tower's player calls a retreat or somebody else spins a machine of their own. */
+    fun going(now: TableView, rolled: Set<PiecePlace>): Map<Pair<PiecePlace, Piece>, Tumble> =
+        flight?.tumbles.orEmpty().filter { (going, tumble) -> going.second is Prop && going.first !in rolled && now[going.first] == going.second && tumble.left.value > 0 }
 
     /** A card that is not drawn one by one is in the middle of its pile. One with no room left for it is nowhere, and one that was dropped is there. */
     operator fun get(place: PiecePlace): Lie? = (cards[place] ?: piles[place.pile])?.takeIf { it.high > 0 }?.let { if (drag.isDropped) dragged(place) ?: it else it }
@@ -289,9 +289,10 @@ private fun thrown(drawn: Drawn, before: TableView, now: TableView, own: Seat?):
 
 /** That without animations, where all has come to rest but for props: where one comes to is not to be seen sooner than it would be. */
 private fun still(drawn: Drawn, latest: Pair<TableView, TableView>?): Flight {
-    val props = latest?.let { (was, now) -> rolled(was, now).filterTo(mutableSetOf()) { now[it] is Prop } }
+    val props = latest?.let { (was, now) -> rolled(was, now).filterTo(mutableSetOf()) { now[it] is Prop } }.orEmpty()
+    val going = latest?.let { (_, now) -> drawn.going(now, props) }.orEmpty()
 
-    return Flight(drawn, emptyList(), props.orEmpty(), isAnimated = false)
+    return Flight(drawn, emptyList(), props + going.keys.map { (place, _) -> place }, isAnimated = false).apply { tumbles += going }
 }
 
 private fun flight(drawn: Drawn, before: TableView, now: TableView): Flight {
@@ -339,9 +340,9 @@ private fun flight(drawn: Drawn, before: TableView, now: TableView): Flight {
     }
 
     val rolled = rolled(before, now)
-    val turning = drawn.turning(now).filterKeys { (place, _) -> place !in rolled }
+    val going = drawn.going(now, rolled)
 
-    return Flight(drawn, legs, rolled + turning.keys.map { (place, _) -> place }, dropped, turnings, millis, before.notice, inked).apply { tumbles += turning }
+    return Flight(drawn, legs, rolled + going.keys.map { (place, _) -> place }, dropped, turnings, millis, before.notice, inked).apply { tumbles += going }
 }
 
 /** How a piece glides to a cell of a board: [via] others, each as so many of that one's widths and heights from it, for so many [millis]. */

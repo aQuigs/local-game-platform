@@ -317,6 +317,9 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
 
     /** A track around a cross with a circle in each corner, and a red path along each arm of it to the middle. */
     PARCHEESI(206, 206, isFramed = false, abreast = 17),
+
+    /** The cabinet of a slot machine, named over its [SlotScreen], with a deck of keys under that and bare table for small ones of all the machines beside it. */
+    OCEAN_MAGIC(240, 346, isFramed = false),
 }
 
 /** Where something lies on a picture of a board, which shows through. */

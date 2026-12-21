@@ -699,6 +699,7 @@ export const LOOKS = {
     WHEEL: { draw: (pile, position, looks) => drawPrizeWheel(pile, position, looks, dieAt(pile, position)), pile: '', spoken: ({ wedges, stop = 0 }) => `at ${wedges[stop].words}` },
     PROP: { draw: (pile, position, looks) => drawProp(pile, position, looks, dieAt(pile, position)), pile: '', isBuiltIn: true, spoken: spokenProp },
     SECTION: { draw: drawModel, pile: '', aspect: 1, isBuiltIn: true, spoken: ({ name }) => name },
+    KEY: { draw: drawModel, pile: '', aspect: 1, isBuiltIn: true, spoken: ({ name }) => name },
     INK: { draw: drawInk, pile: '', spoken: ({ type, letters }) => (type === 'initial' ? letters : type) },
     // Drawn by its board
     PEG: { pile: '' },

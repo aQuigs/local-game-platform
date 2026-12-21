@@ -16,8 +16,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -29,10 +31,11 @@ private val passing = setOf(
     AudioAttributes.USAGE_NOTIFICATION_EVENT,
 )
 
-/** Recorded music, one piece after another, which gives way to anything else the phone plays rather than stopping it. */
+/** Recorded music, one piece after another, which gives way to anything else the phone plays rather than stopping it, a game's own [tune] included. */
 class DeviceMusic(
     private val context: Context,
     private val pieces: List<Int> = listOf(R.raw.music_bossa, R.raw.music_lofi, R.raw.music_piano).shuffled(),
+    private val tune: Flow<Boolean> = flowOf(false),
 ) : Music {
     // Where it goes on from, after it has given way
     private var piece = 0
@@ -63,7 +66,7 @@ class DeviceMusic(
 
     // Opening a recording takes too long for the main thread
     override suspend fun play(volume: Flow<Float>) = withContext(Dispatchers.IO) {
-        givesWay.collectLatest { givesWay ->
+        combine(givesWay, tune) { elsewhere, isTune -> elsewhere || isTune }.distinctUntilChanged().collectLatest { givesWay ->
             // It may be no more than the gap between two songs
             delay(1.seconds)
 

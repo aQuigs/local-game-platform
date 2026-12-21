@@ -95,7 +95,7 @@ class MainActivity : ComponentActivity() {
 
         cues = DeviceCues(window.decorView, applicationContext::turnNotice)
 
-        val music = DeviceMusic(applicationContext)
+        val music = DeviceMusic(applicationContext, tune = cues.playsTune)
         val scanner = PlayCodeScanner(this)
         val gravity = DeviceGravity(this)
 

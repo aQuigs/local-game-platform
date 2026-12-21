@@ -173,6 +173,9 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     /** Drawn by itself, with the fingers on it, beside its spinner, whose arrow is rolled at each spin. */
     MAT(isRolled = true),
 
+    /** A key of a machine, seen while that is set to what it is for: a [Token] as large as its place. */
+    KEY,
+
     /** A section of a board, laid beside those already down as play goes on: a [Token] as large as its place, turned as it says, under all that lies on it. */
     SECTION,
 
@@ -618,6 +621,11 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
 
     /** The cards of the missions there, with the start and the steps of each in two rows: those of the pirates, of the fish and of the spices. */
     MISSIONS(3),
+
+    /** The keys on the deck of a [PrintedBoard.OCEAN_MAGIC]: what can be bet, and each of those lit, the same with Bubble Boost, and the bar that spins or stops the reels. */
+    OCEANBETS(5, 2),
+    OCEANBOOSTS(5, 2),
+    OCEANBARS(1, 2),
     ;
 
     /** How many pictures wide so many are, side by side. */

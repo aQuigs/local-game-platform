@@ -504,3 +504,14 @@
 228 type blockTower
 229 Deck CAMELOT QUEST REGALIA
 229 Print BLACK_BALL CROWN EVIL GOOD LADY_OF_THE_LAKE MERLIN MERLINS_ASSASSIN MINION_A MINION_B MINION_C MORDRED MORGANA OBERON PERCIVAL QUEST_2 QUEST_3 QUEST_4 QUEST_4_TWICE QUEST_5 QUEST_5_TWICE QUEST_FAIL QUEST_FAILED QUEST_SUCCEEDED QUEST_SUCCESS SERVANT_A SERVANT_B SERVANT_C SERVANT_D SERVANT_E SHIELD WHITE_BALL
+230 Bonus isOver:Boolean= picks:Int popped:list<Hidden>=
+230 Bubbles before:list<Int>= blown:list<Int>= bursts:list<Int>= isBoosted:Boolean= next:list<Int>= rose:list<Int>=
+230 FreeGames isOver:Boolean= of:Int played:Int
+230 Hidden games:Int picks:Int=
+230 LineWin count:Int line:Int pays:Int rows:String
+230 PieceKind KEY
+230 PrintedBoard OCEAN_MAGIC
+230 Reel at:Int from:String ring:String
+230 slotScreen bet:Int= bonus:Bonus?= bubbles:Bubbles= credits:Int= free:FreeGames?= held:list<Int>= isAside:Boolean= isHurried:Boolean= isStill:Boolean= land:list<Int>= lines:list<LineWin>= lit:list<Int>= pays:Int= reels:list<Reel> wilds:list<Int>= won:Int=
+230 token.picture 39000 39001 39002 39003 39004 39005 39006 39007 39008 39009 40000 40001 40002 40003 40004 40005 40006 40007 40008 40009 41000 41001
+230 type Bonus Bubbles FreeGames Hidden LineWin Reel slotScreen

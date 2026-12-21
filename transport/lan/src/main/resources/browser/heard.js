@@ -1,3 +1,4 @@
+import { slotHeard, slotSet, timesOf, whole } from './reels.js';
 import { TIPPED } from './swing.js';
 import { GATE, SLOWS, WIRE } from './track.js';
 
@@ -170,6 +171,7 @@ function hits(prop) {
     const { type, path = [], from = 0, to = from, turned = 0, isOnEdge } = prop;
     if (type === 'prizeWheel') return passed(turned * (isOnEdge ? 1 : PINS));
     if (type === 'popDie') return [0];
+    if (type === 'slotScreen') return prop.isAside ? [] : [...new Set(timesOf(whole(prop))?.stops)];
     if (type === 'tower') return Array.from({ length: Math.ceil(turning(prop) / TURNING) }, (_, stop) => stop * TURNING);
     if (type === 'climb') return Array.from({ length: to - from }, (_, step) => step * STEPPING);
 
@@ -189,6 +191,7 @@ const motor = (left) => (left > TURNING ? 'MOTOR_TURNED' : left === TURNING ? 'M
 /** What is heard of a prop, each with when, as the app's `Prop.beats`. A ball that comes down from low rattles. */
 export function beats(prop) {
     const { type, strikes = STRIKES } = prop;
+    if (type === 'slotScreen') return slotHeard(whole(prop));
     if (type === 'roulette') return [['BALL_ROLLED', 0], ['BALL_STRUCK', strikes[0].at], ...strikes.slice(1).map(({ at }, after) => [(strikes[after].high ?? 0) < HOP ? 'BALL_RATTLED' : 'BALL_STRUCK', at])];
 
     if (type === 'horseRace') {
@@ -210,7 +213,7 @@ export function later(was, shown, offered = []) {
     const [were, are] = [before, now].map(({ piles }) => piles.flatMap(({ pieces }) => pieces).filter((piece) => piece?.type === 'tube'));
     const struck = are.filter((tube) => !were.some((one) => write(one) === write(tube))).flatMap((tube) => tube.hits ?? []);
 
-    const gliding = Object.entries({ alley: alleyHeard, ring: ringHeard, maze: mazeHeard, pond: pondHeard, monkeys: monkeysHeard, iceTray: iceHeard, hoops: hoopsHeard, blockTower: towerHeard }).flatMap(([type, heard]) => wholes(type, before, now).flatMap(([then, it]) => heard(then, it)));
+    const gliding = Object.entries({ alley: alleyHeard, ring: ringHeard, maze: mazeHeard, pond: pondHeard, monkeys: monkeysHeard, iceTray: iceHeard, hoops: hoopsHeard, blockTower: towerHeard, slotScreen: (then, it) => slotSet(whole(then), whole(it)) }).flatMap(([type, heard]) => wholes(type, before, now).flatMap(([then, it]) => heard(then, it)));
 
     return [...struck.map((at) => ['MARBLE_STRUCK', at]), ...(paid(before, now).length > 0 ? [['CHIPS_MOVED', GOES_ON]] : []), ...(addings(before, now).length > 0 ? [['PIECE_TURNED', ADDED]] : []),
         ...new Map(gliding.map((it) => [it.join(), it])).values(),

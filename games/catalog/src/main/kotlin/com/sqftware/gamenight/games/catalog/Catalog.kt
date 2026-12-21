@@ -108,6 +108,7 @@ import com.sqftware.gamenight.games.shutthebox.ShutTheBox
 import com.sqftware.gamenight.games.simon.Simon
 import com.sqftware.gamenight.games.skipbo.SkipBo
 import com.sqftware.gamenight.games.slapjack.Slapjack
+import com.sqftware.gamenight.games.slots.Slots
 import com.sqftware.gamenight.games.snap.Snap
 import com.sqftware.gamenight.games.solitaire.Solitaire
 import com.sqftware.gamenight.games.sorry.Sorry
@@ -241,6 +242,7 @@ val Catalog: List<Game<*>> = listOf(
     Simon,
     SkipBo,
     Slapjack,
+    Slots,
     Snap,
     Solitaire,
     Sorry,

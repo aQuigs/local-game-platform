@@ -1131,6 +1131,19 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="none" stroke="#e6b95c" stroke-width="2.4" d="M53 12L57 7M58 20L63 18M44 8L45 3"/>
     </symbol>
 
+    <symbol id="Slots" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="none" stroke="#1e1b16" stroke-width="5.4" d="M50 39H57.5V20"/>
+        <path fill="none" stroke="#c9cdd2" stroke-width="2.4" d="M50 39H57.5V20"/>
+        <circle fill="#d8472f" stroke="#1e1b16" cx="57.5" cy="16" r="4.6"/>
+        <path fill="#c0362c" stroke="#1e1b16" stroke-width="2.4" d="M5 60V20Q5 4 28 4T51 20V60Z"/>
+        <path fill="#ffc93c" stroke="#1e1b16" d="M13 17Q15 9 28 9T43 17Z"/>
+        <path fill="#1e1b16" stroke="#1e1b16" stroke-width="2.4" d="M9 22H47V45H9Z"/>
+        <path fill="#fbf7ec" stroke="none" d="M10 23H20.8V44H10ZM22.6 23H33.4V44H22.6ZM35.2 23H46V44H35.2Z"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="5" d="M11.6 27.5H19.2L14.8 39.5M24.2 27.5H31.799999999999997L27.4 39.5M36.8 27.5H44.4L40.0 39.5"/>
+        <path fill="none" stroke="#c0362c" stroke-width="2.8" d="M11.6 27.5H19.2L14.8 39.5M24.2 27.5H31.799999999999997L27.4 39.5M36.8 27.5H44.4L40.0 39.5"/>
+        <path fill="#ffc93c" stroke="#1e1b16" d="M13 50H43V56H13Z"/>
+    </symbol>
+
     <symbol id="Snap" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#e6b95c" stroke="#1e1b16" d="M32 1L37.7 10.8L47.5 5.2L47.6 16.4L58.9 16.5L53.2 26.3L63 32L53.2 37.7L58.9 47.5L47.6 47.6L47.5 58.9L37.7 53.2L32 63L26.3 53.2L16.5 58.9L16.4 47.6L5.2 47.5L10.8 37.7L1 32L10.8 26.3L5.2 16.5L16.4 16.4L16.5 5.2L26.3 10.8Z"/>
         <path fill="#fbf7ec" stroke="#1e1b16" d="M11.6 18.9L27.3 16.1Q29.8 15.7 30.2 18.2L34.5 42.2Q34.9 44.7 32.4 45.1L16.7 47.9Q14.2 48.3 13.8 45.8L9.5 21.8Q9.1 19.3 11.6 18.9Z"/>

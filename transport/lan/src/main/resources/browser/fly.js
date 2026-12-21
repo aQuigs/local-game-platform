@@ -300,7 +300,8 @@ function payOut({ seat, bets, sum, words }, page) {
     const timing = { duration: PAYOUT, fill: 'both' };
     const boxOf = (of) => page.querySelector(of)?.getBoundingClientRect();
     const purse = name.getBoundingClientRect();
-    const isLarge = !words && name.matches('.near *');
+    // A slot machine has just counted it up itself
+    const isLarge = !words && name.matches('.near *') && !page.querySelector('.slotScreen');
 
     bets.forEach(({ id, paid }, index) => {
         const box = boxOf(`[data-won-at="${CSS.escape(keyOf(id))}"]`);

@@ -465,6 +465,10 @@ class TableWireTest {
             RouletteWheel(stop = 11, pocket = "22", hasDoubleZero = false) to """{"type":"roulette","stop":11,"pocket":"22","hasDoubleZero":false}""",
             RouletteWheel(strikes = listOf(RouletteWheel.Strike(2_900, 120, 40), RouletteWheel.Strike(3_160, 0))) to """{"type":"roulette","strikes":[{"at":2900,"before":120,"high":40},{"at":3160,"before":0}]}""",
             HorseRace(3, "The Late Oats", List(8) { "H$it" }) to """{"type":"horseRace","number":3,"title":"The Late Oats","horses":["H0","H1","H2","H3","H4","H5","H6","H7"]}""",
+            SlotScreen(listOf(SlotScreen.Reel("LSJF", at = 1, from = "TH")), wilds = listOf(0), lines = listOf(SlotScreen.LineWin(1, "0", 1, 20)), pays = 20, bet = 100, bubbles = SlotScreen.Bubbles(rose = listOf(0))) to
+                """{"type":"slotScreen","reels":[{"ring":"LSJF","at":1,"from":"TH"}],"wilds":[0],"lines":[{"line":1,"rows":"0","count":1,"pays":20}],"pays":20,"bet":100,"bubbles":{"rose":[0]}}""",
+            SlotScreen(emptyList(), free = SlotScreen.FreeGames(3, 7), bonus = SlotScreen.Bonus(5, listOf(SlotScreen.Hidden(4), SlotScreen.Hidden(0, picks = 2)))) to
+                """{"type":"slotScreen","reels":[],"free":{"played":3,"of":7},"bonus":{"picks":5,"popped":[{"games":4},{"games":0,"picks":2}]}}""",
             PopDie(5, x = -10, y = 0, turn = 2) to """{"type":"popDie","face":5,"x":-10,"y":0,"turn":2}""",
             Tower(from = 6, to = 2) to """{"type":"tower","from":6,"to":2}""",
             Tower(6, picture = TowerPicture.BRIGANDS, digits = "07", isFlashing = true, tune = TowerTune.BEEP, isFast = true) to

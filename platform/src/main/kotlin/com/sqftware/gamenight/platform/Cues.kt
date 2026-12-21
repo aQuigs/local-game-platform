@@ -17,6 +17,9 @@ private const val NO_REMINDER = "off"
 sealed interface Heard {
     /** Whether it is only the sound of play going on, and nothing for its player to come back to the table for. */
     val isSoundOfPlay: Boolean get() = this != Cue.YOUR_TURN && this != Cue.GAME_OVER
+
+    /** Whether it is music of a game's own, which the app's music gives way to while it is kept going. */
+    val isTune: Boolean get() = false
 }
 
 /** A tower plays its [tune]. */
@@ -31,6 +34,30 @@ enum class LensTone : Heard {
     RED,
     YELLOW,
     BLUE,
+}
+
+/**
+ * What IGT's Ocean Magic is heard with, each cut from its own film: a key pressed, Bubble Boost turned on, the horn that blows bubbles, a reel that stops, a chest that
+ * lands on one or a reel held for the next, bubbles that burst over a logo or one that turns wild, a win or the bonus, what is won counted and once it is, a big win, the
+ * bubbles to pick coming up, one picked, and the tunes of its reels and of its free games.
+ */
+enum class OceanCue(override val isTune: Boolean = false) : Heard {
+    PRESSED,
+    BOOSTED,
+    HORN,
+    STOPPED,
+    CHEST,
+    HELD,
+    BURST,
+    WILD,
+    CHORD,
+    COUNTING,
+    COUNTED,
+    SPLASH,
+    OPENED,
+    POPPED,
+    TUNE(isTune = true),
+    FREE_TUNE(isTune = true),
 }
 
 /** Something at the table that a player should know of without looking. */

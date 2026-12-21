@@ -15,6 +15,7 @@ import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Cues
 import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.LensTone
+import com.sqftware.gamenight.platform.OceanCue
 import com.sqftware.gamenight.platform.Softly
 import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.table.TowerTune
@@ -23,6 +24,8 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 private const val TAG = "DeviceCues"
 
@@ -53,10 +56,15 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         .build()
         .apply { setOnLoadCompleteListener { _, sound, status -> if (status != 0) Log.w(TAG, "Sound $sound is not heard: $status") } }
 
-    private val sounds = (Cue.entries + TowerTune.entries.map(::Tune) + LensTone.entries).associateWith { heard -> recordings(heard).map { pool.load(window.context, it, 1) } }
+    private val sounds = (Cue.entries + TowerTune.entries.map(::Tune) + LensTone.entries + OceanCue.entries).associateWith { heard -> recordings(heard).map { pool.load(window.context, it, 1) } }
 
     /** The stream of each sound that is kept going. */
     private val kept = mutableMapOf<Heard, Int>()
+
+    private val keepsTune = MutableStateFlow(false)
+
+    /** Whether a game's own music is kept going, which the app's gives way to. */
+    val playsTune: StateFlow<Boolean> = keepsTune
 
     // Out of sight, whatever keeps a sound of play going may wait on a frame that is never drawn, so it is stopped here
     private val hidden = ViewTreeObserver.OnWindowVisibilityChangeListener { visibility ->
@@ -96,6 +104,7 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
             pool.setVolume(stream, volume, volume)
             pool.setRate(stream, pace)
         }
+        keepsTune.value = kept.keys.any { it.isTune }
     }
 
     override fun vibrate(cue: Cue, evenInSight: Boolean) {
@@ -157,6 +166,7 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         LensTone.RED -> listOf(R.raw.lens_red_1)
         LensTone.YELLOW -> listOf(R.raw.lens_yellow_1)
         LensTone.BLUE -> listOf(R.raw.lens_blue_1)
+        is OceanCue -> listOf(ocean(heard))
         // Several, since no two cards sound quite alike
         Cue.CARD_MOVED -> listOf(R.raw.card_1, R.raw.card_2, R.raw.card_3, R.raw.card_4, R.raw.card_5)
         Cue.TILE_MOVED -> listOf(R.raw.tile_1, R.raw.tile_2, R.raw.tile_3, R.raw.tile_4)
@@ -249,6 +259,25 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         // Each starts with a moment of silence, for the card that brought it about to be heard first
         Cue.YOUR_TURN -> listOf(R.raw.your_turn)
         Cue.GAME_OVER -> listOf(R.raw.game_over)
+    }
+
+    private fun ocean(heard: OceanCue) = when (heard) {
+        OceanCue.PRESSED -> R.raw.slot_pressed_1
+        OceanCue.BOOSTED -> R.raw.slot_boosted_1
+        OceanCue.HORN -> R.raw.slot_horn_1
+        OceanCue.STOPPED -> R.raw.slot_stopped_1
+        OceanCue.CHEST -> R.raw.slot_chest_1
+        OceanCue.HELD -> R.raw.slot_held_1
+        OceanCue.BURST -> R.raw.slot_burst_1
+        OceanCue.WILD -> R.raw.slot_wild_1
+        OceanCue.CHORD -> R.raw.slot_chord_1
+        OceanCue.COUNTING -> R.raw.slot_counting_1
+        OceanCue.COUNTED -> R.raw.slot_counted_1
+        OceanCue.SPLASH -> R.raw.slot_splash_1
+        OceanCue.OPENED -> R.raw.slot_opened_1
+        OceanCue.POPPED -> R.raw.slot_popped_1
+        OceanCue.TUNE -> R.raw.slot_tune_1
+        OceanCue.FREE_TUNE -> R.raw.slot_free_tune_1
     }
 
     private fun recording(tune: TowerTune) = when (tune) {
