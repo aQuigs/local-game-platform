@@ -105,7 +105,7 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
     }
 
     /** Whether [by] would like to do [what]. */
-    suspend fun wants(what: String, says: String, by: Seat = me): Boolean = mayChoose(listOf(what), says, by = by, not = NO) != null
+    suspend fun wants(what: String, says: String, by: Seat = me, not: String = "No"): Boolean = mayChoose(listOf(what), says, by = by, not = Target.OfWord(not)) != null
 
     suspend fun choosePlayer(of: List<Seat> = players, says: String = "Which player?"): Seat? = choose(of, says = says)
     suspend fun chooseMonster(): Thing? = choose(aMonster)

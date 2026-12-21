@@ -427,6 +427,7 @@ private class SituationPlayed(private val situation: JsonObject) {
             label.startsWith("ask.number.roll") -> target.word == "A roll of ${label.substringAfterLast(' ')}"
             label.startsWith("ask.number.") -> target.word in listOf("Loot", "").map { "$it ${label.substringAfterLast(' ')}".trim() }.flatMap { listOf(it, "$it¢", "$it damage") }
             label == "ask.no" -> target == Doing.NO
+            target.word == "Leave" -> rooms.any { it.card.id == label }
             label in setOf("ask.done", "ask.dont_swap") -> target == Doing.DONE
             label in setOf("1", "6") -> target.word == "Make it a $label"
             ':' in label -> target.word.startsWith(card(label.substringBefore(':')).name)

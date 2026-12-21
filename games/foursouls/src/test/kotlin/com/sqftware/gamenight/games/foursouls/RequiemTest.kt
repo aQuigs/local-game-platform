@@ -88,6 +88,7 @@ class RequiemTest {
         Me.uses("friendly_ball", "leech")
         goesOn()
         assertFalse("leech" in table.monsters.map { it.card.id })
+        assertEquals("everyone sees what it keeps", listOf("Leech"), table.seen(You).piles.first { it.id.name == "owned" && it.id.seat == Me }.run { faded.map { "${pieces[it]}" } })
 
         Me.uses("glass_cannon", "friendly_ball")
         goesOn()

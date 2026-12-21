@@ -13,7 +13,7 @@ enum class Box(val pictures: CardSet, val rule: RuleOption.Switch? = null, val s
     GOLD_BOX(CardSet.FOUR_SOULS_GOLD_BOX, RuleOption.Switch("foursouls.goldBox", "Gold Box", default = false), listOf("the_lost", "hush", "skeleton_key")),
     PLUS(CardSet.FOUR_SOULS_PLUS, RuleOption.Switch("foursouls.fourSoulsPlus", "Four Souls+", default = false), listOf("guppy", "moms_heart", "mutant_spider")),
     REQUIEM(CardSet.FOUR_SOULS_REQUIEM, RuleOption.Switch("foursouls.requiem", "Requiem", default = false), listOf("bethany", "mother", "mega_bomb")),
-    ROOMS(CardSet.FOUR_SOULS_REQUIEM, RuleOption.Switch("foursouls.rooms", "Rooms", default = false), listOf("blessing_of_greed", "beggar", "gus")),
+    ROOMS(CardSet.FOUR_SOULS_REQUIEM, RuleOption.Switch("foursouls.rooms", "Rooms", default = false), listOf("red_champions", "slot_machine", "gus")),
     ;
 
     fun isIn(rules: Rules): Boolean = rule == null || rules[rule]
@@ -84,7 +84,7 @@ class Card(
 /** One of the copies of a [card], which each have a picture of their own. */
 data class Copy(val card: Card, val number: Int = 1) {
     /** Made once, since every view shows most of them. */
-    val piece: Piece by lazy(LazyThreadSafetyMode.PUBLICATION) { ScannedCard((card.boxes.getOrNull(number - 1) ?: card.boxes.first()).pictures, "${card.kind.name.lowercase()}/${card.id}${if (number > 1) "-$number" else ""}", card.name) }
+    val piece: Piece by lazy(LazyThreadSafetyMode.PUBLICATION) { ScannedCard((card.boxes.getOrNull(number - 1) ?: card.boxes.first()).pictures, "${card.kind.name.lowercase()}/${card.id}${if (number > 1) "-$number" else ""}", card.name, isWide = card.kind == Kind.ROOM) }
 }
 
 private val cards: Map<String, Card> by lazy {

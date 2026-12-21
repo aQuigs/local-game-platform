@@ -18,7 +18,11 @@ private fun added(box: Box, name: String): Lesson {
     val (characters, cards) = allCards.flatMap { it.copies(setOf(box)) }.filter { it.card.kind != Kind.STARTING }.partition { it.card.kind == Kind.CHARACTER }
 
     return Lesson(
-        "$name adds ${characters.size} characters to pick from, and ${cards.size} cards to the decks.",
+        if (box == Box.ROOMS) {
+            "Everyone is in the same room, one of ${cards.size}, and what it says goes for all of you. Only whoever's turn it is can use one that can be used. If a monster died on your turn, you may leave for the next room as your turn ends."
+        } else {
+            "$name adds ${characters.size} characters to pick from, and ${cards.size} cards to the decks."
+        },
         title = name,
         shows = box.shown.map(::card).map { Scene(it.alone, it.name) }.captioned("Three of its cards:"),
     )

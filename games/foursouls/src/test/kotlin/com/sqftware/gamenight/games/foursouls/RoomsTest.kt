@@ -22,7 +22,7 @@ class RoomsTest {
 
         kills("dip")
         endsTurn()
-        answers("spider_webs")
+        answers("Leave")
         assertEquals(listOf("spider_webs"), discarded(Stock.ROOMS))
         assertTrue(isThere("maggys_blessing"))
         assertEquals("its health is there at once", 3, You.health)

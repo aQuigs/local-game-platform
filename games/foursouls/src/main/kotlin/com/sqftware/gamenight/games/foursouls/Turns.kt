@@ -39,7 +39,7 @@ private suspend fun Doing.borrows(seat: Seat, until: Until) {
 /** Whoever's turn it was keeps no more than so large a hand, and may have another room where a monster died. */
 internal suspend fun Doing.leavesRoom() {
     discard(hand(me).size - table.things(me).minOf { it.card.does.handAtMost }, isPrice = true)
-    if (table.turn.hasMonsterDied) mayChoose(every(aRoom), "A monster died: leave this room?", not = Target.OfWord("Stay"))?.let(::putInDiscard)
+    if (table.turn.hasMonsterDied) every(aRoom).filter { wants("Leave", "A monster died: leave this room?", not = "Stay") }.forEach(::putInDiscard)
 
     table = table.run { copy(turn = turn.copy(phase = Phase.ROOM)) }
 }

@@ -96,9 +96,9 @@ internal val Ring = 2.dp
 /** How much smaller a card is drawn that lies sideways, for its place to be as wide as it was with little of it over those beside it. */
 private const val SIDEWAYS = 0.8f
 
-/** Where a tally is on a card with words to read under its picture, and how much smaller it is there. */
+/** Where a tally is on a card with words to read under its picture, and how large the card is that it is sized for, in the heights of that one. */
 private val AmidPicture = BiasAlignment(0f, -0.2f)
-private const val AMID_PICTURE = 0.5f
+private const val AMID_PICTURE = 0.36f
 
 /** Of the counters on a card, and what is written on them. */
 private val CounterGold = Color(0xFFF2C230)
@@ -258,7 +258,7 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
             pile.pieces.size > 1 -> Count(pile.pieces.size, (if (pile.isHollow) Modifier.offset(Gap, -Gap) else Modifier).width(countedIn).readOutWithItsPile())
         }
 
-        if (pile.pieces.lastOrNull() is ScannedCard) FootTally(pile.tally, card * AMID_PICTURE, Modifier.align(AmidPicture)) else if (pile.kind == PieceKind.CARD) FootTally(pile.tally, card, Modifier.align(Alignment.BottomCenter)) else Tally(pile.tally, tallyAbove)
+        if (pile.pieces.lastOrNull() is ScannedCard) FootTally(pile.tally, card * pile.kind.look.aspect * AMID_PICTURE, Modifier.align(AmidPicture)) else if (pile.kind == PieceKind.CARD) FootTally(pile.tally, card, Modifier.align(Alignment.BottomCenter)) else Tally(pile.tally, tallyAbove)
         if (pile.isToBetOn) {
             Bets(pile, card, Modifier.matchParentSize())
         } else if (!pile.isForChips) {

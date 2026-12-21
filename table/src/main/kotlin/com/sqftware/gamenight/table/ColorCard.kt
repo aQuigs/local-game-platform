@@ -74,7 +74,7 @@ enum class Deck(
     LOOT(back = ScannedCard(CardSet.FOUR_SOULS, "loot/back", "Loot")),
     TREASURE(back = ScannedCard(CardSet.FOUR_SOULS, "treasure/back", "Treasure")),
     MONSTER(back = ScannedCard(CardSet.FOUR_SOULS, "monster/back", "Monster")),
-    ROOM(back = ScannedCard(CardSet.FOUR_SOULS_REQUIEM, "room/back", "Room")),
+    ROOM(back = ScannedCard(CardSet.FOUR_SOULS_REQUIEM, "room/back", "Room", isWide = true)),
 }
 
 enum class CardColor {
