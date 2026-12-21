@@ -208,8 +208,9 @@ data class CatanState(
     val hands: List<List<Resource>>,
     val setOut: List<List<Resource>> = hands.map { emptyList() },
     val trade: Trade = Trade(),
-    /** How many cards the mover has bought with gold in its part. */
+    /** How many cards the mover has bought with gold in its part, and sold for a gold each. */
     val purchases: Int = 0,
+    val sales: Int = 0,
     /** The development cards yet to be bought, the next first, and those each seat holds, in the order it bought them. */
     val deck: List<Print>,
     val held: List<List<Print>> = hands.map { emptyList() },
@@ -245,9 +246,6 @@ data class CatanState(
 
     /** How the game has ended, once it has. */
     val ending: Ending? by lazy { winner?.let { Ending(wonBy(setOf(it), seats.size)!!, Notice(own.won(this, it)!!, it)) } ?: own.ended(this) }
-
-    /** The hexes that nobody settles or builds a road by: those [conquered][Own.conquered], and where [ships alone][Own.isWary] turn up what is hidden, those that still are. */
-    val shut: Set<Hex> by lazy { if (own.isWary) own.conquered + island.fog else own.conquered }
 
     val seats get() = seats(hands.size)
 
@@ -354,7 +352,7 @@ data class CatanState(
 
     /** The seat whose turn is next, which wins at once if it has the points, or before that any that has a part in this one. */
     fun turnOver(): CatanState {
-        val over = withdrawn().copy(phase = Phase.Playing, purchases = 0, hasPlayed = false, bought = 0, launched = emptySet(), hasSailed = false, duel = duel?.over)
+        val over = withdrawn().copy(phase = Phase.Playing, purchases = 0, sales = 0, hasPlayed = false, bought = 0, launched = emptySet(), hasSailed = false, duel = duel?.over)
 
         return follower?.let { over.copy(turn = it, partIn = roller) } ?: over.copy(turn = roller.after(hands.size), partIn = null, hasRolled = false)
     }
@@ -387,5 +385,8 @@ data class CatanState(
     val startCorners: List<Corner> get() = freeCorners.filter { corner -> corner !in own.closed && corner.hexes.any { it in island.start } }
 
     /** Where [seat] may build a settlement after that: on one of its roads that isn't damaged, or where one of its ships lands. */
-    fun settlementCorners(seat: Seat) = freeCorners.filter { corner -> corner.hexes.none(shut::contains) && island.sidesAt(corner).any { side -> routes[side]?.let { it.seat == seat && !it.isDamaged } == true } && (corner.hexes.any(island.open::contains) || corner == own.foothold(seat)) }
+    fun settlementCorners(seat: Seat) = freeCorners.filter { corner -> isOpen(corner.hexes, seat) && island.sidesAt(corner).any { side -> routes[side]?.let { it.seat == seat && !it.isDamaged } == true } && (corner.hexes.any(island.open::contains) || corner == own.foothold(seat)) }
+
+    /** Whether [seat] may build beside all of these [hexes]. */
+    fun isOpen(hexes: Collection<Hex>, seat: Seat) = hexes.none { own.isShut(this, seat, it) }
 }

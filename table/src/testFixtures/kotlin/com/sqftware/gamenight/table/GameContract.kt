@@ -72,7 +72,6 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
     /** Made together of each match of [playthrough], since playing takes longer than checking. */
     protected open fun checks(playthrough: Playthrough<S>): List<MatchCheck<S>> = listOf(
-        theSameSeedAndMovesGiveTheSameGame(playthrough),
         ::theEndPlacesEverySeatOnceAndLeavesNoMoves,
         ::aPlaceAheadOfOneThatCameToTheSameNamesItsTiebreaker,
         thoseWhoWinTogetherCouldPickTo(playthrough),
@@ -161,12 +160,6 @@ abstract class GameContract<S>(private val game: Game<S>) {
                 assertEquals("$told: $seat sets aside only some of what it cannot see", alike, unseen)
             }
         }
-    }
-
-    private fun theSameSeedAndMovesGiveTheSameGame(playthrough: Playthrough<S>): MatchCheck<S> {
-        val again = playthrough.matches.iterator()
-
-        return { match, told -> assertEquals(told, match.state, again.next().state) }
     }
 
     fun theEndPlacesEverySeatOnceAndLeavesNoMoves(match: Match<S>, told: String) {
@@ -649,12 +642,21 @@ abstract class GameContract<S>(private val game: Game<S>) {
         choices.filter { it != default }.map { "$key=$it" to base.with(this, it) }
 
     /**
-     * Ends at the first match with an outcome, and fails rather than end any other way. It also fails a game whose move
-     * changes the state it was given, which every walk would otherwise read as the same game played twice.
+     * Ends at the first match with an outcome, and fails rather than end any other way. A twin from the same seed makes the same moves, which a
+     * saved game is brought back by, so it fails too where that comes to anything else, or where a move changes the state it was given, which both would share.
      */
     private fun playAtRandom(description: String, players: Int, rules: Rules, seed: Long, teams: List<Int>? = null) = sequence {
         val random = Random(seed)
-        var match = Match.start(game, players, rules, seed, teams = teams)
+        fun start() = Match.start(game, players, rules, seed, teams = teams)
+        var match = start()
+        var twin = start()
+        fun goOn(step: Match<S>.() -> Match<S>?): Match<S>? = match.step()?.also {
+            match = it
+            twin = checkNotNull(twin.step()) { "$description: the twin of version ${it.version} cannot do the same" }
+            assertEquals("$description, version ${it.version}: not the same from the same seed and moves", it.state, twin.state)
+        }
+
+        assertEquals("$description: not the same deal from the same seed", match.state, twin.state)
         yield(match)
 
         while (match.outcome == null) {
@@ -662,9 +664,8 @@ abstract class GameContract<S>(private val game: Game<S>) {
                 throw AssertionError("$description: still going after $moveLimit moves")
             }
 
-            val onward = match.onward
-            if (onward != null && (match.able.isEmpty() || random.nextBoolean())) {
-                match = onward
+            if (match.goesOnward && (match.able.isEmpty() || random.nextBoolean())) {
+                goOn { onward }
                 yield(match)
                 continue
             }
@@ -674,14 +675,14 @@ abstract class GameContract<S>(private val game: Game<S>) {
             }
 
             if (match.isTimeUp(random)) {
-                match = match.timeUp()
+                goOn { timeUp() }
                 yield(match)
                 continue
             }
 
             val next = next(match, random)
             if (next == null && match.timer != null) {
-                match = match.timeUp()
+                goOn { timeUp() }
                 yield(match)
                 continue
             }
@@ -690,7 +691,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
             val before = match
             val unchanged = before.state.hashCode()
 
-            match = before.play(seat, move, before.version) ?: throw AssertionError("$description: a legal move was refused")
+            goOn { play(seat, move, version) } ?: throw AssertionError("$description: a legal move was refused")
             if (before.state.hashCode() != unchanged) {
                 throw AssertionError("$description: the move to version ${match.version} changed the state it was played on")
             }

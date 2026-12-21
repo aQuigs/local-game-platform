@@ -136,12 +136,12 @@ internal class Beside(board: PrintedBoard, over: Int) : Places {
     override val played = bare(board.columns - 51, own, 50, CARD_TALL)
 }
 
-/** Likewise beside a map to explore, for which nobody has development cards or an award: the pieces and the gold lie in the lower corners, where those would, and a mission in an upper one. */
+/** Likewise beside a map to explore, for which nobody has development cards or an award: the pieces and the missions lie in the corners, where those would, and the gold over the stone. */
 internal class Offshore(board: PrintedBoard, private val beside: Beside = Beside(board, over = 0)) : Places by beside {
     override val pieces = beside.held.copy(columns = 62)
-    override val missions = listOf(bare(1, 1, 46, 30))
+    override val missions = listOf(bare(1, 1, 46, 30), bare(board.columns - 47, 1, 46, 30), bare(board.columns - 47, board.rows - 31, 46, 30))
     override val coins = Coins(
-        own = coin(beside.played.column + 22, beside.played.row, 27),
+        own = coin(board.columns - 28, beside.stone.row - 29, 27),
         bank = coin(beside.bank.last().column, beside.bank.last().row + 4, 20),
         asked = coin(beside.asked.column + 3, beside.asked.row + beside.asked.rows - 14, 14),
         out = coin(beside.given.column + 3, beside.given.row + beside.given.rows - 14, 14),

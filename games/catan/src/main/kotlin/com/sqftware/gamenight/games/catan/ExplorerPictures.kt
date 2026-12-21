@@ -14,8 +14,11 @@ import kotlin.math.abs
 
 private val me = Seat(0)
 
-/** The first map with nothing built on it and no ships, once its first player has rolled. */
-private val openSea get() = ExplorersPirates.first(Scenario.LAND_HO).bare.charted { copy(ships = emptyMap(), basins = emptyMap()) }
+/** The map of a scenario with nothing built on it, once its first player, whose color stands out at sea, has rolled. */
+private fun outward(scenario: Scenario) = ExplorersPirates.first(scenario).bare.run { copy(colors = colors.reversed()) }
+
+/** The first of them without ships. */
+private val openSea get() = outward(Scenario.LAND_HO).charted { copy(ships = emptyMap(), basins = emptyMap()) }
 
 internal val settledLands: Illustration get() = openSea.yields("a harbor settlement", "one card too")
 
@@ -44,7 +47,7 @@ internal val voyaging: Illustration get() = Illustration(
 )
 
 private val CatanState.voyaging: Scene get() {
-    val from = island.seaways.filter { it.hexes.size == 2 && it.hexes.all(island.sea::contains) && it.around.none(island.fog::contains) }.minBy { abs(it.ends.sumOf { end -> end.y }) }
+    val from = island.seaways.filter { it.hexes.size == 2 && it.hexes.all(island.sea::contains) && it !in island.verge }.minBy { abs(it.ends.sumOf { end -> end.y }) }
     val start = launched(from).copy(phase = Sailing())
     val goes = start.sailed().keys
     val seen = island.seaways.filter { Piles.ship(it) in goes }.flatMap { it.around }.map(Piles::tile) + goes + Piles.ship(from)
@@ -67,8 +70,8 @@ private val CatanState.discovering: Scene get() {
 }
 
 /** A hidden hex [like this][isIt], a side that a ship can come from, and another on from there at whose end it finds that hex and nothing else. */
-private fun CatanState.nearing(isIt: (Hex) -> Boolean): Triple<Hex, Side, Side> = island.seaways.filter { it.around.none(island.fog::contains) }.firstNotNullOf { from ->
-    from.ends.flatMap(island::sidesAt).filter { it != from && it in island.seaways }.firstNotNullOfOrNull { to -> to.around.singleOrNull(island.fog::contains)?.takeIf(isIt)?.let { Triple(it, from, to) } }
+private fun CatanState.nearing(isIt: (Hex) -> Boolean): Triple<Hex, Side, Side> = (island.seaways - island.verge).firstNotNullOf { from ->
+    island.lanes.getValue(from).firstNotNullOfOrNull { to -> to.around.singleOrNull(island.fog::contains)?.takeIf(isIt)?.let { Triple(it, from, to) } }
 }
 
 /** A ship with what is in its [hold], [from] where it lies to what it goes [to], and what comes of that, with what is around it and what it [sees] besides. */
@@ -99,21 +102,50 @@ private val CatanState.stowing: Scene get() =
     copy(buildings = mapOf(harbor to Building(me, isCity = true))).charted { copy(basins = mapOf(harbor to listOf(Cargo.SETTLER))) }.run { voyage(berths().last(), Piles.corner(harbor)) }
 
 internal val storming: Illustration get() = Illustration(
-    later { listOf(ExplorersPirates.first(Scenario.PIRATE_LAIRS).bare.storming) },
+    later { listOf(outward(Scenario.PIRATE_LAIRS).meeting(Terrain.GOLD, Cargo.CREW) { copy(lairs = mapOf(it to Lair(listOf(Seat(1), Seat(2))))) }) },
     "A ship with a crew lies beside a pirate lair with two crews, and lands the third.",
 )
 
-private val CatanState.storming: Scene get() {
+/** A ship with this in its hold comes to a hex that turned out to be this, with what is [there]. */
+private fun CatanState.meeting(terrain: Terrain, vararg hold: Cargo, there: Explorers.(Hex) -> Explorers): Scene {
     val (hex, _, by) = nearing { true }
-    val found = copy(island = island.copy(terrain = island.terrain + (hex to Terrain.GOLD), hidden = island.hidden - hex)).charted { copy(lairs = mapOf(hex to Lair(listOf(Seat(1), Seat(2))))) }
+    val found = copy(island = island.copy(terrain = island.terrain + (hex to terrain), hidden = island.hidden - hex)).charted { there(hex) }
 
-    return found.voyage(by, Piles.number(hex), listOf(Cargo.CREW))
+    return found.voyage(by, Piles.number(hex), hold.toList())
 }
 
-/** The card of a mission, and that of whoever is farthest on it. */
-internal val Mission.goals: Illustration get() = Illustration(
-    later { listOf(Scene(TableView(listOf(pile(PileId("mission"), "", token, bare(0, 0, 46, 30), PieceKind.SECTION))), "Points for each step"), Scene(tokens(listOf(award)), "1 more point")) },
-    "The card has a coin for each point you have in all after each step: ${points.drop(1).joinToString()}. Another card is worth 1 more point.",
+internal val netting: Illustration get() = Illustration(
+    later { listOf(outward(Scenario.FISH).meeting(Terrain.SHOAL) { copy(shoals = mapOf(it to Shoal(5, hasHaul = true))) }) },
+    "An empty ship lies beside a shoal with fish, and takes them aboard.",
+)
+
+internal val bartering: Illustration get() = Illustration(
+    later { listOf(outward(Scenario.SPICES).meeting(Terrain.JUNGLE, Cargo.CREW) { copy(villages = mapOf(it to SpiceVillage(Boon.VOYAGE))) }) },
+    "A ship with a crew lies beside a village. The crew goes ashore, and the ship has a spice sack in its place.",
+)
+
+internal val delivering: Illustration get() = Illustration(
+    later { listOf(outward(Scenario.FISH).delivering) },
+    "A ship with fish lies at a dock, a corner with an anchor on the council's island, and leaves them there.",
+)
+
+private val CatanState.delivering: Scene get() {
+    val council = island.council!!
+    val by = island.docks.flatMap(island::sidesAt).first { it in island.seaways && it !in council.sides && it.around.none(island.land::contains) }
+
+    return voyage(by, Piles.number(council), listOf(Cargo.HAUL))
+}
+
+/** Each kind of village by itself. */
+internal val helping: Illustration get() = Illustration(
+    later { listOf(Boon.VOYAGE to "1 farther", Boon.GOLD to "Sell 1 card", Boon.FIVE to "5 wins too").map { (boon, caption) -> Scene(TableView(listOf(pile(PileId("village"), "", boon.token, bare(0, 0, 34, 30), PieceKind.SECTION))), caption) } },
+    "Each village has a sign for how it helps: a ship and +1, a card for a gold, or a die that drives a pirate ship off.",
+)
+
+/** The card of each mission, and those of whoever is farthest on them. */
+internal val List<Mission>.goals: Illustration get() = Illustration(
+    later { map { Scene(TableView(listOf(pile(PileId("mission"), "", it.token, bare(0, 0, 46, 30), PieceKind.SECTION))), it.title) } + Scene(tokens(map { it.award }), "1 more point") },
+    joinToString(" ") { "The card of ${it.title} has a coin for each point you have in all after each step: ${it.points.drop(1).joinToString()}." } + " Another card for each is worth 1 more point.",
 )
 
 internal val prowling: Illustration get() = Illustration(

@@ -96,6 +96,11 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     /** For those that have landed on a hex, over its number. */
     fun crews(hex: Hex) = cell(at(hex.middle) + Vector(0.0, -APART), STOPS, STOP)
 
+    /** For what a village gives, beside those that have stayed there, over the sign at its foot. */
+    fun spices(hex: Hex) = cell(at(hex.middle) + Vector(-6.0, -4.0), TOKEN)
+
+    fun friends(hex: Hex) = cell(at(hex.middle) + Vector(5.0, -3.0), FRIENDS, STOP)
+
     /** On the side itself, along which its sail lies. */
     fun warship(side: Side) = cell(at(side.middle), SHIP)
 
@@ -142,6 +147,7 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
 
         private const val STOP = 10
         private const val STOPS = 22
+        private const val FRIENDS = 18
         private const val ABREAST = 16
         private const val ASIDE = 7.0
 

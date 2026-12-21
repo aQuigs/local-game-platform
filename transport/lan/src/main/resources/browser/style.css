@@ -1268,7 +1268,7 @@ button.slideboard { cursor: pointer; }
         /* Which there is room for on a phone whether they take it or not, where more is said of each seat, for the board to stay where it is */
         @media (max-width: 480px) { &:has(.catan_tall, .catan_large_tall, .catan_largest_tall) { .controls { min-height: 66px; } .hint:not(:empty) { min-width: 5em; } } }
         /* Beside two buttons and all that is said of a seat that has gold, there is no room to say what goes without saying */
-        @media (max-width: 380px) { &:has(.sea_9, .sea_10, [class*=' ocean_1']) .controls:has(.buttons > :nth-child(2)) .hint:not(.asked) { visibility: hidden; } }
+        @media (max-width: 380px) { &:has(.sea_9, .sea_10, .sea_11, .sea_12, [class*=' ocean_1']) .controls:has(.buttons > :nth-child(2)) .hint:not(.asked) { visibility: hidden; } }
         .buttons { flex: 0 1 auto; }
         .hint { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.2; white-space: normal; }
         /* What each seat holds, has played and sets out, in rows under its name that overlap what will not fit, and nothing where it has none */

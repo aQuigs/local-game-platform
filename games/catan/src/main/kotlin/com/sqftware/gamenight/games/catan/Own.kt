@@ -54,10 +54,13 @@ sealed interface Own {
     /** The hexes that yield nothing for now, and where nobody settles or builds a road. */
     val conquered: Set<Hex> get() = emptySet()
 
+    /** Whether [seat] neither settles nor builds a road by this [hex]. */
+    fun isShut(state: CatanState, seat: Seat, hex: Hex): Boolean = hex in conquered
+
     /** The hexes that others may stand in the middle of, whose number lies lower for that. */
     val stands: Set<Hex> get() = emptySet()
 
-    /** Whether only ships turn up what is hidden, so that nobody builds beside that. */
+    /** Whether only ships turn up what is hidden, and no road does. */
     val isWary: Boolean get() = false
 
     /** How many cards [seat] may hold on a 7 without giving any back. */
@@ -65,6 +68,9 @@ sealed interface Own {
 
     /** How many of [resource] the bank takes from [seat] for one, if no harbor does better. */
     fun ratio(state: CatanState, seat: Seat, resource: Resource): Int = 4
+
+    /** How many cards the bank takes from [seat] for a gold each, in its part. */
+    fun sales(seat: Seat): Int = 0
 
     /** What comes of a development card that the mover has paid for. */
     fun bought(state: CatanState): CatanState = state.drawing().copy(notice = Notice("buys a development card", state.turn))

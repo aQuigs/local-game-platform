@@ -119,12 +119,20 @@ internal fun TradersBarbarians.lessons(rules: Rules): List<Lesson> = when (val t
 /** Likewise by the scenario of its book. */
 internal fun ExplorersPirates.lessons(rules: Rules): List<Lesson> {
     val voyage = scenario(rules)
-    val hasLairs = voyage == Scenario.PIRATE_LAIRS
+    val missions = voyage.missions
+    val isFree = missions.isNotEmpty()
+    val hasFish = Mission.FISH in missions
+    val holds = "a settler" + when {
+        Mission.SPICES in missions -> ", a fish haul, or 2 crews or spice sacks"
+        hasFish -> ", a fish haul or 2 crews"
+        isFree -> " or 2 crews"
+        else -> ""
+    }
 
     return listOf(
         Lesson("Explore the sea beyond your island and settle there. Settlements are worth 1 point and harbor settlements 2. ${voyage.goal(voyage.winning)}"),
         Lesson(
-            if (hasLairs) {
+            if (isFree) {
                 "Your island has its lands at random, and nobody sees what lies beyond the sea. Everyone places a harbor settlement on the coast, in turn, and a settlement back the other way. " +
                     "From the first player again, each places a road by the settlement and a ship with a settler by the harbor settlement. The settlement earns a card of each land around it, and everyone starts with 2 gold. " +
                     "With 2 players, each also places a harbor settlement and a settlement in a color that nobody plays, which only stand in the way."
@@ -144,7 +152,7 @@ internal fun ExplorersPirates.lessons(rules: Rules): List<Lesson> {
         ),
         GOLD,
         Lesson(
-            "Build a road beside your own road or settlement, and a settlement where a road of yours reaches, but never right beside another or by a hidden hex. A harbor settlement replaces one of your settlements on the coast. Ships are built beside it, and settlers${if (hasLairs) " and crews" else ""} in it or in a ship beside it. " +
+            "Build a road beside your own road or settlement, and a settlement where a road of yours reaches, but never right beside another or by a hidden hex. A harbor settlement replaces one of your settlements on the coast. Ships are built beside it, and settlers${if (isFree) " and crews" else ""} in it or in a ship beside it. " +
                 "With all 3 of your ships out, move one there as a new one, for the same price. What it held is lost.",
             title = "Building",
             shows = outfitting,
@@ -165,12 +173,41 @@ internal fun ExplorersPirates.lessons(rules: Rules): List<Lesson> {
             shows = settlingAbroad,
         ),
         Lesson(
-            "Put a ship on your harbor settlement beside it to load it, unload it or change what they hold. Put it there again for another way. ${if (hasLairs) "Each holds a settler or 2 crews" else "Each holds a settler"}, and what is in the way of a new piece is lost if there is no room for it anywhere.",
+            "Put a ship on your harbor settlement beside it to load it, unload it or change what they hold. Put it there again for another way. Each holds $holds. What is in the way of a new piece is lost if there is no room for it anywhere${if (hasFish) ", but never fish or spices" else ""}.",
             title = "Loading ships",
             shows = stowing,
         ),
-    ) + if (hasLairs) listOf(LAIRS, MISSION, RAIDER, paired(rules, build = "build, move ships", cards = null, between = "at least 2 cards may build", banned = "trade or move ships")) else emptyList()
+    ) + missions.flatMap { it.lessons } + listOfNotNull(council(missions).takeIf { hasFish }) + if (isFree) listOf(goals(missions), RAIDER, paired(rules, build = "build, move ships", cards = null, between = "at least 2 cards may build", banned = "trade or move ships")) else emptyList()
 }
+
+private val Mission.lessons: List<Lesson> get() = when (this) {
+    Mission.LAIRS -> listOf(LAIRS)
+    Mission.FISH -> listOf(
+        Lesson(
+            "Each fish shoal you find has a number. Once a turn, before or after a ship moves, you may roll for fish, which come to the shoal with that number. Put an empty ship beside it on the fish to catch them. A pirate ship scares them off.",
+            title = "Fish",
+            shows = netting,
+        ),
+    )
+    Mission.SPICES -> listOf(
+        Lesson(
+            "Each village has a spice sack for everyone. Put a ship with a crew beside it on the village to trade the crew for yours. The crew stays there for good, and from then on you may build beside that village, and it helps you.",
+            title = "Spices",
+            shows = bartering,
+        ),
+        Lesson(
+            "Your ships go a side farther. You can sell the bank a card for a gold once a turn. A 5 drives the pirate ship off, as a 6 does, and by another village a 4. There are 2 of each kind, and both count.",
+            title = "What villages do",
+            shows = helping,
+        ),
+    )
+}
+
+private fun council(missions: List<Mission>) = Lesson(
+    "The council's island has a dock at each corner with an anchor. Put a ship that is at one on the island to bring the council all the fish ${if (Mission.SPICES in missions) "and spices aboard, each for a step on its mission" else "aboard, for a step on the mission"}.",
+    title = "The council",
+    shows = delivering,
+)
 
 private val LAIRS get() = Lesson(
     "Pirates hold the gold fields, and nobody builds beside one until they are gone. Put a ship on the lair to land a crew, and again for another, up to 3 in all from anyone. Once whoever landed the third is done with their ships, the lair falls. " +
@@ -180,10 +217,10 @@ private val LAIRS get() = Lesson(
     shows = storming,
 )
 
-private val MISSION get() = Lesson(
-    "The card on the board has everyone's marker, and says how many points you have in all for each step you have come. Whoever was first to come farthest has 1 more, until someone passes them.",
-    title = "The mission",
-    shows = Mission.LAIRS.goals,
+private fun goals(missions: List<Mission>) = Lesson(
+    "Each mission has a card on the board with everyone's marker, which says how many points you have in all for each step you have come. Whoever was first to come farthest has 1 more, until someone passes them.",
+    title = "Missions",
+    shows = missions.goals,
 )
 
 private val RAIDER get() = Lesson(

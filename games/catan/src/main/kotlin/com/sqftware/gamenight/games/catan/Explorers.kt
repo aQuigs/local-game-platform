@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.listed
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
@@ -17,10 +18,21 @@ private const val ABREAST = 2
 /** What a building by a gold field gets when that yields, and what a find brings that there is no card of. */
 internal val GOLD_FOUND = List(2) { Resource.GOLD }
 
-/** What a ship carries that a seat [builds][build], which takes so much [room]. */
-enum class Cargo(val build: Build, val room: Int) { SETTLER(Build.SETTLER, 2), CREW(Build.CREW, 1) }
+/** What a ship carries, which takes so much [room]: what a seat [builds][build], and what the council wants for a [mission]. */
+enum class Cargo(val word: String, val room: Int, val build: Build? = null, val mission: Mission? = null) {
+    SETTLER("settler", 2, Build.SETTLER),
+    CREW("crew", 1, Build.CREW),
+    HAUL("fish haul", 2, mission = Mission.FISH),
+    SACK("spice sack", 1, mission = Mission.SPICES),
+}
 
 internal val List<Cargo>.room get() = ROOM - sumOf { it.room }
+
+/** What of it the council wants. */
+internal val List<Cargo>.goods get() = filter { it.mission != null }
+
+/** Such as "a crew and a spice sack". */
+internal val List<Cargo>.told get() = groupingBy { it.word }.eachCount().map { (what, count) -> if (count == 1) "a $what" else "$count ${what}s" }.listed()
 
 /** A ship of a [seat], which lies along the side it is [at], with what is in its [hold]. */
 data class Vessel(val seat: Seat, val at: Side, val hold: List<Cargo> = emptyList())
@@ -37,8 +49,21 @@ data class Lair(val crews: List<Seat> = emptyList(), val isCaptured: Boolean = f
 /** The pirate ship of a [seat], which is on a hex at sea, and which the others pay to pass. */
 data class Raider(val seat: Seat, val at: Hex)
 
+/** Where a fish haul comes once a die shows its [number], unless it has one or a pirate ship is there. */
+data class Shoal(val number: Int, val hasHaul: Boolean = false)
+
+/** What friends of a village can do: move each ship a point farther, sell a card for a gold once a turn, or drive a pirate ship off with another number of the die too. */
+enum class Boon(val told: String, val drivesOff: Int? = null) { VOYAGE("Swift Voyage"), GOLD("Fast Gold"), FIVE("Pirate Bonus 5", 5), FOUR("Pirate Bonus 4", 4) }
+
+/** A village in the jungle, whose friends are those who have left a crew there for good, each for a spice sack. */
+data class SpiceVillage(val boon: Boon, val friends: Set<Seat> = emptySet())
+
 /** What the council wants done, how many [points] each step of it is worth in all, and what whoever is farthest is called on its [card]. */
-enum class Mission(val title: String, val card: String, val points: List<Int>) { LAIRS("Pirate Lairs", "Greatest Pirate Scourge", listOf(0, 1, 1, 2, 2, 2, 3, 3)) }
+enum class Mission(val title: String, val card: String, val points: List<Int>) {
+    LAIRS("Pirate Lairs", "Greatest Pirate Scourge", listOf(0, 1, 1, 2, 2, 2, 3, 3)),
+    FISH("Fish for Catan", "Best Fisher", listOf(0, 1, 1, 2, 2, 2, 3, 3)),
+    SPICES("Spices for Catan", "Best Spice Merchant", listOf(0, 1, 1, 2, 2, 3, 3)),
+}
 
 /** How many [steps] each seat has come, and the [first] to have come so far as nobody has passed yet, who has its card. */
 data class Track(val steps: List<Int>, val first: Seat? = null) {
@@ -51,7 +76,8 @@ data class Track(val steps: List<Int>, val first: Seat? = null) {
 
 /**
  * What Explorers & Pirates has: how far everyone is on its [missions], the [ships], each by a number of its own and the last to come where it is last, what is in the
- * [basins] of the harbor settlements, the [lairs] that were found, the numbers yet to go to those that are captured, the next first, and the pirate ship, if there is one.
+ * [basins] of the harbor settlements, the [lairs] that were found, the numbers yet to go to those that are captured, the next first, the pirate ship, if there is one,
+ * and the [shoals] and [villages] that were found.
  */
 data class Explorers(
     val missions: Map<Mission, Track>,
@@ -60,8 +86,13 @@ data class Explorers(
     val basins: Map<Corner, List<Cargo>> = emptyMap(),
     val lairs: Map<Hex, Lair> = emptyMap(),
     val raider: Raider? = null,
+    val shoals: Map<Hex, Shoal> = emptyMap(),
+    val villages: Map<Hex, SpiceVillage> = emptyMap(),
 ) : Own {
     override val isWary get() = true
+
+    /** Where nobody knows what there is, where pirates are, and by a village it is no friend of. */
+    override fun isShut(state: CatanState, seat: Seat, hex: Hex) = hex in conquered || hex in state.island.fog || villages[hex]?.let { seat !in it.friends } == true
 
     override val conquered: Set<Hex> = lairs.filterValues { !it.isCaptured }.keys
 
@@ -70,6 +101,11 @@ data class Explorers(
     override fun points(state: CatanState, seat: Seat) = missions.entries.sumOf { (mission, track) -> mission.points[track.steps[seat.index]] + if (track.first == seat) 1 else 0 }
 
     override fun ratio(state: CatanState, seat: Seat, resource: Resource) = 3
+
+    /** What the villages that are friends of [seat] do for it. */
+    fun boons(seat: Seat): List<Boon> = villages.values.filter { seat in it.friends }.map { it.boon }
+
+    override fun sales(seat: Seat) = boons(seat).count(Boon.GOLD::equals)
 
     /** A harbor settlement gets no more than another. */
     override fun yields(building: Building, terrain: Terrain) = if (terrain == Terrain.GOLD) GOLD_FOUND else listOf(terrain.resource)
@@ -80,7 +116,7 @@ data class Explorers(
 
     override fun used(state: CatanState, seat: Seat, build: Build): Int {
         val fleet = ships.values.filter { it.seat == seat }
-        val cargo = fleet.flatMap { it.hold } + state.built(seat, isCity = true).keys.flatMap(::basin) + lairs.values.flatMap { it.crews }.filter(seat::equals).map { Cargo.CREW }
+        val cargo = fleet.flatMap { it.hold } + state.built(seat, isCity = true).keys.flatMap(::basin) + lairs.values.flatMap { it.crews }.filter(seat::equals).map { Cargo.CREW } + boons(seat).map { Cargo.CREW }
 
         return if (build == Build.VESSEL) fleet.size else cargo.count { it.build == build }
     }
@@ -101,16 +137,16 @@ data class Explorers(
     }
 
     /**
-     * Into a basin of the mover's, or a ship by one, that has room for it, or if none has, in place of whatever else is there, which is given up.
+     * Into a basin of the mover's, or a ship by one, that has room for it, or if none has, in place of whatever else is there, which is given up unless the council wants it.
      * Of two ships on one side, that is the fuller one with room, or the one with less to lose.
      */
     private fun CatanState.loading(cargo: Cargo): List<Spot> {
         val quays = built(turn, isCity = true).keys
         val docked = mine.filterValues { it.at.ends.any(quays::contains) }
-        fun spot(to: PileId, hold: List<Cargo>, holding: Explorers.(List<Cargo>) -> Explorers) = hold to Spot(cargo.build, to, turn) { charted { holding(if (hold.room >= cargo.room) hold + cargo else listOf(cargo)) } }
+        fun spot(to: PileId, hold: List<Cargo>, holding: Explorers.(List<Cargo>) -> Explorers) = hold to Spot(cargo.build!!, to, turn) { charted { holding(if (hold.room >= cargo.room) hold + cargo else listOf(cargo)) } }
 
         val holds = quays.map { at -> spot(Piles.corner(at), basin(at)) { copy(basins = basins + (at to it)) } } + docked.map { (id, ship) -> spot(Piles.ship(ship.at), ship.hold) { copy(ships = ships + (id to ship.copy(hold = it))) } }
-        val open = holds.filter { (hold) -> hold.room >= cargo.room }.sortedBy { (hold) -> hold.room }.ifEmpty { holds.filter { (hold) -> cargo !in hold }.sortedByDescending { (hold) -> hold.room } }
+        val open = holds.filter { (hold) -> hold.room >= cargo.room }.sortedBy { (hold) -> hold.room }.ifEmpty { holds.filter { (hold) -> cargo !in hold && hold.goods.isEmpty() }.sortedByDescending { (hold) -> hold.room } }
 
         return open.map { (_, spot) -> spot }.distinctBy { it.to }
     }
@@ -150,8 +186,9 @@ internal val CatanState.mine get() = exploring.ships.filterValues { it.seat == t
 
 private val CatanState.isOutOfShips get() = left(turn, Build.VESSEL) == 0
 
-/** Where the mover may build a ship: along the coast by a harbor settlement of its own, but not where it would find anything. */
-internal fun CatanState.berths(): List<Side> = built(turn, isCity = true).keys.flatMap(island::sidesAt).distinct().filter { it in island.seaways && it.around.none(island.fog::contains) && exploring.hasRoom(it) }
+/** Where the mover may build a ship: along the coast by a harbor settlement of its own, but not where it would find anything, nor out along the council's island. */
+internal fun CatanState.berths(): List<Side> = built(turn, isCity = true).keys.flatMap(island::sidesAt).distinct()
+    .filter { it in island.seaways && it !in island.verge && exploring.hasRoom(it) && (island.council !in it.hexes || it.hexes.any(island.land::contains)) }
 
 /** With another ship of [seat] there. */
 internal fun CatanState.launched(side: Side, hold: List<Cargo> = emptyList(), seat: Seat = turn) = charted { copy(ships = ships + ((ships.keys.maxOrNull() ?: 0) + 1 to Vessel(seat, side, hold))) }
