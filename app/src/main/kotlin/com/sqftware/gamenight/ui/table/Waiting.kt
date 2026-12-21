@@ -14,6 +14,10 @@ class Holdup(val words: String?, val wayOut: String, val onWayOut: () -> Unit)
 @Composable
 fun allOf(names: List<String>): String = ListFormatter.getInstance(LocalConfiguration.current.locales[0]).format(names)
 
+/** What holds the table up, or nothing if nothing does. */
+@Composable
+internal fun TableUi.holdupWords(): String = holdup?.words ?: waitingWords(seats.filter { it.toAct && it.away })
+
 @Composable
 fun waitingWords(seats: List<SeatUi>): String {
     val (away, slow) = seats.partition { it.away }

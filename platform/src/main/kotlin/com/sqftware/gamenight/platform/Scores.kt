@@ -102,9 +102,8 @@ data class Night(val games: List<Played> = emptyList(), val goal: Goal? = null) 
 
     internal fun with(game: Played) = copy(games = games + game)
 
-    /** This night, or one that starts again where no guest of those at the table, whose [players] have the host first, has played in it: friends have made way for others. */
-    internal fun among(players: List<String>): Night {
-        val guests = players.drop(1)
+    /** This night, or one that starts again where none of the [guests] at the table has played in it: friends have made way for others. */
+    internal fun among(guests: List<String>): Night {
         val isTheirs = guests.isEmpty() || games.any { game -> guests.any { it in game.players } }
 
         return if (isTheirs) this else copy(games = emptyList())

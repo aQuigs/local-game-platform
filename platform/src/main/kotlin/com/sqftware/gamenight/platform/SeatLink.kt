@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.flowOf
 
 /** One seat's line to a game in progress, the same whether the match runs on this device or on a host across the room. */
 interface SeatLink {
-    /** Null for one that watches, from the host's side. */
+    /** Null for one that watches, from the side of the first. */
     val seat: Seat?
 
     /** The snapshot now showing, then the latest each time it changes. */

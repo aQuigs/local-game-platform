@@ -435,20 +435,29 @@ class LobbyScreenTest {
     }
 
     @Test
-    fun aHostChecksAGuestWhoSitsOutWhileThereIsASeatButAlwaysPlaysThemself() {
+    fun aHostChecksAGuestWhoSitsOutWhileThereIsASeatAndUnchecksThemself() {
         host("Ann", "Bea", watchers = listOf("Cy"), out = setOf("Cy"))
 
-        compose.onNodeWithTag(playerTag(Seat(0))).assert(isToggleable().not())
         compose.onNodeWithText("Cy").performScrollTo().assertIsOff().performClick()
-        assertEquals(listOf("Cy" to Pick()), picked)
+        compose.onNodeWithTag(playerTag(Seat(0))).assertIsOn().performClick()
+        assertEquals(listOf("Cy" to Pick(), "Ann" to Pick(sitsOut = true)), picked)
     }
 
     @Test
-    fun aHostPicksTheTeamOfEachPlayerOrHasAnyoneElseSitOut() {
+    fun aHostWhoSitsOutWithOneGuestIsNotAlone() {
+        host("Bea", watchers = listOf("Ann"), out = setOf("Ann"))
+
+        compose.onNodeWithText("Vote").performScrollTo().assertIsEnabled()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Closing it sends everyone home.").assertExists()
+        assertEquals(0, left)
+    }
+
+    @Test
+    fun aHostPicksTheTeamOfEachPlayerOrHasAnyoneSitOut() {
         host("Ann", "Bea", "Cy", "Dee", game = Euchre, picks = listOf(0, null, null, null))
 
         compose.onNodeWithTag(pickTag("Ann")).performScrollTo().assertTextContains("Team 1").performClick()
-        compose.onNodeWithText("Sit out").assertDoesNotExist()
         compose.onNodeWithText("Team 2").performClick()
 
         compose.onNodeWithTag(pickTag("Bea")).performScrollTo().assertTextContains("Random").performClick()

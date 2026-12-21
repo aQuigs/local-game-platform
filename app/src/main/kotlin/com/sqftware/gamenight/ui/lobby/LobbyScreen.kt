@@ -139,12 +139,13 @@ fun HostLobby(
     val named = LocalWording.current.of(game.name)
     val takes = game.players
     val seated = place.players.size
+    val isAlone = seated + place.watchers.size == 1
     val full = seated >= takes.last
     var closing by rememberSaveable { mutableStateOf(false) }
     var showsWaysIn by rememberSaveable { mutableStateOf(true) }
 
     // A host sitting alone closes a table nobody else is at, which there is nothing to ask about
-    val close = { if (seated == 1) onClose() else closing = true }
+    val close = { if (isAlone) onClose() else closing = true }
 
     val waitingFor = when {
         place.waiting.isNotEmpty() -> pluralStringResource(R.plurals.lobby_change_to_seat, takes.last, named, takes.last, allOf(place.waiting))
@@ -165,14 +166,14 @@ fun HostLobby(
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 Buttons(Modifier.weight(1f)) {
                     OutlinedButton(onClick = onChangeGame) { Text(stringResource(R.string.change_game)) }
-                    OutlinedButton(onClick = onVote, enabled = seated > 1) { Text(stringResource(R.string.lobby_vote)) }
+                    OutlinedButton(onClick = onVote, enabled = !isAlone) { Text(stringResource(R.string.lobby_vote)) }
                 }
                 Button(onClick = onDeal, enabled = seated in takes && place.overfull == null) { Text(startOf(game)) }
             }
         },
     ) {
         PausedGames(paused, onResume)
-        Seated(place, stringResource(R.string.setup_players), empty = takes.first - seated) { player -> { pick: Pick -> onPick(player, pick) }.takeIf { player != place.host || place.teams != null } }
+        Seated(place, stringResource(R.string.setup_players), empty = takes.first - seated) { player -> { onPick(player, it) } }
         Tonight(place) {
             TextButton(onClick = onNight) { Text(stringResource(if (place.goal == null) R.string.lobby_keep_score else R.string.change)) }
             if (place.isScored) {
@@ -480,7 +481,7 @@ private fun PlayerRow(name: String, place: Place, pick: Pick, here: Boolean, mod
                 Text(stringResource(R.string.lobby_you), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             }
             if (teams != null) {
-                TeamOf(name, pick, teams, canSitOut = name != place.host, enabled, onPick)
+                TeamOf(name, pick, teams, enabled, onPick)
             } else if (onPick != null) {
                 Checkbox(isSeated, onCheckedChange = null, enabled = enabled)
             }
@@ -490,13 +491,13 @@ private fun PlayerRow(name: String, place: Place, pick: Pick, here: Boolean, mod
 
 /** Which of the [teams] a [player] is to be on, to change in a menu that sitting out is one more choice in, where there is [onPick]. */
 @Composable
-private fun TeamOf(player: String, pick: Pick, teams: Teams, canSitOut: Boolean, enabled: Boolean, onPick: ((Pick) -> Unit)?) {
+private fun TeamOf(player: String, pick: Pick, teams: Teams, enabled: Boolean, onPick: ((Pick) -> Unit)?) {
     val random = stringResource(R.string.lobby_random)
     val sitOut = stringResource(R.string.lobby_sit_out)
     val title = { choice: Pick -> if (choice.sitsOut) sitOut else choice.team?.let(teams.names::getOrNull) ?: random }
 
     if (onPick != null) {
-        val choices = listOf(Pick()) + teams.names.indices.map { Pick(it) } + listOfNotNull(Pick(sitsOut = true).takeIf { canSitOut })
+        val choices = listOf(Pick()) + teams.names.indices.map { Pick(it) } + Pick(sitsOut = true)
 
         ChoiceMenu(pickTag(player), choices, pick, title, enabled, onChoose = onPick)
     } else if (!pick.sitsOut) {

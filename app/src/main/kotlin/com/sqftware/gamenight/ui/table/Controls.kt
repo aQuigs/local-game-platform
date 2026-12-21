@@ -289,6 +289,9 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
                                 // By its last move, which is what it comes to
                                 if (aside != null) PremoveChip(ui.naming(aside.moves.last(), seat.seat), ui.premoves.onTakeBack, Modifier.matchParentSize().wrapContentHeight(Alignment.Top, unbounded = true).wrapContentWidth(Alignment.Start))
                             }
+                        } else if (seat.away) {
+                            // As a far seat says of its player, on a device that only watches
+                            SmallPrint(listOf(stringResource(R.string.table_away)), align = TextAlign.Start)
                         }
                     }
                     if (controlled) {
@@ -569,7 +572,7 @@ private fun Buttons(presses: List<Press>, room: Dp, modifier: Modifier = Modifie
 @Composable
 internal fun WordsBeside(ui: TableUi, touches: Touches, modifier: Modifier) {
     val watching = if (ui.watching == null) "" else stringResource(R.string.table_watching)
-    val waiting = ui.holdup?.words ?: waitingWords(ui.seats.filter { it.toAct && it.away }).ifEmpty { watching }
+    val waiting = ui.holdupWords().ifEmpty { watching }
 
     Column(modifier, Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
         if (waiting.isNotEmpty()) Fitted(waiting, MaterialTheme.typography.labelMedium, lines = waiting.count { it == ' ' } + 1, Modifier.semantics { liveRegion = LiveRegionMode.Polite }.background(WordGround, WordShape).padding(horizontal = 6.dp, vertical = 4.dp))

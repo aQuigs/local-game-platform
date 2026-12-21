@@ -120,8 +120,6 @@ internal class HostedMatch(
 
     val links: List<SeatLink> = match.seats.map { seat ->
         object : SeatLink by link(seat, { it.snapshot(seat) }) {
-            override val log = changes.lines
-
             override fun play(move: Move, seen: Int) = play(seat, move, seen, after = null)
 
             override fun use(feature: Feature) = use(seat, feature)
@@ -130,11 +128,12 @@ internal class HostedMatch(
         }
     }
 
-    /** For anyone at the table without a seat, who makes no moves and is never shown the log. */
+    /** For anyone at the table without a seat, who makes no moves. */
     val watching: SeatLink = link(seat = null, Match<*>::watching)
 
     private fun link(seat: Seat?, snapshot: (Match<*>) -> Snapshot) = object : SeatLink {
         override val seat = seat
+        override val log = changes.lines
         override val snapshots = state.map { (match, hold) ->
             val seen = snapshot(match).copy(timer = match.timer?.takeIf { match.showsTimer(seat) }?.let { Timer(it, synchronized(lock) { shown[match.timerSince] } + it) }, results = results.takeIf { match.outcome != null })
 

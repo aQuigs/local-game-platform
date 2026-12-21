@@ -112,11 +112,71 @@ class NextGameTest {
 
         room.gather()
         room.pick("Cy", Pick(sitsOut = true))
-        room.pick("Ann", Pick(sitsOut = true))
         assertEquals(listOf("Ann"), room.place.first().players)
         room.pick("Bea", Pick(sitsOut = false))
         assertEquals(listOf("Ann", "Bea"), room.place.first().players)
         assertEquals(Seat(1), bea.guest.visit.first { it.place?.seat != null }.place?.seat)
+    }
+
+    @Test
+    fun aHostWhoSitsOutWatchesTheirGuestsPlayAndThenTakesTheFirstSeatAgain() = runTest {
+        val bea = seated("Bea")
+        room.pick("Ann", Pick(sitsOut = true))
+        seated("Cy")
+        assertTrue(room.deal())
+
+        val place = room.place.first()
+        assertEquals(listOf("Bea", "Cy") to listOf("Ann"), place.players to place.watchers)
+        assertTrue(place.sitsOut)
+        assertNull(place.links.single().seat)
+
+        bea.link().take(1, seen = 0)
+        assertEquals(9, place.links.single().snapshots.first { it.version == 1 }.left)
+        val told = bea.place()
+        assertEquals(listOf(Seat(0), "Ann"), listOf(told.seat, told.host))
+
+        room.gather()
+        room.pick("Ann", Pick())
+        assertEquals(listOf("Ann", "Bea", "Cy"), room.place.first().players)
+    }
+
+    @Test
+    fun aHostWhoSitsOutIsBackInForAVote() = runTest {
+        seated("Bea")
+        room.pick("Ann", Pick(sitsOut = true))
+
+        room.takeVote(games)
+        room.vote("Duel", isFor = true)
+
+        assertEquals(listOf(1), ballot()?.get("Duel"))
+        room.change(duel, Rules.DEFAULT)
+        assertEquals(listOf("Ann", "Bea"), room.place.first().players)
+    }
+
+    @Test
+    fun aVoteThatIsCalledOffCostsNobodyTheirSeatToAHostWhoSatOut() = runTest {
+        room.change(duel, Rules.DEFAULT)
+        for (name in listOf("Bea", "Cy")) seated(name)
+        room.pick("Ann", Pick(sitsOut = true))
+        assertEquals(listOf("Bea", "Cy"), room.place.first().players)
+
+        room.takeVote(games)
+        room.callOffVote()
+
+        assertEquals(listOf("Bea", "Cy"), room.place.first().players)
+    }
+
+    @Test
+    fun aTableWhereNobodyPlaysStaysOpenAndDealsNothing() = runTest {
+        val bea = seated("Bea")
+        for (name in listOf("Ann", "Bea")) room.pick(name, Pick(sitsOut = true))
+
+        val place = bea.guest.visit.first { it.place?.sitsOut == true }.place!!
+        assertEquals(listOf(emptyList<String>(), listOf("Ann", "Bea"), "Ann"), listOf(place.players, place.watchers, place.host))
+        assertFalse(room.deal())
+
+        room.close()
+        assertEquals("Ann", room.place.first().me)
     }
 
     /** Four play in pairs across from each other, as [paired] tells, and three play alone. */
