@@ -81,7 +81,7 @@ internal class Deal<S>(val game: Game<S>, players: Int) {
     fun moveTo(version: Int): Pair<Seat, Move>? = steps[version]?.let { step -> step.seat?.let { it to step.move!! } }
 
     /** What a match would have [seat] choose from at [step]. */
-    private fun offering(step: Step<S>, seat: Seat) = if (game.outcome(step.state) == null && step.onward == null) game.choices(step.state, seat) else emptyList()
+    private fun offering(step: Step<S>, seat: Seat) = if (game.outcome(step.state) == null && (step.onward == null || game.canBeStopped(step.state))) game.choices(step.state, seat) else emptyList()
 
     fun offered(version: Int, seat: Seat): List<Move> = offering(steps.getValue(version), seat).map { it.move }
 
@@ -206,6 +206,8 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
 
     override fun onward(state: Step<S>) =
         state.onward?.let { Step(state.deal, state.version + 1, it, seat = null, move = null, before = state) }
+
+    override fun canBeStopped(state: Step<S>) = game.canBeStopped(state.state)
 
     // At once, where a timer is run by the night
     override fun pause(state: Step<S>) = Duration.ZERO

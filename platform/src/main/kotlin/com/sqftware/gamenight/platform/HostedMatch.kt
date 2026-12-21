@@ -332,7 +332,7 @@ internal class HostedMatch(
         goOnAfter(if (isBack) lasts - shown[match.timerSince].elapsedNow() else lasts) { end(isLate = false) }
     }
 
-    /** Nobody can move until what happens by itself has, so only the end of their time can come first. */
+    /** Only the end of their time can come before what happens by itself has, or a move that stops it. */
     private fun goOnward(isBack: Boolean = false) {
         val match = playing
 

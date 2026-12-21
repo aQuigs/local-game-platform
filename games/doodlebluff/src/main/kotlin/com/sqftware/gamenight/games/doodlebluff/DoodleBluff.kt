@@ -31,6 +31,7 @@ import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.isAnswer
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.named
+import com.sqftware.gamenight.table.notDone
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
@@ -112,7 +113,7 @@ object DoodleBluff : Stocked<DoodleState> {
 
     override fun choices(state: DoodleState, seat: Seat): List<Choice<DoodleState>> = when (state.stage) {
         Stage.TITLE -> listOf(start.together { state.copy(stage = Stage.DRAW) })
-        Stage.DRAW -> if (seat in state.finished) emptyList() else listOf(finish.then { state.finishing(seat) })
+        Stage.DRAW -> listOf(if (seat in state.finished) notDone.then { state.copy(finished = state.finished - seat) } else finish.then { state.copy(finished = state.finished + seat) })
         Stage.WRITE -> if (seat !in state.guessers - state.written.keys) emptyList() else listOf(write.then { state.writing(seat, it.text.lowercase()) })
         Stage.PICK -> if (seat !in state.guessers - state.picks.keys) emptyList() else state.titles.indices.filter { seat !in state.titles[it].writers }.map { index -> pick(index, state.artist).then { state.picking(seat, index) } }
         Stage.SCORED -> if (state.isLast) emptyList() else listOf(next.together { state.next() })
@@ -132,13 +133,19 @@ object DoodleBluff : Stocked<DoodleState> {
         else -> state.copy(stage = Stage.READ)
     }
 
+    override fun waitingOn(state: DoodleState, able: Set<Seat>) = if (state.stage == Stage.DRAW) able - state.finished else able
+
     override fun onward(state: DoodleState): DoodleState? = when {
+        state.isEveryoneDone -> state.copy(stage = Stage.WRITE)
         state.stage == Stage.READ -> state.readingOn()
         state.stage == Stage.SCORED && state.isLast -> state.copy(stage = Stage.OVER)
         else -> null
     }
 
-    override fun pause(state: DoodleState) = if (state.read == 0) 2.seconds else 5.seconds
+    override fun pause(state: DoodleState) = if (state.isEveryoneDone) 3.seconds else if (state.read == 0) 2.seconds else 5.seconds
+
+    // For the last to be done to take it back too
+    override fun canBeStopped(state: DoodleState) = state.isEveryoneDone
 
     // Who made up a title that is picked, only the host knows
     override fun showsAtOnce(move: Move, view: TableView) = false
@@ -182,6 +189,8 @@ object DoodleBluff : Stocked<DoodleState> {
 
     private val DoodleState.players get() = scores.size
 
+    private val DoodleState.isEveryoneDone get() = stage == Stage.DRAW && finished.size == players
+
     private fun DoodleState.artistOf(number: Int) = Seat(number % players)
 
     private val DoodleState.artist get() = artistOf(at)
@@ -196,8 +205,6 @@ object DoodleBluff : Stocked<DoodleState> {
 
     /** The titles that are read, by their places: those that fooled anyone, from the fewest up, and then the real one. */
     private val DoodleState.toRead get() = titles.indices.filter { titles[it].isReal || pickers(it).isNotEmpty() }.sortedWith(compareBy({ titles[it].isReal }, { pickers(it).size }))
-
-    private fun DoodleState.finishing(seat: Seat) = copy(finished = finished + seat).run { if (finished.size < players) this else copy(stage = Stage.WRITE) }
 
     private fun DoodleState.writing(seat: Seat, title: String): DoodleState {
         if (isAnswer(title, listOf(prompts[at].title))) return copy(tooClose = tooClose + seat)
@@ -231,7 +238,7 @@ object DoodleBluff : Stocked<DoodleState> {
 
     private fun DoodleState.notice(seat: Seat): Notice? = when (stage) {
         Stage.TITLE -> Notice("Everyone draws at once, for ${rules[timeOption]} seconds")
-        Stage.DRAW -> null
+        Stage.DRAW -> if (isEveryoneDone) Notice("Everyone's done") else null
         Stage.WRITE -> when (seat) {
             artist -> Notice("Everyone is making up titles for your drawing")
             in tooClose -> Notice("That's too close to the real title! Make up another")

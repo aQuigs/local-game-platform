@@ -206,12 +206,15 @@ interface Game<S> {
 
     /**
      * What happens by itself once everyone has had a moment to see [state], as a pile that has been burned is swept away. Null
-     * when the game waits on a seat. Nobody can move until it has happened.
+     * when the game waits on a seat. Nobody can move until it has happened, unless it [canBeStopped].
      */
     fun onward(state: S): S? = null
 
     /** How long that moment is. */
     fun pause(state: S): Duration = 1.seconds
+
+    /** Whether seats have their [choices] in that moment too, as to take back what led to it. Once any is made, it does not happen. */
+    fun canBeStopped(state: S): Boolean = false
 
     /** How long seats have from when this last changed, or from their last [timeUp], until the next, or null while nothing is timed. */
     fun timer(state: S): Duration? = null

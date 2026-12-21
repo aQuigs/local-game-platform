@@ -897,7 +897,10 @@ class TableShots {
             links.forEach { it.make(DoodleBluff.start) }
             artist.draw(sketch = 0, ladder + Drawing.pen(DoodleBluff.pens.indexOf(Dye.RED)) + climber)
             shoot(artist, "draw")
-            links.forEach { it.make(DoodleBluff.finish) }
+            artist.make(DoodleBluff.finish)
+            shoot(artist, "done")
+            (links - artist).forEach { it.make(DoodleBluff.finish) }
+            compose.waitUntil(60_000) { bea.now().view.hasKeyboard }
 
             shoot(bea, "write")
             bluffs[2].forEach { compose.onNodeWithTag(keyTag(it)).performClick() }

@@ -13,6 +13,9 @@ val nextHand = Move.Say("Next hand")
 val nextRound = Move.Say("Next round")
 val endTurn = Move.Say("End turn")
 
+/** Takes back that a seat was done, where that says so while the others are not. */
+val notDone = Move.Say("I'm not done")
+
 fun Scores.adding(points: (side: Set<Seat>) -> Int): Scores = mapValues { (side, score) -> score + points(side) }
 
 fun Scores.facts(label: String = "Score"): List<Fact> = map { (side, score) -> Fact(label, "$score", side) }
