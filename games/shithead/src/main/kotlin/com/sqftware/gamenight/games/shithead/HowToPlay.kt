@@ -31,7 +31,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
     Lesson("The player with the lowest card in their hand, usually a 3, starts. If several players have one, it's a race to play it.", title = "Who starts"),
     Lesson(
         when (val decks = rules[Shithead.decks]) {
-            1 -> "With more than ${Shithead.MOST_AT_ONE_DECK} players, two decks are used."
+            1 -> "With more than ${Shithead.MOST_AT_ONE_DECK} players, more decks are used."
             else -> "${listOf("Two", "Three", "Four")[decks - 2]} decks are used."
         },
         title = "Decks",
