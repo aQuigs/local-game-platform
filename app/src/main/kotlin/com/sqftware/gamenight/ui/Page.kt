@@ -64,6 +64,7 @@ import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -177,8 +178,8 @@ fun Modifier.staysInView(top: Int): Modifier {
         .drawBehind { drawRect(Color.Black, blendMode = BlendMode.Clear) }
 }
 
-/** Fades what [scroll] moves at an edge there is more of it past, for [atStart] in from the first. */
-fun Modifier.fadingEdges(scroll: ScrollState, orientation: Orientation, atStart: DrawScope.() -> Float = { Fade.toPx() }): Modifier = graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
+/** Fades what [scroll] moves at an edge there is more of it past, for so [deep] in, or [atStart] from the first. */
+fun Modifier.fadingEdges(scroll: ScrollState, orientation: Orientation, deep: Dp = Fade, atStart: DrawScope.() -> Float = { deep.toPx() }): Modifier = graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
     drawContent()
 
     val colors = listOf(Color.Transparent, Color.Black)
@@ -195,7 +196,7 @@ fun Modifier.fadingEdges(scroll: ScrollState, orientation: Orientation, atStart:
     }
 
     if (scroll.canScrollBackward) fade(from = 0f, to = atStart())
-    if (scroll.canScrollForward) fade(from = end, to = end - Fade.toPx())
+    if (scroll.canScrollForward) fade(from = end, to = end - deep.toPx())
 }
 
 /** What a page is called, after the way [back] from it if it has one, with something more [beside] it, or under it where both do not fit. */

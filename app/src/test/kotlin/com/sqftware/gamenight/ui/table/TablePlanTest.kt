@@ -82,6 +82,39 @@ class TablePlanTest {
     }
 
     @Test
+    fun moreThanFiveSeatsWithCardsToTellApartAreInOneRowThatScrolls() {
+        fun rows(vararg piles: PileView, players: Int = 7, here: Set<Int> = setOf(0)) = plan(*piles, players = players, here = here).run { scrolls to farRows.size }
+
+        assertEquals(true to 1, rows(hand(bea, null, null)))
+        assertEquals(true to 1, rows(down(bea), stack("deck"), players = 16))
+        assertEquals("cards one over another", true to 1, rows(stack("lower", bea), stack("upper", bea).copy(place = PilePlace.Over(PileId("lower", bea)))))
+        assertEquals("before there are any", true to 1, rows(down(bea, count = 0), stack("deck")))
+
+        assertEquals(false to 2, rows(hand(bea, null, null), players = 6))
+        assertEquals("all are read by their own players", false to 2, rows(down(bea), stack("deck"), here = (0..6).toSet()))
+    }
+
+    @Test
+    fun seatsThatHaveToBeSeenAtOnceDoNotScroll() {
+        fun scrolls(vararg piles: PileView) = plan(*piles, players = 10).scrolls
+
+        assertFalse("a deck each", scrolls(stack("deck", bea)))
+        assertFalse("as in a war", scrolls(hand(bea, null, null), played(bea)))
+        assertFalse("with bets on each", scrolls(down(bea, count = 1), stack("deck"), PileView(PileId("chips", bea), "", PileLayout.STACK, emptyList(), chips = listOf(5))))
+        assertFalse("a role each, of which the player holds theirs", scrolls(down(bea, count = 1), hand(ann, seven)))
+        assertFalse("over a board", scrolls(hand(bea, null, null), stack("space").copy(place = PilePlace.Cell(0, 0, Shade.PLAIN))))
+    }
+
+    @Test
+    fun inARowThatScrollsSeatsHaveAsMuchRoomHoweverManyThereAreAndMoreWhereTheTableHasIt() {
+        fun room(players: Int, width: Dp) = plan(hand(bea, null, null), players = players).farTable.room(width)
+
+        assertEquals(room(8, 380.dp), room(16, 380.dp))
+        assertTrue("${room(16, 300.dp)}", room(16, 300.dp) in 75.dp..80.dp)
+        assertTrue("${room(7, 900.dp)}", room(7, 900.dp) in 130.dp..150.dp)
+    }
+
+    @Test
     fun aBoardHasTheHeightOfASecondRowOfSeatsButWhatIsLaidOutOnTheTableDoesNot() {
         fun rows(shade: Shade) = plan(stack("word").copy(place = PilePlace.Cell(0, 0, shade)), players = 8).farRows.size
 

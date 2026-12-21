@@ -202,7 +202,7 @@ a { color: var(--gold); }
 /* On a layer of its own, or Safari leaves out the picture of a board */
 .closeup .looked-at { visibility: visible; isolation: isolate; }
 /* Safari may lay it out past the edge of what it is in */
-.closeup :has(.card.looked-at) { overflow: visible !important; }
+.closeup :has(.card.looked-at) { overflow: visible !important; mask: none; }
 /* Past the rings that lie over pieces, and within the triangles, whose boxes lie over half of one another */
 .sought .card { pointer-events: auto !important; }
 .sought ::before, .sought ::after { pointer-events: none !important; }
@@ -265,6 +265,15 @@ a { color: var(--gold); }
 .table { -webkit-user-select: none; user-select: none; }
 .seat, .shared, .near { display: flex; flex-direction: column; align-items: center; gap: var(--gap); min-width: 0; }
 .seat { flex: 1 1 0; }
+/* One row that scrolls to the edges of the window, in which whoever is up stays */
+.far:has(> .seat-row) { display: block; }
+.seat-row { --edge: 16px; display: flex; margin: -8px calc(var(--edge) * -1); padding-block: 8px; overflow: auto hidden; scrollbar-width: thin; mask: linear-gradient(90deg, #0000, #000 var(--edge), #000 calc(100% - var(--edge)), #0000); }
+/* Padding would have browsers hold a seat twice as far in */
+.seat-row::before, .seat-row::after { content: ""; flex: none; width: var(--edge); }
+.seat-row > .seat { flex: 1 0 min(calc(var(--base) * 2.7), calc((100vw - 40px) / var(--seats))); padding: 6px; }
+.seat-row > .up { position: sticky; left: var(--edge); right: var(--edge); z-index: 2; }
+.seat-row > .held { border-radius: 12px; background: var(--felt-raised); box-shadow: 0 0 0 1px #d9b26a88, 0 0 10px 2px #0008; }
+@media (max-width: 600px) { .seat-row { --edge: 8px; } }
 /* What a seat plays to a trick is as large as what any other does */
 .far .group.middle { --card: min(var(--base), calc((100vw - 40px) / var(--seats) - 12px)); }
 /* Its piles, so many cards long laid end to end, take about three lines before they shrink */
