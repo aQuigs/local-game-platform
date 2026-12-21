@@ -37,7 +37,7 @@ private val CatanState.driving: List<Scene> get() {
         this to "No road",
         mine to "A road of yours",
         copy(routes = mapOf(way to Laid(Seat(1), Build.ROAD))) to "Someone else's",
-        mine.carted { copy(barbarians = setOf(way)) } to "A barbarian",
+        mine.carted { copy(barbarians = setOf(way)) } to "A barbarian on your road",
     ).map { (state, on) ->
         val (points, tolls) = state.step(way)
         val out = state.hauling(me, Wagon(way.ends.first())).copy(phase = Hauling(points))
