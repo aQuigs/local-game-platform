@@ -8,20 +8,25 @@ import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.endTurn
+import com.sqftware.gamenight.table.offered
 import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.table.without
 import kotlin.math.abs
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Test
 
-class CatanTest : SettlingContract(Catan)
+class CatanTest : CatanContract(Alone) {
+    @Test
+    fun everyHouseRuleIsOfferedAndTriedWithSomeExpansion() = assertEquals(Catan.options.toSet(), EXPANSIONS.flatMap { Catan.offered(it.rules) }.toSet())
+}
 
-class CitiesKnightsTest : SettlingContract(CitiesKnights)
+class CitiesKnightsTest : CatanContract(CitiesKnights)
 
-class TradersBarbariansTest : SettlingContract(TradersBarbarians)
+class TradersBarbariansTest : CatanContract(TradersBarbarians)
 
-class SeafarersTest : SettlingContract(Seafarers) {
+class SeafarersTest : CatanContract(Seafarers) {
     override fun checks(playthrough: Playthrough<CatanState>) = super.checks(playthrough) + ::everyoneCanStillSailToTheirFortress
 
     private fun everyoneCanStillSailToTheirFortress(match: Match<CatanState>, told: String) = with(match.state) {
@@ -31,7 +36,13 @@ class SeafarersTest : SettlingContract(Seafarers) {
     }
 }
 
-abstract class SettlingContract(game: Settling) : GameContract<CatanState>(game) {
+/** Catan with this [expansion], a class of tests for each, which run side by side. */
+abstract class CatanContract internal constructor(expansion: Expansion) : GameContract<CatanState>(Catan) {
+    override val usual = expansion.rules
+    override val options = Catan.offered(usual).filter { it != Catan.expansion || expansion == Alone }
+
+    override val statsBeyondRandomPlay = (EXPANSIONS - expansion).flatMapTo(mutableSetOf()) { other -> other.tallies.map { it.label } }.apply { if (expansion == CitiesKnights) add("Knights played") }
+
     // Games are long
     override val seeds = 1L..1L
 

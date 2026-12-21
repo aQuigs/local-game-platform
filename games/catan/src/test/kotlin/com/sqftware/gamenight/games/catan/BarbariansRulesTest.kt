@@ -118,7 +118,7 @@ class BarbariansRulesTest {
         val giving = seven.rolls(3, 4, 1).last()
 
         assertEquals(mapOf(me to 4), (giving.phase as Phase.Discarding).owed)
-        assertEquals(Phase.Playing, CitiesKnights.onward(giving.plays(Move.Play(Piles.hand(me), listOf(0, 1, 2, 3), Piles.setOut(me), most = 4)))!!.phase)
+        assertEquals(Phase.Playing, Catan.onward(giving.plays(Move.Play(Piles.hand(me), listOf(0, 1, 2, 3), Piles.setOut(me), most = 4)))!!.phase)
         assertEquals("on the very turn that they do", Phase.Robbing, near.rolls(3, 4, 1).last().phase)
         assertFalse(seven.isPlayable(Print.BISHOP))
     }
@@ -134,7 +134,7 @@ class BarbariansRulesTest {
         assertEquals(listOf(Print.MERCHANT_FLEET, Print.MERCHANT), back.realm.decks[Area.TRADE])
         assertEquals(4, back.heldBy(other).size)
 
-        val mine = CitiesKnights.onward(back)!!
+        val mine = Catan.onward(back)!!
         assertEquals(5, mine.heldBy(me).size)
         assertEquals("End your turn with 4 progress cards", mine.seenBy(me).ask)
         val ending = mine.plays(endTurn)

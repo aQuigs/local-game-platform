@@ -3,7 +3,6 @@ package com.sqftware.gamenight.games.catan
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
-import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
@@ -14,7 +13,7 @@ import com.sqftware.gamenight.table.later
 private val me = Seat(0)
 
 /** The Fishermen's island with nothing built on it. */
-private val bareWaters get() = TradersBarbarians.start(TradersBarbarians.players.first, Rules.DEFAULT, seed = 0).bare
+private val bareWaters get() = TradersBarbarians.first().bare
 
 internal val fishing: Illustration get() = Illustration(
     later { bareWaters.fishing },

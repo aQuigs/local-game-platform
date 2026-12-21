@@ -32,7 +32,7 @@ class ClothRulesTest {
 
     private fun CatanState.stocked(village: Corner, cloth: Int) = copy(own = this.cloth.run { copy(villages = villages + (village to villages.getValue(village).copy(cloth = cloth))) })
 
-    private fun CatanState.rolling(vararg faces: Int) = Seafarers.onward(copy(dice = faces.toList(), phase = Phase.Rolled))!!
+    private fun CatanState.rolling(vararg faces: Int) = Catan.onward(copy(dice = faces.toList(), phase = Phase.Rolled))!!
 
     private fun CatanState.bolts() = cloth.bolts
 
@@ -177,13 +177,13 @@ class ClothRulesTest {
         val three = four.stocked(four.cloth.villages.keys.first(), 0)
         fun ended(vararg bolts: Int) = three.copy(own = three.cloth.copy(bolts = bolts.toList()), buildings = emptyMap())
 
-        assertNull(Seafarers.outcome(four))
-        assertEquals(listOf(setOf(Seat(1)), setOf(Seat(0)), setOf(Seat(2))), Seafarers.outcome(ended(4, 6, 2))!!.places)
+        assertNull(Catan.outcome(four))
+        assertEquals(listOf(setOf(Seat(1)), setOf(Seat(0)), setOf(Seat(2))), Catan.outcome(ended(4, 6, 2))!!.places)
         assertEquals("wins with 3 points, as only 3 villages have cloth left", ended(4, 6, 2).seenBy(me).notice?.text)
-        assertEquals(mapOf(0 to "more cloth"), Seafarers.outcome(ended(6, 7, 0))!!.tiebreaks)
-        assertEquals(setOf(0), Seafarers.outcome(ended(6, 6, 0))!!.tied)
+        assertEquals(mapOf(0 to "more cloth"), Catan.outcome(ended(6, 7, 0))!!.tiebreaks)
+        assertEquals(setOf(0), Catan.outcome(ended(6, 6, 0))!!.tied)
         assertTrue(ended(4, 6, 2).moves(me).isEmpty())
         // Points that were hidden count too
-        assertEquals(setOf(me), Seafarers.outcome(ended(4, 6, 0).run { copy(held = held.with(me, listOf(Print.CHAPEL, Print.LIBRARY))) })!!.places.first())
+        assertEquals(setOf(me), Catan.outcome(ended(4, 6, 0).run { copy(held = held.with(me, listOf(Print.CHAPEL, Print.LIBRARY))) })!!.places.first())
     }
 }

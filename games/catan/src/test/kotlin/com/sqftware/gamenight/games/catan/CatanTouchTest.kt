@@ -16,37 +16,37 @@ import org.junit.Test
 class CatanTouchTest {
     @Test
     fun everyMoveCanBeMadeByTouchWhateverWasLeftPicked() {
-        for (players in Catan.players) play(Catan, players, Rules.DEFAULT, seed = 1)
+        for (players in Catan.players) play(players, Rules.DEFAULT, seed = 1)
 
         val others = listOf(Catan.BEGINNER, Catan.RANDOM_NUMBERS).map { Rules.DEFAULT.with(Catan.board, it) } + listOf(Catan.friendly, Catan.allBuild).map { Rules.DEFAULT.with(it, true) }
         // On each of the two islands
-        for (rules in others) for (players in listOf(4, 6)) play(Catan, players, rules, seed = 2)
+        for (rules in others) for (players in listOf(4, 6)) play(players, rules, seed = 2)
     }
 
     @Test
     fun everyMoveAtSeaCanBeMadeByTouchToo() {
-        val rules = Seafarers.scenario.choices.zip(listOf(Seafarers.varied, Seafarers.friendly, Seafarers.allBuild)) { voyage, option -> Rules.DEFAULT.with(Seafarers.scenario, voyage).with(option, true) }
+        val rules = Seafarers.scenario.choices.zip(listOf(Seafarers.varied, Catan.friendly, Catan.allBuild)) { voyage, option -> Seafarers.rules.with(Seafarers.scenario, voyage).with(option, true) }
 
-        for ((voyage, players) in rules.zip(listOf(3, 4, 6))) play(Seafarers, players, voyage, seed = 1)
+        for ((voyage, players) in rules.zip(listOf(3, 4, 6))) play(players, voyage, seed = 1)
     }
 
     @Test
     fun everyMoveOfCitiesAndKnightsCanBeMadeByTouchToo() {
-        for (players in listOf(3, 6)) play(CitiesKnights, players, Rules.DEFAULT.with(CitiesKnights.allBuild, players == 6), seed = 1)
+        for (players in listOf(3, 6)) play(players, CitiesKnights.rules.with(Catan.allBuild, players == 6), seed = 1)
     }
 
     @Test
     fun everyMoveOfTradersAndBarbariansCanBeMadeByTouchToo() {
-        for (players in listOf(3, 6)) play(TradersBarbarians, players, Rules.DEFAULT.with(TradersBarbarians.allBuild, players == 6), seed = 1)
+        for (players in listOf(3, 6)) play(players, TradersBarbarians.rules.with(Catan.allBuild, players == 6), seed = 1)
     }
 
-    private fun play(game: Settling, players: Int, rules: Rules, seed: Long) {
+    private fun play(players: Int, rules: Rules, seed: Long) {
         val random = Random(seed)
-        var match = Match.start(game, players, rules, seed)
+        var match = Match.start(Catan, players, rules, seed)
         val fingers = match.seats.associateWith(::Finger)
 
         while (match.outcome == null) {
-            for ((seat, finger) in fingers) finger.check(match.snapshot(seat), random, "${game.name}, $players players, $rules, seed $seed, version ${match.version}, $seat in ${match.state.phase}")
+            for ((seat, finger) in fingers) finger.check(match.snapshot(seat), random, "$players players, $rules, seed $seed, version ${match.version}, $seat in ${match.state.phase}")
 
             match = match.onward ?: match.able.random(random).let { seat ->
                 val shown = match.snapshot(seat)

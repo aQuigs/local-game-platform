@@ -52,7 +52,6 @@ import com.sqftware.gamenight.layout
 import com.sqftware.gamenight.nameField
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
-import com.sqftware.gamenight.table.Chosen
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -71,7 +70,7 @@ private object Snap : Game<WarState> by War {
     val lives = RuleOption.Pick("snap.lives", "Lives", choices = listOf(1, 3, 5), default = 3)
     val goal = RuleOption.Pick("snap.goal", "Goal", choices = listOf(0, 200, 500), default = 0, words = mapOf(0 to "One hand"))
     val jokers = RuleOption.Switch("snap.jokers", "Jokers", default = false)
-    val wild = RuleOption.Switch("snap.wild", "Wild jokers", default = false, onlyWith = Chosen(jokers) { it })
+    val wild = RuleOption.Switch("snap.wild", "Wild jokers", default = false, onlyWith = { it[jokers] })
 
     override val name = "Snap"
     override val players = 2..5

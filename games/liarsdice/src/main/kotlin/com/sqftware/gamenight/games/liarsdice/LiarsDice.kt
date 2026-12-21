@@ -3,7 +3,6 @@ package com.sqftware.gamenight.games.liarsdice
 import com.sqftware.gamenight.table.Bid
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
-import com.sqftware.gamenight.table.Chosen
 import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Fact
@@ -60,7 +59,7 @@ data class LiarsDiceState(
 object LiarsDice : Game<LiarsDiceState> {
     val diceOption = RuleOption.Pick("liarsdice.dice", "Dice each", choices = listOf(3, 4, 5, 6), default = 5)
     val wildOption = RuleOption.Switch("liarsdice.wild", "1s are wild", default = true)
-    val onesOption = RuleOption.Switch("liarsdice.ones", "Bids on 1s", default = false, onlyWith = Chosen(wildOption) { it })
+    val onesOption = RuleOption.Switch("liarsdice.ones", "Bids on 1s", default = false, onlyWith = { it[wildOption] })
     val spotOnOption = RuleOption.Switch("liarsdice.spoton", "Bids can be called spot on", default = false)
 
     override val name = "Liar's Dice"

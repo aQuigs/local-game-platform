@@ -2,7 +2,6 @@ package com.sqftware.gamenight.games.catan
 
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Print
-import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
@@ -10,7 +9,7 @@ import kotlin.random.Random
 internal val third = Seat(2)
 
 /** The first map of Cities & Knights with nothing on it, and the first of its 3 players, or of so many, having rolled. */
-internal fun realm(players: Int = 3) = CitiesKnights.start(players, Rules.DEFAULT.with(Catan.board, Catan.BEGINNER), 1).copy(turn = me, phase = Phase.Playing, hasRolled = true)
+internal fun realm(players: Int = 3) = Catan.start(players, CitiesKnights.rules.with(Catan.board, Catan.BEGINNER), 1).copy(turn = me, phase = Phase.Playing, hasRolled = true)
 
 /** The hills in the middle of that map, around which most of these tests go: a forest, mountains, fields, pastures and more mountains lie about it. */
 internal val hills get() = lands[9]
