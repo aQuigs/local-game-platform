@@ -19,8 +19,8 @@ private val CODE = Regex("""http://([0-9.]+:[0-9]+)$JOIN""")
 /** Where on the local network a table is reached: its host's IPv4 address, and the port the table opened on. */
 data class LanAddress(val host: String, val port: Int = DEFAULT_PORT) {
     /**
-     * As a host's screen shows it and a guest types it, with any port but the usual one as a fifth number after another
-     * dot: a guest is given a keypad of digits and a dot, which has no colon.
+     * As a guest types it in the app, with any port but the usual one as a fifth number after another dot: they are given
+     * a keypad of digits and a dot, which has no colon.
      */
     val typed: String get() = if (port == DEFAULT_PORT) host else "$host.$port"
 

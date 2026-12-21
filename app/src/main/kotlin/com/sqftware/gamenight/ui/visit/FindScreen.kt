@@ -140,8 +140,8 @@ fun FindScreen(
             stringResource(R.string.address_help),
             stringResource(R.string.address_unread),
             stringResource(R.string.address_join),
-            // Everything a host's screen shows is digits and dots, a port too, so the keypad that has just those types all of
-            // it with nothing to hunt for
+            // Everything a host's screen shows is digits and dots, but for a colon that a dot does for, so the keypad that has
+            // just those types all of it with nothing to hunt for
             KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Go),
             ADDRESS_TAG,
             read = {

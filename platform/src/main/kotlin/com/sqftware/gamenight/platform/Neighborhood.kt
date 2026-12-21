@@ -44,10 +44,7 @@ interface Neighborhood : Route {
     /** Looked for only while this is collected. */
     val tables: Flow<List<OpenTable>>
 
-    /** The address of the page that seats a browser at the table reached by [typed], where there is one. */
-    fun pageAt(typed: String): String? = null
-
-    /** The address that brings a phone whose camera is shown it to that table: in the app, or on the page without it. */
+    /** The address that brings a phone whose camera is shown it to the table reached by [typed], where there is one: in the app, or on the page without it. */
     fun codeAt(typed: String): String? = null
 }
 

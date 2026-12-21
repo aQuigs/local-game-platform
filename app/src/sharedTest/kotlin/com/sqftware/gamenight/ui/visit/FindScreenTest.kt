@@ -158,7 +158,7 @@ class FindScreenTest {
         show()
 
         enter("Ann's phone")
-        compose.onNodeWithText("As the host's screen shows it, like 192.168.1.23").assertExists()
+        compose.onNodeWithText("As the host's screen shows it, like 192.168.1.23:29452. Type a dot for the colon.").assertExists()
         compose.onNodeWithText("Join").performClick()
 
         compose.onNodeWithText(unread).assertExists()
