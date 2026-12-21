@@ -575,6 +575,23 @@ class RoomTest {
     }
 
     @Test
+    fun aRuleForMorePlayersStandsWhileTheyAreTooFewToStart() = runTest {
+        val teams = RuleOption.Pick("teams", "Teams", choices = listOf(2, 3), default = 2, least = mapOf(3 to 3))
+        val game = object : Game<Countdown.State> by Countdown {
+            override val options = listOf(teams)
+        }
+        val room = Room(game, host = "Ann", rules = Rules.DEFAULT.with(teams, 3))
+        suspend fun played() = room.place.first().guide.rules.single()
+        assertEquals(HouseRule.Pick("Teams", "3"), played())
+
+        backgroundScope.join(room, "Bea").place()
+        assertEquals(HouseRule.Pick("Teams", "2"), played())
+
+        backgroundScope.join(room, "Cal").place()
+        assertEquals(HouseRule.Pick("Teams", "3"), played())
+    }
+
+    @Test
     fun aTableIsPlayedByTheRulesItWasMadeWithAndEveryoneIsToldThemFromTheStart() = runTest {
         for (rules in listOf(Rules.DEFAULT, Rules.DEFAULT.with(Countdown.startOption, 5))) {
             val room = Room(Countdown, host = "Ann", rules)

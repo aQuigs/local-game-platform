@@ -425,7 +425,7 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
         modifier
             .offset(width * lean, width * lean * -0.8f - lift)
             .then(sideways(position in pile.sideways))
-            .then(if (unplayable && !canTouch && pile.place !is PilePlace.Cell && !pile.isToRead) Modifier.refusing(PiecePlace(pile.id, position)) else Modifier)
+            .then(if (unplayable && !canTouch && pile.place !is PilePlace.Cell && !pile.isToRead) Modifier.refusing(PiecePlace(pile.id, position), pile.secret.isNotEmpty()) else Modifier)
             .drawnAs(PiecePlace(pile.id, position))
             .testTag(pieceTag(pile.id, position))
             .then(if (isAside || isCarried && !offer.isPicked(pile.id, position)) Modifier.ringed(Ring * 2, if (isAside) Ahead else touchable, width * pile.kind.look.corner) else Modifier)

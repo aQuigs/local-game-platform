@@ -47,7 +47,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.Screen
 import com.sqftware.gamenight.back
 import com.sqftware.gamenight.breaksBetweenWords
+import com.sqftware.gamenight.choose
 import com.sqftware.gamenight.closeOverAll
+import com.sqftware.gamenight.games.avalon.Avalon
 import com.sqftware.gamenight.games.bridge.Bridge
 import com.sqftware.gamenight.games.clue.Clue
 import com.sqftware.gamenight.games.euchre.Euchre
@@ -552,6 +554,16 @@ class LobbyScreenTest {
         compose.onNodeWithTag("war.jokers").performScrollTo().assertIsOff().performClick()
 
         assertEquals(1, ruled)
+    }
+
+    @Test
+    fun aHostChoosesWhatIsForMorePlayersBeforeTheyCome() {
+        val choice = Avalon.evilOption.choices.first { Avalon.evilOption.limit(it, players = 5) != null }
+        host("Ann", game = Avalon)
+
+        compose.choose(Avalon.evilOption.key, choice)
+
+        compose.onNodeWithTag(Avalon.evilOption.key).assertTextEquals(Avalon.evilOption.said(choice))
     }
 
     @Test

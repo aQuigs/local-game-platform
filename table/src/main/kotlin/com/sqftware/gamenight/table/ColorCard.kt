@@ -40,6 +40,11 @@ enum class Deck(
     /** Not cards but what lies among them: the missions there are, and the tokens that people are chosen and vote with. */
     TABLEAU(isAllFace = true),
 
+    /** Who someone at King Arthur's court secretly is, how a quest goes, and as [TABLEAU], what lies among those. */
+    CAMELOT(isAllFace = true),
+    QUEST(isAllFace = true),
+    REGALIA(isAllFace = true),
+
     /** Who someone in a village secretly is. */
     VILLAGE(isAllFace = true),
 

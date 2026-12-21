@@ -754,8 +754,8 @@ addEventListener('keydown', (event) => {
     act.key(name);
 });
 
-// A piece that cannot be played now shakes at a click that does nothing else, with a knock heard here alone, though nothing is sent: but on a board. As the
-// app's `refusing`, with its swings, how far and for how long
+// A piece that cannot be played now shakes at a click that does nothing else, with a knock heard here alone, but for one that only a peek shows, though nothing is
+// sent: but on a board. As the app's `refusing`, with its swings, how far and for how long
 addEventListener('click', ({ target }) => {
     const piece = target.closest('#page .card.dim[data-pile]:not(.cell *)');
     const { pile, position } = piece?.dataset ?? {};
@@ -763,7 +763,7 @@ addEventListener('click', ({ target }) => {
     if (!now?.sources.has(pile) || now.canPlay(pile, Number(position)) || now.canTouch(pile, Number(position))) return;
 
     shake(piece, 6, '4px', 300);
-    SAID.KNOCK();
+    if (!line.state.showing.view.piles.some(({ id, secret }) => secret && keyOf(id) === pile)) SAID.KNOCK();
 });
 
 addEventListener('arrange', ({ detail }) => {

@@ -42,12 +42,12 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.Screen
 import com.sqftware.gamenight.platform.Examples
 import com.sqftware.gamenight.platform.guide
-import com.sqftware.gamenight.playedBy
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.offered
+import com.sqftware.gamenight.table.playedBy
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.Choices
@@ -150,12 +150,14 @@ fun GamePage(
 
         if (game.options.isNotEmpty()) {
             val offered = game.offered(played)
+            // Too few to start say nothing of how many will play, so what is for more of them may be chosen
+            val playing = players?.takeIf { it >= game.players.first }
 
             Panel(stringResource(R.string.setup_house_rules)) {
                 Column {
                     game.options.forEachIndexed { index, option ->
                         if (index > 0) HorizontalDivider()
-                        RuleChoice(option, rules, played, players, enabled = option in offered, onTell, onRules)
+                        RuleChoice(option, rules, played, playing, enabled = option in offered, onTell, onRules)
                     }
                 }
             }

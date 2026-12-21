@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.catalog
 
 import com.sqftware.gamenight.games.abalone.Abalone
 import com.sqftware.gamenight.games.aceydeucey.AceyDeucey
+import com.sqftware.gamenight.games.avalon.Avalon
 import com.sqftware.gamenight.games.baccarat.Baccarat
 import com.sqftware.gamenight.games.backgammon.Backgammon
 import com.sqftware.gamenight.games.balderdash.Balderdash
@@ -136,6 +137,7 @@ import com.sqftware.gamenight.table.Game
 val Catalog: List<Game<*>> = listOf(
     Abalone,
     AceyDeucey,
+    Avalon,
     Baccarat,
     Backgammon,
     Balderdash,

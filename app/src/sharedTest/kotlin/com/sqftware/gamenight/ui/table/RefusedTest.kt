@@ -5,7 +5,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
@@ -13,6 +15,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.makeByTouch
+import com.sqftware.gamenight.settle
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -52,6 +55,23 @@ class RefusedTest {
 
     private fun said(words: String) = compose.onAllNodesWithText(words).fetchSemanticsNodes().size
 
+    /** Taps the first card, which shakes and is still again. */
+    private fun tapToShake() {
+        val still = left(0)
+
+        compose.mainClock.autoAdvance = false
+        card(0).performTouchInput { click() }
+        val shaken = List(30) {
+            compose.mainClock.advanceTimeByFrame()
+            left(0) - still
+        }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+
+        assertTrue("$shaken", shaken.maxOf(::abs) > with(compose.density) { 2.dp.toPx() })
+        assertEquals(still, left(0))
+    }
+
     /** Tries the card at [position] on the pile. */
     private fun WrittenLink.tryAt(position: Int) {
         val move = anyOnThePile.copy(positions = listOf(position))
@@ -79,21 +99,24 @@ class RefusedTest {
     fun aCardThatCannotBePlayedShakesWithAKnockAndPlaysNothing() {
         val link = WrittenLink(table.me, table.view(hand = "3C 7H 7S 9D"), aboveTheSix)
         sit(link)
-        val still = left(0)
+        tapToShake()
 
-        compose.mainClock.autoAdvance = false
-        card(0).performTouchInput { click() }
-        val shaken = List(30) {
-            compose.mainClock.advanceTimeByFrame()
-            left(0) - still
-        }
-        compose.mainClock.autoAdvance = true
-        compose.waitForIdle()
-
-        assertTrue("$shaken", shaken.maxOf(::abs) > with(compose.density) { 2.dp.toPx() })
-        assertEquals(still, left(0))
         assertEquals(listOf<Heard>(Cue.KNOCK), heard)
         assertEquals(emptyList<Move>(), link.played)
+    }
+
+    @Test
+    fun aSecretCardThatCannotBePlayedShakesWithoutASound() {
+        val view = table.view(hand = "3C 7H 7S 9D")
+        val hidden = view.copy(piles = view.piles.map { if (it.id == table.hand()) it.copy(pieces = it.pieces.map { null }, secret = it.pieces) else it })
+        val link = WrittenLink(table.me, hidden, aboveTheSix)
+        sit(link)
+        compose.settle()
+        compose.onNodeWithContentDescription("Show hand").performClick()
+        compose.waitForIdle()
+        tapToShake()
+
+        assertEquals(emptyList<Heard>(), heard)
     }
 
     @Test

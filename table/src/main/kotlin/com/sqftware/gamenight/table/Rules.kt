@@ -61,3 +61,6 @@ data class Rules private constructor(private val chosen: Map<String, Any>) {
         val DEFAULT = Rules(emptyMap())
     }
 }
+
+/** What so many [players] play [game] by, if it is known how many: a choice of these rules that is not for them gives way, but not while they are still too few to start. */
+fun Rules.playedBy(game: Game<*>, players: Int?): Rules = if (players == null || players < game.players.first) this else fitted(game.options, players)

@@ -24,6 +24,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.hasGoneHome
 import com.sqftware.gamenight.table.held
 import com.sqftware.gamenight.table.isIdle
+import com.sqftware.gamenight.table.playedBy
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
 import java.io.IOException
@@ -322,7 +323,7 @@ internal class Night(private val seed: Long, private val world: World, private v
             place.watchers.sorted() != watching.sorted() -> return "${place.watchers} are said to watch, but $watching do"
             place.watchers.any { it in place.players } -> return "${place.watchers} watch a table of ${place.players}"
             deal == null && place.free > 0 && place.waiting.isNotEmpty() -> return "${place.waiting} watch with ${place.free} seats free"
-            place.guide != game.guide(rules.fitted(game.options, place.players.size)) -> return "the host is told to play by ${place.guide}, not $rules"
+            place.guide != game.guide(rules.playedBy(game, place.players.size)) -> return "the host is told to play by ${place.guide}, not $rules"
             place.away != away -> return "seats $taken are held, and ${place.away} away"
             taken.distinct() != taken -> return "seats $taken are held twice"
             deal == null && taken.size != place.players.size -> return "${place.players} are at the table, but only $live are here"
