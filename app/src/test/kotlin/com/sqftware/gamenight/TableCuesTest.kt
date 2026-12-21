@@ -224,30 +224,28 @@ class CueTest {
     }
 
     @Test
-    fun aCourtIsHeardAsAShotSetsOffWithTheNextViewAsMarblesHitAndAtOnceAsThoseWonVanish() {
+    fun aCourtIsHeardAsMarblesHitAndAtOnceAsThoseWonVanish() {
         val shooter = Ring.Marble(0, -15_000, me)
-        fun ring(x: Int = 0, isShot: Boolean = false, isWon: Boolean = false, strikes: Int = 0, knocks: Int = 0) = shown().copy(
-            view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Ring(listOfNotNull(Ring.Marble(x, 0).takeUnless { isWon }, shooter.copy(shot = Ring.Shot(0, -15_000, 0).takeIf { isShot })), strikes = strikes, knocks = knocks)), kind = PieceKind.RING))),
+        fun ring(x: Int = 0, isWon: Boolean = false, strikes: Int = 0, knocks: Int = 0) = shown().copy(
+            view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Ring(listOfNotNull(Ring.Marble(x, 0).takeUnless { isWon }, shooter), strikes = strikes, knocks = knocks)), kind = PieceKind.RING))),
         )
 
         assertHeardGliding(ring(), ring(x = 9))
-        assertHeardGliding(ring(), ring(isShot = true), Cue.MARBLE_ROLLED to 66)
-        assertHeardGliding(ring(isShot = true, strikes = 1), ring(x = 9, isShot = true, strikes = 2), Cue.GLASS_CLICKED to 33)
-        assertHeardGliding(ring(isShot = true), ring(isShot = true, knocks = 1), Cue.BORDER_KNOCKED to 33)
+        assertHeardGliding(ring(strikes = 1), ring(x = 9, strikes = 2), Cue.GLASS_CLICKED to 33)
+        assertHeardGliding(ring(), ring(knocks = 1), Cue.BORDER_KNOCKED to 33)
         assertCues(ring(), ring(isWon = true), Cue.MARBLES_PICKED_UP)
         // As the page has it: the chime's recording starts with a moment of silence, for the last pickup to be heard first
         assertCues(ring(), ring(isWon = true).copy(outcome = wonBy(setOf(me))), Cue.MARBLES_PICKED_UP, Cue.GAME_OVER)
     }
 
     @Test
-    fun aMazeIsHeardAsItsBallSetsOffDropsIntoAHoleOrHitsAWallAndANewRoundStartsSilent() {
+    fun aMazeIsHeardAsItsBallDropsIntoAHoleOrHitsAWallAndANewRoundStartsSilent() {
         fun maze(x: Int = 0, hole: Int? = null, knocks: Int = 0, round: Int = 0) = shown().copy(
             view = TableView(listOf(PileView(pile, "", PileLayout.STACK, listOf(Maze(x, 0, hole, knocks, round)), kind = PieceKind.MAZE))),
         )
 
         assertHeardGliding(maze(), maze(x = 5))
-        assertHeardGliding(maze(), maze(x = 50), Cue.ROLLING to 0)
-        assertHeardGliding(maze(), maze(x = -50, knocks = 1), Cue.ROLLING to 0, Cue.WALL_HIT to 33)
+        assertHeardGliding(maze(), maze(x = -50, knocks = 1), Cue.WALL_HIT to 33)
         assertHeardGliding(maze(), maze(x = 50, hole = 3), Cue.HOLE_DROP to 0)
         // The knock is lost in the fall, which is drawn at once
         assertHeardGliding(maze(), maze(x = -50, hole = 3, knocks = 1), Cue.HOLE_DROP to 0)
@@ -255,7 +253,19 @@ class CueTest {
         // Set back at the start, from a hole or from wherever time ran out
         assertHeardGliding(maze(x = 900, hole = 3, knocks = 2), maze(round = 1))
         assertHeardGliding(maze(x = 900), maze(round = 1))
-        assertHeardGliding(maze(round = 1), maze(x = 50, round = 1), Cue.ROLLING to 0)
+    }
+
+    @Test
+    fun anotherSeatsBoardIsHeardFromAcrossTheTable() {
+        fun boards(x: Int = 0, knocks: Int = 0) =
+            TableView((0..1).map { seat -> PileView(PileId("board", Seat(seat)), "", PileLayout.STACK, listOf(if (seat == 1) Maze(x, 0, knocks = knocks) else Maze(0, 0)), kind = PieceKind.MAZE) })
+        val (was, now) = boards() to boards(500, knocks = 1)
+
+        assertEquals(listOf(Softly(Cue.WALL_HIT, 20) to 33), later(was, now, seat = Seat(0)))
+        assertEquals(listOf(Cue.WALL_HIT to 33), later(was, now, seat = Seat(1)))
+        assertEquals("by someone without a seat", listOf(Cue.WALL_HIT to 33), later(was, now))
+        assertEquals("as quick, but a fifth as loud", mapOf(Cue.ROLLING to (0.2 to rubbed(1.0))), rolling(was, now, Seat(0)))
+        assertEquals(mapOf(Cue.ROLLING to (1.0 to rubbed(1.0))), rolling(was, now, Seat(1)))
     }
 
     @Test
@@ -314,7 +324,7 @@ class CueTest {
 
     @Test
     fun pucksAreHeardRollingAsFastAsTheFastestIsSeenToGoOnceItSetsOff() {
-        fun rolling(before: Snapshot, now: Snapshot) = rolling(before.view, now.view)
+        fun rolling(before: Snapshot, now: Snapshot) = rolling(before.view, now.view)[Cue.PUCK_ROLLING]?.first ?: 0.0
 
         assertEquals(0.0, rolling(alley(), alley(puck)), 0.0)
         assertEquals(0.0, rolling(alley(puck), alley(puck.copy(y = 2_625))), 0.0)
@@ -720,7 +730,31 @@ class TableCuesTest {
 
         assertEquals(listOf(0.5f, 0.5f, 0f), cues.kept.map { it.volume })
         assertEquals(listOf(Cue.CHUTE_ROLLING), cues.kept.map { it.heard }.distinct())
-        assertEquals(listOf(1f), cues.kept.map { it.pace }.distinct())
+        assertEquals(listOf(1f), cues.kept.filter { it.volume > 0 }.map { it.pace }.distinct())
+    }
+
+    @Test
+    fun aSteelBallIsKeptHeardAsItRollsHoweverOftenBoardsAreTilted() = runTest {
+        var version = 0
+        fun mazes(x: Int, others: Int = 500) = shown().copy(
+            version = version++,
+            view = TableView(listOf(x, others).mapIndexed { seat, at -> PileView(PileId("board", Seat(seat)), "", PileLayout.STACK, listOf(Maze(at, 2_000)), kind = PieceKind.MAZE) }),
+        )
+        val link = WrittenLink(mazes(0))
+        follow(link) { delay(32) }
+
+        for (tick in 1..10) {
+            show(link, mazes(tick * 50, others = 500 - tick))
+            // A tilt is not seen in the view, which then is as it was
+            repeat(4) {
+                advanceTimeBy(16)
+                show(link, mazes(tick * 50, others = 500 - tick))
+            }
+        }
+
+        assertEquals("the fastest of all, without a break", List(10) { 0.4f }, cues.kept.map { it.volume })
+        wait(1)
+        assertEquals(0f, cues.kept.last().volume)
     }
 
     @Test
@@ -805,6 +839,17 @@ class TableCuesTest {
         assertEquals(listOf(Cue.BALL_ROLLED), cues.heard)
         runCurrent()
         assertEquals(listOf(Cue.BALL_ROLLED, Cue.BALL_STRUCK), cues.heard)
+    }
+
+    @Test
+    fun whatRollsIsNoLongerHeardOnceItsBoardIsGone() = runTest {
+        val link = WrittenLink(alley(puck))
+        follow(link)
+        show(link, alley(puck.copy(y = puck.y + 1_320)))
+        show(link, shown("7H"))
+        wait(1)
+
+        assertEquals(listOf(1f, 0f), cues.kept.map { it.volume })
     }
 
     @Test

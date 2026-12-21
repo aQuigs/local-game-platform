@@ -24,6 +24,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - **What a picture tells at a glance is drawn in How to play,** as how each piece moves or what each hand is worth (`Lesson.shows`), and the text beside it says only what the picture can't. Its pieces are the game's own, and what they show comes from the game's own rules. `CatalogTest` fails a game without one, but for Mao.
 - **The cards stay where they are as what can be done changes,** so buttons keep to one line. Nothing touchable waits for an animation, but the keys of a tower that gets up, as its owner asked.
 - **A move is heard as it is made,** never after its piece is down, so a recording starts without silence. `RecordingsTest` lists the few that wait, and `HeardAlikeTest` has no piece that moves be heard only by those.
+- **What the host's physics moves is heard for as long as it rolls or slides,** as loud and as quick as it goes (`rolling`), never by a recording with a length of its own, but for a roulette ball, which always runs as long.
 - **The cards come first on a small screen:** a hand's are at least 48dp wide down to a 360x640dp phone (pieces that never overlap are as wide as fits), and text among them follows the font scale only up to 1.3.
 - **Any website can link into the app,** so a link joins by itself only a table nearby.
 - **Anyone can reach a port opened to the internet,** so a line that does not know the invite's secret never reaches the `Room` (`Seal`, and `seal.js` on the page).

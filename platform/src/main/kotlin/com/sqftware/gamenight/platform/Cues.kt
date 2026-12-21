@@ -104,13 +104,13 @@ enum class Cue : Heard {
     /** Two marbles that roll in a pond have hit each other. */
     MARBLES_MET,
 
-    /** On a court, a marble has been sent rolling, two have hit each other or one the border, and those won have been picked up. */
-    MARBLE_ROLLED,
+    /** On a court, marbles roll, kept going as loud and as quick as the fastest does, two have hit each other or one the border, and those won have been picked up. */
+    MARBLE_ROLLING,
     GLASS_CLICKED,
     BORDER_KNOCKED,
     MARBLES_PICKED_UP,
 
-    /** A steel ball rolls along a board that is tilted, heard again each time its recording is over while it does, has hit one of the board's walls, or has fallen through one of its holes. */
+    /** A steel ball rolls along a board that is tilted, kept going as loud and as quick as it does, has hit one of the board's walls, or has fallen through one of its holes. */
     ROLLING,
     WALL_HIT,
     HOLE_DROP,
@@ -127,6 +127,9 @@ enum class Cue : Heard {
     BLOCK_SLIDING,
     BLOCK_STUCK,
     BLOCK_KNOCKED,
+
+    /** Folded paper slides on wood, kept going as loud and as quick as it does. */
+    PAPER_SLIDING,
 
     /**
      * A lever has snapped up, a light hollow ball has knocked on a rim or into the funnel under it, has hit a cage or a backboard, has landed on a

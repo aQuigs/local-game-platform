@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.heard
+import com.sqftware.gamenight.rubbed
 import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.Softly
@@ -101,10 +102,6 @@ private const val TICK_NANOS = (Stacking.TICK * 1e9).toLong()
 
 /** How many ticks blocks are seen on their way to where the host shows them. */
 private const val GLIDES = GLIDE_MILLIS / (1000 * Stacking.TICK)
-
-/** How quick wood that slides is heard at its softest, of as recorded, and how much quicker at its loudest. */
-private const val SLOWEST = 0.85f
-private const val QUICKER = 0.35f
 
 /** How loud wood that slides is heard at its loudest, of as recorded, which is about as loud as a block that is laid. */
 private const val LOUDEST = 0.3f
@@ -401,7 +398,7 @@ private class TowerInView(private var shows: BlockTower) {
         if (rubs == 0 && now == 0) return
 
         rubs = maxOf(now, rubs / 4)
-        keep(Cue.BLOCK_SLIDING, LOUDEST * sqrt(rubs / 100f), SLOWEST + QUICKER * rubs / 100)
+        keep(Cue.BLOCK_SLIDING, LOUDEST * sqrt(rubs / 100f), rubbed(rubs / 100.0).toFloat())
     }
 
     /** Has nothing heard any more, as the tower is gone. */

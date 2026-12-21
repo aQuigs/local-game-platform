@@ -1,3 +1,4 @@
+import { clamp } from './live.js';
 import { TIPPED } from './swing.js';
 import { GATE, SLOWS, WIRE } from './track.js';
 
@@ -43,6 +44,23 @@ export const GOES_ON = 1430;
 
 // How long what a card adds to a die takes to get there, which then is heard to be turned, as in the app's Added.kt
 export const ADDED = 500;
+
+// How quick something that rolls or slides is heard at the slowest, of as recorded, and how much quicker as it comes to go as fast as recorded, and how much slower
+// and quicker than recorded a puck may be heard, as in the app's TableCues
+const [SLOWEST, QUICKER, SLOWEST_PACE, FASTEST_PACE] = [.85, .35, .5, 2];
+
+/** How quick something that rolls or slides is heard as it goes so much of as fast as it is heard as recorded: near the pitch of its recording, as its owner picked it, as the app's `rubbed`. */
+export const rubbed = (part) => SLOWEST + QUICKER * part;
+
+/**
+ * How loud and how quick `cue` is as what goes so `fast`, as a part of how fast it is heard as loud and as quick as recorded, as the app's `heardAt`: louder as
+ * it goes faster, up to that, and a little quicker. Pucks and a ball in a chute go from half as quick to twice.
+ */
+function heardAt(cue, fast) {
+    const part = Math.min(fast, 1);
+
+    return [part, cue === 'PUCK_ROLLING' || cue === 'CHUTE_ROLLING' ? clamp(Math.sqrt(fast), SLOWEST_PACE, FASTEST_PACE) : rubbed(part)];
+}
 
 // Of the ball on the pockets of a roulette wheel from a host that sends none, as the app's RouletteWheel has them
 export const STRIKES = [{ at: 3500, before: 0 }];
@@ -204,13 +222,16 @@ export function beats(prop) {
  * What is heard of the marbles of a tube, of chips that bets were paid, of what a board that glides from one view to the next is seen to do as it glides, and of lenses as they start to buzz, each with when, and with how many percent as loud as it was recorded if not all of that, as the app's `later`.
  * But nothing of a pile that its seat was `offered` to hold, whose own screen moves it and is heard as it does.
  */
-export function later(was, shown, offered = []) {
+export function later(was, shown, offered = [], seat = undefined) {
     const held = offered.filter(({ type }) => type === 'hold').map(({ pile }) => write(pile));
     const [before, now] = comparable(was, shown).map((view) => ({ ...view, piles: view.piles.filter(({ id }) => !held.includes(write(id))) }));
     const [were, are] = [before, now].map(({ piles }) => piles.flatMap(({ pieces }) => pieces).filter((piece) => piece?.type === 'tube'));
     const struck = are.filter((tube) => !were.some((one) => write(one) === write(tube))).flatMap((tube) => tube.hits ?? []);
 
-    const gliding = Object.entries({ alley: alleyHeard, ring: ringHeard, maze: mazeHeard, pond: pondHeard, monkeys: monkeysHeard, iceTray: iceHeard, hoops: hoopsHeard, blockTower: towerHeard }).flatMap(([type, heard]) => wholes(type, before, now).flatMap(([then, it]) => heard(then, it)));
+    const glided = (type, heard) => wholes(type, before, now).flatMap(([then, it]) => heard(then, it));
+    const mazes = boards(before, now, seat).flatMap(([then, maze, loud]) => mazeHeard(then, maze).map((beat) => (loud < 100 ? [...beat, loud] : beat)));
+    const gliding = [...glided('alley', alleyHeard), ...glided('ring', ringHeard), ...mazes,
+        ...Object.entries({ pond: pondHeard, monkeys: monkeysHeard, iceTray: iceHeard, hoops: hoopsHeard, blockTower: towerHeard }).flatMap(([type, heard]) => glided(type, heard))];
 
     return [...struck.map((at) => ['MARBLE_STRUCK', at]), ...(paid(before, now).length > 0 ? [['CHIPS_MOVED', GOES_ON]] : []), ...(addings(before, now).length > 0 ? [['PIECE_TURNED', ADDED]] : []),
         ...new Map(gliding.map((it) => [it.join(), it])).values(),
@@ -241,7 +262,7 @@ function yardHeard(then, yard, seat) {
     return Object.keys(heard).filter((cue) => heard[cue]);
 }
 
-// How far a ball or a puck goes from one view to the next, in tenths of a millimeter either way, for it to be heard rolling, as in the app's TableCues
+// How far anything goes from one view to the next, in tenths of a millimeter, for it to be heard rolling or sliding, as in the app's TableCues
 const ROLLED = 10;
 
 /** Each whole of `type` that a pile is drawn as, as it was `before` and is `now`, as the app's `wholes`. */
@@ -269,12 +290,9 @@ const HALFWAY = GLIDE / 2;
 
 const nobodys = ({ marbles }) => marbles.filter(({ seat }) => seat == null).length;
 
-/** What is heard of a court as it glides, as the app's `heard` of one: a shot or a lag as it sets off, with the next view, and marbles that hit `HALFWAY`. */
+/** What is heard of a court as it glides, as the app's `heard` of one: marbles that hit each other or the border, `HALFWAY`. */
 function ringHeard(then, ring) {
-    const shot = ({ marbles }) => marbles.filter(({ shot }) => shot).length;
-
     return [
-        shot(ring) > shot(then) && ['MARBLE_ROLLED', GLIDE],
         (ring.strikes ?? 0) > (then.strikes ?? 0) && ['GLASS_CLICKED', HALFWAY],
         (ring.knocks ?? 0) > (then.knocks ?? 0) && ['BORDER_KNOCKED', HALFWAY],
     ].filter(Boolean);
@@ -300,16 +318,6 @@ function hoopsSnapped(then, hoops, seat) {
     return are.some((snaps, end) => end !== seat && snaps > (were[end] ?? 0)) ? ['LEVER_SNAPPED'] : [];
 }
 
-/**
- * Whether a ball is heard rolling down a chute, or out from one to its tray, as a table shown as one view comes to be shown as another, but not while the
- * table stands still, as it is shown again while paused or waiting on a line, as the app's `chuteRolling`.
- */
-export function chuteRolling(was, shown) {
-    const [then, hoops] = comparable(was, shown).map(wholeOf('hoops'));
-
-    return !!then && !!hoops?.isRolling && write(hoops) !== write(then);
-}
-
 /** What is heard of an alley as it glides, as the app's `heard` of one: pucks that hit each other or a wall, and one that drops into the pit, each `HALFWAY`, but not the rubber cushions. */
 function alleyHeard(then, alley) {
     const more = (count) => (alley[count] ?? 0) > (then[count] ?? 0);
@@ -317,15 +325,26 @@ function alleyHeard(then, alley) {
     return [more('clacks') && 'BORDER_KNOCKED', more('knocks') && 'WALL_HIT', more('drops') && 'DROP'].filter(Boolean).map((cue) => [cue, HALFWAY]);
 }
 
+// How many percent as loud what happens on another seat's board is heard as its own player hears it: from across the table, as in the app's TableCues
+const OTHER_BOARD = 20;
+
+/** Each board as it was `before` and is `now`, and how many percent as loud `seat` hears it: another seat's from across the table, as the app's `boards`. */
+function boards(before, now, seat) {
+    return now.piles.flatMap(({ id, pieces: [maze] }) => {
+        if (maze?.type !== 'maze') return [];
+        const then = before.piles.find((pile) => write(pile.id) === write(id))?.pieces[0];
+
+        return then?.type === 'maze' ? [[then, maze, seat === undefined || id.seat === undefined || id.seat === seat ? 100 : OTHER_BOARD]] : [];
+    });
+}
+
 /**
- * What is heard of a board as it glides, as the app's `heard` of one: its ball as it sets off rolling or drops into a hole, which is drawn at once, and as it hits a
- * wall `HALFWAY`, but for one that is lost in its fall.
+ * What is heard of a board as it glides, as the app's `heard` of one: its ball as it drops into a hole, which is drawn at once, and as it hits a wall `HALFWAY`, but for one that is lost in its fall.
  */
 function mazeHeard(then, maze) {
     const isDropped = maze.hole !== undefined && then.hole === undefined;
 
     return [
-        maze.hole === undefined && maze.round === then.round && Math.max(Math.abs(maze.x - then.x), Math.abs(maze.y - then.y)) > ROLLED && ['ROLLING', 0],
         isDropped && ['HOLE_DROP', 0],
         !isDropped && (maze.knocks ?? 0) > (then.knocks ?? 0) && ['WALL_HIT', HALFWAY],
     ].filter(Boolean);
@@ -374,16 +393,58 @@ export function towerHeard(then, tower) {
     return [['BLOCK_STUCK', 0, more('stuck')], ['BLOCK_KNOCKED', tower.stage === 'FELL' ? 0 : GLIDE, more('knocked')]].filter(([, , loud]) => loud > 0);
 }
 
-// How far the fastest puck goes from one view to the next for its roll to be heard as loud as it was recorded: Rebound's medium push of 2 m/s over a tick of 66 ms, as in the app's TableCues
-const ROLLS_AS_RECORDED = 1320;
+// How far each goes from one view to the next to be heard as loud and as quick as it was recorded, in tenths of a millimeter, as in the app's TableCues: a puck pushed at
+// medium speed as it sets off, a marble shot so, a folded sheet flicked softly, and a steel ball that has rolled a hand's width down a board
+const [PUSHED, SHOT, FLICKED, TILTED] = [1320, 950, 500, 125];
 
-/** How fast the fastest puck of an alley is seen to roll as a table shown as one view comes to be shown as another, as the app's `rolling` has it. */
-export function rolling(was, shown) {
-    const [then, alley] = comparable(was, shown).map(wholeOf('alley'));
-    if (!then || !alley) return 0;
-    const farthest = Math.max(0, ...alley.pucks.slice(0, then.pucks.length).map(({ x, y }, at) => Math.hypot(x - then.pucks[at].x, y - then.pucks[at].y)));
+const apart = (one, other) => Math.hypot(one.x - other.x, one.y - other.y);
+const farthest = (gone) => gone.reduce((most, far) => (far > ROLLED ? Math.max(most, far) : most), 0);
 
-    return farthest > ROLLED ? farthest / ROLLS_AS_RECORDED : 0;
+// How far the fastest thing on each board has gone from how it was `then`, as the app's `gone`: no marble that was not rolling, which may have been set down for its shot,
+// no ball in a maze that has fallen or was set at the start, and no folded sheet in the air, or laid down for whoever's turn it now is
+const puckGone = (then, { pucks }) => farthest(pucks.slice(0, then.pucks.length).map((puck, at) => apart(puck, then.pucks[at])));
+
+function marbleGone(then, { marbles }) {
+    const were = new Map(then.marbles.filter(({ isRolling }) => isRolling).map((marble) => [marble.number ?? 0, marble]));
+
+    return farthest(marbles.filter(({ number = 0 }) => were.has(number)).map((marble) => apart(marble, were.get(marble.number ?? 0))));
+}
+
+const steelGone = (then, maze) => (maze.hole === undefined && (maze.round ?? 0) === (then.round ?? 0) ? farthest([apart(maze, then)]) : 0);
+
+// How thick a folded sheet is, in meters, and whether it lies flat, with its middle no higher than that, as the app's `Football.isFlat`
+export const THICK = .0065;
+const isFlat = ({ z = 0 }) => z >= 0 && z <= Math.trunc(THICK * 10000);
+const paperGone = (then, desk) => (desk.near === then.near && isFlat(desk.ball) && isFlat(then.ball) ? farthest([apart(desk.ball, then.ball)]) : 0);
+
+/**
+ * How loud and how quick what rolls or slides on a board is heard as a table shown as one view comes to be shown as another, by what it is heard as, as the
+ * app's `rolling` has it: as fast as it is seen to go, and a ball on a board that is not `seat`'s from across the table. A ball in a chute is as loud and as
+ * quick as recorded all the way, as on the toy, but not while the table stands still, shown again as it was.
+ */
+export function rolling(was, shown, seat = undefined) {
+    const [before, now] = comparable(was, shown);
+    const isSame = ([then, it]) => write(then) === write(it);
+    const fastest = (type, cue, fast) => {
+        const all = wholes(type, before, now).map(([then, it]) => fast(then, it));
+
+        return all.length ? [[cue, heardAt(cue, Math.max(...all))]] : [];
+    };
+    // Shown again as they were, as someone tilts one between two ticks, boards say nothing of their balls
+    const tilted = wholes('maze', before, now).every(isSame) ? [] : boards(before, now, seat).map(([then, maze, loud]) => {
+        const [volume, pace] = heardAt('ROLLING', steelGone(then, maze) / TILTED);
+
+        return [volume * loud / 100, pace];
+    });
+    const loudest = tilted.reduce((most, it) => (most && most[0] >= it[0] ? most : it), undefined);
+
+    return Object.fromEntries([
+        ...fastest('alley', 'PUCK_ROLLING', (then, alley) => puckGone(then, alley) / PUSHED),
+        ...fastest('ring', 'MARBLE_ROLLING', (then, ring) => marbleGone(then, ring) / SHOT),
+        ...fastest('desk', 'PAPER_SLIDING', (then, desk) => paperGone(then, desk) / FLICKED),
+        ...fastest('hoops', 'CHUTE_ROLLING', (then, hoops) => (hoops.isRolling && !isSame([then, hoops]) ? 1 : 0)),
+        ...(loudest ? [['ROLLING', loudest]] : []),
+    ]);
 }
 
 /** What is heard as a table shown as one view comes to be shown as another, as the app's cues are called, but for what `seat` heard as it made it. */
