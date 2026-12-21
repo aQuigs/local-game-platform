@@ -14,6 +14,7 @@ import androidx.test.espresso.action.ViewActions.pressBack
 import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.games.kings.Kings
 import com.sqftware.gamenight.games.solitaire.Solitaire
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.nameField
@@ -52,7 +53,7 @@ class HomeScreenTest {
 
     private fun show(asksName: Boolean = false) = compose.show {
         HomeScreen(
-            listOf(War, Solitaire),
+            listOf(War, Solitaire, Kings),
             favorites = emptySet(),
             GameCategory.CARDS,
             playing,
@@ -147,13 +148,13 @@ class HomeScreenTest {
         show()
 
         compose.onNodeWithText("War").assertExists()
-        compose.onNodeWithText("2 to 4 players").assertExists()
+        compose.onNodeWithText("2 to 8 players").assertExists()
     }
 
     @Test
     fun onlyTheGamesForAsManyAsArePlayingAreShown() {
         show()
-        compose.onNodeWithText("Search 2 games").assertExists()
+        compose.onNodeWithText("Search 3 games").assertExists()
 
         compose.onNodeWithText("1").performClick()
         compose.onNodeWithText("Search 1 game").assertExists()
@@ -162,12 +163,13 @@ class HomeScreenTest {
         compose.onNodeWithText("2").performClick()
         compose.onNodeWithText("War").assertExists()
         compose.onNodeWithText("6+").performClick()
-        compose.onNodeWithText("War").assertDoesNotExist()
+        compose.onNodeWithText(Kings.name).assertDoesNotExist()
+        compose.onNodeWithText("War").assertExists()
         compose.onNodeWithText("Solitaire").assertExists()
 
         // Chosen again, it is let go of
         compose.onNodeWithText("6+").performClick()
-        compose.onNodeWithText("War").assertExists()
+        compose.onNodeWithText(Kings.name).assertExists()
     }
 
     @Test

@@ -135,7 +135,6 @@ import com.sqftware.gamenight.table.isTimeUp
 import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.next
 import com.sqftware.gamenight.table.replayed
-import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -250,9 +249,7 @@ class CatalogTest {
         var match = Match.start(this, players, movesShown, seed)
 
         while (match.outcome == null && match.version < PATIENCE) {
-            match = match.onward ?: if (match.isTimeUp(random)) match.timeUp() else match.able.random(random).let { seat ->
-                checkNotNull(match.play(seat, checkNotNull(match.snapshot(seat).sensibleMove(random)), match.version))
-            }
+            match = match.onward ?: if (match.isTimeUp(random)) match.timeUp() else checkNotNull(match.next(random))
         }
 
         return match.outcome != null

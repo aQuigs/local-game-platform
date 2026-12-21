@@ -20,6 +20,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
+import com.sqftware.gamenight.table.movers
 import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.transport.lan.answers
 import java.lang.reflect.Modifier
@@ -140,7 +141,7 @@ class OfferedAlikeTest {
         var played = 0
 
         val matches = generateSequence(Match.start(game, players, rules, seed)) { match ->
-            match.onward ?: match.able.randomOrNull(random)?.let { seat ->
+            match.onward ?: match.movers(random).randomOrNull(random)?.let { seat ->
                 val shown = match.snapshot(seat)
 
                 val asks = ++played <= STEPS || played % ASKED_EVERY == 0

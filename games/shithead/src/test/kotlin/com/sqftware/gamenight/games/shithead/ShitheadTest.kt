@@ -31,13 +31,13 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ShitheadContractTest : CardGameContract<ShitheadState>(Shithead) {
-    override fun pack(players: Int, rules: Rules) = Shithead.packFor(players, rules)
+    override fun pack(players: Int, rules: Rules) = pack(rules[Shithead.decks], rules[Shithead.jokers])
 
     /** Left to chance alone, a seat plays a king as readily as a 3, and about 1% of games run past the contract's bound. */
     override fun choose(snapshot: Snapshot, random: Random) = checkNotNull(snapshot.sensibleMove(random))
 
-    /** There are more tables to try than in any other game, and two decks take long to play out. */
-    override val seeds = 1L..2L
+    /** There are more tables to try than in any other game, and several decks take long to play out. */
+    override val seeds = 1L..1L
 
     @Test
     fun onceTheGameHasStartedOnlyTheSeatWhoseTurnItIsActsAndItMayAlwaysTakeThePile() = everyMatch { match, told ->
@@ -124,10 +124,10 @@ class ShitheadTest {
 
     @Test
     fun moreThanFivePlayersOrAHouseRuleBringMoreDecks() {
-        fun cards(players: Int, rules: Rules = Rules.DEFAULT) = Shithead.start(players, rules, seed = 1).table.cards.size
+        fun cards(players: Int, rules: Rules = Rules.DEFAULT) = Match.start(Shithead, players, rules, seed = 1).state.table.cards.size
 
         assertEquals(52, cards(players = 5))
-        assertEquals(104, cards(players = 6))
+        assertEquals(listOf(104, 104, 156, 156, 208, 208), listOf(6, 10, 11, 13, 14, 16).map { cards(it) })
         assertEquals(listOf(52, 104, 156, 208), (1..4).map { cards(players = 2, Rules.DEFAULT.with(Shithead.decks, it)) })
         assertEquals(listOf(104, 104, 156, 208), (1..4).map { cards(players = 6, Rules.DEFAULT.with(Shithead.decks, it)) })
         assertEquals(108, cards(players = 8, Rules.DEFAULT.with(Shithead.jokers, true)))

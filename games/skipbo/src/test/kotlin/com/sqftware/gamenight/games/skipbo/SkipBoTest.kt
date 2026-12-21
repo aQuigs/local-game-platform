@@ -10,6 +10,7 @@ import com.sqftware.gamenight.games.skipbo.SkipBo.pass
 import com.sqftware.gamenight.games.skipbo.SkipBo.stock
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.ColorCard
+import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PileId
@@ -89,7 +90,7 @@ class SkipBoTest {
     fun everyoneIsDealtAStockAndTheFirstSeatDrawsFive() {
         for (players in SkipBo.players) {
             for ((rule, size) in mapOf(30 to if (players > 4) 20 else 30, 20 to 20, 10 to 10)) {
-                val table = SkipBo.settled(SkipBo.start(players, Rules.DEFAULT.with(SkipBo.stockOption, rule), seed = 1)).table
+                val table = SkipBo.settled(Match.start(SkipBo, players, Rules.DEFAULT.with(SkipBo.stockOption, rule), seed = 1).state).table
 
                 assertEquals(List(players) { size }, List(players) { table[stock(Seat(it))].size })
                 assertEquals(listOf(5) + List(players - 1) { 0 }, List(players) { table[hand(Seat(it))].size })

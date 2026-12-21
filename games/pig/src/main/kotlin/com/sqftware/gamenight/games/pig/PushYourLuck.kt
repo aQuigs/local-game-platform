@@ -65,7 +65,7 @@ sealed interface Roll {
 abstract class PushYourLuck(key: String, private val kind: PieceKind, hold: String, private val held: String) : Game<LuckState> {
     val targetOption = RuleOption.Pick("$key.target", "Points to win", choices = listOf(50, 100), default = 100)
 
-    final override val players = 2..8
+    final override val players = 2..12
     final override val category = GameCategory.DICE
     final override val hasHands = false
     final override val isPassedAround = true

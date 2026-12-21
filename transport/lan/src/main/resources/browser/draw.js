@@ -9,6 +9,7 @@ import { goalText, nightScores } from './night.js';
 import { invite, player } from './opened.js';
 import { drawPiece } from './pieces.js';
 import { rising } from './rise.js';
+import { followSeats } from './seatrow.js';
 import { laySets } from './sets.js';
 import { sitsOut, table } from './table.js';
 import { zooming } from './zoom.js';
@@ -38,6 +39,7 @@ export function draw(page, state, offer, { chatting, browsing, ...mine }, act) {
             fitTable();
         }
         laySets();
+        followSeats();
     }, mine);
     rise();
     zoom();

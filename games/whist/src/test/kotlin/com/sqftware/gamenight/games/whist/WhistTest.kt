@@ -40,7 +40,7 @@ class WhistTest {
 
     @Test
     fun theFirstHandIsSevenCardsWithTrumpTurnedFromTheDeck() {
-        for (players in 2..5) {
+        for (players in Whist.players) {
             val start = Whist.start(players, Rules.DEFAULT, seed = 1)
             val turned = start.tricks.table[Tricks.turnedUp].single()
 

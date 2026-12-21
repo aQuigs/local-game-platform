@@ -1,6 +1,8 @@
 package com.sqftware.gamenight.games.slapjack
 
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.dealtOutWhole
+import com.sqftware.gamenight.games.slapjack.Slapjack.decks
 import com.sqftware.gamenight.games.slapjack.Slapjack.isTarget
 import com.sqftware.gamenight.games.slapjack.Slapjack.jokers
 import com.sqftware.gamenight.table.Illustration
@@ -17,7 +19,7 @@ internal fun lessons(rules: Rules, wrongSlap: String): List<Lesson> {
     return listOf(
         Lesson("Win all the cards."),
         Lesson(
-            "The whole pack is dealt out face down, and nobody looks at their cards. Take turns turning over your top card onto the pile in the middle.",
+            "${dealtOutWhole(rules[decks])} Take turns turning over your top card onto the pile in the middle.",
             title = "Your turn",
         ),
         Lesson(

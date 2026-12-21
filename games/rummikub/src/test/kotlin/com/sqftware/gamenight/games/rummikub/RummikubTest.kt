@@ -90,7 +90,7 @@ class RummikubTest : GameContract<RummikubState>(Rummikub) {
     fun theTableAlwaysHoldsTheTilesAndOnlySetsWheneverATurnBeginsThatNeverLeaveIt() = everyMatch { match, told ->
         val state = match.state
 
-        assertEquals(told, Rummikub.tiles.counted(), state.allTiles().counted())
+        assertEquals(told, Rummikub.tiles(match.seats.size).counted(), state.allTiles().counted())
         assertTrue(told, state.began.sets.values.all { it.asSet() != null })
         if (state.turn != null) assertEquals(told, emptyList<NumberTile>(), state.began.sets.values.flatten().without(state.sets.values.flatten()))
     }
@@ -110,6 +110,15 @@ class RummikubTest : GameContract<RummikubState>(Rummikub) {
         assertEquals(listOf(21, 18, 36, 36, 24, 28), listOf("r7 k7 j", "r5 j r7", "r11 r12 j", "r13 r12 j", "j j r7", "r7 k7 b7 j").map(::worth))
         assertEquals(tiles("j r12 r13"), tiles("r13 j r12").asSet()?.tiles)
         assertEquals(tiles("r5 j r7 r8"), tiles("r8 j r5 r7").asSet()?.tiles)
+    }
+
+    @Test
+    fun moreThanFourPlayersHaveTheSetOf160Tiles() {
+        val bigger = Rummikub.tiles(players = 5).counted()
+
+        assertEquals(106, Rummikub.tiles(players = 4).size)
+        assertEquals(160, bigger.values.sum())
+        assertEquals(setOf(2, 3), bigger.values.toSet())
     }
 
     @Test

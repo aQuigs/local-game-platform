@@ -42,7 +42,7 @@ import kotlin.math.abs
 import kotlin.random.Random
 
 private val Wood = Brush.linearGradient(listOf(Color(0xFF3B2318), Color(0xFF21120C), Color(0xFF2F1B12)))
-private val Inlay = Color(0x88D9B26A)
+internal val Inlay = Color(0x88D9B26A)
 private val InlayWidth = 1.5.dp
 private val Rail = 6.dp
 private val RailShape = RoundedCornerShape(28.dp)

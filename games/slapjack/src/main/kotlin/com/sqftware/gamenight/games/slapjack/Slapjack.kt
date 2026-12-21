@@ -18,18 +18,19 @@ import kotlin.random.Random
  * back in, until another slaps the next jack. The last seat in has every card.
  */
 object Slapjack : SlapGame<SlapTable>() {
+    val decks = RuleOption.Pick("slapjack.decks", "Decks", choices = listOf(1, 2), default = 1, most = mapOf(1 to 5))
     val jokers = RuleOption.Switch("slapjack.jokers", "Slap jokers too", default = false)
     val penalty = penaltyOption("slapjack")
 
     override val name = "Slapjack"
-    override val players = 2..5
-    override val options = listOf(jokers, penalty)
-    override val inPlay = MidGame(26, deal = 6)
+    override val players = 2..10
+    override val options = listOf(decks, jokers, penalty)
+    override val inPlay = MidGame(24, deal = 15)
 
     override fun howToPlay(rules: Rules) = lessons(rules, wrongSlap = howPenaltyIsPaid(rules[penalty], "to whoever turned that card, or under the pile if you did"))
 
     override fun start(players: Int, rules: Rules, seed: Long) =
-        deal(pack(jokers = rules[jokers]).shuffled(Random(seed)).dealtOut(players), penalty = rules[penalty])
+        deal(pack(rules[decks], rules[jokers]).shuffled(Random(seed)).dealtOut(players), penalty = rules[penalty])
 
     override fun slaps(state: SlapTable) = state
 

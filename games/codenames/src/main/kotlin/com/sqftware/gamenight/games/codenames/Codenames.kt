@@ -87,9 +87,9 @@ object Codenames : Game<CodenamesState> {
     override val name = "Codenames"
     // The first to show what is typed over a board
     override val wire = 62
-    override val players = 4..10
+    override val players = 4..16
     override val category = GameCategory.SOCIAL
-    override val inPlay = MidGame(25, deal = 17)
+    override val inPlay = MidGame(25, deal = 59)
     override val hasHands = true
     override val takesTurns = false
     override val options = emptyList<RuleOption<*>>()

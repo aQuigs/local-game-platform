@@ -22,7 +22,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GolfContractTest : CardGameContract<GolfState>(Golf) {
-    override fun pack(players: Int, rules: Rules) = pack(jokers = rules[Golf.jokers])
+    override fun pack(players: Int, rules: Rules) = pack(rules[Golf.decks], rules[Golf.jokers])
+
+    override val seeds = 1L..3L
 
     @Test
     fun everySpotHoldsOneCardAndThereIsAlwaysOneToDraw() = everyMatch { match, told ->

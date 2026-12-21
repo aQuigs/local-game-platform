@@ -31,30 +31,34 @@ fun Band(strip: Strip, touches: Map<PileId, Touch>, name: Dp, middle: Dp, modifi
         val fit = strip.fit(maxWidth, maxHeight, name, middle)
 
         Row(horizontalArrangement = Arrangement.spacedBy(Gap * 2)) {
-            for (group in strip.groups) {
-                Column(Modifier.width(room).turned(group.turned), Arrangement.spacedBy(strip.between), Alignment.CenterHorizontally) {
-                    for (line in strip.lines(group, fit.lines)) {
-                        val step = line.step(room, fit.card)
+            strip.groups.forEach { Piles(strip, it, fit, room, touches) }
+        }
+    }
+}
 
-                        // However empty, so that the others stay where they are
-                        Row(Modifier.heightIn(min = fit.card * line.heightInCards), Arrangement.spacedBy(line.between(step, fit.card))) {
-                            for (spots in line.spots.byOwner) {
-                                val owner = spots.first().owner
+/** Those of one [group] of a [strip], in so much [room]. */
+@Composable
+fun Piles(strip: Strip, group: Group, fit: Fit, room: Dp, touches: Map<PileId, Touch>) {
+    Column(Modifier.width(room).turned(group.turned), Arrangement.spacedBy(strip.between), Alignment.CenterHorizontally) {
+        for (line in strip.lines(group, fit.lines)) {
+            val step = line.step(room, fit.card)
 
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
-                                        for (spot in spots) {
-                                            SpotPiles(spot, owner ?: group.seat, touches, fit.card, fit.card * line.heightInCards(spot), step, line.showing(step, fit.card))
-                                        }
-                                    }
+            // However empty, so that the others stay where they are
+            Row(Modifier.heightIn(min = fit.card * line.heightInCards), Arrangement.spacedBy(line.between(step, fit.card))) {
+                for (spots in line.spots.byOwner) {
+                    val owner = spots.first().owner
 
-                                    if (owner != null && spots.none { it.named }) {
-                                        val width = spots.fold(Gap * (spots.size - 1)) { sum, spot -> sum + spot.width(fit.card, step) }
-
-                                        Text(owner.name, Modifier.width(width).readOutWithItsPile(), style = MaterialTheme.typography.pileName, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    }
-                                }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
+                            for (spot in spots) {
+                                SpotPiles(spot, owner ?: group.seat, touches, fit.card, fit.card * line.heightInCards(spot), step, line.showing(step, fit.card))
                             }
+                        }
+
+                        if (owner != null && spots.none { it.named }) {
+                            val width = spots.fold(Gap * (spots.size - 1)) { sum, spot -> sum + spot.width(fit.card, step) }
+
+                            Text(owner.name, Modifier.width(width).readOutWithItsPile(), style = MaterialTheme.typography.pileName, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }

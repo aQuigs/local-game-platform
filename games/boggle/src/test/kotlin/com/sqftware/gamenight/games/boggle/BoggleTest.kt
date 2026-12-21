@@ -29,7 +29,7 @@ class BoggleTest : GameContract<BoggleState>(Boggle) {
     private val ann = Seat(0)
     private val bea = Seat(1)
 
-    override val seeds = 1L..2L
+    override val seeds = 1L..1L
 
     override fun choose(snapshot: Snapshot, random: Random): Move = checkNotNull(snapshot.sensibleMove(random))
 

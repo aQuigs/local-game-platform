@@ -500,8 +500,8 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
     /** The keys of a [PrintedBoard.TOWERPAD], each lit. */
     TOWERKEYS(3, 4),
 
-    /** A pawn in each color of a [PrintedBoard.BALDERDASH]. */
-    BALDERDASHPAWNS(6),
+    /** A pawn in each color of a [PrintedBoard.BALDERDASH], and in four more for the players that its box has none for. */
+    BALDERDASHPAWNS(10),
 
     /** The sections of the island in Quest for Makuta, each around its middle with room to turn, Makuta's own and the start last. */
     MAKUTASECTIONS(5, 4),

@@ -122,7 +122,7 @@ object Millionaire : Stocked<MillionaireState> {
     val timedOption = RuleOption.Switch("millionaire.timed", "A clock on each question", default = false)
 
     override val name = "Who Wants to Be a Millionaire"
-    override val players = 2..8
+    override val players = 2..16
     override val options = listOf(timedOption)
     override val category = GameCategory.SHOWS
     override val inPlay get() = recorded

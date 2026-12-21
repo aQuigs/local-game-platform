@@ -74,7 +74,7 @@ object SkipBo : DeckGame<SkipBoState, ColorCard> {
     override fun start(players: Int, rules: Rules, seed: Long): SkipBoState {
         val random = Random(seed)
         val shuffled = cards.shuffled(random)
-        val each = rules.fitted(options, players)[stockOption]
+        val each = rules[stockOption]
 
         return deal(shuffled.chunked(each).take(players), deck = shuffled.drop(each * players), seed = random.nextLong())
     }

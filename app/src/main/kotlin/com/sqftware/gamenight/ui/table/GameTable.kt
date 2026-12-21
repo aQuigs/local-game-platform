@@ -268,13 +268,13 @@ private fun OpenTable(
         }
     }
 
-    /** The first row of them, with the way into the chat in its corner, at a table that has one. */
+    /** The first row of them, or the room for the corners over one that scrolls, with the way into the chat in its corner, at a table that has one. */
     @Composable
     fun FarthestSeats(end: Dp = 0.dp, most: Int = Int.MAX_VALUE) {
         val chat = LocalChat.current
 
         Box(Modifier.fillMaxWidth()) {
-            FarSeats(plan.farTable, end, most, start = if (chat == null) 0.dp else Corner)
+            FarSeats(if (plan.scrolls) Strip(emptyList()) else plan.farTable, end, most, start = if (chat == null) 0.dp else Corner)
             chat?.let { ChatMark(it, Modifier.offset(-Out, -Out)) }
         }
     }
@@ -403,11 +403,13 @@ private val Smallest = 12.dp
 
 /**
  * How many lines what is said of a seat has over [strip]: the more seats there are, the less width each has. A printed board needs the room, and
- * cards that are all picture need all of it.
+ * cards that are all picture need all of it. Three rows of seats have no height to spare for a line that is seldom used.
  */
 private fun TableView.linesOver(strip: Strip, plan: TablePlan) = when {
     facts.isEmpty() || deck in Print.sheets || plan.isAllDrawn -> 1
+    plan.scrolls -> 2
     board != null -> if (plan.farRows.size > 1) 1 else 2
+    plan.farRows.size > 2 -> if (plan.wholes.isNotEmpty() && plan.isBrief) 1 else 2
     else -> strip.groups.size / 2 + 1
 }
 
@@ -430,9 +432,17 @@ private fun TableView.hasFactsAmid(plan: TablePlan) = facts.any { it.seats.isEmp
 @Composable
 private fun said(plan: TablePlan, strips: List<Strip>, ui: TableUi, density: Density): Dp = with(density) {
     val type = MaterialTheme.typography
-    val seated = plan.farRows.drop(1).fold(0.dp) { sum, strip -> sum + type.seatName.lineHeight.toDp() + type.smallPrint.lineHeight.toDp() * ui.view.linesOver(strip, plan) + Gap }
+    val seated = plan.rowsAmid.fold(0.dp) { sum, strip -> sum + saidOver(strip, plan, ui, density) + Gap }
 
     saidInMiddle(plan, ui, density) + Gap * strips.size + seated
+}
+
+/** The height of what is said of each seat over [strip], with the gaps around it in a row that scrolls. */
+@Composable
+private fun saidOver(strip: Strip, plan: TablePlan, ui: TableUi, density: Density): Dp = with(density) {
+    val type = MaterialTheme.typography
+
+    type.seatName.lineHeight.toDp() + type.smallPrint.lineHeight.toDp() * ui.view.linesOver(strip, plan) + if (plan.scrolls) Gap * 3 else 0.dp
 }
 
 /** The height of what the game says, the facts and what is aside, with the gaps between them. */
@@ -445,7 +455,7 @@ private fun saidInMiddle(plan: TablePlan, ui: TableUi, density: Density): Dp = w
 }
 
 // Rows of cards fill the table, with no slack for a second line to take
-private val TablePlan.noticeLines get() = if (farRows.size > 2) 2 else 1
+private val TablePlan.noticeLines get() = if (farRows.size > 2 && wholes.isEmpty()) 2 else 1
 
 /** The height of the cards on the table before the near seat, beside the rest of the table, where they keep their size. */
 @Composable
@@ -508,15 +518,24 @@ private fun Strips(plan: TablePlan, all: List<Strip>, board: Board?, ui: TableUi
             if (plan.lanes.isNotEmpty()) {
                 Lanes(plan.lanes, ui.view, touches.piles, Modifier.height(lanes - Gap))
             }
-            Across(plan.farTable, Alignment.TopCenter)
-            plan.farRows.drop(1).forEach {
-                seats(it)
-                Across(it, Alignment.TopCenter)
+            if (plan.scrolls) {
+                val words = saidOver(plan.farTable, plan, ui, LocalDensity.current)
+                val high = words + plan.farTable.height(this@BoxWithConstraints.maxWidth, name, middle)
+
+                SeatRow(plan.farTable, ui.lookedAt, touches.piles, name, middle, words, Margin, Modifier.weight(high.value)) {
+                    FarSeat(it, ui, ui.view.linesOver(plan.farTable, plan), share = 1f, plan.isCrowded, Modifier, touches.pointing(it.seat), Modifier.fillMaxWidth())
+                }
+            } else {
+                Across(plan.farTable, Alignment.TopCenter)
+                plan.farRows.drop(1).forEach {
+                    seats(it)
+                    Across(it, Alignment.TopCenter)
+                }
             }
             if (plan.sets.isNotEmpty()) {
                 Sets(plan.sets, touches.piles, Modifier.fillMaxWidth().height(sets - Gap))
             }
-            Across(plan.farMiddle, Alignment.BottomCenter)
+            plan.farMiddle.forEach { Across(it, Alignment.BottomCenter) }
             if (whole.isNotEmpty()) boards(wholes, ui, touches, Modifier.align(Alignment.CenterHorizontally))
             board?.let { BoardCells(it, ui.seats, touches, ui.timer, Modifier.fillMaxWidth().height(boarded - Gap)) }
 

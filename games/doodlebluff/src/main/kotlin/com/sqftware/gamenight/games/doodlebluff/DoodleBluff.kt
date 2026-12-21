@@ -86,7 +86,7 @@ object DoodleBluff : Stocked<DoodleState> {
 
     override val name = "Doodle Bluff"
     override val wire = 183
-    override val players = 3..8
+    override val players = 3..10
     override val options = listOf(drawingsOption, timeOption, adultOption)
     override val category = GameCategory.WORDS
     override val inPlay get() = recorded

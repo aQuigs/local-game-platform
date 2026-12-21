@@ -149,13 +149,12 @@ object Fs : DeckGame<FsState, Piece> {
 
     override fun start(players: Int, rules: Rules, seed: Long): FsState {
         val random = Random(seed)
-        val played = rules.fitted(options, players)
-        val pack = played.pack
+        val pack = rules.pack
         val cards = pack.cards.shuffled(random)
-        val each = pack.handSize(players) + if (played[buriedCards] == PLAYERS_CHOOSE) BURIED else 0
-        val slippery = cards.shuffled(random).take(if (played[hiding]) pack.slippery else 0)
+        val each = pack.handSize(players) + if (rules[buriedCards] == PLAYERS_CHOOSE) BURIED else 0
+        val slippery = cards.shuffled(random).take(if (rules[hiding]) pack.slippery else 0)
 
-        return deal(cards.chunked(each).take(players), cards.drop(players * each), played).copy(slippery = slippery.toSet())
+        return deal(cards.chunked(each).take(players), cards.drop(players * each), rules).copy(slippery = slippery.toSet())
     }
 
     /** A game from cards as given, bottom card first, for [start] and for tests that need to know every card. */

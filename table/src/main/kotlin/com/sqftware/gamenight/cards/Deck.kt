@@ -11,6 +11,9 @@ val twoJokers = listOf(Suit.HEARTS, Suit.SPADES).map { Card(Rank.JOKER, it) }
 /** So many [decks] as one, each with its two [jokers] or without. */
 fun pack(decks: Int = 1, jokers: Boolean = false): List<Card> = List(decks) { standardDeck() + if (jokers) twoJokers else emptyList() }.flatten()
 
+/** For How to play, where all of one deck or two is dealt out. */
+fun dealtOutWhole(decks: Int) = "${if (decks == 1) "The whole pack is" else "Two packs are"} dealt out face down, and nobody looks at their cards."
+
 /** The positions of the cards that make up whole sets of [size], each of cards that are alike [by] something. */
 fun List<Card>.positionsInSets(size: Int, by: (Card) -> Any = Card::rank): List<Int> = indices.groupBy { by(this[it]) }.values.flatMap { it.take(it.size / size * size) }
 

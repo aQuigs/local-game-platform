@@ -82,6 +82,39 @@ class TablePlanTest {
     }
 
     @Test
+    fun moreThanFiveSeatsWithCardsToTellApartAreInOneRowThatScrolls() {
+        fun rows(vararg piles: PileView, players: Int = 7, here: Set<Int> = setOf(0)) = plan(*piles, players = players, here = here).run { scrolls to farRows.size }
+
+        assertEquals(true to 1, rows(hand(bea, null, null)))
+        assertEquals(true to 1, rows(down(bea), stack("deck"), players = 16))
+        assertEquals("cards one over another", true to 1, rows(stack("lower", bea), stack("upper", bea).copy(place = PilePlace.Over(PileId("lower", bea)))))
+        assertEquals("before there are any", true to 1, rows(down(bea, count = 0), stack("deck")))
+
+        assertEquals(false to 2, rows(hand(bea, null, null), players = 6))
+        assertEquals("all are read by their own players", false to 2, rows(down(bea), stack("deck"), here = (0..6).toSet()))
+    }
+
+    @Test
+    fun seatsThatHaveToBeSeenAtOnceDoNotScroll() {
+        fun scrolls(vararg piles: PileView) = plan(*piles, players = 10).scrolls
+
+        assertFalse("a deck each", scrolls(stack("deck", bea)))
+        assertFalse("as in a war", scrolls(hand(bea, null, null), played(bea)))
+        assertFalse("with bets on each", scrolls(down(bea, count = 1), stack("deck"), PileView(PileId("chips", bea), "", PileLayout.STACK, emptyList(), chips = listOf(5))))
+        assertFalse("a role each, of which the player holds theirs", scrolls(down(bea, count = 1), hand(ann, seven)))
+        assertFalse("over a board", scrolls(hand(bea, null, null), stack("space").copy(place = PilePlace.Cell(0, 0, Shade.PLAIN))))
+    }
+
+    @Test
+    fun inARowThatScrollsSeatsHaveAsMuchRoomHoweverManyThereAreAndMoreWhereTheTableHasIt() {
+        fun room(players: Int, width: Dp) = plan(hand(bea, null, null), players = players).farTable.room(width)
+
+        assertEquals(room(8, 380.dp), room(16, 380.dp))
+        assertTrue("${room(16, 300.dp)}", room(16, 300.dp) in 75.dp..80.dp)
+        assertTrue("${room(7, 900.dp)}", room(7, 900.dp) in 130.dp..150.dp)
+    }
+
+    @Test
     fun aBoardHasTheHeightOfASecondRowOfSeatsButWhatIsLaidOutOnTheTableDoesNot() {
         fun rows(shade: Shade) = plan(stack("word").copy(place = PilePlace.Cell(0, 0, shade)), players = 8).farRows.size
 
@@ -96,6 +129,14 @@ class TablePlanTest {
 
         assertEquals(1, rows(Fact("Round 1 of 2"), Fact("Points", "0", all.toSet())))
         assertEquals(2, rows(Fact("Red", "", all.toSet()), Fact("Drawing", "", setOf(bea))))
+    }
+
+    @Test
+    fun moreThanSevenSeatsOverADrawingTakeTwoRows() {
+        fun rows(players: Int) = plan(stack("pad", bea).copy(kind = PieceKind.PAD), players = players).farRows.map { it.groups.size }
+
+        assertEquals(listOf(7), rows(8))
+        assertEquals(listOf(4, 5), rows(10))
     }
 
     @Test
@@ -121,6 +162,14 @@ class TablePlanTest {
     }
 
     @Test
+    fun whatMoreThanFiveSeatsPlayToTheMiddleLiesInRowsLikeTheirs() {
+        fun rows(players: Int) = plan(played(bea), players = players).farMiddle.map { row -> row.groups.size }
+
+        assertEquals(listOf(5), rows(6))
+        assertEquals(listOf(3, 4), rows(8))
+    }
+
+    @Test
     fun eachPileLiesWhereItsGameSaysAndOnePileOverAnother() {
         val plan = plan(hand(ann, seven), up(ann), down(ann), played(ann), stack("deck", bea), played(bea), stack("pile"), stack("burned").copy(layout = PileLayout.ASIDE))
 
@@ -128,7 +177,7 @@ class TablePlanTest {
         assertEquals(listOf(Spot(down(ann), over = up(ann))), plan.nearTable.groups.single().spots)
         assertEquals(listOf("played"), plan.nearMiddle.groups.single().names)
         assertEquals(listOf(listOf("deck")), plan.farTable.groups.map { it.names })
-        assertEquals(listOf(listOf("played")), plan.farMiddle.groups.map { it.names })
+        assertEquals(listOf(listOf("played")), plan.farMiddle.single().groups.map { it.names })
         assertEquals(listOf("pile"), plan.shared.groups.single().names)
         assertEquals(listOf("burned"), plan.aside.map { it.id.name })
     }
@@ -347,7 +396,7 @@ class TablePlanTest {
     /** As on a phone of 411 by 891. */
     @Test
     fun aWarBetweenFourLiesInOneRowOfCardsLargeEnoughToTellApart() {
-        val war = plan(played(bea, 5), players = 4).farMiddle.fit(387.dp, 130.dp, name = 16.dp, TableCard)
+        val war = plan(played(bea, 5), players = 4).farMiddle.single().fit(387.dp, 130.dp, name = 16.dp, TableCard)
 
         assertEquals(1, war.lines)
         assertTrue("${war.card}", war.card > TableCard * 0.7f)

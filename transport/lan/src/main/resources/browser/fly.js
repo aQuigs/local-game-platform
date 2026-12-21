@@ -5,7 +5,7 @@ import { keyOf } from './offer.js';
 import { drawBill, drawChips, short } from './pieces.js';
 
 // How long a move takes, as in the app's Flight.kt
-const FLIGHT = 200;
+export const FLIGHT = 200;
 
 // Chips are thrown farther than most cards go
 const PAYMENT = 400;
@@ -73,6 +73,7 @@ function fly({ node, box, cell }, { box: from, cell: left }, isTaking) {
     if (!cell) {
         // A click as it sets off is for where it was
         if (!node.matches('button')) way.forEach((frame) => Object.assign(frame, { pointerEvents: 'none' }));
+        if (node.closest('.seat-row')) return flyOver(node, box, way);
         node.animate(way, { duration: FLIGHT, easing: 'ease-out', ...(isTaking && left && { delay: FLIGHT, fill: 'backwards' }) });
         return;
     }
@@ -88,6 +89,17 @@ function fly({ node, box, cell }, { box: from, cell: left }, isTaking) {
     node.parentElement.animate([{ zIndex: 3 }, { zIndex: 3 }], duration * 2);
     // The glow of where it lands is drawn under it, and alone would look like a piece already there
     if (cell.matches('.moved')) for (const pseudoElement of ['::before', '::after']) cell.animate({ opacity: [0, 0] }, { duration, pseudoElement });
+}
+
+/** Has a copy of a card go its way over the page, to a row that scrolls, which would cut off the card itself until it is there. */
+function flyOver(node, { x, y, width }, way) {
+    const copy = node.cloneNode(true);
+    copy.removeAttribute('data-pile');
+    const over = h('div', { class: 'thrown', style: `position: fixed; inset: ${y}px auto auto ${x}px; --card: ${width}px` }, copy);
+
+    document.getElementById('page').append(over);
+    send(over, way, { duration: FLIGHT, easing: 'ease-out' });
+    node.animate({ opacity: [0, 0] }, FLIGHT);
 }
 
 /** The way from `x` and `y` along a curve through the places `via`, each so many of the `width` and `height` of the cell it goes to from there, as in the app's Flight.kt, and how long that takes. */
