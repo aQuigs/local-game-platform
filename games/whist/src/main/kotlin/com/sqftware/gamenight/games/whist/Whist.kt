@@ -45,11 +45,11 @@ data class WhistState(
 
 /** Knockout Whist: each hand is a card shorter than the last, and a seat that takes no trick in one is out. */
 object Whist : CardGame<WhistState> {
-    val cardsOption = RuleOption.Pick("whist.cards", "Cards in the first hand", choices = listOf(5, 7, 10), default = 7)
+    val cardsOption = RuleOption.Pick("whist.cards", "Cards in the first hand", choices = listOf(5, 7, 10), default = 7, most = mapOf(10 to 5))
     val winnerNames = RuleOption.Switch("whist.winnerNames", "Winner names the next trump", default = true)
 
     override val name = "Knockout Whist"
-    override val players = 2..5
+    override val players = 2..7
     override val options = listOf(cardsOption, winnerNames)
     override val inPlay = MidGame(50)
     override val hasHands = true

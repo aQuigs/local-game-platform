@@ -27,7 +27,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CoupContractTest : DeckGameContract<CoupState, Piece>(Coup) {
-    override fun pack(players: Int, rules: Rules) = Coup.court + List(50) { Coin }
+    override fun pack(players: Int, rules: Rules) = Coup.court(players) + List(Coup.coinsFor(players)) { Coin }
 
     /** The same game, but for which of the cards that lie face down is which. */
     private fun CoupState.dealtOtherwise(players: List<Seat>): CoupState {
@@ -88,6 +88,10 @@ class CoupTest {
             assertTrue(seats(players).all { state.table[hand(it)].size == 2 })
         }
     }
+
+    @Test
+    fun moreThanSixPlayersHaveMoreOfEachCard() =
+        assertEquals(listOf(15, 15, 20, 20, 25, 25), (5..10).map { Coup.court(it).size })
 
     @Test
     fun incomeIsTakenAtOnce() = game().saying(a, "Income").run {

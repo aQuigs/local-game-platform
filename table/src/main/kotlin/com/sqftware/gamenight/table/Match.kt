@@ -309,9 +309,10 @@ class Match<S> private constructor(
         fun <S> start(game: Game<S>, players: Int, rules: Rules, seed: Long, had: List<String> = emptyList(), teams: List<Int>? = null): Match<S> {
             require(players in game.players) { "${game.name} takes ${game.players} players, not $players" }
 
-            val dealt = if (game is Stocked<S>) game.start(players, rules, seed, had) else game.start(players, rules, seed)
+            val played = rules.fitted(game.options, players)
+            val dealt = if (game is Stocked<S>) game.start(players, played, seed, had) else game.start(players, played, seed)
 
-            return Match(game, seats(players), if (teams == null) dealt else game.teamed(dealt, teams), version = 0, hidesMoves = !rules[showMoves], previous = null, mover = null)
+            return Match(game, seats(players), if (teams == null) dealt else game.teamed(dealt, teams), version = 0, hidesMoves = !played[showMoves], previous = null, mover = null)
         }
     }
 }

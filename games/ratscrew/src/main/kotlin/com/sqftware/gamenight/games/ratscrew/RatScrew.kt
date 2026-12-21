@@ -49,7 +49,7 @@ object RatScrew : SlapGame<RatScrewState>() {
     )
 
     override val name = "Egyptian Rat Screw"
-    override val players = 2..5
+    override val players = 2..10
     override val options = houseSlaps.map { it.option } + penalty
     override val inPlay = MidGame(40, deal = 1)
 

@@ -154,11 +154,10 @@ object Simon : Game<SimonState> {
     override fun howToPlay(rules: Rules) = lessons(rules)
 
     override fun start(players: Int, rules: Rules, seed: Long): SimonState {
-        val fitted = rules.fitted(options, players)
-        val mode = fitted.mode
+        val mode = rules.mode
         val random = Random(seed)
 
-        return SimonState(mode, Contenders(players), if (mode == Mode.SAYS) fitted[skill] else LONGEST, random.nextLong(), Seat(random.nextInt(players)), if (mode == Mode.COLORS) owners(players) else emptyList())
+        return SimonState(mode, Contenders(players), if (mode == Mode.SAYS) rules[skill] else LONGEST, random.nextLong(), Seat(random.nextInt(players)), if (mode == Mode.COLORS) owners(players) else emptyList())
     }
 
     /** At one phone, the lenses at the corners of each player's side: one for three or four, with three leaving one out, two for two, and all four alone. */

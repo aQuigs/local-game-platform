@@ -59,11 +59,11 @@ data class BsState(
  * BS until the next play, and whichever of the two was wrong takes the pile.
  */
 object Bs : CardGame<BsState> {
-    val decks = RuleOption.Pick("bs.decks", "Decks", choices = listOf(1, 2), default = 1)
+    val decks = RuleOption.Pick("bs.decks", "Decks", choices = listOf(1, 2), default = 1, most = mapOf(1 to 5))
     val jokers = RuleOption.Switch("bs.jokers", "Jokers are wild", default = false)
 
     override val name = "BS"
-    override val players = 3..5
+    override val players = 3..10
     override val options = listOf(decks, jokers)
     override val inPlay = MidGame(50, deal = 1)
     override val hasHands = true

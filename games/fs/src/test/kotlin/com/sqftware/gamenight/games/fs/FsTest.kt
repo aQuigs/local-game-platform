@@ -6,6 +6,7 @@ import com.sqftware.gamenight.cards.positionsOf
 import com.sqftware.gamenight.table.Deed
 import com.sqftware.gamenight.table.DeedGroup
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Piece
@@ -546,7 +547,7 @@ class FsTest {
         assertEquals(listOf(listOf(7, 33, 5), listOf(5, 15, 3)), listOf(atRandom, atRandom.with(Fs.properties, true)).map(::sizes))
 
         for (rules in listOf(playersChoose, atRandom)) {
-            assertEquals("only with two", Fs.start(3, Rules.DEFAULT, seed = 1), Fs.start(3, rules, seed = 1))
+            assertEquals("only with two", Match.start(Fs, 3, Rules.DEFAULT, seed = 1).state, Match.start(Fs, 3, rules, seed = 1).state)
         }
     }
 

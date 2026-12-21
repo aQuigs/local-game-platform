@@ -14,7 +14,7 @@ internal fun lessons(rules: Rules): List<Lesson> {
 
     return listOf(
         Lesson(
-            "Collect the most books. A book is ${if (book == 4) "all four" else "two"} cards of one rank.",
+            "Collect the most books. A book is ${if (book == 4) "four" else "two"} cards of one rank.${if (rules[GoFish.decks] == 2) " Two packs are shuffled together." else ""}",
             shows = Illustration(listOf(Scene(fan(cards("7C 7D 7H 7S").take(book)), "A book of 7s")), "${if (book == 4) "Four" else "Two"} 7s are a book."),
         ),
         Lesson(

@@ -3,7 +3,9 @@ package com.sqftware.gamenight.games.gofish
 import com.sqftware.gamenight.cards.CardGameContract
 import com.sqftware.gamenight.cards.card
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PileId
@@ -19,6 +21,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GoFishContractTest : CardGameContract<GoFishState>(GoFish) {
+    override fun pack(players: Int, rules: Rules) = pack(rules[GoFish.decks])
+
     @Test
     fun onlyTheSeatInTurnOrTheOneItAskedActsAndNoHandHoldsABook() = everyMatch { match, told ->
         if (match.onward != null) return@everyMatch
@@ -61,11 +65,11 @@ class GoFishTest {
 
     @Test
     fun twoOrThreePlayersAreDealtSevenCardsAndMoreAreDealtFive() {
-        for ((players, each) in mapOf(2 to 7, 3 to 7, 4 to 5, 5 to 5)) {
-            val table = GoFish.start(players, Rules.DEFAULT, seed = 1).table
+        for ((players, each) in mapOf(2 to 7, 3 to 7, 4 to 5, 10 to 5)) {
+            val table = Match.start(GoFish, players, Rules.DEFAULT, seed = 1).state.table
 
             seats(players).forEach { assertEquals(each, table[GoFish.hand(it)].size + table[GoFish.books(it)].size) }
-            assertEquals(52 - players * each, table[GoFish.deck].size)
+            assertEquals((if (players == 10) 104 else 52) - players * each, table[GoFish.deck].size)
         }
     }
 
