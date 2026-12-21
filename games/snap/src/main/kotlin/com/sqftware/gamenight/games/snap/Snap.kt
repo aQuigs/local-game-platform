@@ -44,12 +44,12 @@ data class SnapState(
  * takes both. The last seat with cards wins.
  */
 object Snap : CardGame<SnapState> {
-    val decks = RuleOption.Pick("snap.decks", "Decks", choices = listOf(1, 2), default = 1)
+    val decks = RuleOption.Pick("snap.decks", "Decks", choices = listOf(1, 2), default = 1, most = mapOf(1 to 4))
     val jokers = RuleOption.Switch("snap.jokers", "Jokers", default = false)
     val poolOption = RuleOption.Switch("snap.pool", "A wrong snap makes a pool to win", default = false)
 
     override val name = "Snap"
-    override val players = 2..4
+    override val players = 2..8
     override val options = listOf(decks, jokers, poolOption)
     override val inPlay = MidGame(30, deal = 1)
     override val hasHands = false

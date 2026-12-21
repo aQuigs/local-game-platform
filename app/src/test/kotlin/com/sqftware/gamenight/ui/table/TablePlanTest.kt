@@ -162,6 +162,14 @@ class TablePlanTest {
     }
 
     @Test
+    fun whatMoreThanFiveSeatsPlayToTheMiddleLiesInRowsLikeTheirs() {
+        fun rows(players: Int) = plan(played(bea), players = players).farMiddle.map { row -> row.groups.size }
+
+        assertEquals(listOf(5), rows(6))
+        assertEquals(listOf(3, 4), rows(8))
+    }
+
+    @Test
     fun eachPileLiesWhereItsGameSaysAndOnePileOverAnother() {
         val plan = plan(hand(ann, seven), up(ann), down(ann), played(ann), stack("deck", bea), played(bea), stack("pile"), stack("burned").copy(layout = PileLayout.ASIDE))
 
@@ -169,7 +177,7 @@ class TablePlanTest {
         assertEquals(listOf(Spot(down(ann), over = up(ann))), plan.nearTable.groups.single().spots)
         assertEquals(listOf("played"), plan.nearMiddle.groups.single().names)
         assertEquals(listOf(listOf("deck")), plan.farTable.groups.map { it.names })
-        assertEquals(listOf(listOf("played")), plan.farMiddle.groups.map { it.names })
+        assertEquals(listOf(listOf("played")), plan.farMiddle.single().groups.map { it.names })
         assertEquals(listOf("pile"), plan.shared.groups.single().names)
         assertEquals(listOf("burned"), plan.aside.map { it.id.name })
     }
@@ -388,7 +396,7 @@ class TablePlanTest {
     /** As on a phone of 411 by 891. */
     @Test
     fun aWarBetweenFourLiesInOneRowOfCardsLargeEnoughToTellApart() {
-        val war = plan(played(bea, 5), players = 4).farMiddle.fit(387.dp, 130.dp, name = 16.dp, TableCard)
+        val war = plan(played(bea, 5), players = 4).farMiddle.single().fit(387.dp, 130.dp, name = 16.dp, TableCard)
 
         assertEquals(1, war.lines)
         assertTrue("${war.card}", war.card > TableCard * 0.7f)

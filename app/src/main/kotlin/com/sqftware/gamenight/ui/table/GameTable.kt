@@ -535,7 +535,7 @@ private fun Strips(plan: TablePlan, all: List<Strip>, board: Board?, ui: TableUi
             if (plan.sets.isNotEmpty()) {
                 Sets(plan.sets, touches.piles, Modifier.fillMaxWidth().height(sets - Gap))
             }
-            Across(plan.farMiddle, Alignment.BottomCenter)
+            plan.farMiddle.forEach { Across(it, Alignment.BottomCenter) }
             if (whole.isNotEmpty()) boards(wholes, ui, touches, Modifier.align(Alignment.CenterHorizontally))
             board?.let { BoardCells(it, ui.seats, touches, ui.timer, Modifier.fillMaxWidth().height(boarded - Gap)) }
 

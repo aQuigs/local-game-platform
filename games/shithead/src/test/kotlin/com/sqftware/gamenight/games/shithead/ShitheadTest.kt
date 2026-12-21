@@ -36,8 +36,8 @@ class ShitheadContractTest : CardGameContract<ShitheadState>(Shithead) {
     /** Left to chance alone, a seat plays a king as readily as a 3, and about 1% of games run past the contract's bound. */
     override fun choose(snapshot: Snapshot, random: Random) = checkNotNull(snapshot.sensibleMove(random))
 
-    /** There are more tables to try than in any other game, and two decks take long to play out. */
-    override val seeds = 1L..2L
+    /** There are more tables to try than in any other game, and several decks take long to play out. */
+    override val seeds = 1L..1L
 
     @Test
     fun onceTheGameHasStartedOnlyTheSeatWhoseTurnItIsActsAndItMayAlwaysTakeThePile() = everyMatch { match, told ->

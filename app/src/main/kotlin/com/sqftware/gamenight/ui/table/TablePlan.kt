@@ -401,14 +401,16 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
 
     /** Those named among the cards, as only the first row's names are over them all, between the table's corners. */
     val rowsAmid: List<Strip> = if (scrolls) farRows else farRows.drop(1)
-    val farMiddle = Strip(far.map { group(it, PilePlace.InMiddle) })
+
+    /** What those play to the middle: in one row, or in theirs where they are too many for that. */
+    val farMiddle: List<Strip> = (if (across.size > MOST_ABREAST) rows else listOf(far)).map { row -> Strip(row.map { group(it, PilePlace.InMiddle) }) }
     val shared = Strip(listOf(Group(seat = null, spots(seat = null) { it.place == PilePlace.AtSeat || it.place == PilePlace.InMiddle || it.place is PilePlace.Owned }.map { it.laidOut() })))
     val nearMiddle = Strip(listOf(group(near, PilePlace.InMiddle)))
     val nearTable = atSeats(listOf(near), isLarge = if (near.here) hand?.isSpent != false else isAllToSee)
 
     /** Whether all that lies at its seat goes beside the hand, where that is a few cards which are all picture. */
     val isBesideHand: Boolean = hand != null && hand.deck in Print.sheets && !nearTable.isBare
-    val strips: List<Strip> = (farRows + listOfNotNull(farMiddle, shared, nearMiddle, nearTable.takeUnless { isBesideHand })).filterNot { it.isBare }
+    val strips: List<Strip> = (farRows + farMiddle + listOfNotNull(shared, nearMiddle, nearTable.takeUnless { isBesideHand })).filterNot { it.isBare }
 
     /** The near seat's card that its pieces lie on, to stand beside what lies under a map, which has a use for all the height that the card would take lying there. */
     val standing: Strip? = nearTable.takeIf { board?.isMap == true }?.upright

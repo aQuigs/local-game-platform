@@ -23,7 +23,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WarContractTest : CardGameContract<WarState>(War) {
-    override fun pack(players: Int, rules: Rules) = pack(jokers = rules[War.jokers])
+    override fun pack(players: Int, rules: Rules) = pack(rules[War.decks], rules[War.jokers])
+
+    override val seeds = 1L..2L
 
     @Test
     fun aSeatAskedToTurnACardHasADeck() = everyMatch { match, told ->
