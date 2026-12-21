@@ -79,8 +79,8 @@ class IceTrayTest {
     }
 
     @Test
-    fun aSwingStrikesTheBlockWhereTheFingerEndsAsHardAsItWent() {
-        show()
+    fun aSwingStrikesTheBlockItIsForWhereTheFingerEndsAsHardAsItWent() {
+        show(target = at(1, 0))
         swing(1600, 700)
 
         assertStruck(at(1, 0), 1600, 700, fast = 3000)
@@ -88,7 +88,7 @@ class IceTrayTest {
 
     @Test
     fun aHardSwingStrikesHard() {
-        show()
+        show(target = at(1, 0))
         swing(1500, 500, far = 0.6f, millis = 50)
 
         assertStruck(at(1, 0), 1500, 500, fast = 12_000)
@@ -96,7 +96,7 @@ class IceTrayTest {
 
     @Test
     fun aFingerThatStopsStrikesAtOnceAndNoMoreOnceItIsLifted() {
-        show()
+        show(target = at(1, 0))
         swingAndStop(1500, 500)
         assertStruck(at(1, 0), 1500, 500, fast = 3000)
 
@@ -106,7 +106,7 @@ class IceTrayTest {
 
     @Test
     fun aSwingThatTheSystemTakesForAGestureOfItsOwnStrikesNothing() {
-        show()
+        show(target = at(1, 0))
         compose.onNodeWithTag(pileTag(id)).performTouchInput {
             val to = iceSeenAt(1500, 500) * width.toFloat()
 
@@ -121,7 +121,7 @@ class IceTrayTest {
     /** As on a phone that stutters: the finger is somewhere else each time it is heard of, however long that takes. */
     @Test
     fun aSwingHeardOfOnlyNowAndThenStrikesNowhereOnItsWay() {
-        show()
+        show(target = at(1, 0))
         compose.onNodeWithTag(pileTag(id)).performTouchInput {
             val to = iceSeenAt(1500, 500) * width.toFloat()
 
@@ -137,7 +137,7 @@ class IceTrayTest {
     /** Many draw a mallet back before they swing it. */
     @Test
     fun aFingerThatStopsOnItsWayUpTheScreenStrikesNothingUntilItIsLifted() {
-        show()
+        show(target = at(1, 2))
         swingAndStop(1500, 2500, up = true)
 
         assertEquals(emptyList<Move.Strike>(), played)
@@ -145,7 +145,7 @@ class IceTrayTest {
 
     @Test
     fun aSwingUpTheScreenStrikesAsHardAsOneDownSinceAPhoneBetweenPlayersIsSwipedFromAcrossIt() {
-        show()
+        show(target = at(4, 4))
         swing(4500, 4500, far = 0.4f, up = true)
 
         assertStruck(at(4, 4), 4500, 4500, fast = 4000)
@@ -153,7 +153,7 @@ class IceTrayTest {
 
     @Test
     fun aTapOrASlowFingerOnlyAims() {
-        show()
+        show(target = at(1, 0))
         tap(1500, 500)
         swing(1500, 500, millis = 600)
 
@@ -163,7 +163,7 @@ class IceTrayTest {
     /** Had it been taken to lie there until just before it is heard of again, it would seem to have gone the whole way at once. */
     @Test
     fun aSlowFingerHeardOfOnlyNowAndThenStrikesNothing() {
-        show()
+        show(target = at(1, 0))
         compose.onNodeWithTag(pileTag(id)).performTouchInput {
             down(iceSeenAt(1500, 5500) * width.toFloat())
             repeat(8) { moveBy(Offset(0f, 0.05f * width), delayMillis = 85) }
@@ -175,7 +175,7 @@ class IceTrayTest {
 
     @Test
     fun aFingerThatOnlyRollsAsItTapsStrikesNothing() {
-        show()
+        show(target = at(1, 0))
         compose.onNodeWithTag(pileTag(id)).performTouchInput {
             val from = iceSeenAt(1500, 500) * width.toFloat()
 
@@ -189,23 +189,40 @@ class IceTrayTest {
     /** Its top is drawn lower, and so nearer the bottom of the screen, than the level of the ice there. */
     @Test
     fun aSwingOntoABlockThatHasSunkLandsWhereTheFingerIsOnItsTop() {
-        show(blocks = blocks.mapIndexed { index, block -> if (index + 1 == at(1, 0)) block.copy(down = 400) else block })
+        show(target = at(1, 0), blocks = blocks.mapIndexed { index, block -> if (index + 1 == at(1, 0)) block.copy(down = 400) else block })
         swing(1500, 500, deep = 400)
 
         assertStruck(at(1, 0), 1500, 500, fast = 3000)
     }
 
     @Test
-    fun aSwingOntoAnotherBlockThanTheOneLastStruckStrikesThatOne() {
+    fun aTapPicksTheBlockThatTheNextSwingIsFor() {
         show(target = at(1, 0))
-        swing(2300, 500)
+        tap(4500, 500)
+        swing(4600, 700)
 
-        assertStruck(at(2, 0), 2300, 500, fast = 3000)
+        assertStruck(at(4, 0), 4600, 700, fast = 3000)
     }
 
     @Test
-    fun aSwingThatEndsNowhereNearABlockMisses() {
-        show(listOf(at(1, 0)))
+    fun aSwingThatEndsOnTheNextBlockIsStillForTheOnePicked() {
+        show(target = at(1, 0))
+        swing(2300, 500)
+
+        assertStruck(at(1, 0), 2300, 500, fast = 3000)
+    }
+
+    @Test
+    fun aSwingWithNoBlockPickedStrikesNothingAndPicksNone() {
+        show()
+        repeat(2) { swing(1500, 500) }
+
+        assertEquals(emptyList<Move.Strike>(), played)
+    }
+
+    @Test
+    fun aSwingThatEndsNowhereNearItsBlockMisses() {
+        show(target = at(1, 0))
         swing(4500, 1500)
 
         assertEquals(emptyList<Move.Strike>(), played)
@@ -214,7 +231,7 @@ class IceTrayTest {
     /** The mallet comes down there all the same, half on it. */
     @Test
     fun aSwingOntoTheEdgeOfTheBigBlockIsForTheSmallOneBesideIt() {
-        show()
+        show(target = at(2, 1))
         swing(2300, 2200)
 
         assertStruck(at(2, 1), 2300, 2200, fast = 3000)

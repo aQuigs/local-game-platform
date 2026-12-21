@@ -11,14 +11,14 @@ import com.sqftware.gamenight.table.later
 internal fun lessons(rules: Rules): List<Lesson> = listOf(
     Lesson("Don't be the one who drops the polar bear. He skates on the big block in the middle of the ice, and every small block that is knocked out leaves less to hold the big one up."),
     Lesson(
-        "On your turn, swing the mallet: swipe toward a small block, and stop or lift your finger on it. The mallet comes down right where your finger ends. " +
+        "On your turn, tap a small block to pick it, then swing the mallet: swipe toward it, and stop or lift your finger on it. The mallet comes down on that block, right where your finger ends. " +
             "The faster you swipe, the harder it hits. A gentle swipe is a light tap that sinks the block a little. A fast one can knock the block straight through, but is harder to end on the middle of it. " +
             "If you miss the middle, the mallet tilts the block, or hits the one beside it too.",
         title = "Swinging the mallet",
         shows = strikes,
     ),
     Lesson(
-        "Rings mark the block you hit last. Keep at it or switch to another, until a block falls through, whichever it is. Then the next player takes a turn. " +
+        "Rings mark the block you picked. Keep at it or tap another, until a block falls through, whichever it is. Then the next player takes a turn. " +
             if (rules[DontBreakTheIce.oneRoundOption]) "The game ends when the bear falls: whoever dropped him loses, and everyone else wins."
             else "Whoever makes the bear fall is out, and the ice goes back in for the players left. The last one left wins.",
         title = "Your turn",

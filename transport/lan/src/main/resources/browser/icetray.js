@@ -105,7 +105,7 @@ const aimed = () => picked ?? said.target;
 const nearest = (point) => offered.toSorted((a, b) => far(lie[a.position - 1], point) - far(lie[b.position - 1], point))[0];
 const over = ([x, y, z], down = 0) => [x, Math.min(y, FARTHEST), z + LOW + (RAISED - LOW) * (1 - down)];
 
-/** The pointer that shows how to swing, over and over until this player has: how far down it has the mallet, how plain it is, where, and the block it goes to. */
+/** The pointer that shows how to pick a block and swing, over and over until this player has: how far down it has the mallet, how plain it is, and where. */
 function lesson(now) {
     if (hasSwung || held || !offered.length) {
         shownSince = undefined;
@@ -114,10 +114,10 @@ function lesson(now) {
 
     shownSince ??= now;
     const through = (now - shownSince) / LESSON % 1;
-    const position = aimed() ?? nearest(EXAMPLE).position;
-    const down = through < .7 ? clamp((through - .35) / .12, 0, 1) ** 2 : 1 - clamp((through - .7) / .2, 0, 1);
+    const block = lie[(aimed() ?? nearest(EXAMPLE).position) - 1];
+    const down = !aimed() ? 0 : through < .7 ? clamp((through - .35) / .12, 0, 1) ** 2 : 1 - clamp((through - .7) / .2, 0, 1);
 
-    return { position, down, shown: clamp(Math.min((through - .15) / .1, (.7 - through) / .08), 0, 1), at: plus(see(topOf(lie[position - 1])), [0, -STROKE * (1 - down)]) };
+    return { down, shown: clamp(Math.min((through - .15) / .1, (.7 - through) / .08), 0, 1), at: plus(see(topOf(block)), [0, aimed() ? -STROKE * (1 - down) : 0]) };
 }
 
 /** Where the mallet is to go, and how stiffly. */
@@ -193,7 +193,7 @@ function draw(gl) {
         size: [canvas.width, canvas.height],
         at: blocks.flatMap(({ middle, half }) => [...middle, half]),
         turn: blocks.flatMap(({ way: [w, ...axis] }) => [...axis, w]),
-        aimed: [(aimed() ?? shown?.position ?? 0) - 1],
+        aimed: [(aimed() ?? 0) - 1],
         mallet: [...foot, foot === AWAY ? -1 : BACK * clamp(foot[2] / RAISED, 0, 1)],
         mark: [...mark.at, fresh],
         finger: [...(shown?.at ?? [0, 0]), shown?.shown ?? 0],
@@ -218,8 +218,8 @@ const tall = () => Math.round(wide * HIGH / WIDE);
 
 /**
  * The frame with its ice. Whoever is to strike has the mallet over the ice, high up, until a pointer takes it: it comes down as that swings, and strikes
- * where the pointer ends, as hard as it went at its fastest. That is on the block under it, or the nearest that may be struck. A slow one only aims, for its
- * player alone.
+ * where the pointer ends, as hard as it went at its fastest. That is always on the block with the rings on it, near its edge if the pointer ends beyond, and only a
+ * click picks another, for its player alone.
  */
 export function iceTray({ label, pieces: [tray, ...blocks] }, strikes, act) {
     const places = (all) => `${all.map(({ position }) => position)}`;
@@ -247,28 +247,30 @@ const hasStopped = (trail, now) => {
 
 /** Has the mallet over a point of the picture, as low as so `fast` a swing has it. */
 function take(at, fast) {
-    const [on, point] = seenAt(at, lie);
-
-    if (offered.some(({ position }) => position === on)) picked = on;
-    held = offered.length ? { at: over(point, Math.min(fast / DOWNRIGHT, 1)), times: said.strikes ?? 0 } : undefined;
+    held = offered.length ? { at: over(seenAt(at, lie)[1], Math.min(fast / DOWNRIGHT, 1)), times: said.strikes ?? 0 } : undefined;
     redraw();
 }
 
-/** Strikes at a point of the picture, where a swing ended. */
-function strike(at, fast) {
+/** Strikes the block that is picked where a swing ended in the picture, or picks the one that was clicked. */
+function strike(from, at, fast) {
     const [on, point] = seenAt(at, lie);
     // None before it may be made, as in the app
     const strikes = offered.filter((each) => here.isLive({ ...each, fast: SLOWEST }));
-    const near = nearest(point);
-    const move = strikes.find(({ position }) => position === on) ?? strikes.find((each) => each === near && far(lie[near.position - 1], point) < REACH);
+    const move = strikes.find(({ position }) => position === aimed() && far(lie[position - 1], point) < REACH);
     const onTray = (place) => clamp(Math.round(place * BLOCK), 0, ACROSS * BLOCK);
 
     held = undefined;
     redraw();
-    if (fast < SWINGS || !move) return;
+    if (fast < SWINGS) {
+        // A pointer may shake as it clicks, but not off its block
+        if (on === seenAt(from, lie)[0] && strikes.some(({ position }) => position === on)) picked = on;
+        return;
+    }
+    // Shown again that it has to pick one first
+    if (!aimed()) hasSwung = false;
+    if (!move) return;
 
     const low = { at: over(point, 1), times: said.strikes ?? 0 };
-    picked = move.position;
     hasSwung = true;
     held = low;
     setTimeout(() => {
@@ -308,7 +310,7 @@ addEventListener('pointerdown', (down) => {
 
         isOver = isUp || (fast >= HALTS && ahead > -Math.abs(aside) && hasStopped(trail, now));
         if (isOver) {
-            strike([x, y], fast);
+            strike([startX, startY], [x, y], fast);
         } else {
             take([x, y], fast);
             // A pointer that lies still tells of nothing
