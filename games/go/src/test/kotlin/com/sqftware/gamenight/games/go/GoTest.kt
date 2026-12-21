@@ -12,6 +12,8 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.matchFrom
+import com.sqftware.gamenight.table.mayResign
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
@@ -65,7 +67,7 @@ class GoTest : GameContract<GoState>(Go) {
 
         assertEquals(setOf(ann, bob), starts.mapTo(mutableSetOf()) { it.black })
         assertTrue(starts.all { it.turn == it.black && it.stones.isEmpty() })
-        assertEquals(81 + 2, Go.legalMoves(starts.first(), starts.first().turn).size)
+        assertEquals(81 + 1, Go.legalMoves(starts.first(), starts.first().turn).size)
         assertEquals(361 + 4, Go.view(Go.start(2, Rules.DEFAULT.with(Go.sizeOption, 19), seed = 1), ann).piles.size)
     }
 
@@ -207,10 +209,10 @@ class GoTest : GameContract<GoState>(Go) {
 
     @Test
     fun aSeatMayResignInItsTurnButNotOfferADraw() {
-        val moves = Go.legalMoves(turn("X"), ann)
+        val match = Go.matchFrom(turn("X"), players = 2)
 
-        assertTrue(EarlyEnd.RESIGNING.ask in moves && EarlyEnd.DRAW.ask !in moves)
-        assertEquals(outcomeOf(listOf(setOf(bob), setOf(ann))), Go.outcome(turn("X").say(ann, EarlyEnd.RESIGNING.ask).say(ann, EarlyEnd.RESIGNING.yes)))
+        assertEquals(listOf(ann), match.mayResign)
+        assertFalse(EarlyEnd.DRAW.ask in match.snapshot(ann).moves)
     }
 
     @Test

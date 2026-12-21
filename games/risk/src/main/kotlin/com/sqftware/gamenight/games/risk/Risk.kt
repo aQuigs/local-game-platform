@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Resigning
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -77,6 +78,11 @@ object Risk : Game<RiskState> {
     override fun view(state: RiskState, seat: Seat): TableView = state.seenBy(seat)
 
     override fun outcome(state: RiskState): Outcome? = state.outcome
+
+    override val resigning = Resigning<RiskState>(
+        room = { it.phase == Phase.Placing(isStart = true) && it.reserve(it.turn).placed.isEmpty() },
+        stillIn = { it.contenders.stillIn },
+    ) { state, by -> state.copy(contenders = state.contenders.wonBy(by) { state.ownedBy(it).size }) }
 
     override val stats: Stats<RiskState> = Stats(
         count("Territories taken") { seat -> before.turn == seat && before.battle?.let { after.owner(it.route.to) == seat } == true },

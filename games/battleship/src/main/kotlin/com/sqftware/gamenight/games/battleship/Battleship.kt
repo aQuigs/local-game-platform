@@ -1,7 +1,6 @@
 package com.sqftware.gamenight.games.battleship
 
 import com.sqftware.gamenight.table.Choice
-import com.sqftware.gamenight.table.EarlyEnd
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
@@ -19,6 +18,7 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.PrintedBoard
+import com.sqftware.gamenight.table.Resigning
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -26,7 +26,6 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.table.Talk
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.longestRun
 import com.sqftware.gamenight.table.other
@@ -56,7 +55,6 @@ data class BattleshipState(
     /** Whether [aimed] has been fired at, and is yet to be answered. */
     val isFiring: Boolean = false,
     val volleys: List<Volley> = emptyList(),
-    val talk: Talk = Talk(),
     val winners: Set<Seat> = emptySet(),
     /** Null where the answer to the last volley is what there is to hear. */
     val said: Notice? = Notice("goes first", first),
@@ -123,11 +121,8 @@ object Battleship : Game<BattleshipState> {
 
     override fun choices(state: BattleshipState, seat: Seat): List<Choice<BattleshipState>> = when {
         !state.isReady -> if (seat in state.ready) emptyList() else state.placing(seat)
-        else -> {
-            val talk = state.talk.choices(seat, state.turn, said = { state.copy(talk = it) }, ended = { winners, how -> state.copy(talk = Talk(), winners = winners, said = how) }, ends = listOf(EarlyEnd.RESIGNING))
-
-            if (seat != state.turn || state.talk.asked != null) talk else state.aiming() + talk
-        }
+        seat == state.turn -> state.aiming()
+        else -> emptyList()
     }
 
     /** A shot at a hole it has yet to shoot at: the peg and then the firing. Of a volley of several, only a peg, since the rest are still to choose. */
@@ -140,6 +135,8 @@ object Battleship : Game<BattleshipState> {
     override fun pause(state: BattleshipState): Duration = 1.5.seconds
 
     override fun outcome(state: BattleshipState): Outcome? = wonBy(state.winners)
+
+    override val resigning = Resigning<BattleshipState>(room = { it.isReady }) { state, by -> state.copy(winners = setOf(by)) }
 
     override val stats: Stats<BattleshipState> = Stats(
         atTheEnd("Shots fired") { seat -> shots(seat).size },
@@ -171,7 +168,7 @@ object Battleship : Game<BattleshipState> {
         }
 
         return if (state.isReady) {
-            TableView(state.atSea(seat), state.talk.question(seat, state.turn) ?: state.said ?: state.answer(seat), facts, board = PrintedBoard.BATTLESHIP, ask = ask)
+            TableView(state.atSea(seat), state.said ?: state.answer(seat), facts, board = PrintedBoard.BATTLESHIP, ask = ask)
         } else {
             TableView(state.ashore(seat), facts = facts, board = PrintedBoard.OCEAN_GRID, ask = ask)
         }
@@ -307,7 +304,7 @@ object Battleship : Game<BattleshipState> {
         return when {
             after.afloat(foe) == 0 -> after.copy(winners = setOf(turn), said = Notice("wins: the whole fleet is sunk", turn))
             isHit && rules[shotsOption] == UNTIL_A_MISS -> after
-            else -> after.copy(turn = foe, talk = Talk())
+            else -> after.copy(turn = foe)
         }
     }
 }

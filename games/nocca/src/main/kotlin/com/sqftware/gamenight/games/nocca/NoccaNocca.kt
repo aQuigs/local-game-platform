@@ -18,6 +18,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Repeats
+import com.sqftware.gamenight.table.Resigning
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -101,8 +102,8 @@ object NoccaNocca : Game<NoccaState> {
     }
 
     override fun choices(state: NoccaState, seat: Seat): List<Choice<NoccaState>> {
-        val talk = state.talk.choices(seat, state.turn, said = { state.saying(it) }, ended = { winners, how -> state.copy(talk = Talk(), winners = winners, said = how) })
-        if (seat != state.turn || state.talk.asked != null) return talk
+        val talk = state.talk.choices(seat, state.turn, said = { talk, how -> state.copy(talk = talk, said = how) }, agreed = { state.copy(winners = seats(2).toSet(), said = Notice("It's a draw")) })
+        if (seat != state.turn || state.talk.isOffered) return talk
 
         val towers = state.position.towers
         val moves = if (state.left.isNotEmpty()) {
@@ -117,6 +118,8 @@ object NoccaNocca : Game<NoccaState> {
     }
 
     override fun outcome(state: NoccaState): Outcome? = wonBy(state.winners)
+
+    override val resigning = Resigning<NoccaState>(room = { !it.talk.isOffered }) { state, by -> state.copy(winners = setOf(by)) }
 
     override val stats: Stats<NoccaState> = Stats(
         count("Climbs onto theirs") { seat -> moved(seat)?.let { before.position.towers[it.to]?.last()?.seat } == seat.other },
@@ -149,7 +152,7 @@ object NoccaNocca : Game<NoccaState> {
             PileView(id, "", PileLayout.ROW, shown.map { state.block(it) }, kind = PieceKind.BLOCK)
         }
 
-        return TableView(squares + goals + colors, state.talk.question(seat, state.turn) ?: state.said, ask = if (state.left.isEmpty() || state.talk.asked != null) "" else "Place a block in your two rows")
+        return TableView(squares + goals + colors, state.said, ask = if (state.left.isEmpty() || state.talk.isOffered) "" else "Place a block in your two rows")
     }
 
     private fun NoccaState.shown(square: Square, place: PilePlace.Cell): PileView {
@@ -187,6 +190,4 @@ object NoccaNocca : Game<NoccaState> {
     }
 
     private fun NoccaState.passed(next: Position, path: List<Square>) = copy(position = next, path = path, seen = seen.and(next), talk = Talk(), said = null)
-
-    private fun NoccaState.saying(next: Talk) = copy(talk = next, said = talk.heard(next, turn) ?: said)
 }

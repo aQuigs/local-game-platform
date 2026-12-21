@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.Resigning
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -40,6 +41,7 @@ import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.tryAny
+import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
 
 /** What a hand waits on the seat in turn for. */
@@ -79,6 +81,8 @@ data class GinRummyState(
     /** What points are multiplied by in this hand. */
     val worth: Int,
     val notice: Notice?,
+    /** Who wins, as the other has resigned. */
+    val resignedTo: Seat? = null,
 )
 
 /** Gin Rummy: make melds of nearly a whole hand, and knock while the rest comes to less than the other seat's. */
@@ -217,7 +221,9 @@ object GinRummy : CardGame<GinRummyState> {
         else -> null
     }
 
-    override fun outcome(state: GinRummyState): Outcome? = if (state.scores.values.any { it >= state.rules[targetOption] }) state.scores.outcome() else null
+    override fun outcome(state: GinRummyState): Outcome? = if (state.scores.values.any { it >= state.rules[targetOption] }) state.scores.outcome() else wonBy(setOfNotNull(state.resignedTo))
+
+    override val resigning = Resigning<GinRummyState>(room = { it.stage is Stage.Upcard || it.stage is Stage.Drawing }) { state, by -> state.copy(resignedTo = by) }
 
     override val stats: Stats<GinRummyState> = Stats(
         handsWon(GinRummyState::scores),

@@ -30,10 +30,12 @@ fun Match<*>.sensiblePlay(random: Random): Pair<Seat, Move>? = movers(random).ra
  * Of a set of polyominoes it lays one of the largest that fit, and never passes, since it is not asked where none does.
  * Pieces to arrange it lays beside others from its hand, and then mostly says what that lets it, but may say anything in the end, since it never finds words. Chips it seldom takes back.
  * Late at a casino's table, it goes home. Where cards say in words what they do, it mostly lets things happen, and does nearly anything sooner than end its
- * turn or use a card there is a word for, which may be to give something away.
+ * turn or use a card there is a word for, which may be to give something away. It resigns only late, so that a game that never would ends, or where there is nothing else to do.
  * It lays numbered tiles in sets, and then makes the last move there is, which is to be done. With those of Mahjong, it mostly says the first thing it can, or discards the one that goes least with the rest.
  */
-fun Snapshot.sensibleMove(random: Random): Move? {
+fun Snapshot.sensibleMove(random: Random): Move? = (if (version < 2_000 && moves.size > 1) copy(moves = moves.butToResign) else this).sensible(random)
+
+private fun Snapshot.sensible(random: Random): Move? {
     goingHome(random)?.let { return it }
 
     val bids = (if (view.hasKeyboard) emptyList() else moves).mapNotNull { (it as? Move.Say)?.word?.takeIf { word -> word.all(Char::isDigit) }?.toIntOrNull() }.sorted().take(3)

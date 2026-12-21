@@ -10,8 +10,11 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
+import com.sqftware.gamenight.table.matchFrom
+import com.sqftware.gamenight.table.mayResign
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.resigning
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
@@ -268,5 +271,14 @@ class ScrabbleTest : GameContract<ScrabbleState>(Scrabble) {
         val results = Scrabble.results(dealt("RETAINS", bag = ""), players = 2, *laying(0, 0, 0, 0, 0, 0, 0, from = "e8"), ann to Scrabble.playFor(64))
 
         assertEquals(listOf(1, 0), results.line("All seven laid"))
+    }
+
+    @Test
+    fun aSeatResignsBeforeItLaysAnythingAndTheOthersPlaceByTheirPoints() {
+        val start = three.copy(scores = mapOf(setOf(ann) to 9, setOf(bea) to 1, setOf(cal) to 5))
+
+        assertEquals(listOf(ann), Scrabble.matchFrom(start, players = 3).mayResign)
+        assertEquals(emptyList<Seat>(), Scrabble.matchFrom(start.lay("CAT", "g8"), players = 3).mayResign)
+        assertEquals(listOf(setOf(bea), setOf(ann), setOf(cal)), Scrabble.matchFrom(start, players = 3).resigning(listOf(ann, cal)).outcome?.places)
     }
 }

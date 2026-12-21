@@ -37,6 +37,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.butToResign
 import com.sqftware.gamenight.ui.SavedWording
 import com.sqftware.gamenight.ui.table.HandOrders
 import com.sqftware.gamenight.ui.theme.GameNightTheme
@@ -222,7 +223,7 @@ abstract class PhonesNearby {
     protected fun GameNightModel.turnsACard(): Boolean = runBlocking {
         val link = link()
         val showing = link?.snapshots?.first()
-        val move = showing?.moves?.firstOrNull()
+        val move = showing?.moves?.butToResign?.firstOrNull()
 
         if (link != null && move != null) {
             link.play(move, showing.version)

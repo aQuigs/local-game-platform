@@ -19,8 +19,12 @@ import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.matchFrom
+import com.sqftware.gamenight.table.mayResign
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.resigning
 import com.sqftware.gamenight.table.settled
+import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -725,5 +729,15 @@ class CatanRulesTest {
         assertEquals(rolled(6).marked(), Catan.play(rolled(6), Seat(0), endTurn).marked())
         assertEquals(emptyMap<Seat, String>(), rolled.marked())
         assertEquals(emptyMap<Seat, String>(), rolled(6).copy(allBuild = true).marked())
+    }
+
+    @Test
+    fun aSeatResignsBeforeItRollsAndWhoeverIsLeftWins() {
+        assertEquals(listOf(red), Catan.matchFrom(playing, players = 4).mayResign)
+        assertEquals(emptyList<Seat>(), Catan.matchFrom(rolled, players = 4).mayResign)
+
+        val left = Catan.matchFrom(playing, players = 4).resigning(listOf(red, blue))
+        assertNull(left.outcome)
+        assertEquals(wonBy(setOf(white), players = 4), left.resigning(listOf(orange)).outcome)
     }
 }

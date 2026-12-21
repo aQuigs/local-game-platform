@@ -17,6 +17,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Resigning
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -94,6 +95,8 @@ object Reversi : Game<ReversiState> {
         if (state.winners.isEmpty() && state.caught.isEmpty() && state.open(state.turn).isEmpty()) state.copy(turn = state.turn.other, said = Notice("goes again", state.turn.other)) else null
 
     override fun outcome(state: ReversiState): Outcome? = wonBy(state.winners)
+
+    override val resigning = Resigning<ReversiState>(room = { it.caught.isEmpty() }) { state, by -> state.copy(winners = setOf(by)) }
 
     override val stats: Stats<ReversiState> = Stats(
         sum("Discs flipped") { seat -> caught(seat) },

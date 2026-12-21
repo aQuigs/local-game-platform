@@ -297,4 +297,92 @@ class MatchTest {
         assertEquals(listOf(2, 3, 0, 1).map(::Seat), seats(4).inTurnAfter(Seat(1)))
         assertEquals(listOf(3, 0).map(::Seat), setOf(Seat(3), Seat(0)).inTurnAfter(Seat(1)))
     }
+
+    /** As [Countdown], where a seat may resign while there is an even number left, and the last not to takes them all. */
+    private class Losing(private val isTogether: Boolean = false, private val stillIn: ((Countdown.State) -> List<Seat>)? = null) : Game<Countdown.State> by Countdown {
+        override val players = 2..4
+        override val resigning = Resigning<Countdown.State>(room = { it.left % 2 == 0 }, stillIn, isTogether) { state, by -> state.copy(left = 0, winner = by) }
+    }
+
+    private fun losing(players: Int, game: Losing = Losing()) = Match.start(game, players, Rules.DEFAULT, seed = 0)
+
+    private fun Match<Countdown.State>.says(seat: Int, word: Move.Say) = checkNotNull(play(Seat(seat), word, version))
+
+    private fun Match<Countdown.State>.told() = seats.map { snapshot(it).view.notice }
+
+    @Test
+    fun ofTwoTheOtherWinsOnceASeatHasSaidItIsSureThatItResigns() {
+        val start = losing(players = 2)
+        assertEquals(listOf(Seat(0)), start.mayResign)
+        assertEquals("with no room", emptyList<Seat>(), start.afterPlaying(seat = 0, take = 1).mayResign)
+
+        val asked = start.says(0, EarlyEnd.RESIGNING.ask)
+        assertEquals(listOf(listOf(EarlyEnd.RESIGNING.yes, EarlyEnd.RESIGNING.no), emptyList()), seats(2).map { asked.snapshot(it).moves })
+        assertEquals(listOf("Resign the game?", "10"), asked.told().map { it?.text })
+        assertEquals(setOf(Seat(0)), asked.toAct)
+        assertEquals(start.snapshot(Seat(0)).moves, asked.says(0, EarlyEnd.RESIGNING.no).snapshot(Seat(0)).moves)
+
+        val over = asked.says(0, EarlyEnd.RESIGNING.yes)
+        assertEquals(wonBy(setOf(Seat(1))), over.outcome)
+        assertEquals(List(2) { Notice("resigns", Seat(0)) }, over.told())
+        assertEquals(emptyList<Seat>(), over.mayResign)
+    }
+
+    @Test
+    fun ofMoreTheGameGoesOnUntilAllButOneHaveResignedAsTheyThenMayAtAnyTime() {
+        val one = losing(players = 3).resigning(listOf(Seat(0)))
+        assertNull(one.outcome)
+        assertEquals("on whose turn it was", setOf(Seat(0)), one.toAct)
+        assertEquals(List(3) { Notice("resigns", Seat(0)) }, one.told())
+        assertEquals(listOf(Seat(1), Seat(2)), one.mayResign)
+        assertEquals("who may not move", setOf(Seat(0)), one.able)
+
+        val next = one.afterPlaying(seat = 0, take = 1)
+        assertEquals(List(3) { Notice("9") }, next.told())
+        assertEquals(List(3) { Fact("Resigned", seats = setOf(Seat(0))) }, seats(3).map { next.snapshot(it).view.facts.last() })
+        assertEquals("with no room for others", listOf(Seat(1), Seat(2)), next.mayResign)
+
+        val asked = one.says(1, EarlyEnd.RESIGNING.ask)
+        assertEquals("while another is asked", listOf("resigns", "Resign the game?", "resigns"), asked.told().map { it?.text })
+
+        assertEquals(wonBy(setOf(Seat(1)), players = 3), next.resigning(listOf(Seat(2))).outcome)
+    }
+
+    @Test
+    fun theLastSeatNotToResignWinsAsSoonAsTheOthersAreOut() {
+        val game = Losing(stillIn = { state -> seats(3).filter { it != Seat(1) || state.left > 9 } })
+
+        assertEquals(wonBy(setOf(Seat(2)), players = 3), losing(players = 3, game).resigning(listOf(Seat(0))).afterPlaying(seat = 0, take = 1).outcome)
+    }
+
+    @Test
+    fun onceOnlyThoseWhoResignedAreLeftTheyPlayOnAndMayResignAnew() {
+        val game = Losing(stillIn = { state -> if (state.left > 9) seats(4) else seats(2) })
+        val left = losing(players = 4, game).resigning(listOf(Seat(0), Seat(1))).afterPlaying(seat = 0, take = 2)
+
+        assertNull(left.outcome)
+        assertEquals(listOf(Seat(1)), left.mayResign)
+        assertEquals(wonBy(setOf(Seat(0)), players = 4), left.resigning(listOf(Seat(1))).outcome)
+    }
+
+    @Test
+    fun whereSeatsActTogetherEachMayResignAtAnyTimeButNotOnAPhoneTheyShare() {
+        val dealt = losing(players = 2, Losing(isTogether = true))
+
+        assertEquals(seats(2), dealt.mayResign)
+        assertEquals(seats(2), dealt.afterPlaying(seat = 0, take = 1).mayResign)
+        assertEquals(emptyList<Seat>(), dealt.onOnePhone().mayResign)
+    }
+
+    @Test
+    fun atOnePhoneOnlyWhoeverItIsPassedToMayResign() {
+        val asked = losing(players = 3).onOnePhone().says(0, EarlyEnd.RESIGNING.ask)
+        assertEquals("as they all look on", List(3) { "Resign? The game ends once all but one have" }, asked.told().map { it?.text })
+
+        val one = asked.says(0, EarlyEnd.RESIGNING.yes)
+
+        assertEquals(emptyList<Seat>(), one.mayResign)
+        assertEquals("with no room", emptyList<Seat>(), one.afterPlaying(seat = 0, take = 1).mayResign)
+        assertEquals(listOf(Seat(1)), one.afterPlaying(seat = 0, take = 2).mayResign)
+    }
 }

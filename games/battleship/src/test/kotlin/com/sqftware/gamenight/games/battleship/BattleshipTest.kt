@@ -15,7 +15,6 @@ import com.sqftware.gamenight.games.battleship.Ship.CARRIER
 import com.sqftware.gamenight.games.battleship.Ship.CRUISER
 import com.sqftware.gamenight.games.battleship.Ship.DESTROYER
 import com.sqftware.gamenight.games.battleship.Ship.SUBMARINE
-import com.sqftware.gamenight.table.EarlyEnd
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.MatchCheck
 import com.sqftware.gamenight.table.Move
@@ -49,9 +48,9 @@ class BattleshipTest : GameContract<BattleshipState>(Battleship) {
 
     override val seeds = 1L..3L
 
-    /** One that fires once it has aimed, and seldom resigns, or a game would rarely be played out. */
+    /** One that fires once it has aimed, or a game would rarely be played out. */
     override fun choose(snapshot: Snapshot, random: Random): Move = snapshot.moves.run {
-        firstOrNull { it is Move.Say && (it.word.startsWith("Fire") || it == start) && random.nextInt(4) > 0 } ?: filter { it != EarlyEnd.RESIGNING.ask || random.nextInt(100) == 0 }.ifEmpty { this }.random(random)
+        firstOrNull { it is Move.Say && (it.word.startsWith("Fire") || it == start) && random.nextInt(4) > 0 } ?: random(random)
     }
 
     /** Ships are each moved where the other seat has not shot yet, at every step until the end, which must change nothing that it is sent or may do. */

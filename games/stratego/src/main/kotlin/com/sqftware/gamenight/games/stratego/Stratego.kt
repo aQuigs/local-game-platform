@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Resigning
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -113,9 +114,9 @@ object Stratego : Game<StrategoState> {
     override fun choices(state: StrategoState, seat: Seat): List<Choice<StrategoState>> = when {
         !state.isReady -> if (seat in state.ready) emptyList() else state.arranging(seat)
         else -> {
-            val talk = state.talk.choices(seat, state.turn, said = { state.saying(it) }, ended = { winners, how -> state.copy(talk = Talk(), winners = winners, said = how) })
+            val talk = state.talk.choices(seat, state.turn, said = { talk, how -> state.copy(talk = talk, said = how) }, agreed = { state.copy(winners = seats(2).toSet(), said = Notice("It's a draw")) })
 
-            if (seat != state.turn || state.talk.asked != null) talk else state.open(seat).map { step -> Move.Play(step.from.pile, listOf(0), step.to.pile).then { state.stepped(step) } } + talk
+            if (seat != state.turn || state.talk.isOffered) talk else state.open(seat).map { step -> Move.Play(step.from.pile, listOf(0), step.to.pile).then { state.stepped(step) } } + talk
         }
     }
 
@@ -125,6 +126,8 @@ object Stratego : Game<StrategoState> {
     override fun pause(state: StrategoState): Duration = if (state.last?.to in state.men) 2.5.seconds else 0.5.seconds
 
     override fun outcome(state: StrategoState): Outcome? = wonBy(state.winners)
+
+    override val resigning = Resigning<StrategoState>(room = { it.isReady && !it.talk.isOffered }) { state, by -> state.copy(winners = setOf(by)) }
 
     override val stats: Stats<StrategoState> = Stats(
         count("Attacks") { seat -> before.turn == seat && fight != null },
@@ -148,7 +151,7 @@ object Stratego : Game<StrategoState> {
             PileView(lost(owner), "", PileLayout.ROW, counts.keys.map { state.soldier(owner, it) }, counts = counts.values.toList(), kind = PieceKind.SOLDIER)
         }
 
-        return TableView(squares + lost, state.talk.question(seat, state.turn) ?: state.heard(seat), seats(2).map { Fact(state.word(it), seats = setOf(it)) }, ask = if (state.isReady) "" else "Swap any two pieces")
+        return TableView(squares + lost, state.heard(seat), seats(2).map { Fact(state.word(it), seats = setOf(it)) }, ask = if (state.isReady) "" else "Swap any two pieces")
     }
 
     private fun StrategoState.seen(square: Square, seat: Seat): PileView {
@@ -249,6 +252,4 @@ object Stratego : Game<StrategoState> {
             else -> next
         }
     }
-
-    private fun StrategoState.saying(next: Talk) = copy(talk = next, said = talk.heard(next, turn) ?: said)
 }

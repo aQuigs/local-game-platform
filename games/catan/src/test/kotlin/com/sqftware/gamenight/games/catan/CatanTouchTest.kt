@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Pick
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.butToResign
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -61,7 +62,7 @@ class CatanTouchTest {
 
             match = match.onward ?: checkNotNull(match.able.randomOrNull(random)) { "$players players, $rules, seed $seed: nobody can move in ${match.state.phase}" }.let { seat ->
                 val shown = match.snapshot(seat)
-                val move = match.state.sensibly(seat, shown.moves, random)
+                val move = match.state.sensibly(seat, shown.moves.butToResign, random)
                 fingers.getValue(seat).make(shown, move)
 
                 checkNotNull(match.play(seat, move, match.version))
@@ -86,7 +87,7 @@ private class Finger(private val seat: Seat) {
         val pick = offer(shown).pick
 
         if (plays.isEmpty()) assertEquals("$told: still picked", null, pick)
-        if (plays.size == shown.moves.size && plays.size > 1 && pieces.size == 1 && !Piles.isHand(pieces.single().first)) assertEquals("$told: the one piece to move is not picked", pieces.single(), pick?.let { it.from to it.positions })
+        if (plays.size == shown.moves.butToResign.size && plays.size > 1 && pieces.size == 1 && !Piles.isHand(pieces.single().first)) assertEquals("$told: the one piece to move is not picked", pieces.single(), pick?.let { it.from to it.positions })
 
         for (move in shown.moves) assertNotNull("$told: no touch makes $move with $picked picked", reach(shown, move.some(random)))
     }
@@ -115,7 +116,7 @@ private class Finger(private val seat: Seat) {
             is Move.Play -> played(shown, move, from)
             is Move.Swap -> Made(null).takeIf { offer(shown, offer.touch(move.from, move.position)).swap(move.with, move.other) == move }
             is Move.Flip -> Made(from).takeIf { offer.touches[move.from] == move }
-            is Move.Say -> Made(from).takeIf { move in offer.says }
+            is Move.Say -> Made(from).takeIf { move in offer.says || move == offer.resign }
             is Move.Point -> Made(from).takeIf { offer.points[move.seat] == move }
             is Move.Roll -> Made(from).takeIf { offer.rolling != null }
             else -> null

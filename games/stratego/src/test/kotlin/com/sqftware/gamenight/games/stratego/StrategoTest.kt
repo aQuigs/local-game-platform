@@ -32,7 +32,6 @@ import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -212,10 +211,9 @@ class StrategoTest : GameContract<StrategoState>(Stratego) {
     }
 
     @Test
-    fun aDrawMayBeOfferedAndASeatMayResign() {
+    fun aDrawMayBeOffered() {
         val state = turn(mapOf("e1" to CAPTAIN), mapOf("j9" to CAPTAIN))
         assertEquals(outcomeOf(listOf(setOf(ann, bob))), Stratego.outcome(Stratego.play(Stratego.play(state, ann, EarlyEnd.DRAW.ask), bob, EarlyEnd.DRAW.yes)))
-        assertNull(Stratego.outcome(Stratego.play(state, ann, EarlyEnd.RESIGNING.ask)))
     }
 
     /** All that a seat is sent is the same whatever the other's hidden pieces are. */

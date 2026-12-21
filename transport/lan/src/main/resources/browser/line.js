@@ -1,7 +1,7 @@
 import { ahead } from './atonce.js';
 import { tablesOf } from './example.js';
 import { moveTo } from './move.js';
-import { covers } from './offer.js';
+import { covers, isResigning } from './offer.js';
 import { invite, seat } from './opened.js';
 import { pacing } from './pacing.js';
 import { SealedSocket } from './seal.js';
@@ -229,7 +229,7 @@ export class Line {
 
     /** How long to hold a view, as [toWait] works out and the app's `Guest` does. */
     #holdFor({ type, match, made, moves }, came, toWait) {
-        return type === 'showing' && match === this.#showing?.match ? toWait(made, came, moves?.length > 0) : 0;
+        return type === 'showing' && match === this.#showing?.match ? toWait(made, came, moves?.some((move) => !isResigning(move))) : 0;
     }
 
     /** What the host last showed, or what a move made here shows at once while the host has yet to answer it, which is then forgotten. */

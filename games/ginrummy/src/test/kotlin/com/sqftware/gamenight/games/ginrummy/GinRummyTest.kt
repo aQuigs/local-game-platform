@@ -23,12 +23,16 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.matchFrom
+import com.sqftware.gamenight.table.mayResign
 import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.resigning
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.settled
+import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -304,5 +308,15 @@ class GinRummyTest {
         assertNull(told.line("Gins"))
         assertEquals(listOf(0, 1), told.line("Undercuts"))
         assertEquals(listOf(null, 31), told.line("Best hand"))
+    }
+
+    @Test
+    fun whoeverResignsBeforeDrawingLosesTheWholeGame() {
+        val start = game("2S 3S 4S 5D")
+        val match = GinRummy.matchFrom(start, players = 2)
+
+        assertEquals(listOf(a), match.mayResign)
+        assertEquals("with a card to discard", emptyList<Seat>(), GinRummy.matchFrom(start.drawing(), players = 2).mayResign)
+        assertEquals(wonBy(setOf(b)), match.resigning(listOf(a)).outcome)
     }
 }

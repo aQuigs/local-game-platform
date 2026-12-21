@@ -36,8 +36,8 @@ class DealTest {
     }
 
     @Test
-    fun aGameIsWatchedAsItIsButForItsStatsWhichTheContractPlaysFor() {
-        val said = Game::class.java.methods.filter { it.parameterCount == 0 && it.name != "getStats" }
+    fun aGameIsWatchedAsItIsButForItsStatsAndResigningWhichTheContractPlaysFor() {
+        val said = Game::class.java.methods.filter { it.parameterCount == 0 && it.name !in setOf("getStats", "getResigning") }
 
         for (game in Catalog) {
             val watched = Watched(game)

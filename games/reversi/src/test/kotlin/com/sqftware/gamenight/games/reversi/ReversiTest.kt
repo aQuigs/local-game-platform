@@ -9,6 +9,8 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
+import com.sqftware.gamenight.table.matchFrom
+import com.sqftware.gamenight.table.mayResign
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
@@ -136,5 +138,13 @@ class ReversiTest : GameContract<ReversiState>(Reversi) {
 
         assertEquals(listOf(0, 1), results.line("Turns skipped"))
         assertEquals(listOf(2, 0), results.line("Discs flipped"))
+    }
+
+    @Test
+    fun aSeatMayResignInItsTurnButNotAmidItsFlips() {
+        val start = turn(black = "d4", white = "e4")
+
+        assertEquals(listOf(ann), Reversi.matchFrom(start, players = 2).mayResign)
+        assertEquals(emptyList<Seat>(), Reversi.matchFrom(start.place("f4"), players = 2).mayResign)
     }
 }

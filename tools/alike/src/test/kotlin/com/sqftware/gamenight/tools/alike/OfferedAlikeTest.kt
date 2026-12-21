@@ -2,6 +2,7 @@ package com.sqftware.gamenight.tools.alike
 
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.table.Die
+import com.sqftware.gamenight.table.EarlyEnd
 import com.sqftware.gamenight.table.Feature
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Laid
@@ -106,7 +107,7 @@ class OfferedAlikeTest {
         val (from, to) = piles.shuffled(this)
         val (some, other) = (0..2).shuffled(this)
 
-        return when (nextInt(21)) {
+        return when (nextInt(22)) {
             // Or a worded one onto itself, which turns a piece of it once that is picked
             0 -> if (nextBoolean()) Move.Flip(from, to) else Move.Flip(from, from, "Turn")
             1 -> Move.Take(from, to)
@@ -127,6 +128,7 @@ class OfferedAlikeTest {
             16 -> Move.Pull(from)
             17 -> Move.Fill(from, lines = 3, most = 5)
             18, 19 -> Move.PointAt(from, some, listOf(null, "Use", "Give").random(this))
+            20 -> EarlyEnd.RESIGNING.ask
             else -> Move.Say("Pass", listOf(from).filter { nextBoolean() }, token = Token(0, "Key").takeIf { nextBoolean() })
         }
     }
@@ -197,6 +199,7 @@ class OfferedAlikeTest {
             "sources" to sources.map { it.key }.sorted(),
             "lifts" to lifts.map { it.key }.sorted(),
             "says" to says,
+            "resign" to resign,
             "inPlace" to inPlace,
             "keys" to keys.values,
             "write" to write,

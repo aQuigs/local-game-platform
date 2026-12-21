@@ -13,9 +13,12 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.matchFrom
+import com.sqftware.gamenight.table.mayResign
 import com.sqftware.gamenight.table.offered
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.resigning
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -401,5 +404,17 @@ class WarTest {
         assertEquals(setOf(a, b, c), war.toFlip)
         assertEquals("the lowest card may win it yet", c, war.flip(a, b, c).winner)
         assertEquals(setOf(a, b), War.deal(decks).flip(a, b, c).toFlip)
+    }
+
+    @Test
+    fun onceAllButOneResignTheOthersPlaceByTheirCards() {
+        val start = War.deal(listOf(cards("2C 3C"), cards("4C 5C 6C"), cards("7C"), cards("8C 9C")))
+        val one = War.matchFrom(start, players = 4).resigning(listOf(b))
+
+        assertEquals(listOf(a, c, d), one.mayResign)
+        assertEquals(outcomeOf(listOf(setOf(c), setOf(b), setOf(a, d))), one.resigning(listOf(a, d)).outcome)
+
+        val turned = checkNotNull(one.play(b, one.snapshot(b).moves.first(), one.version))
+        assertEquals("with one turned", outcomeOf(listOf(setOf(c), setOf(b), setOf(a, d))), turned.resigning(listOf(a, d)).outcome)
     }
 }
