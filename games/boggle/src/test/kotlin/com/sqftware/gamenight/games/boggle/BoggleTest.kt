@@ -63,6 +63,20 @@ class BoggleTest : GameContract<BoggleState>(Boggle) {
     }
 
     @Test
+    fun everyoneSeesTheLettersTurnedAlikeOrAllRightSideUp() {
+        fun turns(rules: Rules): Set<Int> {
+            val lifted = Boggle.start(2, rules, seed = 0).say(ann, Boggle.shake).say(ann, Boggle.lift)
+            val (anns, beas) = listOf(ann, bea).map { Boggle.view(lifted, it).pile(Boggle.tray)?.pieces }
+
+            assertEquals(anns, beas)
+            return lifted.tray.mapTo(mutableSetOf()) { it.turns }
+        }
+
+        assertEquals(setOf(0, 1, 2, 3), turns(Rules.DEFAULT))
+        assertEquals(setOf(0), turns(Rules.DEFAULT.with(Boggle.uprightOption, true)))
+    }
+
+    @Test
     fun wordsAreWrittenFasterThanTheirPlayerSeesThemOnTheList() {
         val lifted = Match.start(Boggle, players = 2, Rules.DEFAULT, seed = 0).play(ann, Boggle.shake, seen = 0)?.play(ann, Boggle.lift, seen = 1)
         val written = lifted?.play(ann, Boggle.write.copy(text = "STAR"), seen = 2)?.play(ann, Boggle.write.copy(text = "TIN"), seen = 2)
