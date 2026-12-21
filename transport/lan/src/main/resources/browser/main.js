@@ -4,6 +4,7 @@ import { holdBack } from './back.js';
 import { lookClosely, tipHold } from './closeup.js';
 import { me } from './chat.js';
 import { tip } from './dom.js';
+import { telling, typedOnForm, unsent } from './draft.js';
 import { draw, goalIn } from './draw.js';
 import { FRESH, marking, seeing } from './fresh.js';
 import { chuteRolling, heard, later, rolling, ticking, wins } from './heard.js';
@@ -237,6 +238,8 @@ const act = {
         fresh = { ...fresh, hasMoved: true };
         const at = triedAt(move);
         tried = at ? { at: keyOf(at), on: showing } : null;
+        // Ahead of a move that may end the writing
+        sendWritten();
         line.play(move);
         return true;
     },
@@ -292,13 +295,25 @@ const act = {
     key(key) {
         const now = offer();
 
-        if (now?.keys.has(key)) act.play(now.keys.get(key));
+        if (now?.fill) act.fill(now.fill, key);
+        else if (now?.keys.has(key)) act.play(now.keys.get(key));
         else if (key === 'Enter' && now?.written) act.play(now.written);
         else if (key !== 'Enter' && now?.typed) {
             const tray = line.state.showing.view.piles.find(({ kind }) => kind === 'LETTER_DIE');
 
             act.choose(tray ? typedOn(tray, now.typed, key) : now.type(key));
         }
+    },
+
+    /** Types on the form that `fill` is of. */
+    fill(fill, key) {
+        const left = (line.state.showing.timer?.end ?? Infinity) - performance.now();
+
+        if (left > 0 && act.isLive(fill)) keepDraft(typedOnForm(formOn(fill.pile), drafted(fill.pile), key, fill.most), left);
+    },
+
+    line(at) {
+        keepDraft({ ...drafted(offer().fill.pile), at });
     },
 
     /** Writes down what has been typed, or if it is not enough, has it all typed anew. */
@@ -622,6 +637,35 @@ function firstGame(moves) {
 
 const order = () => localStorage.getItem(`order:${line.state.place?.game}`) ?? usualOrder(line.state.showing?.view);
 
+const formOn = (pile) => pileOf(keyOf(pile)).pieces[0];
+
+/** What this page has written on the form on a pile, kept in case it is loaded again before the host has heard of it all. */
+function drafted(pile) {
+    const { place, showing } = line.state;
+    const of = `${place.key}:${showing.match}:${keyOf(pile)}`;
+    const kept = JSON.parse(sessionStorage.getItem('draft'));
+
+    return kept?.of === of ? kept : { of, at: 0, written: {} };
+}
+
+/** Keeps a `draft` written with so much time `left`, if any runs. */
+function keepDraft(draft, left) {
+    sessionStorage.setItem('draft', JSON.stringify(draft));
+    tell(left);
+    show();
+}
+
+/** Sends what the host has yet to show of what is written here, if there is any. */
+function sendWritten() {
+    const fill = offer()?.fill;
+    const lines = fill ? unsent(formOn(fill.pile), drafted(fill.pile)) : [];
+    for (const [at, text] of lines) line.play({ ...fill, line: at, text });
+
+    return lines.length > 0;
+}
+
+const tell = telling(sendWritten);
+
 /** What this seat has marked in its notebook in this game. */
 function notes() {
     const { place, showing } = line.state;
@@ -644,12 +688,13 @@ function show(won = []) {
     chosen = now?.score ?? now?.bid ?? now?.typed ?? (chosen?.type === 'lay' ? chosen : null);
     Object.assign(document.documentElement.dataset, pageLooks(place?.look, showing?.view, place?.seat));
     const piles = showing?.view.piles ?? [];
+    const form = piles.find(({ kind }) => kind === 'FORM');
     // Fetched before the first card of a deck is in play
     const decks = piles.flatMap((pile) => [deckOf(pile), ...pile.pieces.map(deckOfPrint)]).filter((deck) => deck in PRINTS);
     const towers = piles.some(({ pieces }) => pieces[0]?.type === 'tower') ? TOWERS : [];
     for (const deck of [...decks, ...towers]) sheets[deck] ??= Object.assign(new Image(), { src: `${deck.toLowerCase()}.webp` });
     document.title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
-    draw(document.getElementById('page'), { ...line.state, showing, chat: chat(), example: () => line.example() }, now, { reading, chatting, order: order(), browsing, isAside, isWhole, notes: noting && notes().marks, told, played, won, opened }, act);
+    draw(document.getElementById('page'), { ...line.state, showing, chat: chat(), example: () => line.example() }, now, { reading, chatting, order: order(), browsing, isAside, isWhole, notes: noting && notes().marks, told, played, won, opened, draft: form && drafted(form.id) }, act);
     if (!isRace() && !popped && !reading) tipHold(pileOf);
     // Faint once the host is slow to confirm them, from where the fade had got to before the page was drawn again
     for (const { pile, position } of showing?.unsure ?? []) {
@@ -658,6 +703,7 @@ function show(won = []) {
         piece?.classList.add('unsure');
         piece?.style.setProperty('animation-delay', `${aheadSince + UNSURE_AFTER - performance.now()}ms`);
     }
+    tell();
     dispatchEvent(new Event('drawn'));
 }
 
@@ -690,7 +736,7 @@ addEventListener('keydown', (event) => {
     if (reading || ctrlKey || metaKey || altKey || presses || target.matches('input')) return;
 
     const name = key.length === 1 ? key.toUpperCase() : key;
-    if (!isTyped() || !/^(.|Enter|Backspace)$/.test(name)) return;
+    if (!isTyped() || !(offer()?.fill ? /^(.|Enter|Backspace|ArrowUp|ArrowDown)$/ : /^(.|Enter|Backspace)$/).test(name)) return;
 
     event.preventDefault();
     act.key(name);
@@ -715,5 +761,7 @@ addEventListener('arrange', ({ detail }) => {
 
 document.addEventListener('visibilitychange', () => {
     if (document.hidden && peeking) act.peek();
+    // A window out of sight is kept waiting far longer than it asks to be
+    if (document.hidden) sendWritten();
     fade();
 });

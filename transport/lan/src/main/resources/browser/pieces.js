@@ -315,7 +315,7 @@ function oddFace(shape, face) {
     if (isSpotted(shape)) return h('span', { class: 'face' }, drawSpots(Number(face)));
     if (/^[a-z]+$/.test(face)) return h('span', { class: 'face paint', style: `--paint: var(--${face})` });
 
-    return h('span', { class: `face ${face.length > 1 ? 'long' : ''} ${/^[69]$/.test(face) && shape !== 'CUBE' ? 'underlined' : ''}` }, face);
+    return h('span', { class: `face ${shape === 'TWENTY' && /^[A-Z]$/.test(face) ? 'letter' : face.length > 1 ? 'long' : ''} ${/^[69MNW]$/.test(face) && shape !== 'CUBE' ? 'underlined' : ''}` }, face);
 }
 
 function drawOddDie({ shape, color, face = '', ink }, looks, onclick, place) {
@@ -696,6 +696,7 @@ export const LOOKS = {
     MONKEYS: { pile: '' },
     HOOPS: { pile: '' },
     TILING: { pile: '' },
+    FORM: { pile: '' },
     PAPER: { pile: '' },
     PAD: { pile: '' },
     WORD_CARD: { pile: '' },

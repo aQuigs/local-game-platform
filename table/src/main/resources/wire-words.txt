@@ -461,7 +461,12 @@
 182 token.picture 26000 26001 26002 26003 26004 26005 26006 26007 26008 26009 27000 27001 27002 27003 27004 27005 27006 27007 27008
 183 Dye BROWN
 183 sketch pens:list<Dye>=
-185 CardSet FOUR_SOULS_REQUIEM
-185 Deck ROOM
-185 PieceKind WIDE_CARD
-185 scan isWide:Boolean=
+184 FormLine asks:String isCrossed:Boolean= mark:String= text:String=
+184 PieceKind FORM
+184 fill line:Int= lines:Int most:Int pile:PileId text:String=
+184 form lines:list<FormLine> start:String= title:String=
+184 type FormLine fill form
+191 CardSet FOUR_SOULS_REQUIEM
+191 Deck ROOM
+191 PieceKind WIDE_CARD
+191 scan isWide:Boolean=
