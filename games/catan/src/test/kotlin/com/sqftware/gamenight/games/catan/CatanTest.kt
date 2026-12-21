@@ -141,7 +141,7 @@ private fun CatanState.riding(moves: List<Move>, random: Random): Move {
 /** Always nearer to a plaza that wants what the wagon has, or has something for it, past the barbarians or by driving them off. */
 private fun CatanState.hauling(seat: Seat, moves: List<Move>, random: Random): Move {
     val wagon = wagoning.wagons.getValue(seat)
-    val stops = (island.corners + island.sides.flatMap { it.ends }).associateBy(Piles::stop)
+    val stops = island.stops.associateBy(Piles::stop)
     val goals = island.plazas.keys.filter { hex -> island.terrain.getValue(hex).let { if (wagon.load == null) wagoning.stocks.getValue(it).isNotEmpty() else it == wagon.load.wanted } }.map { it.plaza }
     val far = mutableMapOf<Corner, Int>()
     generateSequence(goals.associateWith { 0 }) { edge ->

@@ -465,6 +465,9 @@ class Uncharted(private val rows: List<Int>, private val hexes: String, private 
     }
 }
 
+/** Each by which hex it is at, and which of its [parts], as its sides or its corners. */
+internal fun <T> List<Hex>.at(each: String, parts: (Hex) -> List<T>): List<T> = each.split(' ').map { it.split(':').map(String::toInt) }.map { (hex, part) -> parts(this[hex])[part] }
+
 /**
  * A map of the book: its hexes in rows, from the top left of the page as it lies with its right side up, each by its terrain's letter and its number, or a
  * dot where the island of the box itself goes. Each harbor is on one side of a hex, and the pirate starts on one, if there is one, as does the [robber], on whichever has its
@@ -489,12 +492,9 @@ class Chart(
 
     override val hasPirate get() = pirate != null
 
-    /** Each by a hex and which of its sides it is, or of its corners. */
-    internal fun sides(each: String) = at(each, Hex::sides)
+    internal fun sides(each: String) = hexes.at(each, Hex::sides)
 
-    internal fun corners(each: String) = at(each, Hex::corners)
-
-    private fun <T> at(each: String, parts: (Hex) -> List<T>): List<T> = each.split(' ').map { it.split(':').map(String::toInt) }.map { (hex, part) -> parts(hexes[hex])[part] }
+    internal fun corners(each: String) = hexes.at(each, Hex::corners)
 
     override fun begun(state: CatanState) = begins(state)
 

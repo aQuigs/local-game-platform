@@ -62,7 +62,7 @@ object Catan : Game<CatanState> {
         val scenario = scenario(rules)
         val builds = Build.entries.filter { it in scenario.builds || it == Build.DEVELOPMENT && scenario.hasDevelopments }
         val wonders = if (scenario == Scenario.WONDERS) Wonder.entries else emptyList()
-        fun points(build: Build) = if (build == Build.DEVELOPMENT && scenario.developments(players.first).none { it in POINT_CARDS || it in CRAFTS }) "0 points" else build.points
+        fun points(build: Build) = if (build == Build.DEVELOPMENT && scenario.developments(players.first).none { it.isPoint }) "0 points" else build.points
 
         return builds.map { Worth(it.title, points(it), PieceKind.CARD, it.cost.map(Resource::card)) } + wonders.map { Worth(it.title, "a level", PieceKind.CARD, it.cost.map(Resource::card)) }
     }
@@ -101,7 +101,7 @@ object Catan : Game<CatanState> {
 
     /**
      * What a knight does, which is no longer active once it has, what comes to lie beside where it is put, a card that goes from hand to hand or back to its
-     * stack, the old boot, which comes to lie before whoever is given it, and not in their hand, and a wagon that joins another, for which both move over.
+     * stack, the old boot, which comes to lie before whoever is given it, and not in their hand, and a wagon that joins one other, for which both move over.
      */
     private fun isTold(move: Move.Play, view: TableView) =
         Piles.isCorner(move.from) || Piles.isHand(move.from) && Piles.isHand(move.to) || Area.entries.any { move.to == Piles.deck(it) } || move.from == move.from.seat?.let(Piles::boot) ||

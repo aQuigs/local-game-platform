@@ -51,8 +51,7 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     fun path(side: Side) = cell(at(side.middle) + Vector(0.0, 2.0), TOKEN)
 
     /** For so many [wagons] at a corner or on a plaza, a little [toward] the middle of a hex if that keeps them clear of what else is there. */
-    fun stop(corner: Corner, wagons: Int, toward: Hex?) =
-        cell(at(corner).let { it + (toward?.let { hex -> (at(hex.middle) - it).to(7.0) } ?: Vector(0.0, 0.0)) }, if (wagons > 1) STOPS else STOP, STOP)
+    fun stop(corner: Corner, wagons: Int, toward: Hex?) = cell(toward?.let { toward(corner, it, ASIDE) } ?: at(corner), if (wagons > 1) STOPS else STOP, STOP)
 
     /** A cell below its corner, for the walls of a building to be over that and not its roof, as from above. A knight has the same. */
     fun building(corner: Corner) = cell(at(corner) + Vector(0.0, 1.0), PIECE)
@@ -69,7 +68,7 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     /** On the corner itself, with its cloth beside it on the land, high enough for a ship on the coast under it to leave that in sight. */
     fun village(corner: Corner) = cell(at(corner), TOKEN)
 
-    fun cloth(corner: Corner, land: Set<Hex>) = cell(at(corner).let { it + (at(corner.hexes.first(land::contains).middle) - it).to(CLOTH) } + Vector(0.0, -CLOTH_UP), PIECE)
+    fun cloth(corner: Corner, land: Set<Hex>) = cell(toward(corner, corner.hexes.first(land::contains), CLOTH) + Vector(0.0, -CLOTH_UP), PIECE)
 
     /** How far the fishing ground at a corner of the coast is turned clockwise from one that lies above its own. */
     fun turn(island: Island, notch: Corner): Int = turn(at(notch.hexes.single { it !in island.land }.middle) - at(notch)) + 90
@@ -105,6 +104,9 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
 
     private fun at(corner: Corner) = at(Vector(corner.x.toDouble(), corner.y.toDouble()))
 
+    /** So [far] from a corner to the middle of a hex. */
+    private fun toward(corner: Corner, hex: Hex, far: Double) = at(corner).let { it + (at(hex.middle) - it).to(far) }
+
     /** What is so many half breadths of a hex right of the middle one and quarter lengths below it, by the rules. */
     protected fun at(place: Vector) = middle + Vector(HALF * place.x, QUARTER * place.y).turned(quarters)
 
@@ -131,6 +133,7 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
 
         private const val STOP = 10
         private const val STOPS = 22
+        private const val ASIDE = 7.0
 
         private const val GROUND = 30
         private const val DISC = 9

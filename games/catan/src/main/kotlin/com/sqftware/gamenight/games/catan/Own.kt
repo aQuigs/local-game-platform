@@ -100,7 +100,10 @@ sealed interface Own {
     /** What comes of the mover's ending its part. */
     fun partOver(state: CatanState): CatanState = state.turnOver()
 
-    /** The cards that lie before [seat] for everyone to see, for good or for a while, as the one that the mover is in the midst of. */
+    /** The cards that lie before [seat] whatever it plays, beside any awards. */
+    fun lasting(seat: Seat): List<Print> = emptyList()
+
+    /** The cards that [seat] has played and that everyone still sees, for good or for a while, as the one that the mover is in the midst of. */
     fun played(state: CatanState, seat: Seat): List<Print> = listOfNotNull((state.underWay as? Phase.Progress)?.card?.takeIf { seat == state.turn })
 
     /** Whether the mover may move the pirate, where there is one. */

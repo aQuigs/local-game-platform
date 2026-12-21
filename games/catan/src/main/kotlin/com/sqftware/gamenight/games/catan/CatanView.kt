@@ -251,10 +251,11 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
     val opening = (phase as? Phase.Opening)?.let { phase ->
         PileView(Piles.dice(seat), "Roll", layout, showing(phase.faces[seat.index]), own(frame.dice), kind = PieceKind.DIE, rolls = phase.faces[seat.index].map { phase.times[seat.index] })
     }
-    val played = List(knights[seat.index]) { this.own.knight } + this.own.played(this, seat) + listOfNotNull(
+    // What stays lies first, since a card that is played is at once seen last
+    val played = listOfNotNull(
         Print.LONGEST_ROAD.takeIf { longest == seat },
         Print.LARGEST_ARMY.takeIf { largest == seat },
-    )
+    ) + this.own.lasting(seat) + List(knights[seat.index]) { this.own.knight } + this.own.played(this, seat)
     val stone = stone(seat)?.takeIf { isSetUp }?.let { pile(Piles.stone(seat), "", it, own(frame.stone)) }
     val fresh = if (isOwn && seat == turn) (heldBy(seat).size - bought until heldBy(seat).size).toSet() else emptySet()
 
@@ -279,11 +280,14 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
     }
 }
 
-/** What is [standing] on the paths, over any road there, with wherever the mover may put or move it now, which needs no rings where that is nearly [everywhere]. */
-internal fun CatanState.paths(standing: Map<Side, Token>, everywhere: Boolean = false): List<PileView> =
-    island.sides.filter { it in standing || Piles.path(it) in reach }.map { side ->
-        pile(Piles.path(side), "Path", standing[side], frame.path(side).run { if (everywhere && side !in standing) copy(shade = Shade.GRID) else this })
-    }
+/** What is [standing] on the paths, over any road there, with wherever the mover may put or move it now. */
+internal fun CatanState.paths(standing: Map<Side, Token>): List<PileView> {
+    val shown = island.sides.filter { it in standing || Piles.path(it) in reach }
+    // So many rings would touch each other
+    val isMost = shown.size > island.sides.size / 2
+
+    return shown.map { side -> pile(Piles.path(side), "Path", standing[side], frame.path(side).run { if (isMost && side !in standing) copy(shade = Shade.GRID) else this }) }
+}
 
 /**
  * A seat's own pieces on the table beside the frame, as large as on the board, each with how many are left, for every build to start from a large target,

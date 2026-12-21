@@ -26,6 +26,7 @@ internal object Piles {
     private val cornerIds = ConcurrentHashMap<Corner, PileId>()
     private val sideIds = ConcurrentHashMap<Side, PileId>()
     private val shipIds = ConcurrentHashMap<Side, PileId>()
+    private val stopIds = ConcurrentHashMap<Corner, PileId>()
     private val pathIds = ConcurrentHashMap<Side, PileId>()
 
     val dice = PileId("dice")
@@ -148,7 +149,7 @@ internal object Piles {
     fun barbarians(hex: Hex) = PileId("barbarians ${hex.right},${hex.down}")
 
     /** The wagons at a corner or on a plaza, and the next card of a seat's baggage train. */
-    fun stop(corner: Corner) = PileId("$STOP ${at(corner)}")
+    fun stop(corner: Corner) = stopIds.computeIfAbsent(corner) { PileId("$STOP ${at(it)}") }
 
     fun isStop(pile: PileId) = pile.name.startsWith(STOP)
 
@@ -376,7 +377,7 @@ internal fun CatanState.withBuilding(corner: Corner): CatanState {
 
 internal fun CatanState.withCity(corner: Corner) = copy(buildings = buildings + (corner to buildings.getValue(corner).copy(isCity = true, isToppled = false)))
 
-private fun CatanState.rolled() = thrown(own.dice).lying()
+internal fun CatanState.rolled() = thrown(own.dice).lying()
 
 /** Once the dice show what they do. */
 internal fun CatanState.lying() = copy(hasRolled = true, phase = Phase.Rolled, notice = Notice("rolls $roll", turn))
@@ -454,16 +455,16 @@ internal fun CatanState.robbedOf(victim: Seat): CatanState {
     return giving(victim, listOf(hand(victim).cards.random(random))).copy(seed = random.nextLong())
 }
 
-/** One development card a turn, even before the roll, but not one bought this turn, nor a victory point card, which counts as it is, and of [those] alone where the rest have to wait. */
-internal fun CatanState.cards(those: Set<Print>? = null): List<Choice<CatanState>> = if (hasPlayed || onlyBuilds) emptyList() else heldBy(turn).dropLast(bought).withIndex().filter { (_, card) -> (those == null || card in those) && isPlayable(card) }.map { (at, card) ->
+/** One development card a turn, even before the roll, but not one bought this turn, nor a victory point card, which counts as it is. */
+internal fun CatanState.cards(): List<Choice<CatanState>> = if (hasPlayed || onlyBuilds) emptyList() else heldBy(turn).dropLast(bought).withIndex().filter { (_, card) -> isPlayable(card) }.map { (at, card) ->
     Move.Play(Piles.held(turn), listOf(at), Piles.played(turn)).then { playing(at, card) }
 }
 
-/** Road Building and Year of Plenty give only what they can, which may be nothing to give. */
+/** Road Building and Year of Plenty give only what they can, which may be nothing to give, and nobody builds in the midst of something else. */
 private fun CatanState.isPlayable(card: Print) = when (card) {
     own.knight -> own.knighted(this) != null
     Print.MONOPOLY -> true
-    Print.ROAD_BUILDING -> freeRoads().spots.isNotEmpty()
+    Print.ROAD_BUILDING -> phase == Phase.Playing && freeRoads().spots.isNotEmpty()
     Print.YEAR_OF_PLENTY -> Resource.RAW.any { bank(it) > 0 }
     else -> own.unusual(this, card) != null
 }

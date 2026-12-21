@@ -231,7 +231,7 @@ private fun haulingGoods(rules: Rules) = ashore(
         title = "Development cards",
         shows = pack(errands(Catan.players.first)),
     ),
-    honors = Lesson("The first to play 3 knights gets the Largest Army, worth 2 points until someone else has played more. There is no Longest Road.", title = "Largest Army"),
+    honors = ARMY,
     paired = paired(rules, build = "build, improve their baggage train, move their wagon", also = "They can improve their baggage train, but their wagon stays.".takeIf { rules[Catan.allBuild] }),
 )
 
@@ -265,7 +265,7 @@ private fun Seafarers.voyages(rules: Rules, voyage: Scenario): List<Lesson> {
         if (Print.LONGEST_ROAD in voyage.awards) {
             Lesson("The first with a route of 5 or more roads and ships in a row gets the Longest Road, $LARGEST", title = AWARDS)
         } else {
-            Lesson("The first to play 3 knights gets the Largest Army, worth 2 points until someone else has more. There is no Longest Road.", title = "Largest Army")
+            ARMY
         },
     )
 }
@@ -320,6 +320,8 @@ private fun robber(rules: Rules, also: String = "") = Lesson("$SEVEN Then the ro
 
 private val CARDS = Lesson("$DEVELOPMENT A knight moves the robber. Victory point cards stay hidden and count at once.", title = "Development cards")
 private val NO_ROBBER = Lesson("$SEVEN Then the roller takes a card at random from any other player. There is no robber.", title = "A 7")
+private val ARMY = Lesson("The first to play 3 knights gets the Largest Army, worth 2 points until someone else has played more. There is no Longest Road.", title = "Largest Army")
+
 private val HONORS = Lesson("The first with a road of 5 or more in a row gets the Longest Road, $LARGEST", title = AWARDS)
 
 private fun aim(what: String, scenario: Scenario) = Lesson("$what Settlements are worth 1 point and cities 2. ${scenario.goal}")

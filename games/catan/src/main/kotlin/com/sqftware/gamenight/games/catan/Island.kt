@@ -180,6 +180,9 @@ data class Island(
 
     fun sidesAt(corner: Corner): List<Side> = sidesAt.getValue(corner)
 
+    /** Every corner and plaza that a path comes to. */
+    val stops: Set<Corner> get() = sidesAt.keys
+
     /** Once someone has come to [hex] in the fog. */
     fun explored(hex: Hex): Island {
         val (found, number) = hidden.first()

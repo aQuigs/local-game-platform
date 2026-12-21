@@ -4,9 +4,12 @@ import com.sqftware.gamenight.games.catan.Resource.GOLD
 import com.sqftware.gamenight.games.catan.Resource.GRAIN
 import com.sqftware.gamenight.games.catan.Resource.WOOL
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.atOnce
 import com.sqftware.gamenight.table.endTurn
+import com.sqftware.gamenight.table.named
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -27,7 +30,7 @@ class WagonsRulesTest {
     /** Where paths go to the plaza of the castle, along its land. */
     private val ways = open.island.plazas.getValue(castle)
 
-    private fun CatanState.at(corner: Corner, train: Train = Train.FIRST, load: Ware? = null, seat: Seat = turn) = copy(own = wagoning.run { copy(wagons = wagons + (seat to Wagon(corner, train, load))) })
+    private fun CatanState.at(corner: Corner, train: Train = Train.FIRST, load: Ware? = null, seat: Seat = turn) = hauling(seat, Wagon(corner, train, load))
 
     private fun CatanState.wagon(seat: Seat = me) = wagoning.wagons.getValue(seat)
 
@@ -85,7 +88,7 @@ class WagonsRulesTest {
         val corner = start.startCorners.first()
         val placed = start.copy(phase = Phase.Placing(me)).places(Build.CITY, Piles.corner(corner))
         assertEquals(corner, placed.wagon().at)
-        assertEquals(listOf(Print.TRAIN_1), placed.own.played(placed, me))
+        assertEquals(listOf(Print.TRAIN_1), placed.own.lasting(me))
         assertEquals("a card for each land, and the gold", corner.hexes.count(start.island.numbers::containsKey) + 5, placed.hand(me).size)
     }
 
@@ -135,7 +138,7 @@ class WagonsRulesTest {
 
         val beset = open.at(ring[0]).laying(Build.ROAD, sides.take(2)).beset(sides[0]).setsOff()
         assertEquals("two more for a barbarian", 0, beset.goes(ring[2]).left)
-        assertFalse("and four without a road", Piles.stop(ring[1]) in open.at(ring[0], Train.FIRST).beset(sides[0]).setsOff().goes(ring[5]).stops)
+        assertFalse("and four without a road", Piles.stop(ring[1]) in open.at(ring[0]).beset(sides[0]).setsOff().goes(ring[5]).stops)
     }
 
     @Test
@@ -160,7 +163,7 @@ class WagonsRulesTest {
         val late = start.holds(me, "grain").setsOff().goes(ring[2])
         assertEquals("also once its own are used up", setOf(Piles.stop(ring[1]), Piles.stop(ring[3])), late.stops intersect ring.map(Piles::stop).toSet())
         assertEquals("nobody pays while it may go without", 1, late.hand(me).size)
-        assertEquals("nor is anyone told whether they could", late.reach, late.holding(me, emptyList()).copy().reach)
+        assertEquals("nor is anyone told whether they could", late.reach, late.holding(me, emptyList()).reach)
     }
 
     @Test
@@ -192,8 +195,13 @@ class WagonsRulesTest {
         assertEquals("nobody there wants it, nor has any room for more", listOf(Ware.TOOLS, 0, 5), wrong.run { listOf(wagon().load, points(me), gold(me)) })
         assertEquals(12, wrong.wagoning.stocks.getValue(Terrain.CASTLE).size)
 
-        val last = open.at(ways.first(), load = Ware.GLASS).run { copy(own = wagoning.run { copy(stocks = stocks + (Terrain.CASTLE to emptyList())) }) }
-        assertEquals("there may be none left", null, last.setsOff().goes(castle.plaza).run { wagon().load.also { assertEquals(1, points(me)) } })
+        val last = open.at(ways.first(), load = Ware.GLASS).carted { copy(stocks = stocks + (Terrain.CASTLE to emptyList())) }
+        val emptied = last.setsOff().goes(castle.plaza)
+        assertEquals("there may be none left", listOf(null, 1), emptied.run { listOf(wagon().load, points(me)) })
+        assertEquals("delivers glass for 1 gold and finds nothing to load", emptied.notice?.text)
+
+        val across = last.laying(Build.ROAD, ways.map { Side(setOf(castle.plaza, it)) }, other).setsOff().goes(castle.plaza)
+        assertEquals("and whom it paid is told too", "pays ${other.named} 1 gold, delivers glass for 1 gold and finds nothing to load", across.notice?.text)
     }
 
     @Test
@@ -320,7 +328,7 @@ class WagonsRulesTest {
         val long = open.with(ring[0] to me).laying(Build.ROAD, sides.take(5)).withLongestRoad()
         assertEquals(null, long.longest)
 
-        val cities = open.copy(buildings = open.island.corners.filter { !it.isPlaza }.take(6).associateWith { Building(me, isCity = true) }).at(ways.first(), load = Ware.MARBLE)
+        val cities = open.copy(buildings = open.island.corners.take(6).associateWith { Building(me, isCity = true) }).at(ways.first(), load = Ware.MARBLE)
         assertFalse(cities.isOver)
         assertEquals("by a delivery", me, cities.setsOff().goes(castle.plaza).winner)
     }
@@ -340,7 +348,19 @@ class WagonsRulesTest {
     fun wagonsShareACorner() {
         val both = open.at(ring[1], seat = other).at(ring[0]).setsOff().goes(ring[1])
 
-        assertEquals(listOf(me, other), both.wagoning.standing(ring[1]))
+        assertEquals("as they came", listOf(other, me), both.wagoning.standing(ring[1]))
         assertEquals(ring[2], both.goes(ring[2]).wagon().at)
+    }
+
+    @Test
+    fun whatIsSeenAtOnceStaysWhereItIs() {
+        fun CatanState.staysAt(pile: PileId, move: Move) =
+            assertEquals(Catan.view(this, turn).atOnce(move)!!.view.pile(pile)!!.pieces, Catan.view(plays(move), turn).pile(pile)!!.pieces)
+
+        val crowd = trade(4).at(ring[1], seat = Seat(2)).at(ring[1], seat = Seat(3)).at(ring[0]).setsOff()
+        crowd.staysAt(Piles.stop(ring[1]), Move.Play(Piles.stop(ring[0]), listOf(0), Piles.stop(ring[1])))
+
+        val general = open.at(ring[0]).copy(knights = listOf(3, 0, 0), largest = me).with(Print.PATROL)
+        general.staysAt(Piles.played(me), general.card)
     }
 }

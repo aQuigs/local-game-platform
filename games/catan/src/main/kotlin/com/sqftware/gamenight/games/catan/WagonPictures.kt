@@ -37,7 +37,7 @@ private val CatanState.driving: List<Scene> get() {
         this to "No road",
         mine to "A road of yours",
         copy(routes = mapOf(way to Laid(Seat(1), Build.ROAD))) to "Someone else's",
-        mine.copy(own = wagoning.copy(barbarians = setOf(way))) to "A barbarian",
+        mine.carted { copy(barbarians = setOf(way)) } to "A barbarian",
     ).map { (state, on) ->
         val (points, tolls) = state.step(way)
         val out = state.hauling(me, Wagon(way.ends.first())).copy(phase = Hauling(points))
@@ -53,6 +53,6 @@ internal val trains: Illustration get() = Illustration(
     later { Train.entries.map { Scene(gained(listOf(PrintedCard(it.card))), if (it == Train.FIRST) "To start with" else "") } },
     Train.entries.joinToString(" ") { train ->
         "Card ${train.ordinal + 1} has ${train.points} points for your wagon and ${train.gold} gold for a delivery" +
-            (if (train.drives > 6) "" else ", drives off a barbarian on ${(train.drives..6).joinToString(" or ")}, and costs ${train.cost.counted}") + "."
+            (if (train == Train.FIRST) "" else ", drives off a barbarian on ${(train.drives..6).joinToString(" or ")}, and costs ${train.cost.counted}") + "."
     },
 )

@@ -17,8 +17,7 @@ import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 
-/** What takes a wagon so many points farther, once each time it is moved. */
-private val FODDER = listOf(Resource.GRAIN)
+/** How many points farther a card takes a wagon, once each time it is moved. */
 private const val FARTHER = 2
 
 /** What everyone starts with. */
@@ -62,7 +61,7 @@ data class Wagons(private val tiles: Map<Hex, Token>, val stocks: Map<Terrain, L
     /** One for each delivery, and for the last card of its train. */
     override fun points(state: CatanState, seat: Seat) = wagons[seat]?.run { delivered + if (train.next == null) 1 else 0 } ?: 0
 
-    override fun played(state: CatanState, seat: Seat) = super.played(state, seat) + listOfNotNull(wagons[seat]?.train?.card)
+    override fun lasting(seat: Seat) = listOfNotNull(wagons[seat]?.train?.card)
 
     /** A seat's wagon starts at the city that it places. */
     override fun reached(state: CatanState, before: CatanState): CatanState {
@@ -76,14 +75,14 @@ data class Wagons(private val tiles: Map<Hex, Token>, val stocks: Map<Terrain, L
         when {
             phase is Charging -> charged(phase)
             roll == 7 || roll in island.numbers.values -> produced()
-            else -> thrown(own.dice).lying().run { copy(notice = Notice("rolls again: $roll", turn)) }
+            else -> rolled().run { copy(notice = Notice("rolls again: $roll", turn)) }
         }
     }
 
     override fun robbing(state: CatanState) = state.copy(phase = Shifting(then = state.phase as? Hauling))
 
     /** The wagon goes once more, for all its points. */
-    override fun unusual(state: CatanState, card: Print) = (state.phase as? Hauling)?.takeIf { card == Print.SWIFT_JOURNEY && state.hasHauled(it) }?.let { state.copy(phase = state.setOff().copy(tried = it.tried, card = card)) }
+    override fun unusual(state: CatanState, card: Print) = (state.phase as? Hauling)?.takeIf { card == Print.SWIFT_JOURNEY && it.left < state.wagon.train.points }?.let { state.copy(phase = state.setOff().copy(tried = it.tried, card = card)) }
 
     /** Whether or not the mover has the grain for it, which would tell everyone that it does. */
     override fun reach(state: CatanState): Set<PileId> = with(state) {
@@ -99,17 +98,19 @@ data class Wagons(private val tiles: Map<Hex, Token>, val stocks: Map<Terrain, L
 
         val next = wagon.train.next?.takeIf { affords(it.cost) }
 
-        listOfNotNull(next?.let { train -> Move.Flip(Piles.train(turn), Piles.played(turn)).then { upgraded(train) } }, if (onlyBuilds) null else Say.drive.then { withdrawn().run { copy(phase = setOff()) } })
+        listOfNotNull(next?.let { train -> Move.Flip(Piles.train(turn), Piles.played(turn)).then { upgraded(train) } }, if (onlyBuilds) null else Say.drive.then { withdrawn().copy(phase = setOff()) })
     }
 }
 
 internal val CatanState.wagoning get() = own as Wagons
 
+internal fun CatanState.carted(change: Wagons.() -> Wagons) = copy(own = wagoning.change())
+
 /** The mover's. */
 private val CatanState.wagon get() = wagoning.wagons.getValue(turn)
 
 /** With the wagon of [seat] as it is [now]. */
-internal fun CatanState.hauling(seat: Seat, now: Wagon) = copy(own = wagoning.run { copy(wagons = wagons + (seat to now)) })
+internal fun CatanState.hauling(seat: Seat, now: Wagon) = carted { copy(wagons = wagons + (seat to now)) }
 
 private fun CatanState.upgraded(train: Train) = withdrawn().paid(train.cost).hauling(turn, wagon.copy(train = train)).copy(notice = Notice("adds to the baggage train", turn))
 
@@ -118,13 +119,16 @@ private fun CatanState.upgraded(train: Train) = withdrawn().paid(train.cost).hau
  * drive off the barbarians on these paths. On a plaza, it is done with both. It may go for the second time, by a [card].
  */
 internal data class Hauling(val left: Int, val isFed: Boolean = false, val tried: Set<Side> = emptySet(), override val card: Print? = null) : Phase.Aside, Phase.Progress {
+    /** By how many points it may move yet, for whoever [hasGrain] or would have it. */
+    fun most(hasGrain: Boolean) = left + if (hasGrain && !isFed) FARTHER else 0
+
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state.copy(phase = this)) {
         val from = Piles.stop(wagon.at)
         val at = listOf(wagoning.standing(wagon.at).indexOf(seat))
 
         ways(this@Hauling).map { (to, way) -> Move.Play(from, at, Piles.stop(to)).then { hauled(to, way) } } +
             charges(this@Hauling).map { side -> Piles.path(side).touched.then { charging(side) } } +
-            cards(setOf(own.knight, Print.SWIFT_JOURNEY)) + endTurn.then { turnOver() }
+            cards() + endTurn.then { turnOver() }
     }
 
     override fun ask(state: CatanState, seat: Seat) = when {
@@ -136,75 +140,56 @@ internal data class Hauling(val left: Int, val isFed: Boolean = false, val tried
 
 private fun CatanState.setOff() = Hauling(wagon.train.points)
 
-private fun CatanState.hasHauled(haul: Hauling) = haul.isFed || haul.left < wagon.train.points
-
-/** The seats whose wagons are at a corner, in order. */
-internal fun Wagons.standing(corner: Corner) = wagons.filterValues { it.at == corner }.keys.sortedBy { it.index }
-
-/** So many [points] that a wagon is moved by, past the roads of these seats, each of whom gets a coin for one. */
-internal data class Way(val points: Int, val tolls: List<Seat>)
+/** The seats whose wagons are at a corner, as they came there, so that one is seen last at once as it joins others. */
+internal fun Wagons.standing(corner: Corner) = wagons.filterValues { it.at == corner }.keys.toList()
 
 /** What a step along [side] takes, once no barbarian is there where that [isClear]. */
 internal fun CatanState.step(side: Side, isClear: Boolean = side !in wagoning.barbarians) =
     Way((if (side in routes) 1 else 2) + (if (isClear) 0 else 2), listOfNotNull(routes[side]?.seat?.takeIf { it != turn }))
 
 /**
- * The way to each corner that the mover's wagon can come to: without the card for more points if that will do, then for the least gold, and then by the fewest points,
- * for whoever would rather go another way to go there corner by corner. It goes no farther than a plaza.
+ * The way to each corner that the mover's wagon can come to, and no farther than a plaza: without a grain if that will do, then for the least gold, and then by the fewest
+ * points. Whoever would rather go another way goes there corner by corner.
  */
 private fun CatanState.ways(haul: Hauling, isFed: Boolean = affords(FODDER)): Map<Corner, Way> {
     val start = wagon.at
-    val purse = gold(turn)
-    // By how many points it takes, whom the cheapest way to each corner pays
-    val all = mutableListOf(mapOf(start to emptyList<Seat>()))
+    val all = waysFrom(start, haul.most(isFed), gold(turn)) { at -> if (at.isPlaza && at != start) emptyList() else island.sidesAt(at).map { it.other(at) to step(it) } }
 
-    for (points in 1..haul.left + (if (isFed && !haul.isFed) FARTHER else 0)) {
-        all += buildMap {
-            all.forEachIndexed { spent, places ->
-                for ((at, tolls) in places) if (at == start || !at.isPlaza) for (side in island.sidesAt(at)) {
-                    val (more, toll) = step(side)
-                    val to = side.other(at)
-                    val paid = tolls + toll
-
-                    if (spent + more == points && to != start && paid.size <= purse && paid.size < (get(to)?.size ?: Int.MAX_VALUE)) put(to, paid)
-                }
-            }
-        }
-    }
-
-    return all.drop(1).flatMapIndexed { index, places -> places.map { (to, tolls) -> to to Way(index + 1, tolls) } }.groupBy({ it.first }, { it.second })
-        .mapValues { (_, ways) -> ways.minWith(compareBy({ it.points > haul.left }, { it.tolls.size }, { it.points })) }
+    return all.mapValues { (_, ways) -> ways.minWith(compareBy({ it.points > haul.left }, { it.tolls.size }, { it.points })) }
 }
 
 private fun CatanState.hauled(to: Corner, way: Way): CatanState {
     val haul = phase as Hauling
     val isFeeding = way.points > haul.left
+    val next = if (to.isPlaza) haul.copy(left = 0, isFed = true) else haul.copy(left = haul.most(isFeeding) - way.points, isFed = haul.isFed || isFeeding)
     val paid = way.tolls.fold(if (isFeeding) paid(FODDER) else this) { state, seat -> state.giving(turn, listOf(Resource.GOLD), to = seat) }
-    val told = way.tolls.groupingBy { it }.eachCount().map { (seat, count) -> "${seat.named} $count gold" }
-    val now = paid.hauling(turn, wagon.copy(at = to)).copy(phase = haul.copy(left = haul.left + (if (isFeeding) FARTHER else 0) - way.points, isFed = haul.isFed || isFeeding), notice = Notice("moves a wagon", turn))
-        .run { if (told.isEmpty()) this else telling("pays ${told.listed()}") }
+    val pays = way.tolls.groupingBy { it }.eachCount().map { (seat, count) -> "${seat.named} $count gold" }.let { if (it.isEmpty()) emptyList() else listOf("pays ${it.listed()}") }
+    val now = paid.carted { copy(wagons = wagons - turn + (turn to wagon.copy(at = to))) }.copy(phase = next, notice = Notice((listOf("moves a wagon") + pays).listed(), turn))
 
-    return if (to.isPlaza) now.arrived(haul) else now
+    return if (to.isPlaza) now.arrived(pays) else now
 }
 
-/** On a plaza, the wagon stops, delivers what is wanted there, for a point and gold, and then takes the next ware from there, unless it has yet to deliver another. */
-private fun CatanState.arrived(haul: Hauling): CatanState {
+/** On a plaza, the wagon delivers what is wanted there, for a point and gold, and then takes the next ware from there, unless it has yet to deliver another. It is [told] what else it did. */
+private fun CatanState.arrived(told: List<String>): CatanState {
     val terrain = island.terrain.getValue(wagon.at.hexes.single())
-    val delivers = wagon.load?.takeIf { it.wanted == terrain }
-    val loads = if (wagon.load == delivers) wagoning.stocks.getValue(terrain).firstOrNull() else null
-    val now = wagon.copy(load = loads ?: wagon.load.takeIf { delivers == null }, delivered = wagon.delivered + if (delivers == null) 0 else 1)
-    val stocked = if (loads == null) this else copy(own = wagoning.run { copy(stocks = stocks + (terrain to stocks.getValue(terrain).drop(1))) })
-    val paid = if (delivers == null) stocked else stocked.gaining(turn, List(wagon.train.gold) { Resource.GOLD })
-    val told = listOfNotNull(delivers?.let { "delivers ${it.word} for ${wagon.train.gold} gold" }, loads?.let { "loads ${it.word}" })
+    val load = wagon.load
+    if (load != null && load.wanted != terrain) return this
 
-    return paid.hauling(turn, now).copy(phase = haul.copy(left = 0, isFed = true)).run { if (told.isEmpty()) this else copy(notice = Notice(told.listed(), turn)) }
+    val wares = wagoning.stocks.getValue(terrain)
+    val next = wares.firstOrNull()
+    val does = listOfNotNull(load?.let { "delivers ${it.word} for ${wagon.train.gold} gold" }, if (next == null) "finds nothing to load" else "loads ${next.word}")
+
+    return carted { copy(stocks = stocks + (terrain to wares.drop(1))) }
+        .hauling(turn, wagon.copy(load = next, delivered = wagon.delivered + if (load == null) 0 else 1))
+        .gaining(turn, List(if (load == null) 0 else wagon.train.gold) { Resource.GOLD })
+        .copy(notice = Notice((told + does).listed(), turn))
 }
 
 /** The barbarians beside the mover's wagon that it may roll for, once a turn each, where it can then take their path, as it has to. */
 private fun CatanState.charges(haul: Hauling): List<Side> = if (wagon.train.drives > 6) emptyList() else island.sidesAt(wagon.at).filter { side ->
     val (points, tolls) = step(side, isClear = true)
 
-    side in wagoning.barbarians && side !in haul.tried && points <= haul.left + (if (!haul.isFed && affords(FODDER)) FARTHER else 0) && tolls.size <= gold(turn)
+    side in wagoning.barbarians && side !in haul.tried && points <= haul.most(affords(FODDER)) && tolls.size <= gold(turn)
 }
 
 /** A die is rolled for the barbarian on this path, in the midst of moving a wagon. */
@@ -230,7 +215,7 @@ internal data class Shifting(val driven: Side? = null, override val then: Haulin
 
 /** One that the mover has rolled for is still that one where it goes. */
 private fun CatanState.shifted(from: Side, to: Side) = copy(
-    own = wagoning.run { copy(barbarians = barbarians - from + to) },
+    own = wagoning.copy(barbarians = wagoning.barbarians - from + to),
     phase = (phase as? Hauling)?.run { if (from in tried) copy(tried = tried - from + to) else this } ?: phase,
     notice = Notice("moves a barbarian", turn),
 )
@@ -244,9 +229,9 @@ private fun CatanState.plundered(side: Side): CatanState {
 
 /** Its development cards, for so many [players]. */
 internal fun errands(players: Int): List<Print> {
-    val isLarge = players > 4
+    val (knights, others) = if (players > 4) 22 to 6 else 16 to 3
 
-    return List(if (isLarge) 22 else 16) { Print.PATROL } + listOf(Print.ROAD_BUILDING, Print.SWIFT_JOURNEY).flatMap { card -> List(if (isLarge) 6 else 3) { card } } + CRAFTS
+    return List(knights) { Print.PATROL } + listOf(Print.ROAD_BUILDING, Print.SWIFT_JOURNEY).flatMap { card -> List(others) { card } } + CRAFTS
 }
 
 /** The island of a [layout] with its trade hexes on a [map] and these [barbarians], each on a side of a hex, where they always are, and the lands at random. Where the map has no numbers, they are laid as in any game, but for the 2 and the 12. All the corners of a trade hex in capitals have a path to its plaza, and of the others those with other land beside them. There are so many of each kind of [wares] at each of those. */
@@ -266,9 +251,8 @@ internal class Highways(private val layout: Layout, private val map: String, pri
     override fun begun(state: CatanState): CatanState {
         val random = Random(state.seed)
         val stocks = WARES.mapValues { (_, kinds) -> kinds.flatMap { ware -> List(wares) { ware } }.shuffled(random) }
-        val paths = barbarians.split(' ').map { it.split(':').map(String::toInt) }.map { (hex, side) -> layout.land[hex].sides[side] }.toSet()
 
-        return state.copy(seed = random.nextLong(), hands = state.hands.map { it + PURSE }, own = Wagons(state.island.plazas.mapValues { (hex) -> marketToken(state.island, hex) }, stocks, paths))
+        return state.copy(seed = random.nextLong(), hands = state.hands.map { it + PURSE }, own = Wagons(state.island.plazas.mapValues { (hex) -> marketToken(state.island, hex) }, stocks, layout.land.at(barbarians, Hex::sides).toSet()))
     }
 }
 
