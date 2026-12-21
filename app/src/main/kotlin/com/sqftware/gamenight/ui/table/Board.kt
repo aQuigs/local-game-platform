@@ -136,8 +136,19 @@ private const val THROWN = 0.6f
 
 private val Walnut = listOf(Color(0xFF5E3E27), Color(0xFF4A301E))
 private val Ridge = Color(0xFF38230F)
-private val LightMark = Color(0xFFC9A673)
-private val DarkMark = Color(0xFF74382A)
+
+/** The field that points are painted on, and the two kinds of those, which both stand out from it as do checkers of either color. */
+private val Field = listOf(Color(0xFFB58A5E), Color(0xFF9A7049))
+private val LightPoint = Color(0xFFEBD5A6)
+private val DarkPoint = Color(0xFF7E2A1D)
+private val Shade.point: Color? get() = when (this) {
+    Shade.LIGHT -> LightPoint
+    Shade.DARK -> DarkPoint
+    else -> null
+}
+
+/** Where the last move went from and to on a board of squares or points, on whose wood gold is lost. In a hole it would pass for a marble. */
+private val Moved = Color(0xFFFFD21F)
 
 /** A square of maple or of walnut, through which the grain of the board shows. */
 private val LightSquare = Color(0xFFE6CB98)
@@ -294,7 +305,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         pictured != null -> pictured
         cells.keys.any { it.dye != null } -> Ground(Black, aspect = 1f)
         cells.keys.any { it.shade.print != null } -> LetterGround
-        else -> cells.keys.firstNotNullOfOrNull { it.shade.plastic }?.let { Ground(it, hides = true) } ?: Ground(if (cells.keys.any { it.isUpright }) Front.last() else Ridge) { Modifier.walnut() }
+        else -> cells.keys.firstNotNullOfOrNull { it.shade.plastic }?.let { Ground(it, hides = true) } ?: Ground(if (cells.keys.any { it.isUpright }) Front.last() else Ridge) { Modifier.wood(if (hasColumns) Field else Walnut) }
     }
     private val aspect = ground.aspect ?: cells.values.maxOf { it.kind.look.cell }
     private val frame = ground.frame
@@ -577,13 +588,16 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
                         for ((cell, pile) in drawn) {
                             val dye = cell.dye
                             val flat = board.flat(cell, pile, size, whole)
+                            val point = cell.shade.point.takeIf { pile.layout == PileLayout.COLUMN }
                             val marked = when {
                                 pile.layout == PileLayout.ROW -> Modifier.lined()
                                 dye == Dye.BLACK -> Modifier
                                 dye != null -> Modifier.background(dye.print).border(Dp.Hairline, Color.White)
                                 board.slant != null -> Modifier.printed(cell, board.isFar(cell)).glowing(glow(cell, pile).takeIf { cell.columns == 1 })
                                 cell.shade == Shade.CHOICE -> if (pile.glow.isEmpty()) Modifier else Modifier.requiredSize(flat.piece, flat.piece * pile.kind.look.aspect).ringed(Ring * 2, LocalTableColors.current.playable, corner = Ring)
-                                else -> Modifier.painted(cell.shade, pile.layout, board.isFar(cell)).glowing(glow(cell, pile))
+                                point != null -> Modifier.point(if (glow(cell, pile) == null) point else Moved, board.isFar(cell))
+                                board.pictured != null -> Modifier.painted(cell.shade).glowing(glow(cell, pile))
+                                else -> Modifier.painted(cell.shade).glowing(glow(cell, pile), moved = Moved.copy(alpha = 0.6f))
                             }
 
                             Box(at(flat.cell).then(marked), if (dye != null && pile.pieces.isNotEmpty()) Alignment.TopCenter else Alignment.Center) {
@@ -644,7 +658,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
                             val disc = when {
                                 board.printed == null || why == null -> Modifier
                                 isFramed -> Modifier.border(Ring * 2, color)
-                                else -> Modifier.glowing(why, round, moved = 0.8f).then(rim)
+                                else -> Modifier.glowing(why, round, moved = LocalTableColors.current.playable.copy(alpha = 0.8f)).then(rim)
                             }
 
                             BoardCell(pile, owner, touches.piles[pile.id], spread, drag, at(spread.all).zIndex(height).rotate(cell.turn.toFloat()).hopping(why.takeIf { !isFramed }, cell.column / cell.columns).then(ring).then(disc))
@@ -770,12 +784,12 @@ private fun BoardRow(pile: PileView, owner: SeatUi?, touch: Touch?, piece: Dp, m
 }
 
 @Composable
-private fun Modifier.glowing(glow: Glow?, shape: Shape = RectangleShape, moved: Float = 0.35f): Modifier {
+private fun Modifier.glowing(glow: Glow?, shape: Shape = RectangleShape, moved: Color = LocalTableColors.current.playable.copy(alpha = 0.35f)): Modifier {
     val gold = LocalTableColors.current.playable
 
     return when (glow) {
         null -> this
-        Glow.MOVED -> background(gold.copy(alpha = moved), shape)
+        Glow.MOVED -> background(moved, shape)
         Glow.THREATENED -> background(Brush.radialGradient(listOf(Danger, Danger.copy(alpha = 0.2f))), shape)
         Glow.WON -> background(Brush.radialGradient(listOf(gold, gold.copy(alpha = 0.3f))), shape)
     }
@@ -854,12 +868,12 @@ private fun Modifier.hopping(glow: Glow?, column: Int): Modifier {
 }
 
 /** Wood with its grain, in the shade of the frame around it. */
-private fun Modifier.walnut(): Modifier = drawWithCache {
+private fun Modifier.wood(tones: List<Color>): Modifier = drawWithCache {
     val random = Random(seed = 1)
     val grain = generateSequence(0f) { it + random.nextInt(2, 9).dp.toPx() }.takeWhile { it < size.width }.map { it to (random.nextFloat() - 0.6f) * 0.3f }.toList()
 
     onDrawBehind {
-        drawRect(Brush.verticalGradient(Walnut))
+        drawRect(Brush.verticalGradient(tones))
         for ((x, tone) in grain) {
             drawLine(if (tone > 0) Color.White else Color.Black, Offset(x, 0f), Offset(x, size.height), 1.5.dp.toPx(), alpha = abs(tone))
         }
@@ -875,12 +889,11 @@ private fun Modifier.lined(): Modifier {
     return padding(Frame).felt(scheme.surface, scheme.surfaceVariant, shape).innerShadow(shape, Shadow(radius = 8.dp, color = Color.Black, alpha = 0.6f))
 }
 
-private fun Modifier.painted(shade: Shade, layout: PileLayout, far: Boolean): Modifier {
-    val isSquare = layout != PileLayout.COLUMN
+private fun Modifier.painted(shade: Shade): Modifier {
     val color = when (shade) {
         Shade.PLAIN -> return background(rounded(lerp(Ridge, Walnut.first(), 0.4f), Ridge))
-        Shade.LIGHT -> if (isSquare) LightSquare else LightMark
-        Shade.DARK -> if (isSquare) DarkSquare else DarkMark
+        Shade.LIGHT -> LightSquare
+        Shade.DARK -> DarkSquare
         Shade.FELT -> Felt
         Shade.HOLES -> return background(Behind)
         // Which are printed, or not there
@@ -891,17 +904,17 @@ private fun Modifier.painted(shade: Shade, layout: PileLayout, far: Boolean): Mo
         Shade.LETTERS, Shade.DOUBLE_LETTER, Shade.TRIPLE_LETTER, Shade.DOUBLE_WORD, Shade.TRIPLE_WORD, Shade.STAR -> return printedSquare(checkNotNull(shade.print))
         Shade.RED_TRAY, Shade.BLUE_TRAY -> return padding(Frame).background(Opening, RoundedCornerShape(Frame))
     }
-    if (isSquare) {
-        return background(Brush.linearGradient(listOf(lerp(color, Color.White, 0.06f), lerp(color, Color.Black, 0.08f))), alpha = if (shade == Shade.FELT) 1f else INLAID)
-            .border(Dp.Hairline, Color.Black.copy(alpha = if (shade == Shade.FELT) 0.6f else 0.25f))
-    }
 
-    return drawWithCache {
-        val (base, tip) = if (far) 0f to size.height * POINT else size.height to size.height * (1 - POINT)
-        val point = size.point(base, tip)
+    return background(Brush.linearGradient(listOf(lerp(color, Color.White, 0.06f), lerp(color, Color.Black, 0.08f))), alpha = if (shade == Shade.FELT) 1f else INLAID)
+        .border(Dp.Hairline, Color.Black.copy(alpha = if (shade == Shade.FELT) 0.6f else 0.25f))
+}
 
-        onDrawBehind { drawPath(point, rounded(color, lerp(color, Color.Black, 0.25f))) }
-    }
+/** A point painted on the field, from the side of the board that its cell is at. */
+private fun Modifier.point(color: Color, far: Boolean): Modifier = drawWithCache {
+    val (base, tip) = if (far) 0f to size.height * POINT else size.height to size.height * (1 - POINT)
+    val point = size.point(base, tip)
+
+    onDrawBehind { drawPath(point, rounded(color, lerp(color, Color.Black, 0.25f))) }
 }
 
 /** A triangle so wide, from its [base] to its [tip]. */

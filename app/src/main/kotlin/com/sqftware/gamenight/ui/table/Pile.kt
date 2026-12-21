@@ -500,7 +500,7 @@ internal fun Modifier.ringed(width: Dp, color: Color, corner: Dp, inset: Dp = 0.
     val outline = (shape ?: RoundedCornerShape(corner + width / 2)).createOutline(Size(size.width + out, size.height + out), layoutDirection, this)
 
     // With a dark edge, to be seen on anything light
-    for ((ink, thickness) in listOf(Color.Black.copy(alpha = 0.4f) to stroke + 2.dp.toPx(), color to stroke)) {
+    for ((ink, thickness) in listOf(Color.Black.copy(alpha = 0.75f) to stroke + 2.dp.toPx(), color to stroke)) {
         translate(-out / 2, -out / 2) { drawOutline(outline, ink, style = Stroke(thickness)) }
     }
 }

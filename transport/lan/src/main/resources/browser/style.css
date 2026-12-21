@@ -503,6 +503,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .board {
     --tall: 1;
     --longest: 1;
+    --wood: #5e3e27, #4a301e;
     --room: calc((100dvh - 310px) / var(--rows));
     --least: 20px;
     --most: 56px;
@@ -512,19 +513,18 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
     grid-template: repeat(var(--rows), clamp(var(--card) * var(--tall), var(--room), var(--card) * var(--longest))) / repeat(var(--columns), var(--card));
     border: 5px solid #38230f;
     border-radius: 10px;
-    background: repeating-linear-gradient(91deg, #0000 0 7px, #0002 8px 9px, #0000 10px 23px, #ffffff08 24px 26px), linear-gradient(#5e3e27, #4a301e);
+    background: repeating-linear-gradient(91deg, #0000 0 7px, #0002 8px 9px, #0000 10px 23px, #ffffff08 24px 26px), linear-gradient(var(--wood));
     box-shadow: inset 0 0 20px #0008;
 }
 /* The dice it is played with leave it the height */
 .board + .group { --card: min(var(--base), 60px); }
-.board.long { --tall: 5.4; --longest: 7.5; }
+.board.long { --tall: 5.4; --longest: 7.5; --wood: #b58a5e, #9a7049; }
 .cell { --mark: none; position: relative; display: flex; flex-direction: column; min-width: 0; padding: 0; border: 0; border-radius: calc(var(--card) / 2); background: none; }
 .cell:where(:not([class*=printed-])):hover { background: none; }
 .cell.near-edge { flex-direction: column-reverse; }
 .cell::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #0004, #0000 35% 65%, #0004), var(--mark); }
 .cell.column:not(.plain, .holes)::before { clip-path: polygon(0 0, 100% 0, 50% 92%); }
 .cell.column.near-edge:not(.plain, .holes)::before { clip-path: polygon(0 100%, 100% 100%, 50% 8%); }
-.cell.column.moved { background: #e6b95c66; }
 .board:is(.squares, .slanted) { --room: calc((100dvh - 300px) / var(--rows)); --least: 30px; --most: 76px; }
 /* What has been taken off it, or is yet to go on it, leaves it the height */
 .table:has(.board) :is(.far, .near) .group { --card: 28px; flex-direction: row; min-height: 28px; }
@@ -616,20 +616,23 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .holes .slot:is(.moved, .won)::after { content: ""; position: absolute; z-index: 1; inset: 10%; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #000a; pointer-events: none; animation: appear .1s .35s both; }
 .holes .slot.won::after { box-shadow: 0 0 0 4px #fff, 0 0 0 6px #000a, 0 0 14px 8px #fff9; animation: appear .1s .35s both, beat .6s .5s 4 alternate; }
 @keyframes beat { to { transform: scale(.9); } }
-.squares .cell.moved::before { background: linear-gradient(#e6b95c66, #e6b95c66), var(--mark); opacity: 1; }
+.squares .cell.moved::before { background: linear-gradient(#ffd21f99, #ffd21f99), var(--mark); opacity: 1; }
 /* What a move has come to is seen once it has been made */
 .squares .cell.won::before { background: radial-gradient(var(--gold), #e6b95c4d), var(--mark); opacity: 1; animation: plain .35s; }
 .squares .cell.threatened::before { background: radial-gradient(#d8342b, #d8342b33), var(--mark); opacity: 1; animation: plain .2s; }
 @keyframes plain { from, to { background: linear-gradient(135deg, #fff1, #0002), var(--mark); opacity: .88; } }
-.squares .cell.can::after { z-index: 1; border-radius: 50%; inset: 8%; box-shadow: 0 0 0 1px #0007, inset 0 0 0 1px #0007; }
+.squares .cell.can::after { z-index: 1; border-radius: 50%; inset: 8%; box-shadow: 0 0 0 1px #000b, inset 0 0 0 1px #000b; }
 .cell.won:not(.framed) .card { animation: hop .45s calc(.35s + var(--column) / var(--wide) * 60ms) 2; }
 @keyframes hop { 50% { translate: 0 -30%; } }
 @media (prefers-reduced-motion: reduce) { .cell.won .card, .holes .slot.won::after { animation: none; } }
 .was { position: absolute; inset: 0; z-index: 1; }
 .cell.plain { --mark: #473019; }
-.cell.light { --mark: #c9a673; }
-.cell.dark { --mark: #74382a; }
+.cell.light { --mark: #ebd5a6; }
+.cell.dark { --mark: #7e2a1d; }
+.cell.column:is(.light, .dark).moved { --mark: #ffd21f; }
+.cell.column.plain.moved::before { background: linear-gradient(#ffd21f99, #ffd21f99), var(--mark); }
 .cell.can::after { content: ""; position: absolute; inset: 0; border: 3px solid var(--gold); border-radius: calc(var(--card) / 4); }
+.long .cell.can::after { box-shadow: 0 0 0 1px #000b, inset 0 0 0 1px #000b; }
 /* A frosted sheet seen at a slant, which takes the color of the table, and what stands on it */
 .board.slanted {
     --most: 92px;
@@ -650,7 +653,7 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .print .dark { fill: #1c2a38; stroke: none; }
 .slanted .cell { position: absolute; left: calc(var(--card) * var(--x)); top: calc(var(--card) * var(--y)); width: calc(var(--card) * var(--w)); height: calc(var(--card) * var(--h)); border-radius: 0; }
 :is(.slanted, .poster, .triangular) .cell::before { content: none; }
-.slanted .cell.can::after { z-index: 1; inset: 4%; pointer-events: none; border-radius: calc(var(--card) * .12); box-shadow: 0 0 0 1px #0007, inset 0 0 0 1px #0007; }
+.slanted .cell.can::after { z-index: 1; inset: 4%; pointer-events: none; border-radius: calc(var(--card) * .12); box-shadow: 0 0 0 1px #000b, inset 0 0 0 1px #000b; }
 /* Out of the way of what it stands in front of, as is one to be moved there but for its own square */
 :is(.slanted, .triangular) div.cell, .slanted .cell:has(.picked) { pointer-events: none; }
 /* Two quick clicks only pick it */
@@ -667,7 +670,7 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .painted .cell.threatened { --mark: radial-gradient(#d8342b, #d8342b33); }
 .painted .cell .slot { z-index: 1; }
 .painted .card.man { width: calc(var(--card) * var(--fill)); height: calc(var(--card) * var(--fill)); margin: 0; }
-.painted .cell.can::after { z-index: 1; border-radius: 99px; box-shadow: 0 0 0 1px #0007, inset 0 0 0 1px #0007; }
+.painted .cell.can::after { z-index: 1; border-radius: 99px; box-shadow: 0 0 0 1px #000b, inset 0 0 0 1px #000b; }
 .board.pits { --room: calc((100dvh - 292px) / var(--rows)); --tall: .9; --fill: .27; border-color: #cfae7c; background: url(pits.webp) 0 0 / 100% 100%; }
 .pits .cell { margin: calc(var(--card) * .054) calc(var(--card) * .104); }
 .pits .heap > b { position: absolute; z-index: 2; top: -2px; right: -2px; min-width: 1.6em; padding: 0 .4em; border-radius: 99px; background: var(--felt); font-size: .8rem; line-height: 1.6; }
@@ -2017,9 +2020,9 @@ button.strewn .card { pointer-events: auto; }
 .card.checker.king::before { inset: 21%; box-shadow: 0 0 0 calc(var(--card) * .03) #e2b347; }
 .crown { position: absolute; inset: 24%; width: 52%; height: 52%; fill: #e2b347; stroke: #9a6b14; stroke-width: 5; stroke-linejoin: round; filter: drop-shadow(1px 2px 1px #000a); }
 .stack .deep .card.checker { box-shadow: 0 calc(var(--card) * .09) 0 -1px var(--cut), 0 calc(var(--card) * .14) calc(var(--card) * .1) #000a; }
-.card.checker.BLACK { --cut: #000c; --lip: #7e7a8066; --hollow: #3f3b3c, #1f1c1e; --body: #66605f, #332f31 40%, #171517 80%, #0b0a0b; }
-.cell :is(.man, .portrait, .headshot, .badge, .scanned).can { --ring: 0 0 0 2px var(--gold), 0 0 0 3px #0007; }
-.cell :is(.man, .portrait, .headshot, .badge, .scanned).picked { --ring: 0 0 0 4px var(--gold), 0 0 0 5px #0007; transform: translateY(max(-8px, calc(var(--card) * -.2))); }
+.card.checker.BLACK { --cut: #000c; --lip: #b9b2ae99; --hollow: #3f3b3c, #1f1c1e; --body: #66605f, #332f31 40%, #171517 80%, #0b0a0b; }
+.cell :is(.man, .portrait, .headshot, .badge, .scanned).can { --ring: 0 0 0 2px var(--gold), 0 0 0 3px #000b; }
+.cell :is(.man, .portrait, .headshot, .badge, .scanned).picked { --ring: 0 0 0 4px var(--gold), 0 0 0 5px #000b; transform: translateY(max(-8px, calc(var(--card) * -.2))); }
 .squares .man.picked, .tray .portrait.picked, .poster .headshot.picked, .laid .badge.picked { transform: scale(1.1); }
 :is(.squares, .slanted) .man:is(.can, .untold, .picked) { cursor: grab; }
 

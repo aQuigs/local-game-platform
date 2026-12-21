@@ -26,7 +26,7 @@ private class Turned(val body: List<Color>, val hollow: List<Color>, val cut: Co
 private val ivory = Turned(listOf(Color(0xFFFFFEF8), Color(0xFFEFE5CC), Color(0xFFB7A478)), listOf(Color(0xFFF9F2E0), Color(0xFFDCCDA8)), cut = Color(0xFF9C8B66), lip = Color(0xFFFFFDF6))
 private val lacquer = Turned(listOf(Color(0xFFF0776A), Color(0xFFB8261F), Color(0xFF5A0D0B)), listOf(Color(0xFFC93A30), Color(0xFF8C1A15)), cut = Color(0xFF45090A), lip = Color(0xFFF6A79B))
 private val amber = Turned(listOf(Color(0xFFFFF3B0), Color(0xFFF0BE1E), Color(0xFF9A6C04)), listOf(Color(0xFFF7CF45), Color(0xFFCB970F)), cut = Color(0xFF7A5403), lip = Color(0xFFFFF6CC))
-private val ebony = Turned(listOf(Color(0xFF6E6866), Color(0xFF353133), Color(0xFF0B0A0B)), listOf(Color(0xFF423E3F), Color(0xFF1C191B)), cut = Color(0xFF050505), lip = Color(0xFF7E797A))
+private val ebony = Turned(listOf(Color(0xFF6E6866), Color(0xFF353133), Color(0xFF0B0A0B)), listOf(Color(0xFF423E3F), Color(0xFF1C191B)), cut = Color(0xFF050505), lip = Color(0xFFB9B2AE))
 
 private val PieceColor.turned get() = when (this) {
     PieceColor.WHITE -> ivory
