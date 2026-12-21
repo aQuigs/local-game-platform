@@ -149,8 +149,6 @@ class LanNeighborhood(
 
     override fun tableAt(typed: String): OpenTable? = LanAddress.read(typed)?.let { OpenTable(it.typed, sign = null) }
 
-    override fun pageAt(typed: String): String? = browsers?.let { LanAddress.read(typed)?.page }
-
     override fun codeAt(typed: String): String? = browsers?.let { LanAddress.read(typed)?.code }
 
     override suspend fun <T> visit(table: OpenTable, visit: suspend (Connection) -> T): T {

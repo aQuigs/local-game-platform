@@ -107,6 +107,9 @@ sealed interface Screen {
 
         /** Whether the host is picking what the night is played for. */
         var isPickingGoal: Boolean by mutableStateOf(false)
+
+        /** Whether the lobby shows how friends join, as it does by itself only until the table's first game. */
+        var showsWaysIn: Boolean by mutableStateOf(true)
     }
 
     /** [linked] is where a link says a table is, for the player to say whether to join it. */
@@ -509,8 +512,6 @@ class GameNightModel(
 
     /** The table a player means by [text], typed, pasted or linked to: its address, or an invite that is somewhere in it. */
     fun tableAt(text: String): OpenTable? = internet.tableAt(text) ?: neighborhood.tableAt(text)
-
-    fun pageAt(typed: String): String? = neighborhood.pageAt(typed)
 
     fun codeAt(typed: String): String? = neighborhood.codeAt(typed)
 

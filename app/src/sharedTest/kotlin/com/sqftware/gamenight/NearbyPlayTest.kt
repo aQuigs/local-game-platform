@@ -67,7 +67,7 @@ class NearbyPlayTest : PhonesNearby() {
 
         hostByTouch()
         compose.onNodeWithText("Deal").assertIsNotEnabled()
-        awaitText("Not found? ${ann.typed()}")
+        awaitText(ann.typed())
         assertEquals("War", theTable().sign?.game)
         shoot("host-lobby-alone")
 
@@ -96,6 +96,8 @@ class NearbyPlayTest : PhonesNearby() {
         playToTheEnd(here = Seat(0), other = bea)
         tap("Back to the lobby")
         awaitText("Change game")
+        compose.onNodeWithText("How friends join").assertExists()
+        compose.onNodeWithText("In the room").assertDoesNotExist()
         fun standings() = bea.visit().place?.standings.orEmpty()
         await("Bea to hear how the night stands") { standings().map { it.tally.played } == listOf(2, 2) }
         val standings = standings()

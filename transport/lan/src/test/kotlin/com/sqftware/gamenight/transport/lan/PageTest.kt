@@ -120,16 +120,6 @@ class PageTest {
     @Test
     fun aHostWithNothingForBrowsersHasNoPage() {
         hosting(browsers = null) { address -> assertEquals(404, get(address).responseCode) }
-
-        assertNull(thisMachine().pageAt("192.168.1.20"))
-    }
-
-    @Test
-    fun aBrowserIsGivenTheSameTableThatAPhoneTypes() {
-        val neighborhood = LanNeighborhood(TestDirectory(), TestNetwork(), browsers = browsers)
-
-        assertEquals("http://192.168.1.20:29452", neighborhood.pageAt("192.168.1.20"))
-        assertEquals("http://192.168.1.20:4000", neighborhood.pageAt("192.168.1.20.4000"))
     }
 
     /** What a browser that calls itself [userAgent] is answered, having reached the host at [host]. */

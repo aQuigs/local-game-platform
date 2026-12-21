@@ -189,8 +189,7 @@
     <string name="lobby_scan">On this Wi-Fi or hotspot: scan, or tap “Join a table”.</string>
     <string name="lobby_how_to_join">To join, friends connect to the same Wi-Fi as this phone, or to its hotspot, then tap “Join a table”.</string>
     <string name="lobby_no_wifi">This phone is not on Wi-Fi, so nobody nearby can join. Connect it to Wi-Fi or turn on its hotspot.</string>
-    <string name="lobby_typed">Not found? %1$s</string>
-    <string name="lobby_pages">On a computer: %1$s</string>
+    <string name="lobby_addresses">Not found, or on a computer? Type:</string>
     <string name="lobby_code_described">QR code for %1$s</string>
     <string name="lobby_elsewhere">Elsewhere</string>
     <string name="lobby_elsewhere_text">Send friends a link.</string>
@@ -291,7 +290,7 @@
     <string name="find_enter">Enter an address</string>
 
     <string name="address_title">Enter an address</string>
-    <string name="address_help">As the host\'s screen shows it, like 192.168.1.23</string>
+    <string name="address_help">As the host\'s screen shows it, like 192.168.1.23:29452. Type a dot for the colon.</string>
     <string name="address_unread">That is not an address a table can be at. Check it against the host\'s screen.</string>
     <string name="address_join">Join</string>
 

@@ -309,7 +309,9 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
     var isInviting by rememberSaveable { mutableStateOf(false) }
     val change = { game: Game<*> -> model.change(screen, game) }
 
-    LaunchedEffect(links.isEmpty()) { if (links.isEmpty()) model.lookForPaused() }
+    LaunchedEffect(links.isEmpty()) {
+        if (links.isEmpty()) model.lookForPaused() else screen.showsWaysIn = false
+    }
 
     when {
         links.isNotEmpty() -> {
@@ -362,6 +364,8 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             screen.setup.game,
             screen.setup.rules,
             waysIn(screen, model),
+            screen.showsWaysIn,
+            onShowWaysIn = { screen.showsWaysIn = it },
             paused = model.pausedFor(screen),
             onResume = model::resume,
             onRules = { model.rule(screen, it) },
@@ -385,8 +389,7 @@ private fun waysIn(screen: Screen.Hosting, model: GameNightModel): WaysIn {
 
     return WaysIn(
         reachable,
-        typed,
-        pages = typed.mapNotNull(model::pageAt),
+        addresses = typed.map { model.codeAt(it) ?: it },
         code = typed.firstNotNullOfOrNull(model::codeAt),
         invitation,
         onInvite = { model.invite(screen, it) },

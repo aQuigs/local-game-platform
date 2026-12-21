@@ -105,25 +105,29 @@ fun pickTag(player: String) = "pick:$player"
 const val PUBLIC_ADDRESS_TAG = "public address"
 
 /**
- * How friends get to a host's table. [typed] is what one whose phone does not find it can type to reach it, and [pages] what one without the app
- * opens, the best first. [code] is the address a phone's camera is shown. [invitation] is how far the host has got with inviting friends who are not nearby.
+ * How friends get to a host's table. Any of the [addresses], the best first, reaches it typed in the app or in a browser, each a link where there is
+ * one. [code] is the address a phone's camera is shown. [invitation] is how far the host has got with inviting friends who are not nearby.
  */
 class WaysIn(
     val reachable: Boolean,
-    val typed: List<String>,
-    val pages: List<String>,
+    val addresses: List<String>,
     val code: String?,
     val invitation: Invitation?,
     val onInvite: (PublicAddress?) -> Unit,
 )
 
-/** The lobby of a host, who sits at [game] with its guests on the page that set it up, where [onRules] changes the [rules] it is played by, and has each of them play it or not, and for which team, as [onPick] is told. */
+/**
+ * The lobby of a host, who sits at [game] with its guests on the page that set it up, where [onRules] changes the [rules] it is played by, and has
+ * each of them play it or not, and for which team, as [onPick] is told. The [ways] in are folded away unless it [showsWaysIn].
+ */
 @Composable
 fun HostLobby(
     place: Place,
     game: Game<*>,
     rules: Rules,
     ways: WaysIn,
+    showsWaysIn: Boolean,
+    onShowWaysIn: (Boolean) -> Unit,
     paused: Map<KeptGame, Resumption>,
     onResume: (KeptGame) -> Unit,
     onRules: (Rules) -> Unit,
@@ -142,7 +146,6 @@ fun HostLobby(
     val isAlone = seated + place.watchers.size == 1
     val full = seated >= takes.last
     var closing by rememberSaveable { mutableStateOf(false) }
-    var showsWaysIn by rememberSaveable { mutableStateOf(true) }
 
     // A host sitting alone closes a table nobody else is at, which there is nothing to ask about
     val close = { if (isAlone) onClose() else closing = true }
@@ -186,7 +189,7 @@ fun HostLobby(
 
             // A table with no seat left stops inviting
             if (!full) {
-                Folding(stringResource(R.string.lobby_ways_in), showsWaysIn, onOpen = { showsWaysIn = it }) { Joining(ways) }
+                Folding(stringResource(R.string.lobby_ways_in), showsWaysIn, onShowWaysIn) { Joining(ways) }
             }
         }
     }
@@ -299,20 +302,19 @@ private fun ColumnScope.InTheRoom(ways: WaysIn) {
         Caption(stringResource(R.string.lobby_how_to_join), small = true)
     }
 
-    ways.typed.forEachIndexed { index, address -> CopyChip(if (index == 0) stringResource(R.string.lobby_typed, address) else address, address) }
-    ways.pages.forEachIndexed { index, page -> CopyLine(if (index == 0) stringResource(R.string.lobby_pages, page.shown) else page.shown, page) }
+    if (ways.addresses.isNotEmpty()) {
+        Caption(stringResource(R.string.lobby_addresses), small = true)
+        ways.addresses.forEach { CopyLine(it) }
+    }
 }
 
-/** An address as typed in a browser, which needs no scheme, so that it fits on one line. */
-private val String.shown get() = substringAfter("://")
-
-/** A line of small [words] to copy [copied] by, for what is less often needed than a [CopyChip]. */
+/** An [address] to copy, for less room than a [CopyChip] takes: small, and as it is typed, without what a link has around it. */
 @Composable
-private fun CopyLine(words: String, copied: String) {
+private fun CopyLine(address: String) {
     val context = LocalContext.current
 
-    Row(Modifier.clickable { context.copy(copied) }, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Caption(words, Modifier.weight(1f, fill = false), small = true)
+    Row(Modifier.clickable { context.copy(address) }, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Caption(address.substringAfter("://").substringBefore("/"), Modifier.weight(1f, fill = false), small = true)
         Icon(painterResource(R.drawable.ic_copy), stringResource(R.string.copy), Modifier.size(16.dp))
     }
 }
