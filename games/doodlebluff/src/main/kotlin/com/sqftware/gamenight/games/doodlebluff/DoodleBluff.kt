@@ -3,6 +3,7 @@ package com.sqftware.gamenight.games.doodlebluff
 import com.sqftware.gamenight.table.Answer
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Move
@@ -50,7 +51,7 @@ data class DoodleState(
     /** The number of the drawing that is looked at, or else of the first of those that are drawn. */
     val at: Int = 0,
     val stage: Stage = Stage.TITLE,
-    /** Who has put their pencil down. */
+    /** Who has put their pen down. */
     val finished: Set<Seat> = emptySet(),
     val written: Map<Seat, String> = emptyMap(),
     /** Who made up the real title, and has to think again. */
@@ -74,12 +75,15 @@ object DoodleBluff : Stocked<DoodleState> {
 
     internal const val FOUND = 2
 
+    /** As a box of eight markers has. */
+    val pens = listOf(Dye.BLACK, Dye.RED, Dye.ORANGE, Dye.YELLOW, Dye.GREEN, Dye.BLUE, Dye.PURPLE, Dye.BROWN)
+
     val drawingsOption = RuleOption.Pick("doodlebluff.drawings", "Drawings each", choices = listOf(1, 2, 3), default = 2)
     val timeOption = RuleOption.Pick("doodlebluff.time", "Time to draw", choices = listOf(60, 90, 120), default = 90, words = mapOf(60 to "1 min", 90 to "1½ min", 120 to "2 min"))
     val adultOption = RuleOption.Switch("doodlebluff.adult", "Adult titles", default = false)
 
     override val name = "Doodle Bluff"
-    override val wire = 95
+    override val wire = 183
     override val players = 3..8
     override val options = listOf(drawingsOption, timeOption, adultOption)
     override val category = GameCategory.WORDS
@@ -142,7 +146,7 @@ object DoodleBluff : Stocked<DoodleState> {
     override fun view(state: DoodleState, seat: Seat): TableView = with(state) {
         val isDrawing = stage <= Stage.DRAW
         val number = if (isDrawing) at + seat.index else at
-        val onPad = PileView(pad(artistOf(number)), "Drawing", PileLayout.STACK, listOf(Sketch(number)), kind = PieceKind.PAD)
+        val onPad = PileView(pad(artistOf(number)), "Drawing", PileLayout.STACK, listOf(Sketch(number, pens = pens)), kind = PieceKind.PAD)
         val strips = if (isDrawing) {
             PileView(PileId("title", seat), "Your title", PileLayout.STACK, listOf(Phrase(prompts[number].title, "Your title", Paper.YELLOW)), kind = PieceKind.STRIP)
         } else {

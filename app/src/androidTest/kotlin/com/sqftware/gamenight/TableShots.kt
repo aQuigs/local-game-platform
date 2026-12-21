@@ -102,6 +102,7 @@ import com.sqftware.gamenight.table.Block
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Drawing
+import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.Game
@@ -894,7 +895,7 @@ class TableShots {
             if (players == 8) window = DpSize(360.dp, 640.dp)
             shoot(artist, "title")
             links.forEach { it.make(DoodleBluff.start) }
-            artist.draw(sketch = 0, ladder + climber)
+            artist.draw(sketch = 0, ladder + Drawing.pen(DoodleBluff.pens.indexOf(Dye.RED)) + climber)
             shoot(artist, "draw")
             links.forEach { it.make(DoodleBluff.finish) }
 

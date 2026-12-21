@@ -288,8 +288,8 @@ class TableWireTest {
 
     @Test
     fun whatIsDrawnOnAndFromIsWrittenLikeThis() = assertEquals(
-        listOf("""{"type":"sketch","number":5,"color":"RED"}""", """{"type":"wordCard","lines":[{"mark":"O","color":"BLUE","word":"kite"}],"at":0}"""),
-        listOf(Sketch(5, PieceColor.RED), WordCard(listOf(WordLine("O", Dye.BLUE, "kite")), at = 0)).map(::written),
+        listOf("""{"type":"sketch","number":5,"color":"RED"}""", """{"type":"sketch","number":5,"pens":["BLACK","BROWN"]}""", """{"type":"wordCard","lines":[{"mark":"O","color":"BLUE","word":"kite"}],"at":0}"""),
+        listOf(Sketch(5, PieceColor.RED), Sketch(5, pens = listOf(Dye.BLACK, Dye.BROWN)), WordCard(listOf(WordLine("O", Dye.BLUE, "kite")), at = 0)).map(::written),
     )
 
     @Test

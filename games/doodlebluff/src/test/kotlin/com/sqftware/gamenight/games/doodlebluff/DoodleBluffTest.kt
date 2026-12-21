@@ -114,7 +114,7 @@ class DoodleBluffTest : GameContract<DoodleState>(DoodleBluff) {
 
         val looking = waiting.say(dee, DoodleBluff.finish)
         assertEquals(Stage.WRITE, looking.stage)
-        assertEquals(listOf(listOf(Sketch(0))), seats(4).map { looking.view(it).piles.first().pieces }.distinct())
+        assertEquals(listOf(listOf(Sketch(0, pens = DoodleBluff.pens))), seats(4).map { looking.view(it).piles.first().pieces }.distinct())
     }
 
     @Test

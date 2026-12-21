@@ -155,6 +155,7 @@ internal val Dye.print: Color get() = when (this) {
     Dye.PURPLE -> Color(0xFFA98BC9)
     Dye.WHITE, Dye.IVORY -> Color(0xFFF6F1E1)
     Dye.BLACK -> Black
+    Dye.BROWN -> Color(0xFF9A7355)
 }
 
 /** Under what is attacked. */
