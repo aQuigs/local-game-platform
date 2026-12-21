@@ -99,19 +99,19 @@ internal fun CatanState.explorerPiles(own: Explorers): List<PileView> {
     val lairs = own.lairs.flatMap { (hex, lair) ->
         listOfNotNull(
             pile(Piles.number(hex), "Pirate lair", lairToken, frame.number(hex, below = true)).takeIf { !lair.isCaptured },
-            ashore(hex, lair.crews),
+            ashore(hex, lair.crews, frame.crews(hex)),
         )
     }
     val fish = own.shoals.filterKeys { it != own.raider?.at }.map { (hex, shoal) -> pile(Piles.number(hex), "Fish shoal", haulToken.takeIf { shoal.hasHaul }, frame.number(hex, below = true)) }
-    val spices = own.villages.flatMap { (hex, village) -> listOfNotNull(pile(Piles.number(hex), "Village", sackToken.takeIf { village.friends.size < seats.size }, frame.number(hex, below = true)), ashore(hex, village.friends)) }
+    val spices = own.villages.flatMap { (hex, village) -> listOfNotNull(pile(Piles.number(hex), "Village", sackToken.takeIf { village.friends.size < seats.size }, frame.spices(hex)), ashore(hex, village.friends, frame.friends(hex))) }
     val docks = island.council?.let { pile(Piles.number(it), "Council of Catan", null, frame.number(it)) }
 
     return ships + listOfNotNull(raider, docks) + open + lairs + fish + spices + missionPiles(own)
 }
 
 /** The [crews] on a hex, by whose they are. */
-private fun CatanState.ashore(hex: Hex, crews: Collection<Seat>) =
-    PileView(Piles.crews(hex), "Crews", PileLayout.SPREAD, crews.map { crewToken(color(it)) }, frame.crews(hex), kind = PieceKind.TOKEN).takeIf { crews.isNotEmpty() }
+private fun CatanState.ashore(hex: Hex, crews: Collection<Seat>, place: PilePlace) =
+    PileView(Piles.crews(hex), "Crews", PileLayout.SPREAD, crews.map { crewToken(color(it)) }, place, kind = PieceKind.TOKEN).takeIf { crews.isNotEmpty() }
 
 /** The card of each mission, and what marks how far everyone is on it. */
 private fun CatanState.missionPiles(own: Explorers) = own.missions.entries.zip(frame.missions).flatMap { (entry, place) ->

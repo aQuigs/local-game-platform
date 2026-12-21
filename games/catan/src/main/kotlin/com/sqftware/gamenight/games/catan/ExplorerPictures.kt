@@ -14,8 +14,11 @@ import kotlin.math.abs
 
 private val me = Seat(0)
 
-/** The first map with nothing built on it and no ships, once its first player has rolled. */
-private val openSea get() = ExplorersPirates.first(Scenario.LAND_HO).bare.charted { copy(ships = emptyMap(), basins = emptyMap()) }
+/** The map of a scenario with nothing built on it, once its first player, whose color stands out at sea, has rolled. */
+private fun outward(scenario: Scenario) = ExplorersPirates.first(scenario).bare.run { copy(colors = colors.reversed()) }
+
+/** The first of them without ships. */
+private val openSea get() = outward(Scenario.LAND_HO).charted { copy(ships = emptyMap(), basins = emptyMap()) }
 
 internal val settledLands: Illustration get() = openSea.yields("a harbor settlement", "one card too")
 
@@ -103,8 +106,6 @@ internal val storming: Illustration get() = Illustration(
     "A ship with a crew lies beside a pirate lair with two crews, and lands the third.",
 )
 
-private fun outward(scenario: Scenario) = ExplorersPirates.first(scenario).bare
-
 /** A ship with this in its hold comes to a hex that turned out to be this, with what is [there]. */
 private fun CatanState.meeting(terrain: Terrain, vararg hold: Cargo, there: Explorers.(Hex) -> Explorers): Scene {
     val (hex, _, by) = nearing { true }
@@ -122,12 +123,12 @@ private fun CatanState.delivering(vararg hold: Cargo): Scene {
 }
 
 internal val netting: Illustration get() = Illustration(
-    later { outward(Scenario.FISH).run { listOf(meeting(Terrain.SHOAL) { copy(shoals = mapOf(it to Shoal(5, hasHaul = true))) }.copy(caption = "Catch them"), delivering(Cargo.HAUL).copy(caption = "Bring them in")) } },
+    later { outward(Scenario.FISH).run { listOf(meeting(Terrain.SHOAL) { copy(shoals = mapOf(it to Shoal(5, hasHaul = true))) }.copy(caption = "An empty ship catches the fish"), delivering(Cargo.HAUL).copy(caption = "At a dock, the council takes them")) } },
     "An empty ship beside a shoal with fish takes them aboard. A ship with fish at a dock, a corner with an anchor on the council's island, leaves them there.",
 )
 
 internal val bartering: Illustration get() = Illustration(
-    later { outward(Scenario.SPICES).run { listOf(meeting(Terrain.JUNGLE, Cargo.CREW) { copy(villages = mapOf(it to SpiceVillage(Boon.VOYAGE))) }.copy(caption = "Trade a crew"), delivering(Cargo.SACK).copy(caption = "Bring a sack")) } },
+    later { outward(Scenario.SPICES).run { listOf(meeting(Terrain.JUNGLE, Cargo.CREW) { copy(villages = mapOf(it to SpiceVillage(Boon.VOYAGE))) }.copy(caption = "A crew stays, for a spice sack"), delivering(Cargo.SACK).copy(caption = "At a dock, the council takes it")) } },
     "A ship with a crew beside a village leaves the crew there and has a spice sack in its place. A ship with a sack at a dock of the council's island leaves it there.",
 )
 

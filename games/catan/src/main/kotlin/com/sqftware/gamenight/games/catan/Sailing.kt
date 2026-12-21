@@ -47,7 +47,7 @@ internal data class Sailing(val trips: Map<Int, Trip> = emptyMap(), val under: I
     fun places(state: CatanState): Set<PileId> = with(state) { mine.keys.flatMapTo(mutableSetOf()) { id -> ways(id, hasWool = true).keys.map(Piles::ship) + acts(id).map { (it.move as Move.Play).to } } }
 
     override fun ask(state: CatanState, seat: Seat): String {
-        val trip = under?.let(::trip)?.takeIf { it.hasMoved } ?: return "Move your ships, one after another"
+        val trip = under?.let(::trip)?.takeIf { it.hasMoved } ?: return if (state.mayCast()) "Move your ships, or roll for fish" else "Move your ships, one after another"
         val left = trip.left(state.speed)
 
         return when {
@@ -177,10 +177,11 @@ internal data class Sailing(val trips: Map<Int, Trip> = emptyMap(), val under: I
         }.gaining(turn, reward).copy(notice = Notice((told + "finds $finds").listed(), turn))
     }
 
+    private fun CatanState.mayCast() = !hasCast && exploring.run { haulsLeft > 0 && shoals.keys.any(::mayFill) }
+
     /** Once in its turn, before a ship moves or after, the mover rolls for where fish come to, while there is anywhere they may. */
     private fun CatanState.casting(): List<Choice<CatanState>> =
-        if (hasCast || exploring.run { haulsLeft == 0 || shoals.keys.none(::mayFill) }) emptyList()
-        else listOf(Move.Roll(Piles.dice).then { thrown(1).run { copy(phase = Casting(this@Sailing.copy(under = null, hasCast = true)), notice = Notice("rolls ${dice.single()} for fish", turn)) } })
+        if (!mayCast()) emptyList() else listOf(Move.Roll(Piles.dice).then { thrown(1).run { copy(phase = Casting(this@Sailing.copy(under = null, hasCast = true)), notice = Notice("rolls ${dice.single()} for fish", turn)) } })
 
     /** Another's pirate ship may be driven off by each ship by it that has not moved, which rolls once. */
     private fun CatanState.chasing(): List<Choice<CatanState>> {

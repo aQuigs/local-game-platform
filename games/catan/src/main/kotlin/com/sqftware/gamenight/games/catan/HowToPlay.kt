@@ -183,7 +183,7 @@ private val Mission.lessons: List<Lesson> get() = when (this) {
     Mission.LAIRS -> listOf(LAIRS)
     Mission.FISH -> listOf(
         Lesson(
-            "Each fish shoal you find has a number. Once a turn, before or after a ship moves, tap the dice to roll for fish, which come to the shoal with that number. Put an empty ship beside it on the fish to catch them, and at a dock of the council's island put the ship on that, for a step on the mission. " +
+            "Each fish shoal you find has a number. Once a turn, before or after a ship moves, you may roll for fish, which come to the shoal with that number. To catch them, put an empty ship beside the shoal on the fish. A dock is a corner with an anchor: put a ship there on the council's island, for a step on the mission. " +
                 "A pirate ship scares the fish off its shoal.",
             title = "Fish",
             shows = netting,
@@ -191,7 +191,7 @@ private val Mission.lessons: List<Lesson> get() = when (this) {
     )
     Mission.SPICES -> listOf(
         Lesson(
-            "Each village has a spice sack for everyone. Put a ship with a crew beside it on the village to trade the crew for a sack, once a village, and bring your sacks to a dock of the council's island for a step each. " +
+            "Each village has a spice sack for everyone, once each: put a ship with a crew beside a village on that. The council takes each sack at a dock, as it does fish, for a step on the mission. " +
                 "The crew stays there for good. From then on you may build beside that village, and it helps you.",
             title = "Spices",
             shows = bartering,
