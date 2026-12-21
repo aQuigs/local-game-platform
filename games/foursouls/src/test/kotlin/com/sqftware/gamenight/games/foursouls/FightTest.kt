@@ -80,6 +80,7 @@ class FightTest {
         table = table.with(Me.target) { copy(hurt = 1) }
         attacks("dip")
         attackRoll(6)
+        sees()
         table = Doing(table, Cause(Me)).apply { kill(Me.target); kill(thing("dip").target) }.table.settled()
 
         assertEquals(listOf(Me.target, thing("dip").target), waiting.filterIsInstance<Waiting.Dying>().map { it.who })

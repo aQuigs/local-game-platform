@@ -27,7 +27,7 @@ fun watched(views: List<TableView>, before: TableView?): TableView {
 
     return TableView(
         piles(views, before), notice, shownFacts, scores = kept { it.scores }, sheet = kept { it.sheet }, acesLow = kept { it.acesLow }, bySuit = kept { it.bySuit },
-        deck = kept { it.deck }, board = kept { it.board }, signs = kept { it.signs }, cash = kept { it.cash }, hidesMoves = kept { it.hidesMoves },
+        deck = kept { it.deck }, board = kept { it.board }, signs = kept { it.signs }, cash = kept { it.cash }, inPennies = kept { it.inPennies }, hidesMoves = kept { it.hidesMoves },
         ticks = kept { it.ticks }, bankrolls = kept { it.bankrolls },
         // The piles on a board lie as the first seat sees them
         turned = views.first().turned,
@@ -78,7 +78,7 @@ private fun alike(each: List<PileView>): PileView? {
     return PileView(
         pile.id, same { it.label }, pile.layout, pieces, pile.place, same { it.gaps }, chips, pile.kind, same { it.faded }, same { it.rolls },
         same { it.counts }, same { it.tally }, same { it.glow }, deck = pile.deck, turned = same { it.turned }, theirs = theirs, spaces = same { it.spaces }, on = same { it.on },
-        sideways = same { it.sideways }, counters = same { it.counters },
+        sideways = same { it.sideways }, counters = same { it.counters }, sources = same { it.sources },
     )
 }
 

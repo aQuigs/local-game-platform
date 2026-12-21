@@ -7,6 +7,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.lerp
@@ -19,6 +20,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.chips
 import com.sqftware.gamenight.table.short
+import com.sqftware.gamenight.table.signed
 import com.sqftware.gamenight.ui.pieces.ChipStack
 import com.sqftware.gamenight.ui.pieces.OutlinedLine
 import com.sqftware.gamenight.ui.theme.LocalTableColors
@@ -80,23 +82,41 @@ class Payout(private val win: Win, private val isOwn: Boolean) : Passing {
             )
         }
 
-        if (win.ahead == 0) return
-
-        Box(
-            Modifier.graphicsLayer {
-                val chips = drawn.piles[purse].takeUnless { isOwn }
-                val middle = if (isOwn) drawn.middle else chips?.middle
-                val risen = if (isOwn) this.size.height * RISE * progress.value else 0f
-                val size = EaseOutBack.transform(Springing.part(progress.value))
-
-                alpha = if (middle == null || size == 0f) 0f else 1 - Fading.part(progress.value)
-                scaleX = size
-                scaleY = size
-                rotationZ = chips?.turn ?: 0f
-                if (middle != null) centerOn(middle - drawn.corner - Offset(0f, risen))
-            }.clearAndSetSemantics { testTag = payoutTag(purse) },
-        ) { OutlinedLine("+${win.ahead.short}", if (isOwn) Sum else SumOfOther, LocalTableColors.current.playable) }
+        if (win.ahead != 0) Said("+${win.ahead.short}", purse, progress.asState(), drawn, isOwn)
     }
 }
 
-internal fun payouts(before: TableView, now: TableView, own: Seat?): List<Payout> = wins(before, now, own).map { Payout(it, isOwn = it.seat == own) }
+/** How many pennies [seat] has [more], said over what is said of theirs. */
+private class Gain(seat: Seat, private val more: Int) : Passing {
+    private val purse = purse(seat)
+    private val progress = Animatable(0f)
+
+    override suspend fun run() {
+        progress.animateTo(1f, tween(PAYOUT_MILLIS, easing = LinearEasing))
+    }
+
+    override fun replaces(other: Passing) = other is Gain && other.purse == purse
+
+    @Composable
+    override fun Draw(drawn: Drawn) = Said("${more.signed}¢", purse, progress.asState(), drawn)
+}
+
+/** A [sum] that comes up over a [purse], or large in the middle of the table, and is gone again. */
+@Composable
+private fun Said(sum: String, purse: PileId, progress: State<Float>, drawn: Drawn, isLarge: Boolean = false) = Box(
+    Modifier.graphicsLayer {
+        val chips = drawn.piles[purse].takeUnless { isLarge }
+        val middle = if (isLarge) drawn.middle else chips?.middle
+        val risen = if (isLarge) this.size.height * RISE * progress.value else 0f
+        val size = EaseOutBack.transform(Springing.part(progress.value))
+
+        alpha = if (middle == null || size == 0f) 0f else 1 - Fading.part(progress.value)
+        scaleX = size
+        scaleY = size
+        rotationZ = chips?.turn ?: 0f
+        if (middle != null) centerOn(middle - drawn.corner - Offset(0f, risen))
+    }.clearAndSetSemantics { testTag = payoutTag(purse) },
+) { OutlinedLine(sum, if (isLarge) Sum else SumOfOther, LocalTableColors.current.playable) }
+
+internal fun payouts(before: TableView, now: TableView, own: Seat?): List<Passing> =
+    wins(before, now, own).map { Payout(it, isOwn = it.seat == own) } + gains(before, now).map { (seat, more) -> Gain(seat, more) }

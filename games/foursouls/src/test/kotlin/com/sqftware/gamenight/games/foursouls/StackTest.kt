@@ -193,7 +193,7 @@ class StackTest {
     fun aPlayerPicksWhichOfTheirsHappensFirst() = played(items = listOf("eye_of_greed", "swallowed_penny fanny_pack"), hands = listOf("bomb")).run {
         Me.plays("bomb", You)
         goesOn()
-        answers("Fanny Pack")
+        answers("fanny_pack")
 
         assertEquals("fanny_pack", waiting.last().cause.part?.card?.id)
         goesOn()

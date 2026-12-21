@@ -18,6 +18,7 @@ import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 internal const val NO_CLOCK = 0
@@ -28,7 +29,7 @@ object FourSouls : Game<Table> {
     override val name = "Four Souls"
     override val players = 2..6
     override val category = GameCategory.CARDS
-    override val wire = 203
+    override val wire = 221
     override val hasHands = true
     override val deals = true
     override val takesTurns = false
@@ -50,8 +51,9 @@ object FourSouls : Game<Table> {
     val characters = RuleOption.Pick("foursouls.characters", "Characters to pick from", listOf(AT_RANDOM, 2), default = 2, words = mapOf(AT_RANDOM to "Dealt at random"), most = mapOf(2 to 5))
     val clock = RuleOption.Pick("foursouls.clock", "Time to respond", listOf(3, 5, 8, NO_CLOCK), default = 5, words = mapOf(3 to "3 s", 5 to "5 s", 8 to "8 s", NO_CLOCK to "No clock"))
     val bonusSouls = RuleOption.Switch("foursouls.bonusSouls", "Bonus souls", default = false)
+    val wipesShop = RuleOption.Switch("foursouls.wipesShop", "Bosses wipe the shop", default = false)
 
-    override val options = listOf(characters, clock, bonusSouls) + Box.entries.mapNotNull { it.rule }
+    override val options = listOf(characters, clock, bonusSouls, wipesShop) + Box.entries.mapNotNull { it.rule }
 
     override fun howToPlay(rules: Rules) = lessons(rules)
 
@@ -72,6 +74,7 @@ object FourSouls : Game<Table> {
             turn = Turn(Seat(0)),
             seed = random.nextLong(),
             seconds = rules[clock].takeIf { it != NO_CLOCK },
+            wipesShop = rules[wipesShop],
             opening = Opening(offered, picked = List(players) { null }, rolling = seats(players).toSet()),
         )
         val souls = if (rules[bonusSouls]) copies.getValue(Kind.SOUL) else emptyList()
@@ -89,6 +92,9 @@ object FourSouls : Game<Table> {
     override fun isContested(state: Table) = state.isOpen
 
     override fun onward(state: Table) = if (state.isShowing) state.sawIt().settled() else null
+
+    /** A die that is about to be changed has to land first, each card is there to be seen before it changes that, and what it comes to is there to be read. */
+    override fun pause(state: Table) = state.telling?.run { if (isTold) 1800 else if (told % 2 == 1) 700 else 1200 }?.milliseconds ?: super.pause(state)
 
     override fun timer(state: Table): Duration? = state.seconds?.seconds.takeIf { state.isTimed }
     override fun timerFrom(state: Table): Any? = state.asked?.run { listOf(act, from.born, said.count { it is Said.Answered }) } ?: state.window?.run { listOf(number, turns) }

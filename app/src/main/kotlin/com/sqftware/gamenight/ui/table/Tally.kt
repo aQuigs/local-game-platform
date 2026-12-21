@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.min
 import androidx.compose.ui.zIndex
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
@@ -44,6 +45,12 @@ private const val BUMP = 1.5f
 /** How large one is written on a card, in card widths, and at the least. */
 private const val ON_CARD = 0.34f
 private val Legible = 13.dp
+
+/** At most, for what is beside so small a card, which is held to be read, not to be covered. */
+private const val NO_WIDER = 0.75f
+
+/** The corners of what is behind it, for how large it is written: as round as one line is high, however many it has. */
+private const val ROUND = 0.7f
 
 /** Larger for a moment as it comes to say [words]. */
 @Composable
@@ -84,12 +91,13 @@ fun BoxScope.Tally(tally: String, above: Boolean) {
 @Composable
 fun FootTally(tally: String, card: Dp, modifier: Modifier) {
     if (tally.isEmpty()) return
+    val type = max(card * ON_CARD, min(Legible, card * NO_WIDER))
 
     Text(
         tally,
-        modifier.offset(y = Gap).wrapContentWidth(unbounded = true).bumped(tally).semantics { liveRegion = LiveRegionMode.Polite }.background(LocalTableColors.current.playable, CircleShape).padding(horizontal = Gap),
+        modifier.offset(y = Gap).wrapContentWidth(unbounded = true).bumped(tally).semantics { liveRegion = LiveRegionMode.Polite }.background(LocalTableColors.current.playable, RoundedCornerShape(type * ROUND)).padding(horizontal = min(Gap, type / 2)),
         color = MaterialTheme.colorScheme.onPrimary,
-        fontSize = with(LocalDensity.current) { max(card * ON_CARD, Legible).toSp() },
+        fontSize = with(LocalDensity.current) { type.toSp() },
         lineHeight = 1.35.em,
         fontWeight = FontWeight.Bold,
         softWrap = false,

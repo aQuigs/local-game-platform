@@ -16,14 +16,15 @@ import kotlin.math.sin
 
 private const val TURNING_MILLIS = 400
 
-/** How much later each in a line is turned than the one before. */
-private const val NEXT_MILLIS = 90
+/** How far a piece goes aside that cannot be turned any further, for how wide it is, and how many swings it makes, either way in turn. */
+private const val ASIDE = 0.12f
+private const val SWINGS = 6
 
 /** How much larger a piece looks, halfway over, for being picked up to be turned. */
 private const val PICKED_UP = 0.25f
 
-/** A piece being turned over where it lies, which showed [was] until now, once as many as are [ahead] of it have started. */
-class Turning(private val was: Piece, private val ahead: Int) {
+/** A piece being turned over where it lies, which showed [was] until now, [after] so many milliseconds, or that only shakes where it [isStuck]. */
+class Turning(private val was: Piece, private val after: Int, private val isStuck: Boolean = false) {
     private val part = Animatable(0f)
 
     private val isOver by derivedStateOf { part.value >= 0.5f }
@@ -33,9 +34,9 @@ class Turning(private val was: Piece, private val ahead: Int) {
     /** Which side of a [piece] is up. */
     fun faceOf(piece: Piece?): Piece? = if (isOver) piece else was
 
-    suspend fun turn() = part.animateTo(1f, tween(TURNING_MILLIS, delayMillis = ahead * NEXT_MILLIS))
+    suspend fun turn() = part.animateTo(1f, tween(TURNING_MILLIS, delayMillis = after))
 
-    val motion = Modifier.graphicsLayer {
+    val motion = if (isStuck) Modifier.graphicsLayer { translationX = shook(part.value, SWINGS) * ASIDE * size.width } else Modifier.graphicsLayer {
         // From halfway it comes up from the other edge, so that its face is never seen mirrored
         rotationY = (if (part.value < 0.5f) part.value else part.value - 1) * 180
         scaleX = 1 + PICKED_UP * sin(PI.toFloat() * part.value)
