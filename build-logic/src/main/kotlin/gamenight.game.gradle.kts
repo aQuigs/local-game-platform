@@ -9,3 +9,8 @@ dependencies {
 
     testImplementation(testFixtures(project(":table")))
 }
+
+// See leaveToCiWhenQuick
+tasks.withType<Test>().configureEach {
+    systemProperty("quick", providers.gradleProperty("quick").isPresent)
+}

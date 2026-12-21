@@ -38,8 +38,9 @@ repos:
         pass_filenames: false
         files: /wire-words\.txt$
       - id: gradle-checks
-        name: Run Gradle lint and unit tests
-        entry: ./gradlew lintDebug testDebugUnitTest -q
+        # CI also runs the rest, which take far longer: the app's screens, and games played at random
+        name: Run Gradle lint and the quick unit tests
+        entry: ./gradlew lintDebug testDebugUnitTest -Pquick -q
         language: system
         pass_filenames: false
         files: \.(kt|kts|gradle|toml|xml|properties)$

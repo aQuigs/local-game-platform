@@ -10,5 +10,5 @@ Requires JDK 21, Gradle, the Android command-line tools with `platform-tools` an
 ./gradlew testDebugUnitTest                               # unit and screen tests
 scripts/emulator-lock.sh ./gradlew connectedDebugAndroidTest  # screen tests on the emulator
 scripts/emulator-lock.sh scripts/run.sh                   # install and open the app
-pre-commit install                                        # hygiene checks, markdownlint, lint and unit tests on commit
+pre-commit install                                        # hygiene checks, markdownlint, lint and the quick unit tests on commit
 ```

@@ -21,6 +21,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.goingHome
+import com.sqftware.gamenight.table.leaveToCiWhenQuick
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.mostlyStaying
@@ -262,6 +263,8 @@ class ThreeCardPokerTest {
 
     @Test
     fun overThousandsOfGamesEveryChipIsAccountedFor() {
+        leaveToCiWhenQuick()
+
         for (seed in 1L..3_000L) {
             val random = Random(seed)
             val matches = generateSequence(Match.start(ThreeCardPoker, players = 1 + (seed % 6).toInt(), Rules.DEFAULT, seed)) { it.next(random) }

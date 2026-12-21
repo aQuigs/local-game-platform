@@ -12,6 +12,8 @@ dependencies {
 }
 
 tasks.withType<Test>().configureEach {
+    // Still compiled, as they forward all that a game has
+    enabled = !providers.gradleProperty("quick").isPresent
     // A night keeps all that its phones were sent, which is a lot when a game with a big board goes on and on
     maxHeapSize = "1g"
     if (providers.environmentVariable("CI").isPresent) {
