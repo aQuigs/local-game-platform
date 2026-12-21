@@ -460,7 +460,7 @@ function changed() {
     if (showing && last?.match === showing.match) {
         won = [
             ...wins(last.view, showing.view, line.state.place.seat),
-            ...gains(last.view, showing.view).map(({ seat, more }) => ({ seat, bets: [], ahead: more, words: `${more > 0 ? '+' : '−'}${Math.abs(more)}¢` })),
+            ...gains(last.view, showing.view).map(({ seat, more }) => ({ seat, bets: [], words: `${more > 0 ? '+' : '−'}${Math.abs(more)}¢` })),
         ];
         added = addings(...comparable(last.view, showing.view));
         for (const cue of heard(last.view, showing.view, line.state.place.seat)) CUES[cue]();

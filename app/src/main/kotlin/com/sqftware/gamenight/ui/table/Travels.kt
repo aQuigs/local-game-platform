@@ -171,16 +171,23 @@ fun paid(before: TableView, now: TableView): List<PileView> {
     return now.piles.filter { it.paid > 0 && (it.paid != were[it.id] || now.bankrolls != before.bankrolls) }
 }
 
-/** What [seat] has just won: what its [bets] were paid, by where they lie, and how far it has come out [ahead], if it has. */
-data class Win(val seat: Seat, val bets: Map<PileId, Int>, val ahead: Int)
+/** What [seat] has just won: what its [bets] were paid, by where they lie, and the [sum] of it, which counts nothing that it lost by others. */
+data class Win(val seat: Seat, val bets: Map<PileId, Int>, val sum: Int)
 
-/** Who has won since [before], as the table of [own] seat shows it, told from what each has in all. The browser's page works out the same in `heard.js`. */
+/**
+ * Who has won since [before], as the table of [own] seat shows it: by the bets that can be told to be theirs, or by how much more they have in all, as from a pot.
+ * The browser's page works out the same in `heard.js`.
+ */
 fun wins(before: TableView, now: TableView, own: Seat?): List<Win> {
-    val bets = paid(before, now).groupBy { it.id.seat ?: own }
-    val ahead = now.bankrolls.zip(before.bankrolls) { has, had -> maxOf(has - had, 0) }
+    val paid = paid(before, now).groupBy { it.id.seat ?: own }
+    val more = now.bankrolls.zip(before.bankrolls) { has, had -> has - had }
 
     // Over every seat there may be, as an older host tells only what bets were paid
-    return seats(SEATS).map { seat -> Win(seat, bets[seat].orEmpty().associate { it.id to it.paid }, ahead.getOrElse(seat.index) { 0 }) }.filter { it.bets.isNotEmpty() || it.ahead > 0 }
+    return seats(SEATS).map { seat ->
+        val bets = paid[seat].orEmpty().associate { it.id to it.paid }
+
+        Win(seat, bets, maxOf(bets.values.sum(), more.getOrElse(seat.index) { 0 }))
+    }.filter { it.sum > 0 }
 }
 
 /** How many pennies more or less each seat has than [before], if not as many. The browser's page works out the same in `heard.js`. */

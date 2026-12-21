@@ -48,7 +48,7 @@ private const val RISE = 0.6f
 
 fun payoutTag(place: PileId) = "payout:$place"
 
-/** A [win]: chips come from over the table to each bet that won, and go on to whoever bet them. How far that puts them ahead is said large in the middle of the table where it [isOwn], or else over what is said of their chips, for their name to be seen. */
+/** A [win]: chips come from over the table to each bet that won, and go on to whoever bet them. How much that is in all is said large in the middle of the table where it [isOwn], or else over what is said of their chips, for their name to be seen. */
 class Payout(private val win: Win, private val isOwn: Boolean) : Passing {
     private val purse = purse(win.seat)
     private val progress = Animatable(0f)
@@ -82,7 +82,7 @@ class Payout(private val win: Win, private val isOwn: Boolean) : Passing {
             )
         }
 
-        if (win.ahead != 0) Said("+${win.ahead.short}", purse, progress.asState(), drawn, isOwn)
+        Said("+${win.sum.short}", purse, progress.asState(), drawn, isOwn)
     }
 }
 
