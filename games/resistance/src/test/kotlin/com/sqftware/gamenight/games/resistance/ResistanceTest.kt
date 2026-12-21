@@ -52,7 +52,7 @@ class ResistanceTest : MissionTable<ResistanceState>(Resistance, Print.SUCCESS, 
             "${played.toList()}".hashCode()
         }
 
-        assertEquals(listOf(-1551707047, 1475072878, 982029779, 816806306, 945036057, -1868459500), prints)
+        assertEquals(listOf(2037251280, 1752695293, -1708505357, -1042161362, -1772145421, -270632066), prints)
     }
 
     @Test

@@ -81,16 +81,16 @@ fun Table.actions(seat: Seat): List<Action> = when {
     window != null -> when (seat) {
         in window.okayed -> emptyList()
         in window.holding -> plays(seat) + Action.SaysOkay
-        else -> plays(seat) + Action.SaysOkay + Action.Waits
+        else -> plays(seat) + Action.Waits + Action.SaysOkay
     }
 
     seat != active -> emptyList()
     turn.fight != null -> plays(seat) + Action.RollsAttack
 
     else -> plays(seat) + listOfNotNull(
+        Declaration.END.takeIf { !owesAttack },
         Declaration.ATTACK.takeIf { canAttack },
         Declaration.BUY.takeIf { canBuy },
-        Declaration.END.takeIf { !owesAttack },
     ).map(Action::Declares)
 } + anytime(seat)
 

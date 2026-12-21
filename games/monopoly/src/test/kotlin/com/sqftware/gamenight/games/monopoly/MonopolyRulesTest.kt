@@ -631,7 +631,7 @@ class MonopolyRulesTest {
     fun aTradeIsOfferedToOneWhoTakesItOrLeavesIt() {
         val offered = trading.after(touching(BALTIC), touching(MEDITERRANEAN), touching(READING), adding(100), adding(100), adding(-10), Say.offer)
         assertEquals(bea, offered.actor)
-        assertEquals(listOf(Say.decline, Say.accept), offered.moves())
+        assertEquals(listOf(Say.accept, Say.decline), offered.moves())
 
         val accepted = offered.after(Say.accept)
         assertEquals(listOf(bea, ann, ann), listOf(BALTIC, MEDITERRANEAN, READING).map { accepted.holdings.getValue(it).owner })

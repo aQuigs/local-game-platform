@@ -175,7 +175,7 @@ class ClueTest : GameContract<ClueState>(Clue) {
     }
 
     @Test
-    fun withNowhereToGoTheTurnCanOnlyEnd() = assertEquals(listOf(endTurn, Clue.accuse), start.copy(phase = Phase.Moving(Room.LOUNGE.pile, emptySet())).moves())
+    fun withNowhereToGoTheTurnCanOnlyEnd() = assertEquals(listOf(Clue.accuse, endTurn), start.copy(phase = Phase.Moving(Room.LOUNGE.pile, emptySet())).moves())
 
     @Test
     fun pickingAnotherOfTheSameSortReplacesIt() {
@@ -211,7 +211,7 @@ class ClueTest : GameContract<ClueState>(Clue) {
         val shown = asked.showing(Weapon.WRENCH, cy)
         assertEquals(listOf(Weapon.WRENCH.card, null, Weapon.WRENCH.card), shown.seats.map { shown.shows(it, Clue.shown).single() })
         assertEquals(listOf("shows you a card", "showed a card", "showed a card"), shown.seats.map { shown.notice(it) })
-        assertEquals(listOf(endTurn, Clue.accuse), shown.moves())
+        assertEquals(listOf(Clue.accuse, endTurn), shown.moves())
         assertEquals("its place is kept", setOf(1), Clue.view(shown, cy).piles.first { it.id == Clue.hand(cy) }.gaps)
     }
 
@@ -220,7 +220,7 @@ class ClueTest : GameContract<ClueState>(Clue) {
         val asked = entered.suggesting(Suspect.SCARLET, Weapon.ROPE)
 
         assertEquals(Phase.Answered, asked.phase)
-        assertEquals(listOf(endTurn, Clue.accuse), asked.moves())
+        assertEquals(listOf(Clue.accuse, endTurn), asked.moves())
     }
 
     @Test

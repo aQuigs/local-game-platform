@@ -241,7 +241,7 @@ class DiceJiuJitsuTest {
         val executing = Rules.DEFAULT.with(DiceJiuJitsu.executionOption, true)
         fun war(rules: Rules = executing) = bout(side(TWENTY at 6, CARDS at "J"), side(FOUR at 6, LARGE_RED at 1), rules).onward()
 
-        assertEquals(listOf(collect, DiceJiuJitsu.execute), war().moves(a))
+        assertEquals(listOf(DiceJiuJitsu.execute, collect), war().moves(a))
         assertTrue("a choice holds taps", DiceJiuJitsu.view(war(), a).holdsTaps)
         assertEquals("not by default", listOf(collect), war(Rules.DEFAULT).moves(a))
         assertEquals("nor after a bout without a war", listOf(collect), bout(side(TWENTY at 7), side(FOUR at 1), executing).onward().moves(a))

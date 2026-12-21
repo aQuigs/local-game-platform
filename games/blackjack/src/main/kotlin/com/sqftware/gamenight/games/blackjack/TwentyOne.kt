@@ -251,7 +251,7 @@ abstract class TwentyOne : CardGame<TwentyOneState> {
     override fun choices(state: TwentyOneState, seat: Seat): List<Choice<TwentyOneState>> = with(state.movedOn) {
         when {
             seat in stakes.left -> listOf(buyIn.then { copy(stakes = stakes.back(seat)) })
-            stage == Stage.BETTING && seat in toBet -> wagers(seat) + cashOut.then { copy(stakes = stakes.leaving(seat)).dealtOnceAllHaveBet() }
+            stage == Stage.BETTING && seat in toBet -> listOf(cashOut.then { copy(stakes = stakes.leaving(seat)).dealtOnceAllHaveBet() }) + wagers(seat)
             seat in toMatch -> matchings(seat) + clearing(seat)
             stage == Stage.BETTING && seat in brought -> listOf(clearing(seat))
             seat in toInsure -> listOf(insure.then { insuring(seat).answered(seat) }, decline.then { answered(seat) })

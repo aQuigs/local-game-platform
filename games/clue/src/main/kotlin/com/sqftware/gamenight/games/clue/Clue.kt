@@ -115,7 +115,7 @@ object Clue : Game<ClueState> {
     override val players = 3..6
     override val options = listOf(diceOption)
     override val category = GameCategory.BOARD
-    override val inPlay = MidGame(60, deal = 1)
+    override val inPlay = MidGame(60)
     override val hasHands = true
     override val deals = true
 
@@ -166,14 +166,14 @@ object Clue : Game<ClueState> {
         when (phase) {
             Phase.Starting -> listOfNotNull(
                 Move.Roll(Clue.dice).then { rolled() },
+                accusing(),
                 room?.passage?.let { to -> passage.then { walked(to.pile).goingOn(Phase.Moving(spot, emptySet())) } },
                 room?.takeIf { turn in summoned }?.let { here -> suggest.then { goingOn(Phase.Naming(listOf(here))) } },
-                accusing(),
             )
-            is Phase.Moving -> walks(phase) + listOfNotNull(ending().takeIf { spot != phase.from || phase.targets.isEmpty() }, accusing())
+            is Phase.Moving -> walks(phase) + listOfNotNull(accusing(), ending().takeIf { spot != phase.from || phase.targets.isEmpty() })
             is Phase.Naming -> names(phase) + naming(phase)
             is Phase.Showing -> shows(phase.seat)
-            Phase.Answered -> listOf(ending(), accusing())
+            Phase.Answered -> listOf(accusing(), ending())
             is Phase.Looking -> listOf(putBack.then { mistaken() })
             Phase.Suggested, is Phase.Passed -> emptyList()
         }

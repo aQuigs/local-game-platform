@@ -83,7 +83,7 @@ class IndianPokerTest {
         val all = two.making(b, ante(b))
 
         assertEquals(3, all.inPot)
-        assertEquals(listOf(check, say("Bet 1"), say("Bet 5")), all.offered(a))
+        assertEquals(listOf(say("Bet 5"), say("Bet 1"), check), all.offered(a))
         assertEquals(emptyList<Move>(), all.offered(b))
     }
 
@@ -112,11 +112,11 @@ class IndianPokerTest {
     fun aBetIsCalledRaisedOrFoldedToUntilAllHavePutInTheSame() {
         val bet = hand("9C AD KS").making(a, check).making(b, say("Bet 1"))
 
-        assertEquals(listOf(fold, say("Call 1"), say("Raise 1"), say("Raise 5")), bet.offered(c))
+        assertEquals(listOf(fold, say("Raise 5"), say("Raise 1"), say("Call 1")), bet.offered(c))
 
         val raised = bet.making(c, say("Raise 5"))
 
-        assertEquals(listOf(fold, say("Call 6"), say("Raise 1"), say("Raise 5")), raised.offered(a))
+        assertEquals(listOf(fold, say("Raise 5"), say("Raise 1"), say("Call 6")), raised.offered(a))
 
         val called = raised.making(a, fold).making(b, say("Call 5"))
 
@@ -153,7 +153,7 @@ class IndianPokerTest {
     fun aSeatThatIsAllInWinsFromEachOtherOnlyAsMuchAsItPutIn() {
         val bet = hand("AC KD 2S", chips = listOf(2, 10, 10)).making(a, check).making(b, say("Bet 5")).making(c, say("Call 5"))
 
-        assertEquals(listOf(fold, allIn), bet.offered(a))
+        assertEquals(listOf(allIn, fold), bet.offered(a))
 
         val over = bet.making(a, allIn)
 
@@ -171,12 +171,12 @@ class IndianPokerTest {
 
     @Test
     fun theSmallestAndTheBiggestRaiseAreOfferedOrAllAPlayerHas() {
-        fun offered(biggest: Int, chips: Int) = hand("AC KD", listOf(chips, 20), Rules.DEFAULT.with(IndianPoker.raiseOption, biggest)).offered(a).drop(1)
+        fun offered(biggest: Int, chips: Int) = hand("AC KD", listOf(chips, 20), Rules.DEFAULT.with(IndianPoker.raiseOption, biggest)).offered(a) - check
 
         assertEquals(listOf(say("Bet 1")), offered(biggest = 1, chips = 20))
-        assertEquals(listOf(say("Bet 1"), say("Bet 2")), offered(biggest = 2, chips = 20))
-        assertEquals(listOf(say("Bet 1"), allIn), offered(biggest = 5, chips = 2))
-        assertEquals(listOf(say("Bet 1"), say("Bet 5"), allIn), offered(biggest = Int.MAX_VALUE, chips = 20))
+        assertEquals(listOf(say("Bet 2"), say("Bet 1")), offered(biggest = 2, chips = 20))
+        assertEquals(listOf(allIn, say("Bet 1")), offered(biggest = 5, chips = 2))
+        assertEquals(listOf(allIn, say("Bet 5"), say("Bet 1")), offered(biggest = Int.MAX_VALUE, chips = 20))
     }
 
     @Test

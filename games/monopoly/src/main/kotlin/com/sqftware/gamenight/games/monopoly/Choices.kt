@@ -139,8 +139,8 @@ private fun MonopolyState.work(property: Property) = listOfNotNull(
 
 private fun MonopolyState.trading(trade: Desk.Trading): List<Choice<MonopolyState>> = if (trade.isOffered) {
     listOf(
-        Say.decline.then { copy(desk = trade.copy(isOffered = false), notice = Notice("declines", trade.with)) },
         Say.accept.then { traded(trade) },
+        Say.decline.then { copy(desk = trade.copy(isOffered = false), notice = Notice("declines", trade.with)) },
     )
 } else {
     buildList {

@@ -364,7 +364,7 @@ class WarTest {
         val executing = oneDown.with(War.executionOption, true)
         val war = War.deal(decks, rules = executing).flip(a, b).flip(a, b)
 
-        assertEquals(listOf(Move.Say("Collect", listOf(War.played(a), War.played(b))), War.execute), War.legalMoves(war, a))
+        assertEquals(listOf(War.execute, Move.Say("Collect", listOf(War.played(a), War.played(b)))), War.legalMoves(war, a))
         assertEquals("only the winner has a choice to hold taps for", listOf(true, false), listOf(a, b).map { War.view(war, it).holdsTaps })
         assertEquals("not by default", 1, War.legalMoves(War.deal(decks, rules = oneDown).flip(a, b).flip(a, b), a).size)
         assertEquals("nor after a battle without a war", 1, War.legalMoves(War.deal(listOf(cards("2C 9H"), cards("3C 5S")), rules = executing).flip(a, b), a).size)
@@ -386,7 +386,7 @@ class WarTest {
             var state = War.deal(listOf(best, (pack(jokers = true) - best.toSet()).shuffled(Random(seed))), rules = rules, seed = seed)
             while (War.outcome(state) == null) {
                 val (seat, offered) = listOf(a, b).firstNotNullOf { seat -> War.offered(state, seat).takeIf { it.isNotEmpty() }?.let { seat to it } }
-                val choice = offered.firstOrNull { executing && seat == a && it.move == War.execute } ?: offered.first()
+                val choice = offered.firstOrNull { executing && seat == a && it.move == War.execute } ?: offered.last()
                 state = choice.effect(choice.move)
             }
             War.outcome(state)?.places?.first() == setOf(a)

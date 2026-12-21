@@ -120,14 +120,16 @@ data class Stakes<P>(
 
         val again = before[seat]?.takeIf { it != on(seat) && it.values.sum() <= worth(seat) }?.let { replace(seat, it) }?.takeIf(leavesEnough)
 
+        val saying = listOfNotNull(again?.let { same -> sameBets.then { having(same) } }, done?.takeIf { seat in awaited }?.then { having(copy(ready = ready + seat)) })
+            // With nothing bet yet, betting the same is what most do, and then to be done, which so lies where they touched
+            .run { if (on(seat).isEmpty()) asReversed() else this }
+
         return listOfNotNull(
             betting(seat, spots.keys.toList())?.thenPlayed { made -> having(put(seat, spots.getValue(made.to), staked(made))) },
             cashOut.then { having(leaving(seat)) }.takeIf { mayLeave(seat) },
-            again?.let { same -> sameBets.then { having(same) } },
             // Waited on again, for the round not to go on before new bets take their place
             clearBets.then { having(replace(seat, emptyMap()).copy(ready = ready - seat)) }.takeIf { on(seat).isNotEmpty() },
-            done?.takeIf { seat in awaited }?.then { having(copy(ready = ready + seat)) },
-        ) + spots.filterValues { on(seat, it) > 0 }.map { (pile, place) -> Move.Take(pile, rack).then { having(takeBack(seat, place)) } }
+        ) + saying + spots.filterValues { on(seat, it) > 0 }.map { (pile, place) -> Move.Take(pile, rack).then { having(takeBack(seat, place)) } }
     }
 
     private fun most(seat: Seat) = minOf(chips.getValue(seat), MOST_UP - on(seat).values.sum())

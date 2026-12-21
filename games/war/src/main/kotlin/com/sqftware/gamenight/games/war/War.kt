@@ -134,7 +134,7 @@ object War : CardGame<WarState> {
     override fun choices(state: WarState, seat: Seat): List<Choice<WarState>> {
         val mayFlip = when (state.ended) {
             null -> state.toFlip
-            is Ended.WonBy -> return if (seat == state.winner) listOfNotNull(collect(state.inBattle).then { state.cleared() }, state.execution(seat)) else emptyList()
+            is Ended.WonBy -> return if (seat == state.winner) listOfNotNull(state.execution(seat), collect(state.inBattle).then { state.cleared() }) else emptyList()
             // With nobody to collect its cards, anyone still in starts the next battle
             Ended.Abandoned -> state.stillIn
         }

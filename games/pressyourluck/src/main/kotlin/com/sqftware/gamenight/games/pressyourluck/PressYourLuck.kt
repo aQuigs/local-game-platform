@@ -194,7 +194,7 @@ object PressYourLuck : Stocked<LuckState> {
             Phase.ANSWERING if seat == buzzer -> listOf(answer.then { offering(it.text) })
             Phase.PICKING if seat in awaited -> answers.indices.map { index -> pick(index).then { picked(seat, index) } }
             Phase.TOLD if isDisputed && seat != buzzer -> listOf(accept(checkNotNull(buzzer)).then { accepted(seat) })
-            Phase.READY if seat == turn -> listOf(spin.then { spinning(seat) }) + if (this[seat].passed > 0) emptyList() else listOf(passing(seat))
+            Phase.READY if seat == turn -> listOfNotNull(passing(seat).takeIf { this[seat].passed == 0 }, spin.then { spinning(seat) })
             Phase.PASSING if seat == turn -> heirsOf(seat).map { heir -> give(heir).then { passed(seat, heir) } }
             Phase.RUNNING if seat == turn -> listOf(stop.then { stopped(seat, it.after) })
             Phase.LANDED if seat == turn -> ways.map { square -> goTo(square).then { landing(seat, square) } }

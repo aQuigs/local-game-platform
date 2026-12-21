@@ -290,7 +290,7 @@ object Fs : DeckGame<FsState, Piece> {
         is Step.Weighing -> {
             val accepting = if (step.given > 0) listOf(keep) else listOfNotNull(Move.Flip(deck, hand(turn)).takeIf { table[deck].isNotEmpty() }, goFish)
 
-            accepting.map { it.then { accepted(step) } } + callAnswer.then { answerCalled(step) }
+            listOf(callAnswer.then { answerCalled(step) }) + accepting.map { it.then { accepted(step) } }
         }
         is Step.Telling -> {
             // A caller wins a card that was denied, so it must still be in the hand
@@ -363,7 +363,7 @@ object Fs : DeckGame<FsState, Piece> {
         val refuse = goFish.then { tooLateToCall.answered(step.ask, emptyList()) }
         val call = callAsk.then { tooLateToCall.askCalled(step) }
 
-        return listOfNotNull(give.takeIf { held.isNotEmpty() }, refuse, call.takeIf { !step.called })
+        return listOfNotNull(give.takeIf { held.isNotEmpty() }, call.takeIf { !step.called }, refuse)
     }
 
     private fun FsState.lays(seat: Seat, of: List<Group> = groups): List<Choice<FsState>> =
