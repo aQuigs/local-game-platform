@@ -33,7 +33,7 @@ class SimonTest : GameContract<SimonState>(Simon) {
     }
 
     private fun dealt(mode: Mode = Mode.SAYS, players: Int = 2, toWin: Int = LONGEST, turn: Seat = ann) =
-        Simon.start(players, Rules.DEFAULT.with(Simon.game, mode.ordinal).with(Simon.skill, toWin), seed = 1).copy(turn = turn)
+        Match.start(Simon, players, Rules.DEFAULT.with(Simon.game, mode.ordinal).with(Simon.skill, toWin), seed = 1).state.copy(turn = turn)
 
     private fun SimonState.started() = Simon.making(this, turn, Simon.startButton)
 

@@ -22,7 +22,7 @@ import com.sqftware.gamenight.table.laid
 internal fun lessons(rules: Rules): List<Lesson> = listOf(
     Lesson("Be the first to get rid of all your tiles, by laying them on the table in sets."),
     Lesson(
-        "A set is a group or a run. A group is three or four tiles of one number, each a different color. A run is three or more numbers in a row, all one color. A joker stands for any tile.",
+        "A set is a group or a run. A group is three or four tiles of one number, each a different color. A run is three or more numbers in a row, all one color. A joker stands for any tile. There are two of each tile and two jokers. With 5 or 6 players, there are three of each and four jokers.",
         title = "Sets",
         shows = sets,
     ),

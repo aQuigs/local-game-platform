@@ -17,7 +17,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.laid
 
 internal fun lessons(rules: Rules): List<Lesson> = listOf(
-    Lesson("Have the lowest score after ${rules[Golf.holesOption]} holes."),
+    Lesson("Have the lowest score after ${rules[Golf.holesOption]} holes.${if (rules[Golf.decks] == 2) " Two packs are shuffled together." else ""}"),
     Lesson("Each hole, you get ${if (rules[Golf.cardsOption] == 6) "six cards face down in three" else "four cards face down in two"} columns of two. Turn over any two to begin.", title = "Your cards", shows = dealt(rules)),
     Lesson(
         "On your turn, draw a card from the deck or the discard pile. Swap it for any of yours, face up or face down, and that card is discarded. If you drew from the deck, you can discard the card you drew instead.",

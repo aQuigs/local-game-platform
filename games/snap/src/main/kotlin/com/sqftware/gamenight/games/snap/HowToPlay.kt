@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.snap
 
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.cards.dealtOutWhole
 import com.sqftware.gamenight.games.snap.Snap.decks
 import com.sqftware.gamenight.games.snap.Snap.jokers
 import com.sqftware.gamenight.games.snap.Snap.poolOption
@@ -13,7 +14,7 @@ import com.sqftware.gamenight.table.Seat
 internal fun lessons(rules: Rules): List<Lesson> = listOf(
     Lesson("Win all the cards."),
     Lesson(
-        "${if (rules[decks] == 1) "The whole pack is" else "Two packs are"} dealt out face down, and nobody looks at their cards. " +
+        "${dealtOutWhole(rules[decks])} " +
             "Take turns turning over your top card onto a pile of your own. When your deck runs out, that pile is shuffled and becomes your new deck.",
         title = "Your turn",
     ),

@@ -52,7 +52,7 @@ abstract class DeckGameContract<S, C : Piece>(private val game: DeckGame<S, C>) 
     @Test
     fun anotherSeedDealsOtherCards() {
         for (players in game.players) {
-            val deals = seeds.map { game.table(game.start(players, Rules.DEFAULT, it)) }
+            val deals = (1L..2L).map { game.table(Match.start(game, players, Rules.DEFAULT, it).state) }
 
             assertTrue("${game.name}, $players players: every seed dealt the same cards", deals.distinct().size > 1)
         }

@@ -83,7 +83,7 @@ object Rummikub : Game<RummikubState> {
 
     override val name = "Rummikub"
     override val wire = 60
-    override val players = 2..4
+    override val players = 2..6
     override val options = listOf(handsOption, showMoves)
     override val category = GameCategory.TILES
     override val inPlay = MidGame(90)
@@ -109,7 +109,14 @@ object Rummikub : Game<RummikubState> {
 
     fun set(number: Int) = PileId("set$number")
 
-    val tiles: List<NumberTile> = TileColor.entries.flatMap { color -> NumberTile.numbers.flatMap { List(2) { _ -> NumberTile(color, it) } } } + NumberTile(TileColor.BLACK) + NumberTile(TileColor.RED)
+    /** Every tile twice and two jokers, or for more than four [players], every tile three times and four jokers. */
+    fun tiles(players: Int): List<NumberTile> {
+        val isBigger = players > 4
+        val numbered = TileColor.entries.flatMap { color -> NumberTile.numbers.flatMap { number -> List(if (isBigger) 3 else 2) { NumberTile(color, number) } } }
+        val jokers = listOf(NumberTile(TileColor.BLACK), NumberTile(TileColor.RED))
+
+        return numbered + if (isBigger) jokers + jokers else jokers
+    }
 
     override fun start(players: Int, rules: Rules, seed: Long): RummikubState = deal(List(players) { emptyList() }, rules = rules, seed = seed).drawingForTurn()
 
@@ -240,7 +247,7 @@ object Rummikub : Game<RummikubState> {
 
         return copy(
             hands = hands.mapValues { emptyList() },
-            pool = tiles.shuffled(random),
+            pool = tiles(hands.size).shuffled(random),
             sets = emptyMap(),
             drawing = everyone.toSet(),
             turn = null,
@@ -260,7 +267,7 @@ object Rummikub : Game<RummikubState> {
 
         val random = Random(seed)
 
-        return copy(pool = tiles.shuffled(random), drawing = emptySet(), drawn = emptyMap(), first = first, notice = Notice("drew the highest and goes first", first), seed = random.nextLong())
+        return copy(pool = tiles(hands.size).shuffled(random), drawing = emptySet(), drawn = emptyMap(), first = first, notice = Notice("drew the highest and goes first", first), seed = random.nextLong())
     }
 
     private fun RummikubState.dealt(seat: Seat, first: Seat): RummikubState {

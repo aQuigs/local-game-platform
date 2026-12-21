@@ -120,7 +120,7 @@ data class CoupState(
 /** Coup: be the last with a card left, by claiming to have whichever would help. */
 object Coup : DeckGame<CoupState, Piece> {
     override val name = "Coup"
-    override val players = 2..6
+    override val players = 2..10
     override val category = GameCategory.SOCIAL
     override val inPlay = MidGame(18, deal = 1)
     override val playedWith = Deck.COURT
@@ -128,13 +128,15 @@ object Coup : DeckGame<CoupState, Piece> {
     override val hasHands = true
     override val takesTurns = false
 
-    private const val OF_EACH = 3
     private const val DEALT = 2
     internal const val DRAWN = 2
-    private const val COINS = 50
     internal const val TOO_RICH = 10
 
-    internal val court = Print.sheets.getValue(Deck.COURT).flatMap { print -> List(OF_EACH) { PrintedCard(print) } }
+    /** Three of each card, or more for more [players], as its bigger box has it. */
+    internal fun court(players: Int) = Print.sheets.getValue(Deck.COURT).flatMap { print -> List(maxOf(3, (players + 1) / 2)) { PrintedCard(print) } }
+
+    /** Enough that the treasury is never empty while nobody can pay for a coup. */
+    internal fun coinsFor(players: Int) = maxOf(50, players * TOO_RICH)
 
     override fun howToPlay(rules: Rules) = lessons
 
@@ -147,7 +149,7 @@ object Coup : DeckGame<CoupState, Piece> {
 
     override fun start(players: Int, rules: Rules, seed: Long): CoupState {
         val random = Random(seed)
-        val cards = court.shuffled(random)
+        val cards = court(players).shuffled(random)
         val first = seats(players).random(random)
         // Against only one other, going first is worth a coin
         val purses = seats(players).map { if (players == 2 && it == first) 1 else 2 }
@@ -161,7 +163,7 @@ object Coup : DeckGame<CoupState, Piece> {
 
         val piles = buildMap<PileId, PileOf<Piece>> {
             put(Coup.deck, PileOf(deck, Faces.DOWN, "Court"))
-            put(treasury, coins(COINS - purses.sum(), "Treasury"))
+            put(treasury, coins(coinsFor(hands.size) - purses.sum(), "Treasury"))
             for (seat in seats(hands.size)) {
                 put(lost(seat), PileOf(emptyList(), Faces.UP, "", PileLayout.ROW))
                 put(hand(seat), PileOf(hands[seat.index], Faces.DOWN, "", PileLayout.SPREAD, peekers = setOf(seat)))
