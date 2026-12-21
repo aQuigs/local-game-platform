@@ -41,7 +41,6 @@ import com.sqftware.gamenight.table.HorseRace.Companion.WIRE
 import com.sqftware.gamenight.table.HorseRace.Companion.margin
 import com.sqftware.gamenight.table.LONGEST_SAID
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.floor
@@ -124,10 +123,6 @@ private val Dim = Brush.radialGradient(0.4f to Color.Transparent, 1f to Color(0x
 
 /** A puff of it, about its middle and one square to its edge. */
 private val Dust = Brush.radialGradient(0f to Color(0xFFDCBF94), 0.5f to Color(0x99D3B486), 1f to Color(0x00D3B486), center = Offset.Zero, radius = 1f)
-
-private fun eased(done: Float) = done.coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
-
-private fun uneven(seed: Double) = (abs(sin(seed) * 43_758.5453) % 1).toFloat()
 
 /** How far it is out over its board after so many [millis], from its place there to all of it. */
 private fun come(millis: Float) = eased(minOf(millis, MILLIS - millis) / COMES)

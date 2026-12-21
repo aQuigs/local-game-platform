@@ -83,6 +83,9 @@ data class Stakes<P>(
     /** With [up] as all that [seat] has bet. */
     fun replace(seat: Seat, up: Map<P, Int>): Stakes<P> = with(seat, on(seat).values.sum() - up.values.sum(), up)
 
+    /** With all that [seat] bet lost, and so much [paid] to it, where it plays at its own pace rather than in rounds. */
+    fun paying(seat: Seat, paid: Int): Stakes<P> = with(seat, paid, emptyMap())
+
     /** Once every bet has been [settled]. */
     fun settle(settled: (seat: Seat, place: P, bet: Int) -> Settled<P>): Stakes<P> {
         val all = bets.mapValues { (seat, up) -> up.mapValues { (place, bet) -> settled(seat, place, bet) } }
@@ -174,7 +177,7 @@ data class Stakes<P>(
     fun hasGainedBy(seat: Seat, isSo: (P) -> Boolean): Boolean = gained(seat) > 0 && last?.paid?.get(seat).orEmpty().keys.any(isSo)
 
     /** That [seat] has so many [chips], to the last one once it has left, since the result goes by them. */
-    fun holding(seat: Seat, chips: Int): Fact = Fact("Chips", if (seat in left) chips.grouped else chips.short, setOf(seat))
+    fun holding(seat: Seat, chips: Int, label: String = "Chips"): Fact = Fact(label, if (seat in left) chips.grouped else chips.short, setOf(seat))
 
     /** What there is to say of each seat. */
     val facts: List<Fact> get() = chips.keys.flatMap { seat ->

@@ -537,6 +537,9 @@ data class TableView(
 
     val hasSecrets: Boolean get() = secrets.isNotEmpty()
 
+    /** Whether a prop on it counts up what its player wins itself. */
+    val countsWins: Boolean get() = piles.any { pile -> pile.pieces.any { (it as? Prop)?.countsWins == true } }
+
     /** The numbers of the sketches that its seat sees. */
     val sketches: Set<Int> get() = piles.flatMap { it.pieces }.filterIsInstance<Sketch>().mapTo(mutableSetOf()) { it.number }
 

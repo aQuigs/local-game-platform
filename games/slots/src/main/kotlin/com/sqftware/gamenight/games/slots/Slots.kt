@@ -41,8 +41,11 @@ import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/** A player on the way to machine [to], who gets there in so many ticks. */
-internal data class Walk(val to: Int, val left: Int = 2)
+/**
+ * A player on the way to machine [to], who gets there in so many ticks: long enough for a tap over the slowest line to reach the host while the
+ * first is on the way, for all of them to be in the draw, so that a host is no sooner there.
+ */
+internal data class Walk(val to: Int, val left: Int = 5)
 
 data class SlotsState internal constructor(
     /** Feeds each machine and moves on with every use, so a replay plays the same. */
@@ -116,7 +119,8 @@ object Slots : Game<SlotsState> {
         return when (seat) {
             in state.purse.left -> listOf(buyIn.then { state.copy(purse = state.purse.back(seat)) })
             !in state.purse.playing, in state.walks -> emptyList()
-            else -> machine.keys(state.credits(seat) + (machine.owed ?: 0)).map { key -> state.press(key, seat).then { state.pressed(seat, key) } } +
+            // Of the bubbles, one is as good as another
+            else -> machine.keys(state.credits(seat) + (machine.owed ?: 0)).map { key -> state.press(key, seat).then(prompt = key.takeIf { it == Key.Bubble }) { state.pressed(seat, key) } } +
                 if (machine.isIdle) state.leaving(seat) else emptyList()
         }
     }
@@ -148,7 +152,7 @@ object Slots : Game<SlotsState> {
 
         return copy(
             machines = machines.with(at.getValue(seat), machine(seat).paid()),
-            purse = purse.copy(chips = purse.chips + (seat to credits(seat) + owed), bets = purse.bets + (seat to emptyMap())),
+            purse = purse.paying(seat, owed),
         )
     }
 
@@ -156,6 +160,11 @@ object Slots : Game<SlotsState> {
 
     /** Everyone is at a machine of their own, and keeps nobody waiting. */
     override fun waitingOn(state: SlotsState, able: Set<Seat>) = emptySet<Seat>()
+
+    // Each picks bubbles on their own machine alone, as fast as they like, so that nobody races
+    override val movesStandAlone = true
+
+    override fun isContested(state: SlotsState) = false
 
     // Always some, since a table without waits on somebody
     override fun timer(state: SlotsState) = if (state.isTicking) TICK.milliseconds else 1.minutes
@@ -170,7 +179,9 @@ object Slots : Game<SlotsState> {
 
         val random = Random(state.seed)
         val machines = state.machines.mapIndexed { at, machine -> if (machine.isRunning && at !in state.late) machine.ticked(random) else machine }
-        val ticked = state.copy(machines = machines, walks = state.walks.mapValues { (_, walk) -> walk.copy(left = walk.left - 1) }, late = emptySet())
+        // What was bet goes into the machine a tick after the spin, and not with what a spin during the count pays, for all of that to be seen to be won
+        val spent = state.purse.bets.filterValues { it.isNotEmpty() }.keys.fold(state.purse) { purse, seat -> purse.paying(seat, 0) }
+        val ticked = state.copy(machines = machines, purse = spent, walks = state.walks.mapValues { (_, walk) -> walk.copy(left = walk.left - 1) }, late = emptySet())
         val paid = state.at.keys.filter { !ticked.machine(it).isRunning }.fold(ticked) { all, seat -> all.paid(seat) }
 
         return paid.arriving(random).copy(seed = random.nextLong())
@@ -191,8 +202,8 @@ object Slots : Game<SlotsState> {
 
     override val stats: Stats<SlotsState> = Stats(
         count("Spins") { seat -> isSpin(seat) },
-        count("Spins that won") { seat -> won(seat)?.let { it > 0 } },
-        most("Biggest win") { seat -> won(seat)?.takeIf { it > 0 } },
+        count("Spins that won") { seat -> won(seat) != null },
+        most("Biggest win") { seat -> won(seat) },
         count("Bonus rounds") { seat -> starts { it.machine(seat).screen.bonus != null } },
         sum("Free games") { seat -> after.machine(seat).screen.bonus?.takeIf { bonus -> starts { it.machine(seat).screen.bonus == bonus && bonus.isOver } }?.games },
         race = Race("Credits over time", { it.purse.scores }),
@@ -200,37 +211,33 @@ object Slots : Game<SlotsState> {
 
     private fun Change<SlotsState>.isSpin(seat: Seat) = moveOf(seat) == before.press(Key.Spin, seat)
 
-    /** What the last spin of [seat] won, if this paid that. */
-    private fun Change<SlotsState>.won(seat: Seat): Int? {
-        val bet = before.purse.on(seat, Unit)
-
-        return if (bet > 0 && (isSpin(seat) || after.purse.on(seat).isEmpty())) bet + added { it.purse.worth(seat) } else null
-    }
+    /** What the last spin of [seat] won, if this paid it: nothing else adds to what a seat has, since its bets are gone into its machine by then. */
+    private fun Change<SlotsState>.won(seat: Seat): Int? = added { it.purse.worth(seat) }.takeIf { it > 0 }
 
     override fun view(state: SlotsState, seat: Seat): TableView = with(state) {
         val machine = machine(seat)
         val seated = at.entries.associate { (seat, at) -> at to seat }
-        val strip = Cabinet.cells(machines.size).flatMapIndexed { index, (screen, name) ->
+        val strip = Cabinet.cells(machines.size).flatMapIndexed { index, (cell, name) ->
             val whose = seated[index]?.let { "${it.named}'s machine" } ?: "Free machine"
 
             listOf(
-                screen(Cabinet.machine(index), whose, machines[index], screen) { aside() },
+                screen(Cabinet.machine(index), whose, machines[index], cell, isAside = true),
                 Panel(PanelMake.PLAIN, seated[index]?.named ?: "Free").at(name, Cabinet.name(index)),
             )
         }
 
         TableView(
-            Cabinet.deck(slot(rules), machine.set) + screen(Cabinet.screen(seat), "Your machine", machine, Cabinet.screenCell) { this } + strip,
+            Cabinet.deck(slot(rules), machine.set) + screen(Cabinet.screen(seat), "Your machine", machine, Cabinet.screenCell) + strip,
             outcome(state)?.lastWord(with = "${credits(seat).grouped} credits"),
-            purse.chips.flatMap { (seat, credits) -> listOfNotNull(Fact("Credits", if (seat in purse.left) credits.grouped else credits.short, setOf(seat)), Fact("Cashed out", seats = setOf(seat)).takeIf { seat in purse.left }) },
+            purse.chips.flatMap { (seat, credits) -> listOfNotNull(purse.holding(seat, credits, "Credits"), Fact("Cashed out", seats = setOf(seat)).takeIf { seat in purse.left }) },
             board = slot(rules).cabinet,
             // Each pops another bubble
             holdsTaps = Key.Bubble !in machine.keys(credits(seat)),
         )
     }
 
-    private fun screen(id: PileId, label: String, machine: Machine, place: PilePlace, shown: SlotScreen.() -> SlotScreen) =
-        PileView(id, label, PileLayout.STACK, listOf(machine.screen.shown()), place, kind = PieceKind.PROP, rolls = listOf(machine.rolls))
+    private fun screen(id: PileId, label: String, machine: Machine, place: PilePlace, isAside: Boolean = false) =
+        PileView(id, label, PileLayout.STACK, listOf(if (isAside) machine.screen.aside() else machine.screen), place, kind = PieceKind.PROP, rolls = listOf(machine.rolls))
 
     /** With only as much of each reel as shows, since every phone is sent every machine. */
     private fun SlotScreen.aside() = copy(reels = reels.map { SlotScreen.Reel(it.window + it.from, at = 0, from = it.from) }, lines = emptyList(), isAside = true)

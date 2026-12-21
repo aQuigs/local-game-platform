@@ -91,7 +91,7 @@ internal data class OceanMachine(
 
     override val isRunning: Boolean get() = left > 0
 
-    override val isIdle: Boolean get() = stage == Stage.IDLE && !isRunning
+    override val isIdle: Boolean get() = stage == Stage.IDLE
 
     /** A spin that leads to more is told of as one once that is over. */
     override val owed: Int? get() = (screen.won + screen.pays).takeIf { stage == Stage.TOLD && !isRunning || stage == Stage.COUNTING && screen.free == null && !hasBonus }
@@ -158,12 +158,14 @@ internal data class OceanMachine(
 
     private fun goingOn(random: Random): OceanMachine {
         val free = screen.free
+        val banked = screen.copy(won = screen.won + screen.pays)
+        val closed = banked.copy(pays = 0, lines = emptyList())
 
         return when {
-            hasBonus -> showing(screen.copy(bonus = Bonus(PICKS[minOf(screen.lit.size, MOST_CHESTS) - CHESTS]), won = screen.won + screen.pays, pays = 0, lines = emptyList()), Stage.PICKING)
+            hasBonus -> showing(closed.copy(bonus = Bonus(PICKS[minOf(screen.lit.size, MOST_CHESTS) - CHESTS])), Stage.PICKING)
             free == null -> this
-            free.played < free.of -> spinning(screen.copy(won = screen.won + screen.pays, free = free.copy(played = free.played + 1)), random)
-            else -> copy(freeWater = null).showing(screen.copy(won = screen.won + screen.pays, pays = 0, lines = emptyList(), free = free.copy(isOver = true)), Stage.TOLD, Slots.ticks(TELLS))
+            free.played < free.of -> spinning(banked.copy(free = free.copy(played = free.played + 1)), random)
+            else -> copy(freeWater = null).showing(closed.copy(free = free.copy(isOver = true)), Stage.TOLD, Slots.ticks(TELLS))
         }
     }
 
@@ -184,7 +186,12 @@ internal data class OceanMachine(
         return copy(freeWater = freeWater ?: Water.STILL).spinning(screen.copy(free = free), random)
     }
 
-    override fun paid(): OceanMachine = copy(stage = Stage.IDLE, left = 0).let { if (screen.free == null) it else it.seating(screen.credits + screen.won).run { copy(screen = screen.copy(won = this@OceanMachine.screen.won)) } }
+    override fun paid(): OceanMachine {
+        val idle = copy(stage = Stage.IDLE, left = 0)
+
+        // What free games won stays on the screen until the next spin
+        return if (screen.free == null) idle else idle.seating(screen.credits + screen.won).let { it.copy(screen = it.screen.copy(won = screen.won)) }
+    }
 }
 
 /** How many chests it takes for the bonus, past how many no more are counted, and how many bubbles each number of them picks. */

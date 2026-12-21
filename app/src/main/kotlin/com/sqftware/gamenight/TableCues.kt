@@ -143,6 +143,12 @@ internal val Prop.beats: List<Pair<Heard, Int>> get() = when (this) {
     else -> hits.map { Cue.PROP_HIT to it }
 }
 
+/** What a prop keeps going as it sets off, as `keptOf` in `heard.js` has it. */
+internal val Prop.keeps: List<Kept> get() = when (this) {
+    is SlotScreen -> kept
+    else -> emptyList()
+}
+
 /** How often horses are heard to gallop on, how long before they are slowed down that last is, and how long a crowd takes to roar its loudest. */
 private const val GALLOPS = 2_300
 private const val LAST_GALLOP = 600
@@ -486,7 +492,7 @@ class TableCues(private val settings: () -> CueSettings) {
                     // It may have been set going again by then, as where word of several things came at once
                     going(was.view, now.view).forEach { (pile, prop) ->
                         hear(prop.beats) { lastShown(link)?.view?.goings?.get(pile) == now.view.goings[pile] }
-                        (prop as? SlotScreen)?.kept?.takeIf { it.isNotEmpty() }?.let { keeping.getOrPut(pile) { Keeping(cues) }.start(it, this, setsOff) }
+                        prop.keeps.takeIf { it.isNotEmpty() }?.let { keeping.getOrPut(pile) { Keeping(cues) }.start(it, this, setsOff) }
                     }
                     hear(later(was.view, now.view, was.moves + offeredElsewhere))
                 }
@@ -555,7 +561,11 @@ class TableCues(private val settings: () -> CueSettings) {
             going?.cancel()
             (on - kept.filter { it.from == 0 }.map { it.heard }.toSet()).forEach { keep(it, 0f) }
             going = scope.launch {
-                withTimeoutOrNull(TOO_LATE) { setsOff() } ?: return@launch
+                if (withTimeoutOrNull(TOO_LATE) { setsOff() } == null) {
+                    // Too late to go with what it is the sound of, so that nothing is left going on and on
+                    on.toList().forEach { keep(it, 0f) }
+                    return@launch
+                }
                 for ((heard, from, until) in kept) {
                     launch {
                         delay(from.milliseconds)

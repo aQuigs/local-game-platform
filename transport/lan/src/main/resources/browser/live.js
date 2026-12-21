@@ -6,6 +6,17 @@ export const clamp = (value, least, most) => Math.min(Math.max(value, least), mo
 
 export const mix = (a, b, by) => a.map((each, at) => each + (b[at] - each) * by);
 
+export const lerp = (a, b, by) => a + (b - a) * by;
+
+/** Eased in and out, from 0 to 1 as `done` goes from 0 to 1, as the app's `eased`. */
+export const eased = (done) => clamp(done, 0, 1) ** 2 * (3 - 2 * clamp(done, 0, 1));
+
+/** As good as random from 0 to 1, but always the same for one `seed`, as the app's `uneven`. */
+export const uneven = (seed) => Math.abs(Math.sin(seed) * 43758.5453) % 1;
+
+// What shows less than this is left out, since Safari paints a shade white that is all but clear
+export const FAINT = .002;
+
 /** The shape with these corners, in order, as the app's `outline`. */
 export const outline = (points) => {
     const path = new Path2D();

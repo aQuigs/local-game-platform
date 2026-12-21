@@ -10,8 +10,8 @@ const [FIRST, FIRST_BLOWN, APART, HELD] = [1480, 4830, 250, 2600];
 export const [BLOWS, BETWEEN, FLIES] = [1700, 130, 1150];
 
 // How long the reels take to stand still, bubbles to burst and what is wild to turn so, a big win is seen before it is counted, and each line that pays is
-export const [SETTLES, HOLDS] = [250, 2000];
-export const [BURSTS, WILDS, LINE] = [1880, 300, 1100];
+const [SETTLES, BURSTS, HOLDS] = [250, 1880, 2000];
+export const [WILDS, LINE] = [300, 1100];
 
 // How long what a bubble hid, or what free games won, takes to come up, and how long all that the bubbles hid does after that
 export const [SHOWN, OPENS] = [1500, 350];
@@ -26,6 +26,9 @@ export const whole = (screen) => {
 
     return { ...screen, held, land, wilds, lines, lit, pays, credits, won, bet, bubbles: { before, rose, blown, bursts, next, isBoosted } };
 };
+
+/** How many free games the bubbles picked from a `bonus` hid, as the app's `Bonus.games`. */
+export const gamesOf = ({ popped = [] }) => popped.reduce((sum, { games }) => sum + games, 0);
 
 /** When each thing in the spin on a `whole` screen happens, as the app's `SlotScreen.times`, or undefined where it does nothing or its player picks. */
 export function timesOf({ reels, held, wilds, pays, bet, free, bonus, bubbles: { blown, bursts }, isStill, isHurried }) {
@@ -95,7 +98,7 @@ export function slotKept(screen) {
         [tune, 0, times.done + LINGERS],
         ...(blown.length && !isHurried ? [['HORN', HORN, HORN + BLOWS_FOR]] : []),
         ...(pays ? [['COUNTING', times.pays, times.done]] : []),
-        ...(isHurried ? [] : held.filter((reel) => reel > 0).map((reel) => ['HELD', times.stops[reel - 1] + LANDS, times.stops[reel - 1] + LANDS + RISES])),
+        ...(isHurried ? [] : held.map((reel) => ['HELD', times.stops[reel - 1] + LANDS, times.stops[reel - 1] + LANDS + RISES])),
     ];
 }
 

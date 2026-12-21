@@ -61,10 +61,10 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
     /** The stream of each sound that is kept going. */
     private val kept = mutableMapOf<Heard, Int>()
 
-    private val keepsTune = MutableStateFlow(false)
+    private val keepsMusic = MutableStateFlow(false)
 
     /** Whether a game's own music is kept going, which the app's gives way to. */
-    val playsTune: StateFlow<Boolean> = keepsTune
+    val playsMusic: StateFlow<Boolean> = keepsMusic
 
     // Out of sight, whatever keeps a sound of play going may wait on a frame that is never drawn, so it is stopped here
     private val hidden = ViewTreeObserver.OnWindowVisibilityChangeListener { visibility ->
@@ -104,7 +104,7 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
             pool.setVolume(stream, volume, volume)
             pool.setRate(stream, pace)
         }
-        keepsTune.value = kept.keys.any { it.isTune }
+        keepsMusic.value = kept.keys.any { it.isMusic }
     }
 
     override fun vibrate(cue: Cue, evenInSight: Boolean) {

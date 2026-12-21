@@ -1,6 +1,6 @@
 import { h } from './dom.js';
-import { clamp, colored, live } from './live.js';
-import { BETWEEN, BLOWS, FLIES, LINE, OPENS, SHOWN, SPEED, WILDS, lasts, timesOf, whole } from './reels.js';
+import { FAINT, clamp, colored, eased, lerp, live, uneven } from './live.js';
+import { BETWEEN, BLOWS, FLIES, LINE, OPENS, SHOWN, SPEED, WILDS, gamesOf, lasts, timesOf, whole } from './reels.js';
 import { sound } from './sound.js';
 
 // The screen of Ocean Magic, as the app's SlotFace has it: a change to one is a change to both. Lengths are in pixels of IGT's own film of it, of which the screen is so
@@ -43,15 +43,9 @@ const [STAYS, GOES] = [600, 500];
 const [RISING, EVERY, COME] = [7200, 850, 5100];
 const LANES = [250, 640, 1030, 1420, 1600, 850, 440, 1220];
 
-// What shows less than this is left out, since Safari paints a shade white that is all but clear
-const FAINT = .002;
-
 const [GOLD, WON, WHITE] = [['#fffbd0', '#ffd83a', '#e07a00'], ['#fff3b0', '#ffb62e', '#ff6a00'], ['#fffdf0', '#fff3bf', '#f0cf6a']];
 const [BROWN, RUST, INK] = ['#4a1500', '#7a2500', '#1a1000'];
 
-const lerp = (a, b, by) => a + (b - a) * by;
-const eased = (done) => clamp(done, 0, 1) ** 2 * (3 - 2 * clamp(done, 0, 1));
-const uneven = (seed) => Math.abs(Math.sin(seed) * 43758.5453) % 1;
 /** Where `along` is in a curve through these points, as one from each to the next. */
 const curve = (points, along) => {
     const after = points.findIndex(([at]) => at > along);
@@ -64,6 +58,7 @@ const curve = (points, along) => {
 };
 const middle = (at) => [LEFT + CELL_WIDE * (at % REELS + .5), TOP + CELL_HIGH * (Math.floor(at / REELS) + .5)];
 const spaced = (number) => number.toLocaleString('en-US');
+const far = ([ax, ay], [bx, by]) => Math.hypot(ax - bx, ay - by);
 
 const { picture, put, redraw } = live('.slotScreen canvas', () => {
     const screens = [...document.querySelectorAll('.slotScreen canvas')];
@@ -235,9 +230,9 @@ function turned(pen, at, since, was) {
 }
 
 /** Bubbles as they rise, are blown, burst and turn wild. */
-function bubbles(pen, { bubbles: { before, rose, blown, bursts, next }, wilds, isStill, isHurried }, times, millis) {
+function bubbles(pen, { bubbles: { before, rose, blown, bursts, next }, wilds, isHurried }, times, millis) {
     const under = (reel) => [middle(reel)[0], TOP + CELL_HIGH * (ROWS + .5) - PEEKS];
-    if (isStill) {
+    if (!times) {
         for (const at of wilds) symbol(pen, 'WILD', middle(at));
         for (const reel of next) symbol(pen, 'BUBBLE', under(reel));
         return;
@@ -296,8 +291,8 @@ function bubbles(pen, { bubbles: { before, rose, blown, bursts, next }, wilds, i
         // Each comes out of the nearest that burst, over what is under it
         if (spread > 0) for (const at of wilds) {
             if (settled.has(at) || bursts.includes(at)) continue;
-            const from = middle(bursts.reduce((near, each) => (Math.hypot(...middle(each).map((v, i) => v - middle(at)[i])) < Math.hypot(...middle(near).map((v, i) => v - middle(at)[i])) ? each : near)));
             const to = middle(at);
+            const from = middle(bursts.reduce((near, each) => (far(middle(each), to) < far(middle(near), to) ? each : near)));
             const by = .35 + .65 * eased(spread);
             symbol(pen, 'BUBBLE', [lerp(from[0], to[0], by), lerp(from[1], to[1], by)], lerp(.8, 1, spread), .15 + .85 * spread ** 2);
         }
@@ -344,9 +339,12 @@ function coins(pen, millis) {
     }
 }
 
+/** How much of a big win is still seen, as it goes away after it is counted. */
+const fading = (times, millis) => clamp(1 - (millis - times.done - STAYS) / GOES, 0, 1);
+
 function bigWin(pen, { pays, bet }, times, millis) {
     const since = millis - times.pays;
-    const left = clamp(1 - (millis - times.done - STAYS) / GOES, 0, 1);
+    const left = fading(times, millis);
     if (!times.isBig || since < 0 || left < FAINT) return;
 
     const glow = pen.createRadialGradient(WIDE / 2, 760, 0, WIDE / 2, 700, 900);
@@ -404,7 +402,7 @@ function spun(pen, screen, millis, isAtRest) {
     pen.rect(LEFT - 30, TOP - 14, CELL_WIDE * REELS + 60, FOOT - TOP - 4);
     pen.clip();
     if (times?.isBig && millis > times.pays) {
-        const near = 1 + .07 * eased((millis - times.pays) / GOES) * clamp(1 - (millis - times.done - STAYS) / GOES, 0, 1);
+        const near = 1 + .07 * eased((millis - times.pays) / GOES) * fading(times, millis);
         pen.translate(WIDE / 2, FOOT / 2);
         pen.scale(near, near);
         pen.translate(-WIDE / 2, -FOOT / 2);
@@ -412,7 +410,7 @@ function spun(pen, screen, millis, isAtRest) {
     reels(pen, screen, times?.stops ?? [], millis);
     if (times) for (const reel of screen.held) if (millis > times.stops[reel - 1] && millis < times.stops[reel]) stream(pen, reel, millis);
     if (since > 0) lit(pen, screen, isAtRest ? 0 : since);
-    bubbles(pen, times ? screen : { ...screen, isStill: true }, times, millis);
+    bubbles(pen, screen, times, millis);
     if (line) won(pen, screen, line, isAtRest ? 0 : Math.sin(since / LINE % 1 * Math.PI));
     pen.restore();
     if (times) bigWin(pen, screen, times, millis);
@@ -437,7 +435,14 @@ function spun(pen, screen, millis, isAtRest) {
 const picks = new WeakMap();
 
 const isStillWanted = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const propOf = (canvas) => JSON.parse(canvas.parentElement.dataset.prop);
+// Each canvas's screen, read again only once it changes, since it is asked for every frame
+const read = new WeakMap();
+const propOf = (canvas) => {
+    const told = canvas.parentElement.dataset.prop;
+    if (read.get(canvas)?.told !== told) read.set(canvas, { told, prop: JSON.parse(told) });
+
+    return read.get(canvas).prop;
+};
 const canPick = (canvas) => {
     const { bonus, isAside } = propOf(canvas);
 
@@ -465,7 +470,7 @@ const popped = sound('slot_popped', 1);
 /** Pops the bubble nearest to there, if there is one, which is gone at once, before what it hid is known. */
 function pop(canvas, x, y) {
     const seen = picks.get(canvas);
-    const near = seen && risen(propOf(canvas).isAside ? COME : riseOf(seen), seen.gone).filter(([, [, down]]) => down > 0 && down < HIGH).sort(([, a], [, b]) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y))[0];
+    const near = seen && risen(propOf(canvas).isAside ? COME : riseOf(seen), seen.gone).filter(([, [, down]]) => down > 0 && down < HIGH).sort(([, a], [, b]) => far(a, [x, y]) - far(b, [x, y]))[0];
     if (!near) return;
 
     seen.gone.add(near[0]);
@@ -487,7 +492,8 @@ addEventListener('pointerdown', ({ clientX, clientY }) => {
 }, true);
 
 /** The bubbles to pick, each of which hides free games, and what those picked hid. */
-function picking(pen, canvas, { bonus: { picks: most, popped = [], isOver }, isAside }, millis) {
+function picking(pen, canvas, { bonus, isAside }, millis) {
+    const { picks: most, popped = [], isOver } = bonus;
     if (!picks.has(canvas)) picks.set(canvas, { since: performance.now(), gone: new Set(), taps: [], told: popped.slice(0, -1).map(() => undefined) });
     const seen = picks.get(canvas);
     while (seen.told.length < popped.length) {
@@ -496,7 +502,7 @@ function picking(pen, canvas, { bonus: { picks: most, popped = [], isOver }, isA
         seen.told.push({ place: seen.taps.shift() ?? [WIDE / 2, HIGH / 2], since: performance.now() });
     }
 
-    const games = popped.reduce((sum, each) => sum + each.games, 0);
+    const games = gamesOf(bonus);
     put(pen, 'slotsea', [-110, 0, HIGH * 16 / 9, HIGH]);
     if (isOver && millis > SHOWN) {
         const by = Math.max(eased((millis - SHOWN) / OPENS), FAINT);

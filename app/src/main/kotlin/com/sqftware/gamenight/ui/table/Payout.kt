@@ -17,7 +17,6 @@ import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.SlotScreen
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.chips
 import com.sqftware.gamenight.table.short
@@ -119,6 +118,6 @@ private fun Said(sum: String, purse: PileId, progress: State<Float>, drawn: Draw
     }.clearAndSetSemantics { testTag = payoutTag(purse) },
 ) { OutlinedLine(sum, if (isLarge) Sum else SumOfOther, LocalTableColors.current.playable) }
 
-/** Large where it is [own], but for what a slot machine has just counted up itself. */
+/** Large where it is [own], but for what a prop has just counted up itself. */
 internal fun payouts(before: TableView, now: TableView, own: Seat?): List<Passing> =
-    wins(before, now, own).map { Payout(it, isLarge = it.seat == own && now.piles.none { pile -> pile.pieces.any { piece -> piece is SlotScreen } }) } + gains(before, now).map { (seat, more) -> Gain(seat, more) }
+    wins(before, now, own).map { Payout(it, isLarge = it.seat == own && !now.countsWins) } + gains(before, now).map { (seat, more) -> Gain(seat, more) }

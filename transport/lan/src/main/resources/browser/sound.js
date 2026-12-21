@@ -16,8 +16,13 @@ const recordings = new Promise((resolve) => addEventListener('drawn', resolve, {
 
 const isSilent = () => audio.state !== 'running' || document.hidden;
 
-async function recording(file) {
-    return audio.decodeAudioData((await recordings)[file]);
+// Each decoded once, however many ways it is played, since decoding takes its bytes away
+const decoded = new Map();
+
+function recording(file) {
+    if (!decoded.has(file)) decoded.set(file, recordings.then((all) => audio.decodeAudioData(all[file])));
+
+    return decoded.get(file);
 }
 
 // How long a sound that is kept going takes to come most of the way to how loud and how quick it is kept, in seconds, so that it changes without a click

@@ -1,8 +1,7 @@
-import { beats, comparable } from './heard.js';
+import { beats, comparable, keptOf } from './heard.js';
 import { keyOf } from './offer.js';
 import { dieAt, drawSpots, pictureAt } from './pieces.js';
 import { act } from './props.js';
-import { slotKept, whole } from './reels.js';
 import { kept, sound } from './sound.js';
 import { TUNES } from './tower.js';
 
@@ -24,7 +23,8 @@ const SHAKES = 20;
 // What a slot machine is heard with, as the app's `OceanCue`
 const OCEAN = ['PRESSED', 'BOOSTED', 'HORN', 'STOPPED', 'CHEST', 'HELD', 'BURST', 'WILD', 'CHORD', 'COUNTING', 'COUNTED', 'SPLASH', 'OPENED', 'POPPED', 'TUNE', 'FREE_TUNE'];
 export const OCEAN_CUES = Object.fromEntries(OCEAN.map((name) => [name, sound(`slot_${name.toLowerCase()}`, 1)]));
-const OCEAN_KEPT = Object.fromEntries(OCEAN.map((name) => [name, kept(`slot_${name.toLowerCase()}`)]));
+// Those that are kept going, as the app's `Kept`
+const KEPT = Object.fromEntries(['HORN', 'HELD', 'COUNTING', 'TUNE', 'FREE_TUNE'].map((name) => [name, kept(`slot_${name.toLowerCase()}`)]));
 
 // So many dice sound like one that is rolled, and more like a handful
 const A_FEW = 2;
@@ -66,9 +66,11 @@ export function roll(page, places) {
     const props = dice.filter((die) => die.dataset.prop);
     for (const prop of props) {
         const going = prop.dataset.prop;
+        const shown = JSON.parse(going);
         // Not once it is gone from the page, as when the game ends
-        beats(JSON.parse(going)).forEach(([cue, after]) => setTimeout(() => prop.isConnected && prop.dataset.prop === going && BEATS[cue](), after));
-        if (JSON.parse(going).type === 'slotScreen') keep(prop, slotKept(whole(JSON.parse(going))));
+        beats(shown).forEach(([cue, after]) => setTimeout(() => prop.isConnected && prop.dataset.prop === going && BEATS[cue](), after));
+        const kept = keptOf(shown);
+        if (kept.length) keep(prop, kept);
     }
     if (!props.length) (tray ? rattle : isWheel ? ticking : dice.some((die) => die.matches('.pig')) ? patter : dice.length > A_FEW ? clatter : clack)();
     shake(tray, SHAKES, '4%', SHAKING);
@@ -89,7 +91,7 @@ function keep(prop, all) {
     const { timers = [], on = new Set() } = keeping.get(place) ?? {};
     timers.forEach(clearTimeout);
     const set = (name, volume) => {
-        OCEAN_KEPT[name](volume, 1);
+        KEPT[name](volume, 1);
         if (volume) on.add(name);
         else on.delete(name);
     };

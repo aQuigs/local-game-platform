@@ -23,7 +23,6 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -36,7 +35,6 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.withSaveLayer
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalResources
@@ -142,13 +140,12 @@ private val sea = PictureSheet(R.drawable.slotsea)
 private val mermaids = PictureSheet(R.drawable.slotmermaids)
 private val badge = PictureSheet(R.drawable.slotbadge)
 
-private fun eased(done: Float) = done.coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
-
-private fun uneven(seed: Double) = (abs(sin(seed) * 43_758.5453) % 1).toFloat()
-
 private fun degrees(radians: Float) = radians * 180 / PI.toFloat()
 
 private fun rgb(red: Int, green: Int, blue: Int, alpha: Float = 1f) = Color(red / 255f, green / 255f, blue / 255f, alpha.coerceIn(0f, 1f))
+
+/** How much of a big win is still seen, as it goes away after it is counted. */
+private fun fading(times: Times, millis: Float) = (1 - (millis - times.done - STAYS) / GOES).coerceIn(0f, 1f)
 
 /** Where [along] is in a curve through these points, as one from each to the next. */
 private fun curve(points: List<Pair<Float, Float>>, along: Float): Float {
@@ -280,7 +277,8 @@ internal fun SlotFace(screen: SlotScreen, left: () -> Float, modifier: Modifier)
 
 /** Draws a [screen] in pixels of the film, each so many times a [pixel] wide. */
 private class SlotPen(private val scope: DrawScope, private val screen: SlotScreen, private val images: Map<PictureSheet, ImageBitmap>, private val measurer: TextMeasurer, private val pixel: Float) {
-    private fun put(sheet: PictureSheet, at: Rect, column: Int = 0, row: Int = 0, alpha: Float = 1f) = scope.putIn(pixel, sheet, images.getValue(sheet), at, column, row, alpha)
+    private fun put(sheet: PictureSheet, at: Rect, column: Int = 0, row: Int = 0, alpha: Float = 1f, blendMode: BlendMode = DrawScope.DefaultBlendMode) =
+        scope.putIn(pixel, sheet, images.getValue(sheet), at, column, row, alpha, blendMode)
 
     /** One of [SYMBOLS] about its middle, so many times as large as it is, and with what is under it where it [isAdded]. */
     private fun symbol(name: String, at: Offset, scale: Float = 1f, alpha: Float = 1f, isAdded: Boolean = false) {
@@ -288,9 +286,7 @@ private class SlotPen(private val scope: DrawScope, private val screen: SlotScre
 
         val cell = SYMBOLS.indexOf(name)
         val box = Rect(at.x - SYMBOL_WIDE * scale / 2, at.y - SYMBOL_HIGH * scale / 2, at.x + SYMBOL_WIDE * scale / 2, at.y + SYMBOL_HIGH * scale / 2)
-        fun drawn() = put(symbols, box, cell % ACROSS, cell / ACROSS, alpha.coerceAtMost(1f))
-
-        if (isAdded) scope.drawContext.canvas.withSaveLayer(box, Paint().apply { blendMode = BlendMode.Plus }) { drawn() } else drawn()
+        put(symbols, box, cell % ACROSS, cell / ACROSS, alpha.coerceAtMost(1f), if (isAdded) BlendMode.Plus else DrawScope.DefaultBlendMode)
     }
 
     /** Letters shaded from their top down, with a dark edge, so far [along] them at [x], and narrower where they would take up more than the [most]. */
@@ -543,7 +539,7 @@ private class SlotPen(private val scope: DrawScope, private val screen: SlotScre
 
     private fun bigWin(times: Times, millis: Float) {
         val since = millis - times.pays
-        val left = (1 - (millis - times.done - STAYS) / GOES).coerceIn(0f, 1f)
+        val left = fading(times, millis)
         if (!times.isBig || since < 0 || left < FAINT) return
 
         val glow = radial(Offset(WIDE / 2, 760f), 0f, Offset(WIDE / 2, 700f), 900f, 0f to Color(0xCCFFB02A), 0.45f to Color(0x55FF7A00), 1f to Color(0x003A1200))
@@ -592,13 +588,13 @@ private class SlotPen(private val scope: DrawScope, private val screen: SlotScre
 
         put(if (free == null) reelsPaid else reelsFree, Rect(0f, 0f, WIDE, FOOT))
         scope.clipRect(LEFT - 30, TOP - 14, LEFT + 30 + CELL_WIDE * REELS, FOOT - 18) {
-            val near = if (times?.isBig == true && millis > times.pays) 1 + 0.07f * eased((millis - times.pays) / GOES) * (1 - (millis - times.done - STAYS) / GOES).coerceIn(0f, 1f) else 1f
+            val near = if (times?.isBig == true && millis > times.pays) 1 + 0.07f * eased((millis - times.pays) / GOES) * fading(times, millis) else 1f
 
             scale(near, Offset(WIDE / 2, FOOT / 2)) {
                 reels(times?.stops.orEmpty(), millis)
                 if (times != null) {
                     for (reel in screen.held) {
-                        val after = times.stops.getOrNull(reel - 1) ?: continue
+                        val after = times.stops[reel - 1]
                         if (millis > after && millis < times.stops[reel]) stream(reel, millis)
                     }
                 }

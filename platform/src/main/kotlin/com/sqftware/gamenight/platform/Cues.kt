@@ -19,7 +19,7 @@ sealed interface Heard {
     val isSoundOfPlay: Boolean get() = this != Cue.YOUR_TURN && this != Cue.GAME_OVER
 
     /** Whether it is music of a game's own, which the app's music gives way to while it is kept going. */
-    val isTune: Boolean get() = false
+    val isMusic: Boolean get() = false
 }
 
 /** A tower plays its [tune]. */
@@ -41,7 +41,7 @@ enum class LensTone : Heard {
  * lands on one or a reel held for the next, bubbles that burst over a logo or one that turns wild, a win or the bonus, what is won counted and once it is, a big win, the
  * bubbles to pick coming up, one picked, and the tunes of its reels and of its free games.
  */
-enum class OceanCue(override val isTune: Boolean = false) : Heard {
+enum class OceanCue(override val isMusic: Boolean = false) : Heard {
     PRESSED,
     BOOSTED,
     HORN,
@@ -56,8 +56,8 @@ enum class OceanCue(override val isTune: Boolean = false) : Heard {
     SPLASH,
     OPENED,
     POPPED,
-    TUNE(isTune = true),
-    FREE_TUNE(isTune = true),
+    TUNE(isMusic = true),
+    FREE_TUNE(isMusic = true),
 }
 
 /** Something at the table that a player should know of without looking. */

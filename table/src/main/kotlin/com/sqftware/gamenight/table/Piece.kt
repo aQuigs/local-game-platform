@@ -173,7 +173,7 @@ enum class PieceKind(val isRolled: Boolean = false, val isHinged: Boolean = fals
     /** Drawn by itself, with the fingers on it, beside its spinner, whose arrow is rolled at each spin. */
     MAT(isRolled = true),
 
-    /** A key of a machine, seen while that is set to what it is for: a [Token] as large as its place. */
+    /** A key of a machine, seen while that is set to what it is for: a [Token] as large as its place, which makes no sound of its own, since the machine is heard as it is pressed. */
     KEY,
 
     /** A section of a board, laid beside those already down as play goes on: a [Token] as large as its place, turned as it says, under all that lies on it. */

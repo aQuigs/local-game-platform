@@ -64,7 +64,9 @@ class SlotsTest : GameContract<SlotsState>(Slots) {
         val won = spins(60).first { it.pressing(Key.Spin).machine(ann).screen.run { pays > 0 && held.isEmpty() } }.pressing(Key.Spin)
         val steps = generateSequence(won) { Slots.timeUp(it) }.takeWhile { it.isTicking }.toList()
 
-        assertEquals(1, steps.map { it.purse.scores }.distinct().size)
+        val worth = steps.map { it.purse.worth(ann) }
+
+        assertEquals("$worth", worth.sortedDescending(), worth)
         assertTrue(steps.size * 250 >= checkNotNull(won.machine(ann).screen.times).done)
     }
 
@@ -93,7 +95,7 @@ class SlotsTest : GameContract<SlotsState>(Slots) {
         val game = Slots.start(2, Rules.DEFAULT, seed = 1)
         val to = Move.PointAt(Cabinet.machine(3), 0)
         val first = (1L..40L).map { seed ->
-            val arrived = Slots.play(Slots.play(game.copy(seed = seed), ann, to), bob, to).ticking(2)
+            val arrived = Slots.play(Slots.play(game.copy(seed = seed), ann, to), bob, to).ticking(Walk(0).left)
 
             assertEquals(1, arrived.at.values.count { it == 3 })
             assertEquals(emptyMap<Seat, Walk>(), arrived.walks)
@@ -106,7 +108,7 @@ class SlotsTest : GameContract<SlotsState>(Slots) {
     @Test
     fun aMachineKeepsItsBubblesForWhoeverComesNext() {
         val played = spins(20).last()
-        val moved = Slots.play(played, ann, Move.PointAt(Cabinet.machine(2), 0)).ticking(2)
+        val moved = Slots.play(played, ann, Move.PointAt(Cabinet.machine(2), 0)).ticking(Walk(0).left)
 
         assertEquals(2, moved.at.getValue(ann))
         assertEquals(listOf(0, 1), moved.free)

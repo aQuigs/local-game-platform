@@ -1,4 +1,4 @@
-import { slotHeard, slotSet, timesOf, whole } from './reels.js';
+import { slotHeard, slotKept, slotSet, whole } from './reels.js';
 import { TIPPED } from './swing.js';
 import { GATE, SLOWS, WIRE } from './track.js';
 
@@ -171,7 +171,6 @@ function hits(prop) {
     const { type, path = [], from = 0, to = from, turned = 0, isOnEdge } = prop;
     if (type === 'prizeWheel') return passed(turned * (isOnEdge ? 1 : PINS));
     if (type === 'popDie') return [0];
-    if (type === 'slotScreen') return prop.isAside ? [] : [...new Set(timesOf(whole(prop))?.stops)];
     if (type === 'tower') return Array.from({ length: Math.ceil(turning(prop) / TURNING) }, (_, stop) => stop * TURNING);
     if (type === 'climb') return Array.from({ length: to - from }, (_, step) => step * STEPPING);
 
@@ -187,6 +186,9 @@ const [GALLOPS, LAST_GALLOP, SWELLS] = [2300, 600, 6500];
 
 // A drum that has so long to turn, and is not heard after that
 const motor = (left) => (left > TURNING ? 'MOTOR_TURNED' : left === TURNING ? 'MOTOR_STOPPED' : 'MOTOR_STOPPED_SOON');
+
+/** What a prop keeps going as it sets off, as the app's `Prop.keeps`. */
+export const keptOf = (prop) => (prop.type === 'slotScreen' ? slotKept(whole(prop)) : []);
 
 /** What is heard of a prop, each with when, as the app's `Prop.beats`. A ball that comes down from low rattles. */
 export function beats(prop) {

@@ -68,7 +68,7 @@ data class SlotScreen(
     )
 
     /** What it is seen to do, or null while it does nothing or its player picks. */
-    val times: Times? get() = if (isStill || bonus != null || free?.isOver == true) null else Times(this)
+    val times: Times? by lazy { if (isStill || bonus != null || free?.isOver == true) null else Times(this) }
 
     override val millis: Int get() = when {
         isStill -> 0
@@ -76,29 +76,26 @@ data class SlotScreen(
         else -> times?.run { done + LINE * lines.size } ?: SHOWN
     }
 
-    override val hits: List<Int> get() = if (isAside) emptyList() else times?.stops.orEmpty().distinct()
+    override val hits get() = emptyList<Int>()
+
+    override val countsWins get() = true
 
     /**
      * When each thing in a spin happens, in milliseconds from its start: the reels [stop][stops], all have [stood] still, what is [wild] turns so and what won lights
      * up, and what it [pays] is counted until that is [done]. The rules go on by it too, and the page works out the same in `reels.js`.
      */
     class Times(screen: SlotScreen) {
-        val stops: List<Int>
-        val stood: Int
-        val wild: Int
-        val pays: Int
-        val done: Int
         val isBig: Boolean = screen.pays > 0 && screen.pays >= BIG * screen.bet
-
-        init {
-            val first = if (screen.bubbles.blown.isEmpty()) FIRST else FIRST_BLOWN
-            val counts = (screen.pays * 1_000L / screen.bet.coerceAtLeast(1)).toInt().let { if (isBig) (it / 2).coerceIn(COUNTS_BIG) else it.coerceIn(COUNTS) }
-
-            stops = screen.reels.indices.map { reel -> if (screen.isHurried) 0 else first + APART * reel + HELD * screen.held.count { it <= reel } }
-            stood = stops.last() + SETTLES
-            wild = stood + if (screen.bubbles.bursts.isEmpty()) 0 else BURSTS
-            pays = wild + if (isBig) HOLDS else 0
-            done = if (screen.pays > 0) pays + counts else wild + if (screen.wilds.isEmpty()) 0 else WILDS
+        val stops: List<Int> = screen.reels.indices.map { reel ->
+            if (screen.isHurried) 0 else (if (screen.bubbles.blown.isEmpty()) FIRST else FIRST_BLOWN) + APART * reel + HELD * screen.held.count { it <= reel }
+        }
+        val stood: Int = stops.last() + SETTLES
+        val wild: Int = stood + if (screen.bubbles.bursts.isEmpty()) 0 else BURSTS
+        val pays: Int = wild + if (isBig) HOLDS else 0
+        val done: Int = if (screen.pays > 0) {
+            pays + (screen.pays * 1_000L / screen.bet.coerceAtLeast(1)).toInt().let { if (isBig) (it / 2).coerceIn(COUNTS_BIG) else it.coerceIn(COUNTS) }
+        } else {
+            wild + if (screen.wilds.isEmpty()) 0 else WILDS
         }
     }
 

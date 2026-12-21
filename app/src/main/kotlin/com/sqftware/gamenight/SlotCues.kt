@@ -57,7 +57,7 @@ internal val SlotScreen.kept: List<Kept> get() {
         times == null -> listOf(Kept(tune, 0, if (bonus == null) SHOWN + LINGERS else PICKS))
         else -> listOf(Kept(tune, 0, times.done + LINGERS)) +
             listOfNotNull(Kept(OceanCue.HORN, HORN, HORN + BLOWS).takeIf { bubbles.blown.isNotEmpty() && !isHurried }, Kept(OceanCue.COUNTING, times.pays, times.done).takeIf { pays > 0 }) +
-            held.filter { it > 0 && !isHurried }.map { Kept(OceanCue.HELD, times.stops[it - 1] + LANDS, times.stops[it - 1] + LANDS + RISES) }
+            held.filter { !isHurried }.map { Kept(OceanCue.HELD, times.stops[it - 1] + LANDS, times.stops[it - 1] + LANDS + RISES) }
     }
 }
 

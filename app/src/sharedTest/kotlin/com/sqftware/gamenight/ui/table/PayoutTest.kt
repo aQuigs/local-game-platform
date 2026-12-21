@@ -14,7 +14,6 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Rules
-import com.sqftware.gamenight.table.SlotScreen
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.next
 import kotlin.random.Random
@@ -50,7 +49,7 @@ class PayoutTest {
             val sum = middleOf(payoutTag(purse(table.me)))
             val whole = compose.onRoot().fetchSemanticsNode().boundsInRoot.center
 
-            if (isCountedUp) assertTrue("${game.name}: by their own name, as their machine counts it up, not $sum", sum.y > whole.y) else assertEquals("${game.name}: in the middle", whole.x, sum.x, 1f)
+            if (shown!!.view.countsWins) assertTrue("${game.name}: by their own name, as their machine counts it up, not $sum", sum.y > whole.y) else assertEquals("${game.name}: in the middle", whole.x, sum.x, 1f)
             for (bet in own.bets.keys) assertTrue("${game.name}: $bet", middleOf(payoutTag(bet)).y > 0)
 
             seeAWin(game) { wins -> wins.any { it.seat == other } }
@@ -73,8 +72,6 @@ class PayoutTest {
 
         return wins(before, now, table.me)
     }
-
-    private val isCountedUp get() = shown?.view?.piles.orEmpty().any { pile -> pile.pieces.any { it is SlotScreen } }
 
     private fun show(next: Shown?) {
         compose.runOnUiThread { shown = next }
