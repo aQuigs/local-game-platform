@@ -75,6 +75,9 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.OASIS -> R.drawable.oasis
         TokenSheet.CAMELS -> R.drawable.camels
         TokenSheet.SADDLECLOTHS -> R.drawable.saddlecloths
+        TokenSheet.EXPLORERTILES -> R.drawable.explorertiles
+        TokenSheet.EXPLORERTOKENS -> R.drawable.explorertokens
+        TokenSheet.MISSIONS -> R.drawable.missions
     }
 
     PictureSheet(file, sheet.columns, sheet.rows)
@@ -106,6 +109,10 @@ private val sea8 = PictureSheet(R.drawable.sea_8)
 private val sea9 = PictureSheet(R.drawable.sea_9)
 private val sea10 = PictureSheet(R.drawable.sea_10)
 private val sea11 = PictureSheet(R.drawable.sea_11)
+private val sea12 = PictureSheet(R.drawable.sea_12)
+private val ocean11 = PictureSheet(R.drawable.ocean_11)
+private val ocean12 = PictureSheet(R.drawable.ocean_12)
+private val ocean13 = PictureSheet(R.drawable.ocean_13)
 private val sea9Cards = PictureSheet(R.drawable.sea_9_cards)
 private val sea11Cards = PictureSheet(R.drawable.sea_11_cards)
 private val craps = PictureSheet(R.drawable.craps)
@@ -275,6 +282,10 @@ private fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
     PrintedBoard.SEA_9 -> pictured(sea9)
     PrintedBoard.SEA_10 -> pictured(sea10)
     PrintedBoard.SEA_11 -> pictured(sea11)
+    PrintedBoard.SEA_12 -> pictured(sea12)
+    PrintedBoard.OCEAN_11 -> pictured(ocean11)
+    PrintedBoard.OCEAN_12 -> pictured(ocean12)
+    PrintedBoard.OCEAN_13 -> pictured(ocean13)
     PrintedBoard.SEA_9_CARDS -> pictured(sea9Cards)
     PrintedBoard.SEA_11_CARDS -> pictured(sea11Cards)
     PrintedBoard.CRAPS -> pictured(craps)

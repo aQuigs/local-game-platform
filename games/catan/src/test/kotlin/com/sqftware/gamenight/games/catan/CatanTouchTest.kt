@@ -41,8 +41,13 @@ class CatanTouchTest {
     }
 
     @Test
+    fun everyMoveOfExplorersAndPiratesCanBeMadeByTouchToo() {
+        for ((voyage, players) in ExplorersPirates.scenario.choices.zip(listOf(2, 6))) play(players, ExplorersPirates.rules.with(ExplorersPirates.scenario, voyage), seed = 1)
+    }
+
+    @Test
     fun everyMoveOfTheVariantsCanBeMadeByTouchToo() {
-        for ((at, expansion) in EXPANSIONS.withIndex()) play(listOf(3, 6, 4, 5)[at], expansion.rules.with(Catan.harbormaster, true).with(Catan.events, true), seed = 1)
+        for ((at, expansion) in EXPANSIONS.filter { it.hasVariants }.withIndex()) play(listOf(3, 6, 4, 5)[at], expansion.rules.with(Catan.harbormaster, true).with(Catan.events, true), seed = 1)
     }
 
     private fun play(players: Int, rules: Rules, seed: Long) {

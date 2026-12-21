@@ -302,6 +302,12 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     SEA_10(254, 300, isFramed = false, isSteady = true),
     SEA_11(254, 328, isFramed = false, isSteady = true),
 
+    /** The tallest that is 7 across, and those that are 9 across, for whoever sets out to explore. */
+    SEA_12(254, 356, isFramed = false, isSteady = true),
+    OCEAN_11(302, 328, isFramed = false, isSteady = true),
+    OCEAN_12(302, 356, isFramed = false, isSteady = true),
+    OCEAN_13(302, 384, isFramed = false, isSteady = true),
+
     /** The same with a row of cards on the table over them. */
     SEA_9_CARDS(254, 344, isFramed = false, isSteady = true),
     SEA_11_CARDS(254, 386, isFramed = false, isSteady = true),

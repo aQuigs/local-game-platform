@@ -19,6 +19,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.bare
+import com.sqftware.gamenight.table.capitalized
 import com.sqftware.gamenight.table.later
 import com.sqftware.gamenight.table.part
 import kotlin.math.PI
@@ -114,6 +115,83 @@ internal fun TradersBarbarians.lessons(rules: Rules): List<Lesson> = when (val t
     Scenario.WAGONS -> haulingGoods(rules)
     else -> error("Nothing says how ${tale.title} is played")
 }
+
+/** Likewise by the scenario of its book. */
+internal fun ExplorersPirates.lessons(rules: Rules): List<Lesson> {
+    val voyage = scenario(rules)
+    val hasLairs = voyage == Scenario.PIRATE_LAIRS
+
+    return listOf(
+        Lesson("Explore the sea beyond your island and settle there. Settlements are worth 1 point and harbor settlements 2. ${voyage.goal(voyage.winning)}"),
+        Lesson(
+            if (hasLairs) {
+                "Your island has its lands at random, and nobody sees what lies beyond the sea. Everyone places a harbor settlement on the coast, in turn, and a settlement back the other way. " +
+                    "From the first player again, each places a road by the settlement and a ship with a settler by the harbor settlement. The settlement earns a card of each land around it, and everyone starts with 2 gold. " +
+                    "With 2 players, each also places a harbor settlement and a settlement in a color that nobody plays, which only stand in the way."
+            } else {
+                "Your island lies as in the book, with everyone's pieces on it, and nobody sees what lies beyond the sea. You start with a harbor settlement, a ship with a settler, a settlement and a road, a card of each land around the settlement and 2 gold."
+            },
+            title = SETTING_UP,
+        ),
+        Lesson(
+            "Start your turn by rolling the dice. Every land with the number rolled gives a card to each settlement and harbor settlement at its corners, whoever's turn it is. Whoever a roll brings nothing gets a gold, but not for a 7. $SEVEN",
+            title = "What the lands give",
+            shows = settledLands,
+        ),
+        Lesson(
+            "$OFFERS Or trade 3 of a kind with the bank for any other card, or for a gold.",
+            title = "Trading",
+        ),
+        GOLD,
+        Lesson(
+            "Build a road beside your own road or settlement, and a settlement where a road of yours reaches, but never right beside another or by a hidden hex. A harbor settlement replaces one of your settlements on the coast. Ships are built beside it, and settlers${if (hasLairs) " and crews" else ""} in it or in a ship beside it. " +
+                "With all 3 of your ships out, move one there as a new one, for the same price. What it held is lost.",
+            title = "Building",
+            shows = outfitting,
+        ),
+        Lesson(
+            "Then move your ships, one after another. Each goes along up to 4 sides of a hex, or 6 for a wool. Two can lie side by side, and they pass any others. After that your turn is over.",
+            title = "Moving ships",
+            shows = voyaging,
+        ),
+        Lesson(
+            "A ship that comes to a corner of a hidden hex turns it over, and goes no farther this turn. A land gives you a card of its kind, and anything else 2 gold.",
+            title = "Exploring",
+            shows = discovering,
+        ),
+        Lesson(
+            "Move a ship with a settler to a corner of land and put it on that corner, to settle there for nothing. It has to be as far from others as any settlement. The ship and the settler are yours to build again.",
+            title = "Settling abroad",
+            shows = settlingAbroad,
+        ),
+        Lesson(
+            "Put a ship on your harbor settlement beside it to load it, unload it or change what they hold. Put it there again for another way. ${if (hasLairs) "Each holds a settler or 2 crews" else "Each holds a settler"}, and what is in the way of a new piece is lost if there is no room for it anywhere.",
+            title = "Loading ships",
+            shows = stowing,
+        ),
+    ) + if (hasLairs) listOf(LAIRS, MISSION, RAIDER, paired(rules, build = "build, move ships", cards = null, between = "at least 2 cards may build", banned = "trade or move ships")) else emptyList()
+}
+
+private val LAIRS get() = Lesson(
+    "Pirates hold the gold fields, and nobody builds beside one until they are gone. Put a ship on the lair to land a crew, and again for another, up to 3 in all from anyone. Once whoever landed the third is done with their ships, the lair falls. " +
+        "Everyone with a crew there gets 2 gold and a step on the mission. The hero gets another step and loses a crew: whoever took it alone, or else the most on a die with their crews added. In a tie it is whoever has more crews, or they roll again. " +
+        "From then on the number of the gold field gives 2 gold to each settlement beside it. The other crews wait there for a ship.",
+    title = "Pirate lairs",
+    shows = storming,
+)
+
+private val MISSION get() = Lesson(
+    "The card on the board has everyone's marker, and says how many points you have in all for each step you have come. Whoever was first to come farthest has 1 more, until someone passes them.",
+    title = "The mission",
+    shows = Mission.LAIRS.goals,
+)
+
+private val RAIDER get() = Lesson(
+    "Whoever rolls a 7 puts their pirate ship on a hex at sea, away from your island, in place of any other's, and takes a card at random from someone with a ship there, or a gold from someone without cards. Everyone else pays a gold for each ship that moves along that hex, once a turn. " +
+        "A ship beside it that hasn't moved can try to drive it off: tap the pirate ship to roll a die, and on a 6 you put yours down.",
+    title = "The pirate ship",
+    shows = prowling,
+)
 
 private fun withFish(rules: Rules) = ashore(
     aim("Settle the island of Catan, and catch the fish around it and in its lake.", rules),
@@ -262,7 +340,7 @@ internal fun forTwo(rules: Rules): List<Lesson> {
     val scenario = Catan.scenario(rules)
     val builds = listOf(Build.ROAD, Build.SHIP, Build.BRIDGE, Build.KNIGHT, Build.SETTLEMENT).filter(scenario.builds::contains).map { it.title.lowercase() }
 
-    return if (scenario.least != null) emptyList() else listOfNotNull(
+    return if (scenario.least != null || !Catan.expansion(rules).hasVariants) emptyList() else listOfNotNull(
         Lesson(
             listOfNotNull(
                 "Two more colors, which nobody plays, have a settlement each. When you build a ${builds.dropLast(1).joinToString(", a ")} or a ${builds.last()}, place one for either of them too, or a road where that can't go.",
@@ -322,18 +400,18 @@ internal fun variants(rules: Rules): List<Lesson> = listOfNotNull(
         "The first with 3 points at harbors gets the Harbormaster, worth 2 points until someone else has more there. It takes a point more to win.",
         title = "Harbormaster",
         shows = harboring,
-    ).takeIf { rules[Catan.harbormaster] },
+    ).takeIf { rules.has(Catan.harbormaster) },
     Lesson(
         "Nobody rolls ${if (Catan.scenario(rules) == Scenario.KNIGHTS) "the yellow die" else "for the lands"}. Turn over an event card instead, do what it says, and then the lands go by its number. There are as many cards of each number as two dice have ways to roll it. " +
             "New Year comes with five cards left, and shuffles them all.",
         title = "Event cards",
         shows = happenings,
-    ).takeIf { rules[Catan.events] },
+    ).takeIf { rules.has(Catan.events) },
     Lesson(
         "While a road of yours is damaged, you build no other, and no settlement where only it leads. Tap it to repair it for a brick and a lumber, or with Road Building. It still counts for the Longest Road.",
         title = "Damaged roads",
         shows = damaging,
-    ).takeIf { rules[Catan.events] },
+    ).takeIf { rules.has(Catan.events) },
 )
 
 private fun laidOut(rules: Rules) = "The island is laid out " + when (rules[Catan.board]) {
@@ -404,9 +482,10 @@ private const val DEVELOPMENT = "A development card can be played on your turn, 
 private const val LONGEST = "The first with a road of 5 or more in a row gets the Longest Road, worth 2 points until someone else has a longer one."
 private const val LARGEST = "and the first to play 3 knights the Largest Army, each worth 2 points until someone else has more."
 
+private const val OFFERS = "After the roll, trade and build as you like. Set out cards and tap the bank's stacks to ask for what you want. Tap a player to offer it to them, or wait for someone to accept and tap them."
+
 private val TRADING = Lesson(
-    "After the roll, trade and build as you like. Set out cards and tap the bank's stacks to ask for what you want. Tap a player to offer it to them, or wait for someone to accept and tap them. " +
-        "Or trade with the bank: 4 of a kind for 1, 3 for 1 with a settlement on a 3:1 harbor, and 2 for 1 on a harbor of that resource.",
+    "$OFFERS Or trade with the bank: 4 of a kind for 1, 3 for 1 with a settlement on a 3:1 harbor, and 2 for 1 on a harbor of that resource.",
     title = "Trading",
 )
 
@@ -437,7 +516,7 @@ private fun placing(route: String, settlements: Int = 2): String {
 private fun yielded(map: CatanState) = Lesson(
     "Start your turn by rolling the dice. Every land with the number rolled gives a card to each settlement at its corners, and two cards to each city, whoever's turn it is.",
     title = "What the lands give",
-    shows = map.yields,
+    shows = map.yields(),
 )
 
 private fun building() = Lesson(
@@ -448,12 +527,12 @@ private fun building() = Lesson(
 
 private fun friendliness(rules: Rules, who: String = "The robber never goes") = if (rules[Catan.friendly]) " $who beside anyone with 2 or fewer points that everyone can see." else ""
 
-private fun paired(rules: Rules, build: String = "build", also: String? = null, cards: String = "a development card", between: String = "at least 2 cards may build and buy development cards", banned: String = "trade or play a card") = Lesson(
+private fun paired(rules: Rules, build: String = "build", also: String? = null, cards: String? = "a development card", between: String = "at least 2 cards may build and buy development cards", banned: String = "trade or play a card") = Lesson(
     listOfNotNull(
         if (rules[Catan.allBuild]) {
             "Between turns, everyone else with $between, in turn. They can't $banned then, and nobody wins before their own turn."
         } else {
-            "The stone with the 1 marks whoever's turn it is. The third player to their left gets the 2 and goes next, in the same turn. They don't roll, and trade only with the bank, but they can $build, play $cards and even win."
+            "The stone with the 1 marks whoever's turn it is. The third player to their left gets the 2 and goes next, in the same turn. They don't roll, and trade only with the bank, but they can $build${if (cards == null) "" else ", play $cards"} and even win."
         },
         also,
     ).joinToString(" "),
@@ -482,13 +561,13 @@ internal val LANDS = Terrain.entries.filter { it.resource != null }
 
 internal fun Terrain.giving(cards: List<Resource>) = "$title ${if (title.endsWith("s")) "give" else "gives"} ${cards.counted}"
 
-/** What each land gives a settlement, and one of them a city. */
-private val CatanState.yields: Illustration get() {
+/** What each land gives a settlement, and one of them [a city][city], which gets [so much][gets]. */
+internal fun CatanState.yields(city: String = "a city", gets: String = "two cards"): Illustration {
     val gold = listOfNotNull(Terrain.GOLD.takeIf { it in island.terrain.values })
 
     return Illustration(
-        later { LANDS.map { yielding(it, it.title) } + gold.map { yielding(it, "Gold, any 1 of these") } + yielding(Terrain.MOUNTAINS, "To a city", isCity = true) },
-        LANDS.joinToString("; ", postfix = ".") { it.giving(listOf(it.resource!!)) } + gold.joinToString("") { " Gold gives any card you like." } + " A city gets two cards.",
+        later { LANDS.map { yielding(it, it.title) } + gold.map { yielding(it, "Gold, any 1 of these") } + yielding(Terrain.MOUNTAINS, "To $city", isCity = true) },
+        LANDS.joinToString("; ", postfix = ".") { it.giving(listOf(it.resource!!)) } + gold.joinToString("") { " Gold gives any card you like." } + " ${capitalized(city)} gets $gets.",
     )
 }
 
@@ -527,7 +606,7 @@ private val sites: Illustration get() = Illustration(
 )
 
 /** Three lands that meet, with a settlement and two roads from it to where they do. */
-private val CatanState.building: List<Scene> get() {
+internal val CatanState.building: List<Scene> get() {
     val hexes = listOf(3, 4, 8).map(island.land.toList()::get)
     val around = hexes.flatMapTo(mutableSetOf()) { hex -> hex.corners.map(Piles::corner) + hex.sides.map(Piles::side) }
     val built = copy(buildings = mapOf(hexes[0].corners[0] to Building(me)), routes = hexes[0].sides.take(2).associateWith { Laid(me, Build.ROAD) })
@@ -576,7 +655,7 @@ private val CatanState.finding: Scene get() {
         side.ends.firstOrNull { it.hexes.any(island.land::contains) && side.other(it).hexes.count(island.fog::contains) == 1 }?.let { side to it }
     }
 
-    return copy(island = island.copy(hidden = listOf(Terrain.MOUNTAINS to 9))).arriving(way, home)
+    return copy(island = island.copy(hidden = island.fog.associateWith { Terrain.MOUNTAINS to 9 })).arriving(way, home)
 }
 
 /** A settlement at [home] with the lands around the [way] from it, and [more], before a ship goes there and after. */

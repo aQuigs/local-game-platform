@@ -111,8 +111,8 @@ class SeafarersRulesTest {
             val start = start(Scenario.FOG, players)
             val hidden = start.island.hidden
 
-            assertEquals(start.island.fog.size, hidden.size)
-            assertTrue(hidden.all { (terrain, number) -> terrain.isLand == (number != null) })
+            assertEquals(start.island.fog, hidden.keys)
+            assertTrue(hidden.values.all { (terrain, number) -> terrain.isLand == (number != null) })
             assertTrue(start.startCorners.none { corner -> corner.hexes.any(start.island.fog::contains) })
         }
     }
@@ -314,9 +314,9 @@ class SeafarersRulesTest {
         assertEquals(Phase.Playing, done.phase)
     }
 
-    /** The Fog Islands with a settlement of the first to move, one side away from a hex in the fog, which turns up as this. */
+    /** The Fog Islands with a settlement of the first to move, one side away from the fog, where every hex turns up as this. */
     private fun beforeTheFog(found: Terrain): CatanState {
-        val foggy = start(Scenario.FOG).run { copy(phase = Phase.Playing, hasRolled = true, pirate = null, island = island.copy(hidden = listOf(found to 5) + island.hidden)) }
+        val foggy = start(Scenario.FOG).run { copy(phase = Phase.Playing, hasRolled = true, pirate = null, island = island.copy(hidden = island.fog.associateWith { found to 5 })) }
         val reaching = foggy.island.seaways.first { side -> side.ends.count { end -> end.hexes.any(foggy.island.fog::contains) } == 1 }
         val near = reaching.ends.first { end -> end.hexes.none(foggy.island.fog::contains) }
 

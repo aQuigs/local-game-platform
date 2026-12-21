@@ -57,7 +57,7 @@ data class Wagon(val at: Corner, val train: Train = Train.FIRST, val load: Ware?
 data class Wagons(private val tiles: Map<Hex, Token>, val stocks: Map<Terrain, List<Ware>>, val barbarians: Set<Side>, val wagons: Map<Seat, Wagon> = emptyMap()) : Own {
     override val knight get() = Print.PATROL
 
-    override fun tile(hex: Hex) = tiles[hex]
+    override fun tile(hex: Hex, terrain: Terrain) = tiles[hex]
 
     /** One for each delivery, and for the last card of its train. */
     override fun points(state: CatanState, seat: Seat) = wagons[seat]?.run { delivered + if (train.next == null) 1 else 0 } ?: 0
@@ -161,7 +161,7 @@ private fun CatanState.ways(haul: Hauling, isFed: Boolean = affords(FODDER)): Ma
     val start = wagon.at
     val all = waysFrom(start, haul.most(isFed), gold(turn)) { at -> if (at.isPlaza && at != start) emptyList() else island.sidesAt(at).map { it.other(at) to step(it) } }
 
-    return all.mapValues { (_, ways) -> ways.minWith(compareBy({ it.points > haul.left }, { it.tolls.size }, { it.points })) }
+    return all.mapValues { (_, ways) -> ways.best(haul.left) }
 }
 
 private fun CatanState.hauled(to: Corner, way: Way): CatanState {

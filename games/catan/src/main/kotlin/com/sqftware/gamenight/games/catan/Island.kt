@@ -129,7 +129,7 @@ val Hex.sides: List<Side> get() = (corners + corners.first()).zipWithNext { one,
 /**
  * What each hex is, in rows from the top left, the number on each that yields anything, and what each harbor trades: a resource 2:1, or with none any 3:1.
  * Settlements [start] beside some of the land, and a seat's first in any of the [areas] is worth more. The [robber] starts on one hex, or beside the board
- * where there is none, and the [pirate], if there is one, at sea. Under the fog is whatever is next of what is [hidden], each land with its number, and the
+ * where there is none, and the [pirate], if there is one, at sea. Under the fog is what is [hidden] there, each land with its number, and the
  * harbors still [unplaced] are for the players to. Nobody settles on [barren] land or builds a road there, and the robber never goes there either. A hex
  * may have another number [also]. The [plazas] of some have paths of their own to these corners, and what other corners such a hex has are open to nothing but a wagon.
  */
@@ -141,7 +141,7 @@ data class Island(
     val areas: List<Set<Hex>> = emptyList(),
     val robber: Hex? = terrain.keys.firstOrNull { terrain[it] == Terrain.DESERT },
     val pirate: Hex? = null,
-    val hidden: List<Pair<Terrain, Int?>> = emptyList(),
+    val hidden: Map<Hex, Pair<Terrain, Int?>> = emptyMap(),
     val unplaced: List<Resource?> = emptyList(),
     val barren: Set<Hex> = emptySet(),
     val also: Map<Hex, Int> = emptyMap(),
@@ -163,8 +163,9 @@ data class Island(
     /** Where a ship may, along the coast or out at sea, but not where there is no more of that than the frame. */
     val seaways: Set<Side> = if (land.size == terrain.size) emptySet() else terrain.keys.flatMap { it.sides }.filterNotTo(linkedSetOf()) { it.hexes.all(land::contains) }
 
-    /** The most hexes in a row. */
+    /** The most hexes in a row, and how many rows there are. */
     val widest = terrain.keys.groupingBy { it.down }.eachCount().values.max()
+    val across = terrain.keys.distinctBy { it.down }.size
 
     /** Where another harbor may go: along the coast, but not right beside one. */
     val openCoast: List<Side> get() = harbors.keys.flatMap { it.ends }.toSet().let { taken -> sides.filter { side -> side in seaways && side.ends.none(taken::contains) } }
@@ -194,9 +195,9 @@ data class Island(
 
     /** Once someone has come to [hex] in the fog. */
     fun explored(hex: Hex): Island {
-        val (found, number) = hidden.first()
+        val (found, number) = hidden.getValue(hex)
 
-        return copy(terrain = terrain + (hex to found), numbers = if (number == null) numbers else numbers + (hex to number), hidden = hidden.drop(1))
+        return copy(terrain = terrain + (hex to found), numbers = if (number == null) numbers else numbers + (hex to number), hidden = hidden - hex)
     }
 
     /** What each hex around [corner] yields. */

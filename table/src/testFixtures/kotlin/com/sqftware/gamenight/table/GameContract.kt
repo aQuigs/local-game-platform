@@ -313,11 +313,12 @@ abstract class GameContract<S>(private val game: Game<S>) {
     private fun usualWhere(option: RuleOption<*>, isOffered: Boolean): Rules? =
         (sequenceOf(usual) + options.asSequence().flatMap { other -> other.otherChoices(usual).map { it.second } }).firstOrNull { option.onlyWith(it) == isOffered }
 
+    /** All that a match has of its rules, so it goes on as another that starts alike. */
+    private fun dealt(players: Int, rules: Rules, seed: Long) = Match.start(game, players, rules, seed).state to rules[showMoves]
+
     private fun playAlike(some: Rules, others: Rules, among: Iterable<Int> = game.players) = among.all { players ->
         seeds.all { seed ->
-            // All that a match has of its rules, so it goes on as another that starts alike
-            fun dealt(rules: Rules) = Match.start(game, players, rules, seed).state to rules[showMoves]
-            if (dealt(some) == dealt(others)) return@all true
+            if (dealt(players, some, seed) == dealt(players, others, seed)) return@all true
 
             // Null for the end, since one game may be as the other for as long as it lasts
             fun shown(rules: Rules) = playAtRandom(game.name, players, rules, seed).map { match -> match.seats.map(match::snapshot) } + null
@@ -626,8 +627,8 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
     protected fun playthroughs(): List<Playthrough<S>> = buildList {
         for (players in game.players) {
-            // Choices that are not enough for so many give way to the same one
-            for ((ruleName, rules) in ruleChoices().map { (name, rules) -> name to rules.fitted(game.options, players) }.distinctBy { it.second }) {
+            // Choices that are not enough for so many give way to the same one, and one that does nothing for so many starts, and so goes on, as another
+            for ((ruleName, rules) in ruleChoices().map { (name, rules) -> name to rules.fitted(game.options, players) }.distinctBy { (_, rules) -> dealt(players, rules, seeds.first) }) {
                 // The same games, but for what the table shows of them
                 val isShown = rules[showMoves]
                 if (isShown && players != game.players.first) continue

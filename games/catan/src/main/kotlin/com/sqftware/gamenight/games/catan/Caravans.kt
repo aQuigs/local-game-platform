@@ -26,7 +26,7 @@ data class Caravans(
     /** How many are yet to join any. */
     val left get() = all - camels.size
 
-    override fun tile(hex: Hex) = oasisToken.takeIf { hex in oases }
+    override fun tile(hex: Hex, terrain: Terrain) = oasisToken.takeIf { hex in oases }
 
     /** One for each building between two camels. */
     override fun points(state: CatanState, seat: Seat) = state.buildings.count { (corner, building) -> building.seat == seat && state.island.sidesAt(corner).count(camels::contains) > 1 }

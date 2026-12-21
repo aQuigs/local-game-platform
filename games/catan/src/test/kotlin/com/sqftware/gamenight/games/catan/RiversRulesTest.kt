@@ -26,7 +26,7 @@ class RiversRulesTest {
 
     private fun CatanState.gold(vararg each: Int) = each.foldIndexed(this) { at, state, count -> state.holding(Seat(at), state.hand(Seat(at)).cards + List(count) { GOLD }) }
 
-    private fun CatanState.isRiver(hex: Hex) = own.tile(hex) != null
+    private fun CatanState.isRiver(hex: Hex) = island.terrain[hex]?.let { own.tile(hex, it) } != null
 
     private fun CatanState.builds(piece: Build, to: Side) = plays(build(piece, Piles.route(to, piece)))
 

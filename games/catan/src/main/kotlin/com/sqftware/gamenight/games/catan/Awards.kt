@@ -5,7 +5,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 
 /** Those that are played for by these [rules], each worth 2 points. */
-internal fun Scenario.awards(rules: Rules) = awards + listOfNotNull(Print.HARBORMASTER.takeIf { rules[Catan.harbormaster] })
+internal fun Scenario.awards(rules: Rules) = awards + listOfNotNull(Print.HARBORMASTER.takeIf { rules.has(Catan.harbormaster) })
 
 /** How many points win, one more where the [awards] have another to bring some. */
 internal fun Scenario.winning(awards: List<Print>) = winning + if (Print.HARBORMASTER in awards) 1 else 0

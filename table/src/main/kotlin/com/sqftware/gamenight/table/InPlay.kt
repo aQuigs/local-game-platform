@@ -12,10 +12,12 @@ sealed interface InPlay {
 }
 
 /**
- * The table so many moves [after] the deal, made by players with some sense: far enough for a glance to tell what the game is about. Where they
- * do nothing typical of it in the first [deal], another may show it better.
+ * The table so many moves [after] the deal, by its rules, made by players with some sense: far enough for a glance to tell what the game is about.
+ * Where they do nothing typical of it in the first [deal], another may show it better.
  */
-class MidGame(val after: Int, deal: Int = 0) : InPlay {
+class MidGame(deal: Int = 0, val after: (Rules) -> Int) : InPlay {
+    constructor(after: Int, deal: Int = 0) : this(deal, { after })
+
     override val seed: Long = FIRST_DEAL + deal
 }
 
@@ -25,7 +27,7 @@ fun <S> Game<S>.played(shown: MidGame, seats: Int, rules: Rules): Match<S> {
     // With moves shown, or most of them would only be tried
     val dealt = settledDeal(seats, rules.with(showMoves, true), shown.seed)
 
-    return generateSequence(dealt) { it.next(random)?.settled(MOST_ONWARD)?.timeGoesBy() }.takeWhile { it.outcome == null }.take(shown.after + 1).last()
+    return generateSequence(dealt) { it.next(random)?.settled(MOST_ONWARD)?.timeGoesBy() }.takeWhile { it.outcome == null }.take(shown.after(rules) + 1).last()
 }
 
 /** With a tick between one move and the next, where time only goes by, as balls roll on. */

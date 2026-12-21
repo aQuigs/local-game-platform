@@ -36,7 +36,7 @@ class InvasionRulesTest {
 
     private fun CatanState.rides(from: Side, to: Side) = plays(Move.Play(Piles.path(from), listOf(0), Piles.path(to)))
 
-    private fun CatanState.farFrom(side: Side, paths: Int) = within(paths, side) { at -> at.ends.flatMap(island::sidesAt) }.filterValues { it == paths }.keys
+    private fun CatanState.farFrom(side: Side, paths: Int) = within(paths, setOf(side)) { at -> at.ends.flatMap(island::sidesAt) }.filterValues { it == paths }.keys
 
     /** The first battle once the mover's part is over, with this on its die. */
     private fun CatanState.fought(face: Int) = Catan.onward(plays(endTurn).copy(dice = listOf(face)))!!

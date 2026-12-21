@@ -21,8 +21,8 @@ sealed interface Own {
     /** What everyone is told that [seat] has so many of. */
     fun told(state: CatanState, seat: Seat): Pair<String, Int>? = null
 
-    /** What [hex] looks like, if not as all land of its kind. */
-    fun tile(hex: Hex): Token? = null
+    /** What a [hex] of [terrain] looks like, if not as all land of its kind. */
+    fun tile(hex: Hex, terrain: Terrain): Token? = null
 
     /** The [state] with what came of the move that whoever's turn it was [before] has made, once that is paid for, which may have passed the turn on. */
     fun reached(state: CatanState, before: CatanState): CatanState = state
@@ -45,11 +45,20 @@ sealed interface Own {
     /** How long everyone sees how things lie before that. */
     fun pause(state: CatanState): Duration = 1500.milliseconds
 
+    /** Everyone places what they start with, from the [first] on. */
+    fun founding(state: CatanState, first: Seat): CatanState = state.settingUp(first, next = first)
+
     /** What [building] gets for each time that a hex of [terrain] beside it yields, with none for whatever its player likes. */
     fun yields(building: Building, terrain: Terrain): List<Resource?> = List(if (building.isCity) 2 else 1) { terrain.resource }
 
     /** The hexes that yield nothing for now, and where nobody settles or builds a road. */
     val conquered: Set<Hex> get() = emptySet()
+
+    /** The hexes that others may stand in the middle of, whose number lies lower for that. */
+    val stands: Set<Hex> get() = emptySet()
+
+    /** Whether only ships turn up what is hidden, so that nobody builds beside that. */
+    val isWary: Boolean get() = false
 
     /** How many cards [seat] may hold on a 7 without giving any back. */
     fun safe(state: CatanState, seat: Seat): Int = 7

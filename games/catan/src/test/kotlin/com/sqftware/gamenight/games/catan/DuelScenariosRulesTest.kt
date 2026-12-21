@@ -22,7 +22,7 @@ class DuelScenariosRulesTest {
 
     @Test
     fun theGuideShowsWhatEarnsTokensInEachScenario() {
-        val shown = everyRules
+        val shown = everyRules.filter { Catan.expansion(it).hasVariants }
             .associate { rules -> Catan.scenario(rules) to forTwo(rules).map { lesson -> lesson.shows!!.scenes.map { it.caption } }.drop(1).flatten() }
 
         assertEquals(listOf("Coast: 1", "Desert: 2"), shown[Scenario.CATAN])

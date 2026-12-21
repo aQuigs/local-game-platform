@@ -48,13 +48,15 @@ data class Invasion(private val army: Int, private val castles: List<Hex>, val b
 
     override val conquered = barbarians.filterValues { it == HORDE }.keys
 
+    override val stands get() = barbarians.keys
+
     /** Where any barbarians are. */
     val camps get() = barbarians.filterValues { it > 0 }.keys
 
     /** Those yet to land. */
     val afloat get() = army - barbarians.values.sum() - prisoners.sum()
 
-    override fun tile(hex: Hex) = castles.indexOf(hex).takeIf { it >= 0 }?.let(::castleToken)
+    override fun tile(hex: Hex, terrain: Terrain) = castles.indexOf(hex).takeIf { it >= 0 }?.let(::castleToken)
 
     /** Two prisoners are worth a point. */
     override fun points(state: CatanState, seat: Seat) = prisoners[seat.index] / 2
@@ -235,7 +237,7 @@ private val CatanState.riding: Map<Side, Rider> get() {
 /** Where each knight of those may still ride to, past anything, and by how many paths: what costs a card only once nothing else is left. Whoever only builds moves none but those it has just placed. */
 private fun CatanState.rides(isFed: Boolean = affords(FODDER)): Map<Side, Map<Side, Int>> = with(invasion) {
     riding.filter { (from, rider) -> !onlyBuilds || rider.ridden > 0 || from in gates }.mapValues { (from, rider) ->
-        fun open(paths: Int) = within(paths - rider.ridden, from) { side -> side.ends.flatMap(island::sidesAt) }.filterKeys { it !in riders && it !in gates }
+        fun open(paths: Int) = within(paths - rider.ridden, setOf(from)) { side -> side.ends.flatMap(island::sidesAt) }.filterKeys { it !in riders && it !in gates }
 
         open(RIDE).ifEmpty { if (rider.ridden > RIDE || isFed) open(FARTHEST) else emptyMap() }
     }.filterValues { it.isNotEmpty() }

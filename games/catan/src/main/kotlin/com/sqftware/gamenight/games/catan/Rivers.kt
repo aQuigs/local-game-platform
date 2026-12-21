@@ -10,7 +10,7 @@ private const val FOR_A_BRIDGE = 3
 
 /** The rivers through these hexes, as each has its picture, and the [crossings] at their mouths and between one hex of them and the next. */
 data class Rivers(private val hexes: Map<Hex, Token>, override val crossings: Set<Side>) : Own {
-    override fun tile(hex: Hex) = hexes[hex]
+    override fun tile(hex: Hex, terrain: Terrain) = hexes[hex]
 
     override fun points(state: CatanState, seat: Seat) = state.settler(seat)?.points ?: 0
 

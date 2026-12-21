@@ -6,13 +6,22 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Stat
 import kotlin.random.Random
 
+/** Whether [option] is on, where it is offered. */
+internal fun Rules.has(option: RuleOption.Switch) = this[option] && option.onlyWith(this)
+
 /** In the order they came out, by which a phone keeps the one picked, so another goes at the end. */
-internal val EXPANSIONS = listOf(Alone, Seafarers, CitiesKnights, TradersBarbarians)
+internal val EXPANSIONS = listOf(Alone, Seafarers, CitiesKnights, TradersBarbarians, ExplorersPirates)
 
 /** What Catan is played with, one at a time: what its box has [scenario]s and maps for. What goes on in one of those is its [Own]. */
 internal sealed class Expansion(val title: String) {
     /** The house rules that nothing else has. */
     open val options: List<RuleOption<*>> get() = emptyList()
+
+    /** Whether the variants go with it, Catan for Two among them, which are for what it may not have. */
+    open val hasVariants: Boolean get() = true
+
+    /** How many moves into a game played at random How to play shows it. */
+    open val shownAfter: Int get() = 700
 
     /** What there is to say of a game that comes to nothing without it. */
     open val tallies: List<Stat<CatanState>> get() = emptyList()
@@ -34,7 +43,7 @@ internal sealed class Expansion(val title: String) {
 internal sealed class Book(title: String, key: String, val scenarios: List<Scenario>) : Expansion(title) {
     val scenario = RuleOption.Pick(
         "$key.scenario", "$title scenario", scenarios.map { it.number }, scenarios.first().number, words = scenarios.associate { it.number to it.title },
-        least = scenarios.mapNotNull { each -> each.least?.let { each.number to it } }.toMap(),
+        most = scenarios.mapNotNull { each -> each.most?.let { each.number to it } }.toMap(), least = scenarios.mapNotNull { each -> each.least?.let { each.number to it } }.toMap(),
         onlyWith = { Catan.expansion(it) == this },
     )
 

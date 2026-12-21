@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
+import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Print
@@ -16,6 +17,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
@@ -42,16 +44,16 @@ object Catan : Game<CatanState> {
     val friendly = RuleOption.Switch("catan.friendly", "Friendly robber", default = false, onlyWith = { scenario(it).run { hasRobber && !startsWithCity } })
 
     /** With 5 or 6 players, as the extension had it before it paired players. */
-    val allBuild = RuleOption.Switch("catan.allBuild", "Special building phase", default = false)
+    val allBuild = RuleOption.Switch("catan.allBuild", "Special building phase", default = false, onlyWith = { scenario(it).most == null })
 
-    /** The variants of Traders & Barbarians, which go with everything. */
-    val harbormaster = RuleOption.Switch("catan.harbormaster", "Harbormaster", default = false)
-    val events = RuleOption.Switch("catan.events", "Event cards", default = false)
+    /** The variants of Traders & Barbarians, which go with most of the rest. */
+    val harbormaster = RuleOption.Switch("catan.harbormaster", "Harbormaster", default = false, onlyWith = { expansion(it).hasVariants })
+    val events = RuleOption.Switch("catan.events", "Event cards", default = false, onlyWith = { expansion(it).hasVariants })
 
     override val name = "Catan"
     override val options = listOf(expansion, board, friendly, allBuild, harbormaster, events) + EXPANSIONS.flatMap { it.options }
-    override val inPlay = MidGame(700, deal = 47)
-    override val wire = 225
+    override val inPlay = MidGame(deal = 47) { expansion(it).shownAfter }
+    override val wire = 226
     override val players = 2..6
     override val category = GameCategory.BOARD
     override val hasHands = true
@@ -88,7 +90,7 @@ object Catan : Game<CatanState> {
             island,
             colors = expansion.colors(crowd, rules, random),
             awards = scenario.awards(rules),
-            isFriendly = rules[friendly] && friendly.onlyWith(rules),
+            isFriendly = rules.has(friendly),
             allBuild = rules[allBuild] && box == Box.EXTENDED,
             seed = random.nextLong(),
             turn = Seat(0),
@@ -97,8 +99,8 @@ object Catan : Game<CatanState> {
             pirate = island.pirate,
             hands = List(players) { emptyList() },
             deck = scenario.developments(crowd).shuffled(random),
-            events = if (rules[events]) Events.shuffled(random) else null,
-            duel = if (players == 2) Duel() else null,
+            events = if (rules.has(events)) Events.shuffled(random) else null,
+            duel = if (players == 2 && expansion.hasVariants) Duel() else null,
         )
 
         return expansion.begun(state, rules).run { if (duel == null) this else withNeutrals() }
@@ -114,12 +116,15 @@ object Catan : Game<CatanState> {
 
     /**
      * What a knight does, which is no longer active once it has, what comes to lie beside where it is put, a card that goes from hand to hand or back to its
-     * stack, the old boot, which comes to lie before whoever is given it, and not in their hand, and what comes to lie where something else does on a path or at a corner, which moves over for it or makes way.
+     * stack, the old boot, which comes to lie before whoever is given it, and not in their hand, what comes to lie where something else does on a path or at a corner, which moves over for it or makes way, and what a ship takes aboard or does ashore.
      */
     private fun isTold(move: Move.Play, view: TableView) =
         Piles.isCorner(move.from) || Piles.isHand(move.from) && Piles.isHand(move.to) || Area.entries.any { move.to == Piles.deck(it) } || move.from == move.from.seat?.let(Piles::boot) ||
             Piles.isShared(move.to) && !view.pile(move.to)?.pieces.isNullOrEmpty() ||
-            view.pile(move.from)?.pieces?.getOrNull(move.positions.first())?.let(::liesBeside) == true
+            view.pile(move.from)?.pieces?.getOrNull(move.positions.first())?.let { liesBeside(it) || isStowed(it) || isShipTold(it, move, view) } == true
+
+    /** Whether a ship that comes and goes does something where it is put but lie there, alone and as the view says. */
+    private fun isShipTold(piece: Piece, move: Move.Play, view: TableView) = isShip(piece) && view.pile(move.to)?.run { pieces.isNotEmpty() || (turned[move.positions.first()] as? Token)?.picture != (piece as Token).picture } != false
 
     /** The roll that starts its next turn, for a seat that owes nothing now, not even an answer, and has no part in another's before that. */
     override fun premoves(state: CatanState, seat: Seat): List<Premove> = with(state) {
@@ -150,7 +155,7 @@ object Catan : Game<CatanState> {
 
     /** What comes to nothing in a game is left out. */
     override val stats: Stats<CatanState> = Stats(
-        sum("Resources produced") { seat -> if (before.isYielding(after)) added { it.hand(seat).size } else 0 },
+        sum("Resources produced") { seat -> if (before.isYielding(after)) added { it.hand(seat).cards.size } else 0 },
         sum("Cards stolen") { seat ->
             if (after.notice != before.notice && after.notice?.let { it.seat == seat && STOLE in it.text } == true) (before.seats - seat).sumOf { before.hand(it).size - after.hand(it).size } else 0
         },

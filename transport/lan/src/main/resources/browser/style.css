@@ -1257,7 +1257,8 @@ button.slideboard { cursor: pointer; }
     &:has(.far > :nth-child(7)) { --rest: 370px; }
     /* With no cards and one row of players */
     &:has(.chutes, .candyland) { --rest: 282px; }
-    &:has(.board:is([class*=' catan'], [class*=' knights'], [class*=' sea_'])) {
+    /* Whose hands grow and shrink all the time, as Catan's */
+    &:has(.board.steady:where(:not(.wide))) {
         --rest: calc(104px + 33dvh);
         /* However many cards anyone has, the page never slides sideways */
         overflow-x: clip;
@@ -1266,6 +1267,8 @@ button.slideboard { cursor: pointer; }
         .controls { flex-wrap: wrap; row-gap: 2px; }
         /* Which there is room for on a phone whether they take it or not, where more is said of each seat, for the board to stay where it is */
         @media (max-width: 480px) { &:has(.catan_tall, .catan_large_tall, .catan_largest_tall) { .controls { min-height: 66px; } .hint:not(:empty) { min-width: 5em; } } }
+        /* Beside two buttons and all that is said of a seat that has gold, there is no room to say what goes without saying */
+        @media (max-width: 380px) { &:has(.sea_9, .sea_10, [class*=' ocean_1']) .controls:has(.buttons > :nth-child(2)) .hint:not(.asked) { visibility: hidden; } }
         .buttons { flex: 0 1 auto; }
         .hint { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.2; white-space: normal; }
         /* What each seat holds, has played and sets out, in rows under its name that overlap what will not fit, and nothing where it has none */
@@ -1323,7 +1326,7 @@ button.slideboard { cursor: pointer; }
         }
         @media (orientation: portrait) {
             /* What is said of four or five others takes two lines, and the buttons one of their own */
-            &:has(.catan_large_tall, .catan_largest_tall) { --rest: calc(120px + 33dvh); }
+            &:has(.catan_large_tall, .catan_largest_tall, [class*=' ocean_1']) { --rest: calc(120px + 33dvh); }
             /* Six buttons, for the Alchemist's die, have a line of their own */
             &:has(.knights, .knights_large) { --rest: calc(112px + 33dvh); }
             &:has(.shared .owned) { --rest: calc(140px + 41.4dvh); }
