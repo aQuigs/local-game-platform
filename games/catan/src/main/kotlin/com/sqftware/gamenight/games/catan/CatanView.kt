@@ -13,6 +13,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.TokenSheet
@@ -278,9 +279,11 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
     }
 }
 
-/** What is [standing] on the paths, over any road there, with wherever the mover may put or move it now. */
-internal fun CatanState.paths(standing: Map<Side, Token>): List<PileView> =
-    island.sides.filter { it in standing || Piles.path(it) in reach }.map { pile(Piles.path(it), "Path", standing[it], frame.path(it)) }
+/** What is [standing] on the paths, over any road there, with wherever the mover may put or move it now, which needs no rings where that is nearly [everywhere]. */
+internal fun CatanState.paths(standing: Map<Side, Token>, everywhere: Boolean = false): List<PileView> =
+    island.sides.filter { it in standing || Piles.path(it) in reach }.map { side ->
+        pile(Piles.path(side), "Path", standing[side], frame.path(side).run { if (everywhere && side !in standing) copy(shade = Shade.GRID) else this })
+    }
 
 /**
  * A seat's own pieces on the table beside the frame, as large as on the board, each with how many are left, for every build to start from a large target,

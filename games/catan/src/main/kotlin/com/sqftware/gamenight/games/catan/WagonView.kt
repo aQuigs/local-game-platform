@@ -25,7 +25,7 @@ internal fun wareToken(ware: Ware) = token(LOADS + ware.ordinal, capitalized(war
 private val deliveredToken = token(DELIVERED, "Delivered")
 
 /** Each on the coast, by its first corner with no path from the plaza, clockwise, as it is drawn. */
-private val MARKETS = mapOf(Terrain.CASTLE to 4, Terrain.QUARRY to 0, Terrain.GLASSWORKS to 2)
+private val MARKETS = mapOf(Terrain.CASTLE to 4, Terrain.QUARRY to 1, Terrain.GLASSWORKS to 1)
 
 /** The picture of a trade [hex], with its sea to the sea of the [island]. */
 internal fun marketToken(island: Island, hex: Hex): Token {
@@ -41,17 +41,22 @@ internal val Train.card get() = Print.valueOf("TRAIN_${ordinal + 1}")
 /** The wagons at each corner and on each plaza, and the barbarians on the paths, with wherever the mover may move any now. */
 internal fun CatanState.wagonPiles(own: Wagons): List<PileView> =
     (own.wagons.values.map { it.at } + (island.corners + island.sides.flatMap { it.ends }).filter { Piles.stop(it) in reach }).distinct().map { corner ->
-        PileView(Piles.stop(corner), if (corner.isPlaza) "Plaza" else "Wagons", PileLayout.SPREAD, own.standing(corner).map { wagonToken(color(it)) }, frame.stop(corner), kind = PieceKind.TOKEN)
-    } + paths(own.barbarians.associateWith { barbarianToken })
+        val wagons = own.standing(corner).map { wagonToken(color(it)) }
 
-/** What the wagon of [seat] carries and has delivered, and for its own player the next card of its baggage train, with what that costs. */
+        PileView(Piles.stop(corner), if (corner.isPlaza) "Plaza" else "Wagons", PileLayout.SPREAD, wagons, frame.stop(corner, wagons.size, if (corner in buildings) clear(corner) else null), kind = PieceKind.TOKEN)
+    } + paths(own.barbarians.associateWith { barbarianToken }, everywhere = phase is Shifting)
+
+/** The hex at a corner for its wagons to stand in, on land if there is any that no paths lead through, where they would cover a barbarian. */
+private fun CatanState.clear(corner: Corner): Hex = corner.hexes.filter { it !in island.plazas }.let { clear -> clear.firstOrNull(island.land::contains) ?: clear.first() }
+
+/** What the wagon of [seat] carries, and for its own player what it has delivered and the next card of its baggage train, with what that costs. */
 internal fun CatanState.loadPiles(own: Wagons, seat: Seat, isOwn: Boolean): List<PileView> {
     val wagon = own.wagons[seat] ?: return emptyList()
     val row = GoldRow(frame.printed)
 
     return listOfNotNull(
         pile(Piles.kept(seat), "", wagon.load?.let(::wareToken), row.load).before(isOwn),
-        counted(Piles.won(seat), deliveredToken, wagon.delivered, PileLayout.STACK, row.delivered).before(isOwn),
+        counted(Piles.won(seat), deliveredToken, wagon.delivered, PileLayout.STACK, row.delivered).takeIf { isOwn },
         PileView(Piles.train(seat), "", PileLayout.STACK, listOfNotNull(wagon.train.next?.card?.back?.let(::PrintedCard)), row.train, deck = Deck.TRADERS).takeIf { isOwn },
     )
 }

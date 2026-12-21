@@ -1233,7 +1233,7 @@ button.slideboard { cursor: pointer; }
         /* Who is to do what has a line of its own over the buttons, which keep to one */
         .controls { flex-wrap: wrap; row-gap: 2px; }
         /* Which there is room for on a phone whether they take it or not, where more is said of each seat, for the board to stay where it is */
-        @media (max-width: 480px) { &:has(.catan_tall, .catan_large_tall) .controls { min-height: 66px; } }
+        @media (max-width: 480px) { &:has(.catan_tall, .catan_large_tall, .catan_largest_tall) .controls { min-height: 66px; } }
         .buttons { flex: 0 1 auto; }
         .hint { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.2; white-space: normal; }
         /* What each seat holds, has played and sets out, in rows under its name that overlap what will not fit, and nothing where it has none */
@@ -1291,7 +1291,7 @@ button.slideboard { cursor: pointer; }
         }
         @media (orientation: portrait) {
             /* What is said of four or five others takes two lines, and the buttons one of their own */
-            &:has(.catan_large_tall) { --rest: calc(120px + 33dvh); }
+            &:has(.catan_large_tall, .catan_largest_tall) { --rest: calc(120px + 33dvh); }
             /* Six buttons, for the Alchemist's die, have a line of their own */
             &:has(.knights, .knights_large) { --rest: calc(112px + 33dvh); }
             &:has(.shared .owned) { --rest: calc(140px + 41.4dvh); }
@@ -1957,7 +1957,7 @@ button.strewn .card { pointer-events: auto; }
 .stack .deep .card.checker { box-shadow: 0 calc(var(--card) * .09) 0 -1px var(--cut), 0 calc(var(--card) * .14) calc(var(--card) * .1) #000a; }
 .card.checker.BLACK { --cut: #000c; --lip: #7e7a8066; --hollow: #3f3b3c, #1f1c1e; --body: #66605f, #332f31 40%, #171517 80%, #0b0a0b; }
 .cell :is(.man, .portrait, .headshot, .badge, .scanned).can { --ring: 0 0 0 2px var(--gold), 0 0 0 3px #0007; }
-.cell :is(.man, .portrait, .headshot, .badge, .scanned).picked { --ring: 0 0 0 4px var(--gold), 0 0 0 5px #0007; transform: translateY(-8px); }
+.cell :is(.man, .portrait, .headshot, .badge, .scanned).picked { --ring: 0 0 0 4px var(--gold), 0 0 0 5px #0007; transform: translateY(max(-8px, calc(var(--card) * -.2))); }
 .squares .man.picked, .tray .portrait.picked, .poster .headshot.picked, .laid .badge.picked { transform: scale(1.1); }
 :is(.squares, .slanted) .man:is(.can, .untold, .picked) { cursor: grab; }
 

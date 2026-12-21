@@ -19,6 +19,7 @@ import kotlin.random.Random
 
 private const val CORNER = "corner"
 private const val HARBOR = "harbor"
+private const val STOP = "wagons"
 
 internal object Piles {
     // Kept, since the piles are looked up by them all the time
@@ -140,14 +141,16 @@ internal object Piles {
     fun mark(corner: Corner) = PileId("mark ${at(corner)}")
 
     /** What only some scenarios have a seat win, and what they have it keep for later. */
-    fun won(seat: Seat) = PileId("won", seat)
+    fun won(seat: Seat) = PileId("gains", seat)
 
     fun kept(seat: Seat) = PileId("kept", seat)
 
     fun barbarians(hex: Hex) = PileId("barbarians ${hex.right},${hex.down}")
 
     /** The wagons at a corner or on a plaza, and the next card of a seat's baggage train. */
-    fun stop(corner: Corner) = PileId("wagons ${at(corner)}")
+    fun stop(corner: Corner) = PileId("$STOP ${at(corner)}")
+
+    fun isStop(pile: PileId) = pile.name.startsWith(STOP)
 
     fun train(seat: Seat) = PileId("train", seat)
 

@@ -47,11 +47,12 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     /** For three barbarians side by side, over a number that lies below. */
     fun horde(hex: Hex) = cell(at(hex.middle) + Vector(0.0, -APART), HORDE_WIDE, HORDE_TALL)
 
-    /** For what stands on a path, over a road there. */
-    fun path(side: Side) = cell(at(side.middle) + Vector(0.0, 1.0), TOKEN)
+    /** For what stands on a path, over a road there, or on one from a plaza nearer to its corner, for a wagon on the plaza to leave it in sight. */
+    fun path(side: Side) = cell(side.ends.map { at(it) * if (side.ends.none(Corner::isPlaza)) 1.0 / 2 else if (it.isPlaza) 1.0 / 3 else 2.0 / 3 }.reduce(Vector::plus), TOKEN)
 
-    /** For the wagons at a corner, beside what is built there, or on a plaza. */
-    fun stop(corner: Corner) = cell(at(corner) + Vector(0.0, if (corner.isPlaza) 0.0 else 7.0), if (corner.isPlaza) 2 * HALF else STOP_WIDE, STOP_TALL)
+    /** For so many [wagons] at a corner or on a plaza, or beside a building there, a little into the hex [beside] it. */
+    fun stop(corner: Corner, wagons: Int, beside: Hex?) =
+        cell(at(corner).let { it + (beside?.let { hex -> (at(hex.middle) - it).to(7.0) } ?: Vector(0.0, 0.0)) }, if (wagons > 1) STOPS else STOP, STOP)
 
     /** A cell below its corner, for the walls of a building to be over that and not its roof, as from above. A knight has the same. */
     fun building(corner: Corner) = cell(at(corner) + Vector(0.0, 1.0), PIECE)
@@ -128,8 +129,8 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
         private const val HORDE_WIDE = 26
         private const val HORDE_TALL = 13
 
-        private const val STOP_WIDE = 18
-        private const val STOP_TALL = 9
+        private const val STOP = 10
+        private const val STOPS = 22
 
         private const val GROUND = 30
         private const val DISC = 9
@@ -204,6 +205,12 @@ private val SHIPS = listOf(
 /** The larger frame has the same ones but for a piece more on two of its sides. */
 private val MORE_SHIPS = SHIPS.take(5) + Ship(0.84, -0.02, -60) + SHIPS.subList(5, 8) + Ship(-0.8, 0.07, 60) + SHIPS.last()
 
+/** The one around an island seven hexes wide has them elsewhere. */
+private val TRADE_SHIPS = listOf(
+    Ship(-0.24, -1.19, 182), Ship(0.31, -1.07, -129, isOver = true), Ship(0.90, -0.01, -121), Ship(0.74, 0.18, -60), Ship(0.17, 1.10, -4, isOver = true), Ship(0.35, 1.18, -1),
+    Ship(-0.33, 1.04, 60), Ship(-0.93, -0.09, 56, isOver = true), Ship(-0.65, -0.01, 113, isOver = true), Ship(-0.41, -1.34, 121), Ship(-0.73, -0.06, 105, isOver = true),
+)
+
 private val MIDDLE = Vector(94.0, 81.0)
 private val LARGE_MIDDLE = Vector(94.0, 105.0)
 
@@ -213,7 +220,8 @@ private fun ashore(small: PrintedBoard, large: PrintedBoard, places: (PrintedBoa
 
 private val FRAMES = ashore(PrintedBoard.CATAN, PrintedBoard.CATAN_LARGE) { Under(it) } + (7..11).associateWith { tall -> SeaFrame(PrintedBoard.valueOf("SEA_$tall"), tall) }
 
-private val TALL = ashore(PrintedBoard.CATAN_TALL, PrintedBoard.CATAN_LARGE_TALL) { Under(it, between = true) }
+private val TALL = ashore(PrintedBoard.CATAN_TALL, PrintedBoard.CATAN_LARGE_TALL) { Under(it, between = true) } +
+    (7 to PrintedBoard.CATAN_LARGEST_TALL.let { IslandFrame(it, Vector(122.0, 105.0), TRADE_SHIPS, Under(it, between = true)) })
 
 private val KNIGHTLY = ashore(PrintedBoard.KNIGHTS, PrintedBoard.KNIGHTS_LARGE, ::UnderKnights)
 

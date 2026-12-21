@@ -83,7 +83,7 @@ data class Wagons(private val tiles: Map<Hex, Token>, val stocks: Map<Terrain, L
     override fun robbing(state: CatanState) = state.copy(phase = Shifting(then = state.phase as? Hauling))
 
     /** The wagon goes once more, for all its points. */
-    override fun unusual(state: CatanState, card: Print) = (state.phase as? Hauling)?.takeIf { card == Print.SWIFT_JOURNEY && state.hasHauled(it) }?.let { state.copy(phase = state.setOff().copy(tried = it.tried)) }
+    override fun unusual(state: CatanState, card: Print) = (state.phase as? Hauling)?.takeIf { card == Print.SWIFT_JOURNEY && state.hasHauled(it) }?.let { state.copy(phase = state.setOff().copy(tried = it.tried, card = card)) }
 
     /** Whether or not the mover has the grain for it, which would tell everyone that it does. */
     override fun reach(state: CatanState): Set<PileId> = with(state) {
@@ -109,15 +109,15 @@ internal val CatanState.wagoning get() = own as Wagons
 private val CatanState.wagon get() = wagoning.wagons.getValue(turn)
 
 /** With the wagon of [seat] as it is [now]. */
-private fun CatanState.hauling(seat: Seat, now: Wagon) = copy(own = wagoning.run { copy(wagons = wagons + (seat to now)) })
+internal fun CatanState.hauling(seat: Seat, now: Wagon) = copy(own = wagoning.run { copy(wagons = wagons + (seat to now)) })
 
 private fun CatanState.upgraded(train: Train) = withdrawn().paid(train.cost).hauling(turn, wagon.copy(train = train)).copy(notice = Notice("adds to the baggage train", turn))
 
 /**
  * The mover has traded and built, and moves its wagon, by as many points as it has [left] and more for a card, unless it [isFed] already. It has [tried] to
- * drive off the barbarians on these paths. On a plaza, it is done with both.
+ * drive off the barbarians on these paths. On a plaza, it is done with both. It may go for the second time, by a [card].
  */
-internal data class Hauling(val left: Int, val isFed: Boolean = false, val tried: Set<Side> = emptySet()) : Phase.Aside {
+internal data class Hauling(val left: Int, val isFed: Boolean = false, val tried: Set<Side> = emptySet(), override val card: Print? = null) : Phase.Aside, Phase.Progress {
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state.copy(phase = this)) {
         val from = Piles.stop(wagon.at)
         val at = listOf(wagoning.standing(wagon.at).indexOf(seat))
@@ -145,7 +145,7 @@ internal fun Wagons.standing(corner: Corner) = wagons.filterValues { it.at == co
 internal data class Way(val points: Int, val tolls: List<Seat>)
 
 /** What a step along [side] takes, once no barbarian is there where that [isClear]. */
-private fun CatanState.step(side: Side, isClear: Boolean = side !in wagoning.barbarians) =
+internal fun CatanState.step(side: Side, isClear: Boolean = side !in wagoning.barbarians) =
     Way((if (side in routes) 1 else 2) + (if (isClear) 0 else 2), listOfNotNull(routes[side]?.seat?.takeIf { it != turn }))
 
 /**
@@ -197,7 +197,7 @@ private fun CatanState.arrived(haul: Hauling): CatanState {
     val paid = if (delivers == null) stocked else stocked.gaining(turn, List(wagon.train.gold) { Resource.GOLD })
     val told = listOfNotNull(delivers?.let { "delivers ${it.word} for ${wagon.train.gold} gold" }, loads?.let { "loads ${it.word}" })
 
-    return paid.hauling(turn, now).copy(phase = Hauling(left = 0, isFed = true, haul.tried)).run { if (told.isEmpty()) this else copy(notice = Notice(told.listed(), turn)) }
+    return paid.hauling(turn, now).copy(phase = haul.copy(left = 0, isFed = true)).run { if (told.isEmpty()) this else copy(notice = Notice(told.listed(), turn)) }
 }
 
 /** The barbarians beside the mover's wagon that it may roll for, once a turn each, where it can then take their path, as it has to. */
@@ -207,13 +207,13 @@ private fun CatanState.charges(haul: Hauling): List<Side> = if (wagon.train.driv
     side in wagoning.barbarians && side !in haul.tried && points <= haul.left + (if (!haul.isFed && affords(FODDER)) FARTHER else 0) && tolls.size <= gold(turn)
 }
 
-/** A die is rolled for the barbarian on this path, in the midst of that [haul]. */
-internal data class Charging(val at: Side, val haul: Hauling) : Phase.Unfolding
+/** A die is rolled for the barbarian on this path, in the midst of moving a wagon. */
+internal data class Charging(val at: Side, override val then: Hauling) : Phase.Unfolding, Phase.Interim
 
 private fun CatanState.charging(side: Side) = (phase as Hauling).let { haul -> thrown(1).run { copy(phase = Charging(side, haul.copy(tried = haul.tried + side)), notice = Notice("rolls ${dice.single()} for a barbarian", turn)) } }
 
 private fun CatanState.charged(charge: Charging) =
-    if (dice.single() >= wagon.train.drives) copy(phase = Shifting(charge.at, charge.haul), notice = Notice("drives off a barbarian", turn)) else copy(phase = charge.haul, notice = Notice("The barbarian stays"))
+    if (dice.single() >= wagon.train.drives) copy(phase = Shifting(charge.at, charge.then), notice = Notice("drives off a barbarian", turn)) else copy(phase = charge.then, notice = Notice("The barbarian stays"))
 
 /** The mover has any barbarian go to another path, after a 7 or by a knight, or the one it has [driven] off, whose path its wagon takes at once. */
 internal data class Shifting(val driven: Side? = null, override val then: Hauling? = null) : Phase.Aside {
