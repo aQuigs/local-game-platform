@@ -43,6 +43,6 @@ private val CatanState.standing: List<Scene> get() {
     val told = copy(hands = listOf(5, 3, 1).map { List(it) { Resource.GOLD } })
 
     return listOf("The most" to seats.first(), "The least" to seats.last()).map { (caption, seat) ->
-        Scene(TableView(listOf(beside("gold", coinToken).copy(counts = listOf(told.gold(seat))))), caption, next = TableView(listOf(beside("tile", told.settler(seat)!!.token, wide = 2 * TOKEN))))
+        Scene(many(coinToken, told.gold(seat)), caption, next = TableView(listOf(beside("tile", told.settler(seat)!!.token, wide = 2 * TOKEN))))
     }
 }

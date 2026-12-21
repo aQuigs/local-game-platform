@@ -92,7 +92,7 @@ private fun CatanState.numbers(): List<PileView> {
 }
 
 /** The robber beside the board. */
-private fun CatanState.waiting() = listOfNotNull(pile(Piles.robber, "Robber", robberToken, frame.robber).takeIf { robber == null && own.hasRobber })
+private fun CatanState.waiting() = listOfNotNull(pile(Piles.robber, "Robber", robberToken, frame.robber).takeIf { robber == null && scenario.hasRobber })
 
 /** With where the mover may put the one it is to place: on the coast, since out where they would lie, those of a bay are too close to tell apart. */
 private fun CatanState.harbors(): List<PileView> {
@@ -114,7 +114,7 @@ private fun CatanState.extras(): List<PileView> = when (own) {
     is Pirates -> fortresses(own)
     is Realm -> realmPiles(own)
     is Fishery -> fisheryPiles(own)
-    is Invasion -> invasionPiles(own, reach)
+    is Invasion -> invasionPiles(own)
     is Rivers, Plain -> emptyList()
 }
 
@@ -275,6 +275,10 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
         is Wonders, is Pirates, Plain -> emptyList()
     }
 }
+
+/** What is [standing] on the paths, over any road there, with wherever the mover may put or move it now. */
+internal fun CatanState.paths(standing: Map<Side, Token>): List<PileView> =
+    island.sides.filter { it in standing || Piles.path(it) in reach }.map { pile(Piles.path(it), "Path", standing[it], frame.path(it)) }
 
 /**
  * A seat's own pieces on the table beside the frame, as large as on the board, each with how many are left, for every build to start from a large target,

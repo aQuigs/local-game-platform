@@ -217,21 +217,26 @@ function warning(g, at) {
     g.restore();
 }
 
-/** A flat circle in the paint of that color's [ship], which its hull has in the middle. */
+/** A flat circle in the middle of a place, with an edge. */
+function disc(g, at, across, radius, fill, wide, edge) {
+    g.save();
+    toMiddle(g, at, across);
+    g.beginPath();
+    g.arc(0, 0, radius, 0, 2 * Math.PI);
+    g.fillStyle = fill;
+    g.fill();
+    g.lineWidth = wide;
+    g.strokeStyle = edge;
+    g.stroke();
+    g.restore();
+}
+
+/** One in the paint of that color's [ship], which its hull has in the middle. */
 function circle(g, at, ship) {
     const paint = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d');
     paint.drawImage(ship, -ship.width / 2, -ship.height * .85);
 
-    g.save();
-    toMiddle(g, at, 9);
-    g.beginPath();
-    g.arc(0, 0, SIZE.circle, 0, 2 * Math.PI);
-    g.fillStyle = `rgb(${paint.getImageData(0, 0, 1, 1).data.slice(0, 3)})`;
-    g.fill();
-    g.lineWidth = 6;
-    g.strokeStyle = 'rgb(0 0 0 / 35%)';
-    g.stroke();
-    g.restore();
+    disc(g, at, 9, SIZE.circle, `rgb(${paint.getImageData(0, 0, 1, 1).data.slice(0, 3)})`, 6, 'rgb(0 0 0 / 35%)');
 }
 
 async function seaTokens() {
@@ -278,15 +283,9 @@ async function traderTokens() {
     g.filter = 'none';
 
     for (const [index, number] of [4, 5, 6, 8, 9, 10].entries()) {
+        disc(g, 1 + index, 9, 92, 'rgb(38, 92, 122)', 5, 'rgb(255 255 255 / 45%)');
         g.save();
         toMiddle(g, 1 + index, 9);
-        g.beginPath();
-        g.arc(0, 0, 92, 0, 2 * Math.PI);
-        g.fillStyle = 'rgb(38, 92, 122)';
-        g.fill();
-        g.lineWidth = 5;
-        g.strokeStyle = 'rgb(255 255 255 / 45%)';
-        g.stroke();
         g.fillStyle = 'rgb(255, 255, 255)';
         g.textAlign = 'center';
         g.font = '700 122px Baskerville';
@@ -323,16 +322,7 @@ async function invasionTokens() {
     put(g, 6, await load(`${art}/traders/barbarian.png`), SIZE.barbarian, { square: BARBARIAN, across: 8 });
     g.filter = 'none';
 
-    g.save();
-    toMiddle(g, 7, 8);
-    g.beginPath();
-    g.arc(0, 0, SIZE.token / 2 * EACH / SQUARE - 2, 0, 2 * Math.PI);
-    g.fillStyle = 'rgb(228, 202, 152)';
-    g.fill();
-    g.lineWidth = 4;
-    g.strokeStyle = 'rgb(35, 31, 32)';
-    g.stroke();
-    g.restore();
+    disc(g, 7, 8, SIZE.token / 2 * EACH / SQUARE - 2, 'rgb(228, 202, 152)', 4, 'rgb(35, 31, 32)');
 }
 
 /** What so many fish are good for, each on a card of its own that is a row of the overview card, with a picture in place of its words. */

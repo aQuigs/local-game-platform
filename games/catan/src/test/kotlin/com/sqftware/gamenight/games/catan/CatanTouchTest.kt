@@ -37,7 +37,7 @@ class CatanTouchTest {
 
     @Test
     fun everyMoveOfTradersAndBarbariansCanBeMadeByTouchToo() {
-        for ((tale, players) in TradersBarbarians.scenario.choices.zip(listOf(3, 4, 6))) play(players, TradersBarbarians.rules.with(TradersBarbarians.scenario, tale), seed = 1)
+        for ((at, tale) in TradersBarbarians.scenario.choices.withIndex()) play(listOf(3, 4, 6)[at % 3], TradersBarbarians.rules.with(TradersBarbarians.scenario, tale), seed = 1)
     }
 
     private fun play(players: Int, rules: Rules, seed: Long) {

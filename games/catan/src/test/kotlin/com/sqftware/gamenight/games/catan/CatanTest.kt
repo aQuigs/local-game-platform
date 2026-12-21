@@ -128,7 +128,7 @@ private fun CatanState.fishing(seat: Seat, moves: List<Move>, random: Random): M
 /** Each to a side of a hex with barbarians, where the fewest more knights would free it, and home again only from a castle. */
 private fun CatanState.riding(moves: List<Move>, random: Random): Move {
     val invasion = own as Invasion
-    val sides = island.sides.associateBy(Piles::rider)
+    val sides = island.sides.associateBy(Piles::path)
     fun lacking(side: Side) = side.hexes.mapNotNull { hex -> invasion.barbarians[hex]?.takeIf { it > 0 }?.let { it + 1 - hex.sides.count { at -> at in invasion.riders && at != side } } }.filter { it > 0 }.minOrNull() ?: HORDE * 2
     val rides = moves.filterIsInstance<Move.Play>().filter { lacking(sides.getValue(it.to)) < lacking(sides.getValue(it.from)) }
 

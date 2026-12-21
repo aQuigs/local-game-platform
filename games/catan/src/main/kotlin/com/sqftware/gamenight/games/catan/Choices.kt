@@ -25,6 +25,7 @@ internal object Piles {
     private val cornerIds = ConcurrentHashMap<Corner, PileId>()
     private val sideIds = ConcurrentHashMap<Side, PileId>()
     private val shipIds = ConcurrentHashMap<Side, PileId>()
+    private val pathIds = ConcurrentHashMap<Side, PileId>()
 
     val dice = PileId("dice")
     val deck = PileId("deck")
@@ -145,8 +146,8 @@ internal object Piles {
 
     fun barbarians(hex: Hex) = PileId("barbarians ${hex.right},${hex.down}")
 
-    /** The knight on a path. */
-    fun rider(side: Side) = PileId("rider ${at(side)}")
+    /** What stands on a path, over any road there. */
+    fun path(side: Side) = pathIds.computeIfAbsent(side) { PileId("path ${at(it)}") }
 
     private fun at(corner: Corner) = "${corner.x},${corner.y}"
 

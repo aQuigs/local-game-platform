@@ -252,11 +252,8 @@ class Layout(rows: List<Int>, internal val letters: List<Int>, hexes: String, pr
 
     fun isCoast(hex: Hex) = hex.beside.any { it !in land }
 
-    /** All of it, counterclockwise from the hex at a [corner] of the island. */
-    fun coast(corner: Hex): List<Hex> = spiral(corner).filter(::isCoast)
-
     /** The hexes from the one at a corner of the island, counterclockwise along the coast and on around toward the middle. */
-    private fun spiral(corner: Hex): List<Hex> = buildList {
+    fun spiral(corner: Hex): List<Hex> = buildList {
         val left = land.toMutableSet()
         var hex = corner
         // With the sea on the right

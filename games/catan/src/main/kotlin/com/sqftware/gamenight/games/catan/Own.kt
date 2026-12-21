@@ -52,8 +52,8 @@ sealed interface Own {
     /** What a knight the mover has played does, if it does anything. */
     fun knighted(state: CatanState): CatanState? = robbing(state.withLargestArmy())
 
-    /** What a 7 or such a knight has the mover do. */
-    fun robbing(state: CatanState): CatanState = state.robbing()
+    /** What a 7 or such a knight has the mover do. Where there is no robber, anyone may be robbed, wherever they have built. */
+    fun robbing(state: CatanState): CatanState = if (state.scenario.hasRobber) state.robbing() else state.stealing(state.seats)
 
     /** Where the ships of [seat] have come to something, which ends a route there as a building of its own does. */
     fun landings(state: CatanState, seat: Seat): Set<Corner> = emptySet()
@@ -93,9 +93,6 @@ sealed interface Own {
 
     /** What comes of the mover's ending its part. */
     fun partOver(state: CatanState): CatanState = state.turnOver()
-
-    /** Whether there is a robber, on the island or beside it. */
-    val hasRobber: Boolean get() = true
 
     /** The cards that lie before [seat] for everyone to see, for good or for a while, as the one that the mover is in the midst of. */
     fun played(state: CatanState, seat: Seat): List<Print> = listOfNotNull((state.underWay as? Phase.Progress)?.card?.takeIf { seat == state.turn })

@@ -5,8 +5,6 @@ import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.later
 
 private val me = Seat(0)
@@ -23,7 +21,7 @@ private fun CatanState.fought(barbarians: Int, riders: List<Seat>) =
     massing(shore, barbarians).invaded { copy(riders = shore.sides.zip(riders).associate { (side, seat) -> side to Rider(seat) }) }
 
 private fun CatanState.around(hex: Hex) =
-    part((hex.sides.map(Piles::rider) + hex.corners.map(Piles::corner) + Piles.tile(hex) + Piles.number(hex) + Piles.barbarians(hex)).toSet())
+    part((hex.sides.map(Piles::path) + hex.corners.map(Piles::corner) + Piles.tile(hex) + Piles.number(hex) + Piles.barbarians(hex)).toSet())
 
 internal val overrun: Illustration get() = Illustration(
     later { bareCoast.overrun },
@@ -45,9 +43,9 @@ internal val riding: Illustration get() = Illustration(later { listOf(bareCoast.
 private val CatanState.riding: Scene get() {
     val from = shore.sides.first { side -> side.hexes.all { it in island.numbers } }
     val out = invaded { copy(riders = mapOf(from to Rider(me))) }.copy(phase = Riding)
-    val goes = out.own.reach(out).intersect(from.hexes.flatMapTo(mutableSetOf()) { hex -> hex.sides.map(Piles::rider) })
+    val goes = out.own.reach(out).intersect(from.hexes.flatMapTo(mutableSetOf()) { hex -> hex.sides.map(Piles::path) })
 
-    return Scene(out.part(goes + from.hexes.map(Piles::tile) + Piles.rider(from)), goes = goes)
+    return Scene(out.part(goes + from.hexes.map(Piles::tile) + Piles.path(from)), goes = goes)
 }
 
 internal val expelling: Illustration get() = Illustration(
@@ -66,15 +64,13 @@ private val CatanState.expelling: List<Scene> get() {
     }
 }
 
-private fun many(token: Token, count: Int) = TableView(listOf(beside("many", token).copy(counts = listOf(count))))
-
 internal val falling: Illustration get() = Illustration(
     later { listOf(1, 2, 3).map(bareCoast::falling) },
     "On a 1 or 4, the knights to the upper left and the lower right of the land fall, on a 2 or 5 those to the upper right and the lower left, and on a 3 or 6 those to the right and the left.",
 )
 
 private fun CatanState.falling(face: Int): Scene {
-    val before = fought(barbarians = 0, riders = List(6) { me }).copy(phase = Battling(emptyList(), shore), dice = listOf(face))
+    val before = fought(barbarians = 0, riders = List(6) { me }).copy(phase = Battling(shore), dice = listOf(face))
 
     return Scene(before.around(shore), "On a $face or ${face + 3} these two fall", next = before.own.unfolded(before).around(shore))
 }

@@ -191,7 +191,7 @@ private fun underAttack(rules: Rules) = ashore(
         shows = orders,
     ),
     honors = Lesson(LONGEST, title = "Longest Road"),
-    paired = paired(rules, build = "build, move their knights", also = "Knights placed then leave the castle at once.".takeIf { rules[Catan.allBuild] }),
+    paired = paired(rules, build = "build, move their knights", banned = "trade", also = "Only knights placed then move, as they leave the castle at once.".takeIf { rules[Catan.allBuild] }),
 )
 
 private fun laidOut(rules: Rules) = "The island is laid out " + when (rules[Catan.board]) {
@@ -303,10 +303,10 @@ private fun building() = Lesson(
 
 private fun friendliness(rules: Rules, who: String = "The robber never goes") = if (rules[Catan.friendly]) " $who beside anyone with 2 or fewer points that everyone can see." else ""
 
-private fun paired(rules: Rules, build: String = "build", also: String? = null, cards: String = "a development card", between: String = "at least 2 cards may build and buy development cards") = Lesson(
+private fun paired(rules: Rules, build: String = "build", also: String? = null, cards: String = "a development card", between: String = "at least 2 cards may build and buy development cards", banned: String = "trade or play a card") = Lesson(
     listOfNotNull(
         if (rules[Catan.allBuild]) {
-            "Between turns, everyone else with $between, in turn. They can't trade or play a card then, and nobody wins before their own turn."
+            "Between turns, everyone else with $between, in turn. They can't $banned then, and nobody wins before their own turn."
         } else {
             "The stone with the 1 marks whoever's turn it is. The third player to their left gets the 2 and goes next, in the same turn. They don't roll, and trade only with the bank, but they can $build, play $cards and even win."
         },
@@ -356,6 +356,9 @@ internal fun CatanState.yielding(terrain: Terrain, caption: String, isCity: Bool
 /** These cards beside a scene that brings them. */
 internal fun gained(cards: List<Piece>) =
     TableView(cards.mapIndexed { at, card -> PileView(PileId("gained $at"), "", PileLayout.STACK, listOf(card), bare(CARD_WIDE / 2 * at, 0, CARD_WIDE, CARD_WIDE)) }, deck = Deck.RESOURCE)
+
+/** So many of this, as one of them with how many there are. */
+internal fun many(token: Token, count: Int) = TableView(listOf(beside("many", token).copy(counts = listOf(count))))
 
 /** These tokens beside each other. */
 internal fun tokens(tokens: List<Token>) = TableView(tokens.mapIndexed { at, token -> beside("token $at", token, column = at * TOKEN) })

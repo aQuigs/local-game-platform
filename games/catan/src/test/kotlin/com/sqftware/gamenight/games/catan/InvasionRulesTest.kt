@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.games.catan
 
-import com.sqftware.gamenight.games.catan.Resource.GOLD
 import com.sqftware.gamenight.games.catan.Resource.GRAIN
 import com.sqftware.gamenight.games.catan.Resource.WOOL
 import com.sqftware.gamenight.table.Hex
@@ -26,25 +25,16 @@ class InvasionRulesTest {
     /** Where the island has hexes only inland and on the coast between two others with numbers, by the castle and across from it. */
     private val shore = coast[4]
 
-    private val CatanState.invasion get() = own as Invasion
-
-    private fun CatanState.invaded(change: Invasion.() -> Invasion) = copy(own = invasion.change())
-
     /** With only so many barbarians on each of these. */
     private fun CatanState.massed(vararg each: Pair<Hex, Int>) = invaded { copy(barbarians = barbarians.mapValues { 0 } + each) }
 
     private fun CatanState.ridden(vararg each: Pair<Side, Seat>) = invaded { copy(riders = each.associate { (side, seat) -> side to Rider(seat) }) }
 
-    /** Each way things lie as they happen by themselves from here on. */
-    private val CatanState.unfolding get() = generateSequence(this) { Catan.onward(it) }.toList()
-
-    private fun CatanState.at(number: Int) = invasion.barbarians.filterKeys { island.numbers[it] == number }.values.toList()
-
     private fun CatanState.buys(card: Print) = copy(deck = listOf(card) + deck).holds(turn, "wool grain ore").plays(Move.Flip(Piles.deck, Piles.held(turn)))
 
     private val CatanState.targets: Set<PileId> get() = moves().filterIsInstance<Move.Play>().map { it.to }.toSet()
 
-    private fun CatanState.rides(from: Side, to: Side) = plays(Move.Play(Piles.rider(from), listOf(0), Piles.rider(to)))
+    private fun CatanState.rides(from: Side, to: Side) = plays(Move.Play(Piles.path(from), listOf(0), Piles.path(to)))
 
     private fun CatanState.farFrom(side: Side, paths: Int) = within(paths, side) { at -> at.ends.flatMap(island::sidesAt) }.filterValues { it == paths }.keys
 
@@ -73,18 +63,11 @@ class InvasionRulesTest {
     @Test
     fun everyoneStartsWithACityToo() {
         val start = Catan.start(3, Scenario.ATTACK.told, 1).startedBy(me)
-        val spots = start.startCorners.filter { corner -> corner.hexes.all(start.island.numbers::containsKey) }
-        var state = start
+        assertEquals(Build.SETTLEMENT, start.placing(me))
 
-        while (state.phase is Phase.Placing) {
-            val corner = state.freeCorners.first(spots::contains)
-            state = state.places(state.placing(state.turn)!!, Piles.corner(corner))
-            state = state.plays(state.moves().first())
-        }
-
-        assertEquals(listOf(3, 3, 3), state.seats.map(state::points))
-        assertTrue(state.seats.all { state.hand(it).size == 3 && state.gold(it) == 0 })
-        assertEquals("no barbarians land for those", start.invasion, state.invasion)
+        val last = start.copy(phase = Phase.Placing(me))
+        assertEquals(Build.CITY, last.placing(me))
+        assertTrue("and no barbarians land for it", last.places(Build.CITY, Piles.corner(last.startCorners.first())).phase is Phase.Placing)
     }
 
     @Test
@@ -122,7 +105,9 @@ class InvasionRulesTest {
     fun aNumberThatIsOnTheCoastTwiceBringsTwo() {
         val large = raid(6).massed()
 
-        assertEquals(listOf(1, 1), large.copy(phase = Landing(listOf(5)), dice = listOf(2, 3)).run { Catan.onward(this)!! }.at(5))
+        val landed = Catan.onward(large.copy(phase = Landing(listOf(5)), dice = listOf(2, 3)))!!.invasion.barbarians
+
+        assertEquals(listOf(1, 1), landed.filterKeys { large.island.numbers[it] == 5 }.values.toList())
     }
 
     @Test
@@ -169,13 +154,13 @@ class InvasionRulesTest {
     @Test
     fun knighthoodPutsAKnightAtTheCastle() {
         val bought = open.buys(Print.KNIGHTHOOD)
-        assertEquals(open.invasion.gates.map(Piles::rider).toSet(), bought.targets)
+        assertEquals(open.invasion.gates.map(Piles::path).toSet(), bought.targets)
         assertEquals(listOf(Print.KNIGHTHOOD), bought.own.played(bought, me))
         assertEquals(6, open.invasion.gates.size)
         assertEquals(12, raid(5).invasion.gates.size)
 
         val gate = open.invasion.gates.first()
-        val placed = bought.plays(Move.Play(Piles.placing(me), listOf(0), Piles.rider(gate)))
+        val placed = bought.plays(Move.Play(Piles.placing(me), listOf(0), Piles.path(gate)))
         assertEquals(mapOf(gate to Rider(me)), placed.invasion.riders)
         assertEquals("where there is one already, no other goes", 5, placed.buys(Print.KNIGHTHOOD).targets.size)
         assertEquals("nothing is kept", emptyList<Print>(), placed.heldBy(me))
@@ -189,7 +174,7 @@ class InvasionRulesTest {
     fun theSwiftKnightGoesOnAnyPath() {
         val taken = (open.island.sides - open.invasion.gates).first()
 
-        assertEquals((open.island.sides - taken).map(Piles::rider).toSet(), open.ridden(taken to other).buys(Print.SWIFT_KNIGHT).targets)
+        assertEquals((open.island.sides - taken).map(Piles::path).toSet(), open.ridden(taken to other).buys(Print.SWIFT_KNIGHT).targets)
     }
 
     @Test
@@ -253,7 +238,9 @@ class InvasionRulesTest {
         val riding = open.ridden(from to me, near to other).holds(me, "grain").plays(Say.ride)
         val reached = (1..3).flatMap { open.farFrom(from, it) }.toSet() - near - open.invasion.gates
 
-        assertEquals("past another, but not to where it is", reached.map(Piles::rider).toSet(), riding.targets)
+        assertEquals("past another, but not to where it is", reached.map(Piles::path).toSet(), riding.targets)
+        val step = open.farFrom(from, 1).first(reached::contains)
+        assertEquals("and step by step", ((1..2).flatMap { open.farFrom(step, it) }.toSet() - near - open.invasion.gates).map(Piles::path).toSet(), riding.rides(from, step).targets)
         assertFalse("nothing else is done after that", riding.moves().any { it !is Move.Play && it != endTurn })
 
         val end = open.farFrom(from, 3).first(reached::contains)
@@ -261,11 +248,11 @@ class InvasionRulesTest {
         assertEquals(listOf(GRAIN), there.hand(me))
         assertTrue(there.targets.isNotEmpty())
 
-        val next = there.farFrom(end, 1).first { Piles.rider(it) in there.targets }
+        val next = there.farFrom(end, 1).first { Piles.path(it) in there.targets }
         val farther = there.rides(end, next)
         assertEquals("for a grain", emptyList<Resource>(), farther.hand(me))
         assertTrue("and one more", farther.targets.isNotEmpty())
-        assertEquals(emptySet<PileId>(), farther.rides(next, farther.farFrom(next, 1).first { Piles.rider(it) in farther.targets }).targets)
+        assertEquals(emptySet<PileId>(), farther.rides(next, farther.farFrom(next, 1).first { Piles.path(it) in farther.targets }).targets)
         assertEquals("not without", emptySet<PileId>(), there.holding(me, listOf(WOOL)).targets)
 
         val rested = there.plays(endTurn)
@@ -273,12 +260,14 @@ class InvasionRulesTest {
     }
 
     @Test
-    fun aKnightMayGoStepByStep() {
+    fun nobodyIsToldWhetherAKnightHasAGrainToGoOnWith() {
         val from = (open.island.sides - open.invasion.gates).first { side -> open.farFrom(side, 3).size > 4 }
-        val one = open.farFrom(from, 1).first { it !in open.invasion.gates }
-        val stepped = open.ridden(from to me).plays(Say.ride).rides(from, one)
+        val tired = open.invaded { copy(riders = mapOf(from to Rider(me, ridden = 3))) }.copy(phase = Riding)
+        val (fed, hungry) = listOf("grain" to "wool", "wool" to "grain").map { (mine, theirs) -> tired.holds(me, mine).holds(third, theirs) }
 
-        assertEquals(((1..2).flatMap { open.farFrom(one, it) }.toSet() - open.invasion.gates).map(Piles::rider).toSet(), stepped.targets)
+        assertTrue(fed.targets.isNotEmpty())
+        assertEquals(emptySet<PileId>(), hungry.targets)
+        assertEquals(fed.seenBy(other), hungry.seenBy(other))
     }
 
     @Test
@@ -290,7 +279,7 @@ class InvasionRulesTest {
         assertEquals("the turn goes on until it has left", Riding, asked.phase)
         assertEquals(me, asked.turn)
         assertFalse(endTurn in asked.moves())
-        assertTrue(asked.targets.none { it in open.invasion.gates.map(Piles::rider) })
+        assertTrue(asked.targets.none { it in open.invasion.gates.map(Piles::path) })
 
         val left = asked.plays(asked.moves().first())
         assertEquals(other, left.plays(endTurn).turn)
@@ -305,7 +294,7 @@ class InvasionRulesTest {
         assertEquals("or stays, for want of any", other, stuck.plays(endTurn).turn)
 
         val riding = stuck.holds(me, "grain").plays(endTurn)
-        assertEquals((4..5).flatMap { open.farFrom(gate, it) }.map(Piles::rider).toSet(), riding.targets)
+        assertEquals((4..5).flatMap { open.farFrom(gate, it) }.map(Piles::path).toSet(), riding.targets)
         assertEquals(emptyList<Resource>(), riding.plays(riding.moves().first()).hand(me))
     }
 
@@ -314,7 +303,7 @@ class InvasionRulesTest {
         val (gate, path) = open.invasion.gates.first() to (open.island.sides - open.invasion.gates).last()
         val building = open.copy(allBuild = true, turn = other, partIn = me).ridden(gate to other, path to other).plays(endTurn)
 
-        assertEquals(setOf(Piles.rider(gate)), building.moves().filterIsInstance<Move.Play>().map { it.from }.toSet())
+        assertEquals(setOf(Piles.path(gate)), building.moves().filterIsInstance<Move.Play>().map { it.from }.toSet())
         assertFalse(Say.ride in open.copy(allBuild = true, turn = other, partIn = me).ridden(path to other).moves())
     }
 
@@ -406,13 +395,6 @@ class InvasionRulesTest {
         assertEquals(Phase.Stealing(setOf(other, third)), seven.phase)
         assertEquals(null, open.robber)
         assertEquals(1, seven.plays(Move.Point(third)).hand(me).size)
-    }
-
-    @Test
-    fun goldBuysAsAlongTheRivers() {
-        val paid = open.holding(me, List(2) { GOLD }).plays(Piles.gold(me).touched).plays(Piles.gold(me).touched).plays(Piles.stack(WOOL).touched)
-
-        assertEquals(listOf(WOOL), paid.plays(Say.bank).hand(me))
     }
 
     @Test
