@@ -21,10 +21,12 @@ fun Snapshot.mostlyStaying(random: Random): Move = moves.random(random).let { if
 fun Snapshot.isIdle(seat: Seat?): Boolean = seat != null && seat !in toAct && (moves == listOf(clearBets) || moves == listOf(notDone) || view.isRead && moves.isNotEmpty())
 
 /**
- * Those able to move, but mostly not one that [isIdle]: picked as often as those whom the game waits for, it would keep a hand from ever being dealt, or a round from ending.
+ * Those able to move, but for whoever [hasGoneHome], since at a large table someone would always be buying back in. Mostly not one that [isIdle] either:
+ * picked as often as those whom the game waits for, it would keep a hand from ever being dealt, or a round from ending.
  */
 fun Match<*>.movers(random: Random): Set<Seat> {
-    val idle = able.filterTo(mutableSetOf()) { snapshot(it).isIdle(it) }
+    val staying = able.filterNotTo(mutableSetOf()) { snapshot(it).hasGoneHome }.ifEmpty { able }
+    val idle = staying.filterTo(mutableSetOf()) { snapshot(it).isIdle(it) }
 
-    return if (idle.isEmpty() || idle == able || random.nextInt(8) == 0) able else able - idle
+    return if (idle.isEmpty() || idle == staying || random.nextInt(8) == 0) staying else staying - idle
 }

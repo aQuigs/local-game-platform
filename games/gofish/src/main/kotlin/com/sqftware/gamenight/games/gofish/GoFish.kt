@@ -6,7 +6,7 @@ import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.positionsInSets
 import com.sqftware.gamenight.cards.positionsOf
-import com.sqftware.gamenight.cards.standardDeck
+import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
@@ -50,16 +50,17 @@ data class GoFishState(
 )
 
 /**
- * Go Fish: collect books, all four cards of a rank or just two. A seat asks another for a rank it holds itself, and goes again for as
+ * Go Fish: collect books, four cards of a rank or just two. A seat asks another for a rank it holds itself, and goes again for as
  * long as it gets what it asks for. Told to go fish, it draws a card.
  */
 object GoFish : CardGame<GoFishState> {
     val bookOption = RuleOption.Pick("gofish.book", "Cards in a book", choices = listOf(2, 4), default = 4)
+    val decks = RuleOption.Pick("gofish.decks", "Decks", choices = listOf(1, 2), default = 1, most = mapOf(1 to 5))
     val goAgain = RuleOption.Switch("gofish.goAgain", "Fish what you asked for and go again", default = true)
 
     override val name = "Go Fish"
-    override val players = 2..5
-    override val options = listOf(bookOption, goAgain)
+    override val players = 2..10
+    override val options = listOf(bookOption, decks, goAgain)
     override val inPlay = MidGame(105, deal = 2)
     override val hasHands = true
 
@@ -72,7 +73,7 @@ object GoFish : CardGame<GoFishState> {
     val deck = PileId("deck")
 
     override fun start(players: Int, rules: Rules, seed: Long): GoFishState {
-        val cards = standardDeck().shuffled(Random(seed))
+        val cards = pack(rules[decks]).shuffled(Random(seed))
         val each = if (players <= 3) 7 else 5
 
         return deal(cards.chunked(each).take(players), cards.drop(players * each), rules)

@@ -85,7 +85,7 @@ object Pictionary : Game<PictionaryState> {
     val squaresOption = RuleOption.Pick("pictionary.squares", "Board", choices = listOf(SHORT, FULL), default = FULL, words = mapOf(SHORT to "Short", FULL to "Full"))
 
     override val name = "Pictionary"
-    override val players = 4..8
+    override val players = 4..16
     override val options = listOf(squaresOption)
     override val category = GameCategory.WORDS
     override val inPlay get() = recorded

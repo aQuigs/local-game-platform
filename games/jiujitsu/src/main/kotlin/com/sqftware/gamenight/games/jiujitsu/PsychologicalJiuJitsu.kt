@@ -39,7 +39,7 @@ object PsychologicalJiuJitsu : CardGame<JiuJitsuState> {
     val cancel = RuleOption.Switch("jiujitsu.cancel", "Tied bids cancel out", default = true)
 
     override val name = "Psychological Jiu-Jitsu"
-    override val players = 2..5
+    override val players = 2..7
     override val options = listOf(cancel)
     override val inPlay = MidGame(25)
     override val hasHands = true
@@ -56,8 +56,8 @@ object PsychologicalJiuJitsu : CardGame<JiuJitsuState> {
 
     internal val prizes = suit(Suit.DIAMONDS)
 
-    /** A suit for each seat, which the last two have from a second pack. */
-    internal fun hands(players: Int) = listOf(Suit.SPADES, Suit.CLUBS, Suit.HEARTS, Suit.SPADES, Suit.CLUBS).take(players).map(::suit)
+    /** A suit for each seat, from as many packs as that takes. */
+    internal fun hands(players: Int) = listOf(Suit.SPADES, Suit.CLUBS, Suit.HEARTS).let { suits -> List(players) { suit(suits[it % suits.size]) } }
 
     private fun suit(suit: Suit) = Rank.inSuit.map { Card(it, suit) }
 

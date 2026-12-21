@@ -63,7 +63,7 @@ object LiarsDice : Game<LiarsDiceState> {
     val spotOnOption = RuleOption.Switch("liarsdice.spoton", "Bids can be called spot on", default = false)
 
     override val name = "Liar's Dice"
-    override val players = 2..6
+    override val players = 2..10
     override val options = listOf(diceOption, wildOption, onesOption, spotOnOption)
     override val category = GameCategory.DICE
     override val inPlay = MidGame(25, deal = 1)
@@ -208,6 +208,6 @@ object LiarsDice : Game<LiarsDiceState> {
 
     private val ones = "no one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ")
 
-    /** In words, since beside the number on the dice a figure would be read as part of it. No table has forty dice. */
-    internal fun numeral(count: Int): String = ones.getOrNull(count) ?: (listOf("twenty", "thirty")[count / 10 - 2] + if (count % 10 == 0) "" else "-${ones[count % 10]}")
+    /** In words, since beside the number on the dice a figure would be read as part of it. No table has seventy dice. */
+    internal fun numeral(count: Int): String = ones.getOrNull(count) ?: (listOf("twenty", "thirty", "forty", "fifty", "sixty")[count / 10 - 2] + if (count % 10 == 0) "" else "-${ones[count % 10]}")
 }

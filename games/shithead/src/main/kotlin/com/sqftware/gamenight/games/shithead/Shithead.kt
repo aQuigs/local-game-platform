@@ -68,10 +68,10 @@ object Shithead : CardGame<ShitheadState> {
     val underOnAnything = RuleOption.Switch("shithead.underOnAnything", "The play-under card goes on anything", default = false, onlyWith = { it[playUnder] != 0 })
     val eightSkips = RuleOption.Switch("shithead.eightSkips", "An 8 skips the next player", default = false)
     val jokers = RuleOption.Switch("shithead.jokers", "Jokers", default = false)
-    val decks = RuleOption.Pick("shithead.decks", "Decks", choices = listOf(1, 2, 3, 4), default = 1, most = mapOf(1 to MOST_AT_ONE_DECK))
+    val decks = RuleOption.Pick("shithead.decks", "Decks", choices = listOf(1, 2, 3, 4), default = 1, most = mapOf(1 to MOST_AT_ONE_DECK, 2 to 10, 3 to 13))
 
     override val name = "Shithead"
-    override val players = 2..8
+    override val players = 2..16
     override val options = listOf(chooseFaceUp, twoResets, tenBurns, fourOfAKindBurns, playUnder, underOnAnything, eightSkips, jokers, decks)
     override val inPlay get() = recorded
     override val hasHands = true
@@ -99,13 +99,11 @@ object Shithead : CardGame<ShitheadState> {
     val burned = PileId("burned")
 
     override fun start(players: Int, rules: Rules, seed: Long): ShitheadState {
-        val cards = packFor(players, rules).shuffled(Random(seed))
+        val cards = pack(rules[decks], rules[jokers]).shuffled(Random(seed))
         val dealt = cards.chunked(3 * ROW).take(players).map { Dealt(it.take(ROW), it.subList(ROW, 2 * ROW), it.drop(2 * ROW)) }
 
         return deal(dealt, deck = cards.drop(players * 3 * ROW), rules = rules)
     }
-
-    internal fun packFor(players: Int, rules: Rules): List<Card> = pack(rules.fitted(options, players)[decks], rules[jokers])
 
     /** A game from cards as given, bottom card first, for [start] and for tests that need to know every card. */
     internal fun deal(seats: List<Dealt>, deck: List<Card> = emptyList(), pile: List<Card> = emptyList(), rules: Rules = Rules.DEFAULT): ShitheadState {

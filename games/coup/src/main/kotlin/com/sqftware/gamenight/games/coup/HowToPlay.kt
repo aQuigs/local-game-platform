@@ -16,7 +16,7 @@ import com.sqftware.gamenight.table.laid
 
 internal val lessons: List<Lesson> get() = listOf(
     Lesson("Be the last player with a card left."),
-    Lesson("You have two cards face down that only you may look at. When you lose one, it's turned up for good. If you lose both, you're out."),
+    Lesson("You have two cards face down that only you may look at. When you lose one, it's turned up for good. If you lose both, you're out. There are three of each card, but four with 7 or 8 players, and five with 9 or 10."),
     Lesson(
         "On your turn, do one of these, or claim to have a card and do what it does. With $TOO_RICH coins or more, you have to launch a coup.",
         title = "Your turn",

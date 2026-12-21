@@ -31,7 +31,7 @@ class SlapjackContractTest : CardGameContract<SlapTable>(Slapjack) {
     /** Nobody here is clocked. */
     override val statsBeyondRandomPlay = setOf("Fastest slap")
 
-    override fun pack(players: Int, rules: Rules) = pack(jokers = rules[Slapjack.jokers])
+    override fun pack(players: Int, rules: Rules) = pack(rules[Slapjack.decks], rules[Slapjack.jokers])
 }
 
 class SlapjackTest : SlapGameTests<SlapTable>(Slapjack) {

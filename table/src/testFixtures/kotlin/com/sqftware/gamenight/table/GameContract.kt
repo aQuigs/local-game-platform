@@ -527,7 +527,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
      */
     private fun aWatcherCannotTellWhatASeatCannot(playthrough: Playthrough<S>): MatchCheck<S> = check@{ match, told ->
         val able = match.able.sortedBy { it.index }
-        if (playthrough.rules != usual || able.isEmpty() || match.seats.size == 1 || !game.isWatched) return@check
+        if (playthrough.rules != usual.fitted(game.options, playthrough.players) || able.isEmpty() || match.seats.size == 1 || !game.isWatched) return@check
 
         val seat = able[match.version % able.size]
         // Watched from the deal on, as a host has it
@@ -626,7 +626,8 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
     protected fun playthroughs(): List<Playthrough<S>> = buildList {
         for (players in game.players) {
-            for ((ruleName, rules) in ruleChoices()) {
+            // Choices that are not enough for so many give way to the same one
+            for ((ruleName, rules) in ruleChoices().map { (name, rules) -> name to rules.fitted(game.options, players) }.distinctBy { it.second }) {
                 // The same games, but for what the table shows of them
                 val isShown = rules[showMoves]
                 if (isShown && players != game.players.first) continue

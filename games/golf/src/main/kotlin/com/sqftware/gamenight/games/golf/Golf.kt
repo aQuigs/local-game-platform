@@ -62,12 +62,13 @@ data class GolfState(
 object Golf : CardGame<GolfState> {
     val holesOption = RuleOption.Pick("golf.holes", "Holes", choices = listOf(3, 6, 9), default = 9)
     val cardsOption = RuleOption.Pick("golf.cards", "Cards each", choices = listOf(4, 6), default = 6)
+    val decks = RuleOption.Pick("golf.decks", "Decks", choices = listOf(1, 2), default = 1, most = mapOf(1 to 5))
     val twos = RuleOption.Switch("golf.twos", "A 2 takes away 2", default = true)
     val jokers = RuleOption.Switch("golf.jokers", "Jokers take away 5", default = false)
 
     override val name = "Golf"
-    override val players = 2..5
-    override val options = listOf(holesOption, cardsOption, twos, jokers)
+    override val players = 2..8
+    override val options = listOf(holesOption, cardsOption, decks, twos, jokers)
     override val inPlay = MidGame(50, deal = 2)
     override val hasHands = false
 
@@ -88,7 +89,7 @@ object Golf : CardGame<GolfState> {
 
     private fun columns(seat: Seat, rules: Rules) = (1..rules[cardsOption] / COLUMN).map { PileId("lower$it", seat) to PileId("upper$it", seat) }
 
-    override fun start(players: Int, rules: Rules, seed: Long): GolfState = laidOut(players, pack(jokers = rules[jokers]), rules, seed).shuffled().dealt()
+    override fun start(players: Int, rules: Rules, seed: Long): GolfState = laidOut(players, pack(rules[decks], rules[jokers]), rules, seed).shuffled().dealt()
 
     /** A game with all its [cards] in the deck, bottom card first, ready for its first hole to be [dealt]. */
     internal fun laidOut(players: Int, cards: List<Card>, rules: Rules = Rules.DEFAULT, seed: Long = 0): GolfState {

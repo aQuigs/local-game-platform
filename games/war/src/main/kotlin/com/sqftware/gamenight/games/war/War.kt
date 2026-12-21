@@ -60,14 +60,15 @@ data class WarState(
  * everything on the table. The last seat with cards wins.
  */
 object War : CardGame<WarState> {
+    val decks = RuleOption.Pick("war.decks", "Decks", choices = listOf(1, 2, 3, 4), default = 1, most = mapOf(1 to 4))
     val stakeOption = RuleOption.Pick("war.stake", "Cards face down in a war", choices = listOf(1, 2, 3), default = 3)
     val everyoneOption = RuleOption.Switch("war.everyone", "Everyone fights in a war", default = false)
     val jokers = RuleOption.Switch("war.jokers", "Jokers", default = false)
     val executionOption = RuleOption.Switch("war.execution", "War execution", default = false)
 
     override val name = "War"
-    override val players = 2..4
-    override val options = listOf(stakeOption, everyoneOption, jokers, executionOption)
+    override val players = 2..8
+    override val options = listOf(decks, stakeOption, everyoneOption, jokers, executionOption)
     override val inPlay = MidGame(50)
     override val hasHands = false
 
@@ -91,7 +92,7 @@ object War : CardGame<WarState> {
 
     override fun start(players: Int, rules: Rules, seed: Long): WarState {
         val random = Random(seed)
-        val cards = pack(jokers = rules[jokers]).shuffled(random)
+        val cards = pack(rules[decks], rules[jokers]).shuffled(random)
         val each = cards.size / players
         val decks = cards.chunked(each).take(players)
 

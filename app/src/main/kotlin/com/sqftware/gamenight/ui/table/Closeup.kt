@@ -40,6 +40,7 @@ import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.ScannedCard
+import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.LocalPopUps
@@ -81,12 +82,12 @@ private fun PileView.isUnder(at: Offset, lie: Lie): Boolean {
     }
 }
 
-/** The piece that lies over any others [at] this point of the screen. */
-private fun TableView.topmost(at: Offset, drawn: Drawn, hand: Spot?): PiecePlace? {
+/** The piece that lies over any others [at] this point of the screen, as those of the one who is [up] do in a row that scrolls. */
+private fun TableView.topmost(at: Offset, drawn: Drawn, hand: Spot?, up: Seat?): PiecePlace? {
     val piles = piles.sortedBy { it.place is PilePlace.Over }
     val under = drawn.cards.filter { (place, lie) -> piles.any { it.id == place.pile && it.isUnder(at, lie) } }.keys
 
-    return under.maxWithOrNull(compareBy({ place -> piles.indexOfFirst { it.id == place.pile } }, { if (it.pile == hand?.pile?.id) hand.shown.indexOf(it.position) else it.position }))
+    return under.maxWithOrNull(compareBy({ it.pile.seat == up }, { place -> piles.indexOfFirst { it.id == place.pile } }, { if (it.pile == hand?.pile?.id) hand.shown.indexOf(it.position) else it.position }))
 }
 
 /** The finger that went down last, whatever others are, as the one that a peek is held open with, once it has stayed where it is for as long as a long press takes. */
@@ -133,7 +134,7 @@ internal fun Modifier.lookingClosely(closeup: Closeup, ui: TableUi, plan: TableP
                 val down = awaitHeld()
                 val at = down.position
 
-                val piece = table.view.topmost(at + drawn.corner, drawn, planned.hand)?.takeIf { table.faceAt(it) != null }
+                val piece = table.view.topmost(at + drawn.corner, drawn, planned.hand, table.lookedAt?.takeIf { it.isUp }?.seat)?.takeIf { table.faceAt(it) != null }
 
                 if (piece?.let(table.view::isCard) != true && board()?.contains(at) == true) closeup.on = at else closeup.piece = piece ?: continue
 
