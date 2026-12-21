@@ -529,20 +529,20 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 @media (max-width: 600px) { .board.laid:has(.section) { --room: calc((100dvh - 520px) / var(--rows)); } }
 /* On a phone on its side, beside all the rest */
 @media (orientation: landscape) and (max-height: 520px) {
-    .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .dot-paper, .paper, .desk, .live) { display: grid; grid: auto auto 1fr / auto minmax(0, 1fr); gap: 6px 16px; }
-    .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .dot-paper, .paper, .desk, .live) .shared { grid-area: 1 / 1 / 4; }
-    .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .dot-paper, .paper, .desk, .live) .near { justify-content: flex-end; }
+    .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .dot-paper, .paper, .desk, .live, .all-strips) { display: grid; grid: auto auto 1fr / auto minmax(0, 1fr); gap: 6px 16px; }
+    .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .dot-paper, .paper, .desk, .live, .all-strips) .shared { grid-area: 1 / 1 / 4; }
+    .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .dot-paper, .paper, .desk, .live, .all-strips) .near { justify-content: flex-end; }
     .board:is(.squares, .slanted) { --card: calc((100dvh - 64px) / var(--rows)); }
     .table .board.laid { --room: calc((100dvh - 120px) / var(--rows)); --most: 11vw; }
     .table .board:is(.tray, .cardboard, .painted:not(.pits), .dot-paper) { --least: 0px; --room: calc((100dvh - 64px) / var(--rows)); }
     .shared .paper { --rest: 80px; --more: 0px; max-width: 46vw; }
-    .table:has(.shared .desk, .live) { grid-template-columns: 56% minmax(0, 1fr); }
+    .table:has(.shared .desk, .live, .all-strips) { grid-template-columns: 56% minmax(0, 1fr); }
     .table:has(.shared .tiling) { grid-template-columns: 64% minmax(0, 1fr); }
     .table:has(.shared .desk):has(.keyboard) { grid-template-columns: 42% minmax(0, 1fr); }
-    .table:has(.desk, .live, .cardboard, .laid) .far { flex-wrap: wrap; gap: 2px 8px; }
-    .table:has(.desk, .live, .laid) header { flex-wrap: wrap; gap: 2px 8px; }
-    .table:has(.desk, .live) header strong { flex: 1; }
-    .table:has(.desk, .live, .laid) header span { order: 1; flex-basis: 100%; }
+    .table:has(.desk, .live, .all-strips, .cardboard, .laid) .far { flex-wrap: wrap; gap: 2px 8px; }
+    .table:has(.desk, .live, .all-strips, .laid) header { flex-wrap: wrap; gap: 2px 8px; }
+    .table:has(.desk, .live, .all-strips) header strong { flex: 1; }
+    .table:has(.desk, .live, .all-strips, .laid) header span { order: 1; flex-basis: 100%; }
     .table:has(.desk, .cardboard, .laid) .far:has(> :nth-child(4)) > .seat { flex: 0 0 30%; }
 }
 :is(.squares, .poster, .painted) .cell { align-items: center; justify-content: center; border-radius: 0; }
@@ -1618,6 +1618,7 @@ symbol .light { fill: #fff3; }
 symbol .dark { fill: #0003; }
 .odd .face { display: grid; place-items: center; width: 100%; height: 100%; font: 700 calc(var(--card) * var(--size, .55) * var(--fit, 1))/1 "Times New Roman", serif; translate: 0 calc(var(--card) * var(--down, 0)); }
 .odd .face.long { --fit: .86; }
+.odd .face.letter { --down: -.02; font-family: Jost, sans-serif; }
 .odd .face.underlined { text-decoration: underline; }
 .odd .face.paint { width: 50%; height: 50%; border: 1px solid var(--ink); border-radius: 50%; background: var(--paint); }
 .odd .face.pictured > svg { width: 86%; height: 86%; }
@@ -2239,7 +2240,10 @@ button.card.can:hover { transform: translateY(-4px); }
     .shared:has(.strip + .strip) .desk { --side: min(100cqh - 3.8rem, 50cqw - 70px); }
     .shared:has(.strip + .strip) > :is(.notice, small) { grid-column: 1 / -1; }
 }
-@media (max-height: 700px) and (max-aspect-ratio: 4/3) { .table:has(.strip + .strip) .far:has(> :nth-child(5)) { display: none; } }
+@media (max-height: 700px) and (max-aspect-ratio: 4/3) { .table:has(.strip + .strip):not(:has(.all-strips)) .far:has(> :nth-child(5)) { display: none; } }
+/* Or with all the room, where they are all there is */
+.shared.all-strips:has(.strips) { flex: 1 0 190px; container-type: size; display: flex; }
+.shared.all-strips:has(.strips) > * { --row: min(2.75rem, (100cqh - 3.2rem) / var(--strips) - 5px); }
 .strips { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; width: min(100%, 560px); }
 .strip, .strip:hover { display: flex; flex-direction: column; align-items: center; justify-content: center; height: var(--row); padding: 0 10px; border: 0; border-radius: 3px; background: var(--paper); box-shadow: 0 2px 4px #0007; color: var(--ink); line-height: 1.1; text-align: center; }
 .strip > * { max-width: 100%; font-size: min(var(--most), var(--row) * var(--high), var(--wide) / var(--letters)); }
@@ -2288,6 +2292,35 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
 .lenses canvas { width: min(100cqw, 100cqh - 2.4rem); background: url(simon.webp) 0 0 / 100%; cursor: pointer; touch-action: none; }
 /* As tall as there is room, or for a board alone as tall to its width as that is */
 .tiling canvas { width: 100cqw; height: min(100cqh - 2.4rem, 100cqw * var(--aspect)); }
+/* All that a form looks like is in these, and how it is laid out in the rest */
+.form {
+    --sheet: #fffdf6; --edge: #c9c2b0; --rule: #cfc9bc; --heading: #c63f31; --on-heading: #fff; --active: #ffe89a;
+    --asked: #55524b; --written: #16161a; --crossed: #b3261e; --scored: #1b7f3b; --time: #fff; --dial: #26262a;
+    --type: Jost, sans-serif;
+}
+.form { container: form / size; width: min(100cqw, 640px); height: min(100cqh - 2.4rem, 100cqw * 1.4); }
+.form .page { display: grid; grid-template-rows: clamp(40px, 13cqh, 52px) minmax(0, 1fr); height: 100cqh; overflow: hidden; border: 1px solid var(--edge); border-radius: 6px; background: var(--sheet); color: var(--written); box-shadow: 0 3px 6px #0007; font-family: var(--type); }
+.form .heading { display: flex; align-items: center; gap: 8px; padding: 0 8px; background: var(--heading); color: var(--on-heading); font-size: 1.15rem; line-height: 1.1; }
+.form .heading b { flex: none; display: grid; place-content: center; width: 1.8em; height: 1.8em; border: 1.5px solid var(--edge); border-radius: 6px; background: var(--sheet); color: var(--written); font-size: clamp(18px, 6cqh, 24px); font-weight: 900; }
+.form .heading strong { flex: 1; font-weight: 700; }
+.form .timer { flex: none; display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.form .timer::before { content: ""; width: 1.4em; height: 1.4em; border: 3px solid var(--dial); border-radius: 50%; background: conic-gradient(var(--time) calc(var(--left) * 1turn), var(--dial) 0); }
+.form .timer::after { content: attr(data-clock); }
+.form .lines { --column: 100cqw; display: grid; grid: repeat(var(--lines), minmax(0, 1fr)) / auto-flow minmax(0, 1fr); padding: 0 2px; }
+.form .line, .form .line:hover { display: grid; grid: 45% minmax(0, 1fr) / minmax(0, 1fr) auto; align-items: center; column-gap: 4px; min-height: 0; padding: 1px 5px; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: none; color: inherit; font: inherit; line-height: 1.1; text-align: left; white-space: nowrap; touch-action: manipulation; }
+.form .line.at, .form .line.at:hover { background: var(--active); }
+.form .line small { overflow: hidden; color: var(--asked); font-size: min(.8rem, (var(--column) - 14px - var(--mark, 0px)) * 2.1 / var(--letters)); font-weight: 500; text-overflow: ellipsis; }
+.form .line b { grid-row: 2; min-height: 1em; font-size: min(1.1rem, (var(--column) - 14px - var(--mark, 0px)) * 1.5 / var(--letters)); font-weight: 700; }
+.form .line:has(i) { --mark: 1.2rem; }
+.form .line i { grid-area: 1 / 2 / 3; color: var(--scored); font-size: 1.1rem; font-style: normal; font-weight: 700; }
+.form .line.crossed b { color: var(--crossed); text-decoration: line-through; }
+.form .line.crossed i { color: var(--asked); }
+@container form (max-height: 411px) { .form .lines { --column: 50cqw; grid-template-rows: repeat(var(--half), minmax(0, 1fr)); } }
+@container form (max-height: 483px) { .form.written .lines { --column: 50cqw; grid-template-rows: repeat(var(--half), minmax(0, 1fr)); } }
+/* Nothing is said while it is written on, and what was is not looked back at */
+.shared:has(.form.written) .notice:is(:empty, :has(> button:empty)) { display: none; }
+.shared:has(.notice:is(:empty, :has(> button:empty))) .form.written { height: min(100cqh, 100cqw * 1.4); }
+@media (max-width: 600px) { .table:has(.form, .all-strips) .far:has(> :nth-child(5)) { gap: 2px; & > .seat { flex: 0 0 calc(20% - 2px); } } }
 /* For the hint to have room beside all three */
 @media (max-width: 480px) { .table:has(.tiling) .buttons button { padding-inline: 10px; } }
 .desk-board canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.18); }

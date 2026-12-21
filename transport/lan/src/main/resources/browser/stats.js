@@ -1,5 +1,6 @@
 // How a game that is over went, in numbers, as `GameStats.kt` has it in the app.
 import { h } from './dom.js';
+import { clock } from './tray.js';
 
 /** Told apart by anyone, colorblind or not, on any felt that is darkened. */
 const COLORS = ['#bc8a28', '#4c8de8', '#e2604f', '#a073e0'];
@@ -15,7 +16,7 @@ const strokeOf = (line) => ({ stroke: COLORS[line % COLORS.length], 'stroke-dash
 /** Each measure of a number, as a person would write it. */
 const WRITTEN = {
     COUNT: (number) => number.toLocaleString('en-US'),
-    SECONDS: (number) => `${Math.floor(number / 60)}:${`${number % 60}`.padStart(2, '0')}`,
+    SECONDS: clock,
     MILLIS: (number) => `${(number / 1000).toFixed(2)} s`,
     DOLLARS: (number) => `${number < 0 ? '-' : ''}$${Math.abs(number).toLocaleString('en-US')}`,
 };

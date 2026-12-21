@@ -23,7 +23,7 @@ let isTipped = Boolean(localStorage.getItem(HOLD_TIP));
 // How long it shows, unless the pointer goes down first, as in the app
 const TIP = 5_000;
 
-const isCard = (piece, pileOf) => lookOf(pileOf(piece.closest('[data-pile]')?.dataset.pile) ?? {}).isCard;
+const isCard = (piece, pileOf) => piece.dataset.die === undefined && lookOf(pileOf(piece.closest('[data-pile]')?.dataset.pile) ?? {}).isCard;
 
 /** What is under that point of the page, even if clicks go through it. */
 function under(page, x, y) {
@@ -83,7 +83,14 @@ export function tipHold(pileOf) {
 
     isTipped = true;
     localStorage.setItem(HOLD_TIP, 'shown');
-    tip(held, `Hold a ${isCard(held, pileOf) ? 'card' : 'piece'} to see it large`, TIP);
+    const putAway = tip(held, `Hold a ${isCard(held, pileOf) ? 'card' : 'piece'} to see it large`, TIP);
+    // Or it would lie over whatever comes in its place
+    addEventListener('drawn', function drawn() {
+        if (held.isConnected && held.matches(FACE_SEEN)) return;
+
+        putAway();
+        removeEventListener('drawn', drawn);
+    });
 }
 
 /**

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Plays the browser's page against a host run from this computer: a whole game of War and some of Shithead and two of dice, in two windows.
 
-It clicks whatever the page offers, shows it a made-up table for what no game of them has, and fails if a page shows a
+It clicks whatever the page offers, shows it made-up tables for what no game of them has, and fails if a page shows a
 script error. Needs a Python with Playwright and its Chromium, and first: ./gradlew :tools:host:installDist
     <python> scripts/browser-night.py
 Given the page of a table hosted elsewhere, it only plays there until its host closes it, as scripts/hosted-night.sh has it do.
@@ -10,6 +10,7 @@ Pictures go to screenshots/browser-*.png.
 """
 
 import contextlib
+import itertools
 import json
 import pathlib
 import signal
@@ -583,6 +584,95 @@ Element.prototype.animate = function (...given) { tumbled += this.matches('.die'
 """
 
 
+def form(browser):
+    """A form made up here, of which its host hears the first key at once and the rest within a second, on a page loaded again and on a new line too, every key as the time runs out, and all of it ahead of being done."""
+    fill = {"type": "fill", "pile": {"name": "sheet", "seat": 1}, "lines": 12, "most": 26}
+    done = {"type": "say", "word": "I'm done"}
+    seated = {"type": "seated", "game": "Made up", "players": ["Ann", "Bea"], "seat": 1, "key": "k", "match": 1}
+    texts = [""] * 12
+    lines, made = [], []
+
+    def opened(line):
+        lines.append(line)
+        line.on_message(heard)
+
+    def heard(text):
+        message = json.loads(text)
+        if message["type"] == "join":
+            shown()
+        elif message["type"] == "play":
+            made.append(message["move"])
+
+    def shown(left=60_000):
+        """Shows the page what its host has heard so far, which it says only when this is called, as over a slow line."""
+        for move in made:
+            texts[move.get("line", 0)] = move.get("text", "")
+        sheet = {"type": "form", "start": "R", "lines": [{"asks": f"Something in room {at}", "text": text} for at, text in enumerate(texts)]}
+        view = {"piles": [pile("sheet", "Your answers", [sheet], seat=1, kind="FORM")], "hasKeyboard": True}
+        for message in (seated, {"type": "showing", "match": 1, "version": len(made), "offeredSince": 0, "toAct": [0, 1], "places": None, "view": view, "moves": [fill, done], "timer": {"lasts": 60_000, "left": left}}):
+            lines[-1].send(json.dumps(message))
+        made.clear()
+        page.wait_for_timeout(100)
+
+    def hears(*moves, within=1_100, left=60_000):
+        """Whether these are all that came, but for what was sent again before the page was shown it."""
+        page.wait_for_timeout(within)
+        came = [move for move, _ in itertools.groupby(made) if move["type"] != "fill" or texts[move["line"]] != move["text"]]
+        assert came == [fill | {"line": at, "text": text} if isinstance(at, int) else at for at, text in moves], came
+        shown(left)
+
+    def rests():
+        page.wait_for_timeout(1_100)
+
+    with hosting("war", 1) as (address, _):
+        page = window(browser, PHONE)
+        page.route_web_socket("**/table", opened)
+        join(page, address, "Bea")
+        line = page.locator(".form .line")
+        expect(line).to_have_count(12)
+        settle(page)
+
+        page.keyboard.type("RUG", delay=50)
+        hears((0, "R"), within=0)
+        hears((0, "RUG"))
+        rests()
+
+        page.keyboard.press("Enter")
+        page.keyboard.type("RAKE", delay=50)
+        hears((1, "R"), within=0)
+        expect(line.nth(1)).to_contain_text("RAKE_")
+        line.nth(6).click()
+        hears((1, "RAKE"))
+        rests()
+
+        page.keyboard.type("ROPE")
+        page.reload()
+        expect(line.nth(6)).to_contain_text("ROPE_")
+        shot(page, "form")
+        hears((6, "ROPE"))
+
+        page.keyboard.type("S")
+        # Which went down with the line
+        made.clear()
+        lines[-1].close()
+        page.wait_for_timeout(3_000)
+        hears((6, "ROPES"), within=0, left=1_800)
+
+        for text, key in (("ROPE", "Backspace"), ("ROP", "Backspace"), ("ROPY", "Y")):
+            page.keyboard.press(key)
+            hears((6, text), within=50, left=1_500)
+
+        shown(left=100)
+        page.wait_for_timeout(150)
+        page.keyboard.type("S")
+        hears(within=50)
+
+        page.keyboard.type("ROW")
+        page.get_by_role("button", name="I'm done").click()
+        *_, last, said = made
+        assert (last["text"], said) == ("ROPYROW", done), made
+
+
 def dice(browser):
     """The first round of Liar's Dice and the roll of the second."""
     with hosting("liar's dice", 1) as (address, _):
@@ -625,7 +715,7 @@ def main(*address):
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        for scenario in (visit,) if address else (scripted, dice, yahtzee, shithead, war):
+        for scenario in (visit,) if address else (scripted, form, dice, yahtzee, shithead, war):
             scenario(browser, *address)
             print(f"{scenario.__name__}: passed")
         browser.close()
