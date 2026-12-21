@@ -57,6 +57,8 @@ data class Invasion(private val army: Int, private val castles: List<Hex>, val b
 
     override fun used(state: CatanState, seat: Seat, build: Build) = if (build == Build.RIDER) riders.values.count { it.seat == seat } else 0
 
+    override fun army(state: CatanState, seat: Seat) = used(state, seat, Build.RIDER)
+
     /** Barbarians land for each settlement and each city that is built. */
     override fun reached(state: CatanState, before: CatanState) = if (before.isSetUp && state.buildings != before.buildings) state.copy(phase = Landing()) else state
 
@@ -103,7 +105,7 @@ private fun CatanState.landed(landing: Landing): CatanState {
     val now = shores.fold(this) { state, hex -> state.massing(hex, 1) }.run { if (number == null) this else copy(notice = Notice(if (come.isEmpty()) "No barbarians land" else "Barbarians land at ${come.map(Int::toString).listed()}")) }
     if (landing.numbers.size == LANDINGS) return now.copy(phase = Phase.Playing)
 
-    return generateSequence(now.thrown(2)) { it.thrown(2) }.first { it.roll != 7 && it.roll !in landing.numbers }.run { copy(phase = Landing(landing.numbers + roll, come)) }
+    return generateSequence(now.thrown(2)) { it.thrown(2) }.first { it.dice.sum() !in landing.numbers + 7 }.run { copy(phase = Landing(landing.numbers + dice.sum(), come)) }
 }
 
 /** The [card] that the mover has just bought lies played until it has done what that says. */

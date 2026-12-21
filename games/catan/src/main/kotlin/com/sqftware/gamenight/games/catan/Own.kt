@@ -31,6 +31,9 @@ sealed interface Own {
     /** How many dice a turn starts with, of which the first two say what the lands give. */
     val dice: Int get() = 2
 
+    /** Whether those say more than that, so that they roll even where a card does. */
+    val needsDice: Boolean get() = false
+
     /** How long everyone sees how things lie before that. */
     fun pause(state: CatanState): Duration = 1500.milliseconds
 
@@ -51,6 +54,9 @@ sealed interface Own {
 
     /** The knight among its development cards. */
     val knight: Print get() = Print.KNIGHT
+
+    /** How many knights [seat] has that count for an event. */
+    fun army(state: CatanState, seat: Seat): Int = state.knights[seat.index]
 
     /** What a card that only it has does once the mover has played it, if it does anything now. */
     fun unusual(state: CatanState, card: Print): CatanState? = null
@@ -116,7 +122,7 @@ sealed interface Own {
     fun loot(state: CatanState, victim: Seat): Choice<CatanState>? = null
 
     /** How [seat] has won, on its own turn, as the last word on it, if it has. */
-    fun won(state: CatanState, seat: Seat): String? = if (state.points(seat) >= state.scenario.winning) "wins with ${state.points(seat)} points" else null
+    fun won(state: CatanState, seat: Seat): String? = if (state.points(seat) >= state.winning) "wins with ${state.points(seat)} points" else null
 
     /** How the game has ended before anyone won it so, if it has. */
     fun ended(state: CatanState): Ending? = null

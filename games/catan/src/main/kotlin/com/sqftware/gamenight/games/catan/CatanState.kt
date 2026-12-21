@@ -62,7 +62,9 @@ sealed interface Phase {
     data object Playing : Phase
 
     /** Something is to be seen, and then what comes of it happens by itself. */
-    sealed interface Unfolding : Phase
+    sealed interface Unfolding : Phase {
+        fun next(state: CatanState): CatanState = state.own.unfolded(state)
+    }
 
     /** The dice roll, and what they bring comes once they lie still. */
     data object Rolled : Unfolding
@@ -132,8 +134,8 @@ enum class Build(val title: String, val cost: List<Resource>, val points: String
     val laid get() = if (this == BRIDGE) ROAD else this
 }
 
-/** A road or a ship, whichever its [build] is, of a [seat]. */
-data class Laid(val seat: Seat, val build: Build)
+/** A road or a ship, whichever its [build] is, of a [seat], lying sideways while it [isDamaged]. */
+data class Laid(val seat: Seat, val build: Build, val isDamaged: Boolean = false)
 
 /**
  * Of a [seat], or of the color that sits out a first game for 5 players, with so many [chits] under it, each worth a point. A city that has fallen is a
@@ -158,6 +160,8 @@ data class CatanState(
     val island: Island,
     /** The color of each seat's pieces. */
     val colors: List<Color>,
+    /** The cards for the most of something, each worth 2 points while a seat has it. */
+    val awards: List<Print> = scenario.awards,
     val isFriendly: Boolean,
     /** Whether, with 5 or 6 players, everyone builds after each turn, rather than one of them trading with the bank and building. */
     val allBuild: Boolean,
@@ -195,6 +199,9 @@ data class CatanState(
     val hasSailed: Boolean = false,
     val longest: Seat? = null,
     val largest: Seat? = null,
+    val harbormaster: Seat? = null,
+    /** What takes the place of a roll, if dice don't. */
+    val events: Events? = null,
     val dice: List<Int> = emptyList(),
     val rolls: Int = 0,
     val notice: Notice? = null,
@@ -226,7 +233,9 @@ data class CatanState(
     val underWay get() = generateSequence(phase) { (it as? Phase.Interim)?.then }.last()
 
     /** What the lands go by. */
-    val roll get() = dice.take(2).sum()
+    val roll get() = events?.event?.number ?: dice.take(2).sum()
+
+    val winning get() = scenario.winning(awards)
 
     /** Whether everyone's first settlements are there, and turns have begun. */
     val isSetUp get() = underWay.let { it !is Phase.Opening && it !is Phase.Placing }
@@ -254,7 +263,10 @@ data class CatanState(
     /** What the bank has left of [resource]: all that no seat holds or has set out. */
     fun bank(resource: Resource) = box.cards(resource) - hands.sumOf { it.count(resource::equals) } - setOut.sumOf { it.count(resource::equals) }
 
-    fun publicPoints(seat: Seat) = buildings.entries.sumOf { (corner, building) -> if (building.seat == seat && !isConquered(corner)) building.points else 0 } + 2 * listOf(longest, largest).count { it == seat } + own.points(this, seat)
+    /** What [seat] has built that counts, as nothing conquered does. */
+    fun counting(seat: Seat) = buildings.filter { (corner, building) -> building.seat == seat && !isConquered(corner) }
+
+    fun publicPoints(seat: Seat) = counting(seat).values.sumOf { it.points } + 2 * listOf(longest, largest, harbormaster).count { it == seat } + own.points(this, seat)
 
     fun points(seat: Seat) = publicPoints(seat) + heldBy(seat).count { it.isPoint }
 
@@ -341,6 +353,6 @@ data class CatanState(
     /** Any of them will do for a settlement while everyone sets up, at home. */
     val startCorners: List<Corner> get() = freeCorners.filter { corner -> corner !in own.closed && corner.hexes.any { it in island.start } }
 
-    /** Where [seat] may build a settlement after that: on one of its roads, or where one of its ships lands. */
-    fun settlementCorners(seat: Seat) = freeCorners.filter { corner -> corner.hexes.none(own.conquered::contains) && island.sidesAt(corner).any { routes[it]?.seat == seat } && (corner.hexes.any(island.open::contains) || corner == own.foothold(seat)) }
+    /** Where [seat] may build a settlement after that: on one of its roads that isn't damaged, or where one of its ships lands. */
+    fun settlementCorners(seat: Seat) = freeCorners.filter { corner -> corner.hexes.none(own.conquered::contains) && island.sidesAt(corner).any { side -> routes[side]?.let { it.seat == seat && !it.isDamaged } == true } && (corner.hexes.any(island.open::contains) || corner == own.foothold(seat)) }
 }

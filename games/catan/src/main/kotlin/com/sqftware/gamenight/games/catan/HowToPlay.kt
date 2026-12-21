@@ -26,7 +26,7 @@ import kotlin.math.roundToInt
 
 /** What to do on an island alone. */
 internal fun Alone.lessons(rules: Rules): List<Lesson> = ashore(
-    aim("Settle the island of Catan.", Scenario.CATAN),
+    aim("Settle the island of Catan.", rules),
     laidOut(rules) + if (rules[Catan.board] == Catan.BEGINNER) ", with everyone's first two settlements and roads on it and their starting cards dealt." else ". ${placing("a road")}",
     robber = robber(rules),
     paired = paired(rules, also = "With 5, the color nobody plays keeps its settlements on the island, where they get nothing.".takeIf { rules[Catan.board] == Catan.BEGINNER }),
@@ -42,7 +42,7 @@ internal fun Seafarers.lessons(rules: Rules): List<Lesson> {
     val isRaided = voyage == Scenario.PIRATES
 
     return listOf(
-        aim("Settle Catan and the islands around it, by road and by ship.", voyage),
+        aim("Settle Catan and the islands around it, by road and by ship.", rules),
         Lesson(voyage.about, title = voyage.title, shows = voyage.picture),
         Lesson("${voyage.random?.takeIf { rules[varied] } ?: voyage.laid} ${placing(if (isRaided) "a road" else "a road or a ship", voyage.settlements)}", title = SETTING_UP),
         yielded(bareSea()),
@@ -53,7 +53,7 @@ internal fun Seafarers.lessons(rules: Rules): List<Lesson> {
 
 /** Likewise with cities to improve and knights to keep them. */
 internal fun CitiesKnights.lessons(rules: Rules): List<Lesson> = listOf(
-    aim("Settle the island of Catan, improve its cities and hold them against the barbarians.", Scenario.KNIGHTS),
+    aim("Settle the island of Catan, improve its cities and hold them against the barbarians.", rules),
     Lesson(
         "${laidOut(rules)}. $WITH_CITY",
         title = SETTING_UP,
@@ -115,7 +115,7 @@ internal fun TradersBarbarians.lessons(rules: Rules): List<Lesson> = when (val t
 }
 
 private fun withFish(rules: Rules) = ashore(
-    aim("Settle the island of Catan, and catch the fish around it and in its lake.", Scenario.FISHERMEN),
+    aim("Settle the island of Catan, and catch the fish around it and in its lake.", rules),
     "The island is laid out at random, with its numbers in a spiral from a corner and a lake in place of each desert. ${placing("a road")} With fish by it, it earns a fish token too. The robber waits beside the board.",
     own = listOf(
         Lesson(
@@ -129,7 +129,7 @@ private fun withFish(rules: Rules) = ashore(
             shows = favors,
         ),
         Lesson(
-            "One of the tokens is an old boot. Whoever has it needs 11 points to win. On your turn, after the roll, you may give it to anyone with at least as many points as you that everyone can see: pick the boot and then their cards.",
+            "One of the tokens is an old boot. Whoever has it needs a point more to win. On your turn, after the roll, you may give it to anyone with at least as many points as you that everyone can see: pick the boot and then their cards.",
             title = "The old boot",
             shows = oldBoot,
         ),
@@ -139,7 +139,7 @@ private fun withFish(rules: Rules) = ashore(
 )
 
 private fun alongRivers(rules: Rules) = ashore(
-    aim("Settle the island of Catan, and bridge the rivers that run through it.", Scenario.RIVERS),
+    aim("Settle the island of Catan, and bridge the rivers that run through it.", rules),
     "The rivers always run the same way through an island that is otherwise laid out at random, with its numbers in a spiral from a corner. With 3 or 4 players, the land with the 12 has the 2 as well. " +
         "${placing("a road")} The robber starts on a swamp, which yields nothing.",
     own = listOf(
@@ -160,7 +160,7 @@ private fun alongRivers(rules: Rules) = ashore(
 )
 
 private fun withCaravans(rules: Rules) = ashore(
-    aim("Settle the island of Catan, and bring the camels of its caravans past what you build.", Scenario.CARAVANS),
+    aim("Settle the island of Catan, and bring the camels of its caravans past what you build.", rules),
     "An oasis lies in the middle of the island, or with 5 or 6 players two in its middle. The rest is laid out at random, with its numbers in a spiral from a corner. ${placing("a road")} The robber waits beside the board.",
     own = listOf(
         Lesson(
@@ -180,7 +180,7 @@ private fun withCaravans(rules: Rules) = ashore(
 )
 
 private fun underAttack(rules: Rules) = ashore(
-    aim("Settle the island of Catan, and drive the barbarians off its coast.", Scenario.ATTACK),
+    aim("Settle the island of Catan, and drive the barbarians off its coast.", rules),
     "The lands are laid out at random, but the numbers always lie the same around the castle. A barbarian starts on each 2 and 12 of the coast. $WITH_CITY",
     own = listOf(
         Lesson(
@@ -218,7 +218,7 @@ private fun underAttack(rules: Rules) = ashore(
 )
 
 private fun haulingGoods(rules: Rules) = ashore(
-    aim("Settle the island of Catan, and carry goods between its castle, quarry and glassworks.", Scenario.WAGONS),
+    aim("Settle the island of Catan, and carry goods between its castle, quarry and glassworks.", rules),
     "The castle, the quarry, the glassworks and three barbarians always start in the same places, and the lands are laid out at random. With 5 or 6 players there are three quarries and three glassworks. " +
         "$WITH_CITY Your wagon starts at your city, and you have 5 gold.",
     own = listOf(
@@ -254,6 +254,26 @@ private fun haulingGoods(rules: Rules) = ashore(
     ),
     honors = ARMY,
     paired = paired(rules, build = "build, improve their baggage train, move their wagon", also = "They can improve their baggage train, but their wagon stays.".takeIf { rules[Catan.allBuild] }),
+)
+
+/** What the variants that go with everything add to that. */
+internal fun variants(rules: Rules): List<Lesson> = listOfNotNull(
+    Lesson(
+        "The first with 3 points at harbors gets the Harbormaster, worth 2 points until someone else has more there. It takes a point more to win.",
+        title = "Harbormaster",
+        shows = harboring,
+    ).takeIf { rules[Catan.harbormaster] },
+    Lesson(
+        "Nobody rolls ${if (Catan.scenario(rules) == Scenario.KNIGHTS) "the yellow die" else "for the lands"}. Turn over an event card instead, do what it says, and then the lands go by its number. There are as many cards of each number as two dice have ways to roll it. " +
+            "New Year comes with five cards left, and shuffles them all.",
+        title = "Event cards",
+        shows = happenings,
+    ).takeIf { rules[Catan.events] },
+    Lesson(
+        "While a road of yours is damaged, you build no other, and no settlement where only it leads. Tap it to repair it for a brick and a lumber, or with Road Building. It still counts for the Longest Road.",
+        title = "Damaged roads",
+        shows = damaging,
+    ).takeIf { rules[Catan.events] },
 )
 
 private fun laidOut(rules: Rules) = "The island is laid out " + when (rules[Catan.board]) {
@@ -346,7 +366,7 @@ private val ARMY = Lesson("The first to play 3 knights gets the Largest Army, wo
 
 private val HONORS = Lesson("The first with a road of 5 or more in a row gets the Longest Road, $LARGEST", title = AWARDS)
 
-private fun aim(what: String, scenario: Scenario) = Lesson("$what Settlements are worth 1 point and cities 2. ${scenario.goal}")
+private fun aim(what: String, rules: Rules) = Catan.scenario(rules).run { Lesson("$what Settlements are worth 1 point and cities 2. ${goal(winning(awards(rules)))}") }
 
 private fun placing(route: String, settlements: Int = 2): String {
     val (order, last) = if (settlements == 2) "in turn and then back the other way" to "second" else "in turn, then back the other way, and then in turn once more" to "third"
@@ -389,7 +409,7 @@ internal fun Expansion.first(rules: Rules = Rules.DEFAULT) = Catan.start(Catan.p
 internal fun Book.first(tale: Scenario) = first(Rules.DEFAULT.with(scenario, tale.number))
 
 /** The first map with nothing built on it, once its first player has rolled. */
-private val bareIsland get() = Alone.first(Rules.DEFAULT.with(Catan.board, Catan.BEGINNER)).bare
+internal val bareIsland get() = Alone.first(Rules.DEFAULT.with(Catan.board, Catan.BEGINNER)).bare
 private fun bareSea(voyage: Scenario = Scenario.NEW_SHORES) = sea(voyage).bare
 private fun sea(voyage: Scenario) = Seafarers.first(voyage)
 

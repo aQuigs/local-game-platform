@@ -40,6 +40,11 @@ class CatanTouchTest {
         for ((at, tale) in TradersBarbarians.scenario.choices.withIndex()) play(listOf(3, 4, 6)[at % 3], TradersBarbarians.rules.with(TradersBarbarians.scenario, tale), seed = 1)
     }
 
+    @Test
+    fun everyMoveOfTheVariantsCanBeMadeByTouchToo() {
+        for ((at, expansion) in EXPANSIONS.withIndex()) play(listOf(3, 6, 4, 5)[at], expansion.rules.with(Catan.harbormaster, true).with(Catan.events, true), seed = 1)
+    }
+
     private fun play(players: Int, rules: Rules, seed: Long) {
         val random = Random(seed)
         var match = Match.start(Catan, players, rules, seed)
@@ -76,7 +81,7 @@ private class Finger(private val seat: Seat) {
         val pick = offer(shown).pick
 
         if (plays.isEmpty()) assertEquals("$told: still picked", null, pick)
-        if (plays.size == shown.moves.size && plays.size > 1 && pieces.size == 1) assertEquals("$told: the one piece to move is not picked", pieces.single(), pick?.let { it.from to it.positions })
+        if (plays.size == shown.moves.size && plays.size > 1 && pieces.size == 1 && !Piles.isHand(pieces.single().first)) assertEquals("$told: the one piece to move is not picked", pieces.single(), pick?.let { it.from to it.positions })
 
         for (move in shown.moves) assertNotNull("$told: no touch makes $move with $picked picked", reach(shown, move.some(random)))
     }

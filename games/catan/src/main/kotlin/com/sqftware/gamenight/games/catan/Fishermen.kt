@@ -38,7 +38,7 @@ data class Fishery(val grounds: Map<Corner, Int>, val lakes: Map<Hex, Set<Int>>,
 
     override fun told(state: CatanState, seat: Seat) = "Tokens" to catches[seat.index].size
 
-    override fun won(state: CatanState, seat: Seat) = super.won(state, seat)?.takeIf { seat != boot || state.points(seat) > state.scenario.winning }
+    override fun won(state: CatanState, seat: Seat) = super.won(state, seat)?.takeIf { seat != boot || state.points(seat) > state.winning }
 
     /** The last settlement that a seat starts with earns it a token as well, if there are fish by it. */
     override fun reached(state: CatanState, before: CatanState): CatanState {
@@ -95,7 +95,7 @@ internal fun CatanState.isInReach(favor: Favor, seat: Seat): Boolean = !onlyBuil
     Favor.ROBBER -> robber != null
     Favor.THEFT -> (seats - seat).any { hand(it).isNotEmpty() }
     Favor.SUPPLY -> Resource.RAW.any { bank(it) > 0 }
-    Favor.ROAD -> left(seat, Build.ROAD) > 0 && openSides(seat, Build.ROAD).isNotEmpty()
+    Favor.ROAD -> damaged(seat) != null || left(seat, Build.ROAD) > 0 && openSides(seat, Build.ROAD).isNotEmpty()
     Favor.DEVELOPMENT -> deck.isNotEmpty()
 }
 
@@ -103,7 +103,7 @@ private fun CatanState.granted(favor: Favor): CatanState = withdrawn().spending(
     when (favor) {
         Favor.ROBBER -> copy(robber = null).telling("the robber leaves")
         Favor.THEFT -> takingFrom(seats)
-        Favor.SUPPLY -> mining(Phase.Mining(mapOf(turn to 1), then = phase, why = "for your fish"))
+        Favor.SUPPLY -> rewarding(listOf(turn), "for your fish")
         Favor.ROAD -> copy(phase = Phase.RoadBuilding(1, card = null))
         Favor.DEVELOPMENT -> drawing().telling("gets a development card")
     }
