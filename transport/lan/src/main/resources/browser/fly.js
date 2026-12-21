@@ -1,8 +1,9 @@
 import { WORTHS, fewest, sum } from './chips.js';
 import { h } from './dom.js';
-import { GOES_ON } from './heard.js';
+import { ADDED, GOES_ON } from './heard.js';
 import { keyOf } from './offer.js';
-import { drawBill, drawChips, short } from './pieces.js';
+import { drawBill, drawChips, drawPenny, short } from './pieces.js';
+import { shake } from './roll.js';
 
 // How long a move takes, as in the app's Flight.kt
 export const FLIGHT = 200;
@@ -10,9 +11,9 @@ export const FLIGHT = 200;
 // Chips are thrown farther than most cards go
 const PAYMENT = 400;
 
-// Bills take longer, to be told apart on their way, and each leaves so much after the one before
-const BILLS = 800;
-const NEXT_BILL = 64;
+// Bills and pennies take longer, to be told apart on their way, and each leaves so much after the one before
+const CASH = 800;
+const NEXT_ONE = 64;
 
 // How long a win is seen, and how much of that later the chips of each bet come than those of the one before, but for any past so many, as in the app's Payout.kt
 const PAYOUT = 2200;
@@ -59,6 +60,8 @@ function look(page, played = []) {
 }
 
 function fly({ node, box, cell }, { box: from, cell: left }, isTaking) {
+    if (sourcesOf(cell).length) hush(cell, FLIGHT);
+
     const [x, y] = [from.x + from.width / 2 - box.x - box.width / 2, from.y + from.height / 2 - box.y - box.height / 2];
     // One that is turned on its side is as wide as it was high
     const scale = Math.max(from.width, from.height) / Math.max(box.width, box.height);
@@ -194,7 +197,7 @@ function openPanels(before, page) {
 
 /**
  * Each card seen that has come to another pile, with where one like it lay. Of several alike, as many as can have stayed put, and one that was played did not.
- * One on a pile that has grown and does not show every card has not left it, but is covered.
+ * One on a pile that has grown and does not show every card has not left it, but is covered. One that came from nowhere may be seen in a source of its pile, which keeps that.
  */
 function moved(before, now) {
     const seen = (piles) => [...piles].flatMap(([key, { cards }]) => cards.filter(({ face }) => face).sort((a, b) => a.position - b.position).map((card) => ({ ...card, key })));
@@ -210,7 +213,47 @@ function moved(before, now) {
 
     const come = seen(now).filter(({ key, face }) => !take((card) => card.key === key && card.face === face));
 
-    return new Map(come.map(({ node, face }) => [node, take((card) => card.face === face && !isCovered(card))]));
+    const copied = ({ key, cell, face }) => (before.has(key) ? undefined : sourcesOf(cell).flatMap((source) => before.get(source)?.cards ?? []).find((card) => card.face === face));
+
+    return new Map(come.map((card) => [card.node, take(({ face, ...was }) => face === card.face && !isCovered(was)) ?? copied(card)]));
+}
+
+const sourcesOf = (cell) => JSON.parse(cell?.dataset.sources ?? '[]');
+
+/** Has a cell say what is in it comes to only once that is seen there, after so many `ms`. */
+const hush = (cell, ms) => cell?.querySelector(':scope > .tally')?.animate({ opacity: [0, 0] }, ms);
+
+/** The dice that lie in cells, by where. */
+const diceIn = (page) => new Map([...page.querySelectorAll('.cell .die[data-face]')].map((node) => [node.dataset.die, { node, cell: node.closest('.cell'), face: node.dataset.face, box: node.getBoundingClientRect(), html: node.outerHTML }]));
+
+/**
+ * Has what each card says it adds, as "+1", fly into its die, which then turns over, or shakes where it can go no further. A die that lay elsewhere before goes its way from there.
+ * Those just `rolled` tumble instead.
+ */
+function turnDice(before, page, added, rolled) {
+    const cellOf = (id) => page.querySelector(`.cell[data-at="${CSS.escape(keyOf(id))}"]`);
+    const turned = added.map(({ to }) => cellOf(to));
+
+    for (const { words, from, to } of added) {
+        const said = cellOf(from).querySelector('.tally');
+        const flying = h('b', { class: 'payout tally', style: `font-size: ${getComputedStyle(said).fontSize}` }, words);
+        const [start, end] = [said, cellOf(to)].map((node) => at(node.getBoundingClientRect()));
+
+        document.body.append(flying);
+        send(flying, [{ ...start, scale: 1 }, { scale: 1.6, offset: .5 }, { opacity: 1, offset: .85 }, { ...end, scale: 1, opacity: 0 }], { duration: ADDED, easing: 'ease-in-out' });
+    }
+
+    const now = diceIn(page);
+    for (const [place, die] of now) {
+        const was = before.get(place);
+        const [, source] = was ? [] : [...before].find(([other, { face }]) => !now.has(other) && face === die.face) ?? [];
+
+        if (rolled.includes(place) || !sourcesOf(die.cell).length) continue;
+        if (turned.includes(die.cell)) hush(die.cell, ADDED + TURN);
+        if (was && was.face !== die.face) turnOver(die, was.html, turned.includes(die.cell) ? ADDED : 0);
+        else if (turned.includes(die.cell)) setTimeout(() => shake(die.node, 6, '12%', TURN), ADDED);
+        else if (source) fly(die, source);
+    }
 }
 
 /** What lies in each place for chips, by its key. */
@@ -224,7 +267,7 @@ const purses = (page) => new Map([...page.querySelectorAll('[data-purse]')].map(
 const send = (thrown, way, timing) => thrown.animate(way, timing).finished.then(() => thrown.remove(), () => {});
 
 /** What cash each has, and where, by whose it is. */
-const cash = (page) => new Map([...page.querySelectorAll('[data-cash]')].map((node) => [node.dataset.purseOf, { worth: Number(node.dataset.cash), box: node.getBoundingClientRect() }]));
+const cash = (page) => new Map([...page.querySelectorAll('[data-cash]')].map((node) => [node.dataset.purseOf, { worth: Number(node.dataset.cash), inPennies: 'pennies' in node.dataset, box: node.getBoundingClientRect() }]));
 
 /** What each that has less than before has paid to each that has more. */
 function payments(before, now) {
@@ -250,14 +293,14 @@ const at = ({ x, y, width, height }, up = 0) => ({ translate: `calc(${x + width 
  * Throws chips to each bet that won, and on to whoever bet them, and says how far that puts them ahead over what is said of their chips, or where it is this
  * seat, large in the middle of the table, as the app's `Payout` has it.
  */
-function payOut({ seat, bets, ahead }, page) {
+function payOut({ seat, bets, ahead, words }, page) {
     const name = page.querySelector(`[data-purse-of="${seat}"]`);
     if (!name) return;
 
     const timing = { duration: PAYOUT, fill: 'both' };
     const boxOf = (of) => page.querySelector(of)?.getBoundingClientRect();
     const purse = name.getBoundingClientRect();
-    const isOwn = name.matches('.near *');
+    const isLarge = !words && name.matches('.near *');
 
     bets.forEach(({ id, paid }, index) => {
         const box = boxOf(`[data-won-at="${CSS.escape(keyOf(id))}"]`);
@@ -280,9 +323,11 @@ function payOut({ seat, bets, ahead }, page) {
 
     if (!ahead) return;
 
-    const said = h('b', { class: `payout sum ${isOwn ? 'large' : ''}` }, `+${short(ahead)}`);
-    const rise = isOwn ? 36 : 0;
-    const over = isOwn ? boxOf('[data-purse-of="bank"]') ?? boxOf('.table') : (name.querySelector('.facts') ?? name).getBoundingClientRect();
+    if (words) document.querySelectorAll(`[data-sum-of="${seat}"]`).forEach((sum) => sum.remove());
+
+    const said = h('b', { class: `payout sum ${isLarge ? 'large' : ''}`, 'data-sum-of': seat }, words ?? `+${short(ahead)}`);
+    const rise = isLarge ? 36 : 0;
+    const over = isLarge ? boxOf('[data-purse-of="bank"]') ?? boxOf('.table') : (name.querySelector('.facts') ?? name).getBoundingClientRect();
     document.body.append(said);
     send(said, [
         { ...at(over), scale: 0 },
@@ -294,22 +339,22 @@ function payOut({ seat, bets, ahead }, page) {
 }
 
 /** Over the whole page, since what is at either end may be cut off. */
-function payBills(before, page) {
+function payCash(before, page) {
     for (const { from, to, amount } of payments(before, cash(page))) {
         // At most as many as the app draws
-        const bills = fewest(amount, [500, 100, 50, 20, 10, 5, 1], 6).map(drawBill);
+        const paid = to.inPennies ? fewest(amount, [1], 6).map(drawPenny) : fewest(amount, [500, 100, 50, 20, 10, 5, 1], 6).map(drawBill);
 
-        page.append(...bills);
-        bills.forEach((bill, index) => send(bill, [at(from.box), at(to.box)], { duration: BILLS - NEXT_BILL * (bills.length - 1), delay: NEXT_BILL * index, easing: 'ease-in-out', fill: 'both' }));
+        page.append(...paid);
+        paid.forEach((one, index) => send(one, [at(from.box), at(to.box)], { duration: CASH - NEXT_ONE * (paid.length - 1), delay: NEXT_ONE * index, easing: 'ease-in-out', fill: 'both' }));
     }
 }
 
 /**
- * Draws the page again by `change`, then shows each card that has come to another pile on its way there, by a move made with those `played`, and who has `won`. One seen both
+ * Draws the page again by `change`, then shows each card that has come to another pile on its way there, by a move made with those `played`, who has `won`, and what is `added` to dice that are not `rolled`. One seen both
  * times is known by its face, and any other comes from a pile of the same deck that has lost some others, where one seen is now missing or a place is empty if it can.
  */
-export function flying(page, change, { played, won }) {
-    const shown = panels(page);
+export function flying(page, change, { played, won, added = [], rolled = [] }) {
+    const [shown, dice] = [panels(page), diceIn(page)];
     const [before, held, had, told] = [look(page, played), purses(page), cash(page), page.querySelector('.notice')?.textContent];
     const isChoosing = () => Boolean(page.querySelector('.choices'));
     const wasChoosing = isChoosing();
@@ -317,7 +362,8 @@ export function flying(page, change, { played, won }) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     payChips(held, page);
-    payBills(had, page);
+    payCash(had, page);
+    turnDice(dice, page, added, rolled);
     for (const win of won) payOut(win, page);
     openPanels(shown, page);
     // Nothing has come from a board to the cards that take its place
@@ -347,7 +393,7 @@ export function flying(page, change, { played, won }) {
     const isTaking = [...come].some(([node, from]) => from && node.closest('.cell'));
     // What a move on a board has come to is not told before it has been made
     const notice = page.querySelector('.notice');
-    if (notice?.textContent !== told && [...come.keys()].some((node) => node.closest('.cell'))) notice?.animate({ opacity: [0, 0] }, thrown.length ? THROWN : page.querySelector('.holes') ? DROP : FLIGHT);
+    if (notice?.textContent !== told && (added.length || [...come.keys()].some((node) => node.closest('.cell')))) notice?.animate({ opacity: [0, 0] }, added.length ? ADDED + TURN : thrown.length ? THROWN : page.querySelector('.holes') ? DROP : FLIGHT);
 
     for (const [key, { count, of, cards }] of now) {
         const { loser, source } = sourceOf(of);
@@ -376,6 +422,7 @@ export function flying(page, change, { played, won }) {
             const at = thrown.indexOf(card.node);
             if (from && at >= 0) throwUp(card, from, FIRST_LANDS + (1 - FIRST_LANDS) * (at + 1) / thrown.length, at % 2 ? -1 : 1);
             else if (from) fly(card, from, isTaking);
+            else if (sourcesOf(card.cell).length) card.node.animate({ opacity: [0, 1] }, FLIGHT);
         }
     }
 }

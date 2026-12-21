@@ -59,6 +59,6 @@ class WholeGamesTest {
         const val GAMES = 20
         const val MOST = 60_000
         val STACKED = Stock.entries.map { it.kind }
-        val EVERYTHING = (Box.entries.mapNotNull { it.rule } + FourSouls.bonusSouls).fold(Rules.DEFAULT) { rules, option -> rules.with(option, true) }
+        val EVERYTHING = (Box.entries.mapNotNull { it.rule } + FourSouls.bonusSouls + FourSouls.wipesShop).fold(Rules.DEFAULT) { rules, option -> rules.with(option, true) }
     }
 }

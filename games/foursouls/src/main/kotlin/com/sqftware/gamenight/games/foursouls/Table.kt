@@ -199,6 +199,8 @@ data class Table(
     /** The next number for whatever needs one of its own. */
     val born: Int = 1,
     val winners: Set<Seat> = emptySet(),
+    /** Whether all in the shop is discarded as a boss is killed. */
+    val wipesShop: Boolean = false,
 ) {
     val active: Seat get() = turn.seat
 
@@ -260,9 +262,12 @@ data class Table(
     fun marks(source: Int?): List<Lasting> = source?.let { lasting(Stat.MARKED, Target.OfThing(it)) }.orEmpty()
 
     /** The number that [stat] of [of] comes to, with all that adds to it. */
-    fun sum(stat: Stat, of: Target): Int =
-        changing.sumOf { thing -> scopeOf(thing).run { thing.cards.sumOf { card -> card.does.always.filter { it.stat == stat }.sumOf { it.more(this, of) } } } } +
-            lasting(stat, of).sumOf { it.more }
+    fun sum(stat: Stat, of: Target): Int = adding(stat, of).sumOf { it.second }
+
+    /** Each card that adds to [stat] of [of], and how much. */
+    fun adding(stat: Stat, of: Target): List<Pair<Card?, Int>> =
+        (changing.flatMap { thing -> scopeOf(thing).run { thing.cards.flatMap { card -> card.does.always.filter { it.stat == stat }.map { card to it.more(this, of) } } } } +
+            lasting(stat, of).map { it.cause.part?.card to it.more }).filter { it.second != 0 }
 
     fun mostHealth(of: Target): Int = card(of).health + sum(Stat.HEALTH, of)
 

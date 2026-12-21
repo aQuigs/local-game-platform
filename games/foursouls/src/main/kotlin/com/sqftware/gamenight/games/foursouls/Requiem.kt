@@ -239,7 +239,7 @@ private fun Deeds.requiemMonsters() {
     "curse_of_empathy" { anyMonsterDies { discard(1); lose(1) } }
     "curse_of_the_hollow" { myTurnEnds { discard(score(me)); lose(score(me)) } }
     "curse_of_the_hunted" { monstersHave(atk = 1, onMyTurn = true) }
-    "curse_of_the_soulless" { gainsNoSouls = true; wouldBeDestroyed = { curse -> table.holder(curse).let { from -> pass(curse, to = checkNotNull(choose(table.around(from).drop(1), by = from, says = "Give ${curse.card.name} to whom?"))) }; true } }
+    "curse_of_the_soulless" { gainsNoSouls = true; wouldBeDestroyed = { curse -> table.holder(curse).let { from -> pass(curse, to = checkNotNull(choose(table.around(from).drop(1), by = from, says = "Give ${curse.card.name} to whom?", about = curse.copy))) }; true } }
 }
 
 private fun Deeds.requiemSouls() {
