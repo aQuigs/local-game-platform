@@ -3,10 +3,10 @@ package com.sqftware.gamenight.table
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** A card printed with more than its picture, such as words to read, each on a picture of its own: the [card] of a [set], called [name]. */
+/** A card printed with more than its picture, such as words to read, each on a picture of its own: the [card] of a [set], called [name]. One that [isWide] is so wherever it lies. */
 @Serializable
 @SerialName("scan")
-data class ScannedCard(val set: CardSet, val card: String, val name: String) : Piece {
+data class ScannedCard(val set: CardSet, val card: String, val name: String, val isWide: Boolean = false) : Piece {
     init {
         // It names a file, and may come from another device
         require(NAMED.matches(card)) { "No card is called $card" }
@@ -24,7 +24,7 @@ enum class CardSet(
     /** How many pixels wide each picture is. */
     val wide: Int = 659,
 ) {
-    FOUR_SOULS, FOUR_SOULS_GOLD_BOX, FOUR_SOULS_PLUS,
+    FOUR_SOULS, FOUR_SOULS_GOLD_BOX, FOUR_SOULS_PLUS, FOUR_SOULS_REQUIEM,
     UNO_NO_MERCY(wide = 353),
     ;
 

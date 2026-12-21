@@ -1,68 +1,122 @@
-# kind, id, name, copies (of the base game, Gold Box and Four Souls+), health, number to hit, attack, souls, rewards (¢, Loot, Treasure; ? is rolled), marks, text. Made by a script from the prints: change it only where a print says otherwise.
+# kind, id, name, copies (of the base game, Gold Box, Four Souls+, Requiem and its rooms), health, number to hit, attack, souls, rewards (¢, Loot, Treasure; ? is rolled), marks, text. Made by a script from the prints: change it only where a print says otherwise.
+CHARACTER	amgine_eht	amginE ehT	0+0+0+1	1		2			back:the_enigma	Do not start the game with this side face up.
 CHARACTER	apollyon	Apollyon	0+1	2		1			with:void
 CHARACTER	azazel	Azazel	0+1	2		1			with:lord_of_the_pit
+CHARACTER	bethany	Bethany	0+0+0+1	2		1			with:book_of_virtues
 CHARACTER	blue_baby	Blue Baby	1	2		1			with:forever_alone	↷ Play an additional loot card this turn.
 CHARACTER	bum_bo_fsp2	Bum-Bo	0+0+1	2		1			with:bag_o_trash
 CHARACTER	cain	Cain	1	2		1			with:sleight_of_hand	↷ Play an additional loot card this turn. If you control this as the game starts, you go first.
 CHARACTER	dark_judas	Dark Judas	0+0+1	2		1			with:dark_arts
-CHARACTER	eden	Eden	1	2		1				↷ Play an additional loot card this turn. When you start the game, look at the top 3 cards of the treasure deck and choose one. It becomes your starting item and gains eternal. Put the rest on the bottom of the treasure deck.
+CHARACTER	eden	Eden	1+0+0+2	2		1				↷ Play an additional loot card this turn. When you start the game, look at the top 3 cards of the treasure deck and choose one. It becomes your starting item and gains eternal. Put the rest on the bottom of the treasure deck.
 CHARACTER	eve	Eve	1	2		1			with:the_curse	↷ Play an additional loot card this turn.
+CHARACTER	flash_isaac	Flash Isaac	0+0+0+1	2		1			3+ with:classic_roller
 CHARACTER	guppy	Guppy	0+0+1	2		1			with:infestation
 CHARACTER	isaac	Isaac	1	2		1			with:the_d6	↷ Play an additional loot card this turn.
+CHARACTER	jacob_and_esau	Jacob & Esau	0+0+0+1	2		1			3+ with:sibling_rivalry
 CHARACTER	judas	Judas	1	2		1			with:book_of_belial	↷ Play an additional loot card this turn.
 CHARACTER	lazarus	Lazarus	1	2		1			with:lazarus_rags	↷ Play an additional loot card this turn.
 CHARACTER	lilith	Lilith	1	2		1			with:incubus	↷ Play an additional loot card this turn.
 CHARACTER	maggy	Maggy	1	2		1			with:yum_heart	↷ Play an additional loot card this turn.
 CHARACTER	samson	Samson	1	2		1			with:blood_lust	↷ Play an additional loot card this turn.
+CHARACTER	the_baleful	The Baleful	0+0+0+1	1		1			3+ with:soulbond	While you control 1 or 2 souls, you have +1 attack. If you control 3+ souls, you have +2 attack instead.
+CHARACTER	the_benighted	The Benighted	0+0+0+1	2		1			with:hemoptysis
+CHARACTER	the_broken	The Broken	0+0+0+1	2		1			3+ with:spindown_dice
+CHARACTER	the_capricious	The Capricious	0+0+0+1	2		1			with:glitch	↷ Choose one- Play an additional loot card this turn, or put a shop item into discard.
+CHARACTER	the_curdled	The Curdled	0+0+0+1	2		1			with:sumptorium
+CHARACTER	the_dauntless	The Dauntless	0+0+0+1	1		1			with:hypercoagulation
+CHARACTER	the_deceiver	The Deceiver	0+0+0+1	2		1			with:ceremonial_blade
+CHARACTER	the_deserter	The Deserter	0+0+0+1	2		1			with:anima_sola
+CHARACTER	the_empty	The Empty	0+0+0+1	2		1			with:abyss
+CHARACTER	the_enigma	The Enigma	0+0+0+1	2		1			with:flip turns:amgine_eht
+CHARACTER	the_fettered	The Fettered	0+0+0+1	2		1			with:dead_weight
 CHARACTER	the_forgotten	The Forgotten	1	2		1			with:the_bone	↷ Play an additional loot card this turn.
+CHARACTER	the_harlot	The Harlot	0+0+0+1	2		1			with:gello
+CHARACTER	the_hoarder	The Hoarder	0+0+0+1	2		1			with:bag_of_crafting
 CHARACTER	the_keeper	The Keeper	0+1	2		1			with:wooden_nickel
 CHARACTER	the_lost	The Lost	0+1	1		1	1		with:holy_mantle	At the end of your turn, recharge up to 1 character.
+CHARACTER	the_miser	The Miser	0+0+0+1	2		1			with:keepers_bargain
+CHARACTER	the_savage	The Savage	0+0+0+1	2		1			with:berserk
+CHARACTER	the_soiled	The Soiled	0+0+0+1	2		1			with:ibs
+CHARACTER	the_zealot	The Zealot	0+0+0+1	2		1			with:lemegeton
 CHARACTER	whore_of_babylon	Whore Of Babylon	0+0+1	2		1			with:gimpy
+STARTING	abyss	Abyss	0+0+0+1							↷ Destroy an item you control. If you do, put a counter on this. You have +1 attack for every 2 counters on this.
+STARTING	anima_sola	Anima Sola	0+0+0+1						turns:the_revenant	↷ Flip this item. When this is flipped to this side, loot 1.
 STARTING	bag_o_trash	Bag-O-Trash	0+0+1							$ Pay 3¢: Play an additional loot card this turn. $ Pay 4¢: Loot 1. $ Pay 6¢: Deal 1 damage to a monster or player.
+STARTING	bag_of_crafting	Bag Of Crafting	0+0+0+1							$ Discard a loot card: Put a counter on this. $ Remove 4 counters from this: Gain +1 treasure.
+STARTING	berserk	Berserk	0+0+0+1							You may attack an additional time on your turn. Each time you kill a monster, gain +1 health till end of turn.
 STARTING	blood_lust	Blood Lust	1							↷ Choose a player or monster. They gain +1 attack till end of turn. At the end of your turn, recharge this.
 STARTING	book_of_belial	Book Of Belial	1							↷ Add or subtract 1 from a roll. At the end of your turn, recharge this.
+STARTING	book_of_virtues	Book Of Virtues	0+0+0+1							Each time you deal combat damage, roll- 5-6: Deal 1 damage to a monster or player. Each time you kill a monster, choose another player. You and that player each loot 1.
+STARTING	ceremonial_blade	Ceremonial Blade	0+0+0+1							↷ Play an additional loot card this turn. At the end of your turn, loot 1 and discard a loot card. Each time you kill a monster, loot 1.
+STARTING	classic_roller	Classic Roller	0+0+0+1						3+	↷ Choose a dice roll. Its controller rerolls it, but rolls 2 dice instead. They choose another player. That player chooses one of the rolls as the result. At the end of your turn, recharge this.
 STARTING	dark_arts	Dark Arts	0+0+1							Each time a player rolls a ❻, gain 2¢. Each time another player dies, loot 1.
+STARTING	dead_weight	Dead Weight	0+0+0+1							You take no combat damage on attack rolls of 1. ↷ Cancel the triggered ability of a monster or non-eternal item. At the end of your turn, recharge this.
+STARTING	flip	Flip	0+0+0+1							Each time you die, after paying penalties, flip your character if able. Then recharge it. Discard your hand and loot 3.
 STARTING	forever_alone	Forever Alone	1							↷ Choose one- Steal 1¢ from another player. Look at the top card of a deck. Discard a loot card, then loot 1. Each time you take damage, recharge this.
+STARTING	gello	Gello	0+0+0+1							↷ Choose a monster being attacked. Heal that monster to full health, then deal damage equal to the number of health healed in this way to another monster. If it's not your turn, cancel the attack and the active player may attack an additional time this turn.
 STARTING	gimpy	Gimpy	0+0+1							Each time you take damage, choose one- Gain 2¢. Loot 1, then discard a loot card. Gain +2 attack till end of turn.
+STARTING	glitch	Glitch	0+0+0+1							As your turn starts, choose a shop item. This gains the abilities of that item till end of turn. As your turn ends, choose a shop item. This gains the abilities of that item till the start of your next turn. Recharge this.
+STARTING	hemoptysis	Hemoptysis	0+0+0+1							↷ Put a counter on this. $ Remove a counter from this: Choose a monster. Its attack becomes 1. $ Remove 2 counters from this: Deal 1 damage to up to 2 monsters or players.
 STARTING	holy_mantle	Holy Mantle	0+1							↷ Choose a player. The next time that player would die this turn, prevent it. If it's their turn, cancel everything that hasn't resolved and end it. At the end of your turn, recharge this.
+STARTING	hypercoagulation	Hypercoagulation	0+0+0+1							At the start of your turn, put a counter on this. You have +1 health for each counter on this. At the end of your turn, if this has 3+ counters, remove all of them and loot 3.
+STARTING	ibs	IBS	0+0+0+1							$ Discard a loot card: Choose one- Cancel your attack on a monster, or gain 3¢. $ Discard 2 loot cards: Cancel the ↷ or $ ability of an item or a loot being played.
 STARTING	incubus	Incubus	1							↷ Choose one- Look at a player's hand. You may swap a card from your hand with one of theirs. Loot 1, then put a card from your hand on top of the loot deck.
 STARTING	infestation	Infestation	0+0+1							↷ Loot 2, then discard 1 loot card.
+STARTING	keepers_bargain	Keeper's Bargain	0+0+0+1							↷ Each other player may choose to gain 1¢. Gain 1¢, then 1¢ for each player who did. Shop items you purchase cost 3¢ less.
 STARTING	lazarus_rags	Lazarus' Rags	1							Each time you die, after paying penalties, gain +1 treasure.
+STARTING	lemegeton	Lemegeton	0+0+0+1							↷ Gain +1 treasure. The next time your turn ends, destroy an item you control.
 STARTING	lord_of_the_pit	Lord Of The Pit	0+1							↷ Cancel an attack. That player may attack an additional time this turn.
+STARTING	sibling_rivalry	Sibling Rivalry	0+0+0+1						3+	↷ Choose a non-active player. The next time the active player declares an attack this turn, the chosen player must make an attack roll after each attack roll the active player makes for the attack. If that monster dies this attack, the chosen player also gains the rewards.
 STARTING	sleight_of_hand	Sleight Of Hand	1							↷ Look at the top 5 cards of a deck. Put them back in any order.
+STARTING	soulbond	Soulbond	0+0+0+1						3+	Each time you die, choose another player. That player dies. You don't lose ¢ or discard loot cards when paying the death penalty.
+STARTING	spindown_dice	Spindown Dice	0+0+0+1						3+	↷ Destroy an item. If it was controlled by a player, they may steal an item from the shop. At the end of your turn, roll- 4-6: Recharge this.
+STARTING	sumptorium	Sumptorium	0+0+0+1							Each time you take damage, put a counter on this. $ Remove 2 counters from this: A monster gains -1 number to hit till end of turn.
 STARTING	the_bone	The Bone	1				1			↷ Put a counter on this. $ Remove 1 counter from this: Add +1 to a dice roll. $ Remove 2 counters from this: Deal 1 damage to a monster or player. $ Remove 5 counters from this: This becomes a soul and loses all abilities.
 STARTING	the_curse	The Curse	1							At the start of your turn, put the top card of a deck into discard. ↷ Put the top card of any discard on top of its deck.
 STARTING	the_d6	The D6	1							↷ Choose a dice roll. Its controller rerolls it. At the end of your turn, recharge this.
+STARTING	the_revenant	The Revenant	0+0+0+1	2	3	2		L2	back:anima_sola	This item can be attacked. When this reaches 0 health, the player attacking this gains its reward, then you flip it. That player may attack an additional time this turn.
 STARTING	void	Void	0+1							↷ Choose one- Discard your hand, then loot equal to the number of cards discarded. Put a monster not being attacked or a shop item into discard.
 STARTING	wooden_nickel	Wooden Nickel	0+1							↷ Choose a player, then roll- That player gains ¢ equal to the result.
 STARTING	yum_heart	Yum Heart	1							↷ Choose a player or monster. Prevent the next instance of damage they would take this turn. At the end of your turn, recharge this.
 LOOT	a_dime	A Dime!!	1							Gain 10¢.
-LOOT	a_nickel	A Nickel!	5+0+1							Gain 5¢
+LOOT	a_lucky_penny	A Lucky Penny!	0+0+0+1							Gain 1¢. Rewards are doubled till end of turn.
+LOOT	a_nickel	A Nickel!	5+0+1+1							Gain 5¢
 LOOT	a_penny	A Penny!	6+2+3							Gain 1¢.
-LOOT	a_sack	A Sack	0+1							Loot 3.
+LOOT	a_sack	A Sack	0+1+0+1							Loot 3.
 LOOT	aaa_battery	AAA Battery	0+0+1						trinket	At the end of your turn, roll- 4-6: Recharge an item.
+LOOT	ace_of_diamonds	Ace Of Diamonds	0+0+0+1							Gain x¢, where x is the number of monster slots plus the number of loot cards in your hand.
+LOOT	algiz	Algiz	0+0+0+1							Choose a player. Each item they control gains eternal till end of turn.
 LOOT	ansuz	Ansuz	0+0+1							Look at the top 4 cards of a deck and put them back in any order.
+LOOT	bag_lunch	Bag Lunch	0+0+0+1						trinket	If this would be destroyed, if it has no counters on it, put a counter on it instead. You have +1 health while this has a counter on it.
+LOOT	berkano	Berkano	0+0+0+1							Destroy an item. If that item was controlled by a player, they steal an item from the shop.
+LOOT	black_heart	Black Heart	0+0+0+2							Choose a player. Prevent the next 1 damage they would take this turn. Till end of turn, when that player dies, deal 2 damage to each player other than that player and you.
 LOOT	black_rune	Black Rune	0+0+1							Roll- 1-2: Deal 1 damage to each monster. 3-4: Reroll an item. 5-6: Discard your hand, then loot 3.
 LOOT	blank_rune	Blank Rune	1							Roll- 1: Each player gains 1¢. 2: Each player loots 2. 3: Each player takes 3 damage. 4: Each player gains 4¢. 5: Each player loots 5. 6: Each player gains 6¢.
 LOOT	bloody_penny	Bloody Penny	1						trinket	Each time a player dies, before paying penalties, loot 1.
-LOOT	bomb	Bomb!	4+1+1							Deal 1 damage to a Monster or Player.
+LOOT	bomb	Bomb!	4+1+1+3							Deal 1 damage to a Monster or Player.
 LOOT	broken_ankh	Broken Ankh	1						trinket	When you would die, roll- 6: Prevent death. If it's your turn, cancel everything that hasn't resolved and end it.
-LOOT	butter_bean	Butter Bean!	3+0+1							Cancel the ↷ or $ ability of an item or a loot being played.
+LOOT	broken_remote	Broken Remote	0+0+0+1						trinket	Each time you activate an item, you may put a room or monster not being attacked into discard.
+LOOT	butter_bean	Butter Bean!	3+0+1+3							Cancel the ↷ or $ ability of an item or a loot being played.
 LOOT	cains_eye	Cain's Eye	1						trinket	At the start of your turn, look at the top card of the loot deck. You may put it on the bottom.
+LOOT	callus	Callus	0+0+0+1						trinket	Prevent all non-combat damage you would take.
 LOOT	cancer	Cancer	0+1						trinket	You have +1 to your first dice roll each turn.
 LOOT	charged_penny	Charged Penny	0+1							Gain 1¢, then recharge an item.
 LOOT	counterfeit_penny	Counterfeit Penny	1						trinket	If you would gain any number of ¢, gain that much +1¢ instead.
 LOOT	credit_card	Credit Card	0+1							The first shop item a player purchases this turn costs 0¢.
 LOOT	curved_horn	Curved Horn	1						trinket	Gain +1 attack for your first attack roll each turn.
+LOOT	dads_note	Dad's Note	0+0+0+1							Choose up to 3 non-event monster cards in discard. Put them in one or more monster slots not being attacked.
 LOOT	dagaz	Dagaz	1							Choose one- Destroy a curse. Choose a player. Prevent the next 1 damage they would take this turn.
-LOOT	dice_shard	Dice Shard	3+0+1							Choose a dice roll. Its controller rerolls it.
+LOOT	dice_shard	Dice Shard	3+0+1+3							Choose a dice roll. Its controller rerolls it.
 LOOT	ehwaz	Ehwaz	1							Put each monster not being attacked into discard and replace each with the top card of the monster deck.
-LOOT	four_cents	4 Cents!	9+2+2							Gain 4¢.
+LOOT	emergency_contact	Emergency Contact	0+0+0+1							Cancel an attack on a monster and put that monster card on the bottom of the monster deck.
+LOOT	four_cents	4 Cents!	9+2+2+4							Gain 4¢.
 LOOT	get_out_of_jail_card	Get Out Of Jail Card	0+0+1							Other players can't play loot cards or activate items till end of turn.
 LOOT	gold_bomb	Gold Bomb!!	1							Deal 3 damage to a monster or player.
 LOOT	gold_key	Gold Key	0+0+1							The active player may attack the monster deck any number of times till end of turn.
 LOOT	golden_horseshoe	Golden Horseshoe	1						trinket	At the start of your turn, look at the top card of the treasure deck, you may put it on the bottom.
+LOOT	golden_trinket	Golden Trinket	0+0+0+1						trinket	When this enters play, put a gold counter on another non-eternal item you control. This has the abilities of other items with gold counters on them.
 LOOT	guppys_hairball	Guppy's Hairball	1						trinket guppy	Each time you would take damage, roll- 6: Prevent 1 of that damage.
+LOOT	hagalaz	Hagalaz	0+0+0+1							Look at the top 5 cards of the monster or room deck and put them back in any order, then put a room or monster not being attacked into discard.
 LOOT	holy_card	Holy Card	0+1							Choose a player. The next time that player would die this turn, prevent death. If it's their turn, cancel everything that hasn't resolved and end it.
 LOOT	i_the_magician	I. The Magician	1							Change the result of a dice roll to a number of your choosing.
 LOOT	ii_the_high_priestess	II. The High Priestess	1							Choose a player or monster, then roll- Deal damage to them equal to the result.
@@ -71,33 +125,44 @@ LOOT	iv_the_emperor	IV. The Emperor	1							Look at the top 5 cards of the monst
 LOOT	ix_the_hermit	IX. The Hermit	1							Look at the top 5 cards of the treasure deck. Put 1 on top and the rest on the bottom.
 LOOT	jera	Jera	0+1							Loot x, where x is the number of loot cards in your hand.
 LOOT	joker	Joker	0+1							Look at a player's hand. You may steal a loot card from them.
-LOOT	lil_battery	Lil Battery	4+0+1							Recharge an item.
+LOOT	key	Key	0+0+0+1							Choose one- The active player may attack an additional time this turn, or put the top card of the monster deck in a monster slot not being attacked.
+LOOT	lil_battery	Lil Battery	4+0+1+2							Recharge an item.
 LOOT	lost_soul	Lost Soul	1				1		trinket	When this enters play, it becomes a soul. (It's no longer an item.)
+LOOT	lucky_toe	Lucky Toe	0+0+0+1						trinket	If you would loot, except during the loot step, instead loot that much +1.
+LOOT	magic_marker	Magic Marker	0+0+0+1							Change a number in the effect text of a card in play or a loot being played by 1 till end of turn. The number can't go below 1 or above 6.
 LOOT	mega_battery	Mega Battery	1							Choose a player. Recharge each item they control.
+LOOT	mega_bomb	Mega Bomb!	0+0+0+1							Deal 2 damage to a monster or player.
 LOOT	o_the_fool	O. The Fool	1							End the turn. Cancel everything that hasn't resolved.
 LOOT	perthro	Perthro	0+0+1							Reroll an item.
 LOOT	pills	Pills!	1							Roll- 1-2: Loot 1. 3-4: Loot 3. 5-6: Discard 1 loot card.
 LOOT	pills_2	Pills!	1							Roll- 1-2: Gain 4¢. 3-4: Gain 7¢. 5-6: Lose 4¢.
 LOOT	pills_2_fsp2	Pills!	0+0+1							Roll- 1-2: Reroll an item you control. 3-4: Reroll an item. 5-6: Reroll each item you control.
+LOOT	pills_2_r	Pills!	0+0+0+1							Roll 3 times!- 1-2: You gain +1 attack till end of turn! 3-4: You gain +1 health till end of turn! 5-6: You take 1 damage!
 LOOT	pills_3	Pills!	1							Roll- 1-2: You gain +1 attack till the end of turn. 3-4: You gain +1 health till the end of turn. 5-6: Take 1 damage.
 LOOT	pills_3_fsp2	Pills!	0+0+1							Roll- 1-2: Deal 1 damage to a player. 3-4: Deal 1 damage to a monster. 5-6: Take 1 damage.
 LOOT	pills_fsp2	Pills!	0+0+1							Roll- 1-2: Cancel the ability of a loot being played. 3-4: Each other player discards a loot card.
 LOOT	pills_g2	Pills!	0+1							Roll- 1-2: Recharge each item you control. 3-4: Monsters you attack have -1 number to hit till end of turn. 5-6: Monsters you attack have +2 number to hit till end of turn.
+LOOT	pills_r	Pills!	0+0+0+1							Roll- 1-2: Loot 3, then put 3 cards from your hand on top of the loot deck in any order. 3-4: Loot 3, then put 1 card from your hand on top of the loot deck. 5-6: Loot 3.
 LOOT	pink_eye	Pink Eye	0+1						trinket	Each time you take combat damage from a monster or player on an attack roll of 1, deal 1 damage to them.
 LOOT	poker_chip	Poker Chip	0+0+1						trinket	The first time you would gain ¢ on each of your turns, roll- 1-3: Gain 1¢ instead. 4-6: Gain double the number of ¢ you would've gained.
 LOOT	purple_heart	Purple Heart	1						trinket	At the start of your turn, look at the top card of the monster deck. You may put it on the bottom.
 LOOT	questionmark_card	? Card	0+0+1							As you play this, choose an item. This copies one of that item's ↷ abilities.
-LOOT	soul_heart	Soul Heart	2+1							Choose a player. Prevent the next 1 damage they would take this turn.
+LOOT	rib_of_greed	Rib Of Greed	0+0+0+1						trinket	Abilities and the death penalty can't make you discard loot cards or lose ¢.
+LOOT	soul_heart	Soul Heart	2+1+0+2							Choose a player. Prevent the next 1 damage they would take this turn.
+LOOT	sticky_nickel	Sticky Nickel	0+0+0+1							Roll- 1-3: Give this to the player to your left. 4-6: Gain 5¢.
 LOOT	swallowed_penny	Swallowed Penny	1						trinket	Each time you take damage, gain 1¢.
 LOOT	tape_worm	Tape Worm	0+0+1						trinket	Each time you miss an attack roll, deal 1 damage to another player.
 LOOT	the_left_hand	The Left Hand	0+0+1						trinket	Each time another player dies, you may recharge an item.
-LOOT	three_cents	3 Cents!	15+2+4							Gain 3¢.
-LOOT	two_cents	2 Cents!	12+2+3							Gain 2¢.
+LOOT	three_cents	3 Cents!	15+2+4+6							Gain 3¢.
+LOOT	tick	Tick	0+0+0+1						trinket eternal	The first time you kill a monster on your turn, heal 1 health and you may attack an additional time this turn.
+LOOT	two_cents	2 Cents!	12+2+3+5							Gain 2¢.
 LOOT	two_of_diamonds	Two Of Diamonds	0+1							Choose a player. They gain x¢, where x is the number of ¢ they have.
+LOOT	two_of_spades	Two Of Spades	0+0+0+1							Choose another player. Loot x, where x is the number of loot cards in that player's hand.
 LOOT	v_the_hierophant	V. The Hierophant	1							Choose a player or monster. Prevent the next instance of up to 2 damage they would take this turn.
 LOOT	vi_the_lovers	VI. The Lovers	1							Choose a player. They gain +2 health till end of turn.
 LOOT	vii_the_chariot	VII. The Chariot	1							Choose a player. They gain +1 attack and +1 health till end of turn.
 LOOT	viii_justice	VIII. Justice	1							Choose a player. Loot and gain ¢ until you have the same number of each as they do.
+LOOT	wishbone	Wishbone	0+0+0+1						trinket	When this is destroyed, gain +1 treasure.
 LOOT	x_wheel_of_fortune	X. Wheel Of Fortune	1							Roll- 1: Gain 1¢. 2: Take 2 damage. 3. Loot 3. 4. Lose 4¢. 5: Gain 5¢. 6: Gain +1 treasure.
 LOOT	xi_strength	XI. Strength	1							Choose a player. They gain +1 attack till end of turn and may attack an additional time this turn.
 LOOT	xii_the_hanged_man	XII. The Hanged Man	1							Look at the top card of each deck. You may put any of those cards on the bottom of their deck, then loot 2.
@@ -114,14 +179,24 @@ TREASURE	1_up	1-Up	0+0+1							When you would die on your turn, destroy this. If
 TREASURE	20_20	20/20	0+0+1							↷ Add up to 2 to an attack roll.
 TREASURE	9_volt	9 Volt	0+1							At the end of your turn, you may recharge up to 2 items you control.
 TREASURE	abaddon	Abaddon	0+0+1							+3 attack Each time you take damage, die!
+TREASURE	abel	Abel	0+0+0+1						3+	Each time you deal combat damage to a monster, roll- 4-6: Deal 1 damage to another monster or player.
+TREASURE	alabaster_box	Alabaster Box	0+0+0+1							At the start of your turn, put a counter on this. When the 2nd counter is put on this, gain 10¢. When the 4th counter is put on this, loot 4. When the 6th counter is put on this, gain +2 treasure.
 TREASURE	athame	Athame	0+0+1							$ Discard a loot card: Force a player to discard 2 loot cards.
+TREASURE	auction_gavel	Auction Gavel	0+0+0+1						3+	↷ Choose a shop item. Other players may bid ¢ for it, starting at 1 or more ¢. In turn order, other players may top the high bid. Bidding ends when the high bid stands. The high bidder pays you the number of ¢ they bid and steals the chosen item.
 TREASURE	baby_haunt	Baby Haunt	1							Curse: Monsters have +1 number to hit on your turn. When you die, before paying penalties, give this to another player.
+TREASURE	backstabber	Backstabber	0+0+0+1							You may attack players who control more souls than you. They have 3+ number to hit for the attack. Each time you kill a player, loot 1.
+TREASURE	ball_of_bandages	Ball Of Bandages	0+0+0+1							You take no combat damage on attack rolls of 3.
 TREASURE	battery_bum	Battery Bum	1							$ Pay 4¢: Recharge an item.
+TREASURE	battery_pack	Battery Pack	0+0+0+1							At the end of your turn, put a counter on this. $ Remove 2 counters from this: Recharge each item a player controls.
 TREASURE	belly_button	Belly Button	1							You may play an additional loot card on your turn. Each time you take damage, you may recharge your character.
+TREASURE	birthright	Birthright	0+0+0+1							↷ This becomes a copy of an eternal item you control. This loses eternal.
 TREASURE	black_candle	Black Candle	0+0+1							↷ Reveal the top 6 cards of the monster deck. Give any curse cards revealed to the player or players of your choosing. Put the rest on the bottom of the deck in any order.
 TREASURE	blank_card	Blank Card	1							↷ The next time you play a non-trinket, non-ambush loot card this turn, copy it.
+TREASURE	blood_puppy	Blood Puppy	0+0+0+1							Each time a player dies, this levels up. Level 4+: You have +1 attack. Level 8+: At the start of your turn, deal 1 damage to a monster or player. Level 10+: At the start of your turn, roll- 1-3: You die.
+TREASURE	bobby_bomb	Bobby Bomb	0+0+0+1							When you gain or purchase this, reveal the top 10 cards of the loot deck. Put each card with "Bomb" in its name in your hand and the rest on the bottom of the loot deck. At the start of your turn, put a card with "Bomb" in its name from the loot discard into your hand.
 TREASURE	bobs_brain	Bob's Brain	1							Each time you declare an attack, roll- 1-2: Deal 1 damage to a monster. 3-4: Deal 1 damage to a player. 5-6: Take 1 damage.
 TREASURE	book_of_sin	Book Of Sin	1							↷ Roll- 1-2: Gain 1¢. 3-4: Loot 1. 5-6: Gain +1 health till end of turn.
+TREASURE	book_of_the_dead	Book Of The Dead	0+0+0+1							↷ Put a non-event monster card in discard in a monster slot not being attacked.
 TREASURE	boomerang	Boomerang	1							↷ Choose another player. Steal a loot card from them at random.
 TREASURE	box	Box!	1							↷ Destroy this. If you do, you may play any number of additional loot cards till end of turn.
 TREASURE	breakfast	Breakfast	1							+1 health
@@ -129,21 +204,26 @@ TREASURE	brimstone	Brimstone	1						3+	+1 attack Each time you deal combat damag
 TREASURE	bum_bo	Bum-Bo!	1							If you would gain any amount of ¢, this levels up by that much instead. At 1: You have +2 to your first attack roll each turn. At 10: You have +1 attack. At 25: You may attack any number of times on your turn.
 TREASURE	bum_friend	Bum Friend	1							↷ Loot 1, then put a loot card from your hand on top of the loot deck.
 TREASURE	cambion_conception	Cambion Conception	1							Each time you take damage, put counters on this equal to the amount of damage taken. Then, if this has 6+ counters, remove 6 counters from this and gain +1 treasure.
+TREASURE	car_battery	Car Battery	0+0+0+1							This can't be recharged except by its own abilities. ↷ Recharge up to 3 other items in play. $ Pay 7¢: Recharge this.
 TREASURE	champion_belt	Champion Belt	1							You have +1 attack for your first attack roll each turn. You may attack an additional time on your turn.
 TREASURE	chaos	Chaos	1							↷ Each player gives their hand to the player to their left.
 TREASURE	chaos_card	Chaos Card	1							↷ Destroy this. If you do, choose one- Kill a player or monster. Destroy an item or soul.
 TREASURE	charged_baby	Charged Baby	1							Each time a player rolls a ❷, you may recharge an item.
 TREASURE	cheese_grater	Cheese Grater	1							Each time a player rolls a ❻, reveal the top card of any deck. Put it back or put it into discard.
+TREASURE	chocolate_milk	Chocolate Milk	0+0+0+1							At the start of your turn, put a counter on this. Then, if this has 3+ counters, remove all counters from this and deal 1 damage to a monster or player. While this has 2 counters on it, you have +1 attack.
 TREASURE	compost	Compost	1							↷ The next time a player would loot, they loot from the top of the loot discard instead.
+TREASURE	consolation_prize	Consolation Prize	0+0+0+1							At the start of your turn, loot x, where x is the number of souls the player with the most souls controls minus the number of souls you control.
 TREASURE	contract_from_below	Contract From Below	1							$ Destroy 2 items you control: steal a non-eternal item from a player.
 TREASURE	crooked_penny	Crooked Penny	0+1							↷ Choose a player, then roll- 1-3: Double the number of ¢ they have. 4-6: That player loses all ¢.
 TREASURE	crystal_ball	Crystal Ball	1							↷ Before a dice is rolled, choose a number. If the next roll is that number, loot 3.
 TREASURE	curse_of_the_tower	Curse Of The Tower	1						3+	Each time you take damage, roll- 1-3: Each other player takes 1 damage. 4-6: Deal 1 damage to a monster.
 TREASURE	cursed_eye	Cursed Eye	0+0+1							Combat damage you deal on attack rolls of 6 is increased by 3. When you roll an attack roll of 1, end your turn. Cancel everything that hasn't resolved.
+TREASURE	cursed_soul	Cursed Soul	0+0+0+1				1			At the start of your turn, take 1 damage and put a counter on this. Then, if this has 6+ counters, it becomes a soul and loses all abilities. At the end of your turn, give this to another player.
 TREASURE	daddy_haunt	Daddy Haunt	1							Curse: If you would take any amount of damage, take that much damage +1 instead. When you die, before paying penalties, give this to another player.
 TREASURE	daddy_long_legs_fsp2	Daddy Long Legs	0+0+1							At the start of your turn, deal 1 damage to a monster or player.
 TREASURE	dads_key	Dad's Key	0+1							$ Discard a loot card: Put the top card of the monster deck in a monster slot not being attacked.
 TREASURE	dads_lost_coin	Dad's Lost Coin	1							Each time a player would roll a ❶, you may force that player to reroll it.
+TREASURE	damocles	Damocles	0+0+0+1							If you would gain any number of treasures, instead gain that many +1. When you die, before paying penalties, destroy this.
 TREASURE	dark_bum	Dark Bum	1							At the start of your turn, roll- 1-2: Gain 3¢. 3-4: Loot 1. 5-6: Take 1 damage.
 TREASURE	dead_bird	Dead Bird	1							Each time a player rolls a ❸, you may look at their hand and steal a loot card from them.
 TREASURE	decoy	Decoy	1							↷ Swap this with a non-eternal item another player controls.
@@ -155,15 +235,22 @@ TREASURE	donation_machine	Donation Machine	1							$ Give another non-eternal it
 TREASURE	dry_baby	Dry Baby	1							Damage you would take is reduced to 1.
 TREASURE	edens_blessing	Eden's Blessing	1							At the end of your turn, if you have 0¢, gain 6¢.
 TREASURE	empty_vessel	Empty Vessel	1							When you have 0 loot cards in your hand, you have +1 attack. While you have 0¢, you have +1 to your attack rolls.
+TREASURE	eternal_d6	Eternal D6	0+0+0+1							↷ Put a counter on this. $ Remove 2 counters from this: Till end of turn, if a player would roll a 2 or 3, it becomes a 1 instead.
 TREASURE	euthanasia	Euthanasia	0+0+1							Each time you roll the same result twice in a row on an attack roll on the same turn, kill the monster you're attacking.
+TREASURE	experimental_treatment	Experimental Treatment	0+0+0+1				1			$ Destroy this: Roll- 1: You die. 2: Loot 3. 3: Gain 9¢. 4: Gain +1 treasure. 5: Gain +2 treasure. 6: This becomes a soul. Gain it.
 TREASURE	eye_of_greed	Eye Of Greed	1							Each time a player rolls a ❺, gain 3¢.
 TREASURE	fanny_pack	Fanny Pack	1							Each time you take damage, loot 1.
+TREASURE	fetal_haunt	Fetal Haunt	0+0+0+1							Curse: At the end of your turn, give another player a loot card. When you die, before paying penalties, give this to another player.
 TREASURE	finger	Finger!	1							Each time a player rolls a ❷, you may swap a non-eternal item you control with a non-eternal item they control.
+TREASURE	fire_mind	Fire Mind	0+0+0+1							Combat damage you deal is doubled on attack rolls of 6. Combat damage you take is doubled on attack rolls of 1.
 TREASURE	flush	Flush!	1							↷ Choose one- Put each monster not being attacked on the bottom of the monster deck. Put each shop item on the bottom of the treasure deck.
 TREASURE	forget_me_now	Forget Me Now	0+0+1							↷ Destroy this. If you do, each player destroys a soul they control.
+TREASURE	friendly_ball	Friendly Ball	0+0+0+1							↷ Put a monster not being attacked under this if there are no cards under this. ↷ Put a monster from under this in a monster slot not being attacked. The active player must make an additional attack on it this turn.
+TREASURE	friendly_sack	Friendly Sack	0+0+0+1							↷ Look at the top 3 cards of the loot deck. Put one in your hand and put the rest in another player's hand.
 TREASURE	fruitcake	Fruitcake	0+1							↷ Roll- 1: Loot 1. 2-3: Gain 1¢. 4-6: Look at the top card of a deck. Each time a player rolls the same result twice in a row on the same turn, recharge this.
 TREASURE	game_breaking_bug	Game Breaking Bug!	0+0+1							Each time a player rolls a ❶, you may reroll an item they control.
 TREASURE	glass_cannon	Glass Cannon	1							↷ Destroy another item, then roll- 1-5: Destroy this and loot 2. 6: Recharge this.
+TREASURE	gnawed_leaf	Gnawed Leaf	0+0+0+1						3+	Prevent all damage you would take while it's not your turn. The first time each turn another player plays a loot card that targets you or something you control, you may cancel it.
 TREASURE	goat_head	Goat Head	1							At the end of your turn, you may discard any number of loot cards, then loot equal to the number of cards discarded in this way.
 TREASURE	godhead	Godhead	1							↷ Change the result of a dice roll to a 1 or 6.
 TREASURE	golden_razor_blade	Golden Razor Blade	1						3+	$ Pay 5¢: Deal 1 damage to a monster or player.
@@ -173,6 +260,10 @@ TREASURE	guppys_eye	Guppy's Eye	0+0+1						guppy	Each other player plays with th
 TREASURE	guppys_head	Guppy's Head	1						guppy	↷ Choose a player. That player gives you a loot card.
 TREASURE	guppys_paw	Guppy's Paw	1						guppy	↷ Pay 1 health. If you do, choose a player. Prevent the next instance of up to 2 damage they would take this turn.
 TREASURE	guppys_tail	Guppy's Tail	0+1						guppy	Loot +1 during your loot step. At the end of your turn, discard a loot card.
+TREASURE	hallowed_ground	Hallowed Ground	0+0+0+1							Each time a player rolls a ❷, put a counter on this. $ Remove 3 counters from this: Put the top card of the loot discard into your hand.
+TREASURE	halo_of_flies	Halo Of Flies	0+0+0+1							You take no combat damage on attack rolls of 1 or 6.
+TREASURE	hand_me_downs	Hand-Me-Downs	0+0+0+1							↷ Each other player may choose to loot 1. Each player that does gives you a loot card.
+TREASURE	handicapped_placard	Handicapped Placard	0+0+0+1							Monsters have -x number to hit on your turn, where x is the number of souls the player with the most souls controls minus the number of souls you control.
 TREASURE	head_of_krampus	Head Of Krampus	0+0+1							↷ Roll- 1-3: Deal 1 damage to each player. 4-6: Deal 1 damage to each monster.
 TREASURE	head_of_the_keeper	Head Of The Keeper	0+0+1							Each time you deal damage, gain 1¢. Each time you kill a monster or player, gain 2¢.
 TREASURE	host_hat	Host Hat	1							↷ Prevent the next 1 damage you would take this turn. When you prevent damage this way, deal 1 damage to another player.
@@ -180,17 +271,30 @@ TREASURE	hourglass	Hourglass	0+0+1							Each time a player rolls a ❷, you may
 TREASURE	i_cant_believe_its_not_butter_bean	I Can't Believe It's Not Butter Bean	0+1							↷ Cancel the ↷ or $ ability of an item or a loot being played that targets an item or dice roll you control.
 TREASURE	infamy	Infamy	0+1							You take no combat damage on attack rolls of 1.
 TREASURE	ipecac	Ipecac	1							+1 attack Each time you roll an attack roll of 6, deal 1 damage to each other player.
+TREASURE	jar_of_flies	Jar Of Flies	0+0+0+1							Each time a monster dies, put a counter on this. ↷ Remove 1 or more counters from this: Loot 1. If 3+ counters were removed, deal 1 damage to a monster instead.
 TREASURE	jawbone	Jawbone	1							↷ Steal 3¢ from a player.
+TREASURE	judas_shadow	Judas' Shadow	0+0+0+1							Each time you die, before paying penalties, put 2 counters on this. When this is destroyed, gain x¢ and loot x, where x is the number of counters on this.
+TREASURE	keepers_box	Keeper's Box	0+0+0+1							When this enters play, expand shop slots by 2. Each time another player purchases a shop item, gain 2¢ and loot 1.
+TREASURE	keepers_penny	Keeper's Penny	0+0+0+1							When you gain or purchase this, gain 9¢. ↷ Put a counter on this. Gain ¢ equal to the number of counters on this, then give this card to another player.
+TREASURE	keepers_sack	Keeper's Sack	0+0+0+1						eternal	When you gain or purchase this, gain 14¢. $ Pay 4¢: Give this to another player. At the end of your turn, discard a loot card. If you can't, take 2 damage.
 TREASURE	lard	Lard	0+0+1							+2 health Each time you take damage, discard a loot card.
 TREASURE	lemon_mishap	Lemon Mishap	0+1							↷ Till end of turn, each time a player rolls an attack roll of 1 or 2, deal 1 damage to each monster.
 TREASURE	libra	Libra	0+0+1							↷ Change the result of a dice roll to a 3.
 TREASURE	library_card	Library Card	0+1							↷ Play an additional loot card this turn.
+TREASURE	lil_chest	Lil Chest	0+0+0+1							Each time you kill a monster, roll- 1-2: Gain 2¢. 3-4: Loot 2, then put a loot card from your hand on top of the loot deck. 5-6: Recharge each item you control.
+TREASURE	lodestone	Lodestone	0+0+0+1							Each time a player rolls a ❸, choose a monster. It gains -1 number to hit till end of turn.
 TREASURE	lucky_foot	Lucky Foot	1							↷ Add up to 2 to a non-attack roll.
+TREASURE	lunch	Lunch	0+0+0+1							+1 health
+TREASURE	magic_skin	Magic Skin	0+0+0+1							↷ Gain +1 treasure, put a counter on this, then give this to another player. At the start of your turn, roll- If the result is less than the number of counters on this, destroy it and all other items you control.
 TREASURE	magnet	Magnet	0+0+1							Each time another player gains ¢, they must give you 1¢.
 TREASURE	mama_haunt	Mama Haunt	0+0+1							Curse: Your character doesn't recharge during your recharge step. When you die, before paying penalties, give this to another player.
+TREASURE	mama_mega	Mama Mega	0+0+0+1							↷ Destroy this. If you do, deal 3 damage to each monster and player.
+TREASURE	marbles	Marbles	0+0+0+1							↷ Choose a non-eternal card in play. Put a counter on it of a type already on it or remove a counter from it.
 TREASURE	meat	Meat!	1							You have +1 to attack rolls.
+TREASURE	member_card	Member Card	0+0+0+1							↷ Look at the top 3 cards of the treasure deck. Put them back in any order, then put a shop item into discard. Shop items you purchase cost 4¢ less.
 TREASURE	mini_mush	Mini Mush	1							↷ Subtract up to 2 from a roll.
 TREASURE	modeling_clay	Modeling Clay	1							↷ Choose a non-eternal item. This becomes a copy of that item. (This change is indefinite.)
+TREASURE	moms_bottle_of_pills	Mom's Bottle of Pills	0+0+0+1							When you gain or purchase this, reveal the top 10 cards of the loot deck. Put each card named Pills! in your hand and the rest on the bottom of the loot deck. At the start of your turn, put a card named Pills! from the loot discard into your hand.
 TREASURE	moms_box	Mom's Box	1							Each time a player rolls a ❹, you may loot 1, then discard a loot card.
 TREASURE	moms_bra	Mom's Bra	1							↷ Choose a monster or player. The next instance of damage they take this turn is reduced to 1.
 TREASURE	moms_coin_purse	Mom's Coin Purse	1							Loot +1 during your loot step.
@@ -207,31 +311,39 @@ TREASURE	mutant_spider	Mutant Spider	0+0+1							↷ The next time a player woul
 TREASURE	mystery_sack	Mystery Sack	1							↷ Roll- 1-2: Loot 1. 3-4: Gain 4¢.
 TREASURE	no	No!	1							↷ Cancel the ↷ or $ ability of an item.
 TREASURE	ouija_board	Ouija Board	0+1							↷ Reveal the top 4 cards of the monster deck. You may put an event card revealed this way in a monster slot not being attacked. Put the rest on the bottom of the deck in a random order.
+TREASURE	pageant_boy	Pageant Boy	0+0+0+1							$ Destroy this: Roll- Gain x¢, where x is 4 times the result.
 TREASURE	pandoras_box	Pandora's Box	1				1			↷ Destroy this. If you do, roll- 1: Gain 1¢. 2: Gain 6¢. 3: Kill a monster. 4: Loot 3. 5: Gain 9¢. 6: This becomes a soul. Gain it.
 TREASURE	pay_to_play	Pay To Play	1							$ Pay 10¢: Steal a non-eternal item a player controls.
 TREASURE	phd	P.H.D.	0+0+1							You may add or subtract 1 from any of your non-attack rolls.
 TREASURE	placebo	Placebo	1							↷ This copies a ↷ ability of a non-eternal item.
 TREASURE	placenta	Placenta	0+1							+1 health You take no combat damage on attack rolls of 4.
 TREASURE	plan_c	Plan C	0+1							↷ Destroy this. If you do, kill a monster. At the end of the turn, kill all players.
+TREASURE	playdough_cookie	Playdough Cookie	0+0+0+1							At the start of your turn, you may choose a non-eternal item. Put a counter on that item or remove one from it. Otherwise, gain 1¢.
 TREASURE	polydactyly	Polydactyly	1							You may play an additional loot card on your turn. You have +1 attack for your first attack roll each turn.
 TREASURE	polyphemus	Polyphemus	0+0+1							+2 attack Monsters have +1 number to hit on your turn.
 TREASURE	portable_slot_machine	Portable Slot Machine	1							$ Pay 3¢: Roll- 1-2: Loot 1. 3-4: Gain 4¢.
 TREASURE	potato_peeler	Potato Peeler	1							↷ Put the top card of each deck into discard.
+TREASURE	punching_bag	Punching Bag	0+0+0+1	2	5	1		¢5		You have +2 health. This item can be attacked.
+TREASURE	r_key	R Key	0+0+0+1							This enters play deactivated. ↷ Destroy this. If you do, destroy all souls. Each player discards their hand and loots 3.
 TREASURE	rainbow_baby	Rainbow Baby	0+0+1							↷ Choose one- Each player loots 1. Each player gains 2¢. Each player takes 1 damage.
 TREASURE	razor_blade	Razor Blade	1						3+	↷ Deal 1 damage to a player.
 TREASURE	red_candle	Red Candle	0+0+1							↷ Before a dice is rolled, choose a number. Till end of turn, each time that number is rolled, deal 1 damage to a monster or player.
+TREASURE	red_key	Red Key	0+0+0+1							↷ Look at the top 3 cards of the room or monster deck. You may put one of those in a slot and the rest back. This can't be activated during an attack.
 TREASURE	remote_detonator	Remote Detonator	1						3+	↷ Each player votes on an item in play. Destroy the item with the most votes. If there is a tie, nothing happens.
 TREASURE	restock	Restock	1							At the start of your turn, you may put any number of shop items into discard.
+TREASURE	rock_bottom	Rock Bottom	0+0+0+1							When you gain or purchase this, put counters on it equal to the number of loot cards in your hand. At the end of your turn, if you have fewer loot cards in your hand than there are counters on this, loot 2.
 TREASURE	rubber_cement	Rubber Cement	0+0+1							Each time you miss an attack roll, roll- 1-3: Deal 1 damage to a monster or player.
 TREASURE	sack_head	Sack Head	1							↷ Look at the top card of a deck. You may put that card on the bottom of that deck.
 TREASURE	sack_of_pennies	Sack Of Pennies	1							↷ Gain 1¢. Each time a player rolls a ❶, you may recharge this.
 TREASURE	sacred_heart	Sacred Heart	1							When you would roll a 1, you may change the result to a 6.
+TREASURE	sacrificial_dagger	Sacrificial Dagger	0+0+0+1							Each time a player rolls a ❶, put a counter on this. $ Remove 3 counters from this: Deal 1 damage to a monster or player.
 TREASURE	shadow	Shadow	1							If another player would pay the death penalty, you choose what item they would destroy and you gain any loot cards and ¢ they would lose.
 TREASURE	shiny_rock	Shiny Rock	1							Each time you activate an item, gain 1¢.
 TREASURE	skeleton_key	Skeleton Key	0+1							You may attack up to 99 times on your turn.
 TREASURE	smart_fly	Smart Fly	0+0+1							↷ Look at the top card of a deck. You may put it into discard or put it back on top. Each time you take damage, you may recharge this.
 TREASURE	smelter	Smelter	1							$ Discard a loot card: Gain 3¢.
 TREASURE	soy_milk	Soy Milk	0+1							Monsters have +1 number to hit on your turn. Each time you deal combat damage to a monster, deal 1 damage to each other monster.
+TREASURE	spelunker_hat	Spelunker Hat	0+0+0+1							At the start of your turn, you may look at the top 3 cards of a deck and put them back in any order.
 TREASURE	spider_mod	Spider Mod	1							Each time a player rolls a ❺, you may put a monster not being attacked into discard and replace it with the top card of the monster deck.
 TREASURE	spoon_bender	Spoon Bender	1							↷ Add 1 to a roll.
 TREASURE	starter_deck	Starter Deck	1							At the end of your turn, if you have 8 or more loot cards in your hand, loot 2.
@@ -247,6 +359,7 @@ TREASURE	the_bible	The Bible	0+1							↷ Choose one- Destroy a curse. Cancel y
 TREASURE	the_blue_map	The Blue Map	1							At the end of your turn, look at the top 4 cards of the treasure deck. You may put them back in any order.
 TREASURE	the_butter_bean	The Butter Bean	0+1							↷ Roll- 6: Recharge this.
 TREASURE	the_chest	The Chest	1				1			if this would be destroyed, it becomes a soul instead.
+TREASURE	the_clicker	The Clicker	0+0+0+1							↷ Destroy this. If you do, choose a character card from outside the game. Replace your character with it and your starting item with the chosen card's starting item.
 TREASURE	the_compass	The Compass	1							At the end of your turn, look at the top 4 cards of the loot deck. Put them back in any order.
 TREASURE	the_d10	The D10	1							Each time a player rolls a ❸, you may put the top card of the Monster Deck in a monster slot not being attacked.
 TREASURE	the_d100	The D100	1							↷ Roll- 1: Loot 1. 2: Loot 2. 3: Gain 3¢. 4: Gain 4¢. 5: Gain +1 health till end of turn. 6: Gain +1 attack till end of turn.
@@ -254,6 +367,7 @@ TREASURE	the_d20	The D20	1							↷ Reroll an item. (Destroy that item and repl
 TREASURE	the_d4	The D4	1							↷ Destroy this. If you do, choose a player. They reroll each item they control.
 TREASURE	the_dead_cat	The Dead Cat	1						guppy	This item starts with 9 counters on it. If you would take damage while this has counters on it, remove that many counters and prevent that much damage.
 TREASURE	the_habit	The Habit	1							The first time you take damage each turn, you may recharge an item.
+TREASURE	the_jar	The Jar	0+0+0+1							$ Pay 4¢: Choose a player or monster. Prevent the next 1 damage they would take this turn.
 TREASURE	the_map	The Map	1							At the end of your turn, look at the top 4 cards of the monster deck. Put them back in any order.
 TREASURE	the_midas_touch	The Midas Touch	1							Each time a monster dies, gain 3¢.
 TREASURE	the_missing_page	The Missing Page	0+1							Each time a player would roll a ❺, you may force that player to reroll it.
@@ -263,11 +377,17 @@ TREASURE	the_relic	The Relic	1							Each time a player rolls a ❶, loot 1.
 TREASURE	the_shovel	The Shovel	1							↷ Put a non-event monster card in discard on top of the monster deck.
 TREASURE	the_wiz	The Wiz	0+0+1							Monsters have +1 number to hit on your turn. Each time you deal combat damage, deal 1 damage to another monster or player.
 TREASURE	theres_options	There's Options	1							You may look at the top card of the treasure deck at any time on your turn. You may purchase an additional time on your turn.
+TREASURE	trick_penny	Trick Penny	0+0+0+1							Shop items you purchase cost 1¢ less. $ items you control cost 1¢ less to activate. Each time you purchase from the shop or treasure deck, gain 1¢. At the end of your turn, gain 1¢.
 TREASURE	trinity_shield	Trinity Shield	1						3+	Other players can't play loot cards or activate items on your turn.
 TREASURE	two_of_clubs	Two Of Clubs	1							↷ Choose a player. Till end of turn, if they would loot any number of loot cards, they loot double that number instead.
+TREASURE	ultra_flesh_kid	Ultra Flesh Kid!	0+0+0+1				1			Each time a monster or player dies, put a counter on this. At the end of your turn, if this has 12+ counters, it becomes a soul and loses all abilities.
+TREASURE	undefined	Undefined	0+0+0+1							↷ Choose a shop item. This becomes a copy of that item till the start of your next turn. Recharge this. At the start of your turn, you may put a shop item into discard.
+TREASURE	x_ray_vision	X-Ray Vision	0+0+0+1							↷ Look at a player's hand and the top card of a deck. You may put the top card of a deck into discard. At the end of your turn, recharge this.
 MONSTER	ambush	Ambush!	1						event	The active player must attack the monster deck 2 times this turn.
 MONSTER	angel_room	Angel Room	0+0+1						event	Roll- 1: Gain +2 treasure. 2-3: Gain +1 treasure. 4-6: Loot 2.
+MONSTER	baby_plum	Baby Plum	0+0+0+1	4	2	1	1	¢?	3+	Each time this takes damage, the active player rolls- 1-2: You take 1 damage. 3-4: The player to your left takes 1 damage. 5-6: The player to your right takes 1 damage.
 MONSTER	begotten	Begotten	0+1	3	4	1		L2		While this is at 1 health, it has +1 attack.
+MONSTER	betrayal	Betrayal!	0+0+0+1						event	Choose another player. Roll- 1-2: Steal 5¢ from them. 3-4: Steal a loot card from them at random. 5: Steal a non-eternal item they control. 6: Steal a soul they control.
 MONSTER	big_spider	Big Spider	1	3	4	1		L1		When this dies, the active player may attack the monster deck an additional time.
 MONSTER	black_bony	Black Bony	1	3	4	1		L?		When this dies, it deals 1 damage to the player who killed it.
 MONSTER	blastocyst	Blastocyst	0+0+1	5	4	1	1	L1		When this dies, expand monster slots by 2. The active player may attack the monster deck an additional time.
@@ -276,31 +396,51 @@ MONSTER	bony	Bony	0+0+1	2	3	1		L1		Each time the attacking player rolls an attac
 MONSTER	boom_fly	Boom Fly	1	1	4	1		¢4		When this dies, it deals 1 damage to each player.
 MONSTER	boss_rush	Boss Rush!	0+0+1						event	Reveal cards from the top of the monster deck till you reveal 2 boss cards. Put them in one or more monster slots not being attacked and the rest into discard. The active player must make an additional attack on one of them this turn.
 MONSTER	brain	Brain	0+0+1	2	3	1		L1		Each time the attacking player rolls an attack roll of 6, they take 1 damage.
+MONSTER	brownie	Brownie	0+0+0+1	6	5	1	1	T1		Each time this takes damage, it gains -1 number to hit till end of turn.
 MONSTER	carrion_queen	Carrion Queen	1	3	4	1	1	T1		This takes no combat damage on attack rolls of 4 or 5.
 MONSTER	charger	Charger	0+1	1	5	1		¢3
+MONSTER	charmed_bony	Charmed Bony	0+0+0+1	2	3	1		¢5		When this dies, after gaining rewards, choose another player. They gain 5¢. Each time the attacking player rolls an attack roll of 6, they deal 1 damage to a player.
+MONSTER	charmed_clotty	Charmed Clotty	0+0+0+1	2	3	1		L1		When this dies, after gaining rewards, choose another player. They loot 1.
+MONSTER	charmed_dip	Charmed Dip	0+0+0+1	1	4	1		¢2		When this dies, after gaining rewards, choose another player. They recharge an item they control.
+MONSTER	charmed_fat_bat	Charmed Fat Bat	0+0+0+1	4	3	1		T1		When this dies, after gaining rewards, choose another player. They gain +1 treasure.
+MONSTER	charmed_fatty	Charmed Fatty	0+0+0+1	5	2	1		L2		When this dies, after gaining rewards, choose another player. They loot 2. Each time this deals damage to a player, they discard a loot card.
+MONSTER	charmed_globin	Charmed Globin	0+0+0+1	4	3	1		L3		When this dies, after gaining rewards, choose another player. They loot 3. Each time the attacking player misses an attack roll, this heals 1 health.
+MONSTER	charmed_greedling	Charmed Greedling	0+0+0+1	1	6	0		¢6		When this dies, after gaining rewards, choose another player. They gain 10¢.
+MONSTER	charmed_keeper	Charmed Keeper	0+0+0+1	2	3	2		¢?		When this dies, after gaining rewards, choose another player. They roll and gain ¢ equal to the result. Each time this deals combat damage to a player, they lose 2¢.
+MONSTER	charmed_monstro	Charmed Monstro	0+0+0+1	4	3	1	1	T2		If the active player would gain this soul, they instead choose another player. That player gains this soul.
 MONSTER	chest	Chest	1						event	Roll- 1-2: Gain 1¢. 3-4: Gain 3¢. 5-6: Gain 6¢.
 MONSTER	chest_2	Chest	1						event	Roll- 1-2: Loot 1. 3-4: Loot 2. 5-6: Loot 3.
 MONSTER	chub	Chub	1	4	3	1	1	¢7		Each time the attacking player rolls an attack roll of 1, this heals 2 health.
+MONSTER	clog	Clog	0+0+0+1	5	4	1	1	L3		When this dies, each player gives their hand to the player to their left.
 MONSTER	clotty	Clotty	1	2	3	1		¢4
 MONSTER	cod_worm	Cod Worm	1	2	5	0		¢3
 MONSTER	conjoined_fatty	Conjoined Fatty	1	4	3	2		L2
 MONSTER	conquest	Conquest	1	2	3	1	1	¢6		When this dies, the active player must make an additional attack.
+MONSTER	corny	Corny	0+0+0+1	1	4	1		¢4	3+	When this dies, it deals 2 damage to a non-active player chosen at random.
 MONSTER	curse_of_amnesia	Curse Of Amnesia	1						event curse	Curse: At the end of your turn, discard 2 loot cards.
 MONSTER	curse_of_blood_lust	Curse Of Blood Lust	0+0+1						event curse	Curse: You must attack on your turn if able.
+MONSTER	curse_of_empathy	Curse Of Empathy	0+0+0+1						event curse	Each time a monster dies, discard a loot card and lose 1¢.
 MONSTER	curse_of_fatigue	Curse Of Fatigue	0+1						event curse	Curse: You can't recharge more than 1 item during your recharge step.
 MONSTER	curse_of_greed	Curse Of Greed	1						event curse	Curse: At the end of your turn, lose 4¢.
 MONSTER	curse_of_impulse	Curse Of Impulse	0+0+1						event curse	Curse: At the end of your turn, deactivate each item you control and your character.
 MONSTER	curse_of_loss	Curse Of Loss	1						event curse	Curse: When you die, destroy a soul you control.
 MONSTER	curse_of_pain	Curse Of Pain	1						event curse	Curse: At the start of your turn, take 1 damage.
 MONSTER	curse_of_the_blind	Curse Of The Blind	1						event curse	Curse: Monsters have +1 number to hit on your turn.
+MONSTER	curse_of_the_hollow	Curse Of The Hollow	0+0+0+1						event curse	At the end of your turn, discard x loot cards and lose x¢, where x is the number of souls you control.
+MONSTER	curse_of_the_hunted	Curse Of The Hunted	0+0+0+1						event curse	Monsters have +1 attack on your turn.
+MONSTER	curse_of_the_soulless	Curse Of The Soulless	0+0+0+1						event curse	You can't gain souls. If this would be put into discard, instead give it to another player.
 MONSTER	curse_of_tiny_hands	Curse Of Tiny Hands	0+1						event curse	Curse: Your max hand size is 2.
 MONSTER	cursed_chest	Cursed Chest	1						event	Roll- 1-3: Take 1 Damage. 4-5: Take 2 Damage. 6: Search the treasure deck for a Guppy item, gain it, then shuffle the treasure deck.
+MONSTER	cursed_dople	Cursed Dople	0+0+0+1	3	4	2		¢?	3+	Each time this takes damage, it deals 1 damage to each non-active player.
 MONSTER	cursed_fatty	Cursed Fatty	1	4	2	1		L2		Curse: Each time a player rolls a ➄, they discard a loot card.
 MONSTER	cursed_gaper	Cursed Gaper	1	2	4	1		¢3		Curse: Each time a player rolls a ➃, each monster gains +1 attack till end of turn.
 MONSTER	cursed_globin	Cursed Globin	0+0+1	3	4	1		L?		Curse: Each time a player rolls a ➂, each monster heals 2 health.
 MONSTER	cursed_horf	Cursed Horf	1	1	4	1		¢3		Curse: Each time a player rolls a ➁, they take 2 damage.
 MONSTER	cursed_keeper_head	Cursed Keeper Head	1	2	4	1		¢?		Curse: Each time a player rolls a ➀, they lose 2¢.
+MONSTER	cursed_lil_haunt	Cursed Lil Haunt	0+0+0+1	3	3	1		L1	3+	If a player would roll a dice, they instead roll 2 dice. The player to their left chooses one of the rolls as the result.
 MONSTER	cursed_moms_hand	Cursed Mom's Hand	1	2	4	1		¢4		Curse: When the active player rolls a 6, cancel everything that hasn't resolved and end the turn.
+MONSTER	cursed_mulliboom	Cursed Mulliboom	0+0+0+1	1	4	3		¢2		Each time a monster dies, this deals 3 damage to a player chosen at random.
+MONSTER	cursed_mulligan	Cursed Mulligan	0+0+0+1	2	4	1		L1		Each time a monster dies, expand monster slots by 1.
 MONSTER	cursed_psy_horf	Cursed Psy Horf	1	1	5	1		L2		Curse: Each time a player activates an item, they take 1 damage.
 MONSTER	cursed_tumor	Cursed Tumor	0+0+1	3	4	1		¢?		Curse: Each time a player rolls a ➃, each player takes 1 damage.
 MONSTER	daddy_long_legs	Daddy Long Legs	1	4	4	1	1	¢7		Each time the attacking player rolls an attack roll of 1, each monster gains +1 number to hit till end of turn.
@@ -315,7 +455,10 @@ MONSTER	devil_deal	Devil Deal	1						event	Choose one- Put this into discard. Lo
 MONSTER	dinga	Dinga	1	3	3	1		¢?		When this dies on an attack roll of 6, double its rewards.
 MONSTER	dingle	Dingle	0+0+1	3	3	1	1	¢6		Each time the active player deals damage to this, they roll- 1-2: They take 1 damage. 3-4: Each player takes 1 damage. 5-6: This takes 1 damage.
 MONSTER	dip	Dip	1	1	4	1		¢1
+MONSTER	dogma	Dogma	0+0+0+1	4	3	3		T2		When an attack is declared on this, put each other monster into discard. When this dies, put a card named The Harbingers from outside the game in a monster slot not being attacked.
 MONSTER	dople	Dople	1	2	4	2		¢7	3+	Damage dealt to this is also dealt to the player to the active player's right.
+MONSTER	double_treasure	Double Treasure!	0+0+0+1						event	Choose another player. You and that player each gain +1 treasure.
+MONSTER	dressing_table	Dressing Table	0+0+0+1						event	Reroll any number of items you control.
 MONSTER	envy	Envy	1	2	5	1	1	¢1		When this dies, the active player must make an additional attack.
 MONSTER	evil_twin	Evil Twin	1	3	5	2		T1	3+	Damage dealt to this is also dealt to the player to the active player's left.
 MONSTER	famine	Famine	1	2	3	1	1	L3		When this dies, the active player skips their next turn.
@@ -330,25 +473,32 @@ MONSTER	globin	Globin	0+0+1	4	4	1		L3		When this reaches 1 health, the active pl
 MONSTER	gluttony	Gluttony	1	4	3	1	1	L1		Each time this takes combat damage on an attack roll of 6, deal 1 damage to the player to the active player's left.
 MONSTER	gold_chest	Gold Chest	1						event	Roll- 1-2: Gain +1 Treasure. 3-4: Gain 5¢. 5-6: Gain 7¢.
 MONSTER	gold_chest_2	Gold Chest	1						event	Roll- 1-2: Gain +1 Treasure. 3-4: Loot 1. 5-6: Loot 2.
+MONSTER	golden_troll_bomb	Golden Troll Bomb!	0+0+0+1						event 3+	Choose a player. They take 2 damage. Put this in the monster deck 4 cards from the top.
 MONSTER	greed	Greed	1	3	4	1	1	¢9		Each time this deals combat damage, each player loses 4¢.
 MONSTER	greed_event	Greed!	1						event	Choose the player with the most ¢ or tied for the most. That player loses all their ¢.
 MONSTER	greedling	Greedling	1	2	5	1		¢7		When this dies, the active player chooses a player. They lose 7¢.
 MONSTER	gurdy	Gurdy	1	5	4	1	1	¢7
 MONSTER	gurdy_jr	Gurdy Jr.	1	2	5	1	1	T1		Each time the attacking player activates an item, they take 1 damage.
 MONSTER	gurglings	Gurglings	0+1	4	5	1	1	L2		While this is at 2 health or less, it has -1 number to hit.
+MONSTER	gutted_fatty	Gutted Fatty	0+0+0+1	5	3	1		T1		When this dies, expand monster slots by 1. The active player must make an additional attack.
 MONSTER	hanger	Hanger	1	2	4	2		¢7		When this dies, expand shop slots by 1.
 MONSTER	head_trauma	Head Trauma	0+0+1						event	Discard 2 loot cards.
 MONSTER	headless_horseman	Headless Horseman	0+0+1	3	3	2	1	T1		The first time this would die each turn, prevent death. This heals 2 health and gains +1 number to hit and -1 attack till end of turn.
 MONSTER	holy_bony	Holy Bony	0+0+1	1	3	1		L2		Each time a player rolls a ❻, they may look at the top 3 cards of a deck and put them back in any order.
+MONSTER	holy_brain	Holy Brain	0+0+0+1	2	3	1		L1		Each time a player rolls a ❸, each monster gains -1 number to hit till end of turn.
 MONSTER	holy_chest	Holy Chest	0+0+1				1		event	Roll- 1-2: Prevent the next 2 damage you would take this turn. You may attack an additional time this turn. 3-5: Gain 7¢. 6: This becomes a soul. Gain it.
 MONSTER	holy_dinga	Holy Dinga	1	3	3	1		¢?		Each time a player rolls a ❻, they heal 1 health.
 MONSTER	holy_dip	Holy Dip	1	1	4	1		¢1		Each time a player rolls a ❶, they gain 1¢.
+MONSTER	holy_greedling	Holy Greedling	0+0+0+1	2	3	1		¢?		Each time a monster dies, the active player may gain 3¢.
 MONSTER	holy_keeper_head	Holy Keeper Head	1	2	4	1		¢?		Each time a player rolls a ❹, they gain 2¢.
 MONSTER	holy_moms_eye	Holy Mom's Eye	1	1	4	2		L1		Each time a player rolls a ❷, they may recharge an item.
 MONSTER	holy_mulligan	Holy Mulligan	0+0+1	1	3	1		¢3		When this dies, expand monster slots by 2. The active player may attack an additional time this turn.
+MONSTER	holy_portal	Holy Portal	0+0+0+1	2	4	1		¢5		Each time a monster dies, the active player may attack an additional time this turn.
+MONSTER	holy_psy_horf	Holy Psy Horf	0+0+0+1	3	3	1		L3		At the end of each turn, the active player loots 1.
 MONSTER	holy_squirt	Holy Squirt	1	2	3	1		L2		Each time a player rolls a ❺, they loot 1.
 MONSTER	hopper	Hopper	1	2	3	1		¢3		This takes no combat damage on attack rolls of 6.
 MONSTER	horf	Horf	1	1	4	1		¢3		Combat damage this deals is increased by 1 on attack rolls of 2.
+MONSTER	hornfel	Hornfel	0+0+0+1	2	5	1	1	T1		When this would deal combat damage to the active player, prevent it, then this deals 1 damage to a player chosen at random.
 MONSTER	hush	Hush	0+1	8	3	2	2	T2
 MONSTER	i_am_error	I Am Error!	0+1						event	Roll- 1-2: You must make an additional attack on the monster deck. 3-4: Loot 3. 5-6: Gain +1 treasure.
 MONSTER	i_can_see_forever	I Can See Forever!	1						event	Look at the top 6 cards of the loot deck. Put them back in any order, then loot 1.
@@ -362,8 +512,11 @@ MONSTER	leaper	Leaper	1	2	4	1		¢5		Combat damage this deals is doubled on attac
 MONSTER	leech	Leech	1	1	4	2		L1
 MONSTER	little_horn	Little Horn	1	2	6	1	1	L2
 MONSTER	lust	Lust	1	2	4	1	1	L2		Each time this takes combat damage, it deals 1 damage to the attacking player.
+MONSTER	lust_for_blood	Lust For Blood!	0+0+0+1						event	Choose a player. You must make an additional attack against them. They have 4+ number to hit for the attack. When that player dies this turn, they give the active player the item they would destroy for the death penalty.
+MONSTER	mama_gurdy	Mama Gurdy	0+0+0+1	7	3	2	1	L?
 MONSTER	mask_of_infamy	Mask Of Infamy	1	4	4	1	1	T1		While this is at 1 health, it has +2 number to hit.
 MONSTER	mega_fatty	Mega Fatty	1	3	3	1	1	L2		Each time this deals combat damage, it heals 1 health.
+MONSTER	mega_satan	Mega Satan!	0+0+0+1	6	6	6	2	T2	3+ indomitable	Players can be attacked and have 4+ number to hit. At the end of each turn, if the active player is the only living player, they win.
 MONSTER	mega_troll_bomb	Mega Troll Bomb!	1						event	Each player takes 2 damage!
 MONSTER	mom	Mom!	1	5	4	2	2	T1		Combat damage this deals is doubled on attack rolls of 1. When this dies, expand monsters slots by 1.
 MONSTER	moms_dead_hand	Mom's Dead Hand	1	2	5	1		¢4		When this dies, the active player may steal a non-eternal item another player controls.
@@ -372,22 +525,31 @@ MONSTER	moms_hand	Mom's Hand	1	2	4	1		¢4		When the attacking player rolls an at
 MONSTER	moms_heart	Mom's Heart!	0+0+1	8	4	2	2			When a player gains this soul, choose a player who controls the most souls or tied for the most. That player wins.
 MONSTER	monstro	Monstro	1	4	4	1	1	¢6
 MONSTER	monstro_ii	Monstro II	0+0+1	5	4	1	1	T1	3+	Each time this deals combat damage, the active player rolls- 1-3: Deal 1 damage to the player to your right. 4-6: Deal 1 damage to the player to your left.
+MONSTER	mother	MOTHER!	0+0+0+1	8	1	8	2	T1		Each time this takes damage, it gains +1 number to hit till end of turn. When this dies, expand monster slots by 2.
+MONSTER	mothers_shadow	Mother's Shadow!	0+0+0+1						event	Each player who controls the most items or tied for the most dies. Put this in the monster deck 6 cards from the top.
 MONSTER	mulliboom	Mulliboom	1	1	2	4		¢6		When this dies, the active player deals 3 damage to a player.
 MONSTER	mulligan	Mulligan	1	1	3	1		¢3		When this dies, expand monster slots by 1.
+MONSTER	mushroom	Mushroom	0+0+0+1	3	3	1		L1		Each time this deals combat damage to the attacking player, it deals 1 damage to each other player.
 MONSTER	nerve_ending	Nerve Ending	0+0+1	4	2	1		¢3
+MONSTER	null	Null	0+0+0+1	3	4	1		¢6		This takes no combat damage on every other attack roll made against it.
+MONSTER	overflow	Overflow!	0+0+0+1						event	Each player rolls- 1-2: They skip their next turn.
 MONSTER	pale_fatty	Pale Fatty	1	4	3	1		¢6
 MONSTER	parabite	Parabite	0+1	2	3	1		L1		Each time this takes combat damage, the attacking player has -1 to their next attack roll this turn.
 MONSTER	peep	Peep	1	3	4	1	1	T1		When this dies, search the monster deck for a card named The Bloat and put it in a monster slot not being attacked, then shuffle the monster deck.
+MONSTER	peeping_fatty	Peeping Fatty	0+0+0+1	3	4	1		L2		When this dies, look at the top 5 cards of the loot deck and put them back in any order.
 MONSTER	pestilence	Pestilence	1	4	4	1	1	L2		When this dies, the active player deals 2 damage divided as they choose to any number of monsters or players.
 MONSTER	pin	Pin	1	2	4	1	1	¢5		This takes no combat damage on attack rolls of 6.
+MONSTER	pitfall	Pitfall!	0+0+0+1						event	End the turn. Cancel everything that hasn't resolved.
 MONSTER	polycephalus	Polycephalus	0+1	3	3	1	1	L3		Each time this takes damage, the next attack roll this turn has -2.
 MONSTER	pooter	Pooter	1	2	3	1		L1
 MONSTER	portal	Portal	1	2	4	1		¢3		When this dies, the active player must make an additional attack.
 MONSTER	pride	Pride	1	2	4	1	1	¢5		When an attack is declared on this, the active player chooses a player. That player discards 2 loot cards.
 MONSTER	psy_horf	Psy Horf	1	1	5	1		L1		When this dies, the active player recharges each item they control.
 MONSTER	rag_man	Rag Man	1	2	3	2	1	L3		When this dies, after gaining rewards, the active player rolls- 1 or 6: Put this on top of the monster deck.
+MONSTER	rag_mega	Rag Mega	0+0+0+1	5	5	1	1	T1		When an attack is declared on this, each non-active player discards a loot card. When this dies, the active player kills up to 3 other players.
 MONSTER	rage_creep	Rage Creep	1	1	5	1		L2	3+	Damage this deals to the active player is also dealt to the player to their left.
 MONSTER	ragling	Ragling	0+1	2	3	1		L1		When this dies, after gaining rewards, the active player rolls- 1 or 6: Put this on top of the monster deck.
+MONSTER	red_ghost	Red Ghost	0+0+0+1	3	4	1		L3	3+	Each time this takes damage, the active player chooses another player. That player takes 1 damage.
 MONSTER	red_host	Red Host	1	2	3	2		¢5
 MONSTER	ring_of_flies	Ring Of Flies	1	3	3	1		¢3		Each time the attacking player rolls an attack roll of 3, they must steal a loot card from from another player at random.
 MONSTER	round_worm	Round Worm	0+1	1	5	1		¢4		Each time this deals combat damage, the attacking player has +1 to their next attack roll this turn.
@@ -396,6 +558,7 @@ MONSTER	satan	Satan!	1	6	4	2	2	T2	3+	Each time the attacking player rolls an att
 MONSTER	scolex	Scolex	1	3	5	1	1	T1		Each time this deals combat damage to a player, they discard a loot card.
 MONSTER	secret_room	Secret Room!	1						event	Roll- 1: Take 3 damage. 2-3: Discard 2 loot cards. 4-5: Gain 7¢. 6: Gain +1 Treasure.
 MONSTER	shop_upgrade	Shop Upgrade!	1						event	Expand shop slots by 2. The active player may attack an additional time this turn.
+MONSTER	sisters_vis	Sisters Vis	0+0+0+1	6	4	2	1	T1		When an attack is declared on this, the active player chooses another player. That player must make an attack roll against this after each attack roll the active player makes this attack. If this dies this turn, that player gains +1 treasure.
 MONSTER	sloth	Sloth	1	3	4	1	1	¢1		When this dies, the player that killed it discards their hand.
 MONSTER	spider	Spider	1	1	4	1		L1
 MONSTER	spiked_chest	Spiked Chest	0+0+1						event	Roll- 1-2: Take 1 damage. 3-4: Take 1 damage. Loot 1. 5-6: Take 1 damage. Gain +1 treasure.
@@ -405,22 +568,97 @@ MONSTER	stoney	Stoney	1	3	0	0		L1		Monsters have +1 number to hit. This can't be
 MONSTER	sucker	Sucker	0+0+1	1	3	1		L1		When this dies, it deals 1 damage to each player.
 MONSTER	swarm_of_flies	Swarm Of Flies	1	5	2	1		¢5		Each time the attacking player rolls an attack roll of 5, they take 1 damage.
 MONSTER	swarmer	Swarmer	0+0+1	4	3	2		T1		When this dies, expand monster slots by 2.
+MONSTER	the_beast	The Beast!	0+0+0+1	6	4	2	2	L6	outside back:the_harbingers	When this is flipped to this side or attacked, each player rolls- Each player who rolls the lowest or tied for the lowest dies.
 MONSTER	the_bloat	The Bloat	1	4	4	2	1	T1		Each time this deals combat damage, it deals 1 damage to each non-active player.
 MONSTER	the_cage	The Cage	0+1	6	4	1	1	T2
 MONSTER	the_duke_of_flies	The Duke Of Flies	1	4	3	1	1	L2		Each time this would take damage, the active player rolls- 1: Prevent that damage.
 MONSTER	the_fallen	The Fallen	0+0+1	4	5	2	1	T1		When this dies, look at the top 5 cards of the monster deck and put them back in any order.
+MONSTER	the_harbingers	The Harbingers	0+0+0+1	4	4	1			outside turns:the_beast indomitable	The active player must attack this once each turn if able. If this would die, instead put a counter on this, the active player gains +1 treasure, cancels their attack and this heals to full health. If this has 4+ counters, flip it.
 MONSTER	the_haunt	The Haunt	1	3	4	1	1	T1		Every other time this takes damage each turn, it gains +1 number to hit till end of turn.
 MONSTER	the_lamb	The Lamb	1	6	3	6	1	¢3		When this dies, the active player may choose another player. They give you a soul they control.
+MONSTER	the_rainmaker	The Rainmaker	0+0+0+1	3	4	1	1	L3		Each time a player rolls a ❶, they loot 1. When this dies, search the monster deck for a curse card and put it in a monster slot not being attacked, then shuffle the monster deck.
+MONSTER	the_scourge	The Scourge	0+0+0+1	3	4	1	1	L2	3+	When this would take damage, each living player votes either whip or whiff- If whip wins, prevent the damage this would take and each non-active player takes 1 damage. If whiff wins or there is a tie, the active player loots 1.
+MONSTER	the_siren	The Siren	0+0+0+1	4	3	1	1	L1		The active player may attack other players. Attacked players have 4+ number to hit.
+MONSTER	tnt_barrel	TNT Barrel	0+0+0+1						event	Choose a player or monster, then roll- 1-4: You and that player or monster each take 2 damage. 5-6: That player or monster takes 4 damage.
 MONSTER	trap_door	Trap Door!	0+1						event	Roll- 1-3: Look at the top 3 cards of the monster deck and put them back in any order. You may attack an additional time this turn. 4-6: Take 1 damage.
 MONSTER	trite	Trite	1	1	5	1		L2
-MONSTER	troll_bombs	Troll Bombs	1+0+1						event	Take 2 damage!
+MONSTER	troll_bombs	Troll Bombs	1+0+1+1						event	Take 2 damage!
 MONSTER	tumor	Tumor	0+0+1	2	5	2		¢6		Each time this takes damage, it deals 1 damage to each non-active player.
+MONSTER	turdlings	Turdlings	0+0+0+1	2	2	2	1	L2		This only takes combat damage on attack rolls of 2. When the attacking player makes their 2nd attack roll this turn, after combat damage, cancel the attack.
+MONSTER	ultra_greed	Ultra Greed!	0+0+0+1	8	5	1	1	¢40		After each attack roll the active player makes against this, each other player in turn order makes an attack roll against this. The player who kills this gains its rewards.
 MONSTER	war	War	1	3	3	1	1	¢8		Each time this takes damage, it gains +1 attack till end of turn.
 MONSTER	we_need_to_go_deeper	We Need To Go Deeper!	1						event	Put any number of non-event monster cards in discard on top of the monster deck. The active player may attack an additional time this turn.
+MONSTER	whipper	Whipper	0+0+0+1	3	4	1		¢5		Each time a player declares an attack, the active player rolls- 1-2: This deals 1 damage to that player.
 MONSTER	widow	Widow	0+0+1	3	4	1	1	L2
 MONSTER	wizoob	Wizoob	1	3	5	1		L3		When this dies, the active player chooses a player. That player destroys a soul they control.
 MONSTER	wrath	Wrath	1	3	3	1	1	¢6		When this dies, the active player rolls- 1-3: Each player takes 1 damage. 4-6: Each player takes 2 damage.
 MONSTER	xl_floor	Xl Floor!	1						event	Expand monster slots by 1. The active player may attack an additional time this turn.
+SOUL	soul_of_envy	Soul Of Envy	0+0+0+1				1			The first time a player controls their 3rd soul, the active player chooses a player who controls the fewest souls or tied for fewest. That player gains this soul.
 SOUL	soul_of_gluttony	Soul Of Gluttony	1				1			The first player to have 10 or more loot cards in their hand gains this soul.
 SOUL	soul_of_greed	Soul Of Greed	1				1			The first player to have 25¢ or more gains this soul.
 SOUL	soul_of_guppy	Soul Of Guppy	1				1			The first player to control 2 or more guppy items gains this soul.
+SOUL	soul_of_lust	Soul Of Lust	0+0+0+1				1			Each time a player kills a monster, put a counter on this. When the 6th counter is put on this, the active player gains this soul.
+SOUL	soul_of_pride	Soul Of Pride	0+0+0+1				1			Each time a player gains a treasure, put a counter on this. When the 6th counter is put on this, the active player gains this soul.
+SOUL	soul_of_sloth	Soul Of Sloth	0+0+0+1				1			The first time a player controls 4 items, the active player chooses a player who controls the fewest items or tied for fewest. That player gains this soul.
+SOUL	soul_of_wrath	Soul Of Wrath	0+0+0+1				1			Each time a player dies, put a counter on this. When the 6th counter is put on this, the active player gains this soul.
+ROOM	all_hallows_eve	All Hallows' Eve	0+0+0+0+1							Players can't gain souls.
+ROOM	angelic_intervention	Angelic Intervention	0+0+0+0+1							Each time the active player attacks the top of the monster deck, after putting it in a monster slot, they may cancel their attack.
+ROOM	battle_royale	Battle Royale!!!	0+0+0+0+1							The active player may attack other players. Attacked players have 3+ number to hit. When a player dies, if that player was attacked this turn, that player gives the active player the item they would destroy for the death penalty.
+ROOM	battle_royale_2	Battle Royale!!!!	0+0+0+0+1							The active player may attack other players. Attacked players have 4+ number to hit. When a player dies, if that player was attacked this turn, that player gives the active player the item they would destroy for the death penalty.
+ROOM	battle_royale_3	Battle Royale!!!!!	0+0+0+0+1							The active player may attack other players. Attacked players have 5+ number to hit. When a player dies, if that player was attacked this turn, that player gives the active player the item they would destroy for the death penalty.
+ROOM	beggar	Beggar	0+0+0+0+1							$ Pay 3¢: Roll- 3-4: Gain 2¢. 5: Loot 2. 6: Gain +1 treasure. Put this into discard.
+ROOM	black_champions	Black Champions	0+0+0+0+1							Monsters have +1 attack.
+ROOM	blessing_of_gluttony	Blessing Of Gluttony	0+0+0+0+1							The active player loots +1 during their loot step.
+ROOM	blessing_of_greed	Blessing Of Greed	0+0+0+0+1							At the start of each turn, the active player gains 3¢.
+ROOM	blessing_of_steam	Blessing Of Steam	0+0+0+0+1							Shop items the active player purchases cost 5¢ less.
+ROOM	blessing_of_the_inner_eye	Blessing Of The Inner Eye	0+0+0+0+1							Each time a player declares an attack, before choosing what to attack, they may look at the top 3 cards of the monster deck and put them back in any order.
+ROOM	blessing_of_the_sack	Blessing Of The Sack	0+0+0+0+1							Rewards are doubled.
+ROOM	blind_rage	Blind Rage	0+0+0+0+1							The active player must attack the monster deck once each turn if able.
+ROOM	blood_donation	Blood Donation	0+0+0+0+1							$ Pay 1 health: Gain 3¢.
+ROOM	blood_lust_r	Blood Lust	0+0+0+0+1							The active player must attack each turn if able. The first time the active player declares an attack each turn, they must attack an additional time this turn.
+ROOM	blood_money	Blood Money	0+0+0+0+1							Each time a player dies, each other player gains 4¢.
+ROOM	bomb_bum	Bomb Bum	0+0+0+0+1							$ Discard a loot card: Roll. If the discarded card had "bomb" in its name, roll 3x instead- 1-4: Deal 1 damage to a monster or player. 5-6: Take 1 damage.
+ROOM	bum_bo_is_loose	Bum-Bo Is Loose!	0+0+0+0+1							At the end of the turn, the active player loses 2¢.
+ROOM	butter_fingers	Butter Fingers	0+0+0+0+1							At the end of the turn, the active player discards a loot card.
+ROOM	challenge_room	Challenge Room	0+0+0+0+1							Each time a monster dies, the active player rolls- 4-6: They must make an additional attack this turn.
+ROOM	conjoined_twin	Conjoined Twin	0+0+0+0+1						3+	Each time a monster dies, the player who killed it kills another player.
+ROOM	devil_beggar	Devil Beggar	0+0+0+0+1							$ Pay 1 health: Roll- 1-2: Loot 2. 3-5: Loot 1. 6: Take 1 damage.
+ROOM	dice_room_1	Dice Room!	0+0+0+0+1							When this enters play, the active player rerolls each item they control. At the end of the turn, put this into discard.
+ROOM	dice_room_2	Dice Room!!	0+0+0+0+1							When this enters play, each player discards their hand and loots 3. At the end of the turn, put this into discard.
+ROOM	dice_room_3	Dice Room!!!	0+0+0+0+1							When this enters play, put each shop item into discard. At the end of the turn, put this into discard.
+ROOM	dice_room_4	Dice Room!!!!	0+0+0+0+1							When this enters play, each player rerolls each of their items. At the end of the turn, put this into discard.
+ROOM	dice_room_5	Dice Room!!!!!	0+0+0+0+1							When this enters play, put each monster into discard. At the end of the turn, put this into discard.
+ROOM	dice_room_6	Dice Room!!!!!!	0+0+0+0+1							When this enters play, reroll each item in play, each player discards their hand and loots 3. Put each monster into discard. At the end of the turn, put this into discard.
+ROOM	edens_blessing_r	Eden's Blessing	0+0+0+0+1							At the start of the turn, the active player may reroll an item they control.
+ROOM	equality	Equality	0+0+0+0+1							If a player would gain any number of ¢, instead each player gains that much ¢.
+ROOM	eternal_chest	Eternal Chest	0+0+0+0+1							$ Discard a loot card: Roll- 3: Gain 4¢. 4-5: Gain 7¢. 6: Gain +1 treasure and loot 1.
+ROOM	floor_spikes	Floor Spikes	0+0+0+0+1							Each time a player rolls a ❶, they take 1 damage.
+ROOM	fortune_teller	Fortune Teller	0+0+0+0+1							$ Pay 3¢: Roll- 3: Loot 1. 4: Loot 2. 5: Loot 3. 6: Loot 6. Put this into discard.
+ROOM	greed_looms	Greed Looms	0+0+0+0+1							At the end of the turn, if the active player didn't purchase a shop item, they discard their hand.
+ROOM	gus	Gus	0+0+0+0+1	9	3	1	1	T1		This room can be attacked. When an attack is declared on this, each non-active player rolls- 4-6: They must make an attack roll against this after each attack roll the active player makes this attack.
+ROOM	haunted	Haunted!	0+0+0+0+1							Each time a player gains a soul, they skip their next turn.
+ROOM	heavy_is_the_head	Heavy Is The Head	0+0+0+0+1							Players who control the most items or tied for the most may only recharge one item during their recharge step.
+ROOM	i_am_error_r	I Am Error	0+0+0+0+1							At the start of your turn, roll- 1-2: Put a monster into discard and replace it with the top card of the monster deck. 3-4: Reroll an item you control. 5: Discard your hand and loot 3. 6: Do all of the above.
+ROOM	isaacs_blessing	Isaac's Blessing	0+0+0+0+1							Each time a player would roll a ❶ or ❻, they may reroll it.
+ROOM	key_master	Key Master	0+0+0+0+1							$ Discard a loot card: Roll. If the discarded card had "key" in its name, roll 3x instead- 5-6: Gain +1 treasure.
+ROOM	laser_eye	Laser Eye!	0+0+0+0+1							Each time a player loots, they take 1 damage.
+ROOM	maggys_blessing	Maggy's Blessing	0+0+0+0+1							Players have +1 health.
+ROOM	might_for_the_meek	Might For The Meek	0+0+0+0+1							Players who control the fewest souls or tied for fewest have +1 attack and may attack an additional time on their turn.
+ROOM	pity_for_the_poor	Pity For The Poor	0+0+0+0+1							Players who control the fewest souls or tied for fewest may purchase a shop item for 0¢ on their turn.
+ROOM	planetarium	Planetarium	0+0+0+0+1							At the start of the turn, the active player may gain +1 treasure.
+ROOM	red_champions	Red Champions	0+0+0+0+1							Monsters have +1 health.
+ROOM	red_vise	Red Vise	0+0+0+0+1							At the end of the turn, if the active player has 1 or fewer loot cards in their hand, they take 1 damage.
+ROOM	restock_machine	Restock Machine	0+0+0+0+1							$ Pay 2¢: Put each shop item or each monster not being attacked into discard.
+ROOM	samsons_blessing	Samson's Blessing	0+0+0+0+1							Players have +1 attack.
+ROOM	shadow_of_famine	Shadow Of Famine	0+0+0+0+1							Players can't activate more than one ability each turn. Players can't play more than one loot card each turn.
+ROOM	shadow_of_war	Shadow Of War	0+0+0+0+1							When a player dies, before paying penalties, they must destroy an item they control.
+ROOM	shell_game	Shell Game	0+0+0+0+1							$ Pay 3¢: Roll- 3: Gain 1¢. 4: Loot 1. 5: Gain 5¢. 6: Gain +1 treasure. Put this into discard.
+ROOM	slot_machine	Slot Machine	0+0+0+0+1							$ Pay 3¢: Roll- 2: Gain 1¢. 3: Gain 2¢. 4: Gain 5¢. 5: Gain 7¢. 6: Gain 15¢. Put this into discard.
+ROOM	social_goals	Social Goals!	0+0+0+0+1							Note each goal as players complete them. This room can't be put into discard till 4 goals are completed. 1. Play 5 loot cards. 2. Kill 3 monsters. 3. Give at least 6¢ to another player at one time. 4. Purchase 3 times. 5. Roll a 6 three times. When 4 goals are completed, each player gains +2 treasure.
+ROOM	spider_webs	Spider Webs	0+0+0+0+1							At the end of the turn, the active player deactivates their character.
+ROOM	splash_damage	Splash Damage	0+0+0+0+1						3+	Each time a player deals damage to a monster, they deal 1 damage to the player to their left.
+ROOM	spoils_of_war	Spoils Of War	0+0+0+0+1							Each time a player dies, each other player loots 1.
+ROOM	static_shock	Static Shock	0+0+0+0+1							Each time a player activates an item, they take 1 damage.
+ROOM	tax_for_the_mighty	Tax For The Mighty	0+0+0+0+1							While any player controls a soul, players who control the most souls or tied for the most must pay each other player 2¢ to attack.
+ROOM	the_mirror	The Mirror	0+0+0+0+1							At the start of the turn, the active player may pay health until they have 1 health. If they do, each time a monster dies this turn, they gain +1 treasure.
+ROOM	white_champions	White Champions	0+0+0+0+1							Monsters have +1 number to hit.

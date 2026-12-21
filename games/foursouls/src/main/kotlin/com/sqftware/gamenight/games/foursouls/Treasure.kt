@@ -41,14 +41,14 @@ private fun Deeds.alwaysThere() {
     "mama_haunt" { keepsCharacterUsed = true; iDie(anotherPlayer) { pass(self, to = it) } }
     "dry_baby" { changesDamage { 1 } }
     "the_dead_cat" { startsWithCounters = 9; changesDamage { hit -> hit - minOf(hit, counters(self)).also { addCounters(self, -it) } } }
-    "the_chest" { isSoulWhenDestroyed = true }
+    "the_chest" { wouldBeDestroyed = { becomeSoul(it); true } }
     "shadow" { takesPenalties = true }
     "bum_bo" {
         // Last, since it leaves nothing for anything to add to
-        changesGain(order = 1) { addCounters(self, it); 0 }
-        gives(firstAttackRoll = 2) { counters(self) >= 1 }
-        gives(atk = 1) { counters(self) >= 10 }
-        gives(attacks = ANY) { counters(self) >= 25 }
+        changesGain(order = 1) { levelUp(it); 0 }
+        gives(firstAttackRoll = 2) { levels >= 1 }
+        gives(atk = 1) { levels >= 10 }
+        gives(attacks = ANY) { levels >= 25 }
     }
 }
 
@@ -66,11 +66,11 @@ private fun Deeds.whenSomethingHappens() {
     "sack_of_pennies" { taps { gain(1) }; anyoneRolls[1](may = "recharge this", onlyIf = { self?.isUsed == true }) { recharge(self) } }
     "spider_mod" { anyoneRolls[5](aMonster.notAttacked, may = "replace a monster") { replace(it) } }
     "tarot_cloth" { anyoneRolls[4](onlyIf = { roller != me }) { isGivenLootBy(roller) } }
-    "the_d10" { anyoneRolls[3](aMonster.notAttacked, may = "put a new monster on one") { cover(it) } }
+    "the_d10" { anyoneRolls[3](aFreeSlot, may = "put a new monster on one") { cover(it) } }
     "the_relic" { anyoneRolls[1] { loot(1) } }
     "the_missing_page" { anyoneWouldRoll[5](may = "have it rerolled") { rerollDie(theRoll) } }
     "phd" { mineWouldCount(oneOf("Add 1", "Subtract 1"), may = "change your roll", onlyIf = { theRoll.run { fight == null && source !in turnedBy } }) { turnDieOnce(theRoll, if (it == "Add 1") 1 else -1) } }
-    "euthanasia" { iRollAttackAgain { kill(fought?.target) } }
+    "euthanasia" { iRollAttackAgain { kill(fought?.takeIf { it.card.kind == Kind.MONSTER }?.target) } }
     "rubber_cement" { iMiss { roll() } then { if (it <= 3) damage(choose(anyone), 1) } }
     "telepathy_for_dummies" {
         myTurnStarts { roll() }.then { lasts(Lasting(cause.copy(fixed = listOf(it)), isOnce = true)) }.lasting { mineWouldCount(may = "make your roll a #") { setDie(theRoll, cause.fixed.single()) } }
@@ -121,7 +121,7 @@ private fun Deeds.used() {
     "crooked_penny" { taps(aPlayer) { roll() } then { if (it <= 3) gain(cents(them), them) else lose(cents(them), them) } }
     "crystal_ball" { taps(aNumber).once { aRollCounts(onlyIf = { Target.OfNumber(number) == cause.aim }) { loot(3) } } }
     "decoy" { taps(anothersItem.nonEternal, onlyIf = asAnItem) { swap(self, it) } }
-    "diplopia" { taps(anotherItem.nonEternal.passive, onlyIf = asAnItem) { copy(it, forTheTurn = true) } }
+    "diplopia" { taps(anotherItem.nonEternal.passive, onlyIf = asAnItem) { copy(it, until = Until.TURN_ENDS) } }
     "distant_admiration" { taps(anotherPlayer) { isGivenLootBy(it)?.let { card -> mustPlay(card) } } }
     "divorce_papers" {
         destroysItself(anotherPlayer, fixes = { listOf(cents(it) / 2, hand(it).size / 2) }) {
@@ -162,7 +162,7 @@ private fun Deeds.used() {
     "pandoras_box" { destroysItself { roll() } then { when (it) { 1 -> gain(1); 2 -> gain(6); 3 -> kill(chooseMonster()?.target); 4 -> loot(3); 5 -> gain(9); 6 -> takeAsSoul() } } }
     "placebo" { usesOf = anotherItem.nonEternal.tapped }
     "plan_c" { destroysItself(aMonster) { kill(it.target); lasts(Lasting(cause)) }.lasting { aTurnEnds { everyone { kill(it.target) } } } }
-    "potato_peeler" { taps { Stock.entries.forEach(::mill) } }
+    "potato_peeler" { taps { every(aDeck).forEach(::mill) } }
     "rainbow_baby" {
         taps("Each player loots 1") { everyone { loot(1, it) } }
         taps("Each player gains 2¢") { everyone { gain(2, it) } }
@@ -182,7 +182,7 @@ private fun Deeds.used() {
         taps(aMonster.where { it.card.name in MOTHERS }, "Kill Mom!") { kill(it.target) }
     }
     "the_butter_bean" { taps { roll() } then { if (it == 6) recharge(self) } }
-    "the_d4" { destroysItself { choosePlayer()?.let { items(it).forEach(::reroll) } } }
+    "the_d4" { destroysItself { choosePlayer()?.let { items(it).forEach { item -> reroll(item) } } } }
     "the_d20" { taps(anItem) { reroll(it) } }
     "the_d100" { taps { roll() } then { when (it) { in 1..2 -> loot(it); in 3..4 -> gain(it); 5 -> boost(me, hp = 1); else -> boost(me, atk = 1) } } }
     "the_shovel" { taps(aDeadMonster) { fromDiscardToTop(it) } }
@@ -191,7 +191,7 @@ private fun Deeds.used() {
     "athame" { pays(discarding(1), aPlayer) { discard(2, who = it) } }
     "battery_bum" { pays(cents(4), aUsedItem) { recharge(it) } }
     "contract_from_below" { pays(destroying(2), anothersItem.nonEternal) { steal(it) } }
-    "dads_key" { pays(discarding(1), aMonster.notAttacked) { cover(it) } }
+    "dads_key" { pays(discarding(1), aFreeSlot) { cover(it) } }
     "donation_machine" { pays(givingAnItem) { gain(8) } }
     "golden_razor_blade" { pays(cents(5), anyone) { damage(it, 1) } }
     "pay_to_play" { pays(cents(10), anothersItem.nonEternal) { steal(it) } }

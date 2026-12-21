@@ -40,6 +40,9 @@ import com.sqftware.gamenight.ui.Picture
  * pile of so many is [described].
  */
 abstract class PieceLook(val aspect: Float, val corner: Float, @param:PluralsRes val described: Int) {
+    /** How many times as tall as wide a cell of a board is that these lie on. */
+    open val cell: Float get() = aspect
+
     /** Whether its face takes up all of it, so that no other piece can lie on it. */
     open val isAllFace: Boolean get() = false
 
@@ -97,6 +100,7 @@ abstract class PieceLook(val aspect: Float, val corner: Float, @param:PluralsRes
 
 val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.CARD -> CardLook
+    PieceKind.WIDE_CARD -> WideCardLook
     PieceKind.DEED -> DeedLook
     PieceKind.DIE -> DieLook
     PieceKind.DOMINO -> DominoLook
@@ -157,8 +161,19 @@ private object CardLook : PieceLook(CARD_ASPECT, CARD_CORNER, R.plurals.pile_des
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = when (piece) {
         is ColorCard -> PlayingCard(piece, width, modifier, "$piece".takeIf { speaks }, dimmed)
         is PrintedCard -> CardFrame(isBack = false, width, modifier, "$piece".takeIf { speaks }, dimmed) { PrintFace(piece.print.deck, piece.print) }
-        is ScannedCard -> CardFrame(isBack = false, width, modifier, piece.name.shown().takeIf { speaks }, dimmed) { ScannedFace(piece, width) }
+        is ScannedCard -> if (piece.isWide) WideCardLook.Face(piece, width, modifier, speaks, dimmed, step) else CardFrame(isBack = false, width, modifier, piece.name.shown().takeIf { speaks }, dimmed) { ScannedFace(piece, width) }
         else -> (piece as? Card).let { PlayingCard(it, width, modifier, it.spoken().takeIf { speaks }, dimmed) }
+    }
+}
+
+private object WideCardLook : PieceLook(1 / CARD_ASPECT, CARD_CORNER / CARD_ASPECT, R.plurals.pile_described) {
+    override val cell get() = CARD_ASPECT
+
+    @Composable
+    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
+        val said = (piece as? ScannedCard)?.name?.shown() ?: (null as Card?).spoken()
+
+        CardFrame(isBack = piece == null, width, modifier, said.takeIf { speaks }, dimmed, aspect, corner) { (piece as? ScannedCard)?.let { ScannedFace(it, width) } }
     }
 }
 

@@ -13,28 +13,30 @@ open class Scope(open val table: Table, val cause: Cause) {
     val self: Thing? get() = source?.let(table::thing)
 
     fun Target.isSelf() = this is Target.OfThing && number == source
+    val Target.isMonster: Boolean get() = this is Target.OfThing && table.monsters.any { it.number == number }
 
     val whoeverTurnItIs: Seat get() = table.active
     val isMyTurn: Boolean get() = me == table.active
-    val isFirstAttackRoll: Boolean get() = isMyTurn && table.turn.fight != null && table.turn.rolls.none { it.fight != null }
+    val isFirstAttackRoll: Boolean get() = isMyTurn && table.turn.fight != null && table.turn.rolls.none { it.fight != null && it.by == me }
 
     /** Whether an attack was said or is under way. */
     val isAttacking: Boolean get() = table.turn.fight != null || saidAttack != null
     val saidAttack: Waiting? get() = table.stack.firstOrNull { it is Waiting.Declared && it.what == Declaration.ATTACK }
 
-    /** The player this is aimed at, and who does what this does, unless its card says otherwise: what a monster, an event or a curse does is nobody's doing. */
+    /** The player this is aimed at, and who does what this does, unless its card says otherwise: what a monster, an event, a curse or a room does is nobody's doing. */
     val them: Seat get() = (cause.aim as Target.OfPlayer).seat
-    val doer: Seat? get() = me.takeUnless { cause.part?.card?.kind == Kind.MONSTER }
+    val doer: Seat? get() = me.takeUnless { cause.part?.card?.kind in setOf(Kind.MONSTER, Kind.ROOM) }
 
     /** The players a card may pick: the dead only where nobody else is left. */
     val players: List<Seat> get() = table.around(me).toPick
     val others: List<Seat> get() = everyoneElse.toPick
-    private val List<Seat>.toPick get() = filterNot { table[it].isDead }.ifEmpty { this }
+    private val List<Seat>.toPick get() = living.ifEmpty { this }
+    val List<Seat>.living: List<Seat> get() = filterNot { table[it].isDead }
 
     /** All but [me], the dead too, whom nothing that picks nobody passes over. */
     val everyoneElse: List<Seat> get() = table.around(me) - me
     val monsters: List<Thing> get() = table.monsters
-    val attacker: Seat? get() = table.active.takeIf { table.turn.fight == source }
+    val attacker: Seat? get() = table.active.takeIf { table.turn.foe == source }
 
     fun hand(of: Seat): List<Copy> = table[of].hand
     fun cents(of: Seat): Int = table[of].cents
@@ -43,18 +45,24 @@ open class Scope(open val table: Table, val cause: Cause) {
     fun character(of: Seat): Thing = table.character(of)
     fun health(of: Thing?): Int = if (of == null) 0 else table.health(of.target)
     fun health(of: Seat): Int = table.health(of.target)
-    fun counters(of: Thing?): Int = of?.counters ?: 0
+    fun counters(of: Thing?): Int = of?.run { counters + gold } ?: 0
+    fun score(of: Seat): Int = table.score(of)
+    /** What this has under it. */
+    val kept: Thing? get() = source?.let { table.things.firstOrNull { thing -> thing.at == Spot.Under(it) } }
+    val levels: Int get() = self?.levels ?: 0
+    val mostSouls: Int get() = table.around(me).maxOf(::score)
+    val fewestSouls: Int get() = table.around(me).minOf(::score)
     fun discard(of: Stock): List<Copy> = table.piles.getValue(of).discard
     fun toTheLeft(of: Seat): Seat = of.after(table.seats.size)
     fun toTheRight(of: Seat): Seat = of.after(table.seats.size, clockwise = false)
 
     val Thing.isEternal: Boolean get() = table.isEternal(this)
     val List<Thing>.nonEternal: List<Thing> get() = filterNot { it.isEternal }
-    val Thing.isAttacked: Boolean get() = table.turn.fight == number
+    val Thing.isAttacked: Boolean get() = table.turn.foe == number
 
     /** Whether it lies there to be used at no other price than being turned sideways, or can be used at all. */
-    val Thing.isTapped: Boolean get() = card.does.run { abilities.any { it.how == How.TAPPED } || usesOf != null } || card.kind == Kind.CHARACTER
-    val Thing.isPassive: Boolean get() = card.does.run { abilities.none { it.isUse } && usesOf == null }
+    val Thing.isTapped: Boolean get() = isPlayers || says { does -> does.abilities.any { it.how == How.TAPPED } || does.usesOf != null }
+    val Thing.isPassive: Boolean get() = !says { does -> does.abilities.any { it.isUse } || does.usesOf != null }
 
     /** All that [aim] finds. */
     fun <T : Any> every(aim: Aim<T>): List<T> = aim.finds(this)
@@ -92,9 +100,11 @@ open class Scope(open val table: Table, val cause: Cause) {
     val victim: Seat get() = (checkNotNull(hurt).who as Target.OfPlayer).seat
     val user: Seat get() = (event as Event.Used).seat
     val killer: Seat? get() = died?.killer
+    val dead: Seat get() = (checkNotNull(died).who as Target.OfPlayer).seat
+    val looter: Seat get() = (event as Event.Looted).seat
 
-    /** Who gained ¢, and which monster an attack roll was at. */
-    val gainer: Seat get() = (event as Event.Gained).seat
+    /** Who gained ¢ or a soul, and which monster an attack roll was at. */
+    val gainer: Seat get() = (event as? Event.GainedSoul)?.seat ?: (event as Event.Gained).seat
     val fought: Thing? get() = rolled?.fight?.let(table::thing)
 
     /** The last two that [these] rolls of this turn counted as, where they are alike. */

@@ -13,7 +13,7 @@ class CardsTest {
         val copies = Box.entries.associateWith { box -> allCards.flatMap { it.copies(setOf(box)) } }
         val pictures = copies.values.flatten().map { it.piece as ScannedCard }.map { it.set.picture(it.card) }
 
-        assertEquals(listOf(340, 68, 98), copies.values.map { it.size })
+        assertEquals(listOf(340, 68, 98, 211, 61), copies.values.map { it.size })
         assertEquals(pictures.size, pictures.toSet().size)
         assertEquals("drawn nowhere", emptyList<String>(), pictures.filter { javaClass.getResource("/$it") == null })
     }

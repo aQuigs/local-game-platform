@@ -21,7 +21,7 @@ internal fun Deeds.loot() {
     "ehwaz" { plays { monsters.filterNot { it.isAttacked }.forEach(::replace) } }
     "jera" { plays(fixes = { listOf(hand(me).size) }) { loot(cause.fixed.single()) } }
     "perthro" { plays(anItem) { reroll(it) } }
-    "black_rune" { plays { roll() } then { when (it) { in 1..2 -> monstersAreHurt(1); in 3..4 -> choose(anItem)?.let(::reroll); else -> { discardHand(); loot(3) } } } }
+    "black_rune" { plays { roll() } then { when (it) { in 1..2 -> monstersAreHurt(1); in 3..4 -> choose(anItem)?.let { item -> reroll(item) }; else -> drawsAnew() } } }
     "blank_rune" {
         plays { roll() } then { rolled ->
             when (rolled) {
@@ -41,7 +41,7 @@ internal fun Deeds.loot() {
 
     "pills_g2" { plays { roll() } then { if (it <= 2) items(me).forEach(::recharge) else lasts(Lasting(cause, me.target, Stat.FOUGHT_DICE, if (it <= 4) -1 else 2)) } }
     "pills_fsp2" { plays { roll() } then { if (it <= 2) choose(aLootCard)?.let(::cancel) else if (it <= 4) everyoneElse.forEach { other -> discard(1, who = other) } } }
-    "pills_2_fsp2" { plays { roll() } then { when (it) { in 1..2 -> choose(myItem)?.let(::reroll); in 3..4 -> choose(anItem)?.let(::reroll); else -> items(me).forEach(::reroll) } } }
+    "pills_2_fsp2" { plays { roll() } then { when (it) { in 1..2 -> choose(myItem)?.let { item -> reroll(item) }; in 3..4 -> choose(anItem)?.let { item -> reroll(item) }; else -> items(me).forEach { item -> reroll(item) } } } }
     "pills_3_fsp2" { plays { roll() } then { when (it) { in 1..2 -> damage(choosePlayer(), 1); in 3..4 -> damage(chooseMonster(), 1); else -> damage(me, 1) } } }
 
     "credit_card" { plays { if (!table.turn.hasShopped) lasts(Lasting(cause, whoeverTurnItIs.target, Stat.DISCOUNT, ANY, isOnce = true)) } }
@@ -64,7 +64,7 @@ internal fun Deeds.loot() {
     "ix_the_hermit" { plays { keepOneOnTop(Stock.TREASURE, 5) } }
     "x_wheel_of_fortune" { plays { roll() } then { when (it) { 1 -> gain(1); 2 -> damage(me, 2); 3 -> loot(3); 4 -> lose(4); 5 -> gain(5); else -> treasure() } } }
     "xi_strength" { plays(aPlayer) { boost(it, atk = 1); if (it == whoeverTurnItIs) addAttacks(1) } }
-    "xii_the_hanged_man" { plays { Stock.entries.forEach { lookAtTop(it, mayGoUnder = true) }; loot(2) } }
+    "xii_the_hanged_man" { plays { every(aDeck).forEach { lookAtTop(it, mayGoUnder = true) }; loot(2) } }
     "xiii_death" { plays(aPlayer) { kill(it.target) } }
     "xiv_temperance" { plays("1 damage for 4¢") { damage(me, 1); gain(4) }; plays("2 damage for 8¢") { damage(me, 2); gain(8) } }
     "xv_the_devil" { plays(myItem) { if (destroy(it)) steal(choose(every(anothersOrShopItem.nonEternal), says = "Steal which item?")) } }
