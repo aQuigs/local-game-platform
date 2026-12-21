@@ -12,6 +12,14 @@
         "tasks": "testOthers"
     },
     {
+        "name": "nights",
+        "tasks": ":tools:nights:testDebugUnitTest"
+    },
+    {
+        "name": "catan",
+        "tasks": ":games:catan:testDebugUnitTest"
+    },
+    {
         "name": "games 1",
         "tasks": "testGames1"
     },

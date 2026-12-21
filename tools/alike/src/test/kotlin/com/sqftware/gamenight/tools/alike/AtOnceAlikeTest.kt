@@ -1,4 +1,4 @@
-package com.sqftware.gamenight.tools.nights
+package com.sqftware.gamenight.tools.alike
 
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.table.AtOnce

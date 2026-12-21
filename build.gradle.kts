@@ -12,8 +12,8 @@ val parts = providers.fileContents(layout.projectDirectory.file(".github/android
 val gameParts = parts.split("testGames").size - 1
 val (games, others) = subprojects.filter { it.buildFile.exists() && "${it.path}:testDebugUnitTest" !in parts }.sortedBy { it.path }.partition { it.parent?.path == ":games" }
 
-// Over a third of the games' test time is these eleven's, slowest first, so they are dealt out before the rest
-val slowest = listOf("catan", "roulette", "risk", "barrelofmonkeys", "baccarat", "craps", "spoons", "darktower", "phase10", "mahjong", "boggle").map { project(":games:$it") }
+// Over a third of the games' test time is these ten's, slowest first, so they are dealt out before the rest
+val slowest = listOf("roulette", "risk", "barrelofmonkeys", "baccarat", "craps", "spoons", "darktower", "phase10", "mahjong", "boggle").map { project(":games:$it") }
 val dealt = slowest + (games - slowest)
 
 fun testsOf(part: String, modules: List<Project>) = tasks.register("test$part") {
