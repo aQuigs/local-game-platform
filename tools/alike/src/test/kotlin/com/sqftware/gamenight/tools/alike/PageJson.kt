@@ -1,4 +1,4 @@
-package com.sqftware.gamenight.tools.nights
+package com.sqftware.gamenight.tools.alike
 
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Piece

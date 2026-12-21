@@ -116,7 +116,7 @@ internal sealed interface FromGuest {
 @Serializable
 internal data class TimeLeft(val lasts: Long, val left: Long) {
     /** Within reason, whatever a host says. One that is not [running] stands still at that. */
-    fun timer(running: Boolean = true) = Timer(lasts.milliseconds.coerceIn(1.milliseconds, 1.hours), (if (running) TimeSource.Monotonic else STOPPED).markNow() + left.milliseconds.coerceIn(Duration.ZERO, 1.hours))
+    fun timer(clock: TimeSource.WithComparableMarks) = Timer(lasts.milliseconds.coerceIn(1.milliseconds, 1.hours), clock.markNow() + left.milliseconds.coerceIn(Duration.ZERO, 1.hours))
 }
 
 private val STOPPED = MatchTime().apply { stop() }
@@ -185,11 +185,11 @@ internal sealed interface FromHost {
         /** Whether it is the first of its match on this line, for its seat to time whatever came up before from it too, as the host does. */
         val isFirst: Boolean = false,
     ) : FromHost {
-        /** Read as it is shown, which is when the time that is left is counted from. */
+        /** Read as it is shown, which is when the time that is left is counted from, by the [clock] of whoever reads it. */
         @OptIn(Relayed::class)
-        fun snapshot() = Snapshot(
+        fun snapshot(clock: TimeSource.WithComparableMarks = TimeSource.Monotonic) = Snapshot(
             version, view, moves, offeredSince, toAct, places?.let { Outcome.relayed(it, tiebreaks.mapValues { (_, name) -> name.shown(Results.LONGEST_LABEL) }, tied) }, promptedSince,
-            timer?.timer(running = hold == null), results?.shown(), atOnce, premoves = premoves, hold = hold?.let { Hold(it.awaiting, it.goesOn?.timer()) },
+            timer?.timer(if (hold == null) clock else STOPPED), results?.shown(), atOnce, premoves = premoves, hold = hold?.let { Hold(it.awaiting, it.goesOn?.timer(clock)) },
         )
     }
 

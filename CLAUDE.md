@@ -116,7 +116,7 @@ transport/internet/  # friends elsewhere: the router, the invite, the encryption
 device/              # the ports on Android; sounds/ holds its recordings (CC0 or public domain, from Kenney's packs, Freesound, Wikimedia Commons and the Internet Archive, but for the glass marbles' hit and pickup, CC BY 3.0 by "lsprice" on Freesound, and the Dark Tower's, which are of the original appliance and credited on the Well of Souls site to "Death Lock", and Simon's, cut from a video of a real 1978 one; the two chimes are synthesized)
 app/                 # MainActivity, GameNightModel (which screen shows) and ui/ (the pages in tools/ draw its pictures, each as its first lines say)
 app/src/sharedTest/  # screen tests, run on the JVM and on the emulator; androidTest/ has what needs a device
-tools/               # for development only: guest, host, nights (whole nights at random, with everything going wrong), recorder (the games to watch in How to play), and music (the scores of what the app plays)
+tools/               # for development only: alike (that the page works out what the app does, in every game), guest, host, nights (whole nights at random, with everything going wrong), recorder (the games to watch in How to play), and music (the scores of what the app plays)
 build-logic/         # the Gradle setup modules share
 ```
 

@@ -92,7 +92,7 @@ fun CoroutineScope.join(
     name: String,
     key: String? = null,
     through: (Connection) -> Connection = { it },
-    clock: TimeSource = TimeSource.Monotonic,
+    clock: TimeSource.WithComparableMarks = TimeSource.Monotonic,
     pass: String? = null,
 ): TestGuest {
     val (hostEnd, guestEnd) = connectedLines()

@@ -69,7 +69,7 @@ data class Visit(
  * A player on a device that is not the host's. It trusts the host with the game, not with its own screen: what it reads
  * out is cut to fit, and a table that names a seat nobody has is one it cannot read. The host may have given it a [pass] to a seat.
  */
-class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pass: String? = null) {
+class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monotonic, private val pass: String? = null) {
     private inner class Link(val match: Int, override val seat: Seat?, first: Snapshot) : SeatLink {
         private val latest = MutableStateFlow(first)
         private val shown = ConcurrentSkipListMap<Int, TimeMark>()
@@ -384,9 +384,9 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
                     return parted(Parting.OTHER_VERSION)
                 } else if (showing != null) {
                     pacing.hold(message.made, came.at, canAct = message.moves.isNotEmpty(), came.racesBefore)
-                    showing.show(message.snapshot())
+                    showing.show(message.snapshot(clock))
                 } else {
-                    link = Link(message.match, place.seat, message.snapshot())
+                    link = Link(message.match, place.seat, message.snapshot(clock))
                     standing.update { it.copy(place = place.copy(links = listOfNotNull(link))) }
                 }
                 if (message.isFirst) link?.timeAfresh()
