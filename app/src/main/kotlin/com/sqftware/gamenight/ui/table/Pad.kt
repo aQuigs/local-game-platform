@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -155,7 +156,7 @@ private fun Pens(pile: PileView, ui: TableUi, abreast: Int, modifier: Modifier =
 
                     Choosable(place == inHand, Touchable / 2, touched, { ui.drawings.draw(sketch.number, listOf(Drawing.pen(place))) }) { ring ->
                         // Rimmed like the sheet, for the dark ones to stand out from the table too
-                        Box(Modifier.aspectRatio(1f).fillMaxSize(0.75f).then(ring).background(dye.paint, CircleShape).border(Ring, Sheet, CircleShape))
+                        Box(Modifier.aspectRatio(1f).wrapContentSize().fillMaxSize(0.75f).then(ring).background(dye.paint, CircleShape).border(Ring, Sheet, CircleShape))
                     }
                 }
             }
