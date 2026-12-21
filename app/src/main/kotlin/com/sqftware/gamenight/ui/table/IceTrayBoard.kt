@@ -88,7 +88,7 @@ private const val BOUNCES = 0.0006f
 private const val LASTS = 0.7f
 private const val FADES = 0.9f
 
-/** How long a finger takes to show how to swing, over and over until its player has, how far it goes, and the middle of the block it goes to if none is aimed at. */
+/** How long a finger takes to show how to pick a block and swing, over and over until its player has, how far it goes, and the middle of the block it picks. */
 private const val LESSON = 2_600
 private const val STROKE = 280f
 private val Example = Aloft(4.5f, 1.5f, 0f)
@@ -107,11 +107,11 @@ private class Goal(val at: Aloft, val isHeld: Boolean, val times: Int, val lands
 /** Where a finger has the mallet, until it has come down more than so many [times]. */
 private class Taken(val at: Aloft, val times: Int)
 
-/** A finger that shows how to swing onto a [block], so far [through] it: it swings, rests there, and is gone while the mallet is lifted for the next. */
-private class Lesson(private val block: Floe, private val through: State<Float>) {
-    val down get() = through.value.let { if (it < 0.7f) ((it - 0.35f) / 0.12f).coerceIn(0f, 1f).let { way -> way * way } else 1 - ((it - 0.7f) / 0.2f).coerceIn(0f, 1f) }
+/** A finger that taps a [block] or, once it [isPicked], shows how to swing onto it, so far [through] it: it swings, rests there, and is gone while the mallet is lifted for the next. */
+private class Lesson(private val block: Floe, private val isPicked: Boolean, private val through: State<Float>) {
+    val down get() = if (!isPicked) 0f else through.value.let { if (it < 0.7f) ((it - 0.35f) / 0.12f).coerceIn(0f, 1f).let { way -> way * way } else 1 - ((it - 0.7f) / 0.2f).coerceIn(0f, 1f) }
     val shown get() = through.value.let { minOf((it - 0.15f) / 0.1f, (0.7f - it) / 0.08f).coerceIn(0f, 1f) }
-    val finger get() = iceSeen(block.top) - Offset(0f, STROKE * (1 - down))
+    val finger get() = iceSeen(block.top) - Offset(0f, if (isPicked) STROKE * (1 - down) else 0f)
 }
 
 /** The mallet as it is seen, by where its [foot] is, and the [mark] it last left on the ice, which is plain while [fresh]. It has been seen to come down so many [times]. */
@@ -183,6 +183,9 @@ private fun rememberArm(goal: () -> Goal): Arm {
     return arm
 }
 
+/** Where a finger came down and where it ended, and how fast it had swung, which is not at all for one that tapped. */
+private class Stroke(val from: Offset, val to: Offset, val fast: Float)
+
 /** The fastest a finger went lately along its [trail], as of a moment. */
 private fun swung(trail: List<Pair<Long, Offset>>, now: Long): Offset =
     trail.indices.filter { now - trail[it].first < RECENT }.map { flicked(trail.take(it + 1)) }.maxByOrNull { it.getDistance() } ?: Offset.Zero
@@ -195,10 +198,10 @@ private fun hasStopped(trail: List<Pair<Long, Offset>>, now: Long): Boolean {
 }
 
 /**
- * Follows a finger that swings the mallet, in the units of the picture: [onMove] has where it is and how fast it swings. Where it ended and how fast it had
- * gone, once it is lifted or stops, whichever comes first, or null if it was taken away. One that goes up the screen may be drawing back, so only lifting it ends that.
+ * Follows a finger that swings the mallet, in the units of the picture: [onMove] has where it is and how fast it swings. Its stroke, once it is lifted or
+ * stops, whichever comes first, or null if it was taken away. One that goes up the screen may be drawing back, so only lifting it ends that.
  */
-private suspend fun AwaitPointerEventScope.swing(down: PointerInputChange, onMove: (Offset, Float) -> Unit): Pair<Offset, Float>? {
+private suspend fun AwaitPointerEventScope.swing(down: PointerInputChange, onMove: (Offset, Float) -> Unit): Stroke? {
     fun at(change: PointerInputChange) = change.uptimeMillis to change.position * (IceView.WIDE / size.width)
     val trail = mutableListOf(at(down))
     val (_, start) = trail.first()
@@ -224,7 +227,7 @@ private suspend fun AwaitPointerEventScope.swing(down: PointerInputChange, onMov
         val speed = if (hasMoved) swung(trail, now) else Offset.Zero
         val fast = speed.getDistance()
 
-        if (change?.pressed == false || fast >= HALTS && speed.y > -abs(speed.x) && hasStopped(trail, now)) return end to fast
+        if (change?.pressed == false || fast >= HALTS && speed.y > -abs(speed.x) && hasStopped(trail, now)) return Stroke(start, end, fast)
         onMove(end, fast)
     }
 }
@@ -232,7 +235,7 @@ private suspend fun AwaitPointerEventScope.swing(down: PointerInputChange, onMov
 /**
  * The frame with its ice as the [newest][TableUi.newest] snapshot has it. Whoever is to strike has the mallet over the ice, high up, until a finger takes
  * it: it comes down as that swings, whichever way, since a phone between players is swiped from every side, and strikes where the finger ends, as hard as
- * it went at its fastest. That is on the block under it, or the nearest that may be struck. A slow finger only aims, for its player alone.
+ * it went at its fastest. That is always on the block with the rings on it, near its edge if the finger ends beyond, and only a tap picks another, for its player alone.
  */
 @Composable
 private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modifier) {
@@ -249,7 +252,7 @@ private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
     val aimed = picked ?: tray.target
 
     val example = if (hasSwung || isHeld || strikes.isEmpty()) null else aimed ?: strikes.minBy { blocks[it.position - 1].far(Example) }.position
-    val lesson = example?.let { Lesson(blocks[it - 1], rememberInfiniteTransition().animateFloat(0f, 1f, infiniteRepeatable(tween(LESSON, easing = LinearEasing)))) }
+    val lesson = example?.let { Lesson(blocks[it - 1], isPicked = aimed != null, rememberInfiniteTransition().animateFloat(0f, 1f, infiniteRepeatable(tween(LESSON, easing = LinearEasing)))) }
     val arm = rememberArm {
         val taken = held?.takeIf { it.times == tray.strikes }?.at ?: lesson?.run { over(iceSeenAt(finger, blocks).second, down) }
         val hung = aimed?.let { over(blocks[it - 1].top) } ?: if (strikes.isEmpty()) Away else over(Example)
@@ -261,20 +264,23 @@ private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
 
     val scope = rememberCoroutineScope()
     val onMove by rememberUpdatedState { at: Offset, swing: Float ->
-        val (on, point) = iceSeenAt(at, blocks)
-
-        picked = strikes.firstOrNull { it.position == on }?.position ?: picked
-        held = if (strikes.isEmpty()) null else Taken(over(point, minOf(swing / DOWNRIGHT, 1f)), tray.strikes)
+        held = if (strikes.isEmpty()) null else Taken(over(iceSeenAt(at, blocks).second, minOf(swing / DOWNRIGHT, 1f)), tray.strikes)
     }
-    val onEnd by rememberUpdatedState { at: Offset, swing: Float ->
-        val (on, point) = iceSeenAt(at, blocks)
-        val strike = strikes.firstOrNull { it.position == on } ?: strikes.minByOrNull { blocks[it.position - 1].far(point) }?.takeIf { blocks[it.position - 1].far(point) < REACH }
+    val onEnd by rememberUpdatedState { stroke: Stroke ->
+        val (on, point) = iceSeenAt(stroke.to, blocks)
+        val swing = stroke.fast
+        val strike = strikes.firstOrNull { it.position == aimed }?.takeIf { blocks[it.position - 1].far(point) < REACH }
         fun onTray(far: Float) = (far * IceTray.BLOCK).roundToInt().coerceIn(0, IceTray.ACROSS * IceTray.BLOCK)
 
-        if (swing >= SWINGS && strike != null && seat != null) {
+        if (swing < SWINGS) {
+            // A finger may roll as it taps, but not off its block
+            if (on == iceSeenAt(stroke.from, blocks).first) picked = strikes.firstOrNull { it.position == on }?.position ?: picked
+        } else if (aimed == null && strikes.isNotEmpty()) {
+            // Shown again that it has to pick one first
+            hasSwung = false
+        } else if (strike != null && seat != null) {
             val low = Taken(over(point, down = 1f), tray.strikes)
 
-            picked = strike.position
             hasSwung = true
             held = low
             scope.launch {
@@ -288,7 +294,7 @@ private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
     val seen by rememberUpdatedState {
         IceScene(
             lying(),
-            aimed ?: example,
+            aimed,
             arm.foot.takeIf { it != Away },
             Aloft(arm.mark.x, arm.mark.y, minOf(arm.fresh, 1f)),
             lesson?.finger ?: Offset.Zero,
@@ -309,7 +315,7 @@ private fun Iced(table: PileView, ui: TableUi, touches: Touches, modifier: Modif
                         held = null
                     }
 
-                    if (ended != null) onEnd(ended.first, ended.second)
+                    if (ended != null) onEnd(ended)
                 }
             }
             .iced(scene),

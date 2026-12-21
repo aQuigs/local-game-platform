@@ -353,10 +353,11 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
         when (message) {
             is FromHost.Seated -> {
                 val watching = message.watching
-                if ((message.away + message.seat + message.ballot.orEmpty().flatMap { it.votes }).any { it.index !in message.players.indices } || watching != null && watching !in message.watchers.indices) {
+                val seat = message.seat.takeIf { watching == null }
+                val host = message.host ?: message.players.firstOrNull()
+                if (host == null || (message.away + listOfNotNull(seat) + message.ballot.orEmpty().flatMap { it.votes }).any { it.index !in message.players.indices } || watching != null && watching !in message.watchers.indices) {
                     return parted(Parting.OTHER_VERSION)
                 }
-                val seat = message.seat.takeIf { watching == null }
 
                 // What a game last showed fits only the same seat at a table of as many, and another key is to a table
                 // that has begun afresh
@@ -370,7 +371,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
                 val place = Place(
                     message.game.shown(LONGEST_GAME_NAME), players, seat, listOfNotNull(link), message.away, message.guide.shown(), message.standings.shown(), match, message.look, message.ballot?.shown(), message.goal,
                     message.watchers.map { it.shown() }, message.free, watching, out = message.out.map { it.shown() }.toSet(),
-                    teams = message.teams?.run { copy(names = names.map { it.shown() }) }, picks = message.picks,
+                    teams = message.teams?.run { copy(names = names.map { it.shown() }) }, picks = message.picks, host = host.shown(),
                 )
                 standing.value = Visit(place, message.key)
                 message.moved?.let { moved.value = it }

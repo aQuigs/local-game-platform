@@ -104,6 +104,24 @@ class NextGameNearbyTest : PhonesNearby() {
     }
 
     @Test
+    fun aHostWhoSitsOutWatchesTheirGuestsPlayOnThePhoneThatRunsIt() {
+        show(phone("Ann"))
+        hostByTouch()
+        val bea = phone("Bea").also { it.joins() }
+        phone("Cy").joins()
+        awaitText("Cy")
+
+        tap("Ann")
+        await("Ann to sit out") { bea.visit().place?.run { players == listOf("Bea", "Cy") && host == "Ann" } == true }
+        shoot("host-sits-out")
+
+        tap("Deal")
+        awaitText("You're sitting out")
+        shoot("host-watches")
+        assertEquals(Seat(0), bea.link()?.seat)
+    }
+
+    @Test
     fun aHostTakesAVoteAndPlaysTheWinner() {
         val bea = phone("Bea")
         show(phone("Ann"))

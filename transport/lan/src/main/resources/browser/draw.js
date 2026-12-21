@@ -71,7 +71,7 @@ function welcome(act) {
 
 function lobby(state, act) {
     const { place, returning, chat } = state;
-    const { game, players, seat, watchers = [], watching, free = 0, teams, picks = [] } = place;
+    const { game, host, players, seat, watchers = [], watching, free = 0, teams, picks = [] } = place;
     const roster = (names, own, looks = '') => h('ol', { class: `players ${looks}` }, names.map((name, at) => h('li', {}, h('span', {}, name), at === own && h('small', {}, 'You'), !looks && teams && h('em', {}, teams.names[picks[at]] ?? 'Random'))));
     const seats = players.length + free;
     const canPlay = watching == null || free > 0;
@@ -79,12 +79,12 @@ function lobby(state, act) {
 
     return h('section', { class: 'sheet' },
         h('h1', {}, game),
-        h('h2', {}, `${players[0]}'s table`),
+        h('h2', {}, `${host}'s table`),
         roster(players, seat),
         crowded(place),
         watchers.length > 0 && [h('h3', {}, 'Sitting out'), roster(watchers, watching, 'watchers')],
         canPlay && (teams ? teamPicker(place, act) : sitsOut(place) && h('button', { onclick: () => act.pick(game, {}) }, 'Play')),
-        h('p', { class: 'status' }, watching != null && [watches, h('br')], returning ? 'Reconnecting…' : `Waiting for ${players[0]} to start`),
+        h('p', { class: 'status' }, watching != null && [watches, h('br')], returning ? 'Reconnecting…' : `Waiting for ${host} to start`),
         chatButton(chat, act),
         h('button', { onclick: act.leave }, 'Leave'),
         standings(place),
@@ -115,7 +115,7 @@ const CATEGORIES = { CARD: 'Cards', DIE: 'Dice', DOMINO: 'Tiles', CHECKER: 'Boar
 
 /** A vote on the next game, with a tab for what has votes and one for each category of the games for as many as `browsing` says, which says the medium of the open one too. */
 function vote({ place, returning, chat }, browsing, act) {
-    const { ballot, players, seat } = place;
+    const { ballot, host, players, seat } = place;
     const playing = browsing.playing === undefined ? players.length : browsing.playing;
     const shown = ballot.filter(({ fewest = 1, most = Infinity }) => playing === null || (fewest <= playing && playing <= most));
     const voted = new Set(ballot.flatMap(({ votes = [] }) => votes)).size;
@@ -143,7 +143,7 @@ function vote({ place, returning, chat }, browsing, act) {
                 h('strong', {}, votes.length > 0 && `${votes.length}`),
             );
         })),
-        h('p', { class: 'status' }, returning ? 'Reconnecting…' : `${voted} of ${players.length} have voted. Waiting for ${players[0]} to end the vote`),
+        h('p', { class: 'status' }, returning ? 'Reconnecting…' : `${voted} of ${players.length} have voted. Waiting for ${host} to end the vote`),
         chatButton(chat, act),
         h('button', { onclick: act.leave }, 'Leave'),
     );
@@ -230,7 +230,7 @@ function showExamples(page, { place, example }) {
 }
 
 function parted({ place, parted: why }, act) {
-    const host = place?.players[0] ?? 'The host';
+    const host = place?.host ?? 'The host';
     const network = invite ? 'Check that you are online. If the table has closed, ask for a new invite.' : "Check that this computer is still on the same Wi-Fi as the host's phone, or on its hotspot.";
     const [said, advice, again] = {
         FULL: ['The table is full.', '', 'Try again'],

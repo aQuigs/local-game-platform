@@ -43,7 +43,7 @@ class WatchingTest {
     private val table = HandTable(4)
     private val guest = Role.Guest("Ann", watching = "You're in the next game", onLeave = {})
 
-    /** What a watcher is sent: the host's view, with every hand face down, and no moves. */
+    /** What a watcher is sent: the first seat's view, with every hand face down, and no moves. */
     private fun watched(view: TableView, toAct: Set<Seat> = emptySet(), outcome: Outcome? = null): SeatLink {
         val faceDown = view.copy(piles = view.piles.map { if (it.isHand) it.copy(pieces = it.pieces.map { null }) else it })
 
@@ -57,7 +57,7 @@ class WatchingTest {
     private val isButton = SemanticsMatcher("a move's button") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("button:") == true }
 
     @Test
-    fun aWatcherSeesTheTableFromTheHostsSideWithNothingToDo() {
+    fun aWatcherSeesTheTableFromTheFirstSeatWithNothingToDo() {
         watch(watched(table.view(hand = "3C 4D 9H"), toAct = setOf(Seat(0))))
 
         compose.onNodeWithText("Watching").assertIsDisplayed()
@@ -68,7 +68,18 @@ class WatchingTest {
 
         val near = compose.onNodeWithTag(pileTag(table.hand(Seat(0)))).assertHasNoClickAction().fetchSemanticsNode().boundsInRoot
         val far = compose.onNodeWithTag(pileTag(table.hand(Seat(2)))).fetchSemanticsNode().boundsInRoot
-        assertTrue("the host's hand lies at the foot", near.top > far.bottom)
+        assertTrue("the first hand lies at the foot", near.top > far.bottom)
+    }
+
+    @Test
+    fun aHostWhoWatchesIsToldThatThePlayerNearestThemIsOfflineAndCanPutTheGameAway() {
+        val players = table.players.map { it.copy(away = it.seat == Seat(0)) }
+        val host = Role.Host(onInvite = {}, onPlayAgain = {}, onPause = {}, onEnd = {}, onVote = {}, onGoOn = {}, watching = "You're sitting out")
+        compose.show { TableScreen(players, listOf(watched(table.view(hand = "3C 4D 9H"), toAct = setOf(Seat(0)))), host) }
+
+        compose.onNodeWithText("Ann is offline").assertIsDisplayed()
+        compose.onNodeWithText("Offline").assertIsDisplayed()
+        compose.onNodeWithText("Pause or end game").assertIsDisplayed()
     }
 
     @Test

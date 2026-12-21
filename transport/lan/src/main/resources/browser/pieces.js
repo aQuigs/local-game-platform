@@ -653,6 +653,8 @@ function drawInk(pile, position, looks = '', onclick = undefined) {
     return h(onclick ? 'button' : 'div', { class: `card ink ${piece.type} ${looks}`, onclick, 'aria-label': face, ...followed(pile, face) }, INKED[piece.type](piece));
 }
 
+const ORB = { draw: drawOrb, pile: '', isRound: true, pick: 'Click a piece' };
+
 // How each kind of piece is shown, as the app's `PieceLook` has it, and how style.css knows a pile of them
 export const LOOKS = {
     CARD: { draw: drawCard, pile: '', isCard: true, aspect: 1.4, pick: 'Pick cards', isSorted: true, spoken: (card) => card.name ?? spokenPrint(card) ?? 'card' },
@@ -681,12 +683,12 @@ export const LOOKS = {
     BADGE: { draw: drawBadge, pile: 'badges', isCard: true, aspect: .64, pick: 'Pick a card', spoken: ({ word, agent, name }) => [word ?? name, agent?.toLowerCase()].filter(Boolean).join(', ') },
     COIN: { draw: drawAlike('coin'), pile: 'coins', spoken: () => 'coin' },
     SPOON: { draw: drawAlike('spoon'), pile: 'spoons', spoken: () => 'spoon' },
-    GEM: { draw: drawOrb, pile: '', pick: 'Click a piece', spoken: ({ color }) => `${color} stone` },
-    MARBLE: { draw: drawOrb, pile: '', pick: 'Click a piece', spoken: ({ color }) => `${color} marble` },
-    OPAQUE_MARBLE: { draw: drawOrb, pile: '', pick: 'Click a piece', spoken: ({ color }) => `${color} marble` },
-    PIN: { draw: drawOrb, pile: '', pick: 'Click a piece', spoken: ({ color }) => `${color} peg` },
-    STONE: { draw: drawOrb, pile: '', pick: 'Click a piece', spoken: ({ color, isMark }) => `${color} ${isMark ? 'mark' : 'stone'}` },
-    CHIP: { draw: drawOrb, pile: '', pick: 'Click a piece', spoken: ({ color }) => `${color} chip` },
+    GEM: { ...ORB, spoken: ({ color }) => `${color} stone` },
+    MARBLE: { ...ORB, spoken: ({ color }) => `${color} marble` },
+    OPAQUE_MARBLE: { ...ORB, spoken: ({ color }) => `${color} marble` },
+    PIN: { ...ORB, spoken: ({ color }) => `${color} peg` },
+    STONE: { ...ORB, spoken: ({ color, isMark }) => `${color} ${isMark ? 'mark' : 'stone'}` },
+    CHIP: { ...ORB, spoken: ({ color }) => `${color} chip` },
     DISC: { draw: drawDisc, pile: '', pick: 'Click a piece', spoken: ({ size }) => `${DISC_SIZES[size]} piece` },
     CASINO_CHIP: { draw: drawCasinoChip, pile: '', aspect: 1 + THICK, isThick: true, pick: 'Pick a chip', spoken: ({ worth }) => `$${worth.toLocaleString('en-US')} chip` },
     SOLDIER: { draw: drawSoldier, pile: '', pick: 'Click a piece', spoken: ({ color, role = 'piece' }) => `${color} ${role}` },
