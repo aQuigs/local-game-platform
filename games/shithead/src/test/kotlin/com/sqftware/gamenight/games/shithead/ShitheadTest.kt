@@ -127,7 +127,7 @@ class ShitheadTest {
         fun cards(players: Int, rules: Rules = Rules.DEFAULT) = Match.start(Shithead, players, rules, seed = 1).state.table.cards.size
 
         assertEquals(52, cards(players = 5))
-        assertEquals(104, cards(players = 6))
+        assertEquals(listOf(104, 104, 156, 156, 208, 208), listOf(6, 10, 11, 13, 14, 16).map { cards(it) })
         assertEquals(listOf(52, 104, 156, 208), (1..4).map { cards(players = 2, Rules.DEFAULT.with(Shithead.decks, it)) })
         assertEquals(listOf(104, 104, 156, 208), (1..4).map { cards(players = 6, Rules.DEFAULT.with(Shithead.decks, it)) })
         assertEquals(108, cards(players = 8, Rules.DEFAULT.with(Shithead.jokers, true)))
