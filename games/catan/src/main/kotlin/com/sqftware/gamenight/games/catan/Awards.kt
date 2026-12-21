@@ -11,31 +11,31 @@ internal fun Scenario.awards(rules: Rules) = awards + listOfNotNull(Print.HARBOR
 internal fun Scenario.winning(awards: List<Print>) = winning + if (Print.HARBORMASTER in awards) 1 else 0
 
 /** Whoever has the most of something, all of them where several do, or nobody where none has at [least] so much. */
-internal fun CatanState.foremost(least: Int = 1, count: (Seat) -> Int): Set<Seat> {
-    val counts = seats.associateWith(count)
+internal fun CatanState.foremost(least: Int = 1, those: List<Seat> = seats, count: (Seat) -> Int): Set<Seat> {
+    val counts = those.associateWith(count)
     val most = counts.values.max()
 
     return if (most < least) emptySet() else counts.filterValues(most::equals).keys
 }
 
 /**
- * Who an [award] that is played for goes to: its [holder] while nobody has more of something, or else whoever alone has the most, with at [least] so much. Where
- * nobody does, it is set aside.
+ * Who of [those] an [award] that is played for goes to: its [holder] while nobody has more of something, or else whoever alone has the most, with at [least] so much.
+ * Where nobody does, it is set aside.
  */
-private fun CatanState.awarded(award: Print, holder: Seat?, least: Int, count: (Seat) -> Int): Seat? {
-    val first = if (award in awards) foremost(least, count) else emptySet()
+private fun CatanState.awarded(award: Print, holder: Seat?, least: Int, those: List<Seat> = seats, count: (Seat) -> Int): Seat? {
+    val first = if (award in awards) foremost(least, those, count) else emptySet()
 
     return holder?.takeIf(first::contains) ?: first.singleOrNull()
 }
 
-/** With the Longest Road where the rules leave it after roads and ships are built, moved or broken. */
-fun CatanState.withLongestRoad() = copy(longest = awarded(Print.LONGEST_ROAD, longest, least = 5, ::longestRoad))
+/** With the Longest Road where the rules leave it after roads and ships are built, moved or broken. It alone may go to a color that nobody plays. */
+fun CatanState.withLongestRoad() = copy(longest = awarded(Print.LONGEST_ROAD, longest, least = 5, seats + neutrals, ::longestRoad))
 
 /** With the Largest Army likewise after a knight is played. */
 internal fun CatanState.withLargestArmy() = copy(largest = awarded(Print.LARGEST_ARMY, largest, least = 3) { knights[it.index] })
 
 /** With the Harbormaster likewise after anything is built or lost. */
-internal fun CatanState.withHarbormaster() = awarded(Print.HARBORMASTER, harbormaster, least = 3, ::harborPoints).let { if (it == harbormaster) this else copy(harbormaster = it) }
+internal fun CatanState.withHarbormaster() = awarded(Print.HARBORMASTER, harbormaster, least = 3, count = ::harborPoints).let { if (it == harbormaster) this else copy(harbormaster = it) }
 
 /** What everyone may trade by at a harbor of [seat]'s, by where that is. */
 internal fun CatanState.harbors(seat: Seat): Map<Side, Resource?> = counting(seat).keys.let { built -> island.harbors.filterKeys { it.ends.any(built::contains) } }

@@ -8,6 +8,8 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Token
+import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.with
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -24,6 +26,12 @@ sealed interface Own {
 
     /** The [state] with what came of the move that whoever's turn it was [before] has made, once that is paid for, which may have passed the turn on. */
     fun reached(state: CatanState, before: CatanState): CatanState = state
+
+    /** Where a neutral [seat] may have the like of what the mover has [built], if that is a piece of this. */
+    fun seconds(state: CatanState, seat: Seat, built: Build): List<Spot> = emptyList()
+
+    /** The [state] once the mover has put a piece of a [build] on the board for a neutral color. */
+    fun seconded(state: CatanState, build: Build): CatanState = state
 
     /** What comes next by itself of a roll, once everyone has seen how things lie, until the lands have given what they do. */
     fun unfolded(state: CatanState): CatanState = state.produced()
@@ -66,6 +74,19 @@ sealed interface Own {
 
     /** What a 7 or such a knight has the mover do. Where there is no robber, anyone may be robbed, wherever they have built. */
     fun robbing(state: CatanState): CatanState = if (state.scenario.hasRobber) state.robbing() else state.stealing(state.seats)
+
+    /** How many trade tokens a settlement on this [corner] brings for something that only this has. */
+    fun tokens(state: CatanState, corner: Corner): Int = 0
+
+    /** What trade tokens send the robber home by, or whoever there is in its place, unless there is none to send. */
+    fun banishing(state: CatanState): Choice<CatanState>? = with(state) {
+        Say.banish.then { copy(robber = island.home, notice = Notice("sends the robber away", turn)) }.takeIf { scenario.hasRobber && robber !in island.deserts && robber != island.home }
+    }
+
+    /** What the mover may give up for trade tokens. */
+    fun partings(state: CatanState): List<Choice<CatanState>> = with(state) {
+        if (knights[turn.index] == 0) emptyList() else listOf(Say.part.then { copy(knights = knights.with(turn, knights[turn.index] - 1), largest = null).withLargestArmy().parted(FOR_A_KNIGHT) })
+    }
 
     /** How many a road on [side] counts as for the Longest Road. */
     fun length(side: Side): Int = 1

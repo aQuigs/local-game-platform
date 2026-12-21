@@ -45,7 +45,7 @@ class PiratesRulesTest {
 
     @Test
     fun everyoneStartsWithASettlementAndAShipAndPlacesTwoMore() {
-        for (players in Catan.players) {
+        for (players in 3..6) {
             val start = start(Scenario.PIRATES, players)
 
             assertEquals(if (players == 3) setOf(Color.RED, Color.BLUE, Color.ORANGE) else COLORS.takeLast(players).toSet(), start.colors.toSet())
@@ -72,12 +72,12 @@ class PiratesRulesTest {
     fun victoryPointCardsAreKnightsOrOutOfTheGame() {
         assertEquals(Box.BASE.developments.size - 5, start(Scenario.PIRATES, 3).deck.size)
         assertEquals(Box.BASE.developments.count { it == Print.KNIGHT } + 5, start(Scenario.PIRATES, 4).deck.count { it == Print.KNIGHT })
-        assertTrue(Catan.players.all { players -> start(Scenario.PIRATES, players).deck.none(POINT_CARDS::contains) })
+        assertTrue((3..6).all { players -> start(Scenario.PIRATES, players).deck.none(POINT_CARDS::contains) })
     }
 
     @Test
     fun eachLineIsAsLongAsTheBookHasItAndMeetsNoOther() {
-        for (players in Catan.players) {
+        for (players in 3..6) {
             val all = start(Scenario.PIRATES, players).run { seats.fold(this) { state, seat -> state.copy(turn = seat).sailedOn() } }
             val lines = all.seats.map { seat -> all.shipsFrom(all.pirates.quests[seat.index].port, seat).map { it.second } }
 
@@ -192,7 +192,7 @@ class PiratesRulesTest {
         val beside = large.copy(buildings = large.buildings + (calm.corners[0] to Building(large.turn))).fleet(before = 1, calm)
 
         assertEquals(listOf(WOOL), beside.rolls(1, 6).last().hand(large.turn))
-        assertTrue(Catan.players.filter { it < 5 }.all { start(Scenario.PIRATES, it).pirates.calm == null })
+        assertTrue((3..4).all { start(Scenario.PIRATES, it).pirates.calm == null })
     }
 
     @Test

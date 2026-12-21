@@ -164,7 +164,7 @@ class SeafarersRulesTest {
             val state = start(voyage, players)
             val abroad = state.island.areas.flatten().toSet()
 
-            assertEquals("$voyage with $players", areas.getValue(voyage)[players - 3], state.island.areas.size)
+            assertEquals("$voyage with $players", areas.getValue(voyage)[crowd(players) - 3], state.island.areas.size)
             assertEquals(voyage == Scenario.ISLANDS, state.startCorners.any { corner -> corner.hexes.any(abroad::contains) })
         }
     }

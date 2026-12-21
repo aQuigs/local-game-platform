@@ -38,7 +38,7 @@ internal val EVENTS: Map<Print, Event> = mapOf(
     Print.ROBBER_FLEES to Event(4, count = 2) { fled() },
     Print.LABOR_4 to Event(4),
     Print.TOURNAMENT to Event(5) { rewarding(foremost { army(it) }, "for the tournament") },
-    Print.TRADE_ADVANTAGE to Event(5) { profiting(longest ?: foremost { sidesOf(it, Build.ROAD).size }.singleOrNull()) },
+    Print.TRADE_ADVANTAGE to Event(5) { profiting(if (longest == null) foremost { sidesOf(it, Build.ROAD).size }.singleOrNull() else longest.takeIf(seats::contains)) },
     Print.LABOR_5 to Event(5, count = 2),
     Print.EARTHQUAKE to Event(6) { quaking(seats.filterTo(mutableSetOf()) { damaged(it) == null && roads(it).isNotEmpty() }) },
     Print.GOOD_NEIGHBORS to Event(6) { neighboring(seats.filterTo(mutableSetOf(), ::hasCards)) },

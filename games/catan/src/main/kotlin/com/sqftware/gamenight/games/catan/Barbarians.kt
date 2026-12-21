@@ -79,7 +79,7 @@ private fun CatanState.pillaged(strengths: Map<Seat, Int>): CatanState {
 private fun CatanState.fallen(city: Corner): CatanState {
     val building = buildings.getValue(city)
 
-    return copy(buildings = buildings + (city to building.copy(isCity = false, isToppled = left(building.seat!!, Build.SETTLEMENT) == 0))).ruled { copy(walls = walls - city) }
+    return copy(buildings = buildings + (city to building.copy(isCity = false, isToppled = left(building.seat, Build.SETTLEMENT) == 0))).ruled { copy(walls = walls - city) }
 }
 
 /** Each of those [due] chooses which city it loses. */

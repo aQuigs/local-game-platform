@@ -12,9 +12,7 @@ import com.sqftware.gamenight.table.with
 /** What each politics card is for. */
 internal val POLITICS = mapOf(
     Print.BISHOP to Use({ realm.hasLanded }) { copy(phase = Preaching) },
-    Print.DESERTER to On("Choose whose knight deserts", { others.filter { knightsOf(it).isNotEmpty() } }, Move::Point) { other ->
-        knightsOf(other).keys.let { if (it.size == 1) deserted(it.single()) else copy(phase = Deserting(other)) }
-    },
+    Print.DESERTER to On("Choose whose knight deserts", { deserters() }, { it.move }) { it.effect(it.move) },
     Print.DIPLOMAT to Use({ openRoads().isNotEmpty() }) { copy(phase = Recalling) },
     Print.INTRIGUE to On("Choose a knight to drive off", { intruders() }, { it.touched }) { ousted(it) },
     Print.SABOTEUR to Use({ sabotaged().isNotEmpty() }) { copy(phase = Phase.Discarding(sabotaged(), toRob = false)) },
@@ -40,6 +38,11 @@ internal data object Preaching : Phase.Aside {
     override fun ask(state: CatanState, seat: Seat) = "Move the robber"
 }
 
+/** Another player, or the weakest knight of a color that nobody plays. */
+private fun CatanState.deserters(): List<Choice<CatanState>> =
+    others.filter { knightsOf(it).isNotEmpty() }.map { other -> Move.Point(other).then { knightsOf(other).keys.let { if (it.size == 1) deserted(it.single()) else copy(phase = Deserting(other)) } } } +
+        neutrals.map(::knightsOf).flatMap { all -> all.filterValues { it.rank == all.values.minOf(Knight::rank) }.keys }.map { corner -> corner.touched.then { deserted(corner) } }
+
 /** [victim] chooses which of its knights leaves. */
 internal data class Deserting(val victim: Seat) : Phase.Aside {
     override val due get() = setOf(victim)
@@ -52,7 +55,7 @@ internal data class Deserting(val victim: Seat) : Phase.Aside {
 /** The knight at [corner] goes to its supply, and the mover may put one as strong and as active on the board, or a basic one where it has none of those left. */
 private fun CatanState.deserted(corner: Corner): CatanState {
     val knight = realm.knights.getValue(corner)
-    val now = dismissing(corner).withLongestRoad().copy(notice = Notice("loses a knight", knight.seat))
+    val now = dismissing(corner).withLongestRoad().copy(notice = if (knight.seat in neutrals) Notice("takes ${oneOf("knight", knight.seat)}", turn) else Notice("loses a knight", knight.seat))
     val like = listOf(knight.rank, 1).map { Knight(turn, it, knight.isActive) }.firstOrNull { now.left(turn, it.build) > 0 }
 
     return if (like == null || now.posts().isEmpty()) now else now.copy(phase = Posting(like, now.posts(), isSpare = true))
@@ -66,7 +69,7 @@ internal data object Recalling : Phase.Aside {
 
     private fun CatanState.recalled(side: Side): CatanState {
         val owner = routes.getValue(side).seat
-        val now = copy(routes = routes - side, notice = Notice(if (owner == turn) "takes up a road" else "removes a road of ${owner.named}", turn))
+        val now = copy(routes = routes - side, notice = Notice(if (owner == turn) "takes up a road" else "removes ${oneOf("road", owner)}", turn))
 
         return if (owner == turn) now.copy(phase = Relaying) else now.withLongestRoad()
     }

@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 
 /** On its [hex], what the land there yields goes 2 for 1 to its [seat], for which it is worth a point. */
@@ -73,11 +74,21 @@ data class Realm(
 
     override fun spots(state: CatanState) = state.recruiting() + state.promoting() + state.walling()
 
+    /** Never one made mighty. */
+    override fun seconds(state: CatanState, seat: Seat, built: Build) = when (built) {
+        Build.KNIGHT -> state.recruiting(seat)
+        Build.STRONG_KNIGHT, Build.MIGHTY_KNIGHT -> state.promoting(seat)
+        else -> emptyList()
+    }
+
     override fun reach(state: CatanState): Set<PileId> = (state.marching().values.flatten() + (state.phase as? Posting)?.places.orEmpty()).mapTo(mutableSetOf(), Piles::corner)
 
     override fun choices(state: CatanState): List<Choice<CatanState>> = with(state) {
         if (hasRolled) progress() + activating() + acting() + improving() else progress()
     }
+
+    /** Any of its knights on the board, for as many as its rank. */
+    override fun partings(state: CatanState): List<Choice<CatanState>> = with(state) { knightsOf(turn).map { (corner, knight) -> corner.touched.then { dismissing(corner).withLongestRoad().parted(knight.rank) } } }
 
     override fun ask(state: CatanState) = if (state.isPlenty(state.turn)) "End your turn with 4 progress cards" else ""
 

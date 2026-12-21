@@ -33,7 +33,7 @@ internal fun CatanState.isPlenty(seat: Seat) = heldBy(seat).size > MOST_HELD
 
 /** The Alchemist before the roll, and any other after that, as many as the mover likes. */
 internal fun CatanState.progress(): List<Choice<CatanState>> = if (onlyBuilds) emptyList() else heldBy(turn).withIndex()
-    .filter { (_, card) -> hasRolled == (card != Print.ALCHEMIST) && USES.getValue(card).isAny(this) }
+    .filter { (_, card) -> (if (card == Print.ALCHEMIST) !hasRolled && duel?.earlier == null else hasRolled) && USES.getValue(card).isAny(this) }
     .map { (at, card) -> Move.Play(Piles.held(turn), listOf(at), Piles.played(turn)).then { using(at, card) } }
 
 /** Played, it goes under its stack. */

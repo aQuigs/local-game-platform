@@ -603,11 +603,12 @@ class CatanRulesTest {
     fun theColorThatSitsOutAFirstGameOfFiveLeavesItsSettlementsThere() {
         val starts = (1L..30L).map { first(5, it) }
 
-        assertEquals("any of them may", Color.entries.toSet(), starts.map { it.color(null) }.toSet())
+        assertEquals("any of them may", Color.entries.toSet(), starts.map { it.color(it.neutrals.single()) }.toSet())
 
         for (start in starts) {
-            val idle = start.buildings.filterValues { it.seat == null }.keys
-            val its = Box.EXTENDED.layout.starts.getValue(start.color(null))
+            val nobody = start.neutrals.single()
+            val idle = start.buildings.filterValues { it.seat == nobody }.keys
+            val its = Box.EXTENDED.layout.starts.getValue(start.color(nobody))
 
             assertEquals(its.map { it.first }.toSet(), idle)
             assertTrue(its.none { it.second in start.routes })

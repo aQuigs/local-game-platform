@@ -211,7 +211,7 @@ private fun Names(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit) {
     }
 }
 
-/** One of the [rules] chosen, as it is [played] by so many [players] if that is known. A choice not enough for them is gray, and touching it says why. */
+/** One of the [rules] chosen, as it is [played] by so many [players] if that is known. A choice not for so many is gray, and touching it says why. */
 @Composable
 private fun RuleChoice(option: RuleOption<*>, rules: Rules, played: Rules, players: Int?, enabled: Boolean, onTell: (String) -> Unit, onRules: (Rules) -> Unit) {
     val resources = LocalResources.current
@@ -223,9 +223,9 @@ private fun RuleChoice(option: RuleOption<*>, rules: Rules, played: Rules, playe
             val limit = { choice: Int -> players?.let { option.limit(choice, it) } }
 
             MenuRow(option.label, option.key, option.choices, played[option], title = option::said, enabled = enabled, isGray = { limit(it) != null }) { choice ->
-                when (val most = limit(choice)) {
+                when (val limit = limit(choice)) {
                     null -> onRules(rules.with(option, choice))
-                    else -> onTell(resources.getQuantityString(R.plurals.setup_too_many, most, most, option.label, option.said(choice)))
+                    else -> onTell(resources.getQuantityString(if (limit < players!!) R.plurals.setup_too_many else R.plurals.setup_too_few, limit, limit, option.label, option.said(choice)))
                 }
             }
         }

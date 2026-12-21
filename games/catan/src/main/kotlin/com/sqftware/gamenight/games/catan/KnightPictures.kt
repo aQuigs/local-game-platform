@@ -79,7 +79,7 @@ internal fun beside(name: String, piece: Piece, column: Int = 0, row: Int = 0, k
 internal val founding: Illustration get() = Illustration(later { listOf(bareRealm.founding) }, "A city gets a gate around it, and is worth 4 points in all.")
 
 private val CatanState.founding: Scene get() {
-    val city = island.land.flatMap { it.corners }.first { corner -> corner.hexes.all(island.land::contains) }
+    val city = island.land.flatMap { it.corners }.first(island::isInland)
     val able = copy(buildings = mapOf(city to Building(me, isCity = true))).holding(me, List(Area.GREAT) { Resource.CLOTH })
         .ruled { copy(levels = levels.map { it + (Area.TRADE to Area.ABLE) }) }
     val shown = (city.hexes.map(Piles::tile) + Piles.corner(city) + Piles.metropolis(Area.TRADE)).toSet()

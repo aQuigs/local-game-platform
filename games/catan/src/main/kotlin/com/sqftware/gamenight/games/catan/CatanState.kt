@@ -138,10 +138,10 @@ enum class Build(val title: String, val cost: List<Resource>, val points: String
 data class Laid(val seat: Seat, val build: Build, val isDamaged: Boolean = false)
 
 /**
- * Of a [seat], or of the color that sits out a first game for 5 players, with so many [chits] under it, each worth a point. A city that has fallen is a
+ * Of a [seat], which may be past those at the table, with so many [chits] under it, each worth a point. A city that has fallen is a
  * settlement, and where its seat has no more of those to put there, it [isToppled]: the city on its side, which is the next to be a city again.
  */
-data class Building(val seat: Seat?, val isCity: Boolean = false, val chits: Int = 0, val isToppled: Boolean = false) {
+data class Building(val seat: Seat, val isCity: Boolean = false, val chits: Int = 0, val isToppled: Boolean = false) {
     val points get() = chits + if (isCity) 2 else 1
 }
 
@@ -202,6 +202,8 @@ data class CatanState(
     val harbormaster: Seat? = null,
     /** What takes the place of a roll, if dice don't. */
     val events: Events? = null,
+    /** What two players have besides, who have two colors more on the board. */
+    val duel: Duel? = null,
     val dice: List<Int> = emptyList(),
     val rolls: Int = 0,
     val notice: Notice? = null,
@@ -209,6 +211,7 @@ data class CatanState(
 ) {
     // Kept, since the choices and the view of every seat ask for them
     internal val spots: List<Spot> by lazy { openSpots() }
+    internal val tray: Tray by lazy { openTray() }
     internal val sailings: Map<Side, List<Side>> by lazy { openSailings() }
 
     /** Everywhere that the mover may put or move something. */
@@ -224,7 +227,7 @@ data class CatanState(
 
     val box get() = Box.of(hands.size)
 
-    fun color(seat: Seat?) = seat?.let { colors[it.index] } ?: (COLORS - colors).single()
+    fun color(seat: Seat) = colors[seat.index]
 
     /** Whose turn it is, though another may move in it. */
     val roller get() = partIn ?: turn
@@ -321,7 +324,7 @@ data class CatanState(
 
     /** The seat whose turn is next, which wins at once if it has the points, or before that any that has a part in this one. */
     fun turnOver(): CatanState {
-        val over = withdrawn().copy(phase = Phase.Playing, purchases = 0, hasPlayed = false, bought = 0, launched = emptySet(), hasSailed = false)
+        val over = withdrawn().copy(phase = Phase.Playing, purchases = 0, hasPlayed = false, bought = 0, launched = emptySet(), hasSailed = false, duel = duel?.over)
 
         return follower?.let { over.copy(turn = it, partIn = roller) } ?: over.copy(turn = roller.after(hands.size), partIn = null, hasRolled = false)
     }

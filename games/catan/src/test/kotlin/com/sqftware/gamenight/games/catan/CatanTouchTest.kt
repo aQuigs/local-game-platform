@@ -54,7 +54,7 @@ class CatanTouchTest {
             check(match.version < 30_000) { "$players players, $rules, seed $seed: still going" }
             for ((seat, finger) in fingers) finger.check(match.snapshot(seat), random, "$players players, $rules, seed $seed, version ${match.version}, $seat in ${match.state.phase}")
 
-            match = match.onward ?: match.able.random(random).let { seat ->
+            match = match.onward ?: checkNotNull(match.able.randomOrNull(random)) { "$players players, $rules, seed $seed: nobody can move in ${match.state.phase}" }.let { seat ->
                 val shown = match.snapshot(seat)
                 val move = match.state.sensibly(seat, shown.moves, random)
                 fingers.getValue(seat).make(shown, move)

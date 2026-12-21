@@ -300,9 +300,10 @@ abstract class GameContract<S>(private val game: Game<S>) {
     fun aHouseRuleOfferedOnlyWithAnothersChoiceChangesNothingWithoutIt() {
         val busy = game.options.flatMap { option ->
             val without = usualWhere(option, isOffered = false) ?: return@flatMap emptyList()
+            val players = game.players.filterNot { option.onlyWith(without.fitted(game.options, it)) }
 
             // Nor may the guide tell of a rule that cannot be seen or changed
-            option.otherChoices(without).filterNot { (_, rules) -> playAlike(rules, without) && game.howToPlay(rules) == game.howToPlay(without) }
+            option.otherChoices(without).filterNot { (_, rules) -> playAlike(rules, without, players) && game.howToPlay(rules) == game.howToPlay(without) }
         }
 
         assertEquals("${game.name}: plays otherwise where it is not offered", emptyList<String>(), busy.map { it.first })
@@ -312,7 +313,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     private fun usualWhere(option: RuleOption<*>, isOffered: Boolean): Rules? =
         (sequenceOf(usual) + options.asSequence().flatMap { other -> other.otherChoices(usual).map { it.second } }).firstOrNull { option.onlyWith(it) == isOffered }
 
-    private fun playAlike(some: Rules, others: Rules) = game.players.all { players ->
+    private fun playAlike(some: Rules, others: Rules, among: Iterable<Int> = game.players) = among.all { players ->
         seeds.all { seed ->
             // All that a match has of its rules, so it goes on as another that starts alike
             fun dealt(rules: Rules) = Match.start(game, players, rules, seed).state to rules[showMoves]

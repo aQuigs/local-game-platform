@@ -23,6 +23,7 @@ import com.sqftware.gamenight.table.later
 import com.sqftware.gamenight.table.part
 import kotlin.math.PI
 import kotlin.math.roundToInt
+import kotlin.random.Random
 
 /** What to do on an island alone. */
 internal fun Alone.lessons(rules: Rules): List<Lesson> = ashore(
@@ -140,7 +141,7 @@ private fun withFish(rules: Rules) = ashore(
 
 private fun alongRivers(rules: Rules) = ashore(
     aim("Settle the island of Catan, and bridge the rivers that run through it.", rules),
-    "The rivers always run the same way through an island that is otherwise laid out at random, with its numbers in a spiral from a corner. With 3 or 4 players, the land with the 12 has the 2 as well. " +
+    "The rivers always run the same way through an island that is otherwise laid out at random, with its numbers in a spiral from a corner. With up to 4 players, the land with the 12 has the 2 as well. " +
         "${placing("a road")} The robber starts on a swamp, which yields nothing.",
     own = listOf(
         Lesson(
@@ -244,17 +245,76 @@ private fun haulingGoods(rules: Rules) = ashore(
         GOLD,
     ),
     robber = Lesson(
-        "$SEVEN Then the roller moves a barbarian to another path, and takes a card at random from whoever has a road there. There is no robber. With 3 or 4 players, a 2 or a 12 is rolled again.",
+        "$SEVEN Then the roller moves a barbarian to another path, and takes a card at random from whoever has a road there. There is no robber. With up to 4 players, a 2 or a 12 is rolled again.",
         title = "A 7",
     ),
     cards = Lesson(
         "$DEVELOPMENT A knight moves a barbarian just as a 7 does. Swift Journey moves your wagon again, after it has moved. Victory point cards stay hidden and count at once.",
         title = "Development cards",
-        shows = pack(errands(Catan.players.first)),
+        shows = pack(errands(FEWEST)),
     ),
     honors = ARMY,
     paired = paired(rules, build = "build, improve their baggage train, move their wagon", also = "They can improve their baggage train, but their wagon stays.".takeIf { rules[Catan.allBuild] }),
 )
+
+/** What two players do otherwise, where so few can play. */
+internal fun forTwo(rules: Rules): List<Lesson> {
+    val scenario = Catan.scenario(rules)
+    val builds = listOf(Build.ROAD, Build.SHIP, Build.BRIDGE, Build.KNIGHT, Build.SETTLEMENT).filter(scenario.builds::contains).map { it.title.lowercase() }
+
+    return if (scenario.least != null) emptyList() else listOfNotNull(
+        Lesson(
+            listOfNotNull(
+                "Two more colors, which nobody plays, have a settlement each. When you build a ${builds.dropLast(1).joinToString(", a ")} or a ${builds.last()}, place one for either of them too, or a road where that can't go.",
+                if (Print.LONGEST_ROAD in scenario.awards) "They get nothing, but may hold the Longest Road." else "They get nothing.",
+                if (rules[Catan.events]) "You turn over two event cards a turn." else "You roll twice a turn, for two different numbers.",
+                "You place your own first settlements here too.".takeIf { scenario == Scenario.CATAN && rules[Catan.board] == Catan.BEGINNER },
+                scenario.forTwo.also,
+            ).joinToString(" "),
+            title = "With 2 players",
+            shows = seconding,
+        ),
+        tokensForTwo(rules, scenario).takeIf { scenario != Scenario.FISHERMEN },
+    )
+}
+
+/** What a scenario has otherwise for two: what [also] happens, what tokens do where there is no robber, what else [gets] any, and what else a settlement [earns] one by. */
+private class ForTwo(val also: String? = null, val banishes: String? = null, val gets: String = "Once a turn, you may also give up a knight you have played to get 2.", val earns: String? = null)
+
+private val Scenario.forTwo get() = when (this) {
+    Scenario.KNIGHTS -> ForTwo(
+        also = "As you make a knight strong, one of theirs gets strong too. Theirs are never active.",
+        gets = "Resources alone change hands, unless you pay twice as many tokens. Once a turn, you may also give up a knight on the board to get as many tokens as its strength.",
+    )
+    Scenario.FISHERMEN -> ForTwo(also = "You each start with tokens for 9 fish, but get none for your second settlement. Whoever has fewer points pays a fish less for anything.")
+    Scenario.CARAVANS -> ForTwo(also = "A vote brings two camels, for different caravans, or if it is a tie, one from each of you.")
+    Scenario.ATTACK -> ForTwo(
+        also = "Your first knight brings one that you both move, after your own, and that never falls. If another color gets a settlement too, barbarians land twice.",
+        banishes = "to move a barbarian to another land that isn't conquered",
+        gets = "A knight that falls, or a prisoner you miss, brings you 2 gold and a token.",
+    )
+    Scenario.WAGONS -> ForTwo(
+        also = "Half of the gold for the use of their roads goes to your opponent, and the rest to the bank.",
+        banishes = "to move a barbarian to a path without a road",
+        earns = "by the castle, the quarry or the glassworks earns 1",
+    )
+    else -> ForTwo()
+}
+
+/** What each of two players has to spend, but where that is fish. */
+private fun tokensForTwo(rules: Rules, scenario: Scenario): Lesson {
+    val its = scenario.forTwo
+    val home = if (scenario == Scenario.RIVERS) "a swamp" else Catan.expansion(rules).island(crowd(2), rules, Random(0)).home?.let { "the desert" }
+    val banishes = its.banishes ?: "to send the robber ${home?.let { "to $it" } ?: "off the board"}"
+    val earns = listOfNotNull("on the coast earns 1 token", home?.let { "by $it earns 2" }, its.earns)
+
+    return Lesson(
+        "You start with 5, and earn more with settlements, the first ones too. Once a turn, tap them to spend 1, or 2 while you have more points than your opponent, on a forced trade or $banishes. " +
+            "A forced trade takes 2 of their cards at random for any 2 of yours. ${its.gets}",
+        title = "Trade tokens",
+        shows = earning(rules, "A settlement ${earns.joinToString(", and one ")}."),
+    )
+}
 
 /** What the variants that go with everything add to that. */
 internal fun variants(rules: Rules): List<Lesson> = listOfNotNull(
@@ -284,7 +344,7 @@ private fun laidOut(rules: Rules) = "The island is laid out " + when (rules[Cata
 
 /** What ships, the robber, the pirate and the cards do in most scenarios. */
 private fun Seafarers.voyages(rules: Rules, voyage: Scenario): List<Lesson> {
-    val hasPirate = voyage.waters(Catan.players.first).hasPirate
+    val hasPirate = voyage.waters(FEWEST).hasPirate
 
     return listOf(
         Lesson(
@@ -403,8 +463,11 @@ private fun paired(rules: Rules, build: String = "build", also: String? = null, 
 
 private val me = Seat(0)
 
-/** The game with this expansion, as it starts for the fewest players. */
-internal fun Expansion.first(rules: Rules = Rules.DEFAULT) = Catan.start(Catan.players.first, rules.with(Catan.expansion, EXPANSIONS.indexOf(this)), seed = 0)
+/** The fewest players that the pictures have, since two have a game of their own. */
+private const val FEWEST = 3
+
+/** The game with this expansion, as it starts for so many. */
+internal fun Expansion.first(rules: Rules = Rules.DEFAULT) = Catan.start(FEWEST, rules.with(Catan.expansion, EXPANSIONS.indexOf(this)), seed = 0)
 
 internal fun Book.first(tale: Scenario) = first(Rules.DEFAULT.with(scenario, tale.number))
 

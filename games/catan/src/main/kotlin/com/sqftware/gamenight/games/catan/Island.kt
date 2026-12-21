@@ -172,6 +172,9 @@ data class Island(
     /** Where there is nothing for a robber to keep from anyone. */
     val deserts: List<Hex> = land.filter { terrain[it] == Terrain.DESERT || terrain[it] == Terrain.SWAMP }
 
+    /** Where the robber goes to bother nobody, if there is such a land here. */
+    val home: Hex? = deserts.firstOrNull(open::contains)
+
     /** The sides of the coast that meet at [corner]. */
     fun shore(corner: Corner): List<Side> = sidesAt(corner).filter { side -> side.hexes.count(land::contains) == 1 }
 
@@ -182,6 +185,9 @@ data class Island(
     fun sides(build: Build): Set<Side> = if (build == Build.SHIP) seaways else roadways
 
     fun sidesAt(corner: Corner): List<Side> = sidesAt.getValue(corner)
+
+    /** Whether there is land all around it. */
+    fun isInland(corner: Corner) = corner.hexes.all(land::contains)
 
     /** Every corner and plaza that a path comes to. */
     val stops: Set<Corner> get() = sidesAt.keys

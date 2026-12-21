@@ -67,7 +67,7 @@ import org.junit.runner.RunWith
 /** Only what a setup screen reads matters here: a name, a range of players and rules to choose. It is never played. */
 private object Snap : Game<WarState> by War {
     val pace = RuleOption.Pick("snap.pace", "Pace", choices = listOf(1, 2), default = 1, most = mapOf(1 to 4))
-    val lives = RuleOption.Pick("snap.lives", "Lives", choices = listOf(1, 3, 5), default = 3)
+    val lives = RuleOption.Pick("snap.lives", "Lives", choices = listOf(1, 3, 5), default = 3, least = mapOf(5 to 3))
     val goal = RuleOption.Pick("snap.goal", "Goal", choices = listOf(0, 200, 500), default = 0, words = mapOf(0 to "One hand"))
     val jokers = RuleOption.Switch("snap.jokers", "Jokers", default = false)
     val wild = RuleOption.Switch("snap.wild", "Wild jokers", default = false, onlyWith = { it[jokers] })
@@ -322,13 +322,23 @@ class SetupScreenTest {
     }
 
     @Test
-    fun aChoiceNotEnoughForThePlayersGivesWayToOneThatIsAndTouchingItSaysWhatToChange() {
+    fun aChoiceNotForSoManyPlayersGivesWayToOneThatIsAndTouchingItSaysWhatToChange() {
         show(sharing.copy(players = 5))
 
         compose.onNodeWithTag("snap.pace").assertTextEquals("2")
         compose.choose("snap.pace", 1)
 
         assertEquals(listOf("To set Pace to 1, play with 4 or fewer players."), told)
+        assertEquals(emptyList<Screen.Setup>(), changes)
+    }
+
+    @Test
+    fun aChoiceForMorePlayersSaysSoToo() {
+        show(sharing)
+
+        compose.choose("snap.lives", 5)
+
+        assertEquals(listOf("To set Lives to 5, play with 3 or more players."), told)
         assertEquals(emptyList<Screen.Setup>(), changes)
     }
 

@@ -81,10 +81,10 @@ private fun CatanState.founded(area: Area, city: Corner) =
 
 /** The mover says which of its cities is the metropolis of [area]. */
 internal data class Founding(val area: Area) : Phase.Aside {
-    override fun spots(state: CatanState) = with(state) { plainCities(turn).map { city -> Spot(Build.METROPOLIS, Piles.corner(city)) { founded(area, city) } } }
+    override fun spots(state: CatanState) = with(state) { plainCities(turn).map { city -> Spot(Build.METROPOLIS, Piles.corner(city), turn) { founded(area, city) } } }
 
     override fun ask(state: CatanState, seat: Seat) = "Choose a city for the metropolis"
 }
 
 /** Walls go under any city without them. */
-internal fun CatanState.walling() = (built(turn, isCity = true).keys - realm.walls).map { city -> Spot(Build.WALL, Piles.corner(city)) { ruled { copy(walls = walls + city) } } }
+internal fun CatanState.walling() = (built(turn, isCity = true).keys - realm.walls).map { city -> Spot(Build.WALL, Piles.corner(city), turn) { ruled { copy(walls = walls + city) } } }

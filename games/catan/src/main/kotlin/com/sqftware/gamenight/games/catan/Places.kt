@@ -60,6 +60,9 @@ private fun PrintedBoard.turning(under: Int): Turning {
     return Turning(card(columns - 2 * CARD_WIDE - 4, row), card(columns - CARD_WIDE - 2, row), stone = PilePlace.Cell(columns - 43, row - 21, Shade.SPACE, 20, 20), dice = bare(columns - 26, row - 14, 24, 12))
 }
 
+/** In the middle of a card that lies there. */
+internal fun marking(card: PilePlace.Cell) = card.run { bare(column + (columns - TOKEN) / 2, row + (rows - TOKEN) / 2, TOKEN, TOKEN) }
+
 private fun card(column: Int, row: Int) = bare(column, row, CARD_WIDE, CARD_TALL)
 
 private fun PrintedBoard.corners(margin: Int) = listOf(margin, columns - CARD_WIDE - margin).map { card(it, margin) }
