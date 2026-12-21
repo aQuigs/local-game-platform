@@ -31,7 +31,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.nonInteractiveScrollbar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -268,7 +267,7 @@ fun Heading(text: String, end: @Composable RowScope.() -> Unit = {}) {
     }
 }
 
-/** A part of a page under its [title], which a touch anywhere on the title, or its button that says which it does, folds away to that one line, and back. */
+/** A part of a page under its [title], which a touch anywhere on the title folds away to that one line, and back. */
 @Composable
 fun Folding(title: String, isOpen: Boolean, onOpen: (Boolean) -> Unit, content: @Composable () -> Unit) {
     Column {
@@ -281,7 +280,9 @@ fun Folding(title: String, isOpen: Boolean, onOpen: (Boolean) -> Unit, content: 
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            TextButton(onClick = { onOpen(!isOpen) }) { Text(stringResource(if (isOpen) R.string.hide else R.string.show)) }
+            IconButton(onClick = { onOpen(!isOpen) }) {
+                Icon(painterResource(if (isOpen) R.drawable.ic_fold else R.drawable.ic_unfold), stringResource(if (isOpen) R.string.hide else R.string.show), tint = MaterialTheme.colorScheme.primary)
+            }
         }
         AnimatedVisibility(isOpen) { content() }
     }
