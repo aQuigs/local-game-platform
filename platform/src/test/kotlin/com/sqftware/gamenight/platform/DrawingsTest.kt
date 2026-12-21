@@ -17,6 +17,8 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.advanceTimeBy
@@ -133,5 +135,27 @@ class DrawingsTest {
         advanceTimeBy(3.seconds)
         for (message in listOf(seated, showing)) hostAgain.send(message.written())
         assertEquals(FromGuest.Draw(1, 5, from = 0, listOf(1, 2, 3)), hostAgain.sent())
+    }
+
+    @Test
+    fun whatAGuestDrewTooLateIsSentAgainOnceTheSheetIsTheirsAgain() = runTest {
+        val guest = Guest()
+        val (host, line) = connectedLines()
+        backgroundScope.launch { guest.stay("Bea", key = null, patience = 1.minutes) { follow -> follow(line) } }
+
+        suspend fun show(version: Int, draws: Int?) {
+            host.send(FromHost.Showing(match = 1, version, offeredSince = version, emptySet(), null, TableView(emptyList(), draws = draws), emptyList()).written())
+            runCurrent()
+        }
+
+        host.send(FromHost.Seated("Countdown", listOf("Ann", "Bea"), Seat(1), key = "k", match = 1).written())
+        show(version = 0, draws = 5)
+        val link = checkNotNull(guest.visit.value.place?.link)
+        link.draw(5, listOf(1, 2))
+        show(version = 1, draws = null)
+        show(version = 2, draws = 5)
+
+        val sent = host.incoming.mapNotNull { readFromGuest(it) as? FromGuest.Draw }.take(2).toList()
+        assertEquals(List(2) { FromGuest.Draw(1, 5, from = 0, listOf(1, 2)) }, sent)
     }
 }

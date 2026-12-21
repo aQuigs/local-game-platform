@@ -203,6 +203,8 @@ export class Line {
             // A timer stands still while the game holds
             if (timer && !hold) timer.end = now + timer.left;
             if (hold?.goesOn) hold.goesOn.end = now + hold.goesOn.left;
+            // The host took nothing for a sheet after it was no longer this seat's to draw on, which it may be again
+            if (message.view.draws !== showing?.view.draws) this.#own.sent = 0;
             this.#showing = message;
             this.#become({ place, showing: this.#ahead() });
             this.#sendDrawing();
@@ -250,7 +252,7 @@ export class Line {
         const { sketch, sent, done = [] } = this.#own;
         const from = this.#heard[sketch]?.length ?? 0;
 
-        if (from >= sent && from < done.length) {
+        if (sketch === this.state.showing?.view.draws && from >= sent && from < done.length) {
             const more = done.slice(from, from + MOST_DRAWN);
 
             this.#own.sent = from + more.length;

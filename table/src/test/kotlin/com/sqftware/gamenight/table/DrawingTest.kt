@@ -4,11 +4,14 @@ import com.sqftware.gamenight.table.Drawing.Companion.CLEAR
 import com.sqftware.gamenight.table.Drawing.Companion.LIFT
 import com.sqftware.gamenight.table.Drawing.Companion.SIDE
 import com.sqftware.gamenight.table.Drawing.Companion.UNDO
+import com.sqftware.gamenight.table.Drawing.Companion.pen
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class DrawingTest {
-    private fun lines(vararg done: Int) = (Drawing() + done.toList()).lines
+    private fun drawn(vararg done: Int) = Drawing() + done.toList()
+
+    private fun lines(vararg done: Int) = drawn(*done).lines.map { it.points }
 
     @Test
     fun aLineGoesOnUntilThePencilIsLifted() = assertEquals(listOf(listOf(1, 2, 3), listOf(4)), lines(1, 2, 3, LIFT, 4))
@@ -27,7 +30,15 @@ class DrawingTest {
     }
 
     @Test
-    fun whatNoPencilDoesIsLeftOut() = assertEquals(listOf(listOf(0, SIDE * SIDE - 1)), lines(0, -4, SIDE * SIDE, SIDE * SIDE - 1))
+    fun aLineIsInTheColorOfThePenLastTakenUp() {
+        val drawing = drawn(1, LIFT, pen(2), 3, LIFT, pen(1), pen(0), 4, LIFT, 5, UNDO, CLEAR, UNDO, pen(3))
+
+        assertEquals(listOf(DrawnLine(listOf(1)), DrawnLine(listOf(3), pen = 2), DrawnLine(listOf(4))), drawing.lines)
+        assertEquals(listOf(0, 3), listOf(drawn(1), drawing).map { it.penInHand })
+    }
+
+    @Test
+    fun whatNoPenDoesIsLeftOut() = assertEquals(listOf(listOf(0, SIDE * SIDE - 1)), lines(0, pen(Dye.entries.size), SIDE * SIDE, SIDE * SIDE - 1))
 
     @Test
     fun whatIsSentTwiceIsDrawnOnceAndNothingIsDrawnAfterAGap() {
