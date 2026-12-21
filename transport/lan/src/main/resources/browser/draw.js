@@ -25,7 +25,7 @@ const MANY = 6;
 
 /** Shows `state` on the page: how this browser stands with the table, with what it is offered there. */
 export function draw(page, state, offer, { chatting, browsing, ...mine }, act) {
-    const drawn = () => h('main', { id: page.id }, screen(state, offer, mine, browsing, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, act)], mine.reading === 'guide' && state.place && overAll(state.place.game, guide(state), act.read));
+    const drawn = () => h('main', { id: page.id }, screen(state, offer, mine, browsing, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, act)], mine.reading === 'guide' && state.place && overAll(state.place.game, [guide(state), houseRules(state.place)], act.read));
     const fresh = drawn();
 
     const [rise, zoom] = [rising, zooming].map((motion) => motion(page, fresh));
@@ -90,6 +90,7 @@ function lobby(state, act) {
         chatButton(chat, act),
         h('button', { onclick: act.leave }, 'Leave'),
         standings(place),
+        houseRules(place),
         guide(state),
     );
 }
@@ -165,7 +166,6 @@ export const goalIn = ({ howToPlay = [] } = {}) => howToPlay[0];
 
 /** How to play the game at the table, which opens with the host's `example` of it, if it has one, as soon as it comes, and a way to watch it played where it has steps. */
 function guide({ place: { guide: { howToPlay = [], rules = [], worths = [] } = {}, look }, example }) {
-    const choice = (rule) => rule.choice ?? (rule.on ? 'On' : 'Off');
     // In words alone until the pictures come
     const lessons = example()?.lessons ?? howToPlay.map((says) => ({ says }));
     const told = (each) => lesson(each, example()?.players);
@@ -180,7 +180,15 @@ function guide({ place: { guide: { howToPlay = [], rules = [], worths = [] } = {
         lessons.slice(0, 1).flatMap(told),
         worths.length > 0 && h('div', { class: 'worths', style: style({ most: Math.max(...worths.map(({ pieces }) => pieces.length)), letters: longestWord(worths.map(({ name }) => name)) + longestWord(worths.map(({ worth }) => worth)) }) }, worths.flatMap((worth) => [drawn(worth), h('span', {}, worth.name), h('span', {}, worth.worth)])),
         lessons.slice(1).flatMap(told),
-        rules.length > 0 && h('h3', {}, 'House rules at this table'),
+    );
+}
+
+/** The house rules the game at the table is played by, where it has any. */
+function houseRules({ guide: { rules = [] } = {} }) {
+    const choice = (rule) => rule.choice ?? (rule.on ? 'On' : 'Off');
+
+    return rules.length > 0 && h('div', { class: 'guide' },
+        h('h3', {}, 'House rules at this table'),
         rules.map((rule) => h('p', { class: 'rule' }, h('span', {}, rule.label), h('span', {}, choice(rule)))),
     );
 }

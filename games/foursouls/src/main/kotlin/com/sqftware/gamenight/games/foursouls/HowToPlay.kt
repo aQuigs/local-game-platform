@@ -30,7 +30,7 @@ private fun added(box: Box, name: String): Lesson {
 
 private fun base(rules: Rules): List<Lesson> = listOfNotNull(
     Lesson(
-        "The first player with ${Table.SOULS} souls wins. The ghosts in the corner of a card say how many souls it is worth. Kill a boss, such as Monstro or Satan, and its card becomes a soul for whoever's turn it is. A few loot cards and items are worth souls too.",
+        "The first player with ${Table.SOULS} souls wins. The ghosts in the corner of a card say how many souls it is worth. Kill a boss, such as Monstro or Satan, and its card becomes a soul for whoever's turn it is. A few loot cards and items are worth souls too.${if (rules[FourSouls.wipesShop]) " All in the shop is discarded as a boss is killed, for new items to come." else ""}",
         title = "Souls",
         shows = listOf("monstro", "satan", "lost_soul").map(::card).map { Scene(it.alone, if (it.souls == 1) "1 soul" else "${it.souls} souls") }
             .let { Illustration(it, "Monstro is worth 1 soul, Satan 2, and the loot card Lost Soul 1.") },
@@ -128,7 +128,7 @@ private fun Table.shown(thing: Thing, column: Int = 0, row: Int = 0): PileView {
     val whose = if (thing.card.kind == Kind.CHARACTER) checkNotNull(thing.at.seat).target else thing.target
 
     return lying(PileId(thing.card.id), listOf(thing.piece), bare(column * CARD, row * CARD, CARD, CARD))
-        .copy(tally = if (thing.hurt > 0) tally(whose) else "", sideways = if (thing.isUsed) setOf(0) else emptySet())
+        .copy(tally = if (thing.hurt > 0) healthOf(whose) else "", sideways = if (thing.isUsed) setOf(0) else emptySet())
 }
 
 /** A roll that hits, on Monstro, and one that misses, on whoever rolled it. */
