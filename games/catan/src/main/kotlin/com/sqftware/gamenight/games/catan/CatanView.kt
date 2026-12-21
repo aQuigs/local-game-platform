@@ -56,6 +56,7 @@ internal fun piece(color: Color, build: Build, turn: Int = 0) = "${color.title} 
         Build.SHIP -> token(color.ordinal, name, turn, TokenSheet.SEAFARERTOKENS)
         Build.BRIDGE -> bridgeToken(color, turn)
         Build.RIDER -> riderToken(color)
+        Build.HARBOR_SETTLEMENT, Build.VESSEL, Build.SETTLER, Build.CREW -> explorerToken(color, build, turn)
         else -> knightly(color, build)
     }
 }
@@ -76,7 +77,7 @@ internal val CatanState.frame get() = Frame.of(island, own)
 internal fun CatanState.seenBy(viewer: Seat): TableView {
     val shown = shownTo(viewer)
     // The bank first, since a pile is looked up from the front
-    val board = bank() + dicePiles() + eventPiles() + island.terrain.map { (hex, terrain) -> frame.tile(hex, terrain, own.tile(hex)) } + numbers() + waiting() + harbors() + extras() + chits() + corners(reach) + sides(reach)
+    val board = bank() + dicePiles() + eventPiles() + island.terrain.map { (hex, terrain) -> frame.tile(hex, terrain, if (own is Explorers) explorerTile(hex) else own.tile(hex)) } + numbers() + waiting() + harbors() + extras() + chits() + corners(reach) + sides(reach)
     val theirs = seats.flatMap { seat(it, viewer) }.map { if (it.id == shown) it.heldOut() else it }
 
     return TableView(board + theirs, ending?.word ?: notice, facts(), deck = Deck.RESOURCE, board = frame.printed, ask = ask(viewer))
@@ -122,6 +123,7 @@ private fun CatanState.extras(): List<PileView> = when (own) {
     is Invasion -> invasionPiles(own)
     is Wagons -> wagonPiles(own)
     is Caravans -> caravanPiles(own)
+    is Explorers -> explorerPiles(own)
     is Rivers, Plain -> emptyList()
 }
 
@@ -192,9 +194,9 @@ private fun CatanState.chits() = buildings.filterValues { it.chits > 0 }.map { (
 /** Only where something stands or the mover may build now. */
 private fun CatanState.corners(reach: Set<PileId>): List<PileView> = island.corners.filter { !isEmpty(it) || Piles.corner(it) in reach }.map { corner ->
     val isAimed = Piles.corner(corner) == aimed
-    val building = if (isAimed) Building(turn, isCity = placing(turn) == Build.CITY) else buildings[corner]
+    val building = if (isAimed) spots.first { it.to == aimed }.run { Building(seat, isCity = build == scenario.city) } else buildings[corner]
     val knight = (own as? Realm)?.knights?.get(corner)
-    val pieces = listOfNotNull(building?.let { piece(color(it.seat), it, isConquered(corner)) } ?: knight?.let(::token))
+    val pieces = listOfNotNull(building?.let { harborToken(corner, it) ?: piece(color(it.seat), it, isConquered(corner)) } ?: knight?.let(::token))
     // An active knight stays active as it is promoted
     val rising = knight?.takeIf { it.seat == turn && it.isActive && !it.isGreatest }?.promoted
 
@@ -240,7 +242,7 @@ private fun CatanState.bank(): List<PileView> {
 
 /** On the board's table, but for the roll for who starts, which each seat rolls in front of it. Dice yet to be rolled are blank, and count no rolls. */
 private fun CatanState.dicePiles(): List<PileView> {
-    if (phase is Phase.Opening || events != null && !own.needsDice && dice.isEmpty()) return emptyList()
+    if (phase is Phase.Contest || events != null && !own.needsDice && dice.isEmpty()) return emptyList()
 
     // Of three, the first two add up to what a card says in their place
     val unused = if (own is Realm && events != null && (events.open != null || dice.isEmpty())) 1 else 0
@@ -274,8 +276,8 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
     val layout = if (isOwn) PileLayout.SPREAD else PileLayout.ROW
     fun own(place: PilePlace.Cell, elsewhere: PilePlace = PilePlace.AtSeat) = if (isOwn) place else elsewhere
 
-    val opening = (phase as? Phase.Opening)?.let { phase ->
-        PileView(Piles.dice(seat), "Roll", layout, showing(phase.faces[seat.index]), own(dicePlace), kind = PieceKind.DIE, rolls = phase.faces[seat.index].map { phase.times[seat.index] })
+    val contest = (phase as? Phase.Contest)?.let { phase ->
+        phase.rolled(seat)?.let { faces -> PileView(Piles.dice(seat), "Roll", layout, showing(faces).take(phase.dice), own(dicePlace), kind = PieceKind.DIE, rolls = faces.map { phase.times(seat) }) }
     }
     // What stays lies first, since a card that is played is at once seen last
     val played = listOfNotNull(
@@ -290,7 +292,7 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
     val fresh = if (isOwn && seat == turn) (heldBy(seat).size - bought until heldBy(seat).size).toSet() else emptySet()
 
     // Unnamed, as nothing marks where these lie until there is something there
-    return listOfNotNull(opening, stone, tokens, if (isOwn) pieces(seat) else null) + listOf(
+    return listOfNotNull(contest, stone, tokens, if (isOwn) pieces(seat) else null) + listOf(
         PileView(Piles.hand(seat), "", PileLayout.SPREAD, hand(seat).cards.map { if (isSeen(Piles.hand(seat))) it.card else null }),
         PileView(Piles.held(seat), "", layout, heldBy(seat).map { if (isSeen(Piles.held(seat))) PrintedCard(it) else it.back?.let(::PrintedCard) }, own(frame.held), deck = Deck.DEVELOPMENT, faded = fresh),
         PileView(Piles.played(seat), "", layout, played.map(::PrintedCard), own(frame.played), deck = Deck.DEVELOPMENT),
@@ -306,7 +308,7 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
         is Rivers -> settlerPiles(seat, isOwn)
         is Invasion -> prisonerPiles(this.own, seat, isOwn)
         is Wagons -> loadPiles(this.own, seat, isOwn)
-        is Wonders, is Pirates, is Caravans, Plain -> emptyList()
+        is Wonders, is Pirates, is Caravans, is Explorers, Plain -> emptyList()
     }
 }
 
@@ -332,7 +334,7 @@ internal fun CatanState.paths(standing: Map<Side, List<Token>>, would: Map<Side,
  */
 private fun CatanState.pieces(seat: Seat): PileView {
     val tray = if (seat == turn) tray else supplies(seat)
-    val placed = (phase as? Phase.Aside)?.takeIf { isUpTo(seat) }?.piece(this, seat) ?: placing(seat)?.let { build -> if (phase is Phase.Harboring) trading(phase.harbor) else piece(color(seat), build) }
+    val placed = (phase as? Phase.Aside)?.takeIf { isUpTo(seat) }?.piece(this, seat) ?: placing(seat)?.let { build -> if (phase is Phase.Harboring) trading(phase.harbor) else piece(color(tray.pieces.single().first), build) }
 
     return placed?.let { pile(Piles.placing(seat), "Piece", it, frame.pieces) }
         ?: supply(tray.pile, "Pieces", tray.pieces.map { (its, build) -> piece(color(its), build) }, tray.pieces.map { (its, build) -> left(its, build) }, frame.pieces)
@@ -348,7 +350,7 @@ private fun CatanState.facts(): List<Fact> = seats.flatMap { seat ->
     )
 }
 
-private const val AIMED = "Touch it again to place it there"
+internal const val AIMED = "Touch it again to place it there"
 
 private fun CatanState.ask(viewer: Seat): String {
     if (isOver) return ""

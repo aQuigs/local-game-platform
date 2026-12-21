@@ -46,8 +46,19 @@ internal interface Places {
     /** With event cards, those yet to be turned over and those that have been, and where the stone and the dice then are. */
     val turning: Turning
 
+    /** Where gold lies, if not in a row of its own. */
+    val coins: Coins? get() = null
+
     /** The robber while it waits to come in. */
     val robber: PilePlace.Cell get() = specials.last().run { bare(column + columns - TOKEN, row + rows + 2, TOKEN, TOKEN) }
+}
+
+/** Where the gold of the viewing seat lies, that of the bank, and what is asked for and set out of it. */
+internal interface Coins {
+    val own: PilePlace.Cell
+    val bank: PilePlace.Cell
+    val asked: PilePlace.Cell
+    val out: PilePlace.Cell
 }
 
 /** With the [deck] and the cards [turned] over in place of dice, the rest is clear of those. */
@@ -122,6 +133,19 @@ internal class Beside(board: PrintedBoard, over: Int) : Places {
     override val played = bare(board.columns - 51, own, 50, CARD_TALL)
 }
 
+/** Likewise beside a map to explore, for which nobody has development cards: the pieces and the gold lie in the lower corners, where those would. */
+internal class Offshore(board: PrintedBoard, private val beside: Beside = Beside(board, over = 0)) : Places by beside {
+    override val pieces = beside.held.copy(columns = 62)
+    override val coins = object : Coins {
+        override val own = coin(beside.played.column + 22, beside.played.row, 27)
+        override val bank = coin(beside.bank.last().column, beside.bank.last().row + 4, 20)
+        override val asked = coin(beside.asked.column + 3, beside.asked.row + beside.asked.rows - 14, 14)
+        override val out = coin(beside.given.column + 3, beside.given.row + beside.given.rows - 14, 14)
+    }
+
+    private fun coin(column: Int, row: Int, wide: Int) = PilePlace.Cell(column, row, Shade.SPACE, wide, wide)
+}
+
 /** Where the fish of the viewing seat, those of nobody, face down and spent, and what they are good for lie in the row between those under a map, and its boot over that. */
 internal class FishRow(board: PrintedBoard) {
     private val row = board.rows - 2 * ROW
@@ -135,13 +159,13 @@ internal class FishRow(board: PrintedBoard) {
 }
 
 /** Likewise the coins of the viewing seat, what else it has, those of the bank, and those it asks for and sets out, beside the cards of each. */
-internal class GoldRow(board: PrintedBoard) {
+internal class GoldRow(board: PrintedBoard) : Coins {
     private val row = board.rows - 2 * ROW
 
-    val own = coin(3, row, 27)
-    val bank = coin(111, row, 27)
-    val asked = coin(141, row, 14)
-    val out = coin(141, row + 14, 14)
+    override val own = coin(3, row, 27)
+    override val bank = coin(111, row, 27)
+    override val asked = coin(141, row, 14)
+    override val out = coin(141, row + 14, 14)
 
     /** Twice as wide as tall, in the middle of its place. */
     val won = coin(34, row - 11, 50)

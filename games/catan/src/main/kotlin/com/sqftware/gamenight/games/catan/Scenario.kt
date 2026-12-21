@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Print
 import kotlin.random.Random
 
 private val ASHORE = listOf(Build.ROAD, Build.SETTLEMENT, Build.CITY)
+private val ABROAD = listOf(Build.ROAD, Build.SETTLEMENT, Build.HARBOR_SETTLEMENT, Build.VESSEL, Build.SETTLER)
 private val AT_SEA = listOf(Build.SHIP, Build.ROAD, Build.SETTLEMENT, Build.CITY)
 private const val RANDOM = "The islands lie as in the book, but their lands, numbers and harbors are at random, never a 6 or an 8 beside another or on gold"
 
@@ -12,13 +13,13 @@ private const val RANDOM = "The islands lie as in the book, but their lands, num
  * What a game sets out to do, of which its book has the [number] and [title]: how many points win it, how many a seat's first settlement in each area
  * away from home earns it, what there is to know [about] that, what a seat [builds] with, in its supply in this order, and by sea, how many [settlements]
  * it starts with, the last of them a city where it [startsWithCity], which [awards] there are and [kinds] of resource to trade, which [developments]
- * there are to buy with so many players, whether it [hasRobber], the [least] players it is for if not any number, the [goal] for so many points to win, how its map is [laid] out, and a [random] one, if there may be, and which maps it has for 3, 4, and 5 or 6
+ * there are to buy with so many players, whether it [hasRobber], the [least] and the [most] players it is for if not any number, the [goal] for so many points to win, how its map is [laid] out, and a [random] one, if there may be, and which maps it has for 3, 4, and 5 or 6
  * players, which are read only once one is played, since every game is made as the app starts.
  */
 enum class Scenario(
     val number: Int, val title: String, val winning: Int, val reward: Int = 0, val about: String = "",
     val builds: List<Build> = ASHORE, val settlements: Int = 2, val startsWithCity: Boolean = false,
-    val awards: List<Print> = listOf(Print.LONGEST_ROAD, Print.LARGEST_ARMY), val kinds: List<Resource> = Resource.RAW, val developments: (Int) -> List<Print> = { Box.of(it).developments }, val hasRobber: Boolean = true, val least: Int? = null, val goal: (Int) -> String = { "The first to $it points on their own turn wins." }, val laid: String = "The map is the book's, with its harbors at random.",
+    val awards: List<Print> = listOf(Print.LONGEST_ROAD, Print.LARGEST_ARMY), val kinds: List<Resource> = Resource.RAW, val developments: (Int) -> List<Print> = { Box.of(it).developments }, val hasRobber: Boolean = true, val least: Int? = null, val most: Int? = null, val goal: (Int) -> String = { "The first to $it points on their own turn wins." }, val laid: String = "The map is the book's, with its harbors at random.",
     val random: String? = "$RANDOM.", private val charts: () -> List<Waters> = { emptyList() },
 ) {
     CATAN(0, "Catan", winning = 10),
@@ -63,6 +64,14 @@ enum class Scenario(
                 Frontier(Box.EXTENDED, "12 9 3 4 5 10 8 5 11 6 3 d c 8 10 4 6 c d 3 8 11 9 6 4 9 10 2 5 11", coast = "fffhhhppmmgg", inland = "ffhhpppmmmgggg", army = 48),
             )
         },
+    ),
+    LAND_HO(
+        1, "Land Ho!", winning = 8, builds = ABROAD, settlements = 1, awards = emptyList(), kinds = Resource.RAW + Resource.GOLD, developments = { emptyList() }, hasRobber = false, most = 4, random = null,
+        charts = { listOf(Expanse.LAND_HO, Expanse.LAND_HO) },
+    ),
+    PIRATE_LAIRS(
+        2, "Pirate Lairs", winning = 12, builds = ABROAD + Build.CREW, settlements = 1, awards = emptyList(), kinds = Resource.RAW + Resource.GOLD, developments = { emptyList() }, hasRobber = false, random = null,
+        charts = { listOf(Expanse.LAIRS_SMALL, Expanse.LAIRS_SMALL, Expanse.LAIRS_LARGE) },
     ),
     WAGONS(
         5, "Traders & Barbarians", winning = 13, startsWithCity = true, awards = listOf(Print.LARGEST_ARMY), kinds = Resource.RAW + Resource.GOLD,
@@ -428,6 +437,9 @@ enum class Scenario(
     /** What of that lies on the sides of the hexes. */
     val routes: List<Build> = listOf(Build.ROAD, Build.SHIP).filter(builds::contains)
 
+    /** What a settlement becomes. */
+    val city: Build = if (Build.HARBOR_SETTLEMENT in builds) Build.HARBOR_SETTLEMENT else Build.CITY
+
     val hasGold: Boolean get() = Resource.GOLD in kinds
     val hasCommodities: Boolean get() = Resource.COMMODITIES.any(kinds::contains)
 
@@ -530,14 +542,14 @@ class Chart(
             areas = areas.map { area -> area.map(hexes::get).filterTo(mutableSetOf(), land::contains) }.ifEmpty { masses(if (away.isEmpty()) land else land intersect away) },
             robber = robber?.let(hexes::get)?.let { marked -> if (isVaried && marked in numbers) home.first { laid[it] == numbers[marked] } else marked } ?: rest.keys.firstOrNull { terrain[it] == Terrain.DESERT } ?: rest.keys.first { laid[it] == 12 },
             pirate = pirate?.let(hexes::get),
-            hidden = under(random),
+            hidden = all.filterValues { it == Terrain.FOG }.keys.zip(under(random)).toMap(),
             barren = if (abroad == Abroad.BARREN) away else emptySet(),
         )
     }
 
     private fun isApt(terrain: Terrain, number: Int) = !isFair || number !in POOR_NUMBERS || terrain != Terrain.FOREST && terrain != Terrain.PASTURE
 
-    /** What lies under the fog, the next to turn up first. */
+    /** What lies under the fog. */
     private fun under(random: Random): List<Pair<Terrain, Int?>> {
         val all = hidden.split(' ').filter { it.isNotEmpty() }
         val lands = all.map { Terrain.of(it[0]) }.shuffled(random)

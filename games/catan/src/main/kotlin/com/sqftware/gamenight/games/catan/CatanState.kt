@@ -24,8 +24,28 @@ sealed interface Phase {
     /** Those who are to choose or to give something before anything else happens, if not the mover. */
     val due: Set<Seat> get() = emptySet()
 
+    /** Several seats roll so many [dice] each, in front of them. */
+    interface Contest : Phase {
+        val dice: Int
+
+        /** What [seat] last rolled, or nothing if it is yet to, unless it has no part in this. */
+        fun rolled(seat: Seat): List<Int>?
+
+        /** How often. */
+        fun times(seat: Seat): Int
+    }
+
     /** The seats of the [round] roll for who starts, those [rolling] yet to: each last rolled its [faces], so many [times], and those tied for the highest roll again. */
-    data class Opening(val round: Set<Seat>, val rolling: Set<Seat>, val faces: List<List<Int>>, val times: List<Int>) : Phase
+    data class Opening(val round: Set<Seat>, val rolling: Set<Seat>, val faces: List<List<Int>>, val times: List<Int>) : SettingUp, Contest {
+        override val dice get() = 2
+
+        override fun rolled(seat: Seat) = faces[seat.index]
+
+        override fun times(seat: Seat) = times[seat.index]
+    }
+
+    /** Before the first turn. */
+    interface SettingUp : Phase
 
     /** In the midst of what [then] goes on, or where that is not said, of play. */
     sealed interface Interim : Phase {
@@ -53,7 +73,7 @@ sealed interface Phase {
     }
 
     /** The mover places a settlement and then, by that [settlement], a road or a ship, as those [later] do after it, before the [first] takes the first turn. */
-    data class Placing(val first: Seat, val later: List<Seat> = emptyList(), val settlement: Corner? = null) : Phase
+    data class Placing(val first: Seat, val later: List<Seat> = emptyList(), val settlement: Corner? = null) : SettingUp
 
     /** The mover places a [harbor], of those a new map has none of yet or one it was given. */
     data class Harboring(val harbor: Resource?, override val then: Phase) : Interim
@@ -125,6 +145,12 @@ enum class Build(val title: String, val cost: List<Resource>, val points: String
     HARBOR("Harbor", emptyList(), "0 points"),
     MERCHANT("Merchant", emptyList(), "1 point"),
     METROPOLIS("Metropolis", emptyList(), "2 points"),
+
+    /** What Explorers & Pirates has: a settlement on the coast that ships load at, a ship that comes and goes, and whoever sails with it. */
+    HARBOR_SETTLEMENT("Harbor settlement", listOf(GRAIN, GRAIN, ORE, ORE), "2 points"),
+    VESSEL("Ship", listOf(LUMBER, WOOL), "0 points"),
+    SETTLER("Settler", listOf(BRICK, LUMBER, WOOL, GRAIN), "0 points"),
+    CREW("Crew", listOf(WOOL, ORE), "0 points"),
 
     /** A knight that rides along paths, which only a card gives. */
     RIDER("Knight", emptyList(), "0 points", told = "places a knight"),
@@ -220,6 +246,9 @@ data class CatanState(
     /** How the game has ended, once it has. */
     val ending: Ending? by lazy { winner?.let { Ending(wonBy(setOf(it), seats.size)!!, Notice(own.won(this, it)!!, it)) } ?: own.ended(this) }
 
+    /** The hexes that nobody settles or builds a road by: those [conquered][Own.conquered], and where [ships alone][Own.isWary] turn up what is hidden, those that still are. */
+    val shut: Set<Hex> by lazy { if (own.isWary) own.conquered + island.fog else own.conquered }
+
     val seats get() = seats(hands.size)
 
     /** The seats but the mover's. */
@@ -241,7 +270,7 @@ data class CatanState(
     val winning get() = scenario.winning(awards)
 
     /** Whether everyone's first settlements are there, and turns have begun. */
-    val isSetUp get() = underWay.let { it !is Phase.Opening && it !is Phase.Placing }
+    val isSetUp get() = underWay !is Phase.SettingUp
 
     /** Once the phase is over, so that what it came in the midst of goes on, or else play. */
     val past get() = copy(phase = (phase as? Phase.Interim)?.then ?: Phase.Playing)
@@ -287,14 +316,15 @@ data class CatanState(
     /** Its settlements, or its cities, by where they stand. */
     fun built(seat: Seat, isCity: Boolean) = buildings.filterValues { it.seat == seat && it.isCity == isCity }
 
-    /** How many of [build] [seat] has yet to put on the board, of 15 roads, 15 ships, 3 bridges, 5 settlements, 4 cities, 3 walls, 2 knights of each strength and 6 that ride, or can still buy. */
+    /** How many of [build] [seat] has yet to put on the board, of 15 roads, 15 ships, 3 bridges, 5 settlements, 4 cities, 3 walls, 2 knights of each strength and 6 that ride, or of 3 ships, 2 settlers and 9 crews to explore with, or can still buy. */
     fun left(seat: Seat, build: Build) = when (build) {
         Build.ROAD, Build.SHIP, Build.BRIDGE -> (if (build == Build.BRIDGE) 3 else 15) - routes.count { (side, laid) -> laid.seat == seat && pieceOn(side, laid.build) == build } - own.used(this, seat, build)
         Build.SETTLEMENT -> 5 - built(seat, isCity = false).count { !it.value.isToppled } - own.used(this, seat, build)
-        Build.CITY -> 4 - built(seat, isCity = true).size
+        Build.CITY, Build.HARBOR_SETTLEMENT -> 4 - built(seat, isCity = true).size
         Build.DEVELOPMENT -> deck.size
-        Build.WALL -> 3 - own.used(this, seat, build)
-        Build.KNIGHT, Build.STRONG_KNIGHT, Build.MIGHTY_KNIGHT -> 2 - own.used(this, seat, build)
+        Build.WALL, Build.VESSEL -> 3 - own.used(this, seat, build)
+        Build.KNIGHT, Build.STRONG_KNIGHT, Build.MIGHTY_KNIGHT, Build.SETTLER -> 2 - own.used(this, seat, build)
+        Build.CREW -> 9 - own.used(this, seat, build)
         Build.RIDER -> 6 - own.used(this, seat, build)
         Build.HARBOR, Build.MERCHANT, Build.METROPOLIS -> 1
     }
@@ -350,12 +380,12 @@ data class CatanState(
     /** Whether what is built there counts for nothing for now, as all the land around it is [conquered][Own.conquered]. */
     fun isConquered(corner: Corner) = own.conquered.isNotEmpty() && corner.hexes.filter(island.land::contains).all(own.conquered::contains)
 
-    /** Where the mover may build a city, a toppled one first. */
-    val cityCorners: Set<Corner> get() = built(turn, isCity = false).let { all -> all.filterValues { it.isToppled }.ifEmpty { all } }.keys.filterNotTo(mutableSetOf(), ::isConquered)
+    /** Where the mover may build a city, a toppled one first, or a harbor settlement, which is on the coast. */
+    val cityCorners: Set<Corner> get() = built(turn, isCity = false).let { all -> all.filterValues { it.isToppled }.ifEmpty { all } }.keys.filterNotTo(mutableSetOf()) { isConquered(it) || scenario.city == Build.HARBOR_SETTLEMENT && island.isInland(it) }
 
     /** Any of them will do for a settlement while everyone sets up, at home. */
     val startCorners: List<Corner> get() = freeCorners.filter { corner -> corner !in own.closed && corner.hexes.any { it in island.start } }
 
     /** Where [seat] may build a settlement after that: on one of its roads that isn't damaged, or where one of its ships lands. */
-    fun settlementCorners(seat: Seat) = freeCorners.filter { corner -> corner.hexes.none(own.conquered::contains) && island.sidesAt(corner).any { side -> routes[side]?.let { it.seat == seat && !it.isDamaged } == true } && (corner.hexes.any(island.open::contains) || corner == own.foothold(seat)) }
+    fun settlementCorners(seat: Seat) = freeCorners.filter { corner -> corner.hexes.none(shut::contains) && island.sidesAt(corner).any { side -> routes[side]?.let { it.seat == seat && !it.isDamaged } == true } && (corner.hexes.any(island.open::contains) || corner == own.foothold(seat)) }
 }

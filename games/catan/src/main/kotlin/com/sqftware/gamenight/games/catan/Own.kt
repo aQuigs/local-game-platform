@@ -45,11 +45,17 @@ sealed interface Own {
     /** How long everyone sees how things lie before that. */
     fun pause(state: CatanState): Duration = 1500.milliseconds
 
+    /** Once it is decided who goes [first]: everyone places what they start with, unless the map has that. */
+    fun opened(state: CatanState, first: Seat): CatanState = with(state) { if (built(first, isCity = false).size < scenario.settlements) settingUp(first, next = first) else copy(turn = first, phase = Phase.Playing) }
+
     /** What [building] gets for each time that a hex of [terrain] beside it yields, with none for whatever its player likes. */
     fun yields(building: Building, terrain: Terrain): List<Resource?> = List(if (building.isCity) 2 else 1) { terrain.resource }
 
     /** The hexes that yield nothing for now, and where nobody settles or builds a road. */
     val conquered: Set<Hex> get() = emptySet()
+
+    /** Whether only ships turn up what is hidden, so that nobody builds beside that. */
+    val isWary: Boolean get() = false
 
     /** How many cards [seat] may hold on a 7 without giving any back. */
     fun safe(state: CatanState, seat: Seat): Int = 7

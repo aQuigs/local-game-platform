@@ -22,6 +22,7 @@ private const val CORNER = "corner"
 private const val HARBOR = "harbor"
 private const val STOP = "wagons"
 private const val PATH = "path"
+private const val SHIP = "ship"
 
 internal object Piles {
     // Kept, since the piles are looked up by them all the time
@@ -124,7 +125,9 @@ internal object Piles {
     /** For a road. */
     fun side(side: Side) = sideIds.computeIfAbsent(side) { PileId("side ${at(it)}") }
 
-    fun ship(side: Side) = shipIds.computeIfAbsent(side) { PileId("ship ${at(it)}") }
+    fun ship(side: Side) = shipIds.computeIfAbsent(side) { PileId("$SHIP ${at(it)}") }
+
+    fun isShip(pile: PileId) = pile.name.startsWith(SHIP)
 
     fun route(side: Side, build: Build) = if (build == Build.SHIP) ship(side) else side(side)
 
@@ -177,6 +180,14 @@ internal object Piles {
     /** What stands on a path, over any road there. */
     fun path(side: Side) = pathIds.computeIfAbsent(side) { PileId("$PATH ${at(it)}") }
 
+    /** Those that have landed on a hex. */
+    fun crews(hex: Hex) = PileId("crews ${hex.right},${hex.down}")
+
+    /** The card of a mission, and whoever is so far on it. */
+    fun mission(mission: Mission) = PileId("mission ${mission.name.lowercase()}")
+
+    fun step(mission: Mission, step: Int) = PileId("step ${mission.name.lowercase()} $step")
+
     private fun at(corner: Corner) = "${corner.x},${corner.y}"
 
     private fun at(side: Side) = "${side.ends.sumOf { it.x }},${side.ends.sumOf { it.y }}"
@@ -200,6 +211,7 @@ internal object Say {
     val cloth = Move.Say("Take a cloth")
     val ride = Move.Say("Move knights")
     val drive = Move.Say("Move wagon")
+    val sail = Move.Say("Move ships")
 
     /** What the seat that takes the deal [gives] and [gets], for a word of an offer that has changed since to be none of its moves. */
     fun deal(gives: List<Resource>, gets: List<Resource>) = Move.Say("Give ${gives.counted} for ${gets.counted}")
@@ -284,10 +296,10 @@ internal fun CatanState.laying(build: Build, seat: Seat = turn) = openSides(seat
 private fun CatanState.building() = laying(Build.ROAD) +
     settlementCorners(turn).map { corner -> Spot(Build.SETTLEMENT, Piles.corner(corner), turn) { withBuilding(corner) } } +
     raising() +
-    laying(Build.SHIP)
+    if (Build.SHIP in scenario.builds) laying(Build.SHIP) else emptyList()
 
-/** A city in the place of any settlement of the mover's. */
-internal fun CatanState.raising() = cityCorners.map { corner -> Spot(Build.CITY, Piles.corner(corner), turn) { withCity(corner) } }
+/** A city in the place of any settlement of the mover's, or whatever else it becomes. */
+internal fun CatanState.raising() = cityCorners.map { corner -> Spot(scenario.city, Piles.corner(corner), turn) { withCity(corner) } }
 
 /** The one piece the mover must place while that is all it may do, which lies apart from its supply, for it to be picked already as a supply's never is. */
 internal fun CatanState.placing(seat: Seat): Build? = if (seat == turn && phase !is Seconding && (phase is Phase.Placing || phase is Phase.Harboring || phase is Phase.RoadBuilding || phase is Phase.Aside)) spots.map { it.build }.distinct().singleOrNull() else null
@@ -300,7 +312,7 @@ internal class Tray(val pile: PileId, val pieces: List<Pair<Seat, Build>>) {
 
 /** The mover's own supply, but for the one piece it must place, or those that it may for the neutral colors. */
 internal fun CatanState.openTray(): Tray =
-    if (phase is Seconding) Tray(Piles.neutral(turn), spots.map { it.seat to it.build }.distinct()) else placing(turn)?.let { Tray(Piles.placing(turn), listOf(turn to it)) } ?: supplies(turn)
+    if (phase is Seconding) Tray(Piles.neutral(turn), spots.map { it.seat to it.build }.distinct()) else placing(turn)?.let { Tray(Piles.placing(turn), listOf(spots.first().seat to it)) } ?: supplies(turn)
 
 internal fun CatanState.supplies(seat: Seat) = Tray(Piles.supply(seat), scenario.builds.map { seat to it })
 
@@ -334,14 +346,14 @@ internal fun CatanState.openingDecided(phase: Phase.Opening): CatanState {
     val top = phase.round.filterTo(mutableSetOf()) { phase.faces[it.index].sum() == best }
     val first = top.singleOrNull() ?: return copy(phase = phase.copy(round = top, rolling = top), notice = Notice("A tie for the highest roll: roll again"))
 
-    return copy(notice = Notice("rolls the highest and starts", first)).run { if (built(first, isCity = false).size < scenario.settlements) settingUp(first, next = first) else copy(turn = first, phase = Phase.Playing) }
+    return own.opened(copy(notice = Notice("rolls the highest and starts", first)), first)
 }
 
 /**
  * Each seat in turn places a harbor while there are any to, now the [next], and then from the [first] on a settlement with a road or a ship, and again back
  * the other way, and so on, as often as there are any to.
  */
-private fun CatanState.settingUp(first: Seat, next: Seat): CatanState {
+internal fun CatanState.settingUp(first: Seat, next: Seat): CatanState {
     val there = inTurnFrom(first)
     val placing = Phase.Placing(first, later = List(scenario.settlements) { if (it % 2 == 0) there else there.reversed() }.flatten().drop(1))
     val harbors = island.unplaced.ifEmpty { return copy(turn = first, phase = placing) }
@@ -361,7 +373,7 @@ private fun CatanState.harbored(phase: Phase.Harboring, side: Side): CatanState 
 }
 
 /** A first tap on a corner or a coast only aims there, as most are open, and a second on the same one places the piece. */
-private fun CatanState.aiming(build: Build, to: PileId, placed: CatanState.() -> CatanState) = Spot(build, to, turn) { if (to == aimed) copy(aimed = null).placed() else copy(aimed = to) }
+internal fun CatanState.aiming(build: Build, to: PileId, seat: Seat = turn, placed: CatanState.() -> CatanState) = Spot(build, to, seat) { if (to == aimed) copy(aimed = null).placed() else copy(aimed = to) }
 
 private fun CatanState.placing(phase: Phase.Placing): List<Spot> {
     val build = if (scenario.startsWithCity && turn !in phase.later) Build.CITY else Build.SETTLEMENT
@@ -385,10 +397,10 @@ private fun CatanState.placed(phase: Phase.Placing, build: Build): CatanState {
     return phase.later.firstOrNull()?.let { now.copy(turn = it, phase = Phase.Placing(phase.first, phase.later.drop(1))) } ?: now.copy(turn = phase.first, phase = Phase.Playing)
 }
 
-/** What it reaches in the fog turns up, which is one hex at most, since those around the end it goes on from have already. */
+/** What it reaches in the fog turns up, unless only ships do that, which is one hex at most, since those around the end it goes on from have already. */
 internal fun CatanState.withRoute(side: Side, build: Build, seat: Seat = turn) = copy(
     routes = routes + (side to Laid(seat, build.laid)), launched = if (build == Build.SHIP) launched + side else launched,
-    island = side.around.firstOrNull(island.fog::contains)?.let(island::explored) ?: island,
+    island = side.around.firstOrNull(island.fog::contains)?.takeIf { !own.isWary }?.let(island::explored) ?: island,
 )
 
 /** With what the mover's move since [before] came to, once it is paid for. */

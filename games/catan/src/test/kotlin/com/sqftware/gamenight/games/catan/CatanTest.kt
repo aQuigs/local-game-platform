@@ -28,6 +28,21 @@ class CitiesKnightsTest : CatanContract(CitiesKnights)
 
 class TradersBarbariansTest : CatanContract(TradersBarbarians)
 
+class ExplorersPiratesTest : CatanContract(ExplorersPirates) {
+    override fun checks(playthrough: Playthrough<CatanState>) = super.checks(playthrough) + ::everyPieceIsWhereItMayBe
+
+    private fun everyPieceIsWhereItMayBe(match: Match<CatanState>, told: String): Unit = with(match.state) {
+        val explorers = own as? Explorers ?: return
+
+        assertTrue("$told: three ships along a side", explorers.ships.values.groupingBy { it.at }.eachCount().values.all { it <= 2 })
+        assertTrue("$told: too much aboard", (explorers.ships.values.map { it.hold } + explorers.basins.values).all { it.room >= 0 })
+        assertTrue("$told: a piece too many", seats.all { seat -> listOf(Build.VESSEL, Build.SETTLER, Build.CREW).all { left(seat, it) >= 0 } })
+        assertTrue("$told: settled by what is hidden, or by pirates", buildings.keys.none { corner -> corner.hexes.any(shut::contains) })
+        assertTrue("$told: gold owed", gold.all { it >= 0 })
+        explorers.raider?.let { raider -> assertTrue("$told: a pirate ship by home", raider.at in island.sea && raider.at.beside.none(island.start::contains)) }
+    }
+}
+
 class SeafarersTest : CatanContract(Seafarers) {
     override fun checks(playthrough: Playthrough<CatanState>) = super.checks(playthrough) + ::everyoneCanStillSailToTheirFortress
 
@@ -46,7 +61,7 @@ abstract class CatanContract internal constructor(expansion: Expansion) : GameCo
     /** The variants that go with everything are tried together, as games are long. */
     override fun alongside(option: RuleOption<*>) = super.alongside(option).run { if (option == Catan.events) with(Catan.harbormaster, true) else this }
 
-    override val statsBeyondRandomPlay = (EXPANSIONS - expansion).flatMapTo(mutableSetOf()) { other -> other.tallies.map { it.label } }.apply { if (expansion == CitiesKnights) add("Knights played") }
+    override val statsBeyondRandomPlay = (EXPANSIONS - expansion).flatMapTo(mutableSetOf()) { other -> other.tallies.map { it.label } }.apply { if (expansion == CitiesKnights || expansion == ExplorersPirates) add("Knights played") }
 
     override val seeds = 1L..1L
 
@@ -86,6 +101,7 @@ abstract class CatanContract internal constructor(expansion: Expansion) : GameCo
  * it attacks the sooner the stronger it is. It plays what it holds, robs others, trades with the bank for what it lacks, and now and then moves a ship, or offers
  * the others a card for one, asking one of them or trading with whoever accepts. It improves its cities where it can, and keeps some knights and walls, spends
  * its fish or trade tokens now and then and is rid of the old boot as soon as it can be, and builds bridges and buys with gold wherever it can. Its knights ride to where barbarians are, and its wagon to where it can load or deliver.
+ * It explores with a ship or two and then more, and settles and storms lairs by them.
  */
 internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random): Move {
     val plays = moves.filterIsInstance<Move.Play>()
@@ -97,6 +113,7 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
     // The last of them starts a wonder
     val ships = if ((own as? Wonders)?.let { it.of(seat) == null } == true && left(seat, Build.SHIP) == 1) emptyList() else builds(Build.SHIP)
     val routes = builds(Build.BRIDGE).ifEmpty { builds(Build.ROAD) + ships }
+    val crossing = listOf(Build.SETTLER, Build.CREW, Build.VESSEL).filter { it in wanted }.map(::builds).firstOrNull { it.isNotEmpty() }.orEmpty()
     val sails = plays.filter { it.from.name.startsWith("ship") }
     val cards = plays.filter { it.from == Piles.held(seat) }
     val roll = start.takeIf(moves::contains)
@@ -114,11 +131,13 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
         aimed != null -> plays.first { it.to == aimed }
         phase == Riding -> riding(moves, random)
         phase is Hauling -> hauling(seat, moves, random)
+        phase is Sailing -> sailing(seat, moves, random)
         phase is Phase.Aside -> moves.filter { it != Say.done }.ifEmpty { moves }.random(random).some(random)
         repair != null -> repair
         wonder != null -> wonder
-        builds(Build.CITY).isNotEmpty() -> best(builds(Build.CITY))
+        builds(scenario.city).isNotEmpty() -> best(builds(scenario.city))
         builds(Build.SETTLEMENT).isNotEmpty() -> best(builds(Build.SETTLEMENT).run { if (random.nextBoolean()) filter { isCoast(it.to) }.ifEmpty { this } else this })
+        crossing.isNotEmpty() && phase == Phase.Playing -> crossing.random(random)
         phase == Phase.Robbing -> plays.maxBy { play -> hexAt(play.to).corners.sumOf { buildings[it]?.let { building -> if (building.seat == seat) -5 else 1 } ?: 0 } * 10 + random.nextInt(10) + if (play.from == pirate?.let(Piles::number)) 5 else 0 }
         cards.isNotEmpty() && random.nextInt(3) == 0 -> cards.random(random)
         bargain != null && random.nextInt(8) == 0 -> bargain
@@ -129,7 +148,7 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
         governing != null -> governing
         sails.isNotEmpty() && random.nextInt(20) == 0 -> sails.random(random)
         routes.isNotEmpty() && (phase !is Phase.Playing || (settlementCorners(seat).isEmpty() || abroad(seat).isNotEmpty()) && random.nextInt(2) == 0) -> toward(routes, seat, random)
-        seat == turn && phase == Phase.Playing -> trading(seat, moves, random).let { if (it == endTurn) moves.firstOrNull(setOf(Say.ride, Say.drive)::contains) ?: it else it }
+        seat == turn && phase == Phase.Playing -> trading(seat, moves, random).let { if (it == endTurn) moves.firstOrNull(setOf(Say.ride, Say.drive, Say.sail)::contains) ?: it else it }
         else -> moves.random(random)
     }
 }
@@ -145,6 +164,71 @@ private fun CatanState.riding(moves: List<Move>, random: Random): Move {
     val rides = moves.filterIsInstance<Move.Play>().filter { lacking(sides.getValue(it.to)) < lacking(sides.getValue(it.from)) }
 
     return if (rides.isEmpty() || endTurn in moves && random.nextInt(4) == 0) endTurn.takeIf { it in moves } ?: moves.random(random) else rides.shuffled(random).minBy { lacking(sides.getValue(it.to)) }
+}
+
+/** What the mover could still use to cross the sea: a ship for what waits in a basin and one more, a settler while it has a settlement for them, and a crew while there may be lairs. */
+private val CatanState.wanted: List<Build> get() {
+    val explorers = own as? Explorers ?: return emptyList()
+    val hasLairs = Build.CREW in scenario.builds && (island.fog.isNotEmpty() || explorers.lairs.values.any { !it.isCaptured })
+
+    return listOfNotNull(
+        Build.VESSEL.takeIf { mine.size < 2 },
+        Build.SETTLER.takeIf { left(turn, it) > 0 && explorers.used(this, turn, it) < left(turn, Build.SETTLEMENT) },
+        Build.CREW.takeIf { hasLairs && explorers.used(this, turn, it) < Lair.CREWS + 1 },
+    )
+}
+
+/** Each ship always nearer to where what it holds is wanted, or an empty one to what there is to load or find, and never back, so that it comes to an end. */
+private fun CatanState.sailing(seat: Seat, moves: List<Move>, random: Random): Move {
+    val explorers = exploring
+    val seaways = island.seaways.associateBy(Piles::ship)
+    val corners = island.corners.associateBy(Piles::corner)
+    val plays = moves.filterIsInstance<Move.Play>()
+    val isAfterLairs = explorers.lairs.values.any { !it.isCaptured }
+    fun ship(play: Move.Play) = explorers.along(seaways.getValue(play.from))[play.positions.single()].let(explorers.ships::getValue)
+    fun goals(ship: Vessel): Set<Side> {
+        val quays = built(seat, isCity = true).keys
+        val wanted = island.seaways.filterTo(mutableSetOf()) { side ->
+            when {
+                Cargo.SETTLER in ship.hold -> side.ends.any { corner -> corner in freeCorners && corner.hexes.any { it in island.land && it !in island.start } && corner.hexes.none(shut::contains) }
+                Cargo.CREW in ship.hold -> side.around.any { hex -> explorers.lairs[hex]?.run { !isCaptured && !isBeset } == true }
+                else -> side.ends.any { it in quays && explorers.basin(it).isNotEmpty() }
+            }
+        }
+
+        return wanted.ifEmpty { island.seaways.filterTo(mutableSetOf()) { it.around.any(island.fog::contains) } }
+    }
+    fun far(goals: Set<Side>): Map<Side, Int> {
+        val far = goals.associateWithTo(mutableMapOf()) { 0 }
+        val left = ArrayDeque(goals)
+        while (left.isNotEmpty()) {
+            val side = left.removeFirst()
+            for (next in side.ends.flatMap(island::sidesAt)) if (next in island.seaways && next !in far && next.around.none(island.fog::contains)) {
+                far[next] = far.getValue(side) + 1
+                left += next
+            }
+        }
+
+        return far
+    }
+
+    val does = plays.filter { play ->
+        val corner = corners[play.to]
+        when {
+            play.to in seaways -> false
+            corner != null -> !isOwn(corner) || ship(play).hold.isEmpty()
+            else -> Cargo.CREW in ship(play).hold && explorers.lairs.any { (hex, lair) -> Piles.number(hex) == play.to && !lair.isCaptured } || isAfterLairs && ship(play).hold.isEmpty()
+        }
+    }
+    val chase = moves.firstOrNull { it is Move.Flip }?.takeIf { random.nextBoolean() }
+    val nearer = plays.filter { it.to in seaways }.groupBy(::ship).mapNotNull { (ship, ways) ->
+        val far = far(goals(ship))
+        val best = ways.shuffled(random).minBy { far[seaways.getValue(it.to)] ?: Int.MAX_VALUE }
+
+        best.takeIf { (far[seaways.getValue(it.to)] ?: Int.MAX_VALUE) < (far[ship.at] ?: Int.MAX_VALUE) }
+    }
+
+    return chase ?: does.randomOrNull(random) ?: nearer.randomOrNull(random) ?: endTurn
 }
 
 /** Always nearer to a plaza that wants what the wagon has, or has something for it, past the barbarians or by driving them off. */
@@ -191,8 +275,9 @@ private fun CatanState.toward(routes: List<Move.Play>, seat: Seat, random: Rando
 private fun CatanState.trading(seat: Seat, moves: List<Move>, random: Random): Move {
     val target = when {
         random.nextInt(3) == 0 && left(seat, Build.SHIP) > 0 && abroad(seat).isNotEmpty() -> Build.SHIP
-        built(seat, isCity = false).isNotEmpty() && left(seat, Build.CITY) > 0 -> Build.CITY
+        cityCorners.isNotEmpty() && left(seat, scenario.city) > 0 && (own !is Explorers || random.nextBoolean()) -> scenario.city
         settlementCorners(seat).isNotEmpty() && left(seat, Build.SETTLEMENT) > 0 -> Build.SETTLEMENT
+        own is Explorers && wanted.isNotEmpty() -> wanted.random(random)
         // A deck that never runs out would keep whoever gets no lumber from ever building a road
         deck.isNotEmpty() && (own !is Invasion || random.nextInt(3) > 0) -> Build.DEVELOPMENT
         own is Realm && random.nextBoolean() -> Build.KNIGHT

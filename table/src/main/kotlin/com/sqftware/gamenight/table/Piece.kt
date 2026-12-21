@@ -601,6 +601,15 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
 
     /** The number of a horse on its color, as on the cloth under its saddle. */
     SADDLECLOTHS(8),
+
+    /** The hexes that only Catan's Explorers & Pirates has, with a side at the top: one yet to be found in the north, one in the south, and a gold field. */
+    EXPLORERTILES(3),
+
+    /**
+     * Its pieces, each in red, blue, white, orange, green and brown: a ship and then a harbor settlement, each empty, with a settler, with a crew and with two,
+     * a settler, a crew, a pirate ship and what marks how far a seat has come, and then the lair of pirates.
+     */
+    EXPLORERTOKENS(12, 7),
     ;
 
     /** How many pictures wide so many are, side by side. */

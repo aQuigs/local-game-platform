@@ -90,6 +90,12 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     fun route(side: Side, build: Build) = if (build == Build.ROAD) cell(at(side.middle), PIECE) else cell(at(side.middle) + Vector(0.0, -SAIL).turnedBy(turn(side, build)), SHIP)
         .run { copy(column = column.coerceIn(0, printed.columns - columns), row = row.coerceIn(0, printed.rows - rows)) }
 
+    /** For a ship along a [side], or so [many] side by side. */
+    fun berth(side: Side, many: Int) = cell(at(side.middle), if (many > 1) STOPS else SHIP, SHIP)
+
+    /** For those that have landed on a hex, over its number. */
+    fun crews(hex: Hex) = cell(at(hex.middle) + Vector(0.0, -9.0), STOPS, STOP)
+
     /** On the side itself, along which its sail lies. */
     fun warship(side: Side) = cell(at(side.middle), SHIP)
 
@@ -150,6 +156,7 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
             is Wonders -> UNDER_CARDS
             is Realm -> KNIGHTLY
             is Fishery, is Rivers, is Invasion, is Wagons -> TALL
+            is Explorers -> if (island.across > 7) OCEANS else SEAS
             else -> FRAMES
         }.getValue(island.widest)
     }
@@ -178,8 +185,8 @@ private class IslandFrame(printed: PrintedBoard, middle: Vector, private val shi
  * The frame of a map at sea so many hexes [tall], as its book prints it, with so many rows of table [over] it: with a side of each hex at the top, for a
  * phone to have the most room for them, and harbors that are tokens of their own. Each hex is a little larger than its room, for no sea to show between two lands.
  */
-private class SeaFrame(printed: PrintedBoard, tall: Int, over: Int = 0) : Frame(
-    printed, if (tall > UNDER) Beside(printed, over) else Under(printed, pieces = 60 to 16, stone = 48 to 22),
+private class SeaFrame(printed: PrintedBoard, tall: Int, over: Int = 0, places: Places = if (tall > UNDER) Beside(printed, over) else Under(printed, pieces = 60 to 16, stone = 48 to 22)) : Frame(
+    printed, places,
     Vector(printed.columns / 2.0, over + SHORE + HALF * (2 * ((tall - 1) / 2) + 1.0)), quarters = 1, TokenSheet.SEAFARERTILES, tile = 4 * QUARTER + 2 to 2 * HALF + 2,
 ) {
     /** Each lies on the sea with its piers to the coast, and the ship on it upright. */
@@ -203,6 +210,10 @@ private class SeaFrame(printed: PrintedBoard, tall: Int, over: Int = 0) : Frame(
         const val PIERS = 6.6
     }
 }
+
+/** To explore, on maps so many hexes tall and 7 across, or 9. */
+private val SEAS by lazy { (9..12).associateWith { tall -> PrintedBoard.valueOf("SEA_$tall").let { SeaFrame(it, tall, places = Offshore(it)) } } }
+private val OCEANS by lazy { (11..13).associateWith { tall -> PrintedBoard.valueOf("OCEAN_$tall").let { SeaFrame(it, tall, places = Offshore(it)) } } }
 
 private val SHIPS = listOf(
     Ship(-0.32, -1.04, 176, isOver = true), Ship(0.45, -1.35, 180), Ship(0.49, -1.0, -120), Ship(0.69, -0.04, -64, isOver = true), Ship(0.47, 1.32, -60),
