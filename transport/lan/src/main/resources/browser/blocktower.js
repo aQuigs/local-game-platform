@@ -15,7 +15,7 @@ const [ACROSS, TAKES, LAYS] = [106, .68, .56];
 const [FOV, AROUND, LOW, HIGH, HEAP] = [24, .72, .3, .72, .45];
 const [TURNS, MOVES, SWINGS] = [2.6, .12, .35];
 const [SETS_OFF, LEADS] = [12, .2];
-const [SLOWEST, QUICKER] = [.85, .35];
+const [SLOWEST, QUICKER, LOUDEST] = [.85, .35, .3];
 const [OFF, HEADROOM, SOONEST] = [34, 26, .002];
 const TICK_MILLIS = 1000 * TICK;
 const GLIDES = GLIDE / TICK_MILLIS;
@@ -204,7 +204,7 @@ function slide() {
     if (!rubs && !now) return;
 
     rubs = Math.max(now, rubs >> 2);
-    keep(rubs / 100, SLOWEST + QUICKER * rubs / 100);
+    keep(LOUDEST * Math.sqrt(rubs / 100), SLOWEST + QUICKER * rubs / 100);
 }
 
 /** Has this page move the tower by itself from now on, from how it is told. */
