@@ -303,7 +303,7 @@ class ExplorersRulesTest {
     @Test
     fun threeCrewsCaptureALairForWhoeverHasAnyThere() {
         val (found, lair) = open.byLair(Cargo.CREW, Cargo.CREW)
-        assertTrue("nobody builds there yet", lair in found.shut)
+        assertTrue("nobody builds there yet", lair in found.exploring.shut(found, me))
 
         val landed = found.camped(lair, listOf(other)).run { plays(move(1, Piles.number(lair))) }.run { plays(move(1, Piles.number(lair))) }
         assertEquals("there is no room for more", listOf(other, me, me) to setOf(endTurn), landed.exploring.lairs.getValue(lair).crews to landed.moves().toSet())
@@ -333,7 +333,7 @@ class ExplorersRulesTest {
         val tied = state.vying(lair, me to 3, other to 4).hero()
         assertEquals("a tie goes to more crews", listOf(other, me), tied.exploring.lairs.getValue(lair).crews)
         assertEquals("the lair yields from now on", 9 to listOf(4), tied.island.numbers[lair] to tied.exploring.numbers)
-        assertFalse(lair in tied.shut)
+        assertFalse(lair in tied.exploring.shut(tied, me))
 
         val again = found.camped(lair, listOf(other, me, Seat(2))).vying(lair, me to 5, other to 5, Seat(2) to 1).unfolding.last().phase as Vying
         assertEquals("those still tied roll again", setOf(me, other) to 2, again.rolling to again.times)

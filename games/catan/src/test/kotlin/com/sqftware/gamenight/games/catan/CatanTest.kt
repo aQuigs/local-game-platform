@@ -43,7 +43,7 @@ class ExplorersPiratesTest : CatanContract(ExplorersPirates) {
         assertTrue("$told: too much aboard", (explorers.ships.values.map { it.hold } + explorers.basins.values).all { it.room >= 0 })
         assertTrue("$told: something in a settlement that has no basin", explorers.basins.filterValues { it.isNotEmpty() }.keys.all { buildings[it]?.isCity == true })
         assertTrue("$told: a piece too many", seats.all { seat -> listOf(Build.VESSEL, Build.SETTLER, Build.CREW).all { left(seat, it) >= 0 } })
-        assertTrue("$told: settled by what is hidden, or by pirates", buildings.keys.none { corner -> corner.hexes.any(shut::contains) })
+        assertTrue("$told: settled by what is hidden, or by pirates", buildings.none { (corner, building) -> corner.hexes.any(own.shut(this, building.seat)::contains) })
         assertTrue("$told: gold owed", gold.all { it >= 0 })
         explorers.raider?.let { raider -> assertTrue("$told: a pirate ship by home", raider.at in island.sea && raider.at.beside.none(island.start::contains)) }
     }
@@ -172,15 +172,15 @@ private fun CatanState.riding(moves: List<Move>, random: Random): Move {
     return if (rides.isEmpty() || endTurn in moves && random.nextInt(4) == 0) endTurn.takeIf { it in moves } ?: moves.random(random) else rides.shuffled(random).minBy { lacking(sides.getValue(it.to)) }
 }
 
-/** What the mover could still use to cross the sea: a ship for what waits in a basin and one more, a settler while it has a settlement for them, and a crew while there may be lairs. */
+/** What the mover could still use to cross the sea: a ship for what waits in a basin and one more, a settler while it has a settlement for them, and a crew while there may be a use for one. */
 private val CatanState.wanted: List<Build> get() {
     val explorers = own as? Explorers ?: return emptyList()
-    val hasLairs = Build.CREW in scenario.builds && (island.fog.isNotEmpty() || explorers.lairs.values.any { !it.isCaptured })
+    val hasUse = Build.CREW in scenario.builds && (island.fog.isNotEmpty() || explorers.lairs.values.any { !it.isCaptured } || explorers.villages.values.any { turn !in it.friends })
 
     return listOfNotNull(
         Build.VESSEL.takeIf { mine.size < 2 },
         Build.SETTLER.takeIf { left(turn, it) > 0 && explorers.used(this, turn, it) < left(turn, Build.SETTLEMENT) },
-        Build.CREW.takeIf { hasLairs && explorers.used(this, turn, it) < Lair.CREWS + 1 },
+        Build.CREW.takeIf { hasUse && left(turn, it) > 0 && explorers.used(this, turn, it) - explorers.boons(turn).size < Lair.CREWS + 1 },
     )
 }
 
@@ -191,14 +191,16 @@ private fun CatanState.sailing(seat: Seat, moves: List<Move>, random: Random): M
     val corners = island.corners.associateBy(Piles::corner)
     val plays = moves.filterIsInstance<Move.Play>()
     val isAfterLairs = explorers.lairs.values.any { !it.isCaptured }
+    val shut = own.shut(this, seat)
     fun ship(play: Move.Play) = explorers.along(seaways.getValue(play.from))[play.positions.single()].let(explorers.ships::getValue)
     fun goals(ship: Vessel): Set<Side> {
         val quays = built(seat, isCity = true).keys
         val wanted = island.seaways.filterTo(mutableSetOf()) { side ->
             when {
+                ship.hold.goods.isNotEmpty() -> side.ends.any(island.docks::contains)
                 Cargo.SETTLER in ship.hold -> side.ends.any { corner -> corner in freeCorners && corner.hexes.any { it in island.land && it !in island.start } && corner.hexes.none(shut::contains) }
-                Cargo.CREW in ship.hold -> side.around.any { hex -> explorers.lairs[hex]?.run { !isCaptured && !isBeset } == true }
-                else -> side.ends.any { it in quays && explorers.basin(it).isNotEmpty() }
+                Cargo.CREW in ship.hold -> side.around.any { hex -> explorers.lairs[hex]?.run { !isCaptured && !isBeset } == true || explorers.villages[hex]?.run { seat !in friends } == true }
+                else -> side.ends.any { it in quays && explorers.basin(it).isNotEmpty() } || side.around.any { explorers.shoals[it]?.hasHaul == true }
             }
         }
 
@@ -211,10 +213,11 @@ private fun CatanState.sailing(seat: Seat, moves: List<Move>, random: Random): M
         when {
             play.to in seaways -> false
             corner != null -> buildings[corner]?.seat != turn || ship(play).hold.isEmpty() || random.nextInt(4) == 0
+            explorers.lairs.keys.none { Piles.number(it) == play.to } -> true
             else -> Cargo.CREW in ship(play).hold && explorers.lairs.any { (hex, lair) -> Piles.number(hex) == play.to && !lair.isCaptured } || isAfterLairs && ship(play).hold.isEmpty()
         }
     }
-    val chase = moves.firstOrNull { it is Move.Flip }?.takeIf { random.nextBoolean() }
+    val rolls = moves.filter { it is Move.Flip || it is Move.Roll }.randomOrNull(random)?.takeIf { random.nextBoolean() }
     val nearer = plays.filter { it.to in seaways }.groupBy(::ship).mapNotNull { (ship, ways) ->
         val far = far(goals(ship))
         val best = ways.shuffled(random).minBy { far[seaways.getValue(it.to)] ?: Int.MAX_VALUE }
@@ -222,7 +225,7 @@ private fun CatanState.sailing(seat: Seat, moves: List<Move>, random: Random): M
         best.takeIf { (far[seaways.getValue(it.to)] ?: Int.MAX_VALUE) < (far[ship.at] ?: Int.MAX_VALUE) }
     }
 
-    return chase ?: does.randomOrNull(random) ?: nearer.randomOrNull(random) ?: endTurn
+    return rolls ?: does.randomOrNull(random) ?: nearer.randomOrNull(random) ?: endTurn
 }
 
 /** Always nearer to a plaza that wants what the wagon has, or has something for it, past the barbarians or by driving them off. */
@@ -283,6 +286,7 @@ private fun CatanState.trading(seat: Seat, moves: List<Move>, random: Random): M
     val spare = all.without(cost)
     val tradable = scenario.kinds.firstOrNull { resource -> spare.count(resource::equals) >= ratio(seat, resource) }
     val coin = Piles.gold(seat).touched.takeIf { it in moves && (given.isEmpty() && purchases < 2 && gold(seat) > 1 || given == listOf(Resource.GOLD)) }
+    val isSelling = given.gold == 0 && own.sales(seat) > sales
     fun setOut(positions: List<Int>) = moves.filterIsInstance<Move.Play>().first { it.to == Piles.setOut(seat) }.copy(positions = positions)
 
     return when {
@@ -292,9 +296,10 @@ private fun CatanState.trading(seat: Seat, moves: List<Move>, random: Random): M
         tradesWithAll && isOffered && trade.putTo == null && random.nextBoolean() -> moves.filterIsInstance<Move.Point>().random(random)
         missing.isEmpty() || trade.asked.isNotEmpty() -> endTurn
         coin != null -> coin
+        given.size == 1 && isSelling -> Piles.stack(Resource.GOLD).touched
         given.isNotEmpty() -> Piles.stack(missing.first()).let { Move.Flip(it, it) }
         tradable != null -> setOut(hand(seat).indices.filter { hand(seat)[it] == tradable }.take(ratio(seat, tradable)))
-        spare.isNotEmpty() && random.nextInt(20) == 0 -> setOut(listOf(hand(seat).indexOf(spare.random(random))))
+        spare.isNotEmpty() && random.nextInt(if (isSelling) 2 else 20) == 0 -> setOut(listOf(hand(seat).indexOf(spare.random(random))))
         else -> endTurn
     }
 }

@@ -64,11 +64,18 @@ enum class Terrain(val letter: Char, val resource: Resource?, val commodity: Res
 
     /** Where caravans come from. */
     OASIS('o', null),
+
+    /** Where fish come to in the sea, where a village has spices to give, and where the Council of Catan waits for both, on an island where nobody builds. */
+    SHOAL('i', null),
+    JUNGLE('j', null),
+    COUNCIL('n', null),
     ;
 
     val title = capitalized(name)
 
-    val isLand get() = this != SEA && this != FOG
+    val isLand get() = this != FOG && !isSea
+
+    val isSea get() = this == SEA || this == SHOAL || this == COUNCIL
 
     /** Whether it takes a number. */
     val isNumbered get() = resource != null || this == GOLD
@@ -129,7 +136,7 @@ val Hex.sides: List<Side> get() = (corners + corners.first()).zipWithNext { one,
 /**
  * What each hex is, in rows from the top left, the number on each that yields anything, and what each harbor trades: a resource 2:1, or with none any 3:1.
  * Settlements [start] beside some of the land, and a seat's first in any of the [areas] is worth more. The [robber] starts on one hex, or beside the board
- * where there is none, and the [pirate], if there is one, at sea. Under the fog is what is [hidden] there, each land with its number, and the
+ * where there is none, and the [pirate], if there is one, at sea. Under the fog is what is [hidden] there, each land with its number, or whatever is there with which of its kind it is, and the
  * harbors still [unplaced] are for the players to. Nobody settles on [barren] land or builds a road there, and the robber never goes there either. A hex
  * may have another number [also]. The [plazas] of some have paths of their own to these corners, and what other corners such a hex has are open to nothing but a wagon.
  */
@@ -149,7 +156,7 @@ data class Island(
 ) {
     val land: Set<Hex> = terrain.filterValues { it.isLand }.keys
     val open: Set<Hex> = land - barren
-    val sea: Set<Hex> = terrain.filterValues { it == Terrain.SEA }.keys
+    val sea: Set<Hex> = terrain.filterValues { it.isSea }.keys
     val fog: Set<Hex> = terrain.filterValues { it == Terrain.FOG }.keys
     private val shut: Set<Corner> = plazas.flatMapTo(mutableSetOf()) { (hex, corners) -> hex.corners - corners.toSet() }
     private val inner: List<Side> = plazas.flatMap { (hex, corners) -> corners.map { Side(setOf(hex.plaza, it)) } }
@@ -197,8 +204,12 @@ data class Island(
     fun explored(hex: Hex): Island {
         val (found, number) = hidden.getValue(hex)
 
-        return copy(terrain = terrain + (hex to found), numbers = if (number == null) numbers else numbers + (hex to number), hidden = hidden - hex)
+        return copy(terrain = terrain + (hex to found), numbers = if (number != null && found.isNumbered) numbers + (hex to number) else numbers, hidden = hidden - hex)
     }
+
+    /** Where the Council of Catan is, if there is one, and the corners it has a dock at. */
+    val council: Hex? = terrain.keys.firstOrNull { terrain[it] == Terrain.COUNCIL }
+    val docks: List<Corner> = council?.corners?.filterIndexed { at, _ -> at % 3 == 0 }.orEmpty()
 
     /** What each hex around [corner] yields. */
     fun yields(corner: Corner): List<Resource> = corner.hexes.mapNotNull { terrain[it]?.resource }

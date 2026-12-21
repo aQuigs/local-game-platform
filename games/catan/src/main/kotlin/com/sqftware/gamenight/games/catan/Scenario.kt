@@ -67,6 +67,9 @@ enum class Scenario(
     ),
     LAND_HO(1, "Land Ho!", winning = 8, abroad = ABROAD, most = 4, { listOf(Expanse.LAND_HO, Expanse.LAND_HO) }),
     PIRATE_LAIRS(2, "Pirate Lairs", winning = 12, abroad = ABROAD + Build.CREW, most = null, { listOf(Expanse.LAIRS_SMALL, Expanse.LAIRS_SMALL, Expanse.LAIRS_LARGE) }),
+    FISH(3, "Fish for Catan", winning = 15, abroad = ABROAD + Build.CREW, most = null, { listOf(Expanse.FISH_SMALL, Expanse.FISH_SMALL, Expanse.FISH_LARGE) }),
+    SPICES(4, "Spices for Catan", winning = 15, abroad = ABROAD + Build.CREW, most = null, { listOf(Expanse.SPICES_SMALL, Expanse.SPICES_SMALL, Expanse.SPICES_LARGE) }),
+    MISSIONS(5, "Explorers & Pirates", winning = 17, abroad = ABROAD + Build.CREW, most = null, { listOf(Expanse.ALL_SMALL, Expanse.ALL_SMALL, Expanse.ALL_LARGE) }),
     WAGONS(
         5, "Traders & Barbarians", winning = 13, startsWithCity = true, awards = listOf(Print.LARGEST_ARMY), kinds = Resource.RAW + Resource.GOLD,
         developments = ::errands, hasRobber = false, random = null,
@@ -445,6 +448,8 @@ enum class Scenario(
     val hasDevelopments: Boolean by lazy { developments(3).isNotEmpty() }
 
     fun waters(players: Int): Waters = charts()[minOf(players, 5) - 3]
+
+    val missions: List<Mission> get() = (waters(3) as? Expanse)?.missions.orEmpty()
 }
 
 /** Where a scenario is played, by so many players. */

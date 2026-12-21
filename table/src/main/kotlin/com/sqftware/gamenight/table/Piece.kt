@@ -602,17 +602,19 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
     /** The number of a horse on its color, as on the cloth under its saddle. */
     SADDLECLOTHS(8),
 
-    /** The hexes that only Catan's Explorers & Pirates has, with a side at the top: one yet to be found in the north, one in the south, and a gold field. */
-    EXPLORERTILES(3),
+    /** The hexes that only Catan's Explorers & Pirates has, with a side at the top: one yet to be found in the north, one in the south, a gold field, the
+     * fish shoals 1 to 6, the villages of Swift Voyage, of Fast Gold and of Pirate Bonus by a 5 and by a 4, and the Council of Catan. */
+    EXPLORERTILES(7, 2),
 
     /**
      * Its pieces, each in red, blue, white, orange, green and brown: a ship and then a harbor settlement, each empty, with a settler, with a crew and with two,
-     * a settler, a crew, a pirate ship and what marks how far a seat has come, and then the lair of pirates and the card of whoever took the most of those.
+     * a settler, a crew, a pirate ship and what marks how far a seat has come, and then the lair of pirates, the cards of whoever has done the most of each mission, a fish haul and a spice sack,
+     * and in each color again a ship and then a harbor settlement with a haul, with a sack, with two and with a crew and a sack.
      */
-    EXPLORERTOKENS(12, 7),
+    EXPLORERTOKENS(12, 11),
 
-    /** The cards of the missions there, with the start and the steps of each in two rows: that against the pirates. */
-    MISSIONS(1),
+    /** The cards of the missions there, with the start and the steps of each in two rows: those of the pirates, of the fish and of the spices. */
+    MISSIONS(3),
     ;
 
     /** How many pictures wide so many are, side by side. */

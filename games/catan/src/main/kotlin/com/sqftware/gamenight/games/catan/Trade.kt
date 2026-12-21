@@ -32,8 +32,13 @@ val CatanState.isOffered: Boolean get() = given.isNotEmpty() && trade.asked.isNo
 /** How many cards the mover has set out gold for. */
 private val CatanState.buying get() = given.gold / PRICE
 
-/** Whether the bank takes it: each resource given in whole groups at the mover's [ratio], one asked for each group, the bank has what is asked, and sells no more for gold than it does. */
+/** How many cards the mover has set out for a gold each. */
+private val CatanState.selling get() = if (given.gold == 0 && given.size == trade.asked.size && trade.asked.gold == given.size) given.size else 0
+
+/** Whether the bank takes it: each resource given in whole groups at the mover's [ratio], one asked for each group, the bank has what is asked, and sells no more for gold than it does. Or it buys them for a gold each, if it does. */
 val CatanState.isMaritime: Boolean get() {
+    if (selling in 1..own.sales(turn) - sales) return true
+
     val groups = given.groupingBy { it }.eachCount()
 
     return isOffered && purchases + buying <= PURCHASES && groups.all { (resource, count) -> count % ratio(turn, resource) == 0 } &&
@@ -78,7 +83,7 @@ fun CatanState.traders(by: Seat?, move: Move?): Set<Seat> = when {
 fun CatanState.traded(seat: Seat? = null): CatanState {
     val now = taking(trade.asked).copy(notice = Notice("trades with ${seat?.named ?: "the bank"}", turn))
 
-    return if (seat == null) now.copy(purchases = purchases + buying) else now.holding(seat, hand(seat).without(trade.asked) + given)
+    return if (seat == null) now.copy(purchases = purchases + buying, sales = sales + selling) else now.holding(seat, hand(seat).without(trade.asked) + given)
 }
 
 /** With the cards set out back in the mover's hand and nothing asked, as before building, buying, playing a card or ending the turn. */

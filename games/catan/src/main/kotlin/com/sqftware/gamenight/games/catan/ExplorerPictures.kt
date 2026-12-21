@@ -99,21 +99,48 @@ private val CatanState.stowing: Scene get() =
     copy(buildings = mapOf(harbor to Building(me, isCity = true))).charted { copy(basins = mapOf(harbor to listOf(Cargo.SETTLER))) }.run { voyage(berths().last(), Piles.corner(harbor)) }
 
 internal val storming: Illustration get() = Illustration(
-    later { listOf(ExplorersPirates.first(Scenario.PIRATE_LAIRS).bare.storming) },
+    later { listOf(outward(Scenario.PIRATE_LAIRS).meeting(Terrain.GOLD, Cargo.CREW) { copy(lairs = mapOf(it to Lair(listOf(Seat(1), Seat(2))))) }) },
     "A ship with a crew lies beside a pirate lair with two crews, and lands the third.",
 )
 
-private val CatanState.storming: Scene get() {
-    val (hex, _, by) = nearing { true }
-    val found = copy(island = island.copy(terrain = island.terrain + (hex to Terrain.GOLD), hidden = island.hidden - hex)).charted { copy(lairs = mapOf(hex to Lair(listOf(Seat(1), Seat(2))))) }
+private fun outward(scenario: Scenario) = ExplorersPirates.first(scenario).bare
 
-    return found.voyage(by, Piles.number(hex), listOf(Cargo.CREW))
+/** A ship with this in its hold comes to a hex that turned out to be this, with what is [there]. */
+private fun CatanState.meeting(terrain: Terrain, vararg hold: Cargo, there: Explorers.(Hex) -> Explorers): Scene {
+    val (hex, _, by) = nearing { true }
+    val found = copy(island = island.copy(terrain = island.terrain + (hex to terrain), hidden = island.hidden - hex)).charted { there(hex) }
+
+    return found.voyage(by, Piles.number(hex), hold.toList())
 }
 
-/** The card of a mission, and that of whoever is farthest on it. */
-internal val Mission.goals: Illustration get() = Illustration(
-    later { listOf(Scene(TableView(listOf(pile(PileId("mission"), "", token, bare(0, 0, 46, 30), PieceKind.SECTION))), "Points for each step"), Scene(tokens(listOf(award)), "1 more point")) },
-    "The card has a coin for each point you have in all after each step: ${points.drop(1).joinToString()}. Another card is worth 1 more point.",
+/** A ship at a dock of the council's island, for whoever waits there. */
+private fun CatanState.delivering(vararg hold: Cargo): Scene {
+    val council = island.council!!
+    val by = island.docks.flatMap(island::sidesAt).first { it in island.seaways && it !in council.sides && it.around.none(island.land::contains) }
+
+    return voyage(by, Piles.number(council), hold.toList())
+}
+
+internal val netting: Illustration get() = Illustration(
+    later { outward(Scenario.FISH).run { listOf(meeting(Terrain.SHOAL) { copy(shoals = mapOf(it to Shoal(5, hasHaul = true))) }.copy(caption = "Catch them"), delivering(Cargo.HAUL).copy(caption = "Bring them in")) } },
+    "An empty ship beside a shoal with fish takes them aboard. A ship with fish at a dock, a corner with an anchor on the council's island, leaves them there.",
+)
+
+internal val bartering: Illustration get() = Illustration(
+    later { outward(Scenario.SPICES).run { listOf(meeting(Terrain.JUNGLE, Cargo.CREW) { copy(villages = mapOf(it to SpiceVillage(Boon.VOYAGE))) }.copy(caption = "Trade a crew"), delivering(Cargo.SACK).copy(caption = "Bring a sack")) } },
+    "A ship with a crew beside a village leaves the crew there and has a spice sack in its place. A ship with a sack at a dock of the council's island leaves it there.",
+)
+
+/** Each kind of village by itself. */
+internal val helping: Illustration get() = Illustration(
+    later { listOf(Boon.VOYAGE to "1 farther", Boon.GOLD to "Sell 1 card", Boon.FIVE to "5 wins too").map { (boon, caption) -> Scene(TableView(listOf(pile(PileId("village"), "", boon.token, bare(0, 0, 34, 30), PieceKind.SECTION))), caption) } },
+    "Each village has a sign for how it helps: a ship and +1, a card for a gold, or a die that drives a pirate ship off.",
+)
+
+/** The card of each mission, and those of whoever is farthest on them. */
+internal val List<Mission>.goals: Illustration get() = Illustration(
+    later { map { Scene(TableView(listOf(pile(PileId("mission"), "", it.token, bare(0, 0, 46, 30), PieceKind.SECTION))), if (size == 1) "Points for each step" else it.title) } + Scene(tokens(map { it.award }), "1 more point") },
+    joinToString(" ") { "The card${if (size == 1) "" else " of ${it.title}"} has a coin for each point you have in all after each step: ${it.points.drop(1).joinToString()}." } + " ${if (size == 1) "Another card is" else "Another card for each is"} worth 1 more point.",
 )
 
 internal val prowling: Illustration get() = Illustration(

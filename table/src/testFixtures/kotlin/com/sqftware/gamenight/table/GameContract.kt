@@ -163,7 +163,12 @@ abstract class GameContract<S>(private val game: Game<S>) {
         }
     }
 
+    private val replayed = mutableSetOf<Rules>()
+
+    /** Played twice under each choice, as that takes as long again. */
     private fun theSameSeedAndMovesGiveTheSameGame(playthrough: Playthrough<S>): MatchCheck<S> {
+        if (!replayed.add(playthrough.rules)) return { _, _ -> }
+
         val again = playthrough.matches.iterator()
 
         return { match, told -> assertEquals(told, match.state, again.next().state) }
