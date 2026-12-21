@@ -65,14 +65,8 @@ enum class Scenario(
             )
         },
     ),
-    LAND_HO(
-        1, "Land Ho!", winning = 8, builds = ABROAD, settlements = 1, awards = emptyList(), kinds = Resource.RAW + Resource.GOLD, developments = { emptyList() }, hasRobber = false, most = 4, random = null,
-        charts = { listOf(Expanse.LAND_HO, Expanse.LAND_HO) },
-    ),
-    PIRATE_LAIRS(
-        2, "Pirate Lairs", winning = 12, builds = ABROAD + Build.CREW, settlements = 1, awards = emptyList(), kinds = Resource.RAW + Resource.GOLD, developments = { emptyList() }, hasRobber = false, random = null,
-        charts = { listOf(Expanse.LAIRS_SMALL, Expanse.LAIRS_SMALL, Expanse.LAIRS_LARGE) },
-    ),
+    LAND_HO(1, "Land Ho!", winning = 8, abroad = ABROAD, most = 4, { listOf(Expanse.LAND_HO, Expanse.LAND_HO) }),
+    PIRATE_LAIRS(2, "Pirate Lairs", winning = 12, abroad = ABROAD + Build.CREW, most = null, { listOf(Expanse.LAIRS_SMALL, Expanse.LAIRS_SMALL, Expanse.LAIRS_LARGE) }),
     WAGONS(
         5, "Traders & Barbarians", winning = 13, startsWithCity = true, awards = listOf(Print.LARGEST_ARMY), kinds = Resource.RAW + Resource.GOLD,
         developments = ::errands, hasRobber = false, random = null,
@@ -433,6 +427,11 @@ enum class Scenario(
         },
     ),
     ;
+
+    /** Of Explorers & Pirates, whose seats build [abroad]. */
+    constructor(number: Int, title: String, winning: Int, abroad: List<Build>, most: Int?, charts: () -> List<Waters>) : this(
+        number, title, winning, builds = abroad, settlements = 1, awards = emptyList(), kinds = Resource.RAW + Resource.GOLD, developments = { emptyList() }, hasRobber = false, most = most, random = null, charts = charts,
+    )
 
     /** What of that lies on the sides of the hexes. */
     val routes: List<Build> = listOf(Build.ROAD, Build.SHIP).filter(builds::contains)

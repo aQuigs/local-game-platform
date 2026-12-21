@@ -22,7 +22,6 @@ private const val CORNER = "corner"
 private const val HARBOR = "harbor"
 private const val STOP = "wagons"
 private const val PATH = "path"
-private const val SHIP = "ship"
 
 internal object Piles {
     // Kept, since the piles are looked up by them all the time
@@ -125,9 +124,7 @@ internal object Piles {
     /** For a road. */
     fun side(side: Side) = sideIds.computeIfAbsent(side) { PileId("side ${at(it)}") }
 
-    fun ship(side: Side) = shipIds.computeIfAbsent(side) { PileId("$SHIP ${at(it)}") }
-
-    fun isShip(pile: PileId) = pile.name.startsWith(SHIP)
+    fun ship(side: Side) = shipIds.computeIfAbsent(side) { PileId("ship ${at(it)}") }
 
     fun route(side: Side, build: Build) = if (build == Build.SHIP) ship(side) else side(side)
 
@@ -324,7 +321,7 @@ private fun CatanState.put(those: List<Spot>): List<Choice<CatanState>> =
 
 internal fun CatanState.affords(cost: List<Resource>) = cost.without(hand(turn) + given).isEmpty()
 
-private fun CatanState.faces(count: Int): Pair<CatanState, List<Int>> {
+internal fun CatanState.faces(count: Int): Pair<CatanState, List<Int>> {
     val random = Random(seed)
     val faces = List(count) { Die.faces.random(random) }
 
@@ -346,7 +343,10 @@ internal fun CatanState.openingDecided(phase: Phase.Opening): CatanState {
     val top = phase.round.filterTo(mutableSetOf()) { phase.faces[it.index].sum() == best }
     val first = top.singleOrNull() ?: return copy(phase = phase.copy(round = top, rolling = top), notice = Notice("A tie for the highest roll: roll again"))
 
-    return own.opened(copy(notice = Notice("rolls the highest and starts", first)), first)
+    val now = copy(notice = Notice("rolls the highest and starts", first))
+
+    // Unless the map has what everyone starts with
+    return if (built(first, isCity = false).size < scenario.settlements) own.founding(now, first) else now.copy(turn = first, phase = Phase.Playing)
 }
 
 /**
@@ -493,9 +493,9 @@ internal fun CatanState.takingFrom(those: List<Seat>, isPirate: Boolean = false)
     val victims = those.filter { it != turn && loot(it, isPirate).isNotEmpty() }
 
     return when (victims.size) {
-        0 -> copy(phase = Phase.Playing)
+        0 -> past
         1 -> plundering(victims.single(), isPirate)
-        else -> copy(phase = Phase.Stealing(victims.toSet(), isPirate))
+        else -> copy(phase = Phase.Stealing(victims.toSet(), isPirate, (phase as? Phase.Interim)?.then))
     }
 }
 
@@ -506,7 +506,7 @@ private fun CatanState.loot(victim: Seat, isPirate: Boolean): List<Choice<CatanS
 /** At once where there is no choice. */
 private fun CatanState.plundering(victim: Seat, isPirate: Boolean) = loot(victim, isPirate).singleOrNull()?.run { effect(move) } ?: copy(phase = Phase.Plundering(victim))
 
-private fun CatanState.stole(victim: Seat) = robbedOf(victim).copy(phase = Phase.Playing, notice = Notice("$STOLE ${victim.named}", turn))
+private fun CatanState.stole(victim: Seat) = robbedOf(victim).past.copy(notice = Notice("$STOLE ${victim.named}", turn))
 
 /** With a card of [victim]'s for the mover, or for whoever else it goes [to], at random. */
 internal fun CatanState.robbedOf(victim: Seat, to: Seat = turn): CatanState {

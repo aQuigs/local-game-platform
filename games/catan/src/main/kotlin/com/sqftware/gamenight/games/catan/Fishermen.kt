@@ -37,7 +37,7 @@ internal val LAKES = listOf(setOf(2, 3, 11, 12), setOf(4, 10))
  * fish each shows: those face down, the next first, those [spent], and what each seat has caught. Whoever has the [boot] needs a point more to win.
  */
 data class Fishery(val grounds: Map<Corner, Int>, val lakes: Map<Hex, Set<Int>>, val pool: List<Int>, val spent: List<Int> = emptyList(), val catches: List<List<Int>>, val boot: Seat? = null) : Own {
-    override fun tile(hex: Hex) = lakes[hex]?.let(::lakeToken)
+    override fun tile(hex: Hex, terrain: Terrain) = lakes[hex]?.let(::lakeToken)
 
     override fun told(state: CatanState, seat: Seat) = "Tokens" to catches[seat.index].size
 

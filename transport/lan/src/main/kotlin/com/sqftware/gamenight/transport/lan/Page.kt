@@ -201,7 +201,7 @@ internal val WRITTEN = mapOf(
     "versions.js" to "export const versions = { protocol: $PROTOCOL, wire: $TABLE_WIRE };\n",
     "links.js" to "export const WEB_ADDRESS = /(${WEB_ADDRESS.pattern})/gi;\n",
     "outlines.js" to PrintedBoard.entries.filter { it.outlines.isNotEmpty() }.joinToString(prefix = "export const OUTLINES = { ", postfix = " };\n") { "$it: { ${it.outlines.written} }" },
-    "boards.js" to PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, abreast: ${it.abreast}, chipsAbreast: ${it.chipsAbreast}, rows: ${it.rows}, isFramed: ${it.isFramed} }" },
+    "boards.js" to PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, abreast: ${it.abreast}, chipsAbreast: ${it.chipsAbreast}, rows: ${it.rows}, isFramed: ${it.isFramed}, isSteady: ${it.isSteady} }" },
     "deeds.js" to deeds,
     "glass.js" to "export const SHADER = ${Json.encodeToString(MarbleLook.shader)};\nexport const RING_LOOKS = ${Ring.LOOKS.written};\nexport const TUBE_LOOKS = ${Tube.LOOKS.written};\n",
     "ice.js" to with(IceView) {

@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 
@@ -73,53 +74,51 @@ data class Explorers(
     /** A harbor settlement gets no more than another. */
     override fun yields(building: Building, terrain: Terrain) = if (terrain == Terrain.GOLD) GOLD_FOUND else listOf(terrain.resource)
 
-    override fun opened(state: CatanState, first: Seat) = if (state.routes.isEmpty()) state.founding(first) else super.opened(state, first)
+    override fun tile(hex: Hex, terrain: Terrain) = explorerTile(hex, terrain)
 
-    override fun used(state: CatanState, seat: Seat, build: Build): Int = when (build) {
-        Build.VESSEL -> ships.values.count { it.seat == seat }
-        Build.SETTLER, Build.CREW -> (ships.values.filter { it.seat == seat }.flatMap { it.hold } + basins.filterKeys { state.buildings[it]?.seat == seat }.values.flatten()).count { it.build == build } +
-            if (build == Build.CREW) lairs.values.sumOf { it.crews.count(seat::equals) } else 0
-        else -> 0
+    override fun founding(state: CatanState, first: Seat) = state.embarking(first)
+
+    override fun used(state: CatanState, seat: Seat, build: Build): Int {
+        val fleet = ships.values.filter { it.seat == seat }
+        val cargo = fleet.flatMap { it.hold } + state.built(seat, isCity = true).keys.flatMap(::basin) + lairs.values.flatMap { it.crews }.filter(seat::equals).map { Cargo.CREW }
+
+        return if (build == Build.VESSEL) fleet.size else cargo.count { it.build == build }
     }
 
     /** Whoever a roll brings nothing gets a gold instead. */
-    override fun unfolded(state: CatanState): CatanState = with(state) {
-        when (phase) {
-            is Chasing -> chased(phase)
-            is Overrunning -> stormed(phase)
-            is Judging -> judged(phase)
-            Ashore -> ashore()
-            else -> produced().run { if (state.roll == 7) this else seats.filter { hand(it) == state.hand(it) }.fold(this) { now, seat -> now.gaining(seat, listOf(Resource.GOLD)) } }
-        }
-    }
+    override fun unfolded(state: CatanState): CatanState =
+        state.produced().run { if (state.roll == 7) this else seats.filter { hand(it) == state.hand(it) }.fold(this) { now, seat -> now.gaining(seat, listOf(Resource.GOLD)) } }
 
     override fun robbing(state: CatanState) = state.copy(phase = if (missions.isEmpty()) Phase.Playing else Prowling())
+
+    /** A gold, from whoever has no card. */
+    override fun loot(state: CatanState, victim: Seat) = if (state.hand(victim).cards.isNotEmpty() || state.hand(victim).isEmpty()) null else Move.Point(victim).then {
+        state.giving(victim, listOf(Resource.GOLD)).past.copy(notice = Notice("takes a gold from ${victim.named}", state.turn))
+    }
 
     override fun spots(state: CatanState): List<Spot> = with(state) {
         berths().map { side -> Spot(Build.VESSEL, Piles.ship(side), turn) { launched(side) } } + Cargo.entries.filter { it.build in scenario.builds }.flatMap { loading(it) }
     }
 
-    /** Into a basin of the mover's, or a ship by one, that has room for it, or if none has, in place of whatever else is there, which is given up. */
+    /**
+     * Into a basin of the mover's, or a ship by one, that has room for it, or if none has, in place of whatever else is there, which is given up.
+     * Of two ships on one side, that is the fuller one with room, or the one with less to lose.
+     */
     private fun CatanState.loading(cargo: Cargo): List<Spot> {
         val quays = built(turn, isCity = true).keys
-        val docked = mine.filterValues { it.at.ends.any(quays::contains) }.entries.sortedByDescending { it.value.hold.room }.distinctBy { it.value.at }
-        val holds = quays.associate { Piles.corner(it) to basin(it) } + docked.associate { (_, ship) -> Piles.ship(ship.at) to ship.hold }
-        val open = holds.filterValues { it.room >= cargo.room }.ifEmpty { holds.filterValues { cargo !in it } }
+        val docked = mine.filterValues { it.at.ends.any(quays::contains) }
+        fun spot(to: PileId, hold: List<Cargo>, holding: Explorers.(List<Cargo>) -> Explorers) = hold to Spot(cargo.build, to, turn) { charted { holding(if (hold.room >= cargo.room) hold + cargo else listOf(cargo)) } }
 
-        return open.map { (to, hold) ->
-            Spot(cargo.build, to, turn) {
-                val now = if (hold.room >= cargo.room) hold + cargo else listOf(cargo)
-                val (id) = docked.firstOrNull { (_, ship) -> Piles.ship(ship.at) == to } ?: return@Spot charted { copy(basins = basins + (quays.first { Piles.corner(it) == to } to now)) }
+        val holds = quays.map { at -> spot(Piles.corner(at), basin(at)) { copy(basins = basins + (at to it)) } } + docked.map { (id, ship) -> spot(Piles.ship(ship.at), ship.hold) { copy(ships = ships + (id to ship.copy(hold = it))) } }
+        val open = holds.filter { (hold) -> hold.room >= cargo.room }.sortedBy { (hold) -> hold.room }.ifEmpty { holds.filter { (hold) -> cargo !in hold }.sortedByDescending { (hold) -> hold.room } }
 
-                charted { copy(ships = ships + (id to ships.getValue(id).copy(hold = now))) }
-            }
-        }
+        return open.map { (_, spot) -> spot }.distinctBy { it.to }
     }
 
     override fun reach(state: CatanState): Set<PileId> = with(state) {
         when (phase) {
             is Sailing -> phase.places(this)
-            Phase.Playing -> if (isOutOfShips) berths().mapTo(mutableSetOf(), Piles::ship) else emptySet()
+            Phase.Playing -> if (hasRolled && isOutOfShips) berths().mapTo(mutableSetOf(), Piles::ship) else emptySet()
             else -> emptySet()
         }
     }
@@ -151,8 +150,8 @@ internal val CatanState.mine get() = exploring.ships.filterValues { it.seat == t
 
 private val CatanState.isOutOfShips get() = left(turn, Build.VESSEL) == 0
 
-/** Where a ship of [seat] may be built: along the coast by a harbor settlement of its own, but not where it would find anything. */
-internal fun CatanState.berths(seat: Seat = turn): List<Side> = built(seat, isCity = true).keys.flatMap(island::sidesAt).distinct().filter { it in island.seaways && it.around.none(island.fog::contains) && exploring.hasRoom(it) }
+/** Where the mover may build a ship: along the coast by a harbor settlement of its own, but not where it would find anything. */
+internal fun CatanState.berths(): List<Side> = built(turn, isCity = true).keys.flatMap(island::sidesAt).distinct().filter { it in island.seaways && it.around.none(island.fog::contains) && exploring.hasRoom(it) }
 
 /** With another ship of [seat] there. */
 internal fun CatanState.launched(side: Side, hold: List<Cargo> = emptyList(), seat: Seat = turn) = charted { copy(ships = ships + ((ships.keys.maxOrNull() ?: 0) + 1 to Vessel(seat, side, hold))) }
@@ -217,7 +216,7 @@ internal data class Embarking(val first: Seat, val left: List<Placement>) : Phas
 }
 
 /** From the [first] on. */
-private fun CatanState.founding(first: Seat): CatanState {
+private fun CatanState.embarking(first: Seat): CatanState {
     val order = inTurnFrom(first)
     val harbors = order.map { Placement(it, Build.HARBOR_SETTLEMENT) } + order.zip(neutrals) { by, of -> Placement(by, Build.HARBOR_SETTLEMENT, of) }
     val homes = order.reversed().map { Placement(it, Build.SETTLEMENT) } + order.zip(neutrals) { by, of -> Placement(by, Build.SETTLEMENT, of) }.reversed()

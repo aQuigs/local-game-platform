@@ -17,7 +17,7 @@ internal val bridging: Illustration get() = Illustration(
 )
 
 private val CatanState.bridging: List<Scene> get() {
-    val crossing = own.crossings.first { side -> side.hexes.all { own.tile(it) != null && island.terrain[it] != Terrain.SWAMP } }
+    val crossing = own.crossings.first { side -> side.hexes.all { hex -> island.terrain[hex]?.let { own.tile(hex, it) != null && it != Terrain.SWAMP } == true } }
     val beside = crossing.hexes.first().sides.first { side -> side !in own.crossings && crossing.ends.any(side.ends::contains) }
 
     return listOf(

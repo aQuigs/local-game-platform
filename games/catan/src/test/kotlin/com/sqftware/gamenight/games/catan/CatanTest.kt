@@ -29,6 +29,11 @@ class CitiesKnightsTest : CatanContract(CitiesKnights)
 class TradersBarbariansTest : CatanContract(TradersBarbarians)
 
 class ExplorersPiratesTest : CatanContract(ExplorersPirates) {
+    override val options = super.options + Catan.allBuild
+
+    /** With more players than its first scenario has. */
+    override fun alongside(option: RuleOption<*>) = super.alongside(option).run { if (option == Catan.allBuild) with(ExplorersPirates.scenario, Scenario.PIRATE_LAIRS.number) else this }
+
     override fun checks(playthrough: Playthrough<CatanState>) = super.checks(playthrough) + ::everyPieceIsWhereItMayBe
 
     private fun everyPieceIsWhereItMayBe(match: Match<CatanState>, told: String): Unit = with(match.state) {
@@ -36,6 +41,7 @@ class ExplorersPiratesTest : CatanContract(ExplorersPirates) {
 
         assertTrue("$told: three ships along a side", explorers.ships.values.groupingBy { it.at }.eachCount().values.all { it <= 2 })
         assertTrue("$told: too much aboard", (explorers.ships.values.map { it.hold } + explorers.basins.values).all { it.room >= 0 })
+        assertTrue("$told: something in a settlement that has no basin", explorers.basins.filterValues { it.isNotEmpty() }.keys.all { buildings[it]?.isCity == true })
         assertTrue("$told: a piece too many", seats.all { seat -> listOf(Build.VESSEL, Build.SETTLER, Build.CREW).all { left(seat, it) >= 0 } })
         assertTrue("$told: settled by what is hidden, or by pirates", buildings.keys.none { corner -> corner.hexes.any(shut::contains) })
         assertTrue("$told: gold owed", gold.all { it >= 0 })
@@ -198,25 +204,13 @@ private fun CatanState.sailing(seat: Seat, moves: List<Move>, random: Random): M
 
         return wanted.ifEmpty { island.seaways.filterTo(mutableSetOf()) { it.around.any(island.fog::contains) } }
     }
-    fun far(goals: Set<Side>): Map<Side, Int> {
-        val far = goals.associateWithTo(mutableMapOf()) { 0 }
-        val left = ArrayDeque(goals)
-        while (left.isNotEmpty()) {
-            val side = left.removeFirst()
-            for (next in side.ends.flatMap(island::sidesAt)) if (next in island.seaways && next !in far && next.around.none(island.fog::contains)) {
-                far[next] = far.getValue(side) + 1
-                left += next
-            }
-        }
-
-        return far
-    }
+    fun far(goals: Set<Side>) = within(island.seaways.size, goals) { side -> side.ends.flatMap(island::sidesAt).filter { it in island.seaways && it.around.none(island.fog::contains) } }
 
     val does = plays.filter { play ->
         val corner = corners[play.to]
         when {
             play.to in seaways -> false
-            corner != null -> !isOwn(corner) || ship(play).hold.isEmpty()
+            corner != null -> buildings[corner]?.seat != turn || ship(play).hold.isEmpty() || random.nextInt(4) == 0
             else -> Cargo.CREW in ship(play).hold && explorers.lairs.any { (hex, lair) -> Piles.number(hex) == play.to && !lair.isCaptured } || isAfterLairs && ship(play).hold.isEmpty()
         }
     }

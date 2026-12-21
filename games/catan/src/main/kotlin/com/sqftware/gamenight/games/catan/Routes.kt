@@ -18,16 +18,19 @@ fun CatanState.openSides(seat: Seat, build: Build): List<Side> {
     return (course ?: island.sides(build)).filter { it !in routes && pieceOn(it, build.laid) == build && (course != null || isJoined(it)) && (build != Build.SHIP || pirate !in it.hexes) && it.hexes.none(shut::contains) }
 }
 
-/** Every other place within so many [steps] of [from], and the fewest it takes there, by what is [beside] each. */
-internal fun <T> within(steps: Int, from: T, beside: (T) -> List<T>): Map<T, Int> {
-    val far = mutableMapOf(from to 0)
-    (1..steps).fold(listOf(from)) { edge, step -> edge.flatMap(beside).filter { far.putIfAbsent(it, step) == null } }
+/** Every place within so many [steps] of any of those [from], and the fewest it takes there, by what is [beside] each. */
+internal fun <T> within(steps: Int, from: Collection<T>, beside: (T) -> List<T>): Map<T, Int> {
+    val far = from.associateWithTo(mutableMapOf()) { 0 }
+    (1..steps).fold(from) { edge, step -> edge.flatMap(beside).filter { far.putIfAbsent(it, step) == null } }
 
-    return far - from
+    return far
 }
 
 /** So many [points] that something is moved by, past what is these seats', each of whom gets a coin for it. */
 internal data class Way(val points: Int, val tolls: List<Seat>)
+
+/** Without the card for more points than are [left] if that will do, then for the least gold, and then by the fewest points. */
+internal fun List<Way>.best(left: Int) = minWith(compareBy({ it.points > left }, { it.tolls.size }, { it.points }))
 
 /** Every way from one place to each other by at most so many points and for at most so many coins, by what each step from a place takes: the shortest first, and a longer one only if it costs less. */
 internal fun <T> waysFrom(from: T, most: Int, purse: Int, steps: (T) -> List<Pair<T, Way>>): Map<T, List<Way>> {

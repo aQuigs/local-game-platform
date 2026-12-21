@@ -17,11 +17,11 @@ internal sealed class Expansion(val title: String) {
     /** The house rules that nothing else has. */
     open val options: List<RuleOption<*>> get() = emptyList()
 
-    /** Whether two players play it by Catan for Two, rather than by rules of its own. */
-    open val hasDuel: Boolean get() = true
-
-    /** Whether the variants go with it, which are for what it may not have. */
+    /** Whether the variants go with it, Catan for Two among them, which are for what it may not have. */
     open val hasVariants: Boolean get() = true
+
+    /** How many moves into a game played at random How to play shows it. */
+    open val shownAfter: Int get() = 700
 
     /** What there is to say of a game that comes to nothing without it. */
     open val tallies: List<Stat<CatanState>> get() = emptyList()

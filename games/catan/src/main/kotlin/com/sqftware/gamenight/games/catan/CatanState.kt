@@ -102,7 +102,7 @@ sealed interface Phase {
     data object Robbing : Phase
 
     /** The robber, or the pirate if it [isPirate], stands by several [victims], of whom its mover takes something from one. */
-    data class Stealing(val victims: Set<Seat>, val isPirate: Boolean = false) : Phase
+    data class Stealing(val victims: Set<Seat>, val isPirate: Boolean = false, override val then: Phase? = null) : Interim
 
     /** The mover takes a card from the [victim] or what else the pirate may, of which they have both. */
     data class Plundering(val victim: Seat) : Phase

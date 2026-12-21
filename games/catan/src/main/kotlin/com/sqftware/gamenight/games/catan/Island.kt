@@ -165,7 +165,7 @@ data class Island(
 
     /** The most hexes in a row, and how many rows there are. */
     val widest = terrain.keys.groupingBy { it.down }.eachCount().values.max()
-    val across get() = terrain.keys.distinctBy { it.down }.size
+    val across = terrain.keys.distinctBy { it.down }.size
 
     /** Where another harbor may go: along the coast, but not right beside one. */
     val openCoast: List<Side> get() = harbors.keys.flatMap { it.ends }.toSet().let { taken -> sides.filter { side -> side in seaways && side.ends.none(taken::contains) } }

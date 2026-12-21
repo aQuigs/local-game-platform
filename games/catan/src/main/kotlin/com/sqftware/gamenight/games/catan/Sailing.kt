@@ -21,10 +21,12 @@ private val WIND = listOf(Resource.WOOL)
 private const val DRIVES_OFF = 6
 
 /**
- * What a ship has done in its turn: by how many points it may go on, unless it is over, and whether it [isFed] for more, [hasMoved], [hasPaid] whoever's pirate ship is about, and
+ * What a ship has done in its turn: by how many points it may go on, unless it is over, and whether it [isFed] for more, [hasPaid] whoever's pirate ship is about, and
  * [hasRolled] to drive that off. It has shared what it and a harbor settlement hold in so many ways since it came there.
  */
-internal data class Trip(val left: Int = SPEED, val isFed: Boolean = false, val hasMoved: Boolean = false, val hasPaid: Boolean = false, val hasRolled: Boolean = false, val shared: Int = 0) {
+internal data class Trip(val left: Int = SPEED, val isFed: Boolean = false, val hasPaid: Boolean = false, val hasRolled: Boolean = false, val shared: Int = 0) {
+    val hasMoved get() = left < SPEED
+
     /** By how many points it may move yet, for whoever [hasWool] or would have it. */
     fun most(hasWool: Boolean) = left + if (hasWool && !isFed) FASTER else 0
 }
@@ -59,13 +61,13 @@ internal data class Sailing(val trips: Map<Int, Trip> = emptyMap(), val under: I
     /** What the ship numbered [id] may do where it lies: settle, share what it holds with a harbor settlement of its own, or land a crew on a lair, or fetch one. */
     private fun CatanState.acts(id: Int): List<Choice<CatanState>> {
         val ship = exploring.ships.getValue(id)
-        val lairs = exploring.lairs.filterKeys(ship.at.around::contains)
-        val settles = if (Cargo.SETTLER !in ship.hold || left(turn, Build.SETTLEMENT) == 0) emptyList() else ship.at.ends.filter { corner -> corner in freeCorners && corner.hexes.any(island.open::contains) && corner.hexes.none(shut::contains) }
+        val settles = if (Cargo.SETTLER in ship.hold && left(turn, Build.SETTLEMENT) > 0) freeCorners.filter { it in ship.at.ends && it.hexes.none(shut::contains) } else emptyList()
+        val quays = built(turn, isCity = true).keys.filter { it in ship.at.ends && ways(ship.hold, exploring.basin(it)).size > 1 }
+        val lairs = exploring.lairs.filter { (hex, lair) -> hex in ship.at.around && if (lair.isCaptured) turn in lair.crews && ship.hold.room >= Cargo.CREW.room else !lair.isBeset && Cargo.CREW in ship.hold }
 
         return settles.map { corner -> takes(id, Piles.corner(corner)) { settled(id, corner) } } +
-            ship.at.ends.filter { corner -> isOwn(corner) && ways(ship.hold, exploring.basin(corner)).size > 1 }.map { corner -> takes(id, Piles.corner(corner)) { shared(id, corner) } } +
-            lairs.filterValues { !it.isCaptured && !it.isBeset && Cargo.CREW in ship.hold }.keys.map { hex -> takes(id, Piles.number(hex)) { landed(id, hex) } } +
-            lairs.filterValues { it.isCaptured && turn in it.crews && ship.hold.room >= Cargo.CREW.room }.keys.map { hex -> takes(id, Piles.number(hex)) { fetched(id, hex) } }
+            quays.map { corner -> takes(id, Piles.corner(corner)) { shared(id, corner) } } +
+            lairs.keys.map { hex -> takes(id, Piles.number(hex)) { crewed(id, hex) } }
     }
 
     /** With the ship numbered [id] as it is [now] and under way, as the mover then [does] something. */
@@ -87,16 +89,12 @@ internal data class Sailing(val trips: Map<Int, Trip> = emptyMap(), val under: I
         return charted { copy(basins = basins + (corner to rest)) }.acting(id, ship.copy(hold = hold), "loads a ship".takeIf { hold.isNotEmpty() } ?: "unloads a ship", trip.copy(shared = next + 1))
     }
 
-    private fun CatanState.landed(id: Int, hex: Hex): CatanState {
+    private fun CatanState.crewed(id: Int, hex: Hex): CatanState {
         val ship = exploring.ships.getValue(id)
+        val lair = exploring.lairs.getValue(hex)
+        val (crews, hold) = if (lair.isCaptured) lair.crews - turn to ship.hold + Cargo.CREW else lair.crews + turn to ship.hold - Cargo.CREW
 
-        return charted { copy(lairs = lairs + (hex to lairs.getValue(hex).run { copy(crews = crews + turn) })) }.acting(id, ship.copy(hold = ship.hold - Cargo.CREW), "lands a crew on a pirate lair")
-    }
-
-    private fun CatanState.fetched(id: Int, hex: Hex): CatanState {
-        val ship = exploring.ships.getValue(id)
-
-        return charted { copy(lairs = lairs + (hex to lairs.getValue(hex).run { copy(crews = crews - turn) })) }.acting(id, ship.copy(hold = ship.hold + Cargo.CREW), "takes a crew aboard")
+        return charted { copy(lairs = lairs + (hex to lair.copy(crews = crews))) }.acting(id, ship.copy(hold = hold), if (lair.isCaptured) "takes a crew aboard" else "lands a crew on a pirate lair")
     }
 
     /**
@@ -107,6 +105,7 @@ internal data class Sailing(val trips: Map<Int, Trip> = emptyMap(), val under: I
         val (_, from) = exploring.ships.getValue(id)
         val trip = trip(id)
         val raider = exploring.raider?.takeIf { it.seat != turn }
+        val raided = raider?.at?.sides.orEmpty()
 
         // By where it is, and whether it has paid
         val all = waysFrom(from to trip.hasPaid, trip.most(hasWool), gold(turn)) { (at, hasPaid) ->
@@ -114,16 +113,14 @@ internal data class Sailing(val trips: Map<Int, Trip> = emptyMap(), val under: I
                 emptyList()
             } else {
                 at.ends.flatMap(island::sidesAt).filter { it != at && it in island.seaways }.map { to ->
-                    val pays = !hasPaid && raider != null && (raider.at in at.hexes || raider.at in to.hexes)
+                    val tolls = listOfNotNull(raider?.seat.takeIf { !hasPaid && (at in raided || to in raided) })
 
-                    (to to (hasPaid || pays)) to Way(1, if (pays) listOf(raider!!.seat) else emptyList())
+                    (to to (hasPaid || tolls.isNotEmpty())) to Way(1, tolls)
                 }
             }
         }
 
-        return all.entries.filter { (place) -> place.first != from && exploring.hasRoom(place.first) }.groupBy({ it.key.first }, { it.value }).mapValues { (_, ways) ->
-            ways.flatten().minWith(compareBy({ it.points > trip.left }, { it.tolls.size }, { it.points }))
-        }
+        return all.entries.filter { (place) -> place.first != from && exploring.hasRoom(place.first) }.groupBy({ it.key.first }, { it.value }).mapValues { (_, ways) -> ways.flatten().best(trip.left) }
     }
 
     /** One hex at most turns up there, since those around the end it goes on from have already. */
@@ -131,7 +128,7 @@ internal data class Sailing(val trips: Map<Int, Trip> = emptyMap(), val under: I
         val trip = trip(id)
         val isFeeding = way.points > trip.left
         val found = to.around.firstOrNull(island.fog::contains)
-        val over = trip.copy(left = trip.most(isFeeding) - way.points, isFed = trip.isFed || isFeeding, hasMoved = true, hasPaid = trip.hasPaid || way.tolls.isNotEmpty(), shared = 0)
+        val over = trip.copy(left = trip.most(isFeeding) - way.points, isFed = trip.isFed || isFeeding, hasPaid = trip.hasPaid || way.tolls.isNotEmpty(), shared = 0)
         val pays = way.tolls.map { Resource.GOLD }
         val told = listOfNotNull("moves a ship", "pays a gold to pass the pirates".takeIf { pays.isNotEmpty() })
         val ship = exploring.ships.getValue(id).copy(at = to)
@@ -168,43 +165,27 @@ private fun ways(hold: List<Cargo>, basin: List<Cargo>): List<Pair<List<Cargo>, 
 }
 
 /** A die is rolled for the pirate ship, in the midst of moving ships. */
-internal data class Chasing(override val then: Sailing) : Phase.Unfolding, Phase.Interim
+internal data class Chasing(override val then: Sailing) : Phase.Unfolding, Phase.Interim {
+    override fun next(state: CatanState) = with(state) {
+        if (dice.single() < DRIVES_OFF) copy(phase = then, notice = Notice("The pirate ship stays")) else charted { copy(raider = null) }.copy(phase = Prowling(then), notice = Notice("drives off the pirate ship", turn))
+    }
+}
 
-internal fun CatanState.chased(chase: Chasing) = if (dice.single() < DRIVES_OFF) copy(phase = chase.then, notice = Notice("The pirate ship stays")) else
-    charted { copy(raider = null) }.copy(phase = Prowling(chase.then), notice = Notice("drives off the pirate ship", turn))
-
-/** The mover's own pirate ship goes to any hex at sea but beside the starting island, in place of any other's: after a 7, or once it has driven that off, with its ships still to move. */
+/** The mover's own pirate ship goes to any hex at sea but beside the starting island, in place of any other's: after a 7, or once it has driven that off, with its ships still to move. It takes something from someone with a ship along there. */
 internal data class Prowling(override val then: Sailing? = null) : Phase.Aside {
     fun open(state: CatanState): List<Hex> = with(state) { island.sea.filter { hex -> hex.beside.none(island.start::contains) && exploring.raider != Raider(turn, hex) } }
 
-    override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state) {
+    override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = with(state.copy(phase = this)) {
         val from = exploring.raider?.takeIf { it.seat == turn }?.let { Piles.number(it.at) } ?: Piles.placing(turn)
 
-        open(this).map { hex -> Move.Play(from, listOf(0), Piles.number(hex)).then { charted { copy(raider = Raider(turn, hex)) }.copy(notice = Notice("moves the pirate ship", turn)).boarding(hex, this@Prowling) } }
+        open(this).map { hex ->
+            val victims = exploring.ships.values.filter { it.at in hex.sides }.map { it.seat }.distinct()
+
+            Move.Play(from, listOf(0), Piles.number(hex)).then { charted { copy(raider = Raider(turn, hex)) }.copy(notice = Notice("moves the pirate ship", turn)).takingFrom(victims, isPirate = true) }
+        }
     }
 
     override fun ask(state: CatanState, seat: Seat) = "Move your pirate ship to a hex at sea"
 
     override fun piece(state: CatanState, seat: Seat): Token? = if (state.exploring.raider?.seat == seat) null else raiderToken(state.color(seat))
 }
-
-/** The mover takes a card at random from whoever has a ship along [hex], or a gold where they have no card, once it says from whom if there are several. */
-private fun CatanState.boarding(hex: Hex, raid: Prowling): CatanState {
-    val now = copy(phase = raid.then ?: Phase.Playing)
-    val victims = exploring.ships.values.filter { hex in it.at.hexes && it.seat != turn && hand(it.seat).isNotEmpty() }.mapTo(mutableSetOf()) { it.seat }
-
-    return when (victims.size) {
-        0 -> now
-        1 -> now.boarded(victims.single())
-        else -> now.copy(phase = Boarding(victims, raid.then))
-    }
-}
-
-internal data class Boarding(val victims: Set<Seat>, override val then: Sailing?) : Phase.Aside {
-    override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = victims.map { victim -> Move.Point(victim).then { state.boarded(victim) } }
-
-    override fun ask(state: CatanState, seat: Seat) = "Choose whom to steal from"
-}
-
-private fun CatanState.boarded(victim: Seat) =
-    if (hand(victim).cards.isEmpty()) giving(victim, listOf(Resource.GOLD)).telling("takes a gold from ${victim.named}") else robbedOf(victim).telling("$STOLE ${victim.named}")

@@ -18,17 +18,19 @@ internal fun CatanState.ashore(): CatanState {
         .copy(phase = Overrunning(hex), notice = Notice(if (those.size == 1) "captures a pirate lair" else "${those.map { it.named }.listed()} capture a pirate lair", those.singleOrNull()))
 }
 
-/** The lair on this [hex] has fallen, and then its hero is found. */
-internal data class Overrunning(val hex: Hex) : Phase.Unfolding
+/** The lair on this [hex] has fallen, and then whoever took it alone is its hero, or else each of them rolls for it. */
+internal data class Overrunning(val hex: Hex) : Phase.Unfolding {
+    override fun next(state: CatanState): CatanState {
+        val those = state.exploring.lairs.getValue(hex).crews.toSet()
+
+        // Those of the turn are done with, or they would be seen to roll once more when these are gone
+        return those.singleOrNull()?.let { state.heroic(hex, it) } ?: state.copy(dice = emptyList(), phase = Vying(hex, rolling = those))
+    }
+}
 
 /** It is seen who that is, before anything else. */
-internal data object Ashore : Phase.Unfolding
-
-/** Whoever took it alone is the hero, and otherwise each of them rolls for it. */
-internal fun CatanState.stormed(storm: Overrunning): CatanState {
-    val those = exploring.lairs.getValue(storm.hex).crews.toSet()
-
-    return those.singleOrNull()?.let { heroic(storm.hex, it) } ?: copy(phase = Vying(storm.hex, rolling = those))
+internal data object Ashore : Phase.Unfolding {
+    override fun next(state: CatanState) = state.ashore()
 }
 
 /** Each who has crews in the lair on this [hex] rolls a die, those still [rolling] in any order, and those tied for the best again: what each last rolled, and so many [times]. */
@@ -43,27 +45,26 @@ internal data class Vying(val hex: Hex, val rolling: Set<Seat>, val faces: Map<S
 
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = listOf(
         Move.Roll(Piles.dice(seat)).then {
-            val now = state.thrown(1)
-            val next = copy(rolling = rolling - seat, faces = faces + (seat to now.dice.single()))
+            val (now, rolled) = state.faces(1)
+            val next = copy(rolling = rolling - seat, faces = faces + (seat to rolled.single()))
 
-            now.copy(dice = state.dice, phase = if (next.rolling.isEmpty()) Judging(next) else next)
+            now.copy(phase = if (next.rolling.isEmpty()) Judging(next) else next)
         },
     )
 
     override fun ask(state: CatanState, seat: Seat) = "Roll to be the hero"
 }
 
-/** All have rolled for it, and it is seen what. */
-internal data class Judging(val vying: Vying) : Phase.Unfolding, Phase.Contest by vying
+/** All have rolled for it, and it is seen what. The most by the die and the crews together is the hero, or of those tied whoever has the most crews, and those tied for that too roll again. */
+internal data class Judging(val vying: Vying) : Phase.Unfolding, Phase.Contest by vying {
+    override fun next(state: CatanState): CatanState {
+        val (hex, _, faces, times) = vying
+        val crews = state.exploring.lairs.getValue(hex).crews.groupingBy { it }.eachCount()
+        val best = faces.keys.groupBy { faces.getValue(it) + crews.getValue(it) }.maxBy { it.key }.value
+        val most = best.groupBy(crews::getValue).maxBy { it.key }.value
 
-/** The most by the die and the crews together is the hero, or of those tied whoever has the most crews, and those tied for that too roll again. */
-internal fun CatanState.judged(judging: Judging): CatanState {
-    val (hex, _, faces, times) = judging.vying
-    val crews = exploring.lairs.getValue(hex).crews.groupingBy { it }.eachCount()
-    val best = faces.keys.groupBy { faces.getValue(it) + crews.getValue(it) }.maxBy { it.key }.value
-    val most = best.groupBy(crews::getValue).maxBy { it.key }.value
-
-    return most.singleOrNull()?.let { heroic(hex, it) } ?: copy(phase = Vying(hex, most.toSet(), times = times + 1), notice = Notice("A tie: ${most.map { it.named }.listed()} roll again"))
+        return most.singleOrNull()?.let { state.heroic(hex, it) } ?: state.copy(phase = Vying(hex, most.toSet(), times = times + 1), notice = Notice("A tie: ${most.map { it.named }.listed()} roll again"))
+    }
 }
 
 /** The hero goes a step farther and loses a crew, and the gold field yields by its number from now on. */

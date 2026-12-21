@@ -62,7 +62,7 @@ internal fun isStowed(piece: Piece) = piece is Token && TokenSheet.EXPLORERTOKEN
 internal fun isShip(piece: Piece) = piece is Token && TokenSheet.EXPLORERTOKENS.run { piece.picture in picture(SHIPS) until picture(HARBORS * EACH) }
 
 /** What a hex looks like that only Explorers & Pirates has. */
-internal fun CatanState.explorerTile(hex: Hex): Token? = when (island.terrain.getValue(hex)) {
+internal fun explorerTile(hex: Hex, terrain: Terrain): Token? = when (terrain) {
     Terrain.FOG -> backs[if (hex.down < 0) 0 else 1]
     Terrain.GOLD -> goldField
     else -> null
@@ -70,14 +70,15 @@ internal fun CatanState.explorerTile(hex: Hex): Token? = when (island.terrain.ge
 
 /** The ships along each side of a hex, with wherever the mover may put one, the pirate ship, and what is on the gold fields. */
 internal fun CatanState.explorerPiles(own: Explorers): List<PileView> {
-    val sides = (own.ships.values.map { it.at } + island.seaways.filter { Piles.ship(it) in reach }).distinct()
-    val ships = sides.map { side ->
-        val there = own.along(side).map(own.ships::getValue)
+    val docked = own.ships.values.groupBy { it.at }
+    val looks = mutableMapOf<Int, Map<Int, Piece>>()
+    val ships = (docked.keys + island.seaways.filter { Piles.ship(it) in reach }).map { side ->
+        val there = docked[side].orEmpty()
         val turn = frame.turn(side, Build.SHIP)
 
         PileView(
             Piles.ship(side), "Ships", PileLayout.SPREAD, there.map { shipToken(color(it.seat), it.hold, turn) }, frame.berth(side, there.size), kind = PieceKind.TOKEN,
-            turned = if (there.isEmpty()) lying(turn) else emptyMap(),
+            turned = if (there.isEmpty()) looks.getOrPut(turn) { lying(turn) } else emptyMap(),
         )
     }
     val raider = own.raider?.let { pile(Piles.number(it.at), "Pirate ship", raiderToken(color(it.seat)), frame.number(it.at)) }
@@ -105,9 +106,7 @@ private fun CatanState.missionPiles(own: Explorers) = own.missions.entries.zip(f
 internal fun awardPiles(own: Explorers, seat: Seat, isOwn: Boolean, place: PilePlace) = own.missions.filterValues { it.first == seat }.keys.takeIf { it.isNotEmpty() }
     ?.let { listOf(PileView(Piles.won(seat), "", PileLayout.SPREAD, it.map { mission -> mission.award }, place, kind = PieceKind.TOKEN).before(isOwn)) }.orEmpty()
 
-/** How what the mover may put on a side would lie there, by where it is now: a new ship, or any of its own that no other is in the same place as and looks unlike. */
-private fun CatanState.lying(turned: Int): Map<Int, Piece> = when (phase) {
-    is Sailing -> mine.entries.groupBy({ (id, ship) -> exploring.along(ship.at).indexOf(id) }, { it.value.hold }).mapNotNull { (at, holds) -> holds.distinct().singleOrNull()?.let { at to shipToken(color(turn), it, turned) } }.toMap()
-    is Embarking -> tray.lying(Build.VESSEL) { shipToken(color(it), listOf(Cargo.SETTLER), turned) }
-    else -> tray.lying(Build.VESSEL) { shipToken(color(it), emptyList(), turned) }
-}
+/** How what the mover may put on a side would lie there, by where it is now: a new ship, or one of its own, which the host shows first where another of them in the same place looks unlike it. */
+private fun CatanState.lying(turned: Int): Map<Int, Piece> =
+    if (phase is Sailing) mine.entries.associate { (id, ship) -> exploring.along(ship.at).indexOf(id) to shipToken(color(turn), ship.hold, turned) }
+    else tray.lying(Build.VESSEL) { shipToken(color(it), if (phase is Embarking) listOf(Cargo.SETTLER) else emptyList(), turned) }

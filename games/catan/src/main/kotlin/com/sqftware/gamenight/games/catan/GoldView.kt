@@ -9,7 +9,7 @@ import com.sqftware.gamenight.table.Seat
 
 internal val CatanState.goldRow get() = GoldRow(frame.printed)
 
-private val CatanState.coins get() = frame.coins ?: goldRow
+private val CatanState.coins get() = frame.coins ?: goldRow.coins
 
 /** The bank's, of which there is always more, and what the mover asks for of it. */
 internal fun CatanState.bankGold(): List<PileView> = if (!scenario.hasGold) emptyList() else listOf(

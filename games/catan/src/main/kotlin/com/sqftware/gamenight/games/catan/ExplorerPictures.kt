@@ -5,8 +5,6 @@ import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
-import com.sqftware.gamenight.table.PileLayout
-import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
@@ -54,11 +52,6 @@ private val CatanState.voyaging: Scene get() {
     return Scene(start.part(seen.toSet()), goes = goes)
 }
 
-/** With a ship by a harbor settlement, which has nothing else around it. */
-private fun CatanState.berthed(hold: List<Cargo> = emptyList()) = copy(buildings = mapOf(harbor to Building(me, isCity = true))).run { launched(berths().last(), hold) }
-
-private val CatanState.berth get() = exploring.ships.values.single().at
-
 /** What each move of a ship comes to, by where it goes. */
 private fun CatanState.sailed(): Map<PileId, CatanState> = Sailing().choices(this, me).mapNotNull { choice -> (choice.move as? Move.Play)?.let { it.to to choice.effect(it) } }.toMap()
 
@@ -70,7 +63,7 @@ internal val discovering: Illustration get() = Illustration(
 private val CatanState.discovering: Scene get() {
     val (hex, from, to) = nearing { island.hidden.getValue(it).first == Terrain.FOREST }
 
-    return voyage(from, Piles.ship(to), hex)
+    return voyage(from, Piles.ship(to), sees = hex)
 }
 
 /** A hidden hex [like this][isIt], a side that a ship can come from, and another on from there at whose end it finds that hex and nothing else. */
@@ -78,10 +71,10 @@ private fun CatanState.nearing(isIt: (Hex) -> Boolean): Triple<Hex, Side, Side> 
     from.ends.flatMap(island::sidesAt).filter { it != from && it in island.seaways }.firstNotNullOfOrNull { to -> to.around.singleOrNull(island.fog::contains)?.takeIf(isIt)?.let { Triple(it, from, to) } }
 }
 
-/** A ship with what is in its [hold], from where it lies by this [hex] to what it goes [to], and what comes of that. */
-private fun CatanState.voyage(from: Side, to: PileId, hex: Hex, hold: List<Cargo> = emptyList()): Scene {
+/** A ship with what is in its [hold], [from] where it lies to what it goes [to], and what comes of that, with what is around it and what it [sees] besides. */
+private fun CatanState.voyage(from: Side, to: PileId, hold: List<Cargo> = emptyList(), sees: Hex? = null): Scene {
     val before = launched(from, hold)
-    val seen = (from.around + hex + hex.beside.filter { it in from.around }).flatMap { listOf(Piles.tile(it), Piles.number(it), Piles.crews(it)) }.toSet() + Piles.ship(from) + to
+    val seen = (from.around + listOfNotNull(sees)).flatMap { listOf(Piles.tile(it), Piles.number(it), Piles.crews(it)) }.toSet() + Piles.ship(from) + to
 
     return Scene(before.copy(phase = Sailing()).part(seen), next = before.sailed().getValue(to).part(seen), goes = setOf(to), takes = setOf(Piles.ship(from)))
 }
@@ -94,7 +87,7 @@ internal val settlingAbroad: Illustration get() = Illustration(
 private val CatanState.settlingAbroad: Scene get() {
     val (hex, _, by) = nearing { island.hidden.getValue(it).first == Terrain.FOREST }
 
-    return copy(island = island.explored(hex)).voyage(by, Piles.corner(by.ends.single { it in hex.corners }), hex, listOf(Cargo.SETTLER))
+    return copy(island = island.explored(hex)).voyage(by, Piles.corner(by.ends.single { it in hex.corners }), listOf(Cargo.SETTLER))
 }
 
 internal val stowing: Illustration get() = Illustration(
@@ -102,13 +95,8 @@ internal val stowing: Illustration get() = Illustration(
     "A harbor settlement has a settler in it, and an empty ship lies beside it. The ship goes to the harbor settlement, and then the settler is in the ship.",
 )
 
-private val CatanState.stowing: Scene get() {
-    val start = berthed().charted { copy(basins = mapOf(harbor to listOf(Cargo.SETTLER))) }
-    val to = Piles.corner(harbor)
-    val seen = (harbor.hexes.map(Piles::tile) + to + Piles.ship(start.berth)).toSet()
-
-    return Scene(start.copy(phase = Sailing()).part(seen), next = start.sailed().getValue(to).part(seen), goes = setOf(to), takes = setOf(Piles.ship(start.berth)))
-}
+private val CatanState.stowing: Scene get() =
+    copy(buildings = mapOf(harbor to Building(me, isCity = true))).charted { copy(basins = mapOf(harbor to listOf(Cargo.SETTLER))) }.run { voyage(berths().last(), Piles.corner(harbor)) }
 
 internal val storming: Illustration get() = Illustration(
     later { listOf(ExplorersPirates.first(Scenario.PIRATE_LAIRS).bare.storming) },
@@ -119,12 +107,12 @@ private val CatanState.storming: Scene get() {
     val (hex, _, by) = nearing { true }
     val found = copy(island = island.copy(terrain = island.terrain + (hex to Terrain.GOLD), hidden = island.hidden - hex)).charted { copy(lairs = mapOf(hex to Lair(listOf(Seat(1), Seat(2))))) }
 
-    return found.voyage(by, Piles.number(hex), hex, listOf(Cargo.CREW))
+    return found.voyage(by, Piles.number(hex), listOf(Cargo.CREW))
 }
 
 /** The card of a mission, and that of whoever is farthest on it. */
 internal val Mission.goals: Illustration get() = Illustration(
-    later { listOf(Scene(TableView(listOf(PileView(PileId("mission"), "", PileLayout.STACK, listOf(token), bare(0, 0, 46, 30), kind = PieceKind.SECTION))), "Points for each step"), Scene(tokens(listOf(award)), "1 more point")) },
+    later { listOf(Scene(TableView(listOf(pile(PileId("mission"), "", token, bare(0, 0, 46, 30), PieceKind.SECTION))), "Points for each step"), Scene(tokens(listOf(award)), "1 more point")) },
     "The card has a coin for each point you have in all after each step: ${points.drop(1).joinToString()}. Another card is worth 1 more point.",
 )
 

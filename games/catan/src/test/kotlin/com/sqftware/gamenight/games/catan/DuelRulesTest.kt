@@ -38,7 +38,7 @@ class DuelRulesTest {
         assertEquals(listOf(5, 5), start.tokens)
         assertNull("nobody else has any", Catan.start(3, Alone.rules, 1).duel)
 
-        for (rules in everyRules.filter { Catan.expansion(it).hasDuel }) for (seed in 1L..5L) Catan.start(2, rules, seed).run {
+        for (rules in everyRules.filter { Catan.expansion(it).hasVariants }) for (seed in 1L..5L) Catan.start(2, rules, seed).run {
             val (one, two) = buildings.filterValues { it.seat in neutrals }.keys.toList()
             assertFalse("${scenario.title}, seed $seed: $one and $two", two in one.beside || one == two)
         }

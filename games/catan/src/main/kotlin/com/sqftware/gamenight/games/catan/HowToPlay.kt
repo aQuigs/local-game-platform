@@ -121,29 +121,30 @@ internal fun ExplorersPirates.lessons(rules: Rules): List<Lesson> {
     val voyage = scenario(rules)
     val hasLairs = voyage == Scenario.PIRATE_LAIRS
 
-    return listOfNotNull(
+    return listOf(
         Lesson("Explore the sea beyond your island and settle there. Settlements are worth 1 point and harbor settlements 2. ${voyage.goal(voyage.winning)}"),
         Lesson(
             if (hasLairs) {
                 "Your island has its lands at random, and nobody sees what lies beyond the sea. Everyone places a harbor settlement on the coast, in turn, and a settlement back the other way. " +
-                    "From the first player again, each places a road by the settlement and a ship with a settler by the harbor settlement. The settlement earns a card of each land around it, and everyone starts with 2 gold."
+                    "From the first player again, each places a road by the settlement and a ship with a settler by the harbor settlement. The settlement earns a card of each land around it, and everyone starts with 2 gold. " +
+                    "With 2 players, each also places a harbor settlement and a settlement in a color that nobody plays, which only stand in the way."
             } else {
                 "Your island lies as in the book, with everyone's pieces on it, and nobody sees what lies beyond the sea. You start with a harbor settlement, a ship with a settler, a settlement and a road, a card of each land around the settlement and 2 gold."
             },
             title = SETTING_UP,
         ),
         Lesson(
-            "Start your turn by rolling the dice. Every land with the number rolled gives a card to each settlement and harbor settlement at its corners, whoever's turn it is. Whoever a roll brings nothing gets a gold, but not for a 7. On a 7, anyone with more than 7 cards gives back half.",
+            "Start your turn by rolling the dice. Every land with the number rolled gives a card to each settlement and harbor settlement at its corners, whoever's turn it is. Whoever a roll brings nothing gets a gold, but not for a 7. $SEVEN",
             title = "What the lands give",
             shows = settledLands,
         ),
         Lesson(
-            "After the roll, trade and build as you like. Set out cards and tap the bank's stacks to ask for what you want. Tap a player to offer it to them, or wait for someone to accept and tap them. Or trade 3 of a kind with the bank for any other card, or for a gold.",
+            "$OFFERS Or trade 3 of a kind with the bank for any other card, or for a gold.",
             title = "Trading",
         ),
         GOLD,
         Lesson(
-            "Build a road beside your own road or settlement, and a settlement where a road of yours reaches, but never right beside another. A harbor settlement replaces one of your settlements on the coast. Ships are built beside it, and settlers${if (hasLairs) " and crews" else ""} in it or in a ship beside it. " +
+            "Build a road beside your own road or settlement, and a settlement where a road of yours reaches, but never right beside another or by a hidden hex. A harbor settlement replaces one of your settlements on the coast. Ships are built beside it, and settlers${if (hasLairs) " and crews" else ""} in it or in a ship beside it. " +
                 "With all 3 of your ships out, move one there as a new one, for the same price. What it held is lost.",
             title = "Building",
             shows = outfitting,
@@ -168,22 +169,21 @@ internal fun ExplorersPirates.lessons(rules: Rules): List<Lesson> {
             title = "Loading ships",
             shows = stowing,
         ),
-        LAIRS.takeIf { hasLairs },
-        Lesson(
-            "The card on the board has everyone's marker, and says how many points you have in all for each step you have come. Whoever was first to come farthest has 1 more, until someone passes them.",
-            title = "The mission",
-            shows = Mission.LAIRS.goals,
-        ).takeIf { hasLairs },
-        RAIDER.takeIf { hasLairs },
-        paired(rules, build = "build, move ships", cards = null, between = "at least 2 cards may build", banned = "trade or move ships").takeIf { hasLairs },
-    )
+    ) + if (hasLairs) listOf(LAIRS, MISSION, RAIDER, paired(rules, build = "build, move ships", cards = null, between = "at least 2 cards may build", banned = "trade or move ships")) else emptyList()
 }
 
 private val LAIRS get() = Lesson(
-    "Pirates hold the gold fields, and nobody builds beside one until they are gone. Put a ship with crews on the lair to land them, 3 in all from anyone. Once whoever landed the third is done with their ships, the lair falls. " +
-        "Everyone with a crew there gets 2 gold and a step on the mission, and rolls a die. The most with their crews added is the hero, who gets another step and loses a crew. From then on the number of the gold field gives 2 gold to each settlement beside it. The other crews wait there for a ship.",
+    "Pirates hold the gold fields, and nobody builds beside one until they are gone. Put a ship on the lair to land a crew, and again for another, up to 3 in all from anyone. Once whoever landed the third is done with their ships, the lair falls. " +
+        "Everyone with a crew there gets 2 gold and a step on the mission. The hero gets another step and loses a crew: whoever took it alone, or else the most on a die with their crews added. In a tie it is whoever has more crews, or they roll again. " +
+        "From then on the number of the gold field gives 2 gold to each settlement beside it. The other crews wait there for a ship.",
     title = "Pirate lairs",
     shows = storming,
+)
+
+private val MISSION get() = Lesson(
+    "The card on the board has everyone's marker, and says how many points you have in all for each step you have come. Whoever was first to come farthest has 1 more, until someone passes them.",
+    title = "The mission",
+    shows = Mission.LAIRS.goals,
 )
 
 private val RAIDER get() = Lesson(
@@ -340,7 +340,7 @@ internal fun forTwo(rules: Rules): List<Lesson> {
     val scenario = Catan.scenario(rules)
     val builds = listOf(Build.ROAD, Build.SHIP, Build.BRIDGE, Build.KNIGHT, Build.SETTLEMENT).filter(scenario.builds::contains).map { it.title.lowercase() }
 
-    return if (scenario.least != null || !Catan.expansion(rules).hasDuel) emptyList() else listOfNotNull(
+    return if (scenario.least != null || !Catan.expansion(rules).hasVariants) emptyList() else listOfNotNull(
         Lesson(
             listOfNotNull(
                 "Two more colors, which nobody plays, have a settlement each. When you build a ${builds.dropLast(1).joinToString(", a ")} or a ${builds.last()}, place one for either of them too, or a road where that can't go.",
@@ -482,9 +482,10 @@ private const val DEVELOPMENT = "A development card can be played on your turn, 
 private const val LONGEST = "The first with a road of 5 or more in a row gets the Longest Road, worth 2 points until someone else has a longer one."
 private const val LARGEST = "and the first to play 3 knights the Largest Army, each worth 2 points until someone else has more."
 
+private const val OFFERS = "After the roll, trade and build as you like. Set out cards and tap the bank's stacks to ask for what you want. Tap a player to offer it to them, or wait for someone to accept and tap them."
+
 private val TRADING = Lesson(
-    "After the roll, trade and build as you like. Set out cards and tap the bank's stacks to ask for what you want. Tap a player to offer it to them, or wait for someone to accept and tap them. " +
-        "Or trade with the bank: 4 of a kind for 1, 3 for 1 with a settlement on a 3:1 harbor, and 2 for 1 on a harbor of that resource.",
+    "$OFFERS Or trade with the bank: 4 of a kind for 1, 3 for 1 with a settlement on a 3:1 harbor, and 2 for 1 on a harbor of that resource.",
     title = "Trading",
 )
 
