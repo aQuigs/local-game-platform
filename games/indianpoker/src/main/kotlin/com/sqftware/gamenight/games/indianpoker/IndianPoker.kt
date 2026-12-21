@@ -74,7 +74,7 @@ object IndianPoker : CardGame<IndianPokerState> {
     val raiseOption = RuleOption.Pick("indianpoker.raise", "Biggest raise", choices = listOf(SMALLEST_RAISE, 2, USUAL_RAISE, NO_LIMIT), default = USUAL_RAISE, words = mapOf(NO_LIMIT to "No limit"))
 
     override val name = "Indian Poker"
-    override val players = 2..8
+    override val players = 2..10
     override val options = listOf(handsOption, chipsOption, raiseOption)
     override val category = GameCategory.GAMBLING
     override val inPlay = MidGame(10, deal = 3)

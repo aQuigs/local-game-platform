@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,8 +40,12 @@ private const val TALL = 0.13f
 private val Tallest = 60.dp
 private val Between = 4.dp
 
-/** How much of a strip is for what is told of its words, where anything is. */
+/** A strip lower than this has what is told of its words beside them, not under them. */
+private val Low = 24.dp
+
+/** How much of any other strip is for what is told under its words. */
 private const val TOLD = 0.38f
+
 private val Cut = RoundedCornerShape(3.dp)
 
 /** So many strips of paper, one under another and all as tall, which leave what is drawn with them a third of the height. */
@@ -50,6 +55,8 @@ internal fun paperStrips(count: Int) = Whole(aspect = TALL * count, share = 0.68
     BoxWithConstraints(modifier.testTag(pileTag(pile.id))) {
         // Anew for each height, since print made to fit keeps its size as its strip grows
         key(maxHeight) {
+            val isLow = maxHeight / count < Low
+
             Column(Modifier.fillMaxSize(), Arrangement.spacedBy(Between, Alignment.CenterVertically)) {
                 pile.pieces.forEachIndexed { index, piece ->
                     val isPicked = touch?.offer?.isPicked(pile.id, index) == true
@@ -57,7 +64,7 @@ internal fun paperStrips(count: Int) = Whole(aspect = TALL * count, share = 0.68
                     val touched = if (touch?.offer?.canTouch(pile.id, index) == true) Modifier.toPick(touch, pile, index) else Modifier
                     val ring = if (isPicked) Modifier.ringed(Ring * 2, LocalTableColors.current.playable, corner = 3.dp) else Modifier
 
-                    if (piece is Phrase) PaperStrip(piece, Modifier.weight(1f, fill = false).height(Tallest).testTag(pieceTag(pile.id, index)).then(ring).alpha(if (isOut) 0.6f else 1f).then(touched))
+                    if (piece is Phrase) PaperStrip(piece, isLow, Modifier.weight(1f, fill = false).height(Tallest).testTag(pieceTag(pile.id, index)).then(ring).alpha(if (isOut) 0.6f else 1f).then(touched))
                 }
             }
         }
@@ -65,30 +72,39 @@ internal fun paperStrips(count: Int) = Whole(aspect = TALL * count, share = 0.68
 }
 
 @Composable
-private fun PaperStrip(phrase: Phrase, modifier: Modifier) {
+private fun PaperStrip(phrase: Phrase, isLow: Boolean, modifier: Modifier) {
     val (lead, words) = phrase.lines()
     val style = MaterialTheme.typography.bodyLarge
 
-    Column(
-        modifier.fillMaxWidth().shadow(2.dp, Cut).background(phrase.paper.color).padding(horizontal = 10.dp, vertical = 1.dp).clearAndSetSemantics { contentDescription = "$lead $words".run { shown(length) } },
-        Arrangement.Center,
-        Alignment.CenterHorizontally,
-    ) {
-        Text(
-            words,
-            Modifier.weight(1 - TOLD, fill = false),
-            style = style.copy(color = Ink, fontWeight = FontWeight.SemiBold, lineHeight = 1.1.em, textAlign = TextAlign.Center, lineBreak = LineBreak.Heading),
-            maxLines = 2,
-            autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = style.fontSize),
-        )
-        if (lead.isNotEmpty()) {
-            Text(
-                lead,
-                Modifier.weight(TOLD, fill = false),
-                style = MaterialTheme.typography.labelSmall.copy(color = Ink.copy(alpha = 0.75f), lineHeight = 1.1.em, textAlign = TextAlign.Center),
-                maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = 11.sp),
-            )
+    @Composable
+    fun Words(modifier: Modifier) = Text(
+        words,
+        modifier,
+        style = style.copy(color = Ink, fontWeight = FontWeight.SemiBold, lineHeight = 1.1.em, textAlign = TextAlign.Center, lineBreak = LineBreak.Heading),
+        maxLines = if (isLow) 1 else 2,
+        autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = style.fontSize),
+    )
+
+    @Composable
+    fun Told(modifier: Modifier) = Text(
+        lead,
+        modifier,
+        style = MaterialTheme.typography.labelSmall.copy(color = Ink.copy(alpha = 0.75f), lineHeight = 1.1.em, textAlign = TextAlign.Center),
+        maxLines = 1,
+        autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = 11.sp),
+    )
+
+    val paper = modifier.fillMaxWidth().shadow(2.dp, Cut).background(phrase.paper.color).padding(horizontal = 10.dp, vertical = 1.dp).clearAndSetSemantics { contentDescription = "$lead $words".run { shown(length) } }
+
+    if (isLow) {
+        Row(paper, Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+            Words(Modifier.weight(1f, fill = false))
+            if (lead.isNotEmpty()) Told(Modifier)
+        }
+    } else {
+        Column(paper, Arrangement.Center, Alignment.CenterHorizontally) {
+            Words(Modifier.weight(1 - TOLD, fill = false))
+            if (lead.isNotEmpty()) Told(Modifier.weight(TOLD, fill = false))
         }
     }
 }

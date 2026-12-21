@@ -81,7 +81,7 @@ object Hangman : Game<HangmanState> {
 
     override val name = "Hangman"
     override val wire = 59
-    override val players = 2..8
+    override val players = 2..12
     override val options = listOf(missesOption, wordsOption, numbersOption, batOption)
     override val category = GameCategory.WORDS
     override val inPlay get() = recorded

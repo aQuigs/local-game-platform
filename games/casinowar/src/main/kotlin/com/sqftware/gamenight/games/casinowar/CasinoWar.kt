@@ -62,7 +62,7 @@ object CasinoWar : HouseGame<Bet, CasinoWarState>() {
     internal val bonusOption = RuleOption.Switch("casinowar.bonus", "Bonus for a tie in a war", default = true)
 
     override val name = "Casino War"
-    override val players = 1..6
+    override val players = 1..7
     override val options = limits.options + listOf(decksOption, tieOption, bonusOption)
     override val inPlay = MidGame(50, deal = 3)
     // Each bets on an end of the table of their own, which every seat is shown under the same names

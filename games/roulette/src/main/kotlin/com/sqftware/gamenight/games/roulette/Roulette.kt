@@ -59,7 +59,7 @@ object Roulette : Game<RouletteState> {
     internal val halfOption = RuleOption.Switch("roulette.half", "Half back on a zero", default = false)
 
     override val name = "Roulette"
-    override val players = 1..8
+    override val players = 1..12
     override val options = limits.options + listOf(zerosOption, halfOption)
     override val category = GameCategory.GAMBLING
     override val inPlay = MidGame(25, deal = 1)

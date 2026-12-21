@@ -85,13 +85,13 @@ object Flip7 : DeckGame<Flip7State, ColorCard> {
     val brutal = RuleOption.Switch("flip7.brutal", "Brutal Mode", default = false, onlyWith = { it[vengeance] })
 
     override val name = "Flip 7"
-    override val players = 3..8
+    override val players = 3..12
     override val playedWith = Deck.DECO
     override val options = listOf(targetOption, vengeance, brutal)
     override val inPlay = MidGame(20, deal = 2)
     override val hasHands = false
 
-    /** A phone between eight players would have no room for what each can do. */
+    /** A phone between so many players would have no room for what each can do. */
     override val isPassedAround = true
 
     override fun howToPlay(rules: Rules) = lessons(rules)

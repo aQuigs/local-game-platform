@@ -29,7 +29,7 @@ object Blackjack : TwentyOne() {
     val tiesOption = RuleOption.Switch("blackjack.ties", "Dealer wins ties", default = false)
 
     override val name = "Blackjack"
-    override val players = 1..5
+    override val players = 1..7
     override val inPlay = MidGame(12, deal = 2)
     override val options = limits.options + listOf(
         decksOption,

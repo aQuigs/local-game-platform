@@ -69,7 +69,7 @@ object AceyDeucey : CardGame<AceyDeuceyState> {
     val postPaysDouble = RuleOption.Switch("aceydeucey.post", "Post pays double", default = true)
 
     override val name = "Acey Deucey"
-    override val players = 2..8
+    override val players = 2..10
     override val options = listOf(roundsOption, postPaysDouble)
     override val category = GameCategory.GAMBLING
     override val inPlay = MidGame(10, deal = 2)

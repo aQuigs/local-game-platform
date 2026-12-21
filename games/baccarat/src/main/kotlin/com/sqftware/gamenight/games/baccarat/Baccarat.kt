@@ -74,7 +74,7 @@ object Baccarat : HouseGame<Bet, BaccaratState>() {
     internal val threesOption = RuleOption.Switch("baccarat.threes", "Dragon 7 and Panda 8 bets", default = true)
 
     override val name = "Baccarat"
-    override val players = 1..8
+    override val players = 1..12
     override val options = limits.options + listOf(decksOption, commissionOption, pairsOption, threesOption)
     override val inPlay = MidGame(25, deal = 1)
     // The first to tell of what each seat has in all

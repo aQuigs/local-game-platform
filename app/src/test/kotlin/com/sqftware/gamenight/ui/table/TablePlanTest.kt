@@ -132,6 +132,14 @@ class TablePlanTest {
     }
 
     @Test
+    fun moreThanSevenSeatsOverADrawingTakeTwoRows() {
+        fun rows(players: Int) = plan(stack("pad", bea).copy(kind = PieceKind.PAD), players = players).farRows.map { it.groups.size }
+
+        assertEquals(listOf(7), rows(8))
+        assertEquals(listOf(4, 5), rows(10))
+    }
+
+    @Test
     fun theMostSeatsOverABoardTakeSeveralRowsEvenSo() {
         fun rows(players: Int) = plan(stack("space").copy(place = PilePlace.Cell(0, 0, Shade.PLAIN)), players = players).farRows.map { it.groups.size }
 
