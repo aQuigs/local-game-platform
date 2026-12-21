@@ -199,7 +199,10 @@ a { color: var(--gold); }
 /* What the pointer is held on, in a copy of all that is around it, which tells how it looks */
 .closeup { position: fixed; inset: 0; z-index: 4; overflow: hidden; background: #000a; pointer-events: none; }
 .closeup > div { position: absolute; visibility: hidden; }
-.closeup .looked-at { visibility: visible; }
+/* On a layer of its own, or Safari leaves out the picture of a board */
+.closeup .looked-at { visibility: visible; isolation: isolate; }
+/* Safari may lay it out past the edge of what it is in */
+.closeup :has(.card.looked-at) { overflow: visible !important; }
 /* Past the rings that lie over pieces, and within the triangles, whose boxes lie over half of one another */
 .sought .card { pointer-events: auto !important; }
 .sought ::before, .sought ::after { pointer-events: none !important; }
