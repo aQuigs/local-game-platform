@@ -403,12 +403,13 @@ private val Smallest = 12.dp
 
 /**
  * How many lines what is said of a seat has over [strip]: the more seats there are, the less width each has. A printed board needs the room, and
- * cards that are all picture need all of it.
+ * cards that are all picture need all of it. Three rows of seats have no height to spare for a line that is seldom used.
  */
 private fun TableView.linesOver(strip: Strip, plan: TablePlan) = when {
     facts.isEmpty() || deck in Print.sheets || plan.isAllDrawn -> 1
     plan.scrolls -> 2
     board != null -> if (plan.farRows.size > 1) 1 else 2
+    plan.farRows.size > 2 -> if (plan.wholes.isNotEmpty() && plan.isBrief) 1 else 2
     else -> strip.groups.size / 2 + 1
 }
 
@@ -454,7 +455,7 @@ private fun saidInMiddle(plan: TablePlan, ui: TableUi, density: Density): Dp = w
 }
 
 // Rows of cards fill the table, with no slack for a second line to take
-private val TablePlan.noticeLines get() = if (farRows.size > 2) 2 else 1
+private val TablePlan.noticeLines get() = if (farRows.size > 2 && wholes.isEmpty()) 2 else 1
 
 /** The height of the cards on the table before the near seat, beside the rest of the table, where they keep their size. */
 @Composable

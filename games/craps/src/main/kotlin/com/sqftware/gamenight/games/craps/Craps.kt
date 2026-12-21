@@ -84,7 +84,7 @@ object Craps : Game<CrapsState> {
     internal val fieldOption = RuleOption.Switch("craps.field", "The Field pays triple on 12", default = false)
 
     override val name = "Craps"
-    override val players = 1..8
+    override val players = 1..12
     override val options = limits.options + listOf(oddsOption, hornOption, allOption, bigOption, fieldOption)
     override val category = GameCategory.GAMBLING
     override val inPlay = MidGame(25)

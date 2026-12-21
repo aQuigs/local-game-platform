@@ -154,7 +154,7 @@ object Scattergories : Stocked<ScattergoriesState> {
 
     override val name = "Scattergories"
     override val wire = 184
-    override val players = 2..6
+    override val players = 2..10
     override val options = listOf(rounds, time, newLists, alliteration)
     override val category = GameCategory.WORDS
     override val inPlay get() = recorded

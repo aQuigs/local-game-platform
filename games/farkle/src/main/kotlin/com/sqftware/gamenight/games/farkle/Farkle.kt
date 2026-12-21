@@ -76,7 +76,7 @@ object Farkle : Game<FarkleState> {
     val onesOption = RuleOption.Pick("farkle.ones", "Three 1s score", choices = listOf(300, 1_000), default = 300)
 
     override val name = "Farkle"
-    override val players = 2..8
+    override val players = 2..12
     override val options = listOf(targetOption, openingOption, onesOption)
     override val category = GameCategory.DICE
     override val inPlay = MidGame(25, deal = 2)

@@ -257,7 +257,8 @@ a { color: var(--gold); }
     .table header button { padding-inline: 8px; }
 }
 
-.table.crowded { --base: max(34px, calc(clamp(40px, min(10.6vw, 7.4vh), 92px) * var(--shrunk, 1))); --card: var(--base); }
+.table { --crowded: calc(clamp(40px, min(10.6vw, 7.4vh), 92px) * var(--shrunk, 1)); }
+.table.crowded { --base: max(34px, var(--crowded)); --card: var(--base); }
 
 .far { display: flex; justify-content: space-evenly; gap: 12px; --card: min(calc(var(--base) * .78), calc((100vw - 40px) / var(--seats) / 3.4)); }
 /* A fan of backs is as narrow as it has to be */
@@ -306,7 +307,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .name.to-act span { border-radius: 2px; box-shadow: 4px 0 var(--gold), -4px 0 var(--gold); background: var(--gold); color: var(--ink); font-weight: 700; }
 
 .near { padding-bottom: 14px; }
-.near > .group:not(.middle) { --card: calc(var(--base) * .9); }
+.near > .group:not(.middle) { --card: max(30px, var(--base) * .9); }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; width: min(100%, 760px); min-height: 48px; }
 .hint { color: var(--soft); }
 /* Across the foot of the page, where a seat's cards and buttons would be, and under a replay */
@@ -541,20 +542,25 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 @media (max-width: 600px) { .board.laid:has(.section) { --room: calc((100dvh - 520px) / var(--rows)); } }
 /* On a phone on its side, beside all the rest */
 @media (orientation: landscape) and (max-height: 520px) {
-    .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .dot-paper, .paper, .desk, .live, .all-strips) { display: grid; grid: auto auto 1fr / auto minmax(0, 1fr); gap: 6px 16px; }
-    .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .dot-paper, .paper, .desk, .live, .all-strips) .shared { grid-area: 1 / 1 / 4; }
-    .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .dot-paper, .paper, .desk, .live, .all-strips) .near { justify-content: flex-end; }
+    .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .dot-paper, .paper, .desk, .clues-card, .live, .all-strips) {
+        display: grid;
+        grid: auto auto 1fr / auto minmax(0, 1fr);
+        gap: 6px 16px;
+
+        .shared { grid-area: 1 / 1 / 4; }
+        .near { justify-content: flex-end; }
+    }
     .board:is(.squares, .slanted) { --card: calc((100dvh - 64px) / var(--rows)); }
     .table .board.laid { --room: calc((100dvh - 120px) / var(--rows)); --most: 11vw; }
     .table .board:is(.tray, .cardboard, .painted:not(.pits), .dot-paper) { --least: 0px; --room: calc((100dvh - 64px) / var(--rows)); }
     .shared .paper { --rest: 80px; --more: 0px; max-width: 46vw; }
-    .table:has(.shared .desk, .live, .all-strips) { grid-template-columns: 56% minmax(0, 1fr); }
+    .table:has(.shared .desk, .clues-card, .live, .all-strips) { grid-template-columns: 56% minmax(0, 1fr); }
     .table:has(.shared .tiling) { grid-template-columns: 64% minmax(0, 1fr); }
     .table:has(.shared .desk):has(.keyboard) { grid-template-columns: 42% minmax(0, 1fr); }
-    .table:has(.desk, .live, .all-strips, .cardboard, .laid) .far { flex-wrap: wrap; gap: 2px 8px; }
-    .table:has(.desk, .live, .all-strips, .laid) header { flex-wrap: wrap; gap: 2px 8px; }
-    .table:has(.desk, .live, .all-strips) header strong { flex: 1; }
-    .table:has(.desk, .live, .all-strips, .laid) header span { order: 1; flex-basis: 100%; }
+    .table:has(.desk, .clues-card, .live, .all-strips, .cardboard, .laid) .far { flex-wrap: wrap; gap: 2px 8px; }
+    .table:has(.desk, .clues-card, .live, .all-strips, .laid) header { flex-wrap: wrap; gap: 2px 8px; }
+    .table:has(.desk, .clues-card, .live, .all-strips) header strong { flex: 1; }
+    .table:has(.desk, .clues-card, .live, .all-strips, .laid) header span { order: 1; flex-basis: 100%; }
     .table:has(.desk, .cardboard, .laid) .far:has(> :nth-child(4)) > .seat { flex: 0 0 30%; }
 }
 :is(.squares, .poster, .painted) .cell { align-items: center; justify-content: center; border-radius: 0; }
@@ -1347,7 +1353,8 @@ button.slideboard { cursor: pointer; }
 
             &:has(.far > :nth-child(3)) { --rest: 333px; --lines: 4; }
             &:has(.far > :nth-child(5)) { --rest: 361px; --lines: 2.6; }
-            /* With their cards under them, in one row of five at most */
+            &:has(.far > :nth-child(8)) { --rest: 420px; --lines: 4; .far > .seat { flex-basis: calc(100% / 6 - 8px); } }
+            /* With their cards under them, in one row */
             &:has(.casino_war) { --rest: 357px; }
             &:has(.casino_war):has(.far > :nth-child(3)) { --rest: 391px; }
             &:has(.casino_war):has(.far > :nth-child(5)) { --rest: 384px; --lines: 3; }
@@ -1361,7 +1368,7 @@ button.slideboard { cursor: pointer; }
                 .controls:has(.buttons > :nth-child(2)) .hint.asked { display: none; }
             }
             &:has(.three_card_poker):has(.far > :nth-child(3)) { --rest: 358px; --lines: 3; }
-            .far:not(:has(> :nth-child(5))) > .seat { flex: 1 1 0; }
+            .far:not(:has(> :nth-child(5))) > .seat, &:has(.casino_war) .far > .seat { flex: 1 1 0; }
             .far > .seat > .name.name { flex-flow: column; align-items: center; justify-content: flex-start; height: calc(1.5rem + var(--lines) * 1.1rem); text-align: center; }
         }
     }
@@ -1390,6 +1397,8 @@ button.slideboard { cursor: pointer; }
 
             .shared { grid-area: 1 / 1 / 4; }
             .near { justify-content: flex-end; }
+            /* However wide it is, it leaves the rest that much */
+            :not(.cut) > .board.printed { max-width: calc(100vw - 340px); }
             /* With its dice under it */
             &:has(.parcheesi) { --rest: 124px; }
         }
@@ -2091,11 +2100,30 @@ button.card.can:hover { transform: translateY(-4px); }
     .table:not(:has(.hand, .dice)):has(.stacks > *) .far:has(> :nth-child(5)) { --card: min(9vh, calc((100vw - 40px) / 7.2)); }
     .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .seat { flex-basis: 22%; }
     .table:not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .name { font-size: .85rem; }
+    /* More than seven wrap whatever lies there, in rows as even as the app's */
+    .table:not(:has(.board.unframed, .far .dice)) .far:has(> :nth-child(8)) {
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: .9rem;
+        --seats: var(--abreast) !important;
+
+        .seat { flex-basis: calc(100% / var(--abreast) - 8px); }
+    }
+    /* On a line of their own, or the next seat's cards would cover their count */
+    .far:has(> :nth-child(8)) .loose { display: flex; flex-basis: 100%; justify-content: center; margin-left: -1.2em; }
+    @media (max-height: 700px) {
+        /* Cards that are only looked at can be smaller, with their names over their feet, for the hand to be seen too */
+        .table:has(.far > :nth-child(6)) { --base: max(24px, var(--crowded)); }
+        .far:has(> :nth-child(6)) .pile > small { z-index: 1; margin-top: -14px; padding: 0 5px; border-radius: 99px; background: var(--felt); line-height: 16px; }
+        .table:not(:has(.hand, .dice, .board)) .far:has(> :nth-child(8)) { --card: 21px; }
+        .table:not(:has(.hand, .dice, .board)):has(.stacks > *) .far:has(> :nth-child(8)) { --card: 32px; }
+    }
     /* Beside the set of a show, five of them to a row and no higher than their words, for all of it and the buttons to be seen on the smallest phone */
     .table:has(.studio):not(:has(.hand, .dice)) .far:has(> :nth-child(5)) { row-gap: 2px; }
-    .table:has(.studio, .horseshoe, .perfection, .board.disc, .casino_war, .three_card_poker):not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .seat { flex-basis: 17%; }
+    .table:has(.studio, .horseshoe, .perfection, .board.disc, .three_card_poker):not(:has(.hand, .dice)) .far:has(> :nth-child(5)) .seat { flex-basis: 17%; }
     .table:has(.studio) .far:has(> :nth-child(5)) .name { gap: 0; min-height: 2rem; line-height: 1.2; }
     .far:has(> :nth-child(6)) ~ .shared .studio { --room: calc((100dvh - 342px) / var(--rows)); }
+    .far:has(> :nth-child(8)) ~ .shared .studio { --room: calc((100dvh - 356px) / var(--rows)); }
     /* Room for two lines of each, so that the cards stay where they are */
     [data-beside-hand=true] .buttons { min-height: 74px; }
     [data-beside-hand=true] .buttons button { padding: 6px 9px; font-size: .8em; }
@@ -2148,7 +2176,11 @@ button.card.can:hover { transform: translateY(-4px); }
 
 .paper { --rest: 415px; --more: 0px; width: min(100%, 560px, max(130px, 100dvh - var(--rest) - var(--more)) / .9); aspect-ratio: 100 / 90; border-radius: 3px; background: #f6f4ee; box-shadow: 0 3px 10px #0008; fill: none; stroke: #1e1e26; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 480px) { .paper { --rest: 445px; } }
-@media (max-width: 600px) { .far:has(> :nth-child(5)) ~ .shared .paper { --rest: 490px; } }
+@media (max-width: 600px) {
+    .far:has(> :nth-child(5)) ~ .shared .paper { --rest: 490px; }
+    .far:has(> :nth-child(8)) ~ .shared .paper { --rest: 550px; }
+    .far:has(> :nth-child(11)) ~ .shared .cardboard { --room: calc((100dvh - 348px) / var(--rows)); }
+}
 /* Another row of keys */
 :where(.table:has(.keyboard > :nth-child(5))) .paper { --more: 49px; }
 .paper.can { cursor: pointer; touch-action: manipulation; }
@@ -2178,7 +2210,12 @@ button.card.can:hover { transform: translateY(-4px); }
 
 /* Letter dice in a tray, so far apart, and a list of words under it */
 .table:has(.shaker) { --rest: 298px; --pitch: clamp(38px, min((100vw - 36px) / 5.4, (100dvh - var(--rest)) / 7), 110px); }
-@media (max-width: 600px) { .table:has(.shaker):has(.far > :nth-child(5)) { --rest: 358px; } }
+@media (max-width: 600px) {
+    .table:has(.shaker):has(.far > :nth-child(5)) { --rest: 358px; }
+    .table:has(.shaker):has(.far > :nth-child(8)) { --rest: 430px; }
+    /* A name's tag tells who is still looking, and the letters need the height */
+    @media (max-height: 700px) { .table:has(.shaker):has(.far > :nth-child(8)) { --rest: 368px; & .far .name.name { min-height: 0; small { display: none; } } } }
+}
 .dice-tray { display: flex; align-items: flex-end; gap: calc(var(--pitch) * .3); }
 .shaker { position: relative; display: grid; grid-template-columns: repeat(4, var(--pitch)); grid-auto-rows: var(--pitch); padding: calc(var(--pitch) * .3); border-radius: calc(var(--pitch) * .38); touch-action: none; user-select: none;
     background: linear-gradient(90deg, #0a6fb5 3%, #0000 0 97%, #0a6fb5 0) 0 0 / var(--pitch) content-box, linear-gradient(#0a6fb5 3%, #0000 0 97%, #0a6fb5 0) 0 0 / auto var(--pitch) content-box, linear-gradient(#00305f8c, #00305f8c) content-box, linear-gradient(#2a8dd0, #0a6fb5); box-shadow: 0 calc(var(--pitch) * .06) #00305f, 0 5px 12px #0008; }
@@ -2212,7 +2249,7 @@ button.card.can:hover { transform: translateY(-4px); }
 /* A pad to draw on, with the sand timer by it, and the card that says what to draw */
 
 /* As large as fits what the rest of the page leaves, with the sand timer and any other pad under it, or beside it where there is no such height, as the app has it */
-.table:has(.desk) .shared { flex: 1 0 190px; justify-content: flex-start; container-type: size; }
+.table:has(.desk, .clues-card) .shared { flex: 1 0 190px; justify-content: flex-start; container-type: size; }
 .desk { --room: calc(100cqh - 3.2rem); --strip: 88px; --side: min(100cqw, var(--room) - var(--strip) - 8px); display: grid; grid: auto var(--strip) / 1fr auto; gap: 8px; width: var(--side); }
 .desk > :first-child { grid-column: 1 / -1; }
 .desk > * ~ :is(.pad, .word-card) { --side: var(--strip); }
@@ -2250,7 +2287,7 @@ button.card.can:hover { transform: translateY(-4px); }
 .word-card b { width: 26px; font-family: Georgia, serif; }
 .word-card.back, .word-card.back:hover { place-content: center; border: calc(var(--side) * .04) solid #fbf5e2; background: #23395f; color: var(--cream); font: inherit; font-weight: 700; }
 .word-card .chosen { opacity: 1; outline: 3px solid var(--ink); font-size: 1.2rem; font-weight: 700; }
-.clues-card { --w: min(100cqw - 16px, 400px, (100cqh - 3.2rem) * .38 / 1.4); display: flex; flex-direction: column; align-items: center; width: var(--w); aspect-ratio: 1 / 1.4; padding: calc(var(--w) * .05); border-radius: calc(var(--w) * .06); background: #97a8d9; box-shadow: 0 4px 12px #0008; font-size: calc(var(--w) * .05); }
+.clues-card { --room: calc(100cqh - 3.8rem); --w: min(100cqw - 16px, 400px, (100dvh - 3.2rem) * .38 / 1.4, var(--room) / 1.4); display: flex; flex-direction: column; align-items: center; width: var(--w); aspect-ratio: 1 / 1.4; padding: calc(var(--w) * .05); border-radius: calc(var(--w) * .06); background: #97a8d9; box-shadow: 0 4px 12px #0008; font-size: calc(var(--w) * .05); }
 .clues-card img { width: 72%; height: 17%; object-fit: contain; }
 .clues-card > div { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; width: 100%; padding: 2% 0; border-radius: calc(var(--w) * .04); background: #fbfaf4; }
 .clues-card > div > div { display: grid; gap: .15em; background: linear-gradient(var(--rim), var(--rim)) no-repeat right .7em / 50% calc(var(--w) * .006); }
@@ -2266,7 +2303,10 @@ button.card.can:hover { transform: translateY(-4px); }
 
 /* Strips of paper under what is drawn, which has the room that they leave, or beside it where there is the width, as the app's PaperStrips */
 .shared:has(.strips) > * { --row: min(2.75rem, (100cqh - 3.2rem) * .62 / var(--strips)); }
-.shared:has(.strips) .desk { --room: calc(100cqh - 3.8rem - var(--strips) * (var(--row) + 5px)); }
+.shared:has(.strips) :is(.desk, .clues-card) { --room: calc(100cqh - 3.8rem - var(--strips) * (var(--row) + 5px)); }
+/* A card is read to tell which of them is true, so they leave it that much, and the page is as long as both take */
+.table:has(.clues-card) .shared { --least: 150px; flex-basis: calc(3.8rem + var(--least) + var(--strips) * 25px); }
+.shared:has(.clues-card) > * { --row: min(2.75rem, (100cqh - 3.8rem - var(--least)) / var(--strips) - 5px); }
 /* Too many of them to leave any room under it */
 .shared:has(.strip + .strip) .desk { --side: min(var(--room), 100cqw - 70px); grid: auto / auto auto; width: auto; height: var(--side); }
 .shared:has(.strip + .strip) .desk > :first-child { grid-area: 1 / 1; }
@@ -2275,9 +2315,12 @@ button.card.can:hover { transform: translateY(-4px); }
     .shared:has(.strip + .strip) { display: grid; grid: 1fr auto / auto minmax(0, 1fr); gap: 8px 16px; }
     .shared:has(.strip + .strip) > * { --row: min(2.75rem, (100cqh - 3.2rem) / var(--strips) - 5px); }
     .shared:has(.strip + .strip) .desk { --side: min(100cqh - 3.8rem, 50cqw - 70px); }
+    .table .shared:has(.strip + .strip) { --least: 0px; }
+    .shared:has(.strip + .strip) .clues-card { --w: min(50cqw - 16px, 280px, (100cqh - 3.8rem) / 1.4); }
     .shared:has(.strip + .strip) > :is(.notice, small) { grid-column: 1 / -1; }
 }
 @media (max-height: 700px) and (max-aspect-ratio: 4/3) { .table:has(.strip + .strip):not(:has(.all-strips)) .far:has(> :nth-child(5)) { display: none; } }
+@media (max-height: 850px) and (max-aspect-ratio: 4/3) { .table:has(.strip + .strip):not(:has(.all-strips)) .far:has(> :nth-child(8)) { display: none; } }
 /* Or with all the room, where they are all there is */
 .shared.all-strips:has(.strips) { flex: 1 0 190px; container-type: size; display: flex; }
 .shared.all-strips:has(.strips) > * { --row: min(2.75rem, (100cqh - 3.2rem) / var(--strips) - 5px); }

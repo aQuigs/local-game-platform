@@ -6,8 +6,8 @@ import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.bare
 
-// In a line across a space, each a step from the last, which holds too at Start and Finish, where the board's edge moves them in
-internal val PAWNS = Pawns(PrintedBoard.BALDERDASH, TokenSheet.BALDERDASHPAWNS, size = 11, spots = List(6) { it - 2 to 2 * it - 4 })
+// In two lines across a space, each a step from the last, which holds too at Start and Finish, where the board's edge moves them in
+internal val PAWNS = Pawns(PrintedBoard.BALDERDASH, TokenSheet.BALDERDASHPAWNS, size = 11, spots = List(10) { it % 5 - 2 + it / 5 * 5 to 2 * (it % 5) - 4 })
 
 /** How many of the picture's pixels a cell of the board is. */
 private const val CELL = 8.0

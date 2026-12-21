@@ -96,8 +96,8 @@ object Balderdash : Stocked<BalderdashState> {
     private const val DIGITS = "1234567890"
 
     override val name = "Balderdash"
-    override val wire = 118
-    override val players = 3..6
+    override val wire = 217
+    override val players = 3..10
     override val options = emptyList<Nothing>()
     override val category = GameCategory.WORDS
     override val inPlay get() = recorded

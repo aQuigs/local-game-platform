@@ -19,7 +19,7 @@ object Spanish21 : TwentyOne() {
     val softOption = RuleOption.Switch("spanish21.soft", "Dealer hits a soft 17", default = false)
 
     override val name = "Spanish 21"
-    override val players = 1..5
+    override val players = 1..7
     override val options = limits.options + listOf(decksOption, matchOption, insuranceOption, softOption)
     override val inPlay = MidGame(90, deal = 1)
 

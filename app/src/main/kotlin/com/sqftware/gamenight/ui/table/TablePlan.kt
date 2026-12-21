@@ -98,9 +98,11 @@ private const val MOST_ABREAST = 5f
 private const val IN_VIEW = 3.4f
 private val WidestSeat = 104.dp
 
-/** More than this take several rows even over a board, and two over a board and a hand. */
+/** More than this take several rows even over a board. */
 private const val MOST_OVER_BOARD = 9
-private const val MOST_OVER_BOARD_AND_HAND = 7
+
+/** More than this do over what is drawn, or over a board and a hand. */
+private const val MOST_OVER_DRAWING_OR_HAND = 7
 
 /**
  * A pile where it lies, under any that lies [over] it and amid those [around] it or in [chains] from it. A pile [fanned] is a hand whose cards
@@ -364,14 +366,17 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     // A sheet of scores or the lanes say who is at the table anyway, and take all the room there is
     private val across = if ((view.sheet != null || lanes.isNotEmpty()) && seats.count { it.here } <= 1) emptyList() else far
 
+    /** Whether there is no more than a line to say of each player. */
+    val isBrief: Boolean = seats.all { seat -> view.facts.count { seat.seat in it.seats } <= 1 }
+
     /** Whether what is drawn, and any words under it, is all that the middle of the table has to leave room for, with no more than a line to say of each player. */
-    val isAllDrawn: Boolean = (isFine || wholes.any { it.kind == PieceKind.PAD }) && piles.none { it.id.seat == null } && seats.all { seat -> view.facts.count { seat.seat in it.seats } <= 1 }
+    val isAllDrawn: Boolean = (isFine || wholes.any { it.kind == PieceKind.PAD }) && piles.none { it.id.seat == null } && isBrief
 
     /** Whether the names across the table have little room. */
     val isCrowded: Boolean = across.size > ABREAST
 
     /** Whether they are in one row even so, and share what the table's corners take of its width. */
-    val sharesCorners: Boolean = isCrowded && (board?.isLaid == false || isAllDrawn) && across.size <= if (isTight) MOST_OVER_BOARD_AND_HAND else MOST_OVER_BOARD
+    val sharesCorners: Boolean = isCrowded && (board?.isLaid == false || isAllDrawn) && across.size <= if (isTight || isAllDrawn) MOST_OVER_DRAWING_OR_HAND else MOST_OVER_BOARD
 
     private val isForChips = piles.any { it.isForChips && it.chips.isNotEmpty() && it.id.seat != null }
     private val hasDeck = piles.any { it.id.seat == null && it.layout == PileLayout.STACK && it.kind.isCard }

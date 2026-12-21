@@ -3,17 +3,17 @@ package com.sqftware.gamenight.table
 import kotlin.math.roundToInt
 
 /** In the order of the seats, and of their pictures. */
-private val DYES = listOf(Dye.RED, Dye.BLUE, Dye.YELLOW, Dye.GREEN, Dye.ORANGE, Dye.BLACK)
+private val COLORS = listOf("Red", "Blue", "Yellow", "Green", "Orange", "Black", "Purple", "White", "Brown", "Pink")
 
 /** A point of a board, so many of its cells across and down it. */
 typealias Foot = Pair<Double, Double>
 
 /**
- * A pawn for each of up to six seats on a [board] that is a picture, [size] of its cells large, with its pictures
+ * A pawn for each of up to ten seats on a [board] that is a picture, [size] of its cells large, with its pictures
  * on [sheet]. Any number can be in one place there, as each stands a little aside: by its [spots], so many cells to the right and down.
  */
 class Pawns(private val board: PrintedBoard, sheet: TokenSheet, private val size: Int, private val spots: List<Pair<Int, Int>>) {
-    private val tokens = DYES.mapIndexed { index, dye -> Token(sheet.picture(index), "${dye.title} pawn") }
+    private val tokens = COLORS.mapIndexed { index, color -> Token(sheet.picture(index), "$color pawn") }
 
     /**
      * Where each seat's pawn is with its foot at its point of the board: right there where it is alone, and by its spot where others share it.

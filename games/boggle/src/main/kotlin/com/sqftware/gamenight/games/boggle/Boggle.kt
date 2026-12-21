@@ -82,7 +82,7 @@ object Boggle : Game<BoggleState> {
     val uprightOption = RuleOption.Switch("boggle.upright", "Letters right side up", default = false)
 
     override val name = "Boggle"
-    override val players = 1..8
+    override val players = 1..16
     override val options = listOf(pointsOption, uprightOption)
     override val category = GameCategory.WORDS
     override val inPlay get() = recorded
