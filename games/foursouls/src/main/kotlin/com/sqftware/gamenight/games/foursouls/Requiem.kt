@@ -37,7 +37,7 @@ private fun Deeds.requiemCharacters() {
     "ceremonial_blade" { taps { addLootPlays(1) }; myTurnEnds { loot(1); discard(1) }; iKillAMonster { loot(1) } }
     "classic_roller" { taps(aRoll) { rerollDie(it, picker = choose(table.around(it.by).drop(1).living, by = it.by, says = "Who picks the die that counts?")) }; myTurnEnds { recharge(self) } }
     "dead_weight" { unhurtBy = setOf(1); taps(aTrigger) { cancel(it) }; myTurnEnds { recharge(self) } }
-    "flip" { afterMyPenalty { flip(character(me)); recharge(character(me)); discardHand(); loot(3) } }
+    "flip" { afterMyPenalty { flip(character(me)); recharge(character(me)); drawsAnew() } }
     "gello" {
         taps(aMonster.attacked.where { health(it) > 0 }) {
             heal(it, ANY)
@@ -65,16 +65,16 @@ private fun Deeds.requiemCharacters() {
     "lemegeton" { taps { treasure(); lasts(Lasting(cause, isOnce = true, outlastsTurn = true)) }.lasting { myTurnEnds(myItem.nonEternal) { destroy(it) } } }
     "sibling_rivalry" { taps(aPlayer.where { it != whoeverTurnItIs }) { lasts(Lasting(cause, it.target, Stat.HELPS)) } }
     "soulbond" { losesNothingDying = true; iDie(anotherPlayer) { kill(it.target) } }
-    "spindown_dice" { taps(anItem.nonEternal) { item -> if (destroy(item)) item.at.seat?.let { stealsFromShop(it, mustSteal = false) } }; myTurnEnds { roll() } then { if (it >= 4) recharge(self) } }
+    "spindown_dice" { taps(anItem.nonEternal) { tradesForShop(it, mustSteal = false) }; myTurnEnds { roll() } then { if (it >= 4) recharge(self) } }
     "sumptorium" { whenHurt { addCounters(self, 1) }; pays(removing(2), aMonster) { boost(it, dc = -1) } }
 }
 
 private fun Deeds.requiemLoot() {
-    "a_lucky_penny" { plays { gain(1); lasts(Lasting(cause, what = Stat.REWARDS)) } }
+    "a_lucky_penny" { plays { gain(1); lasts(Lasting(cause, whoeverTurnItIs.target, Stat.REWARDS, 1)) } }
     "ace_of_diamonds" { plays { gain(table.slots.getValue(Stock.MONSTERS) + hand(me).size) } }
     "algiz" { plays(aPlayer) { items(it).forEach { item -> lasts(Lasting(cause, item.target, Stat.ETERNAL)) } } }
     "bag_lunch" { gives(hp = 1) { counters(self) > 0 }; wouldBeDestroyed = { thing -> (counters(thing) == 0).also { if (it) addCounters(thing, 1) } } }
-    "berkano" { plays(anItem) { item -> if (destroy(item)) item.at.seat?.let { stealsFromShop(it) } } }
+    "berkano" { plays(anItem) { tradesForShop(it) } }
     "black_heart" { plays(aPlayer) { shield(it, points = 1); lasts(Lasting(cause, it.target)) }.lasting { theyDie { everyoneIsHurt(2, everyoneElse - them, by = me) } } }
     "broken_remote" { iUseAnItem(aRoomOrMonster.notAttacked, may = "put a room or monster into discard") { putInDiscard(it) } }
     "callus" { changesDamage { if (hurt?.isCombat == true) it else 0 } }
@@ -86,7 +86,7 @@ private fun Deeds.requiemLoot() {
     "lucky_toe" { changesLoot { if (table.turn.phase == Phase.LOOT) it else it + 1 } }
     "magic_marker" { plays { changesANumber() } }
     "mega_bomb" { plays(anyone) { damage(it, 2) } }
-    "pills_2_r" { plays { roll() } thenAnyway { when (it) { in 1..2 -> boost(me, atk = 1); in 3..4 -> boost(me, hp = 1); in 5..6 -> damage(me, 1) }; rollsAgain(it, times = 3) } }
+    "pills_2_r" { plays { rollEach(List(3) { me }) } then { when (it) { in 1..2 -> boost(me, atk = 1); in 3..4 -> boost(me, hp = 1); else -> damage(me, 1) } } }
     "pills_r" { plays { roll() } then { loot(3); putBack(if (it <= 2) 3 else if (it <= 4) 1 else 0) } }
     "rib_of_greed" { losesNothing = true }
     "sticky_nickel" { plays { roll() } then { if (it <= 3) goesToHandOf(toTheLeft(me)) else gain(5) } }
@@ -114,8 +114,8 @@ private fun Deeds.requiemTreasure() {
         myTurnStarts(anyone, onlyIf = { levels >= 8 }) { damage(it, 1) }
         myTurnStarts(onlyIf = { levels >= 10 }) { roll() } then { if (it <= 3) kill(me.target) }
     }
-    "bobby_bomb" { iGetThis { takesFromLoot(10) { "Bomb" in it.name } }; myTurnStarts { takesFromDiscard { "Bomb" in it.name } } }
-    "moms_bottle_of_pills" { iGetThis { takesFromLoot(10) { it.name == "Pills!" } }; myTurnStarts { takesFromDiscard { it.name == "Pills!" } } }
+    "bobby_bomb" { gathers { "Bomb" in it.name } }
+    "moms_bottle_of_pills" { gathers { it.name == "Pills!" } }
     "book_of_the_dead" { taps(aDeadMonster) { putInASlot(it) } }
     "car_battery" { staysUsed = true; taps { chooseAny(every(aUsedItem.where { it.number != source }), "Recharge which items?", most = 3).forEach(::recharge) }; pays(cents(7), "Recharge this", onlyIf = { self?.isUsed == true }) { recharge(self) } }
     "chocolate_milk" {
@@ -125,17 +125,17 @@ private fun Deeds.requiemTreasure() {
     "consolation_prize" { myTurnStarts { loot(mostSouls - score(me)) } }
     "cursed_soul" { myTurnStarts { damage(me, 1); addCounters(self, 1); if (counters(self) >= 6) becomeSoul(self, losesAbilities = true) }; myTurnEnds(anotherPlayer) { pass(self, to = it) } }
     "damocles" { changesTreasure { it + 1 }; iDie { destroy(self) } }
-    "eternal_d6" { taps("Add a counter") { addCounters(self, 1) }; pays(removing(2), "Make each 2 and 3 a 1") { lasts(Lasting(cause, what = Stat.LOW_ROLLS)) } }
+    "eternal_d6" { taps("Add a counter") { addCounters(self, 1) }; pays(removing(2), "Make each 2 and 3 a 1") {}.thisTurn { changesRoll { if (it in 2..3) 1 else it } } }
     "experimental_treatment" { pays(destroyingThis) { roll() } then { when (it) { 1 -> kill(me.target); 2 -> loot(3); 3 -> gain(9); 4 -> treasure(); 5 -> treasure(2); else -> takeAsSoul() } } }
     "fetal_haunt" { myTurnEnds(anotherPlayer) { to -> choose(hand(me), says = "Give which card?")?.let { giveLoot(it, from = me, to = to) } }; iDie(anotherPlayer) { pass(self, to = it) } }
     "fire_mind" { hitsFor = { attack, roll -> if (roll == 6) attack * 2 else attack }; changesDamage { if (hurt?.isCombat == true && hurt?.roll == 1) it * 2 else it } }
     "friendly_ball" {
-        taps(aMonster.notAttacked, "Catch a monster", onlyIf = { self != null && kept == null }) { monster -> self?.takeIf { kept == null }?.let { ball -> table = table.without(monster.number).placed(monster.copy, Spot.Under(ball.number)).second } }
-        taps(aFreeSlot, "Let it out", onlyIf = { kept != null }) { slot -> kept?.let { monster -> table = table.without(monster.number); putInASlot(monster.copy, slot)?.let { addAttacks(1); mustAttack(listOf(it)) } } }
+        taps(aMonster.notAttacked, "Catch a monster", onlyIf = { self != null && kept == null }) { keepsUnder(it) }
+        taps(aFreeSlot, "Let it out", onlyIf = { kept != null }) { slot -> letsOut(slot)?.let { addAttacks(1); mustAttack(listOf(it)) } }
     }
     "friendly_sack" { taps(anotherPlayer) { sharesLoot(3, with = it) } }
     "gnawed_leaf" { changesDamage { if (isMyTurn) it else 0 }; anotherPlaysLoot(onlyIf = { playedLoot?.let { isAimedAtMine(it) } == true }) { playedLoot?.let { if (isFirstThisTurn() && wants("Cancel it", "Cancel ${it.cause.copy?.card?.name}?")) cancel(it) } } }
-    "hallowed_ground" { anyoneRolls[2] { addCounters(self, 1) }; pays(removing(3), onlyIf = { discard(Stock.LOOT).isNotEmpty() }) { val top = discard(Stock.LOOT).lastOrNull(); takesFromDiscard { it == top?.card } } }
+    "hallowed_ground" { anyoneRolls[2] { addCounters(self, 1) }; pays(removing(3), onlyIf = { discard(Stock.LOOT).isNotEmpty() }) { discard(Stock.LOOT).lastOrNull()?.let { fromDiscardToHand(it) } } }
     "halo_of_flies" { unhurtBy = setOf(1, 6) }
     "hand_me_downs" { taps { others.forEach { if (wants("Loot 1", "Loot 1, to give ${me.named} a card?", by = it)) { loot(1, it); isGivenLootBy(it) } } } }
     "handicapped_placard" { monstersHaveAsMany(Stat.DICE) { score(me) - mostSouls } }
@@ -154,7 +154,7 @@ private fun Deeds.requiemTreasure() {
     "pageant_boy" { pays(destroyingThis) { roll() } then { gain(4 * it) } }
     "playdough_cookie" { myTurnStarts { mayChoose(every(anItem.nonEternal), "Change the counters of which item?", not = Target.OfWord("Gain 1¢"))?.let { changesCounters(it, isAnyKind = false) } ?: gain(1) } }
     "punching_bag" { gives(hp = 2) }
-    "r_key" { startsUsed = true; destroysItself { table.around(me).flatMap(::souls).forEach { destroy(it) }; everyone { discardHand(it); loot(3, it) } } }
+    "r_key" { startsUsed = true; destroysItself { table.around(me).flatMap(::souls).forEach { destroy(it) }; everyone { drawsAnew(it) } } }
     "red_key" { taps(onlyIf = { !isAttacking }) { putsOutOneOf(chooseStock(aFoughtDeck), 3) } }
     "rock_bottom" { iGetThis { addCounters(self, hand(me).size) }; myTurnEnds(onlyIf = { hand(me).size < counters(self) }) { loot(2) } }
     "sacrificial_dagger" { anyoneRolls[1] { addCounters(self, 1) }; pays(removing(3), anyone) { damage(it, 1) } }
@@ -197,10 +197,10 @@ private fun Deeds.requiemMonsters() {
     "mushroom" { thisHurtsInCombat { everyoneIsHurt(1, everyoneElse) } }
     "null" { isUnhurtEveryOtherTime = true }
     "peeping_fatty" { dies { reorder(Stock.LOOT, 5) } }
-    "rag_mega" { attacked { everyoneElse.forEach { discard(1, who = it) } }; dies { chooseAny(everyoneElse.living, "Kill whom?", most = 3).asReversed().forEach { kill(it.target, by = me) } } }
+    "rag_mega" { attacked { everyoneElse.forEach { discard(1, who = it) } }; dies { chooseAny(everyoneElse.living, "Kill whom?", most = 3).forEach { kill(it.target, by = me) } } }
     "red_ghost" { thisIsHurt(anotherPlayer) { damage(it, 1) } }
     "sisters_vis" { attacked(anotherPlayer) { joinsAttack(it); lasts(Lasting(cause)) }.lasting { dies { treasure(who = them) } } }
-    "the_beast" { attackedOrTurnedOver { roll() } then { rolled -> nextRolls(rolled)?.let { all -> table.around(toTheLeft(me)).filterIndexed { index, _ -> all[index] == all.min() }.asReversed().forEach { kill(it.target) } } } }
+    "the_beast" { attackedOrTurnedOver { rollEach(table.around(me)) } then { rolled -> killsLowest(cause.fixed + rolled) } }
     "the_harbingers" {
         mustBeAttacked = true
         thisWouldDie {
@@ -216,7 +216,7 @@ private fun Deeds.requiemMonsters() {
     "the_scourge" { thisWouldBeHurt { if (vote(listOf("Whip", "Whiff"), "Whip or whiff?", who = table.around(me).living) == "Whip") { prevent(); everyoneIsHurt(1, everyoneElse) } else loot(1) } }
     "the_siren" { attacksPlayers = AttacksPlayers(4) { true } }
     "turdlings" { unhurtBy = setOf(1, 3, 4, 5, 6); attackerHasRolled(onlyIf = { table.turn.rolls.count { it.fight != null && it.by == whoeverTurnItIs } == 2 }) { endAttackAfterDamage() } }
-    "ultra_greed" { isFoughtByAll = true; paysItsKiller = true }
+    "ultra_greed" { isFoughtByAll = true; paysTo = { killer -> listOf(killer ?: whoeverTurnItIs) } }
     "whipper" { aPlayerAttacks { roll() } then { if (it <= 2) damage(me, 1) } }
 
     "betrayal" { turnsUp(anotherPlayer) { roll() } then { when (it) { in 1..2 -> stealCents(them, 5); in 3..4 -> stealLootAtRandom(them); 5 -> steal(choose(items(them).nonEternal, says = "Steal which item?")); else -> steal(choose(souls(them), says = "Steal which soul?")) } } }
@@ -228,11 +228,11 @@ private fun Deeds.requiemMonsters() {
             addAttacks(1, must = true)
             mustAttack(listOf(character(it)))
             lasts(Lasting(cause, it.target, Stat.ATTACKED_AT, 4))
-            lasts(Lasting(cause, it.target, Stat.GIVES_ITEM))
+            lasts(Lasting(cause, it.target, Stat.GIVES_ITEM, 1))
         }
     }
-    "mothers_shadow" { turnsUp { val most = table.around(me).maxOf { items(it).size }; table.around(me).filter { items(it).size == most }.asReversed().forEach { kill(it.target) }; putSelfInDeck(Stock.MONSTERS, under = 6) } }
-    "overflow" { turnsUp { roll() } then { if (it <= 2) skipNextTurn(); nextRolls(it) } }
+    "mothers_shadow" { turnsUp { every(whoeverHasMostItems).forEach { kill(it.target) }; putSelfInDeck(Stock.MONSTERS, under = 6) } }
+    "overflow" { turnsUp { rollEach(table.around(me)) } then { if (it <= 2) skipNextTurn() } }
     "pitfall" { turnsUp { cutShort() } }
     "tnt_barrel" { turnsUp(anyone) { roll() } then { if (it <= 4) { damage(cause.aim, 2); damage(me, 2) } else damage(cause.aim, 4) } }
 
@@ -245,7 +245,7 @@ private fun Deeds.requiemMonsters() {
 private fun Deeds.requiemSouls() {
     "soul_of_envy" { reaches = { table.around(me).any { score(it) >= 3 } }; isReached(whoeverHasFewest { score(it) }) { wonBy(it) } }
     "soul_of_sloth" { reaches = { table.around(me).any { items(it).size >= 4 } }; isReached(whoeverHasFewest { items(it).size }) { wonBy(it) } }
-    "soul_of_lust" { anyMonsterDies(onlyIf = { killer != null }) { countsToSix() } }
+    "soul_of_lust" { aPlayerKillsAMonster { countsToSix() } }
     "soul_of_pride" { aPlayerGainsATreasure { countsToSix() } }
     "soul_of_wrath" { anyPlayerDies { countsToSix() } }
 }
@@ -254,4 +254,15 @@ private fun Deeds.requiemSouls() {
 private fun Doing.countsToSix() {
     addCounters(self, 1)
     if (counters(self) >= 6) wonBy(whoeverTurnItIs)
+}
+
+/** Has whoever gets it take what [isWanted] of the loot, and one more from the discard as each turn of theirs starts. */
+private fun Does.gathers(isWanted: (Card) -> Boolean) {
+    iGetThis { takesFromLoot(10, isWanted) }
+    myTurnStarts { takesFromDiscard(isWanted) }
+}
+
+/** Once [me] was the last to roll, whoever has the lowest of [all] dies. */
+private fun Doing.killsLowest(all: List<Int>) {
+    if (all.size == table.seats.size) table.around(toTheLeft(me)).filterIndexed { index, _ -> all[index] == all.min() }.forEach { kill(it.target) }
 }

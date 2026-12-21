@@ -213,18 +213,20 @@ class RequiemTest {
         assertEquals(1, table.happens(Event.Died(You.target, null, null)).due.count { it.cause.source == table.lasting.first().cause.source })
     }
 
+    /** By Magic Marker, here a 1 or 2 is a 2 alone. */
     @Test
     fun rollThreeTimesGoesOnPastARollItSaysNothingOf() = played(hands = listOf("pills_2_r")).run {
-        val pills = card("pills_2_r")
-        val rolls = pills.does.abilities.indexOfFirst { it.how == How.THEN }
-        assertTrue(pills.does.abilities[rolls].hearsAnyRoll)
-        assertEquals("nor does it do anything for that one", 0, table.lasting.size)
-
-        nextRolls(1, 1, 1)
         Me.plays("pills_2_r")
+        table = table.copy(lasting = listOf(Lasting(Cause(Me, fixed = listOf(Marked.ROLL.ordinal, 1)), thing("pills_2_r").target, Stat.MARKED, 1)))
         goesOn()
-        repeat(3) { answers("Roll"); goesOn() }
-        assertEquals(3, table.turn.rolls.size)
+        for (number in listOf(1, 1, 2)) {
+            nextRolls(number)
+            answers("Roll")
+            goesOn()
+        }
+
+        assertEquals(listOf(1, 1, 2), table.turn.rolls.map { it.number })
+        assertEquals(1, table.sum(Stat.ATTACK, Me.target))
     }
 
     @Test

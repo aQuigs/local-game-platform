@@ -90,17 +90,16 @@ data class Thing(
     val isPlayers: Boolean get() = card.kind == Kind.CHARACTER
 
     /** How many of its goals are met, and whether it must stay till there are more. */
-    val goalsMet: Int get() = card.does.goals?.each.orEmpty().zip(tally).count { (goal, now) -> now >= goal.first }
+    val goalsMet: Int get() = card.does.goals?.run { each.zip(tally).count { (goal, now) -> now >= goal.first } } ?: 0
     val isStuck: Boolean get() = card.does.goals?.let { goalsMet < it.needed } == true
-
-    /** Turned over, if it has another side: still the same thing, with all that is on it. */
-    val flipped: Thing get() = copy.card.otherSide?.let { copy(copy = Copy(it)) } ?: this
 
     inline fun says(what: (Does) -> Boolean): Boolean = cards.any { what(it.does) }
 
     /** Without what it was lent [until] now. */
     fun returned(until: Until): Thing = copy(copying = copying?.takeIf { it.until != until }, gained = gained.filter { it.until != until })
 }
+
+inline fun List<Thing>.anySays(what: (Does) -> Boolean): Boolean = any { it.says(what) }
 
 /** What a thing has of another [card], and [until] when, or for good. */
 data class Borrowed(val card: Card, val until: Until? = null)
@@ -246,20 +245,29 @@ data class Table(
     /** Whom what [thing] says calls "you": whoever has it, and of a monster or a room whoever's turn it is. */
     fun holder(thing: Thing): Seat = thing.at.seat ?: active
 
-    /** The next player after [seat] with an item that does [what]. */
-    fun nextWith(seat: Seat, what: (Does) -> Boolean): Seat? = around(seat).drop(1).firstOrNull { other -> items(other).any { it.says(what) } }
+    /** What [thing] goes by, on behalf of its holder, as [event] happens if one does. */
+    fun scopeOf(thing: Thing, event: Event? = null) = Scope(this, Cause(holder(thing), thing.number, event = event))
 
-    fun isEternal(thing: Thing) = thing.isMadeEternal && !thing.isBlank && thing.copying == null || lasting.any { it.what == Stat.ETERNAL && it.about == thing.target }
+    /** The next player after [seat] with an item that does [what]. */
+    fun nextWith(seat: Seat, what: (Does) -> Boolean): Seat? = around(seat).drop(1).firstOrNull { items(it).anySays(what) }
+
+    fun isEternal(thing: Thing) = thing.isMadeEternal && !thing.isBlank && thing.copying == null || lasting(Stat.ETERNAL, thing.target).isNotEmpty()
+
+    /** What was done before for [stat] of [of] to be another, the last of it last. */
+    fun lasting(stat: Stat, of: Target): List<Lasting> = lasting.filter { it.what == stat && it.about == of }
+
+    /** What Magic Marker changed of the card in play numbered [source]. */
+    fun marks(source: Int?): List<Lasting> = source?.let { lasting(Stat.MARKED, Target.OfThing(it)) }.orEmpty()
 
     /** The number that [stat] of [of] comes to, with all that adds to it. */
     fun sum(stat: Stat, of: Target): Int =
-        changing.sumOf { thing -> Scope(this, Cause(holder(thing), thing.number)).run { thing.cards.sumOf { card -> card.does.always.filter { it.stat == stat }.sumOf { it.more(this, of) } } } } +
-            lasting.filter { it.what == stat && it.about == of }.sumOf { it.more }
+        changing.sumOf { thing -> scopeOf(thing).run { thing.cards.sumOf { card -> card.does.always.filter { it.stat == stat }.sumOf { it.more(this, of) } } } } +
+            lasting(stat, of).sumOf { it.more }
 
     fun mostHealth(of: Target): Int = card(of).health + sum(Stat.HEALTH, of)
 
     fun health(of: Target): Int = (mostHealth(of) - (body(of)?.hurt ?: 0)).coerceAtLeast(0)
-    fun attack(of: Target): Int = lasting.lastOrNull { it.what == Stat.ATTACK_IS && it.about == of }?.more ?: (card(of).attack + sum(Stat.ATTACK, of)).coerceAtLeast(0)
+    fun attack(of: Target): Int = lasting(Stat.ATTACK_IS, of).lastOrNull()?.more ?: (card(of).attack + sum(Stat.ATTACK, of)).coerceAtLeast(0)
 
     /** What it takes to hit [body], which for a player is up to what has them be attacked. */
     fun dice(body: Thing): Int {
@@ -397,13 +405,14 @@ enum class Stat { HEALTH, ATTACK, DICE, ATTACK_ROLL, ROLL, LOOT_PLAYS, ATTACKS, 
     /** Whether a player who dies gives an item to whoever's turn it is instead of having it destroyed. */
     GIVES_ITEM,
 
+    /** What a player pays each of the others to attack, and whether only one of their items turns upright as their turn starts. */
+    ATTACK_TAX,
+    RECHARGES_ONE,
+
     /** How many times the rewards are doubled, and how much less is paid to use an item. */
     REWARDS,
     USE_DISCOUNT,
     ETERNAL,
-
-    /** Whether a roll of 2 or 3 is a 1. */
-    LOW_ROLLS,
 
     /** A number of a card that is another. */
     MARKED,

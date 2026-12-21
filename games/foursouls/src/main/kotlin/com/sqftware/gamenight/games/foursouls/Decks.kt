@@ -77,18 +77,25 @@ fun Doing.mill(stock: Stock) {
     table = left.with(stock) { copy(discard = discard + cards) }
 }
 
-/** The deck that [card] is of, and that card taken out of its discard. */
+/** Puts [card], out of its discard, on top of its deck. */
 fun Doing.fromDiscardToTop(card: Copy) {
-    val stock = checkNotNull(card.card.stock)
-    table = table.with(stock) { copy(discard = discard - card) }
-    putOnTop(stock, listOf(card))
+    takesOutOfDiscard(card)
+    putOnTop(checkNotNull(card.card.stock), listOf(card))
+}
+
+/** Puts [card], out of the loot discard, in the hand of [who]. */
+fun Doing.fromDiscardToHand(card: Copy, who: Seat = me) {
+    takesOutOfDiscard(card)
+    table = table.with(who) { copy(hand = hand + card) }
 }
 
 /** So [many] cards of their hand on top of the loot, the last to be picked on top of the others. */
 suspend fun Doing.putBack(many: Int = 1) {
-    val cards = List(many) { it }.fold(emptyList<Copy>()) { picked, _ -> picked + listOfNotNull(choose(hand(me) - picked.toSet(), says = "Put which card on the loot deck?")) }
-    table = table.with(me) { copy(hand = hand - cards.toSet()) }
-    putOnTop(Stock.LOOT, cards.asReversed())
+    repeat(many) {
+        val card = choose(hand(me), says = "Put which card on the loot deck?") ?: return
+        table = table.with(me) { copy(hand = hand - card) }
+        putOnTop(Stock.LOOT, listOf(card))
+    }
 }
 
 /** Has them take whatever [isWanted] among the top [many] cards of the loot, for all to see, and puts the rest under it. */
@@ -104,9 +111,7 @@ suspend fun Doing.takesFromLoot(many: Int, isWanted: (Card) -> Boolean) {
 
 /** As that, one of the discard. */
 suspend fun Doing.takesFromDiscard(isWanted: (Card) -> Boolean) {
-    val card = choose(discard(Stock.LOOT).filter { isWanted(it.card) }.asReversed(), says = "Take which card?") ?: return
-    takesOutOfDiscard(card)
-    table = table.with(me) { copy(hand = hand + card) }
+    choose(discard(Stock.LOOT).filter { isWanted(it.card) }.asReversed(), says = "Take which card?")?.let { fromDiscardToHand(it) }
 }
 
 private fun Doing.takesOutOfDiscard(card: Copy) {
@@ -115,9 +120,7 @@ private fun Doing.takesOutOfDiscard(card: Copy) {
 
 /** The loot card that this was, from the discard to the hand of [who]. */
 fun Doing.goesToHandOf(who: Seat) {
-    val card = cause.copy?.takeIf { it in discard(Stock.LOOT) } ?: return
-    takesOutOfDiscard(card)
-    table = table.with(who) { copy(hand = hand + card) }
+    cause.copy?.takeIf { it in discard(Stock.LOOT) }?.let { fromDiscardToHand(it, who) }
 }
 
 /** One of the top [many] loot cards for them, the rest [with] someone else. */
@@ -164,6 +167,18 @@ suspend fun Doing.putInASlot(card: Copy, over: Thing? = null): Thing? {
     if (card in discard(stock)) takesOutOfDiscard(card)
 
     return table.laid(card, slot).taken()
+}
+
+/** Has this keep [monster] under it, if it is still there and keeps none yet. */
+fun Doing.keepsUnder(monster: Thing) {
+    val on = self?.takeIf { kept == null } ?: return
+    table = table.without(monster.number).placed(monster.copy, Spot.Under(on.number)).second
+}
+
+/** Puts what this keeps under it in [slot]. */
+suspend fun Doing.letsOut(slot: Thing): Thing? = kept?.let { monster ->
+    table = table.without(monster.number)
+    putInASlot(monster.copy, slot)
 }
 
 /** Puts one of the top [many] cards of [stock] in a slot, if they like. */
@@ -223,10 +238,10 @@ suspend fun Doing.findBosses(many: Int): List<Thing> {
     look(seen, "The bosses, and what lay over them", isShownToAll = true)
 
     val open = every(aFreeSlot).ifEmpty { return emptyList() }
-    val spots = seen.filter { it.card.isBoss }.associateWith { boss -> checkNotNull(choose(open, says = "Put ${boss.card.name} on which?")).at }
-    val top = if (spots.values.distinct().size == 1) choose(spots.keys.toList(), says = "Which one lies on top?") else null
+    val slots = seen.filter { it.card.isBoss }.associateWith { boss -> checkNotNull(choose(open, says = "Put ${boss.card.name} on which?")) }
+    val top = if (slots.values.distinct().size == 1) choose(slots.keys.toList(), says = "Which one lies on top?") else null
 
-    return spots.entries.sortedBy { it.key == top }.map { (boss, spot) -> table.with(Stock.MONSTERS) { copy(discard = discard - boss) }.laid(boss, spot as Spot.Slot).taken() }
+    return slots.entries.sortedBy { it.key == top }.mapNotNull { (boss, slot) -> putInASlot(boss, over = slot) }
 }
 
 /** Puts [monster] in the discard and the top of the deck in its place. */
@@ -307,9 +322,19 @@ suspend fun Doing.losesSoul(who: Seat) = destroy(choose(souls(who).nonEternal, b
 /** One that whoever has it picks, if they have any. */
 suspend fun Doing.isGivenLootBy(who: Seat): Copy? = choose(hand(who), by = who, says = "Give ${me.named} which card?")?.also { giveLoot(it, from = who, to = me) }
 
-/** One of the shop for [who], if there is any, which they may leave there unless they [must steal][mustSteal]. */
-suspend fun Doing.stealsFromShop(who: Seat, mustSteal: Boolean = true) =
+/** Destroys [item], for whoever had it to have one of the shop instead, which they may leave there unless they [must steal][mustSteal]. */
+suspend fun Doing.tradesForShop(item: Thing, mustSteal: Boolean = true) {
+    val who = item.at.seat
+    if (!destroy(item) || who == null) return
+
     pass(if (mustSteal) choose(table.shop, by = who, says = "Steal which item?") else mayChoose(table.shop, "Steal which item?", by = who), to = who)
+}
+
+/** 3 new cards for all they had in hand. */
+fun Doing.drawsAnew(who: Seat = me) {
+    discardHand(who)
+    loot(3, who)
+}
 
 /** Sells [item] to whoever of the others bids the most ¢, each in turn topping the last or out of it. What is bid is out of its player's hands, for them not to give it away. */
 suspend fun Doing.auctions(item: Thing) {
@@ -341,15 +366,18 @@ private val PASS = Target.OfWord("Pass")
 
 /** Puts a counter on [thing] or takes one off, of [any kind][isAnyKind] that it already has or a plain one. */
 suspend fun Doing.changesCounters(thing: Thing, isAnyKind: Boolean = true) {
-    val (plain, gold, levels) = thing.run { Triple(counters > 0, gold > 0, isAnyKind && levels > 0) }
-    val ways = mapOf<String, Doing.() -> Unit>(
-        "Add a counter" to { addCounters(thing, 1) }, "Remove a counter" to { addCounters(thing, -1) },
-        "Add a gold counter" to { gild(thing) }, "Remove a gold counter" to { table = table.with(thing.number) { copy(gold = this.gold - 1) } },
-        "Level it up" to { levelUp(thing = thing) }, "Level it down" to { levelUp(-1, thing) },
-    )
-    val open = listOf(plain || !isAnyKind, plain, gold && isAnyKind, gold, levels, levels)
+    val ways = buildMap<String, Doing.() -> Unit> {
+        if (thing.counters > 0 || !isAnyKind) put("Add a counter") { addCounters(thing, 1) }
+        if (thing.counters > 0) put("Remove a counter") { addCounters(thing, -1) }
+        if (thing.gold > 0 && isAnyKind) put("Add a gold counter") { gild(thing) }
+        if (thing.gold > 0) put("Remove a gold counter") { table = table.with(thing.number) { copy(gold = gold - 1) } }
+        if (thing.levels > 0 && isAnyKind) {
+            put("Level it up") { levelUp(thing = thing) }
+            put("Level it down") { levelUp(-1, thing) }
+        }
+    }
 
-    choose(ways.keys.filterIndexed { index, _ -> open[index] }, says = thing.card.name)?.let { ways.getValue(it)(this) }
+    choose(ways.keys.toList(), says = thing.card.name)?.let { ways.getValue(it)(this) }
 }
 
 /** Has one number that a card in play or being played says be 1 more or less till the end of the turn. */
@@ -358,7 +386,8 @@ suspend fun Doing.changesANumber() {
     val cards = (table.inPlay + table.stack.mapNotNull { (it as? Waiting.Loot)?.cause?.source?.let(table::thing) }).filter { it.number != source && it.numbers().isNotEmpty() }
 
     val card = choose(cards, says = "Change a number of which card?") ?: return
-    val (what, number) = card.numbers().run { this[map { (what, number) -> what.word(number) }.let { words -> words.indexOf(choose(words, says = "${card.card.name}: change which number?")) }] }
+    val numbers = card.numbers().associateBy { (what, number) -> what.word(number) }
+    val (what, number) = numbers.getValue(checkNotNull(choose(numbers.keys.toList(), says = "${card.card.name}: change which number?")))
     val now = checkNotNull(choose(listOf(number - 1, number + 1).filter { it in Die.faces }, says = "Make it what?"))
 
     lasts(Lasting(cause.copy(fixed = listOf(what.ordinal, number)), card.target, Stat.MARKED, now - number))

@@ -10,6 +10,7 @@ val anotherPlayer = Aim<Seat>("Which player?") { others }
 val aLivingPlayer = aPlayer.where { !table[it].isDead }
 val whoeverHasMostSouls = whoeverHasMost { table.score(it) }
 val whoeverHasMostCents = whoeverHasMost { cents(it) }
+val whoeverHasMostItems = whoeverHasMost { items(it).size }
 
 /** Of everyone, the dead too: whoever has fewer is not who a card means. */
 private fun whoeverHasMost(what: Scope.(Seat) -> Int) = Aim<Seat>("Which player?") { table.around(me).run { filter { what(it) == maxOf { seat -> what(seat) } } } }
@@ -72,11 +73,13 @@ val aLootCard = Aim<Waiting>("Which card?") { table.stack.filter { it is Waiting
 val aUseOrLoot = Aim<Waiting>("Which card or ability?") { table.stack.filter { it is Waiting.Use || it is Waiting.Loot } }
 
 /** One that is aimed at an item of mine, or at a roll of mine. */
-val aUseOrLootOnMine = aUseOrLoot.where { waiting -> waiting.cause.aim?.each.orEmpty().any { it in (items(me) + every(aRoll).filter { roll -> roll.by == me }).map(::target) } }
+val aUseOrLootOnMine = aUseOrLoot.where { waiting -> isAimedAtAny(waiting, items(me) + every(aRoll).filter { it.by == me }) }
 
 
 /** Whether [waiting] is aimed at me, or at anything of mine. */
-fun Scope.isAimedAtMine(waiting: Waiting): Boolean = waiting.cause.aim?.each.orEmpty().any { it in (table.things(me) + souls(me) + table.stack.filter { on -> on.by == me } + me).map(::target) }
+fun Scope.isAimedAtMine(waiting: Waiting): Boolean = isAimedAtAny(waiting, table.things(me) + souls(me) + table.stack.filter { it.by == me } + me)
+
+private fun Scope.isAimedAtAny(waiting: Waiting, these: List<Any>): Boolean = waiting.cause.aim?.each.orEmpty().any { it in these.map(::target) }
 
 /** Any card in play but one that is eternal, with counters of some kind. */
 val aCardWithCounters = Aim<Thing>("Which card?") { table.inPlay.filter { !it.isPlayers && !it.isEternal && it.counters + it.gold + it.levels > 0 } }

@@ -115,7 +115,7 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
     // Cents and loot
 
     fun gain(cents: Int, who: Seat = me) {
-        val isShared = cents > 0 && table.inPlay.any { thing -> thing.says { it.sharesGains } }
+        val isShared = cents > 0 && table.inPlay.anySays { it.sharesGains }
         for (seat in if (isShared) table.around(who) else listOf(who)) gains(cents, seat)
     }
 
@@ -129,7 +129,7 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
         if (isPrice || !losesNothing(who)) table = table.with(who) { copy((this.cents - cents).coerceAtLeast(0)) }
     }
 
-    fun losesNothing(who: Seat) = items(who).any { item -> item.says { it.losesNothing } }
+    fun losesNothing(who: Seat) = items(who).anySays { it.losesNothing }
 
     fun stealCents(from: Seat, cents: Int) {
         val taken = minOf(cents, cents(from))
@@ -257,9 +257,14 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
     // Dice
 
     /** Throws a die, which counts once everyone has had a moment to change it. Its player throws it, unless they are slow to while others wait. */
-    suspend fun roll(by: Seat = me, then: Cause? = cause.next) {
+    suspend fun roll(by: Seat = me, then: Cause? = cause.next, next: List<Seat> = emptyList()) {
         asksToRoll(by, "Roll the die")
-        throwsDie(by, then = then)
+        throwsDie(by, then = then, next = next)
+    }
+
+    /** As that, one after the other, each of which counts before the next is thrown. What has counted so far is fixed for each. */
+    suspend fun rollEach(who: List<Seat>, then: Cause? = cause.next) {
+        if (who.isNotEmpty()) roll(who.first(), then, next = who.drop(1))
     }
 
     suspend fun asksToRoll(by: Seat, says: String) {
@@ -267,10 +272,10 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
         ask(Question(by, says, listOf(throws), silence = throws))
     }
 
-    suspend fun throwsDie(by: Seat = me, fight: Int? = null, then: Cause? = null) {
+    suspend fun throwsDie(by: Seat = me, fight: Int? = null, then: Cause? = null, next: List<Seat> = emptyList()) {
         val (value, isPicked) = thrown(by)
 
-        table = table.pushed { Waiting.Roll(it, then?.copy(me = by) ?: Cause(by), value, fight, throws = if (isPicked) 0 else 1) }
+        table = table.pushed { Waiting.Roll(it, then?.copy(me = by) ?: Cause(by), value, fight, throws = if (isPicked) 0 else 1, next = next) }
     }
 
     /** What a throw of [by] comes to, and whether that was picked from several dice. */
@@ -282,24 +287,6 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
             monsters.any { it.card.does.doublesDice } -> throwsSeveral(2, picker = toTheLeft(by)) to true
             else -> table.thrown().taken() to false
         }
-    }
-
-    /** Once [me] has [rolled], what everyone has if they were the last to, in turn from the first, or null with the next to roll. */
-    suspend fun nextRolls(rolled: Int): List<Int>? = rollsAgain(rolled, table.seats.size, by = toTheLeft(me))
-
-    /** As that, for so many [times] in all. */
-    suspend fun rollsAgain(rolled: Int, times: Int, by: Seat = me): List<Int>? {
-        val all = cause.fixed + rolled
-        if (all.size == times) return all
-        roll(by, then = cause.copy(fixed = all))
-
-        return null
-    }
-
-    /** Rolls once more if there is any left of how often it is to in all, as was fixed. */
-    suspend fun rollsOn() {
-        val left = cause.fixed.single() - 1
-        if (left > 0) roll(then = cause.copy(fixed = listOf(left)))
     }
 
     /** So [many] dice for all to see, of which [picker] says which one counts. */
@@ -500,9 +487,10 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
         table = table.with((self ?: return).number) { copy(copying = Borrowed(thing.card, until)) }
     }
 
-    /** Turns it over, if it has another side. */
+    /** Turns it over, if it has another side: still the same thing, with all that is on it. */
     fun flip(thing: Thing?) {
-        if (thing?.copy?.card?.otherSide != null) table = table.with(thing.number) { flipped }.happens(Event.Flipped(thing.number))
+        val other = thing?.copy?.card?.otherSide ?: return
+        table = table.with(thing.number) { copy(copy = Copy(other)) }.happens(Event.Flipped(thing.number))
     }
 
     /** Puts so [many] on it, one at a time, or takes them off, those of gold last. */
@@ -523,7 +511,7 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
     }
 
     /** What this says is so [many] of [what], or what Magic Marker made of that. */
-    private fun marked(what: Marked, many: Int): Int = many + table.lasting.filter { it.what == Stat.MARKED && (it.about as Target.OfThing).number == source && it.cause.fixed == listOf(what.ordinal, many) }.sumOf { it.more }
+    private fun marked(what: Marked, many: Int): Int = many + table.marks(source).filter { it.cause.fixed == listOf(what.ordinal, many) }.sumOf { it.more }
 
     /** What [amount] of what is [coming] to [who] comes to, by all that changes it. */
     private fun changed(coming: Coming, amount: Int, who: Target): Int = changedBy(table.changes(coming, who), amount)

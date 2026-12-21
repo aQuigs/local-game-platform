@@ -22,10 +22,11 @@ sealed interface Waiting {
 
     /**
      * A die that shows [value] after so many [throws], none where it was picked from several, in the [fight] with the monster of that number if it is for one. What may turn it but
-     * once and has is among [turnedBy].
+     * once and has is among [turnedBy]. Whoever is [next] throws one of their own after it, for the same card.
      */
     data class Roll(
         override val number: Int, override val cause: Cause, val value: Int, val fight: Int? = null, val throws: Int = 1, val turnedBy: Set<Int> = emptySet(), val hasBeenSeen: Boolean = false,
+        val next: List<Seat> = emptyList(),
     ) : Waiting
 
     /** Damage that comes [from] a thing and is some player's doing, where that is so. */
@@ -59,7 +60,7 @@ data class Window(val number: Int, val okayed: Set<Seat>, val holding: Set<Seat>
 /** The table with all that has gone off with [event] due to go on the stack. */
 fun Table.happens(event: Event): Table {
     fun Thing.goesOff(): List<Due> {
-        val scope = Scope(this@happens, Cause(holder(this), number, event = event))
+        val scope = scopeOf(this, event)
 
         return cards.flatMap { card ->
             card.does.abilities.filter { it.within == null && it.moment?.isNow?.invoke(scope) == true && it.onlyIf(scope) }.map { Due(Cause(scope.me, number, Part(card, it.number), event = event, copy = copy), isTheGames = at.seat == null) }
@@ -81,7 +82,7 @@ fun Table.happens(event: Event): Table {
 /** With whatever [event] adds to a goal, and that something is reached once enough of them are met. */
 private fun Table.tallied(event: Event): Table = inPlay.fold(this) { table, thing ->
     val goals = thing.card.does.goals ?: return@fold table
-    val scope = Scope(this, Cause(holder(thing), thing.number, event = event))
+    val scope = scopeOf(thing, event)
     val now = thing.copy(tally = goals.each.mapIndexed { index, (many, moment) -> minOf(many, thing.tally.getOrElse(index) { 0 } + if (moment.isNow(scope)) 1 else 0) })
 
     table.with(thing.number) { copy(tally = now.tally) }.run { if (thing.isStuck && !now.isStuck) happens(Event.Reached(thing.number)) else this }
@@ -140,7 +141,7 @@ private fun Table.checked(): Table? {
     if (won.isNotEmpty()) return copy(winners = won)
 
     for (soul in things.filter { it.at == Spot.Aside }) {
-        val goesTo = around().firstOrNull { seat -> canGainSouls(seat) && soul.card.does.goesTo?.let { Scope(this, Cause(seat, soul.number)).it(seat) } == true }
+        val goesTo = around().firstOrNull { seat -> soul.card.does.goesTo?.let { Scope(this, Cause(seat, soul.number)).it(seat) } == true && canGainSouls(seat) }
         if (goesTo != null) return gainedSoul(soul.number, goesTo)
 
         val isReached = !soul.isBlank && soul.card.does.reaches?.invoke(Scope(this, Cause(active, soul.number))) == true
@@ -158,13 +159,18 @@ private fun Table.checked(): Table? {
 /** With what has the abilities of all with gold counters on them having those there are now, or null where it has. */
 private fun Table.withGoldenOnes(): Table? {
     val golden = inPlay.filter { it.gold > 0 }
-    val changed = inPlay.associateWith { thing -> thing.gained.filter { it.until != null } + if (thing.card.does.hasWhatGoldHas) (golden - thing).map { Borrowed(it.card) } else emptyList() }.filter { (thing, now) -> thing.gained != now }
+    val with = inPlay.fold(this) { table, thing ->
+        val lent = thing.gained.filter { it.until != null }
+        val now = lent + if (thing.card.does.hasWhatGoldHas) (golden - thing).map { Borrowed(it.card) } else emptyList()
 
-    return if (changed.isEmpty()) null else changed.entries.fold(this) { table, (thing, now) -> table.with(thing.number) { copy(gained = now) } }
+        if (now == thing.gained) table else table.with(thing.number) { copy(gained = now) }
+    }
+
+    return with.takeIf { it !== this }
 }
 
 /** Whether nothing keeps [seat] from winning any. */
-fun Table.canGainSouls(seat: Seat): Boolean = inPlay.none { thing -> thing.at.seat in setOf(seat, null) && thing.says { it.gainsNoSouls } }
+fun Table.canGainSouls(seat: Seat): Boolean = inPlay.none { thing -> thing.says { it.gainsNoSouls } && (thing.at.seat ?: seat) == seat }
 
 fun Table.gainedSoul(number: Int, seat: Seat): Table = asSoul(number, seat).happens(Event.GainedSoul(seat))
 

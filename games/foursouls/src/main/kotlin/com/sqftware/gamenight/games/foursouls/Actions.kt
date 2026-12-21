@@ -36,10 +36,10 @@ sealed interface Action {
 fun Table.lootPlaysLeft(seat: Seat): Int = (if (seat == active && turn.phase in Phase.ACTION..Phase.END) 1 else 0) + sum(Stat.LOOT_PLAYS, seat.target) - this[seat].played
 
 /** Whether someone else's card keeps [seat] from doing anything. */
-private fun Table.isSilenced(seat: Seat): Boolean = seat != active && items(active).any { item -> item.says { it.silencesOthers } } || lasting.any { it.what == Stat.SILENCE && it.cause.me != seat }
+private fun Table.isSilenced(seat: Seat): Boolean = seat != active && items(active).anySays { it.silencesOthers } || lasting.any { it.what == Stat.SILENCE && it.cause.me != seat }
 
 /** Whether [seat] has done enough of something this turn, where one of each is all there may be. */
-private fun Table.isSpent(seat: Seat, what: Player.() -> Boolean): Boolean = this[seat].what() && inPlay.any { thing -> thing.says { it.allowsOneOfEach } }
+private fun Table.isSpent(seat: Seat, what: Player.() -> Boolean): Boolean = this[seat].what() && inPlay.anySays { it.allowsOneOfEach }
 
 /** By a loot play, or else by turning their character sideways, which is an ability. */
 fun Table.mayPlayLoot(seat: Seat): Boolean =

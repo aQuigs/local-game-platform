@@ -77,7 +77,7 @@ private fun Doing.passes(): Seat {
 
 /** [seat]'s turn, with all of theirs upright again but for what something keeps sideways. */
 private suspend fun Doing.begins(seat: Seat) {
-    val isTired = table.inPlay.any { thing -> thing.card.does.rechargesOneItem(Scope(table, Cause(table.holder(thing), thing.number)), seat) }
+    val isTired = table.sum(Stat.RECHARGES_ONE, seat.target) > 0
     val stays = items(seat).filter { isTired } + listOf(character(seat)).filter { table.things(seat).any { it.card.does.keepsCharacterUsed } }
 
     table = table.copy(turn = Turn(seat), things = table.things.map { if (it.at.seat == seat) it.returned(Until.THEIR_TURN) else it })
@@ -123,10 +123,16 @@ internal fun Table.opened(): Table {
 
 private fun Table.dealt(characters: List<Card>): Table = characters.foldIndexed(this) { index, table, character ->
     val seat = Seat(index)
-    val with = listOfNotNull(character, character.startsWith).fold(table) { on, card -> on.placed(Copy(card), Spot.With(seat)) { copy(isUsed = card == character) }.second }
-    val (loot, left) = with.drawn(Stock.LOOT, 3)
+    val (loot, left) = table.withCharacter(character, seat) { copy(isUsed = true) }.drawn(Stock.LOOT, 3)
 
     left.with(seat) { copy(hand = loot, cents = 3) }.run { copy(outside = outside - character) }
+}
+
+/** With [character] in front of [seat], as [change] has it, and what that one starts with. */
+private fun Table.withCharacter(character: Card, seat: Seat, change: Thing.() -> Thing): Table {
+    val with = placed(Copy(character), Spot.With(seat), change).second
+
+    return character.startsWith?.let { with.placed(Copy(it), Spot.With(seat)).second } ?: with
 }
 
 private fun Table.starts(first: Seat): Table {
@@ -153,12 +159,17 @@ private suspend fun Doing.picksFirstItem() {
 /** Has them be [other] from now on, with what that one starts with, as hurt as they were. */
 suspend fun Doing.becomes(other: Card) {
     val old = character(me)
-    val item = items(me).firstOrNull { it.copy.card.front == old.copy.card.front.startsWith } ?: items(me).firstOrNull { old.card.does.startsWithOneOf > 0 && it.isMadeEternal && !it.copy.card.isEternal }
-    if (item != null) if (item.copy.card.kind == Kind.STARTING) table = table.without(item.number) else putInDiscard(item)
+    val front = old.copy.card.front
+    val pickedItem = old.card.does.startsWithOneOf > 0
+    val item = items(me).firstOrNull { if (pickedItem) it.isMadeEternal && !it.copy.card.isEternal else it.copy.card.front == front.startsWith }
 
-    val cards = listOfNotNull(other, other.startsWith)
-    table = cards.fold(table.without(old.number)) { on, card -> on.placed(Copy(card), Spot.With(me)) { if (card == other) copy(hurt = old.hurt, timesHurt = old.timesHurt) else this }.second }
-    table = table.copy(outside = table.outside - other + old.copy.card.front)
+    when (item?.copy?.card?.kind) {
+        null -> Unit
+        Kind.STARTING -> table = table.without(item.number)
+        else -> putInDiscard(item)
+    }
+
+    table = table.without(old.number).withCharacter(other, me) { copy(hurt = old.hurt, timesHurt = old.timesHurt) }.run { copy(outside = outside - other + front) }
     picksFirstItem()
 }
 

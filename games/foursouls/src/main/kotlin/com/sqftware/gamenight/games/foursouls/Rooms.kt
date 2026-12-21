@@ -19,22 +19,22 @@ private fun Deeds.roomsThatAreSo() {
     "white_champions" { monstersHave(dc = 1) }
     "blessing_of_gluttony" { gives(lootStep = 1) }
     "blessing_of_steam" { gives(discount = 5) }
-    "blessing_of_the_sack" { doublesRewards = true }
+    "blessing_of_the_sack" { playersHave(Stat.REWARDS) }
     "blind_rage" { mustAttackDeck = true }
     "blood_lust_r" { mustAttack = true; iAttack(onlyIf = { table.turn.run { attacks + deckAttacks == 0 } }) { addAttacks(1, must = true) } }
     "equality" { sharesGains = true }
-    "heavy_is_the_head" { rechargesOneItem = { seat -> items(seat).size == table.around(me).maxOf { items(it).size } } }
+    "heavy_is_the_head" { playersHave(Stat.RECHARGES_ONE) { it in every(whoeverHasMostItems) } }
     "maggys_blessing" { playersHave(hp = 1) }
     "samsons_blessing" { playersHave(atk = 1) }
     "might_for_the_meek" { playersHave(atk = 1, attacks = 1) { score(it) == fewestSouls } }
     "pity_for_the_poor" { playersHave(discount = Table.PRICE) { score(it) == fewestSouls } }
     "shadow_of_famine" { allowsOneOfEach = true }
-    "tax_for_the_mighty" { attackTax = { seat -> if (mostSouls > 0 && score(seat) == mostSouls) 2 else 0 } }
+    "tax_for_the_mighty" { playersHave(Stat.ATTACK_TAX, 2) { mostSouls > 0 && score(it) == mostSouls } }
 }
 
 private fun Does.fightsEveryone(dice: Int) {
     attacksPlayers = AttacksPlayers(dice) { true }
-    takesFromAttacked = true
+    playersHave(Stat.GIVES_ITEM) { character(it).number in table.turn.attacked }
 }
 
 private fun Deeds.roomsThatGoOff() {
@@ -46,17 +46,17 @@ private fun Deeds.roomsThatGoOff() {
     "bum_bo_is_loose" { myTurnEnds { lose(2) } }
     "butter_fingers" { myTurnEnds { discard(1) } }
     "challenge_room" { anyMonsterDies { roll() } then { if (it >= 4) addAttacks(1, must = true) } }
-    "conjoined_twin" { anyMonsterDies(aPlayer.where { it != killer }, onlyIf = { killer != null }, by = { checkNotNull(killer) }) { kill(it.target, by = me) } }
+    "conjoined_twin" { aPlayerKillsAMonster(aPlayer.where { it != killer }, by = { checkNotNull(killer) }) { kill(it.target, by = me) } }
     "edens_blessing_r" { myTurnStarts(myItem.nonEternal, may = "reroll one of your items") { reroll(it) } }
     "floor_spikes" { anyoneRolls[1] { damage(roller, 1) } }
     "greed_looms" { myTurnEnds(onlyIf = { !table.turn.hasShopped }) { discardHand() } }
-    "gus" { paysEveryone = true; attacked { nextRollsToHelp() } thenAnyway { if (it >= 4) joinsAttack(me); nextRollsToHelp() } }
+    "gus" { paysTo = { table.around(whoeverTurnItIs) }; attacked { rollEach(everyoneElse.living) } then { if (it >= 4) joinsAttack(me) } }
     "haunted" { aPlayerGainsASoul { skipNextTurn(gainer) } }
     "i_am_error_r" {
         myTurnStarts { roll() } then {
             if (it in 1..2 || it == 6) choose(aMonster)?.let(::replace)
             if (it in 3..4 || it == 6) choose(every(myItem.nonEternal), says = "Reroll which item?")?.let { item -> reroll(item) }
-            if (it >= 5) { discardHand(); loot(3) }
+            if (it >= 5) drawsAnew()
         }
     }
     "isaacs_blessing" { for (number in listOf(1, 6)) anyoneWouldRoll[number](may = "reroll it", by = { theRoll.by }) { rerollDie(theRoll) } }
@@ -87,29 +87,21 @@ private const val GIFT = 6
 /** One that does something as it comes into play, and is gone as the turn ends. */
 private fun Deeds.diceRoom(id: String, effect: suspend Doing.() -> Unit) = id { arrives(effect = effect); myTurnEnds { leaves() } }
 
-private fun Doing.drawsAnew(who: Seat) {
-    discardHand(who)
-    loot(3, who)
-}
-
 private fun Doing.leaves() {
     self?.let(::putInDiscard)
 }
 
-/** Each of the others in turn, until it would be whoever attacks again. */
-private suspend fun Doing.nextRollsToHelp() {
-    val next = table.around(me).drop(1).takeWhile { it != whoeverTurnItIs }.living.firstOrNull() ?: return
-    roll(by = next, then = cause.next ?: cause)
-}
+/** Once for each card that was paid. */
+private suspend fun Doing.rollsAsOften() = rollEach(List(cause.fixed.single()) { me })
 
 private fun Deeds.roomsToUse() {
     "beggar" { pays(cents(3)) { roll() } then { when (it) { in 3..4 -> gain(2); 5 -> loot(2); 6 -> { treasure(); leaves() } } } }
     "blood_donation" { pays(bleeding(1)) { gain(3) } }
-    "bomb_bum" { pays(discardingFor("bomb")) { roll() } thenAnyway { if (it in 1..4) damage(choose(anyone), 1, by = me) else if (it >= 5) damage(me, 1); rollsOn() } }
+    "bomb_bum" { pays(discardingFor("bomb")) { rollsAsOften() } then { if (it <= 4) damage(choose(anyone), 1, by = me) else damage(me, 1) } }
     "devil_beggar" { pays(bleeding(1)) { roll() } then { if (it <= 2) loot(2) else if (it <= 5) loot(1) else damage(me, 1) } }
     "eternal_chest" { pays(discarding(1)) { roll() } then { when (it) { 3 -> gain(4); in 4..5 -> gain(7); 6 -> { treasure(); loot(1) } } } }
     "fortune_teller" { pays(cents(3)) { roll() } then { when (it) { in 3..5 -> loot(it - 2); 6 -> { loot(6); leaves() } } } }
-    "key_master" { pays(discardingFor("key")) { roll() } thenAnyway { if (it >= 5) treasure(); rollsOn() } }
+    "key_master" { pays(discardingFor("key")) { rollsAsOften() } then { if (it >= 5) treasure() } }
     "restock_machine" { pays(cents(2), "Discard the shop") { table.shop.forEach(::putInDiscard) }; pays(cents(2), "Discard the monsters") { every(aMonster.notAttacked).forEach(::putInDiscard) } }
     "shell_game" { pays(cents(3)) { roll() } then { when (it) { 3 -> gain(1); 4 -> loot(1); 5 -> gain(5); 6 -> { treasure(); leaves() } } } }
     "slot_machine" { pays(cents(3)) { roll() } then { gain(listOf(0, 1, 2, 5, 7, 15)[it - 1]); if (it == 6) leaves() } }

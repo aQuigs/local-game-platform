@@ -21,7 +21,7 @@ internal fun Deeds.loot() {
     "ehwaz" { plays { monsters.filterNot { it.isAttacked }.forEach(::replace) } }
     "jera" { plays(fixes = { listOf(hand(me).size) }) { loot(cause.fixed.single()) } }
     "perthro" { plays(anItem) { reroll(it) } }
-    "black_rune" { plays { roll() } then { when (it) { in 1..2 -> monstersAreHurt(1); in 3..4 -> choose(anItem)?.let { item -> reroll(item) }; else -> { discardHand(); loot(3) } } } }
+    "black_rune" { plays { roll() } then { when (it) { in 1..2 -> monstersAreHurt(1); in 3..4 -> choose(anItem)?.let { item -> reroll(item) }; else -> drawsAnew() } } }
     "blank_rune" {
         plays { roll() } then { rolled ->
             when (rolled) {

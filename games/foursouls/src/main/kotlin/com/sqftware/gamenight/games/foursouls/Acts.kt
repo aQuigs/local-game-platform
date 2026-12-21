@@ -209,7 +209,7 @@ private suspend fun Doing.resolves(loot: Waiting.Loot) {
 internal fun Table.countedAs(roll: Waiting.Roll): Int {
     val number = (roll.value + sum(Stat.ROLL, roll.by.target) + if (roll.fight == null) 0 else sum(Stat.ATTACK_ROLL, roll.by.target)).coerceIn(Die.faces)
 
-    return if (number in 2..3 && lasting.any { it.what == Stat.LOW_ROLLS }) 1 else number
+    return Doing(this, roll.cause).changedBy(changes(Coming.ROLL, roll.by.target), number)
 }
 
 private suspend fun Doing.counts(roll: Waiting.Roll) {
@@ -222,12 +222,13 @@ private suspend fun Doing.counts(roll: Waiting.Roll) {
         table = table.withHelpersToRoll(after = roll)
     }
     table = table.run { copy(turn = turn.copy(rolls = turn.rolls + rolled)) }.happens(rolled)
-    (asMarked(number) ?: 0.takeIf { cause.part?.ability?.hearsAnyRoll == true })?.let { follows(it) }
+    asMarked(number)?.let { follows(it) }
+    rollEach(roll.next, then = cause.copy(fixed = cause.fixed + number))
 }
 
 /** The roll that its card says something of for a roll of [number], which is another where Magic Marker changed that, or null where it now says nothing. */
 private fun Doing.asMarked(number: Int): Int? {
-    val changed = table.lasting.filter { it.what == Stat.MARKED && it.about == source?.let(Target::OfThing) && it.cause.fixed.first() == Marked.ROLL.ordinal }.associate { it.cause.fixed.last().let { was -> was to was + it.more } }
+    val changed = table.marks(source).filter { it.cause.fixed.first() == Marked.ROLL.ordinal }.associate { it.cause.fixed.last().let { was -> was to was + it.more } }
     if (changed.isEmpty()) return number
 
     val rows = Marked.rollsIn(checkNotNull(cause.part).card.text).associateWith { row -> (changed[row.first] ?: row.first)..(changed[row.last] ?: row.last) }
@@ -288,12 +289,13 @@ private suspend fun Doing.dies(dying: Waiting.Dying) {
         is Target.OfThing -> {
             val body = checkNotNull(table.thing(who.number))
             // What can't be destroyed stays, as good as new
-            val left = if (table.isEternal(body)) died.with(who.number) { copy(hurt = 0) } else died.with(who.number) { copy(at = Spot.Between) }
-            val gainer = dying.killer?.takeIf { body.card.does.paysItsKiller } ?: table.active
+            val stays = table.isEternal(body)
+            val left = died.with(who.number) { if (stays) copy(hurt = 0) else copy(at = Spot.Between) }
+            val paid = body.card.does.paysTo(this, dying.killer)
+            val sharers = table.turn.fight?.takeIf { it.foe == who.number }?.sharers.orEmpty()
 
-            table = left.next(dying.copy(cause = dying.cause.copy(me = gainer)), Rest.PAID, Rest.REMAINS, monster = body)
-            val paid = if (body.card.does.paysEveryone) table.around(gainer).asReversed() else table.turn.fight?.takeIf { it.foe == who.number }?.sharers.orEmpty() + gainer
-            for (sharer in paid) table = table.next(dying.copy(cause = dying.cause.copy(me = sharer)), Rest.REWARDS, monster = body)
+            table = left.next(dying, Rest.PAID, Rest.REMAINS, to = paid.first(), monster = body)
+            for (seat in (paid + sharers).distinct().asReversed()) table = table.next(dying, Rest.REWARDS, to = seat, monster = body)
             if (table.turn.foe == who.number) table = table.withoutFight()
             if (body.card.kind == Kind.MONSTER) table = table.run { copy(turn = turn.copy(hasMonsterDied = true)) }
         }
@@ -303,8 +305,8 @@ private suspend fun Doing.dies(dying: Waiting.Dying) {
 }
 
 /** The [steps] of a death on the stack, the first to come first, below whatever it sets off. */
-private fun Table.next(dying: Waiting.Dying, vararg steps: Rest, monster: Thing? = null): Table =
-    steps.reversed().fold(this) { table, step -> table.pushed { Waiting.Step(it, dying.cause, step, dying.who, monster?.card, monster?.at, dying.roll) } }
+private fun Table.next(dying: Waiting.Dying, vararg steps: Rest, to: Seat = dying.by, monster: Thing? = null): Table =
+    steps.reversed().fold(this) { table, step -> table.pushed { Waiting.Step(it, Cause(to), step, dying.who, monster?.card, monster?.at, dying.roll) } }
 
 private suspend fun Doing.goesOn(step: Waiting.Step) {
     when (step.what) {
@@ -325,7 +327,7 @@ private suspend fun Doing.goesOn(step: Waiting.Step) {
 }
 
 /** How many times over all rewards are paid. */
-internal val Table.rewardTimes: Int get() = 1 shl lasting.count { it.what == Stat.REWARDS } + inPlay.count { thing -> thing.says { it.doublesRewards } }
+internal val Table.rewardTimes: Int get() = 1 shl sum(Stat.REWARDS, active.target)
 
 /** What a [monster] pays, wherever it has gone since. A reward that is rolled comes once its die has counted. */
 private suspend fun Doing.paysRewards(monster: Card, number: Int, roll: Int?) {
@@ -345,21 +347,24 @@ private suspend fun Doing.paysForDying() {
     val taker = table.nextWith(me, Does::takesPenalties)
 
     table.things(me).filter { it.card.isCurse }.forEach { curse -> destroy(curse) }
-    val wasAttacked = character(me).number in table.turn.attacked && table.inPlay.any { thing -> thing.says { it.takesFromAttacked } }
-    val isGiven = !isMyTurn && (wasAttacked || table.lasting.any { it.what == Stat.GIVES_ITEM && it.about == me.target })
+    val isGiven = !isMyTurn && table.sum(Stat.GIVES_ITEM, me.target) > 0
     val item = choose(items(me).nonEternal, by = taker ?: me, says = if (isGiven) "You died: give ${whoeverTurnItIs.named} which item?" else "You died: destroy which item?")
     if (isGiven) pass(item, to = whoeverTurnItIs) else destroy(item)
 
-    if (items(me).any { item -> item.says { it.losesNothingDying } }) {
-        // Nothing more is lost
-    } else if (taker == null) {
-        discard(1)
-        lose(1)
-    } else {
-        val had = cents(me)
-        if (!losesNothing(me)) choose(hand(me), says = "You died: lose which card?")?.let { giveLoot(it, me, taker) }
-        lose(1)
-        gain(had - cents(me), taker)
+    when {
+        items(me).anySays { it.losesNothingDying } -> Unit
+
+        taker == null -> {
+            discard(1)
+            lose(1)
+        }
+
+        else -> {
+            val had = cents(me)
+            if (!losesNothing(me)) choose(hand(me), says = "You died: lose which card?")?.let { giveLoot(it, me, taker) }
+            lose(1)
+            gain(had - cents(me), taker)
+        }
     }
 
     deactivateAll()

@@ -138,7 +138,7 @@ internal fun Deeds.monsters() {
 
     "curse_of_amnesia" { myTurnEnds { discard(2) } }
     "curse_of_blood_lust" { mustAttack = true }
-    "curse_of_fatigue" { rechargesOneItem = { it == me } }
+    "curse_of_fatigue" { playersHave(Stat.RECHARGES_ONE) { it == me } }
     "curse_of_greed" { myTurnEnds { lose(4) } }
     "curse_of_impulse" { myTurnEnds { deactivateAll() } }
     "curse_of_loss" { iDie(mySoul) { destroy(it) } }

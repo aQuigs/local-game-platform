@@ -69,7 +69,11 @@ private fun laidPile(index: Int) = PileId("laid out $index")
 internal val Thing.piece: Piece get() = (copying?.let { Copy(it.card) } ?: copy).piece
 
 /** What [seat] has in front of them, their character first, and what an item keeps after it. */
-private fun Table.cardsOf(seat: Seat): List<Thing> = things(seat).sortedBy { !it.isPlayers }.flatMap { item -> listOf(item) + things.filter { it.at == Spot.Under(item.number) } } + souls(seat)
+private fun Table.cardsOf(seat: Seat): List<Thing> {
+    val kept = things.filter { it.at is Spot.Under }
+
+    return things(seat).sortedBy { !it.isPlayers }.flatMap { item -> listOf(item) + kept.filter { it.at == Spot.Under(item.number) } } + souls(seat)
+}
 
 /** The hand of [seat] as they see it, without a card that they have yet to aim. */
 private fun Table.handOf(seat: Seat): List<Copy> = this[seat].hand - listOfNotNull(aiming(seat)).toSet()
@@ -192,7 +196,7 @@ private fun Table.decks(stock: Stock, by: Seat, column: Int, row: Int, wide: Int
 /** The deck of [stock], [here], and its discard pile, [there], of which the top of one may be there to see. */
 private fun Table.decks(stock: Stock, by: Seat, here: PilePlace.Cell, there: PilePlace.Cell): List<PileView> {
     val (deck, discard) = piles.getValue(stock)
-    val seesTop = stock == Stock.TREASURE && by == active && items(by).any { item -> item.says { it.showsTopTreasure } }
+    val seesTop = stock == Stock.TREASURE && by == active && items(by).anySays { it.showsTopTreasure }
     val name = capitalized(stock.word)
 
     return listOf(
@@ -221,10 +225,11 @@ private val List<Thing>.counters get() = mapIndexed { index, thing -> index to t
 
 private fun Table.inFrontOf(seat: Seat): PileView {
     val cards = if (opening == null || opening.picked[seat.index] == null) cardsOf(seat) else emptyList()
+    val aimed = aimedAt
 
     return PileView(
         ownedPile(seat), "", PileLayout.ROW, cards.map { it.piece }, deck = Deck.TREASURE,
-        glow = cards.indices.filter { cards[it].target in aimedAt || it == 0 && seat.target in aimedAt }.associateWith { Glow.THREATENED },
+        glow = cards.indices.filter { cards[it].target in aimed || it == 0 && seat.target in aimed }.associateWith { Glow.THREATENED },
         sideways = cards.indices.filter { cards[it].isUsed }.toSet(),
         faded = cards.indices.filter { cards[it].at is Spot.Under }.toSet(),
         counters = cards.counters,

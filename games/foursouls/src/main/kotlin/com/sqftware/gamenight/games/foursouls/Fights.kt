@@ -11,11 +11,14 @@ private val Table.dueMonsters: Set<Int> get() = monsters.filter { it.card.does.m
 
 /** The players that may be attacked, with what it takes to hit each: by what was done for an attack to come, or else by the last to come of all that lets them be. */
 private val Table.openPlayers: Map<Seat, Int> get() {
-    val lets = inPlay.filter { holder(it) == active }.sortedByDescending { it.number }.flatMap { thing -> thing.cards.mapNotNull { it.does.attacksPlayers }.map { Scope(this, Cause(active, thing.number)) to it } }
+    val lets = inPlay.filter { holder(it) == active }.sortedByDescending { it.number }.flatMap { thing -> thing.cards.mapNotNull { it.does.attacksPlayers }.map { scopeOf(thing) to it } }
 
-    return around().filter { !this[it].isDead }.associateWith { seat ->
-        lasting.lastOrNull { it.what == Stat.ATTACKED_AT && it.about == seat.target }?.more ?: lets.firstOrNull { (scope, attacks) -> seat != active && attacks.whom(scope, seat) }?.second?.dice
-    }.filterValues { it != null }.mapValues { (_, dice) -> checkNotNull(dice) }
+    return around().filter { !this[it].isDead }.mapNotNull { seat ->
+        val said = lasting(Stat.ATTACKED_AT, seat.target).lastOrNull()?.more
+        val dice = said ?: lets.firstOrNull { (scope, attacks) -> seat != active && attacks.whom(scope, seat) }?.second?.dice
+
+        dice?.let { seat to it }
+    }.toMap()
 }
 
 /** What may be attacked now: a monster or whatever else can be, or the top of the deck. What a card has them attack comes before all else, then whatever else must be. */
@@ -32,13 +35,13 @@ internal fun Table.attackable(): List<Target> {
 /** Whether an attack must come at once, before anything is bought: an additional one, not one that is only to be made this turn. */
 private val Table.owesNow: Boolean get() = turn.owed > 0 && canAttack
 
-private val Table.owesDeck: Boolean get() = turn.owedToDeck > 0 || turn.deckAttacks == 0 && inPlay.any { thing -> thing.says { it.mustAttackDeck } }
+private val Table.owesDeck: Boolean get() = turn.owedToDeck > 0 || turn.deckAttacks == 0 && inPlay.anySays { it.mustAttackDeck }
 
 /** Whether there is anything to attack, and they have what it takes to be allowed to. */
 internal val Table.canAttack: Boolean get() = this[active].cents >= attackTax * (seats.size - 1) && attackable().isNotEmpty()
 
 /** What they pay each of the others to attack. */
-private val Table.attackTax: Int get() = inPlay.sumOf { thing -> thing.cards.sumOf { it.does.attackTax(Scope(this, Cause(holder(thing), thing.number)), active) } }
+private val Table.attackTax: Int get() = sum(Stat.ATTACK_TAX, active.target)
 
 internal fun Table.taxed(): Table = attackTax.let { tax -> if (tax == 0) this else around().drop(1).fold(this) { table, other -> table.given(tax, from = active, to = other) } }
 
@@ -86,9 +89,10 @@ private suspend fun Doing.turnedAside(at: Target.OfThing): Target.OfThing {
 
 private fun Doing.fights(foe: Int, dice: Int = 0, isFromDeck: Boolean = false) {
     val (helps, others) = table.lasting.partition { it.what == Stat.HELPS }
-    val helpers = helps.map { (it.about as Target.OfPlayer).seat }
+    val sharers = helps.map { (it.about as Target.OfPlayer).seat }
+    val helpers = if (table.thing(foe)?.card?.does?.isFoughtByAll == true) everyoneElse else sharers
 
-    table = table.run { copy(turn = turn.copy(fight = Fight(foe, dice, helpers, sharers = helpers), attacked = turn.attacked + foe), lasting = others) }.happens(Event.Attacks(me, foe, isFromDeck))
+    table = table.run { copy(turn = turn.copy(fight = Fight(foe, dice, helpers, sharers = sharers), attacked = turn.attacked + foe), lasting = others) }.happens(Event.Attacks(me, foe, isFromDeck))
 }
 
 /** Has [who] roll as well after each roll of this attack. */
@@ -99,9 +103,8 @@ fun Doing.joinsAttack(who: Seat) {
 /** With all who help whoever's turn it is to roll in turn, [after] a roll of theirs. */
 internal fun Table.withHelpersToRoll(after: Waiting.Roll): Table {
     val fight = turn.fight?.takeIf { it.foe == after.fight && after.by == active } ?: return this
-    val all = foe?.card?.does?.isFoughtByAll == true
 
-    return copy(turn = turn.copy(fight = fight.copy(toRoll = around().drop(1).filter { all || it in fight.helpers })))
+    return copy(turn = turn.copy(fight = fight.copy(toRoll = around().drop(1).filter { it in fight.helpers })))
 }
 
 /** What an attack roll that counted as [number] does: one of the two is hurt, by as much as the other hits for. */
@@ -114,7 +117,7 @@ internal fun Doing.fightsOn(fought: Int, number: Int) {
     if (number == foe.card.does.hurtByMiss) strike(foe, number)
 }
 
-private fun Doing.isUnhurt(who: Seat, number: Int) = items(who).any { item -> item.says { number in it.unhurtBy } }
+private fun Doing.isUnhurt(who: Seat, number: Int) = items(who).anySays { number in it.unhurtBy }
 
 /** Has their attack hurt [foe], by an attack roll that counted as [number]. */
 private fun Doing.strike(foe: Thing, number: Int) {
