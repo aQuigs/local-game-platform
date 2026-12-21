@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.captioned
 import com.sqftware.gamenight.table.laid
 import com.sqftware.gamenight.table.part
 
@@ -47,7 +48,7 @@ internal fun lessons(rules: Rules): List<Lesson> {
         Lesson(
             "Once a bet has a point, tap it again to put odds on it, which pay what they are truly worth. " +
                 "With the shooter, their limit is ${rules[Craps.oddsOption].let { if (it == Craps.BY_POINT) "3 times your bet on 4 and 10, 4 times on 5 and 9, and 5 times on 6 and 8" else "$it times your bet" }}. Against the shooter, it is what wins as much as that. " +
-                "A Come bet is on its number by then. A Pass Line or Come bet with a point has to stay, but its odds can come back. In the picture, there are odds under a bet on the Pass Line, and a bet placed on 8.",
+                "A Come bet is on its number by then. A Pass Line or Come bet with a point has to stay, but its odds can come back. In the picture, there is a bet on the Pass Line with odds next to it, and a bet placed on 8.",
             title = "Odds",
             shows = felt(rules),
         ),
@@ -71,7 +72,11 @@ internal fun lessons(rules: Rules): List<Lesson> {
             "The Horn splits your bet between 2, 3, 11 and 12 on the next roll, the World between those and a 7, and C and E between any craps and 11. Each pays what one part wins less what the others lose, so on a 7 the World only keeps your bet. " +
                 "To be paid in full, bet multiples of 4 on the Horn, 5 on the World and 2 on C and E.",
         ).takeIf { rules[Craps.hornOption] },
-        Lesson("All Small wins if 2, 3, 4, 5 and 6 all come up before a 7, All Tall if 8, 9, 10, 11 and 12 do, and Make 'Em All if all ten do. Bet on them before the first roll of the game, or the first after a 7. Then they have to stay.").takeIf { rules[Craps.allOption] },
+        Lesson(
+            "All Small wins if 2, 3, 4, 5 and 6 all come up before a 7, All Tall if 8, 9, 10, 11 and 12 do, and Make 'Em All if all ten do. Each number is marked once it comes up, until a 7 clears them all. " +
+                "Bet on them before the first roll of the game, or the first after a 7. Then they have to stay.",
+            shows = tracker(rules),
+        ).takeIf { rules[Craps.allOption] },
         Lesson("Big 6 and Big 8 win when their number comes up before a 7, on a come-out roll too. They pay less than a bet placed on the same number.").takeIf { rules[Craps.bigOption] },
         placing.copy(title = "Placing bets"),
         Lesson("A bet that wins stays where it is, for you to take back or leave, and only what it won goes to your chips. So the Pass Line stays for the next come-out roll. Odds, and Come bets that moved to a number, come back with what they won."),
@@ -93,14 +98,18 @@ private fun Bet.on(what: String, point: Int?, vararg thrown: Throw): Scene {
     return Scene(TableView(thrown.flatMap { laid(it.dice, kind = PieceKind.DIE).piles }), "$what $does.")
 }
 
-private fun felt(rules: Rules): Illustration {
-    val shooter = Seat(0)
-    val bet = rules[Craps.limits.smallestBetOption]
-    val stakes = listOf(Bet.pass to bet * 5, Bet.Odds(isDont = false) to bet * 10, Bet.Place(8) to bet * 6).fold(Craps.limits.stakes<Bet>(players = 1, rules)) { up, (on, amount) -> up.put(shooter, on, amount) }
-    val state = CrapsState(seed = 0, rules, stakes, shooter, Throw(2, 4), Notice(""), POINT)
+private fun felt(rules: Rules) = Illustration(
+    listOf(Scene(table(rules, Bet.pass to 5, Bet.Odds(isDont = false) to 10, Bet.Place(8) to 6).part(0..119, 0..91))),
+    "The felt of the table, with the puck ON $POINT. There are chips on the Pass Line, along the near edge, with more next to them for odds, and chips on the 8.",
+)
 
-    return Illustration(
-        listOf(Scene(Craps.view(state, shooter).part(0..119, 0..91))),
-        "The felt of the table, with the puck ON $POINT. There are chips on the Pass Line, along the near edge, with more under them for odds, and chips on the 8.",
-    )
+private fun tracker(rules: Rules) =
+    listOf(Scene(table(rules, since = setOf(4, POINT)).part(0..49, 82..91), "4 and $POINT came up, so All Small still needs 2, 3 and 5.")).captioned()
+
+/** With each of these [bets] up, in times the smallest there is. */
+private fun table(rules: Rules, vararg bets: Pair<Bet, Int>, since: Set<Int> = emptySet()): TableView {
+    val shooter = Seat(0)
+    val stakes = bets.fold(Craps.limits.stakes<Bet>(players = 1, rules)) { up, (on, times) -> up.put(shooter, on, rules[Craps.limits.smallestBetOption] * times) }
+
+    return Craps.view(CrapsState(seed = 0, rules, stakes, shooter, Throw(2, 4), Notice(""), POINT, since), shooter)
 }

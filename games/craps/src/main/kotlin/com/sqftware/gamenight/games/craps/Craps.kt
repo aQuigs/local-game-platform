@@ -90,8 +90,8 @@ object Craps : Game<CrapsState> {
     override val inPlay = MidGame(25)
     override val hasHands = false
     override val takesTurns = false
-    // The first to tell of what each seat has in all
-    override val wire = 99
+    // The first to mark the numbers that came up
+    override val wire = 214
 
     /** Three times on 4 and 10, four on 5 and 9, and five on 6 and 8, which all win as much. */
     internal const val BY_POINT = 345
@@ -188,7 +188,7 @@ object Craps : Game<CrapsState> {
         val puck = if (point == null) Token(TokenSheet.PUCK.picture(1), "OFF") else Token(TokenSheet.PUCK.picture(0), "ON")
 
         TableView(
-            places + listOf(
+            places + (if (rules[allOption]) Felt.tracker(since) else emptyList()) + listOf(
                 PileView(Felt.puck, "Puck", PileLayout.STACK, listOf(puck), Felt.puckCell(point), kind = PieceKind.TOKEN),
                 PileView(Felt.dice, "Dice", PileLayout.SPREAD, dice.dice, Felt.diceCell, kind = PieceKind.DIE, rolls = dice.dice.map { throws }),
                 stakes.rackAt(Felt.rackCell),
@@ -207,8 +207,6 @@ object Craps : Game<CrapsState> {
 
     private fun CrapsState.facts(): List<Fact> = buildList {
         add(if (point == null) Fact("Come-out roll") else Fact("Point", "$point"))
-        if (rules[allOption] && since.isNotEmpty()) add(Fact("Rolled", since.sorted().joinToString(" ")))
-
         addAll(stakes.facts)
         if (!isOver) add(Fact("Shooter", seats = setOf(shooter)))
     }
