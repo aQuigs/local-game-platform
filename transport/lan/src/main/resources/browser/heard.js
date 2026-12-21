@@ -201,7 +201,7 @@ export function beats(prop) {
 }
 
 /**
- * What is heard of the marbles of a tube, of chips that bets were paid, of what a board that glides from one view to the next is seen to do as it glides, and of lenses as they start to buzz, each with when, as the app's `later`.
+ * What is heard of the marbles of a tube, of chips that bets were paid, of what a board that glides from one view to the next is seen to do as it glides, and of lenses as they start to buzz, each with when, and with how many percent as loud as it was recorded if not all of that, as the app's `later`.
  * But nothing of a pile that its seat was `offered` to hold, whose own screen moves it and is heard as it does.
  */
 export function later(was, shown, offered = []) {
@@ -210,7 +210,7 @@ export function later(was, shown, offered = []) {
     const [were, are] = [before, now].map(({ piles }) => piles.flatMap(({ pieces }) => pieces).filter((piece) => piece?.type === 'tube'));
     const struck = are.filter((tube) => !were.some((one) => write(one) === write(tube))).flatMap((tube) => tube.hits ?? []);
 
-    const gliding = Object.entries({ alley: alleyHeard, ring: ringHeard, maze: mazeHeard, pond: pondHeard, monkeys: monkeysHeard, iceTray: iceHeard, hoops: hoopsHeard }).flatMap(([type, heard]) => wholes(type, before, now).flatMap(([then, it]) => heard(then, it)));
+    const gliding = Object.entries({ alley: alleyHeard, ring: ringHeard, maze: mazeHeard, pond: pondHeard, monkeys: monkeysHeard, iceTray: iceHeard, hoops: hoopsHeard, blockTower: towerHeard }).flatMap(([type, heard]) => wholes(type, before, now).flatMap(([then, it]) => heard(then, it)));
 
     return [...struck.map((at) => ['MARBLE_STRUCK', at]), ...(paid(before, now).length > 0 ? [['CHIPS_MOVED', GOES_ON]] : []), ...(addings(before, now).length > 0 ? [['PIECE_TURNED', ADDED]] : []),
         ...new Map(gliding.map((it) => [it.join(), it])).values(),
@@ -365,6 +365,13 @@ export function monkeysHeard(then, toy) {
     const more = (count) => (toy[count] ?? 0) > (then[count] ?? 0);
 
     return [toy.tip === TIPPED && (then.tip ?? 0) < TIPPED && ['MONKEYS_POURED', 0], more('catches') && ['HOOK_CAUGHT', HALFWAY], more('landings') && !toy.tip && ['MONKEY_LANDED', HALFWAY]].filter(Boolean);
+}
+
+/** What is heard of a tower of blocks from how it was `then`, as the app's `BlockTower.heard`: blocks that are tapped and do not give, at once, or that come down on others, as they are seen to at the end of the glide, each as loud as that was. How wood slides and how it all falls is heard with the board. No block glides to where a fall begins, so what comes with that is heard at once. */
+export function towerHeard(then, tower) {
+    const more = (count) => Math.min((tower[count] ?? 0) - ((tower.turn ?? 0) === (then.turn ?? 0) ? then[count] ?? 0 : 0), 100);
+
+    return [['BLOCK_STUCK', 0, more('stuck')], ['BLOCK_KNOCKED', tower.stage === 'FELL' ? 0 : GLIDE, more('knocked')]].filter(([, , loud]) => loud > 0);
 }
 
 // How far the fastest puck goes from one view to the next for its roll to be heard as loud as it was recorded: Rebound's medium push of 2 m/s over a tick of 66 ms, as in the app's TableCues

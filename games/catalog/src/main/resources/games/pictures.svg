@@ -1330,6 +1330,12 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#ffffff" stroke="#1e1b16" d="M32 16Q26 8 26 6A6 5 0 0 1 38 6Q38 8 32 16Z"/>
     </symbol>
 
+    <symbol id="Jenga" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#5a3d1e" stroke="#1e1b16" d="M23 32H35V39H23Z"/>
+        <path fill="#d3a15a" stroke="#1e1b16" d="M11 46H23V53H11ZM23 46H35V53H23ZM35 46H47V53H35ZM11 32H23V39H11ZM35 32H47V39H35ZM11 18H23V25H11ZM23 18H35V25H23ZM35 18H47V25H35Z"/>
+        <path fill="#efcf9a" stroke="#1e1b16" d="M11 53H47V60H11ZM11 39H60V46H11ZM11 25H47V32H11ZM14.7 8.7L50.1 2.4L51.3 9.3L15.9 15.6Z"/>
+    </symbol>
+
     <symbol id="Jeopardy" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#101a5c" stroke="#1e1b16" d="M9 5L55 5Q60 5 60 10L60 41Q60 46 55 46L9 46Q4 46 4 41L4 10Q4 5 9 5Z"/>
         <path fill="#1f35c9" stroke="none" d="M9 10H22V20H9ZM25.5 10H38.5V20H25.5ZM42 10H55V20H42ZM9 23H22V32H9ZM42 23H55V32H42ZM9 35H22V42H9ZM25.5 35H38.5V42H25.5ZM42 35H55V42H42Z"/>

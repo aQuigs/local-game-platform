@@ -21,7 +21,7 @@ async function recording(file) {
 }
 
 // How long a sound that is kept going takes to come most of the way to how loud and how quick it is kept, in seconds, so that it changes without a click
-const EASED = .02;
+const EASED = .01;
 
 /**
  * Lets a sound be kept going round and round, as loud as `volume` and `pace` times as quick as it was recorded, until it is kept at a volume of 0,
@@ -34,12 +34,14 @@ export function kept(name, anywhere = false) {
 
     return (volume, pace) => {
         if (!volume || !buffer || isSilent()) {
-            playing?.source.stop();
+            playing?.gain.gain.setTargetAtTime(0, audio.currentTime, EASED);
+            playing?.source.stop(audio.currentTime + 5 * EASED);
             playing = undefined;
             return;
         }
         if (!playing) {
-            const gain = new GainNode(audio, { gain: volume });
+            // From the middle of its recording it would click, so it comes in softly
+            const gain = new GainNode(audio, { gain: anywhere ? 0 : volume });
             const source = new AudioBufferSourceNode(audio, { buffer, loop: true, playbackRate: pace });
             source.connect(gain).connect(audio.destination);
             source.start(0, anywhere ? Math.random() * buffer.duration : 0);
@@ -50,19 +52,22 @@ export function kept(name, anywhere = false) {
     };
 }
 
-/** Lets a sound be heard each time it is called, once it has come. Of one with so many `takes`, since no two are quite alike, it is any of them. It is as loud as `volume`, of which 1 is as recorded. */
-export function sound(name, takes, volume = 1) {
+/**
+ * Lets a sound be heard each time it is called, once it has come, so many `percent` as loud as it always is: as loud as `volume`, of which 1 is as
+ * recorded. Of one with so many `takes`, since no two are quite alike, it is any of them, and one that `varies` is up to so much quicker or slower.
+ */
+export function sound(name, takes, { volume = 1, varies = 0 } = {}) {
     const files = takes ? Array.from({ length: takes }, (_, take) => `${name}_${take + 1}.ogg`) : [`${name}.ogg`];
     const buffers = [];
     files.forEach((file, at) => recording(file).then((buffer) => (buffers[at] = buffer), () => {}));
 
     // One that has not come yet is not heard late, after what it is the sound of
-    return () => {
+    return (percent = 100) => {
         const buffer = buffers[Math.floor(Math.random() * files.length)];
         if (!buffer || isSilent()) return;
 
-        const source = new AudioBufferSourceNode(audio, { buffer });
-        source.connect(new GainNode(audio, { gain: volume })).connect(audio.destination);
+        const source = new AudioBufferSourceNode(audio, { buffer, playbackRate: 1 + varies * (2 * Math.random() - 1) });
+        source.connect(new GainNode(audio, { gain: volume * percent / 100 })).connect(audio.destination);
         source.start();
     };
 }

@@ -130,7 +130,11 @@ class Stats<S>(vararg val own: Stat<S>, val rounds: Rounds<S>? = null, val total
         val steps = minOf(seconds, Chart.MOST)
         if (steps == 0) return null
 
-        return Chart(race.label, seconds, courses((0..steps).map { step -> race.points(states.last { (time) -> time <= took * step / steps }.second) }), isTimed = true)
+        // In plain nanoseconds, since Java's optimized code for a Duration times 0 has divided by the 0, and crashed
+        val long = took.inWholeNanoseconds
+        val shown = (0..steps).map { step -> states.last { (time) -> time.inWholeNanoseconds <= long * step / steps }.second }
+
+        return Chart(race.label, seconds, courses(shown.map(race.points)), isTimed = true)
     }
 
     private fun courses(scores: List<Scores>) = scores.last().keys.map { side -> Course(side, scores.map { it[side] ?: 0 }) }

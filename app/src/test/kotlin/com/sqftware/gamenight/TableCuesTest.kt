@@ -13,9 +13,11 @@ import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.CueSettings
 import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.SeatLink
+import com.sqftware.gamenight.platform.Softly
 import com.sqftware.gamenight.platform.TestCues
 import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.table.Alley
+import com.sqftware.gamenight.table.BlockTower
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Checker
 import com.sqftware.gamenight.table.ChipDrop
@@ -160,7 +162,7 @@ class CueTest {
         assertEquals(expected.toList(), cues(before, now, me))
 
     /** That nothing is heard at once of [now], as [before] was last shown, and [expected] as the board glides there, each so many milliseconds after it sets off. */
-    private fun assertHeardGliding(before: Snapshot, now: Snapshot, vararg expected: Pair<Cue, Int>) {
+    private fun assertHeardGliding(before: Snapshot, now: Snapshot, vararg expected: Pair<Heard, Int>) {
         assertCues(before, now)
         assertEquals(expected.toList(), later(before.view, now.view))
     }
@@ -285,6 +287,20 @@ class CueTest {
         // Whoever was offered to hold them hears their own screen, which moves them, to the last of what they did there, and from then on the views again
         assertEquals(emptyList<Pair<Cue, Int>>(), later(toy().view, toy(catches = 1, landings = 1).view, listOf(Move.Hold(pile))))
         assertEquals(listOf(Cue.MONKEY_LANDED to 33), later(toy().view, toy(landings = 1).view, listOf(Move.Hold(PileId("other")))))
+    }
+
+    @Test
+    fun aTowerOfBlocksIsHeardAsLoudAsItsBlocksStickAndKnockButNotAsTheySlideWhichIsHeardWithItsBoard() {
+        fun tower(turn: Int = 1, rubs: Int = 0, stuck: Int = 0, knocked: Int = 0, stage: BlockTower.Stage = BlockTower.Stage.TAKE) = shown().copy(
+            view = TableView(listOf(PileView(PileId("tower"), "", PileLayout.STACK, listOf(BlockTower(turn = turn, rubs = rubs, stuck = stuck, knocked = knocked, stage = stage)), kind = PieceKind.BLOCK_TOWER))),
+        )
+
+        assertHeardGliding(tower(), tower(rubs = 70))
+        assertHeardGliding(tower(), tower(stuck = 55), Softly(Cue.BLOCK_STUCK, 55) to 0)
+        assertHeardGliding(tower(knocked = 30), tower(knocked = 70), Softly(Cue.BLOCK_KNOCKED, 40) to 66)
+        assertHeardGliding(tower(), tower(knocked = 300, stage = BlockTower.Stage.FELL), Softly(Cue.BLOCK_KNOCKED, 100) to 0)
+        assertHeardGliding(tower(stuck = 90, knocked = 60), tower(turn = 2, knocked = 20), Softly(Cue.BLOCK_KNOCKED, 20) to 66)
+        assertHeardGliding(tower(knocked = 90), tower(turn = 2))
     }
 
     @Test

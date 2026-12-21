@@ -118,20 +118,6 @@ private fun between(from: Monkeys, to: Monkeys, by: Float): Monkeys = to.copy(
     tip = lerp(from.tip, to.tip, by),
 )
 
-/** Has [tick] run for each tick of the toy that goes by, and twice where one came late, so that it goes as fast as on any other screen however busy this one is. */
-private suspend fun everyTick(tick: () -> Unit): Nothing {
-    var upTo = System.nanoTime()
-
-    while (true) {
-        delay(TICK_MILLIS)
-        val now = System.nanoTime()
-        val due = if (now - upTo >= 2 * TICK_NANOS) 2 else 1
-
-        upTo = (upTo + due * TICK_NANOS).coerceIn(now - TICK_NANOS, now)
-        repeat(due) { tick() }
-    }
-}
-
 /**
  * The toy as the newest snapshot has it, with more in sight once a longer chain needs it, until that is put down. While a seat here may hold
  * it, this screen moves it by itself, a tick at a time from the finger, as [Holding] has it: it draws that and not what its host shows, lets
@@ -182,7 +168,10 @@ private fun Carried(table: PileView, ui: TableUi, touches: Touches, modifier: Mo
 
         if (hold != null) {
             LaunchedEffect(hold) {
-                everyTick {
+                everyTick(TICK_NANOS, times = 1L..2, {
+                    delay(TICK_MILLIS)
+                    System.nanoTime()
+                }) {
                     // Wherever the finger is seen now, so that the hand comes after one that keeps still as more comes in sight
                     val next = holding.ticked(shows, finger?.let { port.held(it) })
 

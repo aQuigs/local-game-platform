@@ -64,7 +64,7 @@ import com.sqftware.gamenight.ui.sound.SoundScreen
 import com.sqftware.gamenight.ui.stats.StatsScreen
 import com.sqftware.gamenight.ui.table.LocalGravity
 import com.sqftware.gamenight.ui.table.LocalHeard
-import com.sqftware.gamenight.ui.table.LocalHeld
+import com.sqftware.gamenight.ui.table.LocalKept
 import com.sqftware.gamenight.ui.table.LocalSettings
 import com.sqftware.gamenight.ui.table.MenuItem
 import com.sqftware.gamenight.ui.table.PassedAround
@@ -260,9 +260,9 @@ private fun WithSettings(model: GameNightModel, cues: Cues, offered: List<Settin
     var opened by rememberSaveable { mutableStateOf<Setting?>(null) }
     val close = { opened = null }
     val heard = remember(model, cues) { { cue: Heard -> model.tableCues.hear(cue, cues) } }
-    val held = remember(model, cues) { { held: Heard -> model.tableCues.hold(held, cues) } }
+    val kept = remember(model, cues) { { kept: Heard, part: Float, pace: Float -> model.tableCues.keep(kept, part, pace, cues) } }
 
-    CompositionLocalProvider(LocalSettings provides remember(offered) { offered.map { MenuItem(it.title) { opened = it } } }, LocalHeard provides heard, LocalHeld provides held, content = table)
+    CompositionLocalProvider(LocalSettings provides remember(offered) { offered.map { MenuItem(it.title) { opened = it } } }, LocalHeard provides heard, LocalKept provides kept, content = table)
 
     opened?.let { OverAll(close) { SettingScreen(it, model, onBack = close) } }
 }
