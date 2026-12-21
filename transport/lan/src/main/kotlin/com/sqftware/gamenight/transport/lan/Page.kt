@@ -250,7 +250,7 @@ private val prints get() = """
     export const PRINTS = { ${Print.sheets.entries.joinToString { (deck, prints) -> "$deck: { ${prints.joinToString { "$it: \"${it.word}\"" }} }" }} };
     export const SHEETS = { ${Print.sheets.keys.joinToString { deck -> Print.sheet(deck).let { (across, down) -> "$deck: [$across, $down]" } }} };
     export const ALL_FACE = [${Deck.entries.filter { it.isAllFace }.joinToString { "'$it'" }}];
-    export const BACKS = { ${Deck.entries.mapNotNull { deck -> deck.back?.let { "$deck: { set: '${it.set}', card: '${it.card}' }" } }.joinToString()} };
+    export const BACKS = { ${Deck.entries.mapNotNull { deck -> deck.back?.let { "$deck: { set: '${it.set}', card: '${it.card}', isWide: ${it.isWide} }" } }.joinToString()} };
     export const TOKENS = { room: ${TokenSheet.ROOM}, sheets: [${TokenSheet.entries.joinToString { "['${it.name.lowercase()}', ${it.columns}, ${it.rows}, ${it.breadth}, ${it.spots?.written}]" }}] };
 """.trimIndent()
 

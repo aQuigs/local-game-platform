@@ -76,10 +76,11 @@ enum class Deck(
     /** Not printed but words to choose from, on white, each under a heading in an oval of its own color, with the name of the game in a speech balloon over them. */
     CLUES,
 
-    /** What is played from a hand, bought from a shop and fought in Four Souls. */
+    /** What is played from a hand, bought from a shop and fought in Four Souls, and where. */
     LOOT(back = ScannedCard(CardSet.FOUR_SOULS, "loot/back", "Loot")),
     TREASURE(back = ScannedCard(CardSet.FOUR_SOULS, "treasure/back", "Treasure")),
     MONSTER(back = ScannedCard(CardSet.FOUR_SOULS, "monster/back", "Monster")),
+    ROOM(back = ScannedCard(CardSet.FOUR_SOULS_REQUIEM, "room/back", "Room", isWide = true)),
 }
 
 enum class CardColor {

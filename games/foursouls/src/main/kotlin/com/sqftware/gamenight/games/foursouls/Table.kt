@@ -8,9 +8,9 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 
-/** The three decks, whose cards are bought, fought or drawn. */
+/** The decks, whose cards are bought, fought or drawn, or where all of that happens, which not every game has. */
 enum class Stock(val kind: Kind, val word: String, val back: Deck) {
-    LOOT(Kind.LOOT, "loot", Deck.LOOT), TREASURE(Kind.TREASURE, "treasure", Deck.TREASURE), MONSTERS(Kind.MONSTER, "monster", Deck.MONSTER)
+    LOOT(Kind.LOOT, "loot", Deck.LOOT), TREASURE(Kind.TREASURE, "treasure", Deck.TREASURE), MONSTERS(Kind.MONSTER, "monster", Deck.MONSTER), ROOMS(Kind.ROOM, "room", Deck.ROOM)
 }
 
 /** A deck and its discard pile, the last of each on top. */
@@ -25,6 +25,9 @@ data class Player(
     val played: Int = 0,
     val skips: Int = 0,
     val extraTurns: Int = 0,
+    /** Whether they played any loot card this turn, or used any ability. */
+    val hasPlayed: Boolean = false,
+    val hasUsed: Boolean = false,
 )
 
 /** Where a [Thing] lies. */
@@ -37,7 +40,7 @@ sealed interface Spot {
 
     data class SoulOf(override val seat: Seat) : Spot
 
-    /** In the shop or among the monsters, over whatever lay there. */
+    /** In the shop, among the monsters or as the room, over whatever lay there. */
     data class Slot(val stock: Stock, val number: Int) : Spot
 
     /** Out of play while something is made of it: a loot card being played, or a monster that is dying. */
@@ -45,6 +48,9 @@ sealed interface Spot {
 
     /** A bonus soul nobody has won yet. */
     data object Aside : Spot
+
+    /** Out of play beneath the thing of that number, which keeps it. */
+    data class Under(val number: Int) : Spot
 }
 
 /** A card on the table. It has a new [number] each time it enters play, so what was aimed at it before finds it gone. */
@@ -54,14 +60,19 @@ data class Thing(
     val at: Spot,
     val isUsed: Boolean = false,
     val counters: Int = 0,
+    /** Counters that are gold, which count as any other, and how often it has leveled up, which is no counter. */
+    val gold: Int = 0,
+    val levels: Int = 0,
+    /** How far each of its goals has come. */
+    val tally: List<Int> = emptyList(),
     val hurt: Int = 0,
     /** The most health it was last seen to have: when that falls, as much of what it is [hurt] goes with it. */
     val most: Int = 0,
     val timesHurt: Int = 0,
     val lastHit: Event.Hurt? = null,
-    /** The card it has become a copy of, and whether only for this turn. */
-    val copying: Card? = null,
-    val copiesTonight: Boolean = false,
+    /** The card it has become a copy of, and those whose abilities it has besides its own. */
+    val copying: Borrowed? = null,
+    val gained: List<Borrowed> = emptyList(),
     /** Whether it has done this turn what it does but once in each. */
     val isDone: Boolean = false,
     /** Whether it lost all it could do, as The Bone does when it becomes a soul. */
@@ -70,12 +81,47 @@ data class Thing(
     val isMadeEternal: Boolean = false,
 ) {
     /** What it is, which whatever asks of it goes by. */
-    val card: Card get() = copying ?: copy.card
+    val card: Card get() = copying?.card ?: copy.card
+
+    /** All that says what it does. */
+    val cards: List<Card> get() = if (gained.isEmpty()) listOf(card) else listOf(card) + gained.map { it.card }
 
     val isSoul: Boolean get() = at is Spot.SoulOf
+    val isPlayers: Boolean get() = card.kind == Kind.CHARACTER
+
+    /** How many of its goals are met, and whether it must stay till there are more. */
+    val goalsMet: Int get() = card.does.goals?.run { each.zip(tally).count { (goal, now) -> now >= goal.first } } ?: 0
+    val isStuck: Boolean get() = card.does.goals?.let { goalsMet < it.needed } == true
+
+    inline fun says(what: (Does) -> Boolean): Boolean = cards.any { what(it.does) }
+
+    /** Without what it was lent [until] now. */
+    fun returned(until: Until): Thing = copy(copying = copying?.takeIf { it.until != until }, gained = gained.filter { it.until != until })
 }
 
-enum class Phase { START, ACTION, END }
+inline fun List<Thing>.anySays(what: (Does) -> Boolean): Boolean = any { it.says(what) }
+
+/** What a thing has of another [card], and [until] when, or for good. */
+data class Borrowed(val card: Card, val until: Until? = null)
+
+enum class Until { TURN_ENDS, THEIR_TURN }
+
+/** The last of them is once whoever's turn it is has left the room, or not. */
+enum class Phase { START, LOOT, ACTION, END, ROOM }
+
+/** An attack on the thing numbered [foe], which stands for the player whose character it is. */
+data class Fight(
+    val foe: Int,
+    /** The number that hits a player. */
+    val dice: Int = 0,
+    /** Who else rolls after each attack roll of whoever's turn it is, and who still has to after the last one. */
+    val helpers: List<Seat> = emptyList(),
+    val toRoll: List<Seat> = emptyList(),
+    /** Who has the rewards of a kill too. */
+    val sharers: List<Seat> = emptyList(),
+    /** Whether it is over once its last roll has hurt whom it hurts. */
+    val isEnding: Boolean = false,
+)
 
 data class Turn(
     val seat: Seat,
@@ -85,10 +131,11 @@ data class Turn(
     val bought: Int = 0,
     /** Whether any of that came from the shop. */
     val hasShopped: Boolean = false,
+    val hasMonsterDied: Boolean = false,
     /** The dice that have counted, the last one last. */
     val rolls: List<Event.Rolled> = emptyList(),
-    /** The number of the monster that is under attack, and of each that was. */
-    val fight: Int? = null,
+    /** What goes on, and the number of all that was attacked. */
+    val fight: Fight? = null,
     val attacked: Set<Int> = emptySet(),
     /** More than a turn has. */
     val moreDeckAttacks: Int = 0,
@@ -96,7 +143,9 @@ data class Turn(
     val owed: Int = 0,
     val owedToDeck: Int = 0,
     val owedTo: List<Set<Int>> = emptyList(),
-)
+) {
+    val foe: Int? get() = fight?.foe
+}
 
 /** As many as anyone likes, as with a Box. */
 const val ANY = 1_000
@@ -132,6 +181,8 @@ data class Table(
     val stack: List<Waiting> = emptyList(),
     /** What has gone off, and is yet to go on the stack. */
     val due: List<Due> = emptyList(),
+    /** How often each part of a thing went off since nothing last waited, for cards that set each other off to come to an end. */
+    val rounds: Map<Pair<Int?, Part?>, Int> = emptyMap(),
     val lasting: List<Lasting> = emptyList(),
     val window: Window? = null,
     val asked: Asked? = null,
@@ -139,6 +190,8 @@ data class Table(
     val opening: Opening? = null,
     /** Whether everyone is to have seen what just happened before the next does. */
     val isShowing: Boolean = false,
+    /** The characters nobody has. */
+    val outside: List<Card> = emptyList(),
     /** The number of the soul that someone just won, for everyone to see before anything else happens. */
     val won: Int? = null,
     /** Who lets things go. */
@@ -157,11 +210,12 @@ data class Table(
     fun thing(number: Int): Thing? = things.firstOrNull { it.number == number }
 
     /** Those that are in play in [stock]'s slots: only the last to come into each. */
-    fun inSlots(stock: Stock): List<Thing> = (0 until slots.getValue(stock)).mapNotNull { slot -> things.lastOrNull { it.at == Spot.Slot(stock, slot) } }
+    fun inSlots(stock: Stock): List<Thing> = (0 until (slots[stock] ?: 0)).mapNotNull { slot -> things.lastOrNull { it.at == Spot.Slot(stock, slot) } }
 
     // Asked for many times for each view, so each is worked out once
     val monsters: List<Thing> by lazy(LazyThreadSafetyMode.PUBLICATION) { inSlots(Stock.MONSTERS) }
     val shop: List<Thing> get() = inSlots(Stock.TREASURE)
+    val rooms: List<Thing> by lazy(LazyThreadSafetyMode.PUBLICATION) { inSlots(Stock.ROOMS) }
 
     /** The character, items and curses of [seat], and its items alone. */
     fun things(seat: Seat): List<Thing> = things.filter { it.at == Spot.With(seat) }
@@ -174,32 +228,53 @@ data class Table(
 
     /** What anyone may read and what it does counts: not what is covered, for sale or out of play. */
     val inPlay: List<Thing> by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        val fought = monsters.map { it.number }.toSet()
+        val open = (monsters + rooms).map { it.number }.toSet()
 
-        things.filter { it.at is Spot.With || it.number in fought || it.at is Spot.SoulOf && !it.isBlank && it.card.kind != Kind.MONSTER && it.card.kind != Kind.SOUL }
+        things.filter { it.at is Spot.With || it.number in open || it.at is Spot.SoulOf && !it.isBlank && it.card.kind !in WON }
     }
 
-    /** Those of them that change a number for as long as they are there. */
-    private val changing: List<Thing> by lazy(LazyThreadSafetyMode.PUBLICATION) { inPlay.filter { it.card.does.always.isNotEmpty() } }
+    /** All but players that can be hurt: the monsters, and what else has health. */
+    val bodies: List<Thing> by lazy(LazyThreadSafetyMode.PUBLICATION) { monsters + inPlay.filter { it.card.health > 0 && !it.isPlayers && it.card.kind != Kind.MONSTER } }
 
-    /** Whom what [thing] says calls "you": whoever has it, and of a monster whoever's turn it is. */
+    /** What is under attack, unless it is dead or gone. */
+    val foe: Thing? get() = turn.foe?.let(::thing)?.takeIf { if (it.isPlayers) !this[holder(it)].isDead else it in bodies }
+
+    /** Those of them that change a number for as long as they are there. */
+    private val changing: List<Thing> by lazy(LazyThreadSafetyMode.PUBLICATION) { inPlay.filter { thing -> thing.says { it.always.isNotEmpty() } } }
+
+    /** Whom what [thing] says calls "you": whoever has it, and of a monster or a room whoever's turn it is. */
     fun holder(thing: Thing): Seat = thing.at.seat ?: active
 
-    /** The next player after [seat] with an item that does [what]. */
-    fun nextWith(seat: Seat, what: (Does) -> Boolean): Seat? = around(seat).drop(1).firstOrNull { other -> items(other).any { what(it.card.does) } }
+    /** What [thing] goes by, on behalf of its holder, as [event] happens if one does. */
+    fun scopeOf(thing: Thing, event: Event? = null) = Scope(this, Cause(holder(thing), thing.number, event = event))
 
-    fun isEternal(thing: Thing) = thing.isMadeEternal && !thing.isBlank && thing.copying == null
+    /** The next player after [seat] with an item that does [what]. */
+    fun nextWith(seat: Seat, what: (Does) -> Boolean): Seat? = around(seat).drop(1).firstOrNull { items(it).anySays(what) }
+
+    fun isEternal(thing: Thing) = thing.isMadeEternal && !thing.isBlank && thing.copying == null || lasting(Stat.ETERNAL, thing.target).isNotEmpty()
+
+    /** What was done before for [stat] of [of] to be another, the last of it last. */
+    fun lasting(stat: Stat, of: Target): List<Lasting> = lasting.filter { it.what == stat && it.about == of }
+
+    /** What Magic Marker changed of the card in play numbered [source]. */
+    fun marks(source: Int?): List<Lasting> = source?.let { lasting(Stat.MARKED, Target.OfThing(it)) }.orEmpty()
 
     /** The number that [stat] of [of] comes to, with all that adds to it. */
     fun sum(stat: Stat, of: Target): Int =
-        changing.sumOf { thing -> thing.card.does.always.filter { it.stat == stat }.sumOf { always -> Scope(this, Cause(holder(thing), thing.number)).run { if (always.isOf(this, of)) always.more else 0 } } } +
-            lasting.filter { it.what == stat && it.about == of }.sumOf { it.more }
+        changing.sumOf { thing -> scopeOf(thing).run { thing.cards.sumOf { card -> card.does.always.filter { it.stat == stat }.sumOf { it.more(this, of) } } } } +
+            lasting(stat, of).sumOf { it.more }
 
     fun mostHealth(of: Target): Int = card(of).health + sum(Stat.HEALTH, of)
 
     fun health(of: Target): Int = (mostHealth(of) - (body(of)?.hurt ?: 0)).coerceAtLeast(0)
-    fun attack(of: Target): Int = (card(of).attack + sum(Stat.ATTACK, of)).coerceAtLeast(0)
-    fun dice(monster: Thing): Int = (monster.card.dice + sum(Stat.DICE, monster.target) + if (monster.number == turn.fight) sum(Stat.FOUGHT_DICE, active.target) else 0).coerceIn(Die.faces)
+    fun attack(of: Target): Int = lasting(Stat.ATTACK_IS, of).lastOrNull()?.more ?: (card(of).attack + sum(Stat.ATTACK, of)).coerceAtLeast(0)
+
+    /** What it takes to hit [body], which for a player is up to what has them be attacked. */
+    fun dice(body: Thing): Int {
+        val printed = if (body.isPlayers) turn.fight?.dice ?: 0 else body.card.dice + sum(Stat.DICE, body.target)
+
+        return (printed + if (body.number == turn.foe) sum(Stat.FOUGHT_DICE, active.target) else 0).coerceIn(Die.faces)
+    }
 
     /** What has the health and the numbers of [of], as their character has a player's, unless it is gone. */
     fun body(of: Target): Thing? = when (of) {
@@ -213,6 +288,9 @@ data class Table(
     fun with(seat: Seat, change: Player.() -> Player): Table = copy(seats = seats.with(seat, this[seat].change()))
     fun with(number: Int, change: Thing.() -> Thing): Table = copy(things = things.map { if (it.number == number) it.change() else it })
     fun with(of: Target, change: Thing.() -> Thing): Table = body(of)?.let { with(it.number, change) } ?: this
+    /** With so many ¢ given to someone, which is no gain. */
+    fun given(cents: Int, from: Seat, to: Seat): Table = with(from) { copy(this.cents - cents) }.with(to) { copy(this.cents + cents) }.happens(Event.Gave(cents))
+
     fun with(stock: Stock, change: Pile.() -> Pile): Table = copy(piles = piles + (stock to piles.getValue(stock).change()))
     fun asSoul(number: Int, seat: Seat, change: Thing.() -> Thing = { this }): Table = with(number) { copy(at = Spot.SoulOf(seat)).change() }.copy(won = number)
 
@@ -224,7 +302,7 @@ data class Table(
     /** Puts [copy] into play at [at], and tells of it. */
     fun placed(copy: Copy, at: Spot, change: Thing.() -> Thing = { this }): Pair<Thing, Table> {
         val does = copy.card.does
-        val thing = Thing(born, copy, at, isUsed = does.startsUsed, counters = does.startsWithCounters, most = copy.card.health, isMadeEternal = copy.card.kind in setOf(Kind.CHARACTER, Kind.STARTING)).change()
+        val thing = Thing(born, copy, at, isUsed = does.startsUsed, counters = does.startsWithCounters, most = copy.card.health, isMadeEternal = copy.card.isEternal).change()
 
         return thing to copy(things = things + thing, born = born + 1)
     }
@@ -261,10 +339,19 @@ data class Table(
         /** The most cards a hand may keep. */
         const val HAND = 10
         const val SOULS = 4
+
+        /** What does nothing any more once it is someone's soul. */
+        private val WON = setOf(Kind.MONSTER, Kind.SOUL, Kind.ROOM)
+
+        /** How often cards that nobody can stop set each other off. */
+        const val ROUNDS = 10
     }
 }
 
 val Thing.target: Target.OfThing get() = Target.OfThing(number)
+
+/** Whom an attack on it is on: the player, where it is their character. */
+val Thing.foeTarget: Target get() = at.seat?.takeIf { isPlayers }?.target ?: target
 val Seat.target: Target.OfPlayer get() = Target.OfPlayer(this)
 
 /** What something may be aimed at, or a question answered with. */
@@ -293,6 +380,9 @@ sealed interface Target {
 /** What can be more or less for a while. */
 enum class Stat { HEALTH, ATTACK, DICE, ATTACK_ROLL, ROLL, LOOT_PLAYS, ATTACKS, PURCHASES, LOOT_STEP, DISCOUNT,
 
+    /** What an attack is, whatever would add to it. */
+    ATTACK_IS,
+
     /** What it takes to hit a monster that a player attacks. */
     FOUGHT_DICE,
 
@@ -307,4 +397,23 @@ enum class Stat { HEALTH, ATTACK, DICE, ATTACK_ROLL, ROLL, LOOT_PLAYS, ATTACKS, 
 
     /** Whether only whoever did this may play or use anything. */
     SILENCE,
+
+    /** What it takes to hit a player in an attack that is yet to come, and whether they roll in it too. */
+    ATTACKED_AT,
+    HELPS,
+
+    /** Whether a player who dies gives an item to whoever's turn it is instead of having it destroyed. */
+    GIVES_ITEM,
+
+    /** What a player pays each of the others to attack, and whether only one of their items turns upright as their turn starts. */
+    ATTACK_TAX,
+    RECHARGES_ONE,
+
+    /** How many times the rewards are doubled, and how much less is paid to use an item. */
+    REWARDS,
+    USE_DISCOUNT,
+    ETERNAL,
+
+    /** A number of a card that is another. */
+    MARKED,
 }

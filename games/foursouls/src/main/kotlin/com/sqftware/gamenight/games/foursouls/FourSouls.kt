@@ -28,7 +28,7 @@ object FourSouls : Game<Table> {
     override val name = "Four Souls"
     override val players = 2..6
     override val category = GameCategory.CARDS
-    override val wire = 181
+    override val wire = 203
     override val hasHands = true
     override val deals = true
     override val takesTurns = false
@@ -58,15 +58,17 @@ object FourSouls : Game<Table> {
     override fun start(players: Int, rules: Rules, seed: Long): Table {
         val random = Random(seed)
         val boxes = Box.entries.filter { it.isIn(rules) }.toSet()
-        val copies = allCards.filter { !it.isForThree || players > 2 }.flatMap { it.copies(boxes) }.groupBy { it.card.kind }
-        val offered = copies.getValue(Kind.CHARACTER).map { it.card }.shuffled(random).chunked(rules[characters]).take(players)
+        val copies = allCards.filter { !it.isOutside && (!it.isForThree || players > 2) }.flatMap { it.copies(boxes) }.groupBy { it.card.kind }
+        val people = copies.getValue(Kind.CHARACTER).map { it.card }
+        val offered = people.shuffled(random).chunked(rules[characters]).take(players)
 
-        val piles = Stock.entries.associateWith { stock -> Pile(copies.getValue(stock.kind).shuffled(random)) }
+        val piles = Stock.entries.filter { it.kind in copies }.associateWith { stock -> Pile(copies.getValue(stock.kind).shuffled(random)) }
         val table = Table(
             seats = List(players) { Player() },
             things = emptyList(),
             piles = piles,
-            slots = mapOf(Stock.MONSTERS to 2, Stock.TREASURE to 2),
+            slots = mapOf(Stock.MONSTERS to 2, Stock.TREASURE to 2, Stock.ROOMS to 1).filterKeys { it in piles },
+            outside = people,
             turn = Turn(Seat(0)),
             seed = random.nextLong(),
             seconds = rules[clock].takeIf { it != NO_CLOCK },

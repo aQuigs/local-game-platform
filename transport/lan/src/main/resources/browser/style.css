@@ -1508,6 +1508,7 @@ body > svg { position: absolute; width: 0; height: 0; }
 
 /* Each on a picture of its own, over its name until that has come. Those printed with words to read are worded */
 .card.scanned { border: 0; background: #1d1713; box-shadow: var(--ring, 0 1px 3px #0006); color: var(--cream); font-size: calc(var(--card) * .13); }
+.card.scanned.broad, .broads .card.empty { height: calc(var(--card) / 1.4); border-radius: calc(var(--card) * .06); }
 .scanned b { position: absolute; inset: 0; display: grid; place-items: center; padding: 4%; text-align: center; }
 .scanned i { position: absolute; inset: 0; border-radius: inherit; background: 50% / 100% 100%; }
 /* Turned a quarter in its place, and no longer than that is high */
@@ -1516,6 +1517,7 @@ body > svg { position: absolute; width: 0; height: 0; }
 .counters { position: absolute; z-index: 2; inset: -5px auto auto -5px; min-width: 18px; padding: 0 4px; border: 1px solid #4a3000; border-radius: 99px; background: #f5c542; color: #3a2600; font: 700 12px/17px system-ui; text-align: center; -webkit-text-stroke: 0; }
 /* Under the name, clear of its numbers */
 .cell > .tally { position: absolute; z-index: 2; top: 40%; left: 50%; translate: -50% -50%; padding: 0 .4em; border-radius: 99px; background: var(--gold); box-shadow: 0 1px 3px #0008; color: var(--ink); font-size: calc(var(--space) * var(--each) * .15); line-height: 1.35; white-space: nowrap; }
+.cell:has(.broad) > .tally { font-size: max(11px, calc(var(--space) * var(--each) * .08)); }
 .laid .cell.threatened > .slot > .card.scanned, .row .slot.threatened > .card.scanned { box-shadow: 0 0 0 4px #d8342b, 0 0 0 5px #0007; }
 
 /* Nothing on a board of cards to read lies off it, so those at the seats have the height */
