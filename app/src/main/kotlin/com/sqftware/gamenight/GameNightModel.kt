@@ -38,6 +38,7 @@ import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.playedBy
 import com.sqftware.gamenight.ui.SavedWording
 import com.sqftware.gamenight.ui.Wording
 import com.sqftware.gamenight.ui.chat.ChatState
@@ -61,9 +62,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-
-/** What so many [players] play [game] by, if it is known how many: a choice of these rules that is not enough for them gives way. */
-fun Rules.playedBy(game: Game<*>, players: Int?): Rules = players?.let { fitted(game.options, it) } ?: this
 
 sealed interface Screen {
     data object Home : Screen

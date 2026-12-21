@@ -4,15 +4,15 @@ import com.sqftware.gamenight.games.resistance.Resistance.approve
 import com.sqftware.gamenight.games.resistance.Resistance.reject
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.GameContract
+import com.sqftware.gamenight.table.Mission
+import com.sqftware.gamenight.table.MissionStage
+import com.sqftware.gamenight.table.MissionTable
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Piece
-import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.legalMoves
-import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.offered
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
@@ -27,12 +27,12 @@ class ResistanceContractTest : GameContract<ResistanceState>(Resistance) {
 
     @Test
     fun whoASeatIsChangesNothingThatShowsWithoutAPeek() = everyMatch { match, told ->
-        if (match.state.stage !in setOf(Stage.Ending.REVEALED, Stage.Ending.OVER)) assertAlikeWithoutAPeek(match, match.state.copy(roles = match.state.roles.shuffled(Random(1)), seed = 1), told)
+        if (match.state.stage !in setOf(MissionStage.Ending.REVEALED, MissionStage.Ending.OVER)) assertAlikeWithoutAPeek(match, match.state.copy(roles = match.state.roles.shuffled(Random(1)), seed = 1), told)
     }
 }
 
 /** Seat 0 leads, and the spies are the last seats. */
-class ResistanceTest {
+class ResistanceTest : MissionTable<ResistanceState>(Resistance, Print.SUCCESS, Print.FAIL) {
     private val start = game(5)
 
     /** With everyone approving of seats 0 and 4. */
@@ -40,28 +40,20 @@ class ResistanceTest {
 
     private fun game(players: Int) = Resistance.spies(players).let { ResistanceState(Resistance.LOYAL.take(players - it) + Resistance.SPIES.take(it), Seat(0), seed = 7) }
 
-    private fun ResistanceState.moves(seat: Int) = Resistance.legalMoves(this, Seat(seat))
+    /** A phone knows a game that it kept from before an update by how its states print. */
+    @Test
+    fun aKeptGameStillPrintsAsItDid() {
+        val prints = Resistance.players.map { players ->
+            val random = Random(players)
+            val played = generateSequence(Resistance.start(players, Rules.DEFAULT, seed = 1)) { state ->
+                Resistance.onward(state) ?: seats(players).flatMap { Resistance.offered(state, it) }.randomOrNull(random)?.run { effect(move) }
+            }
 
-    private fun ResistanceState.making(seat: Int, move: Move) = Resistance.making(this, Seat(seat), move)
+            "${played.toList()}".hashCode()
+        }
 
-    private fun ResistanceState.pile(id: PileId, by: Int = 1) = Resistance.view(this, Seat(by)).piles.single { it.id == id }
-
-    private fun ResistanceState.picking(vararg team: Int) = team.fold(this) { state, seat -> state.making(leader.index, Move.Point(Seat(seat))) }
-
-    /** With the first so many seats in favor. */
-    private fun ResistanceState.voting(ayes: Int) = roles.indices.fold(making(leader.index, Resistance.callVote)) { state, seat -> state.making(seat, if (seat < ayes) approve else reject) }
-
-    private fun ResistanceState.playable(seat: Int): Map<Piece?, Move> {
-        val cards = pile(Resistance.cards(Seat(seat)), by = seat).secret
-
-        return moves(seat).associateBy { cards[(it as Move.Play).positions.single()] }
+        assertEquals(listOf(-1551707047, 1475072878, 982029779, 816806306, 945036057, -1868459500), prints)
     }
-
-    private fun ResistanceState.playing(seat: Int, card: Print) = making(seat, playable(seat).getValue(PrintedCard(card)))
-
-    /** Sends a team, of whom the [failing] play Fail. */
-    private fun ResistanceState.sent(vararg team: Int, failing: Set<Int> = emptySet()) =
-        team.fold(picking(*team).voting(roles.size)) { state, seat -> state.playing(seat, if (seat in failing) Print.FAIL else Print.SUCCESS) }
 
     @Test
     fun thereAreAsManySpiesAsTheRulesSay() {
@@ -104,10 +96,10 @@ class ResistanceTest {
 
     @Test
     fun aTeamNeedsMoreThanHalfAndOtherwiseTheNextSeatLeads() {
-        assertTrue(start.picking(0, 1).voting(ayes = 3).stage is Stage.OnMission)
+        assertTrue(start.picking(0, 1).voting(ayes = 3).stage is MissionStage.OnMission)
 
         game(6).picking(0, 1).voting(ayes = 3).run {
-            assertEquals(Stage.Choosing to Seat(1), stage to leader)
+            assertEquals(MissionStage.Choosing to Seat(1), stage to leader)
             assertEquals(1, rejections)
         }
     }
@@ -164,7 +156,7 @@ class ResistanceTest {
 
     @Test
     fun everyoneIsSeenBeforeTheGameIsOver() {
-        val won = start.copy(results = List(2) { Mission(emptySet(), fails = 0, isSuccess = true) }, stage = Stage.Turning(turned = 2), team = setOf(Seat(0), Seat(1)), cards = listOf(Print.SUCCESS, Print.SUCCESS))
+        val won = start.copy(results = List(2) { Mission(emptySet(), fails = 0, isSuccess = true) }, stage = MissionStage.Turning(turned = 2), team = setOf(Seat(0), Seat(1)), cards = listOf(Print.SUCCESS, Print.SUCCESS))
         val steps = generateSequence(Resistance.onward(won), Resistance::onward).toList()
 
         assertEquals(listOf(false, true, true), steps.map { state -> Resistance.view(state, Seat(1)).piles.any { it.id == Resistance.role(Seat(0)) } })

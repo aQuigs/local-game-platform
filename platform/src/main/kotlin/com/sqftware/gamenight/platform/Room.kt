@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.Teams
+import com.sqftware.gamenight.table.playedBy
 import com.sqftware.gamenight.table.wordsAfter
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -239,7 +240,7 @@ class Room(
         val turnedAway get() = ((members + inLine).filterNot { it.canShow(game) } + inLine.filterNot { it.canWatch } + watchingGuests.drop(MOST_WATCHERS)).distinct()
 
         /** Its [rules], as they are played by as many as are at the table. */
-        val played get() = rules.fitted(game.options, members.size)
+        val played get() = rules.playedBy(game, members.size)
 
         val guide by lazy { game.guide(played) }
 

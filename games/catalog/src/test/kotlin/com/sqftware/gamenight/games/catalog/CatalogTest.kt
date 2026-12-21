@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.catalog
 
 import com.sqftware.gamenight.games.abalone.Abalone
 import com.sqftware.gamenight.games.aceydeucey.AceyDeucey
+import com.sqftware.gamenight.games.avalon.Avalon
 import com.sqftware.gamenight.games.baccarat.Baccarat
 import com.sqftware.gamenight.games.backgammon.Backgammon
 import com.sqftware.gamenight.games.balderdash.Balderdash
@@ -198,7 +199,7 @@ class CatalogTest {
 
     @Test
     fun theGamesPlayedWithoutTurnsSaySo() {
-        assertEquals(listOf(Pickup, Bs, Baccarat, Balderdash, Bananagrams, Boggle, CasinoWar, Codenames, Coup, Craps, DoodleBluff, RatScrew, Fs, FamilyFeud, FourSouls, GoldenBalls, HorseRacing, HotHoops, Hippos, Jeopardy, Labyrinth, Mahjong, Mao, Perfection, Pictionary, PressYourLuck, PuppyRacers, Roulette, Scattergories, Slapjack, Snap, Solitaire, Speed, Spoons, TheMole, Resistance, ThreeCardPoker, Uno, UnoNoMercy, Werewolf, Millionaire, OpenPlay), Catalog.filterNot { it.takesTurns })
+        assertEquals(listOf(Pickup, Avalon, Bs, Baccarat, Balderdash, Bananagrams, Boggle, CasinoWar, Codenames, Coup, Craps, DoodleBluff, RatScrew, Fs, FamilyFeud, FourSouls, GoldenBalls, HorseRacing, HotHoops, Hippos, Jeopardy, Labyrinth, Mahjong, Mao, Perfection, Pictionary, PressYourLuck, PuppyRacers, Roulette, Scattergories, Slapjack, Snap, Solitaire, Speed, Spoons, TheMole, Resistance, ThreeCardPoker, Uno, UnoNoMercy, Werewolf, Millionaire, OpenPlay), Catalog.filterNot { it.takesTurns })
     }
 
     @Test

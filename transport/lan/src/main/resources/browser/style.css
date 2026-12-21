@@ -1596,9 +1596,18 @@ button.main.draining { background: linear-gradient(90deg, var(--gold) calc(var(-
 [data-beside-hand=true] .far { --card: min(var(--base), calc((100vw - 40px) / var(--seats) / 2.4)); }
 [data-beside-hand=true] .far:has(> :nth-child(11)) { flex-wrap: wrap; --card: min(var(--base), calc((100vw - 40px) / 8 / 2.4)); }
 [data-beside-hand=true] .far:has(> :nth-child(11)) .seat { flex-basis: 11%; }
-[data-deck=TABLEAU] .far { --card: min(var(--base), calc((100vw - 40px) / var(--seats) / 2.4), 7vh); }
-[data-deck=TABLEAU] .far .group { flex-direction: column; align-items: center; gap: 2px; }
-[data-deck=TABLEAU] .far .row { min-height: calc(var(--card) * 1.4); }
+:is([data-deck=TABLEAU], [data-deck=REGALIA]) {
+    .far { --card: min(var(--base), calc((100vw - 40px) / var(--seats) / 2.4), 7vh); }
+    .far .group { flex-direction: column; align-items: center; gap: 2px; }
+    .far .row { min-height: calc(var(--card) * 1.4); }
+    /* Which missions a player was on is always there, so it has a line of its own */
+    .far .name { margin-bottom: 1.1rem; }
+    .far .facts { font-size: .75rem; }
+    /* Who a player was, alone at their seat, is large enough to make out */
+    .far .pile:only-child { --card: min(calc((100vw - 60px) / 6), 9vh); }
+    /* Touched to point at its player, and nothing goes there */
+    :is(.far, .near) .card.empty { opacity: 0; }
+}
 [data-beside-hand=true] .far .loose { display: flex; flex-basis: 100%; justify-content: center; margin-left: -1.6em; }
 [data-beside-hand=true] .buttons { flex-basis: 100%; align-content: flex-end; justify-content: center; }
 
@@ -2146,11 +2155,20 @@ button.card.can:hover { transform: translateY(-4px); }
     [data-beside-hand=true] .table { gap: 4px; }
     [data-beside-hand=true] .table .far:has(> :nth-child(4)) .seat { flex-basis: 30%; }
     [data-beside-hand=true] .table .far:has(> :nth-child(4):last-child) .seat { flex-basis: 40%; }
-    [data-deck=TABLEAU] .table .far:has(> :nth-child(4)) { --card: min(calc((100vw - 40px) / 3 / 2.4), calc(9vh - 37px)); }
-    [data-deck=TABLEAU] .table .far:has(> :nth-child(4):last-child) { --card: calc((100vw - 40px) / 4 / 2.4); }
-    [data-deck=TABLEAU] .table .far:has(> :nth-child(4):last-child) .seat { flex-basis: 20%; }
-    [data-deck=TABLEAU] .table .far:has(> :nth-child(7)) { --card: min(calc((100vw - 60px) / 5 / 2.2), calc(9vh - 37px)); }
-    [data-deck=TABLEAU] .shared { --card: 5.4vh; }
+    :is([data-deck=TABLEAU], [data-deck=REGALIA]) {
+        .table .far:has(> :nth-child(4)) { --card: min(calc((100vw - 40px) / 3 / 2.4), calc(9vh - 37px)); }
+        .table .far:has(> :nth-child(4):last-child) { --card: calc((100vw - 40px) / 4 / 2.4); }
+        .table .far:has(> :nth-child(4):last-child) .seat { flex-basis: 20%; }
+        .table .far:has(> :nth-child(7)) { --card: min(calc((100vw - 60px) / 5 / 2.2), calc(9vh - 37px)); }
+        .shared { --card: 5.4vh; }
+        /* Room for two lines of it from the start, so that nothing moves as there is more to tell */
+        .table header span { min-height: 2.4em; font-size: .8rem; line-height: 1.2; }
+        /* There are never more than two, so that what is asked or told in a peek has the rest of their line, which nobody watching has any of */
+        .table:not(:has(.watching)) .controls { min-height: 70px; }
+        .table:has(.watching) .far:has(> :nth-child(7)) .pile:only-child { --card: min(calc((100vw - 60px) / 6), 7vh); }
+        .buttons { flex: 0 1 auto; min-height: 0; }
+        .hint { line-height: 1.15; white-space: normal; }
+    }
     [data-beside-hand=true] .table .far:has(> :nth-child(7)) .seat { flex-basis: 22%; }
     [data-beside-hand=true] .table .far:has(> :nth-child(9)) .seat { flex-basis: 17%; }
     /* As wide as leaves six of them room beside the count */

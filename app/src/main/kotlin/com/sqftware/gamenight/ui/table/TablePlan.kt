@@ -375,8 +375,11 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     /** Whether the names across the table have little room. */
     val isCrowded: Boolean = across.size > ABREAST
 
-    /** Whether they are in one row even so, and share what the table's corners take of its width. */
-    val sharesCorners: Boolean = isCrowded && (board?.isLaid == false || isAllDrawn) && across.size <= if (isTight || isAllDrawn) MOST_OVER_DRAWING_OR_HAND else MOST_OVER_BOARD
+    /** Whether they are in one row even so. */
+    private val isInOneRow = isCrowded && (board?.isLaid == false || isAllDrawn) && across.size <= if (isTight || isAllDrawn) MOST_OVER_DRAWING_OR_HAND else MOST_OVER_BOARD
+
+    /** Whether those in the first row share what the table's corners take of its width, as where only printed pictures lie under their names, small enough even so: the last would have no room for its own. */
+    val sharesCorners: Boolean = isInOneRow || across.size >= ABREAST && board == null && piles.filter { pile -> across.any { it.seat == pile.id.seat } }.run { isNotEmpty() && all { it.layout == PileLayout.ROW && view.deckOf(it) in Print.sheets } }
 
     private val isForChips = piles.any { it.isForChips && it.chips.isNotEmpty() && it.id.seat != null }
     private val hasDeck = piles.any { it.id.seat == null && it.layout == PileLayout.STACK && it.kind.isCard }
@@ -389,7 +392,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
         piles.filter { pile -> across.any { it.seat == pile.id.seat } }.run { none { it.place == PilePlace.InMiddle } && any { it.isHand || it.id in covers || it.layout == PileLayout.ROW && it.kind.isCard && hasDeck } }
 
     // Cards in the middle are what everyone plays to, so they are larger than those that only lie at a seat
-    private val rowCount = if (!isCrowded || sharesCorners || scrolls) 1 else if (isTight && board?.isLaid == false) 2 else maxOf(2, ceil(across.size / MOST_ABREAST).toInt())
+    private val rowCount = if (!isCrowded || isInOneRow || scrolls) 1 else if (isTight && board?.isLaid == false) 2 else maxOf(2, ceil(across.size / MOST_ABREAST).toInt())
     private val rows = List(rowCount) { across.subList(across.size * it / rowCount, across.size * (it + 1) / rowCount) }
 
     /** Whether one seat's cards are held out for another to choose from, which are in play as none at the seats are. */

@@ -61,23 +61,23 @@ internal fun shook(part: Float, swings: Int): Float = sin(part * swings * PI.toF
 
 /**
  * Shakes the piece at [place] at a tap, which does nothing else, with a knock heard here alone, and sends nothing. It is only drawn aside, so it ends exactly
- * where it was and nothing else moves. The page's `shake` does the same.
+ * where it was and nothing else moves. One that is [secret] makes no sound, or whoever sits near would hear that it cannot be played. The page's `shake` does the same.
  */
 @Composable
-internal fun Modifier.refusing(place: PiecePlace): Modifier {
+internal fun Modifier.refusing(place: PiecePlace, secret: Boolean): Modifier {
     val heard = LocalHeard.current
     val drawn = LocalFlight.current.drawn
     val shaken = drawn.shaken
     val aside = if (drawn.shaking == place && shaken.isRunning) Modifier.offset { IntOffset((shook(shaken.value, SWINGS) * Shake.toPx()).roundToInt(), 0) } else Modifier
 
-    return pointerInput(place, heard) {
+    return pointerInput(place, secret, heard) {
         coroutineScope {
             awaitEachGesture {
                 awaitFirstDown()
                 // Not taken from a hand, which still brings out a card packed among others
                 if (waitForUpOrCancellation() == null) return@awaitEachGesture
 
-                heard(Cue.KNOCK)
+                if (!secret) heard(Cue.KNOCK)
                 launch {
                     drawn.shaking = place
                     shaken.snapTo(0f)
