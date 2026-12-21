@@ -181,9 +181,15 @@ internal val Opening = Color.Black.copy(alpha = 0.35f)
 /** How many squares in from each side a board of felt has its dots. */
 private const val DOTTED = 2
 
-/** How wide a piece is in a square, for the width of that. */
-internal const val IN_SQUARE = 0.84f
+/** How wide a piece is in a square, for the width of that, and in a cell with nothing of its own to see. */
+private const val IN_SQUARE = 0.84f
 private const val IN_ROW = 0.94f
+
+/** Whether nothing of it is to be seen but what lies there, which takes up nearly all of it. */
+private val PilePlace.Cell.isBare get() = shade in listOf(Shade.BARE, Shade.SPACE, Shade.ADDED, Shade.GRID, Shade.OUTLINED, Shade.CHOICE)
+
+/** How much of this cell there is on each side of a piece [wide] in it. */
+internal fun PilePlace.Cell.beside(wide: Dp): Dp = wide * (1 / (if (isBare) IN_ROW else IN_SQUARE) - 1) / 2
 
 /** In a cell one card tall, more cards than this stay as wide as this many would be, and lie on each other as in a hand. */
 private const val FEW = 3
@@ -340,7 +346,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         if (pile.layout == PileLayout.FAN) return fanned(pile, size.width * minOf(cell.columns, cell.rows), box)
         if (marquee != null) return marquee.spread(cell, pile, size, box)
         if (cell.dye != null) return inRows(pile, size, box, above = PRINT)
-        if (cell.shade in listOf(Shade.BARE, Shade.SPACE, Shade.ADDED, Shade.GRID, Shade.OUTLINED, Shade.CHOICE)) return inRows(pile, size, box, isLarge = cell.shade == Shade.SPACE || cell.shade == Shade.CHOICE && print == null)
+        if (cell.isBare) return inRows(pile, size, box, isLarge = cell.shade == Shade.SPACE || cell.shade == Shade.CHOICE && print == null)
         if (pictured != null) return pile.spreadOver(box, cell, if (pictured.hides) 0.98f else 0.9f)
 
         val piece = if (across == long || cell.isUpright) across * IN_SQUARE else across
@@ -633,7 +639,8 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
 
                             // Around a piece that covers what is printed, or along several
                             val round = if (pile.layout == PileLayout.STACK) Around else CircleShape
-                            val rim = if (why == Glow.WON) Modifier.border(Ring * 1.5f, color, round) else Modifier.border(Ring, Color.White, round)
+                            // What tells that it can be touched goes over that of a move
+                            val rim = if (why == Glow.WON) Modifier.border(Ring * 1.5f, color, round) else Modifier.ringed(Ring, Color.White, corner = 0.dp, shape = round)
                             val disc = when {
                                 board.printed == null || why == null -> Modifier
                                 isFramed -> Modifier.border(Ring * 2, color)

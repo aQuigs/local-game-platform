@@ -170,13 +170,14 @@ object Checkers : Game<CheckersState> {
     private fun CheckersState.passed(): CheckersState {
         val next = turn.other
         val passed = copy(turn = next, stage = Stage.Moving, seen = seen.and(position, isFresh = quiet == 0), talk = Talk(), said = null)
+        val steps = passed.steps
 
         return when {
             position.values.none { it.color == color(next) } -> passed.wonBy(turn, "takes the last checker and wins")
-            passed.steps.isEmpty() -> passed.wonBy(turn, "wins, since ${color(next).word} can't move")
+            steps.isEmpty() -> passed.wonBy(turn, "wins, since ${color(next).word} can't move")
             quiet >= QUIET -> passed.drawn("It's a draw, after 40 moves each without a jump")
             passed.seen.isDraw -> passed.drawn(Repeats.DRAW)
-            mustJump && passed.steps.any { it.over != null } -> passed.copy(said = Notice("has to jump", next))
+            mustJump && steps.any { it.over != null } -> passed.copy(said = Notice("has to jump", next))
             else -> passed
         }
     }

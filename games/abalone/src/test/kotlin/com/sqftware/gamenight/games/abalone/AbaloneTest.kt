@@ -177,9 +177,7 @@ class AbaloneTest : GameContract<AbaloneState>(Abalone) {
     fun whileASideStepGoesOnOnlyOneBesideItMayFollow() {
         val first = turn(row(0, 1, -3), row(-4)).make(play(Hex(0, 0), Hex(0, -1)))
 
-        assertEquals(emptySet<Hex>(), first.goes(Hex(-3, 0)))
-        assertEquals("one that has moved says Done", emptySet<Hex>(), first.goes(Hex(0, -1)))
-        assertTrue("nor talk", Abalone.legalMoves(first, ann).none { it == EarlyEnd.DRAW.ask })
+        assertEquals(listOf(play(Hex(1, 0), Hex(1, -1)), done(Hex(0, -1))), Abalone.legalMoves(first, ann))
     }
 
     @Test

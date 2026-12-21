@@ -136,10 +136,8 @@ object Abalone : Game<AbaloneState> {
 
     private val SideStep.done get() = Move.Say("Done", at = listOf((from.last() + way).pile))
 
-    private val AbaloneState.ours get() = marblesOf(turn)
-
     /** Each marble of [turn]'s each way, but off the board. */
-    private fun AbaloneState.shoves(): List<Shove> = ours.flatMap { from ->
+    private fun AbaloneState.shoves(): List<Shove> = marblesOf(turn).flatMap { from ->
         Hex.ways.map { way ->
             val ours = listOf(from) + from.line(way).takeWhile { marbles[it] == turn }
             Shove(way, ours, ours.last().line(way).takeWhile { marbles[it] == turn.other }.toList())

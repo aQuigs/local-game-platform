@@ -864,6 +864,8 @@ div.cell.fan { pointer-events: none; }
 .cell.bare .slot:empty { width: var(--card); height: var(--card); }
 .cell.bare .card.man { width: var(--card); height: var(--card); margin: 0; }
 .cell.bare.round.can::after { border-radius: 50%; }
+/* Around what nearly fills its cell, not under it */
+.cell.bare.round.can:has(.orb)::after { inset: -2px; }
 /* A piece stands wider than its place, and so over the middle of the next one, which is to be tapped */
 .cell.bare.goal:not(.framed) { z-index: 2; }
 /* Most can be picked, so that a ring around each would say nothing */

@@ -324,9 +324,10 @@ private fun Modifier.ringed(whole: Touch.Whole, pile: PileView, card: Dp): Modif
 private fun Modifier.ringed(pile: PileView, card: Dp, color: Color, bold: Boolean): Modifier {
     if (pile.kind.look.isMarker) return background(color.copy(alpha = 0.32f)).ringed(Ring * 1.5f, color, corner = 0.dp, inset = Ring * 0.75f)
 
+    val cell = pile.place as? PilePlace.Cell
     val inset = when {
-        (pile.place as? PilePlace.Cell)?.isTriangle == true -> Ring * 2
-        pile.place is PilePlace.Cell && pile.layout == PileLayout.STACK && !pile.isFilled -> card * (1 / IN_SQUARE - 1) / 2
+        cell?.isTriangle == true -> Ring * 2
+        cell != null && pile.layout == PileLayout.STACK && !pile.isFilled -> cell.beside(card)
         else -> 0.dp
     }
     // A hollow is as round as can be
