@@ -57,9 +57,18 @@ export function roll(page, places) {
     if (prop) beats(JSON.parse(going)).forEach(([cue, after]) => setTimeout(() => prop.isConnected && prop.dataset.prop === going && BEATS[cue](), after));
     else (tray ? rattle : isWheel ? ticking : dice.some((die) => die.matches('.pig')) ? patter : dice.length > A_FEW ? clatter : clack)();
     shake(tray, SHAKES, '4%', SHAKING);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        dice.filter(({ dataset }) => dataset.prop).forEach(wait);
+        return;
+    }
 
     dice.filter(({ dataset }) => dataset.face || dataset.prop).forEach(tumble);
+}
+
+/** Has what moves in a prop stay where it was for as long as it would take, since where it comes to is not to be seen sooner. */
+function wait(prop) {
+    act(prop);
+    for (const { effect } of prop.getAnimations({ subtree: true })) effect.updateTiming({ easing: 'step-end' });
 }
 
 /** Shakes `node` side to side so many `times`, `far` at first and less each time, for so many `ms`, unless motion is to be reduced. */

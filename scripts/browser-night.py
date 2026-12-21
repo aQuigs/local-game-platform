@@ -673,6 +673,38 @@ def form(browser):
         assert (last["text"], said) == ("ROPYROW", done), made
 
 
+def still(browser):
+    """What moves by itself, where motion is to be reduced: it stays where it was until its time is up, and only then shows where it came to."""
+    seated = {"type": "seated", "game": "Made up", "players": ["Ann", "Bea"], "seat": 1, "key": "k", "match": 1}
+    props = [
+        ({"type": "chipDrop", "path": [8, 9, 10, 11, 12, 11, 10, 11, 12, 13, 14, 13, 14]}, 4_200),
+        ({"type": "climb", "to": 10}, 2_200),
+        ({"type": "roulette", "stop": 5, "pocket": "5"}, 5_100),
+    ]
+    lines = []
+
+    with hosting("war", 1) as (address, _):
+        page = window(browser)
+        page.emulate_media(reduced_motion="reduce")
+        page.route_web_socket("**/table", lambda line: lines.append(line))
+        join(page, address, "Bea")
+        page.wait_for_timeout(500)
+        lines[-1].send(json.dumps(seated))
+
+        for version, (prop, lasts) in enumerate(props):
+            for rolls in (0, 1):
+                view = {"piles": [pile(prop["type"], "Set", [prop], kind="PROP", rolls=[rolls], place={"type": "cell", "column": 0, "row": 0, "shade": "BARE", "columns": 84, "rows": 78})]}
+                lines[-1].send(json.dumps({"type": "showing", "match": 1, "version": 2 * version + rolls, "offeredSince": 0, "toAct": [0], "places": None, "view": view, "moves": []}))
+                page.wait_for_timeout(300)
+
+            moves = page.locator(f".{prop['type']} i").last
+            start = moves.bounding_box()
+            page.wait_for_timeout(lasts - 1_000)
+            assert moves.bounding_box() == start, f"{prop['type']} was seen to move"
+            page.wait_for_timeout(1_000)
+            assert moves.bounding_box() != start, f"{prop['type']} never came to where it goes"
+
+
 def dice(browser):
     """The first round of Liar's Dice and the roll of the second."""
     with hosting("liar's dice", 1) as (address, _):
@@ -715,7 +747,7 @@ def main(*address):
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        for scenario in (visit,) if address else (scripted, form, dice, yahtzee, shithead, war):
+        for scenario in (visit,) if address else (scripted, form, still, dice, yahtzee, shithead, war):
             scenario(browser, *address)
             print(f"{scenario.__name__}: passed")
         browser.close()
