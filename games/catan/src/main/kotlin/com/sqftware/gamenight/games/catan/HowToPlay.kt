@@ -176,23 +176,21 @@ internal fun ExplorersPirates.lessons(rules: Rules): List<Lesson> {
             title = "Loading ships",
             shows = stowing,
         ),
-    ) + missions.flatMap { it.lessons } + if (isFree) listOf(goals(missions), RAIDER, paired(rules, build = "build, move ships", cards = null, between = "at least 2 cards may build", banned = "trade or move ships")) else emptyList()
+    ) + missions.flatMap { it.lessons } + listOfNotNull((missions - Mission.LAIRS).takeIf { it.isNotEmpty() }?.let(::council)) + if (isFree) listOf(goals(missions), RAIDER, paired(rules, build = "build, move ships", cards = null, between = "at least 2 cards may build", banned = "trade or move ships")) else emptyList()
 }
 
 private val Mission.lessons: List<Lesson> get() = when (this) {
     Mission.LAIRS -> listOf(LAIRS)
     Mission.FISH -> listOf(
         Lesson(
-            "Each fish shoal you find has a number. Once a turn, before or after a ship moves, you may roll for fish, which come to the shoal with that number. To catch them, put an empty ship beside the shoal on the fish. A dock is a corner with an anchor: put a ship there on the council's island, for a step on the mission. " +
-                "A pirate ship scares the fish off its shoal.",
+            "Each fish shoal you find has a number. Once a turn, before or after a ship moves, you may roll for fish, which come to the shoal with that number. Put an empty ship beside it on the fish to catch them. A pirate ship scares them off.",
             title = "Fish",
             shows = netting,
         ),
     )
     Mission.SPICES -> listOf(
         Lesson(
-            "Each village has a spice sack for everyone, once each: put a ship with a crew beside a village on that. The council takes each sack at a dock, as it does fish, for a step on the mission. " +
-                "The crew stays there for good. From then on you may build beside that village, and it helps you.",
+            "Each village has a spice sack for everyone. Put a ship with a crew beside it on the village to trade the crew for yours. The crew stays there for good, and from then on you may build beside that village, and it helps you.",
             title = "Spices",
             shows = bartering,
         ),
@@ -203,6 +201,12 @@ private val Mission.lessons: List<Lesson> get() = when (this) {
         ),
     )
 }
+
+private fun council(wants: List<Mission>) = Lesson(
+    "The council's island has a dock at each corner with an anchor. Put a ship that is at one on the island to bring the council all the fish ${if (Mission.SPICES in wants) "and spices aboard, each for a step on its mission" else "aboard, for a step on the mission"}.",
+    title = "The council",
+    shows = delivering,
+)
 
 private val LAIRS get() = Lesson(
     "Pirates hold the gold fields, and nobody builds beside one until they are gone. Put a ship on the lair to land a crew, and again for another, up to 3 in all from anyone. Once whoever landed the third is done with their ships, the lair falls. " +

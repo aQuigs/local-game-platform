@@ -114,23 +114,27 @@ private fun CatanState.meeting(terrain: Terrain, vararg hold: Cargo, there: Expl
     return found.voyage(by, Piles.number(hex), hold.toList())
 }
 
-/** A ship at a dock of the council's island, for whoever waits there. */
-private fun CatanState.delivering(vararg hold: Cargo): Scene {
-    val council = island.council!!
-    val by = island.docks.flatMap(island::sidesAt).first { it in island.seaways && it !in council.sides && it.around.none(island.land::contains) }
-
-    return voyage(by, Piles.number(council), hold.toList())
-}
-
 internal val netting: Illustration get() = Illustration(
-    later { outward(Scenario.FISH).run { listOf(meeting(Terrain.SHOAL) { copy(shoals = mapOf(it to Shoal(5, hasHaul = true))) }.copy(caption = "An empty ship catches the fish"), delivering(Cargo.HAUL).copy(caption = "At a dock, the council takes them")) } },
-    "An empty ship beside a shoal with fish takes them aboard. A ship with fish at a dock, a corner with an anchor on the council's island, leaves them there.",
+    later { listOf(outward(Scenario.FISH).meeting(Terrain.SHOAL) { copy(shoals = mapOf(it to Shoal(5, hasHaul = true))) }) },
+    "An empty ship lies beside a shoal with fish, and takes them aboard.",
 )
 
 internal val bartering: Illustration get() = Illustration(
-    later { outward(Scenario.SPICES).run { listOf(meeting(Terrain.JUNGLE, Cargo.CREW) { copy(villages = mapOf(it to SpiceVillage(Boon.VOYAGE))) }.copy(caption = "A crew stays, for a spice sack"), delivering(Cargo.SACK).copy(caption = "At a dock, the council takes it")) } },
-    "A ship with a crew beside a village leaves the crew there and has a spice sack in its place. A ship with a sack at a dock of the council's island leaves it there.",
+    later { listOf(outward(Scenario.SPICES).meeting(Terrain.JUNGLE, Cargo.CREW) { copy(villages = mapOf(it to SpiceVillage(Boon.VOYAGE))) }) },
+    "A ship with a crew lies beside a village. The crew goes ashore, and the ship has a spice sack in its place.",
 )
+
+internal val delivering: Illustration get() = Illustration(
+    later { listOf(outward(Scenario.FISH).delivering) },
+    "A ship with fish lies at a dock, a corner with an anchor on the council's island, and leaves them there.",
+)
+
+private val CatanState.delivering: Scene get() {
+    val council = island.council!!
+    val by = island.docks.flatMap(island::sidesAt).first { it in island.seaways && it !in council.sides && it.around.none(island.land::contains) }
+
+    return voyage(by, Piles.number(council), listOf(Cargo.HAUL))
+}
 
 /** Each kind of village by itself. */
 internal val helping: Illustration get() = Illustration(
