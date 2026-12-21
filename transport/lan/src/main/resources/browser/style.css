@@ -1502,7 +1502,7 @@ body > svg { position: absolute; width: 0; height: 0; }
 /* Of a deck whose cards are pictures from edge to edge */
 .card.printed { border: 0; background: #fff; color: var(--dye, var(--ink)); }
 
-/* Printed with words to read, each on a picture of its own, over its name until that has come */
+/* Each on a picture of its own, over its name until that has come. Those printed with words to read are worded */
 .card.scanned { border: 0; background: #1d1713; box-shadow: var(--ring, 0 1px 3px #0006); color: var(--cream); font-size: calc(var(--card) * .13); }
 .scanned b { position: absolute; inset: 0; display: grid; place-items: center; padding: 4%; text-align: center; }
 .scanned i { position: absolute; inset: 0; border-radius: inherit; background: 50% / 100% 100%; }
@@ -1827,10 +1827,10 @@ body::before, .pig i { background: url(pigs.webp) 0 0 / 600% 400%; }
     @media (orientation: landscape) and (max-height: 520px) {
         :is(header strong, .sort) { display: none; }
         /* But for cards to read, which are what a seat can do */
-        &:not(:has(.scanned)) :is(.far .group, .hint) { display: none; }
-        &:has(.scanned) .far { flex-wrap: nowrap; }
-        &:has(.scanned) .far > .seat { flex: 1 1 0; }
-        &:has(.scanned) .far .facts { font-size: .7rem; line-height: 1.15; }
+        &:not(:has(.worded)) :is(.far .group, .hint) { display: none; }
+        &:has(.worded) .far { flex-wrap: nowrap; }
+        &:has(.worded) .far > .seat { flex: 1 1 0; }
+        &:has(.worded) .far .facts { font-size: .7rem; line-height: 1.15; }
         .notice > small { min-height: 1.25em; }
         .hand:has(.mahjongs .slot) { --card: 30px; }
         .far .name { font-size: .85rem; white-space: nowrap; }

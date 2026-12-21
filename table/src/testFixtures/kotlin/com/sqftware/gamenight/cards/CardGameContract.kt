@@ -2,6 +2,7 @@ package com.sqftware.gamenight.cards
 
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.ColorCard
+import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.MatchCheck
@@ -24,9 +25,6 @@ abstract class DeckGameContract<S, C : Piece>(private val game: DeckGame<S, C>) 
     /** The cards a game has added to its [pack] by [state], as a deck shuffled in where none is left to draw. */
     protected open fun added(state: S): List<C> = emptyList()
 
-    /** A card as it lies in its pile, for one that a view marks, as a wild with the color named for it. */
-    protected open fun unmarked(card: Piece?): Piece? = card
-
     /** A [pile] as it lies on the table, where a view lays it elsewhere. */
     protected open fun asOnTable(pile: PileView): PileView = pile
 
@@ -40,9 +38,15 @@ abstract class DeckGameContract<S, C : Piece>(private val game: DeckGame<S, C>) 
     @Test
     fun everyCardIsPictured() {
         val cards = playthroughs().flatMap { pack(it.players, it.rules) }.filterIsInstance<ColorCard>().distinct()
-        val drawn = if (cards.isEmpty()) emptyList() else (cards + null).map { game.playedWith.symbolsOf(it).first() }
+        val drawn = if (cards.isEmpty()) emptyList() else cards + null
 
-        assertEquals(emptyList<String>(), drawn.filter { "\"$it\"" !in CardPictures.decks[game.playedWith].orEmpty() })
+        assertEquals(emptyList<ColorCard?>(), drawn.filterNot { game.playedWith.pictures(it) })
+    }
+
+    private fun Deck.pictures(card: ColorCard?): Boolean {
+        val scan = (if (card == null) back else scanOf(card)) ?: return "\"${symbolsOf(card).first()}\"" in CardPictures.decks[this].orEmpty()
+
+        return javaClass.getResource("/${scan.set.picture(scan.card)}") != null
     }
 
     @Test

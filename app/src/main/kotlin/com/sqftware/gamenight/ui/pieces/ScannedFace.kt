@@ -25,9 +25,6 @@ import com.sqftware.gamenight.table.ScannedCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** How many pixels wide each picture is, whatever its set. */
-private const val SCANNED = 659
-
 /** A picture, read with only every so many of its pixels each way. */
 private data class Scan(val card: ScannedCard, val every: Int)
 
@@ -48,7 +45,7 @@ private object Scans : LruCache<Scan, Bitmap>(48 * 1024 * 1024) {
 @Composable
 internal fun ScannedFace(card: ScannedCard, width: Dp) {
     val pixels = with(LocalDensity.current) { width.toPx() }
-    val scan = Scan(card, listOf(4, 2).firstOrNull { SCANNED / it >= pixels } ?: 1)
+    val scan = Scan(card, listOf(4, 2).firstOrNull { card.set.wide / it >= pixels } ?: 1)
     val last = remember(scan) { Scans.snapshot().filterKeys { it.card == card }.minByOrNull { (drawn, _) -> drawn.every } }
     var picture by remember(scan) { mutableStateOf(last?.value) }
     var isRead by remember(scan) { mutableStateOf(picture != null) }

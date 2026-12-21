@@ -41,9 +41,13 @@ const SIGNS = {
     MINUS: { says: '−', counts: true },
     DIVIDE: { says: '÷', counts: true },
     SKIP: { says: 'skip' },
+    SKIP_ALL: { says: 'skip everyone' },
     REVERSE: { says: 'reverse' },
+    DISCARD_ALL: { says: 'discard all' },
     WILD: { says: 'wild' },
+    WILD_REVERSE_DRAW: { says: 'wild reverse +', counts: true },
     WILD_DRAW: { says: 'wild +', counts: true },
+    WILD_ROULETTE: { says: 'wild color roulette' },
     FREEZE: { says: 'freeze' },
     FLIP: { says: 'flip ', counts: true },
     HEART: { says: 'second chance' },
@@ -241,15 +245,23 @@ function printed(deck, print) {
     return h('i', { class: 'picture', style: sheetAt(deck.toLowerCase(), all.indexOf(print), ...SHEETS[deck]) });
 }
 
+/** What a card with a sign says, in full. */
+function spokenSign({ sign, number = 0, color = '' }) {
+    const { says, counts } = SIGNS[sign] ?? {};
+
+    return `${color.toLowerCase()} ${says}${counts ? number : ''}`.trim();
+}
+
+const numbered = ({ sign, number = 0 }) => `${sign}${SIGNS[sign]?.counts ? `_${number}` : ''}`;
+
 /** Of a deck other than of playing cards, drawn with what the app's `symbolsOf` names. */
 function drawDeckCard(pile, card, looks, onclick) {
     const deck = deckOfPrint(card) ?? deckOf(pile);
-    const { print, sign = 'BACK', number = 0, color = '' } = card ?? {};
-    const { says, counts } = SIGNS[sign] ?? {};
-    const name = !card ? 'face-down card' : spokenPrint(card)?.toLowerCase() ?? `${color.toLowerCase()} ${says}${counts ? number : ''}`.trim();
+    const { print, sign, color = '' } = card ?? {};
+    const name = !card ? 'face-down card' : spokenPrint(card)?.toLowerCase() ?? spokenSign(card);
 
     return h(onclick ? 'button' : 'div', { class: `card printed ${color} ${looks}`, onclick, 'aria-label': name, ...followed(pile, card && name) },
-        PRINTS[deck] ? printed(deck, print) : [picture(`${deck}_${sign}${counts ? `_${number}` : ''}${color && sign.startsWith('WILD') ? '_NAMED' : ''}`), color && picture(`${deck}_${color}`)],
+        PRINTS[deck] ? printed(deck, print) : [picture(`${deck}_${card ? numbered(card) : 'BACK'}${color && sign.startsWith('WILD') ? '_NAMED' : ''}`), color && picture(`${deck}_${color}`)],
     );
 }
 
@@ -257,6 +269,9 @@ function drawDeckCard(pile, card, looks, onclick) {
 function drawScan(pile, { set, card, name }, looks, onclick) {
     return h(onclick ? 'button' : 'div', { class: `card scanned ${looks}`, onclick, 'aria-label': name ?? 'face-down card', ...followed(pile, name) }, h('b', {}, name), h('i', { style: `background-image: url("cards/${set.toLowerCase()}/${card}.webp")` }));
 }
+
+/** As the app's `scanOf`. */
+const scanOf = ({ set }, card) => ({ set, card: `${card.color ? `${card.color}_` : ''}${numbered(card)}`.toLowerCase(), name: spokenSign(card) });
 
 /** As the app's DeedFace. */
 function drawDeed(pile, position, looks = '', onclick = undefined) {
@@ -285,8 +300,9 @@ function drawDeed(pile, position, looks = '', onclick = undefined) {
 
 export function drawCard(pile, position, looks = '', onclick = undefined, faces = document.documentElement.dataset.faces) {
     const card = pile.pieces[position];
-    const scan = card ? card.type === 'scan' && card : BACKS[deckOf(pile)];
-    if (scan) return drawScan(pile, scan, looks, onclick);
+    const back = BACKS[deckOf(pile)];
+    if (card?.type === 'scan') return drawScan(pile, card, `worded ${looks}`, onclick);
+    if (back && (!card || isColored(card))) return drawScan(pile, card ? scanOf(back, card) : back, looks, onclick);
     if (card?.print || deckOf(pile)) return drawDeckCard(pile, card, looks, onclick);
 
     const joker = isJoker(card);
