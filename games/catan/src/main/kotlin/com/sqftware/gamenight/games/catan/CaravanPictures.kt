@@ -10,8 +10,8 @@ private val me = Seat(0)
 /** The island with its oasis and nothing else on it. */
 private val bareDesert get() = TradersBarbarians.first(Scenario.CARAVANS).bare
 
-/** With a camel more on the first path there is for one. */
-private fun CatanState.camel() = led { places(island).entries.first().let { (on, to) -> joined(on, to) } }
+/** With a camel more on the first path there is for one, or the first of those [at] a corner. */
+private fun CatanState.camel(at: Corner? = null) = led { joined(places(island).keys.first { at == null || at in it.ends }, island) }
 
 internal val caravanning: Illustration get() = Illustration(
     later { bareDesert.caravanning },
@@ -21,7 +21,7 @@ internal val caravanning: Illustration get() = Illustration(
 private val CatanState.caravanning: List<Scene> get() = listOf(this to "It starts at an arrow", camel() to "And goes on, or another starts").map { (state, told) ->
     val voting = state.copy(phase = Leading(me))
     val oasis = island.barren.single()
-    val near = (island.sides intersect oasis.corners.flatMap(island::sidesAt).flatMap { side -> side.ends.flatMap(island::sidesAt) }.toSet()).map(Piles::path)
+    val near = oasis.corners.flatMap(island::sidesAt).flatMap { it.ends }.flatMap(island::sidesAt).map(Piles::path)
 
     Scene(voting.part((near + (oasis.beside + oasis).map(Piles::tile)).toSet()), told, goes = voting.own.reach(voting))
 }
@@ -31,12 +31,11 @@ internal val passing: Illustration get() = Illustration(later { bareDesert.passi
 private val CatanState.passing: List<Scene> get() {
     val led = camel()
     val (on, at) = led.caravans.camels.entries.single()
-    val both = led.led { places(island).entries.first { (side) -> at in side.ends }.let { (side, to) -> joined(side, to) } }
-    val along = at.hexes.map(Piles::tile) + both.caravans.camels.keys.flatMap { listOf(Piles.path(it), Piles.side(it)) } + Piles.corner(at)
+    val both = led.camel(at)
+    val along = (at.hexes.map(Piles::tile) + both.caravans.camels.keys.flatMap { listOf(Piles.path(it), Piles.side(it)) } + Piles.corner(at)).toSet()
 
     val road = led.copy(routes = mapOf(on to Laid(me, Build.ROAD)))
-    val settled = both.copy(buildings = mapOf(at to Building(me)))
-    val city = both.copy(buildings = mapOf(at to Building(me, isCity = true)))
+    val built = listOf(false, true).map { isCity -> both.copy(buildings = mapOf(at to Building(me, isCity = isCity))) }
 
-    return listOf(Scene(road.part(along.toSet()), "${road.longestRoad(me)} for the Longest Road")) + listOf(settled, city).map { Scene(it.part(along.toSet()), "${it.publicPoints(me)} points") }
+    return listOf(Scene(road.part(along), "${road.longestRoad(me)} for the Longest Road")) + built.map { Scene(it.part(along), "${it.publicPoints(me)} points") }
 }

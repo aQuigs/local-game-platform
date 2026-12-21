@@ -106,5 +106,5 @@ internal data class Posting(val knight: Knight, val places: List<Corner>, val is
 
     override fun ask(state: CatanState, seat: Seat) = if (isSpare) "Place your knight" else "Your knight is driven off: move it"
 
-    override fun piece(state: CatanState, seat: Seat) = state.token(knight).takeIf { seat == knight.seat }
+    override fun piece(state: CatanState, seat: Seat) = state.token(knight)
 }

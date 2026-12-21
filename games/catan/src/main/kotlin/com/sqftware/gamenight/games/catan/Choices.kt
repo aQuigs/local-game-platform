@@ -315,7 +315,7 @@ internal fun CatanState.openingDecided(phase: Phase.Opening): CatanState {
  * the other way, and so on, as often as there are any to.
  */
 private fun CatanState.settingUp(first: Seat, next: Seat): CatanState {
-    val there = copy(turn = first).fromRoller
+    val there = inTurnFrom(first)
     val placing = Phase.Placing(first, later = List(scenario.settlements) { if (it % 2 == 0) there else there.reversed() }.flatten().drop(1))
     val harbors = island.unplaced.ifEmpty { return copy(turn = first, phase = placing) }
 

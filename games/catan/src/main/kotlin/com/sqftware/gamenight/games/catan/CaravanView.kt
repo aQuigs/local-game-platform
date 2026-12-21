@@ -7,7 +7,7 @@ import com.sqftware.gamenight.table.TokenSheet
 
 internal val oasisToken = Token(TokenSheet.OASIS.picture(0), Terrain.OASIS.title)
 
-/** Which faces right, or left where the corner it comes [to] is. */
+/** One that faces right, or left where the corner it comes [to] is. */
 private fun camel(on: Side, to: Corner) = if (to.x < on.other(to).x) camelToken.copy(picture = TokenSheet.CAMELS.picture(1)) else camelToken
 
 internal val camelToken = Token(TokenSheet.CAMELS.picture(0), "Camel")

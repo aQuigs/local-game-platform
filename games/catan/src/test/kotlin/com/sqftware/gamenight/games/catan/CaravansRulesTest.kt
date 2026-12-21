@@ -24,7 +24,7 @@ class CaravansRulesTest {
     private val CatanState.places get() = caravans.places(island)
 
     /** With a camel on each of these paths, one after another. */
-    private fun CatanState.camels(vararg on: Side) = on.fold(this) { state, side -> state.led { joined(side, places(island).getValue(side)) } }
+    private fun CatanState.camels(vararg on: Side) = on.fold(this) { state, side -> state.led { joined(side, island) } }
 
     /** As the mover's part ends in which it has built, with these cards in every hand. */
     private fun CatanState.voting(vararg hands: String) = hands.foldIndexed(this) { at, state, cards -> state.holding(Seat(at), if (cards.isEmpty()) emptyList() else cards(cards)) }.led { copy(hasBuilt = true) }.plays(endTurn)
@@ -127,7 +127,7 @@ class CaravansRulesTest {
     fun everyoneVotesInTurnWithWoolAndGrain() {
         val first = open.voting("wool grain ore", "ore", "grain grain")
         assertEquals(me, first.asked)
-        assertEquals("no ore", listOf(0, 1).map { listOf(WOOL, GRAIN).indexOf(first.hand(me)[first.moves(me).filterIsInstance<Move.Play>().single().positions[it]]) >= 0 }, listOf(true, true))
+        assertEquals("no ore", setOf(WOOL, GRAIN), first.moves(me).filterIsInstance<Move.Play>().single().positions.map(first.hand(me)::get).toSet())
 
         val second = first.votes(1)
         assertEquals("nobody is told that it has none to vote with", other to listOf(Say.abstain), second.asked to second.moves(other))
@@ -156,7 +156,7 @@ class CaravansRulesTest {
         val (first, second) = open.places.keys.toList()
         val siding = bidding.votes(1).votes(1)
         assertEquals("but where a vote lies", open.places.keys - first, siding.points(at = first).faint())
-        assertEquals("nor once it is there", emptySet<Side>(), siding.points(at = second).let { it.points(at = second) }.let(Catan::onward)!!.faint())
+        assertEquals("nor once it is there", emptySet<Side>(), Catan.onward(siding.points(at = second).points(at = second))!!.faint())
     }
 
     @Test
@@ -191,6 +191,9 @@ class CaravansRulesTest {
         assertEquals("2 votes each, and 2 of them are one player's", other, most.asked)
         assertEquals(three, most.points(three).caravans.camels.keys.single())
 
+        val over = most.moves(other).single { it is Move.Play && it.to == Piles.path(one) }
+        assertFalse("the host clears both votes from there", Catan.showsAtOnce(over, most.seenBy(other)))
+
         val even = Catan.onward(open.copy(turn = Seat(2)).voting("grain", "wool", "ore").votes(0).votes(1).votes(1).points(one).points(two))!!
         assertEquals("even without a vote", Seat(2), even.asked)
     }
@@ -198,15 +201,16 @@ class CaravansRulesTest {
     @Test
     fun aRoadByACamelCountsTwice() {
         val (side, corner) = starts.first()
-        val on = open.island.sidesAt(side.other(corner)).first { it != side }
-        val roads = listOf(side, on) + generateSequence(on to on.ends.single { it !in side.ends }) { (last, at) -> open.island.sidesAt(at).first { it != last }.let { it to it.other(at) } }.drop(1).take(1).map { it.first }
+        val at = side.other(corner)
+        val on = open.island.sidesAt(at).first { it != side }
+        val roads = listOf(side, on, open.island.sidesAt(on.other(at)).first { it != on })
         val start = open.laying(Build.ROAD, roads, other)
         assertEquals(3, start.longestRoad(other))
 
         val once = start.camels(side)
         assertEquals(4, once.longestRoad(other))
 
-        val done = once.voting("ore", "ore", "ore").votes(0).votes(0).votes(0).points(on)
+        val done = once.voting().points(on)
         assertEquals(5, done.longestRoad(other))
         assertEquals("on another's turn too", other, done.longest)
     }
@@ -219,15 +223,15 @@ class CaravansRulesTest {
         val start = open.camels(side).with(at to me)
         assertEquals("one camel does nothing", 1, start.publicPoints(me))
 
-        fun CatanState.led() = voting("ore", "ore", "ore").votes(0).votes(0).votes(0).points(on)
-        assertEquals(2, start.led().publicPoints(me))
-        assertEquals(3, start.copy(buildings = mapOf(at to Building(me, isCity = true))).led().publicPoints(me))
+        fun CatanState.comes() = voting().points(on)
+        assertEquals(2, start.comes().publicPoints(me))
+        assertEquals(3, start.copy(buildings = mapOf(at to Building(me, isCity = true))).comes().publicPoints(me))
 
-        val cities = open.freeCorners.filter { it.hexes.none(at.hexes::contains) }.fold(emptyList<Corner>()) { all, each -> if (each.beside.none(all::contains)) all + each else all }.take(5)
+        val cities = (open.island.corners - at).take(5)
         fun CatanState.near(seat: Seat) = copy(buildings = cities.associateWith { Building(seat, isCity = true) } + (at to Building(seat)))
-        assertEquals("the vote is part of the turn", me, start.near(me).led().winner)
-        assertEquals("anyone else wins once theirs comes", other, start.near(other).led().winner)
-        assertEquals(null, start.near(Seat(2)).led().winner)
+        assertEquals("the vote is part of the turn", me, start.near(me).comes().winner)
+        assertEquals("anyone else wins once theirs comes", other, start.near(other).comes().winner)
+        assertEquals(null, start.near(Seat(2)).comes().winner)
     }
 
     @Test
@@ -244,15 +248,14 @@ class CaravansRulesTest {
 
     @Test
     fun thoseWhoPlayInTheSameTurnEachBringACamelAndThoseWhoOnlyBuildOneBetweenThem() {
-        val large = desert(6).copy(hands = List(6) { cards("ore ore") })
+        val large = desert(6)
         val partner = large.paired!!
-        val played = large.led { copy(hasBuilt = true) }.plays(endTurn).run { (1..6).fold(this) { state, _ -> state.votes(0) } }.points(large.places.keys.first())
+        val played = large.voting().points(large.places.keys.first())
         assertEquals(partner to 32, played.turn to played.caravans.left)
 
-        val second = played.led { copy(hasBuilt = true) }.plays(endTurn)
-        assertEquals("from whoever built", partner, second.asked)
+        assertEquals("from whoever built", partner, played.voting().asked)
 
-        val builders = large.copy(allBuild = true).plays(endTurn)
+        val builders = large.copy(allBuild = true, hands = List(6) { cards("ore ore") }).plays(endTurn)
         val built = builders.led { copy(hasBuilt = true) }
         assertEquals("no vote while others are to build", Phase.Playing, built.plays(endTurn).phase)
 

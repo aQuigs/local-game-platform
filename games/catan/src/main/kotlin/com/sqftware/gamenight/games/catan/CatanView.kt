@@ -305,7 +305,7 @@ internal fun CatanState.paths(standing: Map<Side, List<Token>>, would: Map<Side,
  * or in their place the one it must place now, picked already.
  */
 private fun CatanState.pieces(seat: Seat): PileView {
-    val placed = (phase as? Phase.Aside)?.piece(this, seat) ?: placing(seat)?.let { build -> if (phase is Phase.Harboring) trading(phase.harbor) else piece(color(seat), build) }
+    val placed = (phase as? Phase.Aside)?.takeIf { isUpTo(seat) }?.piece(this, seat) ?: placing(seat)?.let { build -> if (phase is Phase.Harboring) trading(phase.harbor) else piece(color(seat), build) }
 
     return placed?.let { pile(Piles.placing(seat), "Piece", it, frame.pieces) }
         ?: supply(Piles.supply(seat), "Pieces", scenario.builds.map { piece(color(seat), it) }, scenario.builds.map { left(seat, it) }, frame.pieces)

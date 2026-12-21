@@ -48,7 +48,7 @@ sealed interface Phase {
         /** And is told. */
         fun ask(state: CatanState, seat: Seat): String
 
-        /** What [seat] is to put on the board, if that is no piece it builds. */
+        /** What [seat], which the phase waits on, is to put on the board, if that is no piece it builds. */
         fun piece(state: CatanState, seat: Seat): Token? = null
     }
 
@@ -264,7 +264,10 @@ data class CatanState(
     val isOver get() = ending != null
 
     /** Everyone from whoever's turn it is on. */
-    val fromRoller get() = listOf(roller) + (seats - roller).inTurnAfter(roller)
+    val fromRoller get() = inTurnFrom(roller)
+
+    /** Everyone in turn, from [first] on. */
+    fun inTurnFrom(first: Seat) = listOf(first) + (seats - first).inTurnAfter(first)
 
     /** Its settlements, or its cities, by where they stand. */
     fun built(seat: Seat, isCity: Boolean) = buildings.filterValues { it.seat == seat && it.isCity == isCity }
@@ -315,7 +318,7 @@ data class CatanState(
     val paired: Seat? get() = roller.after(hands.size, steps = 3).takeIf { box == Box.EXTENDED && !allBuild }
 
     /** Who plays after the mover in the same turn: whoever the roller is paired with, or the next with as many cards as the least there is to build takes. */
-    private val follower: Seat? get() = if (allBuild) seats.inTurnAfter(turn).takeWhile { it != roller }.firstOrNull { hand(it).cards.size >= own.leastCost } else paired.takeIf { partIn == null }
+    val follower: Seat? get() = if (allBuild) seats.inTurnAfter(turn).takeWhile { it != roller }.firstOrNull { hand(it).cards.size >= own.leastCost } else paired.takeIf { partIn == null }
 
     /** Whether [seat], which is not to move now, next does in a turn of its own, which starts with a roll, rather than in another's. */
     fun rollsNext(seat: Seat) = when {
