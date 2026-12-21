@@ -15,10 +15,12 @@ internal val camelToken = Token(TokenSheet.CAMELS.picture(0), "Camel")
 /** What says where the votes of that [color] are. */
 internal fun voteToken(color: Color) = circleToken(color, "vote")
 
-/** The camels on the paths, each facing the way its caravan goes, with where the next may go while that is voted on, and how many are yet to come. */
+/** The camels on the paths, each facing the way its caravan goes, a faint one wherever else the next may go while that is voted on, and how many are yet to come. */
 internal fun CatanState.caravanPiles(own: Caravans): List<PileView> {
     val votes = (phase as? Vote)?.sides.orEmpty().entries.groupBy({ it.value }, { voteToken(color(it.key)) })
-    val next = if (phase is Leading) own.places(island).mapValues { (on, to) -> camel(on, to) } else emptyMap()
+    val next = if (phase is Vote) own.places(island).mapValues { (on, to) -> camel(on, to) } else emptyMap()
 
-    return paths(votes + own.camels.mapValues { (on, to) -> listOf(camel(on, to)) }, would = next) + counted(Piles.camels, camelToken, own.left, PileLayout.STACK, frame.won)
+    return (next - votes.keys).map { (on, camel) -> pile(Piles.next(on), "Next camel", camel, frame.next(on)).copy(faded = setOf(0)) } +
+        paths(votes + own.camels.mapValues { (on, to) -> listOf(camel(on, to)) }, would = if (phase is Leading) next else emptyMap()) +
+        counted(Piles.camels, camelToken, own.left, PileLayout.STACK, frame.won)
 }

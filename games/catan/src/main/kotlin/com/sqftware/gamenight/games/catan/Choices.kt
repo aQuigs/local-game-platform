@@ -157,8 +157,10 @@ internal object Piles {
 
     fun train(seat: Seat) = PileId("train", seat)
 
-    /** Those yet to join a caravan. */
+    /** Those yet to join a caravan, and where the next may go. */
     val camels = PileId("camels")
+
+    fun next(side: Side) = PileId("next ${at(side)}")
 
     /** What stands on a path, over any road there. */
     fun path(side: Side) = pathIds.computeIfAbsent(side) { PileId("$PATH ${at(it)}") }

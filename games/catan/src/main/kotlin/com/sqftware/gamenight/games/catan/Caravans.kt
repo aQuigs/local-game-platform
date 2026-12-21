@@ -106,7 +106,7 @@ internal data class Bidding(val first: Seat, val waiting: List<Seat>) : Phase.As
         )
     }
 
-    override fun ask(state: CatanState, seat: Seat) = "Vote on the next camel with wool and grain"
+    override fun ask(state: CatanState, seat: Seat) = "Vote on the next camel's path"
 }
 
 /** Whoever has more votes than everyone else together has its way, and so does the [first] if nobody has any. Or else all who voted point at a path. */

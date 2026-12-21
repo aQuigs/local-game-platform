@@ -164,7 +164,7 @@ private fun withCaravans(rules: Rules) = ashore(
     "An oasis lies in the middle of the island, or with 5 or 6 players two in its middle. The rest is laid out at random, with its numbers in a spiral from a corner. ${placing("a road")} The robber waits beside the board.",
     own = listOf(
         Lesson(
-            "Once your turn ends in which you built a settlement or a city, one camel comes. Caravans never branch, and two that meet go on as one. A path may have both a camel and a road, whichever came first.",
+            "As a turn ends in which its player built a settlement or a city, one camel comes. Caravans never branch, and two that meet go on as one. A path may have both a camel and a road, whichever came first.",
             title = "Caravans",
             shows = caravanning,
         ),

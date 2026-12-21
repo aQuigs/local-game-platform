@@ -146,6 +146,20 @@ class CaravansRulesTest {
     }
 
     @Test
+    fun everyoneSeesWhereTheCamelMayGoWhileTheyVoteOnIt() {
+        fun CatanState.faint() = seats.map { viewer -> places.keys.filter { side -> seenBy(viewer).pile(Piles.next(side))?.faded == setOf(0) }.toSet() }.distinct().single()
+
+        assertEquals("not before", emptySet<Side>(), open.faint())
+        val bidding = open.voting("WOOL", "GRAIN", "")
+        assertEquals(open.places.keys, bidding.faint())
+
+        val (first, second) = open.places.keys.toList()
+        val siding = bidding.votes(1).votes(1)
+        assertEquals("but where a vote lies", open.places.keys - first, siding.points(at = first).faint())
+        assertEquals("nor once it is there", emptySet<Side>(), siding.points(at = second).let { it.points(at = second) }.let(Catan::onward)!!.faint())
+    }
+
+    @Test
     fun whoeverBuiltDecidesWhereNobodyVotes() {
         val none = open.copy(turn = other).voting("ore", "ore", "ore")
         assertEquals("from whoever built", listOf(1, 2, 0).map(::Seat), generateSequence(none) { it.votes(0) }.take(3).map { it.asked }.toList())
