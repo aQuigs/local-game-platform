@@ -12,6 +12,9 @@ const ROOM = { width: .92, height: .7 };
 const ZOOM = 2.5;
 const LIFT = 80;
 
+// How far from its size, as a part of that, a piece may come out as it is rounded
+const OFF = .03;
+
 // As the app's `Piece.isFaceSeen`
 const FACE_SEEN = ':is(.card[data-face]:not(.orb, [data-face$=undefined]), .flap:not(.shut), .portrait:not(:has(> i)), .headshot:not(.faceless))';
 const FACE_UP = `.table ${FACE_SEEN}`;
@@ -34,6 +37,9 @@ function under(page, x, y) {
     return found;
 }
 
+/** How large all that is written on a piece is, but for its zoom. */
+const printOf = (piece) => [...piece.querySelectorAll('*')].map((node) => parseFloat(getComputedStyle(node).fontSize));
+
 /**
  * What lies under the pointer, large: a piece that is face up in the middle of the window, or a printed board about that point of it, unless that is a card. It is a
  * copy of the page with all else hidden, so it tells no more than that does. `aim` moves it along with the pointer, and `pileOf` finds a pile by its key.
@@ -46,29 +52,43 @@ function enlarged({ clientX, clientY }, isRace, pileOf) {
     const held = board ?? piece;
     if (!held || isRace && !held.matches('.scanned')) return null;
 
-    const [{ left, top, width, height }, box] = [page, held].map((node) => node.getBoundingClientRect());
-    // One that lies sideways is shown upright
-    const [wide, high] = held.matches('.sideways') ? [held.offsetWidth, held.offsetHeight] : [box.width, box.height];
-    const size = board ? ZOOM : Math.min(innerWidth * ROOM.width / wide, innerHeight * ROOM.height / high);
+    const [{ width, height }, box] = [page, held].map((node) => node.getBoundingClientRect());
     const copy = page.cloneNode(true);
-    const { classList } = copy.querySelectorAll('*')[[...page.querySelectorAll('*')].indexOf(held)];
-    classList.add('looked-at');
-    classList.remove('can', 'dim', 'sideways');
-    // Not scaled, which would keep its small print as roughly set as that is when it is too small to read
-    Object.assign(copy.style, { width: `${width}px`, height: `${height}px`, zoom: size });
+    const looked = copy.querySelectorAll('*')[[...page.querySelectorAll('*')].indexOf(held)];
+    looked.classList.add('looked-at');
+    // One that lies sideways is shown upright
+    looked.classList.remove('can', 'dim', 'sideways');
+    Object.assign(copy.style, { width: `${width}px`, height: `${height}px` });
     const canvases = page.querySelectorAll('canvas');
     // A copy of one is blank
     copy.querySelectorAll('canvas').forEach((canvas, at) => canvas.getContext('2d')?.drawImage(canvases[at], 0, 0));
     const node = h('div', { class: 'closeup' }, h('div', {}, copy));
+    document.body.append(node);
+
+    // As it lies in the copy, since the one on the page may be on its way there
+    const lies = looked.getBoundingClientRect();
+    const size = board ? ZOOM : Math.min(innerWidth * ROOM.width / lies.width, innerHeight * ROOM.height / lies.height);
+    const print = printOf(looked);
+    // All of it is measured by how wide a card is there, which Safari zooms rightly only once it is in pixels, as any margin tells it
+    looked.style.scrollMargin = 'var(--card)';
+    looked.style.setProperty('--card', getComputedStyle(looked).scrollMarginTop);
+    // Laid out anew at that size, or its small print would stay as roughly set as that is when it is too small to read
+    copy.style.zoom = size;
+    let is = looked.getBoundingClientRect();
+    const isMisshapen = ['width', 'height'].some((way) => Math.abs(is[way] / lies[way] / size - 1) > OFF);
+    // But Safari zooms twice what is measured by the container it is in, as the letter of a tile
+    if (isMisshapen || printOf(looked).some((large, at) => large > print[at] * (1 + OFF))) {
+        Object.assign(copy.style, { zoom: '', scale: size, transformOrigin: '0 0' });
+        is = looked.getBoundingClientRect();
+    }
 
     function aim(x, y) {
-        const [fromX, fromY, toX, toY] = board ? [x, y, x, y - LIFT] : [box.left + box.width / 2, box.top + box.height / 2, innerWidth / 2, innerHeight / 2];
+        const [across, down, toX, toY] = board ? [(x - box.left) / box.width, (y - box.top) / box.height, x, y - LIFT] : [.5, .5, innerWidth / 2, innerHeight / 2];
 
-        copy.parentNode.style.translate = `${toX - (fromX - left) * size}px ${toY - (fromY - top) * size}px`;
+        copy.parentNode.style.translate = `${toX - is.left - across * is.width}px ${toY - is.top - down * is.height}px`;
     }
 
     aim(clientX, clientY);
-    document.body.append(node);
 
     return { aim, close: () => node.remove() };
 }
