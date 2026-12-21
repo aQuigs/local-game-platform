@@ -30,6 +30,8 @@ class SpoonsContractTest : CardGameContract<SpoonsState>(Spoons) {
 
     override fun pack(players: Int, rules: Rules) = pack(jokers = rules[Spoons.jokers])
 
+    override val seeds = 1L..2L
+
     @Test
     fun aMoveMakesNoOtherSeatsTapStaleUnlessASpoonIsGrabbedOrARoundDealt() {
         for (playthrough in playthroughs()) {

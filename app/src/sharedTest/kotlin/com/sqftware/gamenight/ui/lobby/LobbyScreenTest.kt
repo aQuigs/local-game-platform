@@ -52,6 +52,7 @@ import com.sqftware.gamenight.games.bridge.Bridge
 import com.sqftware.gamenight.games.clue.Clue
 import com.sqftware.gamenight.games.euchre.Euchre
 import com.sqftware.gamenight.games.hearts.Hearts
+import com.sqftware.gamenight.games.kings.Kings
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.yahtzee.Yahtzee
 import com.sqftware.gamenight.inDialog
@@ -173,7 +174,7 @@ class LobbyScreenTest {
         compose.onNodeWithText("In the room").assertExists()
         compose.onNodeWithText("Elsewhere").assertExists()
         compose.onNodeWithText("“Join a table”", substring = true).assertExists()
-        compose.onNodeWithText("War is for 2 to 4 players. Friends join on their own phones.").assertExists()
+        compose.onNodeWithText("War is for 2 to 8 players. Friends join on their own phones.").assertExists()
         compose.onAllNodesWithText("Empty seat").assertCountEquals(1)
         compose.onNodeWithText("Not found?", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Deal").assertIsNotEnabled()
@@ -289,7 +290,7 @@ class LobbyScreenTest {
     fun aHostWithEnoughPlayersCanDealAndIsStillToldHowFriendsJoin() {
         host("Ann", "Bea")
 
-        compose.onNodeWithText("War is for 2 to 4 players. Friends join on their own phones.").assertExists()
+        compose.onNodeWithText("War is for 2 to 8 players. Friends join on their own phones.").assertExists()
         compose.onNodeWithText("Empty seat").assertDoesNotExist()
         compose.onNodeWithText("“Join a table”", substring = true).assertExists()
         compose.onNodeWithText("Deal").assertIsEnabled().performClick()
@@ -299,12 +300,12 @@ class LobbyScreenTest {
 
     @Test
     fun aHostWhoseTableIsFullIsToldSoInsteadOfHowOthersJoin() {
-        host("Ann", "Bea", "Cy", "Dee", typed = listOf("192.168.1.23"))
+        host("Ann", "Bea", "Cy", "Dee", typed = listOf("192.168.1.23"), game = Kings)
 
         compose.onNodeWithText("The table is full.").assertExists()
         compose.onNodeWithText("“Join a table”", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Not found?", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("War is for", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("${Kings.name} is for", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Deal").assertIsEnabled()
     }
 
@@ -423,10 +424,10 @@ class LobbyScreenTest {
 
     @Test
     fun aHostIsToldHowToSeatThoseWaitingAndUnchecksAGuestToSeatThem() {
-        host("Ann", "Bea", "Cy", "Dan", watchers = listOf("Eve", "Fay"))
+        host("Ann", "Bea", "Cy", "Dan", watchers = listOf("Eve", "Fay"), game = Kings)
 
         compose.onNodeWithText("Sitting out").assertExists()
-        compose.onNodeWithText("War takes 4 players. Uncheck someone to seat Eve and Fay, or change game.").assertExists()
+        compose.onNodeWithText("${Kings.name} takes 4 players. Uncheck someone to seat Eve and Fay, or change game.").assertExists()
         compose.onNodeWithText("The table is full.").assertDoesNotExist()
         compose.onNodeWithText("Fay").performScrollTo().assertIsOff().assertIsNotEnabled()
 

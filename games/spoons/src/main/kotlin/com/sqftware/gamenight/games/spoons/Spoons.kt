@@ -66,7 +66,7 @@ object Spoons : CardGame<SpoonsState> {
 
     override val name = "Spoons"
     override val wire = 71
-    override val players = 3..5
+    override val players = 3..10
     override val options = listOf(livesOption, jokers)
     override val inPlay = MidGame(25)
     override val hasHands = true

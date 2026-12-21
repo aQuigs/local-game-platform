@@ -14,7 +14,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 
 internal fun lessons(rules: Rules): List<Lesson> = listOf(
-    Lesson("Win all the cards. Everyone starts with an equal share of the pack, face down."),
+    Lesson("Win all the cards. Everyone starts with an equal share of ${if (rules[War.decks] == 1) "the pack" else "${rules[War.decks]} packs"}, face down."),
     Lesson(
         "Each round, everyone turns over their top card. The highest card wins the round and all its cards. ${if (rules[War.jokers]) "Jokers are highest, then aces" else "Aces are high"}. " +
             "When your deck runs out, the cards you have won become your new deck. If you run out of those too, you're out. The last player with cards wins.",
