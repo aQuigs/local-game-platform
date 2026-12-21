@@ -458,7 +458,7 @@ enum class Sound {
     /** Of a handful poured out. Only an older host still says so, of the marbles of KerPlunk. */
     POUR,
 
-    /** Of a finger that flicks something light, of that as it slides, and of where it comes down. */
+    /** Of a finger that flicks something light, of a pawn that slides, and of where what is light comes down. */
     FLICK,
     SLIDE,
     LAND,

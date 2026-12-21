@@ -2,6 +2,7 @@ package com.sqftware.gamenight.games.scrabble
 
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
+import com.sqftware.gamenight.table.Contenders
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
@@ -14,6 +15,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Resigning
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -68,6 +70,8 @@ data class ScrabbleState(
     val scoreless: Int = 0,
     val said: Notice? = null,
     val end: End? = null,
+    /** Who wins, as all the others have resigned. */
+    val resignedTo: Seat? = null,
 )
 
 /** What comes after the last turn, each for a while. */
@@ -173,8 +177,15 @@ object Scrabble : Game<ScrabbleState> {
 
     override fun pause(state: ScrabbleState): Duration = if (state.end == null) 1.seconds else 3.seconds
 
-    override fun outcome(state: ScrabbleState): Outcome? =
-        if (state.end == End.OVER) placedByHighest(state.racks.size, Tiebreaker("more points before leftover tiles") { -state.leftOver.getValue(it) }) { state.scores.getValue(setOf(it)) } else null
+    override fun outcome(state: ScrabbleState): Outcome? = when {
+        state.resignedTo != null -> Contenders(state.racks.size).wonBy(state.resignedTo) { state.scores.getValue(setOf(it)) }.outcome
+        state.end == End.OVER -> placedByHighest(state.racks.size, Tiebreaker("more points before leftover tiles") { -state.leftOver.getValue(it) }) { state.scores.getValue(setOf(it)) }
+        else -> null
+    }
+
+    override val resigning = Resigning<ScrabbleState>(
+        room = { it.laid.isEmpty() && !it.isSkipping && it.judges.isEmpty() },
+    ) { state, by -> state.copy(end = End.OVER, resignedTo = by) }
 
     override val stats: Stats<ScrabbleState> = Stats(
         most("Best turn") { seat -> played(seat)?.let { before.points(it) } },

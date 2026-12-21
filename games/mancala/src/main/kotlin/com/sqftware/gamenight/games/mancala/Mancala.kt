@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Resigning
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -115,6 +116,8 @@ object Mancala : Game<MancalaState> {
     override fun pause(state: MancalaState): Duration = 350.milliseconds
 
     override fun outcome(state: MancalaState): Outcome? = wonBy(state.winners)
+
+    override val resigning = Resigning<MancalaState>(room = { it.won.isEmpty() && !it.isSowing }) { state, by -> state.copy(winners = setOf(by)) }
 
     override val stats: Stats<MancalaState> = Stats(
         count("Extra turns") { seat -> sows(seat) && after.hand.isEmpty() && after.last == store(seat) && after.turn == seat && after.won.isEmpty() && after.winners.isEmpty() },

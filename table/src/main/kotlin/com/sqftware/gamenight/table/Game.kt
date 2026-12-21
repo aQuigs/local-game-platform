@@ -165,7 +165,10 @@ interface Game<S> {
     /** [state], just dealt, with each seat in turn on that one of its [teams]. Not needed with [teamsAcross], whose teams have nothing to tell them apart. */
     fun teamed(state: S, teams: List<Int>): S = state
 
-    /** Everything [seat] may do now. It is not asked once the game is over, nor while something is to happen by itself, unless it [canBeStopped]. */
+    /**
+     * Everything [seat] may do now. It is not asked once the game is over, nor while something is to happen by itself, unless it [canBeStopped].
+     * Buttons lie in this order, so what is said most comes last, where a tap lands again and again, and what a slip would cost most comes first.
+     */
     fun choices(state: S, seat: Seat): List<Choice<S>>
 
     /**
@@ -266,6 +269,9 @@ interface Game<S> {
      * all along, with what each seat has bet and not lost, but not a pot that is won and yet to be taken: a table shows by it who wins.
      */
     fun takings(state: S): Takings? = null
+
+    /** How its players may resign, where who wins is often plain long before the end. Not where it is over soon after, or luck may still turn it around, or where a seat that gives up leaves the others to play on. */
+    val resigning: Resigning<S>? get() = null
 
     /** What there is to know of a game of it once it is over, which every game says for itself, or that it has [Stats.none]. */
     val stats: Stats<S>

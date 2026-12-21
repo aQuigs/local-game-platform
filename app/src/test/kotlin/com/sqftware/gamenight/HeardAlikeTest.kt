@@ -5,16 +5,19 @@ import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Softly
 import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.table.BlockTower
+import com.sqftware.gamenight.table.Desk
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Maze
 import com.sqftware.gamenight.table.Monkeys
 import com.sqftware.gamenight.table.Move
+import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Prop
+import com.sqftware.gamenight.table.Ring
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.movesShown
@@ -43,7 +46,7 @@ private val LATE = WAITS.keys - Cue.PIECE_DROPPED
 
 /**
  * What is heard of the pieces is worked out by `moves` for the app and by `heard.js` for the page, which must come to the same, and to nothing late. So is
- * what a prop keeps going, by `keptOf`, who has won, by `wins`, how a timer ticks, by `ticking`, how fast pucks roll, by `rolling`, and whether a ball rolls in a chute, by `chuteRolling`.
+ * what a prop keeps going, by `keptOf`, who has won, by `wins`, how a timer ticks, by `ticking`, and how fast what rolls or slides on a board goes, by `rolling`.
  */
 class HeardAlikeTest {
     @get:Rule
@@ -103,6 +106,43 @@ class HeardAlikeTest {
         assertAlike()
     }
 
+    @Test
+    fun ofWhatRollsOrSlidesOnABoardAsFastAsItGoesButNotAsItIsSetDown() {
+        val rolling = Ring.Marble(100, -15_000, Seat(1), isRolling = true)
+        val still = Ring.Marble(0, 0, number = 1)
+        val court = Ring(listOf(rolling, still))
+        val desk = Desk(Seat(0), Desk.Football(100, 700, 33))
+
+        val ways = listOf(
+            court to court.copy(marbles = listOf(rolling.copy(x = 350, y = -14_200), still)),
+            court to court.copy(marbles = listOf(still.copy(x = 900), rolling.copy(y = -14_990))),
+            court to court.copy(marbles = listOf(still.copy(x = 900))),
+            desk to desk.copy(ball = Desk.Football(180, 1_600, 33, turned = 20)),
+            desk to desk.copy(ball = Desk.Football(180, 1_600, 60)),
+            desk to desk.copy(ball = Desk.Football(180, 1_600, 400)),
+            desk to desk.copy(ball = Desk.Football(180, 1_600, -200)),
+            desk to Desk(Seat(1), Desk.Football(0, 900, 33)),
+        )
+
+        for ((was, shown) in ways) ask("$was, then $shown", null, Seat(0), view(was), view(shown))
+
+        assertAlike()
+    }
+
+    @Test
+    fun ofAnotherSeatsBoardFromAcrossTheTable() {
+        fun boards(x: Int = 0, knocks: Int = 0, hole: Int? = null) =
+            TableView((0..1).map { seat -> PileView(PileId("board", Seat(seat)), "", PileLayout.STACK, listOf(if (seat == 1) Maze(x, 0, hole, knocks) else Maze(0, 0)), kind = PieceKind.MAZE) })
+
+        for (seat in 0..1) {
+            for (shown in listOf(boards(500, knocks = 1), boards(500, hole = 3), boards(40))) ask("$shown, at seat $seat", null, Seat(seat), boards(), shown)
+        }
+
+        assertAlike()
+    }
+
+    private fun view(piece: Piece) = TableView(listOf(PileView(PileId("toy"), "", PileLayout.STACK, listOf(piece))))
+
     private fun assertAlike() {
         asking.close()
         val answers = folder.answers(questions, mapOf("heard.mjs" to "/browser/heard.js", "swing.js" to "/browser/swing.js", "live.js" to "/browser/live.js", "heard-alike.mjs" to "/heard-alike.mjs"), "heard-alike.mjs")
@@ -137,11 +177,11 @@ class HeardAlikeTest {
         val heard = moves(was, shown, seat).toSet()
         if (made?.goesElsewhere == true && heard.isNotEmpty() && LATE.containsAll(heard)) late += "$asked: is only heard late, as $heard"
 
-        val beats = (shown.piles.flatMap { it.pieces }.filterIsInstance<Prop>().flatMap { it.beats } + later(was, shown, offered)).map { (heard, after) -> if (heard is Softly) "${heard.what} $after ${heard.percent}" else "${(heard as? Tune)?.tune ?: heard} $after" }
+        val beats = (shown.piles.flatMap { it.pieces }.filterIsInstance<Prop>().flatMap { it.beats } + later(was, shown, offered, seat)).map { (heard, after) -> if (heard is Softly) "${heard.what} $after ${heard.percent}" else "${(heard as? Tune)?.tune ?: heard} $after" }
         val kept = shown.piles.flatMap { it.pieces }.filterIsInstance<Prop>().flatMap { it.keeps }.map { (heard, from, until) -> "$heard kept $from $until" }
         val won = wins(was, shown, own = seat).map { win -> "${win.seat.index} wins ${win.sum} by ${win.bets.map { (bet, paid) -> "${bet.name}${bet.seat?.index ?: ""} $paid" }}" }
         val ticking = listOfNotNull(shown.ticking?.let { (cue, every) -> "$cue every $every" })
-        val rolls = listOfNotNull(rolling(was, shown).takeIf { it > 0 }?.let { "rolling %.3f".format(Locale.ROOT, it) }, "chute rolling".takeIf { chuteRolling(was, shown) })
+        val rolls = rolling(was, shown, seat).map { (cue, sound) -> "$cue at %.3f, %.3f".format(Locale.ROOT, sound.first, sound.second) }
         val app = ((heard - UNHEARD).map { it.name }.sorted() + beats + kept + won + ticking + rolls).joinToString(",")
         asking.appendLine("${buildJsonArray { add(asked); add(seat.index); add(app); listOf(was, shown).forEach { add(Json.encodeToJsonElement(TableView.serializer(), it)) }; add(Json.encodeToJsonElement(ListSerializer(Move.serializer()), offered)) }}")
     }

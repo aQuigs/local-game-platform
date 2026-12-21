@@ -13,9 +13,12 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.matchFrom
+import com.sqftware.gamenight.table.mayResign
 import com.sqftware.gamenight.table.offered
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.resigning
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -361,7 +364,7 @@ class WarTest {
         val executing = oneDown.with(War.executionOption, true)
         val war = War.deal(decks, rules = executing).flip(a, b).flip(a, b)
 
-        assertEquals(listOf(Move.Say("Collect", listOf(War.played(a), War.played(b))), War.execute), War.legalMoves(war, a))
+        assertEquals(listOf(War.execute, Move.Say("Collect", listOf(War.played(a), War.played(b)))), War.legalMoves(war, a))
         assertEquals("only the winner has a choice to hold taps for", listOf(true, false), listOf(a, b).map { War.view(war, it).holdsTaps })
         assertEquals("not by default", 1, War.legalMoves(War.deal(decks, rules = oneDown).flip(a, b).flip(a, b), a).size)
         assertEquals("nor after a battle without a war", 1, War.legalMoves(War.deal(listOf(cards("2C 9H"), cards("3C 5S")), rules = executing).flip(a, b), a).size)
@@ -383,7 +386,7 @@ class WarTest {
             var state = War.deal(listOf(best, (pack(jokers = true) - best.toSet()).shuffled(Random(seed))), rules = rules, seed = seed)
             while (War.outcome(state) == null) {
                 val (seat, offered) = listOf(a, b).firstNotNullOf { seat -> War.offered(state, seat).takeIf { it.isNotEmpty() }?.let { seat to it } }
-                val choice = offered.firstOrNull { executing && seat == a && it.move == War.execute } ?: offered.first()
+                val choice = offered.firstOrNull { executing && seat == a && it.move == War.execute } ?: offered.last()
                 state = choice.effect(choice.move)
             }
             War.outcome(state)?.places?.first() == setOf(a)
@@ -401,5 +404,17 @@ class WarTest {
         assertEquals(setOf(a, b, c), war.toFlip)
         assertEquals("the lowest card may win it yet", c, war.flip(a, b, c).winner)
         assertEquals(setOf(a, b), War.deal(decks).flip(a, b, c).toFlip)
+    }
+
+    @Test
+    fun onceAllButOneResignTheOthersPlaceByTheirCards() {
+        val start = War.deal(listOf(cards("2C 3C"), cards("4C 5C 6C"), cards("7C"), cards("8C 9C")))
+        val one = War.matchFrom(start, players = 4).resigning(listOf(b))
+
+        assertEquals(listOf(a, c, d), one.mayResign)
+        assertEquals(outcomeOf(listOf(setOf(c), setOf(b), setOf(a, d))), one.resigning(listOf(a, d)).outcome)
+
+        val turned = checkNotNull(one.play(b, one.snapshot(b).moves.first(), one.version))
+        assertEquals("with one turned", outcomeOf(listOf(setOf(c), setOf(b), setOf(a, d))), turned.resigning(listOf(a, d)).outcome)
     }
 }

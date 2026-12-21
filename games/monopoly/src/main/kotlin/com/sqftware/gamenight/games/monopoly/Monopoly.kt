@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Property
+import com.sqftware.gamenight.table.Resigning
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -72,6 +73,12 @@ object Monopoly : Game<MonopolyState> {
     override fun view(state: MonopolyState, seat: Seat): TableView = state.seenBy(seat)
 
     override fun outcome(state: MonopolyState): Outcome? = state.outcome
+
+    // Those who try to leave jail have a line full of buttons already
+    override val resigning = Resigning<MonopolyState>(
+        room = { it.phase == Phase.Starting && it.desk == null && it.debts.isEmpty() && it.auction == null && it.player(it.turn).jailed == null },
+        stillIn = { it.stillIn },
+    ) { state, by -> state.copy(contenders = state.contenders.wonBy(by, state::worth), desk = null, auction = null, debts = emptyList()) }
 
     override val stats: Stats<MonopolyState> = Stats(
         sum("Rent collected", Measure.DOLLARS) { seat -> rent?.takeIf { it.to == seat }?.amount },

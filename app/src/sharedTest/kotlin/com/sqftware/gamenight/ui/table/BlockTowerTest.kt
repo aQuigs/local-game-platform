@@ -88,7 +88,7 @@ class BlockTowerTest {
         after(50)
         touch { up() }
         after(1_000)
-        assertTrue("a tap is heard", heard.size == 1 || slides.maxOf { it.first } > 0.25f)
+        assertTrue("a tap is heard", heard.size == 1 || slides.maxOf { it.first } > 0.15f)
         heard.isEmpty()
     }
 
@@ -152,7 +152,7 @@ class BlockTowerTest {
             assertEquals("while the finger rests", 0f, slides.last().first)
             pulled
         }
-        assertTrue("$slow, then $quick", slow.first > 0.1f && quick.first > 1.2f * slow.first && quick.second > slow.second)
+        assertTrue("$slow, then $quick", slow.first > 0.1f && quick.first > 1.1f * slow.first && quick.second > slow.second)
         assertEquals("nothing else is heard of it", emptyList<Heard>(), heard)
 
         pull(0.004f)

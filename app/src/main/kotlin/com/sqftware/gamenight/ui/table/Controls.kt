@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -247,7 +249,8 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
         val turn = listOfNotNull(offer.turn?.let { Press(ui.view.turning(it), offer, it, onMove) })
         // Seats side by side on one phone say their words over their names, and do so in every hand, as a seat that bids does in every round, and one with secrets in every turn
         val keepsHeight = shared || bidding != null || ui.view.hasSecrets
-        val inline = !narrow && fits(turn + says + others, line, least = if (keepsHeight) LeastButton else 0.dp)
+        val resign = resigning(offer, onMove)
+        val inline = !narrow && fits(listOfNotNull(resign) + turn + says + others, line, least = if (keepsHeight) LeastButton else 0.dp)
         var paged by remember { mutableStateOf(false) }
         // Over words in pages, they would be as far from the name as those pages are high
         val byName = paged && reserve != null && !narrow && !inline
@@ -295,7 +298,10 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
                         }
                     }
                     if (controlled) {
-                        Buttons(turn + if (inline) says + others else others, line)
+                        val beside = turn + if (inline) says + others else others
+
+                        // Farthest from the buttons pressed most, whose room it leaves as they go, for no tap meant for one of them to land on it
+                        if (resign == null) Buttons(beside, line) else Buttons(listOf(resign) + lastBeside(beside), line)
                     }
                 }
             }
@@ -464,8 +470,8 @@ private fun Modifier.keepingHeight(kept: Boolean, during: Any): Modifier {
 }
 
 /** A button that does something, which may be the [lesser] choice. One that is to [say] a word may have a color, or look like a key, and one that says itself once a [timer] is up drains as that runs. */
-private class Press(val words: String, val lesser: Boolean, val tag: String = "", val live: Boolean = true, val move: Move? = null, val timer: Timer? = null, val onClick: () -> Unit) {
-    constructor(words: String, offer: Offer, move: Move, onMove: (Move) -> Unit, lesser: Boolean = false, timer: Timer? = null) : this(words, lesser, buttonTag(move), offer.isLive(move), move, timer, { onMove(move) })
+private class Press(val words: String, val lesser: Boolean, val tag: String = "", val live: Boolean = true, val move: Move? = null, val timer: Timer? = null, val isOnlyRoom: Boolean = false, val onClick: () -> Unit) {
+    constructor(words: String, offer: Offer, move: Move, onMove: (Move) -> Unit, lesser: Boolean = false, timer: Timer? = null) : this(words, lesser, buttonTag(move), offer.isLive(move), move, timer, onClick = { onMove(move) })
 
     val say = move as? Move.Say
     val key = say?.takeIf { it.token != null }
@@ -525,6 +531,18 @@ private fun presses(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> U
 }
 
 @Composable
+private fun resigning(offer: Offer, onMove: (Move) -> Unit): Press? = offer.resign?.let { Press(LocalWording.current.of(it.word), offer, it, onMove, lesser = true) }
+
+/** [presses], or only the room of the last there were. */
+@Composable
+private fun lastBeside(presses: List<Press>): List<Press> {
+    val last = remember { mutableStateOf(emptyList<Press>()) }
+    SideEffect { if (presses.isNotEmpty()) last.value = presses.map { Press(it.words, it.lesser, live = false, isOnlyRoom = true) {} } }
+
+    return presses.ifEmpty { last.value }
+}
+
+@Composable
 private fun widths(presses: List<Press>): List<Dp> {
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelLarge
@@ -556,6 +574,11 @@ private fun Buttons(presses: List<Press>, room: Dp, modifier: Modifier = Modifie
                 return@zip
             }
 
+            if (press.isOnlyRoom) {
+                Spacer(Modifier.width(maxOf(words + margin * 2, ButtonWidth)))
+                return@zip
+            }
+
             // As much of the line as its words need of it, so that all of them shrink alike
             val fit = Modifier.testTag(press.tag).weight((words + margin * 2).value, fill = false).widthIn(min = ButtonWidth).draining(press.timer)
             val margins = PaddingValues(horizontal = margin)
@@ -580,7 +603,7 @@ internal fun WordsBeside(ui: TableUi, touches: Touches, modifier: Modifier) {
             val offer = touches.offers.getValue(seat.seat)
             val onMove = { move: Move -> touches.onMove(seat.seat, move) }
 
-            for (press in offer.says.map { Press(LocalWording.current.of(it.word), offer, it, onMove) } + turns(offer) { touches.onChoose(seat.seat, it) } + presses(seat, ui, offer, onMove)) WordButton(press)
+            for (press in listOfNotNull(resigning(offer, onMove)) + offer.says.map { Press(LocalWording.current.of(it.word), offer, it, onMove) } + turns(offer) { touches.onChoose(seat.seat, it) } + presses(seat, ui, offer, onMove)) WordButton(press)
         }
         // Which a seat that is here has among its own
         if (ui.watching != null) ui.holdup?.let { WordButton(Press(it.wayOut, lesser = true, onClick = it.onWayOut)) }

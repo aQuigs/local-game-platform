@@ -37,6 +37,9 @@ import org.junit.Test
 class BlackjackContractTest : TwentyOneContract(Blackjack) {
     override fun pack(players: Int, rules: Rules) = pack(rules[Blackjack.decksOption])
 
+    /** Few hands leave the dealer a soft 17 with one still to beat, none in the games of these seeds. [BlackjackTest] shows the rule. */
+    override val beyondRandomPlay = setOf("blackjack.soft=true")
+
     // With more decks, few games last until a shuffle, and so many cards take long to check
     override fun alongside(option: RuleOption<*>) = if (option == Blackjack.decksOption) Rules.DEFAULT else Rules.DEFAULT.with(Blackjack.decksOption, 1)
 }
@@ -82,7 +85,7 @@ class BlackjackTest {
         val start = game("2C 3C 6C 4C 5C 7C")
         val oneBet = start.saying(b, bet(20))
 
-        assertEquals(listOf(bet(10), bet(20), cashOut), start.offered(a))
+        assertEquals(listOf(cashOut, bet(10), bet(20)), start.offered(a))
         assertEquals("Place your bets", oneBet.said())
         assertEquals(listOf(clearBets), oneBet.offered(b))
         assertEquals("not the one who has bet", setOf(a), Blackjack.waitingOn(oneBet, setOf(a, b)))
@@ -101,9 +104,9 @@ class BlackjackTest {
     fun aSeatBetsOnlyWhatItCanAffordOrTheLittleItHasLeft() {
         fun offered(chips: Int) = game("").having(a to chips, b to 100).offered(a)
 
-        assertEquals(listOf(bet(10), cashOut), offered(chips = 19))
-        assertEquals(listOf(bet(10), bet(20), cashOut), offered(chips = 100))
-        assertEquals(listOf(bet(3), cashOut), offered(chips = 3))
+        assertEquals(listOf(cashOut, bet(10)), offered(chips = 19))
+        assertEquals(listOf(cashOut, bet(10), bet(20)), offered(chips = 100))
+        assertEquals(listOf(cashOut, bet(3)), offered(chips = 3))
         assertEquals(emptyList<Move>(), offered(chips = 0))
     }
 
@@ -271,7 +274,7 @@ class BlackjackTest {
         val next = over.saying(b, nextHand)
 
         assertEquals(6, next.table[Blackjack.deck].size)
-        assertEquals(listOf(bet(10), bet(20), cashOut), next.offered(a))
+        assertEquals(listOf(cashOut, bet(10), bet(20)), next.offered(a))
         assertTrue(Fact("Hand", "2") in Blackjack.facts(next, a))
         assertEquals(listOf("Chips" to "110"), next.facts(a))
     }
@@ -301,7 +304,7 @@ class BlackjackTest {
         assertEquals(listOf(buyIn), left.offered(a))
         assertEquals(listOf("Chips" to "110", "Cashed out" to ""), left.facts(a))
         assertEquals("to the last chip, since the most win", listOf("Chips" to "12,510", "Cashed out" to ""), left.having(a to 12_510).facts(a))
-        assertEquals(listOf(bet(10), bet(20), cashOut), left.saying(a, buyIn).offered(a))
+        assertEquals(listOf(cashOut, bet(10), bet(20)), left.saying(a, buyIn).offered(a))
 
         val over = left.saying(b, cashOut)
 
@@ -492,7 +495,7 @@ class BlackjackTest {
         val dealt = game("", with(Blackjack.limits.chipsOption, 1_000_000).with(Blackjack.limits.smallestBetOption, 1_000))
 
         assertEquals(listOf("Chips" to "1M"), dealt.facts(a))
-        assertEquals(listOf("Bet 1K", "Bet 50K", "Bet 100K", "Bet 200K").map(Move::Say) + cashOut, dealt.offered(a))
+        assertEquals(listOf(cashOut) + listOf("Bet 1K", "Bet 50K", "Bet 100K", "Bet 200K").map(Move::Say), dealt.offered(a))
     }
 
     @Test

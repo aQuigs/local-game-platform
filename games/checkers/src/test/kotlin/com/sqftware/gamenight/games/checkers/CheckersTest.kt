@@ -15,6 +15,8 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.matchFrom
+import com.sqftware.gamenight.table.mayResign
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.playingOn
@@ -206,21 +208,17 @@ class CheckersTest : GameContract<CheckersState>(Checkers) {
         assertEquals(draw, Checkers.outcome(asked.make(EarlyEnd.DRAW.yes, bob)))
 
         val declined = asked.make(EarlyEnd.DRAW.no, bob)
-        assertEquals(listOf(EarlyEnd.RESIGNING.ask), declined.says())
+        assertEquals(emptyList<Move>(), declined.says())
         assertEquals(setOf("c3 b4", "c3 d4"), declined.hops())
     }
 
     @Test
-    fun aSeatResignsOnlyOnceItSaysItIsSure() {
-        val asked = turn("c3", "h8").make(EarlyEnd.RESIGNING.ask)
-        assertNull(Checkers.outcome(asked))
-        assertEquals(emptyList<Move>(), Checkers.legalMoves(asked, bob))
+    fun nobodyResignsAmidJumpsNorWhileADrawIsOffered() {
+        val start = turn("c3", "h8")
 
-        assertEquals(setOf("c3 b4", "c3 d4"), asked.make(EarlyEnd.RESIGNING.no).hops())
-
-        val resigned = asked.make(EarlyEnd.RESIGNING.yes)
-        assertEquals(wonBy(bob), Checkers.outcome(resigned))
-        assertEquals(List(2) { Notice("resigns", ann) }, listOf(ann, bob).map { Checkers.view(resigned, it).notice })
+        assertEquals(listOf(ann), Checkers.matchFrom(start, players = 2).mayResign)
+        assertEquals(emptyList<Seat>(), Checkers.matchFrom(start.make(EarlyEnd.DRAW.ask), players = 2).mayResign)
+        assertEquals(emptyList<Seat>(), Checkers.matchFrom(start.copy(stage = Stage.Crowning(square("c3"))), players = 2).mayResign)
     }
 
     @Test

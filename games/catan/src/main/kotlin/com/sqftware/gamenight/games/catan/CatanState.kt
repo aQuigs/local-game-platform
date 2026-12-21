@@ -236,6 +236,8 @@ data class CatanState(
     val rolls: Int = 0,
     val notice: Notice? = null,
     val own: Own = Plain,
+    /** Who wins, as all the others have resigned. */
+    val resignedTo: Seat? = null,
 ) {
     // Kept, since the choices and the view of every seat ask for them
     internal val spots: List<Spot> by lazy { openSpots() }
@@ -247,7 +249,9 @@ data class CatanState(
     internal val reach: Set<PileId> by lazy { spots.mapTo(mutableSetOf()) { it.to } + sailings.values.flatten().map(Piles::ship) + own.reach(this) }
 
     /** How the game has ended, once it has. */
-    val ending: Ending? by lazy { winner?.let { Ending(wonBy(setOf(it), seats.size)!!, Notice(own.won(this, it)!!, it)) } ?: own.ended(this) }
+    val ending: Ending? by lazy {
+        (resignedTo ?: winner)?.let { Ending(wonBy(setOf(it), seats.size)!!, Notice(own.won(this, it) ?: "wins the game", it)) } ?: own.ended(this)
+    }
 
     val seats get() = seats(hands.size)
 

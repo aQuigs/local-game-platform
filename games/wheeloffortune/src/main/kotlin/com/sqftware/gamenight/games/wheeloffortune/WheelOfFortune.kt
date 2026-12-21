@@ -154,9 +154,9 @@ object WheelOfFortune : Stocked<WheelState> {
             seat != turn -> emptyList()
             phase == Phase.DECIDING && isBonus -> listOf(spin.then { spinning() })
             phase == Phase.DECIDING -> listOfNotNull(
-                spin.then { spinning() }.takeUnless { isFree },
-                (if (isFree) pick else buy).then { copy(phase = Phase.BUYING) }.takeIf { hidden.any(VOWELS::contains) && earned[turn.index] >= price },
                 toSolve.then { copy(phase = Phase.SOLVING) },
+                (if (isFree) pick else buy).then { copy(phase = Phase.BUYING) }.takeIf { hidden.any(VOWELS::contains) && earned[turn.index] >= price },
+                spin.then { spinning() }.takeUnless { isFree },
             )
             phase == Phase.CALLING || phase == Phase.BUYING -> callable().map { letter -> call(letter).then { if (isBonus) picking(letter) else calling(letter) } } + listOfNotNull(neverMind.then { copy(phase = Phase.DECIDING) }.takeIf { phase == Phase.BUYING })
             phase == Phase.SOLVING -> listOfNotNull(solve(line).then { solving(it.line) }, neverMind.then { copy(phase = Phase.DECIDING) }.takeUnless { isBonus })

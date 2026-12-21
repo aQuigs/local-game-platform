@@ -230,6 +230,22 @@ function watchingNow(place) {
     return watchers.filter((name) => !out.includes(name)).slice(0, free).includes(me(place)) ? "You're in the next game" : 'No free seat in this game';
 }
 
+let last = { buttons: [] };
+
+/** The `buttons` of a `match`, or only the room of the last there were. */
+function lastBeside(buttons, match) {
+    if (buttons.length) last = { match, buttons };
+    if (buttons.length || last.match !== match) return buttons;
+
+    return last.buttons.map((button) => {
+        const room = button.cloneNode(true);
+        room.disabled = true;
+        room.style.visibility = 'hidden';
+
+        return room;
+    });
+}
+
 /** Any game's table, with this seat nearest and the others across from it, its hand sorted by `order`, its notebook open if there are `notes`, and what it has `told` to look back on. */
 export function table({ place, showing, returning, chat }, offer, { order, isAside, isWhole: seesWhole, notes, reading: read, told, played: sent, opened, draft }, act) {
     const named = (words) => namedAmong(place.players, words);
@@ -655,7 +671,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
         // A pick with several places to go is played by clicking one of them
         const [play, ...others] = offer.ready.values();
 
-        return [
+        const beside = [
             isAside && pressed('Show the result', () => act.setAside(false)),
             // Ahead of the rest, which stay where they are as it comes and goes
             offer.turn && button(named(offer.turn.word), offer.turn),
@@ -671,12 +687,15 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
             offer.rolling && button('Roll', offer.rolling, offer.score ? '' : 'main'),
             offer.score && button(`Score ${offer.score.points}`, offer.score),
             offer.onlyTurn && button(named(offer.onlyTurn.word) ?? (pileAt(offer.onlyTurn.to).layout === 'SPREAD' ? 'Draw a card' : 'Turn a card'), offer.onlyTurn),
-        ].flat();
+        ].flat().filter(Boolean);
+
+        // Farthest from the buttons pressed most, whose room it leaves as they go, for no click meant for one of them to land on it
+        return offer.resign ? [button(named(offer.resign.word), offer.resign, ''), ...lastBeside(beside, showing.match)] : beside;
     }
 
     /** The buttons, with the words to say first, in pages, where fit.js found that they need them. */
     function controls() {
-        const all = buttons().filter(Boolean);
+        const all = buttons();
         const said = all.filter((button) => button.hasAttribute('data-say'));
         const paging = wordPages(said.map((button) => button.textContent));
         if (!paging) return all;

@@ -76,8 +76,9 @@ abstract class GameContract<S>(private val game: Game<S>) {
         return choose(match.offered(seat), random)?.let { seat to it }
     }
 
-    /** What [seat] is offered, with every legal move where the game does not tell, as a player that knows the rules sees it. */
-    private fun Match<S>.offered(seat: Seat): Snapshot = snapshot(seat).let { if (it.view.hidesMoves) it.copy(moves = game.legalMoves(state, seat)) else it }
+    /** What [seat] is offered but to resign, which would end most games early, with every legal move where the game does not tell, as a player that knows the rules sees it. */
+    private fun Match<S>.offered(seat: Seat): Snapshot =
+        snapshot(seat).let { it.copy(moves = if (it.view.hidesMoves) game.legalMoves(state, seat) else if (game.resigning != null) it.moves.butToResign else it.moves) }
 
     /** Made together of each match of [playthrough], since playing takes longer than checking. */
     protected open fun checks(playthrough: Playthrough<S>): List<MatchCheck<S>> = listOf(
@@ -89,6 +90,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         ::everySeatSeesTheSameCardsInAGameWithoutHands,
         ::aGameWithNoChoicesNeverOffersASeatTwoMovesNorHoldsOneBack,
         ::nobodyPutsAResultAwayForTheOthers,
+        ::theLastSeatNotToResignWinsUnlessItWouldPlayOn,
         ::seatsReachForOnePileAtOnceOnlyInAGameOfHandsOrWithoutTurns,
         ::aPileOverAnotherLiesAloneOnOneThatLiesAtTheSameSeat,
         ::noTwoPilesAreInTheSamePlaceOnABoard,
@@ -354,6 +356,17 @@ abstract class GameContract<S>(private val game: Game<S>) {
             assertTrue("$told, $seat", now.moves.size <= 1)
             assertFalse("$told, $seat holds a tap back", now.view.holdsTaps)
         }
+    }
+
+    fun theLastSeatNotToResignWinsUnlessItWouldPlayOn(match: Match<S>, told: String) {
+        // Often enough, as each time makes several more matches
+        val resigning = game.resigning?.takeIf { match.version % 7 == 0 } ?: return
+        val first = match.mayResign.firstOrNull() ?: return
+        val others = resigning.stillIn(match.state, match.seats) - first
+
+        val left = match.resigning(listOf(first) + others.drop(1))
+        val waitedOn = left.outcome?.places?.first() ?: left.toAct
+        assertTrue("$told: ${others.first()} is not left, but $waitedOn", others.first() in waitedOn)
     }
 
     fun nobodyPutsAResultAwayForTheOthers(match: Match<S>, told: String) = listOf(nextHand, nextRound).forEach { next ->

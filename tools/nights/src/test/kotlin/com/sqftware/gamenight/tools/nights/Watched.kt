@@ -231,6 +231,7 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
 
     override fun takings(state: Step<S>) = game.takings(state.state)
 
-    // The contract plays every game for those
+    // The contract plays every game for those, and resigns it
     override val stats = Stats.none<Step<S>>()
+    override val resigning = null
 }

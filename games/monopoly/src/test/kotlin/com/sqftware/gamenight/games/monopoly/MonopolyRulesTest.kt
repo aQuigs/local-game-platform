@@ -24,7 +24,10 @@ import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.matchFrom
+import com.sqftware.gamenight.table.mayResign
 import com.sqftware.gamenight.table.outcomeOf
+import com.sqftware.gamenight.table.resigning
 import com.sqftware.gamenight.table.results
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -628,7 +631,7 @@ class MonopolyRulesTest {
     fun aTradeIsOfferedToOneWhoTakesItOrLeavesIt() {
         val offered = trading.after(touching(BALTIC), touching(MEDITERRANEAN), touching(READING), adding(100), adding(100), adding(-10), Say.offer)
         assertEquals(bea, offered.actor)
-        assertEquals(listOf(Say.decline, Say.accept), offered.moves())
+        assertEquals(listOf(Say.accept, Say.decline), offered.moves())
 
         val accepted = offered.after(Say.accept)
         assertEquals(listOf(bea, ann, ann), listOf(BALTIC, MEDITERRANEAN, READING).map { accepted.holdings.getValue(it).owner })
@@ -729,5 +732,21 @@ class MonopolyRulesTest {
         // What is left to whoever it was owed to is no rent
         val ruined = Monopoly.results(fined.copy(holdings = fined.holdings - READING), players = 3, ann to Say.bankrupt)
         assertNull(ruined.line("Rent collected"))
+    }
+
+    @Test
+    fun aSeatResignsBeforeItRollsButNotInJailWhereItsButtonsFillTheLine() {
+        assertEquals(listOf(ann), Monopoly.matchFrom(start, players = 3).mayResign)
+        assertEquals(emptyList<Seat>(), Monopoly.matchFrom(jailed, players = 3).mayResign)
+        assertEquals(emptyList<Seat>(), Monopoly.matchFrom(buying, players = 3).mayResign)
+    }
+
+    @Test
+    fun onceAllButOneResignTheOthersPlaceByWhatTheyAreWorthInAShortGameToo() {
+        val richer = start.rich(ann, 10).owning(ann, blues)
+
+        for (rules in listOf(Rules.DEFAULT, short)) {
+            assertEquals(listOf(setOf(bea), setOf(cy), setOf(ann)), Monopoly.matchFrom(richer.copy(rules = rules), players = 3).resigning(listOf(ann, cy)).outcome?.places)
+        }
     }
 }

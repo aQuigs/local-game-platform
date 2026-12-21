@@ -93,9 +93,9 @@ class PageTest {
     fun aBrowserIsServedEverySound() = hosting(browsers) { address ->
         val scripts = listOf("main.js", "roll.js").map { get("$address/$it").text() }
         val named = scripts.flatMap { Regex("""sound\('(\w+)'(?:, (\d))?""").findAll(it) }.map { it.destructured }
-        val kept = scripts.flatMap { Regex("""kept\('(\w+)'""").findAll(it) }.map { "${it.groupValues[1]}_1" }
+        val kept = scripts.flatMap { Regex("""kept(?:At|Going)?\('(\w+)'""").findAll(it) }.map { "${it.groupValues[1]}_1" }
         val files = named.flatMap { (name, takes) -> if (takes.isEmpty()) listOf(name) else (1..takes.toInt()).map { "${name}_$it" } } + kept + TowerTune.entries.map { "tower_${it.name.lowercase()}_1" }
-        assertTrue("$files", files.containsAll(listOf("dice_3", "game_over", "puck_roll_1")))
+        assertTrue("$files", files.containsAll(listOf("dice_3", "game_over", "puck_roll_1", "paper_slide_1")))
 
         val all = get("$address/recordings").bytes()
         val line = all.indexOf('\n'.code.toByte())

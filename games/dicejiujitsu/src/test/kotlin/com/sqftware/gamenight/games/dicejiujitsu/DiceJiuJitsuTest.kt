@@ -29,12 +29,16 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.atOnce
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.matchFrom
+import com.sqftware.gamenight.table.mayResign
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.offered
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.resigning
 import com.sqftware.gamenight.table.settled
+import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -237,7 +241,7 @@ class DiceJiuJitsuTest {
         val executing = Rules.DEFAULT.with(DiceJiuJitsu.executionOption, true)
         fun war(rules: Rules = executing) = bout(side(TWENTY at 6, CARDS at "J"), side(FOUR at 6, LARGE_RED at 1), rules).onward()
 
-        assertEquals(listOf(collect, DiceJiuJitsu.execute), war().moves(a))
+        assertEquals(listOf(DiceJiuJitsu.execute, collect), war().moves(a))
         assertTrue("a choice holds taps", DiceJiuJitsu.view(war(), a).holdsTaps)
         assertEquals("not by default", listOf(collect), war(Rules.DEFAULT).moves(a))
         assertEquals("nor after a bout without a war", listOf(collect), bout(side(TWENTY at 7), side(FOUR at 1), executing).onward().moves(a))
@@ -448,5 +452,13 @@ class DiceJiuJitsuTest {
         val last = withLuck({ seed -> thrown.copy(seed = seed).plays(a, call(a, 5)) }) { it.side(b).thrown.last().face != "5" }.onward()
         assertEquals(listOf(EIGHT, CARDS) to listOf(CARDS), last.side(a).graveyard to last.side(b).graveyard)
         assertTrue(last.step is Step.Picking)
+    }
+
+    @Test
+    fun eitherSeatMayResignAtAnyTime() {
+        val match = DiceJiuJitsu.matchFrom(bout(side(LARGE_RED at 1), side(LARGE_RED at 2)), players = 2)
+
+        assertEquals(listOf(a, b), match.mayResign)
+        assertEquals(wonBy(setOf(a)), match.resigning(listOf(b)).outcome)
     }
 }

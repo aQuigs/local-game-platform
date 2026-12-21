@@ -12,6 +12,8 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.matchFrom
+import com.sqftware.gamenight.table.mayResign
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
@@ -173,5 +175,14 @@ class MancalaTest : GameContract<MancalaState>(Mancala) {
 
         assertEquals(listOf(6, 0), results.line("Stones captured"))
         assertEquals(listOf(6, null), results.line("Biggest capture"))
+    }
+
+    @Test
+    fun aSeatMayResignInItsTurnButNotWhileItSows() {
+        val start = turn(hers = "4 4 4 4 4 4 0", his = "4 4 4 4 4 4 0")
+        val scooped = Mancala.play(start, ann, Move.Take(pile(pits(ann).first), hand(ann)))
+
+        assertEquals(listOf(ann), Mancala.matchFrom(start, players = 2).mayResign)
+        assertEquals(emptyList<Seat>(), Mancala.matchFrom(scooped, players = 2).mayResign)
     }
 }

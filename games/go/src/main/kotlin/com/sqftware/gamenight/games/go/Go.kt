@@ -3,7 +3,6 @@ package com.sqftware.gamenight.games.go
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Dye
-import com.sqftware.gamenight.table.EarlyEnd
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
@@ -18,6 +17,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Resigning
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -26,7 +26,6 @@ import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.SquareBoard
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.table.Talk
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.other
@@ -65,7 +64,6 @@ data class GoState(
     val agreed: Set<Seat> = emptySet(),
     /** Whether they have disagreed once, and so played on. */
     val isDisputed: Boolean = false,
-    val talk: Talk = Talk(),
     val winners: Set<Seat> = emptySet(),
     val said: Notice? = Notice("goes first", black),
 ) {
@@ -124,12 +122,10 @@ object Go : Game<GoState> {
     override fun choices(state: GoState, seat: Seat): List<Choice<GoState>> {
         if (state.dead != null) return state.counting(seat, state.dead)
 
-        val talk = state.talk.choices(seat, state.turn, said = { state.copy(talk = it) }, ended = { winners, how -> state.copy(talk = Talk(), winners = winners, said = how) }, ends = listOf(EarlyEnd.RESIGNING))
-
         return when {
-            seat != state.turn || state.talk.asked != null -> talk
+            seat != state.turn -> emptyList()
             state.captured.isNotEmpty() -> state.captured.flatMap { group -> group.map { Move.Take(it.pile, lid(seat)).then { state.took(group) } } }
-            else -> state.open.map { Move.Play(bowl(seat), listOf(0), it.pile).then { _ -> if (state.size == boards.keys.first() || it == state.aimed) state.placed(it) else state.copy(aimed = it) } } + pass.then { state.passed() } + talk
+            else -> state.open.map { Move.Play(bowl(seat), listOf(0), it.pile).then { _ -> if (state.size == boards.keys.first() || it == state.aimed) state.placed(it) else state.copy(aimed = it) } } + pass.then { state.passed() }
         }
     }
 
@@ -140,6 +136,8 @@ object Go : Game<GoState> {
         move !is Move.Play || view.piles.size == ONE_TAP || !view.pile(move.to)?.pieces.isNullOrEmpty()
 
     override fun outcome(state: GoState): Outcome? = wonBy(state.winners)
+
+    override val resigning = Resigning<GoState>(room = { it.dead == null && it.captured.isEmpty() }) { state, by -> state.copy(winners = setOf(by)) }
 
     override val stats: Stats<GoState> = Stats(
         atTheEnd("Stones captured") { seat -> taken[seat.index] },
@@ -155,11 +153,10 @@ object Go : Game<GoState> {
         val crossings = state.board.squares.map { state.seen(it, land[it], isTurned = seat.index == 1) }
         val supplies = seats(2).flatMap { listOf(pile(bowl(it), 1, state.stone(it)), pile(lid(it), state.taken[it.index], state.stone(it.other))) }
 
-        return TableView(crossings + supplies, state.talk.question(seat, state.turn) ?: state.said, seats(2).map { Fact(state.word(it), if (state.dead == null) "" else state.score(it), setOf(it)) }, ask = state.ask)
+        return TableView(crossings + supplies, state.said, seats(2).map { Fact(state.word(it), if (state.dead == null) "" else state.score(it), setOf(it)) }, ask = state.ask)
     }
 
     private val GoState.ask: String get() = when {
-        talk.asked != null -> ""
         dead != null -> "Mark stones, then agree"
         captured.isNotEmpty() -> "Take off what you captured"
         aimed != null -> "Tap there again to place it"

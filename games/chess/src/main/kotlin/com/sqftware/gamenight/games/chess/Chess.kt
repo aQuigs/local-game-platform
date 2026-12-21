@@ -17,6 +17,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Repeats
+import com.sqftware.gamenight.table.Resigning
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -73,16 +74,18 @@ object Chess : Game<ChessState> {
     override fun start(players: Int, rules: Rules, seed: Long) = ChessState(seats(players).random(Random(seed)))
 
     override fun choices(state: ChessState, seat: Seat): List<Choice<ChessState>> {
-        val talk = state.talk.choices(seat, state.turn, said = { state.saying(it) }, ended = { winners, how -> state.copy(talk = Talk(), winners = winners, said = how) })
+        val talk = state.talk.choices(seat, state.turn, said = { talk, how -> state.copy(talk = talk, said = how) }, agreed = { state.drawn("It's a draw") })
 
         return when {
-            seat != state.turn || state.talk.asked != null -> talk
+            seat != state.turn || state.talk.isOffered -> talk
             state.promoting != null -> promotions.map { (role, say) -> say.then { state.promoted(state.promoting, role) } }
             else -> state.position.legal.map { step -> Move.Play(step.from.pile, listOf(0), step.to.pile).then { state.stepped(step) } } + talk
         }
     }
 
     override fun outcome(state: ChessState): Outcome? = wonBy(state.winners)
+
+    override val resigning = Resigning<ChessState>(room = { it.promoting == null && !it.talk.isOffered }) { state, by -> state.copy(winners = setOf(by)) }
 
     override val stats: Stats<ChessState> = Stats(
         atTheEnd("Pieces taken") { seat -> taken[seat.index].size },
@@ -94,7 +97,7 @@ object Chess : Game<ChessState> {
         val taken = seats(2).map { PileView(PileId("taken", it), "", PileLayout.ROW, state.taken[it.index].sortedBy { man -> man.role }, kind = PieceKind.CHESSMAN) }
         val colors = seats(2).map { Fact(state.color(it).word, seats = setOf(it)) }
 
-        return TableView(board.squares.map { state.seen(it, seat) } + taken, state.talk.question(seat, state.turn) ?: state.said, colors)
+        return TableView(board.squares.map { state.seen(it, seat) } + taken, state.said, colors)
     }
 
     private fun ChessState.seen(square: Square, seat: Seat): PileView {
@@ -143,8 +146,6 @@ object Chess : Game<ChessState> {
             else -> next
         }
     }
-
-    private fun ChessState.saying(next: Talk) = copy(talk = next, said = talk.heard(next, turn) ?: said)
 
     private fun ChessState.drawn(how: String) = copy(winners = seats(2).toSet(), said = Notice(how))
 }

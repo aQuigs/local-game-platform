@@ -17,6 +17,7 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
+import com.sqftware.gamenight.table.Resigning
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -133,7 +134,7 @@ object War : CardGame<WarState> {
     override fun choices(state: WarState, seat: Seat): List<Choice<WarState>> {
         val mayFlip = when (state.ended) {
             null -> state.toFlip
-            is Ended.WonBy -> return if (seat == state.winner) listOfNotNull(collect(state.inBattle).then { state.cleared() }, state.execution(seat)) else emptyList()
+            is Ended.WonBy -> return if (seat == state.winner) listOfNotNull(state.execution(seat), collect(state.inBattle).then { state.cleared() }) else emptyList()
             // With nobody to collect its cards, anyone still in starts the next battle
             Ended.Abandoned -> state.stillIn
         }
@@ -145,6 +146,8 @@ object War : CardGame<WarState> {
     override fun view(state: WarState, seat: Seat) = super.view(state, seat).copy(holdsTaps = choices(state, seat).size > 1)
 
     override fun outcome(state: WarState): Outcome? = state.contenders.outcome
+
+    override val resigning = Resigning<WarState>(stillIn = { it.stillIn }, isTogether = true) { state, by -> state.copy(contenders = state.contenders.wonBy(by) { state.held(it) }) }
 
     override val stats: Stats<WarState> = Stats(
         count("Battles won") { seat -> isDecided && after.winner == seat },
@@ -160,8 +163,8 @@ object War : CardGame<WarState> {
     /** Whether any seat in the battle on the table has laid a second card. */
     private val WarState.isWar get() = contenders.seats.any { table[played(it)].size > 1 }
 
-    /** The cards that are [seat]'s as a battle is decided, all of which are its winner's. */
-    private fun WarState.held(seat: Seat): Int = cardsLeft(seat) + if (seat == winner) inBattle.sumOf { table[it].size } else 0
+    /** The cards that are [seat]'s. Once a battle is decided, all those in it are its winner's. */
+    private fun WarState.held(seat: Seat): Int = cardsLeft(seat) + (if (ended == null) listOf(played(seat)) else if (seat == winner) inBattle else emptyList()).sumOf { table[it].size }
 
     private val WarState.stillIn: Set<Seat> get() = contenders.stillIn
 

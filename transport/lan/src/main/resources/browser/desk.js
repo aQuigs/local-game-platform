@@ -1,5 +1,6 @@
 import { h } from './dom.js';
 import { coalesced, flicked, follow } from './drag.js';
+import { THICK } from './heard.js';
 import { live, mix, outline } from './live.js';
 import { FASTEST } from './offer.js';
 
@@ -13,7 +14,6 @@ const REACH = 260;
 const WIDE = .5;
 const LONG = .8;
 const LEG = .056;
-const THICK = .0065;
 const OUTLINE = [[0, 0], [.93, 0], [.93, .07], [.07, .93], [0, .93]].map((point) => point.map((each) => (each - 1 / 3) * LEG));
 
 const GOAL = LONG + .012;

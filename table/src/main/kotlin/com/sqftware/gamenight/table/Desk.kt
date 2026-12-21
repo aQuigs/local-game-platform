@@ -15,7 +15,10 @@ data class Desk(val near: Seat, val ball: Football, val isGoal: Boolean = false)
      * tenths of a millimeter. It is [turned] counterclockwise as seen from above, and [tipped] over away from that edge and [rolled] over to the right, in degrees.
      */
     @Serializable
-    data class Football(val x: Int, val y: Int, val z: Int = 0, val turned: Int = 0, val tipped: Int = 0, val rolled: Int = 0)
+    data class Football(val x: Int, val y: Int, val z: Int = 0, val turned: Int = 0, val tipped: Int = 0, val rolled: Int = 0) {
+        /** Whether it lies flat on the desk, with its middle no higher than it is thick. */
+        val isFlat: Boolean get() = z in 0..(THICK * 10_000).toInt()
+    }
 
     companion object {
         // All in meters

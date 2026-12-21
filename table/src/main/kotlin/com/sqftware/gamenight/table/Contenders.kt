@@ -11,6 +11,9 @@ data class Contenders(val players: Int, val out: List<Set<Seat>> = emptyList()) 
 
     fun without(dropped: Set<Seat>): Contenders = if (dropped.isEmpty()) this else copy(out = out + listOf(dropped))
 
+    /** With all the others out as [winner] is the last who wants to play on, the lowest [score] first. */
+    fun wonBy(winner: Seat, score: (Seat) -> Int): Contenders = copy(out = out + (stillIn - winner).groupBy(score).toSortedMap().values.map { it.toSet() })
+
     /** Those still in as [placedByHighest] has them, ahead of everyone who is out. */
     fun placed(vararg tiebreakers: Tiebreaker, score: (Seat) -> Int): Outcome =
         alone(stillIn).placed(compareByDescending(score), tiebreakers) + alone(seats - stillIn).placed(compareByDescending { seat -> out.indexOfFirst { seat in it } })

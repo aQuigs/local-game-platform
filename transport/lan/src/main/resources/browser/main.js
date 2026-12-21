@@ -7,7 +7,7 @@ import { tip } from './dom.js';
 import { telling, typedOnForm, unsent } from './draft.js';
 import { draw, goalIn } from './draw.js';
 import { FRESH, marking, seeing } from './fresh.js';
-import { addings, chuteRolling, comparable, gains, heard, later, rolling, ticking, wins } from './heard.js';
+import { addings, comparable, gains, heard, later, rolling, ticking, wins } from './heard.js';
 import { launch, stayed } from './launch.js';
 import { Line } from './line.js';
 import { Offer, covers, isWorded, keyOf, piecesOf } from './offer.js';
@@ -16,7 +16,7 @@ import { PRINTS } from './prints.js';
 import { arrange, shuffle } from './rack.js';
 import { OCEAN_CUES, roll, rolled, shake } from './roll.js';
 import { countLines, showDrawings } from './sketch.js';
-import { kept, sound } from './sound.js';
+import { kept, keptGoing, sound } from './sound.js';
 import { isOpen, isWide, listed, paysToRead, spoken } from './table.js';
 import { answers, hearing, isRefused, tellsWhy, triedAt } from './told.js';
 import { typedOn } from './tray.js';
@@ -65,11 +65,9 @@ const CUES = {
     MARBLE_STRUCK: sound('clack', 6),
     HEAD_SENT: sound('chomp', 4),
     MARBLES_MET: sound('balls', 6),
-    MARBLE_ROLLED: sound('roll', 1),
     GLASS_CLICKED: sound('glass', 1),
     BORDER_KNOCKED: sound('border', 1),
     MARBLES_PICKED_UP: sound('pickup', 1),
-    ROLLING: rollOnce,
     WALL_HIT: sound('wall_tick', 1),
     HOLE_DROP: sound('hole_drop', 1),
     HOOK_CAUGHT: sound('hook', 1),
@@ -98,43 +96,18 @@ const CUES = {
     TRAY_KNOCKED: sound('bounce', 1),
 };
 
-// How long the recording of a ball that rolls lasts, which is not started again until it is over, as in the app's TableCues
-const ROLLS = 770;
-const STEEL_ROLL = sound('steel_roll', 1);
-let rolledAt = -Infinity;
-
-function rollOnce() {
-    if (performance.now() - rolledAt < ROLLS) return;
-    rolledAt = performance.now();
-    STEEL_ROLL();
-}
-
-// How long a roll goes on for want of another view, as when the line to the host is lost, as in the app's TableCues
-const STILL = 200;
-// How much slower and quicker than recorded a roll may be heard, as in the app's TableCues
-const SLOWEST_PACE = .5;
-const FASTEST_PACE = 2;
-
-/** Keeps `going` as each view has it, as loud as `volume` and `pace` times as quick, until it is silent or for want of another view, as the app's TableCues has it. */
-function keptGoing(going) {
-    let stilled;
-
-    return function keep(volume, pace) {
-        if (!volume && !stilled) return;
-
-        clearTimeout(stilled);
-        going(volume, pace);
-        stilled = volume ? setTimeout(() => keep(0, pace), STILL) : undefined;
-    };
-}
-
-// Pucks are louder as they go faster, up to as loud as recorded, and quicker; a ball in a chute is as loud and as quick as recorded all the way, as on the toy
-const PUCK_ROLLING = keptGoing(kept('puck_roll'));
-const CHUTE_ROLLING = keptGoing(kept('chute_roll', true));
+// What is kept going for as long as something rolls or slides on a board, by what it is heard as. A slide starts as its flick, and a puck as it always has
+const KEPT = {
+    PUCK_ROLLING: keptGoing('puck_roll', false),
+    CHUTE_ROLLING: keptGoing('chute_roll'),
+    MARBLE_ROLLING: keptGoing('roll'),
+    ROLLING: keptGoing('steel_roll'),
+    PAPER_SLIDING: keptGoing('paper_slide', false),
+};
 
 const OVER = sound('game_over');
 
-const BLOCK_SLIDING = keptGoing(kept('block_slide', true));
+const BLOCK_SLIDING = keptGoing('block_slide');
 
 // What each lens is heard with while it is lit, as the app's `LensTone`
 const TONES = ['green', 'red', 'yellow', 'blue'].map((name) => kept(`lens_${name}`));
@@ -473,16 +446,14 @@ function changed() {
         ];
         added = addings(...comparable(last.view, showing.view));
         for (const cue of heard(last.view, showing.view, line.state.place.seat)) CUES[cue]();
-        for (const [cue, after, percent] of later(last.view, showing.view, last.moves)) setTimeout(CUES[cue], after, percent);
+        for (const [cue, after, percent] of later(last.view, showing.view, last.moves, line.state.place.seat)) setTimeout(CUES[cue], after, percent);
         if (showing.places && !last.places) OVER();
         if (JSON.stringify(last.view.notice) !== JSON.stringify(showing.view.notice)) SAID[showing.view.notice?.sound]?.();
     }
     const before = last?.match === showing?.match ? last : null;
     // The line changes as it is waited on, or as someone speaks, with the same view
-    if (showing !== last) {
-        const fast = before && showing ? rolling(before.view, showing.view) : 0;
-        PUCK_ROLLING(Math.min(fast, 1), Math.min(Math.max(Math.sqrt(fast), SLOWEST_PACE), FASTEST_PACE));
-        CHUTE_ROLLING(before && showing && chuteRolling(before.view, showing.view) ? 1 : 0, 1);
+    if (showing !== last && before && showing) {
+        for (const [cue, [volume, pace]] of Object.entries(rolling(before.view, showing.view, line.state.place.seat))) KEPT[cue](volume, pace);
     }
     if (!before) {
         told = [];
