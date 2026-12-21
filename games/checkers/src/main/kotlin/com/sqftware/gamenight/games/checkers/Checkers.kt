@@ -25,13 +25,11 @@ import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Talk
-import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.seats
-import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
@@ -75,7 +73,7 @@ object Checkers : Game<CheckersState> {
     override val name = "Checkers"
     override val wire = 60
     override val players = 2..2
-    override val options = listOf(jumpOption, showMoves)
+    override val options = listOf(jumpOption)
     override val category = GameCategory.BOARD
     override val inPlay = MidGame(25)
     override val hasHands = false
@@ -106,19 +104,6 @@ object Checkers : Game<CheckersState> {
             Stage.Moving -> steps + talk
             is Stage.Jumping -> if (state.mustJump) steps else steps + stop.then { state.passed() }
             is Stage.Crowning -> listOf(king(stage.at).then { state.crowned(stage.at) })
-        }
-    }
-
-    /** As if nothing were in the way. */
-    override fun tries(state: CheckersState, seat: Seat): List<Try> {
-        if (seat != state.turn || state.talk.asked != null || state.stage is Stage.Crowning) return emptyList()
-
-        val missed = if (state.stage is Stage.Jumping && !state.mustJump) "Jump again, or stop" else "There is a jump to make"
-
-        return state.movable.flatMap { from ->
-            state.position.waysFrom(from, forward(seat)).flatMap { (across, up) -> listOf(1, 2).map { from.toward(across, up, it) } }
-                .filter { it in board && it !in state.position }
-                .map { to -> Try(Move.Play(from.pile, listOf(0), to.pile)) { if (state.hops.any { it.from == from && it.to == to }) missed else "That can't move there" } }
         }
     }
 
@@ -153,12 +138,10 @@ object Checkers : Game<CheckersState> {
 
     private val CheckersState.mustJump get() = rules[jumpOption]
 
-    private val CheckersState.movable: Collection<Square> get() = (stage as? Stage.Jumping)?.let { listOf(it.at) } ?: position.filterValues { it.color == color(turn) }.keys
-
-    private val CheckersState.hops: List<Step> get() = movable.flatMap { position.stepsFrom(it, forward(turn)) }
-
     /** The hops there are to choose from. */
     private val CheckersState.steps: List<Step> get() {
+        val movable = (stage as? Stage.Jumping)?.let { listOf(it.at) } ?: position.filterValues { it.color == color(turn) }.keys
+        val hops = movable.flatMap { position.stepsFrom(it, forward(turn)) }
         val jumps = hops.filter { it.over != null }
 
         return if (stage is Stage.Jumping || mustJump && jumps.isNotEmpty()) jumps else hops
@@ -187,13 +170,14 @@ object Checkers : Game<CheckersState> {
     private fun CheckersState.passed(): CheckersState {
         val next = turn.other
         val passed = copy(turn = next, stage = Stage.Moving, seen = seen.and(position, isFresh = quiet == 0), talk = Talk(), said = null)
+        val steps = passed.steps
 
         return when {
             position.values.none { it.color == color(next) } -> passed.wonBy(turn, "takes the last checker and wins")
-            passed.steps.isEmpty() -> passed.wonBy(turn, "wins, since ${color(next).word} can't move")
+            steps.isEmpty() -> passed.wonBy(turn, "wins, since ${color(next).word} can't move")
             quiet >= QUIET -> passed.drawn("It's a draw, after 40 moves each without a jump")
             passed.seen.isDraw -> passed.drawn(Repeats.DRAW)
-            rules[showMoves] && mustJump && passed.steps.any { it.over != null } -> passed.copy(said = Notice("has to jump", next))
+            mustJump && steps.any { it.over != null } -> passed.copy(said = Notice("has to jump", next))
             else -> passed
         }
     }

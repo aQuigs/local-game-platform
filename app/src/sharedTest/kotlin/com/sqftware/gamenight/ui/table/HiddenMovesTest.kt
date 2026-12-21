@@ -9,7 +9,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.drag
-import com.sqftware.gamenight.games.chess.Chess
+import com.sqftware.gamenight.games.chinesecheckers.ChineseCheckers
 import com.sqftware.gamenight.games.kings.Kings
 import com.sqftware.gamenight.games.perfection.Perfection
 import com.sqftware.gamenight.games.phase10.Phase10
@@ -23,7 +23,6 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
-import com.sqftware.gamenight.table.square
 import com.sqftware.gamenight.touchPiece
 import kotlin.random.Random
 import kotlinx.coroutines.flow.first
@@ -126,18 +125,19 @@ class HiddenMovesTest {
     }
 
     @Test
-    fun aManDraggedToWhereItCannotMoveGoesBackAtOnce() {
-        val rook = square("a1").pile
-        val links = Match.start(Chess, players = 2, Rules.DEFAULT, seed = 1).hosted()
-        fun place() = compose.onNodeWithTag(pieceTag(rook, 0), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+    fun aMarbleDraggedToWhereItCannotGoGoesBackAtOnce() {
+        val start = Match.start(ChineseCheckers, players = 2, Rules.DEFAULT, seed = 1)
+        val wrong = start.state.run { ChineseCheckers.tries(this, turn).map { it.move } - ChineseCheckers.legalMoves(this, turn).toSet() }.first() as Move.Play
+        val links = start.hosted()
+        fun place() = compose.onNodeWithTag(pieceTag(wrong.from, 0), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
 
         compose.show { TableScreen(HandTable(2).players, links, Role.OnePhone(onPlayAgain = {}, onPause = {}, onEnd = {})) }
         compose.settle()
         val before = place()
-        compose.drag(before.center, compose.onNodeWithTag(pileTag(square("a5").pile)).fetchSemanticsNode().boundsInRoot.center)
+        compose.drag(before.center, compose.onNodeWithTag(pileTag(wrong.to)).fetchSemanticsNode().boundsInRoot.center)
         compose.mainClock.advanceTimeBy(300)
 
-        compose.onAllNodesWithText("That can't move there").assertCountEquals(2)
+        compose.onAllNodesWithText("That can't go there").assertCountEquals(2)
         assertEquals(before, place())
     }
 }
