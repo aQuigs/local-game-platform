@@ -15,7 +15,8 @@ number, fish-<1 to 3>.png, fish-back.png, boot.png and fish.png alone, as #trade
 river-<0 to 9>.png, bridge-<color>.png, coin.png, wealthiest.png and poor.png, as #rivertiles and #rivertokens, and
 castle.png, far-castle.png, warrior-<color>.png, barbarian.png and attack-<card>.png, as #castles, #invasiontokens and #invasion, and
 market-<terrain>.png, far-market-<terrain>.png, wagon-<color>.png, ware-<ware>.png, traders-<card>.png and train-<card>.png, as #tradehexes, #wagontokens and
-#traders, with frame-largest.png in the first folder, as #catan_largest_tall, and oasis.png and camel.png facing right, as #oasis and #camels.
+#traders, with frame-largest.png in the first folder, as #catan_largest_tall, and oasis.png and camel.png facing right, as #oasis and #camels, and
+event-<card>.png, as #event.
 Every piece is drawn as large as it is printed on the frame, at the scale the board lays out its places by.
 -->
 <meta charset="utf-8">
@@ -101,7 +102,11 @@ const PROGRESS = ['backs/science', 'backs/politics', 'backs/trade'].concat([
     'alchemist', 'crane', 'engineer', 'inventor', 'irrigation', 'medicine', 'mining', 'printer', 'road-building', 'smith', 'bishop', 'constitution', 'deserter', 'diplomat', 'intrigue', 'saboteur',
     'spy', 'warlord', 'wedding', 'commercial-harbor', 'master-merchant', 'merchant', 'merchant-fleet', 'resource-monopoly', 'trade-monopoly',
 ].map((card) => `cards/${card}`), 'defender/front', 'defender/back').map(its);
-const DEVELOPMENTS = ['knight', 'library', 'market', 'chapel', 'great-hall', 'university', 'road-building', 'year-of-plenty', 'monopoly', 'longest-road', 'largest-army', 'development-back'].map((card) => `cards/${card}`);
+const DEVELOPMENTS = ['knight', 'library', 'market', 'chapel', 'great-hall', 'university', 'road-building', 'year-of-plenty', 'monopoly', 'longest-road', 'largest-army', 'harbormaster', 'development-back'].map((card) => `cards/${card}`);
+const EVENTS = [
+    'plentiful-year', 'conflict', 'robber-flees', 'tournament', 'trade-advantage', 'earthquake', 'good-neighbors', 'epidemic-6', 'robber-attacks', 'epidemic-8', 'calm-seas-9', 'neighborly-assistance-10',
+    'neighborly-assistance-11', 'calm-seas-12', 'labor-3', 'labor-4', 'labor-5', 'labor-6', 'labor-8', 'labor-9', 'labor-10', 'labor-11', 'new-year', 'back',
+].map((card) => `traders/event-${card}`);
 
 const load = (src) => new Promise((done, fail) => Object.assign(new Image(), { onload() { done(this); }, onerror: fail, src }));
 
@@ -470,7 +475,7 @@ async function sea(tall, over = 0) {
 
 const frame = FRAMES[location.hash];
 const seas = Object.fromEntries([...SEAS.map((tall) => [`#sea_${tall}`, () => sea(tall)]), ...Object.entries(CARDS).map(([tall, over]) => [`#sea_${tall}_cards`, () => sea(Number(tall), over)])]);
-await { ...seas, '#catantiles': () => tiles(TERRAIN, [28, 32]), '#seafarertiles': () => tiles([...TERRAIN, 'gold', 'sea', 'fog'], [32, 28], 2, 1.05), '#catantokens': tokens, '#seafarertokens': seaTokens, '#wondercards': wonders, '#resource': () => cards(RESOURCES), '#development': () => cards(DEVELOPMENTS), '#progress': () => cards(PROGRESS, [400, 560]), '#knighttokens': knightTokens, '#tradertiles': () => tiles(['../traders/lake', '../traders/far-lake'], [28, 32]), '#tradertokens': traderTokens, '#rivertiles': () => tiles([...Array(10).keys()].map((at) => `../traders/river-${at}`), [28, 32], 0, 1, 2), '#rivertokens': riverTokens, '#castles': () => tiles(['../traders/castle', '../traders/far-castle'], [28, 32]), '#invasiontokens': invasionTokens, '#tradehexes': () => tiles(['market', 'far-market'].flatMap((kind) => ['castle', 'quarry', 'glassworks'].map((terrain) => `../traders/${kind}-${terrain}`)), [28, 32], 0, 1, 2), '#wagontokens': wagonTokens, '#oasis': () => tiles(['../traders/oasis'], [28, 32]), '#camels': camels, '#invasion': () => cards([...['knighthood', 'swift-knight', 'treason', 'intrigue'].map((card) => `traders/attack-${card}`), 'cards/development-back']), '#traders': () => cards([...['traders-knight', 'traders-swift-journey', 'traders-toolmaking', 'traders-glassmaking', 'traders-quarry', ...[2, 3, 4, 5].map((at) => `train-back-${at}`), ...[1, 2, 3, 4, 5].map((at) => `train-${at}`)].map((card) => `traders/${card}`), 'cards/development-back']), '#fishcards': fishCards, '#improvements': improvements }[location.hash]?.();
+await { ...seas, '#catantiles': () => tiles(TERRAIN, [28, 32]), '#seafarertiles': () => tiles([...TERRAIN, 'gold', 'sea', 'fog'], [32, 28], 2, 1.05), '#catantokens': tokens, '#seafarertokens': seaTokens, '#wondercards': wonders, '#resource': () => cards(RESOURCES), '#development': () => cards(DEVELOPMENTS), '#progress': () => cards(PROGRESS, [400, 560]), '#event': () => cards(EVENTS, [400, 560]), '#knighttokens': knightTokens, '#tradertiles': () => tiles(['../traders/lake', '../traders/far-lake'], [28, 32]), '#tradertokens': traderTokens, '#rivertiles': () => tiles([...Array(10).keys()].map((at) => `../traders/river-${at}`), [28, 32], 0, 1, 2), '#rivertokens': riverTokens, '#castles': () => tiles(['../traders/castle', '../traders/far-castle'], [28, 32]), '#invasiontokens': invasionTokens, '#tradehexes': () => tiles(['market', 'far-market'].flatMap((kind) => ['castle', 'quarry', 'glassworks'].map((terrain) => `../traders/${kind}-${terrain}`)), [28, 32], 0, 1, 2), '#wagontokens': wagonTokens, '#oasis': () => tiles(['../traders/oasis'], [28, 32]), '#camels': camels, '#invasion': () => cards([...['knighthood', 'swift-knight', 'treason', 'intrigue'].map((card) => `traders/attack-${card}`), 'cards/development-back']), '#traders': () => cards([...['traders-knight', 'traders-swift-journey', 'traders-toolmaking', 'traders-glassmaking', 'traders-quarry', ...[2, 3, 4, 5].map((at) => `train-back-${at}`), ...[1, 2, 3, 4, 5].map((at) => `train-${at}`)].map((card) => `traders/${card}`), 'cards/development-back']), '#fishcards': fishCards, '#improvements': improvements }[location.hash]?.();
 if (frame) await board(frame);
 document.body.dataset.done = 'true';
 </script>

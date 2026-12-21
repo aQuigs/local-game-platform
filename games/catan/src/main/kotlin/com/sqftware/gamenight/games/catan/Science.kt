@@ -24,7 +24,7 @@ internal val SCIENCE = mapOf(
     Print.IRRIGATION to harvest(Terrain.FIELDS),
     Print.MEDICINE to Placed("Choose a settlement to make a city", TREATMENT) { inStock(raising()) },
     Print.MINING to harvest(Terrain.MOUNTAINS),
-    Print.ROADS to Use({ freeRoads().spots.isNotEmpty() }) { freeRoads() },
+    Print.ROADS to Use({ freeRoads().hasRoads }) { freeRoads() },
     Print.SMITH to Use({ smithing().isNotEmpty() }) { copy(phase = Smithing(left = 2)) },
 )
 

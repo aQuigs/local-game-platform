@@ -30,6 +30,8 @@ data class Pirates(val quests: List<Quest>, val round: List<Hex>, val calm: Hex?
 
     override fun told(state: CatanState, seat: Seat) = "Warships" to strength(state, seat)
 
+    override val needsDice get() = true
+
     /** The ships of [seat], in order from its port. */
     fun line(state: CatanState, seat: Seat): List<Side> = state.shipsFrom(quests[seat.index].port, seat).map { it.first }
 

@@ -94,7 +94,8 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
     val routes = builds(Build.BRIDGE).ifEmpty { builds(Build.ROAD) + builds(Build.SHIP) }
     val sails = plays.filter { it.from.name.startsWith("ship") }
     val cards = plays.filter { it.from == Piles.held(seat) }
-    val roll = moves.firstOrNull { it is Move.Roll }
+    val roll = start.takeIf(moves::contains)
+    val repair = damaged(seat)?.let { Piles.side(it).touched }?.takeIf(moves::contains)
     val buy = Move.Flip(Piles.deck, Piles.held(seat))
     val upgrade = Move.Flip(Piles.train(seat), Piles.played(seat))
     val wonder = moves.firstOrNull { it is Move.Play && it.to.name.startsWith("builder") || it is Move.Flip && it.from.name.startsWith("wonder") }
@@ -108,6 +109,7 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
         phase == Riding -> riding(moves, random)
         phase is Hauling -> hauling(seat, moves, random)
         phase is Phase.Aside -> moves.filter { it != Say.done }.ifEmpty { moves }.random(random).some(random)
+        repair != null && phase !is Phase.Aside -> repair
         wonder != null -> wonder
         builds(Build.CITY).isNotEmpty() -> best(builds(Build.CITY))
         builds(Build.SETTLEMENT).isNotEmpty() -> best(builds(Build.SETTLEMENT).run { if (random.nextBoolean()) filter { isCoast(it.to) }.ifEmpty { this } else this })

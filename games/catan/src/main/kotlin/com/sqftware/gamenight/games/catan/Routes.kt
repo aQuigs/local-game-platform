@@ -1,14 +1,15 @@
 package com.sqftware.gamenight.games.catan
 
-import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.reached
 
 /**
  * Where [seat] may put a road, a bridge or a ship: on a free side by its own building, or by another of the same of its own where no other seat has built, or for a
- * ship with a course only on that. One goes on from the other only by way of a building. A ship lies at sea, and not by the pirate, and nothing beside land that is conquered.
+ * ship with a course only on that. One goes on from the other only by way of a building, and nothing from a damaged road, before whose repair its player builds no other. A ship lies at sea, and not by the pirate, and nothing beside land that is conquered.
  */
 fun CatanState.openSides(seat: Seat, build: Build): List<Side> {
+    if (build == Build.ROAD && damaged(seat) != null) return emptyList()
+
     val laid = Laid(seat, build.laid)
     fun isJoined(side: Side) = side.ends.any { end -> buildings[end]?.seat == seat || !isBlocked(end, seat) && island.sidesAt(end).any { routes[it] == laid } }
 
@@ -60,7 +61,7 @@ internal fun CatanState.pieceOn(side: Side, build: Build) = if (side in own.cros
 /** For what another has built there, or whoever of another's holds it. */
 internal fun CatanState.isBlocked(corner: Corner, seat: Seat) = buildings[corner]?.let { it.seat != seat } ?: own.holder(corner)?.let { it != seat } ?: false
 
-internal fun CatanState.sidesOf(seat: Seat, build: Build) = Laid(seat, build).let { laid -> routes.filterValues(laid::equals).keys }
+internal fun CatanState.sidesOf(seat: Seat, build: Build) = routes.filterValues { it.seat == seat && it.build == build }.keys
 
 /**
  * The ships the mover may move, and where each may go: one a turn that it did not build this turn, and that is loose. It goes wherever a new one could
@@ -76,12 +77,12 @@ internal fun CatanState.openSailings(): Map<Side, List<Side>> {
         .associateWith { copy(routes = routes - it).openSides(turn, Build.SHIP) - it }.filterValues { it.isNotEmpty() }
 }
 
-/** The roads of everyone's that may be taken up: any that could be moved if it were a ship, where a knight of its player's ends a route as a building does. */
+/** The roads of everyone's that may be taken up, but no damaged one of the mover's: any that could be moved if it were a ship, where a knight of its player's ends a route as a building does. */
 internal fun CatanState.openRoads(): List<Side> = seats.flatMap { seat ->
     val ends = island.corners.filterTo(mutableSetOf()) { buildings[it]?.seat == seat || own.holder(it) == seat }
     val passages by lazy { passages(Laid(seat, Build.ROAD), ends) }
 
-    sidesOf(seat, Build.ROAD).filter { road -> isLoose(road, ends) { passages } }
+    sidesOf(seat, Build.ROAD).filter { road -> (seat != turn || road != damaged(seat)) && isLoose(road, ends) { passages } }
 }
 
 internal fun CatanState.isOwn(corner: Corner) = buildings[corner]?.seat == turn
@@ -172,19 +173,4 @@ fun CatanState.longestRoad(seat: Seat): Int {
     } ?: 0
 
     return kinds.flatten().flatMap { it.ends }.distinct().maxOfOrNull { from(it, emptySet(), kinds) } ?: 0
-}
-
-/**
- * With the Longest Road card where the rules leave it after roads and ships are built, moved or broken: with whoever has a route of at least 5, longer
- * than any other, or still with its holder while no other's is longer. Where a broken one leaves others tied for the longest, or none as long as 5, it is
- * set aside.
- */
-fun CatanState.withLongestRoad(): CatanState {
-    if (Print.LONGEST_ROAD !in scenario.awards) return this
-
-    val lengths = seats.associateWith(::longestRoad)
-    val longestOf = lengths.values.max()
-    val holder = longest?.takeIf { lengths[it] == longestOf } ?: lengths.filterValues { it == longestOf }.keys.singleOrNull()
-
-    return copy(longest = holder?.takeIf { longestOf >= 5 })
 }

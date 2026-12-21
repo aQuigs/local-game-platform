@@ -33,6 +33,7 @@ data class Realm(
     val fleets: Set<Resource> = emptySet(),
 ) : Own {
     override val dice get() = 3
+    override val needsDice get() = true
     override val leastCost get() = 1
 
     /** The seat whose city has the metropolis of [area]. */
@@ -49,6 +50,8 @@ data class Realm(
     override fun holder(corner: Corner) = knights[corner]?.seat
 
     override fun told(state: CatanState, seat: Seat) = "Knights" to state.strength(seat)
+
+    override fun army(state: CatanState, seat: Seat) = state.strength(seat)
 
     override fun robbing(state: CatanState) = if (hasLanded) super.robbing(state) else state.copy(phase = Phase.Playing)
 

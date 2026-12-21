@@ -64,7 +64,7 @@ enum class Deck(
     /** What a land yields, and what its cities make of it, on a card for each, with a map of an island on the back. */
     RESOURCE(isAllFace = true),
 
-    /** Knights, buildings worth a point and works of progress, with a sun on the back, and the cards for the longest road and the largest army. */
+    /** Knights, buildings worth a point and works of progress, with a sun on the back, and the cards for the longest road, the largest army and the most harbors. */
     DEVELOPMENT(isAllFace = true),
 
     /** What scholars, statesmen and merchants of the Middle Ages can do for a city, each kind in a frame of its own color. */
@@ -75,6 +75,9 @@ enum class Deck(
 
     /** What those who trade across the island hold, with the sun on the back too, and the cards of their baggage trains, each with what it costs on its back. */
     TRADERS(isAllFace = true),
+
+    /** What befalls the settlers of an island, each with a number to go by in place of a roll, and a castle by the sea at night on the back. */
+    EVENT(isAllFace = true),
 
     /** Not printed but words to choose from, on white, each under a heading in an oval of its own color, with the name of the game in a speech balloon over them. */
     CLUES,

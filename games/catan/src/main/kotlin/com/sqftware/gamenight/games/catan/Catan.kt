@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Premove
+import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -20,6 +21,7 @@ import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
+import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 
@@ -42,10 +44,14 @@ object Catan : Game<CatanState> {
     /** With 5 or 6 players, as the extension had it before it paired players. */
     val allBuild = RuleOption.Switch("catan.allBuild", "Special building phase", default = false)
 
+    /** The variants of Traders & Barbarians, which go with everything. */
+    val harbormaster = RuleOption.Switch("catan.harbormaster", "Harbormaster", default = false)
+    val events = RuleOption.Switch("catan.events", "Event cards", default = false)
+
     override val name = "Catan"
-    override val options = listOf(expansion, board, friendly, allBuild) + EXPANSIONS.flatMap { it.options }
+    override val options = listOf(expansion, board, friendly, allBuild, harbormaster, events) + EXPANSIONS.flatMap { it.options }
     override val inPlay = MidGame(700, deal = 47)
-    override val wire = 213
+    override val wire = 214
     override val players = 3..6
     override val category = GameCategory.BOARD
     override val hasHands = true
@@ -55,7 +61,7 @@ object Catan : Game<CatanState> {
     /** What is played by these [rules]. */
     internal fun scenario(rules: Rules): Scenario = expansion(rules).scenario(rules)
 
-    override fun howToPlay(rules: Rules): List<Lesson> = expansion(rules).howToPlay(rules)
+    override fun howToPlay(rules: Rules): List<Lesson> = expansion(rules).howToPlay(rules) + variants(rules)
 
     /** With what a level of each wonder costs, where there are any. */
     override fun worths(rules: Rules): List<Worth> {
@@ -78,6 +84,7 @@ object Catan : Game<CatanState> {
             scenario,
             island,
             colors = expansion.colors(players, rules, random),
+            awards = scenario.awards(rules),
             isFriendly = rules[friendly] && friendly.onlyWith(rules),
             allBuild = rules[allBuild] && box == Box.EXTENDED,
             seed = random.nextLong(),
@@ -87,12 +94,14 @@ object Catan : Game<CatanState> {
             pirate = island.pirate,
             hands = List(players) { emptyList() },
             deck = scenario.developments(players).shuffled(random),
+            events = if (rules[events]) Events.shuffled(random) else null,
         )
 
         return expansion.begun(state, rules)
     }
 
-    override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> = state.choices(seat)
+    override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> =
+        state.choices(seat).run { if (Print.HARBORMASTER in state.awards) map { each -> each.move.then(each.prompt) { each.effect(it).withHarbormaster() } } else this }
 
     /** All but the first tap on a corner or a coast in setup, which only aims there, and what only the host shows. */
     override fun showsAtOnce(move: Move, view: TableView) = move !is Move.Play || !isAiming(move, view) && !isTold(move, view)
@@ -112,7 +121,7 @@ object Catan : Game<CatanState> {
     override fun premoves(state: CatanState, seat: Seat): List<Premove> = with(state) {
         val waits = !isOver && seat != turn && rollsNext(seat) && seat != trade.putTo && isSetUp && seat !in phase.due
 
-        if (waits) listOf(Premove(Move.Roll(Piles.dice))) else emptyList()
+        if (waits) listOf(Premove(start)) else emptyList()
     }
 
     /** Whoever an offer was put to is to answer it, for a phone passed around to be turned to them, though its mover may still think better of it. */
@@ -123,10 +132,12 @@ object Catan : Game<CatanState> {
         when {
             isOver -> null
             phase is Phase.Opening && phase.rolling.isEmpty() -> openingDecided(phase)
+            phase == Turned -> happening()
+            phase == Given -> passedOn()
             phase is Phase.Unfolding -> own.unfolded(this)
             phase is Phase.Discarding && phase.owed.isEmpty() -> copy(setOut = setOut.map { emptyList() }, phase = Phase.Playing).let { if (phase.toRob) own.robbing(it) else it }
             else -> null
-        }
+        }?.withHarbormaster()
     }
 
     override fun pause(state: CatanState) = if (state.phase is Phase.Discarding) 1.seconds else state.own.pause(state)
@@ -139,7 +150,7 @@ object Catan : Game<CatanState> {
     override val stats: Stats<CatanState> = Stats(
         sum("Resources produced") { seat -> if (before.isYielding(after)) added { it.hand(seat).size } else 0 },
         sum("Cards stolen") { seat ->
-            if (after.turn == seat && after.notice != before.notice && after.notice?.text.orEmpty().contains(STOLE)) before.others.sumOf { before.hand(it).size - after.hand(it).size } else 0
+            if (after.notice != before.notice && after.notice?.let { it.seat == seat && STOLE in it.text } == true) (before.seats - seat).sumOf { before.hand(it).size - after.hand(it).size } else 0
         },
         count("Trades made") { seat -> seat in before.traders(this.seat, move) },
         count("Knights played") { seat -> after.knights[seat.index] > before.knights[seat.index] },

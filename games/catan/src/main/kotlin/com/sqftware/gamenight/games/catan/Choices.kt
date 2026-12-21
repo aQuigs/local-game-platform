@@ -33,6 +33,10 @@ internal object Piles {
     val dice = PileId("dice")
     val deck = PileId("deck")
 
+    /** The event cards yet to be turned over, and those that have been. */
+    val events = PileId("events")
+    val turned = PileId("turnedUp")
+
     /** The barbarians on their way. */
     fun voyage(at: Int) = PileId("barbarians $at")
 
@@ -68,6 +72,7 @@ internal object Piles {
 
     val longest = PileId("longest")
     val largest = PileId("largest")
+    val harbormaster = PileId("harbormaster")
 
     fun stack(resource: Resource) = PileId(resource.name.lowercase())
 
@@ -207,8 +212,9 @@ internal fun CatanState.choices(seat: Seat): List<Choice<CatanState>> = when {
     phase is Phase.Aside -> if (isUpTo(seat)) put(spots) + phase.choices(past, seat) else emptyList()
     seat != turn -> if (phase == Phase.Playing) answers(seat) else emptyList()
     else -> when (phase) {
-        is Phase.Placing, is Phase.Harboring, is Phase.RoadBuilding -> put(spots)
-        Phase.Playing -> cards() + own.choices(this) + if (hasRolled) put(spots.filter { affords(it.build.cost) }) + sailing() + buying() + trading() + endTurn.then { own.partOver(this) } else listOf(Move.Roll(Piles.dice).then { rolled() })
+        is Phase.Placing, is Phase.Harboring -> put(spots)
+        is Phase.RoadBuilding -> put(spots) + repairing { freed(REPAIRED) }
+        Phase.Playing -> cards() + own.choices(this) + if (hasRolled) put(spots.filter { affords(it.build.cost) }) + repairs() + sailing() + buying() + trading() + endTurn.then { own.partOver(this) } else listOf(start.then { rolled() })
         Phase.Robbing -> movingRobber { stealing(builtBy(it)) } +
             pirateTargets().map { hex -> Move.Play(Piles.number(pirate!!), listOf(0), Piles.number(hex)).then { raided(hex) } }
         is Phase.Stealing -> phase.victims.map { victim -> Move.Point(victim).then { plundering(victim, phase.isPirate) } }
@@ -250,7 +256,7 @@ class Spot(val build: Build, val to: PileId, val effect: () -> CatanState) {
 internal fun CatanState.openSpots(): List<Spot> = when (phase) {
     is Phase.Placing -> placing(phase)
     is Phase.Harboring -> harboring(phase)
-    is Phase.RoadBuilding -> inStock(scenario.routes.flatMap { laying(it) }).map { spot -> spot.then { now, build -> now.freed(build, phase) } }
+    is Phase.RoadBuilding -> inStock(scenario.routes.flatMap { laying(it) }).map { spot -> spot.then { now, build -> now.freed(build.told) } }
     is Phase.Aside -> phase.spots(past)
     Phase.Playing -> if (hasRolled) inStock(building() + own.spots(this)).map { it.then(CatanState::built) } else emptyList()
     else -> emptyList()
@@ -385,13 +391,16 @@ internal fun CatanState.withBuilding(corner: Corner): CatanState {
 
 internal fun CatanState.withCity(corner: Corner) = copy(buildings = buildings + (corner to buildings.getValue(corner).copy(isCity = true, isToppled = false)))
 
-internal fun CatanState.rolled() = thrown(own.dice).lying()
+/** What a turn starts with: a roll, or a card in its place. */
+internal val CatanState.start: Move get() = if (events == null) Move.Roll(Piles.dice) else Move.Flip(Piles.events, Piles.turned)
 
-/** Once the dice show what they do. */
-internal fun CatanState.lying() = copy(hasRolled = true, phase = Phase.Rolled, notice = Notice("rolls $roll", turn))
+internal fun CatanState.rolled() = if (events == null) thrown(own.dice).lying() else turningOver()
+
+/** Once the dice show what they do, and no card. */
+internal fun CatanState.lying() = copy(events = events?.copy(turned = emptyList()), hasRolled = true, phase = Phase.Rolled, notice = Notice("rolls $roll", turn))
 
 /**
- * Once the dice lie still, every hex with their number pays a card to each settlement around it and two to each city, but the one the robber is on and any that is conquered. Where the
+ * Once the dice lie still, every hex with their number pays a card to each settlement around it and two to each city, or in an epidemic one, but the one the robber is on and any that is conquered. Where the
  * bank is short of a kind, nobody gets it, unless only one seat is owed it, which gets what is left. Gold pays any, once the rest is paid. On a 7, the
  * robber moves instead.
  */
@@ -403,7 +412,7 @@ internal fun CatanState.produced(): CatanState {
     }
 
     val owed = (island.numbers.entries + island.also.entries).filter { (hex, number) -> number == roll && hex != robber && hex !in own.conquered }.flatMap { (hex) ->
-        hex.corners.mapNotNull(buildings::get).flatMap { building -> own.yields(building, island.terrain.getValue(hex)).mapNotNull { building.seat?.to(it) } }
+        hex.corners.mapNotNull(buildings::get).flatMap { building -> own.yields(building, island.terrain.getValue(hex)).take(if (isEpidemic) 1 else 2).mapNotNull { building.seat?.to(it) } }
     }.groupBy({ it.second }, { it.first })
     val paid = owed.flatMap { (resource, each) -> if (resource == null || each.size > bank(resource) && each.distinct().size > 1) emptyList() else each.take(bank(resource)).map { it to resource } }
 
@@ -456,11 +465,11 @@ private fun CatanState.plundering(victim: Seat, isPirate: Boolean) = loot(victim
 
 private fun CatanState.stole(victim: Seat) = robbedOf(victim).copy(phase = Phase.Playing, notice = Notice("$STOLE ${victim.named}", turn))
 
-/** With a card of [victim]'s for the mover, at random. */
-internal fun CatanState.robbedOf(victim: Seat): CatanState {
+/** With a card of [victim]'s for the mover, or for whoever else it goes [to], at random. */
+internal fun CatanState.robbedOf(victim: Seat, to: Seat = turn): CatanState {
     val random = Random(seed)
 
-    return giving(victim, listOf(hand(victim).cards.random(random))).copy(seed = random.nextLong())
+    return giving(victim, listOf(hand(victim).cards.random(random)), to).copy(seed = random.nextLong())
 }
 
 /** One development card a turn, even before the roll, but not one bought this turn, nor a victory point card, which counts as it is. */
@@ -472,7 +481,7 @@ internal fun CatanState.cards(): List<Choice<CatanState>> = if (hasPlayed || onl
 private fun CatanState.isPlayable(card: Print) = when (card) {
     own.knight -> own.knighted(this) != null
     Print.MONOPOLY -> true
-    Print.ROAD_BUILDING -> phase == Phase.Playing && freeRoads().spots.isNotEmpty()
+    Print.ROAD_BUILDING -> phase == Phase.Playing && freeRoads().hasRoads
     Print.YEAR_OF_PLENTY -> Resource.RAW.any { bank(it) > 0 }
     else -> own.unusual(this, card) != null
 }
@@ -489,21 +498,18 @@ private fun CatanState.playing(at: Int, card: Print): CatanState {
     }
 }
 
-/** For the mover to put two roads, or ships in place of any, or as many as it has left. */
-internal fun CatanState.freeRoads() = copy(phase = Phase.RoadBuilding(minOf(2, scenario.routes.sumOf { left(turn, it) })))
+/** For the mover to put two roads, or ships in place of any, or as many as it has left, of which the repair of one takes none. */
+internal fun CatanState.freeRoads() = copy(phase = Phase.RoadBuilding(minOf(2, scenario.routes.sumOf { left(turn, it) } + if (damaged(turn) == null) 0 else 1)))
 
-/** With the Largest Army card where the rules leave it: with the first to play 3 knights, until another plays more. */
-internal fun CatanState.withLargestArmy(): CatanState {
-    val count = knights[turn.index]
+/** Whether the mover may put any of those. */
+internal val CatanState.hasRoads get() = spots.isNotEmpty() || damaged(turn) != null
 
-    return if (Print.LARGEST_ARMY in scenario.awards && count >= 3 && count > (largest?.let { knights[it.index] } ?: 0)) copy(largest = turn) else this
-}
+/** After one of the free roads or ships, as it is [told]. */
+private fun CatanState.freed(told: String): CatanState {
+    val free = phase as Phase.RoadBuilding
+    val next = withLongestRoad().copy(phase = free.copy(left = free.left - 1), notice = Notice(told, turn))
 
-/** After one of the [free] roads or ships, which was a [build]. */
-private fun CatanState.freed(build: Build, free: Phase.RoadBuilding): CatanState {
-    val next = withLongestRoad().copy(phase = free.copy(left = free.left - 1), notice = Notice(build.told, turn))
-
-    return if (free.left > 1 && next.spots.isNotEmpty()) next else next.copy(phase = Phase.Playing)
+    return if (free.left > 1 && next.hasRoads) next else next.copy(phase = Phase.Playing)
 }
 
 private fun CatanState.tookFromBank(resource: Resource, left: Int) =
@@ -523,6 +529,11 @@ private fun CatanState.buying() = if (affords(Build.DEVELOPMENT.cost) && deck.is
 
 /** Paid for with the cards it has set out back in hand. */
 private fun CatanState.built(build: Build) = withdrawn().paid(build.cost).withLongestRoad().copy(notice = Notice(build.told, turn))
+
+private const val REPAIRED = "repairs a road"
+
+/** For what a road costs. */
+private fun CatanState.repairs() = if (affords(Build.ROAD.cost)) repairing { withdrawn().paid(Build.ROAD.cost).copy(notice = Notice(REPAIRED, turn)) } else emptyList()
 
 private fun CatanState.bought() = withdrawn().paid(Build.DEVELOPMENT.cost).let(own::bought)
 

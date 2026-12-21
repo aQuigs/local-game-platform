@@ -70,11 +70,12 @@ data class Wagons(private val tiles: Map<Hex, Token>, val stocks: Map<Terrain, L
         return state.hauling(before.turn, Wagon(city))
     }
 
-    /** What no land has is rolled again. */
+    /** What no land has is rolled again, or another card is turned over. */
     override fun unfolded(state: CatanState) = with(state) {
         when {
             phase is Charging -> charged(phase)
             roll == 7 || roll in island.numbers.values -> produced()
+            events != null -> rolled()
             else -> rolled().run { copy(notice = Notice("rolls again: $roll", turn)) }
         }
     }
@@ -143,9 +144,9 @@ private fun CatanState.setOff() = Hauling(wagon.train.points)
 /** The seats whose wagons are at a corner, as they came there, so that one is seen last at once as it joins others. */
 internal fun Wagons.standing(corner: Corner) = wagons.filterValues { it.at == corner }.keys.toList()
 
-/** What a step along [side] takes, once no barbarian is there where that [isClear]. */
+/** What a step along [side] takes, on a damaged road as much as on none, once no barbarian is there where that [isClear]. */
 internal fun CatanState.step(side: Side, isClear: Boolean = side !in wagoning.barbarians) =
-    Way((if (side in routes) 1 else 2) + (if (isClear) 0 else 2), listOfNotNull(routes[side]?.seat?.takeIf { it != turn }))
+    Way((if (routes[side]?.isDamaged == false) 1 else 2) + (if (isClear) 0 else 2), listOfNotNull(routes[side]?.seat?.takeIf { it != turn }))
 
 /**
  * The way to each corner that the mover's wagon can come to, and no farther than a plaza: without a grain if that will do, then for the least gold, and then by the fewest

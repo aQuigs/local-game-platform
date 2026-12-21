@@ -40,8 +40,24 @@ internal interface Places {
     val decks: List<PilePlace.Cell> get() = emptyList()
     val voyage: List<PilePlace.Cell> get() = emptyList()
 
+    /** Beside the last of those. */
+    val harbormaster: PilePlace.Cell get() = specials.last().run { card(column - CARD_WIDE - 2, row) }
+
+    /** With event cards, those yet to be turned over and those that have been, and where the stone and the dice then are. */
+    val turning: Turning
+
     /** The robber while it waits to come in. */
     val robber: PilePlace.Cell get() = specials.last().run { bare(column + columns - TOKEN, row + rows + 2, TOKEN, TOKEN) }
+}
+
+/** With the [deck] and the cards [turned] over in place of dice, the rest is clear of those. */
+internal class Turning(val deck: PilePlace.Cell, val turned: PilePlace.Cell, val stone: PilePlace.Cell, val dice: PilePlace.Cell)
+
+/** In the lower right corner of a map, over the row [under] it. */
+private fun PrintedBoard.turning(under: Int): Turning {
+    val row = under - CARD_TALL - 2
+
+    return Turning(card(columns - 2 * CARD_WIDE - 4, row), card(columns - CARD_WIDE - 2, row), stone = PilePlace.Cell(columns - 43, row - 21, Shade.SPACE, 20, 20), dice = bare(columns - 26, row - 14, 24, 12))
 }
 
 private fun card(column: Int, row: Int) = bare(column, row, CARD_WIDE, CARD_TALL)
@@ -72,6 +88,7 @@ internal class Under(board: PrintedBoard, pieces: Pair<Int, Int> = 20 to 40, sto
     override val specials = board.corners(margin = 2)
     override val dice = bare(board.columns - 26, row - 17, 24, 12)
     override val stone = PilePlace.Cell(board.columns - stone.first, row - stone.second, Shade.SPACE, minOf(stone.first, stone.second), minOf(stone.first, stone.second))
+    override val turning = board.turning(row)
     override val pieces = bare(2, row - pieces.second - 2, pieces.first, pieces.second)
     override val held = bare(2, own, 60, CARD_TALL)
     override val played = bare(64, own, 60, CARD_TALL)
@@ -97,6 +114,7 @@ internal class Beside(board: PrintedBoard, over: Int) : Places {
     override val pieces = bare(right + 1, own - 90, CARD_WIDE - 2, 52)
     override val stone = PilePlace.Cell(right, own - 36, Shade.SPACE, 20, 20)
     override val dice = bare(right, own - 13, 20, 10)
+    override val turning = specials.first().run { Turning(card(column + 2 * CARD_WIDE + 2, row), card(column + CARD_WIDE + 1, row), stone, dice) }
     override val held = bare(1, own, 50, CARD_TALL)
     override val played = bare(board.columns - 51, own, 50, CARD_TALL)
 }
@@ -145,6 +163,7 @@ internal class UnderKnights(board: PrintedBoard) : Places {
     override val specials = board.corners(margin = 2).drop(1)
     override val dice = bare(board.columns - 38, row - 15, 36, 12)
     override val stone = PilePlace.Cell(board.columns - 26, row - 43, Shade.SPACE, 26, 26)
+    override val turning = board.turning(row)
     override val pieces = bare(2, row - 58, 30, 56)
     override val held = bare(2, own, 72, CARD_TALL)
     override val played = bare(76, own, 52, CARD_TALL)

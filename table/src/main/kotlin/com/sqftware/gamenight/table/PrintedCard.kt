@@ -166,6 +166,7 @@ enum class Print(val deck: Deck, word: String? = null, val back: Print? = null) 
     MONOPOLY(Deck.DEVELOPMENT),
     LONGEST_ROAD(Deck.DEVELOPMENT, "Longest Road"),
     LARGEST_ARMY(Deck.DEVELOPMENT, "Largest Army"),
+    HARBORMASTER(Deck.DEVELOPMENT),
 
     SCIENCE_CARD(Deck.PROGRESS, "Science card"),
     POLITICS_CARD(Deck.PROGRESS, "Politics card"),
@@ -216,6 +217,30 @@ enum class Print(val deck: Deck, word: String? = null, val back: Print? = null) 
     TRAIN_3(Deck.TRADERS, "Baggage train 3", back = TRAIN_BACK_3),
     TRAIN_4(Deck.TRADERS, "Baggage train 4", back = TRAIN_BACK_4),
     TRAIN_5(Deck.TRADERS, "Baggage train 5", back = TRAIN_BACK_5),
+
+    PLENTIFUL_YEAR(Deck.EVENT, "2, Plentiful Year"),
+    CONFLICT(Deck.EVENT, "3, Conflict"),
+    ROBBER_FLEES(Deck.EVENT, "4, Robber Flees"),
+    TOURNAMENT(Deck.EVENT, "5, Tournament"),
+    TRADE_ADVANTAGE(Deck.EVENT, "5, Trade Advantage"),
+    EARTHQUAKE(Deck.EVENT, "6, Earthquake"),
+    GOOD_NEIGHBORS(Deck.EVENT, "6, Good Neighbors"),
+    EPIDEMIC_6(Deck.EVENT, "6, Epidemic"),
+    ROBBER_ATTACKS(Deck.EVENT, "7, Robber Attacks"),
+    EPIDEMIC_8(Deck.EVENT, "8, Epidemic"),
+    CALM_SEAS_9(Deck.EVENT, "9, Calm Seas"),
+    NEIGHBORLY_ASSISTANCE_10(Deck.EVENT, "10, Neighborly Assistance"),
+    NEIGHBORLY_ASSISTANCE_11(Deck.EVENT, "11, Neighborly Assistance"),
+    CALM_SEAS_12(Deck.EVENT, "12, Calm Seas"),
+    LABOR_3(Deck.EVENT, "3"),
+    LABOR_4(Deck.EVENT, "4"),
+    LABOR_5(Deck.EVENT, "5"),
+    LABOR_6(Deck.EVENT, "6"),
+    LABOR_8(Deck.EVENT, "8"),
+    LABOR_9(Deck.EVENT, "9"),
+    LABOR_10(Deck.EVENT, "10"),
+    LABOR_11(Deck.EVENT, "11"),
+    NEW_YEAR(Deck.EVENT, "New Year"),
     ;
 
     /** As a player says it. */
