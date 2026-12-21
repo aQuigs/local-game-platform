@@ -434,7 +434,8 @@ function spun(pen, screen, millis, isAtRest) {
 /** What each canvas has of the bubbles that its player picks: since when they rise, those that are gone, and what they hid, where and since when. */
 const picks = new WeakMap();
 
-const isStillWanted = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// As in How to play, where nothing goes on moving by itself
+const isStillWanted = (canvas) => matchMedia('(prefers-reduced-motion: reduce)').matches || Boolean(canvas.closest('.shows'));
 // Each canvas's screen, read again only once it changes, since it is asked for every frame
 const read = new WeakMap();
 const propOf = (canvas) => {
@@ -448,10 +449,10 @@ const canPick = (canvas) => {
 
     return bonus && !bonus.isOver && !isAside;
 };
-const isPicking = (canvas) => canPick(canvas) && !isStillWanted();
+const isPicking = (canvas) => canPick(canvas) && !isStillWanted(canvas);
 
 /** How long bubbles have risen for by now: where nothing is to move, only as others are picked. */
-const riseOf = ({ since, gone }) => COME + (isStillWanted() ? EVERY * gone.size : performance.now() - since);
+const riseOf = ({ since, gone }, canvas) => COME + (isStillWanted(canvas) ? EVERY * gone.size : performance.now() - since);
 
 /** The bubbles seen after they have come for so many milliseconds, each by its number, with where it is. */
 function risen(millis, gone) {
@@ -470,7 +471,7 @@ const popped = sound('slot_popped', 1);
 /** Pops the bubble nearest to there, if there is one, which is gone at once, before what it hid is known. */
 function pop(canvas, x, y) {
     const seen = picks.get(canvas);
-    const near = seen && risen(propOf(canvas).isAside ? COME : riseOf(seen), seen.gone).filter(([, [, down]]) => down > 0 && down < HIGH).sort(([, a], [, b]) => far(a, [x, y]) - far(b, [x, y]))[0];
+    const near = seen && risen(propOf(canvas).isAside ? COME : riseOf(seen, canvas), seen.gone).filter(([, [, down]]) => down > 0 && down < HIGH).sort(([, a], [, b]) => far(a, [x, y]) - far(b, [x, y]))[0];
     if (!near) return;
 
     seen.gone.add(near[0]);
@@ -513,7 +514,7 @@ function picking(pen, canvas, { bonus, isAside }, millis) {
         gilt(pen, `${games}`, WIDE / 2 - 4, HIGH / 2, 205 * wide / 1500, { edge: '#6a2500', colors: ['#ffe9a0', '#ffb62e', '#ff7a00'] });
         pen.globalAlpha = 1;
     } else {
-        const rise = isAside ? COME : riseOf(seen);
+        const rise = isAside ? COME : riseOf(seen, canvas);
         for (const [bubble, place] of risen(rise, seen.gone)) symbol(pen, 'PICK', place, 1.12 + .02 * Math.sin(rise / 260 + bubble));
         seen.told.forEach((told, at) => {
             const by = told && (performance.now() - told.since) / SHOWN;

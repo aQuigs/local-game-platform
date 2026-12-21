@@ -46,6 +46,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.pieces.LocalDeck
+import com.sqftware.gamenight.ui.pieces.LocalInLesson
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.table.Board
 import com.sqftware.gamenight.ui.table.BoardCells
@@ -229,7 +230,7 @@ private val PileView.step: Float get() = when (layout) {
 
 /** The board or the toy of a [table], with a mark where a piece [goes] and on what it [takes], and its other piles beside it, each piece as wide as [each] allows. */
 @Composable
-private fun Laid(table: TableView, each: Dp, goes: Set<PileId> = emptySet(), takes: Set<PileId> = emptySet()) = CompositionLocalProvider(LocalDeck provides table.deck) {
+private fun Laid(table: TableView, each: Dp, goes: Set<PileId> = emptySet(), takes: Set<PileId> = emptySet()) = CompositionLocalProvider(LocalDeck provides table.deck, LocalInLesson provides true) {
     val width = if (table.isWide) minOf(each * WIDE, Widest) else minOf(each, SquareWidth) * table.columns
 
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Gap)) {

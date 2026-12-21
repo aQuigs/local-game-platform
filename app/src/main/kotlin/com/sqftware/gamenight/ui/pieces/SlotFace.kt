@@ -231,7 +231,7 @@ internal fun SlotFace(screen: SlotScreen, left: () -> Float, modifier: Modifier)
     // Of all that is said on it, or each would be measured again with each frame
     val measurer = rememberTextMeasurer(cacheSize = 64)
     val bonus = screen.bonus
-    val isStillWanted = !ValueAnimator.areAnimatorsEnabled()
+    val isStillWanted = LocalInLesson.current || !ValueAnimator.areAnimatorsEnabled()
     val isPicking = bonus != null && !bonus.isOver && !screen.isAside
     val picks = remember(bonus != null) { bonus?.let { Picks(it.popped.size) } }
     val hear by rememberUpdatedState(LocalHeard.current)
