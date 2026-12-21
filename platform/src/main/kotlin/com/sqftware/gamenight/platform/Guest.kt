@@ -126,7 +126,7 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
             val (sketch, mine, sent) = own.value
             val from = heard(sketch ?: return).size
 
-            if (from in sent until mine.size) {
+            if (sketch == latest.value.view.draws && from in sent until mine.size) {
                 val more = mine.done.subList(from, minOf(from + MOST_DRAWN, mine.size))
 
                 own.update { it.copy(sent = from + more.size) }
@@ -139,6 +139,8 @@ class Guest(private val clock: TimeSource = TimeSource.Monotonic, private val pa
         fun show(snapshot: Snapshot) {
             holdTime(isHeld = snapshot.hold != null)
             shown.putIfAbsent(snapshot.version, clock.markNow())
+            // The host took nothing for a sheet after it was no longer this seat's to draw on, which it may be again
+            if (snapshot.view.draws != latest.value.view.draws) own.update { it.copy(sent = 0) }
             latest.value = snapshot
             sendDrawing()
         }

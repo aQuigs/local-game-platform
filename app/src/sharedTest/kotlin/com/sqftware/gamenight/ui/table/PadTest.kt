@@ -2,6 +2,7 @@ package com.sqftware.gamenight.ui.table
 
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -10,12 +11,14 @@ import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.games.doodlebluff.DoodleBluff
 import com.sqftware.gamenight.games.pictionary.Pictionary
 import com.sqftware.gamenight.platform.hosted
 import com.sqftware.gamenight.settle
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.table.Drawing
+import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.WordCard
@@ -73,7 +76,7 @@ class PadTest {
         line(0.25f, 0.75f)
         line(0.5f, 0.5f)
 
-        assertEquals(listOf(listOf(0.25f, 0.75f), listOf(0.5f)), seen.lines.map { line -> line.map { "%.2f".format(Drawing.across(it)).toFloat() } })
+        assertEquals(listOf(listOf(0.25f, 0.75f), listOf(0.5f)), seen.lines.map { line -> line.points.map { "%.2f".format(Drawing.across(it)).toFloat() } })
     }
 
     @Test
@@ -89,6 +92,23 @@ class PadTest {
 
         press("Undo")
         assertEquals(2, seen.lines.size)
+    }
+
+    @Test
+    fun aLineIsInTheColorPickedForIt() {
+        val doodlers = Match.start(DoodleBluff, players = 3, Rules.DEFAULT, seed = 0).hosted()
+        doodlers.forEach { it.play(DoodleBluff.start, seen = 0) }
+        compose.show { TableScreen(HandTable(3).players, listOf(doodlers[0]), Role.Guest("Ann", onLeave = {})) }
+        compose.settle()
+
+        compose.onNodeWithContentDescription("Black").assertIsSelected()
+        line(0.25f, 0.75f)
+        press("Red")
+        compose.onNodeWithContentDescription("Red").assertIsSelected()
+        line(0.25f, 0.75f)
+
+        val drawn = runBlocking { doodlers[0].drawings.first() }.getValue(0)
+        assertEquals(listOf(Dye.BLACK, Dye.RED), drawn.lines.map { DoodleBluff.pens[it.pen] })
     }
 
     @Test

@@ -242,6 +242,7 @@ enum class Dye {
     WHITE,
     BLACK,
     IVORY,
+    BROWN,
     ;
 
     /** As a die's face names it, and a player says it. */
@@ -753,10 +754,10 @@ data class Line(val isAcross: Boolean) : Piece
 @SerialName("initial")
 data class Initial(val seat: Seat) : Piece
 
-/** A sheet of a pad that is bound in a [color], by its [number] among all that the game has used. What is on it is a [Drawing], which is sent apart from the view. */
+/** A sheet of a pad that is bound in a [color], by its [number] among all that the game has used. It is drawn on with [pens] to choose from, of which the first is in hand to begin with, or else with a pencil. What is on it is a [Drawing], which is sent apart from the view. */
 @Serializable
 @SerialName("sketch")
-data class Sketch(val number: Int, val color: PieceColor? = null) : Piece
+data class Sketch(val number: Int, val color: PieceColor? = null, val pens: List<Dye> = emptyList()) : Piece
 
 /** A card of words to choose from, each on a line of its own, of which the one to use is [at] that place, if any is yet. */
 @Serializable

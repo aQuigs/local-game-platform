@@ -56,8 +56,8 @@ import kotlin.math.sqrt
 import kotlin.math.tan
 import kotlinx.coroutines.delay
 
-/** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. One that [isAsWide] takes all the width, however little its height. */
-internal class Whole(val aspect: Float, val share: Float = 1f, val isAsWide: Boolean = false, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
+/** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. One that [isAsWide] takes all the width, however little its height, and one [abreast] of others so much of it. */
+internal class Whole(val aspect: Float, val share: Float = 1f, val isAsWide: Boolean = false, val abreast: Float = 0.6f, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
 
 internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MAT, PieceKind.MONKEYS, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.TILING, PieceKind.TRAY)
 
@@ -267,7 +267,7 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here
 
     // Pads have the height that the others leave
     private val underPads = if (areAbreast) 0.dp else piles.filter { it.kind != PieceKind.PAD }.fold(0.dp) { sum, each -> sum + each.tall }
-    private val pads = pads(all.count { it.kind == PieceKind.PAD }, isWide = width > (high - underPads) * 1.2f)
+    private val pads = pads(all.filter { it.kind == PieceKind.PAD }, isWide = width > (high - underPads) * 1.2f)
 
     private val PileView.whole: Whole get() = when (kind) {
         PieceKind.PEG -> PegBoard
@@ -296,7 +296,7 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here
     private val PileView.tall: Dp get() = whole.run { min(width * aspect, if (kind == PieceKind.PAD) room - underPads else room * share) }
 
     // Each one's share may be more than what the others leave, so all of them give way alike
-    private val heights = if (areAbreast) listOf(min(width * 0.6f * piles.first().whole.aspect, room)) else piles.map { it.tall }.let { talls -> talls.map { it * minOf(1f, room / talls.fold(0.dp, Dp::plus)) } }
+    private val heights = if (areAbreast) piles.first().whole.run { listOf(min(width * abreast * aspect, room)) } else piles.map { it.tall }.let { talls -> talls.map { it * minOf(1f, room / talls.fold(0.dp, Dp::plus)) } }
 
     /** With a gap after each. */
     val height: Dp = heights.fold(0.dp) { sum, each -> sum + each + Gap }

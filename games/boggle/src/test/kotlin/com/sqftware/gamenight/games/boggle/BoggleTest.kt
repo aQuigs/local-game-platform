@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.Written
+import com.sqftware.gamenight.table.imDone
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.letterDice
 import com.sqftware.gamenight.table.nextRound
@@ -151,11 +152,11 @@ class BoggleTest : GameContract<BoggleState>(Boggle) {
 
     @Test
     fun whoeverIsDoneMayStillFindAWordAndOnceAllAreDoneTimeIsUp() {
-        val done = shaken().say(ann, Boggle.stop).write(ann, "TIN")
+        val done = shaken().say(ann, imDone).write(ann, "TIN")
         assertEquals(listOf(Boggle.write), Boggle.legalMoves(done, ann))
         assertEquals(setOf(bea), Boggle.waitingOn(done, setOf(ann, bea)))
 
-        val over = done.say(bea, Boggle.stop)
+        val over = done.say(bea, imDone)
         assertEquals(emptyList<Move>(), Boggle.legalMoves(over, ann))
         assertEquals(Duration.ZERO, Boggle.timer(over))
         assertEquals(1, over.timeUp().points[ann])

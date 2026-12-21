@@ -1,39 +1,52 @@
-import { h } from './dom.js';
+import { h, style } from './dom.js';
 import { follow } from './drag.js';
 import { sandTimer } from './tray.js';
 
-// As the app's Drawing: how many places a sheet has across and down, and what a pencil does besides go to one of them
+// As the app's Drawing: how many places a sheet has across and down, and what a pencil or a pen does besides go to one of them
 const SIDE = 1000;
 const LIFT = -1;
 const UNDO = -2;
 const CLEAR = -3;
 
+/** Takes up the pen at that place among those of its sketch. The other way around, the place of the pen that this takes up. */
+const penAt = (place) => CLEAR - 1 - place;
+
+const colored = (dye) => dye && style({ pen: `var(--${dye.toLowerCase()})` });
+
 let drawings = {};
+let own;
 let draw;
+
+/** The place of the pen in hand. */
+const penInHand = () => penAt(drawings[own]?.findLast((each) => each < CLEAR) ?? penAt(0));
 
 function linesOf(done = []) {
     const lines = [];
+    let pen = 0;
     let isDown = false;
 
     for (const each of done) {
         if (each === UNDO) lines.pop();
         // As a line with nothing to it, for that to be taken back too
-        else if (each === CLEAR) lines.push(...(lines.at(-1)?.length ? [[]] : []));
-        else if (each >= 0 && isDown) lines.at(-1).push(each);
-        else if (each >= 0) lines.push([each]);
+        else if (each === CLEAR) lines.push(...(lines.at(-1)?.points.length ? [{ points: [] }] : []));
+        else if (each < CLEAR) pen = penAt(each);
+        else if (each >= 0 && isDown) lines.at(-1).points.push(each);
+        else if (each >= 0) lines.push({ pen, points: [each] });
         isDown = each >= 0;
     }
 
-    return lines.slice(lines.findLastIndex((line) => !line.length) + 1);
+    return lines.slice(lines.findLastIndex(({ points }) => !points.length) + 1);
 }
 
-/** A dot too is a line, if one to where it is. */
-const traced = (sketch) => linesOf(drawings[sketch]).map((line) => `M${[line[0], ...line].map((point) => `${Math.floor(point / SIDE)} ${point % SIDE}`).join('L')}`).join('');
+/** The lines of a sketch. A dot too is one, if to where it is. */
+const traced = (sketch, pens) => linesOf(drawings[sketch]).map(({ pen, points }) => h('path', { style: colored(pens[pen]), d: `M${[points[0], ...points].map((point) => `${Math.floor(point / SIDE)} ${point % SIDE}`).join('L')}` }));
 
 /** Shows what is now drawn on each sketch, without drawing the rest of the table again. */
 export function showDrawings(now) {
     drawings = now;
-    for (const line of document.querySelectorAll('.pad path')) line.setAttribute('d', traced(line.dataset.sketch));
+    for (const sheet of document.querySelectorAll('.pad')) sheet.replaceChildren(...traced(sheet.dataset.sketch, sheet.dataset.pens.split(' ')));
+    const inHand = penInHand();
+    document.querySelectorAll('.pens button').forEach((pen, place) => pen.setAttribute('aria-pressed', place === inHand));
 }
 
 /** How many lines there are to see. */
@@ -51,19 +64,25 @@ export const wordCard = (piece, deck) => (deck === 'CLUES' ? clues : card)(piece
 /** Pads, of which the first is the one to look at, with the sand timer by it. Its owner draws on it while that is their sketch, and has their card on it while they peek. */
 export function pads(piles, { timer, view: { draws } }, act) {
     drawings = act.drawings();
+    own = draws;
     draw = (...done) => act.draw(draws, done);
 
     function sheet({ label, pieces: [top], secret }) {
         if (top?.type === 'wordCard') return card(top);
         if (!top) return h(secret ? 'button' : 'div', { class: 'word-card back', onclick: secret && act.peek }, secret && 'Peek at your word');
 
-        return h('svg', { class: `pad ${top.color ?? ''}`, viewBox: `0 0 ${SIDE} ${SIDE}`, role: 'img', 'aria-label': label, 'data-own': top.number === draws }, h('path', { 'data-sketch': top.number, d: traced(top.number) }));
+        const { number, color = '', pens = [] } = top;
+
+        return h('svg', { class: `pad ${color}`, viewBox: `0 0 ${SIDE} ${SIDE}`, role: 'img', 'aria-label': label, 'data-own': number === draws, 'data-sketch': number, 'data-pens': pens.join(' ') }, traced(number, pens));
     }
 
     const [first, ...others] = piles.map(sheet);
     const button = (words, done) => h('button', { onclick: () => draw(done) }, words);
+    const pens = (draws !== undefined && piles[0].pieces[0]?.pens) || [];
+    const inHand = penInHand();
+    const pen = (dye, place) => h('button', { style: colored(dye), 'aria-label': dye.toLowerCase(), 'aria-pressed': `${place === inHand}`, onclick: () => draw(penAt(place)) });
 
-    return h('div', { class: 'desk' }, first, h('div', { class: 'pencil' }, sandTimer(timer), draws !== undefined && h('div', {}, button('Undo', UNDO), button('New sheet', CLEAR))), others);
+    return h('div', { class: 'desk' }, first, h('div', { class: 'pencil' }, sandTimer(timer), draws !== undefined && h('div', {}, button('Undo', UNDO), button('New sheet', CLEAR)), pens.length > 0 && h('div', { class: 'pens' }, pens.map(pen))), others);
 }
 
 addEventListener('pointerdown', (down) => {

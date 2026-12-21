@@ -17,11 +17,11 @@ fun Snapshot.goingHome(random: Random): Move? {
 /** Any move, though few leave at once or take back all they bet, for there to be a game. */
 fun Snapshot.mostlyStaying(random: Random): Move = moves.random(random).let { if ((it == cashOut || it == clearBets) && random.nextInt(8) > 0) moves.random(random) else it }
 
-/** Whether [seat], whose this is, can do nothing that the others wait for: only take back its bets, or where cards are read, say whether it wants to be asked and give something away. */
-fun Snapshot.isIdle(seat: Seat?): Boolean = seat != null && seat !in toAct && (moves == listOf(clearBets) || view.isRead && moves.isNotEmpty())
+/** Whether [seat], whose this is, can do nothing that the others wait for: only take back its bets or that it was done, or where cards are read, say whether it wants to be asked and give something away. */
+fun Snapshot.isIdle(seat: Seat?): Boolean = seat != null && seat !in toAct && (moves == listOf(clearBets) || moves == listOf(notDone) || view.isRead && moves.isNotEmpty())
 
 /**
- * Those able to move, but mostly not one that [isIdle]: picked as often as those whom the game waits for, it would keep a hand from ever being dealt.
+ * Those able to move, but mostly not one that [isIdle]: picked as often as those whom the game waits for, it would keep a hand from ever being dealt, or a round from ending.
  */
 fun Match<*>.movers(random: Random): Set<Seat> {
     val idle = able.filterTo(mutableSetOf()) { snapshot(it).isIdle(it) }

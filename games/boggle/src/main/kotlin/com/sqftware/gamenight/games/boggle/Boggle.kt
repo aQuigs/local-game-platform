@@ -24,6 +24,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Written
 import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.facts
+import com.sqftware.gamenight.table.imDone
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
@@ -98,7 +99,6 @@ object Boggle : Game<BoggleState> {
     val shake = Move.Say("Shake")
     val lift = Move.Say("Lift the lid")
     val write = Move.Write("Write it", least = 3, most = DICE.size + 1)
-    val stop = Move.Say("I'm done")
     val finish = Move.Say("Finish")
 
     /** Goes on to the list of [seat]. Each is another move, so that two players who go on at once do not skip one. */
@@ -108,7 +108,7 @@ object Boggle : Game<BoggleState> {
 
     override fun choices(state: BoggleState, seat: Seat): List<Choice<BoggleState>> = when {
         state.isEveryoneDone -> emptyList()
-        state.isLooking -> listOf(write.then { state.writing(seat, it.text) }) + if (seat in state.done) emptyList() else listOf(stop.then { state.copy(done = state.done + seat) })
+        state.isLooking -> listOf(write.then { state.writing(seat, it.text) }) + if (seat in state.done) emptyList() else listOf(imDone.then { state.copy(done = state.done + seat) })
         state.isLastList -> listOf((if (state.isWon) finish else nextRound).together { state.readOut(emptyList()) })
         state.reader != null -> state.readers.drop(1).let { next -> listOf(goOnTo(next.first()).then { state.readOut(next) }) }
         seat != state.shaker -> emptyList()
