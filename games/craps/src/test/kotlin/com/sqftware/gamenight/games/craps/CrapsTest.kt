@@ -216,10 +216,19 @@ class CrapsTest : GameContract<CrapsState>(Craps) {
     }
 
     @Test
+    fun eachOfTheirNumbersIsMarkedOnceItCameUpUntilASeven() {
+        fun CrapsState.marked() = Bet.all.numbers.filter { number -> Craps.view(this, ann).piles.single { it.label == "$number" }.pieces.isNotEmpty() }
+        val thrown = shooting(rules = everyBet).throwing(2, 2).throwing(4, 5).throwing(1, 3)
+
+        assertEquals(listOf(4, 9), thrown.marked())
+        assertEquals(emptyList<Int>(), thrown.throwing(3, 4).marked())
+    }
+
+    @Test
     fun aHouseTakesOnlyTheBetsItHas() {
         val labels = { rules: Rules -> Craps.view(shooting(rules = rules), ann).piles.map { it.label }.toSet() }
 
-        assertEquals(setOf("All small", "All tall", "Make 'em all", "Big 6", "Big 8"), labels(everyBet) - labels(Rules.DEFAULT))
+        assertEquals(setOf("All small", "All tall", "Make 'em all", "Big 6", "Big 8") + Bet.all.numbers.map { "$it" }, labels(everyBet) - labels(Rules.DEFAULT))
         assertEquals(setOf("Horn", "World", "C and E"), labels(Rules.DEFAULT) - labels(Rules.DEFAULT.with(Craps.hornOption, false)))
     }
 

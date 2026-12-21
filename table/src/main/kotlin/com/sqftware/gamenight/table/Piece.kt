@@ -589,6 +589,9 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
 
     /** A wagon in red, blue, white, orange, green and brown, what they carry, which is tools, sand, marble and glass, and any of that once it is delivered. */
     WAGONTOKENS(11, breadth = 0.65f),
+
+    /** What a craps dealer covers each number with that All Small or All Tall is on, once it came up: 2 to 6 and then 8 to 12. */
+    LAMMERS(10),
     ;
 
     /** How many pictures wide so many are, side by side. */
