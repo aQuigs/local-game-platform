@@ -19,6 +19,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.table.fewest
+import com.sqftware.gamenight.ui.Picture
 
 /** The paper of each bill of a classic Monopoly set, by what it is worth, the largest first. */
 private val papers = mapOf(
@@ -34,13 +35,19 @@ private val papers = mapOf(
 /** How high a bill is, for its width. */
 private const val HIGH = 0.52f
 
-/** At most so many are drawn: a table says how much is paid in words, and another table's host could send any number. */
+/** At most so many are drawn, or pennies: a table says how much is paid in words, and another table's host could send any number. */
 private const val MOST = 6
 
 private val Number = TextStyle(Ink, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Black)
 
 /** What each bill that [amount] is paid in is worth, the largest first. */
 fun bills(amount: Int): List<Int> = fewest(amount, papers.keys.toList(), MOST)
+
+/** Each penny that is seen of the [amount] that is paid in them. */
+fun pennies(amount: Int): List<Int> = fewest(amount, listOf(1), MOST)
+
+@Composable
+fun Penny(width: Dp, modifier: Modifier = Modifier) = Picture(boardPictures.getValue("PENNY"), modifier.size(width))
 
 /** A bill that is [worth] so much: its number in an oval and in the corners of an engraved panel. */
 @Composable

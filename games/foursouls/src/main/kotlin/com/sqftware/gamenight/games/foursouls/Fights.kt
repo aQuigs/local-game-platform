@@ -84,7 +84,7 @@ private suspend fun Doing.turnedAside(at: Target.OfThing): Target.OfThing {
     val by = table.nextWith(me, Does::turnsAttacks)
     if (by == null || !at.isMonster || at.number in table.turn.owedTo.flatten()) return at
 
-    return mayChoose(others, "Have ${me.named} attack another one?", by = by, not = Doing.NO) ?: at
+    return mayChoose(others, "Have ${me.named} attack another one?", by = by, not = Doing.NO, about = items(by).firstOrNull { it.says(Does::turnsAttacks) }?.copy) ?: at
 }
 
 private fun Doing.fights(foe: Int, dice: Int = 0, isFromDeck: Boolean = false) {

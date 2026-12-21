@@ -71,6 +71,31 @@ class TravelsTest {
         for (played in listOf("hand" at 0, "hand" at 2)) assertEquals(mapOf(("pile" at 0) to played), travels(before, now, setOf(played)))
     }
 
+    /** A card in a row, one like it over a die where it [isThere], and what that shows. */
+    private fun telling(die: Int, isThere: Boolean = true, isAdded: Boolean = false, rolls: List<Int> = emptyList()): TableView {
+        fun cell(name: String, piece: Piece?, kind: PieceKind, vararg sources: String) =
+            PileView(PileId(name), "", PileLayout.STACK, listOfNotNull(piece), PilePlace.Cell(0, 0), kind = kind, sources = sources.map(::PileId))
+
+        val card = cell("card", king.takeIf { isThere }, PieceKind.CARD, "row").copy(tally = "+1")
+        return table("row" to listOf(seven, king)).run { copy(piles = piles + card + cell("die", Die(die), PieceKind.DIE, *if (isAdded) arrayOf("side", "card") else arrayOf("side")).copy(rolls = rolls)) }
+    }
+
+    @Test
+    fun aCardLikeOneOfItsSourceComesFromThere() {
+        assertTravels(telling(3, isThere = false), telling(3), ("card" at 0) to ("row" at 1))
+        assertTravels(telling(3), telling(3))
+    }
+
+    @Test
+    fun aDieIsTurnedByWhatIsAddedToItButNotAsItIsRolled() {
+        assertEquals(listOf(Adding("+1", PileId("card"), PileId("die"))), addings(telling(3), telling(4, isAdded = true)))
+        assertEquals("once", emptyList<Adding>(), addings(telling(4, isAdded = true), telling(4, isAdded = true)))
+        assertEquals("not to one that was not there", emptyList<Adding>(), addings(table(), telling(4, isAdded = true)))
+
+        assertEquals(mapOf(("die" at 0) to Die(3)), turnedOver(telling(3), telling(4, isAdded = true)))
+        assertEquals("rolled", emptyMap<PiecePlace, Piece>(), turnedOver(telling(3), telling(4, rolls = listOf(1))))
+    }
+
     @Test
     fun aPieceThatIsHiddenWhereItLiesHasNotBeenTurnedOver() {
         fun board(kind: PieceKind, piece: Piece?) = TableView(listOf(PileView(PileId("cell"), "", PileLayout.STACK, listOf(piece), PilePlace.Cell(0, 0), kind = kind)))
@@ -167,7 +192,7 @@ class TravelsTest {
 
     @Test
     fun cashGoesBetweenSeatsAndWhatNoneOfThemGainsOrLosesIsTheBanks() {
-        fun bills(from: PileId, to: PileId, vararg worths: Int) = Payment(from, to, worths.toList(), areBills = true)
+        fun bills(from: PileId, to: PileId, vararg worths: Int) = Payment(from, to, worths.toList(), money = Money.BILLS)
         fun paid(vararg now: Int) = payments(TableView(emptyList(), cash = listOf(1500, 1500, 100)), TableView(emptyList(), cash = now.toList()))
         val (ann, bea, cat) = List(3) { purse(Seat(it)) }
         val bank = purse(seat = null)
@@ -178,6 +203,17 @@ class TravelsTest {
         assertEquals("from each of the others", listOf(bills(ann, cat, 10), bills(bea, cat, 10)), paid(1490, 1490, 120))
         assertEquals("nothing", emptyList<Payment>(), paid(1500, 1500, 100))
         assertEquals("the first of a game", emptyList<Payment>(), payments(TableView(emptyList()), TableView(emptyList(), cash = listOf(1500))))
+    }
+
+    @Test
+    fun penniesGoAsPenniesAndTellHowManyToWhom() {
+        fun table(vararg cash: Int) = TableView(emptyList(), cash = cash.toList(), inPennies = true)
+        val (ann, bea) = List(2) { purse(Seat(it)) }
+
+        assertEquals(listOf(Payment(ann, bea, listOf(1, 1, 1), Money.PENNIES)), payments(table(5, 0), table(2, 3)))
+        assertEquals("no more than are told apart", List(6) { 1 }, payments(table(12, 0), table(2, 0)).single().worths)
+        assertEquals(mapOf(Seat(0) to -3, Seat(1) to 3), gains(table(5, 0), table(2, 3)))
+        assertEquals("not of what isn't in them", emptyMap<Seat, Int>(), gains(TableView(emptyList(), cash = listOf(5)), TableView(emptyList(), cash = listOf(2))))
     }
 
     @Test

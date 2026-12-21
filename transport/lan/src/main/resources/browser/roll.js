@@ -40,7 +40,7 @@ export function rolled(before, now) {
     const were = new Map(was.piles.map(({ id, rolls = [] }) => [keyOf(id), rolls]));
     const isRolled = ({ id, rolls }, position) => rolls[position] !== (were.get(keyOf(id))?.[position] ?? 0);
 
-    return is.piles.flatMap((pile) => [...(pile.rolls ?? []).keys()].filter((position) => isRolled(pile, position)).map((position) => dieAt(pile, position)));
+    return is.piles.filter(({ pieces }) => pieces.length).flatMap((pile) => [...(pile.rolls ?? []).keys()].filter((position) => isRolled(pile, position)).map((position) => dieAt(pile, position)));
 }
 
 /** Lets dice at these `places` be heard, and those whose faces are seen tumble to rest. */
