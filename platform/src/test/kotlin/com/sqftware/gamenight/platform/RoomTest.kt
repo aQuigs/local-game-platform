@@ -1013,6 +1013,17 @@ class RoomTest {
         assertEquals(FromHost.Parted(Parting.OTHER_VERSION), older.incoming.map(::readFromHost).first { it is FromHost.Parted })
     }
 
+    @Test
+    fun anAppFromBeforeAHostCouldSitOutTakesThemForAPlayerWhereNobodyPlays() = runTest {
+        val older = joinWith(PROTOCOL, HOST_TOLD - 1)
+        room.place.first { it.players.size == 2 }
+
+        for (name in listOf("Ann", "Old")) room.pick(name, Pick(sitsOut = true))
+
+        val told = older.incoming.map(::readFromHost).filterIsInstance<FromHost.Seated>().first { it.watchers.size == 2 }
+        assertEquals(listOf("Ann"), told.players)
+    }
+
     private fun pausedWith(game: Game<*> = Countdown, guest: String = "Bea") =
         KeptGame("paused", game, players = 2, Rules.DEFAULT, emptyMap(), KeptTable("elsewhere", listOf(KeptMember("Ann", key = null, "pass"), KeptMember(guest, "key", "pass"))))
 

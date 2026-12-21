@@ -35,20 +35,21 @@ import com.sqftware.gamenight.ui.theme.LocalTableColors
 
 /**
  * Where a seat's cards and buttons would be, on a device that only watches: that it does, and [words] on what next. While the table is held
- * up, what it is held up by says instead, with the way out of it.
+ * up, what it is held up by says instead, with any way out of it.
  */
 @Composable
-internal fun Watching(words: String, holdup: Holdup?, margin: Dp) {
-    val said = if (holdup == null) words else holdup.words
+internal fun Watching(words: String, ui: TableUi, margin: Dp) {
+    val said = ui.holdupWords().ifEmpty { if (ui.holdup == null) words else "" }
+    val watching = stringResource(R.string.table_watching)
+    // A way out leaves room for the words on why alone, and the eye says the rest
+    val onlySaid = ui.holdup != null && said.isNotEmpty()
 
     TableBar(Modifier.outTo(margin), margin) {
-        Icon(painterResource(R.drawable.ic_show), contentDescription = null, Modifier.size(22.dp), LocalTableColors.current.playable)
-        Text(stringResource(R.string.table_watching), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        said?.let {
-            Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(it, Modifier.weight(1f, fill = false), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        holdup?.let { OutlinedButton(it.onWayOut) { Text(it.wayOut) } }
+        Icon(painterResource(R.drawable.ic_show), watching.takeIf { onlySaid }, Modifier.size(22.dp), LocalTableColors.current.playable)
+        if (!onlySaid) Text(watching, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        if (!onlySaid && said.isNotEmpty()) Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (said.isNotEmpty()) Text(said, Modifier.weight(1f, fill = false), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        ui.holdup?.let { OutlinedButton(it.onWayOut) { Text(it.wayOut) } }
     }
 }
 

@@ -232,7 +232,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     const { isHidden } = showing;
     const view = { ...showing.view, piles: reading(showing.view.piles, opened).map((pile) => ({ ...pile, pieces: pile.pieces.map(worded) })) };
     const seats = place.players.map((name, seat) => ({ seat, name, toAct: showing.toAct.includes(seat), away: place.away?.includes(seat) }));
-    // One without a seat watches from the host's, and is told what next
+    // One without a seat watches from the first, and is told what next
     const near = seats[place.seat ?? 0];
     const far = [...seats.slice(near.seat + 1), ...seats.slice(0, near.seat)];
     const watching = place.seat === undefined && watchingNow(place);
@@ -711,7 +711,7 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
                     showing.tiebreaks?.[index] && h('small', {}, `Tiebreaker: ${named(showing.tiebreaks[index])}`))))),
             nightScores(place),
             watching && h('p', {}, watching),
-            h('p', { class: 'status' }, returning ? 'Reconnecting…' : `Waiting for ${place.players[0]} to start`),
+            h('p', { class: 'status' }, returning ? 'Reconnecting…' : `Waiting for ${place.host} to start`),
             showing.results && h('button', { onclick: () => act.read('stats') }, 'Stats'),
             h('button', { onclick: () => act.setAside(true) }, 'See the table'),
             chatButton(chat, act),

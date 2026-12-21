@@ -7,6 +7,8 @@ import com.sqftware.gamenight.platform.MOST_WATCHERS
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.PROTOCOL
 import com.sqftware.gamenight.platform.Parting
+import com.sqftware.gamenight.platform.Pick
+import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.Room
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Sign
@@ -119,6 +121,9 @@ internal class Night(private val seed: Long, private val world: World, private v
     private val place get() = runBlocking { room.place.first() }
     private val hostScreens get() = place.links.map { link -> Screen(link, runBlocking { link.snapshots.first() }) }
     private val hostScreen get() = hostScreens.firstOrNull()
+
+    /** All but the host, who may watch however many do. */
+    private val Place.watchingGuests get() = watchers - host
 
     @Volatile
     private var table: OpenTable? = null
@@ -275,7 +280,7 @@ internal class Night(private val seed: Long, private val world: World, private v
 
     private fun complaint(): String? {
         val place = place
-        val deal = if (place.link == null) null else deals.values.last()
+        val deal = if (place.match == null) null else deals.values.last()
         val live = sittings.filter { it.live }
 
         // On real threads a line that has gone down takes a while to be missed, at either end
@@ -292,12 +297,12 @@ internal class Night(private val seed: Long, private val world: World, private v
 
             when {
                 sitting.visit.parted != null -> return "$sitting parted, and is still here"
-                at.players != place.players -> return "$sitting takes the table for ${at.players}, not ${place.players}"
+                at.players != place.players || at.host != place.host -> return "$sitting takes the table for ${at.players} with ${at.host}, not ${place.players} with ${place.host}"
                 at.away != place.away -> return "$sitting takes ${at.away} to be away, not ${place.away}"
                 at.watchers != place.watchers || at.free != place.free -> return "$sitting takes ${at.watchers} to watch for ${at.free} seats, not ${place.watchers} for ${place.free}"
                 at.guide != place.guide -> return "$sitting is told to play by ${at.guide}, not ${place.guide}"
                 name != named[sitting.visit.key] -> return "$sitting is in the seat of $name"
-                (at.link == null) != (deal == null) -> return "$sitting has ${at.link} when the host has ${place.link}"
+                (at.link == null) != (deal == null) -> return "$sitting has ${at.link} when the host has ${place.match}"
             }
 
             if (deal != null) {
@@ -307,15 +312,16 @@ internal class Night(private val seed: Long, private val world: World, private v
             }
         }
 
-        val taken = live.mapNotNull { it.visit.place!!.seat?.index } + 0
-        val watching = live.mapNotNull { sitting -> sitting.visit.place!!.takeIf { it.seat == null }?.me }
+        val everyone = live.map { it.visit.place!! } + place
+        val taken = everyone.mapNotNull { it.seat?.index }
+        val watching = everyone.filter { it.seat == null }.map { it.me }
         val away = if (game.isPlayedOnTheHost) emptySet() else place.players.indices.minus(taken).map(::Seat).toSet()
         when {
             place.players.size > game.players.last -> return "${place.players} are too many"
-            place.watchers.size > MOST_WATCHERS -> return "${place.watchers} are too many to watch"
+            place.watchingGuests.size > MOST_WATCHERS -> return "${place.watchers} are too many to watch"
             place.watchers.sorted() != watching.sorted() -> return "${place.watchers} are said to watch, but $watching do"
             place.watchers.any { it in place.players } -> return "${place.watchers} watch a table of ${place.players}"
-            deal == null && place.free > 0 && place.watchers.isNotEmpty() -> return "${place.watchers} watch with ${place.free} seats free"
+            deal == null && place.free > 0 && place.waiting.isNotEmpty() -> return "${place.waiting} watch with ${place.free} seats free"
             place.guide != game.guide(rules.fitted(game.options, place.players.size)) -> return "the host is told to play by ${place.guide}, not $rules"
             place.away != away -> return "seats $taken are held, and ${place.away} away"
             taken.distinct() != taken -> return "seats $taken are held twice"
@@ -325,7 +331,7 @@ internal class Night(private val seed: Long, private val world: World, private v
         if (deal != null) {
             val screens = hostScreens.ifEmpty { return "the host shows no game" }
             for (screen in screens) {
-                val shown = deal.snapshot(deal.latest, screen.link.seat!!)!!
+                val shown = (screen.link.seat?.let { deal.snapshot(deal.latest, it) } ?: deal.watching(deal.latest))!!
                 if (!screen.now.saysWhat(shown)) return "the host shows ${screen.now.version} to ${screen.link.seat} when the table is at ${shown.version}"
             }
             val real = deal.snapshot(deal.latest, Seat(0))!!
@@ -392,10 +398,10 @@ internal class Night(private val seed: Long, private val world: World, private v
         val got = sitting.visit.run { parted ?: place?.seat ?: place?.watching?.let { IN_LINE } }
         val expected = when {
             held >= 0 -> Seat(held)
-            before.link == null && before.players.size < game.players.last -> Seat(before.players.size)
+            before.match == null && before.players.size < game.players.last -> Seat(before.players.size)
             // Whoever is in line but away keeps a place in it that the host does not show, and needs room to watch to come back to it
-            key != null && named[key] in before.watchers || before.watchers.size < MOST_WATCHERS -> IN_LINE
-            before.link != null -> Parting.UNDER_WAY
+            key != null && named[key] in before.watchers || before.watchingGuests.size < MOST_WATCHERS -> IN_LINE
+            before.match != null -> Parting.UNDER_WAY
             else -> Parting.FULL
         }
         if (got != expected) throw AssertionError("$sitting should have got $expected, not ${sitting.visit}")
@@ -418,12 +424,19 @@ internal class Night(private val seed: Long, private val world: World, private v
 
     private fun anyKey(): String? = named.entries.sortedBy { it.value }.randomOrNull(random)?.key
 
+    /** The host's own player sits the next game out, or plays. */
+    private fun hostPicks() {
+        val pick = Pick(sitsOut = random.nextInt(3) == 0)
+        say("the host makes the pick $pick")
+        room.pick(place.host, pick)
+    }
+
     private fun fillTheTable() {
         val wanted = game.players.random(random)
 
         repeat(50) {
             if (random.nextDouble() < troubled) trouble()
-            if (place.link != null) gather()
+            if (place.match != null) gather()
             settled()
             val here = place.players.size
             if (here >= wanted) return
@@ -434,7 +447,7 @@ internal class Night(private val seed: Long, private val world: World, private v
 
     private fun deal(): Boolean {
         val quiet = complaint() == null
-        val here = 1 + sittings.count { it.live }
+        val here = sittings.count { it.live } + if (place.sitsOut) 0 else 1
         // Those in line are dealt in while the game has seats
         val seated = minOf(here, game.players.last)
         val before = screens().map { it.second.link }
@@ -469,8 +482,9 @@ internal class Night(private val seed: Long, private val world: World, private v
     private fun <T : Any> Rules.withAny(option: RuleOption<T>) = with(option, option.choices.random(random))
 
     private fun playAGame() {
-        if (place.link == null || random.nextBoolean()) {
-            if (place.link != null) gather()
+        if (place.match == null || random.nextBoolean()) {
+            if (place.match != null) gather()
+            hostPicks()
             fillTheTable()
         }
         if (!deal()) {
@@ -486,7 +500,7 @@ internal class Night(private val seed: Long, private val world: World, private v
             if (random.nextInt(50) == 0) settled()
 
             val deal = deals.values.last()
-            if (place.link == null) return
+            if (place.match == null) return
             if (hostScreen?.now?.outcome != null) {
                 settled()
                 finished++

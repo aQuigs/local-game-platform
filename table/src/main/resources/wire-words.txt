@@ -476,3 +476,4 @@
 203 Deck ROOM
 203 PieceKind WIDE_CARD
 203 scan isWide:Boolean=
+210 FromHost.seated host:String?=
