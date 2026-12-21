@@ -223,12 +223,8 @@ class ChessTest : GameContract<ChessState>(Chess) {
     }
 
     @Test
-    fun eitherPlayerMayResignOrOfferADraw() {
+    fun eitherPlayerMayOfferADraw() {
         val start = game("4k3/p7/8/8/8/8/P7/4K3 w - -")
-
-        val resigned = start.make(EarlyEnd.RESIGNING.ask).make(EarlyEnd.RESIGNING.yes)
-        assertEquals(wonBy(bob), Chess.outcome(resigned))
-        assertEquals(Notice("resigns", ann), Chess.view(resigned, ann).notice)
 
         assertEquals(draw, Chess.outcome(start.make(EarlyEnd.DRAW.ask).make(EarlyEnd.DRAW.yes, bob)))
     }

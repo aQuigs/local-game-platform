@@ -48,6 +48,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     private val supplies = sorted.supplies
 
     private val live = live.toSet()
+    private val playing = moves.butToResign
     private val plays = mutableListOf<Move.Play>()
 
     // One per pile, so far: two would need the table to ask which was meant
@@ -83,7 +84,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     private val resting = picked?.takeIf { isWaitedOn && piles[it.from] == it.among }?.run { offered.filter { it is Move.Play && this in it } }.orEmpty()
 
     init {
-        for (move in moves.ifEmpty { resting }) {
+        for (move in playing.ifEmpty { resting }) {
             // Exhaustive, so a new kind of move does not compile until the table says how it is offered
             when (move) {
                 is Move.Flip -> turned[move.from] = move
@@ -156,6 +157,9 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     /** What there are buttons to say. While something is [held] there are none, as what turns it is tapped again and again, and a slip would lose a turn. */
     val says: List<Move.Say> = if (held == null) said.filter { it.bid == null && it !in keys.values && it !in inPlace.values } else emptyList()
 
+    /** That to resign, which has a button ahead of all others. */
+    val resign: Move.Say? = EarlyEnd.RESIGNING.ask.takeIf { it in moves }
+
     /** What is said to make each bid, in the order the game gives them. They are chosen from, and only the one chosen has a button. */
     val bids: Map<Bid, Move.Say> = said.mapNotNull { say -> say.bid?.let { it to say } }.toMap()
 
@@ -201,13 +205,13 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     /** The pieces that every play is of are picked already, on a board where a touch means nothing else, or where they lie in no hand and all there is to do is to say where they go. */
     private val inHand: Pick? = playsFrom.values.singleOrNull()?.run { first().takeIf { first -> all { it.positions == first.positions } } }?.takeIf { it.from !in supplies }?.let { Pick(it.from, it.positions.toSet(), piles[it.from].orEmpty()) }?.takeIf { pick ->
         val isOnBoard = pick.positions.size == 1 && swaps.isEmpty() && plays.all { it.to in cells && it.to !in turned }
-        val isForegone = view.piles.none { it.id == pick.from && it.isHand } && plays.size > 1 && plays.size == moves.size && plays.all { it.most == null }
+        val isForegone = view.piles.none { it.id == pick.from && it.isHand } && plays.size > 1 && plays.size == playing.size && plays.all { it.most == null }
 
         isOnBoard || isForegone
     }
 
     /** A pick is dropped with the moves it was made for, whatever it could be for now, but not while those are not yet live. */
-    val pick: Pick? = (picked?.let(::kept) ?: picked?.takeIf { it.isThere() && (it.from in supplies || it.from in lifts || isFor(it) { move -> it.offered.isEmpty() || move in it.offered || it.offered.any { was -> was is Move.Arrange && was.covers(move) } }) } ?: preset ?: inHand)?.run { copy(offered = moves.ifEmpty { offered }) }
+    val pick: Pick? = (picked?.let(::kept) ?: picked?.takeIf { it.isThere() && (it.from in supplies || it.from in lifts || isFor(it) { move -> it.offered.isEmpty() || move in it.offered || it.offered.any { was -> was is Move.Arrange && was.covers(move) } }) } ?: preset ?: inHand)?.run { copy(offered = playing.ifEmpty { offered }) }
 
     /** Whether what is picked stays so however often it is played. */
     val staysPicked: Boolean = pick?.from in supplies
@@ -232,8 +236,8 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     /** The roll of all the dice that are not picked, unless that is none. */
     val rolling: Move.Roll? = roll?.copy(kept = pick?.takeIf { it.from == roll.pile }?.positions.orEmpty().sorted())?.takeIf { it.kept.size < piles[it.pile].orEmpty().size }
 
-    val isEmpty: Boolean = moves.isEmpty()
-    val onlyTurns: Boolean = moves.all { it is Move.Flip }
+    val isEmpty: Boolean = playing.isEmpty()
+    val onlyTurns: Boolean = playing.all { it is Move.Flip }
     val onlyTurn: Move.Flip? = turned.values.singleOrNull()?.takeIf { onlyTurns }
 
     /** The piles to choose from where all there is to do is turn a piece of one: what the table calls each, if it does. */

@@ -532,6 +532,7 @@ class PickingTest {
         assertEquals("a row shows no name", listOf("Heap", null), turns(heap, unseen))
         assertEquals("no choice", emptyList<String?>(), turns(heap))
         assertEquals("not all there is to do", emptyList<String?>(), turns(heap, other, and = listOf(play(1))))
+        assertEquals("but to resign", listOf("Heap", "Other"), turns(heap, other, and = listOf(EarlyEnd.RESIGNING.ask)))
     }
 
     @Test
@@ -539,6 +540,7 @@ class PickingTest {
         val turn = Move.Flip(unseen, laid)
 
         assertEquals(turn, Offer(view(), listOf(turn)).onlyTurn)
+        assertEquals("but to resign", turn, Offer(view(), listOf(turn, EarlyEnd.RESIGNING.ask)).onlyTurn)
         assertNull(Offer(view(), listOf(turn, Move.Flip(heap, laid))).onlyTurn)
         assertNull(Offer(view(), listOf(turn, play(1))).onlyTurn)
         assertNull(Offer(view(), emptyList()).onlyTurn)

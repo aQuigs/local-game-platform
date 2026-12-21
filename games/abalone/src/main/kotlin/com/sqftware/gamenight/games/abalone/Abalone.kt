@@ -18,6 +18,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrintedBoard
+import com.sqftware.gamenight.table.Resigning
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -102,14 +103,16 @@ object Abalone : Game<AbaloneState> {
 
     override fun choices(state: AbaloneState, seat: Seat): List<Choice<AbaloneState>> {
         val stepping = state.stepping
-        val talk = state.talk.choices(seat, state.turn, said = { state.saying(it) }, ended = { winners, how -> state.copy(talk = Talk(), winners = winners, said = how) })
-        if (seat != state.turn || state.talk.asked != null) return talk
+        val talk = state.talk.choices(seat, state.turn, said = { talk, how -> state.copy(talk = talk, said = how) }, agreed = { state.copy(winners = seats(2).toSet(), said = Notice("It's a draw")) })
+        if (seat != state.turn || state.talk.isOffered) return talk
         if (stepping != null) return state.followers(stepping).map { from -> play(from, from + stepping.way).then { state.following(stepping, from) } } + stepping.done.then { state.passed() }
 
         return state.legal.map { shove -> shove.move.then { state.shoved(shove) } } + talk
     }
 
     override fun outcome(state: AbaloneState): Outcome? = wonBy(state.winners)
+
+    override val resigning = Resigning<AbaloneState>(room = { it.stepping == null && !it.talk.isOffered }) { state, by -> state.copy(winners = setOf(by)) }
 
     override val stats: Stats<AbaloneState> = Stats(
         count("Pushes") { seat -> this.seat == seat && before.marbles.filterValues { it != seat } != after.marbles.filterValues { it != seat } },
@@ -131,7 +134,7 @@ object Abalone : Game<AbaloneState> {
         val facts = seats(2).map { Fact("${state.color(it).title} pushed off", "${state.pushedOff(it)} of $TO_WIN", setOf(it)) }
         val ask = if (state.stepping == null) "Choose a marble, then where it goes" else "Another, or Done"
 
-        return TableView(board + off, state.talk.question(seat, state.turn) ?: state.said, facts, ask = ask, board = PrintedBoard.ABALONE)
+        return TableView(board + off, state.said, facts, ask = ask, board = PrintedBoard.ABALONE)
     }
 
     private val SideStep.done get() = Move.Say("Done", at = listOf((from.last() + way).pile))
@@ -187,6 +190,4 @@ object Abalone : Game<AbaloneState> {
             else -> next
         }
     }
-
-    private fun AbaloneState.saying(next: Talk) = copy(talk = next, said = talk.heard(next, turn) ?: said)
 }

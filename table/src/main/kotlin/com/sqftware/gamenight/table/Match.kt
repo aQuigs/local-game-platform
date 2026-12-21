@@ -82,6 +82,7 @@ class Match<S> private constructor(
     private val isApart: Boolean = true,
     /** The seats that have made one, while others have yet to. */
     private val ready: Set<Seat> = emptySet(),
+    private val resigned: Resigned = Resigned(),
     private val past: Past<S>? = null,
 ) {
     // Only what it came from and by what, since all that each match along the way offered would be a lot to keep
@@ -106,7 +107,16 @@ class Match<S> private constructor(
     private val tries: Map<Seat, List<Try>> = choices.mapValues { (seat, offered) -> if (hidesMoves && offered.isNotEmpty()) game.tries(state, seat) else emptyList() }
 
     // Made once, as a table that ticks is sent them many times a second. Alike for every seat, since a phone that several share shows what one of them sees
-    private val shown = BySeat { game.view(state, it).copy(hidesMoves = tries.values.any { tried -> tried.isNotEmpty() }, bankrolls = bankrolls) }
+    private val shown = BySeat { seat ->
+        val view = game.view(state, seat)
+
+        view.copy(
+            notice = resigned.last?.let { Notice("resigns", it) } ?: view.notice,
+            facts = view.facts + resigned.did.map { Fact("Resigned", seats = setOf(it)) },
+            hidesMoves = tries.values.any { it.isNotEmpty() },
+            bankrolls = bankrolls,
+        )
+    }
     private val views = BySeat(::view)
 
     /**
@@ -117,14 +127,26 @@ class Match<S> private constructor(
         lazy { if (isApart && seats.size > 1 && game.isWatched) watched(seats.map(shown::get), before) else TableView(emptyList()) }
     }
 
+    /** Every seat with a legal move, but to resign, which nobody waits for. */
+    val able: Set<Seat> = choices.filterValues { it.isNotEmpty() }.keys
+
+    val toAct: Set<Seat> = game.waitingOn(state, able)
+
+    private val staying: Set<Seat> = if (outcome == null) resigned.staying(state) else emptySet()
+    private val asked: Set<Seat> = resigned.asked intersect staying
+
     private val moves: Map<Seat, List<Move>> = choices.mapValues { (seat, offered) ->
         val tried = tries.getValue(seat)
 
-        tried.map { it.move } + offered.map { it.move }.filterNot { legal -> tried.any { it.move == legal || it.move.covers(legal) } }
+        if (seat in asked) {
+            listOf(EarlyEnd.RESIGNING.yes, EarlyEnd.RESIGNING.no)
+        } else {
+            tried.map { it.move } + offered.map { it.move }.filterNot { legal -> tried.any { it.move == legal || it.move.covers(legal) } } + listOfNotNull(EarlyEnd.RESIGNING.ask.takeIf { mayResign(seat) })
+        }
     }
 
     // Never where the next seat to play may be looking on, at one phone
-    private val premoves = BySeat { if (isApart && outcome == null && it !in toAct) game.premoves(state, it) else emptyList() }
+    private val premoves = BySeat { if (isApart && outcome == null && it !in toAct && it !in asked) game.premoves(state, it) else emptyList() }
 
     private val prompts: Map<Seat, Map<Move, Prompt?>> = choices.mapValues { (seat, offered) -> prompted(offered, previous?.prompts?.get(seat), version) }
 
@@ -199,16 +221,26 @@ class Match<S> private constructor(
     /** The match as it goes on after it was cut short or held, as [Game.resumed], or null where that is as it was. */
     fun resumed(): Match<S>? = game.resumed(state).takeIf { it != state }?.let { then(it) }
 
-    private fun then(next: S, mover: Seat? = null, isTimeUp: Boolean = false, refusals: Map<Seat, String> = emptyMap(), ready: Set<Seat> = emptySet(), by: Pair<Seat, Move>? = null) =
-        Match(game, seats, next, version + 1, hidesMoves, previous = this, mover, isTimeUp, refusals, isApart, ready, Past(Change(state, next, by?.first, by?.second, toAct.singleOrNull()), past))
+    private fun then(
+        next: S, mover: Seat? = null, isTimeUp: Boolean = false, refusals: Map<Seat, String> = emptyMap(), ready: Set<Seat> = emptySet(), by: Pair<Seat, Move>? = null, resigned: Resigned = this.resigned.copy(last = null),
+    ): Match<S> {
+        val staying = if (resigned.did.isEmpty() || game.outcome(next) != null) null else resigned.staying(next)
+        val after = staying?.singleOrNull()?.let { game.resigning!!.won(next, it) } ?: next
+        // Who resigned is past once that has won the game, or a part of it, or once the others all went out at the same time
+        val left = if (staying == null || staying.size > 1) resigned else Resigned(last = resigned.last.takeIf { game.outcome(after) != null })
+
+        return Match(game, seats, after, version + 1, hidesMoves, previous = this, mover, isTimeUp, refusals, isApart, ready, left, Past(Change(state, after, by?.first, by?.second, toAct.singleOrNull()), past))
+    }
+
+    /** Those still in as of [state] that have yet to resign. */
+    private fun Resigned.staying(state: S): Set<Seat> = game.resigning?.run { stillIn(state, seats).toSet() - did }.orEmpty()
+
+    private fun mayResign(seat: Seat): Boolean = seat in staying && game.resigning!!.run {
+        if (isTogether || isApart && resigned.did.isNotEmpty()) isApart else seat in toAct && room(state)
+    }
 
     /** As it was dealt, to seats that share one screen. */
     fun onOnePhone(): Match<S> = Match(game, seats, state, version, hidesMoves, previous = null, mover = null, isApart = false)
-
-    /** Every seat with a legal move. */
-    val able: Set<Seat> get() = moves.filterValues { it.isNotEmpty() }.keys
-
-    val toAct: Set<Seat> = game.waitingOn(state, able)
 
     fun snapshot(seat: Seat): Snapshot {
         val offered = moves.getValue(seat)
@@ -225,6 +257,13 @@ class Match<S> private constructor(
 
     private fun view(seat: Seat): TableView {
         val view = shown[seat]
+
+        // On a phone they share, seats see what one of them is shown
+        if (seat in asked || !isApart && asked.isNotEmpty()) {
+            val question = if (staying.size > 2) "Resign? The game ends once all but one have" else "Resign the game?"
+
+            return view.copy(notice = Notice(question), ask = "", holdsTaps = true)
+        }
 
         // What was tried from a hand is nobody else's business, nor what was while they were all busy with their own
         val why = refusals[seat] ?: if (!game.hasHands && game.takesTurns) refusals.entries.firstOrNull()?.let { (other, why) -> "${other.named}: $why" } else null
@@ -246,6 +285,8 @@ class Match<S> private constructor(
         }
 
         val others = if (game.takesTurns) emptyMap() else refusals - seat
+        if (game.resigning != null) resigned.after(seat, move)?.let { return then(state, mover = seat, refusals = others, ready = ready, by = seat to move, resigned = it) }
+
         val choice = choices.getValue(seat).firstOrNull { it.move.covers(move) }
             ?: return then(state, mover = seat, refusals = others + (seat to tries.getValue(seat).first { it.move.covers(move) }.refusal(move)), ready = ready)
 

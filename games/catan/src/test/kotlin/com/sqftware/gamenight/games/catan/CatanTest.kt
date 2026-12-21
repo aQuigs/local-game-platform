@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.butToResign
 import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.offered
 import com.sqftware.gamenight.table.sensibleMove
@@ -101,7 +102,7 @@ abstract class CatanContract internal constructor(expansion: Expansion) : GameCo
     override fun next(match: Match<CatanState>, random: Random): Pair<Seat, Move> {
         val seat = match.able.random(random)
 
-        return seat to match.state.sensibly(seat, match.snapshot(seat).moves, random)
+        return seat to match.state.sensibly(seat, match.snapshot(seat).moves.butToResign, random)
     }
 }
 

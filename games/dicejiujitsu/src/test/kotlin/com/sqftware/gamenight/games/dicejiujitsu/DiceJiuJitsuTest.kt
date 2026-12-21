@@ -29,12 +29,16 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.atOnce
 import com.sqftware.gamenight.table.legalMoves
+import com.sqftware.gamenight.table.matchFrom
+import com.sqftware.gamenight.table.mayResign
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.offered
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.resigning
 import com.sqftware.gamenight.table.settled
+import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -448,5 +452,13 @@ class DiceJiuJitsuTest {
         val last = withLuck({ seed -> thrown.copy(seed = seed).plays(a, call(a, 5)) }) { it.side(b).thrown.last().face != "5" }.onward()
         assertEquals(listOf(EIGHT, CARDS) to listOf(CARDS), last.side(a).graveyard to last.side(b).graveyard)
         assertTrue(last.step is Step.Picking)
+    }
+
+    @Test
+    fun eitherSeatMayResignAtAnyTime() {
+        val match = DiceJiuJitsu.matchFrom(bout(side(LARGE_RED at 1), side(LARGE_RED at 2)), players = 2)
+
+        assertEquals(listOf(a, b), match.mayResign)
+        assertEquals(wonBy(setOf(a)), match.resigning(listOf(b)).outcome)
     }
 }

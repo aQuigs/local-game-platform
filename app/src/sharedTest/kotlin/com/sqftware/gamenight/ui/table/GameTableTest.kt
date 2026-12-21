@@ -40,6 +40,7 @@ import com.sqftware.gamenight.layout
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Direction
+import com.sqftware.gamenight.table.EarlyEnd
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -197,6 +198,22 @@ class GameTableTest {
         compose.onNodeWithText("Turn a card").performClick()
 
         assertEquals(listOf(ann to turn(ann)), played)
+    }
+
+    @Test
+    fun resignLiesBeforeTheOtherButtonsAndStaysThereAsTheyGo() {
+        val resign = EarlyEnd.RESIGNING.ask
+        val seats = listOf(ann to "Ann", bea to "Bea").map { (seat, name) -> SeatUi(seat, name, toAct = seat == ann, here = seat == ann) }
+        var moves by mutableStateOf(listOf(turn(ann), resign))
+        compose.setContent { GameNightTheme { GameTable(TableUi(view(), seats, mapOf(ann to moves)), onMove = { _, _ -> }) } }
+        fun left(words: String) = compose.onNodeWithText(words).fetchSemanticsNode().boundsInRoot.left
+        val before = left("Resign")
+
+        assertTrue(before < left("Turn a card"))
+
+        moves = listOf(resign)
+        compose.onNodeWithText("Turn a card").assertDoesNotExist()
+        assertEquals(before, left("Resign"), 1f)
     }
 
     @Test

@@ -10,7 +10,6 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.named
-import com.sqftware.gamenight.table.placedByHighest
 import kotlin.math.min
 
 internal const val HOTEL = 5
@@ -96,7 +95,7 @@ data class MonopolyState(
     val stillIn: Set<Seat> = contenders.stillIn
 
     val outcome: Outcome? get() =
-        if (rules[Monopoly.shortGame] && contenders.out.isNotEmpty()) placedByHighest(players.size) { if (it in stillIn) worth(it) else -1 } else contenders.outcome
+        if (rules[Monopoly.shortGame] && contenders.out.isNotEmpty()) contenders.placed { worth(it) } else contenders.outcome
 
     /** Whoever has a debt to pay, else a bid to make, else the turn. */
     val mover get() = debts.firstOrNull()?.from ?: auction?.bidders?.first() ?: turn

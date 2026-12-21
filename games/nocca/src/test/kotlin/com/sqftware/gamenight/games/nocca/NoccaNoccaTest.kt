@@ -268,10 +268,9 @@ class NoccaNoccaTest : GameContract<NoccaState>(NoccaNocca) {
     fun theLastMoveShows() = assertEquals(setOf("c4", "c5"), turn("c4:a a7:b").go("c4 c5").glowing(Glow.MOVED))
 
     @Test
-    fun aSeatCanResignOrOfferADraw() {
+    fun aSeatCanOfferADraw() {
         val start = turn("c4:a a7:b")
 
-        assertEquals(wonBy(setOf(bob)), NoccaNocca.outcome(start.make(EarlyEnd.RESIGNING.ask).make(EarlyEnd.RESIGNING.yes)))
         assertEquals(draw, NoccaNocca.outcome(start.make(EarlyEnd.DRAW.ask).make(EarlyEnd.DRAW.yes, bob)))
     }
 }

@@ -106,6 +106,7 @@ def move(page, *ways):
 
 
 BUTTON, CARD, PILE, LINE = ".buttons button", "button.card.can:not(.whole)", "button.card.whole", ".scores .can"
+PLAYING = f"{BUTTON}:visible:not(:text-is('Resign'))"
 # What pops up, as what a newcomer is told of a game, which stays over the table until it is put away
 DISMISS = ".arrivals .close"
 
@@ -117,7 +118,7 @@ def play(pages, done, seconds):
 
     while not done():
         assert time.monotonic() < deadline, "the game is taking too long"
-        moved = [move(page, *ways) for page, ways in zip(pages, [(PILE, CARD, BUTTON, LINE), (PILE, BUTTON, CARD, LINE)])]
+        moved = [move(page, *ways) for page, ways in zip(pages, [(PILE, CARD, PLAYING, LINE), (PILE, PLAYING, CARD, LINE)])]
         made = [count + more for count, more in zip(made, moved)]
         if not any(moved):
             pages[0].wait_for_timeout(50)

@@ -18,6 +18,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Repeats
+import com.sqftware.gamenight.table.Resigning
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -95,8 +96,8 @@ object Checkers : Game<CheckersState> {
     }
 
     override fun choices(state: CheckersState, seat: Seat): List<Choice<CheckersState>> {
-        val talk = state.talk.choices(seat, state.turn, said = { state.saying(it) }, ended = { winners, how -> state.copy(talk = Talk(), winners = winners, said = how) })
-        if (seat != state.turn || state.talk.asked != null) return talk
+        val talk = state.talk.choices(seat, state.turn, said = { talk, how -> state.copy(talk = talk, said = how) }, agreed = { state.drawn("It's a draw") })
+        if (seat != state.turn || state.talk.isOffered) return talk
 
         val steps = state.steps.map { step -> Move.Play(step.from.pile, listOf(0), step.to.pile).then { state.stepped(step) } }
 
@@ -108,6 +109,8 @@ object Checkers : Game<CheckersState> {
     }
 
     override fun outcome(state: CheckersState): Outcome? = wonBy(state.winners)
+
+    override val resigning = Resigning<CheckersState>(room = { it.stage == Stage.Moving && !it.talk.isOffered }) { state, by -> state.copy(winners = setOf(by)) }
 
     override val stats: Stats<CheckersState> = Stats(
         count("Checkers taken") { seat -> jumps(seat) },
@@ -122,7 +125,7 @@ object Checkers : Game<CheckersState> {
         val taken = seats(2).map { PileView(PileId("taken", it), "", PileLayout.ROW, state.taken[it.index], kind = PieceKind.CHECKER) }
         val colors = seats(2).map { Fact(state.color(it).word, seats = setOf(it)) }
 
-        return TableView(board.squares.map { state.seen(it, seat) } + taken, state.talk.question(seat, state.turn) ?: state.said, colors)
+        return TableView(board.squares.map { state.seen(it, seat) } + taken, state.said, colors)
     }
 
     /** A [square] as it lies in front of [seat]. */
@@ -181,8 +184,6 @@ object Checkers : Game<CheckersState> {
             else -> passed
         }
     }
-
-    private fun CheckersState.saying(next: Talk) = copy(talk = next, said = talk.heard(next, turn) ?: said)
 
     private fun CheckersState.wonBy(seat: Seat, how: String) = copy(winners = setOf(seat), said = Notice(how, seat))
 

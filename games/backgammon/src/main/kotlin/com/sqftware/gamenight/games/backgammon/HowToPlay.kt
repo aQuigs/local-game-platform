@@ -42,7 +42,7 @@ internal fun lessons(rules: Rules): List<Lesson> {
         ),
         Lesson(
             "Play until someone has $points points. A game is worth 1. It is worth 2 if the loser has no checker off the board yet, which is a gammon, " +
-                "and 3 if the loser also has a checker on the bar or in the winner's home, which is a backgammon.",
+                "and 3 if the loser also has a checker on the bar or in the winner's home, which is a backgammon. If you resign a game, the other player can play on for one of those.",
             title = "Points",
         ).takeIf { points > 1 },
         Lesson(

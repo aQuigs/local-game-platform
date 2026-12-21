@@ -19,6 +19,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Premove
+import com.sqftware.gamenight.table.Resigning
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -31,6 +32,7 @@ import com.sqftware.gamenight.table.adding
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.facts
 import com.sqftware.gamenight.table.lastWord
+import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
@@ -48,6 +50,9 @@ sealed interface Stage {
 
     /** The other seat to accept a double, or give up. */
     data object Doubled : Stage
+
+    /** The other seat to accept that its foe resigns, or play on for a gammon. */
+    data object Resigned : Stage
 
     /** Checkers to be moved by the dice [left]. [before] is as it was before the last move of this turn, if there has been one. */
     data class Moving(val left: List<Int>, val before: BackgammonState? = null) : Stage
@@ -80,6 +85,8 @@ data class BackgammonState(
     /** What has been moved since the last roll. */
     val trips: List<Trip> = emptyList(),
     val cube: Cube? = null,
+    /** Whether the other seat would not have this one resign, this turn. */
+    val isPlayedOn: Boolean = false,
     val said: Notice = Notice("Roll to see who goes first"),
 ) {
     val left: List<Int> get() = (stage as? Stage.Moving)?.left.orEmpty()
@@ -110,6 +117,7 @@ object Backgammon : Game<BackgammonState> {
     internal val double = Move.Say("Double")
     internal val accept = Move.Say("Accept")
     internal val giveUp = Move.Say("Give up")
+    internal val playOn = Move.Say("Play on")
     internal val nextGame = Move.Say("Next game")
 
     private const val QUARTER = 6
@@ -145,6 +153,7 @@ object Backgammon : Game<BackgammonState> {
         is Stage.Opening -> if (seat in stage.thrown) emptyList() else listOf(Move.Roll(die(seat)).then { state.thrown(seat, stage) })
         Stage.Over -> listOf(nextGame.together { state.setUp() })
         Stage.Doubled -> if (seat == state.turn) emptyList() else listOf(giveUp.then { state.wonBy(state.turn) }, accept.then { state.accepted() })
+        Stage.Resigned -> if (seat == state.turn) emptyList() else listOf(playOn.then { state.playedOn() }, accept.then { state.resignedTo(seat) })
         Stage.Rolling -> if (seat != state.turn) emptyList() else listOfNotNull(double.then { state.offered() }.takeIf { state.canDouble }, Move.Roll(dice).then { state.rolled() })
         is Stage.Moving -> if (seat != state.turn) emptyList() else state.moves(stage)
     }
@@ -164,6 +173,11 @@ object Backgammon : Game<BackgammonState> {
     }
 
     override fun outcome(state: BackgammonState): Outcome? = if (state.scores.values.any { it >= state.target }) state.scores.outcome() else null
+
+    /** Of several games, a seat gives up only this one, which the other may play on for a gammon, where that is still to be had and counts for more. */
+    override val resigning = Resigning<BackgammonState>(room = { it.stage == Stage.Rolling && !it.isPlayedOn }) { state, by ->
+        if (state.position[by.other, OFF] > 0 || state.scores.getValue(setOf(by)) + state.stakes >= state.target) state.resignedTo(by) else state.copy(stage = Stage.Resigned, said = Notice("wants to resign", by.other))
+    }
 
     override val stats: Stats<BackgammonState> = Stats(
         // Less those it takes back
@@ -256,7 +270,7 @@ object Backgammon : Game<BackgammonState> {
 
     private val BackgammonState.isStuck get() = steps.isEmpty()
 
-    private fun BackgammonState.passed(): BackgammonState = copy(stage = Stage.Rolling, turn = turn.other)
+    private fun BackgammonState.passed(): BackgammonState = copy(stage = Stage.Rolling, turn = turn.other, isPlayedOn = false)
 
     private fun BackgammonState.moves(moving: Stage.Moving): List<Choice<BackgammonState>> {
         val plays = steps.map { it.from }.distinct().flatMap { from ->
@@ -301,6 +315,10 @@ object Backgammon : Game<BackgammonState> {
 
         return copy(scores = scores.adding { if (winner in it) points else 0 }, stage = Stage.Over, said = Notice("wins$how$scored", winner))
     }
+
+    private fun BackgammonState.resignedTo(winner: Seat) = wonBy(winner, how = " as ${winner.other.named} resigns")
+
+    private fun BackgammonState.playedOn() = copy(stage = Stage.Rolling, isPlayedOn = true, said = Notice("wants to play on", turn.other))
 
     private val BackgammonState.canDouble get() = cube != null && cube.owner != turn.other
 

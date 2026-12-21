@@ -11,6 +11,7 @@ import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Print
+import com.sqftware.gamenight.table.Resigning
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -152,6 +153,10 @@ object Catan : Game<CatanState> {
     override fun view(state: CatanState, seat: Seat): TableView = state.seenBy(seat)
 
     override fun outcome(state: CatanState): Outcome? = state.ending?.outcome
+
+    override val resigning = Resigning<CatanState>(
+        room = { it.phase == Phase.Playing && !it.hasRolled && it.partIn == null },
+    ) { state, by -> state.copy(resignedTo = by) }
 
     /** What comes to nothing in a game is left out. */
     override val stats: Stats<CatanState> = Stats(

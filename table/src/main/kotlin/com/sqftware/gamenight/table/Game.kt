@@ -267,6 +267,9 @@ interface Game<S> {
      */
     fun takings(state: S): Takings? = null
 
+    /** How its players may resign, where who wins is often plain long before the end. Not where it is over soon after, or luck may still turn it around, or where a seat that gives up leaves the others to play on. */
+    val resigning: Resigning<S>? get() = null
+
     /** What there is to know of a game of it once it is over, which every game says for itself, or that it has [Stats.none]. */
     val stats: Stats<S>
 

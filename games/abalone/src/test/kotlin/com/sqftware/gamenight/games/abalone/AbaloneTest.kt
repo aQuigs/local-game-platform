@@ -18,7 +18,6 @@ import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -197,15 +196,11 @@ class AbaloneTest : GameContract<AbaloneState>(Abalone) {
     }
 
     @Test
-    fun aDrawIsTheOtherSeatsToAcceptAndAResignationNeedsAYes() {
+    fun aDrawIsTheOtherSeatsToAccept() {
         val start = turn(row(-2), row(2))
         val asked = start.make(EarlyEnd.DRAW.ask)
         assertEquals(Notice("offers a draw", ann), asked.said)
         assertEquals(outcomeOf(listOf(setOf(ann, bob))), Abalone.outcome(asked.make(EarlyEnd.DRAW.yes, bob)))
         assertTrue(EarlyEnd.DRAW.ask !in Abalone.legalMoves(asked.make(EarlyEnd.DRAW.no, bob), ann))
-
-        val resigning = start.make(EarlyEnd.RESIGNING.ask)
-        assertNull(Abalone.outcome(resigning))
-        assertEquals(outcomeOf(listOf(setOf(bob), setOf(ann))), Abalone.outcome(resigning.make(EarlyEnd.RESIGNING.yes)))
     }
 }

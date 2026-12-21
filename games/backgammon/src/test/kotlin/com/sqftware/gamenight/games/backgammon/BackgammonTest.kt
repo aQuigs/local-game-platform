@@ -13,9 +13,14 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.matchFrom
+import com.sqftware.gamenight.table.mayResign
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.resigning
 import com.sqftware.gamenight.table.results
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.wonBy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -283,5 +288,30 @@ class BackgammonTest : GameContract<BackgammonState>(Backgammon) {
 
         assertEquals(listOf(1, 0), results.line("Checkers hit"))
         assertEquals(listOf(1, 0), results.line("Gammons won"))
+    }
+
+    @Test
+    fun whoeverResignsLosesTheGameForWhatItIsPlayedFor() {
+        val late = rolling.copy(position = position(mapOf(OFF to 1, 1 to 2), mapOf(1 to 2)), cube = Cube(stakes = 2))
+        val resigned = Backgammon.matchFrom(late, players = 2).resigning(listOf(ann))
+
+        assertEquals(mapOf(setOf(ann) to 0, setOf(bob) to 2), resigned.state.scores)
+        assertEquals(Notice("wins as {0} resigns, for 2 points", bob), resigned.snapshot(ann).view.notice)
+        assertEquals(listOf(Backgammon.nextGame), resigned.snapshot(ann).moves)
+    }
+
+    @Test
+    fun theOtherSeatMayPlayOnForAGammonThatCountsForMore() {
+        val early = rolling.copy(position = Position.START)
+        val asked = Backgammon.matchFrom(early, players = 2).resigning(listOf(ann))
+        assertEquals(listOf(emptyList(), listOf(Backgammon.playOn, Backgammon.accept)), seats(2).map { asked.snapshot(it).moves })
+        assertEquals(1, checkNotNull(asked.play(bob, Backgammon.accept, asked.version)).state.scores.getValue(setOf(bob)))
+
+        val goesOn = checkNotNull(asked.play(bob, Backgammon.playOn, asked.version))
+        assertEquals("nobody asks twice in a turn", emptyList<Seat>(), goesOn.mayResign)
+        assertTrue(Move.Roll(Backgammon.dice) in goesOn.snapshot(ann).moves)
+
+        val last = early.copy(scores = mapOf(setOf(ann) to 0, setOf(bob) to 2))
+        assertEquals("with a point to go", wonBy(setOf(bob)), Backgammon.matchFrom(last, players = 2).resigning(listOf(ann)).outcome)
     }
 }

@@ -32,8 +32,11 @@ import com.sqftware.gamenight.table.endTurn
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.matchFrom
+import com.sqftware.gamenight.table.mayResign
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
+import com.sqftware.gamenight.table.resigning
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.settled
 import org.junit.Assert.assertEquals
@@ -591,5 +594,14 @@ class RiskRulesTest {
         assertEquals(listOf(8, lost, 0), results.line("Armies killed"))
         assertEquals(listOf(lost, 8, 0), results.line("Armies lost"))
         assertEquals(listOf(1, 0, 0), results.line("Territories taken"))
+    }
+
+    @Test
+    fun aSeatResignsBeforeItPlacesAnythingAndTheOthersPlaceByTheirTerritories() {
+        val placing = start.with(ALASKA to 1, PERU to 1).placing()
+
+        assertEquals(listOf(ann), Risk.matchFrom(placing, players = 3).mayResign)
+        assertEquals(emptyList<Seat>(), Risk.matchFrom(placing.after(placing(PERU)), players = 3).mayResign)
+        assertEquals(listOf(setOf(bea), setOf(ann), setOf(cy)), Risk.matchFrom(placing, players = 3).resigning(listOf(ann, cy)).outcome?.places)
     }
 }

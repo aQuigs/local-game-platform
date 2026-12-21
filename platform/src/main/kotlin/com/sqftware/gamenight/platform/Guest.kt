@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.LONGEST_GAME_NAME
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.butToResign
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentSkipListMap
@@ -383,7 +384,7 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
                 if ((message.toAct + message.places.orEmpty().flatten()).any { it.index !in place.players.indices }) {
                     return parted(Parting.OTHER_VERSION)
                 } else if (showing != null) {
-                    pacing.hold(message.made, came.at, canAct = message.moves.isNotEmpty(), came.racesBefore)
+                    pacing.hold(message.made, came.at, canAct = message.moves.butToResign.isNotEmpty(), came.racesBefore)
                     showing.show(message.snapshot(clock))
                 } else {
                     link = Link(message.match, place.seat, message.snapshot(clock))

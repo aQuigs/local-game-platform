@@ -17,6 +17,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Premove
+import com.sqftware.gamenight.table.Resigning
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -92,6 +93,8 @@ data class DiceJiuJitsuState(
     val said: Notice? = null,
     /** Dice that a war's winner put out of the game, by house rule. */
     val executed: List<Sort> = emptyList(),
+    /** Who wins, as the other has resigned. */
+    val resignedTo: Seat? = null,
 )
 
 /**
@@ -157,7 +160,9 @@ object DiceJiuJitsu : Game<DiceJiuJitsuState> {
         }
     }
 
-    override fun outcome(state: DiceJiuJitsuState): Outcome? = wonBy(both.filter { state.side(it.other).size == 0 }.toSet())
+    override fun outcome(state: DiceJiuJitsuState): Outcome? = wonBy(both.filter { it == state.resignedTo || state.side(it.other).size == 0 }.toSet())
+
+    override val resigning = Resigning<DiceJiuJitsuState>(isTogether = true) { state, by -> state.copy(resignedTo = by) }
 
     override val stats: Stats<DiceJiuJitsuState> = Stats(
         count("Bouts won") { seat -> winsBout(seat) },

@@ -28,13 +28,26 @@ fun <S> Game<S>.making(state: S, seat: Seat, move: Move): S = settled(play(state
 
 tailrec fun <S> Game<S>.settled(state: S): S = settled(onward(state) ?: return state)
 
-/** How a game went that goes on from [state] with these [moves], to its end, where time runs out instead of each that is null. */
-fun <S> Game<S>.results(state: S, players: Int, vararg moves: Pair<Seat, Move>?, rules: Rules = Rules.DEFAULT): Results {
+/** A game that goes on from [state]. */
+fun <S> Game<S>.matchFrom(state: S, players: Int, rules: Rules = Rules.DEFAULT): Match<S> {
     val game = object : Game<S> by this {
         override fun start(players: Int, rules: Rules, seed: Long) = state
     }
 
-    val over = moves.fold(Match.start(game, players, rules, seed = 0).settled()) { match, step ->
+    return Match.start(game, players, rules, seed = 0)
+}
+
+/** Once each of [seats] has resigned in turn, sure of it. */
+fun <S> Match<S>.resigning(seats: List<Seat>): Match<S> = seats.fold(this) { match, seat ->
+    listOf(EarlyEnd.RESIGNING.ask, EarlyEnd.RESIGNING.yes).fold(match) { before, move -> checkNotNull(before.play(seat, move, before.version)) { "$seat cannot say $move" } }
+}
+
+/** The seats that may resign now. */
+val Match<*>.mayResign: List<Seat> get() = seats.filter { EarlyEnd.RESIGNING.ask in snapshot(it).moves }
+
+/** How a game went that goes on from [state] with these [moves], to its end, where time runs out instead of each that is null. */
+fun <S> Game<S>.results(state: S, players: Int, vararg moves: Pair<Seat, Move>?, rules: Rules = Rules.DEFAULT): Results {
+    val over = moves.fold(matchFrom(state, players, rules).settled()) { match, step ->
         val (seat, move) = step ?: return@fold match.timeUp().settled()
 
         checkNotNull(match.play(seat, move, match.version)) { "$seat cannot make $move" }.settled()
