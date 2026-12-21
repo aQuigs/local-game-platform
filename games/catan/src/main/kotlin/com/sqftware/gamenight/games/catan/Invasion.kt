@@ -48,6 +48,8 @@ data class Invasion(private val army: Int, private val castles: List<Hex>, val b
 
     override val conquered = barbarians.filterValues { it == HORDE }.keys
 
+    override val stands get() = barbarians.keys
+
     /** Where any barbarians are. */
     val camps get() = barbarians.filterValues { it > 0 }.keys
 

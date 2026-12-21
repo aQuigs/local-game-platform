@@ -93,7 +93,7 @@ private fun CatanState.numbers(): List<PileView> {
     return island.terrain.filterKeys { it in island.numbers || it == robber || it == pirate || it in open }.map { (hex, terrain) ->
         val pieces = listOfNotNull(island.numbers[hex]?.let { if (hex in own.conquered) coveredToken else numbered(it) }, robberToken.takeIf { hex == robber }, pirateToken.takeIf { hex == pirate })
 
-        PileView(Piles.number(hex), island.numbers[hex]?.toString() ?: terrain.title, PileLayout.STACK, pieces, frame.number(hex, beside = if (hex in island.also) -1 else 0, below = hex in (own as? Invasion)?.barbarians.orEmpty()), kind = PieceKind.TOKEN)
+        PileView(Piles.number(hex), island.numbers[hex]?.toString() ?: terrain.title, PileLayout.STACK, pieces, frame.number(hex, beside = if (hex in island.also) -1 else 0, below = hex in own.stands), kind = PieceKind.TOKEN)
     } + island.also.map { (hex, number) -> pile(Piles.also(hex), "$number", numbered(number), frame.number(hex, beside = 1)) }
 }
 
@@ -308,7 +308,8 @@ private fun CatanState.seat(seat: Seat, viewer: Seat): List<PileView> {
         is Rivers -> settlerPiles(seat, isOwn)
         is Invasion -> prisonerPiles(this.own, seat, isOwn)
         is Wagons -> loadPiles(this.own, seat, isOwn)
-        is Wonders, is Pirates, is Caravans, is Explorers, Plain -> emptyList()
+        is Explorers -> awardPiles(this.own, seat, isOwn, frame.won)
+        is Wonders, is Pirates, is Caravans, Plain -> emptyList()
     }
 }
 

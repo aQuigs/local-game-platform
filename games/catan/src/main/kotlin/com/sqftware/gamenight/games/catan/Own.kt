@@ -54,6 +54,9 @@ sealed interface Own {
     /** The hexes that yield nothing for now, and where nobody settles or builds a road. */
     val conquered: Set<Hex> get() = emptySet()
 
+    /** The hexes that others may stand in the middle of, whose number lies lower for that. */
+    val stands: Set<Hex> get() = emptySet()
+
     /** Whether only ships turn up what is hidden, so that nobody builds beside that. */
     val isWary: Boolean get() = false
 

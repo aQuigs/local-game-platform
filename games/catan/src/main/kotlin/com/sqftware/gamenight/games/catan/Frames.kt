@@ -94,7 +94,7 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     fun berth(side: Side, many: Int) = cell(at(side.middle), if (many > 1) STOPS else SHIP, SHIP)
 
     /** For those that have landed on a hex, over its number. */
-    fun crews(hex: Hex) = cell(at(hex.middle) + Vector(0.0, -9.0), STOPS, STOP)
+    fun crews(hex: Hex) = cell(at(hex.middle) + Vector(0.0, -APART), STOPS, STOP)
 
     /** On the side itself, along which its sail lies. */
     fun warship(side: Side) = cell(at(side.middle), SHIP)

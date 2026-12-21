@@ -49,9 +49,15 @@ internal interface Places {
     /** Where gold lies, if not in a row of its own. */
     val coins: Coins? get() = null
 
+    /** The card of each mission. */
+    val missions: List<PilePlace.Cell> get() = emptyList()
+
     /** The robber while it waits to come in. */
     val robber: PilePlace.Cell get() = specials.last().run { bare(column + columns - TOKEN, row + rows + 2, TOKEN, TOKEN) }
 }
+
+/** Around the picture of one of the steps on the card of a mission, which are in two rows. */
+internal fun step(mission: PilePlace.Cell, step: Int) = PilePlace.Cell(mission.column + 1 + step % 4 * 11, mission.row + 1 + step / 4 * 14, Shade.SPACE, 11, 10)
 
 /** Where the gold of the viewing seat lies, that of the bank, and what is asked for and set out of it. */
 internal interface Coins {
@@ -133,9 +139,10 @@ internal class Beside(board: PrintedBoard, over: Int) : Places {
     override val played = bare(board.columns - 51, own, 50, CARD_TALL)
 }
 
-/** Likewise beside a map to explore, for which nobody has development cards: the pieces and the gold lie in the lower corners, where those would. */
+/** Likewise beside a map to explore, for which nobody has development cards or an award: the pieces and the gold lie in the lower corners, where those would, and a mission in an upper one. */
 internal class Offshore(board: PrintedBoard, private val beside: Beside = Beside(board, over = 0)) : Places by beside {
     override val pieces = beside.held.copy(columns = 62)
+    override val missions = listOf(bare(1, 1, 46, 30))
     override val coins = object : Coins {
         override val own = coin(beside.played.column + 22, beside.played.row, 27)
         override val bank = coin(beside.bank.last().column, beside.bank.last().row + 4, 20)

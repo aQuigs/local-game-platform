@@ -64,6 +64,8 @@ data class Explorers(
 
     override val conquered: Set<Hex> = lairs.filterValues { !it.isCaptured }.keys
 
+    override val stands get() = lairs.keys
+
     override fun points(state: CatanState, seat: Seat) = missions.entries.sumOf { (mission, track) -> mission.points[track.steps[seat.index]] + if (track.first == seat) 1 else 0 }
 
     override fun ratio(state: CatanState, seat: Seat, resource: Resource) = 3

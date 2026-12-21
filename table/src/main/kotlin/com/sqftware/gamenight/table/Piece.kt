@@ -607,9 +607,12 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
 
     /**
      * Its pieces, each in red, blue, white, orange, green and brown: a ship and then a harbor settlement, each empty, with a settler, with a crew and with two,
-     * a settler, a crew, a pirate ship and what marks how far a seat has come, and then the lair of pirates.
+     * a settler, a crew, a pirate ship and what marks how far a seat has come, and then the lair of pirates and the card of whoever took the most of those.
      */
     EXPLORERTOKENS(12, 7),
+
+    /** The cards of the missions there, with the start and the steps of each in two rows: that against the pirates. */
+    MISSIONS(1),
     ;
 
     /** How many pictures wide so many are, side by side. */
