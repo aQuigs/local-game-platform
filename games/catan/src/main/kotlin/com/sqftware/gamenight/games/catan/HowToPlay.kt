@@ -212,7 +212,7 @@ private fun haulingGoods(rules: Rules) = ashore(
             shows = driving,
         ),
         Lesson(
-            "After your roll, tap the next card of your baggage train to buy it. Each lets your wagon go farther, earns more gold for a delivery or drives off barbarians on more numbers. The last is worth a point.",
+            "After your roll, tap the next card of your baggage train to buy it for what its back shows. Each lets your wagon go farther, earns more gold for a delivery or drives off barbarians on more numbers. The last is worth a point.",
             title = "Your baggage train",
             shows = trains,
         ),

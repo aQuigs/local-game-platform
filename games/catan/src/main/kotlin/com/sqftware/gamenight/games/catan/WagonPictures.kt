@@ -48,9 +48,9 @@ private val CatanState.driving: List<Scene> get() {
 
 private fun CatanState.along() = part((way.hexes.map(Piles::tile) + way.ends.map(Piles::stop) + Piles.side(way) + Piles.path(way)).toSet())
 
-/** Each card of a baggage train, with what it costs. */
+/** Each card of a baggage train. What it costs is on its back, which lies on the table until it is bought. */
 internal val trains: Illustration get() = Illustration(
-    later { Train.entries.map { Scene(gained(listOf(PrintedCard(it.card))), if (it.cost.isEmpty()) "To start with" else capitalized(it.cost.counted)) } },
+    later { Train.entries.map { Scene(gained(listOf(PrintedCard(it.card))), if (it == Train.FIRST) "To start with" else "") } },
     Train.entries.joinToString(" ") { train ->
         "Card ${train.ordinal + 1} has ${train.points} points for your wagon and ${train.gold} gold for a delivery" +
             (if (train.drives > 6) "" else ", drives off a barbarian on ${(train.drives..6).joinToString(" or ")}, and costs ${train.cost.counted}") + "."
