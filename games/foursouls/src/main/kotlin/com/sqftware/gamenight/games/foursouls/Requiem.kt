@@ -20,10 +20,11 @@ private fun Deeds.requiemCharacters() {
     "the_revenant" {
         thisWouldDie {
             val by = attacker
+            val card = self?.card ?: return@thisWouldDie
             preventDeath()
             if (by != null) {
                 cancelAttack()
-                checkNotNull(self).card.rewards.forEach { reward -> loot(checkNotNull(reward.many) * table.rewardTimes, who = by) }
+                card.rewards.forEach { reward -> loot(checkNotNull(reward.many) * table.rewardTimes, who = by) }
                 addAttacks(1)
             }
             heal(self, ANY)
@@ -47,7 +48,7 @@ private fun Deeds.requiemCharacters() {
     "glitch" { borrowsFromShop = true }
     "hemoptysis" {
         taps("Add a counter") { addCounters(self, 1) }
-        pays(removing(1), aMonster, "Make its attack 1") { lasts(Lasting(cause, it.target, Stat.ATTACK, 1 - table.attack(it.target), outlastsTurn = true)) }
+        pays(removing(1), aMonster, "Make its attack 1") { lasts(Lasting(cause, it.target, Stat.ATTACK_IS, 1, outlastsTurn = true)) }
         pays(removing(2), "Deal 1 damage to one or two") { chooseAny(every(anyone), "Deal 1 damage to which?", most = 2).asReversed().forEach { damage(it, 1) } }
     }
     "hypercoagulation" {
@@ -77,7 +78,7 @@ private fun Deeds.requiemLoot() {
     "black_heart" { plays(aPlayer) { shield(it, points = 1); lasts(Lasting(cause, it.target)) }.lasting { theyDie { everyoneIsHurt(2, everyoneElse - them, by = me) } } }
     "broken_remote" { iUseAnItem(aRoomOrMonster.notAttacked, may = "put a room or monster into discard") { putInDiscard(it) } }
     "callus" { changesDamage { if (hurt?.isCombat == true) it else 0 } }
-    "dads_note" { plays { repeat(3) { mayChoose(every(aDeadMonster), "Bring which monster back?", cards = every(aDeadMonster))?.let { putInASlot(it) } } } }
+    "dads_note" { plays { chooseAny(every(aDeadMonster), "Bring which monsters back?", most = 3).forEach { putInASlot(it) } } }
     "emergency_contact" { plays(anAttack) { val monster = table.foe; cancelAttack(); sweepUnder(Stock.MONSTERS, listOfNotNull(monster)) } }
     "golden_trinket" { hasWhatGoldHas = true; iGetThis(myOtherItem.nonEternal) { gild(it) } }
     "hagalaz" { plays { reorder(chooseStock(aFoughtDeck), 5); choose(aRoomOrMonster.notAttacked)?.let(::putInDiscard) } }
@@ -85,7 +86,7 @@ private fun Deeds.requiemLoot() {
     "lucky_toe" { changesLoot { if (table.turn.phase == Phase.LOOT) it else it + 1 } }
     "magic_marker" { plays { changesANumber() } }
     "mega_bomb" { plays(anyone) { damage(it, 2) } }
-    "pills_2_r" { plays { roll() } then { if (it <= 2) boost(me, atk = 1) else if (it <= 4) boost(me, hp = 1) else damage(me, 1); rollsAgain(it, times = 3) } }
+    "pills_2_r" { plays { roll() } thenAnyway { when (it) { in 1..2 -> boost(me, atk = 1); in 3..4 -> boost(me, hp = 1); in 5..6 -> damage(me, 1) }; rollsAgain(it, times = 3) } }
     "pills_r" { plays { roll() } then { loot(3); putBack(if (it <= 2) 3 else if (it <= 4) 1 else 0) } }
     "rib_of_greed" { losesNothing = true }
     "sticky_nickel" { plays { roll() } then { if (it <= 3) goesToHandOf(toTheLeft(me)) else gain(5) } }
@@ -129,7 +130,7 @@ private fun Deeds.requiemTreasure() {
     "fetal_haunt" { myTurnEnds(anotherPlayer) { to -> choose(hand(me), says = "Give which card?")?.let { giveLoot(it, from = me, to = to) } }; iDie(anotherPlayer) { pass(self, to = it) } }
     "fire_mind" { hitsFor = { attack, roll -> if (roll == 6) attack * 2 else attack }; changesDamage { if (hurt?.isCombat == true && hurt?.roll == 1) it * 2 else it } }
     "friendly_ball" {
-        taps(aMonster.notAttacked, "Catch a monster", onlyIf = { self != null && kept == null }) { table = table.without(it.number).placed(it.copy, Spot.Under(checkNotNull(source))).second }
+        taps(aMonster.notAttacked, "Catch a monster", onlyIf = { self != null && kept == null }) { monster -> self?.takeIf { kept == null }?.let { ball -> table = table.without(monster.number).placed(monster.copy, Spot.Under(ball.number)).second } }
         taps(aFreeSlot, "Let it out", onlyIf = { kept != null }) { slot -> kept?.let { monster -> table = table.without(monster.number); putInASlot(monster.copy, slot)?.let { addAttacks(1); mustAttack(listOf(it)) } } }
     }
     "friendly_sack" { taps(anotherPlayer) { sharesLoot(3, with = it) } }
@@ -224,7 +225,7 @@ private fun Deeds.requiemMonsters() {
     "golden_troll_bomb" { turnsUp(aPlayer) { damage(it, 2); putSelfInDeck(Stock.MONSTERS, under = 4) } }
     "lust_for_blood" {
         turnsUp(aLivingPlayer) {
-            addAttacks(1)
+            addAttacks(1, must = true)
             mustAttack(listOf(character(it)))
             lasts(Lasting(cause, it.target, Stat.ATTACKED_AT, 4))
             lasts(Lasting(cause, it.target, Stat.GIVES_ITEM))

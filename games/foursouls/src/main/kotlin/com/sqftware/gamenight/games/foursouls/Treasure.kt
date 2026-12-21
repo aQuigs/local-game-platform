@@ -70,7 +70,7 @@ private fun Deeds.whenSomethingHappens() {
     "the_relic" { anyoneRolls[1] { loot(1) } }
     "the_missing_page" { anyoneWouldRoll[5](may = "have it rerolled") { rerollDie(theRoll) } }
     "phd" { mineWouldCount(oneOf("Add 1", "Subtract 1"), may = "change your roll", onlyIf = { theRoll.run { fight == null && source !in turnedBy } }) { turnDieOnce(theRoll, if (it == "Add 1") 1 else -1) } }
-    "euthanasia" { iRollAttackAgain { kill(fought?.target) } }
+    "euthanasia" { iRollAttackAgain { kill(fought?.takeIf { it.card.kind == Kind.MONSTER }?.target) } }
     "rubber_cement" { iMiss { roll() } then { if (it <= 3) damage(choose(anyone), 1) } }
     "telepathy_for_dummies" {
         myTurnStarts { roll() }.then { lasts(Lasting(cause.copy(fixed = listOf(it)), isOnce = true)) }.lasting { mineWouldCount(may = "make your roll a #") { setDie(theRoll, cause.fixed.single()) } }

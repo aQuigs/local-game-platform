@@ -62,7 +62,12 @@ val anAttackRoll = aRoll.where { it.fight != null }
 val aUse = Aim<Waiting>("Which ability?") { table.stack.filter { it is Waiting.Use } }
 
 /** What a monster or an item has going off that is not eternal. */
-val aTrigger = Aim<Waiting>("Which ability?") { table.stack.filter { waiting -> waiting is Waiting.WentOff && waiting.cause.part?.card?.kind.let { it == Kind.MONSTER || it != Kind.CHARACTER && waiting.cause.source?.let(table::thing)?.isEternal != true } } }
+val aTrigger = Aim<Waiting>("Which ability?") {
+    fun Cause.isOfAnItem() = part?.card?.run { kind == Kind.TREASURE || isTrinket } == true && source?.let(table::thing)?.isEternal != true
+
+    // What has something else happen instead is no trigger
+    table.stack.filter { it is Waiting.WentOff && it.cause.event !is Event.AboutTo && (it.cause.part?.card?.kind == Kind.MONSTER || it.cause.isOfAnItem()) }
+}
 val aLootCard = Aim<Waiting>("Which card?") { table.stack.filter { it is Waiting.Loot } }
 val aUseOrLoot = Aim<Waiting>("Which card or ability?") { table.stack.filter { it is Waiting.Use || it is Waiting.Loot } }
 

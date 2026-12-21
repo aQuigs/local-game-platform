@@ -311,11 +311,12 @@ suspend fun Doing.isGivenLootBy(who: Seat): Copy? = choose(hand(who), by = who, 
 suspend fun Doing.stealsFromShop(who: Seat, mustSteal: Boolean = true) =
     pass(if (mustSteal) choose(table.shop, by = who, says = "Steal which item?") else mayChoose(table.shop, "Steal which item?", by = who), to = who)
 
-/** Sells [item] to whoever of the others bids the most ¢, each in turn topping the last or out of it. */
+/** Sells [item] to whoever of the others bids the most ¢, each in turn topping the last or out of it. What is bid is out of its player's hands, for them not to give it away. */
 suspend fun Doing.auctions(item: Thing) {
     val bidding = ArrayDeque(everyoneElse)
     var high = 0
     var bidder: Seat? = null
+    fun returnsBid() = bidder?.let { table = table.with(it) { copy(cents = cents + high) } }
 
     while (bidding.isNotEmpty() && bidding.first() != bidder) {
         val next = bidding.removeFirst()
@@ -323,12 +324,15 @@ suspend fun Doing.auctions(item: Thing) {
         val says = "Bid for ${item.card.name}? ${if (bidder == null) "No bids yet" else "${bidder.named} bids $high¢"}"
         val bid = mayChoose(bids.map { "$it¢" }, says, by = next, not = PASS) ?: continue
 
+        returnsBid()
         high = bid.dropLast(1).toInt()
         bidder = next
+        table = table.with(next) { copy(cents = cents - high) }
         bidding.addLast(next)
     }
 
     if (bidder == null) return
+    returnsBid()
     table = table.given(high, from = bidder, to = me)
     pass(item, to = bidder)
 }

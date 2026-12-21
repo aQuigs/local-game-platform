@@ -222,7 +222,7 @@ private suspend fun Doing.counts(roll: Waiting.Roll) {
         table = table.withHelpersToRoll(after = roll)
     }
     table = table.run { copy(turn = turn.copy(rolls = turn.rolls + rolled)) }.happens(rolled)
-    asMarked(number)?.let { follows(it) }
+    (asMarked(number) ?: 0.takeIf { cause.part?.ability?.hearsAnyRoll == true })?.let { follows(it) }
 }
 
 /** The roll that its card says something of for a roll of [number], which is another where Magic Marker changed that, or null where it now says nothing. */
@@ -292,7 +292,8 @@ private suspend fun Doing.dies(dying: Waiting.Dying) {
             val gainer = dying.killer?.takeIf { body.card.does.paysItsKiller } ?: table.active
 
             table = left.next(dying.copy(cause = dying.cause.copy(me = gainer)), Rest.PAID, Rest.REMAINS, monster = body)
-            for (sharer in table.turn.fight?.sharers.orEmpty() + gainer) table = table.next(dying.copy(cause = dying.cause.copy(me = sharer)), Rest.REWARDS, monster = body)
+            val paid = if (body.card.does.paysEveryone) table.around(gainer).asReversed() else table.turn.fight?.takeIf { it.foe == who.number }?.sharers.orEmpty() + gainer
+            for (sharer in paid) table = table.next(dying.copy(cause = dying.cause.copy(me = sharer)), Rest.REWARDS, monster = body)
             if (table.turn.foe == who.number) table = table.withoutFight()
             if (body.card.kind == Kind.MONSTER) table = table.run { copy(turn = turn.copy(hasMonsterDied = true)) }
         }
@@ -355,8 +356,10 @@ private suspend fun Doing.paysForDying() {
         discard(1)
         lose(1)
     } else {
-        choose(hand(me), says = "You died: lose which card?")?.let { giveLoot(it, me, taker) }
-        minOf(cents(me), 1).let { lost -> lose(lost).also { gain(lost, taker) } }
+        val had = cents(me)
+        if (!losesNothing(me)) choose(hand(me), says = "You died: lose which card?")?.let { giveLoot(it, me, taker) }
+        lose(1)
+        gain(had - cents(me), taker)
     }
 
     deactivateAll()

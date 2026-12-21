@@ -50,7 +50,7 @@ private fun Deeds.roomsThatGoOff() {
     "edens_blessing_r" { myTurnStarts(myItem.nonEternal, may = "reroll one of your items") { reroll(it) } }
     "floor_spikes" { anyoneRolls[1] { damage(roller, 1) } }
     "greed_looms" { myTurnEnds(onlyIf = { !table.turn.hasShopped }) { discardHand() } }
-    "gus" { attacked { nextRollsToHelp() } then { if (it >= 4) joinsAttack(me); nextRollsToHelp() } }
+    "gus" { paysEveryone = true; attacked { nextRollsToHelp() } thenAnyway { if (it >= 4) joinsAttack(me); nextRollsToHelp() } }
     "haunted" { aPlayerGainsASoul { skipNextTurn(gainer) } }
     "i_am_error_r" {
         myTurnStarts { roll() } then {
@@ -105,11 +105,11 @@ private suspend fun Doing.nextRollsToHelp() {
 private fun Deeds.roomsToUse() {
     "beggar" { pays(cents(3)) { roll() } then { when (it) { in 3..4 -> gain(2); 5 -> loot(2); 6 -> { treasure(); leaves() } } } }
     "blood_donation" { pays(bleeding(1)) { gain(3) } }
-    "bomb_bum" { pays(discardingFor("bomb")) { roll() } then { if (it <= 4) damage(choose(anyone), 1, by = me) else damage(me, 1); rollsOn() } }
+    "bomb_bum" { pays(discardingFor("bomb")) { roll() } thenAnyway { if (it in 1..4) damage(choose(anyone), 1, by = me) else if (it >= 5) damage(me, 1); rollsOn() } }
     "devil_beggar" { pays(bleeding(1)) { roll() } then { if (it <= 2) loot(2) else if (it <= 5) loot(1) else damage(me, 1) } }
     "eternal_chest" { pays(discarding(1)) { roll() } then { when (it) { 3 -> gain(4); in 4..5 -> gain(7); 6 -> { treasure(); loot(1) } } } }
     "fortune_teller" { pays(cents(3)) { roll() } then { when (it) { in 3..5 -> loot(it - 2); 6 -> { loot(6); leaves() } } } }
-    "key_master" { pays(discardingFor("key")) { roll() } then { if (it >= 5) treasure(); rollsOn() } }
+    "key_master" { pays(discardingFor("key")) { roll() } thenAnyway { if (it >= 5) treasure(); rollsOn() } }
     "restock_machine" { pays(cents(2), "Discard the shop") { table.shop.forEach(::putInDiscard) }; pays(cents(2), "Discard the monsters") { every(aMonster.notAttacked).forEach(::putInDiscard) } }
     "shell_game" { pays(cents(3)) { roll() } then { when (it) { 3 -> gain(1); 4 -> loot(1); 5 -> gain(5); 6 -> { treasure(); leaves() } } } }
     "slot_machine" { pays(cents(3)) { roll() } then { gain(listOf(0, 1, 2, 5, 7, 15)[it - 1]); if (it == 6) leaves() } }

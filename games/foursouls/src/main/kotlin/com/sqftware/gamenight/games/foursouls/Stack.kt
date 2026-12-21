@@ -67,7 +67,7 @@ fun Table.happens(event: Event): Table {
     }
     // What is not in play, as a monster that is dying or is a soul, has something to say only to its own coming and going, but for a bonus soul
     val gone = things.filter { (it.at == Spot.Aside && !it.isBlank || event == Event.Arrived(it.number) || event == Event.Paid(it.target)) && it !in inPlay }
-    val lasting = lasting.flatMap { lasts ->
+    val lasting = lasting.filter { it.what == null }.flatMap { lasts ->
         val part = lasts.cause.part ?: return@flatMap emptyList()
         val scope = Scope(this, lasts.cause.copy(event = event))
 

@@ -102,6 +102,10 @@ class Ability(
     var then: Int? = null
         internal set
 
+    /** Whether a roll that its card has nothing to say of comes to it too, as a 0. */
+    var hearsAnyRoll = false
+        internal set
+
     val isUse get() = how == How.TAPPED || how == How.PAID
 }
 
@@ -164,9 +168,10 @@ class Does private constructor(val abilities: MutableList<Ability>, val changes:
 
     var attacksPlayers: AttacksPlayers? = null
 
-    /** Whether everyone rolls to attack it after whoever's turn it is, and whoever kills it is the one who gains by it. */
+    /** Whether everyone rolls to attack it after whoever's turn it is, and whoever kills it is the one who gains by it, or everyone is. */
     var isFoughtByAll = false
     var paysItsKiller = false
+    var paysEveryone = false
 
     /** Whether everyone throws two dice for one, of which the player to their left picks the one that counts. */
     var doublesDice = false
@@ -265,6 +270,9 @@ class Does private constructor(val abilities: MutableList<Ability>, val changes:
 
     /** What follows once the die that this rolled has counted, with its number, or the damage it did has come, with how much, or the shield it gave is used. */
     infix fun Ability.then(effect: suspend Doing.(Int) -> Unit): Ability = add(Ability(abilities.size, How.THEN, within = within) { effect(it as? Int ?: 0) }).also { then = it.number }
+
+    /** As that, for what goes on whatever is rolled, which is 0 where its card has nothing to say of that. */
+    infix fun Ability.thenAnyway(effect: suspend Doing.(Int) -> Unit): Ability = then(effect).also { it.hearsAnyRoll = true }
 
     /** As that, aimed once it does. */
     @Suppress("UNCHECKED_CAST")

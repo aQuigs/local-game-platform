@@ -129,7 +129,7 @@ class Doing(override var table: Table, cause: Cause, private val said: List<Said
         if (isPrice || !losesNothing(who)) table = table.with(who) { copy((this.cents - cents).coerceAtLeast(0)) }
     }
 
-    private fun losesNothing(who: Seat) = items(who).any { item -> item.says { it.losesNothing } }
+    fun losesNothing(who: Seat) = items(who).any { item -> item.says { it.losesNothing } }
 
     fun stealCents(from: Seat, cents: Int) {
         val taken = minOf(cents, cents(from))

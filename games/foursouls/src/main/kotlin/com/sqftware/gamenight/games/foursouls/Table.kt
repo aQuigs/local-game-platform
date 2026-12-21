@@ -231,7 +231,7 @@ data class Table(
     val inPlay: List<Thing> by lazy(LazyThreadSafetyMode.PUBLICATION) {
         val open = (monsters + rooms).map { it.number }.toSet()
 
-        things.filter { it.at is Spot.With || it.number in open || it.at is Spot.SoulOf && !it.isBlank && it.card.kind != Kind.MONSTER && it.card.kind != Kind.SOUL }
+        things.filter { it.at is Spot.With || it.number in open || it.at is Spot.SoulOf && !it.isBlank && it.card.kind !in WON }
     }
 
     /** All but players that can be hurt: the monsters, and what else has health. */
@@ -259,7 +259,7 @@ data class Table(
     fun mostHealth(of: Target): Int = card(of).health + sum(Stat.HEALTH, of)
 
     fun health(of: Target): Int = (mostHealth(of) - (body(of)?.hurt ?: 0)).coerceAtLeast(0)
-    fun attack(of: Target): Int = (card(of).attack + sum(Stat.ATTACK, of)).coerceAtLeast(0)
+    fun attack(of: Target): Int = lasting.lastOrNull { it.what == Stat.ATTACK_IS && it.about == of }?.more ?: (card(of).attack + sum(Stat.ATTACK, of)).coerceAtLeast(0)
 
     /** What it takes to hit [body], which for a player is up to what has them be attacked. */
     fun dice(body: Thing): Int {
@@ -332,6 +332,9 @@ data class Table(
         const val HAND = 10
         const val SOULS = 4
 
+        /** What does nothing any more once it is someone's soul. */
+        private val WON = setOf(Kind.MONSTER, Kind.SOUL, Kind.ROOM)
+
         /** How often cards that nobody can stop set each other off. */
         const val ROUNDS = 10
     }
@@ -368,6 +371,9 @@ sealed interface Target {
 
 /** What can be more or less for a while. */
 enum class Stat { HEALTH, ATTACK, DICE, ATTACK_ROLL, ROLL, LOOT_PLAYS, ATTACKS, PURCHASES, LOOT_STEP, DISCOUNT,
+
+    /** What an attack is, whatever would add to it. */
+    ATTACK_IS,
 
     /** What it takes to hit a monster that a player attacks. */
     FOUGHT_DICE,

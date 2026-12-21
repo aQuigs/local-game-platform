@@ -640,7 +640,7 @@ function drawInk(pile, position, looks = '', onclick = undefined) {
 // How each kind of piece is shown, as the app's `PieceLook` has it, and how style.css knows a pile of them
 export const LOOKS = {
     CARD: { draw: drawCard, pile: '', isCard: true, aspect: 1.4, pick: 'Pick cards', isSorted: true, spoken: (card) => card.name ?? spokenPrint(card) ?? 'card' },
-    WIDE_CARD: { draw: drawCard, pile: 'broads', isCard: true, aspect: 1 / 1.4, pick: 'Pick cards', spoken: ({ name }) => name },
+    WIDE_CARD: { draw: drawCard, pile: 'broads', isCard: true, aspect: 1 / 1.4, cell: 1.4, pick: 'Pick cards', spoken: ({ name }) => name },
     DEED: { draw: drawDeed, pile: 'deeds', isCard: true, aspect: 1.14, pick: 'Pick cards', spoken: ({ property, isMortgaged }) => [DEEDS[property].title, DEEDS[property].group.replace('_', ' ').toLowerCase(), isMortgaged && 'mortgaged'].filter(Boolean).join(', ') },
     DIE: { draw: drawTableDie, pile: 'dice', pick: 'Pick a die', spoken: ({ face }) => `${face}` },
     DOMINO: { draw: drawDomino, pile: 'racked dominoes', aspect: 2, pick: 'Pick a tile', isRacked: true, spoken: ({ first, second }) => `domino with ${first} and ${second}` },

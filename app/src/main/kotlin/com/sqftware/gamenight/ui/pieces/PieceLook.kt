@@ -40,6 +40,9 @@ import com.sqftware.gamenight.ui.Picture
  * pile of so many is [described].
  */
 abstract class PieceLook(val aspect: Float, val corner: Float, @param:PluralsRes val described: Int) {
+    /** How many times as tall as wide a cell of a board is that these lie on. */
+    open val cell: Float get() = aspect
+
     /** Whether its face takes up all of it, so that no other piece can lie on it. */
     open val isAllFace: Boolean get() = false
 
@@ -164,6 +167,8 @@ private object CardLook : PieceLook(CARD_ASPECT, CARD_CORNER, R.plurals.pile_des
 }
 
 private object WideCardLook : PieceLook(1 / CARD_ASPECT, CARD_CORNER / CARD_ASPECT, R.plurals.pile_described) {
+    override val cell get() = CARD_ASPECT
+
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
         val said = (piece as? ScannedCard)?.name?.shown() ?: (null as Card?).spoken()

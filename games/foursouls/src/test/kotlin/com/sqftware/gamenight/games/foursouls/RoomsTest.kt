@@ -124,6 +124,19 @@ class RoomsTest {
         strikes(6)
     }
 
+    @Test
+    fun gusPaysEveryoneAndIsDoneWith() = played(players = 3, room = "gus", rooms = "beggar").run {
+        table = table.with(thing("gus").number) { copy(hurt = 8) }
+        attacks("gus")
+        repeat(2) { nextRolls(1); answers("Roll"); goesOn() }
+        strikes(6)
+        val had = listOf(Me, You, Third).map { it.items() }
+
+        assertEquals(List(3) { listOf("breakfast") }, had)
+        assertEquals(1, table.score(Me))
+        assertFalse(thing("gus") in table.bodies)
+    }
+
     /** As the rules have it, damage to someone without health sets things off as well. */
     @Test
     fun cardsThatSetEachOtherOffComeToAnEnd() = played(room = "laser_eye", hands = listOf("a_penny a_penny"), items = listOf("fanny_pack bag_o_trash"), cents = 4).run {

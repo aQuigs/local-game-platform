@@ -30,7 +30,11 @@ fun discardingFor(word: String) = Price({ hand(me).isNotEmpty() }) {
 fun bleeding(many: Int) = Price({ health(me) >= many }) { payHealth(many) }
 
 /** So many of their own items. */
-fun destroying(many: Int) = Price({ every(myItem.nonEternal).size >= many }) { repeat(many) { destroy(choose(every(myItem.nonEternal), says = "Destroy which item?")) } }
+fun destroying(many: Int) = Price({ every(myItem.nonEternal).size >= many }) {
+    // One with health is there until its death comes
+    val picked = mutableSetOf<Int>()
+    repeat(many) { destroy(choose(every(myItem.nonEternal).filter { it.number !in picked }, says = "Destroy which item?")?.also { picked += it.number }) }
+}
 val destroyingThis = Price({ self?.isEternal == false }) { destroy(self) }
 
 /** Another of their items, to another player. */

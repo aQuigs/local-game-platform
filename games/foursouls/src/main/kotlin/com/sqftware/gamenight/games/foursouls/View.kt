@@ -35,7 +35,7 @@ private const val SHOP_SIDE = 5
 private const val ROOM = 7
 
 /** How many times as wide as high the place of a wide card is, in cells. */
-private const val WIDE = 2
+internal const val WIDE = 2
 
 /** How high the stack is, over the die. */
 private const val STACKED = 11

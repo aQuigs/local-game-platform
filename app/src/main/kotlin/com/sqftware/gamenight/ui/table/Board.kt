@@ -289,7 +289,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         cells.keys.any { it.shade.print != null } -> LetterGround
         else -> cells.keys.firstNotNullOfOrNull { it.shade.plastic }?.let { Ground(it, hides = true) } ?: Ground(if (cells.keys.any { it.isUpright }) Front.last() else Ridge) { Modifier.walnut() }
     }
-    private val aspect = ground.aspect ?: cells.values.maxOf { it.kind.look.aspect }
+    private val aspect = ground.aspect ?: cells.values.maxOf { it.kind.look.cell }
     private val frame = ground.frame
 
     /** How many cells wide and long it looks. */
