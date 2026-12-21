@@ -11,8 +11,10 @@ import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
@@ -46,12 +48,25 @@ internal class PictureSheet(@param:DrawableRes private val id: Int, private val 
 internal fun DrawScope.put(sheet: PictureSheet, image: ImageBitmap, at: Rect, column: Int = 0, row: Int = 0, alpha: Float = 1f, blendMode: BlendMode = DrawScope.DefaultBlendMode) =
     inset(at.left, at.top, size.width - at.right, size.height - at.bottom) { with(sheet) { draw(image, column, row, alpha = alpha, blendMode = blendMode) } }
 
+/** Likewise in a drawing whose units are so many pixels each, which are what a picture is placed and sized in: in whole units, a piece 1.4 inches wide would be drawn 1 inch wide. */
+internal fun DrawScope.putIn(unit: Float, sheet: PictureSheet, image: ImageBitmap, at: Rect, column: Int = 0, row: Int = 0, alpha: Float = 1f) = withTransform({
+    translate(at.left, at.top)
+    scale(1 / unit, 1 / unit, Offset.Zero)
+}) { put(sheet, image, Rect(Offset.Zero, at.size * unit), column, row, alpha) }
+
 /** Shows one picture of [sheet], counted along its rows. */
 @Composable
 internal fun Modifier.pictured(sheet: PictureSheet, picture: Int = 0): Modifier {
     val pictures = sheet.read(LocalResources.current)
 
     return drawBehind { with(sheet) { draw(pictures, picture) } }
+}
+
+/** The shape with these corners, in order. */
+internal fun outline(points: List<Offset>) = Path().apply {
+    moveTo(points[0].x, points[0].y)
+    for (point in points.drop(1)) lineTo(point.x, point.y)
+    close()
 }
 
 /** So far from the [middle], so many [degrees] clockwise from its right. */

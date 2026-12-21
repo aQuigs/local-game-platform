@@ -26,7 +26,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -125,13 +124,6 @@ internal class Tilt(degrees: Int) {
 
     /** Where a point [seen] lies on the level the board is measured up from, to the right and away. */
     fun onFloor(seen: Offset) = Offset(seen.x, -seen.y / sin)
-}
-
-/** The shape with these corners, in order. */
-internal fun outline(points: List<Offset>) = Path().apply {
-    moveTo(points[0].x, points[0].y)
-    for (point in points.drop(1)) lineTo(point.x, point.y)
-    close()
 }
 
 /** Looks from [eye] at [target] onto a picture so large, which sees [fov] degrees from top to bottom, with its sides upright, as a three.js camera with z up does. */

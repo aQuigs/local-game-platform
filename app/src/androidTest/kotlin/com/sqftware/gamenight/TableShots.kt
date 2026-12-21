@@ -56,6 +56,7 @@ import com.sqftware.gamenight.games.ginrummy.GinRummy
 import com.sqftware.gamenight.games.guesswho.GuessWho
 import com.sqftware.gamenight.games.hangman.Hangman
 import com.sqftware.gamenight.games.hearts.Hearts
+import com.sqftware.gamenight.games.horseracing.HorseRacing
 import com.sqftware.gamenight.games.hothoops.HoopsState
 import com.sqftware.gamenight.games.hothoops.HotHoops
 import com.sqftware.gamenight.games.kings.Kings
@@ -1083,6 +1084,16 @@ class TableShots {
 
             ThreeCardPoker.shoot(table, "threecardpoker-$players-asked") { now -> now.moves.any { it == Move.Say("Fold") } }
             ThreeCardPoker.shoot(table, "threecardpoker-$players-won") { now -> now.view.piles.any { it.id.seat == table.me && it.paid > 0 } }
+        }
+    }
+
+    @Test
+    fun aHorseRace() {
+        for (players in listOf(1, 4, 8)) {
+            val table = HandTable(players)
+
+            HorseRacing.shoot(table, "horseracing-$players-bets") { now -> now.view.piles.any { it.isToBetOn && it.chips.isNotEmpty() } }
+            HorseRacing.shoot(table, "horseracing-$players-won") { now -> now.view.piles.any { it.paid > 0 } }
         }
     }
 

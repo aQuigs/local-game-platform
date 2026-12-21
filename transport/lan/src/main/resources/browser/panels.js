@@ -62,6 +62,8 @@ const MAKES = {
     WINDOW: { across: .94, high: 1 },
     TIMER: { across: 1, high: 1 },
     DIAL: { across: 1, high: 1 },
+    ENTRY: { across: .92, high: .96, lead: 'beside' },
+    ODDS: { across: .94, high: .86 },
 };
 
 /** Those that show how much of the table's time is left. */

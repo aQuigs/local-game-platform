@@ -61,6 +61,12 @@ export function camera(eye, target, fov, [wide, high]) {
     };
 }
 
+/** That `gradient`, from its start to its end in these `colors`, evenly spread. */
+export function colored(gradient, ...colors) {
+    colors.forEach((color, at) => gradient.addColorStop(at / (colors.length - 1), color));
+    return gradient;
+}
+
 /** A soft round shadow `wide` across, drawn with `pen` at its middle `[x, y]` on a floor seen as `flat` as that, in `ink`, as the app's `shadow`. */
 export function shadow(pen, [x, y], wide, flat, ink) {
     const shade = pen.createRadialGradient(0, 0, 0, 0, 0, wide / 2);

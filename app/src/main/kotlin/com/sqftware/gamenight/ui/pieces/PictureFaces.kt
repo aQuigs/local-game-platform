@@ -74,6 +74,7 @@ private val tokens = TokenSheet.entries.map { sheet ->
         TokenSheet.LAMMERS -> R.drawable.lammers
         TokenSheet.OASIS -> R.drawable.oasis
         TokenSheet.CAMELS -> R.drawable.camels
+        TokenSheet.SADDLECLOTHS -> R.drawable.saddlecloths
     }
 
     PictureSheet(file, sheet.columns, sheet.rows)
@@ -113,6 +114,7 @@ private val rouletteSingle = PictureSheet(R.drawable.roulette_single)
 private val casinoWar = PictureSheet(R.drawable.casino_war)
 private val baccarat = PictureSheet(R.drawable.baccarat)
 private val threeCardPoker = PictureSheet(R.drawable.three_card_poker)
+private val horseRacing = PictureSheet(R.drawable.horse_racing)
 private val popper = PictureSheet(R.drawable.popper)
 private val battleship = PictureSheet(R.drawable.battleship)
 private val oceanGrid = PictureSheet(R.drawable.ocean_grid)
@@ -281,6 +283,7 @@ private fun Modifier.pictured(board: PrintedBoard): Modifier = when (board) {
     PrintedBoard.CASINO_WAR -> pictured(casinoWar)
     PrintedBoard.BACCARAT -> pictured(baccarat)
     PrintedBoard.THREE_CARD_POKER -> pictured(threeCardPoker)
+    PrintedBoard.HORSE_RACING -> pictured(horseRacing)
     PrintedBoard.POPPER -> pictured(popper)
     PrintedBoard.DARKTOWER -> pictured(darktower)
     PrintedBoard.TOWERPAD -> pictured(towerpad)

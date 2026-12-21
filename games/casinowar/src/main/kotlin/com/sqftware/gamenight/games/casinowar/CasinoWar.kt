@@ -172,9 +172,8 @@ object CasinoWar : HouseGame<Bet, CasinoWarState>() {
     /** The one that [seat] was up against, with a cheer for it if it gained by a war or a tie. */
     private fun CasinoWarState.dealersCard(seat: Seat): Notice {
         val card = table[dealer][if (table[cards(seat)].size > 1) 1 else 0]
-        val won = stakes.last?.paid?.get(seat).orEmpty().keys
 
-        return Notice("The dealer has ${card.rank.counted(1)}", sound = Sound.CHEER.takeIf { stakes.gained(seat) > 0 && won.any { it != Bet.CARD } })
+        return Notice("The dealer has ${card.rank.counted(1)}", sound = Sound.CHEER.takeIf { stakes.hasGainedBy(seat) { it != Bet.CARD } })
     }
 
     private val CasinoWarState.atWar get() = bettors.filter { stakes.on(it, Bet.WAR) > 0 }
