@@ -20,14 +20,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EventsRulesTest {
-    private val third = Seat(2)
-
     /** The beginner map with everyone's first two settlements and roads, nobody holding a card, and the first player to begin a turn. */
     private val open = Catan.start(3, Alone.rules.with(Catan.board, Catan.BEGINNER).with(Catan.events, true), 1).begun()
 
     private fun CatanState.begun() = copy(turn = me, phase = Phase.Playing, hands = hands.map { emptyList() })
 
-    private fun Scenario.begun(players: Int = 3) = Catan.start(players, told.with(Catan.events, true), 1).begun()
+    /** And with a card of its own for each. */
+    private val rich = open.holds(me, "ore").holds(other, "wool").holds(third, "brick")
+
+    private fun Scenario.begun() = Catan.start(3, told.with(Catan.events, true), 1).begun()
 
     /** The mover turns over this [card], and all that comes of it by itself happens. */
     private fun CatanState.turns(card: Print) = copy(events = Events(listOf(card) + events!!.deck), hasRolled = false).plays(start).unfolding.last()
@@ -107,7 +108,6 @@ class EventsRulesTest {
 
     @Test
     fun aConflictLetsWhoeverHasTheLargestArmyOrAloneTheMostKnightsRobAnyone() {
-        val rich = open.holds(me, "ore").holds(other, "wool").holds(third, "brick")
         val won = rich.armed(3, 3, 0).copy(largest = other).turns(Print.CONFLICT)
 
         assertEquals(setOf(other), won.phase.due)
@@ -122,21 +122,20 @@ class EventsRulesTest {
 
     @Test
     fun aTradeAdvantageDoesSoForTheLongestRoadOrTheMostRoads() {
-        val rich = open.holds(me, "ore").holds(other, "wool").holds(third, "brick")
         val road = open.openSides(third, Build.ROAD).first()
 
         assertTrue("all have two", rich.turns(Print.TRADE_ADVANTAGE).isSettled)
         assertEquals(setOf(third), rich.laying(Build.ROAD, listOf(road), third).turns(Print.TRADE_ADVANTAGE).phase.due)
+        assertTrue("a ship is no road", rich.copy(routes = rich.routes + (road to Laid(third, Build.SHIP))).turns(Print.TRADE_ADVANTAGE).isSettled)
         assertEquals(setOf(me), rich.laying(Build.ROAD, listOf(road), third).copy(longest = me).turns(Print.TRADE_ADVANTAGE).phase.due)
     }
 
     @Test
     fun calmSeasPayWhoeverHasBuiltAtTheMostHarbors() {
         val coast = open.island.harbors.keys.map { it.ends.first() }
-        val bare = open.copy(buildings = emptyMap(), routes = emptyMap())
 
-        assertEquals(setOf(me, other), bare.with(coast[0] to me, coast[2] to me, coast[4] to other, coast[6] to other, coast[8] to third).turns(Print.CALM_SEAS_9).phase.due)
-        assertTrue(bare.turns(Print.CALM_SEAS_12).isSettled)
+        assertEquals(setOf(me, other), open.bare.with(coast[0] to me, coast[2] to me, coast[4] to other, coast[6] to other, coast[8] to third).turns(Print.CALM_SEAS_9).phase.due)
+        assertTrue(open.bare.turns(Print.CALM_SEAS_12).isSettled)
     }
 
     @Test
@@ -168,7 +167,7 @@ class EventsRulesTest {
         assertEquals(cards("ore grain"), giving.gives(me, at = 1, to = Piles.hand(third)).hand(third))
 
         assertEquals("each of two", setOf(me, other), rich.copy(largest = me, longest = other).turns(Print.NEIGHBORLY_ASSISTANCE_11).phase.due)
-        assertTrue("all are level that anyone can see", rich.copy(held = rich.held.with(me, listOf(Print.CHAPEL))).turns(Print.NEIGHBORLY_ASSISTANCE_10).isSettled)
+        assertTrue("all are level that anyone can see", rich.with(Print.CHAPEL).turns(Print.NEIGHBORLY_ASSISTANCE_10).isSettled)
         assertTrue("nothing to give", open.copy(largest = me).turns(Print.NEIGHBORLY_ASSISTANCE_10).isSettled)
     }
 
@@ -230,10 +229,9 @@ class EventsRulesTest {
 
     @Test
     fun nobodySettlesWhereOnlyADamagedRoadLeads() {
-        val bare = open.copy(buildings = emptyMap(), routes = emptyMap())
         val (one, two) = lands[9].sides
         val corner = one.ends.intersect(two.ends).single()
-        val broken = bare.copy(routes = mapOf(one to Laid(me, Build.ROAD, isDamaged = true)))
+        val broken = open.bare.copy(routes = mapOf(one to Laid(me, Build.ROAD, isDamaged = true)))
 
         assertFalse(corner in broken.settlementCorners(me))
         assertTrue(corner in broken.copy(routes = broken.routes + (two to Laid(me, Build.ROAD))).settlementCorners(me))
@@ -241,7 +239,7 @@ class EventsRulesTest {
 
     @Test
     fun aRoadBuildingCardRepairsOneOfItsTwoRoads() {
-        val free = quake.holding(me, emptyList()).copy(held = quake.held.with(me, listOf(Print.ROAD_BUILDING)), bought = 0).run { plays(card) }
+        val free = quake.holding(me, emptyList()).playing(Print.ROAD_BUILDING)
 
         assertEquals(listOf(repair(quake.damaged(me)!!)), free.moves())
 
@@ -260,13 +258,25 @@ class EventsRulesTest {
         assertEquals(4, turned.roll)
         assertEquals("the knights that are active", setOf(other), realm.knight(0, other, rank = 2).knight(2, me, rank = 3, isActive = false).turns(Print.TOURNAMENT).phase.due)
 
-        val pasture = lands.first { realm.island.terrain[it] == Terrain.PASTURE && realm.island.numbers[it] == 8 || realm.island.terrain[it] == Terrain.PASTURE }
+        val pasture = lands.first { realm.island.terrain[it] == Terrain.PASTURE }
         val city = realm.copy(buildings = mapOf(pasture.corners[0] to Building(me, isCity = true)), island = realm.island.copy(numbers = mapOf(pasture to 8)))
         assertEquals(listOf(WOOL, CLOTH), city.turns(Print.LABOR_8).hand(me))
         assertEquals("no goods", listOf(WOOL), city.turns(Print.EPIDEMIC_8).hand(me))
 
-        val brewed = realm.copy(hasRolled = false).with(Print.ALCHEMIST).run { plays(card) }.plays(Move.Say("6")).plays(Move.Say("5"))
-        assertEquals("the Alchemist takes the place of a card", 11 to realm.events!!.deck, brewed.run { roll to events!!.deck })
+        val brewed = turned.copy(phase = Phase.Playing, hasRolled = false).playing(Print.ALCHEMIST).plays(Move.Say("6")).plays(Move.Say("5"))
+        assertEquals("the Alchemist takes the place of a card", 11 to turned.events, brewed.run { roll to events!!.copy(open = Print.LABOR_4) })
+        assertEquals("rolls 11" to true, brewed.run { notice!!.text to hasRolled })
+    }
+
+    @Test
+    fun theDiplomatLeavesTheMoversRoadsWhileOneIsDamagedAsNoneCouldBePutBack() {
+        val realm = Catan.start(3, CitiesKnights.rules.with(Catan.board, Catan.BEGINNER), 1).begun().copy(hasRolled = true)
+        val hex = lands[9]
+        fun touch(at: Int) = Piles.side(hex.sides[at]).touched
+        fun roads(isDamaged: Boolean) = realm.bare.copy(routes = mapOf(hex.sides[0] to Laid(me, Build.ROAD), hex.sides[2] to Laid(me, Build.ROAD, isDamaged), hex.sides[4] to Laid(other, Build.ROAD, isDamaged)))
+
+        assertEquals(listOf(0, 2, 4).map(::touch).toSet(), roads(isDamaged = false).playing(Print.DIPLOMAT).moves().toSet())
+        assertEquals(listOf(touch(4)), roads(isDamaged = true).playing(Print.DIPLOMAT).moves())
     }
 
     @Test

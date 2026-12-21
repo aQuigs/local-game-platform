@@ -49,7 +49,7 @@ class HarbormasterRulesTest {
 
     @Test
     fun whatIsConqueredCountsForNothing() {
-        val raid = Catan.start(3, Scenario.ATTACK.told.with(Catan.harbormaster, true), 1).copy(turn = me, phase = Phase.Playing, hasRolled = true)
+        val raid = tale(Scenario.ATTACK, rules = Scenario.ATTACK.told.with(Catan.harbormaster, true))
         val harbors = raid.island.harbors.keys.flatMap { it.ends }
         val shore = raid.invasion.barbarians.keys.first { hex -> harbors.any { it.hexes.filter(raid.island.land::contains) == listOf(hex) } }
         val port = harbors.first { it.hexes.filter(raid.island.land::contains) == listOf(shore) }

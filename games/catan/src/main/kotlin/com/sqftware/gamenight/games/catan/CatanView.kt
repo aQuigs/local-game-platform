@@ -368,7 +368,7 @@ private fun CatanState.ask(viewer: Seat): String {
         Phase.Robbing -> if (pirateTargets().isEmpty()) "Move the robber" else "Move the robber or the pirate"
         is Phase.Stealing -> "Choose whom to steal from"
         is Phase.Plundering -> "Steal from ${phase.victim.named}"
-        is Phase.RoadBuilding -> if (damaged(turn) != null) "Repair your road" else scenario.routes.map { it.title.lowercase() }.let { if (phase.left == 1) "Build a free ${it.joinToString(" or ")}" else "Build ${phase.left} free ${it.joinToString(" or ") { each -> "${each}s" }}" }
+        is Phase.RoadBuilding -> if (damaged(turn) != null) "Repair your road${if (spots.isEmpty()) "" else " or build a ship"}" else scenario.routes.map { it.title.lowercase() }.let { if (phase.left == 1) "Build a free ${it.joinToString(" or ")}" else "Build ${phase.left} free ${it.joinToString(" or ") { each -> "${each}s" }}" }
         is Phase.YearOfPlenty -> if (phase.left == 1) "Take a card from the bank" else "Take ${phase.left} cards from the bank"
         Phase.Monopoly -> "Name a resource to take from everyone"
         else -> ""

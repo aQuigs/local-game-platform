@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PrintedCard
+import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.endTurn
@@ -40,11 +41,13 @@ class SeafarersTest : CatanContract(Seafarers) {
 /** Catan with this [expansion], a class of tests for each, which run side by side. */
 abstract class CatanContract internal constructor(expansion: Expansion) : GameContract<CatanState>(Catan) {
     override val usual = expansion.rules
-    override val options = Catan.offered(usual).filter { it != Catan.expansion || expansion == Alone }
+    override val options = Catan.offered(usual).filter { (it != Catan.expansion || expansion == Alone) && it != Catan.harbormaster }
+
+    /** The variants that go with everything are tried together, as games are long. */
+    override fun alongside(option: RuleOption<*>) = super.alongside(option).run { if (option == Catan.events) with(Catan.harbormaster, true) else this }
 
     override val statsBeyondRandomPlay = (EXPANSIONS - expansion).flatMapTo(mutableSetOf()) { other -> other.tallies.map { it.label } }.apply { if (expansion == CitiesKnights) add("Knights played") }
 
-    // Games are long
     override val seeds = 1L..1L
 
     override fun checks(playthrough: Playthrough<CatanState>) = super.checks(playthrough) + ::nobodySeesWhatAnotherSeatHoldsUntilItIsOver
@@ -109,7 +112,7 @@ internal fun CatanState.sensibly(seat: Seat, moves: List<Move>, random: Random):
         phase == Riding -> riding(moves, random)
         phase is Hauling -> hauling(seat, moves, random)
         phase is Phase.Aside -> moves.filter { it != Say.done }.ifEmpty { moves }.random(random).some(random)
-        repair != null && phase !is Phase.Aside -> repair
+        repair != null -> repair
         wonder != null -> wonder
         builds(Build.CITY).isNotEmpty() -> best(builds(Build.CITY))
         builds(Build.SETTLEMENT).isNotEmpty() -> best(builds(Build.SETTLEMENT).run { if (random.nextBoolean()) filter { isCoast(it.to) }.ifEmpty { this } else this })

@@ -62,7 +62,9 @@ sealed interface Phase {
     data object Playing : Phase
 
     /** Something is to be seen, and then what comes of it happens by itself. */
-    sealed interface Unfolding : Phase
+    sealed interface Unfolding : Phase {
+        fun next(state: CatanState): CatanState = state.own.unfolded(state)
+    }
 
     /** The dice roll, and what they bring comes once they lie still. */
     data object Rolled : Unfolding
@@ -231,7 +233,7 @@ data class CatanState(
     val underWay get() = generateSequence(phase) { (it as? Phase.Interim)?.then }.last()
 
     /** What the lands go by. */
-    val roll get() = events?.open?.number ?: dice.take(2).sum()
+    val roll get() = events?.event?.number ?: dice.take(2).sum()
 
     val winning get() = scenario.winning(awards)
 
@@ -261,7 +263,10 @@ data class CatanState(
     /** What the bank has left of [resource]: all that no seat holds or has set out. */
     fun bank(resource: Resource) = box.cards(resource) - hands.sumOf { it.count(resource::equals) } - setOut.sumOf { it.count(resource::equals) }
 
-    fun publicPoints(seat: Seat) = buildings.entries.sumOf { (corner, building) -> if (building.seat == seat && !isConquered(corner)) building.points else 0 } + 2 * listOf(longest, largest, harbormaster).count { it == seat } + own.points(this, seat)
+    /** What [seat] has built that counts, as nothing conquered does. */
+    fun counting(seat: Seat) = buildings.filter { (corner, building) -> building.seat == seat && !isConquered(corner) }
+
+    fun publicPoints(seat: Seat) = counting(seat).values.sumOf { it.points } + 2 * listOf(longest, largest, harbormaster).count { it == seat } + own.points(this, seat)
 
     fun points(seat: Seat) = publicPoints(seat) + heldBy(seat).count { it.isPoint }
 

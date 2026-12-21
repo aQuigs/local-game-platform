@@ -105,7 +105,7 @@ private fun CatanState.landed(landing: Landing): CatanState {
     val now = shores.fold(this) { state, hex -> state.massing(hex, 1) }.run { if (number == null) this else copy(notice = Notice(if (come.isEmpty()) "No barbarians land" else "Barbarians land at ${come.map(Int::toString).listed()}")) }
     if (landing.numbers.size == LANDINGS) return now.copy(phase = Phase.Playing)
 
-    return generateSequence(now.thrown(2)) { it.thrown(2) }.map { it to it.dice.sum() }.first { (_, sum) -> sum != 7 && sum !in landing.numbers }.let { (thrown, sum) -> thrown.copy(phase = Landing(landing.numbers + sum, come)) }
+    return generateSequence(now.thrown(2)) { it.thrown(2) }.first { it.dice.sum() !in landing.numbers + 7 }.run { copy(phase = Landing(landing.numbers + dice.sum(), come)) }
 }
 
 /** The [card] that the mover has just bought lies played until it has done what that says. */

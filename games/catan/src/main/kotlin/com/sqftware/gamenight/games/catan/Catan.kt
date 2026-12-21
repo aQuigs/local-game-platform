@@ -101,7 +101,7 @@ object Catan : Game<CatanState> {
     }
 
     override fun choices(state: CatanState, seat: Seat): List<Choice<CatanState>> =
-        state.choices(seat).run { if (Print.HARBORMASTER in state.awards) map { each -> each.move.then(each.prompt) { each.effect(it).withHarbormaster() } } else this }
+        state.choices(seat).map { each -> each.move.then(each.prompt) { each.effect(it).withHarbormaster() } }
 
     /** All but the first tap on a corner or a coast in setup, which only aims there, and what only the host shows. */
     override fun showsAtOnce(move: Move, view: TableView) = move !is Move.Play || !isAiming(move, view) && !isTold(move, view)
@@ -132,9 +132,7 @@ object Catan : Game<CatanState> {
         when {
             isOver -> null
             phase is Phase.Opening && phase.rolling.isEmpty() -> openingDecided(phase)
-            phase == Turned -> happening()
-            phase == Given -> passedOn()
-            phase is Phase.Unfolding -> own.unfolded(this)
+            phase is Phase.Unfolding -> phase.next(this)
             phase is Phase.Discarding && phase.owed.isEmpty() -> copy(setOut = setOut.map { emptyList() }, phase = Phase.Playing).let { if (phase.toRob) own.robbing(it) else it }
             else -> null
         }?.withHarbormaster()

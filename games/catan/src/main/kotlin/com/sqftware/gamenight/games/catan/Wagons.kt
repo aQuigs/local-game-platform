@@ -75,8 +75,7 @@ data class Wagons(private val tiles: Map<Hex, Token>, val stocks: Map<Terrain, L
         when {
             phase is Charging -> charged(phase)
             roll == 7 || roll in island.numbers.values -> produced()
-            events != null -> rolled()
-            else -> rolled().run { copy(notice = Notice("rolls again: $roll", turn)) }
+            else -> cast("rolls again:")
         }
     }
 

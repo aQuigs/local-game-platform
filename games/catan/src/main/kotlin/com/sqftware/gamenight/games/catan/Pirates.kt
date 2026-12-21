@@ -81,7 +81,7 @@ data class Pirates(val quests: List<Quest>, val round: List<Hex>, val calm: Hex?
         val stronger = attacked.filter { strength(this, it) > dice.min() }
         val told = if (weaker.isNotEmpty()) "The pirates raid ${weaker.named}" else if (stronger.isNotEmpty()) "The pirates lose to ${stronger.named}" else "The pirates can't beat ${attacked.named}"
 
-        return weaker.fold(this) { state, seat -> state.losing(seat, 1 + built(seat, isCity = true).size) }.copy(notice = Notice(told)).mining(Phase.Mining(stronger.associateWith { 1 }, then = phase, why = "from the pirates"))
+        return weaker.fold(this) { state, seat -> state.losing(seat, 1 + built(seat, isCity = true).size) }.copy(notice = Notice(told)).rewarding(stronger, "from the pirates")
     }
 
     private fun CatanState.losing(seat: Seat, count: Int): CatanState {

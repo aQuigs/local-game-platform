@@ -409,7 +409,7 @@ internal fun Expansion.first(rules: Rules = Rules.DEFAULT) = Catan.start(Catan.p
 internal fun Book.first(tale: Scenario) = first(Rules.DEFAULT.with(scenario, tale.number))
 
 /** The first map with nothing built on it, once its first player has rolled. */
-private val bareIsland get() = Alone.first(Rules.DEFAULT.with(Catan.board, Catan.BEGINNER)).bare
+internal val bareIsland get() = Alone.first(Rules.DEFAULT.with(Catan.board, Catan.BEGINNER)).bare
 private fun bareSea(voyage: Scenario = Scenario.NEW_SHORES) = sea(voyage).bare
 private fun sea(voyage: Scenario) = Seafarers.first(voyage)
 

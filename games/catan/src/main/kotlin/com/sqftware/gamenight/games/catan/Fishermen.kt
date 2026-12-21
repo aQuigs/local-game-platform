@@ -103,7 +103,7 @@ private fun CatanState.granted(favor: Favor): CatanState = withdrawn().spending(
     when (favor) {
         Favor.ROBBER -> copy(robber = null).telling("the robber leaves")
         Favor.THEFT -> takingFrom(seats)
-        Favor.SUPPLY -> mining(Phase.Mining(mapOf(turn to 1), then = phase, why = "for your fish"))
+        Favor.SUPPLY -> rewarding(listOf(turn), "for your fish")
         Favor.ROAD -> copy(phase = Phase.RoadBuilding(1, card = null))
         Favor.DEVELOPMENT -> drawing().telling("gets a development card")
     }

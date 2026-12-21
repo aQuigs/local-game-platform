@@ -394,13 +394,16 @@ internal fun CatanState.withCity(corner: Corner) = copy(buildings = buildings + 
 /** What a turn starts with: a roll, or a card in its place. */
 internal val CatanState.start: Move get() = if (events == null) Move.Roll(Piles.dice) else Move.Flip(Piles.events, Piles.turned)
 
-internal fun CatanState.rolled() = if (events == null) thrown(own.dice).lying() else turningOver()
+internal fun CatanState.rolled() = copy(hasRolled = true).cast()
+
+/** What the lands go by, as often as it takes. */
+internal fun CatanState.cast(does: String = "rolls") = if (events == null) thrown(own.dice).lying(does) else turningOver()
 
 /** Once the dice show what they do, and no card. */
-internal fun CatanState.lying() = copy(events = events?.copy(turned = emptyList()), hasRolled = true, phase = Phase.Rolled, notice = Notice("rolls $roll", turn))
+internal fun CatanState.lying(does: String = "rolls") = copy(events = events?.copy(open = null), phase = Phase.Rolled).run { copy(notice = Notice("$does $roll", turn)) }
 
 /**
- * Once the dice lie still, every hex with their number pays a card to each settlement around it and two to each city, or in an epidemic one, but the one the robber is on and any that is conquered. Where the
+ * Once the dice lie still, every hex with their number pays a card to each settlement around it and two to each city, or as many as an event has it, but the one the robber is on and any that is conquered. Where the
  * bank is short of a kind, nobody gets it, unless only one seat is owed it, which gets what is left. Gold pays any, once the rest is paid. On a 7, the
  * robber moves instead.
  */
@@ -412,7 +415,7 @@ internal fun CatanState.produced(): CatanState {
     }
 
     val owed = (island.numbers.entries + island.also.entries).filter { (hex, number) -> number == roll && hex != robber && hex !in own.conquered }.flatMap { (hex) ->
-        hex.corners.mapNotNull(buildings::get).flatMap { building -> own.yields(building, island.terrain.getValue(hex)).take(if (isEpidemic) 1 else 2).mapNotNull { building.seat?.to(it) } }
+        hex.corners.mapNotNull(buildings::get).flatMap { building -> own.yields(building, island.terrain.getValue(hex)).take(events?.event?.most ?: 2).mapNotNull { building.seat?.to(it) } }
     }.groupBy({ it.second }, { it.first })
     val paid = owed.flatMap { (resource, each) -> if (resource == null || each.size > bank(resource) && each.distinct().size > 1) emptyList() else each.take(bank(resource)).map { it to resource } }
 
@@ -421,6 +424,9 @@ internal fun CatanState.produced(): CatanState {
 
 /** On to what is [due] while anyone is owed a card and the bank has any, and then what that came in the midst of goes on, or else play. */
 internal fun CatanState.mining(due: Phase.Mining) = copy(phase = if (due.owed.isEmpty() || Resource.RAW.none { bank(it) > 0 }) due.then ?: Phase.Playing else due)
+
+/** A resource of their choice for each of [those], and then what goes on. */
+internal fun CatanState.rewarding(those: Collection<Seat>, why: String) = mining(Phase.Mining(those.associateWith { 1 }, then = phase, why))
 
 /** Whose choice it is, for the last card of a kind to go to nobody by being quicker. */
 internal fun CatanState.miner(phase: Phase.Mining) = fromRoller.first { it in phase.owed }

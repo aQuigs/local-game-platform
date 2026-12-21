@@ -11,8 +11,6 @@ import com.sqftware.gamenight.table.later
 
 private val me = Seat(0)
 
-private val bareIsland get() = Alone.first().bare
-
 internal val harboring: Illustration get() = Illustration(later { bareIsland.harboring }, "A settlement at a harbor counts 1 point there, and a city 2.")
 
 private val CatanState.harboring: List<Scene> get() {
@@ -46,5 +44,5 @@ private val CatanState.damaging: Scene get() {
     val shown = (hex.beside.map(Piles::tile) + Piles.tile(hex) + Piles.corner(home) + Piles.side(first) + Piles.side(second)).toSet()
     val broken = copy(buildings = mapOf(home to Building(me)), routes = mapOf(first to Laid(me, Build.ROAD), second to Laid(me, Build.ROAD, isDamaged = true)))
 
-    return Scene(broken.part(shown), takes = setOf(Piles.side(second)), next = broken.repairing { this }.single().let { it.effect(it.move) }.part(shown))
+    return Scene(broken.part(shown), takes = setOf(Piles.side(second)), next = broken.repairing { this }.single().run { effect(move) }.part(shown))
 }
