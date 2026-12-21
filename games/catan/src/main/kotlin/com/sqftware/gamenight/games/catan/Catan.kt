@@ -37,7 +37,7 @@ object Catan : Game<CatanState> {
     )
 
     /** But where there is no robber, or everyone starts with more than it spares. */
-    val friendly = RuleOption.Switch("catan.friendly", "Friendly robber", default = false, onlyWith = { scenario(it) !in setOf(Scenario.PIRATES, Scenario.KNIGHTS) })
+    val friendly = RuleOption.Switch("catan.friendly", "Friendly robber", default = false, onlyWith = { scenario(it).run { hasRobber && !startsWithCity } })
 
     /** With 5 or 6 players, as the extension had it before it paired players. */
     val allBuild = RuleOption.Switch("catan.allBuild", "Special building phase", default = false)
@@ -45,7 +45,7 @@ object Catan : Game<CatanState> {
     override val name = "Catan"
     override val options = listOf(expansion, board, friendly, allBuild) + EXPANSIONS.flatMap { it.options }
     override val inPlay = MidGame(700, deal = 47)
-    override val wire = 182
+    override val wire = 200
     override val players = 3..6
     override val category = GameCategory.BOARD
     override val hasHands = true
@@ -62,8 +62,9 @@ object Catan : Game<CatanState> {
         val scenario = scenario(rules)
         val builds = Build.entries.filter { it in scenario.builds || it == Build.DEVELOPMENT && scenario.hasDevelopments }
         val wonders = if (scenario == Scenario.WONDERS) Wonder.entries else emptyList()
+        fun points(build: Build) = if (build == Build.DEVELOPMENT && scenario.developments(players.first).none(POINT_CARDS::contains)) "0 points" else build.points
 
-        return builds.map { Worth(it.title, it.points, PieceKind.CARD, it.cost.map(Resource::card)) } + wonders.map { Worth(it.title, "a level", PieceKind.CARD, it.cost.map(Resource::card)) }
+        return builds.map { Worth(it.title, points(it), PieceKind.CARD, it.cost.map(Resource::card)) } + wonders.map { Worth(it.title, "a level", PieceKind.CARD, it.cost.map(Resource::card)) }
     }
 
     override fun start(players: Int, rules: Rules, seed: Long): CatanState {
@@ -82,10 +83,10 @@ object Catan : Game<CatanState> {
             seed = random.nextLong(),
             turn = Seat(0),
             phase = Phase.Opening(everyone, everyone, List(players) { emptyList() }, List(players) { 0 }),
-            robber = island.robber,
+            robber = island.robber.takeIf { scenario.hasRobber },
             pirate = island.pirate,
             hands = List(players) { emptyList() },
-            deck = if (scenario.hasDevelopments) box.developments.shuffled(random) else emptyList(),
+            deck = scenario.developments(players).shuffled(random),
         )
 
         return expansion.begun(state, rules)

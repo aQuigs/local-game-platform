@@ -246,7 +246,13 @@ fun PilePieces(pile: PileView, positions: List<Int>, owner: SeatUi?, touch: Touc
             pile.counts.getOrNull(position)?.let { count ->
                 val over = Modifier.offset { at(index).round() }
 
-                if (pile.place is PilePlace.Cell) CountOver(count, card, over.size(card, card * pile.kind.look.aspect)) else if (count > 1) Count(count, over.offset(Gap, -Gap).width(card))
+                when {
+                    pile.place is PilePlace.Cell -> CountOver(count, card, over.size(card, card * pile.kind.look.aspect))
+                    count == 1 -> Unit
+                    // It would hide so small a piece, which then says nothing of what there are so many of
+                    card < SMALLEST_COUNTED -> Count(count, over.offset(card * 0.7f, -Gap), Alignment.TopStart)
+                    else -> Count(count, over.offset(Gap, -Gap).width(card))
+                }
             }
             pile.counters[position]?.let { Counters(it, Modifier.offset { at(index).round() }.offset(-Gap, -Gap)) }
         }
@@ -516,13 +522,16 @@ private fun Counters(count: Int, modifier: Modifier) {
     Badge(modifier.border(1.dp, CounterInk, CircleShape), CounterGold, CounterInk) { Text("$count", style = MaterialTheme.typography.pileName, fontWeight = FontWeight.Bold) }
 }
 
-/** How many cards a pile holds. On cards too small for it, it stands out past them. */
+/** The narrowest piece that is still seen under how many it stands for. */
+private val SMALLEST_COUNTED = 32.dp
+
+/** How many cards a pile holds. On cards too small for it, it stands out past them, on the other side from where it is [aligned]. */
 @Composable
-private fun Count(cards: Int, modifier: Modifier) {
+private fun Count(cards: Int, modifier: Modifier, aligned: Alignment = Alignment.TopEnd) {
     Text(
         cards.toString(),
         modifier
-            .wrapContentSize(Alignment.TopEnd, unbounded = true)
+            .wrapContentSize(aligned, unbounded = true)
             .padding(2.dp)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)

@@ -25,6 +25,7 @@ internal object Piles {
     private val cornerIds = ConcurrentHashMap<Corner, PileId>()
     private val sideIds = ConcurrentHashMap<Side, PileId>()
     private val shipIds = ConcurrentHashMap<Side, PileId>()
+    private val pathIds = ConcurrentHashMap<Side, PileId>()
 
     val dice = PileId("dice")
     val deck = PileId("deck")
@@ -143,6 +144,11 @@ internal object Piles {
 
     fun kept(seat: Seat) = PileId("kept", seat)
 
+    fun barbarians(hex: Hex) = PileId("barbarians ${hex.right},${hex.down}")
+
+    /** What stands on a path, over any road there. */
+    fun path(side: Side) = pathIds.computeIfAbsent(side) { PileId("path ${at(it)}") }
+
     private fun at(corner: Corner) = "${corner.x},${corner.y}"
 
     private fun at(side: Side) = "${side.ends.sumOf { it.x }},${side.ends.sumOf { it.y }}"
@@ -157,6 +163,7 @@ internal object Say {
     val no = Move.Say("No thanks")
     val card = Move.Say("Take a card")
     val cloth = Move.Say("Take a cloth")
+    val ride = Move.Say("Move knights")
 
     /** What the seat that takes the deal [gives] and [gets], for a word of an offer that has changed since to be none of its moves. */
     fun deal(gives: List<Resource>, gets: List<Resource>) = Move.Say("Give ${gives.counted} for ${gets.counted}")
@@ -366,7 +373,7 @@ private fun CatanState.rolled() = thrown(own.dice).lying()
 internal fun CatanState.lying() = copy(hasRolled = true, phase = Phase.Rolled, notice = Notice("rolls $roll", turn))
 
 /**
- * Once the dice lie still, every hex with their number pays a card to each settlement around it and two to each city, but the one the robber is on. Where the
+ * Once the dice lie still, every hex with their number pays a card to each settlement around it and two to each city, but the one the robber is on and any that is conquered. Where the
  * bank is short of a kind, nobody gets it, unless only one seat is owed it, which gets what is left. Gold pays any, once the rest is paid. On a 7, the
  * robber moves instead.
  */
@@ -377,7 +384,7 @@ internal fun CatanState.produced(): CatanState {
         return if (owed.isEmpty()) own.robbing(this) else copy(phase = Phase.Discarding(owed))
     }
 
-    val owed = (island.numbers.entries + island.also.entries).filter { (hex, number) -> number == roll && hex != robber }.flatMap { (hex) ->
+    val owed = (island.numbers.entries + island.also.entries).filter { (hex, number) -> number == roll && hex != robber && hex !in own.conquered }.flatMap { (hex) ->
         hex.corners.mapNotNull(buildings::get).flatMap { building -> own.yields(building, island.terrain.getValue(hex)).mapNotNull { building.seat?.to(it) } }
     }.groupBy({ it.second }, { it.first })
     val paid = owed.flatMap { (resource, each) -> if (resource == null || each.size > bank(resource) && each.distinct().size > 1) emptyList() else each.take(bank(resource)).map { it to resource } }
@@ -498,7 +505,7 @@ private fun CatanState.buying() = if (affords(Build.DEVELOPMENT.cost) && deck.is
 /** Paid for with the cards it has set out back in hand. */
 private fun CatanState.built(build: Build) = withdrawn().paid(build.cost).withLongestRoad().copy(notice = Notice(build.told, turn))
 
-private fun CatanState.bought() = withdrawn().paid(Build.DEVELOPMENT.cost).drawing().copy(notice = Notice("buys a development card", turn))
+private fun CatanState.bought() = withdrawn().paid(Build.DEVELOPMENT.cost).let(own::bought)
 
 /** To an offer, by whoever could take it, and by whoever it was put to, who may say no with nothing to give as well. */
 private fun CatanState.answers(seat: Seat): List<Choice<CatanState>> = buildList {

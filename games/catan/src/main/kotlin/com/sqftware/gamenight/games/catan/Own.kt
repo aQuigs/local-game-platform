@@ -37,17 +37,23 @@ sealed interface Own {
     /** What [building] gets for each time that a hex of [terrain] beside it yields, with none for whatever its player likes. */
     fun yields(building: Building, terrain: Terrain): List<Resource?> = List(if (building.isCity) 2 else 1) { terrain.resource }
 
+    /** The hexes that yield nothing for now, and where nobody settles or builds a road. */
+    val conquered: Set<Hex> get() = emptySet()
+
     /** How many cards [seat] may hold on a 7 without giving any back. */
     fun safe(state: CatanState, seat: Seat): Int = 7
 
     /** How many of [resource] the bank takes from [seat] for one, if no harbor does better. */
     fun ratio(state: CatanState, seat: Seat, resource: Resource): Int = 4
 
+    /** What comes of a development card that the mover has paid for. */
+    fun bought(state: CatanState): CatanState = state.drawing().copy(notice = Notice("buys a development card", state.turn))
+
     /** What a knight the mover has played does, if it does anything. */
     fun knighted(state: CatanState): CatanState? = robbing(state.withLargestArmy())
 
-    /** What a 7 or such a knight has the mover do. */
-    fun robbing(state: CatanState): CatanState = state.robbing()
+    /** What a 7 or such a knight has the mover do. Where there is no robber, anyone may be robbed, wherever they have built. */
+    fun robbing(state: CatanState): CatanState = if (state.scenario.hasRobber) state.robbing() else state.stealing(state.seats)
 
     /** Where the ships of [seat] have come to something, which ends a route there as a building of its own does. */
     fun landings(state: CatanState, seat: Seat): Set<Corner> = emptySet()
@@ -87,9 +93,6 @@ sealed interface Own {
 
     /** What comes of the mover's ending its part. */
     fun partOver(state: CatanState): CatanState = state.turnOver()
-
-    /** Whether there is a robber, on the island or beside it. */
-    val hasRobber: Boolean get() = true
 
     /** The cards that lie before [seat] for everyone to see, for good or for a while, as the one that the mover is in the midst of. */
     fun played(state: CatanState, seat: Seat): List<Print> = listOfNotNull((state.underWay as? Phase.Progress)?.card?.takeIf { seat == state.turn })

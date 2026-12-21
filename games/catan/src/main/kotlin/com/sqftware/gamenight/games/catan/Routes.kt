@@ -6,7 +6,7 @@ import com.sqftware.gamenight.table.reached
 
 /**
  * Where [seat] may put a road, a bridge or a ship: on a free side by its own building, or by another of the same of its own where no other seat has built, or for a
- * ship with a course only on that. One goes on from the other only by way of a building. A ship lies at sea, and not by the pirate.
+ * ship with a course only on that. One goes on from the other only by way of a building. A ship lies at sea, and not by the pirate, and nothing beside land that is conquered.
  */
 fun CatanState.openSides(seat: Seat, build: Build): List<Side> {
     val laid = Laid(seat, build.laid)
@@ -14,7 +14,15 @@ fun CatanState.openSides(seat: Seat, build: Build): List<Side> {
 
     val course = if (build == Build.SHIP) own.course(this, seat) else null
 
-    return (course ?: island.sides(build)).filter { it !in routes && pieceOn(it, build.laid) == build && (course != null || isJoined(it)) && (build != Build.SHIP || pirate !in it.hexes) }
+    return (course ?: island.sides(build)).filter { it !in routes && pieceOn(it, build.laid) == build && (course != null || isJoined(it)) && (build != Build.SHIP || pirate !in it.hexes) && it.hexes.none(own.conquered::contains) }
+}
+
+/** Every other place within so many [steps] of [from], and the fewest it takes there, by what is [beside] each. */
+internal fun <T> within(steps: Int, from: T, beside: (T) -> List<T>): Map<T, Int> {
+    val far = mutableMapOf(from to 0)
+    (1..steps).fold(listOf(from)) { edge, step -> edge.flatMap(beside).filter { far.putIfAbsent(it, step) == null } }
+
+    return far - from
 }
 
 /** What a [build] on this [side] is, as a road over a crossing is a bridge, and a road in all else. */

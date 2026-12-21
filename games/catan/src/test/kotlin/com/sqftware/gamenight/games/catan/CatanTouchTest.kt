@@ -37,7 +37,7 @@ class CatanTouchTest {
 
     @Test
     fun everyMoveOfTradersAndBarbariansCanBeMadeByTouchToo() {
-        for (players in listOf(3, 6)) play(players, TradersBarbarians.rules.with(Catan.allBuild, players == 6), seed = 1)
+        for ((at, tale) in TradersBarbarians.scenario.choices.withIndex()) play(listOf(3, 4, 6)[at % 3], TradersBarbarians.rules.with(TradersBarbarians.scenario, tale), seed = 1)
     }
 
     private fun play(players: Int, rules: Rules, seed: Long) {
@@ -46,6 +46,7 @@ class CatanTouchTest {
         val fingers = match.seats.associateWith(::Finger)
 
         while (match.outcome == null) {
+            check(match.version < 30_000) { "$players players, $rules, seed $seed: still going" }
             for ((seat, finger) in fingers) finger.check(match.snapshot(seat), random, "$players players, $rules, seed $seed, version ${match.version}, $seat in ${match.state.phase}")
 
             match = match.onward ?: match.able.random(random).let { seat ->

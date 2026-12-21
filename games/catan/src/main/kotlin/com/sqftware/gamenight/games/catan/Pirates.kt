@@ -26,14 +26,9 @@ data class Quest(val port: Corner, val landing: Corner, val fortress: Corner, va
  * every roll, and raids whoever has built where it stops, but not in the [calm].
  */
 data class Pirates(val quests: List<Quest>, val round: List<Hex>, val calm: Hex?, val warships: Set<Side> = emptySet()) : Own {
-    override val hasRobber get() = false
-
     fun strength(state: CatanState, seat: Seat) = warships.count { state.routes[it]?.seat == seat }
 
     override fun told(state: CatanState, seat: Seat) = "Warships" to strength(state, seat)
-
-    /** Anyone may be robbed, wherever they have built. */
-    override fun robbing(state: CatanState) = state.stealing(state.seats)
 
     /** The ships of [seat], in order from its port. */
     fun line(state: CatanState, seat: Seat): List<Side> = state.shipsFrom(quests[seat.index].port, seat).map { it.first }
@@ -125,9 +120,12 @@ data class Pirates(val quests: List<Quest>, val round: List<Hex>, val calm: Hex?
     override fun won(state: CatanState, seat: Seat) = super.won(state, seat)?.takeIf { quests[seat.index].lairs == 0 }
 }
 
+/** Victory points are knights here, or with 3 [players] out of the game. */
+internal fun raiders(players: Int): List<Print> = Box.of(players).developments.run { if (players == 3) this - POINT_CARDS else map { if (it in POINT_CARDS) Print.KNIGHT else it } }
+
 /**
  * Lays out the fortress of each color, where its ships land on the way there, its first settlement and the ship beside that, and the [round] of the fleet.
- * There is no robber. Victory points are knights here, or with 3 players, of whom none is white, out of the game.
+ * With 3 players, none is white.
  */
 internal fun pirates(round: List<Int>, calm: Int?, vararg quests: Pair<Color, String>): Chart.(CatanState) -> CatanState = { state ->
     val colors = if (state.seats.size == 3) listOf(Color.RED, Color.BLUE, Color.ORANGE) else state.colors
@@ -135,8 +133,7 @@ internal fun pirates(round: List<Int>, calm: Int?, vararg quests: Pair<Color, St
     val bound = starts.map { start -> start.take(3).map { corners(it).single() }.let { (fortress, landing, port) -> Quest(port, landing, fortress) } }
 
     state.copy(
-        colors = colors, robber = null,
-        deck = if (state.seats.size == 3) state.deck - POINT_CARDS else state.deck.map { if (it in POINT_CARDS) Print.KNIGHT else it },
+        colors = colors,
         buildings = bound.zip(state.seats).associate { (quest, seat) -> quest.port to Building(seat) },
         routes = starts.zip(state.seats).associate { (start, seat) -> sides(start.last()).single() to Laid(seat, Build.SHIP) },
         own = Pirates(bound, round.map(hexes::get), calm?.let(hexes::get)),

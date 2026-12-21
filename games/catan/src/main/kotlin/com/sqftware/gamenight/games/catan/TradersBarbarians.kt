@@ -5,10 +5,11 @@ import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.sum
 
 /** Catan: Traders & Barbarians: one island, by a scenario of its book. */
-internal object TradersBarbarians : Book("Traders & Barbarians", "traders", listOf(Scenario.FISHERMEN, Scenario.RIVERS)) {
+internal object TradersBarbarians : Book("Traders & Barbarians", "traders", listOf(Scenario.FISHERMEN, Scenario.RIVERS, Scenario.ATTACK)) {
     override val tallies = listOf(
         sum<CatanState>("Fish caught") { seat -> maxOf(0, added { (it.own as? Fishery)?.catches?.get(seat.index).orEmpty().sum() }) },
         atTheEnd("Bridges built") { seat -> 3 - left(seat, Build.BRIDGE) },
+        atTheEnd("Barbarians taken prisoner") { seat -> (own as? Invasion)?.prisoners?.get(seat.index) ?: 0 },
     )
 
     override fun howToPlay(rules: Rules) = lessons(rules)

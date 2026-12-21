@@ -70,6 +70,9 @@ enum class Deck(
     /** What scholars, statesmen and merchants of the Middle Ages can do for a city, each kind in a frame of its own color. */
     PROGRESS(isAllFace = true),
 
+    /** What knights and traitors do about barbarians, with the sun on the back too. */
+    INVASION(isAllFace = true),
+
     /** Not printed but words to choose from, on white, each under a heading in an oval of its own color, with the name of the game in a speech balloon over them. */
     CLUES,
 

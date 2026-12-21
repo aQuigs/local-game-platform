@@ -573,6 +573,12 @@ enum class TokenSheet(val columns: Int, val rows: Int = 1, val breadth: Float = 
 
     /** A bridge in red, blue, white, orange, green and brown, a coin, and the tiles of the Wealthiest and the Poor Settler. */
     RIVERTOKENS(9),
+
+    /** The hexes there that knights ride out from, the second of which comes with 5 and 6 players. */
+    CASTLES(2),
+
+    /** A knight in red, blue, white, orange, green and brown, a barbarian, and a number that is turned over. */
+    INVASIONTOKENS(8, breadth = 0.65f),
     ;
 
     /** How many pictures wide so many are, side by side. */
