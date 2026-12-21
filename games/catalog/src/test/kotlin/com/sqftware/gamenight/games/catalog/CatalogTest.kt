@@ -208,7 +208,7 @@ class CatalogTest {
     fun theGamesThatOfferPremovesAreNamedHere() {
         val premoved = setOf(
             Backgammon, Battleship, Blackjack, Bridge, Bunco, CandyLand, Catan, ChutesAndLadders, Clue, Cribbage, DiceJiuJitsu, DontWakeDaddy, Euchre, Farkle, Hearts, Life, Makuta,
-            MexicanTrain, Monopoly, Parcheesi, PassThePigs, Pig, PopParade, ShutTheBox, Sorry, Spades, Spanish21, Whist, Yahtzee,
+            MexicanTrain, Monopoly, Parcheesi, PassThePigs, Pig, PopParade, PressYourLuck, Sequence, Shithead, ShutTheBox, Sorry, Spades, Spanish21, WheelOfFortune, Whist, Yahtzee,
         )
 
         assertEquals(premoved, Catalog.parallelStream().filter { it.offersPremoves() }.toList().toSet())

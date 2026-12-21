@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.Rounds
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -216,6 +217,9 @@ object PressYourLuck : Stocked<LuckState> {
     private fun LuckState.passed(seat: Seat, heir: Seat): LuckState = this[seat].spins.let { left ->
         with(seat) { copy(earned = 0) }.with(heir) { copy(passed = passed + left) }.next(Notice("passes ${left.spins} to ${heir.named}", seat))
     }
+
+    /** The first spin of its next turn at the board. */
+    override fun premoves(state: LuckState, seat: Seat): List<Premove> = if (state.turn == null || state.turn == seat || state[seat].spins == 0) emptyList() else listOf(Premove(spin))
 
     override fun isContested(state: LuckState) = state.phase == Phase.BUZZING
 

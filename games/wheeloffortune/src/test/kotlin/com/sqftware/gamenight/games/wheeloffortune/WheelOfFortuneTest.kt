@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Panel
+import com.sqftware.gamenight.table.Premove
 import com.sqftware.gamenight.table.PrizeWheel
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -107,6 +108,17 @@ class WheelOfFortuneTest : GameContract<WheelState>(WheelOfFortune) {
 
         assertEquals(listOf(WheelOfFortune.pick, WheelOfFortune.toSolve), state.moves())
         assertEquals(listOf(0, 0, 0), state.played(WheelOfFortune.pick).called('E').earned)
+    }
+
+    @Test
+    fun aSeatThatWaitsSetsItsSpinAsideWhileThereAreConsonantsToSpinFor() {
+        fun WheelState.premoves() = listOf(ann, bob, cat).map { WheelOfFortune.premoves(this, it) }
+        val none = emptyList<Premove>()
+        val spin = listOf(Premove(WheelOfFortune.spin))
+
+        assertEquals(listOf(none, spin, spin), start.premoves())
+        assertEquals("only vowels are left", listOf(none, none, none), start.copy(shown = start.puzzle.board.indices.filter { start.puzzle.board[it] !in WheelOfFortune.VOWELS }.toSet()).premoves())
+        assertEquals("the bonus round is one player's", listOf(none, none, none), start.copy(number = 2).premoves())
     }
 
     @Test

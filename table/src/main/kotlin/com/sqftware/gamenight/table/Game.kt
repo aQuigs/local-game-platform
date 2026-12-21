@@ -177,7 +177,7 @@ interface Game<S> {
 
     /**
      * What [seat] may set aside to make on its next turn while it waits, where that is nearly always still what it would do then, as the
-     * card it will play to a trick or the roll that starts its turn. The first move of each names only pieces that [seat] sees, so the list tells it nothing.
+     * card it will play to a trick or the roll that starts its turn. The first move of each names only pieces that [seat] sees, or that lie face down where all of their pile are listed alike, so the list tells it nothing.
      * Asked of every seat that is not waited on, and so also while something happens by itself, when the seat whose turn it is lists none.
      */
     fun premoves(state: S, seat: Seat): List<Premove> = emptyList()
